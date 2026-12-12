@@ -1,6 +1,6 @@
 # Référence : compose.yaml
 
-Cette page décrit le fichier `compose.yaml` à la racine du dépôt : le projet, le réseau, les cinq services, leurs droits, leurs volumes et leurs ports.
+Cette page décrit le fichier `compose.yaml` à la racine du dépôt : le projet, le réseau, les sept services, leurs droits, leurs volumes et leurs ports.
 
 Compose est l'outil `docker compose`, qui lance plusieurs conteneurs à partir d'un fichier. Le superviseur et `boiste up` l'appellent toujours avec `-f <dépôt>/compose.yaml`, et ajoutent `-f compose.override.yaml` si ce fichier existe à côté.
 

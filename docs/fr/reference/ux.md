@@ -63,7 +63,7 @@ Règles :
 | `supervisor run`         | Lignes de journal datées, sans symbole, sur stderr. Voir [ux/supervisor.md](ux/supervisor.md).                                         |
 | Erreur avant l'enveloppe | Une ligne `<binaire>: <message>` sur stderr, code 1. Un message qui commence déjà par `boiste` n'est pas précédé du nom du binaire.    |
 
-Le décor de cobra (`Usage:`, `Flags:`, `Available Commands:`) et ses messages d'usage restent en anglais pour l'instant ; la phase d'i18n les traduira. Les textes d'aide des commandes sont en français.
+Le décor de cobra (`Usage:`, `Flags:`, `Available Commands:`) et ses messages d'usage restent en anglais, quelle que soit la langue. Les textes d'aide des commandes suivent la langue : anglais par défaut, français avec `BOISTE_LANG=fr`.
 
 ### Bannière de `boiste-agent motd`
 
