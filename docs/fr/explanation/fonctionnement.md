@@ -236,18 +236,18 @@ Deux conséquences :
 
 Le travail de l'agent est dans des volumes Docker, pas sur l'hôte. Le dépôt de l'hôte n'est pas monté dans l'agent-sandbox.
 
-| Ce qui reste                           | Où                                              |
-| -------------------------------------- | ----------------------------------------------- |
-| Dépôts de l'agent                      | volume `agent-work`                             |
-| Connexion et réglages de Claude        | volume `claude-home`                            |
-| Clé d'hôte sshd et `machine-id`        | volume `ssh-hostkeys`                           |
-| Cache du registre                      | volume `registry-data`                          |
-| Cache de build                         | volume `buildkit-cache`                         |
-| Volumes d'un client                    | `compose.override.yaml` (voir `override/`) |
-| CA SSH, clé et certificat de connexion | dossier d'état de l'hôte (`secrets/`, `ssh/`)   |
-| CA gRPC                                | dossier d'état de l'hôte (`run/pki/`)           |
-| Configuration, jetons                  | dossier de configuration de l'hôte              |
-| Identité git, dépôt de dotfiles        | fichier `.env` du dépôt                         |
+| Ce qui reste                           | Où                                            |
+| -------------------------------------- | --------------------------------------------- |
+| Dépôts de l'agent                      | volume `agent-work`                           |
+| Connexion et réglages de Claude        | volume `claude-home`                          |
+| Clé d'hôte sshd et `machine-id`        | volume `ssh-hostkeys`                         |
+| Cache du registre                      | volume `registry-data`                        |
+| Cache de build                         | volume `buildkit-cache`                       |
+| Volumes d'un client                    | `compose.override.yaml` (voir `override/`)    |
+| CA SSH, clé et certificat de connexion | dossier d'état de l'hôte (`secrets/`, `ssh/`) |
+| CA gRPC                                | dossier d'état de l'hôte (`run/pki/`)         |
+| Configuration, jetons                  | dossier de configuration de l'hôte            |
+| Identité git, dépôt de dotfiles        | fichier `.env` du dépôt                       |
 
 Ce qui ne reste pas :
 

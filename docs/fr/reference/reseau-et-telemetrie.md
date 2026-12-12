@@ -13,16 +13,16 @@ versions se changent à la main, avec `mise run upgrade` ou `boiste up --upgrade
 
 Ces hôtes sont contactés par `mise install`, `mise run build` et `docker compose build` :
 
-| Hôte                      | Pourquoi                                                                                     |
-| ------------------------- | -------------------------------------------------------------------------------------------- |
-| `mise.run`                | Installation de mise elle-même, si elle n'est pas déjà sur la machine.                       |
-| `github.com`              | Téléchargement des outils déclarés dans `.mise.toml` (go, node, commitlint, gitleaks, bats, step). |
-| `proxy.golang.org`        | Dépendances Go, à `mise run build` et à la construction des images Go.                       |
-| `registry.npmjs.org`      | Outils npm : commitlint (`ci:commitlint`).                                                   |
-| Docker Hub                | Images de base (`golang`, `debian`) et images de la pile (registry zot, BuildKit).            |
-| `download.docker.com`     | Paquets `docker-ce-cli` et `docker-buildx-plugin` de l'agent-sandbox.                        |
-| Dépôts Debian            | `apt` de Debian (`deb.debian.org` par défaut) pour les paquets des images.                   |
-| L'URL de vos dotfiles     | Clone du dépôt de dotfiles, si `DOTFILES_REPO` est renseigné. Vous choisissez l'hôte.             |
+| Hôte                  | Pourquoi                                                                                           |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `mise.run`            | Installation de mise elle-même, si elle n'est pas déjà sur la machine.                             |
+| `github.com`          | Téléchargement des outils déclarés dans `.mise.toml` (go, node, commitlint, gitleaks, bats, step). |
+| `proxy.golang.org`    | Dépendances Go, à `mise run build` et à la construction des images Go.                             |
+| `registry.npmjs.org`  | Outils npm : commitlint (`ci:commitlint`).                                                         |
+| Docker Hub            | Images de base (`golang`, `debian`) et images de la pile (registry zot, BuildKit).                 |
+| `download.docker.com` | Paquets `docker-ce-cli` et `docker-buildx-plugin` de l'agent-sandbox.                              |
+| Dépôts Debian         | `apt` de Debian (`deb.debian.org` par défaut) pour les paquets des images.                         |
+| L'URL de vos dotfiles | Clone du dépôt de dotfiles, si `DOTFILES_REPO` est renseigné. Vous choisissez l'hôte.              |
 
 Les versions sont épinglées (`.mise.toml`, arguments `ARG` des Dockerfiles, sommes de contrôle de mise), mais les
 téléchargements passent quand même par ces hôtes.

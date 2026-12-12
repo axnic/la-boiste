@@ -56,10 +56,10 @@ Règles :
 
 | Sortie                   | Forme                                                                                                                                  |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `--help`                 | Texte de cobra (la bibliothèque qui lit la ligne de commande). Code 0.                                                     |
-| Erreur d'usage           | Message de cobra sur stderr, code 2.                                                                                                      |
+| `--help`                 | Texte de cobra (la bibliothèque qui lit la ligne de commande). Code 0.                                                                 |
+| Erreur d'usage           | Message de cobra sur stderr, code 2.                                                                                                   |
 | `ssh`                    | stdout porte seulement les octets du relais ssh. Un échec donne une ligne `boiste: <message>` sur stderr. Voir [ux/ssh.md](ux/ssh.md). |
-| `wake`                   | Aucune sortie. Un échec donne une ligne `<message>` sur stderr, précédée de `boiste:`. Voir [ux/wake.md](ux/wake.md).                 |
+| `wake`                   | Aucune sortie. Un échec donne une ligne `<message>` sur stderr, précédée de `boiste:`. Voir [ux/wake.md](ux/wake.md).                  |
 | `supervisor run`         | Lignes de journal datées, sans symbole, sur stderr. Voir [ux/supervisor.md](ux/supervisor.md).                                         |
 | Erreur avant l'enveloppe | Une ligne `<binaire>: <message>` sur stderr, code 1. Un message qui commence déjà par `boiste` n'est pas précédé du nom du binaire.    |
 

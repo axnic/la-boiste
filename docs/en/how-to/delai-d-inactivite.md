@@ -61,10 +61,10 @@ boiste status
 
 The `idle` line gives the state:
 
-| Text                                                       | Meaning                               |
-| ---------------------------------------------------------- | ------------------------------------- |
-| `<n> session(s) open: no stop`                  | A session keeps the agent-sandbox on. |
-| `stop in <duration> without session`                          | The countdown is running.             |
+| Text                                               | Meaning                               |
+| -------------------------------------------------- | ------------------------------------- |
+| `<n> session(s) open: no stop`                     | A session keeps the agent-sandbox on. |
+| `stop in <duration> without session`               | The countdown is running.             |
 | `stop after idle disabled (BOISTE_IDLE_MINUTES=0)` | No automatic stop.                    |
 
 Each call to `boiste status` restarts the countdown.

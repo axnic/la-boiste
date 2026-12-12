@@ -85,11 +85,11 @@ At each startup, the entrypoint rewrites `~/.config/git/config` with these value
 
 Volumes and mounts:
 
-| Source                  | Target                       | Mode      |
-| ----------------------- | ---------------------------- | --------- |
-| `agent-work` (volume)   | `/home/agent/work`           | write     |
-| `claude-home` (volume)  | `/home/agent/.claude`        | write     |
-| `ssh-hostkeys` (volume) | `/etc/ssh/keys`              | write     |
+| Source                   | Target                       | Mode      |
+| ------------------------ | ---------------------------- | --------- |
+| `agent-work` (volume)    | `/home/agent/work`           | write     |
+| `claude-home` (volume)   | `/home/agent/.claude`        | write     |
+| `ssh-hostkeys` (volume)  | `/etc/ssh/keys`              | write     |
 | `<state>/run/pki/ca.crt` | `/etc/boiste/pki/ca.crt`     | read-only |
 | `<state>/run/pki/ca.key` | `/etc/boiste/private/ca.key` | read-only |
 | `<state>/share`          | `/run/boiste`                | read-only |
@@ -108,7 +108,7 @@ The `ssh-hostkeys` volume keeps sshd's host key and `/etc/machine-id`.
 | `security_opt`  | `no-new-privileges:true`                                                   |
 | `extra_hosts`   | `host.docker.internal:host-gateway` (to reach the host's MCP servers)      |
 | Published ports | none                                                                       |
-| Volume          | `<state>/vmcp` to `/etc/boiste`, read-only                                  |
+| Volume          | `<state>/vmcp` to `/etc/boiste`, read-only                                 |
 
 The vMCP has no authentication: `incomingAuth.type` is `anonymous` in `vmcp.yaml`. Any process in the agent-sandbox can call it. Only the compose network leads to it, because no port is published.
 

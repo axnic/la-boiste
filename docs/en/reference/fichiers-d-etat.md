@@ -6,9 +6,9 @@ Three folders come up often:
 
 | Name on this page | Value                                                                                                          |
 | ----------------- | -------------------------------------------------------------------------------------------------------------- |
-| `<state>`          | `BOISTE_STATE`, otherwise `$XDG_STATE_HOME/boiste`, otherwise `~/.local/state/boiste`.                         |
+| `<state>`         | `BOISTE_STATE`, otherwise `$XDG_STATE_HOME/boiste`, otherwise `~/.local/state/boiste`.                         |
 | `<config>`        | `$XDG_CONFIG_HOME/boiste`, otherwise `~/.config/boiste`.                                                       |
-| `<repository>`         | The repository root (`BOISTE_ROOT`, otherwise the first folder above the binary that contains `compose.yaml`). |
+| `<repository>`    | The repository root (`BOISTE_ROOT`, otherwise the first folder above the binary that contains `compose.yaml`). |
 
 All these files are on the host, outside the agent-sandbox, except where stated.
 
@@ -16,52 +16,52 @@ Related pages: [environment variables](variables-d-environnement.md), [mise task
 
 ## Write rules
 
-| Rule                                                                                                  | Files                                                                  |
-| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Rule                                                                                               | Files                                                                  |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Atomic write (temporary file then rename), with a `<file>.bak` copy of the old content, same mode. | `mcp.json`, `config.json`, `vmcp.yaml`, `zot/config.json`              |
-| Atomic write without a `.bak` copy (an old copy must not stay on disk).                               | `zot/credentials.json`, `zot/htpasswd`, `creds/<host>`, `share/status` |
+| Atomic write without a `.bak` copy (an old copy must not stay on disk).                            | `zot/credentials.json`, `zot/htpasswd`, `creds/<host>`, `share/status` |
 
 `ResolvePaths` creates no folder. Each command creates what it needs.
 
 ## Overview
 
-| Path                               | Written by                                                                                               | Read by                               | Mode                        | Format                |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------- | --------------------- |
-| `<state>/supervisor.sock`           | supervisor                                                                                               | `boiste`                              | 0600                        | Unix socket, gRPC API |
-| `<state>/supervisor.sock.lock`      | supervisor                                                                                               | supervisor                            | 0600                        | `flock` lock          |
-| `<state>/supervisor.log`            | supervisor (stderr, append)                                                                              | the user                              | 0600                        | timestamped text      |
-| `<state>/forward.sock`              | ssh master of the port relay                                                                             | supervisor                            |                             | ssh control socket    |
-| `<state>/forward-master.log`        | ssh master of the relay                                                                                  | the user                              |                             | ssh log               |
-| `<state>/share/status`              | supervisor                                                                                               | nobody (see below)                    | 0644                        | JSON                  |
-| `<state>/vmcp/vmcp.yaml`            | `mcp add`, `mcp remove`                                                                                  | vMCP (mounted read-only)              | 0600 (folder 0700)          | YAML                  |
-| `<state>/run/pki/ca.crt`            | `mise run grpc:ca`                                                                                       | supervisor, agent-sandbox             |                             | PEM certificate       |
-| `<state>/run/pki/ca.key`            | `mise run grpc:ca`                                                                                       | supervisor; agent-sandbox (root)      | 0600 (folder 0700)          | PEM key               |
-| `<state>/secrets/ssh-ca`            | `mise run ssh:ca`                                                                                        | `mise run ssh:certificate:renew`      | 0600 (folder 0700)          | OpenSSH ed25519 key   |
-| `<state>/ssh/ca.pub`                | `mise run ssh:ca`                                                                                        | agent-sandbox's sshd                  | 0644 (folder 0700)          | OpenSSH public key    |
-| `<state>/ssh/boiste`, `boiste.pub`  | `mise run ssh:certificate:renew`                                                                         | ssh                                   | 0600 / `ssh-keygen` default | OpenSSH ed25519 key   |
-| `<state>/ssh/boiste-cert.pub`       | `mise run ssh:certificate:renew`                                                                         | ssh, `boiste ssh`                     | `ssh-keygen` default        | OpenSSH certificate   |
-| `<config>/mcp.json`                | `mise run setup:dirs`, `mcp add`, `mcp remove`                                                           | `mcp`, supervisor                     | 0600                        | JSON                  |
-| `<config>/config.json`             | `registry add`, `registry remove`                                                                        | `registry`                            | 0600                        | JSON                  |
-| `<config>/zot/config.json`         | `registry add`, `registry remove`, `up`                                                                  | zot                                   | 0600 (folder 0700)          | JSON                  |
-| `<config>/zot/credentials.json`    | `registry refresh`, `registry add`, `registry remove`, `registry token`, `up` (if a zot file is missing) | zot                                   | 0600                        | JSON                  |
-| `<config>/zot/htpasswd`            | `registry add`, `registry remove`, `up`                                                                  | zot                                   | 0600                        | text, empty           |
-| `<config>/buildkit/buildkitd.toml` | `registry add`, `registry remove`, `up`                                                                  | BuildKit (folder mounted read-only)   | 0644                        | TOML, generated       |
-| `<config>/creds/<host>`            | `registry add --creds static`, `registry token`                                                          | `registry refresh`, `registry status` | 0600 (folder 0700)          | text                  |
-| `~/.ssh/config.d/boiste`           | `mise run ssh:config`                                                                                    | ssh                                   | 0644                        | ssh config            |
-| `<repository>/.env`                     | `mise run git:identity`, `dotfiles:set`, `dotfiles:unset`                                                | compose                               | 0600                        | `KEY="value"`        |
-| `<repository>/compose.override.yaml`    | the user                                                                                                 | compose, `boiste`                     |                             | YAML                  |
+| Path                                 | Written by                                                                                               | Read by                               | Mode                        | Format                |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------- | --------------------- |
+| `<state>/supervisor.sock`            | supervisor                                                                                               | `boiste`                              | 0600                        | Unix socket, gRPC API |
+| `<state>/supervisor.sock.lock`       | supervisor                                                                                               | supervisor                            | 0600                        | `flock` lock          |
+| `<state>/supervisor.log`             | supervisor (stderr, append)                                                                              | the user                              | 0600                        | timestamped text      |
+| `<state>/forward.sock`               | ssh master of the port relay                                                                             | supervisor                            |                             | ssh control socket    |
+| `<state>/forward-master.log`         | ssh master of the relay                                                                                  | the user                              |                             | ssh log               |
+| `<state>/share/status`               | supervisor                                                                                               | nobody (see below)                    | 0644                        | JSON                  |
+| `<state>/vmcp/vmcp.yaml`             | `mcp add`, `mcp remove`                                                                                  | vMCP (mounted read-only)              | 0600 (folder 0700)          | YAML                  |
+| `<state>/run/pki/ca.crt`             | `mise run grpc:ca`                                                                                       | supervisor, agent-sandbox             |                             | PEM certificate       |
+| `<state>/run/pki/ca.key`             | `mise run grpc:ca`                                                                                       | supervisor; agent-sandbox (root)      | 0600 (folder 0700)          | PEM key               |
+| `<state>/secrets/ssh-ca`             | `mise run ssh:ca`                                                                                        | `mise run ssh:certificate:renew`      | 0600 (folder 0700)          | OpenSSH ed25519 key   |
+| `<state>/ssh/ca.pub`                 | `mise run ssh:ca`                                                                                        | agent-sandbox's sshd                  | 0644 (folder 0700)          | OpenSSH public key    |
+| `<state>/ssh/boiste`, `boiste.pub`   | `mise run ssh:certificate:renew`                                                                         | ssh                                   | 0600 / `ssh-keygen` default | OpenSSH ed25519 key   |
+| `<state>/ssh/boiste-cert.pub`        | `mise run ssh:certificate:renew`                                                                         | ssh, `boiste ssh`                     | `ssh-keygen` default        | OpenSSH certificate   |
+| `<config>/mcp.json`                  | `mise run setup:dirs`, `mcp add`, `mcp remove`                                                           | `mcp`, supervisor                     | 0600                        | JSON                  |
+| `<config>/config.json`               | `registry add`, `registry remove`                                                                        | `registry`                            | 0600                        | JSON                  |
+| `<config>/zot/config.json`           | `registry add`, `registry remove`, `up`                                                                  | zot                                   | 0600 (folder 0700)          | JSON                  |
+| `<config>/zot/credentials.json`      | `registry refresh`, `registry add`, `registry remove`, `registry token`, `up` (if a zot file is missing) | zot                                   | 0600                        | JSON                  |
+| `<config>/zot/htpasswd`              | `registry add`, `registry remove`, `up`                                                                  | zot                                   | 0600                        | text, empty           |
+| `<config>/buildkit/buildkitd.toml`   | `registry add`, `registry remove`, `up`                                                                  | BuildKit (folder mounted read-only)   | 0644                        | TOML, generated       |
+| `<config>/creds/<host>`              | `registry add --creds static`, `registry token`                                                          | `registry refresh`, `registry status` | 0600 (folder 0700)          | text                  |
+| `~/.ssh/config.d/boiste`             | `mise run ssh:config`                                                                                    | ssh                                   | 0644                        | ssh config            |
+| `<repository>/.env`                  | `mise run git:identity`, `dotfiles:set`, `dotfiles:unset`                                                | compose                               | 0600                        | `KEY="value"`         |
+| `<repository>/compose.override.yaml` | the user                                                                                                 | compose, `boiste`                     |                             | YAML                  |
 
 The `BOISTE_MCP_CONFIG`, `BOISTE_CONFIG`, `BOISTE_ZOT_DIR`, `BOISTE_BUILDKIT_DIR` and `BOISTE_CREDS_DIR` variables move `mcp.json`, `config.json`, `zot/`, `buildkit/` and `creds/` respectively.
 
 ## Inside the agent-sandbox
 
-| Path in the container        | Source                  | Mode                          | Content                                                        |
-| ---------------------------- | ----------------------- | ----------------------------- | -------------------------------------------------------------- |
+| Path in the container        | Source                   | Mode                          | Content                                                        |
+| ---------------------------- | ------------------------ | ----------------------------- | -------------------------------------------------------------- |
 | `/run/boiste`                | `<state>/share`          | read-only                     | `status`. No token. The agent-sandbox does not read this file. |
 | `/etc/boiste/pki/ca.crt`     | `<state>/run/pki/ca.crt` | read-only                     | Certificate of the gRPC link's CA.                             |
 | `/etc/boiste/private/ca.key` | `<state>/run/pki/ca.key` | read-only                     | The CA key. The folder is 0700, owned by root.                 |
-| `/run/boiste-agent/ca.key`   | entrypoint copy         | 0600, `boiste-agent`          | The only copy readable by the agent's server.                  |
-| `/run/boiste-cli`            | written by the server   | 0755 (files owned by `agent`) | `agent-cli.crt` and `agent-cli.key`.                           |
+| `/run/boiste-agent/ca.key`   | entrypoint copy          | 0600, `boiste-agent`          | The only copy readable by the agent's server.                  |
+| `/run/boiste-cli`            | written by the server    | 0755 (files owned by `agent`) | `agent-cli.crt` and `agent-cli.key`.                           |
 | `/etc/ssh/boiste-ca.pub`     | `<state>/ssh/ca.pub`     | read-only                     | Public half of the SSH CA.                                     |
 
 Never in the agent-sandbox: `<state>/secrets/ssh-ca`, `<config>/zot/` (mounted only in `registry`), `<config>/buildkit/` (mounted only in `buildkit`), `<config>/creds/`, `<config>/config.json`.
@@ -155,7 +155,7 @@ backends:
 | Field                   | Value                                                |
 | ----------------------- | ---------------------------------------------------- |
 | `registries[].host`     | Registry host.                                       |
-| `registries[].prefixes` | Full paths (`project` or `project/repository`).           |
+| `registries[].prefixes` | Full paths (`project` or `project/repository`).      |
 | `registries[].creds`    | `gcr`, `gh`, `static`, or absent (anonymous access). |
 | `creds.static.hosts`    | Hosts declared with the `static` module.             |
 
@@ -205,8 +205,8 @@ The supervisor and the agent's server each issue themselves a 6-hour certificate
 
 ## SSH CA and SSH keys
 
-| File                              | Role                                                                                                                                                       |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File                               | Role                                                                                                                                                       |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `<state>/secrets/ssh-ca`           | Private key of the SSH CA. No container mounts it.                                                                                                         |
 | `<state>/ssh/ca.pub`               | Public half. sshd uses it as `TrustedUserCAKeys`.                                                                                                          |
 | `<state>/ssh/boiste`, `boiste.pub` | The user's key.                                                                                                                                            |
@@ -218,10 +218,10 @@ The supervisor and the agent's server each issue themselves a 6-hour certificate
 
 `~/.ssh/config.d/boiste` defines two hosts.
 
-| Host            | Content                                                                                                                                                                                                                                                                                                                                                                                 |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host            | Content                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `boiste`        | `HostName 127.0.0.1`, `Port <BOISTE_SSH_PORT or 2222>`, `User agent`, `IdentityFile <state>/ssh/boiste`, `CertificateFile <state>/ssh/boiste-cert.pub`, `IdentitiesOnly yes`, `ForwardAgent yes`, `StrictHostKeyChecking accept-new`, `ProxyCommand <repository>/bin/boiste ssh %h %p`, `ControlMaster auto`, `ControlPath ~/.ssh/boiste.ctl`, `ControlPersist 10m`, `ServerAliveInterval 30`. |
-| `boiste-direct` | The same identity lines, without `ProxyCommand` or multiplexing. The supervisor uses it for the port relay.                                                                                                                                                                                                                                                                             |
+| `boiste-direct` | The same identity lines, without `ProxyCommand` or multiplexing. The supervisor uses it for the port relay.                                                                                                                                                                                                                                                                                    |
 
 The block names no `IdentityAgent`. The host's SSH agent is forwarded (`ForwardAgent yes`) to sign commits and push. Not verified on Linux.
 

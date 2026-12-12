@@ -10,11 +10,11 @@ Related pages: [the state files](../reference/fichiers-d-etat.md), [the mise tas
 
 `boiste ssh` checks the certificate on every connection. It never signs it. It refuses the connection in three cases:
 
-| Case                          | Message                                                           |
-| ----------------------------- | ----------------------------------------------------------------- |
-| Certificate missing           | `SSH certificate missing: run mise run ssh:certificate:renew`      |
-| Certificate expired           | `SSH certificate expired on <date>: ...`                           |
-| Less than 30 days of validity | `SSH certificate valid until <date>, less than 30 days: ...` |
+| Case                          | Message                                                       |
+| ----------------------------- | ------------------------------------------------------------- |
+| Certificate missing           | `SSH certificate missing: run mise run ssh:certificate:renew` |
+| Certificate expired           | `SSH certificate expired on <date>: ...`                      |
+| Less than 30 days of validity | `SSH certificate valid until <date>, less than 30 days: ...`  |
 
 ## Renew
 

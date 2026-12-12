@@ -41,16 +41,16 @@ The supervisor's duration is written the way Go writes it: `2h5m3s`.
 
 The supervisor builds these lines at each call, in this order.
 
-| Label           | Values                                                                                                                                                                                                                                  |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `supervisor`   | `running for <duration>, <n> session(s) open` (ok).                                                                                                                                                                             |
+| Label           | Values                                                                                                                                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supervisor`    | `running for <duration>, <n> session(s) open` (ok).                                                                                                                                                                                 |
 | `agent-sandbox` | `running` (ok); `stopped` with the hint `run boiste up` (ko); `state unknown: <error>` (warn) when docker does not answer.                                                                                                          |
-| `vMCP`          | Same form as `agent-sandbox`. The line exists only if `mcp.json` has at least one linked backend.                                                                                                                                       |
-| `registry`      | Same form as `agent-sandbox`.                                                                                                                                                                                                           |
-| `relay`        | `no port relayed` (skip); `<n> port(s) relayed` (ok); `no relay` (skip) if the relay is not configured.                                                                                                                        |
-| `idle`    | `stop after idle disabled (BOISTE_IDLE_MINUTES=0)` (skip); `<n> session(s) open: no stop` (ok); `stop in <duration> without session` (ok).                                                                              |
-| `mcp <name>`     | One per backend, only when the agent-sandbox is running. `linked` (ok); `vMCP: failing backend` (ko); `vMCP: <state>` (warn); `missing from the vMCP health state` (warn); `vMCP unreachable from the agent-sandbox: <error>` (ko). |
-| `boiste-agent`  | `not probed yet` (skip); `responds` (ok); `<n> failure(s): <error>` (warn, fewer than 10 failures in a row); `boiste-agent KO: <n> failures: <error>` (ko, 10 failures in a row).                                                      |
+| `vMCP`          | Same form as `agent-sandbox`. The line exists only if `mcp.json` has at least one linked backend.                                                                                                                                   |
+| `registry`      | Same form as `agent-sandbox`.                                                                                                                                                                                                       |
+| `relay`         | `no port relayed` (skip); `<n> port(s) relayed` (ok); `no relay` (skip) if the relay is not configured.                                                                                                                             |
+| `idle`          | `stop after idle disabled (BOISTE_IDLE_MINUTES=0)` (skip); `<n> session(s) open: no stop` (ok); `stop in <duration> without session` (ok).                                                                                          |
+| `mcp <name>`    | One per backend, only when the agent-sandbox is running. `linked` (ok); `vMCP: failing backend` (ko); `vMCP: <state>` (warn); `missing from the vMCP health state` (warn); `vMCP unreachable from the agent-sandbox: <error>` (ko). |
+| `boiste-agent`  | `not probed yet` (skip); `responds` (ok); `<n> failure(s): <error>` (warn, fewer than 10 failures in a row); `boiste-agent KO: <n> failures: <error>` (ko, 10 failures in a row).                                                   |
 
 When `boiste-agent` answers, its own lines follow (next section).
 
@@ -60,13 +60,13 @@ The `mcp <name>` lines come from the vMCP's health. The supervisor reads it from
 
 The agent's server computes them in the agent-sandbox.
 
-| Label           | Values                                                                                                                                                       |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `vMCP`          | `responds, <n> tool(s)` (ok); `unreachable on vmcp:4483: <error>`, `tools/list: <error>` or `no tool exposed` (ko).                                   |
-| `MCP <backend>` | `<n> tool(s)` (ok). One line per backend, based on the prefix of the tool names (`<backend>_<tool>`).                                                      |
+| Label           | Values                                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vMCP`          | `responds, <n> tool(s)` (ok); `unreachable on vmcp:4483: <error>`, `tools/list: <error>` or `no tool exposed` (ko).                                     |
+| `MCP <backend>` | `<n> tool(s)` (ok). One line per backend, based on the prefix of the tool names (`<backend>_<tool>`).                                                   |
 | `registry`      | `zot registry:5000 (read only)` (ok, HTTP 200); `zot registry:5000 reachable, authentication required` (ok, HTTP 401); `HTTP <code>` or the error (ko). |
-| `BuildKit`      | `buildkit:1234` (ok); `buildkit:1234 unreachable` (ko).                                                                                                      |
-| `Claude MCP`    | `boiste connected` (ok); `boiste not connected (claude mcp add)` (warn); `claude not in PATH` (skip); the execution error (ko).                             |
+| `BuildKit`      | `buildkit:1234` (ok); `buildkit:1234 unreachable` (ko).                                                                                                 |
+| `Claude MCP`    | `boiste connected` (ok); `boiste not connected (claude mcp add)` (warn); `claude not in PATH` (skip); the execution error (ko).                         |
 
 With no linked MCP, the `vMCP` line of `boiste status` is skipped: `–  vMCP  no MCP linked`. The supervisor is what skips it. `boiste-agent status`, run in the agent-sandbox, does not skip it: its probe prints `✗  vMCP  unreachable on vmcp:4483: <error>`.
 
@@ -80,9 +80,9 @@ On the host, a stopped supervisor is not a KO. The command writes the header, th
 
 ## Exit code
 
-| Code | Case                                                                                                                  |
-| ---- | --------------------------------------------------------------------------------------------------------------------- |
-| 0    | No KO line. The warn and skip lines do not count.                                                                     |
+| Code | Case                                                                                                            |
+| ---- | --------------------------------------------------------------------------------------------------------------- |
+| 0    | No KO line. The warn and skip lines do not count.                                                               |
 | 1    | At least one ko line or one with no verdict. Summary `└─ ✗ State KO: see above.` Or call error: `└─ ✗ <error>`. |
 
 ## State file written by the supervisor

@@ -35,15 +35,15 @@ Vérifié avec Docker Desktop (macOS) : un conteneur imbriqué sur le réseau pa
 
 Le démon rootless ne tourne pas sans ces réglages. Chacun a une raison.
 
-| Réglage                 | Valeur                       | Raison                                                                                                                                                                  |
-| ----------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `seccomp`               | `unconfined`                 | le démon crée des espaces de noms d'utilisateur, que le profil par défaut bloque                                                                                       |
-| `apparmor`              | `unconfined`                 | même raison                                                                                                                                                             |
-| `systempaths`           | `unconfined`                 | sans lui, `/proc` reste masqué dans le démon, et le montage de `/proc` d'un conteneur imbriqué échoue                                                                   |
-| `devices`               | `/dev/net/tun`               | rootlesskit crée une interface `tap0` pour le réseau du démon                                                                                                           |
-| `no-new-privileges`     | absent                       | rootlesskit lance `newuidmap`, un binaire setuid, que cette option empêche                                                                                              |
-| `cap_drop`              | absent                       | le démon garde les capacités par défaut de Docker                                                                                                                       |
-| `privileged`            | jamais                       | non nécessaire : les réglages ci-dessus suffisent                                                                                                                       |
+| Réglage             | Valeur         | Raison                                                                                                |
+| ------------------- | -------------- | ----------------------------------------------------------------------------------------------------- |
+| `seccomp`           | `unconfined`   | le démon crée des espaces de noms d'utilisateur, que le profil par défaut bloque                      |
+| `apparmor`          | `unconfined`   | même raison                                                                                           |
+| `systempaths`       | `unconfined`   | sans lui, `/proc` reste masqué dans le démon, et le montage de `/proc` d'un conteneur imbriqué échoue |
+| `devices`           | `/dev/net/tun` | rootlesskit crée une interface `tap0` pour le réseau du démon                                         |
+| `no-new-privileges` | absent         | rootlesskit lance `newuidmap`, un binaire setuid, que cette option empêche                            |
+| `cap_drop`          | absent         | le démon garde les capacités par défaut de Docker                                                     |
+| `privileged`        | jamais         | non nécessaire : les réglages ci-dessus suffisent                                                     |
 
 `docker-guard`, lui, garde son profil : `cap_drop: ALL`, `cap_add: NET_ADMIN` seul, `no-new-privileges`.
 

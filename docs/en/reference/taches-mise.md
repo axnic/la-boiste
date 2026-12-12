@@ -84,8 +84,8 @@ Asks you to type `yes`. Without that answer, the task stops ("Cancelled."). It t
 
 ## `setup:dirs`
 
-| Reads                                                                    | Writes                                                                    |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Reads                                                                    | Writes                                                                      |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | `BOISTE_STATE`, `XDG_STATE_HOME`, `BOISTE_MCP_CONFIG`, `XDG_CONFIG_HOME` | `<state>/share/` (0755), `<state>/vmcp/` (0700), `<config>/mcp.json` (0600) |
 
 `mcp.json` is created with `{"mcpServers": {}}` only if it is missing. An existing file is not touched.
@@ -94,11 +94,11 @@ Asks you to type `yes`. Without that answer, the task stops ("Cancelled."). It t
 
 Creates the gRPC link CA with `step certificate create "boiste gRPC CA" ... --profile root-ca --no-password --insecure --not-after 87600h` (10 years).
 
-| Writes                              | Mode           |
-| ----------------------------------- | -------------- |
+| Writes                                | Mode           |
+| ------------------------------------- | -------------- |
 | `<state>/run/` and `<state>/run/pki/` | 0700           |
-| `<state>/run/pki/ca.crt`             | `step` default |
-| `<state>/run/pki/ca.key`             | 0600           |
+| `<state>/run/pki/ca.crt`              | `step` default |
+| `<state>/run/pki/ca.key`              | 0600           |
 
 If `ca.key` already exists, the task does nothing: it prints `gRPC CA already present`. Prerequisite: the `step` tool.
 
@@ -106,9 +106,9 @@ If `ca.key` already exists, the task does nothing: it prints `gRPC CA already pr
 
 Creates the host SSH CA.
 
-| Writes                                                                  | Mode |
-| ----------------------------------------------------------------------- | ---- |
-| `<state>/secrets/` and `<state>/ssh/`                                     | 0700 |
+| Writes                                                                   | Mode |
+| ------------------------------------------------------------------------ | ---- |
+| `<state>/secrets/` and `<state>/ssh/`                                    | 0700 |
 | `<state>/secrets/ssh-ca` (ed25519 key, no password, comment `boiste-ca`) | 0600 |
 | `<state>/ssh/ca.pub`                                                     | 0644 |
 

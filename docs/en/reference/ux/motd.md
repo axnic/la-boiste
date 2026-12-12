@@ -76,11 +76,11 @@ Unknown option or argument: cobra usage message, outside the envelope, stderr, c
 
 ## Transitions
 
-| Condition                          | View                 | Code |
-| ---------------------------------- | -------------------- | ---- |
-| server reachable, no faulty check  | V1                   | 0    |
-| server reachable, one faulty check | V2                   | 0    |
-| server unreachable                 | V3                   | 0    |
-| `~/work` unreadable                | V4                   | 0    |
+| Condition                          | View               | Code |
+| ---------------------------------- | ------------------ | ---- |
+| server reachable, no faulty check  | V1                 | 0    |
+| server reachable, one faulty check | V2                 | 0    |
+| server unreachable                 | V3                 | 0    |
+| `~/work` unreadable                | V4                 | 0    |
 | `/proc/loadavg` unreadable         | `Load` line absent | 0    |
-| unknown option                     | V5                   | 2    |
+| unknown option                     | V5                 | 2    |

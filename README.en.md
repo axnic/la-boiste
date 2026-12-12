@@ -51,12 +51,12 @@ The step-by-step walkthrough, with what to check at each step, is in the [tutori
 The agent is a program like any other: it can read everything it has access to, and act with everything it is given.
 The *boiste* limits what it can reach. It covers four risks.
 
-| Risk                                                                | What the *boiste* does                                                                                                                                                                                                                                  |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accessing your workstation's file system                            | The container sees only the files the *boiste* mounts into it: the gRPC authority certificate, the SSH authority public key, and a read-only shared folder. Your home folder is not mounted, and repositories live in a dedicated volume. |
-| Using credentials you would not want to give it                     | No private key from your workstation is in the container, and it cannot log in with a password or as root. Registry tokens are visible only to the service that uses them. Signatures go through your workstation's SSH agent.                |
-| Exploiting services that listen on your workstation's localhost     | The container cannot reach your workstation through `host.docker.internal`: a firewall rule blocks this address, and the agent does not have the rights to remove it.                                                                          |
-| Acting outside without explicit permission (pushing images, acting on Kubernetes clusters) | The *boiste* does not filter outbound traffic. The agent can act with any credential you give it, for example an MCP server you link. Link and provide only what you want it to use. |
+| Risk                                                                                       | What the *boiste* does                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accessing your workstation's file system                                                   | The container sees only the files the *boiste* mounts into it: the gRPC authority certificate, the SSH authority public key, and a read-only shared folder. Your home folder is not mounted, and repositories live in a dedicated volume. |
+| Using credentials you would not want to give it                                            | No private key from your workstation is in the container, and it cannot log in with a password or as root. Registry tokens are visible only to the service that uses them. Signatures go through your workstation's SSH agent.            |
+| Exploiting services that listen on your workstation's localhost                            | The container cannot reach your workstation through `host.docker.internal`: a firewall rule blocks this address, and the agent does not have the rights to remove it.                                                                     |
+| Acting outside without explicit permission (pushing images, acting on Kubernetes clusters) | The *boiste* does not filter outbound traffic. The agent can act with any credential you give it, for example an MCP server you link. Link and provide only what you want it to use.                                                      |
 
 What remains open:
 
@@ -76,16 +76,16 @@ in the [CLI reference](docs/en/reference/cli-utilisateur.md), and `boiste --help
 
 Two projects do the same kind of thing. They do not target the same need.
 
-| | **the *boiste*** | [coop](https://github.com/trailofbits/coop) | [paddock](https://github.com/vakovalskii/paddock) |
-| --- | --- | --- | --- |
-| License | MIT | Apache-2.0 | MIT |
-| Isolation | Container, shared kernel | One virtual machine per project | One container per user, `cap_drop: ALL` |
-| Where the agent runs | Your workstation | Your workstation (VM) | A server (VPS), browser access |
-| How you connect | SSH, from any client | `coop claude` or `coop codex` CLI | Web interface, password and 2FA |
-| Credentials | None in the container; signatures via the workstation's SSH agent | Optional direct pass-through, or a proxy that keeps credentials on the host | Per-user harness token, outbound network through a proxy chain |
-| Several people | No | No | Yes |
-| Agents | Claude Code by default | Claude Code, Codex, Grok Build | Codex today, others planned |
-| MCP servers | Linked to a vMCP, started by you | Depends on the VM | Built-in tools (CLI and skill) |
+|                      | **the *boiste***                                                  | [coop](https://github.com/trailofbits/coop)                                 | [paddock](https://github.com/vakovalskii/paddock)              |
+| -------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| License              | MIT                                                               | Apache-2.0                                                                  | MIT                                                            |
+| Isolation            | Container, shared kernel                                          | One virtual machine per project                                             | One container per user, `cap_drop: ALL`                        |
+| Where the agent runs | Your workstation                                                  | Your workstation (VM)                                                       | A server (VPS), browser access                                 |
+| How you connect      | SSH, from any client                                              | `coop claude` or `coop codex` CLI                                           | Web interface, password and 2FA                                |
+| Credentials          | None in the container; signatures via the workstation's SSH agent | Optional direct pass-through, or a proxy that keeps credentials on the host | Per-user harness token, outbound network through a proxy chain |
+| Several people       | No                                                                | No                                                                          | Yes                                                            |
+| Agents               | Claude Code by default                                            | Claude Code, Codex, Grok Build                                              | Codex today, others planned                                    |
+| MCP servers          | Linked to a vMCP, started by you                                  | Depends on the VM                                                           | Built-in tools (CLI and skill)                                 |
 
 What coop does better: a VM isolates the kernel, so a container flaw does not reach the workstation. What paddock does
 better: it serves several people from one server, with a browser and a proxy chain for blocked APIs.

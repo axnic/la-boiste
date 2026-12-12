@@ -171,13 +171,13 @@ Seuls les octets de sshd vont sur stdout. Fiche : [ux/ssh.md](ux/ssh.md).
 
 Commande cachée. `ssh`, `wake` et `up` la lancent détachée, avec sortie dans `<état>/supervisor.log`. Elle n'est pas faite pour un usage direct. Composant : [../explanation/composants/superviseur.md](../explanation/composants/superviseur.md). Fiche : [ux/supervisor.md](ux/supervisor.md).
 
-| Élément            | Valeur                                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Socket             | `<état>/supervisor.sock`, mode 0600, connexions d'un autre utilisateur fermées, sans TLS.                                                   |
-| Verrou             | `flock` sur `<état>/supervisor.sock.lock`. Un second superviseur sort avec `superviseur déjà lancé`.                                        |
-| Tour               | Toutes les 15 secondes.                                                                                                                     |
-| Relais de ports    | Synchronisé toutes les 5 secondes.                                                                                                          |
-| Délai d'inactivité | `BOISTE_IDLE_MINUTES`, défaut 30, `0` : jamais d'arrêt. Une autre valeur (non entière ou négative) arrête le démarrage.                     |
+| Élément            | Valeur                                                                                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Socket             | `<état>/supervisor.sock`, mode 0600, connexions d'un autre utilisateur fermées, sans TLS.                                                     |
+| Verrou             | `flock` sur `<état>/supervisor.sock.lock`. Un second superviseur sort avec `superviseur déjà lancé`.                                          |
+| Tour               | Toutes les 15 secondes.                                                                                                                       |
+| Relais de ports    | Synchronisé toutes les 5 secondes.                                                                                                            |
+| Délai d'inactivité | `BOISTE_IDLE_MINUTES`, défaut 30, `0` : jamais d'arrêt. Une autre valeur (non entière ou négative) arrête le démarrage.                       |
 | CA du lien gRPC    | Lue dans `<état>/run/pki`. Sans elle : `CA gRPC absente : <chemin>` : lancer `mise run install` (ou `mise run grpc:ca`) avant le superviseur. |
 
 Codes de sortie : 0 après un signal ou quand le conteneur de l'agent-sandbox est arrêté ; 10 après un arrêt pour inactivité ; 1 sur une erreur au démarrage.

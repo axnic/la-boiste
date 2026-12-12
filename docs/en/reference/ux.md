@@ -99,23 +99,23 @@ Each symbol has a single meaning. The symbols stay distinct without color.
 
 ## 4. Colors
 
-| Element                                                                             | Color             | SGR code   |
-| ----------------------------------------------------------------------------------- | ----------------- | ---------- |
-| Logo (the two lines of braille signs)                                               | white             | `97`       |
-| Title, to the right of the rail (in full, the word `boiste` included)               | gray              | `90`       |
-| Rail, frame, rule, `»` advice                                                       | dimmed            | `2`        |
-| Label of a table                                                                    | blue              | `94`       |
-| Result (after `:` in a free line)                                                   | dimmed            | `2`        |
-| Command quoted in a summary (`To check: boiste status.`, `run boiste up.`)          | dimmed and italic | `2;3`      |
-| Date of a `supervisor.log` line shown by `up` (`[2026-12-11 21:28:17]`)             | dimmed            | `2`        |
-| `✓`                                                                                 | green             | `32`       |
-| `▲`                                                                                 | yellow            | `33`       |
-| `✗`                                                                                 | red               | `31`       |
-| `●`                                                                                 | blue              | `94`       |
-| `?` and `–`                                                                         | dimmed            | `2`        |
-| Spinner and `◇`                                                                     | cyan              | `36`       |
-| Gauge: used part                                                                    | magenta           | `35`       |
-| Gauge: remainder                                                                    | dark gray         | `38;5;237` |
+| Element                                                                    | Color             | SGR code   |
+| -------------------------------------------------------------------------- | ----------------- | ---------- |
+| Logo (the two lines of braille signs)                                      | white             | `97`       |
+| Title, to the right of the rail (in full, the word `boiste` included)      | gray              | `90`       |
+| Rail, frame, rule, `»` advice                                              | dimmed            | `2`        |
+| Label of a table                                                           | blue              | `94`       |
+| Result (after `:` in a free line)                                          | dimmed            | `2`        |
+| Command quoted in a summary (`To check: boiste status.`, `run boiste up.`) | dimmed and italic | `2;3`      |
+| Date of a `supervisor.log` line shown by `up` (`[2026-12-11 21:28:17]`)    | dimmed            | `2`        |
+| `✓`                                                                        | green             | `32`       |
+| `▲`                                                                        | yellow            | `33`       |
+| `✗`                                                                        | red               | `31`       |
+| `●`                                                                        | blue              | `94`       |
+| `?` and `–`                                                                | dimmed            | `2`        |
+| Spinner and `◇`                                                            | cyan              | `36`       |
+| Gauge: used part                                                           | magenta           | `35`       |
+| Gauge: remainder                                                           | dark gray         | `38;5;237` |
 
 Rules:
 
@@ -190,28 +190,28 @@ The codes are decided in `internal/clirun/run.go`.
 
 Summary formats:
 
-| Situation              | Format                                 |
-| ---------------------- | -------------------------------------- |
-| Success                | `└─ <sentence>`                        |
-| Success with next step | `└─ To check: boiste status.`          |
-| Success with figure    | `└─ 2 prefix(es) declared.`            |
-| Failure                | `└─ ✗ <command> failed: see above.`    |
-| KO state               | `└─ ✗ State KO: see above.`            |
+| Situation              | Format                              |
+| ---------------------- | ----------------------------------- |
+| Success                | `└─ <sentence>`                     |
+| Success with next step | `└─ To check: boiste status.`       |
+| Success with figure    | `└─ 2 prefix(es) declared.`         |
+| Failure                | `└─ ✗ <command> failed: see above.` |
+| KO state               | `└─ ✗ State KO: see above.`         |
 
 ## 9. Titles per command
 
-| Command                               | Line 1                                   | Line 2                   |
-| ------------------------------------- | ---------------------------------------- | ------------------------ |
-| `up`                                  | Starting (`Updating` with `--upgrade`)   | the agent-sandbox        |
-| `down`                                | Stopping                                 | the stack                |
-| `status`, `boiste-agent status`       | State of                                 | the agent-sandbox        |
-| `mcp list`                            | MCP servers                              | linked to the vMCP       |
-| `mcp add`                             | Adding                                   | an MCP server            |
-| `mcp remove`                          | Removing                                 | an MCP server            |
-| `registry list`, `add`, `remove`      | OCI registries                           | read by zot              |
-| `registry refresh`, `status`, `token` | Tokens                                   | of the registries        |
-| `boiste-agent motd`                   | Welcome to                               | the boiste agent-sandbox |
-| `ssh`, `wake`, `supervisor run`       | no header                                |                          |
+| Command                               | Line 1                                 | Line 2                   |
+| ------------------------------------- | -------------------------------------- | ------------------------ |
+| `up`                                  | Starting (`Updating` with `--upgrade`) | the agent-sandbox        |
+| `down`                                | Stopping                               | the stack                |
+| `status`, `boiste-agent status`       | State of                               | the agent-sandbox        |
+| `mcp list`                            | MCP servers                            | linked to the vMCP       |
+| `mcp add`                             | Adding                                 | an MCP server            |
+| `mcp remove`                          | Removing                               | an MCP server            |
+| `registry list`, `add`, `remove`      | OCI registries                         | read by zot              |
+| `registry refresh`, `status`, `token` | Tokens                                 | of the registries        |
+| `boiste-agent motd`                   | Welcome to                             | the boiste agent-sandbox |
+| `ssh`, `wake`, `supervisor run`       | no header                              |                          |
 
 ## 10. Language
 

@@ -57,13 +57,13 @@ Run on the host, `boiste-agent status` does not reach the server and exits with 
 
 No options. Writes the login banner. The image's `/etc/zsh/zshrc` file calls it at each interactive zsh session, the shell of the `agent` user. The exit code is always 0. If the server cannot be reached, an `agent` line with `✗` gives the error.
 
-| Label             | Content                                                   |
-| ----------------- | --------------------------------------------------------- |
-| `User`            | `<user>@<machine>`                                 |
-| check lines       | The `status` lines.                                       |
-| `Disk (~/work)`   | Used and free space of the `~/work` volume, with a gauge. |
-| `Repositories`    | Number of `.git` entries up to 3 levels under `~/work`.   |
-| `Load`            | The first three fields of `/proc/loadavg`.                |
+| Label           | Content                                                   |
+| --------------- | --------------------------------------------------------- |
+| `User`          | `<user>@<machine>`                                        |
+| check lines     | The `status` lines.                                       |
+| `Disk (~/work)` | Used and free space of the `~/work` volume, with a gauge. |
+| `Repositories`  | Number of `.git` entries up to 3 levels under `~/work`.   |
+| `Load`          | The first three fields of `/proc/loadavg`.                |
 
 Sheet: [ux/motd.md](ux/motd.md).
 

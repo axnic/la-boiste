@@ -8,27 +8,27 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [fichi
 
 ## Inventaire
 
-| Tâche                                               | Rôle                                                                        |
-| --------------------------------------------------- | --------------------------------------------------------------------------- |
-| [`build`](#build)                                   | Compile `bin/boiste` et `bin/boiste-agent`.                                 |
-| [`test`](#test)                                     | `go vet` et tests unitaires.                                                |
-| [`lint`](#lint)                                     | Échoue si un fichier Go n'est pas formaté (`gofmt`). `lint:fix` le réécrit. |
-| [`test:integration`](#testintegration-teste2e)      | Tests d'intégration Go (Docker requis).                                     |
-| [`test:e2e`](#testintegration-teste2e)              | Suite de bout en bout (Docker requis).                                      |
-| [`security:audit`](#security)                       | `govulncheck` (réseau requis), après `security:secrets`.                    |
-| [`security:secrets`](#security)                     | `gitleaks` sur l'historique git, résultats caviardés.                       |
-| [`upgrade`](#upgrade)                               | `build`, puis `boiste up --upgrade`.                                        |
-| [`install`](#install)                               | Prépare l'hôte (appelle cinq tâches, puis `git:identity` et `image:build`). |
-| [`setup:dirs`](#setupdirs)                          | Dossiers d'état et `mcp.json` vide.                                         |
-| [`grpc:ca`](#grpcca)                                | CA du lien gRPC.                                                            |
-| [`ssh:ca`](#sshca)                                  | CA SSH de l'hôte.                                                           |
-| [`ssh:certificate:renew`](#sshcertificaterenew)     | Clé et certificat SSH de l'utilisateur.                                     |
-| [`ssh:config`](#sshconfig)                          | Bloc ssh `boiste` et `boiste-direct`.                                       |
-| [`git:identity`](#gitidentity)                      | Identité git de l'agent-sandbox, dans `.env`.                               |
-| [`image:build`](#imagebuild)                        | Construit les images de la pile (`docker compose build`), vMCP compris.     |
-| [`uninstall`](#uninstall)                           | Supprime la pile, l'état, la config et le bloc ssh.                         |
-| [`dotfiles:set`](#dotfilesset)                      | Enregistre le dépôt de dotfiles et reconstruit l'image.                     |
-| [`dotfiles:unset`](#dotfilesunset)                  | Retire le dépôt de dotfiles et reconstruit l'image.                         |
+| Tâche                                           | Rôle                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------- |
+| [`build`](#build)                               | Compile `bin/boiste` et `bin/boiste-agent`.                                 |
+| [`test`](#test)                                 | `go vet` et tests unitaires.                                                |
+| [`lint`](#lint)                                 | Échoue si un fichier Go n'est pas formaté (`gofmt`). `lint:fix` le réécrit. |
+| [`test:integration`](#testintegration-teste2e)  | Tests d'intégration Go (Docker requis).                                     |
+| [`test:e2e`](#testintegration-teste2e)          | Suite de bout en bout (Docker requis).                                      |
+| [`security:audit`](#security)                   | `govulncheck` (réseau requis), après `security:secrets`.                    |
+| [`security:secrets`](#security)                 | `gitleaks` sur l'historique git, résultats caviardés.                       |
+| [`upgrade`](#upgrade)                           | `build`, puis `boiste up --upgrade`.                                        |
+| [`install`](#install)                           | Prépare l'hôte (appelle cinq tâches, puis `git:identity` et `image:build`). |
+| [`setup:dirs`](#setupdirs)                      | Dossiers d'état et `mcp.json` vide.                                         |
+| [`grpc:ca`](#grpcca)                            | CA du lien gRPC.                                                            |
+| [`ssh:ca`](#sshca)                              | CA SSH de l'hôte.                                                           |
+| [`ssh:certificate:renew`](#sshcertificaterenew) | Clé et certificat SSH de l'utilisateur.                                     |
+| [`ssh:config`](#sshconfig)                      | Bloc ssh `boiste` et `boiste-direct`.                                       |
+| [`git:identity`](#gitidentity)                  | Identité git de l'agent-sandbox, dans `.env`.                               |
+| [`image:build`](#imagebuild)                    | Construit les images de la pile (`docker compose build`), vMCP compris.     |
+| [`uninstall`](#uninstall)                       | Supprime la pile, l'état, la config et le bloc ssh.                         |
+| [`dotfiles:set`](#dotfilesset)                  | Enregistre le dépôt de dotfiles et reconstruit l'image.                     |
+| [`dotfiles:unset`](#dotfilesunset)              | Retire le dépôt de dotfiles et reconstruit l'image.                         |
 
 Les outils épinglés dans `[tools]` : `go`, `node` et `npm:@commitlint/cli` (`ci:commitlint`), `gitleaks` (`security:secrets`), `bats` (suite e2e) et `step` (smallstep, pour `grpc:ca`). `mise install` les installe.
 

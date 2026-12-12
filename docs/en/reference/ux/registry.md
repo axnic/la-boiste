@@ -8,10 +8,10 @@ Related pages: [common rules](../ux.md), [commands](../cli-utilisateur.md#regist
 
 Titles:
 
-| Subcommands                  | Line 1          | Line 2          |
-| ---------------------------- | --------------- | --------------- |
-| `list`, `add`, `remove`      | `OCI registries` | `read by zot`   |
-| `refresh`, `status`, `token` | `Tokens`        | `of the registries` |
+| Subcommands                  | Line 1           | Line 2              |
+| ---------------------------- | ---------------- | ------------------- |
+| `list`, `add`, `remove`      | `OCI registries` | `read by zot`       |
+| `refresh`, `status`, `token` | `Tokens`         | `of the registries` |
 
 In the blocks below, `… header …` replaces the header and the rail.
 
@@ -35,13 +35,13 @@ If `config.json` is invalid: `✗  reading config.json: invalid`, the error in a
 
 `boiste registry add <host>/<prefix> [--creds <module>]`.
 
-| Case                                   | Screen                                                                                                                                                                                                          | Code |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| Case                                   | Screen                                                                                                                                                                                                       | Code |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
 | New prefix                             | `✓  adding <host>/<prefix>: added, anonymous access` (or `added, token <module>`), advice `» the supervisor recreates the registry, when the sessions are closed if one is open.`, then `└─ Registry added.` | 0    |
-| Prefix already declared                | `●  <host>/<prefix>: already present`, then `└─ Nothing to write.`                                                                                                                                                  | 0    |
-| Prefix covered by a shorter prefix     | `●  <host>/<prefix>: already covered by <host>/<shorter prefix>`, then `└─ Nothing to write.`                                                                                                                  | 0    |
-| Specification, module or write refused | `✗  adding <spec>: <reason>`, then `└─ ✗ Registry not added.`                                                                                                                                               | 1    |
-| `config.json` invalid                  | `✗  reading config.json: invalid`, detail, `└─ ✗ Registry not added.`                                                                                                                                     | 1    |
+| Prefix already declared                | `●  <host>/<prefix>: already present`, then `└─ Nothing to write.`                                                                                                                                           | 0    |
+| Prefix covered by a shorter prefix     | `●  <host>/<prefix>: already covered by <host>/<shorter prefix>`, then `└─ Nothing to write.`                                                                                                                | 0    |
+| Specification, module or write refused | `✗  adding <spec>: <reason>`, then `└─ ✗ Registry not added.`                                                                                                                                                | 1    |
+| `config.json` invalid                  | `✗  reading config.json: invalid`, detail, `└─ ✗ Registry not added.`                                                                                                                                        | 1    |
 
 With `--creds static`, the token is read from stdin before anything else. A terminal or an empty token is refused: `✗  adding <spec>: the token is read on stdin, not in a terminal (...)` or `empty token, nothing written`, then `└─ ✗ Registry not added.` Nothing is written. With a valid token, the command stores the token (`✓  Token of <host>: saved outside the repository (mode 600)`), refreshes it (see `refresh`), and ends with `└─ registry added, token saved.`
 
@@ -49,22 +49,22 @@ With `--creds static`, the token is read from stdin before anything else. A term
 
 `boiste registry remove <host>/<prefix>`.
 
-| Case                                 | Screen                                                                         | Code |
-| ------------------------------------ | ------------------------------------------------------------------------------ | ---- |
+| Case                                 | Screen                                                                        | Code |
+| ------------------------------------ | ----------------------------------------------------------------------------- | ---- |
 | Prefix removed                       | `✓  removing <spec>: removed`, the same reload advice, `└─ Registry removed.` | 0    |
-| Prefix absent                        | `●  <spec>: absent`, `└─ Nothing to remove.`                                     | 0    |
-| Invalid specification or write fails | `✗  removing <spec>: <reason>`, `└─ ✗ Registry not removed.`                 | 1    |
-| `config.json` invalid                | `✗  reading config.json: invalid`, detail, `└─ ✗ Registry not removed.`    | 1    |
+| Prefix absent                        | `●  <spec>: absent`, `└─ Nothing to remove.`                                  | 0    |
+| Invalid specification or write fails | `✗  removing <spec>: <reason>`, `└─ ✗ Registry not removed.`                  | 1    |
+| `config.json` invalid                | `✗  reading config.json: invalid`, detail, `└─ ✗ Registry not removed.`       | 1    |
 
 ## refresh
 
 `boiste registry refresh [<host>|<host>/<prefix>]`. Each requested host has a line with a spinner: `Token of <host>`.
 
-| Result for a host       | Line                                                                                          |
-| ----------------------- | --------------------------------------------------------------------------------------------- |
-| Token obtained          | `✓  Token of <host>: written`                                                                  |
+| Result for a host       | Line                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| Token obtained          | `✓  Token of <host>: written`                                                             |
 | Failure, old token kept | `▲  Token of <host>: previous token kept`, then `✗  Token of <host> (<module>): <reason>` |
-| Failure, no old token   | `✗  Token of <host> (<module>): <reason>`                                                    |
+| Failure, no old token   | `✗  Token of <host> (<module>): <reason>`                                                 |
 
 Summaries:
 
@@ -96,7 +96,7 @@ No token value is displayed.
 
 `boiste registry token <host>`: replaces the token of a host declared with `--creds static`. The token is read from stdin.
 
-| Case                                                   | Screen                                                                                                       | Code |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ---- |
+| Case                                                   | Screen                                                                                                          | Code |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ---- |
 | Success                                                | `✓  Token of <host>: saved outside the repository (mode 600)`, the refresh line, `└─ Token of <host> replaced.` | 0    |
-| Terminal, empty token, host not declared with `static` | `✗  Token of <host>: <reason>`, `└─ ✗ No token saved.`                                              | 1    |
+| Terminal, empty token, host not declared with `static` | `✗  Token of <host>: <reason>`, `└─ ✗ No token saved.`                                                          | 1    |

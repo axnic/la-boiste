@@ -41,8 +41,8 @@ Dans `~/.local/state/boiste` :
 | --------------------- | ------------------------------------------------------ |
 | `secrets/ssh-ca`      | Clé privée de la CA. Elle ne quitte jamais l'hôte.     |
 | `ssh/ca.pub`          | Moitié publique de la CA. Montée dans l'agent-sandbox. |
-| `ssh/boiste`          | Votre clé privée.                                         |
-| `ssh/boiste-cert.pub` | Votre certificat.                                        |
+| `ssh/boiste`          | Votre clé privée.                                      |
+| `ssh/boiste-cert.pub` | Votre certificat.                                      |
 
 ## Si vous perdez la CA
 

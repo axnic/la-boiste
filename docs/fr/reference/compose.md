@@ -16,15 +16,15 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [fichi
 
 ## Services
 
-| Service         | Image                                                                               | Redémarrage      | Dépend de                                      |
-| --------------- | ----------------------------------------------------------------------------------- | ---------------- | ---------------------------------------------- |
-| `guard`         | construite depuis `images/guard`                                                    | `unless-stopped` | rien                                           |
+| Service         | Image                                                                               | Redémarrage      | Dépend de                                                                 |
+| --------------- | ----------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------- |
+| `guard`         | construite depuis `images/guard`                                                    | `unless-stopped` | rien                                                                      |
 | `agent-sandbox` | construite depuis `images/agent-sandbox/Dockerfile` (contexte : la racine du dépôt) | `unless-stopped` | `guard` (en bonne santé), `buildkit` (démarré), `docker` (en bonne santé) |
-| `vmcp`          | construite depuis `images/vmcp`                                                     | `unless-stopped` | rien                                           |
-| `registry`      | `ghcr.io/project-zot/zot:v2.1.23` (fixée par empreinte)                             | `unless-stopped` | rien                                           |
-| `buildkit`      | `moby/buildkit:v0.35.1-rootless` (fixée par empreinte)                              | `unless-stopped` | rien                                           |
-| `docker-guard`  | construite depuis `images/guard`                                                    | `unless-stopped` | rien                                           |
-| `docker`        | `docker:28-dind-rootless` (fixée par empreinte), construite depuis `images/docker`  | `unless-stopped` | `docker-guard` (en bonne santé)                |
+| `vmcp`          | construite depuis `images/vmcp`                                                     | `unless-stopped` | rien                                                                      |
+| `registry`      | `ghcr.io/project-zot/zot:v2.1.23` (fixée par empreinte)                             | `unless-stopped` | rien                                                                      |
+| `buildkit`      | `moby/buildkit:v0.35.1-rootless` (fixée par empreinte)                              | `unless-stopped` | rien                                                                      |
+| `docker-guard`  | construite depuis `images/guard`                                                    | `unless-stopped` | rien                                                                      |
+| `docker`        | `docker:28-dind-rootless` (fixée par empreinte), construite depuis `images/docker`  | `unless-stopped` | `docker-guard` (en bonne santé)                                           |
 
 Services que `boiste up` et le superviseur démarrent :
 

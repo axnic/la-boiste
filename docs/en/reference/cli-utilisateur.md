@@ -82,19 +82,19 @@ No options. Asks the supervisor for its checks and prints them, one line per che
 
 A group with no action of its own: `boiste mcp` alone prints the group's help. Guide: [../how-to/mcp.md](../how-to/mcp.md). Sheet: [ux/mcp.md](ux/mcp.md).
 
-| Subcommand   | Arguments     | Effect                                                                                                                                 |
-| ------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp list`   | none          | Prints each `mcp.json` entry with its state, then `N MCP reachable, M failing.` (with `, K unknown status` if K > 0). Writes nothing. |
-| `mcp add`    | `<name> <url>` | Adds the entry to `mcp.json`, regenerates `vmcp.yaml`, then notifies the supervisor.                                                   |
-| `mcp remove` | `<name>`       | Removes the entry, regenerates `vmcp.yaml`, then notifies the supervisor.                                                              |
+| Subcommand   | Arguments      | Effect                                                                                                                                |
+| ------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp list`   | none           | Prints each `mcp.json` entry with its state, then `N MCP reachable, M failing.` (with `, K unknown status` if K > 0). Writes nothing. |
+| `mcp add`    | `<name> <url>` | Adds the entry to `mcp.json`, regenerates `vmcp.yaml`, then notifies the supervisor.                                                  |
+| `mcp remove` | `<name>`       | Removes the entry, regenerates `vmcp.yaml`, then notifies the supervisor.                                                             |
 
 Rules for `mcp add`:
 
 | Item       | Rule                                                                                                                                                                                                                                                                                          |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<name>`    | Lowercase letters, digits and `-` (`^[a-z0-9-]+$`).                                                                                                                                                                                                                                           |
+| `<name>`   | Lowercase letters, digits and `-` (`^[a-z0-9-]+$`).                                                                                                                                                                                                                                           |
 | `<url>`    | `http` or `https` scheme, host present, no credentials in the URL (`user:pass@`), no parameter whose name contains `bearer`, `authorization`, `token`, `secret`, `password`, `api-key`, `api_key`, `apikey`, `key`, `sig`, `session`, `cookie`, `credentials` or `pwd` (upper or lower case). |
-| Duplicate  | Refused: `"<name>" is already in <mcp.json> (mcp remove first)`.                                                                                                                                                                                                                             |
+| Duplicate  | Refused: `"<name>" is already in <mcp.json> (mcp remove first)`.                                                                                                                                                                                                                              |
 | Type       | `mcp add` writes `type: http`.                                                                                                                                                                                                                                                                |
 | Validation | `vmcp.yaml` is validated before anything is written, by `thv vmcp validate` in a throwaway container of the `boiste-vmcp:0.68.0` image (`BOISTE_VMCP_IMAGE` changes the image). The container has `--pull never --network none --read-only`.                                                  |
 
@@ -112,26 +112,26 @@ Only `url` entries are linked. An entry with `disabled: true` or a stdio entry (
 
 A group with no action of its own. Guide: [../how-to/registry.md](../how-to/registry.md). Sheet: [ux/registry.md](ux/registry.md).
 
-| Subcommand         | Arguments and options                  | Effect                                                                                     |
-| ------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `registry list`    | none                                   | One line per prefix: `<host>/<prefix>  [anonymous]` or `[token <module>]`.                  |
+| Subcommand         | Arguments and options                 | Effect                                                                                     |
+| ------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `registry list`    | none                                  | One line per prefix: `<host>/<prefix>  [anonymous]` or `[token <module>]`.                 |
 | `registry add`     | `<host>/<prefix>`, `--creds <module>` | Adds a prefix.                                                                             |
 | `registry remove`  | `<host>/<prefix>`                     | Removes a prefix.                                                                          |
-| `registry refresh` | `[<host>\|<host>/<prefix>]`            | Asks for the tokens again and writes `credentials.json`.                                   |
-| `registry status`  | none                                   | One line per host with a token: module, token obtained or not, dates. Never a value.       |
-| `registry token`   | `<host>`                               | Replaces the token of a host declared with `--creds static`. The token is read from stdin. |
+| `registry refresh` | `[<host>\|<host>/<prefix>]`           | Asks for the tokens again and writes `credentials.json`.                                   |
+| `registry status`  | none                                  | One line per host with a token: module, token obtained or not, dates. Never a value.       |
+| `registry token`   | `<host>`                              | Replaces the token of a host declared with `--creds static`. The token is read from stdin. |
 
 Rules for `registry add`:
 
-| Item              | Rule                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Host              | Lowercase DNS name, without port or scheme.                                                                                                                  |
-| Prefix            | At least one segment (`project` or `project/repository`), in lowercase, digits, `.`, `_`, `-`.                                                                      |
-| Wildcard          | Forbidden: `* ? [ ] { } $ < >`.                                                                                                                              |
-| `--creds`         | `gcr`, `gh` or `static`. The default is `gcr` for a GCR host (`gcr.io`, `<region>.gcr.io`, `<region>-docker.pkg.dev`), otherwise anonymous access.           |
-| Modules and hosts | `gcr`: GCR hosts only. `gh`: `ghcr.io` only. `static`: the hosts declared with `--creds static`. A module that does not accept the host is refused.          |
+| Item              | Rule                                                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Host              | Lowercase DNS name, without port or scheme.                                                                                                                        |
+| Prefix            | At least one segment (`project` or `project/repository`), in lowercase, digits, `.`, `_`, `-`.                                                                     |
+| Wildcard          | Forbidden: `* ? [ ] { } $ < >`.                                                                                                                                    |
+| `--creds`         | `gcr`, `gh` or `static`. The default is `gcr` for a GCR host (`gcr.io`, `<region>.gcr.io`, `<region>-docker.pkg.dev`), otherwise anonymous access.                 |
+| Modules and hosts | `gcr`: GCR hosts only. `gh`: `ghcr.io` only. `static`: the hosts declared with `--creds static`. A module that does not accept the host is refused.                |
 | `--creds static`  | Reads the token from stdin the first time for this host. A terminal is refused. An empty token is refused (`empty token, nothing written`) and nothing is written. |
-| Duplicate         | A prefix already present or covered by a shorter prefix of the same host writes nothing.                                                                     |
+| Duplicate         | A prefix already present or covered by a shorter prefix of the same host writes nothing.                                                                           |
 
 After a write, the command writes `buildkitd.toml`, then the zot files, then `config.json`, then sends `Refresh(TARGET_REGISTRY)` to the supervisor if it is running. The supervisor recreates `registry` and `buildkit` when the sessions close, if there are any. Without a supervisor, the change is picked up at the next `up`.
 
@@ -173,8 +173,8 @@ Hidden command. `ssh`, `wake` and `up` start it detached, with output in `<state
 
 | Item               | Value                                                                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Socket             | `<state>/supervisor.sock`, mode 0600, connections from another user closed, no TLS.                                                          |
-| Lock               | `flock` on `<state>/supervisor.sock.lock`. A second supervisor exits with `supervisor already running`.                                          |
+| Socket             | `<state>/supervisor.sock`, mode 0600, connections from another user closed, no TLS.                                                         |
+| Lock               | `flock` on `<state>/supervisor.sock.lock`. A second supervisor exits with `supervisor already running`.                                     |
 | Cycle              | Every 15 seconds.                                                                                                                           |
 | Port relay         | Synchronized every 5 seconds.                                                                                                               |
 | Inactivity timeout | `BOISTE_IDLE_MINUTES`, default 30, `0`: never stops. Any other value (non-integer or negative) stops the startup.                           |

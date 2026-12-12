@@ -79,4 +79,4 @@ Un nom absent de `mcp.json` donne `✗  Retrait de <nom> : pas de backend "<nom>
 | `add`, `remove` | validation refusée                     | `✗` avec le détail, rien d'écrit    | 1    |
 | `add`, `remove` | écritures faites, vMCP mis à jour      | résumé de succès                    | 0    |
 | `add`, `remove` | écritures faites, mise à jour en échec | `✗` et résumé d'échec               | 1    |
-| toutes          | argument manquant                      | erreur d'usage de cobra              | 2    |
+| toutes          | argument manquant                      | erreur d'usage de cobra             | 2    |

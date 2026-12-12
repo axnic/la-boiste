@@ -6,10 +6,10 @@ Pages liées : [cycle de vie](cycle-de-vie.md), [interactions entre composants](
 
 ## En bref
 
-| Commande      | Qui l'appelle                 | Ce qu'elle fait                                                                                      | Ce qu'elle ne fait pas                                  |
-| ------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `boiste up`   | vous                          | Construit les images, puis démarre la pile : agent-sandbox, registry, et vMCP s'il y a des backends. | Elle ne relaie aucune connexion.                        |
-| `boiste wake` | vous, ou un script            | Démarre le superviseur s'il ne tourne pas, puis relance son délai d'inactivité.                      | Elle ne démarre pas l'agent-sandbox.                    |
+| Commande      | Qui l'appelle                 | Ce qu'elle fait                                                                                      | Ce qu'elle ne fait pas                                      |
+| ------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `boiste up`   | vous                          | Construit les images, puis démarre la pile : agent-sandbox, registry, et vMCP s'il y a des backends. | Elle ne relaie aucune connexion.                            |
+| `boiste wake` | vous, ou un script            | Démarre le superviseur s'il ne tourne pas, puis relance son délai d'inactivité.                      | Elle ne démarre pas l'agent-sandbox.                        |
 | `boiste ssh`  | le `ProxyCommand` du bloc ssh | Ouvre une session, démarre l'agent-sandbox si besoin, puis relaie la connexion.                      | Vous ne la lancez pas à la main : vous lancez `ssh boiste`. |
 
 ## `up` : construire et démarrer la pile

@@ -14,14 +14,14 @@ Title: `MCP servers` / `linked to the vMCP`. The command writes no file.
 
 One line per `mcp.json` entry, sorted by name. The label is the entry name.
 
-| Case                                                                                             | Symbol | Text                                                  |
-| ------------------------------------------------------------------------------------------------ | ------ | ----------------------------------------------------- |
-| The vMCP reports the entry healthy                                                               | `✓`    | the URL                                               |
-| The vMCP reports the entry failing                                                               | `✗`    | the reason (`failing` if it is empty)              |
-| Valid `url` entry that the vMCP does not report (supervisor stopped, or backend not yet re-read) | `✓`    | the URL                                               |
+| Case                                                                                             | Symbol | Text                                          |
+| ------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------- |
+| The vMCP reports the entry healthy                                                               | `✓`    | the URL                                       |
+| The vMCP reports the entry failing                                                               | `✗`    | the reason (`failing` if it is empty)         |
+| Valid `url` entry that the vMCP does not report (supervisor stopped, or backend not yet re-read) | `✓`    | the URL                                       |
 | stdio entry                                                                                      | `▲`    | `ignored: stdio server, only URLs are linked` |
-| Disabled entry                                                                                   | `▲`    | `ignored, disabled`                                   |
-| Entry refused by the rules (name, URL, headers)                                                  | `▲`    | the reason                                            |
+| Disabled entry                                                                                   | `▲`    | `ignored, disabled`                           |
+| Entry refused by the rules (name, URL, headers)                                                  | `▲`    | the reason                                    |
 
 An entry that is not a valid `url` entry stays `▲` even if the supervisor state mentions it.
 
@@ -43,10 +43,10 @@ Code 0. If `mcp.json` cannot be read: a `✗` line with the cause, then `└─ 
 
 Lines, in order:
 
-| Line                                                                                                                     | Meaning                                          |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| `✓  vmcp.yaml validation: valid`                                                                                    | `thv vmcp validate` accepted the generated file. |
-| `✓  writing mcp.json: <name> added`                                                                                 | The files are written.                           |
+| Line                                                                                                            | Meaning                                          |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `✓  vmcp.yaml validation: valid`                                                                                | `thv vmcp validate` accepted the generated file. |
+| `✓  writing mcp.json: <name> added`                                                                             | The files are written.                           |
 | `▲  Updating the vMCP: reloaded by the supervisor, the MCP sessions in progress are cut; the clients reconnect` | The supervisor received the request.             |
 
 Summary: `└─ <name> linked to the vMCP.`
