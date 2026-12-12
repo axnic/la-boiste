@@ -127,6 +127,7 @@ type server struct {
 	started time.Time
 
 	mu        sync.Mutex
+	startMu   sync.Mutex      // one session starts the agent-sandbox; the others wait for its sshd
 	sessions  int             // open Session streams: one per ssh connection
 	idleSince time.Time       // the last moment the agent-sandbox was in use, or the last command received
 	ports     int             // relays open, as the last sync left them
@@ -413,6 +414,15 @@ func (s *server) endSession() {
 // waitSSHD brings the agent-sandbox up when its sshd does not answer, and waits up to SSHWait for the banner. send tells the
 // client each step begun, so that it can show it; nothing is sent when sshd already answers.
 func (s *server) waitSSHD(ctx context.Context, send func(step string) error) error {
+	if s.sshdUp() {
+		return nil
+	}
+
+	// Sessions that arrive together must not each start the agent-sandbox: the first one starts it and waits for its
+	// sshd, the others find sshd up once they hold the lock.
+	s.startMu.Lock()
+	defer s.startMu.Unlock()
+
 	if s.sshdUp() {
 		return nil
 	}

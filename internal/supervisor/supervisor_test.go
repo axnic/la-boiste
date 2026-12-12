@@ -6,6 +6,8 @@ import (
 	"github.com/axnic/boiste/internal/exec"
 	"os"
 	"reflect"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -340,5 +342,56 @@ func TestRoundDuringUpDoesNotStop(t *testing.T) {
 
 	if _, stop := s.round(time.Now()); !stop {
 		t.Fatal("round after the up did not stop the supervisor with the container absent")
+	}
+}
+
+// Sessions that arrive together start the agent-sandbox once: the first starts it, the others wait for its sshd.
+func TestSimultaneousSessionsStartOnce(t *testing.T) {
+	var starts atomic.Int32
+	var up atomic.Bool
+
+	sshd := func(...string) (exec.Result, error) {
+		if !up.Load() {
+			return exec.Result{Stdout: "  sl  local_address rem_address   st\n"}, nil
+		}
+
+		return exec.Result{Stdout: "  sl  local_address rem_address   st\n   0: 00000000:0016 00000000:0000 0A\n"}, nil
+	}
+	s := &server{cfg: Config{
+		InSandbox: sshd,
+		SSHWait:   5 * time.Second,
+		Start: func() error {
+			starts.Add(1)
+			time.Sleep(100 * time.Millisecond)
+			up.Store(true)
+
+			return nil
+		},
+	}}
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 3)
+
+	for range 3 {
+		wg.Add(1)
+
+		go func() {
+			defer wg.Done()
+
+			errs <- s.waitSSHD(context.Background(), func(string) error { return nil })
+		}()
+	}
+
+	wg.Wait()
+	close(errs)
+
+	for err := range errs {
+		if err != nil {
+			t.Errorf("session: %v", err)
+		}
+	}
+
+	if got := starts.Load(); got != 1 {
+		t.Errorf("Start ran %d times, want once", got)
 	}
 }
