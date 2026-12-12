@@ -91,6 +91,9 @@ run = "commitlint --verbose"
 
 [tasks.build]
 description = "Compile the Go packages, the host binary bin/boiste that the ssh ProxyCommand runs, and bin/boiste-agent (the agent-sandbox binary)"
+# sources and outputs: mise skips the task when no Go source changed and both binaries exist.
+sources = ["**/*.go", "go.mod", "go.sum"]
+outputs = ["bin/boiste", "bin/boiste-agent"]
 run = [
   "go build -trimpath ./...",
   "go build -trimpath -o bin/boiste ./cmd/boiste",
