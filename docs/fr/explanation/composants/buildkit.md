@@ -1,6 +1,6 @@
 # À propos de buildkit
 
-`buildkit` (service compose `buildkit`) construit les images demandées depuis l'agent-sandbox. L'agent-sandbox n'a ni socket Docker ni identifiant.
+`buildkit` (service compose `buildkit`) construit les images demandées depuis l'agent-sandbox. L'agent-sandbox n'a ni socket Docker de l'hôte ni identifiant.
 
 ## Pourquoi un moteur de construction séparé
 
@@ -26,7 +26,7 @@ Le parcours complet d'une image privée (agent-sandbox, buildkit, zot, registre 
 ## Ce qu'il ne fait pas
 
 - Il ne pousse rien. Il n'a pas d'identifiant de registre, et `registry` refuse les écritures. Une construction produit un cache local ou une archive OCI.
-- Il n'a pas de socket Docker.
+- Il n'a pas le socket Docker de l'hôte.
 - À l'inactivité, il est arrêté avec toute la pile. Son cache est dans le volume `buildkit-cache`, qui est conservé.
 - Il n'est pas dans le réseau de [guard](guard.md). Les règles de `guard` ne s'appliquent pas aux étapes de construction. Elles peuvent joindre internet. Le chemin de ces étapes vers le loopback de l'hôte n'est pas testé.
 - Il n'a pas d'authentification et pas de TLS. Tout conteneur du réseau compose peut le joindre.
@@ -53,7 +53,7 @@ Les profils `seccomp` et `apparmor` sont désactivés pour ce seul service. C'es
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [guard](guard.md)       | `cap_drop: ALL`, seule capacité ajoutée `NET_ADMIN`, `no-new-privileges`. Il pose la règle de refus vers l'hôte, hors de portée de l'agent-sandbox. | Il ne filtre que l'adresse de `host.docker.internal`.                                                                                                            |
 | [registry](registry.md) | Lecture seule : personne n'a d'identifiant pour écrire. Les jetons restent sur l'hôte, dans un dossier monté dans ce seul service.                  | Pas de `cap_drop` ni de `no-new-privileges` dans `compose.yaml`.                                                                                                 |
-| buildkit                | Rootless. Aucun identifiant de registre, pas de socket Docker.                                                                                      | `seccomp` et `apparmor` désactivés. Pas d'authentification ni de TLS : tout conteneur du réseau compose peut le joindre. Il n'est pas dans le réseau de `guard`. |
+| buildkit                | Rootless. Aucun identifiant de registre, pas de socket Docker de l'hôte.                                                                                      | `seccomp` et `apparmor` désactivés. Pas d'authentification ni de TLS : tout conteneur du réseau compose peut le joindre. Il n'est pas dans le réseau de `guard`. |
 
 ## Fonctionnement
 

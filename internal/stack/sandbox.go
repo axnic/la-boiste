@@ -20,7 +20,7 @@ type Config struct {
 
 // upServices are the services `up` starts: the agent-sandbox, the registry it reads through (registry:5000: no depends_on
 // links it), and the vMCP when the project has one and there are backends (vmcp.yaml exists only with backends, the
-// rule wake uses too). compose adds guard and buildkit, which the agent-sandbox depends on.
+// rule wake uses too). compose adds guard, buildkit, docker and docker-guard, which the agent-sandbox depends on.
 func (c Config) upServices() []string {
 	services := []string{AgentSandbox, "registry"}
 	if _, err := os.Stat(filepath.Join(c.State, "vmcp", "vmcp.yaml")); c.VMCP && err == nil {
@@ -39,5 +39,5 @@ func (c Config) downServices() []string {
 		services = append(services, "vmcp")
 	}
 
-	return append(services, "guard", "registry", "buildkit")
+	return append(services, "guard", "registry", "buildkit", "docker", "docker-guard")
 }

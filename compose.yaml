@@ -15,6 +15,10 @@ name: ${BOISTE_PROJECT:-boiste}
 networks:
   default:
     name: ${BOISTE_PROJECT:-boiste}
+  # The network of the Docker daemon for the agent's containers: separate from the stack, so they never reach the vMCP,
+  # zot or BuildKit by name or address.
+  docker:
+    name: ${BOISTE_PROJECT:-boiste}-docker
 
 services:
   # Owns the network namespace of agent-sandbox and refuses the host's loopback (host.docker.internal) from the
@@ -60,9 +64,13 @@ services:
         condition: service_healthy
       buildkit:
         condition: service_started
+      docker:
+        condition: service_healthy
     environment:
       # boiste detects the agent-sandbox with this and the hostname.
       BOISTE_INSIDE: "1"
+      # The rootless Docker daemon the agent drives: its socket is in the docker-sock volume, mounted below.
+      DOCKER_HOST: unix:///run/boiste-docker/docker.sock
       # Public key (`git config user.signingkey` on the host) that signs commits made in
       # the agent-sandbox; the private half stays in the host's SSH agent, reached through the forwarded SSH agent.
       # Read from .env (not versioned, see .env.example), written by `mise run install`. Empty = commits are not signed.
@@ -76,6 +84,7 @@ services:
       - agent-work:/home/agent/work # repos and worktrees live here, not on the host
       - claude-home:/home/agent/.claude # `claude login` done in the agent-sandbox, settings, history
       - ssh-hostkeys:/etc/ssh/keys
+      - docker-sock:/run/boiste-docker # the socket of the Docker daemon (docker service)
       # A client's own volumes go in compose.override.yaml, read beside this file (override/).
       # The CA of the gRPC link (made by `mise run grpc:ca`) lives in the state dir, run/pki: not in share/, not in the
       # repo.
@@ -194,8 +203,61 @@ services:
         bind:
           create_host_path: false
 
+  # The network owner of the Docker daemon, as guard is for the agent-sandbox: it refuses the host address from the
+  # namespace, so the containers of the daemon (which run in it) cannot reach the host. Its ready file is written once
+  # the rule is set, and the daemon starts only then.
+  docker-guard:
+    build: ./images/guard
+    user: "0:0"
+    init: true
+    restart: unless-stopped
+    networks: [docker]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # resolved by the guard entrypoint
+    healthcheck:
+      test: ["CMD", "test", "-f", "/run/guard.ready"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Rootless Docker, the daemon the agent runs its containers with (DOCKER_HOST). Its containers run in a user namespace
+  # of this daemon, in the namespace of docker-guard, and reach the internet only. No host mount, no published port. The
+  # socket is in the docker-sock volume, shared with the agent-sandbox alone.
+  # Privileges, all needed by rootless dockerd and by the containers it runs: seccomp, apparmor and systempaths are
+  # unconfined (the default /proc masks stop the nested mounts), and /dev/net/tun for rootlesskit's tap device.
+  # no-new-privileges is not set: rootlesskit runs the setuid newuidmap. The risk is documented in
+  # docs/fr/explanation/composants/docker.md.
+  docker:
+    build: ./images/docker
+    restart: unless-stopped
+    network_mode: service:docker-guard
+    depends_on:
+      docker-guard:
+        condition: service_healthy
+    security_opt: ["seccomp=unconfined", "apparmor=unconfined", "systempaths=unconfined"]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - docker-sock:/run/user/1000
+      - docker-data:/home/rootless/.local/share/docker # the images the agent pulls and builds
+    # The image declares /var/lib/docker as a volume too; rootless does not use it. A tmpfs replaces it, so compose
+    # creates no anonymous volume (those have no project label and `down -v` leaves them).
+    tmpfs:
+      - /var/lib/docker
+    healthcheck:
+      test: ["CMD", "sh", "-c", "DOCKER_HOST=unix:///run/user/1000/docker.sock docker info >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
 volumes:
   registry-data: {} # zot cache
+  docker-sock: {} # the socket of the Docker daemon, read and written by the agent-sandbox only
+  docker-data: {} # the image store of the Docker daemon
   agent-work: {}
   claude-home: {} # CLAUDE_CONFIG_DIR of the agent-sandbox (credentials, .claude.json)
   ssh-hostkeys: {}

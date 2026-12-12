@@ -57,6 +57,12 @@ const guardService = "guard"
 // buildkitService reads buildkitd.toml at its start: a registry change recreates it too.
 const buildkitService = "buildkit"
 
+// dockerService and dockerGuardService: the rootless Docker daemon of the agent and the rule of its containers.
+const (
+	dockerService      = "docker"
+	dockerGuardService = "docker-guard"
+)
+
 // vmcpService is the compose service of the vMCP, which links the backends of mcp.json.
 const vmcpService = "vmcp"
 
@@ -312,13 +318,13 @@ func (s *server) round(now time.Time) (int, bool) {
 }
 
 // stopAllLocked stops the whole stack, relay first: the supervisor lives as long as the agent-sandbox, and a relay outliving it
-// is nothing. Two states only, on and off: the idle stop and Stop both stop guard, registry and buildkit too, as down does. The
+// is nothing. Two states only, on and off: the idle stop and Stop both stop guard, registry, buildkit and Docker too, as down does. The
 // caller holds mu. If the stop fails, the next sync opens the relay again.
 func (s *server) stopAllLocked() error {
 	s.closeRelay()
 	s.ports = 0
 
-	return s.cfg.Stop(stack.AgentSandbox, "vmcp", guardService, registryService, buildkitService)
+	return s.cfg.Stop(stack.AgentSandbox, "vmcp", guardService, registryService, buildkitService, dockerService, dockerGuardService)
 }
 
 // finishLocked ends the supervisor with code. The caller holds mu; a second call changes nothing.

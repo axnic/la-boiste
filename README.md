@@ -66,6 +66,7 @@ Ce qui reste ouvert :
   conteneur peut appeler les MCP reliés.
 - **La signature.** Tant qu'une session est ouverte, l'agent peut demander une signature à l'agent SSH de votre poste.
   Gardez la confirmation de chaque signature activée dans cet agent.
+- **Le démon Docker de l'agent.** L'agent lance ses conteneurs dans un démon Docker sans root, qui tourne avec des réglages de sécurité relâchés (`seccomp`, `apparmor`, `systempaths`). Le socket de l'hôte n'est jamais monté. Ses conteneurs n'atteignent pas l'adresse de votre poste, mais ils joignent Internet et le réseau local. Voir [le démon Docker](docs/fr/explanation/composants/docker.md).
 - **Le noyau partagé.** Le conteneur n'est pas une machine virtuelle : une faille du noyau touche votre poste. BuildKit
   tourne avec `seccomp` et `apparmor` en `unconfined`, ce que BuildKit sans root demande pour créer ses espaces de noms.
 

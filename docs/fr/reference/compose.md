@@ -4,7 +4,7 @@ Cette page décrit le fichier `compose.yaml` à la racine du dépôt : le projet
 
 Compose est l'outil `docker compose`, qui lance plusieurs conteneurs à partir d'un fichier. Le superviseur et `boiste up` l'appellent toujours avec `-f <dépôt>/compose.yaml`, et ajoutent `-f compose.override.yaml` si ce fichier existe à côté.
 
-Pages liées : [variables d'environnement](variables-d-environnement.md), [fichiers lus et écrits](fichiers-d-etat.md), [l'agent-sandbox](../explanation/lieux/agent-sandbox.md), [guard](../explanation/composants/guard.md), [BuildKit](../explanation/composants/buildkit.md), [registre](../explanation/composants/registry.md), [vMCP](../explanation/composants/vmcp.md).
+Pages liées : [variables d'environnement](variables-d-environnement.md), [fichiers lus et écrits](fichiers-d-etat.md), [l'agent-sandbox](../explanation/lieux/agent-sandbox.md), [guard](../explanation/composants/guard.md), [Docker](../explanation/composants/docker.md), [BuildKit](../explanation/composants/buildkit.md), [registre](../explanation/composants/registry.md), [vMCP](../explanation/composants/vmcp.md).
 
 ## Projet et réseau
 
@@ -19,10 +19,12 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [fichi
 | Service         | Image                                                                               | Redémarrage      | Dépend de                                      |
 | --------------- | ----------------------------------------------------------------------------------- | ---------------- | ---------------------------------------------- |
 | `guard`         | construite depuis `images/guard`                                                    | `unless-stopped` | rien                                           |
-| `agent-sandbox` | construite depuis `images/agent-sandbox/Dockerfile` (contexte : la racine du dépôt) | `unless-stopped` | `guard` (en bonne santé), `buildkit` (démarré) |
+| `agent-sandbox` | construite depuis `images/agent-sandbox/Dockerfile` (contexte : la racine du dépôt) | `unless-stopped` | `guard` (en bonne santé), `buildkit` (démarré), `docker` (en bonne santé) |
 | `vmcp`          | construite depuis `images/vmcp`                                                     | `unless-stopped` | rien                                           |
 | `registry`      | `ghcr.io/project-zot/zot:v2.1.23` (fixée par empreinte)                             | `unless-stopped` | rien                                           |
 | `buildkit`      | `moby/buildkit:v0.35.1-rootless` (fixée par empreinte)                              | `unless-stopped` | rien                                           |
+| `docker-guard`  | construite depuis `images/guard`                                                    | `unless-stopped` | rien                                           |
+| `docker`        | `docker:28-dind-rootless` (fixée par empreinte), construite depuis `images/docker`  | `unless-stopped` | `docker-guard` (en bonne santé)                |
 
 Services que `boiste up` et le superviseur démarrent :
 
@@ -30,6 +32,7 @@ Services que `boiste up` et le superviseur démarrent :
 - `agent-sandbox` ;
 - `registry` ;
 - `buildkit` ;
+- `docker` et `docker-guard` ;
 - `vmcp`, seulement si `<état>/vmcp/vmcp.yaml` existe.
 
 Le superviseur les nomme tous dans la commande compose, pour `up` comme pour un réveil par `ssh`.
@@ -141,7 +144,7 @@ Sur le réseau compose seulement : `vmcp:4483`, `registry:5000`, `buildkit:1234`
 
 ## Volumes nommés
 
-`registry-data`, `agent-work`, `claude-home`, `ssh-hostkeys`, `buildkit-cache`, plus ceux d'un `compose.override.yaml`. `boiste down` ne supprime aucun volume.
+`registry-data`, `agent-work`, `claude-home`, `ssh-hostkeys`, `buildkit-cache`, `docker-sock`, `docker-data`, plus ceux d'un `compose.override.yaml`. `boiste down` ne supprime aucun volume.
 
 ## compose.override.yaml
 

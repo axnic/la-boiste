@@ -363,7 +363,7 @@ sequenceDiagram
 Points à retenir :
 
 - L'agent-sandbox n'a que le client `docker` et `buildx`. Le builder `boiste` (driver remote) est créé par l'entrypoint au démarrage.
-- Le moteur est séparé. Il n'y a pas de socket Docker dans l'agent-sandbox.
+- Le moteur est séparé. L'agent-sandbox n'a pas le socket Docker de l'hôte : il lance ses conteneurs dans [le démon Docker](composants/docker.md), qui n'a aucun montage de l'hôte.
 - `registry:5000` n'est pas `localhost`. `buildkitd.toml` lui dit que ce registre parle HTTP. `boiste` génère ce fichier à partir de `config.json` : un miroir `registry:5000/<hôte>` par hôte qui a un préfixe.
 - `buildkit` n'est pas dans le réseau de `guard`. Les règles de `guard` ne s'appliquent pas aux étapes de construction, qui peuvent joindre internet.
 - `buildkit` tourne avec `seccomp` et `apparmor` en `unconfined`, pour créer ses espaces d'utilisateurs (rootless).

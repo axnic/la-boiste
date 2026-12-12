@@ -69,7 +69,7 @@ La frontière est étroite.
 
 - Il ne filtre que l'adresse de `host.docker.internal`. Internet et le réseau local restent joignables depuis l'agent-sandbox. Il n'y a pas de filtrage de sortie.
 - Il ne protège pas contre un service de l'hôte lié à `0.0.0.0`. Un tel service reste joignable par l'IP de l'hôte sur le réseau local. Les MCP reliés doivent donc écouter sur `127.0.0.1`. Voir [Exposer ses MCP](../../how-to/mcp.md).
-- Il ne couvre que `agent-sandbox`. `vmcp`, `registry` et `buildkit` ne sont pas dans son espace réseau. La règle ne s'applique pas à eux, ni aux étapes de construction de `buildkit`.
+- Il ne couvre que `agent-sandbox`. `vmcp`, `registry` et `buildkit` ne sont pas dans son espace réseau. La règle ne s'applique pas à eux, ni aux étapes de construction de `buildkit`. Le démon Docker de l'agent a son propre garde, une seconde instance de cette image : voir [À propos de docker](docker.md).
 - Il ne lit ni ne transforme le trafic. Il ne garde ni volume ni secret.
 
 ## Portabilité

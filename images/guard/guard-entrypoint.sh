@@ -9,6 +9,9 @@ if [ -z "$ip" ]; then
 	echo "guard: host.docker.internal ne se résout pas, aucune règle posée" >&2
 	exit 1
 fi
+# OUTPUT: the namespace itself (the agent, or the Docker daemon). FORWARD: the containers nested in it, whose packets
+# are routed through it and never leave by OUTPUT.
 iptables -I OUTPUT -d "$ip" -j REJECT
+iptables -I FORWARD -d "$ip" -j REJECT
 touch /run/guard.ready
 exec sleep infinity

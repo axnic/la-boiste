@@ -53,6 +53,13 @@ const guardService = "guard"
 // buildkitService is recreated with the registry: it reads buildkitd.toml, written from the registries at each up.
 const buildkitService = "buildkit"
 
+// dockerService is the rootless Docker daemon the agent runs its containers with; dockerGuardService owns its network
+// namespace and refuses the host from its containers.
+const (
+	dockerService      = "docker"
+	dockerGuardService = "docker-guard"
+)
+
 // vmcpService is the compose service of the vMCP.
 const vmcpService = "vmcp"
 
@@ -206,7 +213,7 @@ func recreateSandbox(app *clirun.App, dc stack.Compose, pull bool) error {
 func sandboxServices(app *clirun.App) []string {
 	// guard owns the network namespace of the agent-sandbox and publishes its ssh port: it is recreated with it at each up,
 	// or a container made with older ports keeps them.
-	services := []string{guardService, stack.AgentSandbox, registryService, buildkitService}
+	services := []string{guardService, stack.AgentSandbox, registryService, buildkitService, dockerService, dockerGuardService}
 	if _, err := os.Stat(app.Paths.VMCPYaml); err == nil {
 		services = append(services, vmcpService)
 	}

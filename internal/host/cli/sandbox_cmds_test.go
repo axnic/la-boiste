@@ -175,13 +175,13 @@ func TestUpForceAndUpgradeReachTheSupervisor(t *testing.T) {
 func TestSandboxServicesWithVMCP(t *testing.T) {
 	app, _ := sandboxApp(t, false)
 
-	if got, want := sandboxServices(app), []string{"guard", "agent-sandbox", "registry", "buildkit"}; !slices.Equal(got, want) {
+	if got, want := sandboxServices(app), []string{"guard", "agent-sandbox", "registry", "buildkit", "docker", "docker-guard"}; !slices.Equal(got, want) {
 		t.Errorf("without vmcp.yaml: %q, want %q", got, want)
 	}
 
 	must(t, os.WriteFile(app.Paths.VMCPYaml, []byte("backends: []\n"), 0o600))
 
-	if got, want := sandboxServices(app), []string{"guard", "agent-sandbox", "registry", "buildkit", "vmcp"}; !slices.Equal(got, want) {
+	if got, want := sandboxServices(app), []string{"guard", "agent-sandbox", "registry", "buildkit", "docker", "docker-guard", "vmcp"}; !slices.Equal(got, want) {
 		t.Errorf("with vmcp.yaml: %q, want %q", got, want)
 	}
 }
@@ -255,7 +255,7 @@ func TestDownStopsEveryServiceWithoutComposeDown(t *testing.T) {
 	calls := fakeSandbox(t, app, "")
 	must(t, Down{}.Run(app))
 
-	want := []string{"/fake/docker compose -f /fake/compose.yaml stop agent-sandbox guard registry buildkit"}
+	want := []string{"/fake/docker compose -f /fake/compose.yaml stop agent-sandbox guard registry buildkit docker docker-guard"}
 	if !slices.Equal(*calls, want) {
 		t.Errorf("commands = %q, want %q", *calls, want)
 	}

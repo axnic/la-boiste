@@ -8,7 +8,7 @@ Un agent de code est utile s'il agit : lire du code, construire, pousser, appele
 
 boiste ne surveille pas l'agent. boiste réduit ce qu'il possède.
 
-L'agent-sandbox n'a ni `gcloud`, ni jeton GitLab, ni socket Docker, ni clé privée.
+L'agent-sandbox n'a ni `gcloud`, ni jeton GitLab, ni socket Docker de l'hôte, ni clé privée.
 
 Chaque pouvoir est un composant séparé que le propriétaire relie : un MCP relié au vMCP, un préfixe de registre autorisé. Ce que l'agent peut faire hors de lui, c'est ce que le propriétaire a relié.
 
@@ -17,7 +17,7 @@ Chaque pouvoir est un composant séparé que le propriétaire relie : un MCP rel
 - Un serveur SSH (sshd) : la seule porte d'entrée.
 - Claude Code et des outils de développement, installés avec `mise` aux versions épinglées dans le `Dockerfile` : `claude`, `node`, `fzf`, `kubectl`, `gitleaks`, `rtk`, `crane`, `helm`.
 - `git`, `curl`, `jq`, `zsh`.
-- Le client `docker` et `buildx`, sans socket. Les images sont construites par [buildkit](../composants/buildkit.md).
+- Le client `docker` et `buildx`. `docker` parle au [démon Docker](../composants/docker.md) de l'agent, jamais à celui de l'hôte. Les images sont construites par [buildkit](../composants/buildkit.md).
 - Le binaire `boiste-agent` ([CLI de l'agent-sandbox](cli-agent-sandbox.md)). Son serveur gRPC (`boiste-agent _ serve`) tourne à côté de sshd, sous l'utilisateur système `boiste-agent`.
 - Le profil Claude géré, dans `/etc/claude-code` : un seul serveur MCP (le vMCP) et un `CLAUDE.md`.
 - Le dépôt de dotfiles du propriétaire, s'il en a enregistré un.

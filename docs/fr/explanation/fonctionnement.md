@@ -10,7 +10,7 @@ boiste ne surveille pas ce que l'agent fait. boiste réduit ce que l'agent poss�
 
 L'agent-sandbox n'a donc :
 
-- ni socket Docker ;
+- ni socket Docker de l'hôte ;
 - ni jeton de registre ;
 - ni clé privée ;
 - ni configuration `gcloud`.
@@ -30,7 +30,7 @@ Une limite est connue. La pile ne filtre pas sa sortie réseau. Internet et le r
 Le système a deux lieux.
 
 - L'**hôte** est la machine du propriétaire (macOS ou Linux). Il porte le binaire `boiste`, le superviseur, Docker, les MCP du propriétaire, ses jetons et son agent SSH.
-- La **pile** est l'ensemble des conteneurs du projet compose `boiste`. Elle contient `guard`, `agent-sandbox`, `vmcp`, `registry` et `buildkit`.
+- La **pile** est l'ensemble des conteneurs du projet compose `boiste`. Elle contient `guard`, `agent-sandbox`, `vmcp`, `registry`, `buildkit`, `docker` et `docker-guard`.
 
 Le mot « agent-sandbox » désigne le conteneur où l'agent travaille. Le mot « pile » désigne tous les conteneurs.
 
