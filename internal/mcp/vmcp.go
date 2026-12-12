@@ -3,18 +3,21 @@ package mcp
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"sort"
 	"strings"
+
+	"github.com/axnic/boiste/internal/topology"
 )
 
 // Generation of vmcp.yaml for url entries. Entries are sorted by name.
 // The layout starts with the boiste header.
 
-// ErrNoBackend is returned when there is no backend, so there is no vMCP.
-var ErrNoBackend = errors.New("no backend: no vMCP")
+// builtinName is the backend the vMCP always links: the built-in MCP server, which answers the handshake with no tool. thv
+// refuses to start with no backend, and a backend that cannot initialise ends the session: the built-in one always can.
+const builtinName = "builtin"
 
 // Backend is one line of the `backends` file: name, kind, port (or "-"), url.
 type Backend struct {
@@ -37,14 +40,10 @@ aggregation:
     prefixFormat: "{workload}_"
 `
 
-// GenerateVMCP returns the vmcp.yaml text and the backends for entries. It refuses an invalid name or URL, and
-// an empty list (ErrNoBackend): no vmcp.yaml is written then. The URL is written as a JSON string, which is a
-// valid YAML scalar.
+// GenerateVMCP returns the vmcp.yaml text and the backends of entries, which the built-in backend does not count as. It
+// refuses an invalid name or URL, and the reserved name of the built-in backend. The URL is written as a JSON string,
+// which is a valid YAML scalar.
 func GenerateVMCP(entries []Entry) (string, []Backend, error) {
-	if len(entries) == 0 {
-		return "", nil, ErrNoBackend
-	}
-
 	sorted := make([]Entry, len(entries))
 	copy(sorted, entries)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
@@ -52,9 +51,14 @@ func GenerateVMCP(entries []Entry) (string, []Backend, error) {
 	var b strings.Builder
 	b.WriteString(vmcpHeader)
 	b.WriteString("backends:\n")
+	fmt.Fprintf(&b, "  - name: %s\n    url: %s\n    transport: streamable-http\n", builtinName, jsonString(topology.BuiltinURL))
 
 	backends := make([]Backend, 0, len(sorted))
 	for _, e := range sorted {
+		if e.Name == builtinName {
+			return "", nil, fmt.Errorf("name %q is reserved", e.Name)
+		}
+
 		if !ValidName(e.Name) {
 			return "", nil, fmt.Errorf("invalid name %q", e.Name)
 		}
@@ -92,4 +96,28 @@ func jsonString(s string) string {
 	_ = enc.Encode(s)
 
 	return strings.TrimSuffix(buf.String(), "\n")
+}
+
+// Regenerate writes vmcp.yaml from the url entries of mcp.json, the built-in backend included. A missing mcp.json has no
+// entry. It runs at each up, so a vmcp.yaml from an older boiste (without the built-in backend) is brought up to date.
+func Regenerate(mcpPath, vmcpPath string) error {
+	var entries []Entry
+
+	if _, err := os.Stat(mcpPath); err == nil {
+		_, servers, err := readDoc(mcpPath, mcpPath)
+		if err != nil {
+			return err
+		}
+
+		if entries, err = urlEntries(servers); err != nil {
+			return err
+		}
+	}
+
+	yaml, _, err := GenerateVMCP(entries)
+	if err != nil {
+		return err
+	}
+
+	return WriteVMCP(vmcpPath, yaml)
 }

@@ -42,7 +42,7 @@ A freshly linked backend may show as KO while the vMCP starts. The next round fi
 
 The `vmcp` service only starts if `vmcp.yaml` exists. This file only exists if there is at least one backend.
 
-When the last backend is removed, `vmcp.yaml` is renamed to `vmcp.yaml.bak`. The supervisor stops the `vmcp` service.
+When the last backend is removed, `vmcp.yaml` keeps the built-in backend (`builtin`, the `mcp-boiste` service): the vMCP stays up, and Claude connects without `mcp add`.
 
 Without a supervisor, the running `vmcp` container is not stopped. It is stopped at the next shutdown (`boiste down`, or idle).
 

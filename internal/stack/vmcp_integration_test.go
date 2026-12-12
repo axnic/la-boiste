@@ -4,7 +4,6 @@ package stack
 
 import (
 	"encoding/json"
-	"errors"
 	"github.com/axnic/boiste/internal/mcp"
 	"strings"
 	"testing"
@@ -100,39 +99,21 @@ func waitBackendError(t *testing.T, net, name, backend string) (backendEntry, st
 	}
 }
 
-// TestVMCPServeEmptyList: a list with no backend must not be served. The Go side never generates it (ErrNoBackend).
-// The test writes the header of vmcp.yaml alone, and records what `thv vmcp serve` does: exit code and first
-// log lines. Expected: the process exits with a failure.
-//
-// Observed with thv v0.68.0 in the image (no container runtime in it): exit code 1, after the INFO lines "dynamic
-// mode: initializing group manager for backend discovery", with the error "failed to create backend discoverer:
-// failed to create workload manager: no available runtime found". So the vMCP falls back to discovery and fails there, not on the empty list itself.
-func TestVMCPServeEmptyList(t *testing.T) {
+// TestVMCPServeBuiltin: with no MCP server linked the vMCP runs its built-in backend config and stays up. The probe then
+// reads no tool, which is "no MCP linked", not a fault. The built-in URL is not reached here: its server is another container.
+func TestVMCPServeBuiltin(t *testing.T) {
 	requireVMCPImage(t)
 
-	if _, _, err := mcp.GenerateVMCP(nil); !errors.Is(err, mcp.ErrNoBackend) {
-		t.Fatalf("GenerateVMCP(nil): %v, want ErrNoBackend", err)
-	}
-	// The header alone: the text of a real config, cut at its first backend entry.
-	full := mustGenerate(t, []mcp.Entry{{Name: "x", URL: "http://x:9/mcp", Type: "http"}})
-
-	cfg, _, found := strings.Cut(full, "  - name:")
-	if !found {
-		t.Fatalf("no backend entry in the generated config:\n%s", full)
+	cfg, _, err := mcp.GenerateVMCP(nil)
+	if err != nil {
+		t.Fatalf("GenerateVMCP(nil): %v", err)
 	}
 
 	net := newNetwork(t)
-	name := containerName(t, "empty")
+	name := containerName(t, "builtin")
 	startVMCP(t, net, name, cfg)
 
-	code, stopped := waitExit(t, name, 90*time.Second)
-	t.Logf("exit code %d, stopped %v; first log lines:\n%s", code, stopped, snippet(logs(name)))
-
-	if !stopped {
-		t.Fatalf("vMCP serves an empty list: still running after 90s")
-	}
-
-	if code == 0 {
-		t.Errorf("exit code 0 with no backend, want a failure")
+	if _, stopped := waitExit(t, name, 30*time.Second); stopped {
+		t.Fatalf("vMCP with the built-in backend exited; logs:\n%s", snippet(logs(name)))
 	}
 }

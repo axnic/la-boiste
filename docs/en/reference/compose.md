@@ -1,6 +1,6 @@
 # Reference: compose.yaml
 
-This page describes the `compose.yaml` file at the root of the repository: the project, the network, the seven services, their rights, their volumes and their ports.
+This page describes the `compose.yaml` file at the root of the repository: the project, the network, the eight services, their rights, their volumes and their ports.
 
 Compose is the `docker compose` tool, which starts several containers from one file. The supervisor and `boiste up` always call it with `-f <repository>/compose.yaml`, and add `-f compose.override.yaml` if that file exists next to it.
 
@@ -20,6 +20,7 @@ Related pages: [environment variables](variables-d-environnement.md), [files rea
 | --------------- | --------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------- |
 | `guard`         | built from `images/guard`                                                   | `unless-stopped` | nothing                                                     |
 | `agent-sandbox` | built from `images/agent-sandbox/Dockerfile` (context: the repository root) | `unless-stopped` | `guard` (healthy), `buildkit` (started), `docker` (healthy) |
+| `mcp-boiste`    | built from `images/mcp-boiste` (context: the repository root)               | `unless-stopped` | nothing                                                     |
 | `vmcp`          | built from `images/vmcp`                                                    | `unless-stopped` | nothing                                                     |
 | `registry`      | `ghcr.io/project-zot/zot:v2.1.23` (pinned by digest)                        | `unless-stopped` | nothing                                                     |
 | `buildkit`      | `moby/buildkit:v0.35.1-rootless` (pinned by digest)                         | `unless-stopped` | nothing                                                     |

@@ -130,7 +130,7 @@ Un superviseur tué par `kill -9` ne peut pas fermer le maître ssh du relais. L
 - Pour la cible `agent-sandbox` (`boiste up`), le superviseur refuse s'il y a des sessions, sauf avec `--force`. Pendant le `up`, les tours ne concluent pas à un arrêt, car le conteneur n'existe pas encore.
 - Sans superviseur, rien n'est envoyé. Le prochain `boiste up` applique le changement.
 
-Quand il ne reste aucun backend, le superviseur arrête le service `vmcp` et journalise `vMCP arrêté : aucun backend`.
+Quand il ne reste aucun backend, le superviseur recrée le service `vmcp`, qui garde son backend intégré.
 
 ## Le relais de ports
 

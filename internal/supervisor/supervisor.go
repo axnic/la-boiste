@@ -28,6 +28,7 @@ import (
 	"github.com/axnic/boiste/internal/rpc"
 	"github.com/axnic/boiste/internal/stack"
 	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/boiste/internal/topology"
 )
 
 // RoundEvery is the period of the rounds: the containers, the boiste-agent, share/status and the idle clock are checked every 15 s.
@@ -330,7 +331,7 @@ func (s *server) stopAllLocked() error {
 	s.closeRelay()
 	s.ports = 0
 
-	return s.cfg.Stop(stack.AgentSandbox, "vmcp", guardService, registryService, buildkitService, dockerService, dockerGuardService)
+	return s.cfg.Stop(stack.AgentSandbox, "vmcp", topology.BuiltinService, guardService, registryService, buildkitService, dockerService, dockerGuardService)
 }
 
 // finishLocked ends the supervisor with code. The caller holds mu; a second call changes nothing.
@@ -511,26 +512,10 @@ func (s *server) Refresh(_ context.Context, req *rpc.RefreshRequest) (*rpc.Refre
 	return &rpc.RefreshResponse{}, nil
 }
 
-// syncVMCP applies the backends readBackends read: the vMCP is recreated, or stopped when no backend is left. up starts it only
-// with a vmcp.yaml, and the CLI removes that file with the last backend.
+// syncVMCP applies the backends readBackends read: the vMCP is recreated. It always runs: its built-in backend stays even when no
+// MCP server is left (see mcp.GenerateVMCP).
 func (s *server) syncVMCP() error {
-	s.mu.Lock()
-	none := s.cfg.Backends != nil && len(s.backends) == 0 // no reader configured: the list is unknown, the vMCP is recreated
-	if none {
-		delete(s.pending, vmcpService)
-	}
-	s.mu.Unlock()
-
-	if !none {
-		return s.restartLater(vmcpService)
-	}
-
-	s.logf(i18n.Sprintf("vMCP stopped: no backend"))
-	if err := s.cfg.Stop(vmcpService); err != nil {
-		return status.Errorf(codes.Internal, "%s", i18n.Sprintf("vMCP stop: %v", err))
-	}
-
-	return nil
+	return s.restartLater(vmcpService)
 }
 
 // restartLater marks service to be recreated, then recreates it when no session is open. With a session open, the mark waits

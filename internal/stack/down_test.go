@@ -15,7 +15,7 @@ func TestStopContainersStopsAllWithVMCP(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []string{dockerBin + " compose -f " + c.Compose.File + " stop agent-sandbox vmcp guard registry buildkit docker docker-guard"}
+	want := []string{dockerBin + " compose -f " + c.Compose.File + " stop agent-sandbox vmcp mcp-boiste guard registry buildkit docker docker-guard"}
 	if !slices.Equal(r.calls, want) {
 		t.Errorf("calls = %q, want %q", r.calls, want)
 	}

@@ -71,7 +71,7 @@ Le superviseur recrée le vMCP. Quand le dernier serveur est retiré :
 - le superviseur arrête le service `vmcp` ;
 - sans superviseur en marche, rien n'est arrêté.
 
-La commande affiche `Le vMCP est arrêté : aucun backend.`
+La commande affiche `Aucun serveur MCP relié : le vMCP garde son backend intégré.`
 
 Pour renommer un serveur ou changer son URL, retirez-le, puis reliez-le :
 

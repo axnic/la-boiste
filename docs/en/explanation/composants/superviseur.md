@@ -130,7 +130,7 @@ A supervisor killed by `kill -9` cannot close the relay's ssh master. The master
 - For the `agent-sandbox` target (`boiste up`), the supervisor refuses if there are sessions, unless `--force` is used. During the `up`, rounds do not conclude to a shutdown, because the container does not exist yet.
 - Without a supervisor, nothing is sent. The next `boiste up` applies the change.
 
-When no backend remains, the supervisor stops the `vmcp` service and logs `vMCP stopped: no backend`.
+When no backend remains, the supervisor recreates the `vmcp` service, which keeps its built-in backend.
 
 ## The port relay
 

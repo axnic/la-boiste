@@ -25,6 +25,8 @@ type Cmd struct {
 	// Detach is for a command that starts a process which outlives it (ssh -f): the output is not piped, so the
 	// outliving process holds no pipe and Run returns when the command exits. Result carries no output then.
 	Detach bool
+	// Env is added to the environment of the process, as KEY=VALUE entries.
+	Env []string
 }
 
 // Result is what the command printed and how it exited. Code is -1 when no exit status exists (killed, not started).
@@ -48,6 +50,9 @@ func Run(c Cmd) (Result, error) {
 
 	cmd := exec.CommandContext(ctx, c.Name, c.Args...)
 	cmd.Stdin = c.Stdin
+	if len(c.Env) > 0 {
+		cmd.Env = append(os.Environ(), c.Env...)
+	}
 	if !c.Detach {
 		cmd.Stdout = &stdout
 		cmd.Stderr = &stderr

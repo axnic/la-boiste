@@ -308,9 +308,9 @@
             "translation": "Retrait"
         },
         {
-            "id": "{Name} removed, no backend left",
-            "message": "{Name} removed, no backend left",
-            "translation": "{Name} retiré, plus aucun backend",
+            "id": "{Name} removed, no MCP server linked",
+            "message": "{Name} removed, no MCP server linked",
+            "translation": "{Name} retiré, aucun serveur MCP relié",
             "placeholders": [
                 {
                     "id": "Name",
@@ -353,9 +353,9 @@
             ]
         },
         {
-            "id": "{Name} removed. The vMCP is stopped: no backend.",
-            "message": "{Name} removed. The vMCP is stopped: no backend.",
-            "translation": "{Name} retiré. Le vMCP est arrêté : aucun backend.",
+            "id": "{Name} removed. No MCP server is linked: the vMCP runs its built-in backend.",
+            "message": "{Name} removed. No MCP server is linked: the vMCP runs its built-in backend.",
+            "translation": "{Name} retiré. Aucun serveur MCP relié : le vMCP garde son backend intégré.",
             "placeholders": [
                 {
                     "id": "Name",
@@ -3025,11 +3025,6 @@
                     "expr": "req.GetTarget()"
                 }
             ]
-        },
-        {
-            "id": "vMCP stopped: no backend",
-            "message": "vMCP stopped: no backend",
-            "translation": "vMCP arrêté : aucun backend"
         },
         {
             "id": "vMCP stop: {Err}",

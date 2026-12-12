@@ -63,6 +63,11 @@ func upCmd(app *clirun.App, upgrade, force bool) error {
 		return failed(app, "up")
 	}
 
+	if err := ensureVMCPFile(app); err != nil {
+		app.UI.Line(ui.Line{State: ui.KO, Text: i18n.Sprintf("Preparing the vMCP file: failure"), Detail: err.Error()})
+		return failed(app, "up")
+	}
+
 	app.UI.Line(ui.Line{State: ui.OK, Text: i18n.Sprintf("Preparing the registry files: ready")})
 
 	// One supervisor call builds and starts: the build and the start cannot be told apart from outside, so one line stands for both.

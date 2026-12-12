@@ -265,14 +265,13 @@ func TestMcpRemoveLastBackend(t *testing.T) {
 	if err := Remove("alpha", c.options(t, mcpPath, vmcpPath)); err != nil {
 		t.Fatal(err)
 	}
-	// No backend is left: nothing is validated, vmcp.yaml is moved to .bak, and the restart comes with no file (the
-	// supervisor stops the vMCP then).
-	if !reflect.DeepEqual(c.log, []string{"restart"}) || !c.last {
-		t.Errorf("calls = %v, last = %v, want [restart] with last true", c.log, c.last)
+	// No backend is left: vmcp.yaml keeps the built-in backend, validated and written, and the vMCP restarts with it.
+	if !reflect.DeepEqual(c.log, []string{"validate", "restart"}) || !c.last {
+		t.Errorf("calls = %v, last = %v, want [validate restart] with last true", c.log, c.last)
 	}
 
-	if _, err := os.Stat(vmcpPath); !errors.Is(err, fs.ErrNotExist) || c.seenYAML != "" {
-		t.Errorf("vmcp.yaml still there at restart: %v, read %q", err, c.seenYAML)
+	if !strings.Contains(c.seenYAML, builtinName) {
+		t.Errorf("vmcp.yaml at restart = %q, want the built-in backend", c.seenYAML)
 	}
 
 	if got := rmRead(t, vmcpPath+".bak"); got != rmOldYAML {
@@ -297,8 +296,8 @@ func TestMcpRemoveLastBackendWithoutVMCPYaml(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !reflect.DeepEqual(c.log, []string{"restart"}) || !c.last {
-		t.Errorf("calls = %v, last = %v, want [restart] with last true", c.log, c.last)
+	if !reflect.DeepEqual(c.log, []string{"validate", "restart"}) || !c.last {
+		t.Errorf("calls = %v, last = %v, want [validate restart] with last true", c.log, c.last)
 	}
 
 	if got := rmNames(t, rmRead(t, mcpPath)); len(got) != 0 {
@@ -310,9 +309,9 @@ func TestMcpRemoveLastBackendWithoutVMCPYaml(t *testing.T) {
 	}
 }
 
-// TestMcpRemoveLastMovesVMCPYaml: removing the last url backend moves vmcp.yaml to .bak, and the vMCP is restarted once
-// with no file to read.
-func TestMcpRemoveLastMovesVMCPYaml(t *testing.T) {
+// TestMcpRemoveLastKeepsVMCPYaml: removing the last url backend keeps vmcp.yaml, with the built-in backend, the old file goes to
+// .bak, and the vMCP is restarted once with it to read.
+func TestMcpRemoveLastKeepsVMCPYaml(t *testing.T) {
 	mcpPath, vmcpPath := rmFixture(t, rmLast, rmOldYAML)
 
 	var c rmCalls
@@ -320,16 +319,16 @@ func TestMcpRemoveLastMovesVMCPYaml(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := os.Stat(vmcpPath); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("vmcp.yaml still there: %v", err)
+	if !strings.Contains(rmRead(t, vmcpPath), builtinName) {
+		t.Errorf("vmcp.yaml = %q, want the built-in backend", rmRead(t, vmcpPath))
 	}
 
 	if got := rmRead(t, vmcpPath+".bak"); got != rmOldYAML {
 		t.Errorf("vmcp.yaml.bak = %q, want the old file", got)
 	}
 
-	if !reflect.DeepEqual(c.log, []string{"restart"}) || !c.last || c.seenYAML != "" {
-		t.Errorf("vMCP calls = %v, last = %v, read at restart = %q; want one restart with last and no file", c.log, c.last, c.seenYAML)
+	if !reflect.DeepEqual(c.log, []string{"validate", "restart"}) || !c.last || !strings.Contains(c.seenYAML, builtinName) {
+		t.Errorf("vMCP calls = %v, last = %v, read at restart = %q; want validate and restart with the built-in backend", c.log, c.last, c.seenYAML)
 	}
 }
 

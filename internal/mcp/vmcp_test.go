@@ -2,9 +2,12 @@ package mcp
 
 import (
 	"encoding/json"
-	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/axnic/boiste/internal/topology"
 )
 
 // The generated vmcp.yaml keeps its header, its layout, its transports and its sorting.
@@ -34,6 +37,7 @@ func TestGenerateVMCPGolden(t *testing.T) {
 	}
 
 	want := goldenHeader +
+		"  - name: builtin\n    url: \"http://mcp-boiste:4486/mcp\"\n    transport: streamable-http\n" +
 		"  - name: a\n    url: \"http://127.0.0.1:9/mcp\"\n    transport: streamable-http\n" +
 		"  - name: b\n    url: \"https://x.example.org/mcp\"\n    transport: sse\n"
 	if cfg != want {
@@ -78,9 +82,26 @@ func TestGenerateVMCPKeepsAmpersand(t *testing.T) {
 	}
 }
 
+// With no MCP server linked the vMCP still runs: the file holds its built-in backend only, and no backend is listed.
 func TestGenerateVMCPEmpty(t *testing.T) {
-	if _, _, err := GenerateVMCP(nil); !errors.Is(err, ErrNoBackend) {
-		t.Errorf("no backend: want ErrNoBackend, got %v", err)
+	yaml, backends, err := GenerateVMCP(nil)
+	if err != nil {
+		t.Fatalf("no backend: %v", err)
+	}
+
+	if len(backends) != 0 {
+		t.Errorf("backends = %v, want none", backends)
+	}
+
+	if !strings.Contains(yaml, "name: "+builtinName) || !strings.Contains(yaml, topology.BuiltinURL) {
+		t.Errorf("built-in backend missing from:\n%s", yaml)
+	}
+}
+
+// A user backend cannot take the built-in name: the vMCP would have two backends under it.
+func TestGenerateVMCPRejectsBuiltinName(t *testing.T) {
+	if _, _, err := GenerateVMCP([]Entry{{Name: builtinName, URL: "http://x:9/mcp", Type: "http"}}); err == nil {
+		t.Error("the built-in name was accepted")
 	}
 }
 
@@ -113,5 +134,24 @@ func TestGenerateVMCPSorted(t *testing.T) {
 
 	if backends[0].Name != "m" || backends[1].Name != "z" || strings.Index(cfg, "name: m") > strings.Index(cfg, "name: z") {
 		t.Errorf("not sorted by name: %+v", backends)
+	}
+}
+
+// Regenerate brings an old vmcp.yaml up to date with the built-in backend, and a missing mcp.json has no entry.
+func TestRegenerateKeepsBuiltin(t *testing.T) {
+	dir := t.TempDir()
+	vmcp := filepath.Join(dir, "vmcp.yaml")
+
+	if err := Regenerate(filepath.Join(dir, "absent.json"), vmcp); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := os.ReadFile(vmcp)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(got), "name: "+builtinName) {
+		t.Errorf("vmcp.yaml without mcp.json = %q, want the built-in backend", got)
 	}
 }

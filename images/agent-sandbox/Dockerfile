@@ -79,6 +79,11 @@ RUN mkdir -p ~/.config/mise \
 
 # hadolint ignore=DL3002
 USER root
+# The claude the boiste-agent probe runs (internal/agent): the version mise installed for the agent, under the agent's
+# home, which boiste-agent can read. A link, not the shim: the shim needs a writable home.
+RUN test -x /home/agent/.local/share/mise/installs/claude/${CLAUDE_VERSION}/claude \
+ && ln -s /home/agent/.local/share/mise/installs/claude/${CLAUDE_VERSION}/claude /usr/local/bin/claude
+
 # bash reads /etc/bash.bashrc: it sources /etc/boiste-agent.sh first, as /etc/zsh/zshenv does for zsh.
 RUN sed -i '1i . /etc/boiste-agent.sh' /etc/bash.bashrc
 # Files added to the image, at their final path under fs/ (modes come from git):

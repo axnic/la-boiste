@@ -245,7 +245,7 @@ Points to remember:
 - The vMCP keeps no state of its own. It reflects the host's list.
 - Health is measured from the agent-sandbox. This is the path the agent takes. The host cannot reach the vMCP: no port is published.
 - The supervisor reports a backend that is down. It never restarts it.
-- When the last backend is removed, `vmcp.yaml` becomes `vmcp.yaml.bak`. The supervisor stops the `vmcp` service.
+- When the last backend is removed, `vmcp.yaml` keeps the built-in backend. The supervisor recreates the `vmcp` service.
 
 See [About vMCP](composants/vmcp.md) and [Expose your MCPs](../how-to/mcp.md).
 

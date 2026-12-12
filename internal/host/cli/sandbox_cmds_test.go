@@ -171,17 +171,17 @@ func TestUpForceAndUpgradeReachTheSupervisor(t *testing.T) {
 	}
 }
 
-// TestSandboxServicesWithVMCP: the vMCP is recreated with the agent-sandbox and the registry only when vmcp.yaml exists.
+// TestSandboxServicesWithVMCP: the vMCP is always one of the services the sandbox start brings up.
 func TestSandboxServicesWithVMCP(t *testing.T) {
 	app, _ := sandboxApp(t, false)
 
-	if got, want := sandboxServices(app), []string{"guard", "agent-sandbox", "registry", "buildkit", "docker", "docker-guard"}; !slices.Equal(got, want) {
+	if got, want := sandboxServices(app), []string{"guard", "agent-sandbox", "registry", "buildkit", "docker", "docker-guard", "mcp-boiste", "vmcp"}; !slices.Equal(got, want) {
 		t.Errorf("without vmcp.yaml: %q, want %q", got, want)
 	}
 
 	must(t, os.WriteFile(app.Paths.VMCPYaml, []byte("backends: []\n"), 0o600))
 
-	if got, want := sandboxServices(app), []string{"guard", "agent-sandbox", "registry", "buildkit", "docker", "docker-guard", "vmcp"}; !slices.Equal(got, want) {
+	if got, want := sandboxServices(app), []string{"guard", "agent-sandbox", "registry", "buildkit", "docker", "docker-guard", "mcp-boiste", "vmcp"}; !slices.Equal(got, want) {
 		t.Errorf("with vmcp.yaml: %q, want %q", got, want)
 	}
 }

@@ -63,9 +63,9 @@ If the image is missing, the validation line is refused with `image <image> miss
 
 ## mcp remove
 
-`boiste mcp remove <name>`. Title: `Removing` / `an MCP server`. The lines are those of `mcp add`, with `writing mcp.json: <name> removed`, or `<name> removed, no backend left` for the last one. With no backend left, the validation line is not written.
+`boiste mcp remove <name>`. Title: `Removing` / `an MCP server`. The lines are those of `mcp add`, with `writing mcp.json: <name> removed`, or `<name> removed, no MCP server linked` for the last one. With no backend left, the validation line is not written.
 
-Summary: `└─ <name> removed.` For the last backend: `└─ <name> removed. The vMCP is stopped: no backend.` The supervisor then stops the `vmcp` service (see [cli-utilisateur.md](../cli-utilisateur.md#mcp)).
+Summary: `└─ <name> removed.` For the last backend: `└─ <name> removed. No MCP server is linked: the vMCP keeps its built-in backend.` The supervisor then recreates the `vmcp` service (see [cli-utilisateur.md](../cli-utilisateur.md#mcp)).
 
 A name absent from `mcp.json` gives `✗  removing <name>: no backend "<name>" in mcp.json`, nothing is written, `└─ ✗ mcp remove failed: see above.`, code 1.
 

@@ -70,7 +70,7 @@ Délai maximal : 20 minutes (appel au superviseur et commande docker). Fiche : [
 
 `boiste down`
 
-Sans option. Coupe tous les services du projet, dans cet ordre : `agent-sandbox`, `vmcp` (s'il est présent), `guard`, `registry`, `buildkit`. Avec un superviseur : lui demande d'arrêter toute la pile, puis de sortir, et attend sa fin (2 minutes au plus). Sans superviseur : exécute directement `docker compose stop` sur les services du projet. Les volumes sont gardés. Message de fin : `Boiste arrêté : tous les services sont coupés, volumes conservés.` Fiche : [ux/down.md](ux/down.md).
+Sans option. Coupe tous les services du projet, dans cet ordre : `agent-sandbox`, `vmcp` et `mcp-boiste` (s'il y a un vMCP), `guard`, `registry`, `buildkit`. Avec un superviseur : lui demande d'arrêter toute la pile, puis de sortir, et attend sa fin (2 minutes au plus). Sans superviseur : exécute directement `docker compose stop` sur les services du projet. Les volumes sont gardés. Message de fin : `Boiste arrêté : tous les services sont coupés, volumes conservés.` Fiche : [ux/down.md](ux/down.md).
 
 ## status
 
@@ -104,7 +104,7 @@ Ordre des écritures : validation, `vmcp.yaml`, `mcp.json`, puis `Mise à jour d
 
 Mise à jour du vMCP : la commande envoie au superviseur `Refresh(TARGET_VMCP)`. Le superviseur relit les backends, puis recrée le vMCP tout de suite s'il n'y a aucune session, à la fermeture des sessions sinon. Les sessions MCP en cours sont coupées. Sans superviseur, rien n'est envoyé : le prochain `up` recrée le vMCP.
 
-`mcp remove` du dernier backend : le fichier `vmcp.yaml` est renommé en `vmcp.yaml.bak`, et le superviseur arrête le service `vmcp`. La commande affiche `<nom> retiré. Le vMCP est arrêté : aucun backend.` Sans superviseur, rien n'est arrêté.
+`mcp remove` du dernier backend : `vmcp.yaml` garde le backend intégré, et le superviseur recrée le service `vmcp`. La commande affiche `<nom> retiré. Aucun serveur MCP relié : le vMCP garde son backend intégré.` Sans superviseur, rien n'est recréé.
 
 Seules les entrées `url` sont reliées. Une entrée `disabled: true` ou stdio (`command`) est ignorée. Une entrée `url` avec `headers` est refusée.
 
@@ -199,7 +199,7 @@ Cibles de `Refresh` :
 
 | Cible             | Effet                                                                                                                                                                                   |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TARGET_VMCP`     | Relit les backends dans `mcp.json`. Recrée `vmcp`, ou l'arrête s'il n'y a plus de backend. Attend la fin des sessions.                                                                  |
+| `TARGET_VMCP`     | Relit les backends dans `mcp.json`. Recrée `vmcp`, même sans backend (il garde son backend intégré). Attend la fin des sessions.                                                                  |
 | `TARGET_REGISTRY` | Recrée `registry` et `buildkit`. Attend la fin des sessions.                                                                                                                            |
 | `TARGET_SANDBOX`  | Recrée les services du projet tout de suite (`up`). Refuse si des sessions sont ouvertes, sauf `force`. Construit les images à chaque appel ; avec `upgrade`, le build ajoute `--pull`. |
 

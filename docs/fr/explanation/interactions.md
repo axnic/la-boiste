@@ -245,7 +245,7 @@ Points à retenir :
 - Le vMCP ne garde aucun état propre. Il reflète la liste de l'hôte.
 - La santé est mesurée depuis l'agent-sandbox. C'est le chemin que prend l'agent. L'hôte ne peut pas joindre le vMCP : aucun port n'est publié.
 - Le superviseur signale un backend en panne. Il ne le relance jamais.
-- Quand le dernier backend est retiré, `vmcp.yaml` devient `vmcp.yaml.bak`. Le superviseur arrête le service `vmcp`.
+- Quand le dernier backend est retiré, `vmcp.yaml` garde le backend intégré. Le superviseur recrée le service `vmcp`.
 
 Voir [À propos de vMCP](composants/vmcp.md) et [Exposer ses MCP](../how-to/mcp.md).
 

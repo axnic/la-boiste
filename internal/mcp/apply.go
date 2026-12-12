@@ -2,11 +2,8 @@ package mcp
 
 import (
 	"encoding/json"
-	"errors"
 	"github.com/axnic/boiste/internal/i18n"
-	"io/fs"
 	"maps"
-	"os"
 	"slices"
 
 	"github.com/axnic/boiste/internal/store"
@@ -88,22 +85,17 @@ func apply(doc, servers map[string]json.RawMessage, o Options) error {
 	if err != nil {
 		return err
 	}
-	// vmcp.yaml exists only with backends: `up` starts the vMCP when it is there. No backend left: the file goes, and the
-	// vMCP is stopped by the supervisor on the restart below.
-	if len(entries) > 0 {
-		yaml, _, err := GenerateVMCP(entries)
-		if err != nil {
-			return err
-		}
+	// The vMCP always runs: vmcp.yaml always has the built-in backend (see GenerateVMCP).
+	yaml, _, err := GenerateVMCP(entries)
+	if err != nil {
+		return err
+	}
 
-		if err := o.Validate(yaml); err != nil {
-			return i18n.Wrap(i18n.Sprintf("boiste: vMCP validation: %v", err), err)
-		}
+	if err := o.Validate(yaml); err != nil {
+		return i18n.Wrap(i18n.Sprintf("boiste: vMCP validation: %v", err), err)
+	}
 
-		if err := WriteVMCP(o.VMCPYaml, yaml); err != nil {
-			return err
-		}
-	} else if err := os.Rename(o.VMCPYaml, o.VMCPYaml+".bak"); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := WriteVMCP(o.VMCPYaml, yaml); err != nil {
 		return err
 	}
 

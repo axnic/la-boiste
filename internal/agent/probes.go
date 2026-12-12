@@ -11,7 +11,7 @@ import (
 	"maps"
 	"net"
 	"net/http"
-	osexec "os/exec"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -75,8 +75,10 @@ func vmcp(ctx context.Context, url string) (*rpc.Check, []mcpclient.Tool) {
 		return fail(c, i18n.Sprintf("tools/list: %s", err.Error())), nil
 	}
 
+	// With no MCP server linked the vMCP serves only the built-in backend, which exposes no tool: that is "no MCP linked", not a fault.
 	if len(tools) == 0 {
-		return fail(c, i18n.Sprintf("no tool exposed")), nil
+		c.Verdict, c.Detail = rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("no MCP linked")
+		return c, nil
 	}
 
 	c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, i18n.Sprintf("responds, %d tool(s)", len(tools))
@@ -159,12 +161,19 @@ func buildKit(addr string) *rpc.Check {
 func claude(ctx context.Context) *rpc.Check {
 	c := &rpc.Check{Name: "claude mcp"}
 
-	if _, err := osexec.LookPath("claude"); err != nil {
+	if _, err := os.Stat(claudeBin); err != nil {
 		c.Verdict, c.Detail = rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("claude not in PATH")
 		return c
 	}
 
-	res, err := exec.Run(exec.Cmd{Name: "claude", Args: []string{"mcp", "list"}, Timeout: longTimeout})
+	// boiste-agent runs this, not the agent: claude is the image's binary, and it reads the agent's config from the agent's
+	// home (the mise shims need a home boiste-agent cannot write).
+	res, err := exec.Run(exec.Cmd{
+		Name:    claudeBin,
+		Args:    []string{"mcp", "list"},
+		Env:     []string{"HOME=" + agentHome, "CLAUDE_CONFIG_DIR=" + agentHome + "/.claude"},
+		Timeout: longTimeout,
+	})
 	if err != nil {
 		return fail(c, err.Error())
 	}
@@ -179,6 +188,13 @@ func claude(ctx context.Context) *rpc.Check {
 
 	return c
 }
+
+// claudeBin is the claude of the image, a link to the version mise installed for the agent (see images/agent-sandbox).
+// agentHome is the agent's home, which holds its Claude config.
+const (
+	claudeBin = "/usr/local/bin/claude"
+	agentHome = "/home/agent"
+)
 
 // connected matches the line of the vMCP server in `claude mcp list`, which reads "<name>: ... Connected".
 var connected = regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(topology.MCPServerName) + `:.*Connected`)

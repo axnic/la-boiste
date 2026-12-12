@@ -7,6 +7,7 @@ import (
 	"errors"
 	"github.com/axnic/boiste/internal/clirun"
 	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/boiste/internal/mcp"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -217,6 +218,12 @@ func loadRegistryConfig(app *clirun.App) (registry.Config, error) {
 
 // ensureZotFiles writes the zot files when one of them is missing (the htpasswd included): up and wake start the registry, and zot
 // refuses to start without its config. Later changes go through `registry add|remove`, which rewrite them.
+// ensureVMCPFile writes vmcp.yaml from mcp.json at each up: the vMCP always has its built-in backend, and an older file
+// is brought up to date.
+func ensureVMCPFile(app *clirun.App) error {
+	return mcp.Regenerate(app.Paths.MCP, app.Paths.VMCPYaml)
+}
+
 func ensureZotFiles(app *clirun.App) error {
 	_, errConf := os.Stat(filepath.Join(app.Paths.ZotDir, "config.json"))
 

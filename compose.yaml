@@ -127,9 +127,23 @@ services:
       ]
     security_opt: ["no-new-privileges:true"]
 
+  # The built-in MCP server (images/mcp-boiste): the backend the vMCP always links, so that a client gets a session with
+  # no MCP server linked. It exposes no tool. No `ports:`, read-only root, no capability.
+  mcp-boiste:
+    build:
+      context: .
+      dockerfile: images/mcp-boiste/Dockerfile
+    image: ${BOISTE_MCP_IMAGE:-boiste-mcp:latest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
   # The vMCP: one URL (http://vmcp:4483/mcp) for the MCP servers the user linked, reachable from the agent-sandbox
   # only. No `ports:`, no docker.sock, no audit log. The config is a directory mount.
   vmcp:
+    depends_on:
+      - mcp-boiste
     build: ./images/vmcp
     # The image is named so that `mcp add` and `mcp remove` validate vmcp.yaml with the same image that the up builds.
     image: ${BOISTE_VMCP_IMAGE:-boiste-vmcp:0.68.0}

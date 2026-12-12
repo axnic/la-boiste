@@ -71,7 +71,7 @@ The supervisor recreates the vMCP. When the last server is removed:
 - the supervisor stops the `vmcp` service;
 - with no running supervisor, nothing is stopped.
 
-The command prints `<name> removed. The vMCP is stopped: no backend.`
+The command prints `<name> removed. No MCP server is linked: the vMCP runs its built-in backend.`
 
 To rename a server or change its URL, remove it, then link it again:
 

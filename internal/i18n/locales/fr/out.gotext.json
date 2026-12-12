@@ -45,11 +45,6 @@
             ]
         },
         {
-            "id": "no tool exposed",
-            "message": "no tool exposed",
-            "translation": "aucun outil exposé"
-        },
-        {
             "id": "responds, {Lentools} tool(s)",
             "message": "responds, {Lentools} tool(s)",
             "translation": "répond, {Lentools} outil(s)",
@@ -328,9 +323,9 @@
             "translation": "Retrait"
         },
         {
-            "id": "{Name} removed, no backend left",
-            "message": "{Name} removed, no backend left",
-            "translation": "{Name} retiré, plus aucun backend",
+            "id": "{Name} removed, no MCP server linked",
+            "message": "{Name} removed, no MCP server linked",
+            "translation": "{Name} retiré, aucun serveur MCP relié",
             "placeholders": [
                 {
                     "id": "Name",
@@ -373,9 +368,9 @@
             ]
         },
         {
-            "id": "{Name} removed. The vMCP is stopped: no backend.",
-            "message": "{Name} removed. The vMCP is stopped: no backend.",
-            "translation": "{Name} retiré. Le vMCP est arrêté : aucun backend.",
+            "id": "{Name} removed. No MCP server is linked: the vMCP runs its built-in backend.",
+            "message": "{Name} removed. No MCP server is linked: the vMCP runs its built-in backend.",
+            "translation": "{Name} retiré. Aucun serveur MCP relié : le vMCP garde son backend intégré.",
             "placeholders": [
                 {
                     "id": "Name",
@@ -1358,6 +1353,11 @@
             "id": "Preparing the registry files: failure",
             "message": "Preparing the registry files: failure",
             "translation": "Préparation des fichiers du registre : échec"
+        },
+        {
+            "id": "Preparing the vMCP file: failure",
+            "message": "Preparing the vMCP file: failure",
+            "translation": ""
         },
         {
             "id": "Preparing the registry files: ready",
@@ -3233,26 +3233,6 @@
                     "underlyingType": "int32",
                     "argNum": 1,
                     "expr": "req.GetTarget()"
-                }
-            ]
-        },
-        {
-            "id": "vMCP stopped: no backend",
-            "message": "vMCP stopped: no backend",
-            "translation": "vMCP arrêté : aucun backend"
-        },
-        {
-            "id": "vMCP stop: {Err}",
-            "message": "vMCP stop: {Err}",
-            "translation": "arrêt du vMCP : {Err}",
-            "placeholders": [
-                {
-                    "id": "Err",
-                    "string": "%[1]v",
-                    "type": "error",
-                    "underlyingType": "interface{Error() string}",
-                    "argNum": 1,
-                    "expr": "err"
                 }
             ]
         },

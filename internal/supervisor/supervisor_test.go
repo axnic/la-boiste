@@ -76,7 +76,7 @@ func TestIdleStopAfterLimitWithoutSession(t *testing.T) {
 		t.Fatalf("round = %d, %v; want ExitIdle, true", code, done)
 	}
 
-	if want := [][]string{{stack.AgentSandbox, "vmcp", guardService, registryService, buildkitService, dockerService, dockerGuardService}}; !reflect.DeepEqual(sb.stops, want) {
+	if want := [][]string{{stack.AgentSandbox, "vmcp", "mcp-boiste", guardService, registryService, buildkitService, dockerService, dockerGuardService}}; !reflect.DeepEqual(sb.stops, want) {
 		t.Fatalf("stops = %v, want %v", sb.stops, want)
 	}
 }

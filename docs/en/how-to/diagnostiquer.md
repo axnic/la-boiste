@@ -42,7 +42,6 @@ The command asks the agent server for its checks. It exits with code 1 if a line
 | `✗ vMCP  unreachable ...`                                       | The vMCP is stopped or does not answer. Run `boiste up` on the host.                                                          |
 | `– vMCP  no MCP linked`                                         | In `boiste status` only. This is not an error: no MCP server is linked. Link a server if you want one (see [mcp.md](mcp.md)). |
 | `✗ vMCP  unreachable on vmcp:4483 ...` in `boiste-agent status` | With no linked MCP, the vMCP does not run, and this probe says so. Link a server (see [mcp.md](mcp.md)).                      |
-| `✗ vMCP  no tool exposed`                                       | The vMCP answers, but no backend provides a tool. Look at `boiste mcp list`.                                                  |
 | `✗ registry  ...`                                               | On the host: `boiste up`.                                                                                                     |
 | `✗ BuildKit  buildkit:1234 unreachable`                         | On the host: `boiste up`.                                                                                                     |
 | `▲ Claude MCP  boiste not connected (claude mcp add)`           | The `boiste` server is not connected in Claude. Check `claude mcp list`.                                                      |

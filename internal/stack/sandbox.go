@@ -1,9 +1,6 @@
 package stack
 
-import (
-	"os"
-	"path/filepath"
-)
+import "github.com/axnic/boiste/internal/topology"
 
 // Runner runs one external command and fails on a non-zero exit. name is the absolute path of the binary.
 type Runner func(name string, args ...string) error
@@ -19,12 +16,12 @@ type Config struct {
 }
 
 // upServices are the services `up` starts: the agent-sandbox, the registry it reads through (registry:5000: no depends_on
-// links it), and the vMCP when the project has one and there are backends (vmcp.yaml exists only with backends, the
-// rule wake uses too). compose adds guard, buildkit, docker and docker-guard, which the agent-sandbox depends on.
+// links it), and the vMCP with its built-in backend when the project has them. compose adds guard, buildkit, docker and
+// docker-guard. which the agent-sandbox depends on.
 func (c Config) upServices() []string {
 	services := []string{AgentSandbox, "registry"}
-	if _, err := os.Stat(filepath.Join(c.State, "vmcp", "vmcp.yaml")); c.VMCP && err == nil {
-		services = append(services, "vmcp")
+	if c.VMCP {
+		services = append(services, topology.BuiltinService, "vmcp")
 	}
 
 	return services
@@ -36,7 +33,7 @@ func (c Config) upServices() []string {
 func (c Config) downServices() []string {
 	services := []string{AgentSandbox}
 	if c.VMCP {
-		services = append(services, "vmcp")
+		services = append(services, "vmcp", topology.BuiltinService)
 	}
 
 	return append(services, "guard", "registry", "buildkit", "docker", "docker-guard")

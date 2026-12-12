@@ -23,7 +23,6 @@ Le superviseur sert l'API gRPC sur `<état>/supervisor.sock` (mode 0600, connexi
 | `superviseur prêt sur <socket>`                                                 | Le socket est ouvert.                                                                             |
 | `backends relus : <n>`                                                          | Le superviseur a relu `mcp.json` (au démarrage d'un `up`, ou après `mcp add` et `mcp remove`).    |
 | `mcp.json : relecture des backends : <erreur> (liste gardée)`                   | La relecture est impossible.                                                                      |
-| `vMCP arrêté : aucun backend`                                                   | Plus aucun backend : le service `vmcp` est arrêté.                                                |
 | `<service> : recréation différée, <n> session(s) ouverte(s)`                    | La recréation de `vmcp`, ou de `registry` et `buildkit`, attend la fin des sessions.              |
 | `share/status : <erreur>`                                                       | Le fichier `share/status` n'a pas pu être écrit.                                                  |
 | `redémarrage différé : <erreur>`                                                | Une recréation différée a échoué. Elle est retentée au tour suivant.                              |

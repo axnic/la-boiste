@@ -219,8 +219,8 @@ func TestMcpRemoveLastKeepsVMCP(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := os.Stat(app.Paths.VMCPYaml); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("vmcp.yaml after the last remove: %v, want no file", err)
+	if got := readFile(t, app.Paths.VMCPYaml); !strings.Contains(got, "name: builtin") {
+		t.Errorf("vmcp.yaml after the last remove = %q, want the built-in backend", got)
 	}
 
 	if readFile(t, app.Paths.VMCPYaml+".bak") != "old\n" {
@@ -231,7 +231,7 @@ func TestMcpRemoveLastKeepsVMCP(t *testing.T) {
 		t.Errorf("ran %v, want %v (restart, no stop)", *runs, want)
 	}
 
-	if !strings.Contains(out.String(), "└─ alpha retiré. Le vMCP est arrêté : aucun backend.") {
+	if !strings.Contains(out.String(), "└─ alpha retiré. Aucun serveur MCP relié : le vMCP garde son backend intégré.") {
 		t.Errorf("summary missing:\n%s", out.String())
 	}
 }

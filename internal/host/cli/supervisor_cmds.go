@@ -28,6 +28,7 @@ import (
 	"github.com/axnic/boiste/internal/store"
 	"github.com/axnic/boiste/internal/supervisor"
 	"github.com/axnic/boiste/internal/supervisor/client"
+	"github.com/axnic/boiste/internal/topology"
 )
 
 // forwardHost is the ssh alias of the agent-sandbox without ProxyCommand: the supervisor runs only while the agent-sandbox is up.
@@ -177,6 +178,10 @@ func startSandbox(app *clirun.App, dc stack.Compose) error {
 		return err
 	}
 
+	if err := ensureVMCPFile(app); err != nil {
+		return err
+	}
+
 	return dc.Up(stack.UpOpts{}, sandboxServices(app)...)
 }
 
@@ -184,6 +189,10 @@ func startSandbox(app *clirun.App, dc stack.Compose) error {
 // first when pull), then the services recreated. The build runs at each up: the layer cache keeps it short.
 func recreateSandbox(app *clirun.App, dc stack.Compose, pull bool) error {
 	if err := ensureZotFiles(app); err != nil {
+		return err
+	}
+
+	if err := ensureVMCPFile(app); err != nil {
 		return err
 	}
 
@@ -210,12 +219,7 @@ func recreateSandbox(app *clirun.App, dc stack.Compose, pull bool) error {
 func sandboxServices(app *clirun.App) []string {
 	// guard owns the network namespace of the agent-sandbox and publishes its ssh port: it is recreated with it at each up,
 	// or a container made with older ports keeps them.
-	services := []string{guardService, stack.AgentSandbox, registryService, buildkitService, dockerService, dockerGuardService}
-	if _, err := os.Stat(app.Paths.VMCPYaml); err == nil {
-		services = append(services, vmcpService)
-	}
-
-	return services
+	return []string{guardService, stack.AgentSandbox, registryService, buildkitService, dockerService, dockerGuardService, topology.BuiltinService, vmcpService}
 }
 
 // The calls to a running supervisor. They are variables so that the tests replace them.

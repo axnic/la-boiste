@@ -63,9 +63,9 @@ Si l'image manque, la ligne de validation est refusée avec `image <image> absen
 
 ## mcp remove
 
-`boiste mcp remove <nom>`. Titre : `Retrait` / `d'un serveur MCP`. Les lignes sont celles de `mcp add`, avec `Écriture de mcp.json : <nom> retiré`, ou `<nom> retiré, plus aucun backend` pour le dernier. Sans backend restant, la ligne de validation n'est pas écrite.
+`boiste mcp remove <nom>`. Titre : `Retrait` / `d'un serveur MCP`. Les lignes sont celles de `mcp add`, avec `Écriture de mcp.json : <nom> retiré`, ou `<nom> retiré, aucun serveur MCP relié` pour le dernier. Sans backend restant, la ligne de validation n'est pas écrite.
 
-Résumé : `└─ <nom> retiré.` Pour le dernier backend : `└─ <nom> retiré. Le vMCP est arrêté : aucun backend.` Le superviseur arrête alors le service `vmcp` (voir [cli-utilisateur.md](../cli-utilisateur.md#mcp)).
+Résumé : `└─ <nom> retiré.` Pour le dernier backend : `└─ <nom> retiré. Aucun serveur MCP relié : le vMCP garde son backend intégré.` Le superviseur recrée alors le service `vmcp` (voir [cli-utilisateur.md](../cli-utilisateur.md#mcp)).
 
 Un nom absent de `mcp.json` donne `✗  Retrait de <nom> : pas de backend "<nom>" dans mcp.json`, rien n'est écrit, `└─ ✗ mcp remove a échoué : voir ci-dessus.`, code 1.
 

@@ -26,7 +26,8 @@ func TestStartBuildsAgent(t *testing.T) {
 }
 
 // vmcp is a compose service only when the config allows it (VMCP) and there are backends.
-func TestStartStartsVMCPOnlyWithBackends(t *testing.T) {
+// The vMCP is started whenever the project has one: with its built-in backend, the mcp-boiste service, when there is no backend.
+func TestStartStartsVMCP(t *testing.T) {
 	cases := []struct {
 		name     string
 		vmcp     bool // the compose project has a vmcp service
@@ -34,8 +35,8 @@ func TestStartStartsVMCPOnlyWithBackends(t *testing.T) {
 		want     string
 	}{
 		{"backends, vMCP not a service yet", false, true, "agent-sandbox registry"},
-		{"no backends, no vMCP", true, false, "agent-sandbox registry"},
-		{"backends and service", true, true, "agent-sandbox registry vmcp"},
+		{"no backends, the vMCP runs", true, false, "agent-sandbox registry mcp-boiste vmcp"},
+		{"backends and service", true, true, "agent-sandbox registry mcp-boiste vmcp"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

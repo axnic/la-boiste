@@ -70,7 +70,7 @@ Maximum timeout: 20 minutes (supervisor call and docker command). Sheet: [ux/up.
 
 `boiste down`
 
-No options. Shuts down all the project's services, in this order: `agent-sandbox`, `vmcp` (if present), `guard`, `registry`, `buildkit`. With a supervisor: asks it to stop the whole stack, then to exit, and waits for it to finish (2 minutes at most). Without a supervisor: runs `docker compose stop` directly on the project's services. Volumes are kept. Final message: `boiste stopped: all services are down, volumes kept.` Sheet: [ux/down.md](ux/down.md).
+No options. Shuts down all the project's services, in this order: `agent-sandbox`, `vmcp` and `mcp-boiste` (if there is a vMCP), `guard`, `registry`, `buildkit`. With a supervisor: asks it to stop the whole stack, then to exit, and waits for it to finish (2 minutes at most). Without a supervisor: runs `docker compose stop` directly on the project's services. Volumes are kept. Final message: `boiste stopped: all services are down, volumes kept.` Sheet: [ux/down.md](ux/down.md).
 
 ## status
 
@@ -104,7 +104,7 @@ Order of writes: validation, `vmcp.yaml`, `mcp.json`, then `Updating the vMCP`. 
 
 vMCP update: the command sends `Refresh(TARGET_VMCP)` to the supervisor. The supervisor rereads the backends, then recreates the vMCP right away if there are no sessions, or when the sessions close otherwise. Running MCP sessions are cut. Without a supervisor, nothing is sent: the next `up` recreates the vMCP.
 
-`mcp remove` of the last backend: the `vmcp.yaml` file is renamed to `vmcp.yaml.bak`, and the supervisor stops the `vmcp` service. The command prints `<name> removed. The vMCP is stopped: no backend.` Without a supervisor, nothing is stopped.
+`mcp remove` of the last backend: `vmcp.yaml` keeps the built-in backend, and the supervisor recreates the `vmcp` service. The command prints `<name> removed. No MCP server is linked: the vMCP runs its built-in backend.` Without a supervisor, nothing is recreated.
 
 Only `url` entries are linked. An entry with `disabled: true` or a stdio entry (`command`) is ignored. A `url` entry with `headers` is refused.
 
@@ -199,7 +199,7 @@ The supervisor serves four calls on its Unix socket. The contract is `internal/r
 
 | Target            | Effect                                                                                                                                                                      |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TARGET_VMCP`     | Rereads the backends in `mcp.json`. Recreates `vmcp`, or stops it if there is no backend left. Waits for the sessions to end.                                               |
+| `TARGET_VMCP`     | Rereads the backends in `mcp.json`. Recreates `vmcp`, even with no backend (it keeps its built-in backend). Waits for the sessions to end.                                               |
 | `TARGET_REGISTRY` | Recreates `registry` and `buildkit`. Waits for the sessions to end.                                                                                                         |
 | `TARGET_SANDBOX`  | Recreates the project's services right away (`up`). Refuses if sessions are open, unless `force`. Builds the images on every call; with `upgrade`, the build adds `--pull`. |
 

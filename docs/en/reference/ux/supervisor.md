@@ -23,7 +23,6 @@ The supervisor serves the gRPC API on `<state>/supervisor.sock` (mode 0600, conn
 | `supervisor ready on <socket>`                                            | The socket is open.                                                                           |
 | `backends reread: <n>`                                                    | The supervisor re-read `mcp.json` (when an `up` starts, or after `mcp add` and `mcp remove`). |
 | `mcp.json: rereading the backends: <error> (list kept)`                   | The re-read is impossible.                                                                    |
-| `vMCP stopped: no backend`                                                | No backend left: the `vmcp` service is stopped.                                               |
 | `<service>: recreation deferred, <n> session(s) open`                     | The recreation of `vmcp`, or of `registry` and `buildkit`, waits for the sessions to end.     |
 | `share/status: <error>`                                                   | The `share/status` file could not be written.                                                 |
 | `deferred restart: <error>`                                               | A deferred recreation failed. It is retried on the next tick.                                 |

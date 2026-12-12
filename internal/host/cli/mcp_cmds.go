@@ -150,7 +150,7 @@ type McpRemove struct {
 	Name string
 }
 
-// Run removes the backend and restarts the vMCP, which stops when none is left (mcp.Remove).
+// Run removes the backend and restarts the vMCP, which keeps its built-in backend when none is left (mcp.Remove).
 func (c *McpRemove) Run(app *clirun.App) error {
 	clirun.Enter(app, i18n.Sprintf("Removing"), i18n.Sprintf("an MCP server"))
 
@@ -159,7 +159,7 @@ func (c *McpRemove) Run(app *clirun.App) error {
 	err := mcp.Remove(c.Name, applyOpts(app, func(noBackend bool) string {
 		last = noBackend
 		if noBackend {
-			return i18n.Sprintf("%s removed, no backend left", c.Name)
+			return i18n.Sprintf("%s removed, no MCP server linked", c.Name)
 		}
 
 		return i18n.Sprintf("%s removed", c.Name)
@@ -171,7 +171,7 @@ func (c *McpRemove) Run(app *clirun.App) error {
 	app.UI.Gap()
 
 	if last {
-		app.UI.Done(i18n.Sprintf("%s removed. The vMCP is stopped: no backend.", c.Name))
+		app.UI.Done(i18n.Sprintf("%s removed. No MCP server is linked: the vMCP runs its built-in backend.", c.Name))
 		return nil
 	}
 
