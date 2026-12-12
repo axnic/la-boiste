@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/carapace-sh/carapace"
 	"github.com/spf13/cobra"
 
 	"github.com/axnic/boiste/internal/store"
@@ -142,8 +143,34 @@ func buildApp(env store.Env) (*App, error) {
 func NewRoot(name, desc string) *cobra.Command {
 	root := Group(name, desc)
 	root.CompletionOptions.DisableDefaultCmd = true
+	carapace.Gen(root)
+	root.AddCommand(completionCmd(root))
 
 	return root
+}
+
+// completionCmd is `completion SHELL`: the script that completes the commands of root in SHELL. The script is generated
+// by carapace, which knows bash, zsh, fish and nushell.
+func completionCmd(root *cobra.Command) *cobra.Command {
+	return &cobra.Command{
+		Use:       "completion SHELL",
+		Short:     "script de complétion de la commande, pour bash, zsh, fish ou nushell",
+		Args:      cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs),
+		ValidArgs: []string{"bash", "zsh", "fish", "nushell"},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			gen, _, err := root.Find([]string{"_carapace"})
+			if err != nil {
+				return err
+			}
+
+			gen.SetOut(cmd.OutOrStdout())
+			gen.SetErr(cmd.ErrOrStderr())
+
+			gen.Run(gen, args)
+
+			return nil
+		},
+	}
 }
 
 // Group is a command that holds sub-commands. Alone it prints its help and is a usage error (exit 2), as the sub-command

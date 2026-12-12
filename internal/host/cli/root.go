@@ -34,6 +34,7 @@ func newHostRoot(env store.Env) *cobra.Command {
 		newWakeCmd(env),
 		newSshCmd(env),
 	)
+	attachCompletions(root)
 
 	return root
 }
