@@ -106,7 +106,6 @@ linters:
       - vendor$
       - third_party$
       - testutils$
-      - examples$
     rules:
       # Tests are not production code: they write fixtures under temporary directories, compare literals, spawn their
       # own
@@ -201,4 +200,3 @@ formatters:
     paths:
       - third_party$
       - builtin$
-      - examples$

@@ -396,7 +396,7 @@ Points à retenir :
 
 - Seules les écoutes sur `127.0.0.1` sont relayées. Le port 22 ne l'est jamais.
 - Seules les écoutes tenues par un processus de l'utilisateur `agent` sont relayées.
-- Les processus dont l'exécutable correspond à `BOISTE_RELAY_IGNORE_EXE` sont ignorés. C'est utile pour le runtime d'un client (voir `examples/orca/`).
+- Les processus dont l'exécutable correspond à `BOISTE_RELAY_IGNORE_EXE` sont ignorés. C'est utile pour le runtime d'un client (voir `override/`).
 - Un port déjà pris sur l'hôte est refusé. Le refus est journalisé une fois. Le port est réessayé à chaque tour.
 - Le maître ssh n'est pas une session du superviseur. Il ne garde pas l'agent-sandbox allumée. Un port relayé n'en est pas non plus une.
 

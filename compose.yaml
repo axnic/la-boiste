@@ -76,7 +76,7 @@ services:
       - agent-work:/home/agent/work # repos and worktrees live here, not on the host
       - claude-home:/home/agent/.claude # `claude login` done in the agent-sandbox, settings, history
       - ssh-hostkeys:/etc/ssh/keys
-      # A client's own volumes go in compose.override.yaml, read beside this file (examples/orca/).
+      # A client's own volumes go in compose.override.yaml, read beside this file (override/).
       # The CA of the gRPC link (made by `mise run grpc:ca`) lives in the state dir, run/pki: not in share/, not in the
       # repo.
       # Only the certificate is mounted here. The key is mounted alone, on a path only root can open

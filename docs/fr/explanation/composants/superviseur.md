@@ -140,7 +140,7 @@ Règles :
 
 - Seules les écoutes sur `127.0.0.1` sont relayées. Le port 22 ne l'est jamais.
 - Seules les écoutes tenues par un processus de l'utilisateur `agent` sont relayées. Une écoute dont le propriétaire est illisible n'est pas relayée.
-- Les processus dont l'exécutable correspond à `BOISTE_RELAY_IGNORE_EXE` sont ignorés (variable du conteneur, voir `examples/orca/`).
+- Les processus dont l'exécutable correspond à `BOISTE_RELAY_IGNORE_EXE` sont ignorés (variable du conteneur, voir `override/`).
 - Un port déjà pris sur l'hôte est refusé. Le superviseur ne remplace jamais le serveur de l'hôte. Le refus est journalisé une fois. Le port est réessayé à chaque tour du relais.
 - Le maître ssh passe par l'alias `boiste-direct` (sans ProxyCommand). Il n'ouvre pas de session sur le superviseur.
 - Le maître ssh écrit son propre journal dans `forward-master.log`.

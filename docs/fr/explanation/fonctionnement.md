@@ -243,7 +243,7 @@ Le travail de l'agent est dans des volumes Docker, pas sur l'hôte. Le dépôt d
 | Clé d'hôte sshd et `machine-id`        | volume `ssh-hostkeys`                           |
 | Cache du registre                      | volume `registry-data`                          |
 | Cache de build                         | volume `buildkit-cache`                         |
-| Volumes d'un client                    | `compose.override.yaml` (voir `examples/orca/`) |
+| Volumes d'un client                    | `compose.override.yaml` (voir `override/`) |
 | CA SSH, clé et certificat de connexion | dossier d'état de l'hôte (`secrets/`, `ssh/`)   |
 | CA gRPC                                | dossier d'état de l'hôte (`run/pki/`)           |
 | Configuration, jetons                  | dossier de configuration de l'hôte              |

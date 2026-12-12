@@ -82,4 +82,4 @@ sequenceDiagram
 
 ## Si votre client garde des données dans des volumes
 
-Un client peut ajouter ses propres volumes dans `compose.override.yaml`. Voir [l'exemple de client externe](../../../examples/orca/README.md).
+Un client peut ajouter ses propres volumes dans `compose.override.yaml`. Voir [la surcouche client](../../../override/README.md).

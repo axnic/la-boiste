@@ -20,7 +20,7 @@ Pages liées : [le fichier compose](../../docs/fr/reference/compose.md), [le rel
 1. Copie le fichier à la racine du dépôt (git l'ignore) :
 
    ```sh
-   cp examples/orca/compose.override.yaml .
+   cp override/compose.override.yaml .
    ```
 
 2. Prépare l'hôte, puis démarre :
