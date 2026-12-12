@@ -33,13 +33,13 @@ const (
 func Checks(ctx context.Context) []*rpc.Check {
 	vmcp, tools := vmcp(ctx, topology.VMCPURL)
 
-	out := []*rpc.Check{vmcp}
+	// The Claude MCP line sits right under the vMCP one.
+	out := []*rpc.Check{vmcp, claude(ctx)}
 	out = append(out, toolChecks(tools)...)
 
 	return append(out,
 		registry(ctx, topology.RegistryURL),
 		buildKit(topology.BuildKitAddr),
-		claude(ctx),
 	)
 }
 
@@ -51,7 +51,7 @@ func VMCP(ctx context.Context, url string) *rpc.Check {
 
 // vmcp asks the vMCP at url for its tools. The tools come back with the check, so the tools probes do not ask again.
 func vmcp(ctx context.Context, url string) (*rpc.Check, []mcpclient.Tool) {
-	c := &rpc.Check{Name: "vMCP"}
+	c := &rpc.Check{Name: "vmcp"}
 
 	ctx, cancel := context.WithTimeout(ctx, shortTimeout)
 	defer cancel()
@@ -132,7 +132,7 @@ func registry(ctx context.Context, base string) *rpc.Check {
 
 // buildKit dials the BuildKit daemon of the compose network.
 func buildKit(addr string) *rpc.Check {
-	c := &rpc.Check{Name: "BuildKit"}
+	c := &rpc.Check{Name: "buildkit"}
 
 	conn, err := net.DialTimeout("tcp", addr, time.Second)
 	if err != nil {
@@ -148,7 +148,7 @@ func buildKit(addr string) *rpc.Check {
 
 // claude reads `claude mcp list`: the vMCP must be connected there. Without claude on the PATH the check is skipped.
 func claude(ctx context.Context) *rpc.Check {
-	c := &rpc.Check{Name: "Claude MCP"}
+	c := &rpc.Check{Name: "claude mcp"}
 
 	if _, err := osexec.LookPath("claude"); err != nil {
 		c.Verdict, c.Detail = rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("claude not in PATH")

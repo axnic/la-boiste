@@ -26,9 +26,9 @@ load '../lib/common'
 @test "status liste le vMCP, le registre, BuildKit et les outils de chaque backend" {
   ensure_sandbox_up
   run boiste status
-  [[ "$output" == *"vMCP"* ]]
+  [[ "$output" == *"vmcp"* ]]
   [[ "$output" == *"registre"* ]]
-  [[ "$output" == *"BuildKit"* ]]
+  [[ "$output" == *"buildkit"* ]]
   [[ "$output" == *"mcp echo"* ]]
 }
 
@@ -39,5 +39,5 @@ load '../lib/common'
   compose start vmcp
   wait_until 60 vmcp_running
   [ "$status" -ne 0 ]
-  [[ "$output" == *"vMCP"* ]]
+  [[ "$output" == *"vmcp"* ]]
 }

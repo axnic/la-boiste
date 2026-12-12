@@ -28,7 +28,7 @@ func (s *server) checks() []*rpc.Check {
 	out = append(out, sandbox)
 
 	if len(backends) > 0 {
-		vmcp, _ := s.container("vmcp", "vMCP", i18n.Sprintf("run boiste up"))
+		vmcp, _ := s.container("vmcp", "vmcp", i18n.Sprintf("run boiste up"))
 		out = append(out, vmcp)
 	}
 
@@ -43,7 +43,7 @@ func (s *server) checks() []*rpc.Check {
 	if len(backends) == 0 {
 		// No backend, no vMCP: the agent's check of it is not a fault.
 		for _, c := range agentOut {
-			if c.Name == "vMCP" {
+			if c.Name == "vmcp" {
 				c.Verdict, c.Detail, c.Hint = rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("no MCP linked"), ""
 			}
 		}
