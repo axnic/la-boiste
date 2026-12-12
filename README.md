@@ -9,7 +9,7 @@
 
 <p align="center"><strong>Des agents de code veillent dans une boîte scellée, où nul jeton ni clé ne dort. Franc de tribut, libre et local.</strong></p>
 
-boiste fait tourner Claude Code (ou un autre agent) dans un conteneur Docker. Vous vous y connectez en SSH depuis votre
+La *boiste* fait tourner Claude Code (ou un autre agent) dans un conteneur Docker. Vous vous y connectez en SSH depuis votre
 terminal, votre IDE ou un orchestrateur. L'agent travaille dans le conteneur, et vos identifiants restent sur votre poste.
 
 - **Pas de secrets dans le conteneur.** Aucun token cloud, de forge ou de tickets, aucune clé privée de votre poste.
@@ -47,22 +47,22 @@ ssh boiste
 
 Le parcours pas à pas, avec ce qu'il faut vérifier à chaque étape, est dans le [tutoriel](docs/fr/tutorial/premier-demarrage.md).
 
-## Ce que boiste protège
+## Ce que la *boiste* protège
 
 L'agent est un programme comme un autre : il peut lire tout ce à quoi il a accès, et agir avec tout ce qu'on lui confie.
-boiste limite ce qu'il peut atteindre. Il couvre quatre risques.
+La *boiste* limite ce qu'il peut atteindre. Il couvre quatre risques.
 
-| Risque                                                              | Ce que fait boiste                                                                                                                                                                                                                                  |
+| Risque                                                              | Ce que fait la *boiste*                                                                                                                                                                                                                                  |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accéder au système de fichiers de votre poste                       | Le conteneur ne voit que les fichiers que boiste lui monte : le certificat de l'autorité gRPC, la clé publique de l'autorité SSH, et un dossier partagé en lecture seule. Votre dossier personnel n'est pas monté, et les dépôts vivent dans un volume dédié. |
+| Accéder au système de fichiers de votre poste                       | Le conteneur ne voit que les fichiers que la *boiste* lui monte : le certificat de l'autorité gRPC, la clé publique de l'autorité SSH, et un dossier partagé en lecture seule. Votre dossier personnel n'est pas monté, et les dépôts vivent dans un volume dédié. |
 | Utiliser des identifiants que vous ne voudriez pas lui donner       | Aucune clé privée de votre poste n'est dans le conteneur, et il ne peut pas se connecter par mot de passe ni en root. Les tokens de registre ne sont visibles que du service qui les utilise. Les signatures passent par l'agent SSH de votre poste.     |
 | Exploiter des services qui écoutent sur le localhost de votre poste | Le conteneur ne peut pas joindre votre poste par `host.docker.internal` : une règle de pare-feu bloque cette adresse, et l'agent n'a pas les droits pour la retirer.                                                                                  |
-| Agir à l'extérieur sans permission explicite (pousser des images, agir sur des clusters Kubernetes) | boiste ne filtre pas le trafic sortant. L'agent peut agir avec tout identifiant que vous lui confiez, par exemple un serveur MCP que vous reliez. Ne reliez et ne fournissez que ce que vous voulez qu'il utilise. |
+| Agir à l'extérieur sans permission explicite (pousser des images, agir sur des clusters Kubernetes) | La *boiste* ne filtre pas le trafic sortant. L'agent peut agir avec tout identifiant que vous lui confiez, par exemple un serveur MCP que vous reliez. Ne reliez et ne fournissez que ce que vous voulez qu'il utilise. |
 
 Ce qui reste ouvert :
 
 - **Internet et le réseau local.** Aucun filtrage de sortie : l'agent peut joindre n'importe quel service.
-- **Les serveurs MCP.** Le vMCP n'a pas d'authentification, et boiste ne filtre pas les outils. Tout processus du
+- **Les serveurs MCP.** Le vMCP n'a pas d'authentification, et la *boiste* ne filtre pas les outils. Tout processus du
   conteneur peut appeler les MCP reliés.
 - **La signature.** Tant qu'une session est ouverte, l'agent peut demander une signature à l'agent SSH de votre poste.
   Gardez la confirmation de chaque signature activée dans cet agent.
@@ -77,7 +77,7 @@ dans la [référence du CLI](docs/fr/reference/cli-utilisateur.md), et `boiste -
 
 Deux projets font le même type de chose. Ils ne visent pas le même besoin.
 
-| | **boiste** | [coop](https://github.com/trailofbits/coop) | [paddock](https://github.com/vakovalskii/paddock) |
+| | **la *boiste*** | [coop](https://github.com/trailofbits/coop) | [paddock](https://github.com/vakovalskii/paddock) |
 | --- | --- | --- | --- |
 | Licence | MIT | Apache-2.0 | MIT |
 | Isolation | Conteneur, noyau partagé | Machine virtuelle par projet | Conteneur par utilisateur, `cap_drop: ALL` |
@@ -91,9 +91,9 @@ Deux projets font le même type de chose. Ils ne visent pas le même besoin.
 Ce que coop fait mieux : une VM isole le noyau, donc une faille du conteneur ne touche pas le poste. Ce que paddock fait
 mieux : il sert plusieurs personnes depuis un serveur, avec un navigateur et une chaîne de proxys pour les API bloquées.
 
-### Pourquoi boiste
+### Pourquoi la *boiste*
 
-J'utilise Orca, qui se connecte à ses remotes en SSH. boiste reprend ce modèle : l'agent tourne dans un conteneur, et on
+J'utilise Orca, qui se connecte à ses remotes en SSH. La *boiste* reprend ce modèle : l'agent tourne dans un conteneur, et on
 s'y connecte comme sur un remote. Je n'avais pas de gestionnaire de VM sur mon Mac, mais Docker était déjà installé, et je
 n'avais pas envie d'en ajouter un second. D'où le conteneur plutôt que la VM. Le prix est un isolement plus faible que
 celui de coop.
