@@ -77,7 +77,7 @@ func (c *RegistryRefresh) Run(app *clirun.App) error {
 
 	cfg, err := loadRegistryConfig(app)
 	if err != nil {
-		return stop(ui.Line{State: ui.KO, Text: configReadFailed, Detail: err.Error()})
+		return stop(ui.Line{State: ui.KO, Text: configReadFailed(), Detail: err.Error()})
 	}
 
 	var sc registry.Scope
@@ -115,7 +115,7 @@ func (c *RegistryStatus) Run(app *clirun.App) error {
 
 	cfg, err := loadRegistryConfig(app)
 	if err != nil {
-		return stop(ui.Line{State: ui.KO, Text: configReadFailed, Detail: err.Error()})
+		return stop(ui.Line{State: ui.KO, Text: configReadFailed(), Detail: err.Error()})
 	}
 
 	rows, err := registry.Status(cfg, tokenDirs(app), tokenModules(app))
@@ -220,7 +220,7 @@ func (c *RegistryToken) Run(app *clirun.App) error {
 
 	cfg, err := loadRegistryConfig(app)
 	if err != nil {
-		app.UI.Line(ui.Line{State: ui.KO, Text: configReadFailed, Detail: err.Error()})
+		app.UI.Line(ui.Line{State: ui.KO, Text: configReadFailed(), Detail: err.Error()})
 		app.UI.Fail(i18n.Sprintf("No token saved."))
 
 		return ui.ExitError{Code: 1}

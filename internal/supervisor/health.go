@@ -21,18 +21,18 @@ func (s *server) checks() []*rpc.Check {
 	agent := s.agent
 	s.mu.Unlock()
 
-	out := []*rpc.Check{check("superviseur", rpc.Verdict_VERDICT_OK,
-		fmt.Sprintf("en marche depuis %s, %d session(s) ouverte(s)", since(time.Now(), s.started), sessions), "")}
+	out := []*rpc.Check{check(i18n.Sprintf("supervisor"), rpc.Verdict_VERDICT_OK,
+		i18n.Sprintf("running for %s, %d session(s) open", since(time.Now(), s.started), sessions), "")}
 
-	sandbox, running := s.container(stack.AgentSandbox, "agent-sandbox", "lance boiste up")
+	sandbox, running := s.container(stack.AgentSandbox, "agent-sandbox", i18n.Sprintf("run boiste up"))
 	out = append(out, sandbox)
 
 	if len(backends) > 0 {
-		vmcp, _ := s.container("vmcp", "vMCP", "lance boiste up")
+		vmcp, _ := s.container("vmcp", "vMCP", i18n.Sprintf("run boiste up"))
 		out = append(out, vmcp)
 	}
 
-	registry, _ := s.container(registryService, "registry", "lance boiste up")
+	registry, _ := s.container(registryService, "registry", i18n.Sprintf("run boiste up"))
 	out = append(out, registry, s.relayCheck(ports), s.idleCheck(sessions, idleSince, time.Now()))
 
 	if running {
@@ -62,20 +62,20 @@ func (s *server) container(service, label, hint string) (*rpc.Check, bool) {
 		return check(label, rpc.Verdict_VERDICT_KO, i18n.Sprintf("stopped"), hint), false
 	}
 
-	return check(label, rpc.Verdict_VERDICT_OK, "en marche", ""), true
+	return check(label, rpc.Verdict_VERDICT_OK, i18n.Sprintf("running"), ""), true
 }
 
 // relayCheck is the port relay: Skip without one, else the relays open.
 func (s *server) relayCheck(ports int) *rpc.Check {
 	if s.cfg.Forward == nil {
-		return check("relais", rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("no relay"), "")
+		return check(i18n.Sprintf("relay"), rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("no relay"), "")
 	}
 
 	if ports == 0 {
-		return check("relais", rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("no port relayed"), "")
+		return check(i18n.Sprintf("relay"), rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("no port relayed"), "")
 	}
 
-	return check("relais", rpc.Verdict_VERDICT_OK, i18n.Sprintf("%d port(s) relayed", ports), "")
+	return check(i18n.Sprintf("relay"), rpc.Verdict_VERDICT_OK, i18n.Sprintf("%d port(s) relayed", ports), "")
 }
 
 // idleCheck is the idle clock: how long until the stop, when no session is open.
@@ -84,14 +84,14 @@ func (s *server) idleCheck(sessions int, idleSince, now time.Time) *rpc.Check {
 
 	switch {
 	case limit <= 0:
-		return check("inactivité", rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("stop after idle disabled (BOISTE_IDLE_MINUTES=0)"), "")
+		return check(i18n.Sprintf("idle"), rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("stop after idle disabled (BOISTE_IDLE_MINUTES=0)"), "")
 	case sessions > 0:
-		return check("inactivité", rpc.Verdict_VERDICT_OK, i18n.Sprintf("%d session(s) open: no stop", sessions), "")
+		return check(i18n.Sprintf("idle"), rpc.Verdict_VERDICT_OK, i18n.Sprintf("%d session(s) open: no stop", sessions), "")
 	}
 
 	left := max(limit-now.Sub(idleSince), 0)
 
-	return check("inactivité", rpc.Verdict_VERDICT_OK, i18n.Sprintf("stop in %s without session", left.Round(time.Second)), "")
+	return check(i18n.Sprintf("idle"), rpc.Verdict_VERDICT_OK, i18n.Sprintf("stop in %s without session", left.Round(time.Second)), "")
 }
 
 // backendChecks is one check per backend the vMCP links, from the vMCP's own health check, read through the agent-sandbox. A
@@ -109,13 +109,13 @@ func (s *server) backendChecks(backends []string) []*rpc.Check {
 
 		switch status, ok := health[name]; {
 		case err != nil:
-			out = append(out, check(label, rpc.Verdict_VERDICT_KO, "vMCP injoignable depuis l'agent-sandbox : "+oneLine(err), ""))
+			out = append(out, check(label, rpc.Verdict_VERDICT_KO, i18n.Sprintf("vMCP unreachable from the agent-sandbox: %s", oneLine(err)), ""))
 		case ok && status == "healthy":
 			out = append(out, check(label, rpc.Verdict_VERDICT_OK, i18n.Sprintf("linked"), ""))
 		case ok && status == "unhealthy":
 			out = append(out, check(label, rpc.Verdict_VERDICT_KO, i18n.Sprintf("vMCP: failing backend"), ""))
 		case ok:
-			out = append(out, check(label, rpc.Verdict_VERDICT_WARN, "vMCP : "+status, ""))
+			out = append(out, check(label, rpc.Verdict_VERDICT_WARN, i18n.Sprintf("vMCP: %s", status), ""))
 		default:
 			out = append(out, check(label, rpc.Verdict_VERDICT_WARN, i18n.Sprintf("missing from the vMCP health state"), ""))
 		}

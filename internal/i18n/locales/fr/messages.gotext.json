@@ -3279,6 +3279,89 @@
             "id": "Internal tools of the agent-sandbox: state, banner, agent server.",
             "message": "Internal tools of the agent-sandbox: state, banner, agent server.",
             "translation": "Outils internes de l'agent-sandbox : état, bannière, serveur de l'agent."
+        },
+        {
+            "id": "running for {Started}, {Sessions} session(s) open",
+            "message": "running for {Started}, {Sessions} session(s) open",
+            "translation": "en marche depuis {Started}, {Sessions} session(s) ouverte(s)",
+            "placeholders": [
+                {
+                    "id": "Started",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "since(time.Now(), s.started)"
+                },
+                {
+                    "id": "Sessions",
+                    "string": "%[2]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 2,
+                    "expr": "sessions"
+                }
+            ]
+        },
+        {
+            "id": "idle",
+            "message": "idle",
+            "translation": "inactivité"
+        },
+        {
+            "id": "reading config.json: invalid",
+            "message": "reading config.json: invalid",
+            "translation": "Lecture de config.json : invalide"
+        },
+        {
+            "id": "relay",
+            "message": "relay",
+            "translation": "relais"
+        },
+        {
+            "id": "run boiste up",
+            "message": "run boiste up",
+            "translation": "lance boiste up"
+        },
+        {
+            "id": "supervisor",
+            "message": "supervisor",
+            "translation": "superviseur"
+        },
+        {
+            "id": "vMCP unreachable from the agent-sandbox: {OneLineerr}",
+            "message": "vMCP unreachable from the agent-sandbox: {OneLineerr}",
+            "translation": "vMCP injoignable depuis l'agent-sandbox : {OneLineerr}",
+            "placeholders": [
+                {
+                    "id": "OneLineerr",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "oneLine(err)"
+                }
+            ]
+        },
+        {
+            "id": "vMCP: {Status}",
+            "message": "vMCP: {Status}",
+            "translation": "vMCP : {Status}",
+            "placeholders": [
+                {
+                    "id": "Status",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "status"
+                }
+            ]
+        },
+        {
+            "id": "registry",
+            "message": "registry",
+            "translation": "registre"
         }
     ]
 }

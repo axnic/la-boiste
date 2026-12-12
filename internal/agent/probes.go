@@ -101,7 +101,7 @@ func toolChecks(tools []mcpclient.Tool) []*rpc.Check {
 // registry reads the root of the registry API. zot answers 200 to a client that may read it and 401 to one that must
 // authenticate: the agent-sandbox has no credentials, so 401 is the expected answer and proves the registry is up.
 func registry(ctx context.Context, base string) *rpc.Check {
-	c := &rpc.Check{Name: "registre"}
+	c := &rpc.Check{Name: i18n.Sprintf("registry")}
 
 	ctx, cancel := context.WithTimeout(ctx, shortTimeout)
 	defer cancel()

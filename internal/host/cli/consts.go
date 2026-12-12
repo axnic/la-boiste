@@ -3,15 +3,15 @@ package cli
 import (
 	"os"
 	"strconv"
+
+	"github.com/axnic/boiste/internal/i18n"
 )
 
 // Directories where the tools the CLI looks for are usually installed, and the messages shared by several commands.
 const (
-	homebrewBin      = "/opt/homebrew/bin"
-	usrBin           = "/usr/bin"
-	usrLocalBin      = "/usr/local/bin"
-	supervisorLabel  = "superviseur"
-	configReadFailed = "Lecture de config.json : invalide"
+	homebrewBin = "/opt/homebrew/bin"
+	usrBin      = "/usr/bin"
+	usrLocalBin = "/usr/local/bin"
 )
 
 // sshPort is the host port of the agent-sandbox's sshd: BOISTE_SSH_PORT, else 2222 (the port compose.yaml publishes).
@@ -23,3 +23,6 @@ func sshPort() int {
 
 	return 2222
 }
+
+// configReadFailed is the line shown when config.json cannot be read.
+func configReadFailed() string { return i18n.Sprintf("reading config.json: invalid") }

@@ -35,7 +35,7 @@ func (c *RegistryList) Run(app *clirun.App) error {
 
 	cfg, err := loadRegistryConfig(app)
 	if err != nil {
-		app.UI.Line(ui.Line{State: ui.KO, Text: configReadFailed, Detail: err.Error()})
+		app.UI.Line(ui.Line{State: ui.KO, Text: configReadFailed(), Detail: err.Error()})
 		app.UI.Fail(i18n.Sprintf("Registries unreadable."))
 
 		return ui.ExitError{Code: 1}
@@ -89,7 +89,7 @@ func (c *RegistryAdd) Run(app *clirun.App) error {
 
 	cfg, err := loadRegistryConfig(app)
 	if err != nil {
-		app.UI.Line(ui.Line{State: ui.KO, Text: configReadFailed, Detail: err.Error()})
+		app.UI.Line(ui.Line{State: ui.KO, Text: configReadFailed(), Detail: err.Error()})
 		app.UI.Fail(i18n.Sprintf("Registry not added."))
 
 		return ui.ExitError{Code: 1}
@@ -174,7 +174,7 @@ func (c *RegistryRemove) Run(app *clirun.App) error {
 
 	cfg, err := loadRegistryConfig(app)
 	if err != nil {
-		app.UI.Line(ui.Line{State: ui.KO, Text: configReadFailed, Detail: err.Error()})
+		app.UI.Line(ui.Line{State: ui.KO, Text: configReadFailed(), Detail: err.Error()})
 		app.UI.Fail(i18n.Sprintf("Registry not removed."))
 
 		return ui.ExitError{Code: 1}
