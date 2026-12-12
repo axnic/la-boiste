@@ -4,17 +4,14 @@
 package clirun
 
 import (
-	"golang.org/x/text/message"
-
 	"github.com/axnic/boiste/internal/store"
 	"github.com/axnic/boiste/internal/ui"
 )
 
 // App is what a command runs with. Commands receive it from the runner; the runner and compose fields come with the
-// commands that need them. P is the printer of the messages.
+// commands that need them.
 type App struct {
 	UI    *ui.UI
 	Paths store.Paths
 	Env   store.Env
-	P     *message.Printer
 }

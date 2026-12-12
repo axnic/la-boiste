@@ -6,6 +6,7 @@ package agent
 import (
 	"context"
 	"fmt"
+	"github.com/axnic/boiste/internal/i18n"
 	"maps"
 	"net"
 	"net/http"
@@ -14,8 +15,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-
-	"golang.org/x/text/message"
 
 	"github.com/axnic/boiste/internal/exec"
 	"github.com/axnic/boiste/internal/rpc"
@@ -31,27 +30,27 @@ const (
 
 // Checks runs every probe and returns the results: the vMCP, the tools it exposes per backend, the registry, BuildKit,
 // the SSH agent and the Claude login.
-func Checks(ctx context.Context, p *message.Printer) []*rpc.Check {
-	vmcp, tools := vmcp(ctx, p, topology.VMCPURL)
+func Checks(ctx context.Context) []*rpc.Check {
+	vmcp, tools := vmcp(ctx, topology.VMCPURL)
 
 	out := []*rpc.Check{vmcp}
-	out = append(out, toolChecks(p, tools)...)
+	out = append(out, toolChecks(tools)...)
 
 	return append(out,
-		registry(ctx, p, topology.RegistryURL),
-		buildKit(p, topology.BuildKitAddr),
-		claude(ctx, p),
+		registry(ctx, topology.RegistryURL),
+		buildKit(topology.BuildKitAddr),
+		claude(ctx),
 	)
 }
 
 // VMCP is the vMCP probe alone, for the status of the agent-sandbox.
-func VMCP(ctx context.Context, p *message.Printer, url string) *rpc.Check {
-	c, _ := vmcp(ctx, p, url)
+func VMCP(ctx context.Context, url string) *rpc.Check {
+	c, _ := vmcp(ctx, url)
 	return c
 }
 
 // vmcp asks the vMCP at url for its tools. The tools come back with the check, so the tools probes do not ask again.
-func vmcp(ctx context.Context, p *message.Printer, url string) (*rpc.Check, []mcpclient.Tool) {
+func vmcp(ctx context.Context, url string) (*rpc.Check, []mcpclient.Tool) {
 	c := &rpc.Check{Name: "vMCP"}
 
 	ctx, cancel := context.WithTimeout(ctx, shortTimeout)
@@ -59,26 +58,26 @@ func vmcp(ctx context.Context, p *message.Printer, url string) (*rpc.Check, []mc
 
 	cl, err := mcpclient.Open(ctx, url)
 	if err != nil {
-		return fail(c, p.Sprintf("unreachable on %s: %s", topology.VMCPAddr, err.Error())), nil
+		return fail(c, i18n.Sprintf("unreachable on %s: %s", topology.VMCPAddr, err.Error())), nil
 	}
 
 	tools, err := cl.ListTools(ctx)
 	if err != nil {
-		return fail(c, p.Sprintf("tools/list: %s", err.Error())), nil
+		return fail(c, i18n.Sprintf("tools/list: %s", err.Error())), nil
 	}
 
 	if len(tools) == 0 {
-		return fail(c, p.Sprintf("no tool exposed")), nil
+		return fail(c, i18n.Sprintf("no tool exposed")), nil
 	}
 
-	c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, p.Sprintf("responds, %d tool(s)", len(tools))
+	c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, i18n.Sprintf("responds, %d tool(s)", len(tools))
 
 	return c, tools
 }
 
 // toolChecks gives one line per backend: the vMCP names each tool backend_tool, so the backend is the prefix before the
 // first underscore.
-func toolChecks(p *message.Printer, tools []mcpclient.Tool) []*rpc.Check {
+func toolChecks(tools []mcpclient.Tool) []*rpc.Check {
 	count := map[string]int{}
 
 	for _, t := range tools {
@@ -92,7 +91,7 @@ func toolChecks(p *message.Printer, tools []mcpclient.Tool) []*rpc.Check {
 		out = append(out, &rpc.Check{
 			Name:    "MCP " + backend,
 			Verdict: rpc.Verdict_VERDICT_OK,
-			Detail:  p.Sprintf("%d tool(s)", count[backend]),
+			Detail:  i18n.Sprintf("%d tool(s)", count[backend]),
 		})
 	}
 
@@ -101,7 +100,7 @@ func toolChecks(p *message.Printer, tools []mcpclient.Tool) []*rpc.Check {
 
 // registry reads the root of the registry API. zot answers 200 to a client that may read it and 401 to one that must
 // authenticate: the agent-sandbox has no credentials, so 401 is the expected answer and proves the registry is up.
-func registry(ctx context.Context, p *message.Printer, base string) *rpc.Check {
+func registry(ctx context.Context, base string) *rpc.Check {
 	c := &rpc.Check{Name: "registre"}
 
 	ctx, cancel := context.WithTimeout(ctx, shortTimeout)
@@ -121,9 +120,9 @@ func registry(ctx context.Context, p *message.Printer, base string) *rpc.Check {
 
 	switch res.StatusCode {
 	case http.StatusOK:
-		c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, p.Sprintf("zot %s (read only)", topology.RegistryAddr)
+		c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, i18n.Sprintf("zot %s (read only)", topology.RegistryAddr)
 	case http.StatusUnauthorized:
-		c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, p.Sprintf("zot %s reachable, authentication required", topology.RegistryAddr)
+		c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, i18n.Sprintf("zot %s reachable, authentication required", topology.RegistryAddr)
 	default:
 		return fail(c, fmt.Sprintf("HTTP %d", res.StatusCode))
 	}
@@ -132,12 +131,12 @@ func registry(ctx context.Context, p *message.Printer, base string) *rpc.Check {
 }
 
 // buildKit dials the BuildKit daemon of the compose network.
-func buildKit(p *message.Printer, addr string) *rpc.Check {
+func buildKit(addr string) *rpc.Check {
 	c := &rpc.Check{Name: "BuildKit"}
 
 	conn, err := net.DialTimeout("tcp", addr, time.Second)
 	if err != nil {
-		return fail(c, p.Sprintf("%s unreachable", addr))
+		return fail(c, i18n.Sprintf("%s unreachable", addr))
 	}
 
 	_ = conn.Close()
@@ -148,11 +147,11 @@ func buildKit(p *message.Printer, addr string) *rpc.Check {
 }
 
 // claude reads `claude mcp list`: the vMCP must be connected there. Without claude on the PATH the check is skipped.
-func claude(ctx context.Context, p *message.Printer) *rpc.Check {
+func claude(ctx context.Context) *rpc.Check {
 	c := &rpc.Check{Name: "Claude MCP"}
 
 	if _, err := osexec.LookPath("claude"); err != nil {
-		c.Verdict, c.Detail = rpc.Verdict_VERDICT_SKIP, p.Sprintf("claude not in PATH")
+		c.Verdict, c.Detail = rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("claude not in PATH")
 		return c
 	}
 
@@ -163,11 +162,11 @@ func claude(ctx context.Context, p *message.Printer) *rpc.Check {
 
 	if !connected.MatchString(res.Stdout + res.Stderr) {
 		// A setting of the user's Claude, not a fault of the stack: a warning, as for the agent's SSH key.
-		c.Verdict, c.Detail = rpc.Verdict_VERDICT_WARN, p.Sprintf("%s not connected (claude mcp add)", topology.MCPServerName)
+		c.Verdict, c.Detail = rpc.Verdict_VERDICT_WARN, i18n.Sprintf("%s not connected (claude mcp add)", topology.MCPServerName)
 		return c
 	}
 
-	c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, p.Sprintf("%s connected", topology.MCPServerName)
+	c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, i18n.Sprintf("%s connected", topology.MCPServerName)
 
 	return c
 }

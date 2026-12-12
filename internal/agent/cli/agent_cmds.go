@@ -37,28 +37,28 @@ type Serve struct{}
 
 // Run serves the agent's services until the listener closes.
 func (Serve) Run(app *clirun.App) error {
-	ca, err := pki.LoadCA(app.P, client.CACert(), caKey)
+	ca, err := pki.LoadCA(client.CACert(), caKey)
 	if err != nil {
-		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: %v", err), err)
 	}
 
 	owner, err := agentUID()
 	if err != nil {
-		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: %v", err), err)
 	}
 
 	id, err := pki.NewIdentity(ca, pki.CNAgent, []string{pki.CNAgent, "localhost"}, []net.IP{net.IPv4(127, 0, 0, 1)})
 	if err != nil {
-		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: certificate: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: certificate: %v", err), err)
 	}
 
 	cli, err := pki.NewIdentity(ca, pki.CNAgentCLI, nil, nil)
 	if err != nil {
-		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: CLI certificate: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: CLI certificate: %v", err), err)
 	}
 
 	if err := writeCLI(cli, owner); err != nil {
-		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: CLI certificate: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: CLI certificate: %v", err), err)
 	}
 
 	ctx, stop := context.WithCancel(context.Background())
@@ -67,16 +67,16 @@ func (Serve) Run(app *clirun.App) error {
 	go id.Run(ctx, pki.RenewEvery, nil)
 	go cli.Run(ctx, pki.RenewEvery, func(tls.Certificate) {
 		if err := writeCLI(cli, owner); err != nil {
-			_, _ = fmt.Fprintf(app.Env.Stderr, "%s\n", app.P.Sprintf("boiste-agent _ serve: renewing the CLI certificate: %v", err))
+			_, _ = fmt.Fprintf(app.Env.Stderr, "%s\n", i18n.Sprintf("boiste-agent _ serve: renewing the CLI certificate: %v", err))
 		}
 	})
 
 	lis, err := net.Listen("tcp", agentListen)
 	if err != nil {
-		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: %v", err), err)
 	}
 
-	register := func(s grpc.ServiceRegistrar) { server.Register(s, app.P) }
+	register := func(s grpc.ServiceRegistrar) { server.Register(s) }
 
 	return rpc.Serve(lis, pki.ServerTLS(id.Certificate, ca), register, grpc.UnaryInterceptor(server.Authorize))
 }
@@ -111,9 +111,9 @@ type AgentStatus struct{}
 
 // Run prints the checks of the agent and ends with the verdict of the whole.
 func (AgentStatus) Run(app *clirun.App) error {
-	clirun.Enter(app, app.P.Sprintf("State of"), app.P.Sprintf("the agent-sandbox"))
+	clirun.Enter(app, i18n.Sprintf("State of"), i18n.Sprintf("the agent-sandbox"))
 
-	checks, err := client.Checks(context.Background(), app.P)
+	checks, err := client.Checks(context.Background())
 	if err != nil {
 		app.UI.Fail(err.Error())
 		return ui.ExitError{Code: 1}
@@ -132,11 +132,11 @@ func (AgentStatus) Run(app *clirun.App) error {
 	app.UI.Gap()
 
 	if ko {
-		app.UI.Fail(app.P.Sprintf("State KO: see above."))
+		app.UI.Fail(i18n.Sprintf("State KO: see above."))
 		return ui.ExitError{Code: 1}
 	}
 
-	app.UI.Done(app.P.Sprintf("State OK."))
+	app.UI.Done(i18n.Sprintf("State OK."))
 
 	return nil
 }

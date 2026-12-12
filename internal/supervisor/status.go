@@ -2,6 +2,7 @@ package supervisor
 
 import (
 	"encoding/json"
+	"github.com/axnic/boiste/internal/i18n"
 	"path/filepath"
 	"slices"
 	"time"
@@ -82,12 +83,12 @@ func (s *server) writeStatus() {
 
 	data, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
-		s.logf(s.printer().Sprintf("share/status: %v", err))
+		s.logf(i18n.Sprintf("share/status: %v", err))
 		return
 	}
 
 	if err := store.WriteAtomicNoBak(filepath.Join(s.cfg.Share, statusFile), append(data, '\n'), 0o644); err != nil {
-		s.logf(s.printer().Sprintf("share/status: %v", err))
+		s.logf(i18n.Sprintf("share/status: %v", err))
 	}
 }
 

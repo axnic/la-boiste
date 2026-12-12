@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"github.com/axnic/boiste/internal/clirun"
+	"github.com/axnic/boiste/internal/i18n"
 
 	"github.com/axnic/boiste/internal/motd"
 	"github.com/axnic/boiste/internal/rpc"
@@ -16,12 +17,12 @@ type Status struct{}
 
 // Run prints the state of the agent-sandbox (boiste status).
 func (Status) Run(app *clirun.App) error {
-	clirun.Enter(app, app.P.Sprintf("State of"), app.P.Sprintf("the agent-sandbox"))
+	clirun.Enter(app, i18n.Sprintf("State of"), i18n.Sprintf("the agent-sandbox"))
 
 	checks, err := client.Status(app.Paths.State)
 	if errors.Is(err, client.ErrNotRunning) {
 		app.UI.Gap()
-		app.UI.Done(app.P.Sprintf("Supervisor stopped: run %s.", app.UI.Cmd("boiste up")))
+		app.UI.Done(i18n.Sprintf("Supervisor stopped: run %s.", app.UI.Cmd("boiste up")))
 
 		return nil
 	}
@@ -44,11 +45,11 @@ func (Status) Run(app *clirun.App) error {
 	app.UI.Gap()
 
 	if ko {
-		app.UI.Fail(app.P.Sprintf("State KO: see above."))
+		app.UI.Fail(i18n.Sprintf("State KO: see above."))
 		return ui.ExitError{Code: 1}
 	}
 
-	app.UI.Done(app.P.Sprintf("State OK."))
+	app.UI.Done(i18n.Sprintf("State OK."))
 
 	return nil
 }

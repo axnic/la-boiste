@@ -5,8 +5,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"golang.org/x/text/message"
-
 	"github.com/axnic/boiste/internal/i18n"
 )
 
@@ -25,7 +23,7 @@ func ResolvePaths(env Env, home, exe string) (Paths, error) {
 	if root == "" {
 		var err error
 		// In the agent-sandbox there is no repository above the binary, and the banner must still run: no root there.
-		if root, err = findRoot(printer(env), filepath.Dir(exe)); err != nil && env.Getenv("BOISTE_INSIDE") != "1" {
+		if root, err = findRoot(filepath.Dir(exe)); err != nil && env.Getenv("BOISTE_INSIDE") != "1" {
 			return Paths{}, err
 		}
 	}
@@ -69,24 +67,15 @@ func PKIDir(state string) string {
 	return filepath.Join(state, "run", "pki")
 }
 
-// printer is the printer of env, French when the environment has none.
-func printer(env Env) *message.Printer {
-	if env.P == nil {
-		return i18n.Default()
-	}
-
-	return env.P
-}
-
 // findRoot returns the first directory from dir upwards that holds compose.yaml.
-func findRoot(p *message.Printer, dir string) (string, error) {
+func findRoot(dir string) (string, error) {
 	for d := dir; ; d = filepath.Dir(d) {
 		if _, err := os.Stat(filepath.Join(d, "compose.yaml")); err == nil {
 			return d, nil
 		}
 
 		if filepath.Dir(d) == d {
-			return "", fmt.Errorf("%s", p.Sprintf("boiste repository not found (no compose.yaml above %s): set BOISTE_ROOT", dir))
+			return "", fmt.Errorf("%s", i18n.Sprintf("boiste repository not found (no compose.yaml above %s): set BOISTE_ROOT", dir))
 		}
 	}
 }

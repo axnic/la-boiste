@@ -13,9 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"golang.org/x/text/message"
-
-	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/pki"
 	"github.com/axnic/boiste/internal/pki/pkitest"
 	"github.com/axnic/boiste/internal/store"
@@ -199,7 +196,7 @@ func TestLoadCARefusesOpenKey(t *testing.T) {
 	certPath := filepath.Join(store.PKIDir(root), "ca.crt")
 	keyPath := filepath.Join(store.PKIDir(root), "ca.key")
 
-	if _, err := pki.LoadCA(frP(), certPath, keyPath); err != nil {
+	if _, err := pki.LoadCA(certPath, keyPath); err != nil {
 		t.Fatalf("0600 key refused: %v", err)
 	}
 
@@ -208,7 +205,7 @@ func TestLoadCARefusesOpenKey(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, err := pki.LoadCA(frP(), certPath, keyPath)
+		_, err := pki.LoadCA(certPath, keyPath)
 		if err == nil {
 			t.Fatalf("key mode %04o loaded", mode)
 		}
@@ -217,9 +214,4 @@ func TestLoadCARefusesOpenKey(t *testing.T) {
 			t.Errorf("mode %04o: error %q does not say the mode is refused", mode, err)
 		}
 	}
-}
-
-// frP is the printer of the tests: the default language, French.
-func frP() *message.Printer {
-	return i18n.Printer(func(string) string { return "" })
 }

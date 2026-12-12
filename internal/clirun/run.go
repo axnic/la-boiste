@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/axnic/boiste/internal/i18n"
 	"io"
 	"os"
 	"strings"
 
 	"github.com/carapace-sh/carapace"
 	"github.com/spf13/cobra"
-	"golang.org/x/text/message"
 
 	"github.com/axnic/boiste/internal/store"
 	"github.com/axnic/boiste/internal/ui"
@@ -136,26 +136,26 @@ func buildApp(env store.Env) (*App, error) {
 		return nil, err
 	}
 
-	return &App{UI: ui.New(env.Stdout), Paths: paths, Env: env, P: env.P}, nil
+	return &App{UI: ui.New(env.Stdout), Paths: paths, Env: env}, nil
 }
 
 // NewRoot is the root command of a binary: no arguments of its own, and no completion command of cobra's (boiste has
 // its own, see the completion command). desc is the translated description.
-func NewRoot(p *message.Printer, name, desc string) *cobra.Command {
-	root := Group(p, name, desc)
+func NewRoot(name, desc string) *cobra.Command {
+	root := Group(name, desc)
 	root.CompletionOptions.DisableDefaultCmd = true
 	carapace.Gen(root)
-	root.AddCommand(completionCmd(p, root))
+	root.AddCommand(completionCmd(root))
 
 	return root
 }
 
 // completionCmd is `completion SHELL`: the script that completes the commands of root in SHELL. The script is generated
 // by carapace, which knows bash, zsh, fish and nushell.
-func completionCmd(p *message.Printer, root *cobra.Command) *cobra.Command {
+func completionCmd(root *cobra.Command) *cobra.Command {
 	return &cobra.Command{
 		Use:       "completion SHELL",
-		Short:     p.Sprintf("script of the command completion, for bash, zsh, fish or nushell"),
+		Short:     i18n.Sprintf("script of the command completion, for bash, zsh, fish or nushell"),
 		Args:      cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs),
 		ValidArgs: []string{"bash", "zsh", "fish", "nushell"},
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -177,7 +177,7 @@ func completionCmd(p *message.Printer, root *cobra.Command) *cobra.Command {
 // Group is a command that holds sub-commands. Alone it prints its help and is a usage error (exit 2), as the sub-command
 // is missing; a word that is not one of its sub-commands is a usage error too (cobra's Args). desc is the translated
 // description; p formats the error of a missing sub-command.
-func Group(p *message.Printer, name, desc string) *cobra.Command {
+func Group(name, desc string) *cobra.Command {
 	return &cobra.Command{
 		Use:          name,
 		Short:        desc,
@@ -188,7 +188,7 @@ func Group(p *message.Printer, name, desc string) *cobra.Command {
 				return err
 			}
 
-			return fmt.Errorf("%s", p.Sprintf("%s : give a sub-command", cmd.CommandPath()))
+			return fmt.Errorf("%s", i18n.Sprintf("%s : give a sub-command", cmd.CommandPath()))
 		},
 	}
 }

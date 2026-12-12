@@ -1,7 +1,6 @@
 package registry
 
 import (
-	"github.com/axnic/boiste/internal/i18n"
 	"strings"
 	"testing"
 )
@@ -61,8 +60,8 @@ func TestNoWildcardAnywhere(t *testing.T) {
 			t.Errorf("HasGlob(%q) must be true", s)
 		}
 
-		if _, _, err := ParseRegistry(i18n.Default(), s); err == nil {
-			t.Errorf("ParseRegistry(i18n.Default(), %q) must refuse a glob", s)
+		if _, _, err := ParseRegistry(s); err == nil {
+			t.Errorf("ParseRegistry(%q) must refuse a glob", s)
 		}
 	}
 
@@ -71,17 +70,17 @@ func TestNoWildcardAnywhere(t *testing.T) {
 	}
 
 	base := Config{Registries: []Registry{{Host: "gcr.io", Prefixes: []string{"proj"}, Creds: "gcr"}}}
-	if errs := ValidateRegistries(i18n.Default(), base); len(errs) != 0 {
+	if errs := ValidateRegistries(base); len(errs) != 0 {
 		t.Errorf("valid config reported %v", errs)
 	}
 
 	host := Config{Registries: []Registry{{Host: "*.gcr.io", Prefixes: []string{"p"}, Creds: "gcr"}}}
-	if n := len(ValidateRegistries(i18n.Default(), host)); n != 1 {
+	if n := len(ValidateRegistries(host)); n != 1 {
 		t.Errorf("glob in host: want 1 error, got %d", n)
 	}
 
 	prefix := Config{Registries: []Registry{{Host: "gcr.io", Prefixes: []string{"p/**"}, Creds: "gcr"}}}
-	if n := len(ValidateRegistries(i18n.Default(), prefix)); n != 1 {
+	if n := len(ValidateRegistries(prefix)); n != 1 {
 		t.Errorf("glob in prefix: want 1 error, got %d", n)
 	}
 }
@@ -97,7 +96,7 @@ func TestTokenTargetsOnlyDeclaredHosts(t *testing.T) {
 		StaticHosts: map[string]bool{"registry.example.org": true},
 	}
 
-	got, err := TokenTargets(i18n.Default(), cfg)
+	got, err := TokenTargets(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +106,7 @@ func TestTokenTargetsOnlyDeclaredHosts(t *testing.T) {
 		t.Errorf("targets = %v, want %v", hostsOf(got), want)
 	}
 
-	if got, err := TokenTargets(i18n.Default(), Config{}); err != nil || len(got) != 0 {
+	if got, err := TokenTargets(Config{}); err != nil || len(got) != 0 {
 		t.Errorf("empty config: targets %v, err %v", got, err)
 	}
 	// condition 3 fails: gcr module for a non-GCR host, gh for another host, static host not listed, unknown module
@@ -118,35 +117,35 @@ func TestTokenTargetsOnlyDeclaredHosts(t *testing.T) {
 		{Host: "gcr.io", Creds: "nope"},
 	} {
 		r.Prefixes = []string{"p"}
-		if _, err := TokenTargets(i18n.Default(), Config{Registries: []Registry{r}}); err == nil || !strings.Contains(err.Error(), "n'accepte pas") {
+		if _, err := TokenTargets(Config{Registries: []Registry{r}}); err == nil || !strings.Contains(err.Error(), "n'accepte pas") {
 			t.Errorf("%+v: want refusal, got %v", r, err)
 		}
 	}
 	// condition 1 fails: nothing is deduced from the prefixes or from a lookalike host
-	if got, err := TokenTargets(i18n.Default(), Config{Registries: []Registry{{Host: "quay.io", Prefixes: []string{"gcr.io/proj"}}}}); err != nil || len(got) != 0 {
+	if got, err := TokenTargets(Config{Registries: []Registry{{Host: "quay.io", Prefixes: []string{"gcr.io/proj"}}}}); err != nil || len(got) != 0 {
 		t.Errorf("prefix deduced a target: %v, %v", got, err)
 	}
 
 	lookalike := Config{Registries: []Registry{{Host: "gcr.io.evil.com", Prefixes: []string{"p"}, Creds: "gcr"}}}
-	if _, err := TokenTargets(i18n.Default(), lookalike); err == nil {
+	if _, err := TokenTargets(lookalike); err == nil {
 		t.Error("lookalike host must be refused")
 	}
 
 	glob := Config{Registries: []Registry{{Host: "*.gcr.io", Prefixes: []string{"p"}, Creds: "gcr"}}}
-	if _, err := TokenTargets(i18n.Default(), glob); err == nil || !strings.Contains(err.Error(), "joker") {
+	if _, err := TokenTargets(glob); err == nil || !strings.Contains(err.Error(), "joker") {
 		t.Errorf("glob host: want joker refusal, got %v", err)
 	}
 }
 
 func TestParseRegistryAndCovers(t *testing.T) {
-	host, prefix, err := ParseRegistry(i18n.Default(), "europe-west9-docker.pkg.dev/proj-a/charts")
+	host, prefix, err := ParseRegistry("europe-west9-docker.pkg.dev/proj-a/charts")
 	if err != nil || host != "europe-west9-docker.pkg.dev" || prefix != "proj-a/charts" {
 		t.Errorf("ParseRegistry = %q, %q, %v", host, prefix, err)
 	}
 
 	for _, bad := range []string{"gcr.io", "gcr.io/", "http://gcr.io/p", "gcr.io:443/p", "GCR.io/p", "localhost/x", "127.0.0.1/x", ""} {
-		if _, _, err := ParseRegistry(i18n.Default(), bad); err == nil {
-			t.Errorf("ParseRegistry(i18n.Default(), %q) must fail", bad)
+		if _, _, err := ParseRegistry(bad); err == nil {
+			t.Errorf("ParseRegistry(%q) must fail", bad)
 		}
 	}
 

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/axnic/boiste/internal/clirun"
-	"golang.org/x/text/message"
 	"io"
 	"os"
 	"path/filepath"
@@ -41,7 +40,7 @@ func sandboxApp(t *testing.T, inside bool) (*clirun.App, *bytes.Buffer) {
 	}
 
 	env, out, _ := fakeEnv(vars, host)
-	app := &clirun.App{P: testP(), Env: env, UI: ui.Plain(out, false), Paths: store.Paths{
+	app := &clirun.App{Env: env, UI: ui.Plain(out, false), Paths: store.Paths{
 		Root: root, State: state,
 		VMCPYaml:  filepath.Join(state, "vmcp.yaml"),
 		ZotDir:    filepath.Join(root, "config", "zot"),
@@ -90,7 +89,7 @@ func fakeSupervisor(t *testing.T, refreshErr error) *[]string {
 	var got []string
 
 	swapVar(t, &supervisorEnsure, func(client.EnsureConfig) error { return nil })
-	swapVar(t, &supervisorRefresh, func(_ *message.Printer, _ string, req *rpc.RefreshRequest) error {
+	swapVar(t, &supervisorRefresh, func(_ string, req *rpc.RefreshRequest) error {
 		switch req.GetTarget() {
 		case rpc.Target_TARGET_VMCP:
 			got = append(got, "vmcp")
@@ -353,7 +352,7 @@ func TestFailureText(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			result, detail := failure(testP(), ui.Plain(io.Discard, false), tc.err, tc.word)
+			result, detail := failure(ui.Plain(io.Discard, false), tc.err, tc.word)
 			if result != tc.wantResult || detail != tc.wantDetail {
 				t.Errorf("failure = (%q, %q), want (%q, %q)", result, detail, tc.wantResult, tc.wantDetail)
 			}
@@ -374,7 +373,7 @@ func TestNotStartedShowsTheLogTail(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, detail := failure(testP(), ui.Plain(io.Discard, false), client.NotStartedError{Timeout: 5 * time.Second, Log: log}, "échoué")
+	_, detail := failure(ui.Plain(io.Discard, false), client.NotStartedError{Timeout: 5 * time.Second, Log: log}, "échoué")
 
 	got := strings.Split(detail, "\n")
 	if len(got) != 1+supervisorLogTail || got[0] != "le superviseur n'a pas démarré dans le délai de 5s" {

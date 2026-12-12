@@ -8,7 +8,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
-	"github.com/axnic/boiste/internal/i18n"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -210,7 +209,7 @@ func teardown(t *testing.T, root, project string) {
 
 	// A supervisor still answering is stopped through its API: it stops the containers and ends.
 	if _, err := client.Status(filepath.Join(root, "state")); err == nil {
-		if err := client.Stop(i18n.Default(), filepath.Join(root, "state"), false); err != nil {
+		if err := client.Stop(filepath.Join(root, "state"), false); err != nil {
 			t.Errorf("stop of the supervisor : %v", err)
 		}
 	}

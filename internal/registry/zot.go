@@ -3,7 +3,6 @@ package registry
 import (
 	"encoding/json"
 	"errors"
-	"golang.org/x/text/message"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -27,8 +26,8 @@ type Entry struct {
 // ZotConfig returns the zot config.json for cfg: per declared prefix one access rule (anonymous read, on the path
 // and on what it contains) and one sync entry. A glob, or a creds module that refuses its host, is an error.
 // scheme is "https" when empty.
-func ZotConfig(p *message.Printer, cfg Config, scheme string) ([]byte, error) {
-	if errs := ValidateRegistries(p, cfg); len(errs) > 0 {
+func ZotConfig(cfg Config, scheme string) ([]byte, error) {
+	if errs := ValidateRegistries(cfg); len(errs) > 0 {
 		return nil, errors.New(strings.Join(errs, "\n"))
 	}
 
@@ -106,13 +105,13 @@ func WriteCredentials(dir string, m map[string]Entry) error {
 // still token targets (a removed registry loses its token at once; the file is created empty when absent, since
 // zot refuses a missing credentialsFile). Nothing is written when cfg is invalid. Credentials go first: zot reloads
 // both when config.json changes.
-func WriteZotFiles(p *message.Printer, dir string, cfg Config, scheme string) error {
-	conf, err := ZotConfig(p, cfg, scheme)
+func WriteZotFiles(dir string, cfg Config, scheme string) error {
+	conf, err := ZotConfig(cfg, scheme)
 	if err != nil {
 		return err
 	}
 
-	targets, err := TokenTargets(p, cfg)
+	targets, err := TokenTargets(cfg)
 	if err != nil {
 		return err
 	}

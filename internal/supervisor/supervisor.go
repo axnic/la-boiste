@@ -23,8 +23,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"golang.org/x/text/message"
-
 	"github.com/axnic/boiste/internal/exec"
 	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/rpc"
@@ -88,10 +86,9 @@ const serveStopWait = 3 * time.Second
 
 // Config is everything the supervisor touches.
 type Config struct {
-	P           *message.Printer // formats the log lines and the errors; French when nil
-	State       string           // state root: the socket and its lock
-	IdleMinutes int              // BOISTE_IDLE_MINUTES: 0 never stops
-	SSHWait     time.Duration    // how long a session waits for sshd after Start; 0 is defaultSSHWait
+	State       string        // state root: the socket and its lock
+	IdleMinutes int           // BOISTE_IDLE_MINUTES: 0 never stops
+	SSHWait     time.Duration // how long a session waits for sshd after Start; 0 is defaultSSHWait
 	// Backends reads the names of the backends the vMCP links: at start, and on Refresh(vmcp). nil: none.
 	Backends func() ([]string, error)
 	Share    string // the share directory of the agent-sandbox: share/status is written there. "": not written
@@ -156,16 +153,12 @@ type agentState struct {
 // Run serves the API until the supervisor exits, and returns its exit code: ExitIdle after an idle stop, 0 otherwise. It returns
 // ErrRunning when another supervisor holds the socket.
 func Run(cfg Config) (int, error) {
-	if cfg.P == nil {
-		cfg.P = i18n.Default()
-	}
-
 	s := &server{cfg: cfg, started: time.Now(), idleSince: time.Now(), stopped: make(chan struct{}), pending: map[string]bool{}}
 	s.readBackends()
 
 	lis, release, err := s.listen()
 	if errors.Is(err, ErrRunning) {
-		return 0, errors.New(s.printer().Sprintf("supervisor already running"))
+		return 0, errors.New(i18n.Sprintf("supervisor already running"))
 	}
 
 	if err != nil {
@@ -179,7 +172,7 @@ func Run(cfg Config) (int, error) {
 		serveDone <- rpc.ServeUnix(lis, func(r grpc.ServiceRegistrar) { rpc.RegisterSupervisorServer(r, s) }, serveStop)
 	}()
 
-	s.logf(s.printer().Sprintf("supervisor ready on %s", lis.Addr()))
+	s.logf(i18n.Sprintf("supervisor ready on %s", lis.Addr()))
 
 	code, err := s.loop(serveDone)
 
@@ -212,10 +205,10 @@ func (s *server) loop(serveDone <-chan error) (int, error) {
 	for {
 		select {
 		case sig := <-s.cfg.Signals:
-			s.logf(s.printer().Sprintf("signal %v: supervisor exits", sig))
+			s.logf(i18n.Sprintf("signal %v: supervisor exits", sig))
 			return 0, nil
 		case err := <-serveDone:
-			return 0, i18n.Wrap(s.printer().Sprintf("API server: %v", err), err)
+			return 0, i18n.Wrap(i18n.Sprintf("API server: %v", err), err)
 		case <-s.stopped:
 			return s.code, nil
 		case <-rounds.C:
@@ -250,7 +243,7 @@ func (s *server) listen() (net.Listener, func(), error) {
 	sock := filepath.Join(s.cfg.State, SocketName)
 	if len(sock) >= maxSocketPath {
 		lock.Release()
-		return nil, nil, fmt.Errorf("%s", s.printer().Sprintf("supervisor socket: path too long (%d bytes, %d at most): %s", len(sock), maxSocketPath-1, sock))
+		return nil, nil, fmt.Errorf("%s", i18n.Sprintf("supervisor socket: path too long (%d bytes, %d at most): %s", len(sock), maxSocketPath-1, sock))
 	}
 
 	// The lock is ours, so a socket left behind by a supervisor that died is stale.
@@ -291,9 +284,9 @@ func (s *server) round(now time.Time) (int, bool) {
 		c, err := s.cfg.PS(stack.AgentSandbox)
 		switch {
 		case err != nil:
-			s.logf(s.printer().Sprintf("agent-sandbox: state unknown, the supervisor carries on: %v", err))
+			s.logf(i18n.Sprintf("agent-sandbox: state unknown, the supervisor carries on: %v", err))
 		case c == nil || c.State != "running":
-			s.logf(s.printer().Sprintf("agent-sandbox: container stopped, the supervisor exits"))
+			s.logf(i18n.Sprintf("agent-sandbox: container stopped, the supervisor exits"))
 			return 0, true
 		}
 	}
@@ -301,7 +294,7 @@ func (s *server) round(now time.Time) (int, bool) {
 	s.probeAgent()
 
 	if err := s.applyPending(); err != nil {
-		s.logf(s.printer().Sprintf("deferred restart: %v", err))
+		s.logf(i18n.Sprintf("deferred restart: %v", err))
 	}
 
 	s.writeStatus()
@@ -319,11 +312,11 @@ func (s *server) round(now time.Time) (int, bool) {
 	}
 
 	if err := s.stopAllLocked(); err != nil {
-		s.logf(s.printer().Sprintf("idle: stop failed, retry at the next round: %v", err))
+		s.logf(i18n.Sprintf("idle: stop failed, retry at the next round: %v", err))
 		return 0, false
 	}
 
-	s.logf(s.printer().Sprintf("idle: no session for %d min, agent-sandbox stopped", s.cfg.IdleMinutes))
+	s.logf(i18n.Sprintf("idle: no session for %d min, agent-sandbox stopped", s.cfg.IdleMinutes))
 	s.finishLocked(ExitIdle)
 
 	return ExitIdle, true
@@ -363,7 +356,7 @@ func (s *server) readBackends() {
 
 	names, err := s.cfg.Backends()
 	if err != nil {
-		s.logf(s.printer().Sprintf("mcp.json: rereading the backends: %s (list kept)", oneLine(err)))
+		s.logf(i18n.Sprintf("mcp.json: rereading the backends: %s (list kept)", oneLine(err)))
 		return
 	}
 
@@ -371,7 +364,7 @@ func (s *server) readBackends() {
 	s.backends = names
 	s.mu.Unlock()
 
-	s.logf(s.printer().Sprintf("backends reread: %d", len(names)))
+	s.logf(i18n.Sprintf("backends reread: %d", len(names)))
 }
 
 // Status returns the checks of the supervisor, the agent-sandbox, the registry, the vMCP and its backends, the relay, the
@@ -424,7 +417,7 @@ func (s *server) waitSSHD(ctx context.Context, send func(step string) error) err
 		return nil
 	}
 
-	if err := send(s.printer().Sprintf("Starting the agent-sandbox")); err != nil {
+	if err := send(i18n.Sprintf("Starting the agent-sandbox")); err != nil {
 		return err
 	}
 
@@ -432,7 +425,7 @@ func (s *server) waitSSHD(ctx context.Context, send func(step string) error) err
 		return err
 	}
 
-	if err := send(s.printer().Sprintf("Waiting for sshd")); err != nil {
+	if err := send(i18n.Sprintf("Waiting for sshd")); err != nil {
 		return err
 	}
 
@@ -444,7 +437,7 @@ func (s *server) waitSSHD(ctx context.Context, send func(step string) error) err
 	deadline := time.Now().Add(wait)
 	for !s.sshdUp() {
 		if time.Now().After(deadline) {
-			return fmt.Errorf("%s", s.printer().Sprintf("agent-sandbox not ready after %d min", int(wait.Minutes())))
+			return fmt.Errorf("%s", i18n.Sprintf("agent-sandbox not ready after %d min", int(wait.Minutes())))
 		}
 
 		select {
@@ -465,11 +458,11 @@ func (s *server) Stop(_ context.Context, req *rpc.StopRequest) (*rpc.StopRespons
 	defer s.mu.Unlock()
 
 	if req.GetGraceful() && s.sessions > 0 {
-		return nil, status.Errorf(codes.FailedPrecondition, "%s", s.printer().Sprintf("%d session(s) open: stop refused", s.sessions))
+		return nil, status.Errorf(codes.FailedPrecondition, "%s", i18n.Sprintf("%d session(s) open: stop refused", s.sessions))
 	}
 
 	if err := s.stopAllLocked(); err != nil {
-		return nil, status.Errorf(codes.Internal, "%s", s.printer().Sprintf("stop: %v", err))
+		return nil, status.Errorf(codes.Internal, "%s", i18n.Sprintf("stop: %v", err))
 	}
 
 	s.finishLocked(0)
@@ -496,7 +489,7 @@ func (s *server) Refresh(_ context.Context, req *rpc.RefreshRequest) (*rpc.Refre
 	case rpc.Target_TARGET_SANDBOX:
 		err = s.upSandbox(req)
 	default:
-		err = status.Errorf(codes.InvalidArgument, "%s", s.printer().Sprintf("unknown target: %v", req.GetTarget()))
+		err = status.Errorf(codes.InvalidArgument, "%s", i18n.Sprintf("unknown target: %v", req.GetTarget()))
 	}
 
 	s.writeStatus()
@@ -522,9 +515,9 @@ func (s *server) syncVMCP() error {
 		return s.restartLater(vmcpService)
 	}
 
-	s.logf(s.printer().Sprintf("vMCP stopped: no backend"))
+	s.logf(i18n.Sprintf("vMCP stopped: no backend"))
 	if err := s.cfg.Stop(vmcpService); err != nil {
-		return status.Errorf(codes.Internal, "%s", s.printer().Sprintf("vMCP stop: %v", err))
+		return status.Errorf(codes.Internal, "%s", i18n.Sprintf("vMCP stop: %v", err))
 	}
 
 	return nil
@@ -539,7 +532,7 @@ func (s *server) restartLater(service string) error {
 	s.mu.Unlock()
 
 	if open > 0 {
-		s.logf(s.printer().Sprintf("%s: recreation deferred, %d session(s) open", service, open))
+		s.logf(i18n.Sprintf("%s: recreation deferred, %d session(s) open", service, open))
 		return nil
 	}
 
@@ -576,7 +569,7 @@ func (s *server) applyPending() error {
 			s.mu.Unlock()
 
 			if first == nil {
-				first = i18n.Wrap(s.printer().Sprintf("%s: recreation: %v", svc, err), err)
+				first = i18n.Wrap(i18n.Sprintf("%s: recreation: %v", svc, err), err)
 			}
 		}
 	}
@@ -594,13 +587,13 @@ func (s *server) upSandbox(req *rpc.RefreshRequest) error {
 	s.mu.Unlock()
 
 	if open > 0 && !req.GetForce() {
-		return status.Errorf(codes.FailedPrecondition, "%s", s.printer().Sprintf("%d session(s) open: up refused (--force to force)", open))
+		return status.Errorf(codes.FailedPrecondition, "%s", i18n.Sprintf("%d session(s) open: up refused (--force to force)", open))
 	}
 
 	s.readBackends()
 
 	if s.cfg.Up == nil {
-		return status.Errorf(codes.Unimplemented, "%s", s.printer().Sprintf("up not configured"))
+		return status.Errorf(codes.Unimplemented, "%s", i18n.Sprintf("up not configured"))
 	}
 
 	s.mu.Lock()
@@ -617,7 +610,7 @@ func (s *server) upSandbox(req *rpc.RefreshRequest) error {
 	s.mu.Unlock()
 
 	if err != nil {
-		return status.Errorf(codes.Internal, "%s", s.printer().Sprintf("up: %v", err))
+		return status.Errorf(codes.Internal, "%s", i18n.Sprintf("up: %v", err))
 	}
 
 	return nil
@@ -653,14 +646,14 @@ func (s *server) probeAgent() {
 	}
 
 	if s.sessions > 0 {
-		s.logf(s.printer().Sprintf("boiste-agent KO: %d failures, %d session(s) open: no restart", s.agent.fails, s.sessions))
+		s.logf(i18n.Sprintf("boiste-agent KO: %d failures, %d session(s) open: no restart", s.agent.fails, s.sessions))
 		return
 	}
 
-	s.logf(s.printer().Sprintf("boiste-agent KO: %d failures, no session: restarting the agent-sandbox", s.agent.fails))
+	s.logf(i18n.Sprintf("boiste-agent KO: %d failures, no session: restarting the agent-sandbox", s.agent.fails))
 
 	if err := s.cfg.Restart(stack.AgentSandbox); err != nil {
-		s.logf(s.printer().Sprintf("agent-sandbox: restart failed: %v", err))
+		s.logf(i18n.Sprintf("agent-sandbox: restart failed: %v", err))
 		return
 	}
 
@@ -677,7 +670,7 @@ func (s *server) closeRelay() {
 	defer s.fwdMu.Unlock()
 
 	if err := s.cfg.Forward.Close(); err != nil {
-		s.logf(s.printer().Sprintf("relay: closing: %v", err))
+		s.logf(i18n.Sprintf("relay: closing: %v", err))
 	}
 }
 
@@ -687,16 +680,6 @@ func (s *server) setPorts(n int) {
 	defer s.mu.Unlock()
 
 	s.ports = n
-}
-
-// logf writes a message of the supervisor, when a log is set.
-// printer is the printer of the messages: the one of the config, French when the config has none.
-func (s *server) printer() *message.Printer {
-	if s.cfg.P == nil {
-		return i18n.Default()
-	}
-
-	return s.cfg.P
 }
 
 func (s *server) logf(msg string) {

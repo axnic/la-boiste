@@ -3,7 +3,7 @@ package registry
 import (
 	"errors"
 	"fmt"
-	"golang.org/x/text/message"
+	"github.com/axnic/boiste/internal/i18n"
 	"regexp"
 	"strings"
 )
@@ -66,26 +66,26 @@ func Accepts(module, host string, cfg Config) bool {
 
 // ParseRegistry turns "host/prefix" into its host and prefix. Nothing that looks like a glob, and no
 // incomplete path, is accepted.
-func ParseRegistry(p *message.Printer, spec string) (host, prefix string, err error) {
+func ParseRegistry(spec string) (host, prefix string, err error) {
 	s := strings.TrimSpace(spec)
 	if HasGlob(s) {
-		return "", "", errors.New(p.Sprintf("glob or pattern forbidden: a prefix is a full path (project, or project/repository)"))
+		return "", "", errors.New(i18n.Sprintf("glob or pattern forbidden: a prefix is a full path (project, or project/repository)"))
 	}
 
 	parts := strings.Split(s, "/")
 
 	host, segs := parts[0], parts[1:]
 	if !hostRE.MatchString(host) {
-		return "", "", errors.New(p.Sprintf("invalid host: %s (lowercase DNS name, no port or scheme)", orEmpty(host)))
+		return "", "", errors.New(i18n.Sprintf("invalid host: %s (lowercase DNS name, no port or scheme)", orEmpty(host)))
 	}
 
 	if len(segs) == 0 {
-		return "", "", errors.New(p.Sprintf("missing prefix: %s/<project>[/<repository>]", host))
+		return "", "", errors.New(i18n.Sprintf("missing prefix: %s/<project>[/<repository>]", host))
 	}
 
 	for _, x := range segs {
 		if !segRE.MatchString(x) {
-			return "", "", errors.New(p.Sprintf("invalid segment: %q (lowercase, digits, . _ -, no empty segment)", x))
+			return "", "", errors.New(i18n.Sprintf("invalid segment: %q (lowercase, digits, . _ -, no empty segment)", x))
 		}
 	}
 
@@ -105,24 +105,24 @@ func Covers(have []string, prefix string) (string, bool) {
 
 // ValidateRegistries lists the errors of cfg: globs, and a creds module that does not accept its host.
 // An empty list means valid.
-func ValidateRegistries(p *message.Printer, cfg Config) []string {
+func ValidateRegistries(cfg Config) []string {
 	var errs []string
 
 	for i, r := range cfg.Registries {
 		at := fmt.Sprintf("registries[%d]", i)
 		if HasGlob(r.Host) {
-			errs = append(errs, at+p.Sprintf(".host: missing, or glob forbidden"))
+			errs = append(errs, at+i18n.Sprintf(".host: missing, or glob forbidden"))
 			continue
 		}
 
 		for _, x := range r.Prefixes {
 			if HasGlob(x) {
-				errs = append(errs, p.Sprintf("%s.prefixes: %q glob forbidden", at, x))
+				errs = append(errs, i18n.Sprintf("%s.prefixes: %q glob forbidden", at, x))
 			}
 		}
 
 		if r.Creds != "" && !Accepts(r.Creds, r.Host, cfg) {
-			errs = append(errs, p.Sprintf("%s: the module %q does not accept %s", at, r.Creds, r.Host))
+			errs = append(errs, i18n.Sprintf("%s: the module %q does not accept %s", at, r.Creds, r.Host))
 		}
 	}
 
@@ -131,8 +131,8 @@ func ValidateRegistries(p *message.Printer, cfg Config) []string {
 
 // TokenTargets returns the hosts that may receive a token. It fails on an invalid config, so a caller can
 // never write a token from a file that did not pass validation.
-func TokenTargets(p *message.Printer, cfg Config) ([]Target, error) {
-	if errs := ValidateRegistries(p, cfg); len(errs) > 0 {
+func TokenTargets(cfg Config) ([]Target, error) {
+	if errs := ValidateRegistries(cfg); len(errs) > 0 {
 		return nil, errors.New(strings.Join(errs, "\n"))
 	}
 

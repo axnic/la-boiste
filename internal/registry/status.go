@@ -1,7 +1,6 @@
 package registry
 
 import (
-	"golang.org/x/text/message"
 	"os"
 	"path/filepath"
 	"time"
@@ -21,8 +20,8 @@ type Row struct {
 
 // Status checks each target: its module must give a token (for gcr, that runs gcloud), and the state of the token
 // is reported. Nothing is written.
-func Status(p *message.Printer, cfg Config, d Dirs, mods map[string]Module) ([]Row, error) {
-	targets, err := TokenTargets(p, cfg)
+func Status(cfg Config, d Dirs, mods map[string]Module) ([]Row, error) {
+	targets, err := TokenTargets(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +39,7 @@ func Status(p *message.Printer, cfg Config, d Dirs, mods map[string]Module) ([]R
 	rows := make([]Row, 0, len(targets))
 	for _, t := range targets {
 		row := Row{Host: t.Host, Module: t.Creds}
-		if _, err := fetch(p, mods, t); err != nil {
+		if _, err := fetch(mods, t); err != nil {
 			row.Reason = err.Error()
 		} else {
 			row.OK = true
@@ -51,7 +50,7 @@ func Status(p *message.Printer, cfg Config, d Dirs, mods map[string]Module) ([]R
 		}
 
 		if t.Creds == "static" {
-			row.TokenFile, row.TokenDate, _ = Presence(p, filepath.Join(d.Creds, t.Host))
+			row.TokenFile, row.TokenDate, _ = Presence(filepath.Join(d.Creds, t.Host))
 		}
 
 		rows = append(rows, row)

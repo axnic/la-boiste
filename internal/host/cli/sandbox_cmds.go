@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/axnic/boiste/internal/i18n"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,7 +17,6 @@ import (
 	"github.com/axnic/boiste/internal/stack"
 	"github.com/axnic/boiste/internal/supervisor/client"
 	"github.com/axnic/boiste/internal/ui"
-	"golang.org/x/text/message"
 )
 
 // sandboxConfig is the wiring of the compose config. The tests replace it; realSandboxConfig is the real one.
@@ -42,31 +42,31 @@ func (c Up) Run(app *clirun.App) error {
 // upCmd is up, and up --upgrade for a new image. The CLI checks what it owns (the keys, the registry files); the
 // supervisor, started if need be, recreates the services. The binaries are built by mise (the upgrade task), not here.
 func upCmd(app *clirun.App, upgrade, force bool) error {
-	title := app.P.Sprintf("Starting")
+	title := i18n.Sprintf("Starting")
 	if upgrade {
-		title = app.P.Sprintf("Updating")
+		title = i18n.Sprintf("Updating")
 	}
 
-	clirun.Enter(app, title, app.P.Sprintf("the agent-sandbox"))
+	clirun.Enter(app, title, i18n.Sprintf("the agent-sandbox"))
 
 	c, err := sandboxConfig(app)
 	if err != nil {
 		return prerequisite(app, "up", err)
 	}
 
-	if err := c.CheckState(app.P); err != nil {
+	if err := c.CheckState(); err != nil {
 		return prerequisite(app, "up", err)
 	}
 
 	if err := ensureZotFiles(app); err != nil {
-		app.UI.Line(ui.Line{State: ui.KO, Text: app.P.Sprintf("Preparing the registry files: failure"), Detail: err.Error()})
+		app.UI.Line(ui.Line{State: ui.KO, Text: i18n.Sprintf("Preparing the registry files: failure"), Detail: err.Error()})
 		return failed(app, "up")
 	}
 
-	app.UI.Line(ui.Line{State: ui.OK, Text: app.P.Sprintf("Preparing the registry files: ready")})
+	app.UI.Line(ui.Line{State: ui.OK, Text: i18n.Sprintf("Preparing the registry files: ready")})
 
 	// One supervisor call builds and starts: the build and the start cannot be told apart from outside, so one line stands for both.
-	if err := runStep(app, app.P.Sprintf("Starting the agent-sandbox"), app.P.Sprintf("running"), app.P.Sprintf("failed"), func() error {
+	if err := runStep(app, i18n.Sprintf("Starting the agent-sandbox"), i18n.Sprintf("running"), i18n.Sprintf("failed"), func() error {
 		return refreshSandbox(app, upgrade, force)
 	}); err != nil {
 		return failed(app, "up")
@@ -75,9 +75,9 @@ func upCmd(app *clirun.App, upgrade, force bool) error {
 	app.UI.Gap()
 
 	if upgrade {
-		app.UI.Done(app.P.Sprintf("Update done."))
+		app.UI.Done(i18n.Sprintf("Update done."))
 	} else {
-		app.UI.Done(app.P.Sprintf("To check: %s.", app.UI.Cmd("boiste status")))
+		app.UI.Done(i18n.Sprintf("To check: %s.", app.UI.Cmd("boiste status")))
 	}
 
 	return nil
@@ -91,11 +91,11 @@ func refreshSandbox(app *clirun.App, upgrade, force bool) error {
 		return err
 	}
 
-	if err := supervisorEnsure(client.EnsureConfig{State: app.Paths.State, Argv: argv, Launch: client.StartDetached, P: app.P}); err != nil {
+	if err := supervisorEnsure(client.EnsureConfig{State: app.Paths.State, Argv: argv, Launch: client.StartDetached}); err != nil {
 		return err
 	}
 
-	return supervisorRefresh(app.P, app.Paths.State, &rpc.RefreshRequest{Target: rpc.Target_TARGET_SANDBOX, Upgrade: upgrade, Force: force})
+	return supervisorRefresh(app.Paths.State, &rpc.RefreshRequest{Target: rpc.Target_TARGET_SANDBOX, Upgrade: upgrade, Force: force})
 }
 
 // Down is `boiste down`: the supervisor stops the agent-sandbox and the vMCP, then ends. Without a supervisor, the containers are
@@ -104,7 +104,7 @@ type Down struct{}
 
 // Run stops the whole stack, volumes kept (boiste down).
 func (Down) Run(app *clirun.App) error {
-	clirun.Enter(app, app.P.Sprintf("Stopping"), app.P.Sprintf("the stack"))
+	clirun.Enter(app, i18n.Sprintf("Stopping"), i18n.Sprintf("the stack"))
 
 	c, err := sandboxConfig(app)
 	if err != nil {
@@ -113,17 +113,17 @@ func (Down) Run(app *clirun.App) error {
 
 	// Without a supervisor, the containers are stopped directly: nothing else holds them.
 	if _, err := client.Status(app.Paths.State); errors.Is(err, client.ErrNotRunning) {
-		if err := runStep(app, app.P.Sprintf("Stopping the containers"), "", app.P.Sprintf("failure"), c.StopContainers); err != nil {
+		if err := runStep(app, i18n.Sprintf("Stopping the containers"), "", i18n.Sprintf("failure"), c.StopContainers); err != nil {
 			return failed(app, "down")
 		}
 
 		return stopped(app)
 	}
 
-	sp := app.UI.Spin(app.P.Sprintf("Stopping the supervisor"))
+	sp := app.UI.Spin(i18n.Sprintf("Stopping the supervisor"))
 
-	if err := client.Stop(app.P, app.Paths.State, false); err != nil {
-		sp.Stop(ui.KO, app.P.Sprintf("failure"), err.Error())
+	if err := client.Stop(app.Paths.State, false); err != nil {
+		sp.Stop(ui.KO, i18n.Sprintf("failure"), err.Error())
 		return failed(app, "down")
 	}
 
@@ -132,7 +132,7 @@ func (Down) Run(app *clirun.App) error {
 		_, err := client.Status(app.Paths.State)
 		return 1, err == nil
 	}, stopTimeout) {
-		sp.Stop(ui.KO, app.P.Sprintf("timeout of %s exceeded", ui.Duration(stopTimeout)), "")
+		sp.Stop(ui.KO, i18n.Sprintf("timeout of %s exceeded", ui.Duration(stopTimeout)), "")
 		return failed(app, "down")
 	}
 
@@ -144,7 +144,7 @@ func (Down) Run(app *clirun.App) error {
 // stopped ends the envelope of down after a stop that went through.
 func stopped(app *clirun.App) error {
 	app.UI.Gap()
-	app.UI.Done(app.P.Sprintf("boiste stopped: all services are down, volumes kept."))
+	app.UI.Done(i18n.Sprintf("boiste stopped: all services are down, volumes kept."))
 
 	return nil
 }
@@ -158,7 +158,7 @@ func prerequisite(app *clirun.App, cmd string, err error) error {
 // failed ends the envelope of cmd after a failure: a rail line, then the summary that says where the detail is (exit 1).
 func failed(app *clirun.App, cmd string) error {
 	app.UI.Gap()
-	app.UI.Fail(app.P.Sprintf("%s failed: see above.", cmd))
+	app.UI.Fail(i18n.Sprintf("%s failed: see above.", cmd))
 
 	return ui.ExitError{Code: 1}
 }
@@ -174,7 +174,7 @@ func runStep(app *clirun.App, label, okResult, failWord string, act func() error
 		return nil
 	}
 
-	result, detail := failure(app.P, app.UI, err, failWord)
+	result, detail := failure(app.UI, err, failWord)
 	sp.Stop(ui.KO, result, detail)
 
 	return err
@@ -182,7 +182,7 @@ func runStep(app *clirun.App, label, okResult, failWord string, act func() error
 
 // failure is the result and the detail of a failed step: the word of the step, the command's name and exit code, and the end
 // of its output; or the ceiling it passed. Any other error is shown as it is.
-func failure(p *message.Printer, u *ui.UI, err error, word string) (result, detail string) {
+func failure(u *ui.UI, err error, word string) (result, detail string) {
 	var (
 		ce  *cmdError
 		nst client.NotStartedError
@@ -190,11 +190,11 @@ func failure(p *message.Printer, u *ui.UI, err error, word string) (result, deta
 
 	switch {
 	case errors.As(err, &ce) && ce.timeout > 0:
-		return p.Sprintf("timeout of %s exceeded", ui.Duration(ce.timeout)), ""
+		return i18n.Sprintf("timeout of %s exceeded", ui.Duration(ce.timeout)), ""
 	case errors.As(err, &ce):
 		return fmt.Sprintf("%s (%s, code %d)", word, ce.name, ce.code), ce.output
 	case errors.As(err, &nst):
-		return word, notStarted(p, u, nst)
+		return word, notStarted(u, nst)
 	default:
 		return word, err.Error()
 	}
@@ -205,12 +205,12 @@ const supervisorLogTail = 8
 
 // notStarted is the reason a supervisor did not answer, with the last lines of its log: the user reads them here, not in
 // the file. Each line starts with its date, dim.
-func notStarted(p *message.Printer, u *ui.UI, e client.NotStartedError) string {
-	out := []string{p.Sprintf("the supervisor did not start within %s", e.Timeout)}
+func notStarted(u *ui.UI, e client.NotStartedError) string {
+	out := []string{i18n.Sprintf("the supervisor did not start within %s", e.Timeout)}
 
 	lines, err := os.ReadFile(e.Log)
 	if err != nil {
-		return strings.Join(append(out, p.Sprintf("log unreadable: %s", e.Log)), "\n")
+		return strings.Join(append(out, i18n.Sprintf("log unreadable: %s", e.Log)), "\n")
 	}
 
 	all := strings.Split(strings.TrimRight(string(lines), "\n"), "\n")

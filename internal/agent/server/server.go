@@ -6,7 +6,6 @@ import (
 	"errors"
 	"slices"
 
-	"golang.org/x/text/message"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -80,6 +79,6 @@ func (s Status) Get(ctx context.Context, _ *rpc.StatusRequest) (*rpc.StatusRespo
 }
 
 // Register registers the agent's services on s. p formats the messages of the checks.
-func Register(s grpc.ServiceRegistrar, p *message.Printer) {
-	rpc.RegisterStatusServer(s, Status{Checks: func(ctx context.Context) []*rpc.Check { return agent.Checks(ctx, p) }})
+func Register(s grpc.ServiceRegistrar) {
+	rpc.RegisterStatusServer(s, Status{Checks: func(ctx context.Context) []*rpc.Check { return agent.Checks(ctx) }})
 }

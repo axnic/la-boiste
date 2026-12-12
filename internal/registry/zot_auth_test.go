@@ -2,7 +2,6 @@ package registry
 
 import (
 	"encoding/json"
-	"github.com/axnic/boiste/internal/i18n"
 	"os"
 	"path/filepath"
 	"testing"
@@ -11,7 +10,7 @@ import (
 // TestZotAuthIsOnWithoutRepositories: with no repository declared, auth must still be on, and the "**" rule must refuse
 // every repository to anonymous clients. Without it, zot 2.1.23 lets a push through after a reload.
 func TestZotAuthIsOnWithoutRepositories(t *testing.T) {
-	b, err := ZotConfig(i18n.Default(), Config{}, "http")
+	b, err := ZotConfig(Config{}, "http")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +54,7 @@ func TestHtpasswdCreatedEmptyAndKept(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := WriteZotFiles(i18n.Default(), dir, Config{}, "http"); err != nil {
+	if err := WriteZotFiles(dir, Config{}, "http"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -72,7 +71,7 @@ func TestHtpasswdCreatedEmptyAndKept(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := WriteZotFiles(i18n.Default(), dir, Config{}, "http"); err != nil {
+	if err := WriteZotFiles(dir, Config{}, "http"); err != nil {
 		t.Fatal(err)
 	}
 

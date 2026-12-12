@@ -1,9 +1,6 @@
 package agent
 
 import (
-	"golang.org/x/text/message"
-
-	"github.com/axnic/boiste/internal/i18n"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -14,7 +11,7 @@ import (
 
 // The tools of the vMCP are grouped by backend: the prefix before the first underscore.
 func TestToolChecksGroupByBackend(t *testing.T) {
-	got := toolChecks(frP(), []mcpclient.Tool{{Name: "echo_echo"}, {Name: "echo_ping"}, {Name: "git_log"}})
+	got := toolChecks([]mcpclient.Tool{{Name: "echo_echo"}, {Name: "echo_ping"}, {Name: "git_log"}})
 
 	if len(got) != 2 || got[0].Name != "MCP echo" || got[0].Detail != "2 outil(s)" || got[1].Name != "MCP git" {
 		t.Fatalf("tool checks = %v", got)
@@ -32,7 +29,7 @@ func TestRegistryVerdict(t *testing.T) {
 	}))
 	defer ok.Close()
 
-	if c := registry(t.Context(), frP(), ok.URL); c.Verdict != rpc.Verdict_VERDICT_OK {
+	if c := registry(t.Context(), ok.URL); c.Verdict != rpc.Verdict_VERDICT_OK {
 		t.Fatalf("registry up: %+v", c)
 	}
 
@@ -41,7 +38,7 @@ func TestRegistryVerdict(t *testing.T) {
 	}))
 	defer ko.Close()
 
-	if c := registry(t.Context(), frP(), ko.URL); c.Verdict != rpc.Verdict_VERDICT_KO {
+	if c := registry(t.Context(), ko.URL); c.Verdict != rpc.Verdict_VERDICT_KO {
 		t.Fatalf("registry answering 403: %+v", c)
 	}
 }
@@ -55,9 +52,4 @@ func TestConnectedMatchesOnlyTheServer(t *testing.T) {
 	if connected.MatchString("other: http://x (HTTP) - ✓ Connected\n") {
 		t.Fatal("another server is matched")
 	}
-}
-
-// frP is the printer of the tests: the default language, French.
-func frP() *message.Printer {
-	return i18n.Printer(func(string) string { return "" })
 }

@@ -8,7 +8,6 @@ import (
 	"github.com/carapace-sh/carapace"
 	"github.com/spf13/cobra"
 
-	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/registry"
 	"github.com/axnic/boiste/internal/store"
 )
@@ -67,7 +66,7 @@ func registryHosts() []string {
 		return nil
 	}
 
-	cfg, err := registry.Load(i18n.Default(), paths.RegConfig)
+	cfg, err := registry.Load(paths.RegConfig)
 	if err != nil {
 		return nil
 	}

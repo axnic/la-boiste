@@ -20,7 +20,6 @@ func (Wake) Run(app *clirun.App) error {
 		State:  app.Paths.State,
 		Argv:   argv,
 		Launch: client.StartDetached,
-		P:      app.P,
 	}); err != nil {
 		return err
 	}

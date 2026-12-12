@@ -2,18 +2,17 @@ package stack
 
 import (
 	"fmt"
+	"github.com/axnic/boiste/internal/i18n"
 	"path/filepath"
-
-	"golang.org/x/text/message"
 
 	"github.com/axnic/boiste/internal/store"
 )
 
 // CheckState refuses a state dir that is not absolute: the bind mounts of compose need an absolute path. p formats the
 // error.
-func (c Config) CheckState(p *message.Printer) error {
+func (c Config) CheckState() error {
 	if !filepath.IsAbs(c.State) {
-		return fmt.Errorf("%s", p.Sprintf("absolute state directory required, got %q", c.State))
+		return fmt.Errorf("%s", i18n.Sprintf("absolute state directory required, got %q", c.State))
 	}
 
 	return nil

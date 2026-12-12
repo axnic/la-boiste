@@ -10,7 +10,6 @@ import (
 	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/rpc"
 	"github.com/axnic/boiste/internal/stack"
-	"golang.org/x/text/message"
 )
 
 // checks builds the status the API returns: the supervisor, the containers, the relay, the idle clock, the backends of the vMCP,
@@ -40,12 +39,12 @@ func (s *server) checks() []*rpc.Check {
 		out = append(out, s.backendChecks(backends)...)
 	}
 
-	agentOut := agentChecks(s.printer(), agent)
+	agentOut := agentChecks(agent)
 	if len(backends) == 0 {
 		// No backend, no vMCP: the agent's check of it is not a fault.
 		for _, c := range agentOut {
 			if c.Name == "vMCP" {
-				c.Verdict, c.Detail, c.Hint = rpc.Verdict_VERDICT_SKIP, s.printer().Sprintf("no MCP linked"), ""
+				c.Verdict, c.Detail, c.Hint = rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("no MCP linked"), ""
 			}
 		}
 	}
@@ -58,9 +57,9 @@ func (s *server) container(service, label, hint string) (*rpc.Check, bool) {
 	c, err := s.cfg.PS(service)
 	switch {
 	case err != nil:
-		return check(label, rpc.Verdict_VERDICT_WARN, s.printer().Sprintf("state unknown: %s", oneLine(err)), ""), false
+		return check(label, rpc.Verdict_VERDICT_WARN, i18n.Sprintf("state unknown: %s", oneLine(err)), ""), false
 	case c == nil || c.State != "running":
-		return check(label, rpc.Verdict_VERDICT_KO, s.printer().Sprintf("stopped"), hint), false
+		return check(label, rpc.Verdict_VERDICT_KO, i18n.Sprintf("stopped"), hint), false
 	}
 
 	return check(label, rpc.Verdict_VERDICT_OK, "en marche", ""), true
@@ -69,14 +68,14 @@ func (s *server) container(service, label, hint string) (*rpc.Check, bool) {
 // relayCheck is the port relay: Skip without one, else the relays open.
 func (s *server) relayCheck(ports int) *rpc.Check {
 	if s.cfg.Forward == nil {
-		return check("relais", rpc.Verdict_VERDICT_SKIP, s.printer().Sprintf("no relay"), "")
+		return check("relais", rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("no relay"), "")
 	}
 
 	if ports == 0 {
-		return check("relais", rpc.Verdict_VERDICT_SKIP, s.printer().Sprintf("no port relayed"), "")
+		return check("relais", rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("no port relayed"), "")
 	}
 
-	return check("relais", rpc.Verdict_VERDICT_OK, s.printer().Sprintf("%d port(s) relayed", ports), "")
+	return check("relais", rpc.Verdict_VERDICT_OK, i18n.Sprintf("%d port(s) relayed", ports), "")
 }
 
 // idleCheck is the idle clock: how long until the stop, when no session is open.
@@ -85,14 +84,14 @@ func (s *server) idleCheck(sessions int, idleSince, now time.Time) *rpc.Check {
 
 	switch {
 	case limit <= 0:
-		return check("inactivité", rpc.Verdict_VERDICT_SKIP, s.printer().Sprintf("stop after idle disabled (BOISTE_IDLE_MINUTES=0)"), "")
+		return check("inactivité", rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("stop after idle disabled (BOISTE_IDLE_MINUTES=0)"), "")
 	case sessions > 0:
-		return check("inactivité", rpc.Verdict_VERDICT_OK, s.printer().Sprintf("%d session(s) open: no stop", sessions), "")
+		return check("inactivité", rpc.Verdict_VERDICT_OK, i18n.Sprintf("%d session(s) open: no stop", sessions), "")
 	}
 
 	left := max(limit-now.Sub(idleSince), 0)
 
-	return check("inactivité", rpc.Verdict_VERDICT_OK, s.printer().Sprintf("stop in %s without session", left.Round(time.Second)), "")
+	return check("inactivité", rpc.Verdict_VERDICT_OK, i18n.Sprintf("stop in %s without session", left.Round(time.Second)), "")
 }
 
 // backendChecks is one check per backend the vMCP links, from the vMCP's own health check, read through the agent-sandbox. A
@@ -112,13 +111,13 @@ func (s *server) backendChecks(backends []string) []*rpc.Check {
 		case err != nil:
 			out = append(out, check(label, rpc.Verdict_VERDICT_KO, "vMCP injoignable depuis l'agent-sandbox : "+oneLine(err), ""))
 		case ok && status == "healthy":
-			out = append(out, check(label, rpc.Verdict_VERDICT_OK, s.printer().Sprintf("linked"), ""))
+			out = append(out, check(label, rpc.Verdict_VERDICT_OK, i18n.Sprintf("linked"), ""))
 		case ok && status == "unhealthy":
-			out = append(out, check(label, rpc.Verdict_VERDICT_KO, s.printer().Sprintf("vMCP: failing backend"), ""))
+			out = append(out, check(label, rpc.Verdict_VERDICT_KO, i18n.Sprintf("vMCP: failing backend"), ""))
 		case ok:
 			out = append(out, check(label, rpc.Verdict_VERDICT_WARN, "vMCP : "+status, ""))
 		default:
-			out = append(out, check(label, rpc.Verdict_VERDICT_WARN, s.printer().Sprintf("missing from the vMCP health state"), ""))
+			out = append(out, check(label, rpc.Verdict_VERDICT_WARN, i18n.Sprintf("missing from the vMCP health state"), ""))
 		}
 	}
 
@@ -142,7 +141,7 @@ func (s *server) vmcpHealth() (map[string]string, error) {
 		} `json:"backends"`
 	}
 	if err := json.Unmarshal([]byte(res.Stdout), &doc); err != nil {
-		return nil, i18n.Wrap(s.printer().Sprintf("vMCP response unreadable: %v", err), err)
+		return nil, i18n.Wrap(i18n.Sprintf("vMCP response unreadable: %v", err), err)
 	}
 
 	out := make(map[string]string, len(doc.Backends))
@@ -155,17 +154,17 @@ func (s *server) vmcpHealth() (map[string]string, error) {
 
 // agentChecks is the boiste-agent as the supervisor sees it: Skip until a probe ran; KO after
 // AgentFailures failed probes in a row, Warn while the failures stay below that. Else OK, with the checks boiste-agent reports itself.
-func agentChecks(p *message.Printer, a agentState) []*rpc.Check {
+func agentChecks(a agentState) []*rpc.Check {
 	switch {
 	case !a.probed:
-		return []*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_SKIP, p.Sprintf("not probed yet"), "")}
+		return []*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("not probed yet"), "")}
 	case a.fails >= AgentFailures:
-		return []*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_KO, p.Sprintf("boiste-agent KO: %d failures: %s", a.fails, a.err), "")}
+		return []*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_KO, i18n.Sprintf("boiste-agent KO: %d failures: %s", a.fails, a.err), "")}
 	case a.fails > 0:
-		return []*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_WARN, p.Sprintf("%d failure(s): %s", a.fails, a.err), "")}
+		return []*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_WARN, i18n.Sprintf("%d failure(s): %s", a.fails, a.err), "")}
 	}
 
-	return append([]*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_OK, p.Sprintf("responds"), "")}, a.checks...)
+	return append([]*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_OK, i18n.Sprintf("responds"), "")}, a.checks...)
 }
 
 // check builds one check.

@@ -5,7 +5,6 @@ package registry
 import (
 	"encoding/json"
 	"errors"
-	"golang.org/x/text/message"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,7 +21,7 @@ type fileRegistry struct {
 
 // Load reads the registries of config.json at path. Without that file there are none; nothing is written, the first
 // Save does it. A glob in a host or a prefix is refused.
-func Load(p *message.Printer, path string) (Config, error) {
+func Load(path string) (Config, error) {
 	var doc struct {
 		Registries []fileRegistry `json:"registries"`
 		Creds      struct {
@@ -50,7 +49,7 @@ func Load(p *message.Printer, path string) (Config, error) {
 		}
 	}
 
-	if errs := ValidateRegistries(p, cfg); len(errs) > 0 {
+	if errs := ValidateRegistries(cfg); len(errs) > 0 {
 		return Config{}, errors.New(strings.Join(errs, "\n"))
 	}
 
@@ -59,8 +58,8 @@ func Load(p *message.Printer, path string) (Config, error) {
 
 // Save writes cfg into config.json at path (0600, atomic, previous content kept as .bak). Keys this package does
 // not own (mcpServers, agent-sandbox, ...) are kept as they are. A config that fails validation is not written.
-func Save(p *message.Printer, path string, cfg Config) error {
-	if errs := ValidateRegistries(p, cfg); len(errs) > 0 {
+func Save(path string, cfg Config) error {
+	if errs := ValidateRegistries(cfg); len(errs) > 0 {
 		return errors.New(strings.Join(errs, "\n"))
 	}
 

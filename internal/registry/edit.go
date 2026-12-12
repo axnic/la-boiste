@@ -3,7 +3,6 @@ package registry
 import (
 	"errors"
 	"github.com/axnic/boiste/internal/i18n"
-	"golang.org/x/text/message"
 	"maps"
 	"slices"
 )
@@ -18,16 +17,16 @@ type Change struct {
 // (the modules this build has) and must accept the host; "" keeps the host's module, or gets gcr for a GCR host.
 // Adding a path that a served parent already covers changes nothing, unless creds asks for another module.
 // On error cfg is not changed (the result is a copy).
-func Add(p *message.Printer, cfg Config, spec, creds string, known map[string]bool) (Config, Change, error) {
-	host, prefix, err := ParseRegistry(p, spec)
+func Add(cfg Config, spec, creds string, known map[string]bool) (Config, Change, error) {
+	host, prefix, err := ParseRegistry(spec)
 	if err != nil {
-		return cfg, Change{}, i18n.Wrap(p.Sprintf("%s: %v", spec, err), err)
+		return cfg, Change{}, i18n.Wrap(i18n.Sprintf("%s: %v", spec, err), err)
 	}
 
 	next := clone(cfg)
 
 	if creds != "" {
-		if err := setCreds(p, next, host, creds, known); err != nil {
+		if err := setCreds(next, host, creds, known); err != nil {
 			return cfg, Change{}, err
 		}
 	}
@@ -70,9 +69,9 @@ func Add(p *message.Printer, cfg Config, spec, creds string, known map[string]bo
 
 // setCreds checks that creds names a known module that accepts host, and marks host static when creds is static. On error
 // the caller returns its untouched config.
-func setCreds(p *message.Printer, next Config, host, creds string, known map[string]bool) error {
+func setCreds(next Config, host, creds string, known map[string]bool) error {
 	if !known[creds] {
-		return errors.New(p.Sprintf("token module %q unknown or unavailable for %s", creds, host))
+		return errors.New(i18n.Sprintf("token module %q unknown or unavailable for %s", creds, host))
 	}
 
 	if creds == "static" {
@@ -80,17 +79,17 @@ func setCreds(p *message.Printer, next Config, host, creds string, known map[str
 	}
 
 	if !Accepts(creds, host, next) {
-		return errors.New(p.Sprintf("the module %q does not accept %s: its token is never sent to it, refused", creds, host))
+		return errors.New(i18n.Sprintf("the module %q does not accept %s: its token is never sent to it, refused", creds, host))
 	}
 
 	return nil
 }
 
 // Remove returns cfg without the prefix spec. A host left with no prefix is dropped. A prefix not listed changes nothing.
-func Remove(p *message.Printer, cfg Config, spec string) (Config, Change, error) {
-	host, prefix, err := ParseRegistry(p, spec)
+func Remove(cfg Config, spec string) (Config, Change, error) {
+	host, prefix, err := ParseRegistry(spec)
 	if err != nil {
-		return cfg, Change{}, i18n.Wrap(p.Sprintf("%s: %v", spec, err), err)
+		return cfg, Change{}, i18n.Wrap(i18n.Sprintf("%s: %v", spec, err), err)
 	}
 
 	at := indexOf(cfg, host)

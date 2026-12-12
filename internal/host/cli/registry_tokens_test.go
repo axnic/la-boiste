@@ -29,7 +29,7 @@ func fakeCredsModules(t *testing.T, gcr registry.Module) {
 	t.Cleanup(func() { tokenModules = old })
 
 	tokenModules = func(app *clirun.App) map[string]registry.Module {
-		return map[string]registry.Module{"gcr": gcr, "static": registry.Static(app.P, app.Paths.CredsDir)}
+		return map[string]registry.Module{"gcr": gcr, "static": registry.Static(app.Paths.CredsDir)}
 	}
 }
 

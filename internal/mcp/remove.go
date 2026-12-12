@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"errors"
+	"github.com/axnic/boiste/internal/i18n"
 	"path/filepath"
 )
 
@@ -15,13 +16,13 @@ import (
 // Order: validation, then vmcp.yaml, then mcp.json, then the restart. mcp.json is the source of truth: if a crash comes
 // between the two writes, mcp.json still names the backend, so running the same command again finishes the job.
 func Remove(name string, o Options) error {
-	doc, servers, err := readDoc(o.P, o.MCP, "mcp.json")
+	doc, servers, err := readDoc(o.MCP, "mcp.json")
 	if err != nil {
 		return err
 	}
 
 	if _, ok := servers[name]; !ok {
-		return errors.New(printer(o.P).Sprintf("boiste: no backend %q in %s", name, filepath.Base(o.MCP)))
+		return errors.New(i18n.Sprintf("boiste: no backend %q in %s", name, filepath.Base(o.MCP)))
 	}
 
 	delete(servers, name)

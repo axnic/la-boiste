@@ -1,9 +1,6 @@
 package stack
 
 import (
-	"golang.org/x/text/message"
-
-	"github.com/axnic/boiste/internal/i18n"
 	"os"
 	"path/filepath"
 	"slices"
@@ -66,17 +63,12 @@ func TestCheckStateRefusesRelative(t *testing.T) {
 	c := fixture(t, &rec{})
 
 	c.State = "state"
-	if err := c.CheckState(frP()); err == nil {
+	if err := c.CheckState(); err == nil {
 		t.Fatal("CheckState accepted a relative state dir")
 	}
 
 	c.State = t.TempDir()
-	if err := c.CheckState(frP()); err != nil {
+	if err := c.CheckState(); err != nil {
 		t.Errorf("CheckState refused an absolute state dir: %v", err)
 	}
-}
-
-// frP is the printer of the tests: the default language, French.
-func frP() *message.Printer {
-	return i18n.Printer(func(string) string { return "" })
 }

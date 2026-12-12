@@ -41,16 +41,20 @@ func TestLangResolution(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if got := Printer(env(c.vars)).Sprintf(state); got != c.want {
+		Init(env(c.vars))
+		if got := Sprintf(state); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}
 }
 
-// TestDefaultIsFrench: a component with no printer of its own gets the French one.
+// TestDefaultIsFrench: without a language in the environment, the messages are French.
 func TestDefaultIsFrench(t *testing.T) {
-	if got := Default().Sprintf("State OK."); got != "État OK." {
-		t.Errorf("Default() = %q, want French", got)
+	Init(env(nil))
+	t.Cleanup(func() { Init(env(nil)) })
+
+	if got := Sprintf("State OK."); got != "État OK." {
+		t.Errorf("Sprintf = %q, want French", got)
 	}
 }
 

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/axnic/boiste/internal/i18n"
-	"golang.org/x/text/message"
 	"path/filepath"
 
 	"github.com/axnic/boiste/internal/store"
@@ -16,7 +15,6 @@ import (
 // before anything is written (`thv vmcp validate` in a temporary container). Restart restarts
 // the host vMCP, which cuts its MCP sessions.
 type AddOptions struct {
-	P        *message.Printer   // formats the errors; French when nil
 	MCP      string             // mcp.json (0600)
 	VMCPYaml string             // vmcp/vmcp.yaml (0600 in its 0700 directory)
 	Validate func(string) error // checks the vmcp.yaml text before it is written
@@ -32,21 +30,21 @@ type AddOptions struct {
 // validation has nothing to undo.
 func Add(name string, raw RawEntry, o AddOptions) error {
 	if raw.Command != "" {
-		return errors.New(printer(o.P).Sprintf("boiste: %s: command refused, only URL entries are linked", name))
+		return errors.New(i18n.Sprintf("boiste: %s: command refused, only URL entries are linked", name))
 	}
 	// Disabled is never set here, so Normalise returns an entry or an error.
-	res, err := Normalise(o.P, name, RawEntry{URL: raw.URL, Type: raw.Type, Headers: raw.Headers})
+	res, err := Normalise(name, RawEntry{URL: raw.URL, Type: raw.Type, Headers: raw.Headers})
 	if err != nil {
-		return i18n.Wrap(printer(o.P).Sprintf("boiste: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("boiste: %v", err), err)
 	}
 
-	doc, servers, err := readDoc(o.P, o.MCP, "mcp.json")
+	doc, servers, err := readDoc(o.MCP, "mcp.json")
 	if err != nil {
 		return err
 	}
 
 	if _, ok := servers[name]; ok {
-		return errors.New(printer(o.P).Sprintf("boiste: %q is already in %s (mcp remove first)", name, o.MCP))
+		return errors.New(i18n.Sprintf("boiste: %q is already in %s (mcp remove first)", name, o.MCP))
 	}
 
 	body, err := json.Marshal(map[string]string{"type": res.Entry.Type, "url": res.Entry.URL})

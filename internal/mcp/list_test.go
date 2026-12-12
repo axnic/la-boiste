@@ -29,7 +29,7 @@ func TestListStatusOrValidity(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rows, err := List(nil, mcpPath, listBackends)
+	rows, err := List(mcpPath, listBackends)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestListWithoutSupervisorIsValidityOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	// No answer from the supervisor: nothing is reported, the entries are only checked for validity.
-	rows, err := List(nil, mcpPath, nil)
+	rows, err := List(mcpPath, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestListWithoutSupervisorIsValidityOnly(t *testing.T) {
 		}
 	}
 	// No mcp.json at all: an empty list, not an error.
-	if rows, err := List(nil, filepath.Join(dir, "absent.json"), nil); err != nil || len(rows) != 0 {
+	if rows, err := List(filepath.Join(dir, "absent.json"), nil); err != nil || len(rows) != 0 {
 		t.Errorf("absent mcp.json: rows %v, err %v", rows, err)
 	}
 }

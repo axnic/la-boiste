@@ -2,12 +2,11 @@ package cli
 
 import (
 	"fmt"
+	"github.com/axnic/boiste/internal/i18n"
 	"net"
 	"path/filepath"
 	"strconv"
 	"time"
-
-	"golang.org/x/text/message"
 
 	"github.com/axnic/boiste/internal/clirun"
 	"github.com/axnic/boiste/internal/supervisor/client"
@@ -16,8 +15,8 @@ import (
 
 // The dependencies of `boiste ssh`. The tests replace them: a connection never starts a real supervisor.
 var (
-	sshCertCheckFn = func(p *message.Printer, state string, now time.Time) error {
-		return checkCertificate(p, filepath.Join(state, "ssh", "boiste-cert.pub"), now)
+	sshCertCheckFn = func(state string, now time.Time) error {
+		return checkCertificate(filepath.Join(state, "ssh", "boiste-cert.pub"), now)
 	}
 	sshEnsureFn = client.Ensure
 	sshRelayFn  = client.Ssh
@@ -25,14 +24,14 @@ var (
 
 // sshSteps shows the steps the agent-sandbox takes to start, on stderr: ssh owns stdout, which carries the connection. Each
 // step is a spinner, done when the next one starts or the agent-sandbox is ready. Nothing shows when it was already up.
-func sshSteps(p *message.Printer, u *ui.UI) (step func(string), finish func(st ui.State)) {
+func sshSteps(u *ui.UI) (step func(string), finish func(st ui.State)) {
 	var sp *ui.Spinner
 
 	end := func(st ui.State) {
 		if sp != nil {
-			result := p.Sprintf("done")
+			result := i18n.Sprintf("done")
 			if st == ui.KO {
-				result = p.Sprintf("failure")
+				result = i18n.Sprintf("failure")
 			}
 			sp.Stop(st, result, "")
 			sp = nil
@@ -62,7 +61,7 @@ type Ssh struct {
 
 // Run is `boiste ssh`.
 func (s *Ssh) Run(app *clirun.App) error {
-	if err := sshCertCheckFn(app.P, app.Paths.State, time.Now()); err != nil {
+	if err := sshCertCheckFn(app.Paths.State, time.Now()); err != nil {
 		return fmt.Errorf("boiste: %w", err)
 	}
 
@@ -75,14 +74,13 @@ func (s *Ssh) Run(app *clirun.App) error {
 		State:  app.Paths.State,
 		Argv:   argv,
 		Launch: client.StartDetached,
-		P:      app.P,
 	}); err != nil {
 		return fmt.Errorf("boiste: %w", err)
 	}
 
-	step, finish := sshSteps(app.P, ui.New(app.Env.Stderr))
+	step, finish := sshSteps(ui.New(app.Env.Stderr))
 
-	err = sshRelayFn(app.P, app.Paths.State, net.JoinHostPort(s.Host, strconv.Itoa(s.Port)), app.Env.Stdin, app.Env.Stdout, step)
+	err = sshRelayFn(app.Paths.State, net.JoinHostPort(s.Host, strconv.Itoa(s.Port)), app.Env.Stdin, app.Env.Stdout, step)
 	if err != nil {
 		finish(ui.KO)
 	}

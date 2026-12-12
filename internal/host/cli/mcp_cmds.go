@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/axnic/boiste/internal/clirun"
+	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/mcp"
 	"os"
 	"strings"
@@ -13,7 +14,6 @@ import (
 	"github.com/axnic/boiste/internal/store"
 	"github.com/axnic/boiste/internal/supervisor/client"
 	"github.com/axnic/boiste/internal/ui"
-	"golang.org/x/text/message"
 )
 
 // The commands of `boiste mcp`: add, list and remove. They run on the host and only call the logic packages. A backend
@@ -33,8 +33,8 @@ func vmcpImage() string {
 }
 
 // cutWarning ends the line of a restart: the MCP sessions in progress are cut, and the client calls initialize again.
-func cutWarning(p *message.Printer) string {
-	return p.Sprintf("reloaded by the supervisor, the MCP sessions in progress are cut; the clients reconnect")
+func cutWarning() string {
+	return i18n.Sprintf("reloaded by the supervisor, the MCP sessions in progress are cut; the clients reconnect")
 }
 
 // errShown is returned once the line of a failed step is on the screen: the caller only ends the envelope.
@@ -43,13 +43,13 @@ var errShown = errors.New("failure already shown")
 // The seams the tests replace: the docker commands, and the vmcp.yaml validation.
 var (
 	// validateVMCP runs `thv vmcp validate` in a temporary container.
-	validateVMCP = func(p *message.Printer, yaml string) error {
+	validateVMCP = func(yaml string) error {
 		bin, err := stack.Locate()
 		if err != nil {
 			return err
 		}
 
-		return stack.ValidateVMCP(p, bin, vmcpImage(), []byte(yaml))
+		return stack.ValidateVMCP(bin, vmcpImage(), []byte(yaml))
 	}
 )
 
@@ -58,7 +58,7 @@ var rowState = map[mcp.Kind]ui.State{mcp.Healthy: ui.OK, mcp.Linked: ui.OK, mcp.
 
 // summary counts the entries of the list: the ones the vMCP reports healthy and unhealthy, and the linked ones it
 // reports nothing about (no status: the supervisor is not running). Skipped entries are not counted.
-func summary(p *message.Printer, rows []mcp.Row) string {
+func summary(rows []mcp.Row) string {
 	var online, failed, unknown int
 
 	for _, r := range rows {
@@ -74,9 +74,9 @@ func summary(p *message.Printer, rows []mcp.Row) string {
 		}
 	}
 
-	s := p.Sprintf("%d MCP reachable, %d failing", online, failed)
+	s := i18n.Sprintf("%d MCP reachable, %d failing", online, failed)
 	if unknown > 0 {
-		s += p.Sprintf(", %d unknown status", unknown)
+		s += i18n.Sprintf(", %d unknown status", unknown)
 	}
 
 	return s + "."
@@ -86,7 +86,7 @@ func summary(p *message.Printer, rows []mcp.Row) string {
 func listFailed(app *clirun.App, err error) error {
 	app.UI.Line(ui.Line{State: ui.KO, Text: err.Error()})
 	app.UI.Gap()
-	app.UI.Fail(app.P.Sprintf("mcp failed: see above."))
+	app.UI.Fail(i18n.Sprintf("mcp failed: see above."))
 
 	return ui.ExitError{Code: 1}
 }
@@ -105,22 +105,22 @@ type McpList struct{}
 
 // Run prints each entry with its state, the summary last.
 func (c *McpList) Run(app *clirun.App) error {
-	clirun.Enter(app, app.P.Sprintf("MCP servers"), app.P.Sprintf("linked to the vMCP"))
+	clirun.Enter(app, i18n.Sprintf("MCP servers"), i18n.Sprintf("linked to the vMCP"))
 
-	rows, err := mcp.List(app.P, app.Paths.MCP, mcpBackends(app))
+	rows, err := mcp.List(app.Paths.MCP, mcpBackends(app))
 	if err != nil {
 		return listFailed(app, err)
 	}
 
 	if len(rows) == 0 {
-		app.UI.Line(ui.Line{State: ui.Info, Text: app.P.Sprintf("No entry in mcp.json")})
+		app.UI.Line(ui.Line{State: ui.Info, Text: i18n.Sprintf("No entry in mcp.json")})
 	}
 
 	for _, r := range rows {
 		app.UI.Line(ui.Line{State: rowState[r.Kind], Label: r.Name, Text: rowHint(r)})
 	}
 
-	app.UI.Done(summary(app.P, rows))
+	app.UI.Done(summary(rows))
 
 	return nil
 }
@@ -133,14 +133,14 @@ type McpAdd struct {
 
 // Run links the URL to the vMCP (addEntry: validation, write, restart).
 func (c *McpAdd) Run(app *clirun.App) error {
-	clirun.Enter(app, app.P.Sprintf("Adding"), app.P.Sprintf("an MCP server"))
+	clirun.Enter(app, i18n.Sprintf("Adding"), i18n.Sprintf("an MCP server"))
 
 	if err := addEntry(app, c.Name, mcp.RawEntry{URL: c.URL}); err != nil {
 		return endFailed(app, "mcp add", err)
 	}
 
 	app.UI.Gap()
-	app.UI.Done(app.P.Sprintf("%s linked to the vMCP.", c.Name))
+	app.UI.Done(i18n.Sprintf("%s linked to the vMCP.", c.Name))
 
 	return nil
 }
@@ -152,30 +152,30 @@ type McpRemove struct {
 
 // Run removes the backend and restarts the vMCP, which stops when none is left (mcp.Remove).
 func (c *McpRemove) Run(app *clirun.App) error {
-	clirun.Enter(app, app.P.Sprintf("Removing"), app.P.Sprintf("an MCP server"))
+	clirun.Enter(app, i18n.Sprintf("Removing"), i18n.Sprintf("an MCP server"))
 
 	last := false
 
 	err := mcp.Remove(c.Name, applyOpts(app, func(noBackend bool) string {
 		last = noBackend
 		if noBackend {
-			return app.P.Sprintf("%s removed, no backend left", c.Name)
+			return i18n.Sprintf("%s removed, no backend left", c.Name)
 		}
 
-		return app.P.Sprintf("%s removed", c.Name)
+		return i18n.Sprintf("%s removed", c.Name)
 	}))
 	if err != nil {
-		return endFailed(app, "mcp remove", actionErr(app.P, app.P.Sprintf("removal of %s", c.Name), err))
+		return endFailed(app, "mcp remove", actionErr(i18n.Sprintf("removal of %s", c.Name), err))
 	}
 
 	app.UI.Gap()
 
 	if last {
-		app.UI.Done(app.P.Sprintf("%s removed. The vMCP is stopped: no backend.", c.Name))
+		app.UI.Done(i18n.Sprintf("%s removed. The vMCP is stopped: no backend.", c.Name))
 		return nil
 	}
 
-	app.UI.Done(app.P.Sprintf("%s removed.", c.Name))
+	app.UI.Done(i18n.Sprintf("%s removed.", c.Name))
 
 	return nil
 }
@@ -185,15 +185,15 @@ func (c *McpRemove) Run(app *clirun.App) error {
 func addEntry(app *clirun.App, name string, raw mcp.RawEntry) error {
 	u := app.UI
 	err := mcp.Add(name, raw, mcp.AddOptions{
-		P: app.P, MCP: app.Paths.MCP, VMCPYaml: app.Paths.VMCPYaml,
-		Validate: func(yaml string) error { return validateStep(app.P, u, validateVMCP, yaml) },
+		MCP: app.Paths.MCP, VMCPYaml: app.Paths.VMCPYaml,
+		Validate: func(yaml string) error { return validateStep(u, validateVMCP, yaml) },
 		Restart: func() error {
-			u.Line(ui.Line{State: ui.OK, Text: app.P.Sprintf("writing mcp.json: %s added", name)})
-			return step(app.P, u, app.P.Sprintf("Updating the vMCP"), cutWarning(app.P), func() error { return reloadSupervisor(app.P, app.Paths) })
+			u.Line(ui.Line{State: ui.OK, Text: i18n.Sprintf("writing mcp.json: %s added", name)})
+			return step(u, i18n.Sprintf("Updating the vMCP"), cutWarning(), func() error { return reloadSupervisor(app.Paths) })
 		},
 	})
 
-	return actionErr(app.P, app.P.Sprintf("adding %s", name), err)
+	return actionErr(i18n.Sprintf("adding %s", name), err)
 }
 
 // applyOpts are the steps of a change of mcp.json that is applied to the vMCP: the validation of vmcp.yaml, the line of
@@ -202,23 +202,23 @@ func applyOpts(app *clirun.App, written func(last bool) string) mcp.Options {
 	u := app.UI
 
 	return mcp.Options{
-		P: app.P, MCP: app.Paths.MCP, VMCPYaml: app.Paths.VMCPYaml,
-		Validate: func(yaml string) error { return validateStep(app.P, u, validateVMCP, yaml) },
+		MCP: app.Paths.MCP, VMCPYaml: app.Paths.VMCPYaml,
+		Validate: func(yaml string) error { return validateStep(u, validateVMCP, yaml) },
 		Restart: func(last bool) error {
-			u.Line(ui.Line{State: ui.OK, Text: app.P.Sprintf("writing mcp.json: %s", written(last))})
-			return step(app.P, u, app.P.Sprintf("Updating the vMCP"), cutWarning(app.P), func() error { return reloadSupervisor(app.P, app.Paths) })
+			u.Line(ui.Line{State: ui.OK, Text: i18n.Sprintf("writing mcp.json: %s", written(last))})
+			return step(u, i18n.Sprintf("Updating the vMCP"), cutWarning(), func() error { return reloadSupervisor(app.Paths) })
 		},
 	}
 }
 
 // actionErr names the action in the line of its error. A step that failed has printed its own line (errShown), which passes
 // unchanged.
-func actionErr(p *message.Printer, action string, err error) error {
+func actionErr(action string, err error) error {
 	if err == nil || errors.Is(err, errShown) {
 		return err
 	}
 
-	return fmt.Errorf("%s", p.Sprintf("%s: %s", action, strings.TrimPrefix(err.Error(), "boiste: ")))
+	return fmt.Errorf("%s", i18n.Sprintf("%s: %s", action, strings.TrimPrefix(err.Error(), "boiste: ")))
 }
 
 // endFailed ends the envelope of a sub-command whose step failed: the line of err in ✗ unless a step has printed it,
@@ -229,30 +229,30 @@ func endFailed(app *clirun.App, cmd string, err error) error {
 	}
 
 	app.UI.Gap()
-	app.UI.Fail(app.P.Sprintf("%s failed: see above.", cmd))
+	app.UI.Fail(i18n.Sprintf("%s failed: see above.", cmd))
 
 	return ui.ExitError{Code: 1}
 }
 
 // validateStep checks the vmcp.yaml text and prints its line: ✓ when valid, ✗ with the reason under it when refused.
 // A refusal returns errShown.
-func validateStep(p *message.Printer, u *ui.UI, validate func(*message.Printer, string) error, yaml string) error {
-	if err := validate(p, yaml); err != nil {
-		u.Line(ui.Line{State: ui.KO, Text: p.Sprintf("vmcp.yaml validation: refused"), Detail: err.Error()})
+func validateStep(u *ui.UI, validate func(string) error, yaml string) error {
+	if err := validate(yaml); err != nil {
+		u.Line(ui.Line{State: ui.KO, Text: i18n.Sprintf("vmcp.yaml validation: refused"), Detail: err.Error()})
 		return errShown
 	}
 
-	u.Line(ui.Line{State: ui.OK, Text: p.Sprintf("vmcp.yaml validation: valid")})
+	u.Line(ui.Line{State: ui.OK, Text: i18n.Sprintf("vmcp.yaml validation: valid")})
 
 	return nil
 }
 
 // step runs one restart of the vMCP under a spinner labelled label, then prints its line: ▲ with done when it passed,
 // ✗ with the reason when it failed. A failure returns errShown.
-func step(p *message.Printer, u *ui.UI, label, done string, fn func() error) error {
+func step(u *ui.UI, label, done string, fn func() error) error {
 	s := u.Spin(label)
 	if err := fn(); err != nil {
-		s.Stop(ui.KO, p.Sprintf("failed, %s", err.Error()), "")
+		s.Stop(ui.KO, i18n.Sprintf("failed, %s", err.Error()), "")
 		return errShown
 	}
 
@@ -263,8 +263,8 @@ func step(p *message.Printer, u *ui.UI, label, done string, fn func() error) err
 
 // reloadSupervisor asks the supervisor to read mcp.json and vmcp.yaml again, and to recreate the vMCP: at once with no session
 // open, at the end of the sessions otherwise. With no supervisor running nothing is sent: the next up recreates the vMCP.
-func reloadSupervisor(pr *message.Printer, p store.Paths) error {
-	err := supervisorRefresh(pr, p.State, &rpc.RefreshRequest{Target: rpc.Target_TARGET_VMCP})
+func reloadSupervisor(p store.Paths) error {
+	err := supervisorRefresh(p.State, &rpc.RefreshRequest{Target: rpc.Target_TARGET_VMCP})
 	if errors.Is(err, client.ErrNotRunning) {
 		return nil
 	}

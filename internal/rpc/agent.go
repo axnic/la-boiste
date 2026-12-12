@@ -5,8 +5,6 @@ import (
 	"crypto/tls"
 	"time"
 
-	"golang.org/x/text/message"
-
 	"github.com/axnic/boiste/internal/i18n"
 )
 
@@ -17,10 +15,10 @@ const AgentDial = "127.0.0.1:4484"
 const AgentCallTimeout = 10 * time.Second
 
 // AgentChecks asks the agent's server for its checks, over mTLS with tlsConf (a client configuration of the CA).
-func AgentChecks(ctx context.Context, p *message.Printer, tlsConf *tls.Config) ([]*Check, error) {
+func AgentChecks(ctx context.Context, tlsConf *tls.Config) ([]*Check, error) {
 	conn, err := Dial(AgentDial, tlsConf)
 	if err != nil {
-		return nil, i18n.Wrap(p.Sprintf("agent unreachable: %v", err), err)
+		return nil, i18n.Wrap(i18n.Sprintf("agent unreachable: %v", err), err)
 	}
 
 	defer func() { _ = conn.Close() }()
@@ -30,7 +28,7 @@ func AgentChecks(ctx context.Context, p *message.Printer, tlsConf *tls.Config) (
 
 	res, err := NewStatusClient(conn).Get(ctx, &StatusRequest{})
 	if err != nil {
-		return nil, i18n.Wrap(p.Sprintf("agent unreachable: %v", err), err)
+		return nil, i18n.Wrap(i18n.Sprintf("agent unreachable: %v", err), err)
 	}
 
 	return res.Checks, nil

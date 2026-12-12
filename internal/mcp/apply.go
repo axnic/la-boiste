@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/axnic/boiste/internal/i18n"
-	"golang.org/x/text/message"
 	"io/fs"
 	"maps"
 	"os"
@@ -17,7 +16,6 @@ import (
 // checks the generated vmcp.yaml text before anything is written. Restart drives the host vMCP: the CLI passes the real
 // process control, the tests pass a fake. last is true when no backend is left.
 type Options struct {
-	P        *message.Printer      // formats the errors; French when nil
 	MCP      string                // mcp.json (0600)
 	VMCPYaml string                // vmcp/vmcp.yaml (0600)
 	Validate func(string) error    // checks the vmcp.yaml text before it is written
@@ -38,16 +36,16 @@ func (s rawServer) stdio() bool { return s.Command != "" && s.URL == "" }
 
 // readDoc reads the JSON file at path, mcp.json or ~/.claude.json: the whole document, and its mcpServers. A missing file
 // holds none. shown names the file in the error.
-func readDoc(p *message.Printer, path, shown string) (map[string]json.RawMessage, map[string]json.RawMessage, error) {
+func readDoc(path, shown string) (map[string]json.RawMessage, map[string]json.RawMessage, error) {
 	doc := map[string]json.RawMessage{}
 	if _, err := store.ReadJSON(path, &doc); err != nil {
-		return nil, nil, i18n.Wrap(printer(p).Sprintf("reading %s: %v", shown, err), err)
+		return nil, nil, i18n.Wrap(i18n.Sprintf("reading %s: %v", shown, err), err)
 	}
 
 	servers := map[string]json.RawMessage{}
 	if v, ok := doc["mcpServers"]; ok {
 		if err := json.Unmarshal(v, &servers); err != nil {
-			return nil, nil, i18n.Wrap(printer(p).Sprintf("reading %s: mcpServers: %v", shown, err), err)
+			return nil, nil, i18n.Wrap(i18n.Sprintf("reading %s: mcpServers: %v", shown, err), err)
 		}
 	}
 
@@ -60,16 +58,16 @@ func readDoc(p *message.Printer, path, shown string) (map[string]json.RawMessage
 
 // urlEntries checks every entry and returns the url ones, sorted by name: they are the backends of the vMCP. A refused
 // entry fails the whole change, as core refuses it.
-func urlEntries(p *message.Printer, servers map[string]json.RawMessage) ([]Entry, error) {
+func urlEntries(servers map[string]json.RawMessage) ([]Entry, error) {
 	var entries []Entry
 
 	for _, n := range slices.Sorted(maps.Keys(servers)) {
 		var s rawServer
 		if err := json.Unmarshal(servers[n], &s); err != nil {
-			return nil, i18n.Wrap(printer(p).Sprintf("boiste: entry %q: %v", n, err), err)
+			return nil, i18n.Wrap(i18n.Sprintf("boiste: entry %q: %v", n, err), err)
 		}
 
-		res, err := Normalise(p, n, RawEntry{URL: s.URL, Type: s.Type, Command: s.Command, Headers: len(s.Headers) > 0, Disabled: s.Disabled})
+		res, err := Normalise(n, RawEntry{URL: s.URL, Type: s.Type, Command: s.Command, Headers: len(s.Headers) > 0, Disabled: s.Disabled})
 		if err != nil {
 			return nil, err
 		}
@@ -86,7 +84,7 @@ func urlEntries(p *message.Printer, servers map[string]json.RawMessage) ([]Entry
 // The order is the one of Remove: every entry is checked, vmcp.yaml is validated and written, then mcp.json, then the
 // restart. A refusal before the writes leaves both files as they were.
 func apply(doc, servers map[string]json.RawMessage, o Options) error {
-	entries, err := urlEntries(o.P, servers)
+	entries, err := urlEntries(servers)
 	if err != nil {
 		return err
 	}
@@ -99,7 +97,7 @@ func apply(doc, servers map[string]json.RawMessage, o Options) error {
 		}
 
 		if err := o.Validate(yaml); err != nil {
-			return i18n.Wrap(printer(o.P).Sprintf("boiste: vMCP validation: %v", err), err)
+			return i18n.Wrap(i18n.Sprintf("boiste: vMCP validation: %v", err), err)
 		}
 
 		if err := WriteVMCP(o.VMCPYaml, yaml); err != nil {
@@ -126,7 +124,7 @@ func apply(doc, servers map[string]json.RawMessage, o Options) error {
 	}
 
 	if err := o.Restart(len(entries) == 0); err != nil {
-		return i18n.Wrap(printer(o.P).Sprintf("boiste: vMCP restart: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("boiste: vMCP restart: %v", err), err)
 	}
 
 	return nil

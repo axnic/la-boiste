@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"github.com/axnic/boiste/internal/i18n"
 	"strings"
 	"testing"
 )
@@ -66,6 +67,8 @@ func TestRouterOracle(t *testing.T) {
 // TestLanguageFromEnv: BOISTE_LANG=en gives the English messages; unset, or a locale that is not English, the French ones.
 func TestLanguageFromEnv(t *testing.T) {
 	const english, french = "Drives the boiste agent-sandbox", "Pilote l'agent-sandbox de boiste"
+	// The language is process-wide: the French of the other tests comes back after this one.
+	t.Cleanup(func() { i18n.Init(func(string) string { return "" }) })
 
 	cases := []struct {
 		vars map[string]string

@@ -59,7 +59,7 @@ func GenerateVMCP(entries []Entry) (string, []Backend, error) {
 			return "", nil, fmt.Errorf("invalid name %q", e.Name)
 		}
 
-		if err := ValidateURL(nil, e.URL); err != nil {
+		if err := ValidateURL(e.URL); err != nil {
 			return "", nil, fmt.Errorf("%s: %w", e.Name, err)
 		}
 

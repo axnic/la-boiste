@@ -20,8 +20,6 @@ import (
 	"syscall"
 	"time"
 
-	"golang.org/x/text/message"
-
 	"github.com/axnic/boiste/internal/exec"
 	"github.com/axnic/boiste/internal/mcp"
 	"github.com/axnic/boiste/internal/pki"
@@ -81,7 +79,7 @@ func (*SupervisorRun) Run(app *clirun.App) error {
 		return clirun.ExitStatusError{Code: code}
 	}
 
-	idle, err := idleMinutes(app.P, app.Env.Getenv)
+	idle, err := idleMinutes(app.Env.Getenv)
 	if err != nil {
 		return fail(err, 1)
 	}
@@ -103,13 +101,12 @@ func (*SupervisorRun) Run(app *clirun.App) error {
 
 	forward := supervisor.NewForwarder(forwardHost, filepath.Join(app.Paths.State, "forward.sock"), ssh, logf)
 	forward.Start = sshStart
-	forward.P = app.P
 
 	// The certificate of the supervisor lasts as long as the loop: it is renewed in the background until the loop ends.
 	ctx, stopRenew := context.WithCancel(context.Background())
 	defer stopRenew()
 
-	agentTLS, err := supervisorTLS(ctx, app.Paths, app.P)
+	agentTLS, err := supervisorTLS(ctx, app.Paths)
 	if err != nil {
 		return fail(err, 1)
 	}
@@ -121,10 +118,9 @@ func (*SupervisorRun) Run(app *clirun.App) error {
 	defer signal.Stop(signals)
 
 	code, err := supervisorRun(supervisor.Config{
-		P:           app.P,
 		State:       app.Paths.State,
 		IdleMinutes: idle,
-		Backends:    func() ([]string, error) { return readBackends(app.P, app.Paths.MCP) },
+		Backends:    func() ([]string, error) { return readBackends(app.Paths.MCP) },
 		Share:       app.Paths.Share,
 		Start:       func() error { return startSandbox(app, dc) },
 		Stop:        dc.Stop,
@@ -136,7 +132,7 @@ func (*SupervisorRun) Run(app *clirun.App) error {
 		InSandbox:   dc.Exec,
 		InSandboxAs: dc.ExecAs,
 		Probe: func(ctx context.Context) ([]*rpc.Check, error) {
-			return rpc.AgentChecks(ctx, app.P, agentTLS)
+			return rpc.AgentChecks(ctx, agentTLS)
 		},
 		Forward: forward,
 		Logf:    logf,
@@ -155,19 +151,19 @@ func (*SupervisorRun) Run(app *clirun.App) error {
 
 // supervisorTLS is the mTLS configuration of the supervisor towards the agent's server: the CA of the link, and a certificate
 // the supervisor issues for itself, renewed by a goroutine until ctx ends.
-func supervisorTLS(ctx context.Context, p store.Paths, pr *message.Printer) (*tls.Config, error) {
+func supervisorTLS(ctx context.Context, p store.Paths) (*tls.Config, error) {
 	if _, err := os.Stat(p.CACert); errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("%s", pr.Sprintf("gRPC CA missing: %s: run `mise run install` (or `mise run grpc:ca`) before the supervisor", p.CACert))
+		return nil, fmt.Errorf("%s", i18n.Sprintf("gRPC CA missing: %s: run `mise run install` (or `mise run grpc:ca`) before the supervisor", p.CACert))
 	}
 
-	ca, err := pki.LoadCA(pr, p.CACert, p.CAKey)
+	ca, err := pki.LoadCA(p.CACert, p.CAKey)
 	if err != nil {
-		return nil, i18n.Wrap(pr.Sprintf("mTLS: %v", err), err)
+		return nil, i18n.Wrap(i18n.Sprintf("mTLS: %v", err), err)
 	}
 
 	id, err := pki.NewIdentity(ca, pki.CNSupervisor, nil, nil)
 	if err != nil {
-		return nil, i18n.Wrap(pr.Sprintf("mTLS: supervisor certificate: %v", err), err)
+		return nil, i18n.Wrap(i18n.Sprintf("mTLS: supervisor certificate: %v", err), err)
 	}
 
 	go id.Run(ctx, pki.RenewEvery, nil)
@@ -259,7 +255,7 @@ func newCompose(p store.Paths) (stack.Compose, error) {
 }
 
 // idleMinutes reads BOISTE_IDLE_MINUTES: 30 by default, 0 never stops the agent-sandbox.
-func idleMinutes(pr *message.Printer, getenv func(string) string) (int, error) {
+func idleMinutes(getenv func(string) string) (int, error) {
 	v := getenv("BOISTE_IDLE_MINUTES")
 	if v == "" {
 		return defaultIdleMinutes, nil
@@ -267,7 +263,7 @@ func idleMinutes(pr *message.Printer, getenv func(string) string) (int, error) {
 
 	n, err := strconv.Atoi(v)
 	if err != nil || n < 0 {
-		return 0, fmt.Errorf("%s", pr.Sprintf("BOISTE_IDLE_MINUTES: positive integer expected, got %q", v))
+		return 0, fmt.Errorf("%s", i18n.Sprintf("BOISTE_IDLE_MINUTES: positive integer expected, got %q", v))
 	}
 
 	return n, nil
@@ -304,7 +300,7 @@ func supervisorLog(w io.Writer) func(string, ...any) {
 
 // readBackends returns the names of the url entries of mcp.json that the vMCP links, sorted. A stdio entry or an
 // invalid one is left out, as `mcp` shows it. Their state is the vMCP's health check, read by the supervisor in the agent-sandbox.
-func readBackends(p *message.Printer, path string) ([]string, error) {
+func readBackends(path string) ([]string, error) {
 	var doc struct {
 		MCPServers map[string]struct {
 			URL      string                     `json:"url"`
@@ -323,7 +319,7 @@ func readBackends(p *message.Printer, path string) ([]string, error) {
 	for _, name := range slices.Sorted(maps.Keys(doc.MCPServers)) {
 		s := doc.MCPServers[name]
 
-		res, err := mcp.Normalise(p, name, mcp.RawEntry{URL: s.URL, Type: s.Type, Command: s.Command, Headers: len(s.Headers) > 0, Disabled: s.Disabled})
+		res, err := mcp.Normalise(name, mcp.RawEntry{URL: s.URL, Type: s.Type, Command: s.Command, Headers: len(s.Headers) > 0, Disabled: s.Disabled})
 		if err != nil || res.Entry == nil {
 			continue
 		}
