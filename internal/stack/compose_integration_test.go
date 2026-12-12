@@ -226,13 +226,18 @@ func TestComposeConfigGuard(t *testing.T) {
 	}
 
 	ports, _ := guard["ports"].([]any)
-	if len(ports) != 1 {
-		t.Fatalf("guard publishes %d ports, want exactly the SSH one", len(ports))
+	if len(ports) != 2 {
+		t.Fatalf("guard publishes %d ports, want exactly the SSH and the gRPC ones", len(ports))
 	}
 
 	p, _ := ports[0].(map[string]any)
 	if p["host_ip"] != "127.0.0.1" || p["published"] != "2222" || p["target"] != float64(22) {
 		t.Errorf("guard publishes %v:%v -> %v, want 127.0.0.1:2222 -> 22", p["host_ip"], p["published"], p["target"])
+	}
+
+	g, _ := ports[1].(map[string]any)
+	if g["host_ip"] != "127.0.0.1" || g["published"] != "4484" || g["target"] != float64(4484) {
+		t.Errorf("guard publishes %v:%v -> %v, want 127.0.0.1:4484 -> 4484", g["host_ip"], g["published"], g["target"])
 	}
 
 	if !hasItem(strList(guard["cap_add"]), "NET_ADMIN") {
