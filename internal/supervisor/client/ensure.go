@@ -53,7 +53,7 @@ type NotStartedError struct {
 }
 
 func (e NotStartedError) Error() string {
-	return fmt.Sprintf("the supervisor did not start within %s: read %s", e.Timeout, e.Log)
+	return i18n.Sprintf("the supervisor did not start within %s: read %s", e.Timeout, e.Log)
 }
 
 // Socket is the API socket of the supervisor in the state root.

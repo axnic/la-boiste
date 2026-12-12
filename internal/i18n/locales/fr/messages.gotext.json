@@ -3382,6 +3382,29 @@
             "id": "load",
             "message": "load",
             "translation": "charge"
+        },
+        {
+            "id": "the supervisor did not start within {Timeout}: read {Log}",
+            "message": "the supervisor did not start within {Timeout}: read {Log}",
+            "translation": "le superviseur n'a pas démarré dans {Timeout} : lire {Log}",
+            "placeholders": [
+                {
+                    "id": "Timeout",
+                    "string": "%[1]s",
+                    "type": "time.Duration",
+                    "underlyingType": "int64",
+                    "argNum": 1,
+                    "expr": "e.Timeout"
+                },
+                {
+                    "id": "Log",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "e.Log"
+                }
+            ]
         }
     ]
 }

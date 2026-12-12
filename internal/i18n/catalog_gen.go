@@ -285,13 +285,14 @@ var messageKeyToIndex = map[string]int{
 	"supervisor already running":                       257,
 	"supervisor ready on %s":                           258,
 	"supervisor socket: path too long (%d bytes, %d at most): %s": 261,
-	"supervisor: %v": 285,
-	"supervisor: agent-sandbox not ready: %v": 286,
+	"supervisor: %v": 286,
+	"supervisor: agent-sandbox not ready: %v": 287,
 	"the agent-sandbox":                       126,
 	"the boiste agent-sandbox":                183,
 	"the module %q does not accept %s: its token is never sent to it, refused": 204,
-	"the stack":                              135,
-	"the supervisor did not start within %s": 141,
+	"the stack":                                       135,
+	"the supervisor did not start within %s":          141,
+	"the supervisor did not start within %s: read %s": 285,
 	"the supervisor recreates the registry, when the sessions are closed if one is open.": 43,
 	"the token is read on stdin, not in a terminal (%s)":                                  91,
 	"timeout of %s exceeded": 139,
@@ -327,7 +328,7 @@ var messageKeyToIndex = map[string]int{
 	"— token of %s":                                        79,
 }
 
-var frIndex = []uint32{ // 288 elements
+var frIndex = []uint32{ // 289 elements
 	// Entry 0 - 1F
 	0x00000000, 0x00000011, 0x0000002f, 0x00000042,
 	0x00000056, 0x0000006e, 0x0000007d, 0x00000086,
@@ -408,10 +409,12 @@ var frIndex = []uint32{ // 288 elements
 	0x00002606, 0x00002615, 0x0000262c, 0x0000264a,
 	0x00002661, 0x0000269d, 0x000026b9, 0x000026f8,
 	0x0000270a, 0x00002715, 0x00002768, 0x000027ba,
-	0x000027e5, 0x00002800, 0x00002814, 0x00002842,
-} // Size: 1176 bytes
+	0x000027e5, 0x00002800, 0x00002839, 0x0000284d,
+	// Entry 120 - 13F
+	0x0000287b,
+} // Size: 1180 bytes
 
-const frData string = "" + // Size: 10306 bytes
+const frData string = "" + // Size: 10363 bytes
 	"\x02aucun MCP relié\x02injoignable sur %[1]s : %[2]s\x02tools/list : %[1" +
 	"]s\x02aucun outil exposé\x02répond, %[1]d outil(s)\x02%[1]d outil(s)\x02" +
 	"registre\x02zot %[1]s (lecture seule)\x02zot %[1]s joignable, authentifi" +
@@ -562,7 +565,8 @@ const frData string = "" + // Size: 10306 bytes
 	"%[1]v\x02boiste-agent KO : %[1]d échecs, %[2]d session(s) ouverte(s) : p" +
 	"as de redémarrage\x02boiste-agent KO : %[1]d échecs, aucune session : re" +
 	"démarrage de l'agent-sandbox\x02agent-sandbox : redémarrage raté : %[1]v" +
-	"\x02relais : fermeture : %[1]v\x02superviseur : %[1]v\x02superviseur : a" +
-	"gent-sandbox pas prêt : %[1]v"
+	"\x02relais : fermeture : %[1]v\x02le superviseur n'a pas démarré dans %[" +
+	"1]s : lire %[2]s\x02superviseur : %[1]v\x02superviseur : agent-sandbox p" +
+	"as prêt : %[1]v"
 
-	// Total table size 11482 bytes (11KiB); checksum: E60BE070
+	// Total table size 11543 bytes (11KiB); checksum: 2F0E464D
