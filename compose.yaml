@@ -1,0 +1,202 @@
+# The project name, hence the containers, the volumes and the images, is overridable: the e2e suite runs its own beside
+# a live install. COMPOSE_PROJECT_NAME takes precedence over it when set.
+name: ${BOISTE_PROJECT:-boiste}
+
+# The agent-sandbox every agent works in, the vMCP that serves its MCP servers, and the BuildKit daemon it
+# builds images with. No credentials here: commits are signed and pushed with the host's SSH agent
+# forwarded over SSH. The guard owns the agent-sandbox's network.
+
+# Host paths resolve as the CLI does (internal/store/paths.go): BOISTE_STATE, then XDG_STATE_HOME (XDG_CONFIG_HOME for
+# the zot dir), then $HOME/.local/state (or $HOME/.config). Nested defaults are read by Docker Compose, so no caller
+# needs to export anything; mise's tasks use the same order.
+
+# The default network has a fixed name, so another project cannot take it: the vMCP is reached as http://vmcp:4483/mcp.
+# BOISTE_PROJECT changes it with the project name (the e2e suite sets both).
+networks:
+  default:
+    name: ${BOISTE_PROJECT:-boiste}
+
+services:
+  # Owns the network namespace of agent-sandbox and refuses the host's loopback (host.docker.internal) from the
+  # first request. SSH is published here: reached over SSH (alias boiste), key-only.
+  guard:
+    build: ./images/guard
+    hostname: boiste # seen by agent-sandbox through the shared namespace
+    user: "0:0"
+    init: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # 0.250.250.254 with Docker Desktop, the host's gateway on Linux
+    ports:
+      - "127.0.0.1:${BOISTE_SSH_PORT:-2222}:22" # loopback only; the port is BOISTE_SSH_PORT
+      # The agent's gRPC server, reached by the supervisor over mTLS (loopback only). Nothing else of the agent is
+      # published.
+      - "127.0.0.1:4484:4484"
+    healthcheck:
+      # agent-sandbox starts only once the REJECT rule is in place (no window at start).
+      test: ["CMD", "test", "-f", "/run/guard.ready"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  agent-sandbox:
+    build:
+      context: .
+      dockerfile: images/agent-sandbox/Dockerfile
+      args:
+        GIT_KNOWN_HOSTS: "${GIT_KNOWN_HOSTS:-}"
+        DOTFILES_REPO: "${DOTFILES_REPO:-}"
+        DOTFILES_STAMP: "${DOTFILES_STAMP:-}"
+      # the host ssh agent, forwarded to the build for a private dotfiles repo; repo root: the binary is built in the
+      # image
+      ssh: ["default"]
+    restart: unless-stopped
+    network_mode: service:guard # no ports, no NET_ADMIN: it cannot remove the guard's rule
+    depends_on:
+      guard:
+        condition: service_healthy
+      buildkit:
+        condition: service_started
+    environment:
+      # boiste detects the agent-sandbox with this and the hostname.
+      BOISTE_INSIDE: "1"
+      # Public key (`git config user.signingkey` on the host) that signs commits made in
+      # the agent-sandbox; the private half stays in the host's SSH agent, reached through the forwarded SSH agent.
+      # Read from .env (not versioned, see .env.example), written by `mise run install`. Empty = commits are not signed.
+      GIT_SIGNING_KEY: ${GIT_SIGNING_KEY:-}
+      # Author of the commits made in the agent-sandbox, from .env (see .env.example).
+      GIT_USER_NAME: ${GIT_USER_NAME:-}
+      GIT_USER_EMAIL: ${GIT_USER_EMAIL:-}
+      # Public key of the pushes: ssh uses this key alone, through the forwarded agent. Empty = the agent's keys.
+      GIT_PUSH_KEY: ${GIT_PUSH_KEY:-}
+    volumes:
+      - agent-work:/home/agent/work # repos and worktrees live here, not on the host
+      - claude-home:/home/agent/.claude # `claude login` done in the agent-sandbox, settings, history
+      - ssh-hostkeys:/etc/ssh/keys
+      # A client's own volumes go in compose.override.yaml, read beside this file (examples/orca/).
+      # The CA of the gRPC link (made by `mise run grpc:ca`) lives in the state dir, run/pki: not in share/, not in the
+      # repo.
+      # Only the certificate is mounted here. The key is mounted alone, on a path only root can open
+      # (/etc/boiste/private,
+      # 0700 in the image): the agent never reads it. The entrypoint (root) copies it to /run/boiste-agent for the
+      # server.
+      - type: bind
+        source: ${BOISTE_STATE:-${XDG_STATE_HOME:-${HOME}/.local/state}/boiste}/run/pki/ca.crt
+        target: /etc/boiste/pki/ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BOISTE_STATE:-${XDG_STATE_HOME:-${HOME}/.local/state}/boiste}/run/pki/ca.key
+        target: /etc/boiste/private/ca.key
+        read_only: true
+        bind:
+          create_host_path: false # a missing key stops `up` instead of creating a directory in its place
+      # The status folder, written by the supervisor and read-only here. Only that folder is mounted, and no token is
+      # ever
+      # written to it: zot's credentials.json lives in ZOT_DIR (registry only), the static PATs in
+      # ~/.config/boiste/creds
+      # (host only).
+      - ${BOISTE_STATE:-${XDG_STATE_HOME:-${HOME}/.local/state}/boiste}/share:/run/boiste:ro
+      # The public half of the host's SSH CA (install writes it): sshd trusts the certificates it signs. The private
+      # half stays on the host.
+      - ${BOISTE_STATE:-${XDG_STATE_HOME:-${HOME}/.local/state}/boiste}/ssh/ca.pub:/etc/ssh/boiste-ca.pub:ro
+    cap_drop: [ALL]
+    cap_add:
+      [
+        CHOWN,
+        DAC_OVERRIDE,
+        SETUID,
+        SETGID,
+        SYS_CHROOT,
+        KILL,
+        AUDIT_WRITE,
+        FOWNER,
+      ]
+    security_opt: ["no-new-privileges:true"]
+
+  # The vMCP: one URL (http://vmcp:4483/mcp) for the MCP servers the user linked, reachable from the agent-sandbox
+  # only. No `ports:`, no docker.sock, no audit log. The config is a directory mount.
+  vmcp:
+    build: ./images/vmcp
+    # The image is named so that `mcp add` and `mcp remove` validate vmcp.yaml with the same image that the up builds.
+    image: ${BOISTE_VMCP_IMAGE:-boiste-vmcp:0.68.0}
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command:
+      [
+        "thv",
+        "vmcp",
+        "serve",
+        "--config",
+        "/etc/boiste/vmcp.yaml",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "4483",
+      ]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ${BOISTE_STATE:-${XDG_STATE_HOME:-${HOME}/.local/state}/boiste}/vmcp:/etc/boiste:ro
+
+  # zot, the registry the agent-sandbox reads through: a read-only pull-through cache of the registries declared in
+  # ~/.config/boiste/config.json (boiste registry add|remove). Reached as registry:5000 on the compose
+  # network by the agent-sandbox and BuildKit only: no `ports:`, nothing listens on the host.
+  # The tokens (boiste registry refresh) live in ZOT_DIR, mounted read-only HERE and in no other service,
+  # as a directory (a mounted file would keep the old inode after the atomic rename of the CLI). With
+  # create_host_path off, a missing directory stops `up` instead of creating a root-owned one.
+  # Image: multi-arch (linux/amd64, linux/arm64), full variant (the `sync` extension is not in "minimal").
+  # No healthcheck: the binary name differs per architecture and the image has no shell. zot is probed over HTTP
+  # (`boiste-agent status` and the supervisor, on registry:5000).
+  registry:
+    image: ghcr.io/project-zot/zot:v2.1.23@sha256:9d3de83ac2099e6f4843045b4c9b65b7e8baf40f92d28f54906dee9d4d390fd7
+    restart: unless-stopped
+    volumes:
+      - registry-data:/var/lib/registry # cache, gc on
+      - type: bind
+        source: ${BOISTE_ZOT_DIR:-${XDG_CONFIG_HOME:-${HOME}/.config}/boiste/zot}
+        target: /etc/zot
+        read_only: true
+        bind:
+          create_host_path: false
+
+  # Rootless BuildKit, reached by the agent-sandbox only (docker buildx, remote driver, tcp://buildkit:1234).
+  # The agent-sandbox has no registry credentials: no push, reads go through zot (registry:5000, plain HTTP).
+  buildkit:
+    image: moby/buildkit:v0.35.1-rootless@sha256:7d02292556e66feea6d2d89b7ec143503b57e4f59a4efc6b7ece8547e4d3e5be
+    restart: unless-stopped
+    command:
+      [
+        "--addr",
+        "tcp://0.0.0.0:1234",
+        "--oci-worker-no-process-sandbox",
+        "--config",
+        "/etc/buildkit/buildkitd.toml",
+      ]
+    # Rootless BuildKit needs these to create its user namespaces.
+    security_opt: ["seccomp=unconfined", "apparmor=unconfined"]
+    volumes:
+      - buildkit-cache:/home/user/.local/share/buildkit
+      # buildkitd.toml is written by boiste from the registries (registry.BuildKitConfig): one mirror per host with a
+      # prefix,
+      # served by registry:5000, and plain HTTP for registry:5000 itself. The directory is mounted, not the file, so
+      # that an
+      # atomic rewrite is seen. Written at each up, and at each registry change.
+      - type: bind
+        source: ${BOISTE_BUILDKIT_DIR:-${XDG_CONFIG_HOME:-${HOME}/.config}/boiste/buildkit}
+        target: /etc/buildkit
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  registry-data: {} # zot cache
+  agent-work: {}
+  claude-home: {} # CLAUDE_CONFIG_DIR of the agent-sandbox (credentials, .claude.json)
+  ssh-hostkeys: {}
+  buildkit-cache: {}

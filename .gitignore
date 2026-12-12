@@ -1,0 +1,8 @@
+.env
+mise-oci/
+skills/
+bin/
+
+# Fichier local : le client ou l'utilisateur y ajoute ses volumes et ses variables (examples/).
+/compose.override.yaml
+coverage.txt

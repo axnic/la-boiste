@@ -1,0 +1,19 @@
+# Build context rooted at the repo. Keeps secrets, local state and build output out.
+
+# Secrets and local environment
+.gateway/
+**/.env*
+!**/.env.example
+
+# Build output and dependencies
+dist/
+node_modules
+**/node_modules
+
+# VCS and local tooling (root only: images/ keeps its own .claude/ skills)
+.git/
+/.claude/
+/.egm-review/
+/.remember/
+/.scratch/
+/.superpowers/

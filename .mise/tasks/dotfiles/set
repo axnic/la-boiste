@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#MISE description="Record the dotfiles repo (mise format): DOTFILES_REPO in .env, then rebuild the agent-sandbox image, which imports the repo at build time"
+#USAGE arg "<url>" help="dotfiles repo, e.g. git@example.org:me/dots.git?ref=main ; no space nor quote"
+# Records the dotfiles repository (mise format): DOTFILES_REPO in .env, then rebuilds the agent-sandbox image, which imports
+# the repository at build time. The URL comes from the usage argument, as $usage_url.
+set -eu
+
+root="${MISE_PROJECT_ROOT:-$PWD}"
+env="$root/.env"
+url="${usage_url:?the repo URL is missing}"
+
+case "$url" in *[[:space:]]*|*'"'*) echo "DOTFILES_REPO: space or quote not allowed, nothing written" >&2; exit 1 ;; esac
+
+touch "$env"
+chmod 600 "$env"
+# The line is replaced or appended, the other lines are kept (as git:identity does).
+tmp=$(mktemp)
+LINE="DOTFILES_REPO=\"$url\"" awk 'BEGIN { done = 0 } index($0, "DOTFILES_REPO=") == 1 { if (!done) print ENVIRON["LINE"]; done = 1; next } { print } END { if (!done) print ENVIRON["LINE"] }' "$env" >"$tmp"
+chmod 600 "$tmp"
+mv "$tmp" "$env"
+echo ".env: DOTFILES_REPO written"
+
+DOTFILES_STAMP="$(date +%s)" docker compose -f "$root/compose.yaml" build agent-sandbox

@@ -1,0 +1,12 @@
+# Run by sshd at the start of every session, with that session's forwarded agent in SSH_AUTH_SOCK.
+# ~/.ssh/agent.sock is the fixed path the long-lived client processes and their terminals use (boiste-agent.sh): point
+# it at this session's agent-sandbox, unless it already reaches a live one (a short `ssh boiste cmd` must
+# not take it over from a client's long-lived connection, then die). ssh-add exits 2 when the agent-sandbox
+# cannot be reached: a socket file left in /tmp by a container restart is not enough.
+# The link follows one connection; it is dead from that connection's end to the next login.
+link=$HOME/.ssh/agent.sock
+[ -S "${SSH_AUTH_SOCK:-}" ] && [ "$SSH_AUTH_SOCK" != "$link" ] || exit 0
+SSH_AUTH_SOCK=$link ssh-add -l >/dev/null 2>&1
+[ $? -eq 2 ] || exit 0
+mkdir -p -m 700 "$HOME/.ssh"
+ln -sfn "$SSH_AUTH_SOCK" "$link"

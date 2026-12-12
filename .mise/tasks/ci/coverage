@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="Fail if total statement coverage is below the floor (default 60%); runs the tests only if coverage.txt is absent"
+# Fails when the total statement coverage is below COVERAGE_FLOOR (default 60%).
+# The go.test workflow runs ci:test then ci:coverage: this reads the profile ci:test just wrote rather than running the tests
+# again. Run alone with no profile, it produces one. An existing profile is trusted as is, so rerun ci:test after changing code.
+set -eu
+
+floor="${COVERAGE_FLOOR:-60}"
+
+[ -f coverage.txt ] || go test -race -covermode=atomic -coverprofile=coverage.txt ./...
+
+total=$(go tool cover -func=coverage.txt | tail -1 | awk '{print $NF}' | tr -d '%')
+echo "Total statement coverage: ${total}%"
+awk -v total="$total" -v floor="$floor" 'BEGIN { if (total + 0 < floor + 0) { print "coverage " total "% is below the " floor "% floor"; exit 1 } }'

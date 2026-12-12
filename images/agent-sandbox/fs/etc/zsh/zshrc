@@ -1,0 +1,14 @@
+# zsh of the agent for interactive sessions. PATH and the mise tools, history in the agent's home,
+# completion, a plain prompt. No plugin manager.
+export PATH="/home/agent/.local/share/mise/shims:/home/agent/.local/bin:$PATH"
+eval "$(mise activate zsh)"
+
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=10000
+SAVEHIST=10000
+
+autoload -Uz compinit && compinit
+PROMPT='%n@%m %1~ %# '
+
+# MOTD of the agent-sandbox, at each interactive session.
+boiste-agent motd

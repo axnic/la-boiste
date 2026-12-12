@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Create the gRPC link CA in <state>/run/pki with step (pinned in [tools]): key 0600, directory 0700, once only. An existing CA is kept"
+# Creates the CA of the gRPC link in <state>/run/pki with step: key 0600, directory 0700, once. An existing CA is kept.
+set -eu
+
+state="${BOISTE_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/boiste}"
+dir="$state/run/pki"
+
+if [ -f "$dir/ca.key" ]; then
+  echo "gRPC CA already present: $dir/ca.key"
+  exit 0
+fi
+mkdir -p "$dir"
+chmod 700 "$state/run" "$dir"
+step certificate create "boiste gRPC CA" "$dir/ca.crt" "$dir/ca.key" --profile root-ca --no-password --insecure --not-after 87600h
+chmod 600 "$dir/ca.key"
+echo "gRPC CA created: $dir/ca.crt"

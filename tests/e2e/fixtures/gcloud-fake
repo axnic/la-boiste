@@ -1,0 +1,16 @@
+#!/bin/sh
+# Fake gcloud for the credentials spec (GCLOUD_BIN points here). Only `auth print-access-token` is answered: it prints
+# FAKE_GCLOUD_TOKEN, or fails with the reauth message the gcr module reads when FAKE_GCLOUD_FAIL is set.
+case "$*" in
+"auth print-access-token")
+	if [ -n "${FAKE_GCLOUD_FAIL:-}" ]; then
+		echo "ERROR: (gcloud.auth.print-access-token) Reauthentication required." >&2
+		exit 1
+	fi
+	echo "${FAKE_GCLOUD_TOKEN:-ya29.fake-default}"
+	;;
+*)
+	echo "gcloud factice : $* non prévu" >&2
+	exit 2
+	;;
+esac

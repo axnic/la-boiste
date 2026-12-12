@@ -1,0 +1,6 @@
+# Fake test secrets from the commits before the rename of the packages (ghp_SECRET123, ya29.SECRET-GCR, …).
+# They are fixtures of the tests of the first layout. Drop this file with the history rewrite before publication.
+1855819:cli/pkg/internal/mcp/suggest_test.go:generic-api-key:77
+dacd494:internal/cli/creds_cmds_test.go:generic-api-key:17
+2df1cfd:internal/mcp/suggest_test.go:generic-api-key:41
+2df1cfd:internal/mcp/suggest_test.go:generic-api-key:70

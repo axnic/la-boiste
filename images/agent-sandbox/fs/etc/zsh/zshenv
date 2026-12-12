@@ -1,0 +1,3 @@
+# Read by every zsh of the agent, including the commands sshd runs (zsh is its login shell): same job as
+# /etc/bash.bashrc for bash, see boiste-agent.sh.
+. /etc/boiste-agent.sh

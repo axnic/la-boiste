@@ -1,0 +1,15 @@
+# Dependabot: security updates only. Version updates are off (open-pull-requests-limit: 0); the security updates
+# are enabled in the repository settings (Security > Dependabot security updates), not in this file.
+# mise tools (go, node, bats, step, gitleaks) are not covered by Dependabot: they follow the mise.toml pins.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0

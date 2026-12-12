@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+#
+# =============================================================================
+# Quality Assurance — Go build, tests and coverage
+# =============================================================================
+# Builds the Go code, runs the unit tests and enforces the coverage floor when Go files change,
+# on pull requests, merge-queue entries and pushes to the default branch.
+# Requires the mise tasks: ci:build, ci:test, ci:coverage.
+#
+# Jobs:
+#   build — mise run ci:build (Linux)
+#   test  — mise run ci:test, then ci:coverage, on Linux and macOS
+#
+# Reusable workflow: https://github.com/axnic/.github/blob/main/.github/workflows/go.test.yaml
+# =============================================================================
+
+name: Quality Assurance
+
+on:
+  merge_group: {}
+  pull_request:
+    paths:
+      - "**.go"
+      - go.mod
+      - go.sum
+      - .mise.toml
+      - .github/workflows/merge_group,pull_request,push.test.yaml
+  push:
+    branches: [main]
+    paths:
+      - "**.go"
+      - go.mod
+      - go.sum
+      - .mise.toml
+      - .github/workflows/merge_group,pull_request,push.test.yaml
+
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Minimal top-level permissions — each job declares what it needs.
+permissions: {}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # build and test — the binaries, then the unit tests and the coverage floor, from go.test
+  # ---------------------------------------------------------------------------
+  test:
+    name: 🧪 Go
+    # Pinned to the axnic/.github commit that last changed this workflow.
+    uses: axnic/.github/.github/workflows/go.test.yaml@b1a8a037e3dd0e58a1ad29ed6830fdee29810913 # main
+    with:
+      os: '["ubuntu-latest","macos-latest"]'
+    secrets: inherit
+    permissions:
+      contents: read

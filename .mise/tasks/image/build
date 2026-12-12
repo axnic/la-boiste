@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Build every image of the stack (compose build), the vMCP included: mcp add validates against it, before the first up. After git:identity, so .env is up to date"
+#MISE depends=["git:identity"]
+# Builds every image of the stack (compose build), the vMCP included.
+set -eu
+
+docker compose build

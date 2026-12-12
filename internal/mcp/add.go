@@ -1,0 +1,70 @@
+package mcp
+
+import (
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+
+	"github.com/axnic/boiste/internal/store"
+)
+
+// `mcp add <nom> <url>`: the checks, the validation, the writes, then the restart of the host vMCP.
+
+// AddOptions holds the paths and the two injected actions of `mcp add`. Validate checks the generated vmcp.yaml text
+// before anything is written (`thv vmcp validate` in a temporary container). Restart restarts
+// the host vMCP, which cuts its MCP sessions.
+type AddOptions struct {
+	MCP      string             // mcp.json (0600)
+	VMCPYaml string             // vmcp/vmcp.yaml (0600 in its 0700 directory)
+	Validate func(string) error // checks the vmcp.yaml text before it is written
+	Restart  func() error       // restarts the host vMCP
+}
+
+// Add puts the entry raw under name in mcp.json, regenerates vmcp.yaml from the url entries, then restarts the host
+// vMCP. Only a url entry is stored. A command, a headers field, a bad name, credentials in the URL, a sensitive
+// query parameter or a name already in mcp.json is refused, and nothing is written. Existing entries are kept as
+// they are.
+//
+// Order: vmcp.yaml, then mcp.json, then the restart, as in Remove. Validation runs before any write, so a failed
+// validation has nothing to undo.
+func Add(name string, raw RawEntry, o AddOptions) error {
+	if raw.Command != "" {
+		return fmt.Errorf("boiste: %s : la commande est refusée, seules les entrées URL sont reliées", name)
+	}
+	// Disabled is never set here, so Normalise returns an entry or an error.
+	res, err := Normalise(name, RawEntry{URL: raw.URL, Type: raw.Type, Headers: raw.Headers})
+	if err != nil {
+		return fmt.Errorf("boiste: %w", err)
+	}
+
+	doc, servers, err := readDoc(o.MCP, "mcp.json")
+	if err != nil {
+		return err
+	}
+
+	if _, ok := servers[name]; ok {
+		return fmt.Errorf("boiste: %q est déjà dans %s (mcp remove d'abord)", name, o.MCP)
+	}
+
+	body, err := json.Marshal(map[string]string{"type": res.Entry.Type, "url": res.Entry.URL})
+	if err != nil {
+		return err
+	}
+
+	servers[name] = body
+
+	return apply(doc, servers, Options{
+		MCP: o.MCP, VMCPYaml: o.VMCPYaml, Validate: o.Validate,
+		Restart: func(bool) error { return o.Restart() },
+	})
+}
+
+// WriteVMCP writes the vmcp.yaml text at path: the directory is 0700, created when missing, and the file
+// is 0600, the mode the vMCP's uid 1000 reads. The previous file is kept as .bak.
+func WriteVMCP(path, yaml string) error {
+	if err := store.EnsureDir(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+
+	return store.WriteAtomic(path, []byte(yaml), 0o600)
+}

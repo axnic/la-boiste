@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Remove the stack (containers, volumes, local images), the state, the config and the boiste ssh block. Asks for 'yes' first. The repo and .env stay."
+# Removes the stack (containers, volumes, local images), the state, the config and the boiste ssh block. Asks for 'yes' first.
+# The repository and .env are kept.
+set -eu
+
+root="${MISE_PROJECT_ROOT:-$PWD}"
+state="${BOISTE_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/boiste}"
+config="${XDG_CONFIG_HOME:-$HOME/.config}/boiste"
+
+case "$state$config" in *[!a-zA-Z0-9/._-]*|"") echo "chemin suspect, refus" >&2; exit 1 ;; esac
+[ "$state" != / ] && [ "$config" != / ] || { echo "chemin racine, refus" >&2; exit 1; }
+
+printf 'Remove the containers, volumes, images, %s, %s and the boiste ssh block. Type "yes" to continue: ' "$state" "$config"
+read -r answer
+[ "$answer" = "yes" ] || { echo "Cancelled."; exit 1; }
+
+cd "$root"
+docker compose down --volumes --remove-orphans --rmi local
+rm -rf "$state" "$config"
+rm -f "$HOME/.ssh/config.d/boiste"
+echo "boiste uninstalled. The repo and .env are kept."

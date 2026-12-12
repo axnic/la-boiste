@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Remove the dotfiles repo from .env (DOTFILES_REPO), then rebuild the agent-sandbox image without it"
+# Removes the dotfiles repository from .env (DOTFILES_REPO), then rebuilds the agent-sandbox image without it.
+set -eu
+
+root="${MISE_PROJECT_ROOT:-$PWD}"
+env="$root/.env"
+
+if [ -f "$env" ]; then
+  tmp=$(mktemp)
+  awk 'index($0, "DOTFILES_REPO=") != 1' "$env" >"$tmp"
+  chmod 600 "$tmp"
+  mv "$tmp" "$env"
+fi
+echo ".env: DOTFILES_REPO removed"
+
+DOTFILES_STAMP="$(date +%s)" docker compose -f "$root/compose.yaml" build agent-sandbox

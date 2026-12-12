@@ -1,0 +1,25 @@
+# Test MCP servers of the end-to-end suite: an overlay of compose.yaml, used only by tests/e2e/run.sh.
+#   docker compose -f compose.yaml -f tests/e2e/fixtures/compose.mcp.yaml up -d --wait mcp-echo mcp-flaky
+# They join the agent-sandbox's network: the vMCP reaches them as http://mcp-echo:8080/mcp and http://mcp-
+# flaky:8081/mcp.
+# No port is published, so nothing listens on the host. run.sh builds the binary (mcp-fake) into E2E_MCP_BIN.
+# `boiste up` does not know these services and does not remove them (no --remove-orphans).
+services:
+  mcp-echo:
+    image: alpine:3.22
+    command: ["/usr/local/bin/mcp-fake", "-name", "echo", "-addr", ":8080"]
+    volumes:
+      - type: bind
+        source: ${E2E_MCP_BIN:?run.sh sets E2E_MCP_BIN}
+        target: /usr/local/bin/mcp-fake
+        read_only: true
+
+  mcp-flaky:
+    image: alpine:3.22
+    command:
+      ["/usr/local/bin/mcp-fake", "-name", "flaky", "-addr", ":8081", "-fail"]
+    volumes:
+      - type: bind
+        source: ${E2E_MCP_BIN:?run.sh sets E2E_MCP_BIN}
+        target: /usr/local/bin/mcp-fake
+        read_only: true

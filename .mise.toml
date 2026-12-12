@@ -1,0 +1,141 @@
+# =============================================================================
+# boiste Development Environment Configuration
+# =============================================================================
+# This mise configuration provides the toolchain needed to build, lint, test and
+# audit boiste, and defines the tasks shared by local development and CI. CI never
+# calls the tools directly: the central workflows of axnic/.github, called from
+# this repository, run `mise run` tasks.
+#
+# Usage:
+#   mise install           # Install all tools
+#   mise trust             # Trust this configuration (if prompted)
+#   mise tasks             # List the available tasks
+#   mise run lint          # Check Go formatting (outside the ci: namespace)
+#   mise run ci            # Local gate: lint, build, unit tests, coverage floor
+#   mise run install       # Prepare the host (directories, CAs, ssh block, git identity)
+#
+# Multi-line task bodies live in .mise/scripts/, one script per task.
+# =============================================================================
+
+# =============================================================================
+# Tool Installation Matrix
+# =============================================================================
+# Tools are organized by functional category. Versions are pinned where the code
+# depends on them, "latest" elsewhere.
+
+[tools]
+# -----------------------------------------------------------------------------
+# Go Toolchain
+# -----------------------------------------------------------------------------
+# Compiler used to build and test boiste (go.mod)
+
+go = "1.27.5"                            # boiste is implemented in Go
+"go:golang.org/x/tools/gopls" = "latest" # Go language server, used by editors and agents
+
+# -----------------------------------------------------------------------------
+# Lint and Convention Tools
+# -----------------------------------------------------------------------------
+# Tools enforcing the repository conventions
+
+node = "lts"                     # Runtime for commitlint
+"npm:@commitlint/cli" = "latest" # Commit convention check, drives .commitlintrc.js (`ci:commitlint`)
+
+# -----------------------------------------------------------------------------
+# Security Tools
+# -----------------------------------------------------------------------------
+# Tools used by `security:secrets`
+
+gitleaks = "latest" # Secrets in the git history and the staged changes
+
+# -----------------------------------------------------------------------------
+# Runtime Tools
+# -----------------------------------------------------------------------------
+# Tools the host and the tests need at run time
+
+bats = "1.14.0" # The end-to-end suite (tests/e2e), bash
+step = "0.31.0" # smallstep: creates the CA of the gRPC link (grpc:ca)
+
+# =============================================================================
+# Tasks
+# =============================================================================
+# `ci:*` tasks are the units the central CI workflows run (.github/workflows).
+# Each is also the exact command to run locally; `ci` chains the local ones.
+# `lint` and `security:*` live outside the `ci:` namespace. Host tasks (install, uninstall,
+# setup:*, ca:*, ssh:*, image:build, upgrade) are file tasks in .mise/tasks.
+
+# -----------------------------------------------------------------------------
+# Quality Gate
+# -----------------------------------------------------------------------------
+# Repository-wide checks: gofmt covers the Go sources, commitlint the commit messages
+
+[tasks.lint]
+description = "Fail if a Go file is not gofmt-formatted"
+run = 'test -z "$(gofmt -l cmd internal pkg tests 2>/dev/null)" || { gofmt -l cmd internal pkg tests; exit 1; }'
+
+[tasks."lint:fix"]
+description = "Rewrite the Go files that are not gofmt-formatted"
+run = "gofmt -w cmd internal pkg tests"
+
+[tasks."ci:lint"]
+description = "Check Go formatting (the same check as `lint`)"
+run = [{ task = "lint" }]
+
+[tasks."ci:commitlint"]
+description = "Validate commit messages in a range (usage: mise run ci:commitlint -- --from <sha> --to <sha>, or -- --last)"
+run = "commitlint --verbose"
+
+# -----------------------------------------------------------------------------
+# Build and Test
+# -----------------------------------------------------------------------------
+# Compilation and unit tests; only needed when Go code (or what feeds it) changes
+
+[tasks.build]
+description = "Compile the Go packages, the host binary bin/boiste that the ssh ProxyCommand runs, and bin/boiste-agent (the agent-sandbox binary)"
+run = [
+  "go build -trimpath ./...",
+  "go build -trimpath -o bin/boiste ./cmd/boiste",
+  "go build -trimpath -o bin/boiste-agent ./cmd/boiste-agent",
+]
+
+[tasks."ci:build"]
+description = "Vet the Go packages and build the binaries"
+run = ["go vet ./...", { task = "build" }]
+
+[tasks."ci:test"]
+description = "Run the unit tests with the race detector and a coverage profile"
+run = "go test -race -covermode=atomic -coverprofile=coverage.txt ./..."
+
+[tasks.test]
+description = "Go vet and unit tests"
+run = ["go vet ./...", "go test ./..."]
+
+[tasks."test:integration"]
+description = "Go integration tests (build tag integration): need Docker"
+run = "go test -tags integration ./..."
+
+[tasks."test:e2e"]
+description = "End-to-end suite (bats, tests/e2e): runs an isolated agent-sandbox (own compose project, ssh port and directories, beside a live install) with two test MCP servers. Needs Docker"
+run = "tests/e2e/run.sh"
+
+# -----------------------------------------------------------------------------
+# Security
+# -----------------------------------------------------------------------------
+# Known vulnerabilities in the Go dependencies, and secrets in the git history
+
+[tasks."security:audit"]
+description = "Known vulnerabilities in the Go dependencies (govulncheck, needs network), after the secrets scan"
+depends = ["security:secrets"]
+run = "go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./..."
+
+[tasks."security:secrets"]
+description = "Secrets in the git history (gitleaks, redacted). Before a commit: mise run security:secrets -- --staged"
+run = "gitleaks git --redact --no-banner ."
+
+# -----------------------------------------------------------------------------
+# Aggregate
+# -----------------------------------------------------------------------------
+
+[tasks.ci]
+description = "The local gate: lint, build, unit tests and the coverage floor (the commit convention and the audit run in CI)"
+# Explicit order, not `depends` (which would run the tasks in parallel): ci:test writes the profile that ci:coverage reads.
+run = [{ task = "ci:lint" }, { task = "ci:build" }, { task = "ci:test" }, { task = "ci:coverage" }]

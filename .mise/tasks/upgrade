@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Upgrade: rebuild the binaries (build), then rebuild the images (base images pulled again) and restart the agent-sandbox (boiste up --upgrade)"
+#MISE depends=["build"]
+# Rebuilds the images with fresh base images, then restarts the agent-sandbox through boiste up --upgrade.
+set -eu
+
+root="${MISE_PROJECT_ROOT:-$PWD}"
+exec "$root/bin/boiste" up --upgrade

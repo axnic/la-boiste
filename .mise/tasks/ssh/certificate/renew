@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+#MISE description="Sign a 365-day user certificate (principal agent) with the host's CA when it is missing or has less than 30 days left. Otherwise does nothing. The user key is created when missing, then kept"
+#MISE depends=["ssh:ca"]
+# Signs a 365-day user certificate (principal agent) with the host's CA when it is missing or has less than 30 days left.
+# Otherwise it does nothing. The user key is created when missing, then kept.
+set -eu
+
+state="${BOISTE_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/boiste}"
+key="$state/ssh/boiste"
+cert="$key-cert.pub"
+
+if [ ! -f "$key" ]; then
+  ssh-keygen -q -t ed25519 -N '' -C boiste -f "$key"
+fi
+chmod 600 "$key"
+
+# ssh-keygen prints local times as YYYY-MM-DDTHH:MM:SS, so string order is date order.
+if [ -f "$cert" ]; then
+  to=$(ssh-keygen -L -f "$cert" 2>/dev/null | sed -n 's/.*Valid: from [^ ]* to \([^ ]*\).*/\1/p')
+  limit=$(date -v+30d +%Y-%m-%dT%H:%M:%S 2>/dev/null || date -d '+30 days' +%Y-%m-%dT%H:%M:%S)
+  if [ -n "$to" ] && awk -v a="$to" -v b="$limit" 'BEGIN { exit !(a >= b) }'; then
+    echo "SSH certificate still valid until $to: nothing to do"
+    exit 0
+  fi
+fi
+
+ssh-keygen -q -s "$state/secrets/ssh-ca" -I boiste-user -n agent -V +365d \
+  -O clear -O permit-pty -O permit-agent-forwarding -O permit-port-forwarding "$key.pub"
+echo "SSH certificate signed: $cert (valid 365 days)"

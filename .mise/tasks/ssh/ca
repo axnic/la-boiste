@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#MISE description="Create the host's ed25519 SSH CA (secrets/ssh-ca, 0600) and its public half (ssh/ca.pub). Idempotent: an existing CA is kept"
+# Creates the host's SSH CA (ed25519, secrets/ssh-ca 0600) and its public half (ssh/ca.pub). Idempotent: an existing CA is kept.
+set -eu
+
+state="${BOISTE_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/boiste}"
+mkdir -p "$state/secrets" "$state/ssh"
+chmod 700 "$state/secrets" "$state/ssh"
+
+ca="$state/secrets/ssh-ca"
+if [ ! -f "$ca" ]; then
+  ssh-keygen -q -t ed25519 -N '' -C boiste-ca -f "$ca"
+  echo "SSH CA created: $ca"
+fi
+chmod 600 "$ca"
+
+if [ ! -f "$state/ssh/ca.pub" ]; then
+  (umask 022 && ssh-keygen -y -f "$ca" >"$state/ssh/ca.pub.tmp" && mv "$state/ssh/ca.pub.tmp" "$state/ssh/ca.pub")
+fi
+chmod 644 "$state/ssh/ca.pub"

@@ -1,0 +1,186 @@
+// Package agent holds the probes of the agent-sandbox, run from inside it: the vMCP and the tools it exposes, the
+// registry, BuildKit, the forwarded SSH agent and the Claude login. Each probe returns an rpc.Check. Nothing here
+// reads the supervisor's files: the supervisor is not visible from the agent-sandbox.
+package agent
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"net"
+	"net/http"
+	osexec "os/exec"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/boiste/internal/rpc"
+	"github.com/axnic/boiste/internal/topology"
+	"github.com/axnic/boiste/pkg/mcpclient"
+)
+
+// Timeouts of the probes: a TCP or HTTP probe is short, a command or an MCP session is longer.
+const (
+	shortTimeout = 5 * time.Second
+	longTimeout  = 60 * time.Second
+)
+
+// Checks runs every probe and returns the results: the vMCP, the tools it exposes per backend, the registry, BuildKit,
+// the SSH agent and the Claude login.
+func Checks(ctx context.Context) []*rpc.Check {
+	vmcp, tools := vmcp(ctx, topology.VMCPURL)
+
+	out := []*rpc.Check{vmcp}
+	out = append(out, toolChecks(tools)...)
+
+	return append(out,
+		registry(ctx, topology.RegistryURL),
+		buildKit(topology.BuildKitAddr),
+		claude(ctx),
+	)
+}
+
+// VMCP is the vMCP probe alone, for the status of the agent-sandbox.
+func VMCP(ctx context.Context, url string) *rpc.Check {
+	c, _ := vmcp(ctx, url)
+	return c
+}
+
+// vmcp asks the vMCP at url for its tools. The tools come back with the check, so the tools probes do not ask again.
+func vmcp(ctx context.Context, url string) (*rpc.Check, []mcpclient.Tool) {
+	c := &rpc.Check{Name: "vMCP"}
+
+	ctx, cancel := context.WithTimeout(ctx, shortTimeout)
+	defer cancel()
+
+	cl, err := mcpclient.Open(ctx, url)
+	if err != nil {
+		return fail(c, "injoignable sur "+topology.VMCPAddr+" : "+err.Error()), nil
+	}
+
+	tools, err := cl.ListTools(ctx)
+	if err != nil {
+		return fail(c, "tools/list : "+err.Error()), nil
+	}
+
+	if len(tools) == 0 {
+		return fail(c, "aucun outil exposé"), nil
+	}
+
+	c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, fmt.Sprintf("répond, %d outil(s)", len(tools))
+
+	return c, tools
+}
+
+// toolChecks gives one line per backend: the vMCP names each tool backend_tool, so the backend is the prefix before the
+// first underscore.
+func toolChecks(tools []mcpclient.Tool) []*rpc.Check {
+	count := map[string]int{}
+
+	for _, t := range tools {
+		backend, _, _ := strings.Cut(t.Name, "_")
+		count[backend]++
+	}
+
+	var out []*rpc.Check
+
+	for _, backend := range slices.Sorted(maps.Keys(count)) {
+		out = append(out, &rpc.Check{
+			Name:    "MCP " + backend,
+			Verdict: rpc.Verdict_VERDICT_OK,
+			Detail:  fmt.Sprintf("%d outil(s)", count[backend]),
+		})
+	}
+
+	return out
+}
+
+// registry reads the root of the registry API. zot answers 200 to a client that may read it and 401 to one that must
+// authenticate: the agent-sandbox has no credentials, so 401 is the expected answer and proves the registry is up.
+func registry(ctx context.Context, base string) *rpc.Check {
+	c := &rpc.Check{Name: "registre"}
+
+	ctx, cancel := context.WithTimeout(ctx, shortTimeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/v2/", nil)
+	if err != nil {
+		return fail(c, err.Error())
+	}
+
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return fail(c, err.Error())
+	}
+
+	_ = res.Body.Close()
+
+	switch res.StatusCode {
+	case http.StatusOK:
+		c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, "zot "+topology.RegistryAddr+" (lecture seule)"
+	case http.StatusUnauthorized:
+		c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, "zot "+topology.RegistryAddr+" joignable, authentification requise"
+	default:
+		return fail(c, fmt.Sprintf("HTTP %d", res.StatusCode))
+	}
+
+	return c
+}
+
+// buildKit dials the BuildKit daemon of the compose network.
+func buildKit(addr string) *rpc.Check {
+	c := &rpc.Check{Name: "BuildKit"}
+
+	conn, err := net.DialTimeout("tcp", addr, time.Second)
+	if err != nil {
+		return fail(c, addr+" injoignable")
+	}
+
+	_ = conn.Close()
+
+	c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, addr
+
+	return c
+}
+
+// claude reads `claude mcp list`: the vMCP must be connected there. Without claude on the PATH the check is skipped.
+func claude(ctx context.Context) *rpc.Check {
+	c := &rpc.Check{Name: "Claude MCP"}
+
+	if _, err := osexec.LookPath("claude"); err != nil {
+		c.Verdict, c.Detail = rpc.Verdict_VERDICT_SKIP, "claude absent du PATH"
+		return c
+	}
+
+	res, err := exec.Run(exec.Cmd{Name: "claude", Args: []string{"mcp", "list"}, Timeout: longTimeout})
+	if err != nil {
+		return fail(c, err.Error())
+	}
+
+	if !connected.MatchString(res.Stdout + res.Stderr) {
+		// A setting of the user's Claude, not a fault of the stack: a warning, as for the agent's SSH key.
+		c.Verdict, c.Detail = rpc.Verdict_VERDICT_WARN, topology.MCPServerName+" non connecté (claude mcp add)"
+		return c
+	}
+
+	c.Verdict, c.Detail = rpc.Verdict_VERDICT_OK, topology.MCPServerName+" connecté"
+
+	return c
+}
+
+// connected matches the line of the vMCP server in `claude mcp list`, which reads "<name>: ... Connected".
+var connected = regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(topology.MCPServerName) + `:.*Connected`)
+
+// fail, warn: a check that has a verdict and a detail. A probe that never sets its verdict stays UNSPECIFIED, which the
+// readers show as KO.
+func fail(c *rpc.Check, detail string) *rpc.Check {
+	c.Verdict, c.Detail = rpc.Verdict_VERDICT_KO, detail
+	return c
+}
+
+func warn(c *rpc.Check, detail string) *rpc.Check {
+	c.Verdict, c.Detail = rpc.Verdict_VERDICT_WARN, detail
+	return c
+}

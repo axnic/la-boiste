@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+#
+# =============================================================================
+# Dependency Audit — govulncheck on the Go dependencies
+# =============================================================================
+# Runs the repository's security:audit mise task every day and on demand. The job log holds the
+# result; the scheduled run does not gate pull requests.
+#
+# Jobs:
+#   audit — mise run security:audit, from security.audit
+#
+# Reusable workflow: https://github.com/axnic/.github/blob/main/.github/workflows/security.audit.yaml
+# =============================================================================
+
+name: Dependency Audit
+
+on:
+  schedule:
+    - cron: 0 6 * * *
+  workflow_dispatch: {}
+
+# Minimal top-level permissions — each job declares what it needs.
+permissions: {}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # audit — mise run security:audit, from security.audit
+  # ---------------------------------------------------------------------------
+  audit:
+    name: 📦 Dependency Audit
+    # Pinned to the axnic/.github commit that last changed this workflow.
+    uses: axnic/.github/.github/workflows/security.audit.yaml@b774f843ae4860bbbfa4603da7d6dbc50f1a5d99 # main
+    secrets: inherit
+    permissions:
+      contents: read

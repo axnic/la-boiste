@@ -1,0 +1,20 @@
+# Orca (https://github.com/stablyai/orca) comme client de l'agent-sandbox.
+#
+# Copie ce fichier à la racine du dépôt sous le nom `compose.override.yaml` : boiste le lit à côté de `compose.yaml`
+# (`cp examples/orca/compose.override.yaml .`). Il est ignoré par git.
+services:
+  agent-sandbox:
+    environment:
+      # Dossiers que le client garde dans des volumes : l'entrypoint les crée et les donne à l'utilisateur `agent`.
+      BOISTE_CLIENT_DIRS: /home/agent/.orca /home/agent/.orca-remote /home/agent/orca
+      # Les processus lancés depuis le runtime d'Orca écoutent sur 127.0.0.1 pour Orca, pas pour l'agent : le relais de
+      # ports les ignore.
+      BOISTE_RELAY_IGNORE_EXE: "*/.orca-remote/*"
+    volumes:
+      - orca-state:/home/agent/.orca # identité du serveur Orca (l'appairage survit aux reconstructions), sessions
+      - orca-remote:/home/agent/.orca-remote # runtime d'Orca
+      - orca-workspaces:/home/agent/orca # worktrees d'Orca (~/orca/workspaces), perdus à la reconstruction sinon
+volumes:
+  orca-state: {}
+  orca-remote: {}
+  orca-workspaces: {}

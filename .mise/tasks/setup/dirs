@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Create the state directories (share/ 0755, vmcp/ 0700) and an empty mcp.json (0600) when it is missing"
+# Creates the state directories (share/ 0755, vmcp/ 0700) and an empty mcp.json (0600) when it is missing.
+set -eu
+
+state="${BOISTE_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/boiste}"
+mcp="${BOISTE_MCP_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/boiste/mcp.json}"
+
+mkdir -p "$state/share"
+chmod 755 "$state/share"
+mkdir -p "$state/vmcp"
+chmod 700 "$state/vmcp"
+if [ ! -e "$mcp" ]; then
+  mkdir -p "$(dirname "$mcp")"
+  (umask 077 && printf '{\n  "mcpServers": {}\n}\n' >"$mcp.tmp" && mv "$mcp.tmp" "$mcp")
+  echo "mcp.json created: $mcp"
+fi

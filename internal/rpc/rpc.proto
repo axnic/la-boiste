@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package boiste.rpc.v1;
+
+option go_package = "github.com/axnic/boiste/internal/rpc;rpc";
+
+// Verdict is the outcome of one probe.
+enum Verdict {
+  VERDICT_UNSPECIFIED = 0;
+  VERDICT_OK = 1;
+  VERDICT_KO = 2;
+  VERDICT_WARN = 3;
+  VERDICT_SKIP = 4;
+}
+
+// Check is one probe result, as the supervisor and the agent report it.
+message Check {
+  string name = 1;
+  Verdict verdict = 2;
+  string detail = 3;
+  string hint = 4;
+}
+
+message StatusRequest {}
+
+message StatusResponse {
+  repeated Check checks = 1;
+}
+
+// Status reports what the agent observes from inside its container.
+service Status {
+  rpc Get(StatusRequest) returns (StatusResponse);
+}
+
+message StopRequest {
+  // graceful refuses the stop while a session is open.
+  bool graceful = 1;
+}
+
+message StopResponse {}
+
+enum Target {
+  TARGET_UNSPECIFIED = 0;
+  TARGET_VMCP = 1;
+  TARGET_REGISTRY = 2;
+  TARGET_SANDBOX = 3;
+}
+
+message RefreshRequest {
+  Target target = 1;
+  // upgrade (TARGET_SANDBOX only) rebuilds the images with --pull before the recreate.
+  bool upgrade = 2;
+  // force (TARGET_SANDBOX only) runs the up although sessions are open.
+  bool force = 3;
+}
+
+message RefreshResponse {}
+
+message SessionRequest {}
+
+// SessionEvent is sent once, when the agent-sandbox answers over ssh: the session is then ready to relay.
+// SessionEvent tells the client what the agent-sandbox is doing before it answers: a step begun, or none once it is ready.
+message SessionEvent {
+  string step = 1; // the step begun, shown to the user; empty when the agent-sandbox is ready
+}
+
+// Supervisor is the API of the host supervisor, on its Unix socket. The CLI is its only caller.
+service Supervisor {
+  rpc Stop(StopRequest) returns (StopResponse);
+  rpc Status(StatusRequest) returns (StatusResponse);
+  rpc Refresh(RefreshRequest) returns (RefreshResponse);
+  // Session is held open for as long as one ssh connection lives: an open session keeps the agent-sandbox up.
+  rpc Session(SessionRequest) returns (stream SessionEvent);
+}

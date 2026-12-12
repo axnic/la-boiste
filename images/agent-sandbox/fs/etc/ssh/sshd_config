@@ -1,0 +1,21 @@
+Port 22
+HostKey /etc/ssh/keys/ssh_host_ed25519_key
+PermitRootLogin no
+AllowUsers agent
+PubkeyAuthentication yes
+# The CA of the host signs the user certificate (mise run ssh:certificate:renew): only its public half is here.
+TrustedUserCAKeys /etc/ssh/boiste-ca.pub
+# No authorized_keys: a user is let in by a certificate only.
+AuthorizedKeysFile none
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+# Agent forwarding is on so commits can be signed by the host's SSH key. Anything running in
+# the agent-sandbox can ask that agent to sign while the SSH session is open: keep the agent's
+# "require authentication" on the keys.
+AllowAgentForwarding yes
+# A client may tunnel its own relay over the connection.
+AllowTcpForwarding yes
+X11Forwarding no
+PrintMotd no
+# Env for SSH sessions (one SetEnv line), written at each start by entrypoint.sh.
+Include /run/sshd-env.conf

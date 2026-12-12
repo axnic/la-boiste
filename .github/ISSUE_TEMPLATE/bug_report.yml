@@ -1,0 +1,77 @@
+name: Bug report
+description: Report unexpected or incorrect boiste behavior
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Redact tokens, API keys and credentials from everything you paste below
+        (logs, `boiste status` output, environment variables, config files).
+        Security vulnerabilities go through a
+        [private advisory](https://github.com/axnic/boiste/security/advisories/new), not here.
+  - type: input
+    id: version
+    attributes:
+      label: boiste version
+      description: Output of `boiste --version`, if available.
+    validations:
+      required: false
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: OS and architecture (e.g. macOS 15 arm64, Ubuntu 24.04 x86_64).
+    validations:
+      required: true
+  - type: input
+    id: docker
+    attributes:
+      label: Docker or OrbStack version
+      description: Output of `docker version`, or the OrbStack version.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - boiste (host CLI)
+        - boiste-agent (inside the sandbox)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command run
+      description: Exact command, including flags.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `boiste status`
+      description: Tokens redacted.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Smallest steps or config that reproduce the problem. If not tried yet, say so.
+    validations:
+      required: false

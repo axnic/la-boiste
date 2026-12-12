@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+#MISE description="Write the ssh Host boiste and boiste-direct block to ~/.ssh/config.d/boiste, overwriting it. Adds Include config.d/* at the top of ~/.ssh/config when it is missing"
+# Writes the Host boiste and boiste-direct block to ~/.ssh/config.d/boiste, overwriting it. Adds Include config.d/* at the
+# top of ~/.ssh/config when it is missing.
+set -eu
+
+root="${MISE_PROJECT_ROOT:-$PWD}"
+state="${BOISTE_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/boiste}"
+port="${BOISTE_SSH_PORT:-2222}"
+block="$HOME/.ssh/config.d/boiste"
+sshkey="$state/ssh/boiste"
+
+mkdir -p "$(dirname "$block")"
+
+ident() {
+  printf '  HostName 127.0.0.1\n  Port %s\n  User agent\n' "$port"
+  printf '  IdentityFile %s\n  CertificateFile %s-cert.pub\n' "$sshkey" "$sshkey"
+  printf '  IdentitiesOnly yes\n  ForwardAgent yes\n  StrictHostKeyChecking accept-new\n'
+}
+
+{
+  printf 'Host boiste\n'
+  ident
+  printf '  ProxyCommand %s/bin/boiste ssh %%h %%p\n' "$root"
+  printf '  ControlMaster auto\n  ControlPath ~/.ssh/boiste.ctl\n  ControlPersist 10m\n  ServerAliveInterval 30\n\n'
+  printf 'Host boiste-direct\n'
+  ident
+} >"$block.new"
+mv "$block.new" "$block"
+chmod 644 "$block"
+echo "ssh block written: $block"
+
+# The personal ssh config is only touched to import config.d: the import goes first, so it applies to every Host.
+cfg="$HOME/.ssh/config"
+if ! grep -qE '^[[:space:]]*Include[[:space:]]+.*config\.d' "$cfg" 2>/dev/null; then
+  if [ -f "$cfg" ]; then
+    tmp="$cfg.boiste.tmp"
+    { printf 'Include config.d/*\n\n'; cat "$cfg"; } >"$tmp"
+    cat "$tmp" >"$cfg"
+    rm -f "$tmp"
+  else
+    (umask 077 && printf 'Include config.d/*\n' >"$cfg")
+  fi
+  echo "Include config.d/* added at the top of $cfg"
+fi
+
+[ -x "$root/bin/boiste" ] || echo "bin/boiste is missing: the ProxyCommand will not work (mise run build)." >&2
