@@ -200,6 +200,11 @@
             ]
         },
         {
+            "id": "script of the command completion, for bash, zsh, fish or nushell",
+            "message": "script of the command completion, for bash, zsh, fish or nushell",
+            "translation": "script de complétion de la commande, pour bash, zsh, fish ou nushell"
+        },
+        {
             "id": "{CommandPath} : give a sub-command",
             "message": "{CommandPath} : give a sub-command",
             "translation": "{CommandPath} : indiquer une sous-commande",

@@ -3331,6 +3331,11 @@
                     "expr": "err"
                 }
             ]
+        },
+        {
+            "id": "script of the command completion, for bash, zsh, fish or nushell",
+            "message": "script of the command completion, for bash, zsh, fish or nushell",
+            "translation": "script de complétion de la commande, pour bash, zsh, fish ou nushell"
         }
     ]
 }

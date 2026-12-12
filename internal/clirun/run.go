@@ -145,17 +145,17 @@ func NewRoot(p *message.Printer, name, desc string) *cobra.Command {
 	root := Group(p, name, desc)
 	root.CompletionOptions.DisableDefaultCmd = true
 	carapace.Gen(root)
-	root.AddCommand(completionCmd(root))
+	root.AddCommand(completionCmd(p, root))
 
 	return root
 }
 
 // completionCmd is `completion SHELL`: the script that completes the commands of root in SHELL. The script is generated
 // by carapace, which knows bash, zsh, fish and nushell.
-func completionCmd(root *cobra.Command) *cobra.Command {
+func completionCmd(p *message.Printer, root *cobra.Command) *cobra.Command {
 	return &cobra.Command{
 		Use:       "completion SHELL",
-		Short:     "script de complétion de la commande, pour bash, zsh, fish ou nushell",
+		Short:     p.Sprintf("script of the command completion, for bash, zsh, fish or nushell"),
 		Args:      cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs),
 		ValidArgs: []string{"bash", "zsh", "fish", "nushell"},
 		RunE: func(cmd *cobra.Command, args []string) error {
