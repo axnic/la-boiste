@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/pki"
 	"github.com/axnic/boiste/internal/store"
 )
@@ -62,7 +63,7 @@ func WriteCA(t testing.TB, state string) *pki.CA {
 		t.Fatal(err)
 	}
 
-	ca, err := pki.LoadCA(certPath, keyPath)
+	ca, err := pki.LoadCA(i18n.Printer(func(string) string { return "" }), certPath, keyPath)
 	if err != nil {
 		t.Fatal(err)
 	}

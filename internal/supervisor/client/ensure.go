@@ -17,12 +17,15 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"golang.org/x/text/message"
+
+	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/rpc"
 	"github.com/axnic/boiste/internal/supervisor"
 )
 
 // ErrNotRunning means no supervisor answers on its socket.
-var ErrNotRunning = errors.New("superviseur arrêté")
+var ErrNotRunning = errors.New("supervisor stopped")
 
 // startTimeout is how long Ensure waits for the new supervisor to answer on its socket.
 const startTimeout = 5 * time.Second
@@ -40,10 +43,11 @@ type EnsureConfig struct {
 	Launch    func(argv, env []string, log string) error // StartDetached
 	Timeout   time.Duration                              // how long Ensure waits for the socket after Launch; default 5 s
 	Interrupt <-chan os.Signal                           // a signal ends the wait with ErrInterrupted; nil: none
+	P         *message.Printer                           // formats the errors of the call; French when nil
 }
 
 // ErrInterrupted is returned when Interrupt fires while Ensure waits: the detached supervisor may still start.
-var ErrInterrupted = errors.New("attente interrompue")
+var ErrInterrupted = errors.New("wait interrupted")
 
 // NotStartedError is returned when no supervisor answers within Timeout. Log is supervisor.log, where the reason is.
 type NotStartedError struct {
@@ -52,7 +56,7 @@ type NotStartedError struct {
 }
 
 func (e NotStartedError) Error() string {
-	return fmt.Sprintf("le superviseur n'a pas démarré dans le délai de %s : lire %s", e.Timeout, e.Log)
+	return fmt.Sprintf("the supervisor did not start within %s: read %s", e.Timeout, e.Log)
 }
 
 // Socket is the API socket of the supervisor in the state root.
@@ -64,11 +68,11 @@ func Socket(state string) string {
 // start two supervisors: the second one finds the socket locked and exits, which is harmless.
 func Ensure(cfg EnsureConfig) error {
 	if !filepath.IsAbs(cfg.State) {
-		return fmt.Errorf("dossier d'état absolu requis, reçu %q", cfg.State)
+		return fmt.Errorf("absolute state directory required, got %q", cfg.State)
 	}
 
 	if len(cfg.Argv) == 0 || !filepath.IsAbs(cfg.Argv[0]) {
-		return fmt.Errorf("commande absolue requise, reçu %q", cfg.Argv)
+		return fmt.Errorf("absolute command required, got %q", cfg.Argv)
 	}
 
 	if err := os.MkdirAll(cfg.State, 0o700); err != nil {
@@ -122,7 +126,7 @@ func StartDetached(argv, env []string, logPath string) error {
 	defer done()
 
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("lancement de %s : %w", argv[0], err)
+		return fmt.Errorf("start of %s: %w", argv[0], err)
 	}
 
 	return cmd.Process.Release()
@@ -179,8 +183,8 @@ func Status(state string) ([]*rpc.Check, error) {
 }
 
 // Stop asks the supervisor to stop the agent-sandbox and end. graceful refuses while a session is open.
-func Stop(state string, graceful bool) error {
-	return call(state, func(ctx context.Context, c rpc.SupervisorClient) error {
+func Stop(p *message.Printer, state string, graceful bool) error {
+	return call(p, state, func(ctx context.Context, c rpc.SupervisorClient) error {
 		_, err := c.Stop(ctx, &rpc.StopRequest{Graceful: graceful})
 		return err
 	})
@@ -188,8 +192,8 @@ func Stop(state string, graceful bool) error {
 
 // Refresh asks the supervisor to apply a change: the vMCP or the registry recreated, or the agent-sandbox brought up (see
 // rpc.RefreshRequest).
-func Refresh(state string, req *rpc.RefreshRequest) error {
-	return callWithin(state, RefreshTimeout, func(ctx context.Context, c rpc.SupervisorClient) error {
+func Refresh(p *message.Printer, state string, req *rpc.RefreshRequest) error {
+	return callWithin(p, state, RefreshTimeout, func(ctx context.Context, c rpc.SupervisorClient) error {
 		_, err := c.Refresh(ctx, req)
 		return err
 	})
@@ -200,12 +204,12 @@ func Refresh(state string, req *rpc.RefreshRequest) error {
 const RefreshTimeout = 20 * time.Minute
 
 // call runs one unary call on the supervisor's socket, bounded by rpc.CallTimeout.
-func call(state string, fn func(context.Context, rpc.SupervisorClient) error) error {
-	return callWithin(state, rpc.CallTimeout, fn)
+func call(p *message.Printer, state string, fn func(context.Context, rpc.SupervisorClient) error) error {
+	return callWithin(p, state, rpc.CallTimeout, fn)
 }
 
 // callWithin runs one unary call on the supervisor's socket, bounded by timeout.
-func callWithin(state string, timeout time.Duration, fn func(context.Context, rpc.SupervisorClient) error) error {
+func callWithin(p *message.Printer, state string, timeout time.Duration, fn func(context.Context, rpc.SupervisorClient) error) error {
 	conn, err := rpc.DialUnix(Socket(state))
 	if err != nil {
 		return ErrNotRunning
@@ -217,25 +221,25 @@ func callWithin(state string, timeout time.Duration, fn func(context.Context, rp
 	defer cancel()
 
 	if err := fn(ctx, rpc.NewSupervisorClient(conn)); err != nil {
-		return callError(err)
+		return callError(p, err)
 	}
 
 	return nil
 }
 
 // callError maps a failed call: a socket nobody listens on is ErrNotRunning, anything else is the supervisor's own error.
-func callError(err error) error {
+func callError(p *message.Printer, err error) error {
 	if status.Code(err) == codes.Unavailable {
 		return ErrNotRunning
 	}
 
-	return fmt.Errorf("superviseur : %w", err)
+	return i18n.Wrap(p.Sprintf("supervisor: %v", err), err)
 }
 
 // Ssh relays the ssh connection of in and out to the agent-sandbox's sshd at addr, while a session is open on the supervisor. The
 // session starts the containers when sshd does not answer: step is told each step begun, then "" when the relay can start. The
 // session ends with the relay: the supervisor's idle clock starts from there.
-func Ssh(state, addr string, in io.Reader, out io.Writer, step func(string)) error {
+func Ssh(p *message.Printer, state, addr string, in io.Reader, out io.Writer, step func(string)) error {
 	conn, err := rpc.DialUnix(Socket(state))
 	if err != nil {
 		return ErrNotRunning
@@ -248,13 +252,13 @@ func Ssh(state, addr string, in io.Reader, out io.Writer, step func(string)) err
 
 	stream, err := rpc.NewSupervisorClient(conn).Session(ctx, &rpc.SessionRequest{})
 	if err != nil {
-		return callError(err)
+		return callError(p, err)
 	}
 
 	for {
 		ev, err := stream.Recv()
 		if err != nil {
-			return fmt.Errorf("superviseur : agent-sandbox pas prêt : %w", err)
+			return i18n.Wrap(p.Sprintf("supervisor: agent-sandbox not ready: %v", err), err)
 		}
 
 		if ev.GetStep() == "" {

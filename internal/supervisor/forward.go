@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/boiste/internal/i18n"
+	"golang.org/x/text/message"
 )
 
 // The port relay: the loopback listeners of the agent-sandbox are relayed to the host, on the same port. One ssh master connects
@@ -29,6 +31,7 @@ type Forwarder struct {
 	// pipes, or Run waits for the master and kills it at the timeout. nil: Run.
 	Start func(args ...string) (exec.Result, error)
 	Logf  func(format string, args ...any) // nil: no log
+	P     *message.Printer                 // formats the log lines and the errors; French when nil
 
 	master  bool
 	active  map[int]bool   // relayed ports
@@ -37,7 +40,7 @@ type Forwarder struct {
 
 // NewForwarder returns a Forwarder with no master and no relay.
 func NewForwarder(host, sock string, run func(args ...string) (exec.Result, error), logf func(string, ...any)) *Forwarder {
-	f := &Forwarder{Host: host, Sock: sock, Run: run, Logf: logf}
+	f := &Forwarder{Host: host, Sock: sock, Run: run, Logf: logf, P: i18n.Default()}
 	f.reset()
 
 	return f
@@ -74,7 +77,7 @@ func (f *Forwarder) Sync(want []int) error {
 
 		delete(f.refused, p)
 		f.active[p] = true
-		f.logf("port %d relayé : 127.0.0.1:%d de l'hôte vers l'agent-sandbox", p, p)
+		f.logf(f.printer().Sprintf("port %d relayed: 127.0.0.1:%d of the host to the agent-sandbox", p, p))
 	}
 
 	return nil
@@ -95,10 +98,10 @@ func (f *Forwarder) Close() error {
 	f.reset()
 
 	if err != nil || res.Code != 0 {
-		return failure(res, err)
+		return f.failure(res, err)
 	}
 	// Logged here, once: a second Close (the supervisor's defer after an idle stop) has no master and writes nothing.
-	f.logf("relais fermé")
+	f.logf(f.printer().Sprintf("relay closed"))
 
 	return nil
 }
@@ -111,7 +114,7 @@ func (f *Forwarder) ensureMaster() error {
 			return nil
 		}
 
-		f.logf("tunnel coupé : les relais sont perdus, nouveau tunnel (%s)", oneLineOf(res, err))
+		f.logf(f.printer().Sprintf("tunnel cut: the relays are lost, new tunnel (%s)", oneLineOf(res, err)))
 		f.reset()
 	}
 	// A master left by an earlier supervisor still holds its relays: it is asked to exit first. Its error means there is none.
@@ -128,11 +131,12 @@ func (f *Forwarder) ensureMaster() error {
 	}
 	res, err := start("-f", "-N", "-M", "-S", f.Sock, "-E", masterLog, "-o", "LogLevel=VERBOSE", "-o", "ControlPersist=yes", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3", f.Host)
 	if err != nil || res.Code != 0 {
-		return fmt.Errorf("tunnel vers l'agent-sandbox : %w", failure(res, err))
+		e := f.failure(res, err)
+		return i18n.Wrap(f.printer().Sprintf("tunnel to the agent-sandbox: %v", e), e)
 	}
 
 	f.master = true
-	f.logf("tunnel vers l'agent-sandbox ouvert")
+	f.logf(f.printer().Sprintf("tunnel to the agent-sandbox open"))
 
 	return nil
 }
@@ -144,14 +148,14 @@ func (f *Forwarder) relay(p int) error {
 
 	l, err := lc.Listen(context.Background(), "tcp", fmt.Sprintf("127.0.0.1:%d", p))
 	if err != nil {
-		return fmt.Errorf("127.0.0.1:%d de l'hôte inutilisable : %w", p, err)
+		return i18n.Wrap(f.printer().Sprintf("127.0.0.1:%d of the host unusable: %v", p, err), err)
 	}
 
 	_ = l.Close()
 
 	res, err := f.Run("-S", f.Sock, "-O", "forward", "-L", spec(p), f.Host)
 	if err != nil || res.Code != 0 {
-		return failure(res, err)
+		return f.failure(res, err)
 	}
 
 	return nil
@@ -162,11 +166,11 @@ func (f *Forwarder) cancel(p int) {
 
 	res, err := f.Run("-S", f.Sock, "-O", "cancel", "-L", spec(p), f.Host)
 	if err != nil || res.Code != 0 {
-		f.logf("port %d : relais non fermé : %v", p, failure(res, err))
+		f.logf(f.printer().Sprintf("port %d: relay not closed: %v", p, f.failure(res, err)))
 		return
 	}
 
-	f.logf("port %d : relais fermé", p)
+	f.logf(f.printer().Sprintf("port %d: relay closed", p))
 }
 
 func (f *Forwarder) refuse(p int, err error) {
@@ -175,7 +179,7 @@ func (f *Forwarder) refuse(p int, err error) {
 	}
 
 	f.refused[p] = err.Error()
-	f.logf("port %d non relayé : %v", p, err)
+	f.logf(f.printer().Sprintf("port %d not relayed: %v", p, err))
 }
 
 func (f *Forwarder) reset() {
@@ -184,9 +188,18 @@ func (f *Forwarder) reset() {
 	f.refused = map[int]string{}
 }
 
-func (f *Forwarder) logf(format string, args ...any) {
+// printer is the printer of the messages: the one of the forwarder, French when it has none.
+func (f *Forwarder) printer() *message.Printer {
+	if f.P == nil {
+		return i18n.Default()
+	}
+
+	return f.P
+}
+
+func (f *Forwarder) logf(msg string) {
 	if f.Logf != nil {
-		f.Logf(format, args...)
+		f.Logf("%s", msg)
 	}
 }
 
@@ -194,7 +207,7 @@ func (f *Forwarder) logf(format string, args ...any) {
 func spec(p int) string { return fmt.Sprintf("127.0.0.1:%d:127.0.0.1:%d", p, p) }
 
 // failure is the error of a failed ssh call: its own error, else its stderr on one line, else its exit code.
-func failure(res exec.Result, err error) error {
+func (f *Forwarder) failure(res exec.Result, err error) error {
 	switch {
 	case err != nil:
 		return err
@@ -202,7 +215,7 @@ func failure(res exec.Result, err error) error {
 		return errors.New(strings.Join(strings.Fields(res.Stderr), " "))
 	}
 
-	return fmt.Errorf("ssh : code %d", res.Code)
+	return errors.New(f.printer().Sprintf("ssh: code %d", res.Code))
 }
 
 // syncForwards relays the loopback listeners of the agent-sandbox to the host. A failure of the relay itself is logged when it
@@ -222,7 +235,7 @@ func (s *server) syncForwards() {
 
 	if msg := oneLine(err); msg != s.fwdErr {
 		s.fwdErr = msg
-		s.logf("relais : %s", msg)
+		s.logf(s.printer().Sprintf("relay: %s", msg))
 	}
 }
 
@@ -239,7 +252,7 @@ func (s *server) relayPorts() (int, error) {
 	}
 
 	if res.Code != 0 {
-		return 0, fmt.Errorf("cat /proc/net/tcp : code %d : %s", res.Code, strings.TrimSpace(res.Stderr))
+		return 0, errors.New(s.printer().Sprintf("cat /proc/net/tcp: code %d: %s", res.Code, strings.TrimSpace(res.Stderr)))
 	}
 
 	owners, err := s.cfg.InSandboxAs(agentUser, "sh", "-c", listingScript)

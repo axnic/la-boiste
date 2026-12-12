@@ -3,6 +3,7 @@
 package stack
 
 import (
+	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/mcp"
 	"strings"
 	"testing"
@@ -30,13 +31,13 @@ func TestValidateRealContainer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := ValidateVMCP(bin, validateTestImage, []byte(good)); err != nil {
+	if err := ValidateVMCP(i18n.Default(), bin, validateTestImage, []byte(good)); err != nil {
 		t.Fatalf("valid config refused: %v", err)
 	}
 
 	broken := strings.Replace(good, "groupRef: boiste", "", 1)
 
-	err = ValidateVMCP(bin, validateTestImage, []byte(broken))
+	err = ValidateVMCP(i18n.Default(), bin, validateTestImage, []byte(broken))
 	if err == nil {
 		t.Fatal("broken config accepted")
 	}

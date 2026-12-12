@@ -232,6 +232,7 @@ export HOME=$TMP/home
 export DOCKER_CONFIG=${DOCKER_CONFIG:-$REAL_HOME/.docker} # read for the buildx plugins; never written by the run
 export XDG_CONFIG_HOME=$HOME/.config XDG_STATE_HOME=$HOME/.local/state
 export BOISTE_ROOT=$TMP/repo BOISTE_STATE=$TMP/state
+export BOISTE_LANG=fr # the e2e expectations are the French messages
 export BOISTE_MCP_CONFIG=$TMP/config/mcp.json BOISTE_CONFIG=$TMP/config/config.json
 export BOISTE_ZOT_DIR=$TMP/config/zot BOISTE_CREDS_DIR=$TMP/config/creds BOISTE_BUILDKIT_DIR=$TMP/config/buildkit
 # compose.yaml names the project and its network from BOISTE_PROJECT, and publishes sshd on BOISTE_SSH_PORT. COMPOSE_PROJECT_NAME

@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/axnic/boiste/internal/clirun"
+	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/store"
 )
 
@@ -18,12 +19,14 @@ const hostName = "boiste"
 
 // RunHost runs `boiste` and returns its exit code.
 func RunHost(args []string, env store.Env) int {
+	env.P = i18n.Printer(env.Getenv)
+
 	return clirun.Execute(newHostRoot(env), args, env)
 }
 
 // newHostRoot is the command tree of `boiste`: the commands that run on the Mac.
 func newHostRoot(env store.Env) *cobra.Command {
-	root := clirun.NewRoot(hostName, "Pilote l'agent-sandbox de boiste, ses MCP et son superviseur depuis l'hôte.")
+	root := clirun.NewRoot(env.P, hostName, env.P.Sprintf("Drives the boiste agent-sandbox, its MCP servers and its supervisor from the host."))
 	root.AddCommand(
 		newMcpCmd(env),
 		newRegistryCmd(env),
@@ -49,41 +52,41 @@ func leaf(env store.Env, use, short string, args cobra.PositionalArgs, fn func(a
 func newUpCmd(env store.Env) *cobra.Command {
 	var up Up
 
-	cmd := leaf(env, "up", "construit et démarre l'agent-sandbox", cobra.NoArgs, func(app *clirun.App, _ []string) error {
+	cmd := leaf(env, "up", env.P.Sprintf("builds and starts the agent-sandbox"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 		return up.Run(app)
 	})
-	cmd.Flags().BoolVar(&up.Upgrade, "upgrade", false, "reconstruit les images, images de base retéléchargées ; les binaires se font avant, par mise run upgrade")
-	cmd.Flags().BoolVar(&up.Force, "force", false, "lance malgré les sessions ouvertes")
+	cmd.Flags().BoolVar(&up.Upgrade, "upgrade", false, env.P.Sprintf("rebuilds the images, base images downloaded again; the binaries are built first, by mise run upgrade"))
+	cmd.Flags().BoolVar(&up.Force, "force", false, env.P.Sprintf("starts even with open sessions"))
 
 	return cmd
 }
 
 // newDownCmd is `boiste down`.
 func newDownCmd(env store.Env) *cobra.Command {
-	return leaf(env, "down", "arrête toute la pile (volumes conservés), puis le superviseur", cobra.NoArgs, func(app *clirun.App, _ []string) error {
+	return leaf(env, "down", env.P.Sprintf("stops the whole stack (volumes kept), then the supervisor"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 		return Down{}.Run(app)
 	})
 }
 
 // newStatusCmd is `boiste status`.
 func newStatusCmd(env store.Env) *cobra.Command {
-	return leaf(env, "status", "état de l'agent-sandbox, vu par le superviseur", cobra.NoArgs, func(app *clirun.App, _ []string) error {
+	return leaf(env, "status", env.P.Sprintf("state of the agent-sandbox, as the supervisor sees it"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 		return Status{}.Run(app)
 	})
 }
 
 // newWakeCmd is `boiste wake`: the idle timer of the supervisor.
 func newWakeCmd(env store.Env) *cobra.Command {
-	return leaf(env, "wake", "minuterie d'inactivité : démarre le superviseur au besoin et relance son délai", cobra.NoArgs, func(app *clirun.App, _ []string) error {
+	return leaf(env, "wake", env.P.Sprintf("idle timer: starts the supervisor if needed and restarts its delay"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 		return Wake{}.Run(app)
 	})
 }
 
 // newSupervisorCmd is `boiste supervisor run`, hidden: the detached supervisor boiste starts runs it.
 func newSupervisorCmd(env store.Env) *cobra.Command {
-	group := clirun.Group("supervisor", "superviseur de l'agent-sandbox (lancé en arrière-plan par boiste)")
+	group := clirun.Group(env.P, "supervisor", env.P.Sprintf("supervisor of the agent-sandbox (started in the background by boiste)"))
 	group.Hidden = true
-	group.AddCommand(leaf(env, "run", "boucle du superviseur : API sur socket, arrêt sur inactivité, relais de ports", cobra.NoArgs, func(app *clirun.App, _ []string) error {
+	group.AddCommand(leaf(env, "run", env.P.Sprintf("supervisor loop: API on a socket, stop when idle, port relays"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 		return (&SupervisorRun{}).Run(app)
 	}))
 
@@ -97,7 +100,7 @@ func newSshCmd(env store.Env) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "ssh [HOST [PORT]]",
-		Short: "commande interne de ssh : ouvre une session, démarre l'agent-sandbox au besoin, puis relaie la connexion",
+		Short: env.P.Sprintf("internal ssh command: opens a session, starts the agent-sandbox if needed, then relays the connection"),
 		Args: func(_ *cobra.Command, args []string) error {
 			return sshArgs(&s, env, args)
 		},
@@ -112,7 +115,7 @@ func newSshCmd(env store.Env) *cobra.Command {
 // sshArgs sets the host and the port of ssh from its arguments. A port that is not a number is a usage error.
 func sshArgs(s *Ssh, env store.Env, args []string) error {
 	if len(args) > 2 {
-		return fmt.Errorf("ssh : au plus deux arguments, HOST et PORT")
+		return fmt.Errorf("%s", env.P.Sprintf("ssh: at most two arguments, HOST and PORT"))
 	}
 
 	s.Host = "127.0.0.1"
@@ -124,7 +127,7 @@ func sshArgs(s *Ssh, env store.Env, args []string) error {
 	if v := env.Getenv("BOISTE_SSH_PORT"); v != "" {
 		p, err := strconv.Atoi(v)
 		if err != nil {
-			return fmt.Errorf("BOISTE_SSH_PORT n'est pas un nombre : %q", v)
+			return fmt.Errorf("%s", env.P.Sprintf("BOISTE_SSH_PORT is not a number: %q", v))
 		}
 
 		s.Port = p
@@ -133,7 +136,7 @@ func sshArgs(s *Ssh, env store.Env, args []string) error {
 	if len(args) == 2 {
 		p, err := strconv.Atoi(args[1])
 		if err != nil {
-			return fmt.Errorf("ssh : le port n'est pas un nombre : %q", args[1])
+			return fmt.Errorf("%s", env.P.Sprintf("ssh: the port is not a number: %q", args[1]))
 		}
 
 		s.Port = p
@@ -144,15 +147,15 @@ func sshArgs(s *Ssh, env store.Env, args []string) error {
 
 // newMcpCmd is `boiste mcp`: add, list and remove.
 func newMcpCmd(env store.Env) *cobra.Command {
-	group := clirun.Group("mcp", "gère les serveurs MCP reliés au vMCP")
+	group := clirun.Group(env.P, "mcp", env.P.Sprintf("manages the MCP servers linked to the vMCP"))
 	group.AddCommand(
-		leaf(env, "add NAME URL", "ajoute un serveur MCP (par son URL) au vMCP et redémarre le vMCP", cobra.ExactArgs(2), func(app *clirun.App, args []string) error {
+		leaf(env, "add NAME URL", env.P.Sprintf("adds an MCP server (by its URL) to the vMCP and restarts the vMCP"), cobra.ExactArgs(2), func(app *clirun.App, args []string) error {
 			return (&McpAdd{Name: args[0], URL: args[1]}).Run(app)
 		}),
-		leaf(env, "list", "liste les entrées de mcp.json avec leur état, sans rien modifier", cobra.NoArgs, func(app *clirun.App, _ []string) error {
+		leaf(env, "list", env.P.Sprintf("lists the mcp.json entries with their state, without changing anything"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 			return (&McpList{}).Run(app)
 		}),
-		leaf(env, "remove NAME", "retire un backend, régénère vmcp.yaml et redémarre le vMCP", cobra.ExactArgs(1), func(app *clirun.App, args []string) error {
+		leaf(env, "remove NAME", env.P.Sprintf("removes a backend, regenerates vmcp.yaml and restarts the vMCP"), cobra.ExactArgs(1), func(app *clirun.App, args []string) error {
 			return (&McpRemove{Name: args[0]}).Run(app)
 		}),
 	)
@@ -162,24 +165,24 @@ func newMcpCmd(env store.Env) *cobra.Command {
 
 // newRegistryCmd is `boiste registry`: the prefixes zot reads, and their tokens.
 func newRegistryCmd(env store.Env) *cobra.Command {
-	group := clirun.Group("registry", "gère les registres OCI que l'agent-sandbox peut lire, via zot")
+	group := clirun.Group(env.P, "registry", env.P.Sprintf("manages the OCI registries the agent-sandbox can read, through zot"))
 
 	var add RegistryAdd
-	addCmd := leaf(env, "add SPEC", "ajoute un préfixe", cobra.ExactArgs(1), func(app *clirun.App, args []string) error {
+	addCmd := leaf(env, "add SPEC", env.P.Sprintf("adds a prefix"), cobra.ExactArgs(1), func(app *clirun.App, args []string) error {
 		add.Spec = args[0]
 		return add.Run(app)
 	})
-	addCmd.Flags().StringVar(&add.Creds, "creds", "", "module de tokens : gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) ou static (PAT lu sur stdin à la première déclaration, puis réutilisé ; jamais en argument) ; défaut : gcr pour un hôte GCR, sinon anonyme")
+	addCmd.Flags().StringVar(&add.Creds, "creds", "", env.P.Sprintf("token module: gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) or static (PAT read on stdin at the first declaration, then reused; never as an argument); default: gcr for a GCR host, otherwise anonymous"))
 
 	group.AddCommand(
-		leaf(env, "list", "registres déclarés (section registries de config.json)", cobra.NoArgs, func(app *clirun.App, _ []string) error {
+		leaf(env, "list", env.P.Sprintf("declared registries (registries section of config.json)"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 			return (&RegistryList{}).Run(app)
 		}),
 		addCmd,
-		leaf(env, "remove SPEC", "retire un préfixe", cobra.ExactArgs(1), func(app *clirun.App, args []string) error {
+		leaf(env, "remove SPEC", env.P.Sprintf("removes a prefix"), cobra.ExactArgs(1), func(app *clirun.App, args []string) error {
 			return (&RegistryRemove{Spec: args[0]}).Run(app)
 		}),
-		leaf(env, "refresh [PREFIX]", "redemande les tokens maintenant (tous, ou ceux d'un hôte), écrit credentials.json ; un échec garde l'ancien token", cobra.MaximumNArgs(1), func(app *clirun.App, args []string) error {
+		leaf(env, "refresh [PREFIX]", env.P.Sprintf("asks for the tokens now (all, or those of one host), writes credentials.json; a failure keeps the old token"), cobra.MaximumNArgs(1), func(app *clirun.App, args []string) error {
 			r := &RegistryRefresh{}
 			if len(args) == 1 {
 				r.Prefix = args[0]
@@ -187,10 +190,10 @@ func newRegistryCmd(env store.Env) *cobra.Command {
 
 			return r.Run(app)
 		}),
-		leaf(env, "status", "par hôte : module, token obtenu ou non, date du token ; jamais la valeur", cobra.NoArgs, func(app *clirun.App, _ []string) error {
+		leaf(env, "status", env.P.Sprintf("per host: module, whether a token was obtained, token date; never the value"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 			return (&RegistryStatus{}).Run(app)
 		}),
-		leaf(env, "token HOST", "remplace le PAT d'un hôte déclaré avec --creds static (lu sur stdin, jamais en argument)", cobra.ExactArgs(1), func(app *clirun.App, args []string) error {
+		leaf(env, "token HOST", env.P.Sprintf("replaces the PAT of a host declared with --creds static (read on stdin, never as an argument)"), cobra.ExactArgs(1), func(app *clirun.App, args []string) error {
 			return (&RegistryToken{Host: args[0]}).Run(app)
 		}),
 	)

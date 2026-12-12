@@ -32,7 +32,7 @@ const (
 )
 
 // ErrNoTLS refuses a connection given no TLS configuration: the gRPC link between the supervisor and the agent is always mTLS.
-var ErrNoTLS = errors.New("rpc: configuration TLS absente")
+var ErrNoTLS = errors.New("rpc: TLS configuration missing")
 
 // Dial returns a client connection to target, with mTLS from tlsConf, the default keepalive, and CallTimeout
 // applied to unary calls that have no deadline.

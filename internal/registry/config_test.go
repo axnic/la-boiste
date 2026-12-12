@@ -2,6 +2,7 @@ package registry
 
 import (
 	"errors"
+	"github.com/axnic/boiste/internal/i18n"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -12,7 +13,7 @@ import (
 func TestLoadWithoutFileIsEmpty(t *testing.T) {
 	conf := filepath.Join(t.TempDir(), "config.json")
 
-	cfg, err := Load(conf)
+	cfg, err := Load(i18n.Default(), conf)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -17,10 +17,14 @@ import (
 	"math/big"
 	"net"
 	"os"
+	"strconv"
 	"sync"
 	"syscall"
 	"time"
 
+	"golang.org/x/text/message"
+
+	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/store"
 )
 
@@ -45,30 +49,41 @@ const retryEvery = time.Minute
 type CA struct {
 	Cert *x509.Certificate
 	key  crypto.Signer
+	p    *message.Printer // formats the messages of the CA; nil when the CA was not loaded
+}
+
+// printer is the printer of the CA's messages: the one it was loaded with, French otherwise.
+func (ca *CA) printer() *message.Printer {
+	if ca.p != nil {
+		return ca.p
+	}
+
+	return i18n.Printer(func(string) string { return "" })
 }
 
 // LoadCACertificate reads the CA certificate alone, without its key: a client verifies the link with it and signs nothing.
-func LoadCACertificate(certPath string) (*CA, error) {
+// p formats the messages of the errors.
+func LoadCACertificate(p *message.Printer, certPath string) (*CA, error) {
 	certPEM, err := os.ReadFile(certPath)
 	if err != nil {
-		return nil, fmt.Errorf("certificat de la CA gRPC : %w", err)
+		return nil, i18n.Wrap(p.Sprintf("gRPC CA certificate: %v", err), err)
 	}
 
 	block, _ := pem.Decode(certPEM)
 	if block == nil || block.Type != "CERTIFICATE" {
-		return nil, fmt.Errorf("certificat de la CA gRPC : PEM CERTIFICATE attendu (%s)", certPath)
+		return nil, errors.New(p.Sprintf("gRPC CA certificate: PEM CERTIFICATE expected (%s)", certPath))
 	}
 
 	cert, err := x509.ParseCertificate(block.Bytes)
 	if err != nil {
-		return nil, fmt.Errorf("certificat de la CA gRPC : %w", err)
+		return nil, i18n.Wrap(p.Sprintf("gRPC CA certificate: %v", err), err)
 	}
 
 	if !cert.IsCA {
-		return nil, fmt.Errorf("certificat de la CA gRPC : ce n'est pas une autorité (%s)", certPath)
+		return nil, errors.New(p.Sprintf("gRPC CA certificate: not a certificate authority (%s)", certPath))
 	}
 
-	return &CA{Cert: cert}, nil
+	return &CA{Cert: cert, p: p}, nil
 }
 
 // maxKeyMode is the most a key of the CA may grant: its owner reads and writes it, nobody else does.
@@ -76,29 +91,29 @@ const maxKeyMode = 0o600
 
 // LoadCA reads the CA certificate and its key, both PEM. The key is PKCS#8 or SEC 1 (EC) and unencrypted, and is refused
 // unless only its owner can read it, and the current user owns it.
-func LoadCA(certPath, keyPath string) (*CA, error) {
-	ca, err := LoadCACertificate(certPath)
+func LoadCA(p *message.Printer, certPath, keyPath string) (*CA, error) {
+	ca, err := LoadCACertificate(p, certPath)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := checkKeyFile(keyPath); err != nil {
+	if err := checkKeyFile(p, keyPath); err != nil {
 		return nil, err
 	}
 
 	keyPEM, err := os.ReadFile(keyPath)
 	if err != nil {
-		return nil, fmt.Errorf("clé de la CA gRPC : %w", err)
+		return nil, i18n.Wrap(p.Sprintf("gRPC CA key: %v", err), err)
 	}
 
 	kb, _ := pem.Decode(keyPEM)
 	if kb == nil {
-		return nil, fmt.Errorf("clé de la CA gRPC : PEM attendu (%s)", keyPath)
+		return nil, errors.New(p.Sprintf("gRPC CA key: PEM expected (%s)", keyPath))
 	}
 
-	key, err := parseKey(kb.Bytes)
+	key, err := parseKey(p, kb.Bytes)
 	if err != nil {
-		return nil, fmt.Errorf("clé de la CA gRPC : %w", err)
+		return nil, err
 	}
 
 	ca.key = key
@@ -108,37 +123,36 @@ func LoadCA(certPath, keyPath string) (*CA, error) {
 
 // checkKeyFile refuses a key that its owner does not hold alone: a mode wider than maxKeyMode, or an owner other than the
 // current user.
-func checkKeyFile(path string) error {
+func checkKeyFile(p *message.Printer, path string) error {
 	info, err := os.Stat(path)
 	if err != nil {
-		return fmt.Errorf("clé de la CA gRPC : %w", err)
+		return i18n.Wrap(p.Sprintf("gRPC CA key: %v", err), err)
 	}
 
 	if mode := info.Mode().Perm(); mode&^maxKeyMode != 0 {
-		return fmt.Errorf("clé de la CA gRPC : mode %04o refusé, %04o au plus (%s)", mode, maxKeyMode, path)
+		return errors.New(p.Sprintf("gRPC CA key: mode %s refused, %s at most (%s)", fmt.Sprintf("%04o", mode), fmt.Sprintf("%04o", maxKeyMode), path))
 	}
 
 	if st, ok := info.Sys().(*syscall.Stat_t); ok && int(st.Uid) != os.Getuid() {
-		return fmt.Errorf("clé de la CA gRPC : propriétaire uid %d, celui de l'utilisateur courant (uid %d) attendu (%s)",
-			st.Uid, os.Getuid(), path)
+		return errors.New(p.Sprintf("gRPC CA key: owner uid %s, the current user's (uid %s) expected (%s)", strconv.Itoa(int(st.Uid)), strconv.Itoa(os.Getuid()), path))
 	}
 
 	return nil
 }
 
 // parseKey reads a PKCS#8 key, or an EC key in SEC 1 form.
-func parseKey(der []byte) (crypto.Signer, error) {
+func parseKey(p *message.Printer, der []byte) (crypto.Signer, error) {
 	if k, err := x509.ParsePKCS8PrivateKey(der); err == nil {
 		if s, ok := k.(crypto.Signer); ok {
 			return s, nil
 		}
 
-		return nil, errors.New("clé non signataire")
+		return nil, errors.New(p.Sprintf("key cannot sign"))
 	}
 
 	k, err := x509.ParseECPrivateKey(der)
 	if err != nil {
-		return nil, errors.New("clé illisible (PKCS#8 ou EC attendu)")
+		return nil, errors.New(p.Sprintf("unreadable key (PKCS#8 or EC expected)"))
 	}
 
 	return k, nil
@@ -288,7 +302,7 @@ func ClientTLS(get func() (tls.Certificate, error), ca *CA, peerCN string) *tls.
 		RootCAs: ca.pool(),
 		VerifyConnection: func(cs tls.ConnectionState) error {
 			if len(cs.PeerCertificates) == 0 || cs.PeerCertificates[0].Subject.CommonName != peerCN {
-				return fmt.Errorf("pki: le serveur n'est pas %s", peerCN)
+				return errors.New(ca.printer().Sprintf("pki: the server is not %s", peerCN))
 			}
 
 			return nil

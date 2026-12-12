@@ -5,7 +5,7 @@ package registry
 
 import (
 	"errors"
-	"fmt"
+	"golang.org/x/text/message"
 	"io"
 	"io/fs"
 	"maps"
@@ -60,19 +60,19 @@ func (s Scope) has(t Target) bool {
 
 // Build asks the module of each token target of cfg for its token, keyed by host, within sc. A missing module, a failing
 // one or an empty token is a Failure.
-func Build(cfg Config, mods map[string]Module, sc Scope) (map[string]Entry, []Failure, error) {
-	targets, err := TokenTargets(cfg)
+func Build(p *message.Printer, cfg Config, mods map[string]Module, sc Scope) (map[string]Entry, []Failure, error) {
+	targets, err := TokenTargets(p, cfg)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	entries, failed := build(targets, mods, sc, nil, nil)
+	entries, failed := build(p, targets, mods, sc, nil, nil)
 
 	return entries, failed, nil
 }
 
 // build asks each target in turn. old, the tokens already written, decides whether a failed host is Kept or Failed.
-func build(targets []Target, mods map[string]Module, sc Scope, old map[string]Entry, progress Progress) (map[string]Entry, []Failure) {
+func build(p *message.Printer, targets []Target, mods map[string]Module, sc Scope, old map[string]Entry, progress Progress) (map[string]Entry, []Failure) {
 	entries := map[string]Entry{}
 
 	var failed []Failure
@@ -86,7 +86,7 @@ func build(targets []Target, mods map[string]Module, sc Scope, old map[string]En
 			progress(t.Host, t.Creds, false, Written, "")
 		}
 
-		e, err := fetch(mods, t)
+		e, err := fetch(p, mods, t)
 		if err != nil {
 			failed = append(failed, Failure{Host: t.Host, Creds: t.Creds, Reason: err.Error()})
 
@@ -111,15 +111,15 @@ func build(targets []Target, mods map[string]Module, sc Scope, old map[string]En
 	return entries, failed
 }
 
-func fetch(mods map[string]Module, t Target) (Entry, error) {
+func fetch(p *message.Printer, mods map[string]Module, t Target) (Entry, error) {
 	m, ok := mods[t.Creds]
 	if !ok {
-		return Entry{}, fmt.Errorf("module %s non disponible", t.Creds)
+		return Entry{}, errors.New(p.Sprintf("module %s unavailable", t.Creds))
 	}
 
 	e, err := m(t.Host)
 	if err == nil && e.Password == "" {
-		err = errors.New("token vide")
+		err = errors.New(p.Sprintf("empty token"))
 	}
 
 	return e, err
@@ -129,8 +129,8 @@ func fetch(mods map[string]Module, t Target) (Entry, error) {
 // its previous token while it is still a target; one that is no longer a target loses it. An invalid config writes
 // nothing. config.json, when it exists, gets a new mtime: zot reloads credentials.json when config.json changes.
 // progress, when not nil, reports each host asked (see Progress).
-func Refresh(cfg Config, d Dirs, mods map[string]Module, sc Scope, progress Progress) (Report, error) {
-	targets, err := TokenTargets(cfg)
+func Refresh(p *message.Printer, cfg Config, d Dirs, mods map[string]Module, sc Scope, progress Progress) (Report, error) {
+	targets, err := TokenTargets(p, cfg)
 	if err != nil {
 		return Report{}, err
 	}
@@ -140,7 +140,7 @@ func Refresh(cfg Config, d Dirs, mods map[string]Module, sc Scope, progress Prog
 		return Report{}, err
 	}
 
-	entries, failed := build(targets, mods, sc, old, progress)
+	entries, failed := build(p, targets, mods, sc, old, progress)
 	next := map[string]Entry{}
 
 	for _, t := range targets {
@@ -174,14 +174,14 @@ func Refresh(cfg Config, d Dirs, mods map[string]Module, sc Scope, progress Prog
 
 // Set stores the token read from r (stdin in the CLI, never argv) for host, which must be a static target of cfg
 // The file is dir/host, 0600, in a 0700 dir, written without a .bak copy: a removed token must not stay on disk.
-func Set(cfg Config, d Dirs, host string, r io.Reader) error {
-	targets, err := TokenTargets(cfg)
+func Set(p *message.Printer, cfg Config, d Dirs, host string, r io.Reader) error {
+	targets, err := TokenTargets(p, cfg)
 	if err != nil {
 		return err
 	}
 
 	if !slices.ContainsFunc(targets, func(t Target) bool { return t.Host == host && t.Creds == "static" }) {
-		return fmt.Errorf("%s n'est pas déclaré avec le module static", host)
+		return errors.New(p.Sprintf("%s is not declared with the static module", host))
 	}
 
 	b, err := io.ReadAll(r)
@@ -191,7 +191,7 @@ func Set(cfg Config, d Dirs, host string, r io.Reader) error {
 
 	token := strings.TrimSpace(string(b))
 	if token == "" {
-		return errors.New("token vide, rien écrit")
+		return errors.New(p.Sprintf("empty token, nothing written"))
 	}
 
 	if err := store.EnsureDir(d.Creds, 0o700); err != nil {

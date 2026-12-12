@@ -1,6 +1,9 @@
 package motd
 
 import (
+	"golang.org/x/text/message"
+
+	"github.com/axnic/boiste/internal/i18n"
 	"strings"
 	"testing"
 
@@ -10,7 +13,7 @@ import (
 
 // Each check is a line, with its name and its detail; the facts follow after a gap.
 func TestRenderShowsChecksAndFacts(t *testing.T) {
-	out := Render(Input{
+	out := Render(Input{P: frP(),
 		User: "agent", Host: "boiste",
 		Checks: []*rpc.Check{
 			{Name: "vMCP", Verdict: rpc.Verdict_VERDICT_OK, Detail: "répond, 3 outil(s)"},
@@ -40,4 +43,9 @@ func TestHuman(t *testing.T) {
 			t.Errorf("human(%d) = %q, want %q", kib, got, want)
 		}
 	}
+}
+
+// frP is the printer of the tests: the default language, French.
+func frP() *message.Printer {
+	return i18n.Printer(func(string) string { return "" })
 }

@@ -2,11 +2,12 @@ package cli
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"regexp"
 	"strings"
 	"time"
+
+	"golang.org/x/text/message"
 
 	"github.com/axnic/boiste/internal/exec"
 )
@@ -18,37 +19,39 @@ const certRenewTask = "mise run ssh:certificate:renew"
 const minRemaining = 30 * 24 * time.Hour
 
 // errCertMissing means there is no certificate yet: the renewal task makes one.
-var errCertMissing = errors.New("certificat SSH absent : lancer `" + certRenewTask + "`")
+func errCertMissing(p *message.Printer) error {
+	return errors.New(p.Sprintf("SSH certificate missing: run `%s`", certRenewTask))
+}
 
 var validRE = regexp.MustCompile(`Valid: from \S+ to (\S+)`)
 
 // checkCertificate tells whether the certificate at cert can be used at now: it exists, it is not expired, and it has at
 // least minRemaining of validity left. It only reads the file: the certificate is signed by the renewal task, never here.
-func checkCertificate(cert string, now time.Time) error {
+func checkCertificate(p *message.Printer, cert string, now time.Time) error {
 	if _, err := os.Stat(cert); errors.Is(err, os.ErrNotExist) {
-		return errCertMissing
+		return errCertMissing(p)
 	}
 
 	res, err := exec.Run(exec.Cmd{Name: "/usr/bin/ssh-keygen", Args: []string{"-L", "-f", cert}, Timeout: 10 * time.Second})
 	if err != nil || res.Code != 0 {
-		return fmt.Errorf("certificat SSH illisible : %s", strings.TrimSpace(res.Stderr))
+		return errors.New(p.Sprintf("SSH certificate unreadable: %s", strings.TrimSpace(res.Stderr)))
 	}
 
 	m := validRE.FindStringSubmatch(res.Stdout)
 	if m == nil {
-		return errors.New("certificat SSH illisible : pas de date de fin")
+		return errors.New(p.Sprintf("SSH certificate unreadable: no end date"))
 	}
 
 	to, err := time.ParseInLocation("2006-01-02T15:04:05", m[1], time.Local)
 	if err != nil {
-		return fmt.Errorf("certificat SSH illisible : date de fin %q", m[1])
+		return errors.New(p.Sprintf("SSH certificate unreadable: end date %q", m[1]))
 	}
 
 	switch left := to.Sub(now); {
 	case left <= 0:
-		return fmt.Errorf("certificat SSH expiré le %s : lancer `%s`", to.Format("2006-01-02"), certRenewTask)
+		return errors.New(p.Sprintf("SSH certificate expired on %s: run `%s`", to.Format("2006-01-02"), certRenewTask))
 	case left < minRemaining:
-		return fmt.Errorf("certificat SSH valable jusqu'au %s, moins de 30 jours : lancer `%s`", to.Format("2006-01-02"), certRenewTask)
+		return errors.New(p.Sprintf("SSH certificate valid until %s, less than 30 days: run `%s`", to.Format("2006-01-02"), certRenewTask))
 	}
 
 	return nil

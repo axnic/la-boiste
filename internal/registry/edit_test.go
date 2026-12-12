@@ -3,6 +3,7 @@ package registry
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/axnic/boiste/internal/i18n"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -18,7 +19,7 @@ func TestAddRemoveIdempotentValidated(t *testing.T) {
 	// edit does what the CLI does: operate, write the zot files, then save config.json.
 	// An operation that is refused or changes nothing writes nothing.
 	edit := func(op func(Config) (Config, Change, error)) (Change, error) {
-		cfg, err := Load(conf)
+		cfg, err := Load(i18n.Default(), conf)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -28,17 +29,17 @@ func TestAddRemoveIdempotentValidated(t *testing.T) {
 			return ch, err
 		}
 
-		if err := WriteZotFiles(zdir, next, "http"); err != nil {
+		if err := WriteZotFiles(i18n.Default(), zdir, next, "http"); err != nil {
 			return ch, err
 		}
 
-		return ch, Save(conf, next)
+		return ch, Save(i18n.Default(), conf, next)
 	}
 	add := func(spec, creds string) (Change, error) {
-		return edit(func(c Config) (Config, Change, error) { return Add(c, spec, creds, known) })
+		return edit(func(c Config) (Config, Change, error) { return Add(i18n.Default(), c, spec, creds, known) })
 	}
 	remove := func(spec string) (Change, error) {
-		return edit(func(c Config) (Config, Change, error) { return Remove(c, spec) })
+		return edit(func(c Config) (Config, Change, error) { return Remove(i18n.Default(), c, spec) })
 	}
 	must := func(ch Change, err error) Change {
 		t.Helper()
@@ -50,7 +51,7 @@ func TestAddRemoveIdempotentValidated(t *testing.T) {
 		return ch
 	}
 	registries := func() []Registry {
-		cfg, err := Load(conf)
+		cfg, err := Load(i18n.Default(), conf)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -129,7 +130,7 @@ func TestAddRemoveIdempotentValidated(t *testing.T) {
 		t.Fatalf("after anonymous, static and gcr adds: %+v", got)
 	}
 
-	cfg, err := Load(conf)
+	cfg, err := Load(i18n.Default(), conf)
 	if err != nil {
 		t.Fatal(err)
 	}

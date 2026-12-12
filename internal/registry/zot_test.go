@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"github.com/axnic/boiste/internal/i18n"
 	"io/fs"
 	"maps"
 	"os"
@@ -34,7 +35,7 @@ func TestZotConfigOneRulePerPrefix(t *testing.T) {
 		StaticHosts: map[string]bool{"ghcr.io": true},
 	}
 
-	b, err := ZotConfig(cfg, "http")
+	b, err := ZotConfig(i18n.Default(), cfg, "http")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,11 +130,11 @@ func TestZotConfigOneRulePerPrefix(t *testing.T) {
 		{Host: "ghcr.io", Prefixes: []string{"p"}, Creds: "gcr"},
 	} {
 		bad := Config{Registries: []Registry{r}}
-		if _, err := ZotConfig(bad, "http"); err == nil {
+		if _, err := ZotConfig(i18n.Default(), bad, "http"); err == nil {
 			t.Errorf("%+v: ZotConfig accepted", r)
 		}
 
-		if err := WriteZotFiles(zdir, bad, "http"); err == nil {
+		if err := WriteZotFiles(i18n.Default(), zdir, bad, "http"); err == nil {
 			t.Errorf("%+v: WriteZotFiles accepted", r)
 		}
 	}
@@ -148,7 +149,7 @@ func TestZotConfigOneRulePerPrefix(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := Load(conf); err == nil {
+	if _, err := Load(i18n.Default(), conf); err == nil {
 		t.Error("Load accepted a glob in config.json")
 	}
 }
@@ -160,7 +161,7 @@ func TestZotFiles0600Dir0700(t *testing.T) {
 	}
 
 	cfg := Config{Registries: []Registry{{Host: "gcr.io", Prefixes: []string{"proj-b"}, Creds: "gcr"}}}
-	if err := WriteZotFiles(zdir, cfg, "http"); err != nil {
+	if err := WriteZotFiles(i18n.Default(), zdir, cfg, "http"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -204,7 +205,7 @@ func TestCredentialsBeforeConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := WriteZotFiles(zdir, cfg, "http"); err != nil {
+	if err := WriteZotFiles(i18n.Default(), zdir, cfg, "http"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -226,7 +227,7 @@ func TestCredentialsBeforeConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := WriteZotFiles(zdir, cfg, "http"); err == nil {
+	if err := WriteZotFiles(i18n.Default(), zdir, cfg, "http"); err == nil {
 		t.Fatal("config.json is a directory: want an error")
 	}
 

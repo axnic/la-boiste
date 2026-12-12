@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"golang.org/x/text/message"
 	"io"
 	"os"
 	"path/filepath"
@@ -21,7 +22,7 @@ func sshApp(t *testing.T) (*clirun.App, string, *bytes.Buffer) {
 	state := t.TempDir()
 	out := &bytes.Buffer{}
 
-	return &clirun.App{UI: ui.New(out), Paths: store.Paths{State: state}}, state, out
+	return &clirun.App{P: testP(), UI: ui.New(out), Paths: store.Paths{State: state}}, state, out
 }
 
 // placeCert puts a certificate signed for validity at the owner's place in the state folder, as the renewal task leaves it.
@@ -57,7 +58,10 @@ func stubSSH(t *testing.T, relayed *bool) {
 	t.Cleanup(func() { sshEnsureFn, sshRelayFn = oe, or })
 
 	sshEnsureFn = func(client.EnsureConfig) error { return nil }
-	sshRelayFn = func(string, string, io.Reader, io.Writer, func(string)) error { *relayed = true; return nil }
+	sshRelayFn = func(_ *message.Printer, _ string, _ string, _ io.Reader, _ io.Writer, _ func(string)) error {
+		*relayed = true
+		return nil
+	}
 }
 
 func TestSshRefusesAMissingCertificate(t *testing.T) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/boiste/internal/i18n"
 	"os"
 	"reflect"
 	"testing"
@@ -157,7 +158,7 @@ func TestAgentRestartedAfterFailuresWithoutSession(t *testing.T) {
 		t.Fatalf("restarted with a session open: %v", sb.restarts)
 	}
 
-	if c := agentChecks(s.agent); c[0].Verdict != rpc.Verdict_VERDICT_KO {
+	if c := agentChecks(i18n.Default(), s.agent); c[0].Verdict != rpc.Verdict_VERDICT_KO {
 		t.Fatalf("agent with %d failures: %v, want KO", AgentFailures, c[0].Verdict)
 	}
 

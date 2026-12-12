@@ -5,9 +5,11 @@ package client
 import (
 	"context"
 	"crypto/tls"
-	"fmt"
 	"path/filepath"
 
+	"golang.org/x/text/message"
+
+	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/pki"
 	"github.com/axnic/boiste/internal/rpc"
 )
@@ -28,13 +30,13 @@ func CLICert() string { return filepath.Join(CLIDir, "agent-cli.crt") }
 func CLIKey() string  { return filepath.Join(CLIDir, "agent-cli.key") }
 
 // Checks asks the agent's server for its checks, over mTLS. The CLI holds the CA certificate and its own certificate.
-func Checks(ctx context.Context) ([]*rpc.Check, error) {
-	ca, err := pki.LoadCACertificate(CACert())
+func Checks(ctx context.Context, p *message.Printer) ([]*rpc.Check, error) {
+	ca, err := pki.LoadCACertificate(p, CACert())
 	if err != nil {
-		return nil, fmt.Errorf("agent injoignable : %w", err)
+		return nil, i18n.Wrap(p.Sprintf("agent unreachable: %v", err), err)
 	}
 
 	get := func() (tls.Certificate, error) { return pki.LoadCertificate(CLICert(), CLIKey()) }
 
-	return rpc.AgentChecks(ctx, pki.ClientTLS(get, ca, pki.CNAgent))
+	return rpc.AgentChecks(ctx, p, pki.ClientTLS(get, ca, pki.CNAgent))
 }

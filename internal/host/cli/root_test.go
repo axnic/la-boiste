@@ -62,3 +62,29 @@ func TestRouterOracle(t *testing.T) {
 		}
 	}
 }
+
+// TestLanguageFromEnv: BOISTE_LANG=en gives the English messages; unset, or a locale that is not English, the French ones.
+func TestLanguageFromEnv(t *testing.T) {
+	const english, french = "Drives the boiste agent-sandbox", "Pilote l'agent-sandbox de boiste"
+
+	cases := []struct {
+		vars map[string]string
+		want string
+	}{
+		{nil, french},
+		{map[string]string{"LANG": "C"}, french},
+		{map[string]string{"BOISTE_LANG": "en"}, english},
+		{map[string]string{"LANG": "en_US.UTF-8"}, english},
+	}
+
+	for _, c := range cases {
+		env, out, _ := fakeEnv(c.vars, "")
+		if code := RunHost([]string{"--help"}, env); code != 0 {
+			t.Fatalf("--help with %v = %d", c.vars, code)
+		}
+
+		if !strings.Contains(out.String(), c.want) {
+			t.Errorf("--help with %v does not contain %q:\n%s", c.vars, c.want, out)
+		}
+	}
+}

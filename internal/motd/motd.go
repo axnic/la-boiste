@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"golang.org/x/text/message"
+
 	"github.com/axnic/boiste/internal/agent"
 	"github.com/axnic/boiste/internal/rpc"
 	"github.com/axnic/boiste/internal/ui"
@@ -18,6 +20,7 @@ type Input struct {
 	Host   string
 	Checks []*rpc.Check
 	Facts  agent.Facts
+	P      *message.Printer // formats the labels and the texts
 }
 
 // Render returns the banner for in: the header, one line per check, then the facts after a gap, and the └ that closes it.
@@ -25,14 +28,14 @@ func Render(in Input) string {
 	var buf strings.Builder
 
 	u := ui.Plain(&buf, in.Color)
-	u.Header("Bienvenue dans", "l'agent-sandbox boiste")
-	u.Line(ui.Line{State: ui.Info, Label: "Utilisateur", Text: in.User + "@" + in.Host})
+	u.Header(in.P.Sprintf("Welcome to"), in.P.Sprintf("the boiste agent-sandbox"))
+	u.Line(ui.Line{State: ui.Info, Label: in.P.Sprintf("User"), Text: in.User + "@" + in.Host})
 
 	for _, c := range in.Checks {
 		u.Line(CheckLine(c))
 	}
 
-	info(u, in.Facts)
+	info(in.P, u, in.Facts)
 	u.Close()
 
 	return buf.String()
@@ -59,7 +62,7 @@ func state(v rpc.Verdict) ui.State {
 
 // info prints the facts after a gap: the work volume with its bar and the repositories, when ~/work can be read, and
 // the load. With none of them, not even the gap is printed.
-func info(u *ui.UI, f agent.Facts) {
+func info(p *message.Printer, u *ui.UI, f agent.Facts) {
 	if f.Disk == nil && f.Load == "" {
 		return
 	}
@@ -68,15 +71,15 @@ func info(u *ui.UI, f agent.Facts) {
 
 	if d := f.Disk; d != nil {
 		u.Line(ui.Line{
-			State: ui.Info, Label: "Disque (~/work)",
-			Text: human(d.UsedKiB) + " utilisés, " + human(d.AvailKiB) + " libres",
+			State: ui.Info, Label: p.Sprintf("Disk (~/work)"),
+			Text: p.Sprintf("%s used, %s free", human(d.UsedKiB), human(d.AvailKiB)),
 			More: []string{u.Bar(d.UsedKiB, d.SizeKiB, 20) + "  / " + human(d.SizeKiB)},
 		})
-		u.Line(ui.Line{State: ui.Info, Label: "Dépôts", Text: fmt.Sprintf("%d dans ~/work", f.Repos)})
+		u.Line(ui.Line{State: ui.Info, Label: p.Sprintf("Repositories"), Text: p.Sprintf("%d in ~/work", f.Repos)})
 	}
 
 	if f.Load != "" {
-		u.Line(ui.Line{State: ui.Info, Label: "Charge", Text: f.Load})
+		u.Line(ui.Line{State: ui.Info, Label: p.Sprintf("Load"), Text: f.Load})
 	}
 }
 

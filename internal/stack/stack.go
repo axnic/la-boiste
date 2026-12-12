@@ -195,7 +195,7 @@ func parsePS(out, service string) (*Container, error) {
 			StartedAt string
 		}
 		if err := json.Unmarshal([]byte(line), &row); err != nil {
-			return nil, fmt.Errorf("docker: ps: ligne illisible: %w", err)
+			return nil, fmt.Errorf("docker: ps: unreadable line: %w", err)
 		}
 
 		if row.Service != service {

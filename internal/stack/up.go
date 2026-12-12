@@ -4,13 +4,16 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"golang.org/x/text/message"
+
 	"github.com/axnic/boiste/internal/store"
 )
 
-// CheckState refuses a state dir that is not absolute: the bind mounts of compose need an absolute path.
-func (c Config) CheckState() error {
+// CheckState refuses a state dir that is not absolute: the bind mounts of compose need an absolute path. p formats the
+// error.
+func (c Config) CheckState(p *message.Printer) error {
 	if !filepath.IsAbs(c.State) {
-		return fmt.Errorf("dossier d'état absolu requis, reçu %q", c.State)
+		return fmt.Errorf("%s", p.Sprintf("absolute state directory required, got %q", c.State))
 	}
 
 	return nil

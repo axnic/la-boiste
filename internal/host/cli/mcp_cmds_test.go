@@ -7,6 +7,7 @@ import (
 	"github.com/axnic/boiste/internal/mcp"
 	"github.com/axnic/boiste/internal/rpc"
 	"github.com/axnic/boiste/internal/store"
+	"golang.org/x/text/message"
 	"io/fs"
 	"maps"
 	"os"
@@ -37,7 +38,7 @@ func newMcpApp(t *testing.T, vars map[string]string, host string) (*clirun.App, 
 	}
 	writeFile(t, p.MCP, `{"mcpServers": {}}`)
 
-	return &clirun.App{Paths: p, Env: env, UI: ui.New(env.Stdout)}, out
+	return &clirun.App{P: testP(), Paths: p, Env: env, UI: ui.New(env.Stdout)}, out
 }
 
 func writeFile(t *testing.T, path, content string) {
@@ -74,7 +75,7 @@ func fakeRefresh(t *testing.T) *[]string {
 
 	var got []string
 
-	swapVar(t, &supervisorRefresh, func(_ string, req *rpc.RefreshRequest) error {
+	swapVar(t, &supervisorRefresh, func(_ *message.Printer, _ string, req *rpc.RefreshRequest) error {
 		switch req.GetTarget() {
 		case rpc.Target_TARGET_VMCP:
 			got = append(got, "vmcp")
@@ -95,7 +96,7 @@ func fakeValidate(t *testing.T, err error) {
 	t.Helper()
 
 	old := validateVMCP
-	validateVMCP = func(string) error { return err }
+	validateVMCP = func(*message.Printer, string) error { return err }
 
 	t.Cleanup(func() { validateVMCP = old })
 }
@@ -193,7 +194,7 @@ func TestMcpRemoveRecreatesVMCP(t *testing.T) {
 		t.Errorf("validation line missing or after the write:\n%s", out.String())
 	}
 
-	if !strings.Contains(out.String(), cutWarning) {
+	if !strings.Contains(out.String(), cutWarning(testP())) {
 		t.Errorf("warning missing from the output:\n%s", out.String())
 	}
 
@@ -300,7 +301,7 @@ func TestMcpAddWarnsSessionsCut(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(out.String(), cutWarning) {
+	if !strings.Contains(out.String(), cutWarning(testP())) {
 		t.Errorf("warning missing from the output:\n%s", out.String())
 	}
 }
@@ -309,7 +310,7 @@ func TestMcpAddWarnsSessionsCut(t *testing.T) {
 func runMcp(t *testing.T, app *clirun.App, args ...string) error {
 	t.Helper()
 
-	return clirun.Invoke(clirun.WithApp(context.Background(), app), newHostRoot(store.Env{}), args...)
+	return clirun.Invoke(clirun.WithApp(context.Background(), app), newHostRoot(store.Env{P: testP()}), args...)
 }
 
 const listTwo = `{"mcpServers": {"alpha": {"url": "http://example.test/alpha/mcp"}, "beta": {"command": "npx", "args": ["-y", "beta-server"]}}}`

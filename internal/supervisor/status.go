@@ -82,12 +82,12 @@ func (s *server) writeStatus() {
 
 	data, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
-		s.logf("share/status : %v", err)
+		s.logf(s.printer().Sprintf("share/status: %v", err))
 		return
 	}
 
 	if err := store.WriteAtomicNoBak(filepath.Join(s.cfg.Share, statusFile), append(data, '\n'), 0o644); err != nil {
-		s.logf("share/status : %v", err)
+		s.logf(s.printer().Sprintf("share/status: %v", err))
 	}
 }
 

@@ -47,7 +47,7 @@ func supervisorTestApp(t *testing.T, vars map[string]string, host string) (*clir
 	dir := t.TempDir()
 	state := filepath.Join(dir, "state")
 	pkitest.WriteCA(t, state)
-	app := &clirun.App{Env: env, UI: ui.New(env.Stdout), Paths: store.Paths{
+	app := &clirun.App{P: testP(), Env: env, UI: ui.New(env.Stdout), Paths: store.Paths{
 		Root:   dir,
 		State:  state,
 		MCP:    filepath.Join(dir, "mcp.json"),
@@ -62,7 +62,7 @@ func supervisorTestApp(t *testing.T, vars map[string]string, host string) (*clir
 func runWithCLI(t *testing.T, app *clirun.App, args ...string) error {
 	t.Helper()
 
-	return clirun.Invoke(clirun.WithApp(context.Background(), app), newHostRoot(store.Env{}), args...)
+	return clirun.Invoke(clirun.WithApp(context.Background(), app), newHostRoot(store.Env{P: testP()}), args...)
 }
 
 func TestSupervisorRunExitStatus(t *testing.T) {
@@ -205,7 +205,7 @@ func TestSupervisorTLSWithoutCA(t *testing.T) {
 	state := t.TempDir()
 	p := store.Paths{State: state, CACert: filepath.Join(store.PKIDir(state), "ca.crt"), CAKey: filepath.Join(store.PKIDir(state), "ca.key")}
 
-	_, err := supervisorTLS(context.Background(), p)
+	_, err := supervisorTLS(context.Background(), p, testP())
 	if err == nil {
 		t.Fatal("no CA: want an error")
 	}

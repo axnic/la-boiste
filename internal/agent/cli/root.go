@@ -6,6 +6,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/axnic/boiste/internal/clirun"
+	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/store"
 )
 
@@ -14,18 +15,20 @@ const agentName = "boiste-agent"
 
 // RunAgent runs `boiste-agent` and returns its exit code. status also runs on the host, where the agent is unreachable.
 func RunAgent(args []string, env store.Env) int {
+	env.P = i18n.Printer(env.Getenv)
+
 	return clirun.Execute(newAgentRoot(env), args, env)
 }
 
 // newAgentRoot is the command tree of boiste-agent: the commands that run inside the agent-sandbox.
 func newAgentRoot(env store.Env) *cobra.Command {
-	root := clirun.NewRoot(agentName, "Outils internes de l'agent-sandbox : état, bannière, serveur de l'agent.")
+	root := clirun.NewRoot(env.P, agentName, env.P.Sprintf("Internal tools of the agent-sandbox: state, banner, agent server."))
 
-	internal := clirun.Group("_", "commandes internes de l'agent-sandbox")
+	internal := clirun.Group(env.P, "_", env.P.Sprintf("internal commands of the agent-sandbox"))
 	internal.Hidden = true
 	internal.AddCommand(&cobra.Command{
 		Use:   "serve",
-		Short: "serveur gRPC de l'agent, lancé à côté de sshd",
+		Short: env.P.Sprintf("gRPC server of the agent, started beside sshd"),
 		Args:  cobra.NoArgs,
 		RunE:  clirun.Action(env, func(app *clirun.App, _ []string) error { return Serve{}.Run(app) }),
 	})
@@ -33,13 +36,13 @@ func newAgentRoot(env store.Env) *cobra.Command {
 	root.AddCommand(
 		&cobra.Command{
 			Use:   "status",
-			Short: "état de l'agent-sandbox, vu de l'intérieur",
+			Short: env.P.Sprintf("state of the agent-sandbox, seen from inside"),
 			Args:  cobra.NoArgs,
 			RunE:  clirun.Action(env, func(app *clirun.App, _ []string) error { return AgentStatus{}.Run(app) }),
 		},
 		&cobra.Command{
 			Use:   "motd",
-			Short: "bannière de connexion de l'agent-sandbox",
+			Short: env.P.Sprintf("login banner of the agent-sandbox"),
 			Args:  cobra.NoArgs,
 			RunE:  clirun.Action(env, func(app *clirun.App, _ []string) error { return Motd{}.Run(app) }),
 		},

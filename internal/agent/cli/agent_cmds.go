@@ -14,6 +14,7 @@ import (
 	"github.com/axnic/boiste/internal/agent/client"
 	"github.com/axnic/boiste/internal/agent/server"
 	"github.com/axnic/boiste/internal/clirun"
+	"github.com/axnic/boiste/internal/i18n"
 	"github.com/axnic/boiste/internal/motd"
 	"github.com/axnic/boiste/internal/pki"
 	"github.com/axnic/boiste/internal/rpc"
@@ -36,28 +37,28 @@ type Serve struct{}
 
 // Run serves the agent's services until the listener closes.
 func (Serve) Run(app *clirun.App) error {
-	ca, err := pki.LoadCA(client.CACert(), caKey)
+	ca, err := pki.LoadCA(app.P, client.CACert(), caKey)
 	if err != nil {
-		return fmt.Errorf("boiste-agent _ serve : %w", err)
+		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: %v", err), err)
 	}
 
 	owner, err := agentUID()
 	if err != nil {
-		return fmt.Errorf("boiste-agent _ serve : %w", err)
+		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: %v", err), err)
 	}
 
 	id, err := pki.NewIdentity(ca, pki.CNAgent, []string{pki.CNAgent, "localhost"}, []net.IP{net.IPv4(127, 0, 0, 1)})
 	if err != nil {
-		return fmt.Errorf("boiste-agent _ serve : certificat : %w", err)
+		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: certificate: %v", err), err)
 	}
 
 	cli, err := pki.NewIdentity(ca, pki.CNAgentCLI, nil, nil)
 	if err != nil {
-		return fmt.Errorf("boiste-agent _ serve : certificat du CLI : %w", err)
+		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: CLI certificate: %v", err), err)
 	}
 
 	if err := writeCLI(cli, owner); err != nil {
-		return fmt.Errorf("boiste-agent _ serve : certificat du CLI : %w", err)
+		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: CLI certificate: %v", err), err)
 	}
 
 	ctx, stop := context.WithCancel(context.Background())
@@ -66,16 +67,18 @@ func (Serve) Run(app *clirun.App) error {
 	go id.Run(ctx, pki.RenewEvery, nil)
 	go cli.Run(ctx, pki.RenewEvery, func(tls.Certificate) {
 		if err := writeCLI(cli, owner); err != nil {
-			_, _ = fmt.Fprintf(app.Env.Stderr, "boiste-agent _ serve : renouvellement du certificat du CLI : %v\n", err)
+			_, _ = fmt.Fprintf(app.Env.Stderr, "%s\n", app.P.Sprintf("boiste-agent _ serve: renewing the CLI certificate: %v", err))
 		}
 	})
 
 	lis, err := net.Listen("tcp", agentListen)
 	if err != nil {
-		return fmt.Errorf("boiste-agent _ serve : %w", err)
+		return i18n.Wrap(app.P.Sprintf("boiste-agent _ serve: %v", err), err)
 	}
 
-	return rpc.Serve(lis, pki.ServerTLS(id.Certificate, ca), server.Register, grpc.UnaryInterceptor(server.Authorize))
+	register := func(s grpc.ServiceRegistrar) { server.Register(s, app.P) }
+
+	return rpc.Serve(lis, pki.ServerTLS(id.Certificate, ca), register, grpc.UnaryInterceptor(server.Authorize))
 }
 
 // writeCLI writes the CLI's current certificate where the client reads it.
@@ -108,9 +111,9 @@ type AgentStatus struct{}
 
 // Run prints the checks of the agent and ends with the verdict of the whole.
 func (AgentStatus) Run(app *clirun.App) error {
-	clirun.Enter(app, "État de", "l'agent-sandbox")
+	clirun.Enter(app, app.P.Sprintf("State of"), app.P.Sprintf("the agent-sandbox"))
 
-	checks, err := client.Checks(context.Background())
+	checks, err := client.Checks(context.Background(), app.P)
 	if err != nil {
 		app.UI.Fail(err.Error())
 		return ui.ExitError{Code: 1}
@@ -129,11 +132,11 @@ func (AgentStatus) Run(app *clirun.App) error {
 	app.UI.Gap()
 
 	if ko {
-		app.UI.Fail("État KO : voir ci-dessus.")
+		app.UI.Fail(app.P.Sprintf("State KO: see above."))
 		return ui.ExitError{Code: 1}
 	}
 
-	app.UI.Done("État OK.")
+	app.UI.Done(app.P.Sprintf("State OK."))
 
 	return nil
 }

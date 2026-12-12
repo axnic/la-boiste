@@ -34,21 +34,21 @@ func signCert(t *testing.T, dir, validity string) string {
 }
 
 func TestCheckCertificate(t *testing.T) {
-	if err := checkCertificate(filepath.Join(t.TempDir(), "missing-cert.pub"), time.Now()); err == nil || !strings.Contains(err.Error(), "ssh:certificate:renew") {
+	if err := checkCertificate(testP(), filepath.Join(t.TempDir(), "missing-cert.pub"), time.Now()); err == nil || !strings.Contains(err.Error(), "ssh:certificate:renew") {
 		t.Fatalf("missing certificate: err = %v, want the renewal message", err)
 	}
 
 	fresh := signCert(t, t.TempDir(), "+365d")
-	if err := checkCertificate(fresh, time.Now()); err != nil {
+	if err := checkCertificate(testP(), fresh, time.Now()); err != nil {
 		t.Fatalf("fresh certificate refused: %v", err)
 	}
 
 	short := signCert(t, t.TempDir(), "+10d")
-	if err := checkCertificate(short, time.Now()); err == nil || !strings.Contains(err.Error(), "moins de 30 jours") {
+	if err := checkCertificate(testP(), short, time.Now()); err == nil || !strings.Contains(err.Error(), "moins de 30 jours") {
 		t.Fatalf("certificate with 10 days left: err = %v, want the renewal message", err)
 	}
 
-	if err := checkCertificate(fresh, time.Now().Add(400*24*time.Hour)); err == nil || !strings.Contains(err.Error(), "expiré") {
+	if err := checkCertificate(testP(), fresh, time.Now().Add(400*24*time.Hour)); err == nil || !strings.Contains(err.Error(), "expiré") {
 		t.Fatalf("expired certificate: err = %v, want the expired message", err)
 	}
 }
@@ -61,7 +61,7 @@ func TestCheckCertificateDoesNotWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := checkCertificate(cert, time.Now()); err != nil {
+	if err := checkCertificate(testP(), cert, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 

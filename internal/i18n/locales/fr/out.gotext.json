@@ -1,0 +1,3336 @@
+{
+    "language": "fr",
+    "messages": [
+        {
+            "id": "unreachable on {VMCPAddr}: {Error}",
+            "message": "unreachable on {VMCPAddr}: {Error}",
+            "translation": "injoignable sur {VMCPAddr} : {Error}",
+            "placeholders": [
+                {
+                    "id": "VMCPAddr",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "topology.VMCPAddr"
+                },
+                {
+                    "id": "Error",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "err.Error()"
+                }
+            ]
+        },
+        {
+            "id": "tools/list: {Error}",
+            "message": "tools/list: {Error}",
+            "translation": "tools/list : {Error}",
+            "placeholders": [
+                {
+                    "id": "Error",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "err.Error()"
+                }
+            ]
+        },
+        {
+            "id": "no tool exposed",
+            "message": "no tool exposed",
+            "translation": "aucun outil exposé"
+        },
+        {
+            "id": "responds, {Lentools} tool(s)",
+            "message": "responds, {Lentools} tool(s)",
+            "translation": "répond, {Lentools} outil(s)",
+            "placeholders": [
+                {
+                    "id": "Lentools",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "len(tools)"
+                }
+            ]
+        },
+        {
+            "id": "{Countbackend} tool(s)",
+            "message": "{Countbackend} tool(s)",
+            "translation": "{Countbackend} outil(s)",
+            "placeholders": [
+                {
+                    "id": "Countbackend",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "count[backend]"
+                }
+            ]
+        },
+        {
+            "id": "zot {RegistryAddr} (read only)",
+            "message": "zot {RegistryAddr} (read only)",
+            "translation": "zot {RegistryAddr} (lecture seule)",
+            "placeholders": [
+                {
+                    "id": "RegistryAddr",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "topology.RegistryAddr"
+                }
+            ]
+        },
+        {
+            "id": "zot {RegistryAddr} reachable, authentication required",
+            "message": "zot {RegistryAddr} reachable, authentication required",
+            "translation": "zot {RegistryAddr} joignable, authentification requise",
+            "placeholders": [
+                {
+                    "id": "RegistryAddr",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "topology.RegistryAddr"
+                }
+            ]
+        },
+        {
+            "id": "{Addr} unreachable",
+            "message": "{Addr} unreachable",
+            "translation": "{Addr} injoignable",
+            "placeholders": [
+                {
+                    "id": "Addr",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "addr"
+                }
+            ]
+        },
+        {
+            "id": "claude not in PATH",
+            "message": "claude not in PATH",
+            "translation": "claude absent du PATH"
+        },
+        {
+            "id": "{MCPServerName} not connected (claude mcp add)",
+            "message": "{MCPServerName} not connected (claude mcp add)",
+            "translation": "{MCPServerName} non connecté (claude mcp add)",
+            "placeholders": [
+                {
+                    "id": "MCPServerName",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "topology.MCPServerName"
+                }
+            ]
+        },
+        {
+            "id": "{MCPServerName} connected",
+            "message": "{MCPServerName} connected",
+            "translation": "{MCPServerName} connecté",
+            "placeholders": [
+                {
+                    "id": "MCPServerName",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "topology.MCPServerName"
+                }
+            ]
+        },
+        {
+            "id": "agent unreachable: {Err}",
+            "message": "agent unreachable: {Err}",
+            "translation": "agent injoignable : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "{Step} : failed",
+            "message": "{Step} : failed",
+            "translation": "{Step} : échouée",
+            "placeholders": [
+                {
+                    "id": "Step",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "step"
+                }
+            ]
+        },
+        {
+            "id": "{Cmd} failed: see above.",
+            "message": "{Cmd} failed: see above.",
+            "translation": "{Cmd} a échoué : voir ci-dessus.",
+            "placeholders": [
+                {
+                    "id": "Cmd",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "cmd"
+                }
+            ]
+        },
+        {
+            "id": "{CommandPath} : give a sub-command",
+            "message": "{CommandPath} : give a sub-command",
+            "translation": "{CommandPath} : indiquer une sous-commande",
+            "placeholders": [
+                {
+                    "id": "CommandPath",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "cmd.CommandPath()"
+                }
+            ]
+        },
+        {
+            "id": "reloaded by the supervisor, the MCP sessions in progress are cut; the clients reconnect",
+            "message": "reloaded by the supervisor, the MCP sessions in progress are cut; the clients reconnect",
+            "translation": "relu par le superviseur, les sessions MCP en cours sont coupées ; les clients se reconnectent"
+        },
+        {
+            "id": "{Online} MCP reachable, {Failed} failing",
+            "message": "{Online} MCP reachable, {Failed} failing",
+            "translation": "{Online} MCP joignable(s), {Failed} en échec",
+            "placeholders": [
+                {
+                    "id": "Online",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "online"
+                },
+                {
+                    "id": "Failed",
+                    "string": "%[2]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 2,
+                    "expr": "failed"
+                }
+            ]
+        },
+        {
+            "id": ", {Unknown} unknown status",
+            "message": ", {Unknown} unknown status",
+            "translation": ", {Unknown} sans statut",
+            "placeholders": [
+                {
+                    "id": "Unknown",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "unknown"
+                }
+            ]
+        },
+        {
+            "id": "mcp failed: see above.",
+            "message": "mcp failed: see above.",
+            "translation": "mcp a échoué : voir ci-dessus."
+        },
+        {
+            "id": "MCP servers",
+            "message": "MCP servers",
+            "translation": "Serveurs MCP"
+        },
+        {
+            "id": "linked to the vMCP",
+            "message": "linked to the vMCP",
+            "translation": "reliés au vMCP"
+        },
+        {
+            "id": "No entry in mcp.json",
+            "message": "No entry in mcp.json",
+            "translation": "Aucune entrée dans mcp.json"
+        },
+        {
+            "id": "Adding",
+            "message": "Adding",
+            "translation": "Ajout"
+        },
+        {
+            "id": "an MCP server",
+            "message": "an MCP server",
+            "translation": "d'un serveur MCP"
+        },
+        {
+            "id": "{Name} linked to the vMCP.",
+            "message": "{Name} linked to the vMCP.",
+            "translation": "{Name} relié au vMCP.",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Name"
+                }
+            ]
+        },
+        {
+            "id": "Removing",
+            "message": "Removing",
+            "translation": "Retrait"
+        },
+        {
+            "id": "{Name} removed, no backend left",
+            "message": "{Name} removed, no backend left",
+            "translation": "{Name} retiré, plus aucun backend",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Name"
+                }
+            ]
+        },
+        {
+            "id": "{Name} removed",
+            "message": "{Name} removed",
+            "translation": "{Name} retiré",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Name"
+                }
+            ]
+        },
+        {
+            "id": "removal of {Name}",
+            "message": "removal of {Name}",
+            "translation": "Retrait de {Name}",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Name"
+                }
+            ]
+        },
+        {
+            "id": "{Name} removed. The vMCP is stopped: no backend.",
+            "message": "{Name} removed. The vMCP is stopped: no backend.",
+            "translation": "{Name} retiré. Le vMCP est arrêté : aucun backend.",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Name"
+                }
+            ]
+        },
+        {
+            "id": "{Name} removed.",
+            "message": "{Name} removed.",
+            "translation": "{Name} retiré.",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Name"
+                }
+            ]
+        },
+        {
+            "id": "writing mcp.json: {Name} added",
+            "message": "writing mcp.json: {Name} added",
+            "translation": "Écriture de mcp.json : {Name} ajouté",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "name"
+                }
+            ]
+        },
+        {
+            "id": "Updating the vMCP",
+            "message": "Updating the vMCP",
+            "translation": "Mise à jour du vMCP"
+        },
+        {
+            "id": "adding {Name}",
+            "message": "adding {Name}",
+            "translation": "Ajout de {Name}",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "name"
+                }
+            ]
+        },
+        {
+            "id": "writing mcp.json: {Writtenlast}",
+            "message": "writing mcp.json: {Writtenlast}",
+            "translation": "Écriture de mcp.json : {Writtenlast}",
+            "placeholders": [
+                {
+                    "id": "Writtenlast",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "written(last)"
+                }
+            ]
+        },
+        {
+            "id": "{Action}: {Error_boiste_}",
+            "message": "{Action}: {Error_boiste_}",
+            "translation": "{Action} : {Error_boiste_}",
+            "placeholders": [
+                {
+                    "id": "Action",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "action"
+                },
+                {
+                    "id": "Error_boiste_",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "strings.TrimPrefix(err.Error(), \"boiste: \")"
+                }
+            ]
+        },
+        {
+            "id": "vmcp.yaml validation: refused",
+            "message": "vmcp.yaml validation: refused",
+            "translation": "Validation de vmcp.yaml : refusée"
+        },
+        {
+            "id": "vmcp.yaml validation: valid",
+            "message": "vmcp.yaml validation: valid",
+            "translation": "Validation de vmcp.yaml : valide"
+        },
+        {
+            "id": "failed, {Error}",
+            "message": "failed, {Error}",
+            "translation": "échec, {Error}",
+            "placeholders": [
+                {
+                    "id": "Error",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "err.Error()"
+                }
+            ]
+        },
+        {
+            "id": "the supervisor recreates the registry, when the sessions are closed if one is open.",
+            "message": "the supervisor recreates the registry, when the sessions are closed if one is open.",
+            "translation": "le superviseur recrée le registre, à la fermeture des sessions si une est ouverte."
+        },
+        {
+            "id": "OCI registries",
+            "message": "OCI registries",
+            "translation": "Registres OCI"
+        },
+        {
+            "id": "read by zot",
+            "message": "read by zot",
+            "translation": "lus par zot"
+        },
+        {
+            "id": "Registries unreadable.",
+            "message": "Registries unreadable.",
+            "translation": "Registres illisibles."
+        },
+        {
+            "id": "No registry: zot serves nothing",
+            "message": "No registry: zot serves nothing",
+            "translation": "Aucun registre : zot ne sert rien"
+        },
+        {
+            "id": "{Lenrows} prefix(es) declared.",
+            "message": "{Lenrows} prefix(es) declared.",
+            "translation": "{Lenrows} préfixe(s) déclaré(s).",
+            "placeholders": [
+                {
+                    "id": "Lenrows",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "len(rows)"
+                }
+            ]
+        },
+        {
+            "id": "adding {Spec}: {Error}",
+            "message": "adding {Spec}: {Error}",
+            "translation": "Ajout de {Spec} : {Error}",
+            "placeholders": [
+                {
+                    "id": "Spec",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Spec"
+                },
+                {
+                    "id": "Error",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "err.Error()"
+                }
+            ]
+        },
+        {
+            "id": "Registry not added.",
+            "message": "Registry not added.",
+            "translation": "Registre non ajouté."
+        },
+        {
+            "id": "{Host}/{Prefix}: already present",
+            "message": "{Host}/{Prefix}: already present",
+            "translation": "{Host}/{Prefix} : déjà présent",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                },
+                {
+                    "id": "Prefix",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "prefix"
+                }
+            ]
+        },
+        {
+            "id": "{Host}/{Prefix}: already covered by {Host_1}/{Covered}",
+            "message": "{Host}/{Prefix}: already covered by {Host_1}/{Covered}",
+            "translation": "{Host}/{Prefix} : déjà couvert par {Host_1}/{Covered}",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                },
+                {
+                    "id": "Prefix",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "prefix"
+                },
+                {
+                    "id": "Host_1",
+                    "string": "%[3]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 3,
+                    "expr": "host"
+                },
+                {
+                    "id": "Covered",
+                    "string": "%[4]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 4,
+                    "expr": "change.Covered"
+                }
+            ]
+        },
+        {
+            "id": "token of {Host} saved.",
+            "message": "token of {Host} saved.",
+            "translation": "Token de {Host} enregistré.",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                }
+            ]
+        },
+        {
+            "id": "Nothing to write.",
+            "message": "Nothing to write.",
+            "translation": "Rien à écrire."
+        },
+        {
+            "id": "token {Creds}",
+            "message": "token {Creds}",
+            "translation": "token {Creds}",
+            "placeholders": [
+                {
+                    "id": "Creds",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "r.Creds"
+                }
+            ]
+        },
+        {
+            "id": "anonymous access",
+            "message": "anonymous access",
+            "translation": "accès anonyme"
+        },
+        {
+            "id": "adding {Host}/{Prefix}: added, {How}",
+            "message": "adding {Host}/{Prefix}: added, {How}",
+            "translation": "Ajout de {Host}/{Prefix} : ajouté, {How}",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                },
+                {
+                    "id": "Prefix",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "prefix"
+                },
+                {
+                    "id": "How",
+                    "string": "%[3]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 3,
+                    "expr": "how"
+                }
+            ]
+        },
+        {
+            "id": "registry added, token saved.",
+            "message": "registry added, token saved.",
+            "translation": "Registre ajouté, token enregistré."
+        },
+        {
+            "id": "Registry added.",
+            "message": "Registry added.",
+            "translation": "Registre ajouté."
+        },
+        {
+            "id": "Registry not removed.",
+            "message": "Registry not removed.",
+            "translation": "Registre non retiré."
+        },
+        {
+            "id": "removing {Spec}: {Spec__}",
+            "message": "removing {Spec}: {Spec__}",
+            "translation": "Retrait de {Spec} : {Spec__}",
+            "placeholders": [
+                {
+                    "id": "Spec",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Spec"
+                },
+                {
+                    "id": "Spec__",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "strings.TrimPrefix(err.Error(), c.Spec+\" : \")"
+                }
+            ]
+        },
+        {
+            "id": "{Spec}: absent",
+            "message": "{Spec}: absent",
+            "translation": "{Spec} : absent",
+            "placeholders": [
+                {
+                    "id": "Spec",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Spec"
+                }
+            ]
+        },
+        {
+            "id": "Nothing to remove.",
+            "message": "Nothing to remove.",
+            "translation": "Rien à retirer."
+        },
+        {
+            "id": "removing {Spec}: removed",
+            "message": "removing {Spec}: removed",
+            "translation": "Retrait de {Spec} : retiré",
+            "placeholders": [
+                {
+                    "id": "Spec",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Spec"
+                }
+            ]
+        },
+        {
+            "id": "Registry removed.",
+            "message": "Registry removed.",
+            "translation": "Registre retiré."
+        },
+        {
+            "id": "anonymous",
+            "message": "anonymous",
+            "translation": "anonyme"
+        },
+        {
+            "id": "gcloud not found (GCLOUD_BIN for another path): {Err}",
+            "message": "gcloud not found (GCLOUD_BIN for another path): {Err}",
+            "translation": "gcloud introuvable (GCLOUD_BIN pour un autre chemin) : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "gh not found (GH_BIN for another path): {Err}",
+            "message": "gh not found (GH_BIN for another path): {Err}",
+            "translation": "gh introuvable (GH_BIN pour un autre chemin) : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "Tokens",
+            "message": "Tokens",
+            "translation": "Tokens"
+        },
+        {
+            "id": "of the registries",
+            "message": "of the registries",
+            "translation": "des registres"
+        },
+        {
+            "id": "No token refreshed.",
+            "message": "No token refreshed.",
+            "translation": "Aucun token rafraîchi."
+        },
+        {
+            "id": "host not declared: {Host}",
+            "message": "host not declared: {Host}",
+            "translation": "Hôte non déclaré : {Host}",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                }
+            ]
+        },
+        {
+            "id": "{Written} token(s) written.",
+            "message": "{Written} token(s) written.",
+            "translation": "{Written} token(s) écrit(s).",
+            "placeholders": [
+                {
+                    "id": "Written",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "len(rep.Written)"
+                }
+            ]
+        },
+        {
+            "id": "Tokens state unreadable.",
+            "message": "Tokens state unreadable.",
+            "translation": "État des tokens illisible."
+        },
+        {
+            "id": "No host with token: the registries are read without authentication",
+            "message": "No host with token: the registries are read without authentication",
+            "translation": "Aucun hôte avec token : les registres sont lus sans authentification"
+        },
+        {
+            "id": "0 host(s) with token.",
+            "message": "0 host(s) with token.",
+            "translation": "0 hôte(s) avec token."
+        },
+        {
+            "id": "[{Module}] token obtained",
+            "message": "[{Module}] token obtained",
+            "translation": "[{Module}] token obtenu",
+            "placeholders": [
+                {
+                    "id": "Module",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "r.Module"
+                }
+            ]
+        },
+        {
+            "id": "[{Module}] no token ({Reason})",
+            "message": "[{Module}] no token ({Reason})",
+            "translation": "[{Module}] pas de token ({Reason})",
+            "placeholders": [
+                {
+                    "id": "Module",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "r.Module"
+                },
+                {
+                    "id": "Reason",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "r.Reason"
+                }
+            ]
+        },
+        {
+            "id": "— token of {Format2006_01_02}",
+            "message": "— token of {Format2006_01_02}",
+            "translation": " — token du {Format2006_01_02}",
+            "placeholders": [
+                {
+                    "id": "Format2006_01_02",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "r.TokenDate.Format(\"2006-01-02\")"
+                }
+            ]
+        },
+        {
+            "id": "— credentials.json of {Format2006_01_02_1504}",
+            "message": "— credentials.json of {Format2006_01_02_1504}",
+            "translation": " — credentials.json du {Format2006_01_02_1504}",
+            "placeholders": [
+                {
+                    "id": "Format2006_01_02_1504",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "r.CredentialsDate.Format(\"2006-01-02 15:04\")"
+                }
+            ]
+        },
+        {
+            "id": "— absent from credentials.json: run registry refresh",
+            "message": "— absent from credentials.json: run registry refresh",
+            "translation": " — absent de credentials.json : lancer registry refresh"
+        },
+        {
+            "id": "{Bad} host(s) without token.",
+            "message": "{Bad} host(s) without token.",
+            "translation": "{Bad} hôte(s) sans token.",
+            "placeholders": [
+                {
+                    "id": "Bad",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "bad"
+                }
+            ]
+        },
+        {
+            "id": "{Lenrows} host(s) with token.",
+            "message": "{Lenrows} host(s) with token.",
+            "translation": "{Lenrows} hôte(s) avec token.",
+            "placeholders": [
+                {
+                    "id": "Lenrows",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "len(rows)"
+                }
+            ]
+        },
+        {
+            "id": "Token of {Host}",
+            "message": "Token of {Host}",
+            "translation": "Token de {Host}",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                }
+            ]
+        },
+        {
+            "id": "No token saved.",
+            "message": "No token saved.",
+            "translation": "Aucun token enregistré."
+        },
+        {
+            "id": "{What}: saved outside the repository (mode 600)",
+            "message": "{What}: saved outside the repository (mode 600)",
+            "translation": "{What} : enregistré hors du dépôt (mode 600)",
+            "placeholders": [
+                {
+                    "id": "What",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "what"
+                }
+            ]
+        },
+        {
+            "id": "boiste registry add {Spec} --creds static \u003c file",
+            "message": "boiste registry add {Spec} --creds static \u003c file",
+            "translation": "boiste registry add {Spec} --creds static \u003c fichier",
+            "placeholders": [
+                {
+                    "id": "Spec",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "spec"
+                }
+            ]
+        },
+        {
+            "id": "boiste registry token {Host} \u003c file",
+            "message": "boiste registry token {Host} \u003c file",
+            "translation": "boiste registry token {Host} \u003c fichier",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Host"
+                }
+            ]
+        },
+        {
+            "id": "Token of {Host}: {Error}",
+            "message": "Token of {Host}: {Error}",
+            "translation": "Token de {Host} : {Error}",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Host"
+                },
+                {
+                    "id": "Error",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "err.Error()"
+                }
+            ]
+        },
+        {
+            "id": "Token of {Host} replaced.",
+            "message": "Token of {Host} replaced.",
+            "translation": "Token de {Host} remplacé.",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.Host"
+                }
+            ]
+        },
+        {
+            "id": "the token is read on stdin, not in a terminal ({Hint})",
+            "message": "the token is read on stdin, not in a terminal ({Hint})",
+            "translation": "le token se lit sur stdin, pas dans un terminal ({Hint})",
+            "placeholders": [
+                {
+                    "id": "Hint",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "hint"
+                }
+            ]
+        },
+        {
+            "id": "empty token, nothing written",
+            "message": "empty token, nothing written",
+            "translation": "token vide, rien écrit"
+        },
+        {
+            "id": "written",
+            "message": "written",
+            "translation": "écrit"
+        },
+        {
+            "id": "previous token kept",
+            "message": "previous token kept",
+            "translation": "token précédent gardé"
+        },
+        {
+            "id": "Token of {Host} ({Module}): {Reason}",
+            "message": "Token of {Host} ({Module}): {Reason}",
+            "translation": "Token de {Host} ({Module}) : {Reason}",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                },
+                {
+                    "id": "Module",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "module"
+                },
+                {
+                    "id": "Reason",
+                    "string": "%[3]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 3,
+                    "expr": "reason"
+                }
+            ]
+        },
+        {
+            "id": "Token of {Host} ({Module})",
+            "message": "Token of {Host} ({Module})",
+            "translation": "Token de {Host} ({Module})",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                },
+                {
+                    "id": "Module",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "module"
+                }
+            ]
+        },
+        {
+            "id": "Token of {H}: previous token kept",
+            "message": "Token of {H}: previous token kept",
+            "translation": "Token de {H} : token précédent gardé",
+            "placeholders": [
+                {
+                    "id": "H",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "h"
+                }
+            ]
+        },
+        {
+            "id": "{Failed} host(s) without refreshed token.",
+            "message": "{Failed} host(s) without refreshed token.",
+            "translation": "{Failed} hôte(s) sans token rafraîchi.",
+            "placeholders": [
+                {
+                    "id": "Failed",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "len(rep.Failed)"
+                }
+            ]
+        },
+        {
+            "id": "Drives the boiste agent-sandbox, its MCP servers and its supervisor from the host.",
+            "message": "Drives the boiste agent-sandbox, its MCP servers and its supervisor from the host.",
+            "translation": "Pilote l'agent-sandbox de boiste, ses MCP et son superviseur depuis l'hôte."
+        },
+        {
+            "id": "builds and starts the agent-sandbox",
+            "message": "builds and starts the agent-sandbox",
+            "translation": "construit et démarre l'agent-sandbox"
+        },
+        {
+            "id": "rebuilds the images, base images downloaded again; the binaries are built first, by mise run upgrade",
+            "message": "rebuilds the images, base images downloaded again; the binaries are built first, by mise run upgrade",
+            "translation": "reconstruit les images, images de base retéléchargées ; les binaires se font avant, par mise run upgrade"
+        },
+        {
+            "id": "starts even with open sessions",
+            "message": "starts even with open sessions",
+            "translation": "lance malgré les sessions ouvertes"
+        },
+        {
+            "id": "stops the whole stack (volumes kept), then the supervisor",
+            "message": "stops the whole stack (volumes kept), then the supervisor",
+            "translation": "arrête toute la pile (volumes conservés), puis le superviseur"
+        },
+        {
+            "id": "state of the agent-sandbox, as the supervisor sees it",
+            "message": "state of the agent-sandbox, as the supervisor sees it",
+            "translation": "état de l'agent-sandbox, vu par le superviseur"
+        },
+        {
+            "id": "idle timer: starts the supervisor if needed and restarts its delay",
+            "message": "idle timer: starts the supervisor if needed and restarts its delay",
+            "translation": "minuterie d'inactivité : démarre le superviseur au besoin et relance son délai"
+        },
+        {
+            "id": "supervisor of the agent-sandbox (started in the background by boiste)",
+            "message": "supervisor of the agent-sandbox (started in the background by boiste)",
+            "translation": "superviseur de l'agent-sandbox (lancé en arrière-plan par boiste)"
+        },
+        {
+            "id": "supervisor loop: API on a socket, stop when idle, port relays",
+            "message": "supervisor loop: API on a socket, stop when idle, port relays",
+            "translation": "boucle du superviseur : API sur socket, arrêt sur inactivité, relais de ports"
+        },
+        {
+            "id": "internal ssh command: opens a session, starts the agent-sandbox if needed, then relays the connection",
+            "message": "internal ssh command: opens a session, starts the agent-sandbox if needed, then relays the connection",
+            "translation": "commande interne de ssh : ouvre une session, démarre l'agent-sandbox au besoin, puis relaie la connexion"
+        },
+        {
+            "id": "ssh: at most two arguments, HOST and PORT",
+            "message": "ssh: at most two arguments, HOST and PORT",
+            "translation": "ssh : au plus deux arguments, HOST et PORT"
+        },
+        {
+            "id": "BOISTE_SSH_PORT is not a number: {V}",
+            "message": "BOISTE_SSH_PORT is not a number: {V}",
+            "translation": "BOISTE_SSH_PORT n'est pas un nombre : {V}",
+            "placeholders": [
+                {
+                    "id": "V",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "v"
+                }
+            ]
+        },
+        {
+            "id": "ssh: the port is not a number: {Args1}",
+            "message": "ssh: the port is not a number: {Args1}",
+            "translation": "ssh : le port n'est pas un nombre : {Args1}",
+            "placeholders": [
+                {
+                    "id": "Args1",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "args[1]"
+                }
+            ]
+        },
+        {
+            "id": "manages the MCP servers linked to the vMCP",
+            "message": "manages the MCP servers linked to the vMCP",
+            "translation": "gère les serveurs MCP reliés au vMCP"
+        },
+        {
+            "id": "adds an MCP server (by its URL) to the vMCP and restarts the vMCP",
+            "message": "adds an MCP server (by its URL) to the vMCP and restarts the vMCP",
+            "translation": "ajoute un serveur MCP (par son URL) au vMCP et redémarre le vMCP"
+        },
+        {
+            "id": "lists the mcp.json entries with their state, without changing anything",
+            "message": "lists the mcp.json entries with their state, without changing anything",
+            "translation": "liste les entrées de mcp.json avec leur état, sans rien modifier"
+        },
+        {
+            "id": "removes a backend, regenerates vmcp.yaml and restarts the vMCP",
+            "message": "removes a backend, regenerates vmcp.yaml and restarts the vMCP",
+            "translation": "retire un backend, régénère vmcp.yaml et redémarre le vMCP"
+        },
+        {
+            "id": "manages the OCI registries the agent-sandbox can read, through zot",
+            "message": "manages the OCI registries the agent-sandbox can read, through zot",
+            "translation": "gère les registres OCI que l'agent-sandbox peut lire, via zot"
+        },
+        {
+            "id": "adds a prefix",
+            "message": "adds a prefix",
+            "translation": "ajoute un préfixe"
+        },
+        {
+            "id": "token module: gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) or static (PAT read on stdin at the first declaration, then reused; never as an argument); default: gcr for a GCR host, otherwise anonymous",
+            "message": "token module: gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) or static (PAT read on stdin at the first declaration, then reused; never as an argument); default: gcr for a GCR host, otherwise anonymous",
+            "translation": "module de tokens : gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) ou static (PAT lu sur stdin à la première déclaration, puis réutilisé ; jamais en argument) ; défaut : gcr pour un hôte GCR, sinon anonyme"
+        },
+        {
+            "id": "declared registries (registries section of config.json)",
+            "message": "declared registries (registries section of config.json)",
+            "translation": "registres déclarés (section registries de config.json)"
+        },
+        {
+            "id": "removes a prefix",
+            "message": "removes a prefix",
+            "translation": "retire un préfixe"
+        },
+        {
+            "id": "asks for the tokens now (all, or those of one host), writes credentials.json; a failure keeps the old token",
+            "message": "asks for the tokens now (all, or those of one host), writes credentials.json; a failure keeps the old token",
+            "translation": "redemande les tokens maintenant (tous, ou ceux d'un hôte), écrit credentials.json ; un échec garde l'ancien token"
+        },
+        {
+            "id": "per host: module, whether a token was obtained, token date; never the value",
+            "message": "per host: module, whether a token was obtained, token date; never the value",
+            "translation": "par hôte : module, token obtenu ou non, date du token ; jamais la valeur"
+        },
+        {
+            "id": "replaces the PAT of a host declared with --creds static (read on stdin, never as an argument)",
+            "message": "replaces the PAT of a host declared with --creds static (read on stdin, never as an argument)",
+            "translation": "remplace le PAT d'un hôte déclaré avec --creds static (lu sur stdin, jamais en argument)"
+        },
+        {
+            "id": "Starting",
+            "message": "Starting",
+            "translation": "Démarrage de"
+        },
+        {
+            "id": "Updating",
+            "message": "Updating",
+            "translation": "Mise à jour de"
+        },
+        {
+            "id": "the agent-sandbox",
+            "message": "the agent-sandbox",
+            "translation": "l'agent-sandbox"
+        },
+        {
+            "id": "Preparing the registry files: failure",
+            "message": "Preparing the registry files: failure",
+            "translation": "Préparation des fichiers du registre : échec"
+        },
+        {
+            "id": "Preparing the registry files: ready",
+            "message": "Preparing the registry files: ready",
+            "translation": "Préparation des fichiers du registre : prêts"
+        },
+        {
+            "id": "Starting the agent-sandbox",
+            "message": "Starting the agent-sandbox",
+            "translation": "Démarrage de l'agent-sandbox"
+        },
+        {
+            "id": "running",
+            "message": "running",
+            "translation": "en marche"
+        },
+        {
+            "id": "failed",
+            "message": "failed",
+            "translation": "échoué"
+        },
+        {
+            "id": "Update done.",
+            "message": "Update done.",
+            "translation": "Mise à jour terminée."
+        },
+        {
+            "id": "To check: {Cmdboiste_status}.",
+            "message": "To check: {Cmdboiste_status}.",
+            "translation": "Pour vérifier : {Cmdboiste_status}.",
+            "placeholders": [
+                {
+                    "id": "Cmdboiste_status",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "app.UI.Cmd(\"boiste status\")"
+                }
+            ]
+        },
+        {
+            "id": "Stopping",
+            "message": "Stopping",
+            "translation": "Arrêt de"
+        },
+        {
+            "id": "the stack",
+            "message": "the stack",
+            "translation": "la pile"
+        },
+        {
+            "id": "Stopping the containers",
+            "message": "Stopping the containers",
+            "translation": "Arrêt des conteneurs"
+        },
+        {
+            "id": "failure",
+            "message": "failure",
+            "translation": "échec"
+        },
+        {
+            "id": "Stopping the supervisor",
+            "message": "Stopping the supervisor",
+            "translation": "Arrêt du superviseur"
+        },
+        {
+            "id": "timeout of {DurationstopTimeout} exceeded",
+            "message": "timeout of {DurationstopTimeout} exceeded",
+            "translation": "délai de {DurationstopTimeout} dépassé",
+            "placeholders": [
+                {
+                    "id": "DurationstopTimeout",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "ui.Duration(stopTimeout)"
+                }
+            ]
+        },
+        {
+            "id": "boiste stopped: all services are down, volumes kept.",
+            "message": "boiste stopped: all services are down, volumes kept.",
+            "translation": "Boiste arrêté : tous les services sont coupés, volumes conservés."
+        },
+        {
+            "id": "the supervisor did not start within {Timeout}",
+            "message": "the supervisor did not start within {Timeout}",
+            "translation": "le superviseur n'a pas démarré dans le délai de {Timeout}",
+            "placeholders": [
+                {
+                    "id": "Timeout",
+                    "string": "%[1]s",
+                    "type": "time.Duration",
+                    "underlyingType": "int64",
+                    "argNum": 1,
+                    "expr": "e.Timeout"
+                }
+            ]
+        },
+        {
+            "id": "log unreadable: {Log}",
+            "message": "log unreadable: {Log}",
+            "translation": "journal illisible : {Log}",
+            "placeholders": [
+                {
+                    "id": "Log",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "e.Log"
+                }
+            ]
+        },
+        {
+            "id": "SSH certificate missing: run `{CertRenewTask}`",
+            "message": "SSH certificate missing: run `{CertRenewTask}`",
+            "translation": "certificat SSH absent : lancer `{CertRenewTask}`",
+            "placeholders": [
+                {
+                    "id": "CertRenewTask",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "certRenewTask"
+                }
+            ]
+        },
+        {
+            "id": "SSH certificate unreadable: {Stderr}",
+            "message": "SSH certificate unreadable: {Stderr}",
+            "translation": "certificat SSH illisible : {Stderr}",
+            "placeholders": [
+                {
+                    "id": "Stderr",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "strings.TrimSpace(res.Stderr)"
+                }
+            ]
+        },
+        {
+            "id": "SSH certificate unreadable: no end date",
+            "message": "SSH certificate unreadable: no end date",
+            "translation": "certificat SSH illisible : pas de date de fin"
+        },
+        {
+            "id": "SSH certificate unreadable: end date {M1}",
+            "message": "SSH certificate unreadable: end date {M1}",
+            "translation": "certificat SSH illisible : date de fin {M1}",
+            "placeholders": [
+                {
+                    "id": "M1",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "m[1]"
+                }
+            ]
+        },
+        {
+            "id": "SSH certificate expired on {Format2006_01_02}: run `{CertRenewTask}`",
+            "message": "SSH certificate expired on {Format2006_01_02}: run `{CertRenewTask}`",
+            "translation": "certificat SSH expiré le {Format2006_01_02} : lancer `{CertRenewTask}`",
+            "placeholders": [
+                {
+                    "id": "Format2006_01_02",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "to.Format(\"2006-01-02\")"
+                },
+                {
+                    "id": "CertRenewTask",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "certRenewTask"
+                }
+            ]
+        },
+        {
+            "id": "SSH certificate valid until {Format2006_01_02}, less than 30 days: run `{CertRenewTask}`",
+            "message": "SSH certificate valid until {Format2006_01_02}, less than 30 days: run `{CertRenewTask}`",
+            "translation": "certificat SSH valable jusqu'au {Format2006_01_02}, moins de 30 jours : lancer `{CertRenewTask}`",
+            "placeholders": [
+                {
+                    "id": "Format2006_01_02",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "to.Format(\"2006-01-02\")"
+                },
+                {
+                    "id": "CertRenewTask",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "certRenewTask"
+                }
+            ]
+        },
+        {
+            "id": "done",
+            "message": "done",
+            "translation": "fait"
+        },
+        {
+            "id": "State of",
+            "message": "State of",
+            "translation": "État de"
+        },
+        {
+            "id": "Supervisor stopped: run {Cmdboiste_up}.",
+            "message": "Supervisor stopped: run {Cmdboiste_up}.",
+            "translation": "Superviseur arrêté : lancer {Cmdboiste_up}.",
+            "placeholders": [
+                {
+                    "id": "Cmdboiste_up",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "app.UI.Cmd(\"boiste up\")"
+                }
+            ]
+        },
+        {
+            "id": "State KO: see above.",
+            "message": "State KO: see above.",
+            "translation": "État KO : voir ci-dessus."
+        },
+        {
+            "id": "State OK.",
+            "message": "State OK.",
+            "translation": "État OK."
+        },
+        {
+            "id": "gRPC CA missing: {CACert}: run `mise run install` (or `mise run grpc:ca`) before the supervisor",
+            "message": "gRPC CA missing: {CACert}: run `mise run install` (or `mise run grpc:ca`) before the supervisor",
+            "translation": "CA gRPC absente : {CACert} : lancer `mise run install` (ou `mise run grpc:ca`) avant le superviseur",
+            "placeholders": [
+                {
+                    "id": "CACert",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "p.CACert"
+                }
+            ]
+        },
+        {
+            "id": "mTLS: {Err}",
+            "message": "mTLS: {Err}",
+            "translation": "mTLS : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "mTLS: supervisor certificate: {Err}",
+            "message": "mTLS: supervisor certificate: {Err}",
+            "translation": "mTLS : certificat du superviseur : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "BOISTE_IDLE_MINUTES: positive integer expected, got {V}",
+            "message": "BOISTE_IDLE_MINUTES: positive integer expected, got {V}",
+            "translation": "BOISTE_IDLE_MINUTES : entier positif attendu, reçu {V}",
+            "placeholders": [
+                {
+                    "id": "V",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "v"
+                }
+            ]
+        },
+        {
+            "id": "boiste: {Name}: command refused, only URL entries are linked",
+            "message": "boiste: {Name}: command refused, only URL entries are linked",
+            "translation": "boiste: {Name} : la commande est refusée, seules les entrées URL sont reliées",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "name"
+                }
+            ]
+        },
+        {
+            "id": "boiste: {Err}",
+            "message": "boiste: {Err}",
+            "translation": "boiste: {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "boiste: {Name} is already in {MCP} (mcp remove first)",
+            "message": "boiste: {Name} is already in {MCP} (mcp remove first)",
+            "translation": "boiste: {Name} est déjà dans {MCP} (mcp remove d'abord)",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "name"
+                },
+                {
+                    "id": "MCP",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "o.MCP"
+                }
+            ]
+        },
+        {
+            "id": "reading {Shown}: {Err}",
+            "message": "reading {Shown}: {Err}",
+            "translation": "Lecture de {Shown} : {Err}",
+            "placeholders": [
+                {
+                    "id": "Shown",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "shown"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[2]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 2,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "reading {Shown}: mcpServers: {Err}",
+            "message": "reading {Shown}: mcpServers: {Err}",
+            "translation": "Lecture de {Shown} : mcpServers : {Err}",
+            "placeholders": [
+                {
+                    "id": "Shown",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "shown"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[2]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 2,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "boiste: entry {N}: {Err}",
+            "message": "boiste: entry {N}: {Err}",
+            "translation": "boiste: entrée {N} : {Err}",
+            "placeholders": [
+                {
+                    "id": "N",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "n"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[2]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 2,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "boiste: vMCP validation: {Err}",
+            "message": "boiste: vMCP validation: {Err}",
+            "translation": "boiste: validation du vMCP : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "boiste: vMCP restart: {Err}",
+            "message": "boiste: vMCP restart: {Err}",
+            "translation": "boiste: redémarrage du vMCP : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "stdio: not linked, only URL entries are",
+            "message": "stdio: not linked, only URL entries are",
+            "translation": "stdio : non relié, seules les entrées URL le sont"
+        },
+        {
+            "id": "invalid URL: {Err}",
+            "message": "invalid URL: {Err}",
+            "translation": "URL invalide : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "URL: scheme {Scheme} refused (http or https)",
+            "message": "URL: scheme {Scheme} refused (http or https)",
+            "translation": "URL : schéma {Scheme} refusé (http ou https)",
+            "placeholders": [
+                {
+                    "id": "Scheme",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "u.Scheme"
+                }
+            ]
+        },
+        {
+            "id": "URL: host missing",
+            "message": "URL: host missing",
+            "translation": "URL : hôte absent"
+        },
+        {
+            "id": "URL: credentials in the URL refused (user:pass@)",
+            "message": "URL: credentials in the URL refused (user:pass@)",
+            "translation": "URL : identifiants dans l'URL refusés (user:pass@)"
+        },
+        {
+            "id": "URL: parameter {K} refused (sensitive name)",
+            "message": "URL: parameter {K} refused (sensitive name)",
+            "translation": "URL : paramètre {K} refusé (nom sensible)",
+            "placeholders": [
+                {
+                    "id": "K",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "k"
+                }
+            ]
+        },
+        {
+            "id": "disabled",
+            "message": "disabled",
+            "translation": "désactivé"
+        },
+        {
+            "id": "invalid name {Name} (lowercase, digits, -)",
+            "message": "invalid name {Name} (lowercase, digits, -)",
+            "translation": "nom invalide {Name} (minuscules, chiffres, -)",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "name"
+                }
+            ]
+        },
+        {
+            "id": "{Name}: headers refused on a URL entry",
+            "message": "{Name}: headers refused on a URL entry",
+            "translation": "{Name} : en-têtes refusés sur une entrée URL",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "name"
+                }
+            ]
+        },
+        {
+            "id": "{Name}: {Err}",
+            "message": "{Name}: {Err}",
+            "translation": "{Name} : {Err}",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "name"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[2]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 2,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "{Name}: neither command nor URL",
+            "message": "{Name}: neither command nor URL",
+            "translation": "{Name} : ni commande ni URL",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "name"
+                }
+            ]
+        },
+        {
+            "id": "reading mcp.json: entry {Name}: {Err}",
+            "message": "reading mcp.json: entry {Name}: {Err}",
+            "translation": "Lecture de mcp.json : entrée {Name} : {Err}",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "name"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[2]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 2,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "ignored: stdio server, only URLs are linked",
+            "message": "ignored: stdio server, only URLs are linked",
+            "translation": "ignoré : serveur stdio, seules les URL sont reliées"
+        },
+        {
+            "id": "ignored, {Skip}",
+            "message": "ignored, {Skip}",
+            "translation": "ignoré, {Skip}",
+            "placeholders": [
+                {
+                    "id": "Skip",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "res.Skip"
+                }
+            ]
+        },
+        {
+            "id": "failing",
+            "message": "failing",
+            "translation": "défaillant"
+        },
+        {
+            "id": "boiste: no backend {Name} in {MCP}",
+            "message": "boiste: no backend {Name} in {MCP}",
+            "translation": "boiste: pas de backend {Name} dans {MCP}",
+            "placeholders": [
+                {
+                    "id": "Name",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "name"
+                },
+                {
+                    "id": "MCP",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "filepath.Base(o.MCP)"
+                }
+            ]
+        },
+        {
+            "id": "Welcome to",
+            "message": "Welcome to",
+            "translation": "Bienvenue dans"
+        },
+        {
+            "id": "the boiste agent-sandbox",
+            "message": "the boiste agent-sandbox",
+            "translation": "l'agent-sandbox boiste"
+        },
+        {
+            "id": "User",
+            "message": "User",
+            "translation": "Utilisateur"
+        },
+        {
+            "id": "Disk (~/work)",
+            "message": "Disk (~/work)",
+            "translation": "Disque (~/work)"
+        },
+        {
+            "id": "{UsedKiB} used, {AvailKiB} free",
+            "message": "{UsedKiB} used, {AvailKiB} free",
+            "translation": "{UsedKiB} utilisés, {AvailKiB} libres",
+            "placeholders": [
+                {
+                    "id": "UsedKiB",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "human(d.UsedKiB)"
+                },
+                {
+                    "id": "AvailKiB",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "human(d.AvailKiB)"
+                }
+            ]
+        },
+        {
+            "id": "Repositories",
+            "message": "Repositories",
+            "translation": "Dépôts"
+        },
+        {
+            "id": "{Repos} in ~/work",
+            "message": "{Repos} in ~/work",
+            "translation": "{Repos} dans ~/work",
+            "placeholders": [
+                {
+                    "id": "Repos",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "f.Repos"
+                }
+            ]
+        },
+        {
+            "id": "Load",
+            "message": "Load",
+            "translation": "Charge"
+        },
+        {
+            "id": "gRPC CA certificate: {Err}",
+            "message": "gRPC CA certificate: {Err}",
+            "translation": "certificat de la CA gRPC : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "gRPC CA certificate: PEM CERTIFICATE expected ({CertPath})",
+            "message": "gRPC CA certificate: PEM CERTIFICATE expected ({CertPath})",
+            "translation": "certificat de la CA gRPC : PEM CERTIFICATE attendu ({CertPath})",
+            "placeholders": [
+                {
+                    "id": "CertPath",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "certPath"
+                }
+            ]
+        },
+        {
+            "id": "gRPC CA certificate: not a certificate authority ({CertPath})",
+            "message": "gRPC CA certificate: not a certificate authority ({CertPath})",
+            "translation": "certificat de la CA gRPC : ce n'est pas une autorité ({CertPath})",
+            "placeholders": [
+                {
+                    "id": "CertPath",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "certPath"
+                }
+            ]
+        },
+        {
+            "id": "gRPC CA key: {Err}",
+            "message": "gRPC CA key: {Err}",
+            "translation": "clé de la CA gRPC : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "gRPC CA key: PEM expected ({KeyPath})",
+            "message": "gRPC CA key: PEM expected ({KeyPath})",
+            "translation": "clé de la CA gRPC : PEM attendu ({KeyPath})",
+            "placeholders": [
+                {
+                    "id": "KeyPath",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "keyPath"
+                }
+            ]
+        },
+        {
+            "id": "gRPC CA key: mode {Sprintf04o_mode} refused, {Sprintf04o_maxKeyMode} at most ({Path})",
+            "message": "gRPC CA key: mode {Sprintf04o_mode} refused, {Sprintf04o_maxKeyMode} at most ({Path})",
+            "translation": "clé de la CA gRPC : mode {Sprintf04o_mode} refusé, {Sprintf04o_maxKeyMode} au plus ({Path})",
+            "placeholders": [
+                {
+                    "id": "Sprintf04o_mode",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "fmt.Sprintf(\"%04o\", mode)"
+                },
+                {
+                    "id": "Sprintf04o_maxKeyMode",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "fmt.Sprintf(\"%04o\", maxKeyMode)"
+                },
+                {
+                    "id": "Path",
+                    "string": "%[3]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 3,
+                    "expr": "path"
+                }
+            ]
+        },
+        {
+            "id": "gRPC CA key: owner uid {Uid}, the current user's (uid {Uid_1}) expected ({Path})",
+            "message": "gRPC CA key: owner uid {Uid}, the current user's (uid {Uid_1}) expected ({Path})",
+            "translation": "clé de la CA gRPC : propriétaire uid {Uid}, celui de l'utilisateur courant (uid {Uid_1}) attendu ({Path})",
+            "placeholders": [
+                {
+                    "id": "Uid",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "strconv.Itoa(int(st.Uid))"
+                },
+                {
+                    "id": "Uid_1",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "strconv.Itoa(os.Getuid())"
+                },
+                {
+                    "id": "Path",
+                    "string": "%[3]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 3,
+                    "expr": "path"
+                }
+            ]
+        },
+        {
+            "id": "key cannot sign",
+            "message": "key cannot sign",
+            "translation": "clé non signataire"
+        },
+        {
+            "id": "unreadable key (PKCS#8 or EC expected)",
+            "message": "unreadable key (PKCS#8 or EC expected)",
+            "translation": "clé illisible (PKCS#8 ou EC attendu)"
+        },
+        {
+            "id": "pki: the server is not {PeerCN}",
+            "message": "pki: the server is not {PeerCN}",
+            "translation": "pki: le serveur n'est pas {PeerCN}",
+            "placeholders": [
+                {
+                    "id": "PeerCN",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "peerCN"
+                }
+            ]
+        },
+        {
+            "id": "module {Creds} unavailable",
+            "message": "module {Creds} unavailable",
+            "translation": "module {Creds} non disponible",
+            "placeholders": [
+                {
+                    "id": "Creds",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "t.Creds"
+                }
+            ]
+        },
+        {
+            "id": "empty token",
+            "message": "empty token",
+            "translation": "token vide"
+        },
+        {
+            "id": "{Host} is not declared with the static module",
+            "message": "{Host} is not declared with the static module",
+            "translation": "{Host} n'est pas déclaré avec le module static",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                }
+            ]
+        },
+        {
+            "id": "token module {Creds} unknown or unavailable for {Host}",
+            "message": "token module {Creds} unknown or unavailable for {Host}",
+            "translation": "module de tokens {Creds} inconnu ou pas disponible pour {Host}",
+            "placeholders": [
+                {
+                    "id": "Creds",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "creds"
+                },
+                {
+                    "id": "Host",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "host"
+                }
+            ]
+        },
+        {
+            "id": "the module {Creds} does not accept {Host}: its token is never sent to it, refused",
+            "message": "the module {Creds} does not accept {Host}: its token is never sent to it, refused",
+            "translation": "le module {Creds} n'accepte pas {Host} : son token ne lui est jamais envoyé, refusé",
+            "placeholders": [
+                {
+                    "id": "Creds",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "creds"
+                },
+                {
+                    "id": "Host",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "host"
+                }
+            ]
+        },
+        {
+            "id": "gcloud auth login on the host",
+            "message": "gcloud auth login on the host",
+            "translation": "gcloud auth login sur l'hôte"
+        },
+        {
+            "id": "gcloud auth print-access-token failed",
+            "message": "gcloud auth print-access-token failed",
+            "translation": "gcloud auth print-access-token a échoué"
+        },
+        {
+            "id": "gh auth token failed",
+            "message": "gh auth token failed",
+            "translation": "gh auth token a échoué"
+        },
+        {
+            "id": "glob or pattern forbidden: a prefix is a full path (project, or project/repository)",
+            "message": "glob or pattern forbidden: a prefix is a full path (project, or project/repository)",
+            "translation": "joker ou modèle interdit : un préfixe est un chemin complet (projet, ou projet/dépôt)"
+        },
+        {
+            "id": "invalid host: {OrEmptyhost} (lowercase DNS name, no port or scheme)",
+            "message": "invalid host: {OrEmptyhost} (lowercase DNS name, no port or scheme)",
+            "translation": "hôte invalide : {OrEmptyhost} (nom DNS en minuscules, sans port ni schéma)",
+            "placeholders": [
+                {
+                    "id": "OrEmptyhost",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "orEmpty(host)"
+                }
+            ]
+        },
+        {
+            "id": "missing prefix: {Host}/\u003cproject\u003e[/\u003crepository\u003e]",
+            "message": "missing prefix: {Host}/\u003cproject\u003e[/\u003crepository\u003e]",
+            "translation": "préfixe manquant : {Host}/\u003cprojet\u003e[/\u003cdépôt\u003e]",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                }
+            ]
+        },
+        {
+            "id": "invalid segment: {X} (lowercase, digits, . _ -, no empty segment)",
+            "message": "invalid segment: {X} (lowercase, digits, . _ -, no empty segment)",
+            "translation": "segment invalide : {X} (minuscules, chiffres, . _ -, pas de segment vide)",
+            "placeholders": [
+                {
+                    "id": "X",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "x"
+                }
+            ]
+        },
+        {
+            "id": ".host: missing, or glob forbidden",
+            "message": ".host: missing, or glob forbidden",
+            "translation": ".host : absent, ou joker interdit"
+        },
+        {
+            "id": "{At}.prefixes: {X} glob forbidden",
+            "message": "{At}.prefixes: {X} glob forbidden",
+            "translation": "{At}.prefixes : {X} joker interdit",
+            "placeholders": [
+                {
+                    "id": "At",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "at"
+                },
+                {
+                    "id": "X",
+                    "string": "%[2]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "x"
+                }
+            ]
+        },
+        {
+            "id": "{At}: the module {Creds} does not accept {Host}",
+            "message": "{At}: the module {Creds} does not accept {Host}",
+            "translation": "{At} : le module {Creds} n'accepte pas {Host}",
+            "placeholders": [
+                {
+                    "id": "At",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "at"
+                },
+                {
+                    "id": "Creds",
+                    "string": "%[2]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "r.Creds"
+                },
+                {
+                    "id": "Host",
+                    "string": "%[3]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 3,
+                    "expr": "r.Host"
+                }
+            ]
+        },
+        {
+            "id": "absent: boiste creds set {Host}",
+            "message": "absent: boiste creds set {Host}",
+            "translation": "absent : boiste creds set {Host}",
+            "placeholders": [
+                {
+                    "id": "Host",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "host"
+                }
+            ]
+        },
+        {
+            "id": "absent",
+            "message": "absent",
+            "translation": "absent"
+        },
+        {
+            "id": "permissions too wide (chmod 600)",
+            "message": "permissions too wide (chmod 600)",
+            "translation": "droits trop larges (chmod 600)"
+        },
+        {
+            "id": "absolute state directory required, got {State}",
+            "message": "absolute state directory required, got {State}",
+            "translation": "dossier d'état absolu requis, reçu {State}",
+            "placeholders": [
+                {
+                    "id": "State",
+                    "string": "%[1]q",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "c.State"
+                }
+            ]
+        },
+        {
+            "id": "image {Image} missing: run mise run image:build",
+            "message": "image {Image} missing: run mise run image:build",
+            "translation": "image {Image} absente : lancer mise run image:build",
+            "placeholders": [
+                {
+                    "id": "Image",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "image"
+                }
+            ]
+        },
+        {
+            "id": "boiste repository not found (no compose.yaml above {Dir}): set BOISTE_ROOT",
+            "message": "boiste repository not found (no compose.yaml above {Dir}): set BOISTE_ROOT",
+            "translation": "dépôt boiste introuvable (pas de compose.yaml au-dessus de {Dir}) : définir BOISTE_ROOT",
+            "placeholders": [
+                {
+                    "id": "Dir",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "dir"
+                }
+            ]
+        },
+        {
+            "id": "port {P} relayed: 127.0.0.1:{P_1} of the host to the agent-sandbox",
+            "message": "port {P} relayed: 127.0.0.1:{P_1} of the host to the agent-sandbox",
+            "translation": "port {P} relayé : 127.0.0.1:{P_1} de l'hôte vers l'agent-sandbox",
+            "placeholders": [
+                {
+                    "id": "P",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "p"
+                },
+                {
+                    "id": "P_1",
+                    "string": "%[2]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 2,
+                    "expr": "p"
+                }
+            ]
+        },
+        {
+            "id": "relay closed",
+            "message": "relay closed",
+            "translation": "relais fermé"
+        },
+        {
+            "id": "tunnel cut: the relays are lost, new tunnel ({OneLineOfres_err})",
+            "message": "tunnel cut: the relays are lost, new tunnel ({OneLineOfres_err})",
+            "translation": "tunnel coupé : les relais sont perdus, nouveau tunnel ({OneLineOfres_err})",
+            "placeholders": [
+                {
+                    "id": "OneLineOfres_err",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "oneLineOf(res, err)"
+                }
+            ]
+        },
+        {
+            "id": "tunnel to the agent-sandbox: {Error}",
+            "message": "tunnel to the agent-sandbox: {Error}",
+            "translation": "tunnel vers l'agent-sandbox : {Error}",
+            "placeholders": [
+                {
+                    "id": "Error",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "e"
+                }
+            ]
+        },
+        {
+            "id": "tunnel to the agent-sandbox open",
+            "message": "tunnel to the agent-sandbox open",
+            "translation": "tunnel vers l'agent-sandbox ouvert"
+        },
+        {
+            "id": "127.0.0.1:{P} of the host unusable: {Err}",
+            "message": "127.0.0.1:{P} of the host unusable: {Err}",
+            "translation": "127.0.0.1:{P} de l'hôte inutilisable : {Err}",
+            "placeholders": [
+                {
+                    "id": "P",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "p"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[2]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 2,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "port {P}: relay not closed: {Failureres_err}",
+            "message": "port {P}: relay not closed: {Failureres_err}",
+            "translation": "port {P} : relais non fermé : {Failureres_err}",
+            "placeholders": [
+                {
+                    "id": "P",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "p"
+                },
+                {
+                    "id": "Failureres_err",
+                    "string": "%[2]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 2,
+                    "expr": "f.failure(res, err)"
+                }
+            ]
+        },
+        {
+            "id": "port {P}: relay closed",
+            "message": "port {P}: relay closed",
+            "translation": "port {P} : relais fermé",
+            "placeholders": [
+                {
+                    "id": "P",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "p"
+                }
+            ]
+        },
+        {
+            "id": "port {P} not relayed: {Err}",
+            "message": "port {P} not relayed: {Err}",
+            "translation": "port {P} non relayé : {Err}",
+            "placeholders": [
+                {
+                    "id": "P",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "p"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[2]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 2,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "ssh: code {Code}",
+            "message": "ssh: code {Code}",
+            "translation": "ssh : code {Code}",
+            "placeholders": [
+                {
+                    "id": "Code",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "res.Code"
+                }
+            ]
+        },
+        {
+            "id": "relay: {Msg}",
+            "message": "relay: {Msg}",
+            "translation": "relais : {Msg}",
+            "placeholders": [
+                {
+                    "id": "Msg",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "msg"
+                }
+            ]
+        },
+        {
+            "id": "cat /proc/net/tcp: code {Code}: {Stderr}",
+            "message": "cat /proc/net/tcp: code {Code}: {Stderr}",
+            "translation": "cat /proc/net/tcp : code {Code} : {Stderr}",
+            "placeholders": [
+                {
+                    "id": "Code",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "res.Code"
+                },
+                {
+                    "id": "Stderr",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "strings.TrimSpace(res.Stderr)"
+                }
+            ]
+        },
+        {
+            "id": "no MCP linked",
+            "message": "no MCP linked",
+            "translation": "aucun MCP relié"
+        },
+        {
+            "id": "state unknown: {OneLineerr}",
+            "message": "state unknown: {OneLineerr}",
+            "translation": "état inconnu : {OneLineerr}",
+            "placeholders": [
+                {
+                    "id": "OneLineerr",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "oneLine(err)"
+                }
+            ]
+        },
+        {
+            "id": "stopped",
+            "message": "stopped",
+            "translation": "arrêté"
+        },
+        {
+            "id": "no relay",
+            "message": "no relay",
+            "translation": "pas de relais"
+        },
+        {
+            "id": "no port relayed",
+            "message": "no port relayed",
+            "translation": "aucun port relayé"
+        },
+        {
+            "id": "{Ports} port(s) relayed",
+            "message": "{Ports} port(s) relayed",
+            "translation": "{Ports} port(s) relayé(s)",
+            "placeholders": [
+                {
+                    "id": "Ports",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "ports"
+                }
+            ]
+        },
+        {
+            "id": "stop after idle disabled (BOISTE_IDLE_MINUTES=0)",
+            "message": "stop after idle disabled (BOISTE_IDLE_MINUTES=0)",
+            "translation": "arrêt après inactivité désactivé (BOISTE_IDLE_MINUTES=0)"
+        },
+        {
+            "id": "{Sessions} session(s) open: no stop",
+            "message": "{Sessions} session(s) open: no stop",
+            "translation": "{Sessions} session(s) ouverte(s) : pas d'arrêt",
+            "placeholders": [
+                {
+                    "id": "Sessions",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "sessions"
+                }
+            ]
+        },
+        {
+            "id": "stop in {Second} without session",
+            "message": "stop in {Second} without session",
+            "translation": "arrêt dans {Second} sans session",
+            "placeholders": [
+                {
+                    "id": "Second",
+                    "string": "%[1]s",
+                    "type": "time.Duration",
+                    "underlyingType": "int64",
+                    "argNum": 1,
+                    "expr": "left.Round(time.Second)"
+                }
+            ]
+        },
+        {
+            "id": "linked",
+            "message": "linked",
+            "translation": "relié"
+        },
+        {
+            "id": "vMCP: failing backend",
+            "message": "vMCP: failing backend",
+            "translation": "vMCP : backend défaillant"
+        },
+        {
+            "id": "missing from the vMCP health state",
+            "message": "missing from the vMCP health state",
+            "translation": "absent de l'état de santé du vMCP"
+        },
+        {
+            "id": "vMCP response unreadable: {Err}",
+            "message": "vMCP response unreadable: {Err}",
+            "translation": "réponse du vMCP illisible : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "not probed yet",
+            "message": "not probed yet",
+            "translation": "pas encore sondé"
+        },
+        {
+            "id": "boiste-agent KO: {Fails} failures: {Err}",
+            "message": "boiste-agent KO: {Fails} failures: {Err}",
+            "translation": "boiste-agent KO : {Fails} échecs : {Err}",
+            "placeholders": [
+                {
+                    "id": "Fails",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "a.fails"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "a.err"
+                }
+            ]
+        },
+        {
+            "id": "{Fails} failure(s): {Err}",
+            "message": "{Fails} failure(s): {Err}",
+            "translation": "{Fails} échec(s) : {Err}",
+            "placeholders": [
+                {
+                    "id": "Fails",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "a.fails"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 2,
+                    "expr": "a.err"
+                }
+            ]
+        },
+        {
+            "id": "responds",
+            "message": "responds",
+            "translation": "répond"
+        },
+        {
+            "id": "share/status: {Err}",
+            "message": "share/status: {Err}",
+            "translation": "share/status : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "supervisor already running",
+            "message": "supervisor already running",
+            "translation": "superviseur déjà lancé"
+        },
+        {
+            "id": "supervisor ready on {Addr}",
+            "message": "supervisor ready on {Addr}",
+            "translation": "superviseur prêt sur {Addr}",
+            "placeholders": [
+                {
+                    "id": "Addr",
+                    "string": "%[1]s",
+                    "type": "net.Addr",
+                    "underlyingType": "interface{Network() string; String() string}",
+                    "argNum": 1,
+                    "expr": "lis.Addr()"
+                }
+            ]
+        },
+        {
+            "id": "signal {Sig}: supervisor exits",
+            "message": "signal {Sig}: supervisor exits",
+            "translation": "signal {Sig} : sortie du superviseur",
+            "placeholders": [
+                {
+                    "id": "Sig",
+                    "string": "%[1]v",
+                    "type": "os.Signal",
+                    "underlyingType": "interface{Signal(); String() string}",
+                    "argNum": 1,
+                    "expr": "sig"
+                }
+            ]
+        },
+        {
+            "id": "API server: {Err}",
+            "message": "API server: {Err}",
+            "translation": "serveur d'API : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "supervisor socket: path too long ({Lensock} bytes, {103} at most): {Sock}",
+            "message": "supervisor socket: path too long ({Lensock} bytes, {103} at most): {Sock}",
+            "translation": "socket du superviseur : chemin trop long ({Lensock} octets, {103} au plus) : {Sock}",
+            "placeholders": [
+                {
+                    "id": "Lensock",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "len(sock)"
+                },
+                {
+                    "id": "103",
+                    "string": "%[2]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 2,
+                    "expr": "103"
+                },
+                {
+                    "id": "Sock",
+                    "string": "%[3]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 3,
+                    "expr": "sock"
+                }
+            ]
+        },
+        {
+            "id": "agent-sandbox: state unknown, the supervisor carries on: {Err}",
+            "message": "agent-sandbox: state unknown, the supervisor carries on: {Err}",
+            "translation": "agent-sandbox : état inconnu, le superviseur continue : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "agent-sandbox: container stopped, the supervisor exits",
+            "message": "agent-sandbox: container stopped, the supervisor exits",
+            "translation": "agent-sandbox : conteneur arrêté, le superviseur sort"
+        },
+        {
+            "id": "deferred restart: {Err}",
+            "message": "deferred restart: {Err}",
+            "translation": "redémarrage différé : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "idle: stop failed, retry at the next round: {Err}",
+            "message": "idle: stop failed, retry at the next round: {Err}",
+            "translation": "inactivité : arrêt raté, nouvel essai au prochain tour : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "idle: no session for {IdleMinutes} min, agent-sandbox stopped",
+            "message": "idle: no session for {IdleMinutes} min, agent-sandbox stopped",
+            "translation": "inactivité : pas de session depuis {IdleMinutes} min, agent-sandbox arrêté",
+            "placeholders": [
+                {
+                    "id": "IdleMinutes",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "s.cfg.IdleMinutes"
+                }
+            ]
+        },
+        {
+            "id": "mcp.json: rereading the backends: {OneLineerr} (list kept)",
+            "message": "mcp.json: rereading the backends: {OneLineerr} (list kept)",
+            "translation": "mcp.json : relecture des backends : {OneLineerr} (liste gardée)",
+            "placeholders": [
+                {
+                    "id": "OneLineerr",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "oneLine(err)"
+                }
+            ]
+        },
+        {
+            "id": "backends reread: {Lennames}",
+            "message": "backends reread: {Lennames}",
+            "translation": "backends relus : {Lennames}",
+            "placeholders": [
+                {
+                    "id": "Lennames",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "len(names)"
+                }
+            ]
+        },
+        {
+            "id": "Waiting for sshd",
+            "message": "Waiting for sshd",
+            "translation": "Attente de sshd"
+        },
+        {
+            "id": "agent-sandbox not ready after {Minutes} min",
+            "message": "agent-sandbox not ready after {Minutes} min",
+            "translation": "agent-sandbox pas prêt au bout de {Minutes} min",
+            "placeholders": [
+                {
+                    "id": "Minutes",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "int(wait.Minutes())"
+                }
+            ]
+        },
+        {
+            "id": "{Sessions} session(s) open: stop refused",
+            "message": "{Sessions} session(s) open: stop refused",
+            "translation": "{Sessions} session(s) ouverte(s) : arrêt refusé",
+            "placeholders": [
+                {
+                    "id": "Sessions",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "s.sessions"
+                }
+            ]
+        },
+        {
+            "id": "stop: {Err}",
+            "message": "stop: {Err}",
+            "translation": "arrêt : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "unknown target: {Target}",
+            "message": "unknown target: {Target}",
+            "translation": "cible inconnue : {Target}",
+            "placeholders": [
+                {
+                    "id": "Target",
+                    "string": "%[1]v",
+                    "type": "github.com/axnic/boiste/internal/rpc.Target",
+                    "underlyingType": "int32",
+                    "argNum": 1,
+                    "expr": "req.GetTarget()"
+                }
+            ]
+        },
+        {
+            "id": "vMCP stopped: no backend",
+            "message": "vMCP stopped: no backend",
+            "translation": "vMCP arrêté : aucun backend"
+        },
+        {
+            "id": "vMCP stop: {Err}",
+            "message": "vMCP stop: {Err}",
+            "translation": "arrêt du vMCP : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "{Service}: recreation deferred, {Open} session(s) open",
+            "message": "{Service}: recreation deferred, {Open} session(s) open",
+            "translation": "{Service} : recréation différée, {Open} session(s) ouverte(s)",
+            "placeholders": [
+                {
+                    "id": "Service",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "service"
+                },
+                {
+                    "id": "Open",
+                    "string": "%[2]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 2,
+                    "expr": "open"
+                }
+            ]
+        },
+        {
+            "id": "{Svc}: recreation: {Err}",
+            "message": "{Svc}: recreation: {Err}",
+            "translation": "{Svc} : recréation : {Err}",
+            "placeholders": [
+                {
+                    "id": "Svc",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
+                    "argNum": 1,
+                    "expr": "svc"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[2]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 2,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "{Open} session(s) open: up refused (--force to force)",
+            "message": "{Open} session(s) open: up refused (--force to force)",
+            "translation": "{Open} session(s) ouverte(s) : up refusé (--force pour forcer)",
+            "placeholders": [
+                {
+                    "id": "Open",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "open"
+                }
+            ]
+        },
+        {
+            "id": "up not configured",
+            "message": "up not configured",
+            "translation": "up non configuré"
+        },
+        {
+            "id": "up: {Err}",
+            "message": "up: {Err}",
+            "translation": "up : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "boiste-agent KO: {Fails} failures, {Sessions} session(s) open: no restart",
+            "message": "boiste-agent KO: {Fails} failures, {Sessions} session(s) open: no restart",
+            "translation": "boiste-agent KO : {Fails} échecs, {Sessions} session(s) ouverte(s) : pas de redémarrage",
+            "placeholders": [
+                {
+                    "id": "Fails",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "s.agent.fails"
+                },
+                {
+                    "id": "Sessions",
+                    "string": "%[2]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 2,
+                    "expr": "s.sessions"
+                }
+            ]
+        },
+        {
+            "id": "boiste-agent KO: {Fails} failures, no session: restarting the agent-sandbox",
+            "message": "boiste-agent KO: {Fails} failures, no session: restarting the agent-sandbox",
+            "translation": "boiste-agent KO : {Fails} échecs, aucune session : redémarrage de l'agent-sandbox",
+            "placeholders": [
+                {
+                    "id": "Fails",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "s.agent.fails"
+                }
+            ]
+        },
+        {
+            "id": "agent-sandbox: restart failed: {Err}",
+            "message": "agent-sandbox: restart failed: {Err}",
+            "translation": "agent-sandbox : redémarrage raté : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "relay: closing: {Err}",
+            "message": "relay: closing: {Err}",
+            "translation": "relais : fermeture : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "supervisor: {Err}",
+            "message": "supervisor: {Err}",
+            "translation": "superviseur : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "supervisor: agent-sandbox not ready: {Err}",
+            "message": "supervisor: agent-sandbox not ready: {Err}",
+            "translation": "superviseur : agent-sandbox pas prêt : {Err}",
+            "placeholders": [
+                {
+                    "id": "Err",
+                    "string": "%[1]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 1,
+                    "expr": "err"
+                }
+            ]
+        }
+    ]
+}

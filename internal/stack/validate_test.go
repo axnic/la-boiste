@@ -2,6 +2,7 @@ package stack
 
 import (
 	"fmt"
+	"github.com/axnic/boiste/internal/i18n"
 	"os"
 	"path/filepath"
 	"strings"
@@ -66,7 +67,7 @@ func TestValidateRunsInTempContainer(t *testing.T) {
 	const yaml = "name: boiste\ngroupRef: boiste\n"
 
 	bin, argvLog, seen := fakeDocker(t, 0, "")
-	if err := ValidateVMCP(bin, validateImage, []byte(yaml)); err != nil {
+	if err := ValidateVMCP(i18n.Default(), bin, validateImage, []byte(yaml)); err != nil {
 		t.Fatalf("valid run: %v", err)
 	}
 
@@ -107,7 +108,7 @@ func TestValidateRunsInTempContainer(t *testing.T) {
 
 	bin, _, _ = fakeDocker(t, 1, "thv: groupRef missing")
 
-	err = ValidateVMCP(bin, validateImage, []byte(yaml))
+	err = ValidateVMCP(i18n.Default(), bin, validateImage, []byte(yaml))
 	if err == nil || !strings.Contains(err.Error(), "thv: groupRef missing") {
 		t.Errorf("err = %v, want the thv output", err)
 	}
@@ -118,7 +119,7 @@ func TestValidateMissingImageNamesTheBuild(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
 	bin, _, _ := fakeDocker(t, 125, "Unable to find image 'boiste-vmcp:0.68.0' locally")
-	err := ValidateVMCP(bin, validateImage, []byte("name: boiste\n"))
+	err := ValidateVMCP(i18n.Default(), bin, validateImage, []byte("name: boiste\n"))
 	if err == nil || !strings.Contains(err.Error(), "mise run image:build") {
 		t.Fatalf("err = %v, want the image:build hint", err)
 	}

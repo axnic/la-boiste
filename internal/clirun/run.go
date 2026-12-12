@@ -10,6 +10,7 @@ import (
 
 	"github.com/carapace-sh/carapace"
 	"github.com/spf13/cobra"
+	"golang.org/x/text/message"
 
 	"github.com/axnic/boiste/internal/store"
 	"github.com/axnic/boiste/internal/ui"
@@ -135,13 +136,13 @@ func buildApp(env store.Env) (*App, error) {
 		return nil, err
 	}
 
-	return &App{UI: ui.New(env.Stdout), Paths: paths, Env: env}, nil
+	return &App{UI: ui.New(env.Stdout), Paths: paths, Env: env, P: env.P}, nil
 }
 
 // NewRoot is the root command of a binary: no arguments of its own, and no completion command of cobra's (boiste has
-// its own, see the completion command).
-func NewRoot(name, desc string) *cobra.Command {
-	root := Group(name, desc)
+// its own, see the completion command). desc is the translated description.
+func NewRoot(p *message.Printer, name, desc string) *cobra.Command {
+	root := Group(p, name, desc)
 	root.CompletionOptions.DisableDefaultCmd = true
 	carapace.Gen(root)
 	root.AddCommand(completionCmd(root))
@@ -174,8 +175,9 @@ func completionCmd(root *cobra.Command) *cobra.Command {
 }
 
 // Group is a command that holds sub-commands. Alone it prints its help and is a usage error (exit 2), as the sub-command
-// is missing; a word that is not one of its sub-commands is a usage error too (cobra's Args).
-func Group(name, desc string) *cobra.Command {
+// is missing; a word that is not one of its sub-commands is a usage error too (cobra's Args). desc is the translated
+// description; p formats the error of a missing sub-command.
+func Group(p *message.Printer, name, desc string) *cobra.Command {
 	return &cobra.Command{
 		Use:          name,
 		Short:        desc,
@@ -186,7 +188,7 @@ func Group(name, desc string) *cobra.Command {
 				return err
 			}
 
-			return fmt.Errorf("%s : indiquer une sous-commande", cmd.CommandPath())
+			return fmt.Errorf("%s", p.Sprintf("%s : give a sub-command", cmd.CommandPath()))
 		},
 	}
 }

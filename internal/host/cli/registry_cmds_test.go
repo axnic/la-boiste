@@ -35,7 +35,7 @@ func regTestApp(t *testing.T, vars map[string]string, host string, stdin io.Read
 		Share:       filepath.Join(dir, "state", "share"),
 	}
 
-	return &clirun.App{UI: ui.New(out), Paths: p, Env: env}, out, dir
+	return &clirun.App{P: testP(), UI: ui.New(out), Paths: p, Env: env}, out, dir
 }
 
 // snapshotDir maps every file under dir to its content, so that a test can tell what a command wrote.
@@ -188,7 +188,7 @@ func TestRegistryAddRefusesBadSpecs(t *testing.T) {
 // parseHost parses args against the host tree without running anything: it returns the command found, its positional
 // arguments, and the error of the parse (an unknown flag, a wrong count of arguments).
 func parseHost(args ...string) (*cobra.Command, []string, error) {
-	root := newHostRoot(store.Env{})
+	root := newHostRoot(store.Env{P: testP()})
 
 	cmd, rest, err := root.Find(args)
 	if err != nil {

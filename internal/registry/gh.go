@@ -2,6 +2,7 @@ package registry
 
 import (
 	"errors"
+	"golang.org/x/text/message"
 	"strings"
 	"time"
 
@@ -12,7 +13,7 @@ import (
 // absolute path of gh. Its stdin is /dev/null, and it takes no argument: the token is read from gh, never from the owner.
 // Such a token carries the rights of the whole GitHub account; a host declared static with a fine-grained PAT is the
 // narrower choice.
-func GH(bin string) Module {
+func GH(p *message.Printer, bin string) Module {
 	return func(string) (Entry, error) {
 		r, err := exec.Run(exec.Cmd{Name: bin, Args: []string{"auth", "token"}, Timeout: 30 * time.Second})
 		if err != nil {
@@ -25,7 +26,7 @@ func GH(bin string) Module {
 
 		reason, _, _ := strings.Cut(strings.TrimSpace(r.Stderr), "\n")
 		if reason == "" {
-			reason = "gh auth token a échoué"
+			reason = p.Sprintf("gh auth token failed")
 		}
 
 		return Entry{}, errors.New(reason)

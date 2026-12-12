@@ -38,7 +38,7 @@ type Result struct {
 // the timeout (errors.Is(err, context.DeadlineExceeded)).
 func Run(c Cmd) (Result, error) {
 	if c.Timeout <= 0 {
-		return Result{Code: -1}, errors.New("exec: délai obligatoire")
+		return Result{Code: -1}, errors.New("exec: timeout required")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), c.Timeout)
@@ -68,7 +68,7 @@ func Run(c Cmd) (Result, error) {
 		res.Code = 0
 		return res, nil
 	case ctx.Err() != nil:
-		return res, fmt.Errorf("exec: %s: délai de %s dépassé: %w", c.Name, c.Timeout, ctx.Err())
+		return res, fmt.Errorf("exec: %s: timeout of %s exceeded: %w", c.Name, c.Timeout, ctx.Err())
 	case errors.As(err, &exitErr):
 		res.Code = exitErr.ExitCode()
 		return res, nil
@@ -91,7 +91,7 @@ func Resolve(name string, dirs []string) (string, error) {
 		}
 
 		if !filepath.IsAbs(dir) {
-			return "", fmt.Errorf("exec: dossier non absolu %q", dir)
+			return "", fmt.Errorf("exec: directory not absolute %q", dir)
 		}
 
 		p := filepath.Join(dir, name)
@@ -100,5 +100,5 @@ func Resolve(name string, dirs []string) (string, error) {
 		}
 	}
 
-	return "", fmt.Errorf("exec: %s introuvable dans %v", name, dirs)
+	return "", fmt.Errorf("exec: %s not found in %v", name, dirs)
 }

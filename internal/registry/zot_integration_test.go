@@ -3,6 +3,7 @@
 package registry
 
 import (
+	"github.com/axnic/boiste/internal/i18n"
 	"os/exec"
 	"path/filepath"
 	"testing"
@@ -21,7 +22,7 @@ func TestZotVerifyPinnedImage(t *testing.T) {
 		{Host: "europe-west9-docker.pkg.dev", Prefixes: []string{"proj-a/charts"}, Creds: "gcr"},
 		{Host: "ghcr.io", Prefixes: []string{"acme"}},
 	}}
-	if err := WriteZotFiles(dir, cfg, "http"); err != nil {
+	if err := WriteZotFiles(i18n.Default(), dir, cfg, "http"); err != nil {
 		t.Fatal(err)
 	}
 	// No --entrypoint: the image's entrypoint is its binary for the host architecture (zot-linux-amd64 or zot-linux-arm64).

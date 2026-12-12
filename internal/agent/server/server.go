@@ -6,6 +6,7 @@ import (
 	"errors"
 	"slices"
 
+	"golang.org/x/text/message"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -28,7 +29,7 @@ var allowed = map[string][]string{
 func Authorize(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 	names, ok := allowed[info.FullMethod]
 	if !ok {
-		return nil, status.Errorf(codes.PermissionDenied, "méthode non autorisée : %s", info.FullMethod)
+		return nil, status.Errorf(codes.PermissionDenied, "method not allowed: %s", info.FullMethod)
 	}
 
 	cn, err := peerName(ctx)
@@ -37,7 +38,7 @@ func Authorize(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler
 	}
 
 	if !slices.Contains(names, cn) {
-		return nil, status.Errorf(codes.PermissionDenied, "appelant %q non autorisé pour %s", cn, info.FullMethod)
+		return nil, status.Errorf(codes.PermissionDenied, "caller %q not allowed for %s", cn, info.FullMethod)
 	}
 
 	return handler(ctx, req)
@@ -64,7 +65,7 @@ func peerName(ctx context.Context) (string, error) {
 }
 
 // errNoPeer means the call did not come over mTLS.
-var errNoPeer = errors.New("appelant sans certificat mTLS")
+var errNoPeer = errors.New("caller without an mTLS certificate")
 
 // Status serves rpc.Status. Checks runs the probes; Register wires agent.Checks.
 type Status struct {
@@ -78,7 +79,7 @@ func (s Status) Get(ctx context.Context, _ *rpc.StatusRequest) (*rpc.StatusRespo
 	return &rpc.StatusResponse{Checks: s.Checks(ctx)}, nil
 }
 
-// Register registers the agent's services on s.
-func Register(s grpc.ServiceRegistrar) {
-	rpc.RegisterStatusServer(s, Status{Checks: agent.Checks})
+// Register registers the agent's services on s. p formats the messages of the checks.
+func Register(s grpc.ServiceRegistrar, p *message.Printer) {
+	rpc.RegisterStatusServer(s, Status{Checks: func(ctx context.Context) []*rpc.Check { return agent.Checks(ctx, p) }})
 }

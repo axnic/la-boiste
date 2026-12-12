@@ -1,10 +1,13 @@
 package stack
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"golang.org/x/text/message"
 
 	"github.com/axnic/boiste/internal/exec"
 )
@@ -12,7 +15,7 @@ import (
 // ValidateVMCP checks the vmcp.yaml text with `thv vmcp validate` in a throwaway container of image.
 // The text goes into a temporary directory mounted read-only; the container has no network and publishes nothing.
 // A refusal returns the output of thv.
-func ValidateVMCP(bin, image string, yaml []byte) error {
+func ValidateVMCP(p *message.Printer, bin, image string, yaml []byte) error {
 	dir, err := os.MkdirTemp("", "boiste-validate-") // mode 0700
 	if err != nil {
 		return err
@@ -32,7 +35,7 @@ func ValidateVMCP(bin, image string, yaml []byte) error {
 		out := strings.TrimSpace(res.Stderr + "\n" + res.Stdout)
 		// --pull never: a missing image is reported, not pulled. install and up build it.
 		if strings.Contains(out, "Unable to find image") {
-			return fmt.Errorf("image %s absente : lancer mise run image:build", image)
+			return errors.New(p.Sprintf("image %s missing: run mise run image:build", image))
 		}
 
 		return fmt.Errorf("docker run: thv vmcp validate: code %d: %s", res.Code, out)

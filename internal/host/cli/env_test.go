@@ -15,5 +15,6 @@ func fakeEnv(vars map[string]string, host string) (store.Env, *bytes.Buffer, *by
 		Hostname: func() (string, error) { return host, nil },
 		Stdout:   &out,
 		Stderr:   &errOut,
+		P:        testP(),
 	}, &out, &errOut
 }

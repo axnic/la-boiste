@@ -14,7 +14,7 @@ import (
 // The layout starts with the boiste header.
 
 // ErrNoBackend is returned when there is no backend, so there is no vMCP.
-var ErrNoBackend = errors.New("aucun backend : pas de vMCP")
+var ErrNoBackend = errors.New("no backend: no vMCP")
 
 // Backend is one line of the `backends` file: name, kind, port (or "-"), url.
 type Backend struct {
@@ -56,11 +56,11 @@ func GenerateVMCP(entries []Entry) (string, []Backend, error) {
 	backends := make([]Backend, 0, len(sorted))
 	for _, e := range sorted {
 		if !ValidName(e.Name) {
-			return "", nil, fmt.Errorf("nom invalide %q", e.Name)
+			return "", nil, fmt.Errorf("invalid name %q", e.Name)
 		}
 
-		if err := ValidateURL(e.URL); err != nil {
-			return "", nil, fmt.Errorf("%s : %w", e.Name, err)
+		if err := ValidateURL(nil, e.URL); err != nil {
+			return "", nil, fmt.Errorf("%s: %w", e.Name, err)
 		}
 
 		u, _ := url.Parse(e.URL) // validated above

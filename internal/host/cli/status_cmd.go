@@ -16,12 +16,12 @@ type Status struct{}
 
 // Run prints the state of the agent-sandbox (boiste status).
 func (Status) Run(app *clirun.App) error {
-	clirun.Enter(app, "État de", "l'agent-sandbox")
+	clirun.Enter(app, app.P.Sprintf("State of"), app.P.Sprintf("the agent-sandbox"))
 
 	checks, err := client.Status(app.Paths.State)
 	if errors.Is(err, client.ErrNotRunning) {
 		app.UI.Gap()
-		app.UI.Done("Superviseur arrêté : lancer " + app.UI.Cmd("boiste up") + ".")
+		app.UI.Done(app.P.Sprintf("Supervisor stopped: run %s.", app.UI.Cmd("boiste up")))
 
 		return nil
 	}
@@ -44,11 +44,11 @@ func (Status) Run(app *clirun.App) error {
 	app.UI.Gap()
 
 	if ko {
-		app.UI.Fail("État KO : voir ci-dessus.")
+		app.UI.Fail(app.P.Sprintf("State KO: see above."))
 		return ui.ExitError{Code: 1}
 	}
 
-	app.UI.Done("État OK.")
+	app.UI.Done(app.P.Sprintf("State OK."))
 
 	return nil
 }

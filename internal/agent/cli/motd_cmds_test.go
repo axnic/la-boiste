@@ -12,7 +12,7 @@ import (
 // shows the agent as unreachable, with its header once.
 func TestMotdInSandboxShowsUnreachableAgent(t *testing.T) {
 	env, out, _ := fakeEnv(map[string]string{"BOISTE_INSIDE": "1"}, "boiste")
-	if err := (Motd{}).Run(&clirun.App{Env: env, UI: ui.Plain(out, false)}); err != nil {
+	if err := (Motd{}).Run(&clirun.App{P: testP(), Env: env, UI: ui.Plain(out, false)}); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 

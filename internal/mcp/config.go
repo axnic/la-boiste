@@ -2,7 +2,8 @@ package mcp
 
 import (
 	"errors"
-	"fmt"
+	"github.com/axnic/boiste/internal/i18n"
+	"golang.org/x/text/message"
 	"net/url"
 	"regexp"
 
@@ -37,34 +38,38 @@ type Result struct {
 	Skip  string
 }
 
-const stdioSkip = "stdio : non relié, seules les entrées URL le sont"
+func stdioSkip(p *message.Printer) string {
+	return printer(p).Sprintf("stdio: not linked, only URL entries are")
+}
 
 // ValidName reports whether name is made of lowercase letters, digits and dashes. The name prefixes the tool names of the vMCP.
 func ValidName(name string) bool { return nameRE.MatchString(name) }
 
 // ValidateURL accepts an http or https URL with a host, no credentials in the URL (user:pass@), and no query parameter whose
 // name is sensitive.
-func ValidateURL(raw string) error {
+func ValidateURL(p *message.Printer, raw string) error {
+	p = printer(p)
+
 	u, err := url.Parse(raw)
 	if err != nil {
-		return fmt.Errorf("URL invalide : %w", err)
+		return i18n.Wrap(p.Sprintf("invalid URL: %v", err), err)
 	}
 
 	if u.Scheme != "http" && u.Scheme != "https" {
-		return fmt.Errorf("URL : schéma %q refusé (http ou https)", u.Scheme)
+		return errors.New(p.Sprintf("URL: scheme %q refused (http or https)", u.Scheme))
 	}
 
 	if u.Host == "" {
-		return errors.New("URL : hôte absent")
+		return errors.New(p.Sprintf("URL: host missing"))
 	}
 
 	if u.User != nil {
-		return errors.New("URL : identifiants dans l'URL refusés (user:pass@)")
+		return errors.New(p.Sprintf("URL: credentials in the URL refused (user:pass@)"))
 	}
 
 	for k := range u.Query() {
 		if registry.IsSensitiveName(k) {
-			return fmt.Errorf("URL : paramètre %q refusé (nom sensible)", k)
+			return errors.New(p.Sprintf("URL: parameter %q refused (sensitive name)", k))
 		}
 	}
 
@@ -73,22 +78,24 @@ func ValidateURL(raw string) error {
 
 // Normalise applies the rules to one entry. An error is a refusal: the config is wrong. A Skip is an entry
 // ignored on purpose (disabled, or stdio).
-func Normalise(name string, raw RawEntry) (Result, error) {
+func Normalise(p *message.Printer, name string, raw RawEntry) (Result, error) {
+	p = printer(p)
+
 	if raw.Disabled {
-		return Result{Skip: "désactivé"}, nil
+		return Result{Skip: p.Sprintf("disabled")}, nil
 	}
 
 	if !ValidName(name) {
-		return Result{}, fmt.Errorf("nom invalide %q (minuscules, chiffres, -)", name)
+		return Result{}, errors.New(p.Sprintf("invalid name %q (lowercase, digits, -)", name))
 	}
 
 	if raw.URL != "" {
 		if raw.Headers {
-			return Result{}, fmt.Errorf("%s : en-têtes refusés sur une entrée URL", name)
+			return Result{}, errors.New(p.Sprintf("%s: headers refused on a URL entry", name))
 		}
 
-		if err := ValidateURL(raw.URL); err != nil {
-			return Result{}, fmt.Errorf("%s : %w", name, err)
+		if err := ValidateURL(p, raw.URL); err != nil {
+			return Result{}, i18n.Wrap(p.Sprintf("%s: %v", name, err), err)
 		}
 
 		typ := "http"
@@ -100,8 +107,8 @@ func Normalise(name string, raw RawEntry) (Result, error) {
 	}
 
 	if raw.Command != "" {
-		return Result{Skip: stdioSkip}, nil
+		return Result{Skip: stdioSkip(p)}, nil
 	}
 
-	return Result{}, fmt.Errorf("%s : ni commande ni URL", name)
+	return Result{}, errors.New(p.Sprintf("%s: neither command nor URL", name))
 }

@@ -52,7 +52,7 @@ func main() {
 
 	http.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
 		if *fail {
-			http.Error(w, "mcp-fake: panne simulée (-fail)", http.StatusInternalServerError)
+			http.Error(w, "mcp-fake: simulated failure (-fail)", http.StatusInternalServerError)
 			return
 		}
 
@@ -97,7 +97,7 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(res)
 	})
-	log.Printf("mcp-fake %s écoute sur %s", *name, *addr)
+	log.Printf("mcp-fake %s listening on %s", *name, *addr)
 	log.Fatal(http.ListenAndServe(*addr, nil))
 }
 
