@@ -19,8 +19,8 @@ func env(vars map[string]string) func(string) string {
 	return func(k string) string { return vars[k] }
 }
 
-// TestLangResolution: BOISTE_LANG, then LC_ALL, then LANG, the first one set decides. en is English; anything else,
-// unset included, is French.
+// TestLangResolution: BOISTE_LANG, then LC_ALL, then LANG, the first one set decides. fr is French; anything else,
+// unset included, is English.
 func TestLangResolution(t *testing.T) {
 	const state = "State OK."
 
@@ -29,15 +29,16 @@ func TestLangResolution(t *testing.T) {
 		vars map[string]string
 		want string
 	}{
-		{"unset", nil, "État OK."},
-		{"C", map[string]string{"LANG": "C"}, "État OK."},
-		{"POSIX", map[string]string{"LC_ALL": "POSIX"}, "État OK."},
-		{"german", map[string]string{"LANG": "de_DE.UTF-8"}, "État OK."},
+		{"unset", nil, "State OK."},
+		{"C", map[string]string{"LANG": "C"}, "State OK."},
+		{"POSIX", map[string]string{"LC_ALL": "POSIX"}, "State OK."},
+		{"german", map[string]string{"LANG": "de_DE.UTF-8"}, "State OK."},
 		{"BOISTE_LANG=en", map[string]string{"BOISTE_LANG": "en"}, "State OK."},
-		{"en_US.UTF-8", map[string]string{"LANG": "en_US.UTF-8"}, "State OK."},
+		{"BOISTE_LANG=fr", map[string]string{"BOISTE_LANG": "fr"}, "État OK."},
+		{"fr_FR.UTF-8", map[string]string{"LANG": "fr_FR.UTF-8"}, "État OK."},
 		{"LC_ALL wins over LANG", map[string]string{"LC_ALL": "en_GB", "LANG": "fr_FR"}, "State OK."},
 		{"BOISTE_LANG wins over LANG", map[string]string{"BOISTE_LANG": "fr", "LANG": "en_US"}, "État OK."},
-		{"unsupported BOISTE_LANG is French", map[string]string{"BOISTE_LANG": "de", "LANG": "en_US"}, "État OK."},
+		{"unsupported BOISTE_LANG is English", map[string]string{"BOISTE_LANG": "de", "LANG": "fr_FR"}, "State OK."},
 	}
 
 	for _, c := range cases {
@@ -48,13 +49,14 @@ func TestLangResolution(t *testing.T) {
 	}
 }
 
-// TestDefaultIsFrench: without a language in the environment, the messages are French.
-func TestDefaultIsFrench(t *testing.T) {
+// TestDefaultIsEnglish: without a language in the environment, the messages are English, and so is a message with no
+// French text, which falls back to its English key.
+func TestDefaultIsEnglish(t *testing.T) {
 	Init(env(nil))
 	t.Cleanup(func() { Init(env(nil)) })
 
-	if got := Sprintf("State OK."); got != "État OK." {
-		t.Errorf("Sprintf = %q, want French", got)
+	if got := Sprintf("State OK."); got != "State OK." {
+		t.Errorf("Sprintf = %q, want English", got)
 	}
 }
 

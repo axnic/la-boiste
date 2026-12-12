@@ -7,14 +7,14 @@ load '../lib/common'
 
 @test "_ serve refuse de démarrer sans la clé de la CA (l'agent ne la lit pas), et le dit" {
   ensure_sandbox_up
-  run sandbox_agent boiste-agent _ serve
+  run sandbox_agent env BOISTE_LANG=fr boiste-agent _ serve
   [ "$status" -eq 1 ]
   [[ "$output" == *"clé de la CA"* ]]
 }
 
 @test "status : la commande de l'agent passe par son serveur, qui tient la clé de la CA, et sort à 0" {
   ensure_sandbox_up
-  run sandbox_agent boiste-agent status
+  run sandbox_agent env BOISTE_LANG=fr boiste-agent status
   [ "$status" -eq 0 ]
   [[ "$output" == *"État OK"* ]]
 }

@@ -215,7 +215,9 @@ Formes du résumé :
 
 ## 10. Langue
 
-Tout l'affichage est en français : libellés, résumés, erreurs. Restent tels quels :
+La langue est l'anglais par défaut. `BOISTE_LANG=fr` passe l'affichage en français : libellés, résumés, erreurs. La langue se lit une fois, au lancement de la commande, dans l'ordre `BOISTE_LANG`, `LC_ALL`, `LANG` : la première variable définie décide. Seul le préfixe compte (`fr_FR.UTF-8` est français). Toute autre valeur, non définie comprise, donne l'anglais.
+
+Un message sans traduction française s'affiche en anglais. Restent tels quels, dans toutes les langues :
 
 - les noms techniques (docker, zot, vMCP, BuildKit, ssh) ;
 - les sorties des outils externes ;

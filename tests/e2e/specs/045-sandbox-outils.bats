@@ -9,14 +9,14 @@ load '../lib/common'
 @test "garde de lieu : boiste est absent de l'agent-sandbox, boiste-agent sort avec 2 sur une commande de l'hôte ; status marche des deux côtés" {
   # The image's sh (dash) returns 127 when the command is missing.
   run -127 sandbox_exec sh -c 'command -v boiste'
-  run sandbox_exec boiste-agent supervisor run
+  run sandbox_exec env BOISTE_LANG=fr boiste-agent supervisor run
   [ "$status" -eq 2 ]
-  run sandbox_exec boiste-agent mcp add x http://mcp-echo:8080/mcp
+  run sandbox_exec env BOISTE_LANG=fr boiste-agent mcp add x http://mcp-echo:8080/mcp
   [ "$status" -eq 2 ]
   run boiste motd
   [ "$status" -eq 2 ]
   [[ "$output" == *"se lance sur l'agent-sandbox"* ]]
-  run sandbox_exec boiste-agent status
+  run sandbox_exec env BOISTE_LANG=fr boiste-agent status
   [ "$status" -ne 2 ]
   [[ "$output" == *"agent"* ]]
 }
@@ -35,7 +35,7 @@ load '../lib/common'
 }
 
 @test "motd affiche l'utilisateur, les contrôles de l'agent, le disque et la charge ; il sort en 0 même si l'agent est injoignable" {
-  run sandbox_exec boiste-agent motd
+  run sandbox_exec env BOISTE_LANG=fr boiste-agent motd
   [ "$status" -eq 0 ]
   for label in "Utilisateur" "agent" "Disque (~/work)" "Charge"; do
     [[ "$output" == *"$label"* ]]

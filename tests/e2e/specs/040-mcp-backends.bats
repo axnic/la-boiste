@@ -68,7 +68,7 @@ load '../lib/common'
 # none of mcp-flaky's. The gRPC server needs mTLS, which is not wired yet, so the spec is skipped until it runs.
 @test "boiste-agent status liste les outils de mcp-echo, et aucun de mcp-flaky" {
   skip "le serveur de l'agent ne démarre pas sans mTLS"
-  run sandbox_agent boiste-agent status
+  run sandbox_agent env BOISTE_LANG=fr boiste-agent status
   [[ "$output" == *"MCP echo"* ]]
   [[ "$output" != *"MCP flaky"* ]]
 }

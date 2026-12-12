@@ -24,7 +24,7 @@ load '../lib/common'
   run boiste status
   [ "$status" -eq 0 ]
   [[ "$output" == *"boiste-agent"* ]]
-  run ssh_sandbox 'boiste-agent status'
+  run ssh_sandbox 'BOISTE_LANG=fr boiste-agent status'
   [ "$status" -eq 0 ]
 }
 

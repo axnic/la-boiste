@@ -155,7 +155,7 @@ func NewRoot(name, desc string) *cobra.Command {
 func completionCmd(root *cobra.Command) *cobra.Command {
 	return &cobra.Command{
 		Use:       "completion SHELL",
-		Short:     i18n.Sprintf("script of the command completion, for bash, zsh, fish or nushell"),
+		Short:     i18n.Sprintf("Script of the command completion, for bash, zsh, fish or nushell"),
 		Args:      cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs),
 		ValidArgs: []string{"bash", "zsh", "fish", "nushell"},
 		RunE: func(cmd *cobra.Command, args []string) error {

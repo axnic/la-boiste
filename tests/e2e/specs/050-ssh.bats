@@ -92,6 +92,6 @@ load '../lib/common'
 }
 
 @test "l'agent-sandbox lance boiste-agent motd sans erreur" {
-  run ssh_sandbox 'boiste-agent motd'
+  run ssh_sandbox 'BOISTE_LANG=fr boiste-agent motd'
   [ "$status" -eq 0 ]
 }

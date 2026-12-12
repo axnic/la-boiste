@@ -1,14 +1,11 @@
 package cli
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/axnic/boiste/internal/store"
 )
 
 // TestCompletionScriptPerShell: each announced shell prints its script; any other shell is a usage error.
@@ -52,9 +49,7 @@ func TestMcpNamesReadsTheConfig(t *testing.T) {
 
 // TestCompletionIsLocal: the completers never run docker: the host tree attaches them without starting anything.
 func TestCompletionIsLocal(t *testing.T) {
-	var buf bytes.Buffer
-
-	env := store.Env{Getenv: func(string) string { return "" }, Stdout: &buf, Stderr: &buf}
+	env, buf, _ := fakeEnv(nil, "")
 	if code := RunHost([]string{"mcp", "remove"}, env); code == 0 || strings.Contains(buf.String(), "docker") {
 		t.Errorf("mcp remove without a name: exit %d, output %q", code, buf.String())
 	}

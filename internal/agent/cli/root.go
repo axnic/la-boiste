@@ -24,11 +24,11 @@ func RunAgent(args []string, env store.Env) int {
 func newAgentRoot(env store.Env) *cobra.Command {
 	root := clirun.NewRoot(agentName, i18n.Sprintf("Internal tools of the agent-sandbox: state, banner, agent server."))
 
-	internal := clirun.Group("_", i18n.Sprintf("internal commands of the agent-sandbox"))
+	internal := clirun.Group("_", i18n.Sprintf("Internal commands of the agent-sandbox"))
 	internal.Hidden = true
 	internal.AddCommand(&cobra.Command{
 		Use:   "serve",
-		Short: i18n.Sprintf("gRPC server of the agent, started beside sshd"),
+		Short: i18n.Sprintf("GRPC server of the agent, started beside sshd"),
 		Args:  cobra.NoArgs,
 		RunE:  clirun.Action(env, func(app *clirun.App, _ []string) error { return Serve{}.Run(app) }),
 	})
@@ -36,13 +36,13 @@ func newAgentRoot(env store.Env) *cobra.Command {
 	root.AddCommand(
 		&cobra.Command{
 			Use:   "status",
-			Short: i18n.Sprintf("state of the agent-sandbox, seen from inside"),
+			Short: i18n.Sprintf("State of the agent-sandbox, seen from inside"),
 			Args:  cobra.NoArgs,
 			RunE:  clirun.Action(env, func(app *clirun.App, _ []string) error { return AgentStatus{}.Run(app) }),
 		},
 		&cobra.Command{
 			Use:   "motd",
-			Short: i18n.Sprintf("login banner of the agent-sandbox"),
+			Short: i18n.Sprintf("Login banner of the agent-sandbox"),
 			Args:  cobra.NoArgs,
 			RunE:  clirun.Action(env, func(app *clirun.App, _ []string) error { return Motd{}.Run(app) }),
 		},

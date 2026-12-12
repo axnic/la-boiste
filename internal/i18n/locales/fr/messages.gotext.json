@@ -1180,9 +1180,9 @@
             "translation": "Pilote l'agent-sandbox de boiste, ses MCP et son superviseur depuis l'hôte."
         },
         {
-            "id": "builds and starts the agent-sandbox",
-            "message": "builds and starts the agent-sandbox",
-            "translation": "construit et démarre l'agent-sandbox"
+            "id": "Builds and starts the agent-sandbox",
+            "message": "Builds and starts the agent-sandbox",
+            "translation": "Construit et démarre l'agent-sandbox"
         },
         {
             "id": "rebuilds the images, base images downloaded again; the binaries are built first, by mise run upgrade",
@@ -1195,34 +1195,34 @@
             "translation": "lance malgré les sessions ouvertes"
         },
         {
-            "id": "stops the whole stack (volumes kept), then the supervisor",
-            "message": "stops the whole stack (volumes kept), then the supervisor",
-            "translation": "arrête toute la pile (volumes conservés), puis le superviseur"
+            "id": "Stops the whole stack (volumes kept), then the supervisor",
+            "message": "Stops the whole stack (volumes kept), then the supervisor",
+            "translation": "Arrête toute la pile (volumes conservés), puis le superviseur"
         },
         {
-            "id": "state of the agent-sandbox, as the supervisor sees it",
-            "message": "state of the agent-sandbox, as the supervisor sees it",
-            "translation": "état de l'agent-sandbox, vu par le superviseur"
+            "id": "State of the agent-sandbox, as the supervisor sees it",
+            "message": "State of the agent-sandbox, as the supervisor sees it",
+            "translation": "État de l'agent-sandbox, vu par le superviseur"
         },
         {
-            "id": "idle timer: starts the supervisor if needed and restarts its delay",
-            "message": "idle timer: starts the supervisor if needed and restarts its delay",
-            "translation": "minuterie d'inactivité : démarre le superviseur au besoin et relance son délai"
+            "id": "Idle timer: starts the supervisor if needed and restarts its delay",
+            "message": "Idle timer: starts the supervisor if needed and restarts its delay",
+            "translation": "Minuterie d'inactivité : démarre le superviseur au besoin et relance son délai"
         },
         {
-            "id": "supervisor of the agent-sandbox (started in the background by boiste)",
-            "message": "supervisor of the agent-sandbox (started in the background by boiste)",
-            "translation": "superviseur de l'agent-sandbox (lancé en arrière-plan par boiste)"
+            "id": "Supervisor of the agent-sandbox (started in the background by boiste)",
+            "message": "Supervisor of the agent-sandbox (started in the background by boiste)",
+            "translation": "Superviseur de l'agent-sandbox (lancé en arrière-plan par boiste)"
         },
         {
-            "id": "supervisor loop: API on a socket, stop when idle, port relays",
-            "message": "supervisor loop: API on a socket, stop when idle, port relays",
-            "translation": "boucle du superviseur : API sur socket, arrêt sur inactivité, relais de ports"
+            "id": "Supervisor loop: API on a socket, stop when idle, port relays",
+            "message": "Supervisor loop: API on a socket, stop when idle, port relays",
+            "translation": "Boucle du superviseur : API sur socket, arrêt sur inactivité, relais de ports"
         },
         {
-            "id": "internal ssh command: opens a session, starts the agent-sandbox if needed, then relays the connection",
-            "message": "internal ssh command: opens a session, starts the agent-sandbox if needed, then relays the connection",
-            "translation": "commande interne de ssh : ouvre une session, démarre l'agent-sandbox au besoin, puis relaie la connexion"
+            "id": "Internal ssh command: opens a session, starts the agent-sandbox if needed, then relays the connection",
+            "message": "Internal ssh command: opens a session, starts the agent-sandbox if needed, then relays the connection",
+            "translation": "Commande interne de ssh : ouvre une session, démarre l'agent-sandbox au besoin, puis relaie la connexion"
         },
         {
             "id": "ssh: at most two arguments, HOST and PORT",
@@ -1260,34 +1260,34 @@
             ]
         },
         {
-            "id": "manages the MCP servers linked to the vMCP",
-            "message": "manages the MCP servers linked to the vMCP",
-            "translation": "gère les serveurs MCP reliés au vMCP"
+            "id": "Manages the MCP servers linked to the vMCP",
+            "message": "Manages the MCP servers linked to the vMCP",
+            "translation": "Gère les serveurs MCP reliés au vMCP"
         },
         {
-            "id": "adds an MCP server (by its URL) to the vMCP and restarts the vMCP",
-            "message": "adds an MCP server (by its URL) to the vMCP and restarts the vMCP",
-            "translation": "ajoute un serveur MCP (par son URL) au vMCP et redémarre le vMCP"
+            "id": "Adds an MCP server (by its URL) to the vMCP and restarts the vMCP",
+            "message": "Adds an MCP server (by its URL) to the vMCP and restarts the vMCP",
+            "translation": "Ajoute un serveur MCP (par son URL) au vMCP et redémarre le vMCP"
         },
         {
-            "id": "lists the mcp.json entries with their state, without changing anything",
-            "message": "lists the mcp.json entries with their state, without changing anything",
-            "translation": "liste les entrées de mcp.json avec leur état, sans rien modifier"
+            "id": "Lists the mcp.json entries with their state, without changing anything",
+            "message": "Lists the mcp.json entries with their state, without changing anything",
+            "translation": "Liste les entrées de mcp.json avec leur état, sans rien modifier"
         },
         {
-            "id": "removes a backend, regenerates vmcp.yaml and restarts the vMCP",
-            "message": "removes a backend, regenerates vmcp.yaml and restarts the vMCP",
-            "translation": "retire un backend, régénère vmcp.yaml et redémarre le vMCP"
+            "id": "Removes a backend, regenerates vmcp.yaml and restarts the vMCP",
+            "message": "Removes a backend, regenerates vmcp.yaml and restarts the vMCP",
+            "translation": "Retire un backend, régénère vmcp.yaml et redémarre le vMCP"
         },
         {
-            "id": "manages the OCI registries the agent-sandbox can read, through zot",
-            "message": "manages the OCI registries the agent-sandbox can read, through zot",
-            "translation": "gère les registres OCI que l'agent-sandbox peut lire, via zot"
+            "id": "Manages the OCI registries the agent-sandbox can read, through zot",
+            "message": "Manages the OCI registries the agent-sandbox can read, through zot",
+            "translation": "Gère les registres OCI que l'agent-sandbox peut lire, via zot"
         },
         {
-            "id": "adds a prefix",
-            "message": "adds a prefix",
-            "translation": "ajoute un préfixe"
+            "id": "Adds a prefix",
+            "message": "Adds a prefix",
+            "translation": "Ajoute un préfixe"
         },
         {
             "id": "token module: gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) or static (PAT read on stdin at the first declaration, then reused; never as an argument); default: gcr for a GCR host, otherwise anonymous",
@@ -1295,29 +1295,29 @@
             "translation": "module de tokens : gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) ou static (PAT lu sur stdin à la première déclaration, puis réutilisé ; jamais en argument) ; défaut : gcr pour un hôte GCR, sinon anonyme"
         },
         {
-            "id": "declared registries (registries section of config.json)",
-            "message": "declared registries (registries section of config.json)",
-            "translation": "registres déclarés (section registries de config.json)"
+            "id": "Declared registries (registries section of config.json)",
+            "message": "Declared registries (registries section of config.json)",
+            "translation": "Registres déclarés (section registries de config.json)"
         },
         {
-            "id": "removes a prefix",
-            "message": "removes a prefix",
-            "translation": "retire un préfixe"
+            "id": "Removes a prefix",
+            "message": "Removes a prefix",
+            "translation": "Retire un préfixe"
         },
         {
-            "id": "asks for the tokens now (all, or those of one host), writes credentials.json; a failure keeps the old token",
-            "message": "asks for the tokens now (all, or those of one host), writes credentials.json; a failure keeps the old token",
-            "translation": "redemande les tokens maintenant (tous, ou ceux d'un hôte), écrit credentials.json ; un échec garde l'ancien token"
+            "id": "Asks for the tokens now (all, or those of one host), writes credentials.json; a failure keeps the old token",
+            "message": "Asks for the tokens now (all, or those of one host), writes credentials.json; a failure keeps the old token",
+            "translation": "Redemande les tokens maintenant (tous, ou ceux d'un hôte), écrit credentials.json ; un échec garde l'ancien token"
         },
         {
-            "id": "per host: module, whether a token was obtained, token date; never the value",
-            "message": "per host: module, whether a token was obtained, token date; never the value",
-            "translation": "par hôte : module, token obtenu ou non, date du token ; jamais la valeur"
+            "id": "Per host: module, whether a token was obtained, token date; never the value",
+            "message": "Per host: module, whether a token was obtained, token date; never the value",
+            "translation": "Par hôte : module, token obtenu ou non, date du token ; jamais la valeur"
         },
         {
-            "id": "replaces the PAT of a host declared with --creds static (read on stdin, never as an argument)",
-            "message": "replaces the PAT of a host declared with --creds static (read on stdin, never as an argument)",
-            "translation": "remplace le PAT d'un hôte déclaré avec --creds static (lu sur stdin, jamais en argument)"
+            "id": "Replaces the PAT of a host declared with --creds static (read on stdin, never as an argument)",
+            "message": "Replaces the PAT of a host declared with --creds static (read on stdin, never as an argument)",
+            "translation": "Remplace le PAT d'un hôte déclaré avec --creds static (lu sur stdin, jamais en argument)"
         },
         {
             "id": "Starting",
@@ -3226,9 +3226,9 @@
             ]
         },
         {
-            "id": "script of the command completion, for bash, zsh, fish or nushell",
-            "message": "script of the command completion, for bash, zsh, fish or nushell",
-            "translation": "script de complétion de la commande, pour bash, zsh, fish ou nushell"
+            "id": "Script of the command completion, for bash, zsh, fish or nushell",
+            "message": "Script of the command completion, for bash, zsh, fish or nushell",
+            "translation": "Script de complétion de la commande, pour bash, zsh, fish ou nushell"
         },
         {
             "id": "port {Port} relayed: 127.0.0.1:{Port_1} of the host to the agent-sandbox",
@@ -3254,6 +3254,31 @@
             "id": "port {Port} not relayed: {Err}",
             "message": "port {Port} not relayed: {Err}",
             "translation": "port {Port} non relayé : {Err}"
+        },
+        {
+            "id": "Internal commands of the agent-sandbox",
+            "message": "Internal commands of the agent-sandbox",
+            "translation": "Commandes internes de l'agent-sandbox"
+        },
+        {
+            "id": "State of the agent-sandbox, seen from inside",
+            "message": "State of the agent-sandbox, seen from inside",
+            "translation": "État de l'agent-sandbox, vu de l'intérieur"
+        },
+        {
+            "id": "Login banner of the agent-sandbox",
+            "message": "Login banner of the agent-sandbox",
+            "translation": "Bannière de connexion de l'agent-sandbox"
+        },
+        {
+            "id": "GRPC server of the agent, started beside sshd",
+            "message": "GRPC server of the agent, started beside sshd",
+            "translation": "Serveur gRPC de l'agent, lancé à côté de sshd"
+        },
+        {
+            "id": "Internal tools of the agent-sandbox: state, banner, agent server.",
+            "message": "Internal tools of the agent-sandbox: state, banner, agent server.",
+            "translation": "Outils internes de l'agent-sandbox : état, bannière, serveur de l'agent."
         }
     ]
 }

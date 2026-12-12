@@ -1,7 +1,10 @@
 package cli
 
 import (
+	"bytes"
 	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/boiste/internal/i18n/i18ntest"
+	"github.com/axnic/boiste/internal/store"
 	"strings"
 	"testing"
 )
@@ -64,30 +67,35 @@ func TestRouterOracle(t *testing.T) {
 	}
 }
 
-// TestLanguageFromEnv: BOISTE_LANG=en gives the English messages; unset, or a locale that is not English, the French ones.
+// TestLanguageFromEnv: BOISTE_LANG=fr gives the French messages, LANG=fr_FR too; unset, C, or an English locale the
+// English ones. The environment is the real rule: no default language is added here.
 func TestLanguageFromEnv(t *testing.T) {
+	t.Cleanup(func() { i18n.Init(i18ntest.Env) })
+
 	const english, french = "Drives the boiste agent-sandbox", "Pilote l'agent-sandbox de boiste"
-	// The language is process-wide: the French of the other tests comes back after this one.
-	t.Cleanup(func() { i18n.Init(func(string) string { return "" }) })
 
 	cases := []struct {
 		vars map[string]string
 		want string
 	}{
-		{nil, french},
-		{map[string]string{"LANG": "C"}, french},
+		{nil, english},
+		{map[string]string{"LANG": "C"}, english},
 		{map[string]string{"BOISTE_LANG": "en"}, english},
 		{map[string]string{"LANG": "en_US.UTF-8"}, english},
+		{map[string]string{"BOISTE_LANG": "fr"}, french},
+		{map[string]string{"LANG": "fr_FR.UTF-8"}, french},
 	}
 
 	for _, c := range cases {
-		env, out, _ := fakeEnv(c.vars, "")
+		var out bytes.Buffer
+
+		env := store.Env{Getenv: func(k string) string { return c.vars[k] }, Stdout: &out, Stderr: &bytes.Buffer{}}
 		if code := RunHost([]string{"--help"}, env); code != 0 {
 			t.Fatalf("--help with %v = %d", c.vars, code)
 		}
 
 		if !strings.Contains(out.String(), c.want) {
-			t.Errorf("--help with %v does not contain %q:\n%s", c.vars, c.want, out)
+			t.Errorf("--help with %v does not contain %q:\n%s", c.vars, c.want, out.String())
 		}
 	}
 }
