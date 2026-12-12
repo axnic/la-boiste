@@ -91,6 +91,10 @@ RUN sed -i '1i . /etc/boiste-agent.sh' /etc/bash.bashrc
 #   agent-sandbox cannot change it),
 #   /usr/local/bin (boiste-agent from the build stage, the shell MOTD). The host's boiste is not in the image.
 COPY --from=build /out/boiste-agent /usr/local/bin/boiste-agent
+# zsh completion of boiste-agent in the vendor directory of Debian zsh: /etc/zsh/zshrc runs compinit, and that file is
+# read whatever ~/.zshrc holds, so the dotfiles that replace ~/.zshrc keep it.
+RUN mkdir -p /usr/share/zsh/vendor-completions \
+ && /usr/local/bin/boiste-agent completion zsh > /usr/share/zsh/vendor-completions/_boiste-agent
 COPY images/agent-sandbox/fs/ /
 # The managed Claude profile, at build (it was written at each start): CLAUDE.md, beside the managed-mcp.json that fs/ already
 # holds. The grep refuses a CLAUDE.md that mentions the Orca skills. The dotfiles bring the Claude settings, not the image.
