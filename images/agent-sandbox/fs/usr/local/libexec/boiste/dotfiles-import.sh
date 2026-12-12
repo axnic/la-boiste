@@ -1,8 +1,10 @@
 #!/bin/sh
 # dotfiles-import: imports the dotfiles repo of DOTFILES_REPO into the agent's home, at the build of the agent-sandbox
 # image (the Dockerfile runs it, with the ssh mount: SSH_AUTH_SOCK is the forwarded agent of the host, if any). Nothing from the repo is read at start: the image holds what it imported.
-# `mise bootstrap --from` clones the repo and applies only its [dotfiles] table (--only dotfiles): the packages and the
-# tools stay as the image has them. A failure fails the build, so the image never ships a half-applied home.
+# `mise bootstrap --from` clones the repo and applies its [dotfiles] table (files) and its [tools] table (installed for the
+# agent). Its packages stay out: they need root. The repo's mise.toml then becomes a conf.d file of the agent's mise, so its
+# tools are active: the image's own config.toml, with the tools boiste pins, still wins on a conflict. A failure fails the
+# build, so the image never ships a half-applied home.
 # Nothing to do when DOTFILES_REPO is empty.
 set -eu
 
@@ -29,7 +31,10 @@ rc=0
 setpriv --reuid=1000 --regid=1000 --init-groups \
 	env HOME=/home/agent USER=agent LOGNAME=agent DOTFILES_REPO="$DOTFILES_REPO" SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-}" \
 	PATH=/home/agent/.local/share/mise/shims:/home/agent/.local/bin:/usr/local/bin:/usr/bin:/bin \
-	sh -c 'timeout 600 mise bootstrap --from "$DOTFILES_REPO" --from-dir "$HOME/.local/share/boiste-dotfiles" --only dotfiles --update --yes' || rc=$?
+	sh -c 'timeout 600 mise bootstrap --from "$DOTFILES_REPO" --from-dir "$HOME/.local/share/boiste-dotfiles" --only dotfiles,tools --update --yes \
+	&& mkdir -p "$HOME/.config/mise/conf.d" \
+	&& cp "$HOME/.local/share/boiste-dotfiles/mise.toml" "$HOME/.config/mise/conf.d/dotfiles.toml" \
+	&& mise reshim' || rc=$?
 
 if [ -f "$aside" ]; then
 	if [ -e "$stub" ]; then

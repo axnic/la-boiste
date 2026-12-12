@@ -97,7 +97,7 @@ Le contrôle de santé du conteneur vérifie que sshd écoute et qu'une route pa
 
 Le shell de connexion est zsh. L'image fournit une configuration minimale : `/etc/zsh/zshenv`, `/etc/zsh/zshrc` (PATH, `mise`, historique, invite) et un `~/.zshrc` sans réglage. Le `zshrc` affiche la bannière `boiste-agent motd` à chaque session interactive.
 
-Un dépôt de dotfiles est importé **à la construction de l'image**, pas au démarrage. La variable `DOTFILES_REPO` du fichier `.env` le désigne. Le dépôt est cloné par `mise bootstrap --only dotfiles`. Un dépôt privé en ssh est cloné par l'agent SSH de l'hôte, transmis à la construction. Voir [Appliquer des dotfiles](../../how-to/dotfiles.md).
+Un dépôt de dotfiles est importé **à la construction de l'image**, pas au démarrage. La variable `DOTFILES_REPO` du fichier `.env` le désigne. Le dépôt est cloné par `mise bootstrap --only dotfiles,tools` : ses fichiers sont déployés et ses outils installés. Un dépôt privé en ssh est cloné par l'agent SSH de l'hôte, transmis à la construction. Voir [Appliquer des dotfiles](../../how-to/dotfiles.md).
 
 ## Ce qu'il ne fait pas, et pourquoi
 
