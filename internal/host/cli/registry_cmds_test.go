@@ -14,7 +14,8 @@ import (
 
 	"github.com/axnic/boiste/internal/ui"
 
-	"github.com/alecthomas/kong"
+	"github.com/spf13/cobra"
+	"slices"
 )
 
 // regTestApp returns an App whose paths all sit under a fresh temp dir, the output it prints, and that dir. vars and
@@ -184,43 +185,50 @@ func TestRegistryAddRefusesBadSpecs(t *testing.T) {
 	}
 }
 
-// TestCommandsParseAsDeclared: the Kong tags give the expected arguments and flags, and no flag can carry a token.
+// parseHost parses args against the host tree without running anything: it returns the command found, its positional
+// arguments, and the error of the parse (an unknown flag, a wrong count of arguments).
+func parseHost(args ...string) (*cobra.Command, []string, error) {
+	root := newHostRoot(store.Env{})
+
+	cmd, rest, err := root.Find(args)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if err := cmd.ParseFlags(rest); err != nil {
+		return nil, nil, err
+	}
+
+	rest = cmd.Flags().Args()
+	if err := cmd.ValidateArgs(rest); err != nil {
+		return nil, nil, err
+	}
+
+	return cmd, rest, nil
+}
+
+// TestCommandsParseAsDeclared: the commands take the arguments and flags they declare, and no flag can carry a token.
 func TestCommandsParseAsDeclared(t *testing.T) {
-	type root struct {
-		Registry Registry `cmd:""`
+	cmd, rest, err := parseHost("registry", "add", "ghcr.io/org", "--creds", "static")
+	creds, _ := cmd.Flags().GetString("creds")
+
+	if err != nil || !slices.Equal(rest, []string{"ghcr.io/org"}) || creds != "static" {
+		t.Errorf("registry add: %v, %q, creds %q", err, rest, creds)
 	}
 
-	parse := func(args ...string) (*root, error) {
-		var r root
-
-		p, err := kong.New(&r, kong.Name("boiste"), kong.Exit(func(int) {}))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		_, err = p.Parse(args)
-
-		return &r, err
-	}
-
-	r, err := parse("registry", "add", "ghcr.io/org", "--creds", "static")
-	if err != nil || r.Registry.Add.Spec != "ghcr.io/org" || r.Registry.Add.Creds != "static" {
-		t.Errorf("registry add: %+v, %v", r, err)
-	}
-
-	r, err = parse("registry", "refresh", "ghcr.io")
-	if err != nil || r.Registry.Refresh.Prefix != "ghcr.io" {
-		t.Errorf("registry refresh: %+v, %v", r, err)
+	_, rest, err = parseHost("registry", "refresh", "ghcr.io")
+	if err != nil || !slices.Equal(rest, []string{"ghcr.io"}) {
+		t.Errorf("registry refresh: %v, %q", err, rest)
 	}
 
 	for _, args := range [][]string{{"registry", "list"}, {"registry", "remove", "ghcr.io/org"}, {"registry", "refresh"}, {"registry", "status"}} {
-		if _, err := parse(args...); err != nil {
+		if _, _, err := parseHost(args...); err != nil {
 			t.Errorf("%q: %v", args, err)
 		}
 	}
 	// The token comes on stdin only: no flag carries it.
 	for _, args := range [][]string{{"registry", "add", "ghcr.io/org", "--creds", "static", "--token", "x"}, {"registry", "add", "ghcr.io/org", "--stdin"}} {
-		if _, err := parse(args...); err == nil {
+		if _, _, err := parseHost(args...); err == nil {
 			t.Errorf("%q parsed: a token flag exists", args)
 		}
 	}

@@ -64,10 +64,6 @@ const (
 const vmcpService = "vmcp"
 
 // Supervisor is `boiste supervisor`: the supervisor of the agent-sandbox, which runs on the host. Only its detached start uses it,
-// so it is hidden from the help.
-type Supervisor struct {
-	Run SupervisorRun `cmd:"" help:"boucle du superviseur : API sur socket, arrêt sur inactivité, relais de ports"`
-}
 
 // SupervisorRun is `boiste supervisor run`: the loop of the detached supervisor. Its exit code is the one of supervisor.Run.
 type SupervisorRun struct{}

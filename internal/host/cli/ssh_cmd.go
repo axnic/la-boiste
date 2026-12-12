@@ -54,8 +54,8 @@ func sshSteps(u *ui.UI) (step func(string), finish func(st ui.State)) {
 // agent-sandbox's sshd. Host and Port are that sshd, on loopback by default. ssh owns stdin and stdout: only the relay
 // bytes go to stdout.
 type Ssh struct {
-	Host string `arg:"" optional:"" default:"127.0.0.1" help:"hôte de sshd de l'agent-sandbox (défaut 127.0.0.1)"`
-	Port int    `arg:"" optional:"" env:"BOISTE_SSH_PORT" default:"2222" help:"port de sshd de l'agent-sandbox (défaut BOISTE_SSH_PORT, sinon 2222)"`
+	Host string
+	Port int
 }
 
 // Run is `boiste ssh`.

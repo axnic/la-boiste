@@ -14,16 +14,15 @@ Source : `go.mod` et `go.sum`, licences lues dans le cache de modules (`go env G
 
 | Module                            | Version | Type                     | Licence      | Source                               |
 | --------------------------------- | ------- | ------------------------ | ------------ | ------------------------------------ |
-| `github.com/alecthomas/kong`      | v1.17.0 | direct                   | MIT          | <https://github.com/alecthomas/kong>   |
+| `github.com/spf13/cobra`          | v1.10.2 | direct                   | Apache-2.0   | <https://github.com/spf13/cobra>       |
+| `github.com/spf13/pflag`          | v1.0.9  | indirecte (cobra)        | BSD-3-Clause | <https://github.com/spf13/pflag>       |
+| `github.com/inconshreveable/mousetrap` | v1.1.0 | indirecte (cobra, Windows) | Apache-2.0 | <https://github.com/inconshreveable/mousetrap> |
 | `golang.org/x/sys`                | v0.47.0 | direct                   | BSD-3-Clause | <https://pkg.go.dev/golang.org/x/sys>  |
-| `github.com/alecthomas/assert/v2` | v2.11.0 | test uniquement (go.sum) | MIT          | <https://github.com/alecthomas/assert> |
-| `github.com/alecthomas/repr`      | v0.5.2  | test uniquement (go.sum) | MIT          | <https://github.com/alecthomas/repr>   |
-| `github.com/hexops/gotextdiff`    | v1.0.3  | test uniquement (go.sum) | BSD-3-Clause | <https://github.com/hexops/gotextdiff> |
 
 Notes :
 
-- Dépendances indirectes : `go list -m all` ne liste que les cinq modules ci-dessus. `assert/v2`, `repr` et `gotextdiff` sont tirés par les dépendances de test de `kong` et ne sont pas liés dans les binaires livrés.
-- Les licences ont été identifiées d'après l'en-tête des fichiers `COPYING` / `LICENSE` du cache de modules (MIT pour les modules `alecthomas`, texte BSD « The Go Authors » pour `golang.org/x/sys` et `hexops/gotextdiff`). Le numéro de clause BSD (3) est déduit du texte standard de Go (à vérifier pour `gotextdiff`, dont seul le début du fichier a été lu).
+- Dépendances indirectes : `go list -m all` liste les modules ci-dessus, plus les modules de test de la chaîne d'outils. Seuls ceux qui sont liés dans les binaires livrés figurent ici.
+- Les licences ont été lues dans les fichiers `LICENSE` du cache de modules (Apache-2.0 pour `cobra` et `mousetrap`, BSD-3-Clause pour `pflag`).
 - La chaîne de compilation Go (image `golang`, licence BSD-3-Clause) est listée en section 2.
 
 ## 2. Images et logiciels de l'image

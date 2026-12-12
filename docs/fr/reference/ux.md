@@ -56,14 +56,14 @@ Règles :
 
 | Sortie                   | Forme                                                                                                                                  |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `--help`                 | Texte de Kong (la bibliothèque qui lit la ligne de commande), en français. Code 0.                                                     |
-| Erreur d'usage           | Texte de Kong sur stderr, code 2.                                                                                                      |
+| `--help`                 | Texte de cobra (la bibliothèque qui lit la ligne de commande). Code 0.                                                     |
+| Erreur d'usage           | Message de cobra sur stderr, code 2.                                                                                                      |
 | `ssh`                    | stdout porte seulement les octets du relais ssh. Un échec donne une ligne `boiste: <message>` sur stderr. Voir [ux/ssh.md](ux/ssh.md). |
 | `wake`                   | Aucune sortie. Un échec donne une ligne `<message>` sur stderr, précédée de `boiste:`. Voir [ux/wake.md](ux/wake.md).                 |
 | `supervisor run`         | Lignes de journal datées, sans symbole, sur stderr. Voir [ux/supervisor.md](ux/supervisor.md).                                         |
 | Erreur avant l'enveloppe | Une ligne `<binaire>: <message>` sur stderr, code 1. Un message qui commence déjà par `boiste` n'est pas précédé du nom du binaire.    |
 
-Le décor de Kong (`Usage:`, `Flags:`, `Commands:`, les noms d'arguments entre `<>`) reste en anglais. Les textes d'aide des commandes sont en français.
+Le décor de cobra (`Usage:`, `Flags:`, `Available Commands:`) et ses messages d'usage restent en anglais pour l'instant ; la phase d'i18n les traduira. Les textes d'aide des commandes sont en français.
 
 ### Bannière de `boiste-agent motd`
 

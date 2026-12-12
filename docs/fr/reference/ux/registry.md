@@ -2,7 +2,7 @@
 
 Cette fiche décrit ce que les six sous-commandes de `boiste registry` écrivent à l'écran.
 
-Lieu : hôte. Aucune sous-commande ne pose de question. Les erreurs sont écrites dans l'enveloppe, sur stdout. Une erreur d'usage de Kong est hors enveloppe, avec le code 2.
+Lieu : hôte. Aucune sous-commande ne pose de question. Les erreurs sont écrites dans l'enveloppe, sur stdout. Une erreur d'usage de cobra est hors enveloppe, avec le code 2.
 
 Pages liées : [règles communes](../ux.md), [commandes](../cli-utilisateur.md#registry), [ajouter un registre](../../how-to/registry.md), [composant registre](../../explanation/composants/registry.md).
 

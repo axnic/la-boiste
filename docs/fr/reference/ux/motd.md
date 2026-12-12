@@ -70,7 +70,7 @@ Le serveur n'est pas lancé, ou le certificat du CLI manque. Une seule ligne de 
 
 ### V5 : erreur d'usage
 
-Option ou argument inconnu : texte d'usage de Kong, hors enveloppe, stderr, code 2.
+Option ou argument inconnu : message d'usage de cobra, hors enveloppe, stderr, code 2.
 
 `boiste motd` n'existe pas : sur l'hôte, `motd` est une commande inconnue (code 2). `boiste-agent motd` lancé sur l'hôte affiche la vue V3.
 

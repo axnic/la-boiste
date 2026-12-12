@@ -53,13 +53,6 @@ var (
 // rowState colors the glyph of a row of the list: ✓ green when linked or healthy, ✗ red when unhealthy, ▲ yellow when skipped.
 var rowState = map[mcp.Kind]ui.State{mcp.Healthy: ui.OK, mcp.Linked: ui.OK, mcp.Unhealthy: ui.KO, mcp.Skipped: ui.Warn}
 
-// Mcp is `boiste mcp`: the non-interactive sub-commands, for the owner and for scripts.
-type Mcp struct {
-	Add    McpAdd    `cmd:"" help:"ajoute un serveur MCP (par son URL) au vMCP et redémarre le vMCP"`
-	List   McpList   `cmd:"" help:"liste les entrées de mcp.json avec leur état, sans rien modifier"`
-	Remove McpRemove `cmd:"" help:"retire un backend, régénère vmcp.yaml et redémarre le vMCP"`
-}
-
 // summary counts the entries of the list: the ones the vMCP reports healthy and unhealthy, and the linked ones it
 // reports nothing about (no status: the supervisor is not running). Skipped entries are not counted.
 func summary(rows []mcp.Row) string {
@@ -131,8 +124,8 @@ func (c *McpList) Run(app *clirun.App) error {
 
 // McpAdd is `boiste mcp add <nom> <url>`.
 type McpAdd struct {
-	Name string `arg:"" help:"nom du backend (minuscules, chiffres, -)"`
-	URL  string `arg:"" help:"URL du serveur MCP"`
+	Name string
+	URL  string
 }
 
 // Run links the URL to the vMCP (addEntry: validation, write, restart).
@@ -151,7 +144,7 @@ func (c *McpAdd) Run(app *clirun.App) error {
 
 // McpRemove is `boiste mcp remove <nom>`.
 type McpRemove struct {
-	Name string `arg:"" help:"nom du backend à retirer"`
+	Name string
 }
 
 // Run removes the backend and restarts the vMCP, which stops when none is left (mcp.Remove).

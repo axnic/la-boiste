@@ -52,12 +52,13 @@ func TestRouterOracle(t *testing.T) {
 		}
 	}
 
-	env, out, _ := fakeEnv(nil, "")
-	RunHost([]string{"--help"}, env)
+	// The help of each group names its sub-commands.
+	for _, c := range []struct{ group, want string }{{"mcp", "list"}, {"registry", "refresh"}, {"registry", "status"}} {
+		env, out, _ := fakeEnv(nil, "")
+		RunHost([]string{c.group, "--help"}, env)
 
-	for _, want := range []string{"mcp list", "registry refresh", "registry status"} {
-		if !strings.Contains(out.String(), want) {
-			t.Errorf("the host root lacks %q:\n%s", want, out)
+		if !strings.Contains(out.String(), c.want) {
+			t.Errorf("the help of %q lacks %q:\n%s", c.group, c.want, out)
 		}
 	}
 }

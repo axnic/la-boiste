@@ -29,8 +29,8 @@ const (
 // Up is `boiste up`: it checks the keys and the registry files, then the supervisor recreates the agent-sandbox. It refuses
 // while sessions are open, unless force.
 type Up struct {
-	Upgrade bool `help:"reconstruit les images, images de base retéléchargées ; les binaires se font avant, par mise run upgrade"`
-	Force   bool `help:"lance malgré les sessions ouvertes"`
+	Upgrade bool
+	Force   bool
 }
 
 // Run starts the agent-sandbox (boiste up).

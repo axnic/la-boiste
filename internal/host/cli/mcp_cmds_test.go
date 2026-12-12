@@ -7,7 +7,6 @@ import (
 	"github.com/axnic/boiste/internal/mcp"
 	"github.com/axnic/boiste/internal/rpc"
 	"github.com/axnic/boiste/internal/store"
-	"io"
 	"io/fs"
 	"maps"
 	"os"
@@ -18,7 +17,7 @@ import (
 
 	"github.com/axnic/boiste/internal/ui"
 
-	"github.com/alecthomas/kong"
+	"context"
 )
 
 // newMcpApp returns a Mac App whose paths all live in a temporary directory. That directory is also HOME, so
@@ -99,11 +98,6 @@ func fakeValidate(t *testing.T, err error) {
 	validateVMCP = func(string) error { return err }
 
 	t.Cleanup(func() { validateVMCP = old })
-}
-
-// mcpRoot is the root the Mcp tree sits in, as the root CLI will hold it.
-type mcpRoot struct {
-	Mcp Mcp `cmd:""`
 }
 
 // errTest is the failure the fakes return.
@@ -311,29 +305,17 @@ func TestMcpAddWarnsSessionsCut(t *testing.T) {
 	}
 }
 
-// runMcp parses args under the mcp root, as the root CLI does, and runs the selected command against app.
+// runMcp runs args through the host command tree, against app, as the binary does.
 func runMcp(t *testing.T, app *clirun.App, args ...string) error {
 	t.Helper()
 
-	var root mcpRoot
-
-	parser, err := kong.New(&root, kong.Name("boiste"), kong.Writers(io.Discard, io.Discard), kong.Exit(func(int) {}))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	ctx, err := parser.Parse(args)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return ctx.Run(app)
+	return clirun.Invoke(clirun.WithApp(context.Background(), app), newHostRoot(store.Env{}), args...)
 }
 
 const listTwo = `{"mcpServers": {"alpha": {"url": "http://example.test/alpha/mcp"}, "beta": {"command": "npx", "args": ["-y", "beta-server"]}}}`
 
-// TestMcpKongRoutes: each sub-command reaches its command and does its work, and mcp alone is not a command.
-func TestMcpKongRoutes(t *testing.T) {
+// TestMcpRoutes: each sub-command reaches its command and does its work, and mcp alone runs nothing.
+func TestMcpRoutes(t *testing.T) {
 	fakeValidate(t, nil)
 
 	cases := []struct {
@@ -361,15 +343,16 @@ func TestMcpKongRoutes(t *testing.T) {
 		})
 	}
 
-	var root mcpRoot
+	// mcp alone is a usage error that runs nothing: there is no interactive menu.
+	app, _ := newMcpApp(t, nil, "mac.local")
+	runs := fakeRefresh(t)
 
-	parser, err := kong.New(&root, kong.Name("boiste"), kong.Writers(io.Discard, io.Discard), kong.Exit(func(int) {}))
-	if err != nil {
-		t.Fatal(err)
+	if err := runMcp(t, app, "mcp"); err == nil {
+		t.Error("mcp alone parsed: a sub-command is required")
 	}
 
-	if _, err := parser.Parse([]string{"mcp"}); err == nil {
-		t.Error("mcp with no sub-command parsed: the interactive menu is gone")
+	if len(*runs) != 0 {
+		t.Errorf("mcp alone ran %d commands; want none", len(*runs))
 	}
 }
 

@@ -18,16 +18,7 @@ import (
 	"github.com/axnic/boiste/internal/store"
 	"github.com/axnic/boiste/internal/supervisor"
 	"github.com/axnic/boiste/internal/ui"
-
-	"github.com/alecthomas/kong"
 )
-
-// testCLI mirrors the root CLI for the commands of this package: Kong parses them and calls Run(app *App).
-type testCLI struct {
-	Supervisor Supervisor `cmd:""`
-	Wake       Wake       `cmd:""`
-	Ssh        Ssh        `cmd:""`
-}
 
 // swapVar sets *p to v until the test ends.
 func swapVar[T any](t *testing.T, p *T, v T) {
@@ -67,23 +58,11 @@ func supervisorTestApp(t *testing.T, vars map[string]string, host string) (*clir
 	return app, errw
 }
 
-// runWithKong parses args with the test CLI, then runs the selected command with app, as the root will.
-func runWithKong(t *testing.T, app *clirun.App, args ...string) error {
+// runWithCLI runs args through the host command tree, against app: the tests reach the commands as the binary does.
+func runWithCLI(t *testing.T, app *clirun.App, args ...string) error {
 	t.Helper()
 
-	var cli testCLI
-
-	parser, err := kong.New(&cli, kong.Name("boiste"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	ctx, err := parser.Parse(args)
-	if err != nil {
-		t.Fatalf("parse %v: %v", args, err)
-	}
-
-	return ctx.Run(app)
+	return clirun.Invoke(clirun.WithApp(context.Background(), app), newHostRoot(store.Env{}), args...)
 }
 
 func TestSupervisorRunExitStatus(t *testing.T) {
@@ -209,13 +188,13 @@ func TestSupervisorRunIdleMinutes(t *testing.T) {
 	}
 }
 
-func TestSupervisorRunParsesWithKong(t *testing.T) {
+func TestSupervisorRunParsesAsDeclared(t *testing.T) {
 	fakeSeams(t)
 	app, _ := supervisorTestApp(t, nil, "laptop.local")
 	swapVar(t, &supervisorRun, func(supervisor.Config) (int, error) { return supervisor.ExitIdle, nil })
 
 	var st clirun.ExitStatusError
-	if err := runWithKong(t, app, "supervisor", "run"); !errors.As(err, &st) || st.Code != supervisor.ExitIdle {
+	if err := runWithCLI(t, app, "supervisor", "run"); !errors.As(err, &st) || st.Code != supervisor.ExitIdle {
 		t.Fatalf("supervisor run: err = %v, want clirun.ExitStatusError{%d}", err, supervisor.ExitIdle)
 	}
 

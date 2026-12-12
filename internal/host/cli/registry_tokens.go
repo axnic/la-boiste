@@ -60,7 +60,7 @@ func ghModule(app *clirun.App) registry.Module {
 // RegistryRefresh is `boiste registry refresh [PREFIX]`: it asks the modules for new tokens now, and writes credentials.json.
 // A failure keeps the previous token.
 type RegistryRefresh struct {
-	Prefix string `arg:"" optional:"" help:"hôte ou hôte/préfixe déclaré : ne redemande que le token de cet hôte"`
+	Prefix string
 }
 
 // Run refreshes the tokens, or only the one of the host of Prefix.
@@ -210,7 +210,7 @@ func readPAT(app *clirun.App, creds, spec string) ([]byte, error) {
 // RegistryToken is `boiste registry token HOST`: it replaces the personal access token of a host declared with
 // --creds static. The token is read on stdin, never taken as an argument.
 type RegistryToken struct {
-	Host string `arg:"" help:"hôte déclaré avec --creds static, ex. ghcr.io ; le token est lu sur stdin"`
+	Host string
 }
 
 // Run stores the token read on stdin for Host, and refreshes it for zot.

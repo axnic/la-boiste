@@ -23,16 +23,6 @@ var knownModules = map[string]bool{"gcr": true, "static": true, "gh": true}
 
 const zotReload = "le superviseur recrée le registre, à la fermeture des sessions si une est ouverte."
 
-// Registry is `boiste registry`.
-type Registry struct {
-	List    RegistryList    `cmd:"" help:"registres déclarés (section registries de config.json)"`
-	Add     RegistryAdd     `cmd:"" help:"ajoute un préfixe"`
-	Remove  RegistryRemove  `cmd:"" help:"retire un préfixe"`
-	Refresh RegistryRefresh `cmd:"" help:"redemande les tokens maintenant (tous, ou ceux d'un hôte), écrit credentials.json ; un échec garde l'ancien token"`
-	Status  RegistryStatus  `cmd:"" help:"par hôte : module, token obtenu ou non, date du token ; jamais la valeur"`
-	Token   RegistryToken   `cmd:"" help:"remplace le PAT d'un hôte déclaré avec --creds static (lu sur stdin, jamais en argument)"`
-}
-
 // RegistryList is `boiste registry list`: the registries declared in the registries section of config.json.
 type RegistryList struct{}
 
@@ -77,8 +67,8 @@ func (c *RegistryList) Run(app *clirun.App) error {
 
 // RegistryAdd is `boiste registry add SPEC`: it adds a prefix to the declared registries.
 type RegistryAdd struct {
-	Spec  string `arg:"" help:"hôte/préfixe, ex. ghcr.io/org/depot"`
-	Creds string `help:"module de tokens : gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) ou static (PAT lu sur stdin à la première déclaration, puis réutilisé ; jamais en argument) ; défaut : gcr pour un hôte GCR, sinon anonyme"`
+	Spec  string
+	Creds string
 }
 
 // Run adds Spec to the declared registries. With --creds static, the token is read on stdin first: nothing is written when
@@ -152,7 +142,7 @@ func (c *RegistryAdd) Run(app *clirun.App) error {
 
 // RegistryRemove is `boiste registry remove SPEC`: it removes a prefix from the declared registries.
 type RegistryRemove struct {
-	Spec string `arg:"" help:"hôte/préfixe à retirer"`
+	Spec string
 }
 
 // dropToken removes the personal token of a host that no prefix uses any more: nothing reads it then.

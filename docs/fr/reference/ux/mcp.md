@@ -6,7 +6,7 @@ Lieu : hôte. Aucune de ces commandes ne pose de question. `boiste mcp` seul aff
 
 Pages liées : [règles communes](../ux.md), [commandes](../cli-utilisateur.md#mcp), [exposer ses MCP](../../how-to/mcp.md), [vMCP](../../explanation/composants/vmcp.md).
 
-Les erreurs sont écrites dans l'enveloppe, sur stdout. Seules les erreurs d'usage de Kong sont hors enveloppe (code 2).
+Les erreurs sont écrites dans l'enveloppe, sur stdout. Seules les erreurs d'usage de cobra sont hors enveloppe (code 2).
 
 ## mcp list
 
@@ -79,4 +79,4 @@ Un nom absent de `mcp.json` donne `✗  Retrait de <nom> : pas de backend "<nom>
 | `add`, `remove` | validation refusée                     | `✗` avec le détail, rien d'écrit    | 1    |
 | `add`, `remove` | écritures faites, vMCP mis à jour      | résumé de succès                    | 0    |
 | `add`, `remove` | écritures faites, mise à jour en échec | `✗` et résumé d'échec               | 1    |
-| toutes          | argument manquant                      | erreur d'usage de Kong              | 2    |
+| toutes          | argument manquant                      | erreur d'usage de cobra              | 2    |
