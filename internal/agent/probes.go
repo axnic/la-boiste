@@ -5,6 +5,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/axnic/boiste/internal/i18n"
 	"maps"
@@ -58,6 +59,14 @@ func vmcp(ctx context.Context, url string) (*rpc.Check, []mcpclient.Tool) {
 
 	cl, err := mcpclient.Open(ctx, url)
 	if err != nil {
+		// No vmcp container means no DNS name: the vMCP is not deployed, which the supervisor reports as no MCP linked.
+		var dnsErr *net.DNSError
+		if errors.As(err, &dnsErr) && dnsErr.IsNotFound {
+			c.Verdict, c.Detail = rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("no MCP linked")
+
+			return c, nil
+		}
+
 		return fail(c, i18n.Sprintf("unreachable on %s: %s", topology.VMCPAddr, err.Error())), nil
 	}
 
