@@ -3362,6 +3362,26 @@
             "id": "registry",
             "message": "registry",
             "translation": "registre"
+        },
+        {
+            "id": "user",
+            "message": "user",
+            "translation": "utilisateur"
+        },
+        {
+            "id": "disk (~/work)",
+            "message": "disk (~/work)",
+            "translation": "disque (~/work)"
+        },
+        {
+            "id": "repositories",
+            "message": "repositories",
+            "translation": "dépôts"
+        },
+        {
+            "id": "load",
+            "message": "load",
+            "translation": "charge"
         }
     ]
 }

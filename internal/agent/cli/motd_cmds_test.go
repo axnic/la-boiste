@@ -17,7 +17,7 @@ func TestMotdInSandboxShowsUnreachableAgent(t *testing.T) {
 	}
 
 	text := out.String()
-	for _, want := range []string{"Bienvenue dans", "Utilisateur", "@boiste", "agent", "injoignable"} {
+	for _, want := range []string{"Bienvenue dans", "utilisateur", "@boiste", "agent", "injoignable"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q in:\n%s", want, text)
 		}
@@ -36,7 +36,7 @@ func TestMotdRunsWithoutRepoInSandbox(t *testing.T) {
 		t.Fatalf("exit %d, stderr %q", code, errOut.String())
 	}
 
-	if !strings.Contains(out.String(), "Utilisateur") {
+	if !strings.Contains(out.String(), "utilisateur") {
 		t.Errorf("no banner:\n%s", out.String())
 	}
 }

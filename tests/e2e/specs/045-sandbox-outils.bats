@@ -37,7 +37,7 @@ load '../lib/common'
 @test "motd affiche l'utilisateur, les contrôles de l'agent, le disque et la charge ; il sort en 0 même si l'agent est injoignable" {
   run sandbox_exec env BOISTE_LANG=fr boiste-agent motd
   [ "$status" -eq 0 ]
-  for label in "Utilisateur" "agent" "Disque (~/work)" "Charge"; do
+  for label in "utilisateur" "agent" "disque (~/work)" "charge"; do
     [[ "$output" == *"$label"* ]]
   done
 }

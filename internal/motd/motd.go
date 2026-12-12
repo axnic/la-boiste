@@ -27,7 +27,7 @@ func Render(in Input) string {
 
 	u := ui.Plain(&buf, in.Color)
 	u.Header(i18n.Sprintf("Welcome to"), i18n.Sprintf("the boiste agent-sandbox"))
-	u.Line(ui.Line{State: ui.Info, Label: i18n.Sprintf("User"), Text: in.User + "@" + in.Host})
+	u.Line(ui.Line{State: ui.Info, Label: i18n.Sprintf("user"), Text: in.User + "@" + in.Host})
 
 	for _, c := range in.Checks {
 		u.Line(CheckLine(c))
@@ -68,16 +68,19 @@ func info(u *ui.UI, f agent.Facts) {
 	u.Gap()
 
 	if d := f.Disk; d != nil {
-		u.Line(ui.Line{
-			State: ui.Info, Label: i18n.Sprintf("Disk (~/work)"),
-			Text: i18n.Sprintf("%s used, %s free", human(d.UsedKiB), human(d.AvailKiB)),
-			More: []string{u.Bar(d.UsedKiB, d.SizeKiB, 20) + "  / " + human(d.SizeKiB)},
-		})
-		u.Line(ui.Line{State: ui.Info, Label: i18n.Sprintf("Repositories"), Text: i18n.Sprintf("%d in ~/work", f.Repos)})
+		u.Line(ui.Line{State: ui.Info, Label: i18n.Sprintf("repositories"), Text: i18n.Sprintf("%d in ~/work", f.Repos)})
 	}
 
 	if f.Load != "" {
-		u.Line(ui.Line{State: ui.Info, Label: i18n.Sprintf("Load"), Text: f.Load})
+		u.Line(ui.Line{State: ui.Info, Label: i18n.Sprintf("load"), Text: f.Load})
+	}
+
+	if d := f.Disk; d != nil {
+		u.Line(ui.Line{
+			State: ui.Info, Label: i18n.Sprintf("disk (~/work)"),
+			Text: i18n.Sprintf("%s used, %s free", human(d.UsedKiB), human(d.AvailKiB)),
+			More: []string{u.Bar(d.UsedKiB, d.SizeKiB, 20) + "  / " + human(d.SizeKiB)},
+		})
 	}
 }
 

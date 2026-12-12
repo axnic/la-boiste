@@ -38,363 +38,363 @@ func init() {
 }
 
 var messageKeyToIndex = map[string]int{
-	"%d MCP reachable, %d failing":                      19,
+	"%d MCP reachable, %d failing":                      20,
 	"%d failure(s): %s":                                 254,
-	"%d host(s) with token.":                            82,
-	"%d host(s) without refreshed token.":               97,
-	"%d host(s) without token.":                         81,
-	"%d in ~/work":                                      187,
+	"%d host(s) with token.":                            83,
+	"%d host(s) without refreshed token.":               98,
+	"%d host(s) without token.":                         82,
+	"%d in ~/work":                                      186,
 	"%d port(s) relayed":                                241,
-	"%d prefix(es) declared.":                           47,
+	"%d prefix(es) declared.":                           48,
 	"%d session(s) open: no stop":                       244,
 	"%d session(s) open: stop refused":                  271,
 	"%d session(s) open: up refused (--force to force)": 278,
-	"%d token(s) written.":                              72,
-	"%d tool(s)":                                        4,
-	"%s : failed":                                       13,
-	"%s : give a sub-command":                           16,
-	"%s connected":                                      11,
-	"%s failed: see above.":                             14,
-	"%s is not declared with the static module":         201,
-	"%s linked to the vMCP.":                            27,
-	"%s not connected (claude mcp add)":                 10,
-	"%s removed":                                        30,
-	"%s removed, no backend left":                       29,
-	"%s removed.":                                       33,
-	"%s removed. The vMCP is stopped: no backend.":      32,
-	"%s unreachable":                                    8,
-	"%s used, %s free":                                  185,
-	"%s.prefixes: %q glob forbidden":                    212,
-	"%s/%s: already covered by %s/%s":                   51,
-	"%s/%s: already present":                            50,
-	"%s: %s":                                            38,
-	"%s: %v":                                            174,
-	"%s: absent":                                        61,
-	"%s: headers refused on a URL entry":                173,
-	"%s: neither command nor URL":                       175,
+	"%d token(s) written.":                              73,
+	"%d tool(s)":                                        5,
+	"%s : failed":                                       14,
+	"%s : give a sub-command":                           17,
+	"%s connected":                                      12,
+	"%s failed: see above.":                             15,
+	"%s is not declared with the static module":         202,
+	"%s linked to the vMCP.":                            28,
+	"%s not connected (claude mcp add)":                 11,
+	"%s removed":                                        31,
+	"%s removed, no backend left":                       30,
+	"%s removed.":                                       34,
+	"%s removed. The vMCP is stopped: no backend.":      33,
+	"%s unreachable":                                    9,
+	"%s used, %s free":                                  189,
+	"%s.prefixes: %q glob forbidden":                    213,
+	"%s/%s: already covered by %s/%s":                   52,
+	"%s/%s: already present":                            51,
+	"%s: %s":                                            39,
+	"%s: %v":                                            175,
+	"%s: absent":                                        62,
+	"%s: headers refused on a URL entry":                174,
+	"%s: neither command nor URL":                       176,
 	"%s: recreation deferred, %d session(s) open":       276,
 	"%s: recreation: %v":                                277,
-	"%s: saved outside the repository (mode 600)":       85,
-	"%s: the module %q does not accept %s":              213,
-	", %d unknown status":                               20,
-	".host: missing, or glob forbidden":                 211,
-	"0 host(s) with token.":                             75,
-	"127.0.0.1:%s of the host unusable: %v":             225,
+	"%s: saved outside the repository (mode 600)":       86,
+	"%s: the module %q does not accept %s":              214,
+	", %d unknown status":                               21,
+	".host: missing, or glob forbidden":                 212,
+	"0 host(s) with token.":                             76,
+	"127.0.0.1:%s of the host unusable: %v":             226,
 	"API server: %v":                                    260,
-	"Adding":                                            25,
-	"Adds a prefix":                                     116,
-	"Adds an MCP server (by its URL) to the vMCP and restarts the vMCP":                                           112,
-	"Asks for the tokens now (all, or those of one host), writes credentials.json; a failure keeps the old token": 120,
-	"BOISTE_IDLE_MINUTES: positive integer expected, got %q":                                                      156,
-	"BOISTE_SSH_PORT is not a number: %q":                                                                         109,
-	"Builds and starts the agent-sandbox":                                                                         99,
-	"Declared registries (registries section of config.json)":                                                     118,
-	"Disk (~/work)": 184,
-	"Drives the boiste agent-sandbox, its MCP servers and its supervisor from the host.":                    98,
-	"Idle timer: starts the supervisor if needed and restarts its delay":                                    104,
-	"Internal ssh command: opens a session, starts the agent-sandbox if needed, then relays the connection": 107,
-	"Lists the mcp.json entries with their state, without changing anything":                                113,
-	"Load":        188,
-	"MCP servers": 22,
-	"Manages the MCP servers linked to the vMCP":                         111,
-	"Manages the OCI registries the agent-sandbox can read, through zot": 115,
-	"No entry in mcp.json": 24,
-	"No host with token: the registries are read without authentication": 74,
-	"No registry: zot serves nothing":                                    46,
-	"No token refreshed.":                                                70,
-	"No token saved.":                                                    84,
-	"Nothing to remove.":                                                 62,
-	"Nothing to write.":                                                  53,
-	"OCI registries":                                                     43,
-	"Per host: module, whether a token was obtained, token date; never the value": 121,
-	"Preparing the registry files: failure":                                       126,
-	"Preparing the registry files: ready":                                         127,
-	"Registries unreadable.":                                                      45,
-	"Registry added.":                                                             58,
-	"Registry not added.":                                                         49,
-	"Registry not removed.":                                                       59,
-	"Registry removed.":                                                           64,
-	"Removes a backend, regenerates vmcp.yaml and restarts the vMCP":              114,
-	"Removes a prefix":                                                            119,
-	"Removing":                                                                    28,
-	"Replaces the PAT of a host declared with --creds static (read on stdin, never as an argument)": 122,
-	"Repositories": 186,
-	"SSH certificate expired on %s: run `%s`":                          146,
-	"SSH certificate missing: run `%s`":                                142,
-	"SSH certificate unreadable: %s":                                   143,
-	"SSH certificate unreadable: end date %q":                          145,
-	"SSH certificate unreadable: no end date":                          144,
-	"SSH certificate valid until %s, less than 30 days: run `%s`":      147,
-	"Script of the command completion, for bash, zsh, fish or nushell": 15,
-	"Starting":                   123,
-	"Starting the agent-sandbox": 128,
-	"State KO: see above.":       151,
-	"State OK.":                  152,
-	"State of":                   149,
-	"State of the agent-sandbox, as the supervisor sees it": 103,
-	"Stopping":                133,
-	"Stopping the containers": 135,
-	"Stopping the supervisor": 137,
-	"Stops the whole stack (volumes kept), then the supervisor":             102,
-	"Supervisor loop: API on a socket, stop when idle, port relays":         106,
-	"Supervisor of the agent-sandbox (started in the background by boiste)": 105,
-	"Supervisor stopped: run %s.":                                           150,
-	"To check: %s.":                                                         132,
-	"Token of %s":                                                           83,
-	"Token of %s (%s)":                                                      95,
-	"Token of %s (%s): %s":                                                  94,
-	"Token of %s replaced.":                                                 89,
-	"Token of %s: %s":                                                       88,
-	"Token of %s: previous token kept":                                      96,
-	"Tokens":                                                                68,
-	"Tokens state unreadable.":                                              73,
-	"URL: credentials in the URL refused (user:pass@)":                      169,
-	"URL: host missing":                                                     168,
-	"URL: parameter %q refused (sensitive name)":                            170,
-	"URL: scheme %q refused (http or https)":                                167,
-	"Update done.":                                                          131,
-	"Updating":                                                              124,
-	"Updating the vMCP":                                                     35,
-	"User":                                                                  183,
+	"Adding":                                            26,
+	"Adds a prefix":                                     117,
+	"Adds an MCP server (by its URL) to the vMCP and restarts the vMCP":                                           113,
+	"Asks for the tokens now (all, or those of one host), writes credentials.json; a failure keeps the old token": 121,
+	"BOISTE_IDLE_MINUTES: positive integer expected, got %q":                                                      157,
+	"BOISTE_SSH_PORT is not a number: %q":                                                                         110,
+	"Builds and starts the agent-sandbox":                                                                         100,
+	"Declared registries (registries section of config.json)":                                                     119,
+	"Drives the boiste agent-sandbox, its MCP servers and its supervisor from the host.":                          99,
+	"Idle timer: starts the supervisor if needed and restarts its delay":                                          105,
+	"Internal ssh command: opens a session, starts the agent-sandbox if needed, then relays the connection":       108,
+	"Lists the mcp.json entries with their state, without changing anything":                                      114,
+	"MCP servers": 23,
+	"Manages the MCP servers linked to the vMCP":                         112,
+	"Manages the OCI registries the agent-sandbox can read, through zot": 116,
+	"No entry in mcp.json": 25,
+	"No host with token: the registries are read without authentication": 75,
+	"No registry: zot serves nothing":                                    47,
+	"No token refreshed.":                                                71,
+	"No token saved.":                                                    85,
+	"Nothing to remove.":                                                 63,
+	"Nothing to write.":                                                  54,
+	"OCI registries":                                                     44,
+	"Per host: module, whether a token was obtained, token date; never the value": 122,
+	"Preparing the registry files: failure":                                       127,
+	"Preparing the registry files: ready":                                         128,
+	"Registries unreadable.":                                                      46,
+	"Registry added.":                                                             59,
+	"Registry not added.":                                                         50,
+	"Registry not removed.":                                                       60,
+	"Registry removed.":                                                           65,
+	"Removes a backend, regenerates vmcp.yaml and restarts the vMCP":              115,
+	"Removes a prefix":                                                            120,
+	"Removing":                                                                    29,
+	"Replaces the PAT of a host declared with --creds static (read on stdin, never as an argument)": 123,
+	"SSH certificate expired on %s: run `%s`":                                                       147,
+	"SSH certificate missing: run `%s`":                                                             143,
+	"SSH certificate unreadable: %s":                                                                144,
+	"SSH certificate unreadable: end date %q":                                                       146,
+	"SSH certificate unreadable: no end date":                                                       145,
+	"SSH certificate valid until %s, less than 30 days: run `%s`":                                   148,
+	"Script of the command completion, for bash, zsh, fish or nushell":                              16,
+	"Starting":                   124,
+	"Starting the agent-sandbox": 129,
+	"State KO: see above.":       152,
+	"State OK.":                  153,
+	"State of":                   150,
+	"State of the agent-sandbox, as the supervisor sees it": 104,
+	"Stopping":                134,
+	"Stopping the containers": 136,
+	"Stopping the supervisor": 138,
+	"Stops the whole stack (volumes kept), then the supervisor":             103,
+	"Supervisor loop: API on a socket, stop when idle, port relays":         107,
+	"Supervisor of the agent-sandbox (started in the background by boiste)": 106,
+	"Supervisor stopped: run %s.":                                           151,
+	"To check: %s.":                                                         133,
+	"Token of %s":                                                           84,
+	"Token of %s (%s)":                                                      96,
+	"Token of %s (%s): %s":                                                  95,
+	"Token of %s replaced.":                                                 90,
+	"Token of %s: %s":                                                       89,
+	"Token of %s: previous token kept":                                      97,
+	"Tokens":                                                                69,
+	"Tokens state unreadable.":                                              74,
+	"URL: credentials in the URL refused (user:pass@)":                      170,
+	"URL: host missing":                                                     169,
+	"URL: parameter %q refused (sensitive name)":                            171,
+	"URL: scheme %q refused (http or https)":                                168,
+	"Update done.":                                                          132,
+	"Updating":                                                              125,
+	"Updating the vMCP":                                                     36,
 	"Waiting for sshd":                                                      269,
-	"Welcome to":                                                            181,
-	"[%s] no token (%s)":                                                    77,
-	"[%s] token obtained":                                                   76,
-	"absent":                                                                215,
-	"absent: boiste creds set %s":                                           214,
-	"absolute state directory required, got %q":                             217,
-	"adding %s":                                                             36,
-	"adding %s/%s: added, %s":                                               56,
-	"adding %s: %s":                                                         48,
-	"agent unreachable: %v":                                                 12,
+	"Welcome to":                                                            182,
+	"[%s] no token (%s)":                                                    78,
+	"[%s] token obtained":                                                   77,
+	"absent":                                                                216,
+	"absent: boiste creds set %s":                                           215,
+	"absolute state directory required, got %q":                             218,
+	"adding %s":                                                             37,
+	"adding %s/%s: added, %s":                                               57,
+	"adding %s: %s":                                                         49,
+	"agent unreachable: %v":                                                 13,
 	"agent-sandbox not ready after %d min":                                  270,
-	"agent-sandbox: container stopped, the supervisor exits":      263,
-	"agent-sandbox: restart failed: %v":                           283,
+	"agent-sandbox: container stopped, the supervisor exits":                263,
+	"agent-sandbox: restart failed: %v":                                     283,
 	"agent-sandbox: state unknown, the supervisor carries on: %v": 262,
-	"an MCP server":       26,
-	"anonymous":           65,
-	"anonymous access":    55,
+	"an MCP server":       27,
+	"anonymous":           66,
+	"anonymous access":    56,
 	"backends reread: %d": 268,
-	"boiste registry add %s --creds static < file":                            86,
-	"boiste registry token %s < file":                                         87,
-	"boiste repository not found (no compose.yaml above %s): set BOISTE_ROOT": 219,
-	"boiste stopped: all services are down, volumes kept.":                    139,
+	"boiste registry add %s --creds static < file":                            87,
+	"boiste registry token %s < file":                                         88,
+	"boiste repository not found (no compose.yaml above %s): set BOISTE_ROOT": 220,
+	"boiste stopped: all services are down, volumes kept.":                    140,
 	"boiste-agent KO: %d failures, %d session(s) open: no restart":            281,
 	"boiste-agent KO: %d failures, no session: restarting the agent-sandbox":  282,
 	"boiste-agent KO: %d failures: %s":                                        253,
-	"boiste: %q is already in %s (mcp remove first)":                          159,
-	"boiste: %s: command refused, only URL entries are linked":                157,
-	"boiste: %v":                     158,
-	"boiste: entry %q: %v":           162,
-	"boiste: no backend %q in %s":    180,
-	"boiste: vMCP restart: %v":       164,
-	"boiste: vMCP validation: %v":    163,
-	"cat /proc/net/tcp: code %d: %s": 231,
-	"claude not in PATH":             9,
+	"boiste: %q is already in %s (mcp remove first)":                          160,
+	"boiste: %s: command refused, only URL entries are linked":                158,
+	"boiste: %v":                     159,
+	"boiste: entry %q: %v":           163,
+	"boiste: no backend %q in %s":    181,
+	"boiste: vMCP restart: %v":       165,
+	"boiste: vMCP validation: %v":    164,
+	"cat /proc/net/tcp: code %d: %s": 232,
+	"claude not in PATH":             10,
 	"deferred restart: %v":           264,
-	"disabled":                       171,
-	"done":                           148,
-	"empty token":                    200,
-	"empty token, nothing written":   91,
-	"failed":                         130,
-	"failed, %s":                     41,
-	"failing":                        179,
-	"failure":                        136,
-	"gRPC CA certificate: %v":        189,
-	"gRPC CA certificate: PEM CERTIFICATE expected (%s)":    190,
-	"gRPC CA certificate: not a certificate authority (%s)": 191,
-	"gRPC CA key: %v":                                                                           192,
-	"gRPC CA key: PEM expected (%s)":                                                            193,
-	"gRPC CA key: mode %s refused, %s at most (%s)":                                             194,
-	"gRPC CA key: owner uid %s, the current user's (uid %s) expected (%s)":                      195,
-	"gRPC CA missing: %s: run `mise run install` (or `mise run grpc:ca`) before the supervisor": 153,
-	"gcloud auth login on the host":                                                             204,
-	"gcloud auth print-access-token failed":                                                     205,
-	"gcloud not found (GCLOUD_BIN for another path): %v":                                        66,
-	"gh auth token failed":                                                                      206,
-	"gh not found (GH_BIN for another path): %v":                                                67,
-	"glob or pattern forbidden: a prefix is a full path (project, or project/repository)":       207,
-	"host not declared: %s":                                                                     71,
+	"disabled":                       172,
+	"disk (~/work)":                  188,
+	"done":                           149,
+	"empty token":                    201,
+	"empty token, nothing written":   92,
+	"failed":                         131,
+	"failed, %s":                     42,
+	"failing":                        180,
+	"failure":                        137,
+	"gRPC CA certificate: %v":        190,
+	"gRPC CA certificate: PEM CERTIFICATE expected (%s)":    191,
+	"gRPC CA certificate: not a certificate authority (%s)": 192,
+	"gRPC CA key: %v":                                                                           193,
+	"gRPC CA key: PEM expected (%s)":                                                            194,
+	"gRPC CA key: mode %s refused, %s at most (%s)":                                             195,
+	"gRPC CA key: owner uid %s, the current user's (uid %s) expected (%s)":                      196,
+	"gRPC CA missing: %s: run `mise run install` (or `mise run grpc:ca`) before the supervisor": 154,
+	"gcloud auth login on the host":                                                             205,
+	"gcloud auth print-access-token failed":                                                     206,
+	"gcloud not found (GCLOUD_BIN for another path): %v":                                        67,
+	"gh auth token failed":                                                                      207,
+	"gh not found (GH_BIN for another path): %v":                                                68,
+	"glob or pattern forbidden: a prefix is a full path (project, or project/repository)":       208,
+	"host not declared: %s":                                                                     72,
 	"idle":                                                                                      242,
 	"idle: no session for %d min, agent-sandbox stopped":                                        266,
 	"idle: stop failed, retry at the next round: %v":                                            265,
-	"ignored, %s": 178,
-	"ignored: stdio server, only URLs are linked": 177,
-	"image %s missing: run mise run image:build":  218,
-	"invalid URL: %v": 166,
-	"invalid host: %s (lowercase DNS name, no port or scheme)":         208,
-	"invalid name %q (lowercase, digits, -)":                           172,
-	"invalid segment: %q (lowercase, digits, . _ -, no empty segment)": 210,
-	"key cannot sign":                  196,
+	"ignored, %s": 179,
+	"ignored: stdio server, only URLs are linked": 178,
+	"image %s missing: run mise run image:build":  219,
+	"invalid URL: %v": 167,
+	"invalid host: %s (lowercase DNS name, no port or scheme)":         209,
+	"invalid name %q (lowercase, digits, -)":                           173,
+	"invalid segment: %q (lowercase, digits, . _ -, no empty segment)": 211,
+	"key cannot sign":                  197,
 	"linked":                           247,
-	"linked to the vMCP":               23,
-	"log unreadable: %s":               141,
-	"mTLS: %v":                         154,
-	"mTLS: supervisor certificate: %v": 155,
-	"mcp failed: see above.":           21,
+	"linked to the vMCP":               24,
+	"load":                             187,
+	"log unreadable: %s":               142,
+	"mTLS: %v":                         155,
+	"mTLS: supervisor certificate: %v": 156,
+	"mcp failed: see above.":           22,
 	"mcp.json: rereading the backends: %s (list kept)": 267,
 	"missing from the vMCP health state":               250,
-	"missing prefix: %s/<project>[/<repository>]":      209,
-	"module %s unavailable":                            199,
-	"no MCP linked":                                    235,
+	"missing prefix: %s/<project>[/<repository>]":      210,
+	"module %s unavailable":                            200,
+	"no MCP linked":                                    0,
 	"no port relayed":                                  240,
 	"no relay":                                         239,
-	"no tool exposed":                                  2,
+	"no tool exposed":                                  3,
 	"not probed yet":                                   252,
-	"of the registries":                                69,
-	"permissions too wide (chmod 600)":                 216,
-	"pki: the server is not %s":                        198,
-	"port %s not relayed: %v":                          228,
-	"port %s relayed: 127.0.0.1:%s of the host to the agent-sandbox": 220,
-	"port %s: relay closed":          227,
-	"port %s: relay not closed: %v":  226,
-	"previous token kept":            93,
-	"read by zot":                    44,
-	"reading %s: %v":                 160,
-	"reading %s: mcpServers: %v":     161,
-	"reading config.json: invalid":   17,
-	"reading mcp.json: entry %q: %v": 176,
-	"rebuilds the images, base images downloaded again; the binaries are built first, by mise run upgrade": 100,
-	"registry":                     5,
-	"registry added, token saved.": 57,
+	"of the registries":                                70,
+	"permissions too wide (chmod 600)":                 217,
+	"pki: the server is not %s":                        199,
+	"port %s not relayed: %v":                          229,
+	"port %s relayed: 127.0.0.1:%s of the host to the agent-sandbox": 221,
+	"port %s: relay closed":          228,
+	"port %s: relay not closed: %v":  227,
+	"previous token kept":            94,
+	"read by zot":                    45,
+	"reading %s: %v":                 161,
+	"reading %s: mcpServers: %v":     162,
+	"reading config.json: invalid":   18,
+	"reading mcp.json: entry %q: %v": 177,
+	"rebuilds the images, base images downloaded again; the binaries are built first, by mise run upgrade": 101,
+	"registry":                     6,
+	"registry added, token saved.": 58,
 	"relay":                        238,
-	"relay closed":                 221,
-	"relay: %s":                    230,
+	"relay closed":                 222,
+	"relay: %s":                    231,
 	"relay: closing: %v":           284,
-	"reloaded by the supervisor, the MCP sessions in progress are cut; the clients reconnect": 18,
-	"removal of %s":                                    31,
-	"removing %s: %s":                                  60,
-	"removing %s: removed":                             63,
-	"responds":                                         255,
-	"responds, %d tool(s)":                             3,
-	"run boiste up":                                    234,
-	"running":                                          129,
-	"running for %s, %d session(s) open":               233,
-	"share/status: %v":                                 256,
-	"signal %v: supervisor exits":                      259,
-	"ssh: at most two arguments, HOST and PORT":        108,
-	"ssh: code %d":                                     229,
-	"ssh: the port is not a number: %q":                110,
-	"starts even with open sessions":                   101,
+	"reloaded by the supervisor, the MCP sessions in progress are cut; the clients reconnect": 19,
+	"removal of %s":                      32,
+	"removing %s: %s":                    61,
+	"removing %s: removed":               64,
+	"repositories":                       185,
+	"responds":                           255,
+	"responds, %d tool(s)":               4,
+	"run boiste up":                      235,
+	"running":                            130,
+	"running for %s, %d session(s) open": 234,
+	"share/status: %v":                   256,
+	"signal %v: supervisor exits":        259,
+	"ssh: at most two arguments, HOST and PORT": 109,
+	"ssh: code %d":                                     230,
+	"ssh: the port is not a number: %q":                111,
+	"starts even with open sessions":                   102,
 	"state unknown: %s":                                236,
-	"stdio: not linked, only URL entries are":          165,
+	"stdio: not linked, only URL entries are":          166,
 	"stop after idle disabled (BOISTE_IDLE_MINUTES=0)": 243,
 	"stop in %s without session":                       245,
 	"stop: %v":                                         272,
 	"stopped":                                          237,
-	"supervisor":                                       232,
+	"supervisor":                                       233,
 	"supervisor already running":                       257,
 	"supervisor ready on %s":                           258,
 	"supervisor socket: path too long (%d bytes, %d at most): %s": 261,
 	"supervisor: %v": 285,
 	"supervisor: agent-sandbox not ready: %v": 286,
-	"the agent-sandbox":                       125,
-	"the boiste agent-sandbox":                182,
-	"the module %q does not accept %s: its token is never sent to it, refused": 203,
-	"the stack":                              134,
-	"the supervisor did not start within %s": 140,
-	"the supervisor recreates the registry, when the sessions are closed if one is open.": 42,
-	"the token is read on stdin, not in a terminal (%s)":                                  90,
-	"timeout of %s exceeded": 138,
-	"token %s":               54,
-	"token module %q unknown or unavailable for %s": 202,
-	"token module: gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) or static (PAT read on stdin at the first declaration, then reused; never as an argument); default: gcr for a GCR host, otherwise anonymous": 117,
-	"token of %s saved.": 52,
-	"tools/list: %s":     1,
-	"tunnel cut: the relays are lost, new tunnel (%s)": 222,
-	"tunnel to the agent-sandbox open":                 224,
-	"tunnel to the agent-sandbox: %v":                  223,
-	"unknown target: %v":                               273,
-	"unreachable on %s: %s":                            0,
-	"unreadable key (PKCS#8 or EC expected)":           197,
-	"up not configured":                                279,
-	"up: %v":                                           280,
-	"vMCP response unreadable: %v":                     251,
-	"vMCP stop: %v":                                    275,
-	"vMCP stopped: no backend":                         274,
-	"vMCP unreachable from the agent-sandbox: %s":      246,
-	"vMCP: %s":                                  249,
-	"vMCP: failing backend":                     248,
-	"vmcp.yaml validation: refused":             39,
-	"vmcp.yaml validation: valid":               40,
-	"writing mcp.json: %s":                      37,
-	"writing mcp.json: %s added":                34,
-	"written":                                   92,
-	"zot %s (read only)":                        6,
-	"zot %s reachable, authentication required": 7,
-	"— absent from credentials.json: run registry refresh": 80,
-	"— credentials.json of %s":                             79,
-	"— token of %s":                                        78,
+	"the agent-sandbox":                       126,
+	"the boiste agent-sandbox":                183,
+	"the module %q does not accept %s: its token is never sent to it, refused": 204,
+	"the stack":                              135,
+	"the supervisor did not start within %s": 141,
+	"the supervisor recreates the registry, when the sessions are closed if one is open.": 43,
+	"the token is read on stdin, not in a terminal (%s)":                                  91,
+	"timeout of %s exceeded": 139,
+	"token %s":               55,
+	"token module %q unknown or unavailable for %s": 203,
+	"token module: gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) or static (PAT read on stdin at the first declaration, then reused; never as an argument); default: gcr for a GCR host, otherwise anonymous": 118,
+	"token of %s saved.": 53,
+	"tools/list: %s":     2,
+	"tunnel cut: the relays are lost, new tunnel (%s)":     223,
+	"tunnel to the agent-sandbox open":                     225,
+	"tunnel to the agent-sandbox: %v":                      224,
+	"unknown target: %v":                                   273,
+	"unreachable on %s: %s":                                1,
+	"unreadable key (PKCS#8 or EC expected)":               198,
+	"up not configured":                                    279,
+	"up: %v":                                               280,
+	"user":                                                 184,
+	"vMCP response unreadable: %v":                         251,
+	"vMCP stop: %v":                                        275,
+	"vMCP stopped: no backend":                             274,
+	"vMCP unreachable from the agent-sandbox: %s":          246,
+	"vMCP: %s":                                             249,
+	"vMCP: failing backend":                                248,
+	"vmcp.yaml validation: refused":                        40,
+	"vmcp.yaml validation: valid":                          41,
+	"writing mcp.json: %s":                                 38,
+	"writing mcp.json: %s added":                           35,
+	"written":                                              93,
+	"zot %s (read only)":                                   7,
+	"zot %s reachable, authentication required":            8,
+	"— absent from credentials.json: run registry refresh": 81,
+	"— credentials.json of %s":                             80,
+	"— token of %s":                                        79,
 }
 
 var frIndex = []uint32{ // 288 elements
 	// Entry 0 - 1F
-	0x00000000, 0x0000001e, 0x00000031, 0x00000045,
-	0x0000005d, 0x0000006c, 0x00000075, 0x0000008f,
-	0x000000bd, 0x000000cf, 0x000000e5, 0x0000010a,
-	0x0000011a, 0x00000134, 0x00000146, 0x00000169,
-	0x000001af, 0x000001d2, 0x000001f4, 0x00000253,
-	0x0000027b, 0x0000028f, 0x000002b0, 0x000002bd,
-	0x000002cd, 0x000002ea, 0x000002f0, 0x00000301,
-	0x00000317, 0x0000031f, 0x00000341, 0x0000034f,
+	0x00000000, 0x00000011, 0x0000002f, 0x00000042,
+	0x00000056, 0x0000006e, 0x0000007d, 0x00000086,
+	0x000000a0, 0x000000ce, 0x000000e0, 0x000000f6,
+	0x0000011b, 0x0000012b, 0x00000145, 0x00000157,
+	0x0000017a, 0x000001c0, 0x000001e3, 0x00000205,
+	0x00000264, 0x0000028c, 0x000002a0, 0x000002c1,
+	0x000002ce, 0x000002de, 0x000002fb, 0x00000301,
+	0x00000312, 0x00000328, 0x00000330, 0x00000352,
 	// Entry 20 - 3F
-	0x00000360, 0x00000395, 0x000003a4, 0x000003ca,
-	0x000003df, 0x000003ee, 0x0000040c, 0x0000041a,
-	0x0000043d, 0x0000045e, 0x0000046c, 0x000004c1,
-	0x000004cf, 0x000004db, 0x000004f1, 0x00000513,
-	0x00000533, 0x0000054a, 0x00000560, 0x0000057e,
-	0x000005ab, 0x000005c7, 0x000005d8, 0x000005e4,
-	0x000005f3, 0x00000619, 0x0000063e, 0x00000650,
-	0x00000666, 0x0000067f, 0x0000068e, 0x0000069f,
+	0x00000360, 0x00000371, 0x000003a6, 0x000003b5,
+	0x000003db, 0x000003f0, 0x000003ff, 0x0000041d,
+	0x0000042b, 0x0000044e, 0x0000046f, 0x0000047d,
+	0x000004d2, 0x000004e0, 0x000004ec, 0x00000502,
+	0x00000524, 0x00000544, 0x0000055b, 0x00000571,
+	0x0000058f, 0x000005bc, 0x000005d8, 0x000005e9,
+	0x000005f5, 0x00000604, 0x0000062a, 0x0000064f,
+	0x00000661, 0x00000677, 0x00000690, 0x0000069f,
 	// Entry 40 - 5F
-	0x000006ba, 0x000006cc, 0x000006d4, 0x00000711,
-	0x00000746, 0x0000074d, 0x0000075b, 0x00000773,
-	0x0000078f, 0x000007a9, 0x000007c5, 0x0000080b,
-	0x00000822, 0x00000837, 0x00000854, 0x00000868,
-	0x00000887, 0x000008c1, 0x000008dc, 0x000008f7,
-	0x00000906, 0x0000091f, 0x0000094e, 0x00000981,
-	0x000009a7, 0x000009be, 0x000009d8, 0x00000a10,
-	0x00000a28, 0x00000a2f, 0x00000a48, 0x00000a67,
+	0x000006b0, 0x000006cb, 0x000006dd, 0x000006e5,
+	0x00000722, 0x00000757, 0x0000075e, 0x0000076c,
+	0x00000784, 0x000007a0, 0x000007ba, 0x000007d6,
+	0x0000081c, 0x00000833, 0x00000848, 0x00000865,
+	0x00000879, 0x00000898, 0x000008d2, 0x000008ed,
+	0x00000908, 0x00000917, 0x00000930, 0x0000095f,
+	0x00000992, 0x000009b8, 0x000009cf, 0x000009e9,
+	0x00000a21, 0x00000a39, 0x00000a40, 0x00000a59,
 	// Entry 60 - 7F
-	0x00000a7e, 0x00000aa8, 0x00000ace, 0x00000b1b,
-	0x00000b41, 0x00000bad, 0x00000bd1, 0x00000c11,
-	0x00000c41, 0x00000c93, 0x00000cd7, 0x00000d27,
-	0x00000d91, 0x00000dbc, 0x00000de8, 0x00000e12,
-	0x00000e39, 0x00000e7b, 0x00000ebe, 0x00000efd,
-	0x00000f3c, 0x00000f4f, 0x0000102e, 0x00001067,
-	0x0000107a, 0x000010ef, 0x00001139, 0x00001195,
-	0x000011a3, 0x000011b3, 0x000011c3, 0x000011f2,
+	0x00000a78, 0x00000a8f, 0x00000ab9, 0x00000adf,
+	0x00000b2c, 0x00000b52, 0x00000bbe, 0x00000be2,
+	0x00000c22, 0x00000c52, 0x00000ca4, 0x00000ce8,
+	0x00000d38, 0x00000da2, 0x00000dcd, 0x00000df9,
+	0x00000e23, 0x00000e4a, 0x00000e8c, 0x00000ecf,
+	0x00000f0e, 0x00000f4d, 0x00000f60, 0x0000103f,
+	0x00001078, 0x0000108b, 0x00001100, 0x0000114a,
+	0x000011a6, 0x000011b4, 0x000011c4, 0x000011d4,
 	// Entry 80 - 9F
-	0x00001221, 0x0000123f, 0x00001249, 0x00001252,
-	0x0000126a, 0x00001282, 0x0000128c, 0x00001294,
-	0x000012aa, 0x000012b1, 0x000012c7, 0x000012e1,
-	0x00001327, 0x00001360, 0x0000137a, 0x000013a1,
-	0x000013c2, 0x000013f0, 0x0000141d, 0x0000144e,
-	0x00001498, 0x0000149d, 0x000014a6, 0x000014cb,
-	0x000014e6, 0x000014f0, 0x00001551, 0x0000155e,
-	0x00001587, 0x000015c1, 0x00001611, 0x0000161f,
+	0x00001203, 0x00001232, 0x00001250, 0x0000125a,
+	0x00001263, 0x0000127b, 0x00001293, 0x0000129d,
+	0x000012a5, 0x000012bb, 0x000012c2, 0x000012d8,
+	0x000012f2, 0x00001338, 0x00001371, 0x0000138b,
+	0x000013b2, 0x000013d3, 0x00001401, 0x0000142e,
+	0x0000145f, 0x000014a9, 0x000014ae, 0x000014b7,
+	0x000014dc, 0x000014f7, 0x00001501, 0x00001562,
+	0x0000156f, 0x00001598, 0x000015d2, 0x00001622,
 	// Entry A0 - BF
-	0x00001658, 0x00001671, 0x00001697, 0x000016b5,
-	0x000016d8, 0x000016fd, 0x00001731, 0x00001746,
-	0x00001772, 0x00001785, 0x000017b9, 0x000017e7,
-	0x000017f3, 0x00001820, 0x0000184f, 0x0000185d,
-	0x00001878, 0x000018a4, 0x000018da, 0x000018e9,
-	0x000018f5, 0x0000191d, 0x0000192c, 0x00001943,
-	0x0000194f, 0x0000195f, 0x0000197d, 0x00001986,
-	0x00001998, 0x0000199f, 0x000019c0, 0x000019fb,
+	0x00001630, 0x00001669, 0x00001682, 0x000016a8,
+	0x000016c6, 0x000016e9, 0x0000170e, 0x00001742,
+	0x00001757, 0x00001783, 0x00001796, 0x000017ca,
+	0x000017f8, 0x00001804, 0x00001831, 0x00001860,
+	0x0000186e, 0x00001889, 0x000018b5, 0x000018eb,
+	0x000018fa, 0x00001906, 0x0000192e, 0x0000193d,
+	0x00001954, 0x00001960, 0x00001969, 0x0000197b,
+	0x00001982, 0x00001992, 0x000019b0, 0x000019d1,
 	// Entry C0 - DF
-	0x00001a39, 0x00001a54, 0x00001a7d, 0x00001abc,
-	0x00001b25, 0x00001b39, 0x00001b5f, 0x00001b7f,
-	0x00001b9b, 0x00001ba6, 0x00001bd6, 0x00001c12,
-	0x00001c65, 0x00001c83, 0x00001cad, 0x00001cc6,
-	0x00001d20, 0x00001d65, 0x00001d94, 0x00001de0,
-	0x00001e02, 0x00001e28, 0x00001e54, 0x00001e74,
-	0x00001e7b, 0x00001e9a, 0x00001ec5, 0x00001ef7,
-	0x00001f52, 0x00001f97, 0x00001fa5, 0x00001fe4,
+	0x00001a0c, 0x00001a4a, 0x00001a65, 0x00001a8e,
+	0x00001acd, 0x00001b36, 0x00001b4a, 0x00001b70,
+	0x00001b90, 0x00001bac, 0x00001bb7, 0x00001be7,
+	0x00001c23, 0x00001c76, 0x00001c94, 0x00001cbe,
+	0x00001cd7, 0x00001d31, 0x00001d76, 0x00001da5,
+	0x00001df1, 0x00001e13, 0x00001e39, 0x00001e65,
+	0x00001e85, 0x00001e8c, 0x00001eab, 0x00001ed6,
+	0x00001f08, 0x00001f63, 0x00001fa8, 0x00001fb6,
 	// Entry E0 - FF
-	0x00002008, 0x0000202b, 0x0000205b, 0x00002082,
-	0x0000209d, 0x000020bc, 0x000020cd, 0x000020dc,
-	0x00002103, 0x0000210f, 0x00002143, 0x00002153,
+	0x00001ff5, 0x00002019, 0x0000203c, 0x0000206c,
+	0x00002093, 0x000020ae, 0x000020cd, 0x000020de,
+	0x000020ed, 0x00002114, 0x00002120, 0x00002154,
 	0x00002164, 0x0000217a, 0x00002183, 0x0000218a,
 	0x00002198, 0x000021ab, 0x000021c4, 0x000021d0,
 	0x0000220e, 0x00002239, 0x00002258, 0x00002288,
@@ -412,157 +412,157 @@ var frIndex = []uint32{ // 288 elements
 } // Size: 1176 bytes
 
 const frData string = "" + // Size: 10306 bytes
-	"\x02injoignable sur %[1]s : %[2]s\x02tools/list : %[1]s\x02aucun outil e" +
-	"xposé\x02répond, %[1]d outil(s)\x02%[1]d outil(s)\x02registre\x02zot %[1" +
-	"]s (lecture seule)\x02zot %[1]s joignable, authentification requise\x02%" +
-	"[1]s injoignable\x02claude absent du PATH\x02%[1]s non connecté (claude " +
-	"mcp add)\x02%[1]s connecté\x02agent injoignable : %[1]v\x02%[1]s : échou" +
-	"ée\x02%[1]s a échoué : voir ci-dessus.\x02Script de complétion de la co" +
-	"mmande, pour bash, zsh, fish ou nushell\x02%[1]s : indiquer une sous-com" +
-	"mande\x02Lecture de config.json : invalide\x02relu par le superviseur, l" +
-	"es sessions MCP en cours sont coupées ; les clients se reconnectent\x02%" +
-	"[1]d MCP joignable(s), %[2]d en échec\x02, %[1]d sans statut\x02mcp a éc" +
-	"houé : voir ci-dessus.\x02Serveurs MCP\x02reliés au vMCP\x02Aucune entré" +
-	"e dans mcp.json\x02Ajout\x02d'un serveur MCP\x02%[1]s relié au vMCP.\x02" +
-	"Retrait\x02%[1]s retiré, plus aucun backend\x02%[1]s retiré\x02Retrait d" +
-	"e %[1]s\x02%[1]s retiré. Le vMCP est arrêté : aucun backend.\x02%[1]s re" +
-	"tiré.\x02Écriture de mcp.json : %[1]s ajouté\x02Mise à jour du vMCP\x02A" +
-	"jout de %[1]s\x02Écriture de mcp.json : %[1]s\x02%[1]s : %[2]s\x02Valida" +
-	"tion de vmcp.yaml : refusée\x02Validation de vmcp.yaml : valide\x02échec" +
-	", %[1]s\x02le superviseur recrée le registre, à la fermeture des session" +
-	"s si une est ouverte.\x02Registres OCI\x02lus par zot\x02Registres illis" +
-	"ibles.\x02Aucun registre : zot ne sert rien\x02%[1]d préfixe(s) déclaré(" +
-	"s).\x02Ajout de %[1]s : %[2]s\x02Registre non ajouté.\x02%[1]s/%[2]s : d" +
-	"éjà présent\x02%[1]s/%[2]s : déjà couvert par %[3]s/%[4]s\x02Token de %" +
-	"[1]s enregistré.\x02Rien à écrire.\x02token %[1]s\x02accès anonyme\x02Aj" +
-	"out de %[1]s/%[2]s : ajouté, %[3]s\x02Registre ajouté, token enregistré." +
-	"\x02Registre ajouté.\x02Registre non retiré.\x02Retrait de %[1]s : %[2]s" +
-	"\x02%[1]s : absent\x02Rien à retirer.\x02Retrait de %[1]s : retiré\x02Re" +
-	"gistre retiré.\x02anonyme\x02gcloud introuvable (GCLOUD_BIN pour un autr" +
-	"e chemin) : %[1]v\x02gh introuvable (GH_BIN pour un autre chemin) : %[1]" +
-	"v\x02Tokens\x02des registres\x02Aucun token rafraîchi.\x02Hôte non décla" +
-	"ré : %[1]s\x02%[1]d token(s) écrit(s).\x02État des tokens illisible.\x02" +
-	"Aucun hôte avec token : les registres sont lus sans authentification\x02" +
-	"0 hôte(s) avec token.\x02[%[1]s] token obtenu\x02[%[1]s] pas de token (%" +
-	"[2]s)\x02 — token du %[1]s\x02 — credentials.json du %[1]s\x02 — absent " +
-	"de credentials.json : lancer registry refresh\x02%[1]d hôte(s) sans toke" +
-	"n.\x02%[1]d hôte(s) avec token.\x02Token de %[1]s\x02Aucun token enregis" +
-	"tré.\x02%[1]s : enregistré hors du dépôt (mode 600)\x02boiste registry a" +
-	"dd %[1]s --creds static < fichier\x02boiste registry token %[1]s < fichi" +
-	"er\x02Token de %[1]s : %[2]s\x02Token de %[1]s remplacé.\x02le token se " +
-	"lit sur stdin, pas dans un terminal (%[1]s)\x02token vide, rien écrit" +
-	"\x02écrit\x02token précédent gardé\x02Token de %[1]s (%[2]s) : %[3]s\x02" +
-	"Token de %[1]s (%[2]s)\x02Token de %[1]s : token précédent gardé\x02%[1]" +
-	"d hôte(s) sans token rafraîchi.\x02Pilote l'agent-sandbox de boiste, ses" +
-	" MCP et son superviseur depuis l'hôte.\x02Construit et démarre l'agent-s" +
-	"andbox\x02reconstruit les images, images de base retéléchargées ; les bi" +
-	"naires se font avant, par mise run upgrade\x02lance malgré les sessions " +
-	"ouvertes\x02Arrête toute la pile (volumes conservés), puis le superviseu" +
-	"r\x02État de l'agent-sandbox, vu par le superviseur\x02Minuterie d'inact" +
-	"ivité : démarre le superviseur au besoin et relance son délai\x02Supervi" +
-	"seur de l'agent-sandbox (lancé en arrière-plan par boiste)\x02Boucle du " +
-	"superviseur : API sur socket, arrêt sur inactivité, relais de ports\x02C" +
-	"ommande interne de ssh : ouvre une session, démarre l'agent-sandbox au b" +
-	"esoin, puis relaie la connexion\x02ssh : au plus deux arguments, HOST et" +
-	" PORT\x02BOISTE_SSH_PORT n'est pas un nombre : %[1]q\x02ssh : le port n'" +
-	"est pas un nombre : %[1]q\x02Gère les serveurs MCP reliés au vMCP\x02Ajo" +
-	"ute un serveur MCP (par son URL) au vMCP et redémarre le vMCP\x02Liste l" +
-	"es entrées de mcp.json avec leur état, sans rien modifier\x02Retire un b" +
-	"ackend, régénère vmcp.yaml et redémarre le vMCP\x02Gère les registres OC" +
-	"I que l'agent-sandbox peut lire, via zot\x02Ajoute un préfixe\x02module " +
-	"de tokens : gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) ou" +
-	" static (PAT lu sur stdin à la première déclaration, puis réutilisé ; ja" +
-	"mais en argument) ; défaut : gcr pour un hôte GCR, sinon anonyme\x02Regi" +
-	"stres déclarés (section registries de config.json)\x02Retire un préfixe" +
-	"\x02Redemande les tokens maintenant (tous, ou ceux d'un hôte), écrit cre" +
-	"dentials.json ; un échec garde l'ancien token\x02Par hôte : module, toke" +
-	"n obtenu ou non, date du token ; jamais la valeur\x02Remplace le PAT d'u" +
-	"n hôte déclaré avec --creds static (lu sur stdin, jamais en argument)" +
-	"\x02Démarrage de\x02Mise à jour de\x02l'agent-sandbox\x02Préparation des" +
-	" fichiers du registre : échec\x02Préparation des fichiers du registre : " +
-	"prêts\x02Démarrage de l'agent-sandbox\x02en marche\x02échoué\x02Mise à j" +
-	"our terminée.\x02Pour vérifier : %[1]s.\x02Arrêt de\x02la pile\x02Arrêt " +
-	"des conteneurs\x02échec\x02Arrêt du superviseur\x02délai de %[1]s dépass" +
-	"é\x02Boiste arrêté : tous les services sont coupés, volumes conservés." +
-	"\x02le superviseur n'a pas démarré dans le délai de %[1]s\x02journal ill" +
-	"isible : %[1]s\x02certificat SSH absent : lancer `%[1]s`\x02certificat S" +
-	"SH illisible : %[1]s\x02certificat SSH illisible : pas de date de fin" +
-	"\x02certificat SSH illisible : date de fin %[1]q\x02certificat SSH expir" +
-	"é le %[1]s : lancer `%[2]s`\x02certificat SSH valable jusqu'au %[1]s, m" +
-	"oins de 30 jours : lancer `%[2]s`\x02fait\x02État de\x02Superviseur arrê" +
-	"té : lancer %[1]s.\x02État KO : voir ci-dessus.\x02État OK.\x02CA gRPC a" +
-	"bsente : %[1]s : lancer `mise run install` (ou `mise run grpc:ca`) avant" +
-	" le superviseur\x02mTLS : %[1]v\x02mTLS : certificat du superviseur : %[" +
-	"1]v\x02BOISTE_IDLE_MINUTES : entier positif attendu, reçu %[1]q\x02boist" +
-	"e: %[1]s : la commande est refusée, seules les entrées URL sont reliées" +
-	"\x02boiste: %[1]v\x02boiste: %[1]q est déjà dans %[2]s (mcp remove d'abo" +
-	"rd)\x02Lecture de %[1]s : %[2]v\x02Lecture de %[1]s : mcpServers : %[2]v" +
-	"\x02boiste: entrée %[1]q : %[2]v\x02boiste: validation du vMCP : %[1]v" +
-	"\x02boiste: redémarrage du vMCP : %[1]v\x02stdio : non relié, seules les" +
-	" entrées URL le sont\x02URL invalide : %[1]v\x02URL : schéma %[1]q refus" +
-	"é (http ou https)\x02URL : hôte absent\x02URL : identifiants dans l'URL" +
-	" refusés (user:pass@)\x02URL : paramètre %[1]q refusé (nom sensible)\x02" +
-	"désactivé\x02nom invalide %[1]q (minuscules, chiffres, -)\x02%[1]s : en-" +
-	"têtes refusés sur une entrée URL\x02%[1]s : %[2]v\x02%[1]s : ni commande" +
-	" ni URL\x02Lecture de mcp.json : entrée %[1]q : %[2]v\x02ignoré : serveu" +
-	"r stdio, seules les URL sont reliées\x02ignoré, %[1]s\x02défaillant\x02b" +
-	"oiste: pas de backend %[1]q dans %[2]s\x02Bienvenue dans\x02l'agent-sand" +
-	"box boiste\x02Utilisateur\x02Disque (~/work)\x02%[1]s utilisés, %[2]s li" +
-	"bres\x02Dépôts\x02%[1]d dans ~/work\x02Charge\x02certificat de la CA gRP" +
-	"C : %[1]v\x02certificat de la CA gRPC : PEM CERTIFICATE attendu (%[1]s)" +
-	"\x02certificat de la CA gRPC : ce n'est pas une autorité (%[1]s)\x02clé " +
-	"de la CA gRPC : %[1]v\x02clé de la CA gRPC : PEM attendu (%[1]s)\x02clé " +
-	"de la CA gRPC : mode %[1]s refusé, %[2]s au plus (%[3]s)\x02clé de la CA" +
-	" gRPC : propriétaire uid %[1]s, celui de l'utilisateur courant (uid %[2]" +
-	"s) attendu (%[3]s)\x02clé non signataire\x02clé illisible (PKCS#8 ou EC " +
-	"attendu)\x02pki: le serveur n'est pas %[1]s\x02module %[1]s non disponib" +
-	"le\x02token vide\x02%[1]s n'est pas déclaré avec le module static\x02mod" +
-	"ule de tokens %[1]q inconnu ou pas disponible pour %[2]s\x02le module %[" +
-	"1]q n'accepte pas %[2]s : son token ne lui est jamais envoyé, refusé\x02" +
-	"gcloud auth login sur l'hôte\x02gcloud auth print-access-token a échoué" +
-	"\x02gh auth token a échoué\x02joker ou modèle interdit : un préfixe est " +
-	"un chemin complet (projet, ou projet/dépôt)\x02hôte invalide : %[1]s (no" +
-	"m DNS en minuscules, sans port ni schéma)\x02préfixe manquant : %[1]s/<p" +
-	"rojet>[/<dépôt>]\x02segment invalide : %[1]q (minuscules, chiffres, . _ " +
-	"-, pas de segment vide)\x02.host : absent, ou joker interdit\x02%[1]s.pr" +
-	"efixes : %[2]q joker interdit\x02%[1]s : le module %[2]q n'accepte pas %" +
-	"[3]s\x02absent : boiste creds set %[1]s\x02absent\x02droits trop larges " +
-	"(chmod 600)\x02dossier d'état absolu requis, reçu %[1]q\x02image %[1]s a" +
-	"bsente : lancer mise run image:build\x02dépôt boiste introuvable (pas de" +
-	" compose.yaml au-dessus de %[1]s) : définir BOISTE_ROOT\x02port %[1]s re" +
-	"layé : 127.0.0.1:%[2]s de l'hôte vers l'agent-sandbox\x02relais fermé" +
-	"\x02tunnel coupé : les relais sont perdus, nouveau tunnel (%[1]s)\x02tun" +
-	"nel vers l'agent-sandbox : %[1]v\x02tunnel vers l'agent-sandbox ouvert" +
-	"\x02127.0.0.1:%[1]s de l'hôte inutilisable : %[2]v\x02port %[1]s : relai" +
-	"s non fermé : %[2]v\x02port %[1]s : relais fermé\x02port %[1]s non relay" +
-	"é : %[2]v\x02ssh : code %[1]d\x02relais : %[1]s\x02cat /proc/net/tcp : " +
-	"code %[1]d : %[2]s\x02superviseur\x02en marche depuis %[1]s, %[2]d sessi" +
-	"on(s) ouverte(s)\x02lance boiste up\x02aucun MCP relié\x02état inconnu :" +
-	" %[1]s\x02arrêté\x02relais\x02pas de relais\x02aucun port relayé\x02%[1]" +
-	"d port(s) relayé(s)\x02inactivité\x02arrêt après inactivité désactivé (B" +
-	"OISTE_IDLE_MINUTES=0)\x02%[1]d session(s) ouverte(s) : pas d'arrêt\x02ar" +
-	"rêt dans %[1]s sans session\x02vMCP injoignable depuis l'agent-sandbox :" +
-	" %[1]s\x02relié\x02vMCP : backend défaillant\x02vMCP : %[1]s\x02absent d" +
-	"e l'état de santé du vMCP\x02réponse du vMCP illisible : %[1]v\x02pas en" +
-	"core sondé\x02boiste-agent KO : %[1]d échecs : %[2]s\x02%[1]d échec(s) :" +
-	" %[2]s\x02répond\x02share/status : %[1]v\x02superviseur déjà lancé\x02su" +
-	"perviseur prêt sur %[1]s\x02signal %[1]v : sortie du superviseur\x02serv" +
-	"eur d'API : %[1]v\x02socket du superviseur : chemin trop long (%[1]d oct" +
-	"ets, %[2]d au plus) : %[3]s\x02agent-sandbox : état inconnu, le supervis" +
-	"eur continue : %[1]v\x02agent-sandbox : conteneur arrêté, le superviseur" +
-	" sort\x02redémarrage différé : %[1]v\x02inactivité : arrêt raté, nouvel " +
-	"essai au prochain tour : %[1]v\x02inactivité : pas de session depuis %[1" +
-	"]d min, agent-sandbox arrêté\x02mcp.json : relecture des backends : %[1]" +
-	"s (liste gardée)\x02backends relus : %[1]d\x02Attente de sshd\x02agent-s" +
-	"andbox pas prêt au bout de %[1]d min\x02%[1]d session(s) ouverte(s) : ar" +
-	"rêt refusé\x02arrêt : %[1]v\x02cible inconnue : %[1]v\x02vMCP arrêté : a" +
-	"ucun backend\x02arrêt du vMCP : %[1]v\x02%[1]s : recréation différée, %[" +
-	"2]d session(s) ouverte(s)\x02%[1]s : recréation : %[2]v\x02%[1]d session" +
-	"(s) ouverte(s) : up refusé (--force pour forcer)\x02up non configuré\x02" +
-	"up : %[1]v\x02boiste-agent KO : %[1]d échecs, %[2]d session(s) ouverte(s" +
-	") : pas de redémarrage\x02boiste-agent KO : %[1]d échecs, aucune session" +
-	" : redémarrage de l'agent-sandbox\x02agent-sandbox : redémarrage raté : " +
-	"%[1]v\x02relais : fermeture : %[1]v\x02superviseur : %[1]v\x02superviseu" +
-	"r : agent-sandbox pas prêt : %[1]v"
+	"\x02aucun MCP relié\x02injoignable sur %[1]s : %[2]s\x02tools/list : %[1" +
+	"]s\x02aucun outil exposé\x02répond, %[1]d outil(s)\x02%[1]d outil(s)\x02" +
+	"registre\x02zot %[1]s (lecture seule)\x02zot %[1]s joignable, authentifi" +
+	"cation requise\x02%[1]s injoignable\x02claude absent du PATH\x02%[1]s no" +
+	"n connecté (claude mcp add)\x02%[1]s connecté\x02agent injoignable : %[1" +
+	"]v\x02%[1]s : échouée\x02%[1]s a échoué : voir ci-dessus.\x02Script de c" +
+	"omplétion de la commande, pour bash, zsh, fish ou nushell\x02%[1]s : ind" +
+	"iquer une sous-commande\x02Lecture de config.json : invalide\x02relu par" +
+	" le superviseur, les sessions MCP en cours sont coupées ; les clients se" +
+	" reconnectent\x02%[1]d MCP joignable(s), %[2]d en échec\x02, %[1]d sans " +
+	"statut\x02mcp a échoué : voir ci-dessus.\x02Serveurs MCP\x02reliés au vM" +
+	"CP\x02Aucune entrée dans mcp.json\x02Ajout\x02d'un serveur MCP\x02%[1]s " +
+	"relié au vMCP.\x02Retrait\x02%[1]s retiré, plus aucun backend\x02%[1]s r" +
+	"etiré\x02Retrait de %[1]s\x02%[1]s retiré. Le vMCP est arrêté : aucun ba" +
+	"ckend.\x02%[1]s retiré.\x02Écriture de mcp.json : %[1]s ajouté\x02Mise à" +
+	" jour du vMCP\x02Ajout de %[1]s\x02Écriture de mcp.json : %[1]s\x02%[1]s" +
+	" : %[2]s\x02Validation de vmcp.yaml : refusée\x02Validation de vmcp.yaml" +
+	" : valide\x02échec, %[1]s\x02le superviseur recrée le registre, à la fer" +
+	"meture des sessions si une est ouverte.\x02Registres OCI\x02lus par zot" +
+	"\x02Registres illisibles.\x02Aucun registre : zot ne sert rien\x02%[1]d " +
+	"préfixe(s) déclaré(s).\x02Ajout de %[1]s : %[2]s\x02Registre non ajouté." +
+	"\x02%[1]s/%[2]s : déjà présent\x02%[1]s/%[2]s : déjà couvert par %[3]s/%" +
+	"[4]s\x02Token de %[1]s enregistré.\x02Rien à écrire.\x02token %[1]s\x02a" +
+	"ccès anonyme\x02Ajout de %[1]s/%[2]s : ajouté, %[3]s\x02Registre ajouté," +
+	" token enregistré.\x02Registre ajouté.\x02Registre non retiré.\x02Retrai" +
+	"t de %[1]s : %[2]s\x02%[1]s : absent\x02Rien à retirer.\x02Retrait de %[" +
+	"1]s : retiré\x02Registre retiré.\x02anonyme\x02gcloud introuvable (GCLOU" +
+	"D_BIN pour un autre chemin) : %[1]v\x02gh introuvable (GH_BIN pour un au" +
+	"tre chemin) : %[1]v\x02Tokens\x02des registres\x02Aucun token rafraîchi." +
+	"\x02Hôte non déclaré : %[1]s\x02%[1]d token(s) écrit(s).\x02État des tok" +
+	"ens illisible.\x02Aucun hôte avec token : les registres sont lus sans au" +
+	"thentification\x020 hôte(s) avec token.\x02[%[1]s] token obtenu\x02[%[1]" +
+	"s] pas de token (%[2]s)\x02 — token du %[1]s\x02 — credentials.json du %" +
+	"[1]s\x02 — absent de credentials.json : lancer registry refresh\x02%[1]d" +
+	" hôte(s) sans token.\x02%[1]d hôte(s) avec token.\x02Token de %[1]s\x02A" +
+	"ucun token enregistré.\x02%[1]s : enregistré hors du dépôt (mode 600)" +
+	"\x02boiste registry add %[1]s --creds static < fichier\x02boiste registr" +
+	"y token %[1]s < fichier\x02Token de %[1]s : %[2]s\x02Token de %[1]s remp" +
+	"lacé.\x02le token se lit sur stdin, pas dans un terminal (%[1]s)\x02toke" +
+	"n vide, rien écrit\x02écrit\x02token précédent gardé\x02Token de %[1]s (" +
+	"%[2]s) : %[3]s\x02Token de %[1]s (%[2]s)\x02Token de %[1]s : token précé" +
+	"dent gardé\x02%[1]d hôte(s) sans token rafraîchi.\x02Pilote l'agent-sand" +
+	"box de boiste, ses MCP et son superviseur depuis l'hôte.\x02Construit et" +
+	" démarre l'agent-sandbox\x02reconstruit les images, images de base retél" +
+	"échargées ; les binaires se font avant, par mise run upgrade\x02lance m" +
+	"algré les sessions ouvertes\x02Arrête toute la pile (volumes conservés)," +
+	" puis le superviseur\x02État de l'agent-sandbox, vu par le superviseur" +
+	"\x02Minuterie d'inactivité : démarre le superviseur au besoin et relance" +
+	" son délai\x02Superviseur de l'agent-sandbox (lancé en arrière-plan par " +
+	"boiste)\x02Boucle du superviseur : API sur socket, arrêt sur inactivité," +
+	" relais de ports\x02Commande interne de ssh : ouvre une session, démarre" +
+	" l'agent-sandbox au besoin, puis relaie la connexion\x02ssh : au plus de" +
+	"ux arguments, HOST et PORT\x02BOISTE_SSH_PORT n'est pas un nombre : %[1]" +
+	"q\x02ssh : le port n'est pas un nombre : %[1]q\x02Gère les serveurs MCP " +
+	"reliés au vMCP\x02Ajoute un serveur MCP (par son URL) au vMCP et redémar" +
+	"re le vMCP\x02Liste les entrées de mcp.json avec leur état, sans rien mo" +
+	"difier\x02Retire un backend, régénère vmcp.yaml et redémarre le vMCP\x02" +
+	"Gère les registres OCI que l'agent-sandbox peut lire, via zot\x02Ajoute " +
+	"un préfixe\x02module de tokens : gcr (GCR, Artifact Registry), gh (ghcr." +
+	"io, gh auth token) ou static (PAT lu sur stdin à la première déclaration" +
+	", puis réutilisé ; jamais en argument) ; défaut : gcr pour un hôte GCR, " +
+	"sinon anonyme\x02Registres déclarés (section registries de config.json)" +
+	"\x02Retire un préfixe\x02Redemande les tokens maintenant (tous, ou ceux " +
+	"d'un hôte), écrit credentials.json ; un échec garde l'ancien token\x02Pa" +
+	"r hôte : module, token obtenu ou non, date du token ; jamais la valeur" +
+	"\x02Remplace le PAT d'un hôte déclaré avec --creds static (lu sur stdin," +
+	" jamais en argument)\x02Démarrage de\x02Mise à jour de\x02l'agent-sandbo" +
+	"x\x02Préparation des fichiers du registre : échec\x02Préparation des fic" +
+	"hiers du registre : prêts\x02Démarrage de l'agent-sandbox\x02en marche" +
+	"\x02échoué\x02Mise à jour terminée.\x02Pour vérifier : %[1]s.\x02Arrêt d" +
+	"e\x02la pile\x02Arrêt des conteneurs\x02échec\x02Arrêt du superviseur" +
+	"\x02délai de %[1]s dépassé\x02Boiste arrêté : tous les services sont cou" +
+	"pés, volumes conservés.\x02le superviseur n'a pas démarré dans le délai " +
+	"de %[1]s\x02journal illisible : %[1]s\x02certificat SSH absent : lancer " +
+	"`%[1]s`\x02certificat SSH illisible : %[1]s\x02certificat SSH illisible " +
+	": pas de date de fin\x02certificat SSH illisible : date de fin %[1]q\x02" +
+	"certificat SSH expiré le %[1]s : lancer `%[2]s`\x02certificat SSH valabl" +
+	"e jusqu'au %[1]s, moins de 30 jours : lancer `%[2]s`\x02fait\x02État de" +
+	"\x02Superviseur arrêté : lancer %[1]s.\x02État KO : voir ci-dessus.\x02É" +
+	"tat OK.\x02CA gRPC absente : %[1]s : lancer `mise run install` (ou `mise" +
+	" run grpc:ca`) avant le superviseur\x02mTLS : %[1]v\x02mTLS : certificat" +
+	" du superviseur : %[1]v\x02BOISTE_IDLE_MINUTES : entier positif attendu," +
+	" reçu %[1]q\x02boiste: %[1]s : la commande est refusée, seules les entré" +
+	"es URL sont reliées\x02boiste: %[1]v\x02boiste: %[1]q est déjà dans %[2]" +
+	"s (mcp remove d'abord)\x02Lecture de %[1]s : %[2]v\x02Lecture de %[1]s :" +
+	" mcpServers : %[2]v\x02boiste: entrée %[1]q : %[2]v\x02boiste: validatio" +
+	"n du vMCP : %[1]v\x02boiste: redémarrage du vMCP : %[1]v\x02stdio : non " +
+	"relié, seules les entrées URL le sont\x02URL invalide : %[1]v\x02URL : s" +
+	"chéma %[1]q refusé (http ou https)\x02URL : hôte absent\x02URL : identif" +
+	"iants dans l'URL refusés (user:pass@)\x02URL : paramètre %[1]q refusé (n" +
+	"om sensible)\x02désactivé\x02nom invalide %[1]q (minuscules, chiffres, -" +
+	")\x02%[1]s : en-têtes refusés sur une entrée URL\x02%[1]s : %[2]v\x02%[1" +
+	"]s : ni commande ni URL\x02Lecture de mcp.json : entrée %[1]q : %[2]v" +
+	"\x02ignoré : serveur stdio, seules les URL sont reliées\x02ignoré, %[1]s" +
+	"\x02défaillant\x02boiste: pas de backend %[1]q dans %[2]s\x02Bienvenue d" +
+	"ans\x02l'agent-sandbox boiste\x02utilisateur\x02dépôts\x02%[1]d dans ~/w" +
+	"ork\x02charge\x02disque (~/work)\x02%[1]s utilisés, %[2]s libres\x02cert" +
+	"ificat de la CA gRPC : %[1]v\x02certificat de la CA gRPC : PEM CERTIFICA" +
+	"TE attendu (%[1]s)\x02certificat de la CA gRPC : ce n'est pas une autori" +
+	"té (%[1]s)\x02clé de la CA gRPC : %[1]v\x02clé de la CA gRPC : PEM atten" +
+	"du (%[1]s)\x02clé de la CA gRPC : mode %[1]s refusé, %[2]s au plus (%[3]" +
+	"s)\x02clé de la CA gRPC : propriétaire uid %[1]s, celui de l'utilisateur" +
+	" courant (uid %[2]s) attendu (%[3]s)\x02clé non signataire\x02clé illisi" +
+	"ble (PKCS#8 ou EC attendu)\x02pki: le serveur n'est pas %[1]s\x02module " +
+	"%[1]s non disponible\x02token vide\x02%[1]s n'est pas déclaré avec le mo" +
+	"dule static\x02module de tokens %[1]q inconnu ou pas disponible pour %[2" +
+	"]s\x02le module %[1]q n'accepte pas %[2]s : son token ne lui est jamais " +
+	"envoyé, refusé\x02gcloud auth login sur l'hôte\x02gcloud auth print-acce" +
+	"ss-token a échoué\x02gh auth token a échoué\x02joker ou modèle interdit " +
+	": un préfixe est un chemin complet (projet, ou projet/dépôt)\x02hôte inv" +
+	"alide : %[1]s (nom DNS en minuscules, sans port ni schéma)\x02préfixe ma" +
+	"nquant : %[1]s/<projet>[/<dépôt>]\x02segment invalide : %[1]q (minuscule" +
+	"s, chiffres, . _ -, pas de segment vide)\x02.host : absent, ou joker int" +
+	"erdit\x02%[1]s.prefixes : %[2]q joker interdit\x02%[1]s : le module %[2]" +
+	"q n'accepte pas %[3]s\x02absent : boiste creds set %[1]s\x02absent\x02dr" +
+	"oits trop larges (chmod 600)\x02dossier d'état absolu requis, reçu %[1]q" +
+	"\x02image %[1]s absente : lancer mise run image:build\x02dépôt boiste in" +
+	"trouvable (pas de compose.yaml au-dessus de %[1]s) : définir BOISTE_ROOT" +
+	"\x02port %[1]s relayé : 127.0.0.1:%[2]s de l'hôte vers l'agent-sandbox" +
+	"\x02relais fermé\x02tunnel coupé : les relais sont perdus, nouveau tunne" +
+	"l (%[1]s)\x02tunnel vers l'agent-sandbox : %[1]v\x02tunnel vers l'agent-" +
+	"sandbox ouvert\x02127.0.0.1:%[1]s de l'hôte inutilisable : %[2]v\x02port" +
+	" %[1]s : relais non fermé : %[2]v\x02port %[1]s : relais fermé\x02port %" +
+	"[1]s non relayé : %[2]v\x02ssh : code %[1]d\x02relais : %[1]s\x02cat /pr" +
+	"oc/net/tcp : code %[1]d : %[2]s\x02superviseur\x02en marche depuis %[1]s" +
+	", %[2]d session(s) ouverte(s)\x02lance boiste up\x02état inconnu : %[1]s" +
+	"\x02arrêté\x02relais\x02pas de relais\x02aucun port relayé\x02%[1]d port" +
+	"(s) relayé(s)\x02inactivité\x02arrêt après inactivité désactivé (BOISTE_" +
+	"IDLE_MINUTES=0)\x02%[1]d session(s) ouverte(s) : pas d'arrêt\x02arrêt da" +
+	"ns %[1]s sans session\x02vMCP injoignable depuis l'agent-sandbox : %[1]s" +
+	"\x02relié\x02vMCP : backend défaillant\x02vMCP : %[1]s\x02absent de l'ét" +
+	"at de santé du vMCP\x02réponse du vMCP illisible : %[1]v\x02pas encore s" +
+	"ondé\x02boiste-agent KO : %[1]d échecs : %[2]s\x02%[1]d échec(s) : %[2]s" +
+	"\x02répond\x02share/status : %[1]v\x02superviseur déjà lancé\x02supervis" +
+	"eur prêt sur %[1]s\x02signal %[1]v : sortie du superviseur\x02serveur d'" +
+	"API : %[1]v\x02socket du superviseur : chemin trop long (%[1]d octets, %" +
+	"[2]d au plus) : %[3]s\x02agent-sandbox : état inconnu, le superviseur co" +
+	"ntinue : %[1]v\x02agent-sandbox : conteneur arrêté, le superviseur sort" +
+	"\x02redémarrage différé : %[1]v\x02inactivité : arrêt raté, nouvel essai" +
+	" au prochain tour : %[1]v\x02inactivité : pas de session depuis %[1]d mi" +
+	"n, agent-sandbox arrêté\x02mcp.json : relecture des backends : %[1]s (li" +
+	"ste gardée)\x02backends relus : %[1]d\x02Attente de sshd\x02agent-sandbo" +
+	"x pas prêt au bout de %[1]d min\x02%[1]d session(s) ouverte(s) : arrêt r" +
+	"efusé\x02arrêt : %[1]v\x02cible inconnue : %[1]v\x02vMCP arrêté : aucun " +
+	"backend\x02arrêt du vMCP : %[1]v\x02%[1]s : recréation différée, %[2]d s" +
+	"ession(s) ouverte(s)\x02%[1]s : recréation : %[2]v\x02%[1]d session(s) o" +
+	"uverte(s) : up refusé (--force pour forcer)\x02up non configuré\x02up : " +
+	"%[1]v\x02boiste-agent KO : %[1]d échecs, %[2]d session(s) ouverte(s) : p" +
+	"as de redémarrage\x02boiste-agent KO : %[1]d échecs, aucune session : re" +
+	"démarrage de l'agent-sandbox\x02agent-sandbox : redémarrage raté : %[1]v" +
+	"\x02relais : fermeture : %[1]v\x02superviseur : %[1]v\x02superviseur : a" +
+	"gent-sandbox pas prêt : %[1]v"
 
-	// Total table size 11482 bytes (11KiB); checksum: FFED2F20
+	// Total table size 11482 bytes (11KiB); checksum: E60BE070

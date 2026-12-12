@@ -19,7 +19,7 @@ func TestRenderShowsChecksAndFacts(t *testing.T) {
 		Facts: agent.Facts{Load: "0.10 0.20 0.30"},
 	})
 
-	for _, want := range []string{"Bienvenue dans", "agent@boiste", "vMCP", "répond, 3 outil(s)", "registre", "injoignable", "Charge", "0.10 0.20 0.30"} {
+	for _, want := range []string{"Bienvenue dans", "agent@boiste", "vMCP", "répond, 3 outil(s)", "registre", "injoignable", "charge", "0.10 0.20 0.30"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}

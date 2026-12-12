@@ -2,6 +2,11 @@
     "language": "fr",
     "messages": [
         {
+            "id": "no MCP linked",
+            "message": "no MCP linked",
+            "translation": "aucun MCP relié"
+        },
+        {
             "id": "unreachable on {VMCPAddr}: {Error}",
             "message": "unreachable on {VMCPAddr}: {Error}",
             "translation": "injoignable sur {VMCPAddr} : {Error}",
@@ -2042,14 +2047,39 @@
             "translation": "l'agent-sandbox boiste"
         },
         {
-            "id": "User",
-            "message": "User",
-            "translation": "Utilisateur"
+            "id": "user",
+            "message": "user",
+            "translation": "utilisateur"
         },
         {
-            "id": "Disk (~/work)",
-            "message": "Disk (~/work)",
-            "translation": "Disque (~/work)"
+            "id": "repositories",
+            "message": "repositories",
+            "translation": "dépôts"
+        },
+        {
+            "id": "{Repos} in ~/work",
+            "message": "{Repos} in ~/work",
+            "translation": "{Repos} dans ~/work",
+            "placeholders": [
+                {
+                    "id": "Repos",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "f.Repos"
+                }
+            ]
+        },
+        {
+            "id": "load",
+            "message": "load",
+            "translation": "charge"
+        },
+        {
+            "id": "disk (~/work)",
+            "message": "disk (~/work)",
+            "translation": "disque (~/work)"
         },
         {
             "id": "{UsedKiB} used, {AvailKiB} free",
@@ -2073,31 +2103,6 @@
                     "expr": "human(d.AvailKiB)"
                 }
             ]
-        },
-        {
-            "id": "Repositories",
-            "message": "Repositories",
-            "translation": "Dépôts"
-        },
-        {
-            "id": "{Repos} in ~/work",
-            "message": "{Repos} in ~/work",
-            "translation": "{Repos} dans ~/work",
-            "placeholders": [
-                {
-                    "id": "Repos",
-                    "string": "%[1]d",
-                    "type": "int",
-                    "underlyingType": "int",
-                    "argNum": 1,
-                    "expr": "f.Repos"
-                }
-            ]
-        },
-        {
-            "id": "Load",
-            "message": "Load",
-            "translation": "Charge"
         },
         {
             "id": "gRPC CA certificate: {Err}",
@@ -2768,11 +2773,6 @@
             "id": "run boiste up",
             "message": "run boiste up",
             "translation": "lance boiste up"
-        },
-        {
-            "id": "no MCP linked",
-            "message": "no MCP linked",
-            "translation": "aucun MCP relié"
         },
         {
             "id": "state unknown: {OneLineerr}",
