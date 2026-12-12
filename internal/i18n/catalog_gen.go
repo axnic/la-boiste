@@ -79,7 +79,7 @@ var messageKeyToIndex = map[string]int{
 	", %d unknown status":                                    18,
 	".host: missing, or glob forbidden":                      209,
 	"0 host(s) with token.":                                  73,
-	"127.0.0.1:%d of the host unusable: %v":                  223,
+	"127.0.0.1:%s of the host unusable: %v":                  223,
 	"API server: %v":                                         251,
 	"Adding":                                                 23,
 	"BOISTE_IDLE_MINUTES: positive integer expected, got %q": 154,
@@ -235,10 +235,10 @@ var messageKeyToIndex = map[string]int{
 	"per host: module, whether a token was obtained, token date; never the value": 119,
 	"permissions too wide (chmod 600)":                                            214,
 	"pki: the server is not %s":                                                   196,
-	"port %d not relayed: %v":                                                     226,
-	"port %d relayed: 127.0.0.1:%d of the host to the agent-sandbox":              218,
-	"port %d: relay closed":                                                       225,
-	"port %d: relay not closed: %v":                                               224,
+	"port %s not relayed: %v":                                                     226,
+	"port %s relayed: 127.0.0.1:%s of the host to the agent-sandbox":              218,
+	"port %s: relay closed":                                                       225,
+	"port %s: relay not closed: %v":                                               224,
 	"previous token kept":                                                         91,
 	"read by zot":                                                                 42,
 	"reading %s: %v":                                                              158,
@@ -518,12 +518,12 @@ const frData string = "" + // Size: 10103 bytes
 	"oits trop larges (chmod 600)\x02dossier d'état absolu requis, reçu %[1]q" +
 	"\x02image %[1]s absente : lancer mise run image:build\x02dépôt boiste in" +
 	"trouvable (pas de compose.yaml au-dessus de %[1]s) : définir BOISTE_ROOT" +
-	"\x02port %[1]d relayé : 127.0.0.1:%[2]d de l'hôte vers l'agent-sandbox" +
+	"\x02port %[1]s relayé : 127.0.0.1:%[2]s de l'hôte vers l'agent-sandbox" +
 	"\x02relais fermé\x02tunnel coupé : les relais sont perdus, nouveau tunne" +
 	"l (%[1]s)\x02tunnel vers l'agent-sandbox : %[1]v\x02tunnel vers l'agent-" +
-	"sandbox ouvert\x02127.0.0.1:%[1]d de l'hôte inutilisable : %[2]v\x02port" +
-	" %[1]d : relais non fermé : %[2]v\x02port %[1]d : relais fermé\x02port %" +
-	"[1]d non relayé : %[2]v\x02ssh : code %[1]d\x02relais : %[1]s\x02cat /pr" +
+	"sandbox ouvert\x02127.0.0.1:%[1]s de l'hôte inutilisable : %[2]v\x02port" +
+	" %[1]s : relais non fermé : %[2]v\x02port %[1]s : relais fermé\x02port %" +
+	"[1]s non relayé : %[2]v\x02ssh : code %[1]d\x02relais : %[1]s\x02cat /pr" +
 	"oc/net/tcp : code %[1]d : %[2]s\x02aucun MCP relié\x02état inconnu : %[1" +
 	"]s\x02arrêté\x02pas de relais\x02aucun port relayé\x02%[1]d port(s) rela" +
 	"yé(s)\x02arrêt après inactivité désactivé (BOISTE_IDLE_MINUTES=0)\x02%[1" +
@@ -551,4 +551,4 @@ const frData string = "" + // Size: 10103 bytes
 	"rmeture : %[1]v\x02superviseur : %[1]v\x02superviseur : agent-sandbox pa" +
 	"s prêt : %[1]v"
 
-	// Total table size 11243 bytes (10KiB); checksum: C4D5E03E
+	// Total table size 11243 bytes (10KiB); checksum: 2C2BED7E

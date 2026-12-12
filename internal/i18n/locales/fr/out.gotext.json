@@ -2512,25 +2512,25 @@
             ]
         },
         {
-            "id": "port {P} relayed: 127.0.0.1:{P_1} of the host to the agent-sandbox",
-            "message": "port {P} relayed: 127.0.0.1:{P_1} of the host to the agent-sandbox",
-            "translation": "port {P} relayé : 127.0.0.1:{P_1} de l'hôte vers l'agent-sandbox",
+            "id": "port {Port} relayed: 127.0.0.1:{Port_1} of the host to the agent-sandbox",
+            "message": "port {Port} relayed: 127.0.0.1:{Port_1} of the host to the agent-sandbox",
+            "translation": "port {Port} relayé : 127.0.0.1:{Port_1} de l'hôte vers l'agent-sandbox",
             "placeholders": [
                 {
-                    "id": "P",
-                    "string": "%[1]d",
-                    "type": "int",
-                    "underlyingType": "int",
+                    "id": "Port",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
                     "argNum": 1,
-                    "expr": "p"
+                    "expr": "port"
                 },
                 {
-                    "id": "P_1",
-                    "string": "%[2]d",
-                    "type": "int",
-                    "underlyingType": "int",
+                    "id": "Port_1",
+                    "string": "%[2]s",
+                    "type": "string",
+                    "underlyingType": "string",
                     "argNum": 2,
-                    "expr": "p"
+                    "expr": "port"
                 }
             ]
         },
@@ -2575,17 +2575,17 @@
             "translation": "tunnel vers l'agent-sandbox ouvert"
         },
         {
-            "id": "127.0.0.1:{P} of the host unusable: {Err}",
-            "message": "127.0.0.1:{P} of the host unusable: {Err}",
-            "translation": "127.0.0.1:{P} de l'hôte inutilisable : {Err}",
+            "id": "127.0.0.1:{Port} of the host unusable: {Err}",
+            "message": "127.0.0.1:{Port} of the host unusable: {Err}",
+            "translation": "127.0.0.1:{Port} de l'hôte inutilisable : {Err}",
             "placeholders": [
                 {
-                    "id": "P",
-                    "string": "%[1]d",
-                    "type": "int",
-                    "underlyingType": "int",
+                    "id": "Port",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
                     "argNum": 1,
-                    "expr": "p"
+                    "expr": "port"
                 },
                 {
                     "id": "Err",
@@ -2598,17 +2598,17 @@
             ]
         },
         {
-            "id": "port {P}: relay not closed: {Failureres_err}",
-            "message": "port {P}: relay not closed: {Failureres_err}",
-            "translation": "port {P} : relais non fermé : {Failureres_err}",
+            "id": "port {Port}: relay not closed: {Failureres_err}",
+            "message": "port {Port}: relay not closed: {Failureres_err}",
+            "translation": "port {Port} : relais non fermé : {Failureres_err}",
             "placeholders": [
                 {
-                    "id": "P",
-                    "string": "%[1]d",
-                    "type": "int",
-                    "underlyingType": "int",
+                    "id": "Port",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
                     "argNum": 1,
-                    "expr": "p"
+                    "expr": "port"
                 },
                 {
                     "id": "Failureres_err",
@@ -2621,32 +2621,32 @@
             ]
         },
         {
-            "id": "port {P}: relay closed",
-            "message": "port {P}: relay closed",
-            "translation": "port {P} : relais fermé",
+            "id": "port {Port}: relay closed",
+            "message": "port {Port}: relay closed",
+            "translation": "port {Port} : relais fermé",
             "placeholders": [
                 {
-                    "id": "P",
-                    "string": "%[1]d",
-                    "type": "int",
-                    "underlyingType": "int",
+                    "id": "Port",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
                     "argNum": 1,
-                    "expr": "p"
+                    "expr": "port"
                 }
             ]
         },
         {
-            "id": "port {P} not relayed: {Err}",
-            "message": "port {P} not relayed: {Err}",
-            "translation": "port {P} non relayé : {Err}",
+            "id": "port {Port} not relayed: {Err}",
+            "message": "port {Port} not relayed: {Err}",
+            "translation": "port {Port} non relayé : {Err}",
             "placeholders": [
                 {
-                    "id": "P",
-                    "string": "%[1]d",
-                    "type": "int",
-                    "underlyingType": "int",
+                    "id": "Port",
+                    "string": "%[1]s",
+                    "type": "string",
+                    "underlyingType": "string",
                     "argNum": 1,
-                    "expr": "p"
+                    "expr": "port"
                 },
                 {
                     "id": "Err",

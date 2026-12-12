@@ -77,7 +77,8 @@ func (f *Forwarder) Sync(want []int) error {
 
 		delete(f.refused, p)
 		f.active[p] = true
-		f.logf(f.printer().Sprintf("port %d relayed: 127.0.0.1:%d of the host to the agent-sandbox", p, p))
+		port := strconv.Itoa(p)
+		f.logf(f.printer().Sprintf("port %s relayed: 127.0.0.1:%s of the host to the agent-sandbox", port, port))
 	}
 
 	return nil
@@ -144,11 +145,12 @@ func (f *Forwarder) ensureMaster() error {
 // relay opens the forward of port p. The host port must be free first: a port held by something else is refused, never
 // forwarded over. An active relay of p is never asked again, so the listener here is not our own.
 func (f *Forwarder) relay(p int) error {
+	port := strconv.Itoa(p)
 	var lc net.ListenConfig
 
 	l, err := lc.Listen(context.Background(), "tcp", fmt.Sprintf("127.0.0.1:%d", p))
 	if err != nil {
-		return i18n.Wrap(f.printer().Sprintf("127.0.0.1:%d of the host unusable: %v", p, err), err)
+		return i18n.Wrap(f.printer().Sprintf("127.0.0.1:%s of the host unusable: %v", port, err), err)
 	}
 
 	_ = l.Close()
@@ -162,24 +164,26 @@ func (f *Forwarder) relay(p int) error {
 }
 
 func (f *Forwarder) cancel(p int) {
+	port := strconv.Itoa(p)
 	delete(f.active, p)
 
 	res, err := f.Run("-S", f.Sock, "-O", "cancel", "-L", spec(p), f.Host)
 	if err != nil || res.Code != 0 {
-		f.logf(f.printer().Sprintf("port %d: relay not closed: %v", p, f.failure(res, err)))
+		f.logf(f.printer().Sprintf("port %s: relay not closed: %v", port, f.failure(res, err)))
 		return
 	}
 
-	f.logf(f.printer().Sprintf("port %d: relay closed", p))
+	f.logf(f.printer().Sprintf("port %s: relay closed", port))
 }
 
 func (f *Forwarder) refuse(p int, err error) {
+	port := strconv.Itoa(p)
 	if f.refused[p] == err.Error() {
 		return
 	}
 
 	f.refused[p] = err.Error()
-	f.logf(f.printer().Sprintf("port %d not relayed: %v", p, err))
+	f.logf(f.printer().Sprintf("port %s not relayed: %v", port, err))
 }
 
 func (f *Forwarder) reset() {
