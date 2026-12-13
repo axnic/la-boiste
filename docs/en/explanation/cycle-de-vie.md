@@ -133,7 +133,7 @@ The agent's work is in volumes, not in the container. Do not rely on the contain
 On every start, the entrypoint:
 
 1. restores the `machine-id` kept on the `ssh-hostkeys` volume;
-2. writes the git configuration (identity, signing);
+2. writes the git configuration (identity);
 3. creates the `buildx` builder;
 4. copies the gRPC CA key for `boiste-agent`;
 5. starts `boiste-agent _ serve` in the background;

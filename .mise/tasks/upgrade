@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-#MISE description="Upgrade: rebuild the binaries (build), then rebuild the images (base images pulled again) and restart the agent-sandbox (boiste up --upgrade)"
-#MISE depends=["build"]
-# Rebuilds the images with fresh base images, then restarts the agent-sandbox through boiste up --upgrade.
+#MISE description="Upgrade: rebuild the binaries (build:host, build:agent), then rebuild the images (base images pulled again) and restart the agent-sandbox, with a fresh runtimes volume (boiste up --upgrade, runtimes:clean)"
+#MISE depends=["build:host","build:agent"]
+# Rebuilds the images with fresh base images, then restarts the agent-sandbox through boiste up --upgrade. The restart is
+# refused while sessions are open, before anything is removed. Then the runtimes volume is recreated from the new image.
 set -eu
 
 root="${MISE_PROJECT_ROOT:-$PWD}"
-exec "$root/bin/boiste" up --upgrade
+"$root/bin/boiste" up --upgrade
+exec "$root/.mise/tasks/runtimes/clean"

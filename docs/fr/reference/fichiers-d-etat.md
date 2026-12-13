@@ -212,7 +212,7 @@ Le superviseur et le serveur de l'agent s'émettent chacun un certificat de 6 he
 | `<état>/ssh/boiste`, `boiste.pub` | Clé de l'utilisateur.                                                                                                                                             |
 | `<état>/ssh/boiste-cert.pub`      | Certificat de l'utilisateur : 365 jours, principal `agent`, options `permit-pty`, `permit-agent-forwarding`, `permit-port-forwarding`, rien d'autre (`-O clear`). |
 
-`boiste ssh` lit le certificat et ne le signe jamais. Voir [taches-mise.md](taches-mise.md) pour la signature.
+`boiste ssh` lit le certificat et ne le signe jamais.
 
 ## Bloc ssh
 
@@ -223,8 +223,8 @@ Le superviseur et le serveur de l'agent s'émettent chacun un certificat de 6 he
 | `boiste`        | `HostName 127.0.0.1`, `Port <BOISTE_SSH_PORT ou 2222>`, `User agent`, `IdentityFile <état>/ssh/boiste`, `CertificateFile <état>/ssh/boiste-cert.pub`, `IdentitiesOnly yes`, `ForwardAgent yes`, `StrictHostKeyChecking accept-new`, `ProxyCommand <dépôt>/bin/boiste ssh %h %p`, `ControlMaster auto`, `ControlPath ~/.ssh/boiste.ctl`, `ControlPersist 10m`, `ServerAliveInterval 30`. |
 | `boiste-direct` | Les mêmes lignes d'identité, sans `ProxyCommand` ni multiplexage. Le superviseur l'utilise pour le relais de ports.                                                                                                                                                                                                                                                                     |
 
-Le bloc ne nomme aucun `IdentityAgent`. L'agent SSH de l'hôte est transmis (`ForwardAgent yes`) pour signer les commits et pousser. Non vérifié sous Linux.
+Le bloc ne nomme aucun `IdentityAgent`. L'agent SSH de l'hôte est transmis (`ForwardAgent yes`) pour pousser. Non vérifié sous Linux.
 
 ## .env
 
-Fichier de la racine du dépôt, en 0600, ignoré par git. Chaque ligne a la forme `CLE="valeur"`. Clés : `GIT_USER_NAME`, `GIT_USER_EMAIL`, `GIT_SIGNING_KEY`, `GIT_PUSH_KEY`, `DOTFILES_REPO`, `GIT_KNOWN_HOSTS`. Voir [variables-d-environnement.md](variables-d-environnement.md).
+Fichier de la racine du dépôt, en 0600, ignoré par git. Chaque ligne a la forme `CLE="valeur"`. Clés : `GIT_USER_NAME`, `GIT_USER_EMAIL`, `DOTFILES_REPO`, `GIT_KNOWN_HOSTS`. Voir [variables-d-environnement.md](variables-d-environnement.md).

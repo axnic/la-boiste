@@ -52,7 +52,7 @@ Chaque ligne est une promesse faite à l'utilisateur. L'identifiant (F02 à F47)
 | F07 | upgrade             | `mise run upgrade` recompile les binaires, reconstruit l'image, et recrée l'agent-sandbox      | `085-upgrade`               | couvert |
 | F08 | réveil à froid      | `ssh boiste` démarre un agent-sandbox arrêté, puis ouvre la session                            | `060-reveil`                | couvert |
 | F09 | réveils concurrents | trois `ssh` simultanés à froid ne démarrent l'agent-sandbox qu'une fois                        | `060-reveil`                | couvert |
-| F45 | volumes persistants | `down` garde les volumes ; l'identité de l'hôte ssh survit à un arrêt et un démarrage          | `090-down`, `055-signature` | couvert |
+| F45 | volumes persistants | `down` garde les volumes ; l'identité de l'hôte ssh et la config git de l'agent survivent à un arrêt et une recréation | `090-down`, `055-identite-git` | couvert |
 
 ### Superviseur et activité
 
@@ -90,9 +90,9 @@ Toutes les 5 s, le superviseur relaie vers 127.0.0.1 de l'hôte les listeners de
 | ID  | Fonctionnalité        | Promesse testée                                                                                                                           | Spec                       | Statut  |
 | --- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------- |
 | F31 | garde réseau          | l'agent-sandbox n'a pas `NET_ADMIN` ; la règle REJECT vers le loopback de l'hôte est en place ; ssh n'est publié que sur 127.0.0.1        | `030-sandbox-up`           | couvert |
-| F32 | sshd                  | sshd n'accepte que le certificat de la CA SSH, entre sous `agent`, transmet l'agent ssh, et garde la même clé d'hôte après un redémarrage | `050-ssh`, `055-signature` | couvert |
+| F32 | sshd                  | sshd n'accepte que le certificat de la CA SSH, entre sous `agent`, transmet l'agent ssh, et garde la même clé d'hôte après un redémarrage | `050-ssh`, `055-identite-git` | couvert |
 | F46 | durcissement          | l'agent-sandbox a `cap_drop: ALL`, `no-new-privileges`, et aucun dépôt ni scratch monté                                                   | `030-sandbox-up`           | couvert |
-| F33 | signature des commits | sans `GIT_SIGNING_KEY`, rien n'est signé ; avec la clé, un commit fait dans l'agent-sandbox se vérifie                                    | `055-signature`            | couvert |
+| F33 | config git persistante | la config git réglée par l'utilisateur (`git config`) survit à la recréation ; aucune clé de signature n'est configurée | `055-identite-git`            | couvert |
 | F35 | profil géré           | le profil est dans l'image, sous `/etc/claude-code`, et appartient à root                                                                 | `045-sandbox-outils`       | couvert |
 
 ### Registry, credentials et BuildKit
@@ -111,7 +111,7 @@ Toutes les 5 s, le superviseur relaie vers 127.0.0.1 de l'hôte les listeners de
 
 - **F40, F41, F42** : le gcloud de la suite est un faux (`GCLOUD_BIN`). Aucun token réel n'est demandé à GCR.
 - **F37, un pull réel** : zot tourne, mais sans tokens réels aucun pull d'image privée n'est tenté.
-- **F33, signature avec l'agent SSH de l'hôte** : la suite signe avec la clé de l'agent de test, forwardé comme l'agent de l'hôte.
+- **F33, config git persistante** : la suite règle un alias et un nom dans la config git de l'agent-sandbox, la recrée, et vérifie que les valeurs sont là.
 - **Relais, port 22** : l'agent ne peut pas écouter sur 22. Le test ne peut que vérifier l'absence de la ligne dans le journal.
 - **Relais, runtime d'un client** : le test suppose que `/usr/bin/perl` est copiable dans l'agent-sandbox.
 - **Relais, délais** : les « moins de 15 s » sont vérifiés par le run complet.
@@ -195,7 +195,7 @@ début du run et dans `docker ps`). Jamais `-p boiste`.
 | `030-sandbox-up`                                                              | `010`                                                                                                             |
 | `040-mcp-backends`, `095-mcp-vide`                                            | `020` (`echo`, `flaky`) ; `040` aussi `030`                                                                       |
 | `045-sandbox-outils`, `065-superviseur`                                       | `030` ; ils lisent aussi `echo` et `flaky`, donc `020`                                                            |
-| `055-signature`, `060-reveil`                                                 | `030`                                                                                                             |
+| `055-identite-git`, `060-reveil`                                                 | `030`                                                                                                             |
 | `067-relais`, `068-inactivite`, `070-registry`, `080-buildkit`, `085-upgrade` | `010` seulement : ils démarrent eux-mêmes l'agent-sandbox (`ensure_sandbox_up`) ou, pour `085`, la reconstruisent |
 
 Dans un spec, les tests suivants lisent le rapport écrit par le premier : filtrer le premier test fait échouer les autres.
@@ -212,7 +212,7 @@ est exécuté dans l'agent-sandbox et fait une vraie session MCP sur `http://vmc
 | `040-mcp-backends`   | F28, F29, F30                                          |
 | `045-sandbox-outils` | F17, F19, F34, F35                                     |
 | `050-ssh`            | F32, F45 (identité)                                    |
-| `055-signature`      | F32 (clé d'hôte), F33, F45 (identité après recréation) |
+| `055-identite-git`      | F32 (clé d'hôte), F33 (config git), F45 (identité après recréation) |
 | `060-reveil`         | F08, F09                                               |
 | `065-superviseur`    | F15                                                    |
 | `067-relais`         | relais de ports (7 tests, ports 47001 à 47005)         |

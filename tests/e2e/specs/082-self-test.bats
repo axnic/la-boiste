@@ -19,8 +19,10 @@ load '../lib/common'
   [[ "$output" == *"État OK"* ]]
 }
 
-@test "l'hôte n'a pas le binaire de l'agent : boiste-agent n'existe que dans l'agent-sandbox" {
-  [ ! -e "${E2E_BOISTE%/*}/boiste-agent" ]
+@test "l'agent-sandbox a son binaire boiste-agent, et claude au chemin BOISTE_CLAUDE (hors mise)" {
+  sandbox_running
+  sandbox_exec test -x /usr/local/bin/boiste-agent
+  sandbox_exec sh -c 'test -x "$BOISTE_CLAUDE"'
 }
 
 @test "status liste le vMCP, le registre, BuildKit et les outils de chaque backend" {

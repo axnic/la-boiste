@@ -40,7 +40,7 @@ Les deux ont la même identité : la clé `ssh/boiste` et le certificat `ssh/boi
 
 `boiste ssh` vérifie le certificat. Il ne le signe jamais. Il échoue si le certificat est absent, expiré, ou s'il lui reste moins de 30 jours. Le message demande de lancer `mise run ssh:certificate:renew`.
 
-Les deux alias transmettent l'agent SSH de l'hôte (`ForwardAgent yes`). Il sert à signer les commits et à pousser.
+Les deux alias transmettent l'agent SSH de l'hôte (`ForwardAgent yes`). Il sert à pousser.
 
 À chaque connexion, `boiste ssh` démarre le superviseur au besoin et ouvre une session sur lui. Le superviseur démarre la pile si besoin. Ensuite `boiste ssh` relaie la connexion.
 

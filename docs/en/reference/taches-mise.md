@@ -17,7 +17,7 @@ Related pages: [environment variables](variables-d-environnement.md), [files rea
 | [`test:e2e`](#testintegration-teste2e)          | End-to-end suite (Docker required).                                          |
 | [`security:audit`](#security)                   | `govulncheck` (network required), after `security:secrets`.                  |
 | [`security:secrets`](#security)                 | `gitleaks` on the git history, results redacted.                             |
-| [`upgrade`](#upgrade)                           | `build`, then `boiste up --upgrade`.                                         |
+| [`upgrade`](#upgrade)                           | `build:host` and `build:agent`, then `boiste up --upgrade`, then `runtimes:clean`.                                         |
 | [`install`](#install)                           | Prepares the host (calls five tasks, then `git:identity` and `image:build`). |
 | [`setup:dirs`](#setupdirs)                      | State directories and an empty `mcp.json`.                                   |
 | [`grpc:ca`](#grpcca)                            | gRPC link CA.                                                                |
@@ -25,6 +25,7 @@ Related pages: [environment variables](variables-d-environnement.md), [files rea
 | [`ssh:certificate:renew`](#sshcertificaterenew) | User SSH key and certificate.                                                |
 | [`ssh:config`](#sshconfig)                      | ssh block `boiste` and `boiste-direct`.                                      |
 | [`git:identity`](#gitidentity)                  | agent-sandbox git identity, in `.env`.                                       |
+| [`runtimes:clean`](#runtimesclean)              | Removes the runtimes volume and starts the agent-sandbox again from the image.
 | [`image:build`](#imagebuild)                    | Builds the stack images (`docker compose build`), vMCP included.             |
 | [`uninstall`](#uninstall)                       | Removes the stack, the state, the config and the ssh block.                  |
 | [`dotfiles:set`](#dotfilesset)                  | Registers the dotfiles repository and rebuilds the image.                    |
@@ -138,10 +139,8 @@ Writes the agent-sandbox git identity into `<repository>/.env` (0600).
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `GIT_USER_NAME`   | `git config user.name`                                                                                                                 |
 | `GIT_USER_EMAIL`  | `git config user.email`                                                                                                                |
-| `GIT_SIGNING_KEY` | `git config user.signingkey` without the `key::` prefix. For a `.pub` file path, the content of the file. A private key is never read. |
-| `GIT_PUSH_KEY`    | empty: ssh takes the keys of the forwarded agent                                                                                       |
 
-On a terminal, the task asks four questions, the default value in square brackets. The Enter key keeps the default. No UI tool is used: a plain prompt, which erases nothing above it. Without a terminal, it takes the environment variables `GIT_USER_NAME`, `GIT_USER_EMAIL`, `GIT_SIGNING_KEY` and `GIT_PUSH_KEY`.
+On a terminal, the task asks two questions, the default value in square brackets. The Enter key keeps the default. No UI tool is used: a plain prompt, which erases nothing above it. Without a terminal, it takes the environment variables `GIT_USER_NAME` and `GIT_USER_EMAIL`.
 
 Rules:
 
@@ -166,4 +165,4 @@ Removes the `DOTFILES_REPO` line from `.env`, then rebuilds the image the same w
 
 ## Variables read
 
-`BOISTE_STATE`, `XDG_STATE_HOME`, `BOISTE_MCP_CONFIG`, `XDG_CONFIG_HOME`, `BOISTE_SSH_PORT`, `GIT_USER_NAME`, `GIT_USER_EMAIL`, `GIT_SIGNING_KEY`, `GIT_PUSH_KEY`, `HOME`. Details: [variables-d-environnement.md](variables-d-environnement.md).
+`BOISTE_STATE`, `XDG_STATE_HOME`, `BOISTE_MCP_CONFIG`, `XDG_CONFIG_HOME`, `BOISTE_SSH_PORT`, `GIT_USER_NAME`, `GIT_USER_EMAIL`, `HOME`. Details: [variables-d-environnement.md](variables-d-environnement.md).

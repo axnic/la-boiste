@@ -89,20 +89,26 @@ run = "commitlint --verbose"
 # -----------------------------------------------------------------------------
 # Compilation and unit tests; only needed when Go code (or what feeds it) changes
 
-[tasks.build]
-description = "Compile the Go packages, the host binary bin/boiste that the ssh ProxyCommand runs, and bin/boiste-agent (the agent-sandbox binary)"
-# sources and outputs: mise skips the task when no Go source changed and both binaries exist.
+[tasks."build:host"]
+description = "Compile the Go packages and bin/boiste, the host binary that the ssh ProxyCommand runs (alias: build)"
+alias = "build"
+# sources and outputs: mise skips the task when no Go source changed and the binary exists.
 sources = ["**/*.go", "go.mod", "go.sum"]
-outputs = ["bin/boiste", "bin/boiste-agent"]
+outputs = ["bin/boiste"]
 run = [
   "go build -trimpath ./...",
   "go build -trimpath -o bin/boiste ./cmd/boiste",
-  "go build -trimpath -o bin/boiste-agent ./cmd/boiste-agent",
 ]
+
+[tasks."build:agent"]
+description = "Compile bin/boiste-agent, the agent-sandbox binary: the agent image build and upgrade run it"
+sources = ["**/*.go", "go.mod", "go.sum"]
+outputs = ["bin/boiste-agent"]
+run = "go build -trimpath -o bin/boiste-agent ./cmd/boiste-agent"
 
 [tasks."ci:build"]
 description = "Vet the Go packages and build the binaries"
-run = ["go vet ./...", { task = "build" }]
+run = ["go vet ./...", { task = "build:host" }]
 
 [tasks."ci:test"]
 description = "Run the unit tests with the race detector and a coverage profile"

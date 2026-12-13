@@ -71,18 +71,15 @@ services:
       BOISTE_INSIDE: "1"
       # The rootless Docker daemon the agent drives: its socket is in the docker-sock volume, mounted below.
       DOCKER_HOST: unix:///run/boiste-docker/docker.sock
-      # Public key (`git config user.signingkey` on the host) that signs commits made in
-      # the agent-sandbox; the private half stays in the host's SSH agent, reached through the forwarded SSH agent.
-      # Read from .env (not versioned, see .env.example), written by `mise run install`. Empty = commits are not signed.
-      GIT_SIGNING_KEY: ${GIT_SIGNING_KEY:-}
-      # Author of the commits made in the agent-sandbox, from .env (see .env.example).
+      # Seeds of the git config of the agent-sandbox, from .env (see .env.example): used only when the config of the
+      # git-config volume has no value yet. What the user sets later stays across the recreations.
       GIT_USER_NAME: ${GIT_USER_NAME:-}
       GIT_USER_EMAIL: ${GIT_USER_EMAIL:-}
-      # Public key of the pushes: ssh uses this key alone, through the forwarded agent. Empty = the agent's keys.
-      GIT_PUSH_KEY: ${GIT_PUSH_KEY:-}
     volumes:
       - agent-work:/home/agent/work # repos and worktrees live here, not on the host
       - claude-home:/home/agent/.claude # `claude login` done in the agent-sandbox, settings, history
+      - runtimes:/runtimes # mise and its tools, claude: from the image; `mise run runtimes:clean` recreates it
+      - git-config:/home/agent/.config/git # the git config of the agent-sandbox (user, aliases, ...): kept across recreations
       - ssh-hostkeys:/etc/ssh/keys
       - docker-sock:/run/boiste-docker # the socket of the Docker daemon (docker service)
       # A client's own volumes go in compose.override.yaml, read beside this file (override/).
@@ -272,5 +269,7 @@ volumes:
   docker-data: {} # the image store of the Docker daemon
   agent-work: {}
   claude-home: {} # CLAUDE_CONFIG_DIR of the agent-sandbox (credentials, .claude.json)
+  runtimes: {} # /runtimes of the agent-sandbox: the tools of the image, and what the agent installs with mise
+  git-config: {} # ~/.config/git of the agent-sandbox: the git user and email, and the other git settings
   ssh-hostkeys: {}
   buildkit-cache: {}

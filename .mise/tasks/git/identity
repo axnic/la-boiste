@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-#MISE description="Git identity of the agent-sandbox commits (GIT_USER_NAME, GIT_USER_EMAIL, GIT_SIGNING_KEY, GIT_PUSH_KEY) in .env. Asks on a terminal; otherwise reads the environment variables"
-# Writes the git identity of the agent-sandbox commits (GIT_USER_NAME, GIT_USER_EMAIL, GIT_SIGNING_KEY, GIT_PUSH_KEY) to .env.
+#MISE description="Git identity seeds of the agent-sandbox (GIT_USER_NAME, GIT_USER_EMAIL) in .env. Asks on a terminal; otherwise reads the environment variables"
+# Writes the git identity seeds of the agent-sandbox to .env. The agent-sandbox uses them only while its git config has no
+# value: the git config is the user's, in the git-config volume, and its SSH keys are not set here.
 # On a terminal it asks each value; otherwise it reads the environment variables.
 set -eu
 
@@ -15,18 +16,9 @@ set_env() {
   [ -n "$2" ] || return 0
   case "$2" in *'"'*) echo "$1 : guillemet interdit" >&2; exit 1 ;; esac
   tmp=$(mktemp)
-  LINE="$1=\"$2\"" KEY="$1" awk 'BEGIN { done = 0 } index($0, ENVIRON["KEY"] "=") == 1 { if (!done) print ENVIRON["LINE"]; done = 1; next } { print } END { if (!done) print ENVIRON["LINE"] }' "$env" >"$tmp"
+  LINE="$1=\"$2\"" KEY="$1" awk 'BEGIN { done = 0 } index($0, ENVIRON["KEY"] "=") == 1 { if (!done) print ENVIRON["LINE"]; done = 1; next } { print } END { if (!done) print ENVIRON["LINE"] }' "$env" > "$tmp"
   chmod 600 "$tmp"
   mv "$tmp" "$env"
-}
-
-# key_of reads a git config value: a public key, or the path of a .pub file. A private key path is never read.
-key_of() {
-  v="$1"
-  v="${v#key::}"
-  case "$v" in \~/*) v="$HOME/${v#~/}" ;; esac
-  case "$v" in /*) case "$v" in *.pub) v=$(head -n 1 "$v" 2>/dev/null || true) ;; *) v="" ;; esac ;; esac
-  case "$v" in ssh-*|ecdsa-*|sk-*) printf '%s\n' "$v" ;; esac
 }
 
 # ask asks one value on a terminal, and keeps the default on Enter. gum is not used: its prompt clears the lines above.
@@ -41,23 +33,17 @@ ask() {
 }
 
 if [ -t 0 ]; then
-  name=$(ask "Git identity name" "$(git config --get user.name || true)")
-  email=$(ask "Git identity email" "$(git config --get user.email || true)")
-  sign=$(ask "Signing key" "$(key_of "$(git config --get user.signingkey || true)")")
-  push=$(ask "Git push key (empty: the keys of the forwarded SSH agent)" "")
+  name=$(ask "Git user name" "$(git config --get user.name || true)")
+  email=$(ask "Git user email" "$(git config --get user.email || true)")
 else
   name="${GIT_USER_NAME:-}"
   email="${GIT_USER_EMAIL:-}"
-  sign="${GIT_SIGNING_KEY:-}"
-  push="${GIT_PUSH_KEY:-}"
 fi
 
 set_env GIT_USER_NAME "$name"
 set_env GIT_USER_EMAIL "$email"
-set_env GIT_SIGNING_KEY "$sign"
-set_env GIT_PUSH_KEY "$push"
 
 if [ -z "$name" ] || [ -z "$email" ]; then
-  echo "Git identity incomplete in .env (name and email): commits will have no author." >&2
+  echo "Git identity seeds incomplete in .env: the agent-sandbox warns in its banner until git config sets them." >&2
 fi
-echo ".env: git identity written"
+echo ".env: git identity seeds written"

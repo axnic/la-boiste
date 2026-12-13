@@ -212,7 +212,7 @@ The supervisor and the agent's server each issue themselves a 6-hour certificate
 | `<state>/ssh/boiste`, `boiste.pub` | The user's key.                                                                                                                                            |
 | `<state>/ssh/boiste-cert.pub`      | The user's certificate: 365 days, principal `agent`, options `permit-pty`, `permit-agent-forwarding`, `permit-port-forwarding`, nothing else (`-O clear`). |
 
-`boiste ssh` reads the certificate and never signs it. See [taches-mise.md](taches-mise.md) for the signing.
+`boiste ssh` reads the certificate and never signs it.
 
 ## SSH block
 
@@ -223,8 +223,8 @@ The supervisor and the agent's server each issue themselves a 6-hour certificate
 | `boiste`        | `HostName 127.0.0.1`, `Port <BOISTE_SSH_PORT or 2222>`, `User agent`, `IdentityFile <state>/ssh/boiste`, `CertificateFile <state>/ssh/boiste-cert.pub`, `IdentitiesOnly yes`, `ForwardAgent yes`, `StrictHostKeyChecking accept-new`, `ProxyCommand <repository>/bin/boiste ssh %h %p`, `ControlMaster auto`, `ControlPath ~/.ssh/boiste.ctl`, `ControlPersist 10m`, `ServerAliveInterval 30`. |
 | `boiste-direct` | The same identity lines, without `ProxyCommand` or multiplexing. The supervisor uses it for the port relay.                                                                                                                                                                                                                                                                                    |
 
-The block names no `IdentityAgent`. The host's SSH agent is forwarded (`ForwardAgent yes`) to sign commits and push. Not verified on Linux.
+The block names no `IdentityAgent`. The host's SSH agent is forwarded (`ForwardAgent yes`) to push. Not verified on Linux.
 
 ## .env
 
-File at the repository root, 0600, ignored by git. Each line has the form `KEY="value"`. Keys: `GIT_USER_NAME`, `GIT_USER_EMAIL`, `GIT_SIGNING_KEY`, `GIT_PUSH_KEY`, `DOTFILES_REPO`, `GIT_KNOWN_HOSTS`. See [variables-d-environnement.md](variables-d-environnement.md).
+File at the repository root, 0600, ignored by git. Each line has the form `KEY="value"`. Keys: `GIT_USER_NAME`, `GIT_USER_EMAIL`, `DOTFILES_REPO`, `GIT_KNOWN_HOSTS`. See [variables-d-environnement.md](variables-d-environnement.md).

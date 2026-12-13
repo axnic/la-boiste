@@ -54,12 +54,10 @@ Cette tâche lance les étapes ci-dessous. Le fichier de tâches ne fixe pas leu
 6. `git:identity` : écrit votre identité git dans `.env` ;
 7. `image:build` : construit les images de la pile (`docker compose build`), celle du vMCP comprise. Cette étape peut durer plusieurs minutes.
 
-Sur un terminal, `git:identity` pose quatre questions :
+Sur un terminal, `git:identity` pose deux questions :
 
 - votre nom ;
 - votre email ;
-- la clé publique qui signe les commits ;
-- la clé publique qui pousse (laisse vide pour utiliser les clés de l'agent SSH transmis).
 
 Les trois premières ont une valeur par défaut, lue dans la config git. Appuyez sur Entrée pour la garder.
 

@@ -30,7 +30,7 @@ rc=0
 # shellcheck disable=SC2016  # expanded by the agent's shell, not here
 setpriv --reuid=1000 --regid=1000 --init-groups \
 	env HOME=/home/agent USER=agent LOGNAME=agent DOTFILES_REPO="$DOTFILES_REPO" SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-}" \
-	PATH=/home/agent/.local/share/mise/shims:/home/agent/.local/bin:/usr/local/bin:/usr/bin:/bin \
+	PATH=/runtimes/mise/shims:/runtimes/claude/node_modules/.bin:/home/agent/.local/bin:/usr/local/bin:/usr/bin:/bin \
 	sh -c 'timeout 600 mise bootstrap --from "$DOTFILES_REPO" --from-dir "$HOME/.local/share/boiste-dotfiles" --only dotfiles,tools --update --yes \
 	&& mkdir -p "$HOME/.config/mise/conf.d" \
 	&& cp "$HOME/.local/share/boiste-dotfiles/mise.toml" "$HOME/.config/mise/conf.d/dotfiles.toml" \

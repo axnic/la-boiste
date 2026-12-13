@@ -265,7 +265,7 @@ eval "$(ssh-agent -s -a "$TMP/agent.sock")" >/dev/null
 export SSH_AUTH_SOCK=$TMP/agent.sock
 ssh-keygen -q -t ed25519 -N '' -C boiste-e2e -f "$TMP/id_e2e"
 ssh-add -q "$TMP/id_e2e"
-# The public half of the test key: the signing spec puts it in GIT_SIGNING_KEY, as the user's signing key is.
+# The public half of the test key: it is the key of the test agent, certified by the CA of the run (ssh_cert_sign).
 export E2E_SIGN_PUB=$TMP/id_e2e.pub
 # The author of the commits made in the agent-sandbox: install types it on a real machine, the run takes a test one.
 export GIT_USER_NAME="boiste e2e" GIT_USER_EMAIL=e2e@example.invalid
@@ -288,7 +288,7 @@ if [ -n "${E2E_FILTER:-}" ]; then bats_filter=(--filter "$E2E_FILTER"); fi
 # need: keep it first). E2E_ABORT=1 (default) stops at the first failed test, so a fix is checked before the rest runs.
 # E2E_SET=quick runs the specs that need no sandbox restart (QUICK), lifecycle those that stop and start it (LIFECYCLE), and
 # all (default) both, quick first: the sandbox they need is up after the quick part.
-QUICK="010-install.bats 020-mcp-config.bats 030-sandbox-up.bats 050-ssh.bats 055-signature.bats 070-registry.bats 075-credentials.bats 080-buildkit.bats 087-dotfiles-ssh.bats"
+QUICK="010-install.bats 020-mcp-config.bats 030-sandbox-up.bats 050-ssh.bats 055-identite-git.bats 070-registry.bats 075-credentials.bats 080-buildkit.bats 087-dotfiles-ssh.bats"
 LIFECYCLE="040-mcp-backends.bats 045-sandbox-outils.bats 060-reveil.bats 065-superviseur.bats 067-relais.bats 068-inactivite.bats 082-self-test.bats 085-upgrade.bats 090-down.bats 095-mcp-vide.bats 099-refus-sshd.bats"
 case "${E2E_SET:-all}" in
 quick) set_files="$QUICK" ;;
@@ -306,7 +306,7 @@ bats_abort=()
 if [ "${E2E_ABORT:-1}" = 1 ]; then bats_abort=(--abort); fi
 # The run has a ceiling: a test that waits on nothing would hold the whole run. perl's alarm ends bats after E2E_BATS_TIMEOUT
 # seconds (SIGALRM, status 142); the cleanup above still runs, since this script ends with it.
-E2E_BATS_TIMEOUT=${E2E_BATS_TIMEOUT:-240}
+E2E_BATS_TIMEOUT=${E2E_BATS_TIMEOUT:-$([ "${E2E_SET:-}" = all ] && echo 1800 || echo 240)}
 bats_status=0
 perl -e 'alarm shift; exec @ARGV' "$E2E_BATS_TIMEOUT" "$BATS_BIN" --print-output-on-failure --timing ${bats_abort[@]+"${bats_abort[@]}"} ${bats_filter[@]+"${bats_filter[@]}"} "${bats_files[@]}" || bats_status=$?
 if [ "$bats_status" -eq 142 ]; then echo "e2e: délai de ${E2E_BATS_TIMEOUT} s dépassé : bats arrêté" >&2; fi

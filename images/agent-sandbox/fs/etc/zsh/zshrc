@@ -1,6 +1,6 @@
 # zsh of the agent for interactive sessions. PATH and the mise tools, history in the agent's home,
 # completion, a plain prompt. No plugin manager.
-export PATH="/home/agent/.local/share/mise/shims:/home/agent/.local/bin:$PATH"
+export PATH="/runtimes/mise/shims:/runtimes/claude/node_modules/.bin:/home/agent/.local/bin:$PATH"
 eval "$(mise activate zsh)"
 
 HISTFILE="$HOME/.zsh_history"

@@ -71,10 +71,8 @@ The git identity comes from the repository's `.env` file, written by `mise run g
 | Variable                          | Effect in the agent-sandbox                                                                                                                            |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GIT_USER_NAME`, `GIT_USER_EMAIL` | commit author                                                                                                                                          |
-| `GIT_SIGNING_KEY`                 | public key that signs commits. Without it, commits are not signed                                                                                      |
-| `GIT_PUSH_KEY`                    | public key for push. If it is empty or equal to the signing key, ssh takes the keys of the forwarded agent. Otherwise, `git push` only offers this key |
 
-These are public keys. The git file is rewritten at every startup (`~/.config/git/config`).
+These are seeds, used only while the git config has no value. The git config lives in the `git-config` volume (`~/.config/git`): it survives the recreations.
 
 ## Startup
 
@@ -123,7 +121,7 @@ flowchart LR
   sandbox --> registry
   sandbox --> buildkit
   sandbox --> net
-  sandbox -.->|"signing, push"| sshagent
+  sandbox -.->|"push"| sshagent
   sandbox -.->|"refused by guard"| hostlo
 ```
 

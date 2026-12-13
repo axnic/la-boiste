@@ -54,12 +54,10 @@ This task runs the steps below. The task file does not set their order, except `
 6. `git:identity`: writes your git identity to `.env`;
 7. `image:build`: builds the stack images (`docker compose build`), the vMCP one included. This step can take several minutes.
 
-On a terminal, `git:identity` asks four questions:
+On a terminal, `git:identity` asks two questions:
 
 - your name;
 - your email;
-- the public key that signs commits;
-- the public key that pushes (leave empty to use the keys of the forwarded SSH agent).
 
 The first three have a default value, read from the git config. Press Enter to keep it.
 

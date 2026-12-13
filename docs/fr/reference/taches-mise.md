@@ -17,7 +17,7 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [fichi
 | [`test:e2e`](#testintegration-teste2e)          | Suite de bout en bout (Docker requis).                                      |
 | [`security:audit`](#security)                   | `govulncheck` (réseau requis), après `security:secrets`.                    |
 | [`security:secrets`](#security)                 | `gitleaks` sur l'historique git, résultats caviardés.                       |
-| [`upgrade`](#upgrade)                           | `build`, puis `boiste up --upgrade`.                                        |
+| [`upgrade`](#upgrade)                           | `build:host` et `build:agent`, puis `boiste up --upgrade`, puis `runtimes:clean`.                                        |
 | [`install`](#install)                           | Prépare l'hôte (appelle cinq tâches, puis `git:identity` et `image:build`). |
 | [`setup:dirs`](#setupdirs)                      | Dossiers d'état et `mcp.json` vide.                                         |
 | [`grpc:ca`](#grpcca)                            | CA du lien gRPC.                                                            |
@@ -25,6 +25,7 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [fichi
 | [`ssh:certificate:renew`](#sshcertificaterenew) | Clé et certificat SSH de l'utilisateur.                                     |
 | [`ssh:config`](#sshconfig)                      | Bloc ssh `boiste` et `boiste-direct`.                                       |
 | [`git:identity`](#gitidentity)                  | Identité git de l'agent-sandbox, dans `.env`.                               |
+| [`runtimes:clean`](#runtimesclean)              | Supprime le volume des runtimes et relance l'agent-sandbox depuis l'image.
 | [`image:build`](#imagebuild)                    | Construit les images de la pile (`docker compose build`), vMCP compris.     |
 | [`uninstall`](#uninstall)                       | Supprime la pile, l'état, la config et le bloc ssh.                         |
 | [`dotfiles:set`](#dotfilesset)                  | Enregistre le dépôt de dotfiles et reconstruit l'image.                     |
@@ -138,10 +139,8 @@ Ensuite la tâche regarde `~/.ssh/config`. S'il ne contient aucune ligne `Includ
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GIT_USER_NAME`   | `git config user.name`                                                                                                                          |
 | `GIT_USER_EMAIL`  | `git config user.email`                                                                                                                         |
-| `GIT_SIGNING_KEY` | `git config user.signingkey` sans le préfixe `key::`. Pour un chemin de fichier `.pub`, le contenu du fichier. Une clé privée n'est jamais lue. |
-| `GIT_PUSH_KEY`    | vide : ssh prend les clés de l'agent transmis                                                                                                   |
 
-Sur un terminal, la tâche pose quatre questions, la valeur par défaut entre crochets. La touche Entrée garde le défaut. Aucun outil d'interface n'est utilisé : une invite simple, qui n'efface rien au-dessus. Sans terminal, elle prend les variables d'environnement `GIT_USER_NAME`, `GIT_USER_EMAIL`, `GIT_SIGNING_KEY` et `GIT_PUSH_KEY`.
+Sur un terminal, la tâche pose deux questions, la valeur par défaut entre crochets. La touche Entrée garde le défaut. Aucun outil d'interface n'est utilisé : une invite simple, qui n'efface rien au-dessus. Sans terminal, elle prend les variables d'environnement `GIT_USER_NAME`, `GIT_USER_EMAIL`, .
 
 Règles :
 
@@ -166,4 +165,4 @@ Retire la ligne `DOTFILES_REPO` du `.env`, puis reconstruit l'image de la même 
 
 ## Variables lues
 
-`BOISTE_STATE`, `XDG_STATE_HOME`, `BOISTE_MCP_CONFIG`, `XDG_CONFIG_HOME`, `BOISTE_SSH_PORT`, `GIT_USER_NAME`, `GIT_USER_EMAIL`, `GIT_SIGNING_KEY`, `GIT_PUSH_KEY`, `HOME`. Détail : [variables-d-environnement.md](variables-d-environnement.md).
+`BOISTE_STATE`, `XDG_STATE_HOME`, `BOISTE_MCP_CONFIG`, `XDG_CONFIG_HOME`, `BOISTE_SSH_PORT`, `GIT_USER_NAME`, `GIT_USER_EMAIL`, `HOME`. Détail : [variables-d-environnement.md](variables-d-environnement.md).

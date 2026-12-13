@@ -1,62 +1,61 @@
 # Set the git identity of the agent-sandbox
 
-This page explains how to choose the author and the signing key of the commits made in the agent-sandbox.
+This page explains how to set the author of the commits made in the agent-sandbox, and where its git configuration lives.
 
-The agent-sandbox contains no private key. Signing and pushing go through the host SSH agent, forwarded by the SSH connection.
+The agent-sandbox holds no private key. The push goes through the host's SSH agent, forwarded by the SSH connection. boiste configures no signing key.
 
-Related pages: [the mise tasks](../reference/taches-mise.md), [the agent-sandbox](../explanation/lieux/agent-sandbox.md), [the compose file](../reference/compose.md).
+Related pages: [mise tasks](../reference/taches-mise.md), [the agent-sandbox](../explanation/lieux/agent-sandbox.md), [the compose file](../reference/compose.md).
 
 ## Before you start
 
 - An SSH agent runs on the host with your key loaded: `ssh-add -L`.
-- You are in the *boiste* repository.
+- You are in the boiste repository.
 
-## Write the identity
+## Seeds at installation
 
 ```sh
 mise run git:identity
 ```
 
-On a terminal, the task asks four questions:
+On a terminal, the task asks two questions:
 
-| Question       | `.env` variable   | Default                                    |
-| -------------- | ----------------- | ------------------------------------------ |
-| Name           | `GIT_USER_NAME`   | `git config user.name`                     |
-| Email          | `GIT_USER_EMAIL`  | `git config user.email`                    |
-| Signing key    | `GIT_SIGNING_KEY` | public key of `git config user.signingkey` |
-| `git push` key | `GIT_PUSH_KEY`    | empty: the keys of the forwarded SSH agent |
+| Question | `.env` variable    | Default                 |
+| -------- | ------------------ | ----------------------- |
+| Name     | `GIT_USER_NAME`    | `git config user.name`  |
+| Email    | `GIT_USER_EMAIL`   | `git config user.email` |
 
 Outside a terminal, the task reads the same variables from the environment. An empty value is not written. A quote in a value is refused.
 
-The keys are public keys. The private key stays in the host SSH agent. The task never reads a private key path.
+These values are **seeds**. They are used only at the first start, while the agent-sandbox's git config has no value.
 
-## GPG signing
+## The git config of the agent-sandbox
 
-GPG signing is not supported natively. It is heavy to manage: the private key would have to enter the agent-sandbox. It can be done through the [dotfiles](dotfiles.md).
+The git config lives in the `git-config` volume, mounted on `~/.config/git`. It survives the recreations of the agent-sandbox (`boiste up`, updates, `docker compose up --force-recreate`).
 
-## Apply
+Set your identity in the agent-sandbox:
 
 ```sh
-boiste up
+git config --global user.name "Ana"
+git config --global user.email "ana@example.org"
 ```
 
-At startup, the agent-sandbox entrypoint rewrites `~/.config/git/config` from these variables.
+What you set with `git config` stays. The seeds of `.env` never replace a value already set.
 
-- Without `GIT_SIGNING_KEY`, commits are not signed.
-- With `GIT_SIGNING_KEY`, commits and tags are signed in SSH format.
-- With a `GIT_PUSH_KEY` different from the signing key, `git push` uses only this key.
+## If the identity is missing
+
+While `user.name` or `user.email` is not set, the last line of the login banner (`▲ git`) says so. Commits made without an identity have no author.
 
 ## Check
 
 In the agent-sandbox:
 
 ```sh
-git config user.name
-git config user.signingkey
+git config --global user.name
+git config --global user.email
 ```
 
 The check of the loaded key stays on the host: `ssh-add -L` must print at least one key.
 
-## Warning
+## Caution
 
-As long as an SSH session is open, any process in the agent-sandbox can ask your SSH agent for a signature. Keep the confirmation of each signature enabled in your agent.
+While an SSH session is open, any process of the agent-sandbox can ask your SSH agent for a signature. Keep the confirmation of each signature enabled in your agent.

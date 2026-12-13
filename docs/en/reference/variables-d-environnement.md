@@ -44,8 +44,6 @@ Related pages: [user CLI](cli-utilisateur.md), [agent-sandbox CLI](cli-agent-san
 | `BOISTE_CLIENT_DIRS`              | `compose.override.yaml`                                    | entrypoint                                     | Directories (space-separated) created and given to `agent`.                                                           |
 | `BOISTE_RELAY_IGNORE_EXE`         | `compose.override.yaml`                                    | supervisor (via a script run in the container) | `find -lname` pattern: listeners of processes whose executable matches are not relayed. Empty: no process is ignored. |
 | `GIT_USER_NAME`, `GIT_USER_EMAIL` | compose, from `.env`                                       | entrypoint                                     | Commit author.                                                                                                        |
-| `GIT_SIGNING_KEY`                 | compose, from `.env`                                       | entrypoint                                     | Public key that signs commits. Empty: no signing.                                                                     |
-| `GIT_PUSH_KEY`                    | compose, from `.env`                                       | entrypoint                                     | Public key for `git push`. Empty, or equal to `GIT_SIGNING_KEY`: ssh takes the keys of the forwarded agent.           |
 | `CLAUDE_CONFIG_DIR`               | entrypoint (`/home/agent/.claude`)                         | Claude                                         | Puts `.claude.json` in the `claude-home` volume.                                                                      |
 | `DISABLE_AUTOUPDATER`             | entrypoint (`1`)                                           | Claude                                         | No automatic update: the version comes from mise.                                                                     |
 
@@ -55,7 +53,7 @@ Compose reads `.env`. `mise run git:identity` and `mise run dotfiles:set` write 
 
 | Key                                                                  | Effect                                                                                                   |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `GIT_USER_NAME`, `GIT_USER_EMAIL`, `GIT_SIGNING_KEY`, `GIT_PUSH_KEY` | agent-sandbox git identity (see above).                                                                  |
+| `GIT_USER_NAME`, `GIT_USER_EMAIL` | agent-sandbox git identity (see above).                                                                  |
 | `DOTFILES_REPO`                                                      | Dotfiles repository (mise format) imported when the image is built. Empty: none.                         |
 | `GIT_KNOWN_HOSTS`                                                    | `known_hosts` lines written to `/etc/ssh/ssh_known_hosts` of the image. Empty: the image trusts no host. |
 | `DOTFILES_STAMP`                                                     | Not in `.env`: set by the `dotfiles:set` and `dotfiles:unset` tasks to force the layer to be rebuilt.    |

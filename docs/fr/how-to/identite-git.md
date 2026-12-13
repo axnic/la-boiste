@@ -1,8 +1,8 @@
 # Régler l'identité git de l'agent-sandbox
 
-Cette page explique comment choisir l'auteur et la clé de signature des commits faits dans l'agent-sandbox.
+Cette page explique comment régler l'auteur des commits faits dans l'agent-sandbox, et où vit sa configuration git.
 
-L'agent-sandbox ne contient aucune clé privée. La signature et le push passent par l'agent SSH de l'hôte, transmis par la connexion SSH.
+L'agent-sandbox ne contient aucune clé privée. Le push passe par l'agent SSH de l'hôte, transmis par la connexion SSH. Aucune clé de signature n'est configurée par boiste.
 
 Pages liées : [les tâches mise](../reference/taches-mise.md), [l'agent-sandbox](../explanation/lieux/agent-sandbox.md), [le fichier compose](../reference/compose.md).
 
@@ -11,48 +11,47 @@ Pages liées : [les tâches mise](../reference/taches-mise.md), [l'agent-sandbox
 - Un agent SSH tourne sur l'hôte avec votre clé chargée : `ssh-add -L`.
 - Vous êtes dans le dépôt boiste.
 
-## Écrire l'identité
+## Graines à l'installation
 
 ```sh
 mise run git:identity
 ```
 
-Sur un terminal, la tâche pose quatre questions :
+Sur un terminal, la tâche pose deux questions :
 
-| Question          | Variable de `.env` | Défaut                                       |
-| ----------------- | ------------------ | -------------------------------------------- |
-| Nom               | `GIT_USER_NAME`    | `git config user.name`                       |
-| Email             | `GIT_USER_EMAIL`   | `git config user.email`                      |
-| Clé de signature  | `GIT_SIGNING_KEY`  | clé publique de `git config user.signingkey` |
-| Clé de `git push` | `GIT_PUSH_KEY`     | vide : les clés de l'agent SSH transmis      |
+| Question | Variable de `.env` | Défaut                  |
+| -------- | ------------------ | ----------------------- |
+| Nom      | `GIT_USER_NAME`    | `git config user.name`  |
+| Email    | `GIT_USER_EMAIL`   | `git config user.email` |
 
 Hors terminal, la tâche lit les mêmes variables dans l'environnement. Une valeur vide n'est pas écrite. Un guillemet dans une valeur est refusé.
 
-Les clés sont des clés publiques. La clé privée reste dans l'agent SSH de l'hôte. La tâche ne lit jamais un chemin de clé privée.
+Ces valeurs sont des **graines**. Elles ne servent qu'au premier démarrage, tant que la config git de la sandbox n'a pas de valeur.
 
-## Signature GPG
+## La config git de l'agent-sandbox
 
-La signature GPG n'est pas prise en charge nativement. Elle est lourde à gérer : la clé privée devrait entrer dans l'agent-sandbox. Elle peut se faire via les [dotfiles](dotfiles.md).
+La config git vit dans le volume `git-config`, monté sur `~/.config/git`. Elle survit aux recréations de l'agent-sandbox (`boiste up`, mises à jour, `docker compose up --force-recreate`).
 
-## Appliquer
+Réglez votre identité dans l'agent-sandbox :
 
 ```sh
-boiste up
+git config --global user.name "Ana"
+git config --global user.email "ana@example.org"
 ```
 
-Au démarrage, l'entrypoint de l'agent-sandbox réécrit `~/.config/git/config` à partir de ces variables.
+Ce que vous réglez avec `git config` reste. Les graines du `.env` ne remplacent jamais une valeur déjà posée.
 
-- Sans `GIT_SIGNING_KEY`, les commits ne sont pas signés.
-- Avec `GIT_SIGNING_KEY`, les commits et les tags sont signés au format SSH.
-- Avec `GIT_PUSH_KEY` différente de la clé de signature, `git push` n'utilise que cette clé.
+## Si l'identité manque
+
+Tant que `user.name` ou `user.email` ne sont pas réglés, la dernière ligne de la bannière de connexion (`▲ git`) le signale. Les commits faits sans identité n'ont pas d'auteur.
 
 ## Vérifier
 
 Dans l'agent-sandbox :
 
 ```sh
-git config user.name
-git config user.signingkey
+git config --global user.name
+git config --global user.email
 ```
 
 Le contrôle de la clé chargée reste sur l'hôte : `ssh-add -L` doit afficher au moins une clé.

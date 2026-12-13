@@ -40,7 +40,7 @@ Both have the same identity: the `ssh/boiste` key and the `ssh/boiste-cert.pub` 
 
 `boiste ssh` verifies the certificate. It never signs it. It fails if the certificate is missing, expired, or has less than 30 days left. The message asks you to run `mise run ssh:certificate:renew`.
 
-Both aliases forward the host SSH agent (`ForwardAgent yes`). It is used to sign commits and to push.
+Both aliases forward the host SSH agent (`ForwardAgent yes`). It is used to push.
 
 On every connection, `boiste ssh` starts the supervisor if needed and opens a session on it. The supervisor starts the stack if needed. Then `boiste ssh` relays the connection.
 

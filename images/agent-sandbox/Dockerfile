@@ -59,30 +59,39 @@ RUN apt-get update \
  && useradd -m -u 1000 -s /usr/bin/zsh agent \
  && usermod -p '*' agent \
  && useradd --system --no-create-home -s /usr/sbin/nologin -U boiste-agent \
- && mkdir -p /run/sshd /etc/ssh/keys /home/agent/work /home/agent/.claude \
- && chown 1000:1000 /home/agent/work /home/agent/.claude \
+ && mkdir -p /run/sshd /etc/ssh/keys /home/agent/work /home/agent/.claude /home/agent/.config/git \
+ && chown 1000:1000 /home/agent/work /home/agent/.claude /home/agent/.config /home/agent/.config/git \
  && install -d -m 0755 -o root -g root /etc/boiste/pki \
  && install -d -m 0700 -o root -g root /etc/boiste/private
+
+# The runtimes live under /runtimes, not in the agent's home: the home holds no volume, the runtimes volume does
+# (compose.yaml). mise and the tools it installs, and claude, which mise does not manage: its own npm prefix.
+RUN install -d -o 1000 -g 1000 /runtimes/mise /runtimes/claude
 
 USER agent
 WORKDIR /home/agent
 ENV MISE_EXPERIMENTAL=1 \
     MISE_YES=1 \
-    PATH=/home/agent/.local/share/mise/shims:/home/agent/.local/bin:$PATH
+    MISE_DATA_DIR=/runtimes/mise \
+    BOISTE_CLAUDE=/runtimes/claude/node_modules/@anthropic-ai/claude-code/bin/claude.exe \
+    PATH=/runtimes/mise/shims:/runtimes/claude/node_modules/.bin:/home/agent/.local/bin:$PATH
 
-# Tools for the agent, installed by mise: their shims are on the PATH (see above).
+# Tools for the agent, installed by mise: their shims are on the PATH (see above). claude is not one of them.
 RUN mkdir -p ~/.config/mise \
- && mise install claude@${CLAUDE_VERSION} node@${NODE_VERSION} fzf@${FZF_VERSION} kubectl@${KUBECTL_VERSION} gitleaks@${GITLEAKS_VERSION} rtk@${RTK_VERSION} crane@${CRANE_VERSION} helm@${HELM_VERSION} \
- && printf '[tools]\nclaude = "%s"\nnode = "%s"\nfzf = "%s"\nkubectl = "%s"\ngitleaks = "%s"\nrtk = "%s"\ncrane = "%s"\nhelm = "%s"\n' \
-      "$CLAUDE_VERSION" "$NODE_VERSION" "$FZF_VERSION" "$KUBECTL_VERSION" "$GITLEAKS_VERSION" "$RTK_VERSION" "$CRANE_VERSION" "$HELM_VERSION" > ~/.config/mise/config.toml \
+ && mise install node@${NODE_VERSION} fzf@${FZF_VERSION} kubectl@${KUBECTL_VERSION} gitleaks@${GITLEAKS_VERSION} rtk@${RTK_VERSION} crane@${CRANE_VERSION} helm@${HELM_VERSION} \
+ && printf '[tools]\nnode = "%s"\nfzf = "%s"\nkubectl = "%s"\ngitleaks = "%s"\nrtk = "%s"\ncrane = "%s"\nhelm = "%s"\n' \
+      "$NODE_VERSION" "$FZF_VERSION" "$KUBECTL_VERSION" "$GITLEAKS_VERSION" "$RTK_VERSION" "$CRANE_VERSION" "$HELM_VERSION" > ~/.config/mise/config.toml \
  && mise reshim
+
+# claude, from its npm package, with the node of mise. Its binary is native: it runs without node, but npm 11 needs the
+# approval of its install script, which copies that binary in place. The path is BOISTE_CLAUDE,
+# the probe of boiste-agent reads it (internal/agent), and boiste-agent runs without a writable home, so no shim.
+RUN npm install --prefix /runtimes/claude --no-audit --no-fund @anthropic-ai/claude-code@${CLAUDE_VERSION} \
+ && npm install-scripts approve @anthropic-ai/claude-code --prefix /runtimes/claude \
+ && test -x /runtimes/claude/node_modules/@anthropic-ai/claude-code/bin/claude.exe
 
 # hadolint ignore=DL3002
 USER root
-# The claude the boiste-agent probe runs (internal/agent): the version mise installed for the agent, under the agent's
-# home, which boiste-agent can read. A link, not the shim: the shim needs a writable home.
-RUN test -x /home/agent/.local/share/mise/installs/claude/${CLAUDE_VERSION}/claude \
- && ln -s /home/agent/.local/share/mise/installs/claude/${CLAUDE_VERSION}/claude /usr/local/bin/claude
 
 # bash reads /etc/bash.bashrc: it sources /etc/boiste-agent.sh first, as /etc/zsh/zshenv does for zsh.
 RUN sed -i '1i . /etc/boiste-agent.sh' /etc/bash.bashrc

@@ -56,9 +56,9 @@ L'accès SSH se fait par certificat seulement, sur le loopback de l'hôte.
 
 Le port est publié par [guard](../composants/guard.md), pas par l'agent-sandbox.
 
-## Les commits signés et `git push`
+## Le push
 
-Les commits signés et `git push` passent par l'agent SSH de l'hôte, transmis dans la connexion. L'agent-sandbox ne stocke aucune clé privée.
+`git push` passe par l'agent SSH de l'hôte, transmis dans la connexion. L'agent-sandbox ne stocke aucune clé privée.
 
 Tant qu'une session est ouverte, tout processus de l'agent-sandbox peut demander une signature à cet agent. La protection est la confirmation de chaque signature par l'agent SSH de l'hôte. Gardez-la active sur vos clés.
 
@@ -71,10 +71,8 @@ L'identité git vient du fichier `.env` du dépôt, écrit par `mise run git:ide
 | Variable                          | Effet dans l'agent-sandbox                                                                                                                             |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GIT_USER_NAME`, `GIT_USER_EMAIL` | auteur des commits                                                                                                                                     |
-| `GIT_SIGNING_KEY`                 | clé publique qui signe les commits. Sans elle, les commits ne sont pas signés                                                                          |
-| `GIT_PUSH_KEY`                    | clé publique du push. Si elle est vide ou égale à la clé de signature, ssh prend les clés de l'agent transmis. Sinon, `git push` n'offre que cette clé |
 
-Ce sont des clés publiques. Le fichier de git est réécrit à chaque démarrage (`~/.config/git/config`).
+Ce sont des graines, utilisées seulement tant que la config git n'a pas de valeur. La config git vit dans le volume `git-config` (`~/.config/git`) : elle survit aux recréations.
 
 ## Le démarrage
 
@@ -123,7 +121,7 @@ flowchart LR
   sandbox --> registry
   sandbox --> buildkit
   sandbox --> net
-  sandbox -.->|"signature, push"| sshagent
+  sandbox -.->|"push"| sshagent
   sandbox -.->|"refusé par guard"| hostlo
 ```
 

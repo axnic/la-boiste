@@ -73,16 +73,12 @@ Variables d'environnement du conteneur :
 | Variable          | Valeur                                                        |
 | ----------------- | ------------------------------------------------------------- |
 | `BOISTE_INSIDE`   | `1`                                                           |
-| `GIT_SIGNING_KEY` | Lue de `.env`. Vide : les commits ne sont pas signés.         |
 | `GIT_USER_NAME`   | Lue de `.env`.                                                |
 | `GIT_USER_EMAIL`  | Lue de `.env`.                                                |
-| `GIT_PUSH_KEY`    | Lue de `.env`. Vide : ssh prend les clés de l'agent transmis. |
 
-À chaque démarrage, l'entrypoint réécrit `~/.config/git/config` avec ces valeurs :
+Au démarrage, l'entrypoint pose le nom et l'email dans `~/.config/git/config` seulement là où la config git n'a pas encore de valeur. La config git vit dans le volume `git-config` : ce que l'utilisateur règle avec `git config` reste à travers les recréations.
 
 - le nom et l'email, s'ils sont donnés ;
-- la signature (`gpg.format ssh`, `commit.gpgsign`, `tag.gpgsign`, `allowed_signers`) seulement si `GIT_SIGNING_KEY` est donnée ;
-- `core.sshCommand` avec la clé `~/.ssh/boiste-push.pub` seulement si `GIT_PUSH_KEY` est donnée et diffère de `GIT_SIGNING_KEY`.
 
 Volumes et montages :
 
@@ -90,6 +86,8 @@ Volumes et montages :
 | ----------------------- | ---------------------------- | ------------- |
 | `agent-work` (volume)   | `/home/agent/work`           | écriture      |
 | `claude-home` (volume)  | `/home/agent/.claude`        | écriture      |
+| `git-config` (volume)   | `/home/agent/.config/git`    | écriture      |
+| `runtimes` (volume)     | `/runtimes`                  | écriture      |
 | `ssh-hostkeys` (volume) | `/etc/ssh/keys`              | écriture      |
 | `<état>/run/pki/ca.crt` | `/etc/boiste/pki/ca.crt`     | lecture seule |
 | `<état>/run/pki/ca.key` | `/etc/boiste/private/ca.key` | lecture seule |
@@ -145,7 +143,7 @@ Sur le réseau compose seulement : `vmcp:4483`, `registry:5000`, `buildkit:1234`
 
 ## Volumes nommés
 
-`registry-data`, `agent-work`, `claude-home`, `ssh-hostkeys`, `buildkit-cache`, `docker-sock`, `docker-data`, plus ceux d'un `compose.override.yaml`. `boiste down` ne supprime aucun volume.
+`registry-data`, `agent-work`, `claude-home`, `git-config`, `runtimes`, `ssh-hostkeys`, `buildkit-cache`, `docker-sock`, `docker-data`, plus ceux d'un `compose.override.yaml`. `boiste down` ne supprime aucun volume.
 
 ## compose.override.yaml
 
@@ -169,7 +167,7 @@ Exemple complet : `override/` (une surcouche pour un client).
 | `BOISTE_VMCP_IMAGE`                                                  | Nom de l'image du service `vmcp`.                                                                                            | `boiste-vmcp:0.68.0`                                  |
 | `XDG_STATE_HOME`, `XDG_CONFIG_HOME`, `HOME`                          | Servent à calculer les défauts ci-dessus quand `BOISTE_STATE`, `BOISTE_ZOT_DIR` et `BOISTE_BUILDKIT_DIR` ne sont pas posées. | voir ces variables                                    |
 | `BOISTE_SSH_PORT`                                                    | Port publié par `guard` pour sshd.                                                                                           | `2222`                                                |
-| `GIT_USER_NAME`, `GIT_USER_EMAIL`, `GIT_SIGNING_KEY`, `GIT_PUSH_KEY` | Identité git de l'agent-sandbox.                                                                                             | vide                                                  |
+| `GIT_USER_NAME`, `GIT_USER_EMAIL` | Identité git de l'agent-sandbox.                                                                                             | vide                                                  |
 | `GIT_KNOWN_HOSTS`, `DOTFILES_REPO`, `DOTFILES_STAMP`                 | Arguments de construction de l'image de l'agent-sandbox.                                                                     | vide                                                  |
 
 `BOISTE_IDLE_MINUTES` n'est pas lue par compose : le superviseur la lit.

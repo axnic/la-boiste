@@ -7,6 +7,8 @@ load '../lib/common'
 
 @test "mise run upgrade recompile les binaires, reconstruit l'image, relance l'agent-sandbox, et remet le profil géré" {
   # The binaries are not deleted: boiste runs them. The marker tells rebuilt binaries from the ones that were there before.
+  # The build skips the binaries when no Go source changed: touch one, so that the rebuild is what the test checks.
+  touch "$E2E_REPO/cmd/boiste/main.go" "$E2E_REPO/cmd/boiste-agent/main.go"
   touch "$BATS_TEST_TMPDIR/avant"
   run mise_task upgrade
   [ "$status" -eq 0 ]
