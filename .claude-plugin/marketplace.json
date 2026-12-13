@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "la-boiste",
+  "description": "Claude skills to install and run la-boiste, the sandbox where a coding agent works.",
+  "owner": { "name": "axnic", "url": "https://github.com/axnic" },
+  "plugins": [
+    {
+      "name": "la-boiste",
+      "description": "Install la-boiste and manage it from Claude: MCP servers, registries, dotfiles, upgrades, troubleshooting.",
+      "source": "./plugin",
+      "category": "development"
+    }
+  ]
+}

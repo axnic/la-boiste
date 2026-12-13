@@ -1,0 +1,8 @@
+{
+  "name": "la-boiste",
+  "description": "Install la-boiste and manage it from Claude: MCP servers, registries, dotfiles, upgrades, troubleshooting.",
+  "author": { "name": "axnic", "url": "https://github.com/axnic" },
+  "homepage": "https://github.com/axnic/la-boiste",
+  "repository": "https://github.com/axnic/la-boiste",
+  "license": "MIT"
+}

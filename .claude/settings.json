@@ -1,0 +1,6 @@
+{
+  "extraKnownMarketplaces": {
+    "la-boiste": { "source": { "source": "github", "repo": "axnic/la-boiste" } }
+  },
+  "enabledPlugins": { "la-boiste@la-boiste": true }
+}

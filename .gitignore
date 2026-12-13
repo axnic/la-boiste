@@ -6,3 +6,6 @@ bin/
 # Fichier local : le client ou l'utilisateur y ajoute ses volumes et ses variables (override/).
 /compose.override.yaml
 coverage.txt
+
+# The Claude plugin (marketplace .claude-plugin/, skills in plugin/skills/): skills/ above is for another purpose.
+!/plugin/skills/
