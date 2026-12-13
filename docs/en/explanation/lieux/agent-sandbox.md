@@ -15,7 +15,7 @@ Each power is a separate component that the owner links: an MCP linked to the vM
 ## What it contains
 
 - An SSH server (sshd): the only entry door.
-- Claude Code and development tools, installed with `mise` at the versions pinned in the `Dockerfile`: `claude`, `node`, `fzf`, `kubectl`, `gitleaks`, `rtk`, `crane`, `helm`.
+- Claude Code and development tools, installed with `mise` at the versions pinned in the `Dockerfile`: `claude`, `node`, `fzf`, `kubectl`, `gitleaks`, `rtk`, `crane`, `helm`, `gh`.
 - `git`, `curl`, `jq`, `zsh`.
 - The `docker` client and `buildx`. `docker` talks to the agent's [Docker daemon](../composants/docker.md), never to the host's. Images are built by [buildkit](../composants/buildkit.md).
 - The `boiste-agent` binary ([agent-sandbox CLI](cli-agent-sandbox.md)). Its gRPC server (`boiste-agent _ serve`) runs next to sshd, under the `boiste-agent` system user.

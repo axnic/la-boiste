@@ -29,6 +29,7 @@ ARG GITLEAKS_VERSION=8.30.1
 ARG RTK_VERSION=1.3.0
 ARG CRANE_VERSION=0.22.1
 ARG HELM_VERSION=4.3.3
+ARG GH_VERSION=2.107.0
 # known_hosts lines (verified by hand) for the git hosts the agent pushes to. Empty: the image trusts no host.
 ARG GIT_KNOWN_HOSTS=""
 ENV DEBIAN_FRONTEND=noninteractive
@@ -78,9 +79,9 @@ ENV MISE_EXPERIMENTAL=1 \
 
 # Tools for the agent, installed by mise: their shims are on the PATH (see above). claude is not one of them.
 RUN mkdir -p ~/.config/mise \
- && mise install node@${NODE_VERSION} fzf@${FZF_VERSION} kubectl@${KUBECTL_VERSION} gitleaks@${GITLEAKS_VERSION} rtk@${RTK_VERSION} crane@${CRANE_VERSION} helm@${HELM_VERSION} \
- && printf '[tools]\nnode = "%s"\nfzf = "%s"\nkubectl = "%s"\ngitleaks = "%s"\nrtk = "%s"\ncrane = "%s"\nhelm = "%s"\n' \
-      "$NODE_VERSION" "$FZF_VERSION" "$KUBECTL_VERSION" "$GITLEAKS_VERSION" "$RTK_VERSION" "$CRANE_VERSION" "$HELM_VERSION" > ~/.config/mise/config.toml \
+ && mise install node@${NODE_VERSION} fzf@${FZF_VERSION} kubectl@${KUBECTL_VERSION} gitleaks@${GITLEAKS_VERSION} rtk@${RTK_VERSION} crane@${CRANE_VERSION} helm@${HELM_VERSION} gh@${GH_VERSION} \
+ && printf '[tools]\nnode = "%s"\nfzf = "%s"\nkubectl = "%s"\ngitleaks = "%s"\nrtk = "%s"\ncrane = "%s"\nhelm = "%s"\ngh = "%s"\n' \
+      "$NODE_VERSION" "$FZF_VERSION" "$KUBECTL_VERSION" "$GITLEAKS_VERSION" "$RTK_VERSION" "$CRANE_VERSION" "$HELM_VERSION" "$GH_VERSION" > ~/.config/mise/config.toml \
  && mise reshim
 
 # claude, from its npm package, with the node of mise. Its binary is native: it runs without node, but npm 11 needs the

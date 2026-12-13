@@ -79,6 +79,7 @@ Installés à la construction par `mise install` (versions « latest » sauf men
 | rtk                          | 1.3.0 (épinglée, `RTK_VERSION`)       | Apache-2.0 (dépôt `rtk-ai/rtk`, résolu par mise : `aqua:rtk-ai/rtk`) ; la licence Apache-2.0 impose de joindre le texte et les avis | <https://github.com/rtk-ai/rtk>                    |
 | crane (go-containerregistry) | 0.22.1 (épinglée, `CRANE_VERSION`)    | Apache-2.0                                                                                                                          | <https://github.com/google/go-containerregistry>   |
 | helm                         | 4.3.3 (épinglée, `HELM_VERSION`)      | Apache-2.0                                                                                                                          | <https://github.com/helm/helm>                     |
+| gh                           | 2.107.0 (épinglée, `GH_VERSION`)     | MIT                                                                                                                                 | <https://github.com/cli/cli>                        |
 
 #### Claude Code
 

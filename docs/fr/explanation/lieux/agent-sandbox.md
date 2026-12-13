@@ -15,7 +15,7 @@ Chaque pouvoir est un composant séparé que le propriétaire relie : un MCP rel
 ## Ce qu'il contient
 
 - Un serveur SSH (sshd) : la seule porte d'entrée.
-- Claude Code et des outils de développement, installés avec `mise` aux versions épinglées dans le `Dockerfile` : `claude`, `node`, `fzf`, `kubectl`, `gitleaks`, `rtk`, `crane`, `helm`.
+- Claude Code et des outils de développement, installés avec `mise` aux versions épinglées dans le `Dockerfile` : `claude`, `node`, `fzf`, `kubectl`, `gitleaks`, `rtk`, `crane`, `helm`, `gh`.
 - `git`, `curl`, `jq`, `zsh`.
 - Le client `docker` et `buildx`. `docker` parle au [démon Docker](../composants/docker.md) de l'agent, jamais à celui de l'hôte. Les images sont construites par [buildkit](../composants/buildkit.md).
 - Le binaire `boiste-agent` ([CLI de l'agent-sandbox](cli-agent-sandbox.md)). Son serveur gRPC (`boiste-agent _ serve`) tourne à côté de sshd, sous l'utilisateur système `boiste-agent`.
