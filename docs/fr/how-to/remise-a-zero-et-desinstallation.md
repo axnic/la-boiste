@@ -39,7 +39,7 @@ La désinstallation est une tâche mise.
 mise run uninstall
 ```
 
-La tâche demande de taper `oui`. Toute autre réponse l'annule. Elle supprime :
+La tâche demande de taper `yes` (le message est en anglais, comme le reste de la tâche). Toute autre réponse l'annule. Elle supprime :
 
 - les conteneurs, les volumes et les images locales du projet ;
 - l'état (`~/.local/state/boiste`) : la CA SSH, la CA du lien gRPC et les certificats ;
