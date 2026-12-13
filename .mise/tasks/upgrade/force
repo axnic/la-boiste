@@ -6,4 +6,4 @@ set -eu
 
 root="${MISE_PROJECT_ROOT:-$PWD}"
 "$root/bin/boiste" up --upgrade --force
-exec "$root/.mise/tasks/runtimes/clean"
+exec "$root/.mise/tasks/runtimes/clean" --force
