@@ -107,6 +107,7 @@ Il n'y a pas de plafond de durée.
 - Le superviseur ferme le relais de ports.
 - Il arrête toute la pile : `agent-sandbox`, `vmcp`, `guard`, `registry` et `buildkit`.
 - Il sort avec le code 10.
+- Quand docker ne répond pas pendant 4 tours (une minute), il sort avec le code 11 sans rien arrêter : la pile reste en l'état, et le prochain `boiste up` relance le superviseur quand docker répond.
 
 Les volumes sont conservés.
 

@@ -40,6 +40,14 @@ const ForwardEvery = 5 * time.Second
 // ExitIdle is the exit code after an idle stop.
 const ExitIdle = 10
 
+// ExitDocker is the exit code when docker stayed unreachable: the supervisor leaves the stack as it is, and the next boiste
+// command starts it again once docker answers.
+const ExitDocker = 11
+
+// DockerFailures is the number of consecutive rounds in which docker did not answer, after which the supervisor exits:
+// 4 rounds, one minute. Retrying longer only stacks up the timeouts of the restarts.
+const DockerFailures = 4
+
 // AgentFailures is the number of consecutive failed probes of the agent after which it is KO. A restart follows only when no
 // session is open.
 const AgentFailures = 10
@@ -127,18 +135,19 @@ type server struct {
 	cfg     Config
 	started time.Time
 
-	mu        sync.Mutex
-	startMu   sync.Mutex      // one session starts the agent-sandbox; the others wait for its sshd
-	sessions  int             // open Session streams: one per ssh connection
-	idleSince time.Time       // the last moment the agent-sandbox was in use, or the last command received
-	ports     int             // relays open, as the last sync left them
-	pending   map[string]bool // services to recreate once no session is open: the vMCP and the registry after a Refresh
-	upping    bool            // an up is running: it builds before the container exists, which is not a stop
-	backends  []string
-	agent     agentState
-	stopped   chan struct{} // closed when the supervisor must exit
-	stopOnce  sync.Once
-	code      int // exit code, read once stopped is closed
+	mu          sync.Mutex
+	startMu     sync.Mutex      // one session starts the agent-sandbox; the others wait for its sshd
+	sessions    int             // open Session streams: one per ssh connection
+	idleSince   time.Time       // the last moment the agent-sandbox was in use, or the last command received
+	dockerFails int             // consecutive rounds in which docker did not answer the state of the agent-sandbox
+	ports       int             // relays open, as the last sync left them
+	pending     map[string]bool // services to recreate once no session is open: the vMCP and the registry after a Refresh
+	upping      bool            // an up is running: it builds before the container exists, which is not a stop
+	backends    []string
+	agent       agentState
+	stopped     chan struct{} // closed when the supervisor must exit
+	stopOnce    sync.Once
+	code        int // exit code, read once stopped is closed
 
 	fwdMu  sync.Mutex
 	fwdErr string // the last relay error logged, so a failure that stays is logged once; guarded by fwdMu
@@ -286,10 +295,20 @@ func (s *server) round(now time.Time) (int, bool) {
 		c, err := s.cfg.PS(stack.AgentSandbox)
 		switch {
 		case err != nil:
-			s.logf(i18n.Sprintf("agent-sandbox: state unknown, the supervisor carries on: %v", err))
+			s.dockerFails++
+			s.logf(i18n.Sprintf("agent-sandbox: state unknown (%d/%d rounds), the supervisor carries on: %v", s.dockerFails, DockerFailures, err))
+			if s.dockerFails >= DockerFailures {
+				s.logf(i18n.Sprintf("docker unreachable for %d rounds: the supervisor exits, the stack stays as it is; boiste up starts it again", DockerFailures))
+				s.finishLocked(ExitDocker)
+
+				return ExitDocker, true
+			}
 		case c == nil || c.State != "running":
+			s.dockerFails = 0
 			s.logf(i18n.Sprintf("agent-sandbox: container stopped, the supervisor exits"))
 			return 0, true
+		default:
+			s.dockerFails = 0
 		}
 	}
 

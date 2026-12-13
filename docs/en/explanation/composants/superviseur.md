@@ -107,6 +107,7 @@ There is no duration cap.
 - The supervisor closes the port relay.
 - It stops the whole stack: `agent-sandbox`, `vmcp`, `guard`, `registry` and `buildkit`.
 - It exits with code 10.
+- When docker does not answer for 4 rounds (one minute), it exits with code 11 and stops nothing: the stack stays as it is, and the next `boiste up` starts the supervisor again once docker answers.
 
 Volumes are kept.
 

@@ -47,8 +47,8 @@ var messageKeyToIndex = map[string]int{
 	"%d port(s) relayed":                                240,
 	"%d prefix(es) declared.":                           47,
 	"%d session(s) open: no stop":                       243,
-	"%d session(s) open: stop refused":                  270,
-	"%d session(s) open: up refused (--force to force)": 275,
+	"%d session(s) open: stop refused":                  271,
+	"%d session(s) open: up refused (--force to force)": 276,
 	"%d token(s) written.":                              72,
 	"%d tool(s)":                                        4,
 	"%s : failed":                                       13,
@@ -72,8 +72,8 @@ var messageKeyToIndex = map[string]int{
 	"%s: absent":                                  61,
 	"%s: headers refused on a URL entry":          173,
 	"%s: neither command nor URL":                 175,
-	"%s: recreation deferred, %d session(s) open": 273,
-	"%s: recreation: %v":                          274,
+	"%s: recreation deferred, %d session(s) open": 274,
+	"%s: recreation: %v":                          275,
 	"%s: saved outside the repository (mode 600)": 85,
 	"%s: the module %q does not accept %s":        213,
 	", %d unknown status":                         20,
@@ -152,7 +152,7 @@ var messageKeyToIndex = map[string]int{
 	"Update done.":                                                          131,
 	"Updating":                                                              124,
 	"Updating the vMCP":                                                     35,
-	"Waiting for sshd":                                                      268,
+	"Waiting for sshd":                                                      269,
 	"Welcome to":                                                            181,
 	"[%s] no token (%s)":                                                    77,
 	"[%s] token obtained":                                                   76,
@@ -163,20 +163,20 @@ var messageKeyToIndex = map[string]int{
 	"adding %s/%s: added, %s":                                               56,
 	"adding %s: %s":                                                         48,
 	"agent unreachable: %v":                                                 12,
-	"agent-sandbox not ready after %d min":                                  269,
-	"agent-sandbox: container stopped, the supervisor exits":                262,
-	"agent-sandbox: restart failed: %v":                                     280,
-	"agent-sandbox: state unknown, the supervisor carries on: %v": 261,
+	"agent-sandbox not ready after %d min":                                  270,
+	"agent-sandbox: container stopped, the supervisor exits":                263,
+	"agent-sandbox: restart failed: %v":                                     281,
+	"agent-sandbox: state unknown (%d/%d rounds), the supervisor carries on: %v": 261,
 	"an MCP server":       26,
 	"anonymous":           65,
 	"anonymous access":    55,
-	"backends reread: %d": 267,
+	"backends reread: %d": 268,
 	"boiste registry add %s --creds static < file":                            86,
 	"boiste registry token %s < file":                                         87,
 	"boiste repository not found (no compose.yaml above %s): set BOISTE_ROOT": 219,
 	"boiste stopped: all services are down, volumes kept.":                    139,
-	"boiste-agent KO: %d failures, %d session(s) open: no restart":            278,
-	"boiste-agent KO: %d failures, no session: restarting the agent-sandbox":  279,
+	"boiste-agent KO: %d failures, %d session(s) open: no restart":            279,
+	"boiste-agent KO: %d failures, no session: restarting the agent-sandbox":  280,
 	"boiste-agent KO: %d failures: %s":                                        252,
 	"boiste: %q is already in %s (mcp remove first)":                          159,
 	"boiste: %s: command refused, only URL entries are linked":                157,
@@ -187,17 +187,18 @@ var messageKeyToIndex = map[string]int{
 	"boiste: vMCP validation: %v":    163,
 	"cat /proc/net/tcp: code %d: %s": 231,
 	"claude not in PATH":             9,
-	"deferred restart: %v":           263,
+	"deferred restart: %v":           264,
 	"disabled":                       171,
 	"disk (~/work)":                  187,
-	"done":                           148,
-	"empty token":                    200,
-	"empty token, nothing written":   91,
-	"failed":                         130,
-	"failed, %s":                     41,
-	"failing":                        179,
-	"failure":                        136,
-	"gRPC CA certificate: %v":        189,
+	"docker unreachable for %d rounds: the supervisor exits, the stack stays as it is; boiste up starts it again": 262,
+	"done":                         148,
+	"empty token":                  200,
+	"empty token, nothing written": 91,
+	"failed":                       130,
+	"failed, %s":                   41,
+	"failing":                      179,
+	"failure":                      136,
+	"gRPC CA certificate: %v":      189,
 	"gRPC CA certificate: PEM CERTIFICATE expected (%s)":    190,
 	"gRPC CA certificate: not a certificate authority (%s)": 191,
 	"gRPC CA key: %v":                                                                           192,
@@ -213,8 +214,8 @@ var messageKeyToIndex = map[string]int{
 	"glob or pattern forbidden: a prefix is a full path (project, or project/repository)":       207,
 	"host not declared: %s":                                                                     71,
 	"idle":                                                                                      241,
-	"idle: no session for %d min, agent-sandbox stopped":                                        265,
-	"idle: stop failed, retry at the next round: %v":                                            264,
+	"idle: no session for %d min, agent-sandbox stopped":                                        266,
+	"idle: stop failed, retry at the next round: %v":                                            265,
 	"ignored, %s": 178,
 	"ignored: stdio server, only URLs are linked": 177,
 	"image %s missing: run mise run image:build":  218,
@@ -230,7 +231,7 @@ var messageKeyToIndex = map[string]int{
 	"mTLS: %v":                         154,
 	"mTLS: supervisor certificate: %v": 155,
 	"mcp failed: see above.":           21,
-	"mcp.json: rereading the backends: %s (list kept)": 266,
+	"mcp.json: rereading the backends: %s (list kept)": 267,
 	"missing from the vMCP health state":               249,
 	"missing prefix: %s/<project>[/<repository>]":      209,
 	"module %s unavailable":                            199,
@@ -257,7 +258,7 @@ var messageKeyToIndex = map[string]int{
 	"relay":                        237,
 	"relay closed":                 221,
 	"relay: %s":                    230,
-	"relay: closing: %v":           281,
+	"relay: closing: %v":           282,
 	"reloaded by the supervisor, the MCP sessions in progress are cut; the clients reconnect": 18,
 	"removal of %s":                      31,
 	"removing %s: %s":                    60,
@@ -278,20 +279,20 @@ var messageKeyToIndex = map[string]int{
 	"stdio: not linked, only URL entries are":          165,
 	"stop after idle disabled (BOISTE_IDLE_MINUTES=0)": 242,
 	"stop in %s without session":                       244,
-	"stop: %v":                                         271,
+	"stop: %v":                                         272,
 	"stopped":                                          236,
 	"supervisor":                                       232,
 	"supervisor already running":                       256,
 	"supervisor ready on %s":                           257,
 	"supervisor socket: path too long (%d bytes, %d at most): %s": 260,
-	"supervisor: %v": 283,
-	"supervisor: agent-sandbox not ready: %v": 284,
+	"supervisor: %v": 284,
+	"supervisor: agent-sandbox not ready: %v": 285,
 	"the agent-sandbox":                       125,
 	"the boiste agent-sandbox":                182,
 	"the module %q does not accept %s: its token is never sent to it, refused": 203,
 	"the stack":                                       134,
 	"the supervisor did not start within %s":          140,
-	"the supervisor did not start within %s: read %s": 282,
+	"the supervisor did not start within %s: read %s": 283,
 	"the supervisor recreates the registry, when the sessions are closed if one is open.": 42,
 	"the token is read on stdin, not in a terminal (%s)":                                  90,
 	"timeout of %s exceeded": 138,
@@ -303,11 +304,11 @@ var messageKeyToIndex = map[string]int{
 	"tunnel cut: the relays are lost, new tunnel (%s)":     222,
 	"tunnel to the agent-sandbox open":                     224,
 	"tunnel to the agent-sandbox: %v":                      223,
-	"unknown target: %v":                                   272,
+	"unknown target: %v":                                   273,
 	"unreachable on %s: %s":                                1,
 	"unreadable key (PKCS#8 or EC expected)":               197,
-	"up not configured":                                    276,
-	"up: %v":                                               277,
+	"up not configured":                                    277,
+	"up: %v":                                               278,
 	"user":                                                 183,
 	"vMCP response unreadable: %v":                         250,
 	"vMCP unreachable from the agent-sandbox: %s":          245,
@@ -325,7 +326,7 @@ var messageKeyToIndex = map[string]int{
 	"— token of %s":                                        78,
 }
 
-var frIndex = []uint32{ // 286 elements
+var frIndex = []uint32{ // 287 elements
 	// Entry 0 - 1F
 	0x00000000, 0x00000011, 0x0000002f, 0x00000042,
 	0x0000005a, 0x00000069, 0x00000072, 0x0000008c,
@@ -400,16 +401,16 @@ var frIndex = []uint32{ // 286 elements
 	0x0000231c, 0x00002344, 0x0000235c, 0x00002364,
 	// Entry 100 - 11F
 	0x00002379, 0x00002393, 0x000023af, 0x000023d4,
-	0x000023ea, 0x00002439, 0x00002478, 0x000024b0,
-	0x000024cf, 0x00002511, 0x00002557, 0x00002591,
-	0x000025a8, 0x000025b8, 0x000025e5, 0x00002612,
-	0x00002621, 0x00002638, 0x00002674, 0x00002690,
-	0x000026cf, 0x000026e1, 0x000026ec, 0x0000273f,
-	0x00002791, 0x000027bc, 0x000027d7, 0x00002810,
-	0x00002824, 0x00002852,
-} // Size: 1168 bytes
+	0x000023ea, 0x00002439, 0x0000248c, 0x000024fc,
+	0x00002534, 0x00002553, 0x00002595, 0x000025db,
+	0x00002615, 0x0000262c, 0x0000263c, 0x00002669,
+	0x00002696, 0x000026a5, 0x000026bc, 0x000026f8,
+	0x00002714, 0x00002753, 0x00002765, 0x00002770,
+	0x000027c3, 0x00002815, 0x00002840, 0x0000285b,
+	0x00002894, 0x000028a8, 0x000028d6,
+} // Size: 1172 bytes
 
-const frData string = "" + // Size: 10322 bytes
+const frData string = "" + // Size: 10454 bytes
 	"\x02aucun MCP relié\x02injoignable sur %[1]s : %[2]s\x02tools/list : %[1" +
 	"]s\x02répond, %[1]d outil(s)\x02%[1]d outil(s)\x02registre\x02zot %[1]s " +
 	"(lecture seule)\x02zot %[1]s joignable, authentification requise\x02%[1]" +
@@ -546,21 +547,23 @@ const frData string = "" + // Size: 10322 bytes
 	"\x02répond\x02share/status : %[1]v\x02superviseur déjà lancé\x02supervis" +
 	"eur prêt sur %[1]s\x02signal %[1]v : sortie du superviseur\x02serveur d'" +
 	"API : %[1]v\x02socket du superviseur : chemin trop long (%[1]d octets, %" +
-	"[2]d au plus) : %[3]s\x02agent-sandbox : état inconnu, le superviseur co" +
-	"ntinue : %[1]v\x02agent-sandbox : conteneur arrêté, le superviseur sort" +
-	"\x02redémarrage différé : %[1]v\x02inactivité : arrêt raté, nouvel essai" +
-	" au prochain tour : %[1]v\x02inactivité : pas de session depuis %[1]d mi" +
-	"n, agent-sandbox arrêté\x02mcp.json : relecture des backends : %[1]s (li" +
-	"ste gardée)\x02backends relus : %[1]d\x02Attente de sshd\x02agent-sandbo" +
-	"x pas prêt au bout de %[1]d min\x02%[1]d session(s) ouverte(s) : arrêt r" +
-	"efusé\x02arrêt : %[1]v\x02cible inconnue : %[1]v\x02%[1]s : recréation d" +
-	"ifférée, %[2]d session(s) ouverte(s)\x02%[1]s : recréation : %[2]v\x02%[" +
-	"1]d session(s) ouverte(s) : up refusé (--force pour forcer)\x02up non co" +
-	"nfiguré\x02up : %[1]v\x02boiste-agent KO : %[1]d échecs, %[2]d session(s" +
-	") ouverte(s) : pas de redémarrage\x02boiste-agent KO : %[1]d échecs, auc" +
-	"une session : redémarrage de l'agent-sandbox\x02agent-sandbox : redémarr" +
-	"age raté : %[1]v\x02relais : fermeture : %[1]v\x02le superviseur n'a pas" +
-	" démarré dans %[1]s : lire %[2]s\x02superviseur : %[1]v\x02superviseur :" +
-	" agent-sandbox pas prêt : %[1]v"
+	"[2]d au plus) : %[3]s\x02agent-sandbox : état inconnu (%[1]d/%[2]d tours" +
+	"), le superviseur continue : %[3]v\x02docker ne répond pas depuis %[1]d " +
+	"tours : le superviseur sort, la pile reste en l'état ; boiste up la rela" +
+	"nce\x02agent-sandbox : conteneur arrêté, le superviseur sort\x02redémarr" +
+	"age différé : %[1]v\x02inactivité : arrêt raté, nouvel essai au prochain" +
+	" tour : %[1]v\x02inactivité : pas de session depuis %[1]d min, agent-san" +
+	"dbox arrêté\x02mcp.json : relecture des backends : %[1]s (liste gardée)" +
+	"\x02backends relus : %[1]d\x02Attente de sshd\x02agent-sandbox pas prêt " +
+	"au bout de %[1]d min\x02%[1]d session(s) ouverte(s) : arrêt refusé\x02ar" +
+	"rêt : %[1]v\x02cible inconnue : %[1]v\x02%[1]s : recréation différée, %[" +
+	"2]d session(s) ouverte(s)\x02%[1]s : recréation : %[2]v\x02%[1]d session" +
+	"(s) ouverte(s) : up refusé (--force pour forcer)\x02up non configuré\x02" +
+	"up : %[1]v\x02boiste-agent KO : %[1]d échecs, %[2]d session(s) ouverte(s" +
+	") : pas de redémarrage\x02boiste-agent KO : %[1]d échecs, aucune session" +
+	" : redémarrage de l'agent-sandbox\x02agent-sandbox : redémarrage raté : " +
+	"%[1]v\x02relais : fermeture : %[1]v\x02le superviseur n'a pas démarré da" +
+	"ns %[1]s : lire %[2]s\x02superviseur : %[1]v\x02superviseur : agent-sand" +
+	"box pas prêt : %[1]v"
 
-	// Total table size 11490 bytes (11KiB); checksum: A8B16991
+	// Total table size 11626 bytes (11KiB); checksum: 6DB335D8

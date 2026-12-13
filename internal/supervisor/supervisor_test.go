@@ -39,6 +39,7 @@ type fakeSandbox struct {
 	stops    [][]string
 	restarts []string
 	starts   int
+	down     bool // docker does not answer: PS fails
 }
 
 // newServerFor returns a server with fake containers; the state root is a fresh directory.
@@ -47,6 +48,10 @@ func newServerFor(t *testing.T, sb *fakeSandbox, cfg Config) *server {
 
 	cfg.State = shortDir(t)
 	cfg.PS = func(string) (*stack.Container, error) {
+		if sb.down {
+			return nil, errors.New("docker timeout")
+		}
+
 		return &stack.Container{State: sb.state}, nil
 	}
 	cfg.Stop = func(services ...string) error {
@@ -393,5 +398,37 @@ func TestSimultaneousSessionsStartOnce(t *testing.T) {
 
 	if got := starts.Load(); got != 1 {
 		t.Errorf("Start ran %d times, want once", got)
+	}
+}
+
+// With docker silent for DockerFailures rounds, the supervisor exits with ExitDocker and stops nothing; one answer in
+// between starts the count again.
+func TestDockerSilentExits(t *testing.T) {
+	sb := &fakeSandbox{state: "running", down: true}
+	s := newServerFor(t, sb, Config{IdleMinutes: 30})
+
+	for i := 1; i < DockerFailures; i++ {
+		if code, done := s.round(time.Now()); done {
+			t.Fatalf("round %d: exited with %d, want to carry on", i, code)
+		}
+	}
+
+	sb.down = false
+	s.round(time.Now())
+	sb.down = true
+
+	for i := 1; i < DockerFailures; i++ {
+		if _, done := s.round(time.Now()); done {
+			t.Fatalf("after an answer, round %d exits: the count did not restart", i)
+		}
+	}
+
+	code, done := s.round(time.Now())
+	if !done || code != ExitDocker {
+		t.Fatalf("round = %d, %v; want ExitDocker, true", code, done)
+	}
+
+	if len(sb.stops) != 0 {
+		t.Errorf("stops = %v, want none: docker is silent", sb.stops)
 	}
 }

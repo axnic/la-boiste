@@ -3400,6 +3400,52 @@
                     "expr": "e.Log"
                 }
             ]
+        },
+        {
+            "id": "agent-sandbox: state unknown ({DockerFails}/{DockerFailures} rounds), the supervisor carries on: {Err}",
+            "message": "agent-sandbox: state unknown ({DockerFails}/{DockerFailures} rounds), the supervisor carries on: {Err}",
+            "translation": "agent-sandbox : état inconnu ({DockerFails}/{DockerFailures} tours), le superviseur continue : {Err}",
+            "placeholders": [
+                {
+                    "id": "DockerFails",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "s.dockerFails"
+                },
+                {
+                    "id": "DockerFailures",
+                    "string": "%[2]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 2,
+                    "expr": "DockerFailures"
+                },
+                {
+                    "id": "Err",
+                    "string": "%[3]v",
+                    "type": "error",
+                    "underlyingType": "interface{Error() string}",
+                    "argNum": 3,
+                    "expr": "err"
+                }
+            ]
+        },
+        {
+            "id": "docker unreachable for {DockerFailures} rounds: the supervisor exits, the stack stays as it is; boiste up starts it again",
+            "message": "docker unreachable for {DockerFailures} rounds: the supervisor exits, the stack stays as it is; boiste up starts it again",
+            "translation": "docker ne répond pas depuis {DockerFailures} tours : le superviseur sort, la pile reste en l'état ; boiste up la relance",
+            "placeholders": [
+                {
+                    "id": "DockerFailures",
+                    "string": "%[1]d",
+                    "type": "int",
+                    "underlyingType": "int",
+                    "argNum": 1,
+                    "expr": "DockerFailures"
+                }
+            ]
         }
     ]
 }
