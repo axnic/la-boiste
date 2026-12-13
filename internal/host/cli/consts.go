@@ -4,7 +4,7 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 )
 
 // Directories where the tools the CLI looks for are usually installed, and the messages shared by several commands.

@@ -17,9 +17,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/supervisor"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/supervisor"
 )
 
 // ErrNotRunning means no supervisor answers on its socket.

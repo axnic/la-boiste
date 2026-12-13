@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/store"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // newApp returns an App whose paths all sit under a temp dir, and the output it prints. inside puts the binary in

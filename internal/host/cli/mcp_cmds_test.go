@@ -3,10 +3,10 @@ package cli
 import (
 	"bytes"
 	"errors"
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/mcp"
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/mcp"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/store"
 	"io/fs"
 	"maps"
 	"os"
@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/ui"
 
 	"context"
 )

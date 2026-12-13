@@ -4,8 +4,8 @@
 package clirun
 
 import (
-	"github.com/axnic/boiste/internal/store"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // App is what a command runs with. Commands receive it from the runner; the runner and compose fields come with the

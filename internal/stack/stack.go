@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/exec"
 )
 
 // AgentSandbox is the compose service name of the agent-sandbox.

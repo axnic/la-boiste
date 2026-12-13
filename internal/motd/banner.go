@@ -4,10 +4,10 @@ import (
 	"context"
 	"os/user"
 
-	"github.com/axnic/boiste/internal/agent"
-	"github.com/axnic/boiste/internal/agent/client"
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/agent"
+	"github.com/axnic/la-boiste/internal/agent/client"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // Banner is the login banner of the agent-sandbox, as printed: the checks come from the agent's server, the user and host

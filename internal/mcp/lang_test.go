@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/i18n/i18ntest"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n/i18ntest"
 )
 
 func TestMain(m *testing.M) {

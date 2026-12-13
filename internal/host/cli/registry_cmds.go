@@ -5,18 +5,18 @@ package cli
 
 import (
 	"errors"
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/mcp"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/mcp"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"github.com/axnic/boiste/internal/registry"
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/supervisor/client"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/registry"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/supervisor/client"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // knownModules are the credentials modules of this build. Keep in step with tokenModules.

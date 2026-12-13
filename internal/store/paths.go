@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 )
 
 // Paths are the places the CLI reads and writes. ResolvePaths creates none of them.

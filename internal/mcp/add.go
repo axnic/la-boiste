@@ -3,10 +3,10 @@ package mcp
 import (
 	"encoding/json"
 	"errors"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"path/filepath"
 
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // `mcp add <nom> <url>`: the checks, the validation, the writes, then the restart of the host vMCP.

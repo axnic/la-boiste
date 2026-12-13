@@ -2,13 +2,13 @@ package cli
 
 import (
 	"errors"
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/i18n"
 
-	"github.com/axnic/boiste/internal/motd"
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/supervisor/client"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/motd"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/supervisor/client"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // Status is `boiste status`, on the host: the checks the supervisor reports for the agent-sandbox, its containers, its relay,

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/stack"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/stack"
 )
 
 // checks builds the status the API returns: the supervisor, the containers, the relay, the idle clock, the backends of the vMCP,

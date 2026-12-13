@@ -1,8 +1,8 @@
 package cli
 
 import (
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/supervisor/client"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/supervisor/client"
 )
 
 // Wake is `boiste wake`: the idle timer of the supervisor. It starts the supervisor when no one answers, and its status call

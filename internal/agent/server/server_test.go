@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/axnic/boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/rpc"
 )
 
 func TestStatusGetReturnsTheChecks(t *testing.T) {

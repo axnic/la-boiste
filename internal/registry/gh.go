@@ -2,11 +2,11 @@ package registry
 
 import (
 	"errors"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"strings"
 	"time"
 
-	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/exec"
 )
 
 // GH is the module of the ghcr.io host: the token of `gh auth token`, the one the GitHub CLI holds on the host. bin is the

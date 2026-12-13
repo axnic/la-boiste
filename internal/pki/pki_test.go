@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/axnic/boiste/internal/pki"
-	"github.com/axnic/boiste/internal/pki/pkitest"
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/pki"
+	"github.com/axnic/la-boiste/internal/pki/pkitest"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // A leaf certificate lasts Lifetime, carries its names, and verifies against the CA only.

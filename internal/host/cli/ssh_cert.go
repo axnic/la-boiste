@@ -2,13 +2,13 @@ package cli
 
 import (
 	"errors"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"os"
 	"regexp"
 	"strings"
 	"time"
 
-	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/exec"
 )
 
 // certRenewTask is the mise task that signs a new user certificate. The messages name it.

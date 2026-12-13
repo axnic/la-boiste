@@ -583,7 +583,7 @@ const file_rpc_proto_rawDesc = "" +
 	"\x04Stop\x12\x1a.boiste.rpc.v1.StopRequest\x1a\x1b.boiste.rpc.v1.StopResponse\x12E\n" +
 	"\x06Status\x12\x1c.boiste.rpc.v1.StatusRequest\x1a\x1d.boiste.rpc.v1.StatusResponse\x12H\n" +
 	"\aRefresh\x12\x1d.boiste.rpc.v1.RefreshRequest\x1a\x1e.boiste.rpc.v1.RefreshResponse\x12G\n" +
-	"\aSession\x12\x1d.boiste.rpc.v1.SessionRequest\x1a\x1b.boiste.rpc.v1.SessionEvent0\x01B*Z(github.com/axnic/boiste/internal/rpc;rpcb\x06proto3"
+	"\aSession\x12\x1d.boiste.rpc.v1.SessionRequest\x1a\x1b.boiste.rpc.v1.SessionEvent0\x01B*Z(github.com/axnic/la-boiste/internal/rpc;rpcb\x06proto3"
 
 var (
 	file_rpc_proto_rawDescOnce sync.Once

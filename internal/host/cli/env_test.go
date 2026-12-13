@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"maps"
 
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // fakeEnv returns an Env with the given variables and hostname, and the buffers its stdout and stderr write to.

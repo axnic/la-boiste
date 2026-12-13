@@ -5,7 +5,7 @@ package registry
 
 import (
 	"errors"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"io"
 	"io/fs"
 	"maps"
@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // Module returns the token of host. It is called only for a host that a target names with this module.

@@ -2,15 +2,15 @@ package cli
 
 import (
 	"fmt"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"net"
 	"path/filepath"
 	"strconv"
 	"time"
 
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/supervisor/client"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/supervisor/client"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // The dependencies of `boiste ssh`. The tests replace them: a connection never starts a real supervisor.

@@ -13,11 +13,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/exec"
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/registry"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/registry"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // tokenModules are the modules of this build, bound to the app's paths; the tests replace it.

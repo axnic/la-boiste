@@ -3,7 +3,7 @@
 // from the calls of the code. English is the default: a message with no French text falls back to its English key.
 package i18n
 
-//go:generate go run golang.org/x/text/cmd/gotext@v0.44.0 -srclang=en update -out=catalog_gen.go -lang=fr github.com/axnic/boiste/cmd/... github.com/axnic/boiste/internal/... github.com/axnic/boiste/pkg/...
+//go:generate go run golang.org/x/text/cmd/gotext@v0.44.0 -srclang=en update -out=catalog_gen.go -lang=fr github.com/axnic/la-boiste/cmd/... github.com/axnic/la-boiste/internal/... github.com/axnic/la-boiste/pkg/...
 
 import (
 	"strings"

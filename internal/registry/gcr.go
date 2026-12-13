@@ -2,11 +2,11 @@ package registry
 
 import (
 	"errors"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"strings"
 	"time"
 
-	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/exec"
 )
 
 // GCR is the module of the gcr hosts: the access token of gcloud. bin is the absolute path of gcloud. Its

@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/axnic/boiste/internal/exec"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/i18n"
 )
 
 // The port relay: the loopback listeners of the agent-sandbox are relayed to the host, on the same port. One ssh master connects

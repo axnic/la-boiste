@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/axnic/boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/rpc"
 )
 
 // A vMCP that is not deployed has no DNS name: its probe is a skip, not a fault.

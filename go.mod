@@ -1,4 +1,4 @@
-module github.com/axnic/boiste
+module github.com/axnic/la-boiste
 
 go 1.27.5
 

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // BuildKitListen is the zot address BuildKit reaches, on the compose network. It is plain HTTP.

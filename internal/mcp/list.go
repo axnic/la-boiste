@@ -2,7 +2,7 @@ package mcp
 
 import (
 	"encoding/json"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"maps"
 	"slices"
 )

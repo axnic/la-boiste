@@ -3,7 +3,7 @@ package registry
 import (
 	"errors"
 	"fmt"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"regexp"
 	"strings"
 )

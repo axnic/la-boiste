@@ -7,9 +7,9 @@ import (
 	"crypto/tls"
 	"path/filepath"
 
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/pki"
-	"github.com/axnic/boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/pki"
+	"github.com/axnic/la-boiste/internal/rpc"
 )
 
 // PKIDir holds the certificate of the CA of the link, mounted by compose (public).

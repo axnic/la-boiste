@@ -2,11 +2,11 @@ package mcp
 
 import (
 	"encoding/json"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"maps"
 	"slices"
 
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // Options holds the paths and the actions of a change of mcp.json that is applied to the vMCP: remove, rename, URL. Validate

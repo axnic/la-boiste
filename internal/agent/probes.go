@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"maps"
 	"net"
 	"net/http"
@@ -17,10 +17,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/axnic/boiste/internal/exec"
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/topology"
-	"github.com/axnic/boiste/pkg/mcpclient"
+	"github.com/axnic/la-boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/topology"
+	"github.com/axnic/la-boiste/pkg/mcpclient"
 )
 
 // Timeouts of the probes: a TCP or HTTP probe is short, a command or an MCP session is longer.

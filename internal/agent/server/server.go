@@ -12,9 +12,9 @@ import (
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 
-	"github.com/axnic/boiste/internal/agent"
-	"github.com/axnic/boiste/internal/pki"
-	"github.com/axnic/boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/agent"
+	"github.com/axnic/la-boiste/internal/pki"
+	"github.com/axnic/la-boiste/internal/rpc"
 )
 
 // allowed is the list of the peers that may call each method, by the common name of their certificate. A method that is

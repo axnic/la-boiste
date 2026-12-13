@@ -2,13 +2,13 @@ package supervisor
 
 import (
 	"encoding/json"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"path/filepath"
 	"slices"
 	"time"
 
-	"github.com/axnic/boiste/internal/stack"
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/stack"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // statusFile is the file the agent-sandbox reads (share/, mounted read-only): the supervisor's view of the stack. It holds

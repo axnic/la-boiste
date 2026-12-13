@@ -3,7 +3,7 @@ package supervisor
 import (
 	"context"
 	"errors"
-	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/exec"
 	"os"
 	"reflect"
 	"sync"
@@ -15,8 +15,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/stack"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/stack"
 )
 
 // shortDir is a state root short enough for a Unix socket: t.TempDir adds the test name, past the 104 bytes of a socket path.

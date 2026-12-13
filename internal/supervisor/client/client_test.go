@@ -11,7 +11,7 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/axnic/boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/rpc"
 )
 
 // shortDir is a state root short enough for a Unix socket (see the supervisor tests).

@@ -1,8 +1,8 @@
 package clirun
 
 import (
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // Enter opens the envelope of a command: its header (ux.md §2).

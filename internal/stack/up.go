@@ -2,10 +2,10 @@ package stack
 
 import (
 	"fmt"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"path/filepath"
 
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // CheckState refuses a state dir that is not absolute: the bind mounts of compose need an absolute path. p formats the

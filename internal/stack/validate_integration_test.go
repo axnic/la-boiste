@@ -3,11 +3,11 @@
 package stack
 
 import (
-	"github.com/axnic/boiste/internal/mcp"
+	"github.com/axnic/la-boiste/internal/mcp"
 	"strings"
 	"testing"
 
-	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/exec"
 )
 
 // Build tag integration: the real thv in the real image. The throwaway image is used; the test skips when it is

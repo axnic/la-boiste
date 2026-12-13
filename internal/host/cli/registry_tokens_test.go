@@ -2,8 +2,8 @@ package cli
 
 import (
 	"errors"
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/registry"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/registry"
 	"io"
 	"os"
 	"path/filepath"
@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 const (

@@ -4,7 +4,7 @@ package stack
 
 import (
 	"encoding/json"
-	"github.com/axnic/boiste/internal/mcp"
+	"github.com/axnic/la-boiste/internal/mcp"
 	"strings"
 	"testing"
 	"time"

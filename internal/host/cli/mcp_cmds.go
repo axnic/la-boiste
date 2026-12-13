@@ -3,17 +3,17 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/mcp"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/mcp"
 	"os"
 	"strings"
 
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/stack"
-	"github.com/axnic/boiste/internal/store"
-	"github.com/axnic/boiste/internal/supervisor/client"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/stack"
+	"github.com/axnic/la-boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/supervisor/client"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // The commands of `boiste mcp`: add, list and remove. They run on the host and only call the logic packages. A backend

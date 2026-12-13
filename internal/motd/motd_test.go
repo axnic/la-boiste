@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/axnic/boiste/internal/agent"
-	"github.com/axnic/boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/agent"
+	"github.com/axnic/la-boiste/internal/rpc"
 )
 
 // Each check is a line, with its name and its detail; the facts follow after a gap.

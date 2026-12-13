@@ -1,6 +1,6 @@
 package stack
 
-import "github.com/axnic/boiste/internal/topology"
+import "github.com/axnic/la-boiste/internal/topology"
 
 // Runner runs one external command and fails on a non-zero exit. name is the absolute path of the binary.
 type Runner func(name string, args ...string) error

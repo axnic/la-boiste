@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // In the agent-sandbox the banner asks the agent's server. Until its mTLS is wired the server cannot be dialled: the banner

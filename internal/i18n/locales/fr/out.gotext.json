@@ -3229,7 +3229,7 @@
                 {
                     "id": "Target",
                     "string": "%[1]v",
-                    "type": "github.com/axnic/boiste/internal/rpc.Target",
+                    "type": "github.com/axnic/la-boiste/internal/rpc.Target",
                     "underlyingType": "int32",
                     "argNum": 1,
                     "expr": "req.GetTarget()"

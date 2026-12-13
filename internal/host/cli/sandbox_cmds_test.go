@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"github.com/axnic/boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/clirun"
 	"io"
 	"os"
 	"path/filepath"
@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/stack"
-	"github.com/axnic/boiste/internal/store"
-	"github.com/axnic/boiste/internal/supervisor/client"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/stack"
+	"github.com/axnic/la-boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/supervisor/client"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 func must(t *testing.T, err error) {

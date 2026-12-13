@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/exec"
 )
 
 // signCert makes a CA and a user key in dir, and signs the user key for validity (ssh-keygen -V). It returns the path of

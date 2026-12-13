@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"github.com/axnic/boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/clirun"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/axnic/boiste/internal/pki/pkitest"
-	"github.com/axnic/boiste/internal/store"
-	"github.com/axnic/boiste/internal/supervisor"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/pki/pkitest"
+	"github.com/axnic/la-boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/supervisor"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // swapVar sets *p to v until the test ends.

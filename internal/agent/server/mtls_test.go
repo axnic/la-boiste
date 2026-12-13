@@ -11,9 +11,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/axnic/boiste/internal/pki"
-	"github.com/axnic/boiste/internal/pki/pkitest"
-	"github.com/axnic/boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/pki"
+	"github.com/axnic/la-boiste/internal/pki/pkitest"
+	"github.com/axnic/la-boiste/internal/rpc"
 )
 
 // startServer serves the agent's services over mTLS on loopback, with the interceptor of the agent, and returns the address.

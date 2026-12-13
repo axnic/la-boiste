@@ -8,8 +8,8 @@ import (
 	"github.com/carapace-sh/carapace"
 	"github.com/spf13/cobra"
 
-	"github.com/axnic/boiste/internal/registry"
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/registry"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // The completers read local files only: never Docker, never the network. Each one is evaluated when the shell asks, so

@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/exec"
 )
 
 // listener is one line of /proc/net/tcp in LISTEN state, at ip:port (both in hex), with the socket inode.

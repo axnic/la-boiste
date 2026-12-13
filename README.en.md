@@ -25,7 +25,7 @@ terminal, your IDE or an orchestrator. The agent works in the container, and you
 You need Docker and [mise](https://mise.jdx.dev/) on the workstation. Then, from a terminal:
 
 ```sh
-git clone https://github.com/axnic/boiste && cd boiste
+git clone https://github.com/axnic/la-boiste && cd la-boiste
 mise trust
 mise install
 mise run build

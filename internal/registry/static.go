@@ -2,7 +2,7 @@ package registry
 
 import (
 	"errors"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"os"
 	"path/filepath"
 	"strings"

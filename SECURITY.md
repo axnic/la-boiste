@@ -3,7 +3,7 @@
 ## Signaler une vulnérabilité
 
 Ne pas ouvrir d'issue publique pour une faille. Utiliser le signalement privé de GitHub :
-<https://github.com/axnic/boiste/security/advisories/new>.
+<https://github.com/axnic/la-boiste/security/advisories/new>.
 
 Indiquer :
 

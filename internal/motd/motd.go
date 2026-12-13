@@ -4,12 +4,12 @@ package motd
 
 import (
 	"fmt"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"strings"
 
-	"github.com/axnic/boiste/internal/agent"
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/agent"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // Input is everything the banner shows: the user and host, the checks of the agent, and the local facts.

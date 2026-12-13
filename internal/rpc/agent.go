@@ -5,7 +5,7 @@ import (
 	"crypto/tls"
 	"time"
 
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 )
 
 // AgentDial is the address of the agent's server on the loopback of the agent-sandbox: the callers that run there dial it.

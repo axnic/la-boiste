@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/motd"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/motd"
 )
 
 // Motd is `boiste-agent motd`, the banner of the agent-sandbox shell. It exits 0 whatever it finds: a banner must never

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/exec"
 )
 
 // fakeSSH answers the ssh calls of a Forwarder and records them. checkCode is the exit of -O check (0: the master lives);

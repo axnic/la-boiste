@@ -3,12 +3,12 @@ package stack
 import (
 	"errors"
 	"fmt"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"github.com/axnic/boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/exec"
 )
 
 // ValidateVMCP checks the vmcp.yaml text with `thv vmcp validate` in a throwaway container of image.

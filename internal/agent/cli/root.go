@@ -5,9 +5,9 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // The name of the binary, as the messages print it.

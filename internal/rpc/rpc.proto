@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package boiste.rpc.v1;
 
-option go_package = "github.com/axnic/boiste/internal/rpc;rpc";
+option go_package = "github.com/axnic/la-boiste/internal/rpc;rpc";
 
 // Verdict is the outcome of one probe.
 enum Verdict {

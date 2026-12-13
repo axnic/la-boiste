@@ -11,14 +11,14 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/axnic/boiste/internal/agent/client"
-	"github.com/axnic/boiste/internal/agent/server"
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/motd"
-	"github.com/axnic/boiste/internal/pki"
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/agent/client"
+	"github.com/axnic/la-boiste/internal/agent/server"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/motd"
+	"github.com/axnic/la-boiste/internal/pki"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // The boiste-agent server listens on every address of the agent-sandbox; the agent's own commands dial it on the loopback.

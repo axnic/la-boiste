@@ -3,10 +3,10 @@
 package main
 
 import (
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/store"
 	"os"
 
-	"github.com/axnic/boiste/internal/agent/cli"
+	"github.com/axnic/la-boiste/internal/agent/cli"
 )
 
 func main() {

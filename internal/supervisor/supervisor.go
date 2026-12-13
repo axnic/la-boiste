@@ -23,12 +23,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/axnic/boiste/internal/exec"
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/stack"
-	"github.com/axnic/boiste/internal/store"
-	"github.com/axnic/boiste/internal/topology"
+	"github.com/axnic/la-boiste/internal/exec"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/stack"
+	"github.com/axnic/la-boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/topology"
 )
 
 // RoundEvery is the period of the rounds: the containers, the boiste-agent, share/status and the idle clock are checked every 15 s.

@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/pkg/mcpclient"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/pkg/mcpclient"
 )
 
 // The tools of the vMCP are grouped by backend: the prefix before the first underscore.

@@ -3,8 +3,8 @@ package cli
 import (
 	"bytes"
 	"errors"
-	"github.com/axnic/boiste/internal/clirun"
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/clirun"
+	"github.com/axnic/la-boiste/internal/store"
 	"io"
 	"io/fs"
 	"os"
@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/ui"
 
 	"github.com/spf13/cobra"
 	"slices"

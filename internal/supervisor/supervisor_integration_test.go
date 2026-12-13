@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/axnic/boiste/internal/rpc"
-	"github.com/axnic/boiste/internal/supervisor"
-	"github.com/axnic/boiste/internal/supervisor/client"
+	"github.com/axnic/la-boiste/internal/rpc"
+	"github.com/axnic/la-boiste/internal/supervisor"
+	"github.com/axnic/la-boiste/internal/supervisor/client"
 )
 
 // imageEnv names the throwaway sshd image. Unset, the test skips: no local image has sshd.

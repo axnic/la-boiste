@@ -2,11 +2,11 @@ package mcp
 
 import (
 	"errors"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"net/url"
 	"regexp"
 
-	"github.com/axnic/boiste/internal/registry"
+	"github.com/axnic/la-boiste/internal/registry"
 )
 
 // Rules of one mcp.json entry. Only url entries are reachable: a stdio entry (command)

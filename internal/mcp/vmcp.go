@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/axnic/boiste/internal/topology"
+	"github.com/axnic/la-boiste/internal/topology"
 )
 
 // Generation of vmcp.yaml for url entries. Entries are sorted by name.

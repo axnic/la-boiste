@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/axnic/boiste/internal/pki"
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/pki"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // WriteCA writes a CA under the state dir (store.PKIDir) and returns it loaded. The files are those of store.Paths: CACert and CAKey.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/axnic/boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/i18n"
 	"io"
 	"os"
 	"strings"
@@ -12,8 +12,8 @@ import (
 	"github.com/carapace-sh/carapace"
 	"github.com/spf13/cobra"
 
-	"github.com/axnic/boiste/internal/store"
-	"github.com/axnic/boiste/internal/ui"
+	"github.com/axnic/la-boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/ui"
 )
 
 // ExitStatusError ends the process with Code and prints nothing: `supervisor run` returns supervisor.ExitIdle this way.

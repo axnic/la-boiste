@@ -6,7 +6,7 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/axnic/boiste/internal/mcpbuiltin"
+	"github.com/axnic/la-boiste/internal/mcpbuiltin"
 )
 
 func main() {

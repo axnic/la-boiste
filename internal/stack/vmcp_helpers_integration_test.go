@@ -6,7 +6,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/axnic/boiste/internal/mcp"
+	"github.com/axnic/la-boiste/internal/mcp"
 	"os"
 	"os/exec"
 	"path/filepath"

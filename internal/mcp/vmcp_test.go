@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/axnic/boiste/internal/topology"
+	"github.com/axnic/la-boiste/internal/topology"
 )
 
 // The generated vmcp.yaml keeps its header, its layout, its transports and its sorting.

@@ -22,8 +22,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/axnic/boiste/internal/i18n"
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/i18n"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // Lifetime is the validity of a leaf certificate. Each end renews its own certificate every RenewEvery, well before it expires.

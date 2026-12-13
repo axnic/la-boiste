@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/axnic/boiste/internal/store"
+	"github.com/axnic/la-boiste/internal/store"
 )
 
 // Paths as the zot container sees them (compose: the zot dir -> /etc/zot:ro, registry-data -> /var/lib/registry).
