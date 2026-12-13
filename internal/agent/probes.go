@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/axnic/la-boiste/internal/exec"
@@ -31,17 +32,27 @@ const (
 
 // Checks runs every probe and returns the results: the vMCP, the tools it exposes per backend, the registry, BuildKit,
 // the SSH agent and the Claude login.
+// The probes are independent, so they run at once: the time of the round is the slowest probe, not their sum.
 func Checks(ctx context.Context) []*rpc.Check {
-	vmcp, tools := vmcp(ctx, topology.VMCPURL)
+	var (
+		wg            sync.WaitGroup
+		vmcpCheck, cl *rpc.Check
+		reg, bk       *rpc.Check
+		tools         []mcpclient.Tool
+	)
+
+	wg.Add(4)
+	go func() { defer wg.Done(); vmcpCheck, tools = vmcp(ctx, topology.VMCPURL) }()
+	go func() { defer wg.Done(); cl = claude(ctx) }()
+	go func() { defer wg.Done(); reg = registry(ctx, topology.RegistryURL) }()
+	go func() { defer wg.Done(); bk = buildKit(topology.BuildKitAddr) }()
+	wg.Wait()
 
 	// The Claude MCP line sits right under the vMCP one.
-	out := []*rpc.Check{vmcp, claude(ctx)}
+	out := []*rpc.Check{vmcpCheck, cl}
 	out = append(out, toolChecks(tools)...)
 
-	return append(out,
-		registry(ctx, topology.RegistryURL),
-		buildKit(topology.BuildKitAddr),
-	)
+	return append(out, reg, bk)
 }
 
 // VMCP is the vMCP probe alone, for the status of the agent-sandbox.

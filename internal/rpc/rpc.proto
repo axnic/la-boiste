@@ -21,7 +21,10 @@ message Check {
   string hint = 4;
 }
 
-message StatusRequest {}
+message StatusRequest {
+  // fresh makes the agent run its probes now, instead of answering with the last round of its background checks.
+  bool fresh = 1;
+}
 
 message StatusResponse {
   repeated Check checks = 1;

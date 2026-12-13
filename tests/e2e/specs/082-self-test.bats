@@ -43,3 +43,12 @@ load '../lib/common'
   [ "$status" -ne 0 ]
   [[ "$output" == *"vmcp"* ]]
 }
+
+@test "le MOTD répond en moins de 500 ms : il lit les derniers checks de l'agent, sans attendre les probes" {
+  sandbox_running
+  wait_until 60 sandbox_exec sh -c 'boiste-agent motd >/dev/null 2>&1'
+  # Measured inside the container: the docker exec round trip is not the banner's time.
+  run sandbox_exec sh -c 's=$(date +%s%N); boiste-agent motd >/dev/null 2>&1; e=$(date +%s%N); echo $(( (e - s) / 1000000 ))'
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | tail -n 1)" -lt 500 ]
+}

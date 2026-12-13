@@ -13,7 +13,8 @@ import (
 // Banner is the login banner of the agent-sandbox, as printed: the checks come from the agent's server, the user and host
 // from the environment, the facts from the disk. An agent that cannot be asked is a KO line, never an error.
 func Banner(ctx context.Context, env store.Env) string {
-	checks, err := client.Checks(ctx)
+	// The last round of the agent: the banner does not wait for the probes.
+	checks, err := client.Checks(ctx, false)
 	if err != nil {
 		checks = []*rpc.Check{{Name: "agent", Verdict: rpc.Verdict_VERDICT_KO, Detail: err.Error()}}
 	}

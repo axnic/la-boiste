@@ -133,7 +133,8 @@ func (*SupervisorRun) Run(app *clirun.App) error {
 		InSandbox:   dc.Exec,
 		InSandboxAs: dc.ExecAs,
 		Probe: func(ctx context.Context) ([]*rpc.Check, error) {
-			return rpc.AgentChecks(ctx, agentTLS)
+			// Fresh: the supervisor and boiste status must see a change (an mcp add, a stopped vMCP) at once.
+			return rpc.AgentChecks(ctx, agentTLS, true)
 		},
 		Forward: forward,
 		Logf:    logf,

@@ -8,9 +8,11 @@ import (
 	"os"
 	"os/user"
 	"strconv"
+	"time"
 
 	"google.golang.org/grpc"
 
+	"github.com/axnic/la-boiste/internal/agent"
 	"github.com/axnic/la-boiste/internal/agent/client"
 	"github.com/axnic/la-boiste/internal/agent/server"
 	"github.com/axnic/la-boiste/internal/clirun"
@@ -23,6 +25,12 @@ import (
 
 // The boiste-agent server listens on every address of the agent-sandbox; the agent's own commands dial it on the loopback.
 const agentListen = ":4484"
+
+// checksEvery is how often the checks are made again; checksWait is how long a call waits for the first round.
+const (
+	checksEvery = 30 * time.Second
+	checksWait  = 300 * time.Millisecond
+)
 
 // caKey is the CA key of the link as the entrypoint copies it for this server: owned by its user, 0600. The mount holds the
 // original, which only root reads.
@@ -76,7 +84,11 @@ func (Serve) Run(app *clirun.App) error {
 		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: %v", err), err)
 	}
 
-	register := func(s grpc.ServiceRegistrar) { server.Register(s) }
+	// The checks run in the background, every checksEvery: a login reads the last round at once.
+	cache := server.NewCache(agent.Checks, checksEvery, checksWait)
+	go cache.Run(ctx)
+
+	register := func(s grpc.ServiceRegistrar) { server.Register(s, cache) }
 
 	return rpc.Serve(lis, pki.ServerTLS(id.Certificate, ca), register, grpc.UnaryInterceptor(server.Authorize))
 }
@@ -113,7 +125,7 @@ type AgentStatus struct{}
 func (AgentStatus) Run(app *clirun.App) error {
 	clirun.Enter(app, i18n.Sprintf("State of"), i18n.Sprintf("the agent-sandbox"))
 
-	checks, err := client.Checks(context.Background())
+	checks, err := client.Checks(context.Background(), true)
 	if err != nil {
 		app.UI.Fail(err.Error())
 		return ui.ExitError{Code: 1}

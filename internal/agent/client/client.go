@@ -28,7 +28,8 @@ func CLICert() string { return filepath.Join(CLIDir, "agent-cli.crt") }
 func CLIKey() string  { return filepath.Join(CLIDir, "agent-cli.key") }
 
 // Checks asks the agent's server for its checks, over mTLS. The CLI holds the CA certificate and its own certificate.
-func Checks(ctx context.Context) ([]*rpc.Check, error) {
+// Checks asks the agent's server for its checks: with fresh, a round made now; otherwise its last round.
+func Checks(ctx context.Context, fresh bool) ([]*rpc.Check, error) {
 	ca, err := pki.LoadCACertificate(CACert())
 	if err != nil {
 		return nil, i18n.Wrap(i18n.Sprintf("agent unreachable: %v", err), err)
@@ -36,5 +37,5 @@ func Checks(ctx context.Context) ([]*rpc.Check, error) {
 
 	get := func() (tls.Certificate, error) { return pki.LoadCertificate(CLICert(), CLIKey()) }
 
-	return rpc.AgentChecks(ctx, pki.ClientTLS(get, ca, pki.CNAgent))
+	return rpc.AgentChecks(ctx, pki.ClientTLS(get, ca, pki.CNAgent), fresh)
 }

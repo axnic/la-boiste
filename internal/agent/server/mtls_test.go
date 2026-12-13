@@ -32,7 +32,7 @@ func startServer(t *testing.T, ca *pki.CA) string {
 
 	// The probes of the real agent run commands in the container: the test serves a fixed status.
 	register := func(s grpc.ServiceRegistrar) {
-		rpc.RegisterStatusServer(s, Status{Checks: func(context.Context) []*rpc.Check { return nil }})
+		rpc.RegisterStatusServer(s, Status{Cache: NewCache(func(context.Context) []*rpc.Check { return nil }, time.Hour, 0)})
 	}
 
 	go func() {

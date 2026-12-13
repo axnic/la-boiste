@@ -199,7 +199,9 @@ func (x *Check) GetHint() string {
 }
 
 type StatusRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// fresh makes the agent run its probes now, instead of answering with the last round of its background checks.
+	Fresh         bool `protobuf:"varint,1,opt,name=fresh,proto3" json:"fresh,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -232,6 +234,13 @@ func (x *StatusRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use StatusRequest.ProtoReflect.Descriptor instead.
 func (*StatusRequest) Descriptor() ([]byte, []int) {
 	return file_rpc_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *StatusRequest) GetFresh() bool {
+	if x != nil {
+		return x.Fresh
+	}
+	return false
 }
 
 type StatusResponse struct {
@@ -548,8 +557,9 @@ const file_rpc_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x120\n" +
 	"\averdict\x18\x02 \x01(\x0e2\x16.boiste.rpc.v1.VerdictR\averdict\x12\x16\n" +
 	"\x06detail\x18\x03 \x01(\tR\x06detail\x12\x12\n" +
-	"\x04hint\x18\x04 \x01(\tR\x04hint\"\x0f\n" +
-	"\rStatusRequest\">\n" +
+	"\x04hint\x18\x04 \x01(\tR\x04hint\"%\n" +
+	"\rStatusRequest\x12\x14\n" +
+	"\x05fresh\x18\x01 \x01(\bR\x05fresh\">\n" +
 	"\x0eStatusResponse\x12,\n" +
 	"\x06checks\x18\x01 \x03(\v2\x14.boiste.rpc.v1.CheckR\x06checks\")\n" +
 	"\vStopRequest\x12\x1a\n" +

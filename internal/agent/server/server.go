@@ -12,7 +12,6 @@ import (
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 
-	"github.com/axnic/la-boiste/internal/agent"
 	"github.com/axnic/la-boiste/internal/pki"
 	"github.com/axnic/la-boiste/internal/rpc"
 )
@@ -66,19 +65,19 @@ func peerName(ctx context.Context) (string, error) {
 // errNoPeer means the call did not come over mTLS.
 var errNoPeer = errors.New("caller without an mTLS certificate")
 
-// Status serves rpc.Status. Checks runs the probes; Register wires agent.Checks.
+// Status serves rpc.Status from the cache of the checks, which the caller runs.
 type Status struct {
 	rpc.UnimplementedStatusServer
 
-	Checks func(ctx context.Context) []*rpc.Check
+	Cache *Cache
 }
 
-// Get returns the checks of the agent, run from inside the agent-sandbox.
-func (s Status) Get(ctx context.Context, _ *rpc.StatusRequest) (*rpc.StatusResponse, error) {
-	return &rpc.StatusResponse{Checks: s.Checks(ctx)}, nil
+// Get returns the last checks of the agent, run from inside the agent-sandbox.
+func (s Status) Get(ctx context.Context, req *rpc.StatusRequest) (*rpc.StatusResponse, error) {
+	return &rpc.StatusResponse{Checks: s.Cache.Get(ctx, req.GetFresh())}, nil
 }
 
-// Register registers the agent's services on s. p formats the messages of the checks.
-func Register(s grpc.ServiceRegistrar) {
-	rpc.RegisterStatusServer(s, Status{Checks: func(ctx context.Context) []*rpc.Check { return agent.Checks(ctx) }})
+// Register registers the agent's services on s, served from cache.
+func Register(s grpc.ServiceRegistrar, cache *Cache) {
+	rpc.RegisterStatusServer(s, Status{Cache: cache})
 }
