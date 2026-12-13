@@ -12,7 +12,7 @@
 # E2E_SPEC=<file.bats> runs only this spec file; it must exist, otherwise the script exits with code 2.
 # E2E_FILTER=<regex> runs only the tests whose name matches (bats --filter), in E2E_SPEC or in all the specs.
 # E2E_CHECK_LIVE=0 skips the detection of a live install (a read-only look at docker ps) and the check that the other
-#   containers and volumes are the same after the run. The checks on the project name, the port and the directories stay.
+#   containers and volumes are the same after the run. A running live install stops the run (boiste down first). The checks on the project name, the port and the directories stay.
 # E2E_SET=quick|lifecycle|all picks the specs (see QUICK and LIFECYCLE below); E2E_FILES overrides it.
 # E2E_KEEP=1 keeps the temporary directory after a passing run; it is kept after a failing one in any case.
 # Example: E2E_SPEC=$PWD/tests/e2e/specs/065-superviseur.bats E2E_FILTER='agent-sandbox arrêté' bash tests/e2e/run.sh
@@ -87,13 +87,18 @@ live_inventory() {
 
 LIVE_PROJECTS=()
 if [ "$E2E_CHECK_LIVE" != 0 ]; then
+	# A live install that runs holds the ports the run publishes (the guard's 4484, the sshd port): the run stops and says
+	# what to do. A stopped one holds nothing: it is left alone, as the checks below verify.
 	while IFS='|' read -r project name ports; do
 		[ -n "$project" ] || continue
 		LIVE_PROJECTS+=("$project")
-		echo "e2e: installation live détectée : projet compose $project (conteneur $name, ports ${ports:-aucun}). Elle ne sera pas touchée."
-	done < <(docker ps -a --filter label=com.docker.compose.service=guard \
+		echo "e2e: installation live détectée : projet compose $project (conteneur $name, ports ${ports:-aucun}), en cours."
+	done < <(docker ps --filter label=com.docker.compose.service=guard \
 		--format '{{.Label "com.docker.compose.project"}}|{{.Names}}|{{.Ports}}')
-	[ "${#LIVE_PROJECTS[@]}" -gt 0 ] || echo "e2e: aucune installation live détectée"
+	if [ "${#LIVE_PROJECTS[@]}" -gt 0 ]; then
+		die "l'installation live tourne : arrêtez-la d'abord (boiste down), puis relancez l'e2e. Pour un run sans ce contrôle : E2E_CHECK_LIVE=0."
+	fi
+	echo "e2e: aucune installation live en cours"
 	for n in "${LIVE_PROJECTS[@]+"${LIVE_PROJECTS[@]}"}"; do
 		[ "$E2E_PROJECT" != "$n" ] || die "le projet compose du run ($E2E_PROJECT) est celui de l'installation live : refus"
 	done
