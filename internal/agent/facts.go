@@ -6,13 +6,18 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
+
+	"github.com/axnic/la-boiste/internal/exec"
 )
 
 // Facts are the local reads of the banner that are not checks: the work volume, the repositories under it, the load.
 type Facts struct {
-	Disk  *Disk  // the volume holding ~/work, nil when it cannot be read
-	Repos int    // .git entries up to repoDepth levels under ~/work
-	Load  string // first three fields of /proc/loadavg, empty where it does not exist (macOS)
+	Disk     *Disk  // the volume holding ~/work, nil when it cannot be read
+	Repos    int    // .git entries up to repoDepth levels under ~/work
+	Load     string // first three fields of /proc/loadavg, empty where it does not exist (macOS)
+	GitUser  string // user.name of the agent's git config, empty when not set
+	GitEmail string // user.email of the agent's git config, empty when not set
 }
 
 // Disk is a volume in KiB, as df -Pk reports it.
@@ -32,9 +37,28 @@ func ReadFacts(home string) Facts {
 		if f.Disk != nil {
 			f.Repos = countRepos(work)
 		}
+
+		f.GitUser = gitValue(home, "user.name")
+		f.GitEmail = gitValue(home, "user.email")
 	}
 
 	return f
+}
+
+// gitValue reads one value of the git config of the home, as git reads it for the agent (its XDG config, ~/.config/git).
+// It is empty when the value is not set, or git cannot run.
+func gitValue(home, key string) string {
+	res, err := exec.Run(exec.Cmd{
+		Name:    "git",
+		Args:    []string{"config", "--get", key},
+		Env:     []string{"HOME=" + home, "XDG_CONFIG_HOME=" + filepath.Join(home, ".config")},
+		Timeout: 5 * time.Second,
+	})
+	if err != nil {
+		return ""
+	}
+
+	return strings.TrimSpace(res.Stdout)
 }
 
 // disk reads the volume holding path, the figures of `df -Pk`. It is nil when path cannot be read.

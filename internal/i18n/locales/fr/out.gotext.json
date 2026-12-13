@@ -2105,6 +2105,16 @@
             ]
         },
         {
+            "id": "git",
+            "message": "git",
+            "translation": "git"
+        },
+        {
+            "id": "git user and git email are not configured: git config --global user.name, user.email",
+            "message": "git user and git email are not configured: git config --global user.name, user.email",
+            "translation": "utilisateur et email git non configurés : git config --global user.name, user.email"
+        },
+        {
             "id": "gRPC CA certificate: {Err}",
             "message": "gRPC CA certificate: {Err}",
             "translation": "certificat de la CA gRPC : {Err}",

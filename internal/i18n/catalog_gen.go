@@ -39,23 +39,23 @@ func init() {
 
 var messageKeyToIndex = map[string]int{
 	"%d MCP reachable, %d failing":                      19,
-	"%d failure(s): %s":                                 253,
+	"%d failure(s): %s":                                 255,
 	"%d host(s) with token.":                            82,
 	"%d host(s) without refreshed token.":               97,
 	"%d host(s) without token.":                         81,
 	"%d in ~/work":                                      185,
-	"%d port(s) relayed":                                240,
+	"%d port(s) relayed":                                242,
 	"%d prefix(es) declared.":                           47,
-	"%d session(s) open: no stop":                       243,
-	"%d session(s) open: stop refused":                  271,
-	"%d session(s) open: up refused (--force to force)": 276,
+	"%d session(s) open: no stop":                       245,
+	"%d session(s) open: stop refused":                  273,
+	"%d session(s) open: up refused (--force to force)": 278,
 	"%d token(s) written.":                              72,
 	"%d tool(s)":                                        4,
 	"%s : failed":                                       13,
 	"%s : give a sub-command":                           16,
 	"%s connected":                                      11,
 	"%s failed: see above.":                             14,
-	"%s is not declared with the static module":         201,
+	"%s is not declared with the static module":         203,
 	"%s linked to the vMCP.":                            27,
 	"%s not connected (claude mcp add)":                 10,
 	"%s removed":                                        30,
@@ -64,7 +64,7 @@ var messageKeyToIndex = map[string]int{
 	"%s removed. No MCP server is linked: the vMCP runs its built-in backend.": 32,
 	"%s unreachable":                              8,
 	"%s used, %s free":                            188,
-	"%s.prefixes: %q glob forbidden":              212,
+	"%s.prefixes: %q glob forbidden":              214,
 	"%s/%s: already covered by %s/%s":             51,
 	"%s/%s: already present":                      50,
 	"%s: %s":                                      38,
@@ -72,15 +72,15 @@ var messageKeyToIndex = map[string]int{
 	"%s: absent":                                  61,
 	"%s: headers refused on a URL entry":          173,
 	"%s: neither command nor URL":                 175,
-	"%s: recreation deferred, %d session(s) open": 274,
-	"%s: recreation: %v":                          275,
+	"%s: recreation deferred, %d session(s) open": 276,
+	"%s: recreation: %v":                          277,
 	"%s: saved outside the repository (mode 600)": 85,
-	"%s: the module %q does not accept %s":        213,
+	"%s: the module %q does not accept %s":        215,
 	", %d unknown status":                         20,
-	".host: missing, or glob forbidden":           211,
+	".host: missing, or glob forbidden":           213,
 	"0 host(s) with token.":                       75,
-	"127.0.0.1:%s of the host unusable: %v":       225,
-	"API server: %v":                              259,
+	"127.0.0.1:%s of the host unusable: %v":       227,
+	"API server: %v":                              261,
 	"Adding":                                      25,
 	"Adds a prefix":                               116,
 	"Adds an MCP server (by its URL) to the vMCP and restarts the vMCP":                                           112,
@@ -152,32 +152,32 @@ var messageKeyToIndex = map[string]int{
 	"Update done.":                                                          131,
 	"Updating":                                                              124,
 	"Updating the vMCP":                                                     35,
-	"Waiting for sshd":                                                      269,
+	"Waiting for sshd":                                                      271,
 	"Welcome to":                                                            181,
 	"[%s] no token (%s)":                                                    77,
 	"[%s] token obtained":                                                   76,
-	"absent":                                                                215,
-	"absent: boiste creds set %s":                                           214,
-	"absolute state directory required, got %q":                             217,
+	"absent":                                                                217,
+	"absent: boiste creds set %s":                                           216,
+	"absolute state directory required, got %q":                             219,
 	"adding %s":                                                             36,
 	"adding %s/%s: added, %s":                                               56,
 	"adding %s: %s":                                                         48,
 	"agent unreachable: %v":                                                 12,
-	"agent-sandbox not ready after %d min":                                  270,
-	"agent-sandbox: container stopped, the supervisor exits":                263,
-	"agent-sandbox: restart failed: %v":                                     281,
-	"agent-sandbox: state unknown (%d/%d rounds), the supervisor carries on: %v": 261,
+	"agent-sandbox not ready after %d min":                                  272,
+	"agent-sandbox: container stopped, the supervisor exits":                265,
+	"agent-sandbox: restart failed: %v":                                     283,
+	"agent-sandbox: state unknown (%d/%d rounds), the supervisor carries on: %v": 263,
 	"an MCP server":       26,
 	"anonymous":           65,
 	"anonymous access":    55,
-	"backends reread: %d": 268,
+	"backends reread: %d": 270,
 	"boiste registry add %s --creds static < file":                            86,
 	"boiste registry token %s < file":                                         87,
-	"boiste repository not found (no compose.yaml above %s): set BOISTE_ROOT": 219,
+	"boiste repository not found (no compose.yaml above %s): set BOISTE_ROOT": 221,
 	"boiste stopped: all services are down, volumes kept.":                    139,
-	"boiste-agent KO: %d failures, %d session(s) open: no restart":            279,
-	"boiste-agent KO: %d failures, no session: restarting the agent-sandbox":  280,
-	"boiste-agent KO: %d failures: %s":                                        252,
+	"boiste-agent KO: %d failures, %d session(s) open: no restart":            281,
+	"boiste-agent KO: %d failures, no session: restarting the agent-sandbox":  282,
+	"boiste-agent KO: %d failures: %s":                                        254,
 	"boiste: %q is already in %s (mcp remove first)":                          159,
 	"boiste: %s: command refused, only URL entries are linked":                157,
 	"boiste: %v":                     158,
@@ -185,67 +185,69 @@ var messageKeyToIndex = map[string]int{
 	"boiste: no backend %q in %s":    180,
 	"boiste: vMCP restart: %v":       164,
 	"boiste: vMCP validation: %v":    163,
-	"cat /proc/net/tcp: code %d: %s": 231,
+	"cat /proc/net/tcp: code %d: %s": 233,
 	"claude not in PATH":             9,
-	"deferred restart: %v":           264,
+	"deferred restart: %v":           266,
 	"disabled":                       171,
 	"disk (~/work)":                  187,
-	"docker unreachable for %d rounds: the supervisor exits, the stack stays as it is; boiste up starts it again": 262,
+	"docker unreachable for %d rounds: the supervisor exits, the stack stays as it is; boiste up starts it again": 264,
 	"done":                         148,
-	"empty token":                  200,
+	"empty token":                  202,
 	"empty token, nothing written": 91,
 	"failed":                       130,
 	"failed, %s":                   41,
 	"failing":                      179,
 	"failure":                      136,
-	"gRPC CA certificate: %v":      189,
-	"gRPC CA certificate: PEM CERTIFICATE expected (%s)":    190,
-	"gRPC CA certificate: not a certificate authority (%s)": 191,
-	"gRPC CA key: %v":                                                                           192,
-	"gRPC CA key: PEM expected (%s)":                                                            193,
-	"gRPC CA key: mode %s refused, %s at most (%s)":                                             194,
-	"gRPC CA key: owner uid %s, the current user's (uid %s) expected (%s)":                      195,
+	"gRPC CA certificate: %v":      191,
+	"gRPC CA certificate: PEM CERTIFICATE expected (%s)":    192,
+	"gRPC CA certificate: not a certificate authority (%s)": 193,
+	"gRPC CA key: %v":                                                                           194,
+	"gRPC CA key: PEM expected (%s)":                                                            195,
+	"gRPC CA key: mode %s refused, %s at most (%s)":                                             196,
+	"gRPC CA key: owner uid %s, the current user's (uid %s) expected (%s)":                      197,
 	"gRPC CA missing: %s: run `mise run install` (or `mise run grpc:ca`) before the supervisor": 153,
-	"gcloud auth login on the host":                                                             204,
-	"gcloud auth print-access-token failed":                                                     205,
+	"gcloud auth login on the host":                                                             206,
+	"gcloud auth print-access-token failed":                                                     207,
 	"gcloud not found (GCLOUD_BIN for another path): %v":                                        66,
-	"gh auth token failed":                                                                      206,
+	"gh auth token failed":                                                                      208,
 	"gh not found (GH_BIN for another path): %v":                                                67,
-	"glob or pattern forbidden: a prefix is a full path (project, or project/repository)":       207,
-	"host not declared: %s":                                                                     71,
-	"idle":                                                                                      241,
-	"idle: no session for %d min, agent-sandbox stopped":                                        266,
-	"idle: stop failed, retry at the next round: %v":                                            265,
+	"git": 189,
+	"git user and git email are not configured: git config --global user.name, user.email": 190,
+	"glob or pattern forbidden: a prefix is a full path (project, or project/repository)":  209,
+	"host not declared: %s": 71,
+	"idle":                  243,
+	"idle: no session for %d min, agent-sandbox stopped": 268,
+	"idle: stop failed, retry at the next round: %v":     267,
 	"ignored, %s": 178,
 	"ignored: stdio server, only URLs are linked": 177,
-	"image %s missing: run mise run image:build":  218,
+	"image %s missing: run mise run image:build":  220,
 	"invalid URL: %v": 166,
-	"invalid host: %s (lowercase DNS name, no port or scheme)":         208,
+	"invalid host: %s (lowercase DNS name, no port or scheme)":         210,
 	"invalid name %q (lowercase, digits, -)":                           172,
-	"invalid segment: %q (lowercase, digits, . _ -, no empty segment)": 210,
-	"key cannot sign":                  196,
-	"linked":                           246,
+	"invalid segment: %q (lowercase, digits, . _ -, no empty segment)": 212,
+	"key cannot sign":                  198,
+	"linked":                           248,
 	"linked to the vMCP":               23,
 	"load":                             186,
 	"log unreadable: %s":               141,
 	"mTLS: %v":                         154,
 	"mTLS: supervisor certificate: %v": 155,
 	"mcp failed: see above.":           21,
-	"mcp.json: rereading the backends: %s (list kept)": 267,
-	"missing from the vMCP health state":               249,
-	"missing prefix: %s/<project>[/<repository>]":      209,
-	"module %s unavailable":                            199,
+	"mcp.json: rereading the backends: %s (list kept)": 269,
+	"missing from the vMCP health state":               251,
+	"missing prefix: %s/<project>[/<repository>]":      211,
+	"module %s unavailable":                            201,
 	"no MCP linked":                                    0,
-	"no port relayed":                                  239,
-	"no relay":                                         238,
-	"not probed yet":                                   251,
+	"no port relayed":                                  241,
+	"no relay":                                         240,
+	"not probed yet":                                   253,
 	"of the registries":                                69,
-	"permissions too wide (chmod 600)":                 216,
-	"pki: the server is not %s":                        198,
-	"port %s not relayed: %v":                          228,
-	"port %s relayed: 127.0.0.1:%s of the host to the agent-sandbox": 220,
-	"port %s: relay closed":          227,
-	"port %s: relay not closed: %v":  226,
+	"permissions too wide (chmod 600)":                 218,
+	"pki: the server is not %s":                        200,
+	"port %s not relayed: %v":                          230,
+	"port %s relayed: 127.0.0.1:%s of the host to the agent-sandbox": 222,
+	"port %s: relay closed":          229,
+	"port %s: relay not closed: %v":  228,
 	"previous token kept":            93,
 	"read by zot":                    44,
 	"reading %s: %v":                 160,
@@ -255,65 +257,65 @@ var messageKeyToIndex = map[string]int{
 	"rebuilds the images, base images downloaded again; the binaries are built first, by mise run upgrade": 100,
 	"registry":                     5,
 	"registry added, token saved.": 57,
-	"relay":                        237,
-	"relay closed":                 221,
-	"relay: %s":                    230,
-	"relay: closing: %v":           282,
+	"relay":                        239,
+	"relay closed":                 223,
+	"relay: %s":                    232,
+	"relay: closing: %v":           284,
 	"reloaded by the supervisor, the MCP sessions in progress are cut; the clients reconnect": 18,
 	"removal of %s":                      31,
 	"removing %s: %s":                    60,
 	"removing %s: removed":               63,
 	"repositories":                       184,
-	"responds":                           254,
+	"responds":                           256,
 	"responds, %d tool(s)":               3,
-	"run boiste up":                      234,
+	"run boiste up":                      236,
 	"running":                            129,
-	"running for %s, %d session(s) open": 233,
-	"share/status: %v":                   255,
-	"signal %v: supervisor exits":        258,
+	"running for %s, %d session(s) open": 235,
+	"share/status: %v":                   257,
+	"signal %v: supervisor exits":        260,
 	"ssh: at most two arguments, HOST and PORT": 108,
-	"ssh: code %d":                                     229,
+	"ssh: code %d":                                     231,
 	"ssh: the port is not a number: %q":                110,
 	"starts even with open sessions":                   101,
-	"state unknown: %s":                                235,
+	"state unknown: %s":                                237,
 	"stdio: not linked, only URL entries are":          165,
-	"stop after idle disabled (BOISTE_IDLE_MINUTES=0)": 242,
-	"stop in %s without session":                       244,
-	"stop: %v":                                         272,
-	"stopped":                                          236,
-	"supervisor":                                       232,
-	"supervisor already running":                       256,
-	"supervisor ready on %s":                           257,
-	"supervisor socket: path too long (%d bytes, %d at most): %s": 260,
-	"supervisor: %v": 284,
-	"supervisor: agent-sandbox not ready: %v": 285,
+	"stop after idle disabled (BOISTE_IDLE_MINUTES=0)": 244,
+	"stop in %s without session":                       246,
+	"stop: %v":                                         274,
+	"stopped":                                          238,
+	"supervisor":                                       234,
+	"supervisor already running":                       258,
+	"supervisor ready on %s":                           259,
+	"supervisor socket: path too long (%d bytes, %d at most): %s": 262,
+	"supervisor: %v": 286,
+	"supervisor: agent-sandbox not ready: %v": 287,
 	"the agent-sandbox":                       125,
 	"the boiste agent-sandbox":                182,
-	"the module %q does not accept %s: its token is never sent to it, refused": 203,
+	"the module %q does not accept %s: its token is never sent to it, refused": 205,
 	"the stack":                                       134,
 	"the supervisor did not start within %s":          140,
-	"the supervisor did not start within %s: read %s": 283,
+	"the supervisor did not start within %s: read %s": 285,
 	"the supervisor recreates the registry, when the sessions are closed if one is open.": 42,
 	"the token is read on stdin, not in a terminal (%s)":                                  90,
 	"timeout of %s exceeded": 138,
 	"token %s":               54,
-	"token module %q unknown or unavailable for %s": 202,
+	"token module %q unknown or unavailable for %s": 204,
 	"token module: gcr (GCR, Artifact Registry), gh (ghcr.io, gh auth token) or static (PAT read on stdin at the first declaration, then reused; never as an argument); default: gcr for a GCR host, otherwise anonymous": 117,
 	"token of %s saved.": 52,
 	"tools/list: %s":     2,
-	"tunnel cut: the relays are lost, new tunnel (%s)":     222,
-	"tunnel to the agent-sandbox open":                     224,
-	"tunnel to the agent-sandbox: %v":                      223,
-	"unknown target: %v":                                   273,
+	"tunnel cut: the relays are lost, new tunnel (%s)":     224,
+	"tunnel to the agent-sandbox open":                     226,
+	"tunnel to the agent-sandbox: %v":                      225,
+	"unknown target: %v":                                   275,
 	"unreachable on %s: %s":                                1,
-	"unreadable key (PKCS#8 or EC expected)":               197,
-	"up not configured":                                    277,
-	"up: %v":                                               278,
+	"unreadable key (PKCS#8 or EC expected)":               199,
+	"up not configured":                                    279,
+	"up: %v":                                               280,
 	"user":                                                 183,
-	"vMCP response unreadable: %v":                         250,
-	"vMCP unreachable from the agent-sandbox: %s":          245,
-	"vMCP: %s":                                             248,
-	"vMCP: failing backend":                                247,
+	"vMCP response unreadable: %v":                         252,
+	"vMCP unreachable from the agent-sandbox: %s":          247,
+	"vMCP: %s":                                             250,
+	"vMCP: failing backend":                                249,
 	"vmcp.yaml validation: refused":                        39,
 	"vmcp.yaml validation: valid":                          40,
 	"writing mcp.json: %s":                                 37,
@@ -326,7 +328,7 @@ var messageKeyToIndex = map[string]int{
 	"— token of %s":                                        78,
 }
 
-var frIndex = []uint32{ // 287 elements
+var frIndex = []uint32{ // 289 elements
 	// Entry 0 - 1F
 	0x00000000, 0x00000011, 0x0000002f, 0x00000042,
 	0x0000005a, 0x00000069, 0x00000072, 0x0000008c,
@@ -380,37 +382,39 @@ var frIndex = []uint32{ // 287 elements
 	0x00001895, 0x000018c1, 0x000018f7, 0x00001906,
 	0x00001912, 0x0000193a, 0x00001949, 0x00001960,
 	0x0000196c, 0x00001975, 0x00001987, 0x0000198e,
-	0x0000199e, 0x000019bc, 0x000019dd, 0x00001a18,
+	0x0000199e, 0x000019bc, 0x000019c0, 0x00001a15,
 	// Entry C0 - DF
-	0x00001a56, 0x00001a71, 0x00001a9a, 0x00001ad9,
-	0x00001b42, 0x00001b56, 0x00001b7c, 0x00001b9c,
-	0x00001bb8, 0x00001bc3, 0x00001bf3, 0x00001c2f,
-	0x00001c82, 0x00001ca0, 0x00001cca, 0x00001ce3,
-	0x00001d3d, 0x00001d82, 0x00001db1, 0x00001dfd,
-	0x00001e1f, 0x00001e45, 0x00001e71, 0x00001e91,
-	0x00001e98, 0x00001eb7, 0x00001ee2, 0x00001f14,
-	0x00001f6f, 0x00001fb4, 0x00001fc2, 0x00002001,
+	0x00001a36, 0x00001a71, 0x00001aaf, 0x00001aca,
+	0x00001af3, 0x00001b32, 0x00001b9b, 0x00001baf,
+	0x00001bd5, 0x00001bf5, 0x00001c11, 0x00001c1c,
+	0x00001c4c, 0x00001c88, 0x00001cdb, 0x00001cf9,
+	0x00001d23, 0x00001d3c, 0x00001d96, 0x00001ddb,
+	0x00001e0a, 0x00001e56, 0x00001e78, 0x00001e9e,
+	0x00001eca, 0x00001eea, 0x00001ef1, 0x00001f10,
+	0x00001f3b, 0x00001f6d, 0x00001fc8, 0x0000200d,
 	// Entry E0 - FF
-	0x00002025, 0x00002048, 0x00002078, 0x0000209f,
-	0x000020ba, 0x000020d9, 0x000020ea, 0x000020f9,
-	0x00002120, 0x0000212c, 0x00002160, 0x00002170,
-	0x00002186, 0x0000218f, 0x00002196, 0x000021a4,
-	0x000021b7, 0x000021d0, 0x000021dc, 0x0000221a,
-	0x00002245, 0x00002264, 0x00002294, 0x0000229b,
-	0x000022b6, 0x000022c3, 0x000022e7, 0x0000230a,
-	0x0000231c, 0x00002344, 0x0000235c, 0x00002364,
+	0x0000201b, 0x0000205a, 0x0000207e, 0x000020a1,
+	0x000020d1, 0x000020f8, 0x00002113, 0x00002132,
+	0x00002143, 0x00002152, 0x00002179, 0x00002185,
+	0x000021b9, 0x000021c9, 0x000021df, 0x000021e8,
+	0x000021ef, 0x000021fd, 0x00002210, 0x00002229,
+	0x00002235, 0x00002273, 0x0000229e, 0x000022bd,
+	0x000022ed, 0x000022f4, 0x0000230f, 0x0000231c,
+	0x00002340, 0x00002363, 0x00002375, 0x0000239d,
 	// Entry 100 - 11F
-	0x00002379, 0x00002393, 0x000023af, 0x000023d4,
-	0x000023ea, 0x00002439, 0x0000248c, 0x000024fc,
-	0x00002534, 0x00002553, 0x00002595, 0x000025db,
-	0x00002615, 0x0000262c, 0x0000263c, 0x00002669,
-	0x00002696, 0x000026a5, 0x000026bc, 0x000026f8,
-	0x00002714, 0x00002753, 0x00002765, 0x00002770,
-	0x000027c3, 0x00002815, 0x00002840, 0x0000285b,
-	0x00002894, 0x000028a8, 0x000028d6,
-} // Size: 1172 bytes
+	0x000023b5, 0x000023bd, 0x000023d2, 0x000023ec,
+	0x00002408, 0x0000242d, 0x00002443, 0x00002492,
+	0x000024e5, 0x00002555, 0x0000258d, 0x000025ac,
+	0x000025ee, 0x00002634, 0x0000266e, 0x00002685,
+	0x00002695, 0x000026c2, 0x000026ef, 0x000026fe,
+	0x00002715, 0x00002751, 0x0000276d, 0x000027ac,
+	0x000027be, 0x000027c9, 0x0000281c, 0x0000286e,
+	0x00002899, 0x000028b4, 0x000028ed, 0x00002901,
+	// Entry 120 - 13F
+	0x0000292f,
+} // Size: 1180 bytes
 
-const frData string = "" + // Size: 10454 bytes
+const frData string = "" + // Size: 10543 bytes
 	"\x02aucun MCP relié\x02injoignable sur %[1]s : %[2]s\x02tools/list : %[1" +
 	"]s\x02répond, %[1]d outil(s)\x02%[1]d outil(s)\x02registre\x02zot %[1]s " +
 	"(lecture seule)\x02zot %[1]s joignable, authentification requise\x02%[1]" +
@@ -507,63 +511,64 @@ const frData string = "" + // Size: 10454 bytes
 	"\x02ignoré : serveur stdio, seules les URL sont reliées\x02ignoré, %[1]s" +
 	"\x02défaillant\x02boiste: pas de backend %[1]q dans %[2]s\x02Bienvenue d" +
 	"ans\x02l'agent-sandbox boiste\x02utilisateur\x02dépôts\x02%[1]d dans ~/w" +
-	"ork\x02charge\x02disque (~/work)\x02%[1]s utilisés, %[2]s libres\x02cert" +
-	"ificat de la CA gRPC : %[1]v\x02certificat de la CA gRPC : PEM CERTIFICA" +
-	"TE attendu (%[1]s)\x02certificat de la CA gRPC : ce n'est pas une autori" +
-	"té (%[1]s)\x02clé de la CA gRPC : %[1]v\x02clé de la CA gRPC : PEM atten" +
-	"du (%[1]s)\x02clé de la CA gRPC : mode %[1]s refusé, %[2]s au plus (%[3]" +
-	"s)\x02clé de la CA gRPC : propriétaire uid %[1]s, celui de l'utilisateur" +
-	" courant (uid %[2]s) attendu (%[3]s)\x02clé non signataire\x02clé illisi" +
-	"ble (PKCS#8 ou EC attendu)\x02pki: le serveur n'est pas %[1]s\x02module " +
-	"%[1]s non disponible\x02token vide\x02%[1]s n'est pas déclaré avec le mo" +
-	"dule static\x02module de tokens %[1]q inconnu ou pas disponible pour %[2" +
-	"]s\x02le module %[1]q n'accepte pas %[2]s : son token ne lui est jamais " +
-	"envoyé, refusé\x02gcloud auth login sur l'hôte\x02gcloud auth print-acce" +
-	"ss-token a échoué\x02gh auth token a échoué\x02joker ou modèle interdit " +
-	": un préfixe est un chemin complet (projet, ou projet/dépôt)\x02hôte inv" +
-	"alide : %[1]s (nom DNS en minuscules, sans port ni schéma)\x02préfixe ma" +
-	"nquant : %[1]s/<projet>[/<dépôt>]\x02segment invalide : %[1]q (minuscule" +
-	"s, chiffres, . _ -, pas de segment vide)\x02.host : absent, ou joker int" +
-	"erdit\x02%[1]s.prefixes : %[2]q joker interdit\x02%[1]s : le module %[2]" +
-	"q n'accepte pas %[3]s\x02absent : boiste creds set %[1]s\x02absent\x02dr" +
-	"oits trop larges (chmod 600)\x02dossier d'état absolu requis, reçu %[1]q" +
-	"\x02image %[1]s absente : lancer mise run image:build\x02dépôt boiste in" +
-	"trouvable (pas de compose.yaml au-dessus de %[1]s) : définir BOISTE_ROOT" +
-	"\x02port %[1]s relayé : 127.0.0.1:%[2]s de l'hôte vers l'agent-sandbox" +
-	"\x02relais fermé\x02tunnel coupé : les relais sont perdus, nouveau tunne" +
-	"l (%[1]s)\x02tunnel vers l'agent-sandbox : %[1]v\x02tunnel vers l'agent-" +
-	"sandbox ouvert\x02127.0.0.1:%[1]s de l'hôte inutilisable : %[2]v\x02port" +
-	" %[1]s : relais non fermé : %[2]v\x02port %[1]s : relais fermé\x02port %" +
-	"[1]s non relayé : %[2]v\x02ssh : code %[1]d\x02relais : %[1]s\x02cat /pr" +
-	"oc/net/tcp : code %[1]d : %[2]s\x02superviseur\x02en marche depuis %[1]s" +
-	", %[2]d session(s) ouverte(s)\x02lance boiste up\x02état inconnu : %[1]s" +
-	"\x02arrêté\x02relais\x02pas de relais\x02aucun port relayé\x02%[1]d port" +
-	"(s) relayé(s)\x02inactivité\x02arrêt après inactivité désactivé (BOISTE_" +
-	"IDLE_MINUTES=0)\x02%[1]d session(s) ouverte(s) : pas d'arrêt\x02arrêt da" +
-	"ns %[1]s sans session\x02vMCP injoignable depuis l'agent-sandbox : %[1]s" +
-	"\x02relié\x02vMCP : backend défaillant\x02vMCP : %[1]s\x02absent de l'ét" +
-	"at de santé du vMCP\x02réponse du vMCP illisible : %[1]v\x02pas encore s" +
-	"ondé\x02boiste-agent KO : %[1]d échecs : %[2]s\x02%[1]d échec(s) : %[2]s" +
-	"\x02répond\x02share/status : %[1]v\x02superviseur déjà lancé\x02supervis" +
-	"eur prêt sur %[1]s\x02signal %[1]v : sortie du superviseur\x02serveur d'" +
-	"API : %[1]v\x02socket du superviseur : chemin trop long (%[1]d octets, %" +
-	"[2]d au plus) : %[3]s\x02agent-sandbox : état inconnu (%[1]d/%[2]d tours" +
-	"), le superviseur continue : %[3]v\x02docker ne répond pas depuis %[1]d " +
-	"tours : le superviseur sort, la pile reste en l'état ; boiste up la rela" +
-	"nce\x02agent-sandbox : conteneur arrêté, le superviseur sort\x02redémarr" +
-	"age différé : %[1]v\x02inactivité : arrêt raté, nouvel essai au prochain" +
-	" tour : %[1]v\x02inactivité : pas de session depuis %[1]d min, agent-san" +
-	"dbox arrêté\x02mcp.json : relecture des backends : %[1]s (liste gardée)" +
-	"\x02backends relus : %[1]d\x02Attente de sshd\x02agent-sandbox pas prêt " +
-	"au bout de %[1]d min\x02%[1]d session(s) ouverte(s) : arrêt refusé\x02ar" +
-	"rêt : %[1]v\x02cible inconnue : %[1]v\x02%[1]s : recréation différée, %[" +
-	"2]d session(s) ouverte(s)\x02%[1]s : recréation : %[2]v\x02%[1]d session" +
-	"(s) ouverte(s) : up refusé (--force pour forcer)\x02up non configuré\x02" +
-	"up : %[1]v\x02boiste-agent KO : %[1]d échecs, %[2]d session(s) ouverte(s" +
-	") : pas de redémarrage\x02boiste-agent KO : %[1]d échecs, aucune session" +
-	" : redémarrage de l'agent-sandbox\x02agent-sandbox : redémarrage raté : " +
-	"%[1]v\x02relais : fermeture : %[1]v\x02le superviseur n'a pas démarré da" +
-	"ns %[1]s : lire %[2]s\x02superviseur : %[1]v\x02superviseur : agent-sand" +
-	"box pas prêt : %[1]v"
+	"ork\x02charge\x02disque (~/work)\x02%[1]s utilisés, %[2]s libres\x02git" +
+	"\x02utilisateur et email git non configurés : git config --global user.n" +
+	"ame, user.email\x02certificat de la CA gRPC : %[1]v\x02certificat de la " +
+	"CA gRPC : PEM CERTIFICATE attendu (%[1]s)\x02certificat de la CA gRPC : " +
+	"ce n'est pas une autorité (%[1]s)\x02clé de la CA gRPC : %[1]v\x02clé de" +
+	" la CA gRPC : PEM attendu (%[1]s)\x02clé de la CA gRPC : mode %[1]s refu" +
+	"sé, %[2]s au plus (%[3]s)\x02clé de la CA gRPC : propriétaire uid %[1]s," +
+	" celui de l'utilisateur courant (uid %[2]s) attendu (%[3]s)\x02clé non s" +
+	"ignataire\x02clé illisible (PKCS#8 ou EC attendu)\x02pki: le serveur n'e" +
+	"st pas %[1]s\x02module %[1]s non disponible\x02token vide\x02%[1]s n'est" +
+	" pas déclaré avec le module static\x02module de tokens %[1]q inconnu ou " +
+	"pas disponible pour %[2]s\x02le module %[1]q n'accepte pas %[2]s : son t" +
+	"oken ne lui est jamais envoyé, refusé\x02gcloud auth login sur l'hôte" +
+	"\x02gcloud auth print-access-token a échoué\x02gh auth token a échoué" +
+	"\x02joker ou modèle interdit : un préfixe est un chemin complet (projet," +
+	" ou projet/dépôt)\x02hôte invalide : %[1]s (nom DNS en minuscules, sans " +
+	"port ni schéma)\x02préfixe manquant : %[1]s/<projet>[/<dépôt>]\x02segmen" +
+	"t invalide : %[1]q (minuscules, chiffres, . _ -, pas de segment vide)" +
+	"\x02.host : absent, ou joker interdit\x02%[1]s.prefixes : %[2]q joker in" +
+	"terdit\x02%[1]s : le module %[2]q n'accepte pas %[3]s\x02absent : boiste" +
+	" creds set %[1]s\x02absent\x02droits trop larges (chmod 600)\x02dossier " +
+	"d'état absolu requis, reçu %[1]q\x02image %[1]s absente : lancer mise ru" +
+	"n image:build\x02dépôt boiste introuvable (pas de compose.yaml au-dessus" +
+	" de %[1]s) : définir BOISTE_ROOT\x02port %[1]s relayé : 127.0.0.1:%[2]s " +
+	"de l'hôte vers l'agent-sandbox\x02relais fermé\x02tunnel coupé : les rel" +
+	"ais sont perdus, nouveau tunnel (%[1]s)\x02tunnel vers l'agent-sandbox :" +
+	" %[1]v\x02tunnel vers l'agent-sandbox ouvert\x02127.0.0.1:%[1]s de l'hôt" +
+	"e inutilisable : %[2]v\x02port %[1]s : relais non fermé : %[2]v\x02port " +
+	"%[1]s : relais fermé\x02port %[1]s non relayé : %[2]v\x02ssh : code %[1]" +
+	"d\x02relais : %[1]s\x02cat /proc/net/tcp : code %[1]d : %[2]s\x02supervi" +
+	"seur\x02en marche depuis %[1]s, %[2]d session(s) ouverte(s)\x02lance boi" +
+	"ste up\x02état inconnu : %[1]s\x02arrêté\x02relais\x02pas de relais\x02a" +
+	"ucun port relayé\x02%[1]d port(s) relayé(s)\x02inactivité\x02arrêt après" +
+	" inactivité désactivé (BOISTE_IDLE_MINUTES=0)\x02%[1]d session(s) ouvert" +
+	"e(s) : pas d'arrêt\x02arrêt dans %[1]s sans session\x02vMCP injoignable " +
+	"depuis l'agent-sandbox : %[1]s\x02relié\x02vMCP : backend défaillant\x02" +
+	"vMCP : %[1]s\x02absent de l'état de santé du vMCP\x02réponse du vMCP ill" +
+	"isible : %[1]v\x02pas encore sondé\x02boiste-agent KO : %[1]d échecs : %" +
+	"[2]s\x02%[1]d échec(s) : %[2]s\x02répond\x02share/status : %[1]v\x02supe" +
+	"rviseur déjà lancé\x02superviseur prêt sur %[1]s\x02signal %[1]v : sorti" +
+	"e du superviseur\x02serveur d'API : %[1]v\x02socket du superviseur : che" +
+	"min trop long (%[1]d octets, %[2]d au plus) : %[3]s\x02agent-sandbox : é" +
+	"tat inconnu (%[1]d/%[2]d tours), le superviseur continue : %[3]v\x02dock" +
+	"er ne répond pas depuis %[1]d tours : le superviseur sort, la pile reste" +
+	" en l'état ; boiste up la relance\x02agent-sandbox : conteneur arrêté, l" +
+	"e superviseur sort\x02redémarrage différé : %[1]v\x02inactivité : arrêt " +
+	"raté, nouvel essai au prochain tour : %[1]v\x02inactivité : pas de sessi" +
+	"on depuis %[1]d min, agent-sandbox arrêté\x02mcp.json : relecture des ba" +
+	"ckends : %[1]s (liste gardée)\x02backends relus : %[1]d\x02Attente de ss" +
+	"hd\x02agent-sandbox pas prêt au bout de %[1]d min\x02%[1]d session(s) ou" +
+	"verte(s) : arrêt refusé\x02arrêt : %[1]v\x02cible inconnue : %[1]v\x02%[" +
+	"1]s : recréation différée, %[2]d session(s) ouverte(s)\x02%[1]s : recréa" +
+	"tion : %[2]v\x02%[1]d session(s) ouverte(s) : up refusé (--force pour fo" +
+	"rcer)\x02up non configuré\x02up : %[1]v\x02boiste-agent KO : %[1]d échec" +
+	"s, %[2]d session(s) ouverte(s) : pas de redémarrage\x02boiste-agent KO :" +
+	" %[1]d échecs, aucune session : redémarrage de l'agent-sandbox\x02agent-" +
+	"sandbox : redémarrage raté : %[1]v\x02relais : fermeture : %[1]v\x02le s" +
+	"uperviseur n'a pas démarré dans %[1]s : lire %[2]s\x02superviseur : %[1]" +
+	"v\x02superviseur : agent-sandbox pas prêt : %[1]v"
 
-	// Total table size 11626 bytes (11KiB); checksum: 6DB335D8
+	// Total table size 11723 bytes (11KiB); checksum: 5B8CA545

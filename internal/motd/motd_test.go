@@ -41,3 +41,19 @@ func TestHuman(t *testing.T) {
 		}
 	}
 }
+
+// The git warning is the last line when the user or the email is not set, and is absent when both are. The banner runs in
+// French here (see lang_test.go): the command in the text is the same in both languages.
+func TestRenderWarnsWithoutGitIdentity(t *testing.T) {
+	const warn = "git config --global user.name, user.email"
+
+	out := Render(Input{Facts: agent.Facts{GitUser: "Ana"}})
+	if !strings.Contains(out, warn) {
+		t.Errorf("no git email, banner without the warning:\n%s", out)
+	}
+
+	out = Render(Input{Facts: agent.Facts{GitUser: "Ana", GitEmail: "ana@example.org"}})
+	if strings.Contains(out, warn) {
+		t.Errorf("identity set, banner still warns:\n%s", out)
+	}
+}

@@ -19,3 +19,21 @@ func TestCountReposStopsAtDepthThree(t *testing.T) {
 		t.Fatalf("countRepos = %d, want 2", n)
 	}
 }
+
+// The git user and email are read from the agent's own git config, in its home.
+func TestReadFactsReadsGitIdentity(t *testing.T) {
+	home := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(home, ".config", "git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := "[user]\n\tname = Ana\n\temail = ana@example.org\n"
+	if err := os.WriteFile(filepath.Join(home, ".config", "git", "config"), []byte(cfg), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	f := ReadFacts(home)
+	if f.GitUser != "Ana" || f.GitEmail != "ana@example.org" {
+		t.Errorf("git identity = %q, %q; want Ana, ana@example.org", f.GitUser, f.GitEmail)
+	}
+}

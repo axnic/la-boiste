@@ -161,7 +161,8 @@ func buildKit(addr string) *rpc.Check {
 func claude(ctx context.Context) *rpc.Check {
 	c := &rpc.Check{Name: "claude mcp"}
 
-	if _, err := os.Stat(claudeBin); err != nil {
+	claudeBin := os.Getenv("BOISTE_CLAUDE")
+	if _, err := os.Stat(claudeBin); claudeBin == "" || err != nil {
 		c.Verdict, c.Detail = rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("claude not in PATH")
 		return c
 	}
@@ -189,12 +190,9 @@ func claude(ctx context.Context) *rpc.Check {
 	return c
 }
 
-// claudeBin is the claude of the image, a link to the version mise installed for the agent (see images/agent-sandbox).
-// agentHome is the agent's home, which holds its Claude config.
-const (
-	claudeBin = "/usr/local/bin/claude"
-	agentHome = "/home/agent"
-)
+// agentHome is the agent's home, which holds its Claude config. The claude binary is BOISTE_CLAUDE, set by the image
+// (images/agent-sandbox): claude is installed outside mise, under /runtimes/claude.
+const agentHome = "/home/agent"
 
 // connected matches the line of the vMCP server in `claude mcp list`, which reads "<name>: ... Connected".
 var connected = regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(topology.MCPServerName) + `:.*Connected`)

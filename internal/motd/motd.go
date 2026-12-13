@@ -34,6 +34,7 @@ func Render(in Input) string {
 	}
 
 	info(u, in.Facts)
+	gitCheck(u, in.Facts)
 	u.Close()
 
 	return buf.String()
@@ -82,6 +83,20 @@ func info(u *ui.UI, f agent.Facts) {
 			More: []string{u.Bar(d.UsedKiB, d.SizeKiB, 20) + "  / " + human(d.SizeKiB)},
 		})
 	}
+}
+
+// gitCheck is the last line when the agent-sandbox has no git user or email: its commits would have no author. The seeds of
+// .env fill them at the first start (see the entrypoint); the user sets them with git config otherwise.
+func gitCheck(u *ui.UI, f agent.Facts) {
+	if f.GitUser != "" && f.GitEmail != "" {
+		return
+	}
+
+	u.Line(ui.Line{
+		State: ui.Warn,
+		Label: i18n.Sprintf("git"),
+		Text:  i18n.Sprintf("git user and git email are not configured: git config --global user.name, user.email"),
+	})
 }
 
 // human formats KiB as 1.5G, the way the shell banner does.
