@@ -11,11 +11,13 @@ load '../lib/common'
   [[ "$output" == *box-ok* ]]
 }
 
-@test "le bloc ssh nomme la clé et le certificat de l'état, sans agent ni Match exec" {
+@test "le bloc ssh nomme la clé et le certificat de l'état, ignore l'agent ssh (IdentityAgent none), sans Match exec" {
   block="$HOME/.ssh/config.d/boiste"
   grep -qF "IdentityFile $BOISTE_STATE/ssh/boiste" "$block"
   grep -qF "CertificateFile $BOISTE_STATE/ssh/boiste-cert.pub" "$block"
-  ! grep -qE 'IdentityAgent|Match exec' "$block"
+  # The agent is off: a wedged SSH agent (Secretive) made `ssh boiste` hang. Only `none` is allowed.
+  grep -qF "IdentityAgent none" "$block"
+  ! grep -qE 'IdentityAgent +[^n]|Match exec' "$block"
 }
 
 @test "sshd fait confiance à la CA de l'hôte et n'a plus de authorized_keys" {

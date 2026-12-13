@@ -16,7 +16,10 @@ ident() {
   printf '  HostName 127.0.0.1\n  Port %s\n  User agent\n' "$port"
   printf '  IdentityFile %s\n  CertificateFile %s-cert.pub\n' "$sshkey" "$sshkey"
   # IdentityAgent none: the key is a file. An agent that does not answer (a wedged SSH agent) would hang every connection.
-  printf '  IdentitiesOnly yes\n  IdentityAgent none\n  ForwardAgent yes\n  StrictHostKeyChecking accept-new\n'
+  # ForwardAgent takes the socket of the agent of this shell, so the agent-sandbox still gets an agent: a path is not an
+  # authentication query. Without an agent, no forwarding.
+  if [ -n "${SSH_AUTH_SOCK:-}" ]; then fwd="$SSH_AUTH_SOCK"; else fwd=no; fi
+  printf '  IdentitiesOnly yes\n  IdentityAgent none\n  ForwardAgent %s\n  StrictHostKeyChecking accept-new\n' "$fwd"
 }
 
 {
