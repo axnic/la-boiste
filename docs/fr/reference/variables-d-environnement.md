@@ -43,17 +43,15 @@ Pages liées : [CLI utilisateur](cli-utilisateur.md), [CLI de l'agent-sandbox](c
 | `BOISTE_INSIDE`                   | compose (`1`), et `/etc/boiste-agent.sh` pour les sessions ssh | `boiste-agent`                                      | Indique qu'on est dans l'agent-sandbox.                                                                                                 |
 | `BOISTE_CLIENT_DIRS`              | `compose.override.yaml`                                        | entrypoint                                          | Dossiers (séparés par des espaces) créés et donnés à `agent`.                                                                           |
 | `BOISTE_RELAY_IGNORE_EXE`         | `compose.override.yaml`                                        | superviseur (via un script lancé dans le conteneur) | Motif `find -lname` : les écoutes des processus dont l'exécutable correspond ne sont pas relayées. Vide : aucun processus n'est ignoré. |
-| `GIT_USER_NAME`, `GIT_USER_EMAIL` | compose, depuis `.env`                                         | entrypoint                                          | Auteur des commits.                                                                                                                     |
 | `CLAUDE_CONFIG_DIR`               | entrypoint (`/home/agent/.claude`)                             | Claude                                              | Place `.claude.json` dans le volume `claude-home`.                                                                                      |
 | `DISABLE_AUTOUPDATER`             | entrypoint (`1`)                                               | Claude                                              | Pas de mise à jour automatique : la version vient de mise.                                                                              |
 
 ## Fichier `.env` (racine du dépôt)
 
-Compose lit `.env`. `mise run git:identity` et `mise run dotfiles:set` l'écrivent, en 0600. Chaque ligne a la forme `CLE="valeur"`. Git l'ignore.
+Compose lit `.env`. `mise run dotfiles:set` et `dotfiles:unset` l'écrivent, en 0600. Chaque ligne a la forme `CLE="valeur"`. Git l'ignore.
 
 | Clé                                                                  | Effet                                                                                                                   |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `GIT_USER_NAME`, `GIT_USER_EMAIL` | Identité git de l'agent-sandbox (voir plus haut).                                                                       |
 | `DOTFILES_REPO`                                                      | Dépôt de dotfiles (format mise) importé à la construction de l'image. Vide : aucun.                                     |
 | `GIT_KNOWN_HOSTS`                                                    | Lignes `known_hosts` écrites dans `/etc/ssh/ssh_known_hosts` de l'image. Vide : l'image ne fait confiance à aucun hôte. |
 | `DOTFILES_STAMP`                                                     | Pas dans `.env` : posée par les tâches `dotfiles:set` et `dotfiles:unset` pour forcer la reconstruction de la couche.   |

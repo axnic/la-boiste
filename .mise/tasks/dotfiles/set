@@ -13,7 +13,7 @@ case "$url" in *[[:space:]]*|*'"'*) echo "DOTFILES_REPO: space or quote not allo
 
 touch "$env"
 chmod 600 "$env"
-# The line is replaced or appended, the other lines are kept (as git:identity does).
+# The line is replaced or appended, the other lines are kept.
 tmp=$(mktemp)
 LINE="DOTFILES_REPO=\"$url\"" awk 'BEGIN { done = 0 } index($0, "DOTFILES_REPO=") == 1 { if (!done) print ENVIRON["LINE"]; done = 1; next } { print } END { if (!done) print ENVIRON["LINE"] }' "$env" >"$tmp"
 chmod 600 "$tmp"

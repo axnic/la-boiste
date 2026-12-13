@@ -20,7 +20,7 @@ La documentation suit [Diátaxis](https://diataxis.fr/) : un document, un type. 
 - [Exposer ses MCP à l'agent-sandbox](how-to/mcp.md)
 - [Ajouter un registre et rafraîchir ses identifiants](how-to/registry.md)
 - [Appliquer un dépôt de dotfiles à l'agent-sandbox](how-to/dotfiles.md)
-- [Régler l'identité git de l'agent-sandbox](how-to/identite-git.md)
+- [Configurer git dans l'agent-sandbox](how-to/identite-git.md)
 - [Renouveler le certificat SSH](how-to/certificat-ssh.md)
 - [Ouvrir sur l'hôte un serveur lancé dans l'agent-sandbox](how-to/relais-de-ports.md)
 - [Régler le délai d'inactivité](how-to/delai-d-inactivite.md)

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-#MISE description="Prepare the host: directories, gRPC CA, SSH CA, certificate, ssh block, git identity, then build the images. Single entry point, safe to re-run"
+#MISE description="Prepare the host: directories, gRPC CA, SSH CA, certificate, ssh block, then build the images. Single entry point, safe to re-run"
 #MISE depends=["build:host","setup:dirs","grpc:ca","ssh:ca","ssh:certificate:renew","ssh:config"]
 #MISE depends_post=["image:build"]
-# Single entry point for the host set-up. Runs the host steps, then builds the images once the git identity is written.
+# Single entry point for the host set-up. Runs the host steps, then builds the images.
 set -eu
 
 echo "Installation done. Next: bin/boiste up"

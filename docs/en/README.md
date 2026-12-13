@@ -20,7 +20,7 @@ The documentation follows [Diátaxis](https://diataxis.fr/): one document, one t
 - [Expose your MCP servers to the agent-sandbox](how-to/mcp.md)
 - [Add a registry and refresh its credentials](how-to/registry.md)
 - [Apply a dotfiles repository to the agent-sandbox](how-to/dotfiles.md)
-- [Set the git identity of the agent-sandbox](how-to/identite-git.md)
+- [Configure git in the agent-sandbox](how-to/identite-git.md)
 - [Renew the SSH certificate](how-to/certificat-ssh.md)
 - [Open on the host a server started in the agent-sandbox](how-to/relais-de-ports.md)
 - [Set the idle timeout](how-to/delai-d-inactivite.md)

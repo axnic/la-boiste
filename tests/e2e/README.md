@@ -24,7 +24,7 @@ Chaque ligne est une promesse faite à l'utilisateur. L'identifiant (F02 à F47)
 
 | ID  | Fonctionnalité         | Promesse testée                                                                                                                              | Spec                                                                  | Statut             |
 | --- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------ |
-| F02 | install                | `mise run install` crée les dossiers d'état, le dossier vMCP en 0700, un `mcp.json` vide en 0600 et écrit l'identité git                     | `010-install`                                                         | couvert            |
+| F02 | install                | `mise run install` crée les dossiers d'état, le dossier vMCP en 0700, un `mcp.json` vide en 0600                                              | `010-install`                                                         | couvert            |
 | F03 | install ssh            | `mise run install` écrit le bloc `~/.ssh/config.d/boiste` (ProxyCommand `boiste ssh`, ControlPersist)                                        | `010-install`                                                         | couvert            |
 | F47 | ssh:config             | `ssh:config` écrase le bloc `config.d/boiste` et ajoute `Include config.d/*` en tête de `~/.ssh/config` une seule fois                       | `010-install`                                                         | couvert            |
 | F48 | dotfiles privés en ssh | le build de l'image clone `DOTFILES_REPO` en ssh par l'agent ssh transmis (`build.ssh`), sans clé dans l'image ; sans agent, le build échoue | `087-dotfiles-ssh` (dépôt de test `E2E_DOTFILES_SSH_REPO`, non lancé) | couvert, non lancé |
@@ -52,7 +52,7 @@ Chaque ligne est une promesse faite à l'utilisateur. L'identifiant (F02 à F47)
 | F07 | upgrade             | `mise run upgrade` recompile les binaires, reconstruit l'image, et recrée l'agent-sandbox      | `085-upgrade`               | couvert |
 | F08 | réveil à froid      | `ssh boiste` démarre un agent-sandbox arrêté, puis ouvre la session                            | `060-reveil`                | couvert |
 | F09 | réveils concurrents | trois `ssh` simultanés à froid ne démarrent l'agent-sandbox qu'une fois                        | `060-reveil`                | couvert |
-| F45 | volumes persistants | `down` garde les volumes ; l'identité de l'hôte ssh et la config git de l'agent survivent à un arrêt et une recréation | `090-down`, `055-identite-git` | couvert |
+| F45 | volumes persistants | `down` garde les volumes ; la clé d'hôte ssh et la config git de l'agent survivent à un arrêt et une recréation | `090-down`, `055-identite-git` | couvert |
 
 ### Superviseur et activité
 
@@ -92,7 +92,7 @@ Toutes les 5 s, le superviseur relaie vers 127.0.0.1 de l'hôte les listeners de
 | F31 | garde réseau          | l'agent-sandbox n'a pas `NET_ADMIN` ; la règle REJECT vers le loopback de l'hôte est en place ; ssh n'est publié que sur 127.0.0.1        | `030-sandbox-up`           | couvert |
 | F32 | sshd                  | sshd n'accepte que le certificat de la CA SSH, entre sous `agent`, transmet l'agent ssh, et garde la même clé d'hôte après un redémarrage | `050-ssh`, `055-identite-git` | couvert |
 | F46 | durcissement          | l'agent-sandbox a `cap_drop: ALL`, `no-new-privileges`, et aucun dépôt ni scratch monté                                                   | `030-sandbox-up`           | couvert |
-| F33 | config git persistante | la config git réglée par l'utilisateur (`git config`) survit à la recréation ; aucune clé de signature n'est configurée | `055-identite-git`            | couvert |
+| F33 | config git persistante | la config git réglée par l'utilisateur (`git config`) survit à la recréation ; boiste ne configure ni identité ni clé de signature | `055-identite-git`            | couvert |
 | F35 | profil géré           | le profil est dans l'image, sous `/etc/claude-code`, et appartient à root                                                                 | `045-sandbox-outils`       | couvert |
 
 ### Registry, credentials et BuildKit
@@ -169,8 +169,7 @@ minute), les attentes de backend `flaky` dans les specs de statut (environ 60 s 
   `BOISTE_ZOT_DIR`, `BOISTE_CREDS_DIR` et `BOISTE_ROOT` pointent dans un dossier temporaire `/tmp/boiste-e2e.*`. Le dépôt
   y est copié (sans `.git`, `bin/`, `.env`). `~/.config/boiste`, `~/.local/state/boiste` et `~/.ssh` ne sont ni lus
   ni écrits ; `run.sh` refuse de démarrer si l'un de ces chemins est dans un dossier de l'installation réelle (ou des variables
-  `BOISTE_*` de votre shell). L'agent ssh est un agent de test avec une clé générée pour le run, et `run.sh` exporte une
-  identité git de test (`GIT_USER_NAME`, `GIT_USER_EMAIL`). Seuls `~/.docker` (greffons buildx, lecture) et les caches Go sont lus
+  `BOISTE_*` de votre shell). L'agent ssh est un agent de test avec une clé générée pour le run. Seuls `~/.docker` (greffons buildx, lecture) et les caches Go sont lus
   ou écrits dans le vrai `$HOME`.
 - **Nettoyage.** Un `trap` sur la sortie, `INT` et `TERM` lance `boiste down` (état du run), puis
   `docker compose -p boiste-e2e-<pid> down -v --remove-orphans --rmi local`, retire le tag de l'image vMCP du run, arrête l'agent
@@ -212,7 +211,7 @@ est exécuté dans l'agent-sandbox et fait une vraie session MCP sur `http://vmc
 | `040-mcp-backends`   | F28, F29, F30                                          |
 | `045-sandbox-outils` | F17, F19, F34, F35                                     |
 | `050-ssh`            | F32, F45 (identité)                                    |
-| `055-identite-git`      | F32 (clé d'hôte), F33 (config git), F45 (identité après recréation) |
+| `055-identite-git`      | F32 (clé d'hôte), F33 (config git), F45 (config git après recréation) |
 | `060-reveil`         | F08, F09                                               |
 | `065-superviseur`    | F15                                                    |
 | `067-relais`         | relais de ports (7 tests, ports 47001 à 47005)         |

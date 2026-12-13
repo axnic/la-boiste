@@ -44,30 +44,22 @@ La commande affiche `bin/boiste`.
 mise run install
 ```
 
-Cette tâche lance les étapes ci-dessous. Le fichier de tâches ne fixe pas leur ordre, sauf `ssh:certificate:renew` après `ssh:ca`, puis `git:identity` et `image:build` en dernier :
+Cette tâche lance les étapes ci-dessous. Le fichier de tâches ne fixe pas leur ordre, sauf `ssh:certificate:renew` après `ssh:ca`, puis `image:build` en dernier :
 
 1. `setup:dirs` : crée les dossiers d'état et un `mcp.json` vide ;
 2. `grpc:ca` : crée l'autorité de certification du lien entre le superviseur et l'agent ;
 3. `ssh:ca` : crée l'autorité de certification SSH de l'hôte ;
 4. `ssh:certificate:renew` : crée votre clé SSH et signe un certificat de 365 jours ;
 5. `ssh:config` : écrit le bloc `~/.ssh/config.d/boiste` ;
-6. `git:identity` : écrit votre identité git dans `.env` ;
-7. `image:build` : construit les images de la pile (`docker compose build`), celle du vMCP comprise. Cette étape peut durer plusieurs minutes.
+6. `image:build` : construit les images de la pile (`docker compose build`), celle du vMCP comprise. Cette étape peut durer plusieurs minutes.
 
-Sur un terminal, `git:identity` pose deux questions :
-
-- votre nom ;
-- votre email ;
-
-Les trois premières ont une valeur par défaut, lue dans la config git. Appuyez sur Entrée pour la garder.
-
-Le message suivant s'affiche avant `git:identity` et `image:build`, qui tournent après lui :
+Le message suivant s'affiche avant `image:build`, qui tourne après lui :
 
 ```text
-Installation done. Next: mise run build, then bin/boiste up
+Installation done. Next: bin/boiste up
 ```
 
-Les questions de `git:identity` et la construction des images (`image:build`) viennent donc après ce message.
+La construction des images (`image:build`) vient donc après ce message.
 
 Chaque étape peut être relancée sans risque : ce qui existe est gardé.
 

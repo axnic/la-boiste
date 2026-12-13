@@ -73,10 +73,8 @@ Container environment variables:
 | Variable          | Value                                                               |
 | ----------------- | ------------------------------------------------------------------- |
 | `BOISTE_INSIDE`   | `1`                                                                 |
-| `GIT_USER_NAME`   | Read from `.env`.                                                   |
-| `GIT_USER_EMAIL`  | Read from `.env`.                                                   |
 
-At startup, the entrypoint sets the name and the email in `~/.config/git/config` only where the git config has no value yet. The git config lives in the `git-config` volume: what the user sets with `git config` stays across the recreations.
+The entrypoint does not set git up. The git config lives in the `git-config` volume: what the user sets with `git config` stays across the recreations.
 
 Volumes and mounts:
 
@@ -165,7 +163,6 @@ Full example: `override/` (an overlay for a client).
 | `BOISTE_VMCP_IMAGE`                                                  | Name of the `vmcp` service's image.                                                                             | `boiste-vmcp:0.68.0`                                  |
 | `XDG_STATE_HOME`, `XDG_CONFIG_HOME`, `HOME`                          | Used to compute the defaults above when `BOISTE_STATE`, `BOISTE_ZOT_DIR` and `BOISTE_BUILDKIT_DIR` are not set. | see these variables                                   |
 | `BOISTE_SSH_PORT`                                                    | Port published by `guard` for sshd.                                                                             | `2222`                                                |
-| `GIT_USER_NAME`, `GIT_USER_EMAIL` | The agent-sandbox's git identity.                                                                               | empty                                                 |
 | `GIT_KNOWN_HOSTS`, `DOTFILES_REPO`, `DOTFILES_STAMP`                 | Build arguments of the agent-sandbox image.                                                                     | empty                                                 |
 
 `BOISTE_IDLE_MINUTES` is not read by compose: the supervisor reads it.

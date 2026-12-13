@@ -48,7 +48,7 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [tâch
 | `<config>/buildkit/buildkitd.toml` | `registry add`, `registry remove`, `up`                                                                     | BuildKit (dossier monté en lecture seule) | 0644                              | TOML, généré           |
 | `<config>/creds/<hôte>`            | `registry add --creds static`, `registry token`                                                             | `registry refresh`, `registry status`     | 0600 (dossier 0700)               | texte                  |
 | `~/.ssh/config.d/boiste`           | `mise run ssh:config`                                                                                       | ssh                                       | 0644                              | config ssh             |
-| `<dépôt>/.env`                     | `mise run git:identity`, `dotfiles:set`, `dotfiles:unset`                                                   | compose                                   | 0600                              | `CLE="valeur"`         |
+| `<dépôt>/.env`                     | `mise run dotfiles:set`, `dotfiles:unset`                                                                    | compose                                   | 0600                              | `CLE="valeur"`         |
 | `<dépôt>/compose.override.yaml`    | l'utilisateur                                                                                               | compose, `boiste`                         |                                   | YAML                   |
 
 Les variables `BOISTE_MCP_CONFIG`, `BOISTE_CONFIG`, `BOISTE_ZOT_DIR`, `BOISTE_BUILDKIT_DIR` et `BOISTE_CREDS_DIR` déplacent respectivement `mcp.json`, `config.json`, `zot/`, `buildkit/` et `creds/`.
@@ -227,4 +227,4 @@ Le bloc ne nomme aucun `IdentityAgent`. L'agent SSH de l'hôte est transmis (`Fo
 
 ## .env
 
-Fichier de la racine du dépôt, en 0600, ignoré par git. Chaque ligne a la forme `CLE="valeur"`. Clés : `GIT_USER_NAME`, `GIT_USER_EMAIL`, `DOTFILES_REPO`, `GIT_KNOWN_HOSTS`. Voir [variables-d-environnement.md](variables-d-environnement.md).
+Fichier de la racine du dépôt, en 0600, ignoré par git. Chaque ligne a la forme `CLE="valeur"`. Clés : `DOTFILES_REPO` et `GIT_KNOWN_HOSTS`. `dotfiles:set` et `dotfiles:unset` écrivent `DOTFILES_REPO`. Voir [variables-d-environnement.md](variables-d-environnement.md).

@@ -1,6 +1,5 @@
 #!/usr/bin/env bats
 # From zero: the install tasks (mise run install) write into the isolated HOME and the copy of the repo, never the live ones.
-# The git identity comes from the run's GIT_USER_* variables: a task without a terminal asks nothing.
 
 load '../lib/common'
 

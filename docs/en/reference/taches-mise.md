@@ -18,13 +18,12 @@ Related pages: [environment variables](variables-d-environnement.md), [files rea
 | [`security:audit`](#security)                   | `govulncheck` (network required), after `security:secrets`.                  |
 | [`security:secrets`](#security)                 | `gitleaks` on the git history, results redacted.                             |
 | [`upgrade`](#upgrade)                           | `build:host` and `build:agent`, then `boiste up --upgrade`, then `runtimes:clean`.                                         |
-| [`install`](#install)                           | Prepares the host (calls five tasks, then `git:identity` and `image:build`). |
+| [`install`](#install)                           | Prepares the host (calls five tasks, then `image:build`). |
 | [`setup:dirs`](#setupdirs)                      | State directories and an empty `mcp.json`.                                   |
 | [`grpc:ca`](#grpcca)                            | gRPC link CA.                                                                |
 | [`ssh:ca`](#sshca)                              | Host SSH CA.                                                                 |
 | [`ssh:certificate:renew`](#sshcertificaterenew) | User SSH key and certificate.                                                |
 | [`ssh:config`](#sshconfig)                      | ssh block `boiste` and `boiste-direct`.                                      |
-| [`git:identity`](#gitidentity)                  | agent-sandbox git identity, in `.env`.                                       |
 | [`runtimes:clean`](#runtimesclean)              | Removes the runtimes volume and starts the agent-sandbox again from the image.
 | [`image:build`](#imagebuild)                    | Builds the stack images (`docker compose build`), vMCP included.             |
 | [`uninstall`](#uninstall)                       | Removes the stack, the state, the config and the ssh block.                  |
@@ -68,16 +67,16 @@ Single entry point to prepare the host. Each task it calls is safe to run again.
 
 | When                   | Tasks                                                                    |
 | ---------------------- | ------------------------------------------------------------------------ |
-| Before (dependencies)  | `setup:dirs`, `grpc:ca`, `ssh:ca`, `ssh:certificate:renew`, `ssh:config` |
-| After (`depends_post`) | `git:identity`, then `image:build`                                       |
+| Before (dependencies)  | `build:host`, `setup:dirs`, `grpc:ca`, `ssh:ca`, `ssh:certificate:renew`, `ssh:config` |
+| After (`depends_post`) | `image:build`                                                            |
 
-Ordering constraints: `ssh:certificate:renew` depends on `ssh:ca`. `git:identity` runs after the other tasks because it may ask questions, then `image:build` runs last (`depends_post`). The script sets no other order among the tasks of the first row.
+Ordering constraints: `ssh:certificate:renew` depends on `ssh:ca`. `image:build` runs last (`depends_post`). The script sets no other order among the tasks of the first row.
 
-`install` builds the images (`image:build`) but calls neither `build` nor `up`. Its last message is: `Installation done. Next: mise run build, then bin/boiste up`.
+`install` first builds the host binary (`build:host`), then the images (`image:build`, which depends on `build:agent`). It does not call `up`. Its last message is: `Installation done. Next: bin/boiste up`.
 
 ## `image:build`
 
-Depends on `git:identity`, so that `.env` is up to date. Runs `docker compose build`: all the stack images are built, the vMCP one included. `mcp add` validates `vmcp.yaml` with this image, so `mcp add` works after `install`, before the first `up`.
+Depends on `build:agent`. Runs `docker compose build`: all the stack images are built, the vMCP one included. `mcp add` validates `vmcp.yaml` with this image, so `mcp add` works after `install`, before the first `up`.
 
 ## uninstall
 
@@ -131,24 +130,6 @@ Writes `~/.ssh/config.d/boiste` (0644), overwriting it on every run, with no `.b
 
 Then the task looks at `~/.ssh/config`. If it contains no `Include ...config.d...` line, it adds `Include config.d/*` at the top of the file (or creates the file with mode 0600). The rest of the file is not modified. If `bin/boiste` does not exist, a warning on stderr says so: run `mise run build`.
 
-## `git:identity`
-
-Writes the agent-sandbox git identity into `<repository>/.env` (0600).
-
-| `.env` key        | Default offered on a terminal                                                                                                          |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `GIT_USER_NAME`   | `git config user.name`                                                                                                                 |
-| `GIT_USER_EMAIL`  | `git config user.email`                                                                                                                |
-
-On a terminal, the task asks two questions, the default value in square brackets. The Enter key keeps the default. No UI tool is used: a plain prompt, which erases nothing above it. Without a terminal, it takes the environment variables `GIT_USER_NAME` and `GIT_USER_EMAIL`.
-
-Rules:
-
-- an empty value does not touch the existing line;
-- a value with a quote `"` is refused (code 1);
-- the other lines of `.env` are kept;
-- if the name or the email is missing, a warning says that commits will have no author.
-
 ## `dotfiles:set`
 
 `mise run dotfiles:set <url>`.
@@ -165,4 +146,4 @@ Removes the `DOTFILES_REPO` line from `.env`, then rebuilds the image the same w
 
 ## Variables read
 
-`BOISTE_STATE`, `XDG_STATE_HOME`, `BOISTE_MCP_CONFIG`, `XDG_CONFIG_HOME`, `BOISTE_SSH_PORT`, `GIT_USER_NAME`, `GIT_USER_EMAIL`, `HOME`. Details: [variables-d-environnement.md](variables-d-environnement.md).
+`BOISTE_STATE`, `XDG_STATE_HOME`, `BOISTE_MCP_CONFIG`, `XDG_CONFIG_HOME`, `BOISTE_SSH_PORT`, `HOME`. Details: [variables-d-environnement.md](variables-d-environnement.md).

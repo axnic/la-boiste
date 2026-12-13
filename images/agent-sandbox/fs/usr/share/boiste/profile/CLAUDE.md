@@ -19,8 +19,8 @@ boiste is a project at <https://github.com/axnic/la-boiste>.
 - Commit signing is the user's choice. Before the first commit in a session, check `git config commit.gpgsign`:
   - If signing is on, the key lives on the user's host (forwarded SSH agent). Never bypass it (`--no-gpg-sign`);
     if it fails, report it.
-  - If signing is off or unset, ask the user once whether to sign, and with which key (the SSH key provided at boot,
-    `GIT_SIGNING_KEY`, or another one). Do not change signing settings without the answer.
+  - If signing is off or unset, ask the user once whether to sign, and with which key (one of the keys the forwarded
+    SSH agent offers, `ssh-add -L`, or another one). Do not change signing settings without the answer.
 - Push to a branch that is not protected: allowed.
 - Never push to a protected branch (main, master, release branches) without being asked.
 - Never force-push or delete a branch unless the user asks for it.

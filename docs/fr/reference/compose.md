@@ -73,10 +73,8 @@ Variables d'environnement du conteneur :
 | Variable          | Valeur                                                        |
 | ----------------- | ------------------------------------------------------------- |
 | `BOISTE_INSIDE`   | `1`                                                           |
-| `GIT_USER_NAME`   | Lue de `.env`.                                                |
-| `GIT_USER_EMAIL`  | Lue de `.env`.                                                |
 
-Au démarrage, l'entrypoint pose le nom et l'email dans `~/.config/git/config` seulement là où la config git n'a pas encore de valeur. La config git vit dans le volume `git-config` : ce que l'utilisateur règle avec `git config` reste à travers les recréations.
+L'entrypoint ne règle pas git. La config git vit dans le volume `git-config` : ce que l'utilisateur règle avec `git config` reste à travers les recréations.
 
 - le nom et l'email, s'ils sont donnés ;
 
@@ -167,7 +165,6 @@ Exemple complet : `override/` (une surcouche pour un client).
 | `BOISTE_VMCP_IMAGE`                                                  | Nom de l'image du service `vmcp`.                                                                                            | `boiste-vmcp:0.68.0`                                  |
 | `XDG_STATE_HOME`, `XDG_CONFIG_HOME`, `HOME`                          | Servent à calculer les défauts ci-dessus quand `BOISTE_STATE`, `BOISTE_ZOT_DIR` et `BOISTE_BUILDKIT_DIR` ne sont pas posées. | voir ces variables                                    |
 | `BOISTE_SSH_PORT`                                                    | Port publié par `guard` pour sshd.                                                                                           | `2222`                                                |
-| `GIT_USER_NAME`, `GIT_USER_EMAIL` | Identité git de l'agent-sandbox.                                                                                             | vide                                                  |
 | `GIT_KNOWN_HOSTS`, `DOTFILES_REPO`, `DOTFILES_STAMP`                 | Arguments de construction de l'image de l'agent-sandbox.                                                                     | vide                                                  |
 
 `BOISTE_IDLE_MINUTES` n'est pas lue par compose : le superviseur la lit.

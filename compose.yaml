@@ -71,10 +71,6 @@ services:
       BOISTE_INSIDE: "1"
       # The rootless Docker daemon the agent drives: its socket is in the docker-sock volume, mounted below.
       DOCKER_HOST: unix:///run/boiste-docker/docker.sock
-      # Seeds of the git config of the agent-sandbox, from .env (see .env.example): used only when the config of the
-      # git-config volume has no value yet. What the user sets later stays across the recreations.
-      GIT_USER_NAME: ${GIT_USER_NAME:-}
-      GIT_USER_EMAIL: ${GIT_USER_EMAIL:-}
     volumes:
       - agent-work:/home/agent/work # repos and worktrees live here, not on the host
       - claude-home:/home/agent/.claude # `claude login` done in the agent-sandbox, settings, history

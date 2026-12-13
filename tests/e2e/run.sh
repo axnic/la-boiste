@@ -267,8 +267,6 @@ ssh-keygen -q -t ed25519 -N '' -C boiste-e2e -f "$TMP/id_e2e"
 ssh-add -q "$TMP/id_e2e"
 # The public half of the test key: it is the key of the test agent, certified by the CA of the run (ssh_cert_sign).
 export E2E_SIGN_PUB=$TMP/id_e2e.pub
-# The author of the commits made in the agent-sandbox: install types it on a real machine, the run takes a test one.
-export GIT_USER_NAME="boiste e2e" GIT_USER_EMAIL=e2e@example.invalid
 
 phase "build de l'agent-sandbox, du serveur MCP de test et de l'image vMCP"
 (cd "$TMP/repo" && "$GO_BIN" build -trimpath -o bin/boiste ./cmd/boiste &&

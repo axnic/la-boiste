@@ -1,5 +1,5 @@
 #!/bin/sh
-# Entrypoint of the agent-sandbox: prepares the agent's environment (git identity, buildx),
+# Entrypoint of the agent-sandbox: prepares the agent's environment (buildx),
 # then runs sshd in the foreground. Runs as root; setup steps run as the agent user and
 # never stop the agent-sandbox when they fail.
 # The agent's server runs as boiste-agent (as_server), never as root.
@@ -8,7 +8,7 @@ set -eu
 AGENT_PATH=/runtimes/mise/shims:/runtimes/claude/node_modules/.bin:/home/agent/.local/bin:/usr/local/bin:/usr/bin:/bin
 CLAUDE_CONFIG_DIR=/home/agent/.claude
 
-# as_agent SCRIPT: run SCRIPT with sh as the agent user, keeping the container env (GIT_USER_NAME...).
+# as_agent SCRIPT: run SCRIPT with sh as the agent user, keeping the container env.
 as_agent() {
 	setpriv --reuid=1000 --regid=1000 --init-groups \
 		env HOME=/home/agent USER=agent LOGNAME=agent PATH="$AGENT_PATH" CLAUDE_CONFIG_DIR="$CLAUDE_CONFIG_DIR" \
@@ -45,24 +45,6 @@ machine_id_setup() {
 	fi
 }
 
-# identity_setup: the seeds of the git identity, GIT_USER_NAME and GIT_USER_EMAIL from .env (see compose.yaml). They are
-# written to the XDG git config (~/.config/git/config, a volume: git-config) only when it has no value yet: what the
-# user sets with git config stays across the recreations. Nothing is signed here.
-identity_setup() {
-	# shellcheck disable=SC2016  # expanded by the agent's shell, not here
-	as_agent '
-    mkdir -p ~/.config/git
-    config=~/.config/git/config
-    touch "$config"
-    if [ -n "${GIT_USER_NAME:-}" ] && [ -z "$(git config --file "$config" --get user.name || true)" ]; then
-      git config --file "$config" user.name "$GIT_USER_NAME"
-    fi
-    if [ -n "${GIT_USER_EMAIL:-}" ] && [ -z "$(git config --file "$config" --get user.email || true)" ]; then
-      git config --file "$config" user.email "$GIT_USER_EMAIL"
-    fi
-  '
-}
-
 # registry_setup: images are built by the buildkit service, through the buildx remote driver. The
 # agent-sandbox holds no registry credentials: it cannot push, and reads registries through zot only (the
 # `registry` compose service, plain HTTP on registry:5000).
@@ -82,7 +64,6 @@ done
 
 ssh_setup
 machine_id_setup
-identity_setup || echo "git identity setup failed, continuing" >&2
 registry_setup || echo "registry/buildx setup failed, continuing" >&2
 
 # The server's files, owned by its user. Its copy of the CA key: the key is mounted at /etc/boiste/private, a directory

@@ -44,30 +44,22 @@ The command prints `bin/boiste`.
 mise run install
 ```
 
-This task runs the steps below. The task file does not set their order, except `ssh:certificate:renew` after `ssh:ca`, then `git:identity` and `image:build` last:
+This task runs the steps below. The task file does not set their order, except `ssh:certificate:renew` after `ssh:ca`, then `image:build` last:
 
 1. `setup:dirs`: creates the state folders and an empty `mcp.json`;
 2. `grpc:ca`: creates the certificate authority for the link between the supervisor and the agent;
 3. `ssh:ca`: creates the host SSH certificate authority;
 4. `ssh:certificate:renew`: creates your SSH key and signs a 365-day certificate;
 5. `ssh:config`: writes the `~/.ssh/config.d/boiste` block;
-6. `git:identity`: writes your git identity to `.env`;
-7. `image:build`: builds the stack images (`docker compose build`), the vMCP one included. This step can take several minutes.
+6. `image:build`: builds the stack images (`docker compose build`), the vMCP one included. This step can take several minutes.
 
-On a terminal, `git:identity` asks two questions:
-
-- your name;
-- your email;
-
-The first three have a default value, read from the git config. Press Enter to keep it.
-
-The following message is printed before `git:identity` and `image:build`, which run after it:
+The following message is printed before `image:build`, which runs after it:
 
 ```text
-Installation done. Next: mise run build, then bin/boiste up
+Installation done. Next: bin/boiste up
 ```
 
-The `git:identity` questions and the image build (`image:build`) therefore come after this message.
+The image build (`image:build`) therefore comes after this message.
 
 Each step can be rerun safely: what exists is kept.
 

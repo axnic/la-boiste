@@ -85,8 +85,8 @@ func info(u *ui.UI, f agent.Facts) {
 	}
 }
 
-// gitCheck is the last line when the agent-sandbox has no git user or email: its commits would have no author. The seeds of
-// .env fill them at the first start (see the entrypoint); the user sets them with git config otherwise.
+// gitCheck is the last line when the agent-sandbox has no git user or email: its commits would have no author. The
+// user's dotfiles or git config set them: boiste does not.
 func gitCheck(u *ui.UI, f agent.Facts) {
 	if f.GitUser != "" && f.GitEmail != "" {
 		return

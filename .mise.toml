@@ -12,7 +12,7 @@
 #   mise tasks             # List the available tasks
 #   mise run lint          # Check Go formatting (outside the ci: namespace)
 #   mise run ci            # Local gate: lint, build, unit tests, coverage floor
-#   mise run install       # Prepare the host (directories, CAs, ssh block, git identity)
+#   mise run install       # Prepare the host (directories, CAs, ssh block, images)
 #
 # Multi-line task bodies live in .mise/scripts/, one script per task.
 # =============================================================================

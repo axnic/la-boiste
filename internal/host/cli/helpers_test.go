@@ -30,7 +30,7 @@ func newApp(t *testing.T, inside bool, input string) (*clirun.App, *bytes.Buffer
 		Share:   filepath.Join(dir, "state", "share"),
 		VMCPDir: filepath.Join(dir, "state", "vmcp"),
 	}
-	// The checkout exists, as it does for a real install: the .env of the git identity is written there.
+	// The checkout exists, as it does for a real install: the .env of the dotfiles repo is written there.
 	if err := os.MkdirAll(p.Root, 0o755); err != nil {
 		t.Fatal(err)
 	}

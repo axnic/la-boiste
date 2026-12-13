@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # The git config of the agent-sandbox is the user's: what they set with git config survives the recreation of the
-# agent-sandbox (the git-config volume). The host key and the machine-id are kept too. No SSH key is configured for the
-# commits here: the git identity is only the seeds of .env, used while the git config has no value.
+# agent-sandbox (the git-config volume). The host key and the machine-id are kept too. No SSH key and no identity are
+# configured by boiste: the git config is the user's, or their dotfiles'.
 
 load '../lib/common'
 
@@ -12,11 +12,6 @@ load '../lib/common'
   run ssh_sandbox 'git config --global user.name "Ana Test" && git config --global alias.st status && git config --global --get alias.st'
   [ "$status" -eq 0 ]
   [ "$(printf '%s\n' "$output" | tail -n 1)" = status ]
-}
-
-@test "les graines du .env ne remplacent pas une valeur déjà posée par l'utilisateur" {
-  run ssh_sandbox 'git config --global --get user.name'
-  [ "$output" = "Ana Test" ]
 }
 
 @test "après la recréation : la config git de l'utilisateur et l'identité de l'hôte sont les mêmes" {

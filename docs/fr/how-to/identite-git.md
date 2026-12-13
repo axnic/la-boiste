@@ -1,45 +1,36 @@
-# Régler l'identité git de l'agent-sandbox
+# Configurer git dans l'agent-sandbox
 
-Cette page explique comment régler l'auteur des commits faits dans l'agent-sandbox, et où vit sa configuration git.
+Cette page explique comment régler git (auteur des commits, alias, etc.) dans l'agent-sandbox, et où vit sa configuration.
 
-L'agent-sandbox ne contient aucune clé privée. Le push passe par l'agent SSH de l'hôte, transmis par la connexion SSH. Aucune clé de signature n'est configurée par boiste.
+boiste ne configure plus git : il ne pose ni identité, ni clé, ni signature. L'agent-sandbox ne contient aucune clé privée. Le push passe par l'agent SSH de l'hôte, transmis par la connexion SSH.
 
-Pages liées : [les tâches mise](../reference/taches-mise.md), [l'agent-sandbox](../explanation/lieux/agent-sandbox.md), [le fichier compose](../reference/compose.md).
+Pages liées : [appliquer un dépôt de dotfiles](dotfiles.md), [l'agent-sandbox](../explanation/lieux/agent-sandbox.md), [le fichier compose](../reference/compose.md).
 
 ## Avant de commencer
 
 - Un agent SSH tourne sur l'hôte avec votre clé chargée : `ssh-add -L`.
-- Vous êtes dans le dépôt boiste.
+- Pour la voie dotfiles : un dépôt de dotfiles au format mise, voir [Appliquer un dépôt de dotfiles](dotfiles.md).
 
-## Graines à l'installation
+## Voie 1 : par vos dotfiles
 
-```sh
-mise run git:identity
-```
-
-Sur un terminal, la tâche pose deux questions :
-
-| Question | Variable de `.env` | Défaut                  |
-| -------- | ------------------ | ----------------------- |
-| Nom      | `GIT_USER_NAME`    | `git config user.name`  |
-| Email    | `GIT_USER_EMAIL`   | `git config user.email` |
-
-Hors terminal, la tâche lit les mêmes variables dans l'environnement. Une valeur vide n'est pas écrite. Un guillemet dans une valeur est refusé.
-
-Ces valeurs sont des **graines**. Elles ne servent qu'au premier démarrage, tant que la config git de la sandbox n'a pas de valeur.
-
-## La config git de l'agent-sandbox
-
-La config git vit dans le volume `git-config`, monté sur `~/.config/git`. Elle survit aux recréations de l'agent-sandbox (`boiste up`, mises à jour, `docker compose up --force-recreate`).
-
-Réglez votre identité dans l'agent-sandbox :
+Mettez votre config git dans votre dépôt de dotfiles (par exemple un `.gitconfig`), puis enregistrez le dépôt :
 
 ```sh
-git config --global user.name "Ana"
-git config --global user.email "ana@example.org"
+mise run dotfiles:set <url>
+bin/boiste up
 ```
 
-Ce que vous réglez avec `git config` reste. Les graines du `.env` ne remplacent jamais une valeur déjà posée.
+Le dépôt est importé à la construction de l'image. Le détail est dans [Appliquer un dépôt de dotfiles](dotfiles.md).
+
+## Voie 2 : directement dans l'agent-sandbox
+
+```sh
+ssh boiste 'git config --global user.name "Ana" && git config --global user.email "ana@example.org"'
+```
+
+## Où vit la config git
+
+La config git de l'agent-sandbox vit dans le volume `git-config`, monté sur `~/.config/git`. Elle survit aux recréations de l'agent-sandbox (`boiste up`, mises à jour, `docker compose up --force-recreate`). Ce que vous réglez avec `git config --global` reste.
 
 ## Si l'identité manque
 
@@ -47,15 +38,14 @@ Tant que `user.name` ou `user.email` ne sont pas réglés, la dernière ligne de
 
 ## Vérifier
 
-Dans l'agent-sandbox :
-
 ```sh
-git config --global user.name
-git config --global user.email
+ssh boiste 'git config --global user.name && git config --global user.email'
 ```
 
 Le contrôle de la clé chargée reste sur l'hôte : `ssh-add -L` doit afficher au moins une clé.
 
 ## Attention
+
+Si vos dotfiles déploient `~/.gitconfig`, `git config --global` écrit dans ce fichier et non dans le volume `git-config` : les réglages faits dans l'agent-sandbox sont alors perdus à sa recréation. Quand vous utilisez les dotfiles, mettez toute votre config git dedans et n'utilisez pas la voie 2.
 
 Tant qu'une session SSH est ouverte, tout processus de l'agent-sandbox peut demander une signature à votre agent SSH. Gardez la confirmation de chaque signature activée dans votre agent.

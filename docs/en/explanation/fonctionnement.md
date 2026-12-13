@@ -247,7 +247,8 @@ The agent's work is in Docker volumes, not on the host. The host repository is n
 | SSH CA, login key and certificate | host state folder (`secrets/`, `ssh/`)    |
 | gRPC CA                           | host state folder (`run/pki/`)            |
 | Configuration, tokens             | host configuration folder                 |
-| Git identity, dotfiles repository | `.env` file of the repository             |
+| Git config of the agent           | volume `git-config`                       |
+| Dotfiles repository               | `.env` file of the repository             |
 
 What does not remain:
 

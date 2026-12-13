@@ -6,7 +6,7 @@ Guides : comment réaliser une tâche.
 - [Régler le délai d'inactivité](delai-d-inactivite.md)
 - [Diagnostiquer un problème](diagnostiquer.md)
 - [Appliquer un dépôt de dotfiles à l'agent-sandbox](dotfiles.md)
-- [Régler l'identité git de l'agent-sandbox](identite-git.md)
+- [Configurer git dans l'agent-sandbox](identite-git.md)
 - [Exposer ses MCP à l'agent-sandbox](mcp.md)
 - [Mettre à jour boiste](mettre-a-jour.md)
 - [Ajouter un registre et rafraîchir ses identifiants](registry.md)

@@ -15,7 +15,8 @@ Related pages: [the state files](../reference/fichiers-d-etat.md), [the compose 
 | BuildKit cache                               | volume `buildkit-cache`                      | yes                   |
 | *boiste* config, zot tokens, personal tokens | `~/.config/boiste`                           | yes (on the host)     |
 | Sockets, logs, CAs, certificates             | `~/.local/state/boiste`                      | yes (on the host)     |
-| Git identity, dotfiles repository            | `.env` of the repository                     | yes                   |
+| Git config of the agent                      | volume `git-config` (`/home/agent/.config/git`) | yes                |
+| Dotfiles repository                          | `.env` of the repository                     | yes                   |
 
 `boiste down` stops the supervisor, then shuts down all the services of the project: agent-sandbox, vMCP (if present), `guard`, `registry` and `buildkit`. No volume is deleted.
 

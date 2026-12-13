@@ -133,11 +133,10 @@ Le travail de l'agent est dans des volumes, pas dans le conteneur. Ne comptez pa
 À chaque démarrage, l'entrypoint :
 
 1. remet le `machine-id` gardé sur le volume `ssh-hostkeys` ;
-2. écrit la configuration git (identité, signature) ;
-3. crée le builder `buildx` ;
-4. copie la clé de la CA gRPC pour `boiste-agent` ;
-5. lance `boiste-agent _ serve` en arrière-plan ;
-6. lance sshd.
+2. crée le builder `buildx` ;
+3. copie la clé de la CA gRPC pour `boiste-agent` ;
+4. lance `boiste-agent _ serve` en arrière-plan ;
+5. lance sshd.
 
 Une étape de préparation qui échoue n'arrête pas le démarrage. Un conteneur joignable et partiellement réglé vaut mieux qu'un conteneur qui ne démarre pas.
 

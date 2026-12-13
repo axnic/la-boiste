@@ -6,7 +6,7 @@ Guides: how to do a task.
 - [Set the idle timeout](delai-d-inactivite.md)
 - [Diagnose a problem](diagnostiquer.md)
 - [Apply a dotfiles repository to the agent-sandbox](dotfiles.md)
-- [Set the git identity of the agent-sandbox](identite-git.md)
+- [Configure git in the agent-sandbox](identite-git.md)
 - [Expose your MCP servers to the agent-sandbox](mcp.md)
 - [Update the *boiste*](mettre-a-jour.md)
 - [Add a registry and refresh its credentials](registry.md)

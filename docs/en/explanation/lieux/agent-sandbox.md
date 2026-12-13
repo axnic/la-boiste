@@ -58,7 +58,7 @@ The port is published by [guard](../composants/guard.md), not by the agent-sandb
 
 ## Signed commits and `git push`
 
-Signed commits and `git push` go through the host SSH agent, forwarded in the connection. The agent-sandbox stores no private key.
+`git push` goes through the host SSH agent, forwarded in the connection. The agent-sandbox stores no private key.
 
 As long as a session is open, any process of the agent-sandbox can ask this agent for a signature. The protection is the confirmation of each signature by the host SSH agent. Keep it enabled on your keys.
 
@@ -66,13 +66,7 @@ The ssh block does not name an agent. ssh uses the one in `$SSH_AUTH_SOCK` and f
 
 A fixed link, `~/.ssh/agent.sock`, points to the agent of the open session (the `/etc/ssh/sshrc` file maintains it). Processes that live longer than a session use it. This link contains no key. It is dead when the connection that created it closes, until the next connection.
 
-The git identity comes from the repository's `.env` file, written by `mise run git:identity`:
-
-| Variable                          | Effect in the agent-sandbox                                                                                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GIT_USER_NAME`, `GIT_USER_EMAIL` | commit author                                                                                                                                          |
-
-These are seeds, used only while the git config has no value. The git config lives in the `git-config` volume (`~/.config/git`): it survives the recreations.
+boiste does not configure git. The git config lives in the `git-config` volume (`~/.config/git`): it survives the recreations. You set it through your dotfiles or directly in the agent-sandbox: see [Configure git in the agent-sandbox](../../how-to/identite-git.md). No signing key is set. If `user.name` or `user.email` is empty, the banner says so (`▲ git`).
 
 ## Startup
 
@@ -81,11 +75,10 @@ At startup, the entrypoint (root) does, in order:
 1. gives `~/work`, `~/.claude` and the folders of `BOISTE_CLIENT_DIRS` to the `agent` user;
 2. keeps the sshd host key on the `ssh-hostkeys` volume and prepares the environment of ssh sessions;
 3. restores the `machine-id` kept on that volume;
-4. writes the git configuration;
-5. creates the `buildx` builder `boiste`;
-6. copies the gRPC CA key for `boiste-agent`;
-7. starts `boiste-agent _ serve` in the background;
-8. starts sshd in the foreground.
+4. creates the `buildx` builder `boiste`;
+5. copies the gRPC CA key for `boiste-agent`;
+6. starts `boiste-agent _ serve` in the background;
+7. starts sshd in the foreground.
 
 A preparation step that fails does not stop the startup.
 

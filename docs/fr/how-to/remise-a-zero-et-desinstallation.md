@@ -15,7 +15,8 @@ Pages liées : [les fichiers d'état](../reference/fichiers-d-etat.md), [le fich
 | Cache de BuildKit                                  | volume `buildkit-cache`                      | oui                      |
 | Config de boiste, tokens de zot, jetons personnels | `~/.config/boiste`                           | oui (sur l'hôte)         |
 | Sockets, journaux, CA, certificats                 | `~/.local/state/boiste`                      | oui (sur l'hôte)         |
-| Identité git, dépôt de dotfiles                    | `.env` du dépôt                              | oui                      |
+| Config git de l'agent                              | volume `git-config` (`/home/agent/.config/git`) | oui                   |
+| Dépôt de dotfiles                                  | `.env` du dépôt                              | oui                      |
 
 `boiste down` arrête le superviseur, puis coupe tous les services du projet : agent-sandbox, vMCP (s'il est présent), `guard`, `registry` et `buildkit`. Aucun volume n'est supprimé.
 

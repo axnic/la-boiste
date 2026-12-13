@@ -117,7 +117,7 @@ RUN ! grep -qi 'orca skills' /usr/share/boiste/profile/CLAUDE.md \
  && install -m 644 /usr/share/boiste/profile/CLAUDE.md /etc/claude-code/
 # COPY makes /home/agent and ~/.zshrc root-owned. The agent owns its home (not recursively: its files keep their
 # owners) so that a dotfiles repo can deploy top-level files there, and it owns its own .zshrc. Its ~/.ssh is made
-# here too, so the ssh agent socket and the git config of identity_setup have a directory to go to.
+# here too, so the ssh agent socket and the git config volume have a directory to go to.
 RUN install -d -m 700 -o 1000 -g 1000 /home/agent/.ssh \
  && chown 1000:1000 /home/agent /home/agent/.zshrc
 # The dotfiles repo (mise format) is imported here, at build, from DOTFILES_REPO (.env, through compose). DOTFILES_STAMP

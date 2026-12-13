@@ -66,13 +66,7 @@ Le bloc ssh ne nomme pas d'agent. ssh utilise celui de `$SSH_AUTH_SOCK` et le tr
 
 Un lien fixe, `~/.ssh/agent.sock`, pointe vers l'agent de la session ouverte (le fichier `/etc/ssh/sshrc` le maintient). Les processus qui vivent plus longtemps qu'une session s'en servent. Ce lien ne contient aucune clé. Il est mort quand la connexion qui l'a créé se ferme, jusqu'à la connexion suivante.
 
-L'identité git vient du fichier `.env` du dépôt, écrit par `mise run git:identity` :
-
-| Variable                          | Effet dans l'agent-sandbox                                                                                                                             |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GIT_USER_NAME`, `GIT_USER_EMAIL` | auteur des commits                                                                                                                                     |
-
-Ce sont des graines, utilisées seulement tant que la config git n'a pas de valeur. La config git vit dans le volume `git-config` (`~/.config/git`) : elle survit aux recréations.
+boiste ne configure pas git. La config git vit dans le volume `git-config` (`~/.config/git`) : elle survit aux recréations. Vous la réglez par vos dotfiles ou directement dans l'agent-sandbox : voir [Configurer git dans l'agent-sandbox](../../how-to/identite-git.md). Aucune clé de signature n'est posée. Si `user.name` ou `user.email` est vide, la bannière le signale (`▲ git`).
 
 ## Le démarrage
 
@@ -81,11 +75,10 @@ Au démarrage, l'entrypoint (root) fait, dans l'ordre :
 1. donne `~/work`, `~/.claude` et les dossiers de `BOISTE_CLIENT_DIRS` à l'utilisateur `agent` ;
 2. garde la clé d'hôte sshd sur le volume `ssh-hostkeys` et prépare l'environnement des sessions ssh ;
 3. remet le `machine-id` gardé sur ce volume ;
-4. écrit la configuration git ;
-5. crée le builder `buildx` `boiste` ;
-6. copie la clé de la CA gRPC pour `boiste-agent` ;
-7. lance `boiste-agent _ serve` en arrière-plan ;
-8. lance sshd au premier plan.
+4. crée le builder `buildx` `boiste` ;
+5. copie la clé de la CA gRPC pour `boiste-agent` ;
+6. lance `boiste-agent _ serve` en arrière-plan ;
+7. lance sshd au premier plan.
 
 Une étape de préparation qui échoue n'arrête pas le démarrage.
 

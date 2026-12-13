@@ -48,7 +48,7 @@ Related pages: [environment variables](variables-d-environnement.md), [mise task
 | `<config>/buildkit/buildkitd.toml`   | `registry add`, `registry remove`, `up`                                                                  | BuildKit (folder mounted read-only)   | 0644                        | TOML, generated       |
 | `<config>/creds/<host>`              | `registry add --creds static`, `registry token`                                                          | `registry refresh`, `registry status` | 0600 (folder 0700)          | text                  |
 | `~/.ssh/config.d/boiste`             | `mise run ssh:config`                                                                                    | ssh                                   | 0644                        | ssh config            |
-| `<repository>/.env`                  | `mise run git:identity`, `dotfiles:set`, `dotfiles:unset`                                                | compose                               | 0600                        | `KEY="value"`         |
+| `<repository>/.env`                  | `mise run dotfiles:set`, `dotfiles:unset`                                                                 | compose                               | 0600                        | `KEY="value"`         |
 | `<repository>/compose.override.yaml` | the user                                                                                                 | compose, `boiste`                     |                             | YAML                  |
 
 The `BOISTE_MCP_CONFIG`, `BOISTE_CONFIG`, `BOISTE_ZOT_DIR`, `BOISTE_BUILDKIT_DIR` and `BOISTE_CREDS_DIR` variables move `mcp.json`, `config.json`, `zot/`, `buildkit/` and `creds/` respectively.
@@ -227,4 +227,4 @@ The block names no `IdentityAgent`. The host's SSH agent is forwarded (`ForwardA
 
 ## .env
 
-File at the repository root, 0600, ignored by git. Each line has the form `KEY="value"`. Keys: `GIT_USER_NAME`, `GIT_USER_EMAIL`, `DOTFILES_REPO`, `GIT_KNOWN_HOSTS`. See [variables-d-environnement.md](variables-d-environnement.md).
+File at the repository root, 0600, ignored by git. Each line has the form `KEY="value"`. Keys: `DOTFILES_REPO` and `GIT_KNOWN_HOSTS`. `dotfiles:set` and `dotfiles:unset` write `DOTFILES_REPO`. See [variables-d-environnement.md](variables-d-environnement.md).
