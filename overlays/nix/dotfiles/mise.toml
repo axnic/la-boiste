@@ -1,0 +1,7 @@
+# Exemple de dépôt de dotfiles pour l'agent-sandbox, avec Nix.
+#
+# À copier à la racine de TON dépôt de dotfiles (format mise). Nix lui-même est installé par l'image (Dockerfile de
+# la surcharge) : les dotfiles ne font que le configurer.
+
+[dotfiles]
+"~/.config/nix/nix.conf" = { source = "nix/nix.conf" }

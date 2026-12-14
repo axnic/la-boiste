@@ -12,6 +12,7 @@ Le fichier `compose.override.yaml` est lu à côté de `compose.yaml`. Il est ig
 | Surcharge | Ce qu'elle ajoute |
 |---|---|
 | [`orca/`](orca/README.md) | Orca comme client : volumes de son état, de son runtime et de ses worktrees, relais de ports, skills d'Orca dans Claude. |
+| [`nix/`](nix/README.md) | Nix dans l'image, avec son store dans un volume, et sa configuration dans les dotfiles. |
 
 Plusieurs surcharges ne s'excluent pas en principe, mais un seul `compose.override.yaml` est lu à la fois : pour les combiner, fusionne les deux à la main.
 

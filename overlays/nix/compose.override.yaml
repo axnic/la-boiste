@@ -1,0 +1,31 @@
+# Surcharge : Nix dans l'agent-sandbox.
+#
+# Copie ce fichier à la racine du dépôt sous le nom `compose.override.yaml` (`cp overlays/nix/compose.override.yaml .`).
+# Il est ignoré par git. Voir README.md pour ce que fait chaque partie.
+services:
+  # L'image de base : celle de l'agent-sandbox, construite telle quelle. `replicas: 0` : `up` ne la lance pas, elle ne
+  # sert qu'à être construite, puis reprise par `agent-sandbox` ci-dessous.
+  agent-base:
+    deploy:
+      replicas: 0
+    build:
+      context: .
+      dockerfile: images/agent-sandbox/Dockerfile
+      args:
+        GIT_KNOWN_HOSTS: "${GIT_KNOWN_HOSTS:-}"
+        DOTFILES_REPO: "${DOTFILES_REPO:-}"
+        DOTFILES_STAMP: "${DOTFILES_STAMP:-}"
+      ssh: ["default"]
+
+  agent-sandbox:
+    build:
+      context: .
+      dockerfile: overlays/nix/Dockerfile
+      # `FROM base` dans le Dockerfile : l'image construite par agent-base.
+      additional_contexts:
+        base: service:agent-base
+    volumes:
+      - nix-store:/nix # le store de Nix : les paquets installés survivent aux reconstructions
+
+volumes:
+  nix-store: {}
