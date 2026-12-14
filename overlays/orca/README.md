@@ -1,10 +1,15 @@
-# Exemple : utiliser Orca comme client
+# Surcharge : utiliser Orca comme client
 
-Ce dossier est un exemple pour un client externe : [Orca](https://github.com/stablyai/orca). la-boiste n'a pas besoin d'Orca. Un `ssh boiste` dans un terminal, ou n'importe quel IDE qui sait se connecter en SSH, suffit.
+Cette surcharge branche [Orca](https://github.com/stablyai/orca) sur l'agent-sandbox. la-boiste n'a pas besoin d'Orca : un `ssh boiste` dans un terminal, ou n'importe quel IDE qui sait se connecter en SSH, suffit.
 
-Pages liées : [le fichier compose](../../docs/fr/reference/compose.md), [le relais de ports](../../docs/fr/how-to/relais-de-ports.md), [remise à zéro et désinstallation](../../docs/fr/how-to/remise-a-zero-et-desinstallation.md).
+Pages liées : [le fichier compose](../../docs/fr/reference/compose.md), [le relais de ports](../../docs/fr/how-to/relais-de-ports.md), [les dotfiles](../../docs/fr/how-to/dotfiles.md), [remise à zéro et désinstallation](../../docs/fr/how-to/remise-a-zero-et-desinstallation.md).
 
-## Ce que fait l'exemple
+Il y a deux morceaux, indépendants :
+
+- `compose.override.yaml` : la persistance et les variables d'Orca (volumes, relais de ports) ;
+- `dotfiles/` : les skills d'Orca, installés dans Claude au build de l'image.
+
+## Ce que fait le fichier compose
 
 `compose.override.yaml` s'ajoute à `compose.yaml`. la-boiste le lit s'il se trouve à côté de `compose.yaml`. Il :
 
@@ -17,26 +22,34 @@ Pages liées : [le fichier compose](../../docs/fr/reference/compose.md), [le rel
 
 ## Mise en place
 
-1. Copie le fichier à la racine du dépôt (git l'ignore) :
+1. Copie le fichier compose à la racine du dépôt (git l'ignore) :
 
    ```sh
-   cp override/compose.override.yaml .
+   cp overlays/orca/compose.override.yaml .
    ```
 
-2. Prépare l'hôte, puis démarre :
+2. Copie les skills d'Orca dans un dépôt de dotfiles à toi, puis enregistre-le. Le détail est dans [`dotfiles/`](dotfiles/) :
+
+   ```sh
+   mise run dotfiles:set git@gitlab.example.com:moi/dotfiles.git
+   ```
+
+3. Prépare l'hôte, puis démarre :
 
    ```sh
    mise run install
    bin/la-boiste up
    ```
 
-3. Dans Orca, ajoute une cible SSH : hôte `la-boiste`. Le bloc SSH écrit par `mise run install` donne l'adresse `127.0.0.1:2222`. Orca lit `~/.ssh/config`.
+4. Dans Orca, ajoute une cible SSH : hôte `la-boiste`. Le bloc SSH écrit par `mise run install` donne l'adresse `127.0.0.1:2222`. Orca lit `~/.ssh/config`.
+
+Si tu ne veux pas des dotfiles, saute l'étape 2. Les volumes et le relais suffisent pour utiliser Orca.
 
 ## Consignes à donner à l'agent
 
 Le profil de l'agent installé par l'image est neutre. Avec Orca, tu peux ajouter deux phrases : l'agent travaille dans le worktree qu'Orca lui crée, et un dossier monté en lecture seule le reste.
 
-Ajoute-les à ton propre `CLAUDE.md`. Le profil de l'image est dans `/etc/claude-code`. Il est construit avec l'image et appartient à root : l'agent ne peut pas le changer.
+Ajoute-les à ton propre `CLAUDE.md`, dans tes dotfiles. Le profil de l'image est dans `/etc/claude-code`. Il est construit avec l'image et appartient à root : l'agent ne peut pas le changer.
 
 ## Identité de la machine
 

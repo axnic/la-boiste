@@ -78,4 +78,4 @@ La documentation suit [Diátaxis](https://diataxis.fr/) : un document, un type. 
 - [README du dépôt](../../README.md)
 - [Contribuer](../../CONTRIBUTING.md)
 - [Tests de bout en bout](../../tests/e2e/README.md)
-- [Surcouche client](../../override/README.md)
+- [Surcharges](../../overlays/README.md)

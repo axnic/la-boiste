@@ -243,7 +243,7 @@ The agent's work is in Docker volumes, not on the host. The host repository is n
 | sshd host key and `machine-id`    | volume `ssh-hostkeys`                     |
 | Registry cache                    | volume `registry-data`                    |
 | Build cache                       | volume `buildkit-cache`                   |
-| A client's volumes                | `compose.override.yaml` (see `override/`) |
+| A client's volumes                | `compose.override.yaml` (see `overlays/`) |
 | SSH CA, login key and certificate | host state folder (`secrets/`, `ssh/`)    |
 | gRPC CA                           | host state folder (`run/pki/`)            |
 | Configuration, tokens             | host configuration folder                 |

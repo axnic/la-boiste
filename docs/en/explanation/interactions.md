@@ -396,7 +396,7 @@ Points to remember:
 
 - Only listeners on `127.0.0.1` are relayed. Port 22 never is.
 - Only listeners held by a process of the `agent` user are relayed.
-- Processes whose executable matches `BOISTE_RELAY_IGNORE_EXE` are ignored. This is useful for a client's runtime (see `override/`).
+- Processes whose executable matches `BOISTE_RELAY_IGNORE_EXE` are ignored. This is useful for a client's runtime (see `overlays/`).
 - A port already taken on the host is refused. The refusal is logged once. The port is retried at each cycle.
 - The ssh master is not a supervisor session. It does not keep the agent-sandbox on. A relayed port is not one either.
 

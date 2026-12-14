@@ -39,7 +39,7 @@ The port is the same on both sides.
 | Listening on `0.0.0.0`                                                        | Only `127.0.0.1` is forwarded.                                                                                                |
 | Port 22                                                                       | It is sshd.                                                                                                                   |
 | Listener of a process that does not belong to the `agent` user, or unreadable | The supervisor reads the sockets as `agent`.                                                                                  |
-| Process whose executable matches `BOISTE_RELAY_IGNORE_EXE`                    | Variable for a client's runtime. It is set in `compose.override.yaml`. See [the client overlay](../../../override/README.md). |
+| Process whose executable matches `BOISTE_RELAY_IGNORE_EXE`                    | Variable for a client's runtime. It is set in `compose.override.yaml`. See [the overlays](../../../overlays/README.md). |
 | Port already in use on the host                                               | The supervisor never takes the place of a host server.                                                                        |
 
 ## See why a port is not forwarded

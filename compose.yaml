@@ -78,7 +78,7 @@ services:
       - git-config:/home/agent/.config/git # the git config of the agent-sandbox (user, aliases, ...): kept across recreations
       - ssh-hostkeys:/etc/ssh/keys
       - docker-sock:/run/boiste-docker # the socket of the Docker daemon (docker service)
-      # A client's own volumes go in compose.override.yaml, read beside this file (override/).
+      # A client's own volumes go in compose.override.yaml, read beside this file (overlays/).
       # The CA of the gRPC link (made by `mise run grpc:ca`) lives in the state dir, run/pki: not in share/, not in the
       # repo.
       # Only the certificate is mounted here. The key is mounted alone, on a path only root can open

@@ -150,7 +150,7 @@ A `compose.override.yaml` file placed next to `compose.yaml` is added to it. Com
 | `BOISTE_CLIENT_DIRS`      | List (space-separated) of folders that the entrypoint creates and gives to `agent`. |
 | `BOISTE_RELAY_IGNORE_EXE` | `find -lname` pattern of the executables whose listeners are not relayed.           |
 
-Full example: `override/` (an overlay for a client).
+Overlays: `overlays/` (Orca, Nix).
 
 ## Variables read by compose
 

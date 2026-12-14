@@ -141,7 +141,7 @@ Rules:
 
 - Only listeners on `127.0.0.1` are relayed. Port 22 never is.
 - Only listeners held by a process of the `agent` user are relayed. A listener whose owner is unreadable is not relayed.
-- Processes whose executable matches `BOISTE_RELAY_IGNORE_EXE` are ignored (container variable, see `override/`).
+- Processes whose executable matches `BOISTE_RELAY_IGNORE_EXE` are ignored (container variable, see `overlays/`).
 - A port already taken on the host is refused. The supervisor never replaces the host's server. The refusal is logged once. The port is retried at every relay round.
 - The ssh master goes through the `boiste-direct` alias (without ProxyCommand). It does not open a session on the supervisor.
 - The ssh master writes its own log in `forward-master.log`.

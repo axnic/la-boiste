@@ -3,7 +3,7 @@ mise-oci/
 skills/
 bin/
 
-# Fichier local : le client ou l'utilisateur y ajoute ses volumes et ses variables (override/).
+# Fichier local : le client ou l'utilisateur y ajoute ses volumes et ses variables (overlays/).
 /compose.override.yaml
 coverage.txt
 

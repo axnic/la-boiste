@@ -1,0 +1,10 @@
+# Exemple de dépôt de dotfiles pour l'agent-sandbox, avec les skills d'Orca.
+#
+# À copier à la racine de TON dépôt de dotfiles (format mise), pas dans la-boiste. Les fichiers `source` doivent exister
+# au moment du build : copie d'abord les skills (voir README.md), sinon l'import échoue et l'image n'est pas construite.
+
+[dotfiles]
+# Skills d'Orca, lus par Claude dans l'agent-sandbox.
+"~/.claude/skills/orca-cli/SKILL.md" = { source = "orca-skills/orca-cli/SKILL.md" }
+"~/.claude/skills/orca-computer-use/SKILL.md" = { source = "orca-skills/orca-computer-use/SKILL.md" }
+"~/.claude/skills/orchestration/SKILL.md" = { source = "orca-skills/orchestration/SKILL.md" }

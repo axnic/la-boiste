@@ -78,4 +78,4 @@ The documentation follows [Diátaxis](https://diataxis.fr/): one document, one t
 - [Repository README](../../README.en.md)
 - [Contributing](../../CONTRIBUTING.md)
 - [End-to-end tests](../../tests/e2e/README.md)
-- [Client overlay](../../override/README.md)
+- [Overlays](../../overlays/README.md)

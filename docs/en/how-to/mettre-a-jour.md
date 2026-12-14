@@ -82,4 +82,4 @@ sequenceDiagram
 
 ## If your client keeps data in volumes
 
-A client can add its own volumes in `compose.override.yaml`. See [the client overlay](../../../override/README.md).
+A client can add its own volumes in `compose.override.yaml`. See [the overlays](../../../overlays/README.md).

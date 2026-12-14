@@ -152,7 +152,7 @@ Un fichier `compose.override.yaml` posé à côté de `compose.yaml` s'ajoute à
 | `BOISTE_CLIENT_DIRS`      | Liste (séparée par des espaces) de dossiers que l'entrypoint crée et donne à `agent`. |
 | `BOISTE_RELAY_IGNORE_EXE` | Motif `find -lname` des exécutables dont les écoutes ne sont pas relayées.            |
 
-Exemple complet : `override/` (une surcouche pour un client).
+Surcharges : `overlays/` (Orca, Nix).
 
 ## Variables lues par compose
 

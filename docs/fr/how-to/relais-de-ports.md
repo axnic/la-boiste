@@ -39,7 +39,7 @@ Le port est le même des deux côtés.
 | Écoute sur `0.0.0.0`                                                      | Seul `127.0.0.1` est relayé.                                                                                                               |
 | Port 22                                                                   | C'est sshd.                                                                                                                                |
 | Écoute d'un processus qui n'est pas à l'utilisateur `agent`, ou illisible | Le superviseur lit les sockets en tant que `agent`.                                                                                        |
-| Processus dont l'exécutable correspond à `BOISTE_RELAY_IGNORE_EXE`        | Variable pour le runtime d'un client. Elle se règle dans `compose.override.yaml`. Voir [la surcouche client](../../../override/README.md). |
+| Processus dont l'exécutable correspond à `BOISTE_RELAY_IGNORE_EXE`        | Variable pour le runtime d'un client. Elle se règle dans `compose.override.yaml`. Voir [les surcharges](../../../overlays/README.md). |
 | Port déjà utilisé sur l'hôte                                              | Le superviseur ne prend jamais la place d'un serveur de l'hôte.                                                                            |
 
 ## Voir pourquoi un port n'est pas relayé
