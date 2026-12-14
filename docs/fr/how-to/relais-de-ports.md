@@ -11,7 +11,7 @@ Pages liées : [le superviseur](../explanation/composants/superviseur.md), [les 
 ```mermaid
 flowchart LR
     N["Navigateur de l'hôte<br/>127.0.0.1:5173"] --> F["Tunnel ssh<br/>maître du superviseur"]
-    F -->|"boiste-direct<br/>port 2222"| G["guard<br/>127.0.0.1:2222"]
+    F -->|"la-boiste-direct<br/>port 2222"| G["guard<br/>127.0.0.1:2222"]
     G --> A["agent-sandbox<br/>serveur sur 127.0.0.1:5173"]
     S["Superviseur<br/>toutes les 5 s"] -.->|"lit /proc/net/tcp"| A
     S -.->|"ouvre ou ferme les relais"| F
@@ -21,8 +21,8 @@ Toutes les 5 secondes, le superviseur lit les écoutes de l'agent-sandbox. Il ou
 
 ## Avant de commencer
 
-- L'agent-sandbox est démarrée (`ssh boiste` ou `la-boiste up`). Le superviseur tourne donc.
-- `mise run install` a écrit le bloc SSH : le relais utilise l'alias `boiste-direct`.
+- L'agent-sandbox est démarrée (`ssh la-boiste` ou `la-boiste up`). Le superviseur tourne donc.
+- `mise run install` a écrit le bloc SSH : le relais utilise l'alias `la-boiste-direct`.
 
 ## Relayer un port
 

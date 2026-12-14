@@ -10,7 +10,7 @@ load '../lib/common'
   wait_until 120 sandbox_stopped
 }
 
-@test "réveil à froid : ssh boiste démarre l'agent-sandbox arrêtée et ouvre la session" {
+@test "réveil à froid : ssh la-boiste démarre l'agent-sandbox arrêtée et ouvre la session" {
   sandbox_stopped
   run ssh_sandbox 'echo reveil-ok'
   [ "$status" -eq 0 ]

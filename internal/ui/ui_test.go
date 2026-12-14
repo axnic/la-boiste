@@ -161,17 +161,17 @@ func TestSpinnerHintIsGreyUnderTheValue(t *testing.T) {
 	const detail, hint = "la-boiste@127.0.0.1: Permission denied (publickey).", "la-boiste up"
 
 	var plain, colored bytes.Buffer
-	Plain(&plain, false).Spin("ssh boiste").StopHint(KO, "", detail, hint)
-	Plain(&colored, true).Spin("ssh boiste").StopHint(KO, "", detail, hint)
+	Plain(&plain, false).Spin("ssh la-boiste").StopHint(KO, "", detail, hint)
+	Plain(&colored, true).Spin("ssh la-boiste").StopHint(KO, "", detail, hint)
 
-	want := "✗  ssh boiste\n" +
+	want := "✗  ssh la-boiste\n" +
 		"│    " + detail + "\n" +
 		"│" + strings.Repeat(" ", 18) + "» " + hint + "\n"
 	if plain.String() != want {
 		t.Errorf("plain = %q, want %q", plain.String(), want)
 	}
 
-	wantColored := "\x1b[31m✗\x1b[0m  ssh boiste\n" +
+	wantColored := "\x1b[31m✗\x1b[0m  ssh la-boiste\n" +
 		"\x1b[2m│\x1b[0m    " + detail + "\n" +
 		"\x1b[2m│\x1b[0m" + strings.Repeat(" ", 18) + "\x1b[2m» " + hint + "\x1b[0m\n"
 	if colored.String() != wantColored {

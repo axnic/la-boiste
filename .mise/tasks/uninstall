@@ -25,7 +25,7 @@ fi
 cd "$root"
 docker compose down --volumes --remove-orphans --rmi local
 rm -rf "$state" "$config"
-rm -f "$HOME/.ssh/config.d/boiste" "$HOME/.ssh/boiste.ctl"
+rm -f "$HOME/.ssh/config.d/la-boiste" "$HOME/.ssh/la-boiste.ctl" "$HOME/.ssh/config.d/boiste" "$HOME/.ssh/boiste.ctl"
 # The host key of the sandbox belongs to the identity just removed: keep it and the next install fails with a changed key.
 if [ -f "$HOME/.ssh/known_hosts" ]; then
   ssh-keygen -R "[127.0.0.1]:$port" -f "$HOME/.ssh/known_hosts" >/dev/null 2>&1 || true

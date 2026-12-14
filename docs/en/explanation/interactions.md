@@ -93,7 +93,7 @@ Points to remember:
 - The supervisor does not connect to sshd to find out whether it answers. It reads the kernel's socket table. sshd penalizes a source whose connections send no authentication.
 - Nothing is written to stdout outside the relay, because ssh owns stdout. Errors go to stderr.
 - `la-boiste wake` wakes nothing. It starts the supervisor if needed and restarts its idle timer.
-- The `boiste-direct` alias targets the same destination without `la-boiste ssh`. The port relay uses it: the supervisor must not open a session on itself.
+- The `la-boiste-direct` alias targets the same destination without `la-boiste ssh`. The port relay uses it: the supervisor must not open a session on itself.
 
 ## Idle shutdown
 
@@ -151,7 +151,7 @@ sequenceDiagram
   participant T as mise run ssh:certificate:renew
   participant K as ssh-keygen
   participant F as state folder (ssh/, secrets/)
-  U->>P: ssh boiste
+  U->>P: ssh la-boiste
   P->>F: reads boiste-cert.pub
   P-->>U: refused if missing, expired or less than 30 days left
   U->>T: mise run ssh:certificate:renew
@@ -383,7 +383,7 @@ sequenceDiagram
     S->>A: compose exec as agent: which processes hold these sockets
     A-->>S: ports listening on 127.0.0.1 held by the agent
     opt no live ssh master
-      S->>M: ssh -f -N -M to boiste-direct (ControlPersist=yes)
+      S->>M: ssh -f -N -M to la-boiste-direct (ControlPersist=yes)
       M->>X: one sshd session
     end
     S->>S: is the port free on 127.0.0.1 of the host?

@@ -29,12 +29,12 @@ La mise en place et les mises à jour sont des tâches `mise`, pas des commandes
 
 ## Comment la connexion SSH démarre tout
 
-Le bloc ssh de `~/.ssh/config.d/boiste` définit deux alias :
+Le bloc ssh de `~/.ssh/config.d/la-boiste` définit deux alias :
 
 | Alias           | Chemin                                                                                   | Usage                             |
 | --------------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
 | `la-boiste`        | passe par `la-boiste ssh` (ProxyCommand), avec `ControlMaster auto` et `ControlPersist 10m` | l'usage courant                   |
-| `boiste-direct` | même cible, sans ProxyCommand ni multiplexage                                            | le relais de ports du superviseur |
+| `la-boiste-direct` | même cible, sans ProxyCommand ni multiplexage                                            | le relais de ports du superviseur |
 
 Les deux ont la même identité : la clé `ssh/boiste` et le certificat `ssh/boiste-cert.pub`, dans le dossier d'état.
 
@@ -82,7 +82,7 @@ Voir [À propos de vMCP](../composants/vmcp.md).
 | ---------------------------------- | ------------------------------------------------------------------------------------------- |
 | `<config>` (`~/.config/boiste`)    | `mcp.json`, `config.json`, `zot/`, `buildkit/`, `creds/`                                    |
 | `<état>` (`~/.local/state/boiste`) | socket, verrou et journal du superviseur, `vmcp/`, `share/`, `run/pki/`, `ssh/`, `secrets/` |
-| `~/.ssh/config.d/boiste`           | le bloc ssh                                                                                 |
+| `~/.ssh/config.d/la-boiste`           | le bloc ssh                                                                                 |
 
 `la-boiste` pilote Docker avec `docker compose`. Il cherche `docker` à des emplacements fixes, pas dans le `PATH`. Il appelle `gcloud` ou `gh` pour les jetons des registres. Il lance `thv vmcp validate` dans un conteneur jetable pour valider `vmcp.yaml`.
 

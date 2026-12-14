@@ -17,7 +17,7 @@ It stops the agent-sandbox, the vMCP, `guard`, the registry and BuildKit. The su
 
 ## Before you start
 
-The supervisor reads `BOISTE_IDLE_MINUTES` only once, at startup. It receives the environment of the process that starts it: `ssh boiste`, `la-boiste wake` or `la-boiste up`.
+The supervisor reads `BOISTE_IDLE_MINUTES` only once, at startup. It receives the environment of the process that starts it: `ssh la-boiste`, `la-boiste wake` or `la-boiste up`.
 
 A supervisor that is already running keeps its value.
 
@@ -35,7 +35,7 @@ A supervisor that is already running keeps its value.
    la-boiste down
    ```
 
-3. Start again with `ssh boiste` or `la-boiste up`.
+3. Start again with `ssh la-boiste` or `la-boiste up`.
 
 The value is an integer greater than or equal to 0. Any other value makes the supervisor fail with this message in `supervisor.log`:
 

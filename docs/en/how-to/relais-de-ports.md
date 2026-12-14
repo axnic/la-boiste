@@ -11,7 +11,7 @@ Related pages: [the supervisor](../explanation/composants/superviseur.md), [the 
 ```mermaid
 flowchart LR
     N["Host browser<br/>127.0.0.1:5173"] --> F["ssh tunnel<br/>supervisor master"]
-    F -->|"boiste-direct<br/>port 2222"| G["guard<br/>127.0.0.1:2222"]
+    F -->|"la-boiste-direct<br/>port 2222"| G["guard<br/>127.0.0.1:2222"]
     G --> A["agent-sandbox<br/>server on 127.0.0.1:5173"]
     S["Supervisor<br/>every 5 s"] -.->|"reads /proc/net/tcp"| A
     S -.->|"opens or closes the relays"| F
@@ -21,8 +21,8 @@ Every 5 seconds, the supervisor reads the listeners of the agent-sandbox. It ope
 
 ## Before you start
 
-- The agent-sandbox is started (`ssh boiste` or `la-boiste up`). The supervisor is therefore running.
-- `mise run install` has written the SSH block: the forward uses the `boiste-direct` alias.
+- The agent-sandbox is started (`ssh la-boiste` or `la-boiste up`). The supervisor is therefore running.
+- `mise run install` has written the SSH block: the forward uses the `la-boiste-direct` alias.
 
 ## Forward a port
 

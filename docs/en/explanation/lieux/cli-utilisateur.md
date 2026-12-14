@@ -29,12 +29,12 @@ Setup and updates are `mise` tasks, not `la-boiste` commands: `mise run install`
 
 ## How the SSH connection starts everything
 
-The ssh block of `~/.ssh/config.d/boiste` defines two aliases:
+The ssh block of `~/.ssh/config.d/la-boiste` defines two aliases:
 
 | Alias           | Path                                                                                         | Use                         |
 | --------------- | -------------------------------------------------------------------------------------------- | --------------------------- |
 | `la-boiste`        | goes through `la-boiste ssh` (ProxyCommand), with `ControlMaster auto` and `ControlPersist 10m` | everyday use                |
-| `boiste-direct` | same target, without ProxyCommand or multiplexing                                            | the supervisor's port relay |
+| `la-boiste-direct` | same target, without ProxyCommand or multiplexing                                            | the supervisor's port relay |
 
 Both have the same identity: the `ssh/boiste` key and the `ssh/boiste-cert.pub` certificate, in the state folder.
 
@@ -82,7 +82,7 @@ See [About vMCP](../composants/vmcp.md).
 | ----------------------------------- | ---------------------------------------------------------------------------------- |
 | `<config>` (`~/.config/boiste`)     | `mcp.json`, `config.json`, `zot/`, `buildkit/`, `creds/`                           |
 | `<state>` (`~/.local/state/boiste`) | supervisor socket, lock and log, `vmcp/`, `share/`, `run/pki/`, `ssh/`, `secrets/` |
-| `~/.ssh/config.d/boiste`            | the ssh block                                                                      |
+| `~/.ssh/config.d/la-boiste`            | the ssh block                                                                      |
 
 `la-boiste` drives Docker with `docker compose`. It looks for `docker` in fixed locations, not in the `PATH`. It calls `gcloud` or `gh` for registry tokens. It runs `thv vmcp validate` in a throwaway container to validate `vmcp.yaml`.
 

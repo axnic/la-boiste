@@ -30,7 +30,7 @@ lag behind the code (`mettre-a-jour.md` still omits `upgrade:force`), and `.mise
 ## Status and troubleshooting
 
 - `bin/la-boiste status`: one line per check, `✗` is KO (exit code 1). Each line is explained in `docs/fr/how-to/diagnostiquer.md`.
-- Inside the sandbox, without an interactive session: `ssh boiste 'la-boiste-agent status'`, then `cat` the report it leaves in the sandbox's `/tmp`, if any.
+- Inside the sandbox, without an interactive session: `ssh la-boiste 'la-boiste-agent status'`, then `cat` the report it leaves in the sandbox's `/tmp`, if any.
 - Logs: `~/.local/state/boiste/supervisor.log`, `docker compose logs <service>` (agent-sandbox, vmcp, registry, buildkit, guard, docker).
 - `mcp <name> failing backend`: that MCP server does not run on the host. la-boiste never starts it.
 - Right after a change, a backend can show KO for a moment, or until the last SSH session closes (see below). Read the status again later.
@@ -81,7 +81,7 @@ A repo in mise format (`mise.toml` with `[dotfiles]` and `[tools]`), imported in
 ## Git and SSH
 
 - la-boiste does not configure git: the user's dotfiles do, or you set it inside the sandbox over SSH, e.g.
-  `ssh boiste 'git config --global user.name "<name>" && git config --global user.email "<email>"'` (kept in the `git-config` volume).
+  `ssh la-boiste 'git config --global user.name "<name>" && git config --global user.email "<email>"'` (kept in the `git-config` volume).
   Commit signing is the user's choice; configure it only on request.
 - `mise run ssh:config` rewrites the `la-boiste` ssh block; `mise run ssh:certificate:renew` renews the certificate (it lasts 365 days).
 - Details: `docs/fr/how-to/identite-git.md` and `certificat-ssh.md`.
@@ -93,7 +93,7 @@ A repo in mise format (`mise.toml` with `[dotfiles]` and `[tools]`), imported in
 2. `mise run upgrade` rebuilds the binaries and images, restarts the sandbox, and recreates the runtimes volume. With sessions open it
    refuses; `mise run upgrade:force` cuts them (ask unless already accepted). Passing `--force` to `upgrade` does nothing.
 3. The recreated runtimes volume drops what the agent installed by hand outside the image: say so.
-4. The supervisor keeps the old binary in memory: `bin/la-boiste down`, then `bin/la-boiste up` (or `ssh boiste`) so it runs the new one.
+4. The supervisor keeps the old binary in memory: `bin/la-boiste down`, then `bin/la-boiste up` (or `ssh la-boiste`) so it runs the new one.
 5. `bin/la-boiste status` to confirm.
 
 ## Stop, reset, uninstall
@@ -106,6 +106,6 @@ A repo in mise format (`mise.toml` with `[dotfiles]` and `[tools]`), imported in
   The repo, `.env` (so the dotfiles setting), the `Include` line of `~/.ssh/config`, the binaries in `bin/` and
   any custom `BOISTE_*` directories stay.
 - "Remove everything" is ambiguous: ask what they mean (full uninstall, or only a light clean with `runtimes:clean`) and whether
-  the sandbox holds unpushed work (`ssh boiste`, then `git status` in the repos under `~/work`). Then give the command `mise run uninstall`, ask them to run it in their own terminal and type
+  the sandbox holds unpushed work (`ssh la-boiste`, then `git status` in the repos under `~/work`). Then give the command `mise run uninstall`, ask them to run it in their own terminal and type
   `yes` there, and verify afterwards with read-only commands (`docker volume ls --filter name=boiste_`, `docker ps -a --filter name=la-boiste`, `ls` of the two
-  directories and of `~/.ssh/config.d/boiste`), then say what is left and how to remove it by hand if they want (the repo, `.env`, `bin/`).
+  directories and of `~/.ssh/config.d/la-boiste`), then say what is left and how to remove it by hand if they want (the repo, `.env`, `bin/`).

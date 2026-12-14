@@ -50,7 +50,7 @@ This task runs the steps below. The task file does not set their order, except `
 2. `grpc:ca`: creates the certificate authority for the link between the supervisor and the agent;
 3. `ssh:ca`: creates the host SSH certificate authority;
 4. `ssh:certificate:renew`: creates your SSH key and signs a 365-day certificate;
-5. `ssh:config`: writes the `~/.ssh/config.d/boiste` block;
+5. `ssh:config`: writes the `~/.ssh/config.d/la-boiste` block;
 6. `image:build`: builds the stack images (`docker compose build`), the vMCP one included. This step can take several minutes.
 
 The following message is printed before `image:build`, which runs after it:
@@ -107,7 +107,7 @@ If you read `Supervisor stopped: run la-boiste up.`, step 3 did not succeed.
 ## 5. Open the SSH session
 
 ```sh
-ssh boiste
+ssh la-boiste
 ```
 
 What happens?

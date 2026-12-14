@@ -70,7 +70,7 @@ The supervisor's calls to `la-boiste-agent` go over the network, with mTLS. See 
 
 ## Sessions
 
-Each `ssh boiste` connection goes through `la-boiste ssh`. This command opens a `Session` call and keeps it open as long as the connection lives. The supervisor counts these calls.
+Each `ssh la-boiste` connection goes through `la-boiste ssh`. This command opens a `Session` call and keeps it open as long as the connection lives. The supervisor counts these calls.
 
 When sshd does not respond, the supervisor starts the stack, then tells `la-boiste ssh` that it can relay.
 
@@ -143,7 +143,7 @@ Rules:
 - Only listeners held by a process of the `agent` user are relayed. A listener whose owner is unreadable is not relayed.
 - Processes whose executable matches `BOISTE_RELAY_IGNORE_EXE` are ignored (container variable, see `overlays/`).
 - A port already taken on the host is refused. The supervisor never replaces the host's server. The refusal is logged once. The port is retried at every relay round.
-- The ssh master goes through the `boiste-direct` alias (without ProxyCommand). It does not open a session on the supervisor.
+- The ssh master goes through the `la-boiste-direct` alias (without ProxyCommand). It does not open a session on the supervisor.
 - The ssh master writes its own log in `forward-master.log`.
 
 How-to: [Relay a port](../../how-to/relais-de-ports.md).

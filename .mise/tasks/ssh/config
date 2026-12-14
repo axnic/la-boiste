@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-#MISE description="Write the ssh Host boiste and boiste-direct block to ~/.ssh/config.d/boiste, overwriting it. Adds Include config.d/* at the top of ~/.ssh/config when it is missing"
-# Writes the Host boiste and boiste-direct block to ~/.ssh/config.d/boiste, overwriting it. Adds Include config.d/* at the
+#MISE description="Write the ssh Host la-boiste and la-boiste-direct block to ~/.ssh/config.d/la-boiste, overwriting it. Adds Include config.d/* at the top of ~/.ssh/config when it is missing"
+# Writes the Host la-boiste and la-boiste-direct block to ~/.ssh/config.d/la-boiste, overwriting it. Adds Include config.d/* at the
 # top of ~/.ssh/config when it is missing.
 set -eu
 
 root="${MISE_PROJECT_ROOT:-$PWD}"
 state="${BOISTE_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/boiste}"
 port="${BOISTE_SSH_PORT:-2222}"
-block="$HOME/.ssh/config.d/boiste"
+block="$HOME/.ssh/config.d/la-boiste"
 sshkey="$state/ssh/boiste"
 
 mkdir -p "$(dirname "$block")"
+# Before the rename, the block was config.d/boiste with the boiste.ctl socket: remove what the old version left.
+rm -f "$HOME/.ssh/config.d/boiste" "$HOME/.ssh/boiste.ctl"
 
 ident() {
   printf '  HostName 127.0.0.1\n  Port %s\n  User agent\n' "$port"
@@ -22,11 +24,11 @@ ident() {
 }
 
 {
-  printf 'Host boiste\n'
+  printf 'Host la-boiste\n'
   ident
   printf '  ProxyCommand %s/bin/la-boiste ssh %%h %%p\n' "$root"
-  printf '  ControlMaster auto\n  ControlPath ~/.ssh/boiste.ctl\n  ControlPersist 10m\n  ServerAliveInterval 30\n\n'
-  printf 'Host boiste-direct\n'
+  printf '  ControlMaster auto\n  ControlPath ~/.ssh/la-boiste.ctl\n  ControlPersist 10m\n  ServerAliveInterval 30\n\n'
+  printf 'Host la-boiste-direct\n'
   ident
 } >"$block.new"
 mv "$block.new" "$block"

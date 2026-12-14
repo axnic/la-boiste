@@ -25,7 +25,7 @@ The repository is imported when the image is built. Details are in [Apply a dotf
 ## Way 2: directly in the agent-sandbox
 
 ```sh
-ssh boiste 'git config --global user.name "Ana" && git config --global user.email "ana@example.org"'
+ssh la-boiste 'git config --global user.name "Ana" && git config --global user.email "ana@example.org"'
 ```
 
 ## Where the git config lives
@@ -39,7 +39,7 @@ While `user.name` or `user.email` is not set, the last line of the login banner 
 ## Check
 
 ```sh
-ssh boiste 'git config --global user.name && git config --global user.email'
+ssh la-boiste 'git config --global user.name && git config --global user.email'
 ```
 
 The check of the loaded key stays on the host: `ssh-add -L` must print at least one key.

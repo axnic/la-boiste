@@ -1,6 +1,6 @@
 # Surcharge : utiliser Orca comme client
 
-Cette surcharge branche [Orca](https://github.com/stablyai/orca) sur l'agent-sandbox. la-boiste n'a pas besoin d'Orca : un `ssh boiste` dans un terminal, ou n'importe quel IDE qui sait se connecter en SSH, suffit.
+Cette surcharge branche [Orca](https://github.com/stablyai/orca) sur l'agent-sandbox. la-boiste n'a pas besoin d'Orca : un `ssh la-boiste` dans un terminal, ou n'importe quel IDE qui sait se connecter en SSH, suffit.
 
 Pages liées : [le fichier compose](../../docs/fr/reference/compose.md), [le relais de ports](../../docs/fr/how-to/relais-de-ports.md), [les dotfiles](../../docs/fr/how-to/dotfiles.md), [remise à zéro et désinstallation](../../docs/fr/how-to/remise-a-zero-et-desinstallation.md).
 

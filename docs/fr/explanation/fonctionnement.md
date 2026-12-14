@@ -163,7 +163,7 @@ Une commande de `la-boiste` ne lance jamais de shell dans l'agent-sandbox. Elle 
 flowchart TD
   subgraph HOTE ["Hôte"]
     cmd["la-boiste up, down, status, mcp, registry, wake"]
-    sshc["ssh boiste"]
+    sshc["ssh la-boiste"]
     proxy["la-boiste ssh (ProxyCommand)"]
     sup["superviseur"]
     comp["docker compose"]
@@ -211,7 +211,7 @@ flowchart LR
   end
   ext["registres externes"]
   navigateur --> sup
-  sup -->|"ssh -L vers boiste-direct"| dev
+  sup -->|"ssh -L vers la-boiste-direct"| dev
   cfg -->|"monté en lecture seule"| zot
   sandbox -->|"registry:5000, lecture"| zot
   bk -->|"registry:5000, lecture"| zot

@@ -45,7 +45,7 @@ La tâche liste d'abord les volumes qui vont disparaître, dont `agent-work` (le
 - les conteneurs, les volumes et les images locales du projet ;
 - l'état (`~/.local/state/boiste`) : la CA SSH, la CA du lien gRPC et les certificats ;
 - la config (`~/.config/boiste`) : `mcp.json`, `config.json`, les fichiers de zot, `buildkit/` (`buildkitd.toml`) et les jetons personnels ;
-- le bloc ssh `~/.ssh/config.d/boiste`.
+- le bloc ssh `~/.ssh/config.d/la-boiste`.
 
 Le dépôt et `.env` restent. La ligne `Include config.d/*` de `~/.ssh/config` reste aussi.
 

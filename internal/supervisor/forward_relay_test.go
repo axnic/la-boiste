@@ -51,7 +51,7 @@ func newForwarder(t *testing.T) (*Forwarder, *fakeSSH, *[]string) {
 
 	var logs []string
 
-	f := NewForwarder("boiste-direct", filepath.Join(t.TempDir(), "forward.sock"), ssh.run, func(format string, args ...any) {
+	f := NewForwarder("la-boiste-direct", filepath.Join(t.TempDir(), "forward.sock"), ssh.run, func(format string, args ...any) {
 		logs = append(logs, fmt.Sprintf(format, args...))
 	})
 
@@ -88,7 +88,7 @@ func TestSyncStartsMasterAndRelays(t *testing.T) {
 		t.Fatalf("master started %d times, want 1: %v", ssh.count("-f -N -M"), ssh.calls)
 	}
 
-	if ssh.count("-O forward -L "+spec(p)+" boiste-direct") != 1 {
+	if ssh.count("-O forward -L "+spec(p)+" la-boiste-direct") != 1 {
 		t.Fatalf("relay of %d missing: %v", p, ssh.calls)
 	}
 
@@ -220,7 +220,7 @@ func TestStaleMasterIsExitedFirst(t *testing.T) {
 }
 
 func TestMasterStartFailureIsReturned(t *testing.T) {
-	f := NewForwarder("boiste-direct", filepath.Join(t.TempDir(), "forward.sock"), func(args ...string) (exec.Result, error) {
+	f := NewForwarder("la-boiste-direct", filepath.Join(t.TempDir(), "forward.sock"), func(args ...string) (exec.Result, error) {
 		if slices.Contains(args, "-M") {
 			return exec.Result{Code: 255, Stderr: "Connection refused"}, nil
 		}

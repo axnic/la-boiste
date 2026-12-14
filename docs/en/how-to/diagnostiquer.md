@@ -17,7 +17,7 @@ The command queries the supervisor. It prints one line per check. It exits with 
 | Line read                                                   | What to do                                                                                                                                                                                                                         |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Supervisor stopped: run la-boiste up.`                        | No supervisor answers. Run `la-boiste up`. If it does not start, `la-boiste up` itself shows the last 8 lines of `~/.local/state/boiste/supervisor.log`, each preceded by its date `[AAAA-MM-JJ HH:MM:SS]`. For the rest, read the file. |
-| `✗ agent-sandbox  stopped`                                  | Run `la-boiste up`, or open `ssh boiste`.                                                                                                                                                                                             |
+| `✗ agent-sandbox  stopped`                                  | Run `la-boiste up`, or open `ssh la-boiste`.                                                                                                                                                                                             |
 | `✗ registry  stopped`                                       | Run `la-boiste up`.                                                                                                                                                                                                                   |
 | `✗ mcp <name>  vMCP: failing backend`                       | The MCP server `<name>` does not answer. Start it on the host. The *la-boiste* never restarts it.                                                                                                                                     |
 | `✗ mcp <name>  vMCP unreachable from the agent-sandbox ...` | The vMCP does not answer. Run `la-boiste up`.                                                                                                                                                                                         |
@@ -29,7 +29,7 @@ When the agent server has been KO for 10 checks in a row, the supervisor recreat
 
 ## Read the state from the inside
 
-In the agent-sandbox (`ssh boiste`):
+In the agent-sandbox (`ssh la-boiste`):
 
 ```sh
 la-boiste-agent status

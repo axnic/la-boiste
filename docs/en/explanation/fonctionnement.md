@@ -163,7 +163,7 @@ A `la-boiste` command never starts a shell in the agent-sandbox. It goes through
 flowchart TD
   subgraph HOST ["Host"]
     cmd["la-boiste up, down, status, mcp, registry, wake"]
-    sshc["ssh boiste"]
+    sshc["ssh la-boiste"]
     proxy["la-boiste ssh (ProxyCommand)"]
     sup["supervisor"]
     comp["docker compose"]
@@ -211,7 +211,7 @@ flowchart LR
   end
   ext["external registries"]
   navigateur --> sup
-  sup -->|"ssh -L to boiste-direct"| dev
+  sup -->|"ssh -L to la-boiste-direct"| dev
   cfg -->|"mounted read-only"| zot
   sandbox -->|"registry:5000, read"| zot
   bk -->|"registry:5000, read"| zot

@@ -38,7 +38,7 @@ func TestResolvePathsOverrides(t *testing.T) {
 		ZotDir: cfg + "/zot", BuildKitDir: cfg + "/buildkit", CredsDir: cfg + "/creds", State: state, Share: state + "/share",
 		VMCPDir: state + "/vmcp", VMCPYaml: state + "/vmcp/vmcp.yaml",
 		SupervisorLog: state + "/supervisor.log",
-		SSHBlock:      "/h/.ssh/config.d/boiste",
+		SSHBlock:      "/h/.ssh/config.d/la-boiste",
 		CACert:        state + "/run/pki/ca.crt", CAKey: state + "/run/pki/ca.key",
 	}
 	if p != defaults {

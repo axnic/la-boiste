@@ -26,7 +26,7 @@ L'inactivité et `la-boiste down` mènent tous deux à l'état éteinte : ils co
 ```mermaid
 stateDiagram-v2
   [*] --> Eteinte
-  Eteinte --> Allumee: ssh boiste ou la-boiste up
+  Eteinte --> Allumee: ssh la-boiste ou la-boiste up
   Allumee --> Eteinte: inactivité ou la-boiste down
   Allumee --> Allumee: la-boiste up (conteneurs recréés)
   Allumee --> Eteinte: arrêt de Docker ou de l'hôte

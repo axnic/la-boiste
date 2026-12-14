@@ -25,8 +25,8 @@ Chaque ligne est une promesse faite à l'utilisateur. L'identifiant (F02 à F47)
 | ID  | Fonctionnalité         | Promesse testée                                                                                                                              | Spec                                                                  | Statut             |
 | --- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------ |
 | F02 | install                | `mise run install` crée les dossiers d'état, le dossier vMCP en 0700, un `mcp.json` vide en 0600                                              | `010-install`                                                         | couvert            |
-| F03 | install ssh            | `mise run install` écrit le bloc `~/.ssh/config.d/boiste` (ProxyCommand `la-boiste ssh`, ControlPersist)                                        | `010-install`                                                         | couvert            |
-| F47 | ssh:config             | `ssh:config` écrase le bloc `config.d/boiste` et ajoute `Include config.d/*` en tête de `~/.ssh/config` une seule fois                       | `010-install`                                                         | couvert            |
+| F03 | install ssh            | `mise run install` écrit le bloc `~/.ssh/config.d/la-boiste` (ProxyCommand `la-boiste ssh`, ControlPersist)                                        | `010-install`                                                         | couvert            |
+| F47 | ssh:config             | `ssh:config` écrase le bloc `config.d/la-boiste` et ajoute `Include config.d/*` en tête de `~/.ssh/config` une seule fois                       | `010-install`                                                         | couvert            |
 | F48 | dotfiles privés en ssh | le build de l'image clone `DOTFILES_REPO` en ssh par l'agent ssh transmis (`build.ssh`), sans clé dans l'image ; sans agent, le build échoue | `087-dotfiles-ssh` (dépôt de test `E2E_DOTFILES_SSH_REPO`, non lancé) | couvert, non lancé |
 
 ### MCP : liens, configuration et vMCP
@@ -50,7 +50,7 @@ Chaque ligne est une promesse faite à l'utilisateur. L'identifiant (F02 à F47)
 | F05 | up                  | `up` construit, démarre l'agent-sandbox et le vMCP, et l'agent-sandbox devient healthy         | `030-sandbox-up`            | couvert |
 | F06 | down                | `down` arrête l'agent-sandbox et le vMCP, puis tue le superviseur ; l'agent-sandbox est arrêté | `090-down`                  | couvert |
 | F07 | upgrade             | `mise run upgrade` recompile les binaires, reconstruit l'image, et recrée l'agent-sandbox      | `085-upgrade`               | couvert |
-| F08 | réveil à froid      | `ssh boiste` démarre un agent-sandbox arrêté, puis ouvre la session                            | `060-reveil`                | couvert |
+| F08 | réveil à froid      | `ssh la-boiste` démarre un agent-sandbox arrêté, puis ouvre la session                            | `060-reveil`                | couvert |
 | F09 | réveils concurrents | trois `ssh` simultanés à froid ne démarrent l'agent-sandbox qu'une fois                        | `060-reveil`                | couvert |
 | F45 | volumes persistants | `down` garde les volumes ; la clé d'hôte ssh et la config git de l'agent survivent à un arrêt et une recréation | `090-down`, `055-identite-git` | couvert |
 

@@ -32,7 +32,7 @@ import (
 )
 
 // forwardHost is the ssh alias of the agent-sandbox without ProxyCommand: the supervisor runs only while the agent-sandbox is up.
-const forwardHost = "boiste-direct"
+const forwardHost = "la-boiste-direct"
 
 // sshTimeout bounds one ssh call of the port relay: a master that cannot reach the agent-sandbox must not hold the supervisor.
 const sshTimeout = 30 * time.Second

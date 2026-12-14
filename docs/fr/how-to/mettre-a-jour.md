@@ -48,7 +48,7 @@ Le superviseur reste en marche pendant la mise à jour. Il garde donc l'ancien b
 la-boiste down
 ```
 
-Puis ouvre `ssh boiste` ou lance `la-boiste up`. Un nouveau superviseur démarre.
+Puis ouvre `ssh la-boiste` ou lance `la-boiste up`. Un nouveau superviseur démarre.
 
 ## Reconstruire sans retélécharger les images de base
 

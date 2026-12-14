@@ -30,7 +30,7 @@ mise trust
 mise install
 mise run build
 mise run install
-ssh boiste
+ssh la-boiste
 ```
 
 - `git clone` récupère le dépôt dans `~/.local/share/la-boiste`, l'emplacement standard des données d'applications sous Linux et macOS. `cd` s'y place.
@@ -39,10 +39,10 @@ ssh boiste
 - `mise run build` compile les deux binaires : `bin/la-boiste`, qui gère la connexion SSH, et `bin/la-boiste-agent`, qui tourne
   dans le conteneur.
 - `mise run install` prépare le poste : dossiers d'état, autorités de certificats (gRPC et SSH), certificat, identité
-  git, puis construit l'image du conteneur. Il crée le lien `~/.local/bin/la-boiste` vers `bin/la-boiste`, qui met la commande sur le PATH. Il écrit l'alias `la-boiste` dans `~/.ssh/config.d/boiste` et ajoute
+  git, puis construit l'image du conteneur. Il crée le lien `~/.local/bin/la-boiste` vers `bin/la-boiste`, qui met la commande sur le PATH. Il écrit l'alias `la-boiste` dans `~/.ssh/config.d/la-boiste` et ajoute
   `Include config.d/*` en tête de `~/.ssh/config` s'il manque. C'est la seule étape qui touche à votre configuration SSH.
   Elle peut être relancée.
-- `ssh boiste` ouvre une session dans l'agent. Si la pile n'est pas démarrée, la commande la démarre avant de se
+- `ssh la-boiste` ouvre une session dans l'agent. Si la pile n'est pas démarrée, la commande la démarre avant de se
   connecter.
 
 Le parcours pas à pas, avec ce qu'il faut vérifier à chaque étape, est dans le [tutoriel](docs/fr/tutorial/premier-demarrage.md).

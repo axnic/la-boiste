@@ -50,7 +50,7 @@ Cette tâche lance les étapes ci-dessous. Le fichier de tâches ne fixe pas leu
 2. `grpc:ca` : crée l'autorité de certification du lien entre le superviseur et l'agent ;
 3. `ssh:ca` : crée l'autorité de certification SSH de l'hôte ;
 4. `ssh:certificate:renew` : crée votre clé SSH et signe un certificat de 365 jours ;
-5. `ssh:config` : écrit le bloc `~/.ssh/config.d/boiste` ;
+5. `ssh:config` : écrit le bloc `~/.ssh/config.d/la-boiste` ;
 6. `image:build` : construit les images de la pile (`docker compose build`), celle du vMCP comprise. Cette étape peut durer plusieurs minutes.
 
 Le message suivant s'affiche avant `image:build`, qui tourne après lui :
@@ -107,7 +107,7 @@ Si vous lisez `Superviseur arrêté : lancer la-boiste up.`, l'étape 3 n'a pas 
 ## 5. Ouvrir la session SSH
 
 ```sh
-ssh boiste
+ssh la-boiste
 ```
 
 Que se passe-t-il ?

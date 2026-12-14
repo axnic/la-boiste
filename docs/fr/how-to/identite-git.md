@@ -25,7 +25,7 @@ Le dépôt est importé à la construction de l'image. Le détail est dans [Appl
 ## Voie 2 : directement dans l'agent-sandbox
 
 ```sh
-ssh boiste 'git config --global user.name "Ana" && git config --global user.email "ana@example.org"'
+ssh la-boiste 'git config --global user.name "Ana" && git config --global user.email "ana@example.org"'
 ```
 
 ## Où vit la config git
@@ -39,7 +39,7 @@ Tant que `user.name` ou `user.email` ne sont pas réglés, la dernière ligne de
 ## Vérifier
 
 ```sh
-ssh boiste 'git config --global user.name && git config --global user.email'
+ssh la-boiste 'git config --global user.name && git config --global user.email'
 ```
 
 Le contrôle de la clé chargée reste sur l'hôte : `ssh-add -L` doit afficher au moins une clé.

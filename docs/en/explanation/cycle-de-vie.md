@@ -26,7 +26,7 @@ Idle shutdown and `la-boiste down` both lead to the off state: they stop all the
 ```mermaid
 stateDiagram-v2
   [*] --> Off
-  Off --> On: ssh boiste or la-boiste up
+  Off --> On: ssh la-boiste or la-boiste up
   On --> Off: idle or la-boiste down
   On --> On: la-boiste up (containers recreated)
   On --> Off: Docker or the host stops

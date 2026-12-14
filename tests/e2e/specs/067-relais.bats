@@ -78,7 +78,7 @@ teardown() {
 }
 
 @test "le tunnel du relais répond sur forward.sock, et le superviseur tourne en fin de spec" {
-  run ssh -F "$HOME/.ssh/config" -S "$BOISTE_STATE/forward.sock" -O check boiste-direct
+  run ssh -F "$HOME/.ssh/config" -S "$BOISTE_STATE/forward.sock" -O check la-boiste-direct
   [ "$status" -eq 0 ]
   supervisor_up
 }

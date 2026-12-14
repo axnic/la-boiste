@@ -53,7 +53,7 @@ func ResolvePaths(env Env, home, exe string) (Paths, error) {
 		VMCPDir:       filepath.Join(state, "vmcp"),
 		VMCPYaml:      VMCPYaml(state),
 		SupervisorLog: filepath.Join(state, "supervisor.log"),
-		SSHBlock:      filepath.Join(home, ".ssh", "config.d", "boiste"),
+		SSHBlock:      filepath.Join(home, ".ssh", "config.d", "la-boiste"),
 		CACert:        filepath.Join(PKIDir(state), "ca.crt"),
 		CAKey:         filepath.Join(PKIDir(state), "ca.key"),
 	}

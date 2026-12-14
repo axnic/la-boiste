@@ -23,7 +23,7 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [fichi
 | [`grpc:ca`](#grpcca)                            | CA du lien gRPC.                                                            |
 | [`ssh:ca`](#sshca)                              | CA SSH de l'hôte.                                                           |
 | [`ssh:certificate:renew`](#sshcertificaterenew) | Clé et certificat SSH de l'utilisateur.                                     |
-| [`ssh:config`](#sshconfig)                      | Bloc ssh `la-boiste` et `boiste-direct`.                                       |
+| [`ssh:config`](#sshconfig)                      | Bloc ssh `la-boiste` et `la-boiste-direct`.                                       |
 | [`runtimes:clean`](#runtimesclean)              | Supprime le volume des runtimes et relance l'agent-sandbox depuis l'image.
 | [`image:build`](#imagebuild)                    | Construit les images de la pile (`docker compose build`), vMCP compris.     |
 | [`uninstall`](#uninstall)                       | Supprime la pile, l'état, la config et le bloc ssh.                         |
@@ -80,7 +80,7 @@ Dépend de `build:agent`. Lance `docker compose build` : toutes les images de la
 
 ## uninstall
 
-Liste les volumes `boiste*` qui vont disparaître (dont `agent-work`, le travail de l'agent), puis demande de taper `yes`. Sans cette réponse, la tâche s'arrête (« Cancelled. »). `mise run uninstall -- --yes` saute la question, pour un script. Elle supprime ensuite les conteneurs, les volumes et les images locales (`docker compose down --volumes --remove-orphans --rmi local`), l'état, la config, `~/.ssh/config.d/boiste`, le socket `~/.ssh/boiste.ctl`, et l'entrée `[127.0.0.1]:<port>` de `~/.ssh/known_hosts` (sinon la réinstallation refuse la nouvelle clé d'hôte). Le lien `~/.local/bin/la-boiste` part s'il pointe sur ce dépôt. Le dépôt et `.env` restent. Elle refuse un chemin d'état ou de config suspect.
+Liste les volumes `boiste*` qui vont disparaître (dont `agent-work`, le travail de l'agent), puis demande de taper `yes`. Sans cette réponse, la tâche s'arrête (« Cancelled. »). `mise run uninstall -- --yes` saute la question, pour un script. Elle supprime ensuite les conteneurs, les volumes et les images locales (`docker compose down --volumes --remove-orphans --rmi local`), l'état, la config, `~/.ssh/config.d/la-boiste`, le socket `~/.ssh/la-boiste.ctl`, et l'entrée `[127.0.0.1]:<port>` de `~/.ssh/known_hosts` (sinon la réinstallation refuse la nouvelle clé d'hôte). Le lien `~/.local/bin/la-boiste` part s'il pointe sur ce dépôt. Le dépôt et `.env` restent. Elle refuse un chemin d'état ou de config suspect.
 
 ## `setup:dirs`
 
@@ -126,7 +126,7 @@ Signature : `ssh-keygen -s <état>/secrets/ssh-ca -I boiste-user -n agent -V +36
 
 ## `ssh:config`
 
-Écrit `~/.ssh/config.d/boiste` (0644) en l'écrasant à chaque passe, sans copie `.bak`. Contenu : voir [fichiers-d-etat.md](fichiers-d-etat.md#bloc-ssh). Le port est `BOISTE_SSH_PORT`, sinon `2222`. Le `ProxyCommand` pointe vers `<dépôt>/bin/la-boiste`.
+Écrit `~/.ssh/config.d/la-boiste` (0644) en l'écrasant à chaque passe, sans copie `.bak`. Contenu : voir [fichiers-d-etat.md](fichiers-d-etat.md#bloc-ssh). Le port est `BOISTE_SSH_PORT`, sinon `2222`. Le `ProxyCommand` pointe vers `<dépôt>/bin/la-boiste`.
 
 Ensuite la tâche regarde `~/.ssh/config`. S'il ne contient aucune ligne `Include ...config.d...`, elle ajoute `Include config.d/*` en tête du fichier (ou crée le fichier en 0600). Le reste du fichier n'est pas modifié. Si `bin/la-boiste` n'existe pas, un avertissement le dit sur stderr : lancer `mise run build`.
 

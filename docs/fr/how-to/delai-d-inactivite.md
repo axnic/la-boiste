@@ -17,7 +17,7 @@ Il arrête l'agent-sandbox, le vMCP, `guard`, le registre et BuildKit. Le superv
 
 ## Avant de commencer
 
-Le superviseur lit `BOISTE_IDLE_MINUTES` une seule fois, au démarrage. Il reçoit l'environnement du processus qui le lance : `ssh boiste`, `la-boiste wake` ou `la-boiste up`.
+Le superviseur lit `BOISTE_IDLE_MINUTES` une seule fois, au démarrage. Il reçoit l'environnement du processus qui le lance : `ssh la-boiste`, `la-boiste wake` ou `la-boiste up`.
 
 Un superviseur déjà en marche garde sa valeur.
 
@@ -35,7 +35,7 @@ Un superviseur déjà en marche garde sa valeur.
    la-boiste down
    ```
 
-3. Relancez avec `ssh boiste` ou `la-boiste up`.
+3. Relancez avec `ssh la-boiste` ou `la-boiste up`.
 
 La valeur est un entier supérieur ou égal à 0. Une autre valeur fait échouer le superviseur avec ce message dans `supervisor.log` :
 

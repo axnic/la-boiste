@@ -47,7 +47,7 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [tâch
 | `<config>/zot/htpasswd`            | `registry add`, `registry remove`, `up`                                                                     | zot                                       | 0600                              | texte, vide            |
 | `<config>/buildkit/buildkitd.toml` | `registry add`, `registry remove`, `up`                                                                     | BuildKit (dossier monté en lecture seule) | 0644                              | TOML, généré           |
 | `<config>/creds/<hôte>`            | `registry add --creds static`, `registry token`                                                             | `registry refresh`, `registry status`     | 0600 (dossier 0700)               | texte                  |
-| `~/.ssh/config.d/boiste`           | `mise run ssh:config`                                                                                       | ssh                                       | 0644                              | config ssh             |
+| `~/.ssh/config.d/la-boiste`           | `mise run ssh:config`                                                                                       | ssh                                       | 0644                              | config ssh             |
 | `<dépôt>/.env`                     | `mise run dotfiles:set`, `dotfiles:unset`                                                                    | compose                                   | 0600                              | `CLE="valeur"`         |
 | `<dépôt>/compose.override.yaml`    | l'utilisateur                                                                                               | compose, `la-boiste`                         |                                   | YAML                   |
 
@@ -216,12 +216,12 @@ Le superviseur et le serveur de l'agent s'émettent chacun un certificat de 6 he
 
 ## Bloc ssh
 
-`~/.ssh/config.d/boiste` définit deux hôtes.
+`~/.ssh/config.d/la-boiste` définit deux hôtes.
 
 | Hôte            | Contenu                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `la-boiste`        | `HostName 127.0.0.1`, `Port <BOISTE_SSH_PORT ou 2222>`, `User agent`, `IdentityFile <état>/ssh/boiste`, `CertificateFile <état>/ssh/boiste-cert.pub`, `IdentitiesOnly yes`, `ForwardAgent yes`, `StrictHostKeyChecking accept-new`, `ProxyCommand <dépôt>/bin/la-boiste ssh %h %p`, `ControlMaster auto`, `ControlPath ~/.ssh/boiste.ctl`, `ControlPersist 10m`, `ServerAliveInterval 30`. |
-| `boiste-direct` | Les mêmes lignes d'identité, sans `ProxyCommand` ni multiplexage. Le superviseur l'utilise pour le relais de ports.                                                                                                                                                                                                                                                                     |
+| `la-boiste`        | `HostName 127.0.0.1`, `Port <BOISTE_SSH_PORT ou 2222>`, `User agent`, `IdentityFile <état>/ssh/boiste`, `CertificateFile <état>/ssh/boiste-cert.pub`, `IdentitiesOnly yes`, `ForwardAgent yes`, `StrictHostKeyChecking accept-new`, `ProxyCommand <dépôt>/bin/la-boiste ssh %h %p`, `ControlMaster auto`, `ControlPath ~/.ssh/la-boiste.ctl`, `ControlPersist 10m`, `ServerAliveInterval 30`. |
+| `la-boiste-direct` | Les mêmes lignes d'identité, sans `ProxyCommand` ni multiplexage. Le superviseur l'utilise pour le relais de ports.                                                                                                                                                                                                                                                                     |
 
 Le bloc ne nomme aucun `IdentityAgent`. L'agent SSH de l'hôte est transmis (`ForwardAgent yes`) pour pousser. Non vérifié sous Linux.
 

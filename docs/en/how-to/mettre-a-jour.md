@@ -48,7 +48,7 @@ The supervisor keeps running during the update. It therefore keeps the old binar
 la-boiste down
 ```
 
-Then open `ssh boiste` or run `la-boiste up`. A new supervisor starts.
+Then open `ssh la-boiste` or run `la-boiste up`. A new supervisor starts.
 
 ## Rebuild without downloading the base images again
 

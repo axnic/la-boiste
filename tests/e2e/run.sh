@@ -188,7 +188,7 @@ cleanup() {
 		# la-boiste down stops the e2e containers (its environment is the e2e one) and ends the supervisor of the e2e state.
 		if [ -x "${E2E_BOISTE:-}" ]; then "$E2E_BOISTE" down >/dev/null 2>&1; fi
 		# The relay's ssh master, when the supervisor left it.
-		ssh -F "$TMP/home/.ssh/config" -S "$TMP/state/forward.sock" -O exit boiste-direct >/dev/null 2>&1
+		ssh -F "$TMP/home/.ssh/config" -S "$TMP/state/forward.sock" -O exit la-boiste-direct >/dev/null 2>&1
 		# The whole e2e project, volumes and the images it built included. Never without -p.
 		compose_e2e down -v --remove-orphans --rmi local >/dev/null 2>&1
 		docker rmi "$E2E_VMCP_IMAGE" >/dev/null 2>&1

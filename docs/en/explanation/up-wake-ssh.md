@@ -10,7 +10,7 @@ Related pages: [lifecycle](cycle-de-vie.md), [component interactions](interactio
 | ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | `la-boiste up`   | you                                 | Builds the images, then starts the stack: agent-sandbox, registry, and vMCP if there are backends. | It relays no connection.                         |
 | `la-boiste wake` | you, or a script                    | Starts the supervisor if it is not running, then restarts its idle timer.                          | It does not start the agent-sandbox.             |
-| `la-boiste ssh`  | the `ProxyCommand` of the ssh block | Opens a session, starts the agent-sandbox if needed, then relays the connection.                   | You do not run it by hand: you run `ssh boiste`. |
+| `la-boiste ssh`  | the `ProxyCommand` of the ssh block | Opens a session, starts the agent-sandbox if needed, then relays the connection.                   | You do not run it by hand: you run `ssh la-boiste`. |
 
 ## `up`: build and start the stack
 
@@ -32,7 +32,7 @@ Reference page: [`la-boiste wake`](../reference/ux/wake.md).
 
 ## `ssh`: open a session
 
-- `la-boiste ssh` is called by the `ProxyCommand` of the ssh block. You type `ssh boiste`, and ssh runs it.
+- `la-boiste ssh` is called by the `ProxyCommand` of the ssh block. You type `ssh la-boiste`, and ssh runs it.
 - It checks the SSH certificate, then starts the supervisor if it is not running.
 - It opens a session on the supervisor for the whole length of the connection. An open session keeps the agent-sandbox on.
 - If sshd does not answer, the supervisor starts the agent-sandbox and waits for sshd, up to 180 seconds. Two steps are then shown on stderr, each with a spinner: `Starting the agent-sandbox`, then `Waiting for sshd`. stdout stays reserved for the SSH stream.
@@ -47,6 +47,6 @@ Reference page: [`la-boiste ssh`](../reference/ux/ssh.md).
 flowchart TD
   Q{"What do you want to do?"}
   Q -->|"install or change the stack"| UP["la-boiste up"]
-  Q -->|"open a terminal in the agent-sandbox"| SSH["ssh boiste<br/>(calls la-boiste ssh)"]
+  Q -->|"open a terminal in the agent-sandbox"| SSH["ssh la-boiste<br/>(calls la-boiste ssh)"]
   Q -->|"avoid the stop when idle"| WAKE["la-boiste wake"]
 ```

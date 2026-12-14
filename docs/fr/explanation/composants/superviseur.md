@@ -70,7 +70,7 @@ Les appels du superviseur vers `la-boiste-agent` passent par le réseau, en mTLS
 
 ## Les sessions
 
-Chaque connexion `ssh boiste` passe par `la-boiste ssh`. Cette commande ouvre un appel `Session` et le garde ouvert tant que la connexion vit. Le superviseur compte ces appels.
+Chaque connexion `ssh la-boiste` passe par `la-boiste ssh`. Cette commande ouvre un appel `Session` et le garde ouvert tant que la connexion vit. Le superviseur compte ces appels.
 
 Quand sshd ne répond pas, le superviseur démarre la pile, puis dit à `la-boiste ssh` qu'il peut relayer.
 
@@ -143,7 +143,7 @@ Règles :
 - Seules les écoutes tenues par un processus de l'utilisateur `agent` sont relayées. Une écoute dont le propriétaire est illisible n'est pas relayée.
 - Les processus dont l'exécutable correspond à `BOISTE_RELAY_IGNORE_EXE` sont ignorés (variable du conteneur, voir `overlays/`).
 - Un port déjà pris sur l'hôte est refusé. Le superviseur ne remplace jamais le serveur de l'hôte. Le refus est journalisé une fois. Le port est réessayé à chaque tour du relais.
-- Le maître ssh passe par l'alias `boiste-direct` (sans ProxyCommand). Il n'ouvre pas de session sur le superviseur.
+- Le maître ssh passe par l'alias `la-boiste-direct` (sans ProxyCommand). Il n'ouvre pas de session sur le superviseur.
 - Le maître ssh écrit son propre journal dans `forward-master.log`.
 
 Mode d'emploi : [Relayer un port](../../how-to/relais-de-ports.md).

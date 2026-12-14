@@ -44,7 +44,7 @@ Never ask the user to paste a token, a password or a key in the chat: those go t
 
 ## 3. Install
 
-Tell the user first that the install also edits `~/.ssh/config` (it adds an `Include config.d/*` line and writes `~/.ssh/config.d/boiste`).
+Tell the user first that the install also edits `~/.ssh/config` (it adds an `Include config.d/*` line and writes `~/.ssh/config.d/la-boiste`).
 
 ```sh
 mise install
@@ -80,23 +80,23 @@ bin/la-boiste status
 Then git, if the user chose to set it now (the config lives in the sandbox's `git-config` volume and survives recreations):
 
 ```sh
-ssh boiste 'git config --global user.name "<name>" && git config --global user.email "<email>"'
+ssh la-boiste 'git config --global user.name "<name>" && git config --global user.email "<email>"'
 ```
 
 Commit signing is the user's choice and not set by la-boiste: configure it (`gpg.format ssh`, `user.signingkey`, `commit.gpgsign`) only if they ask.
 
 A line starting with `✗` is KO: explain it with `docs/fr/how-to/diagnostiquer.md`. Two lines are normal: `– vmcp no MCP linked`
 when no server is linked, and an MCP server `failing backend`, which means that server is not running on the host (la-boiste never
-starts it). Then check from inside the sandbox, which you can do since it is a plain command over SSH: `ssh boiste 'la-boiste-agent status'`, and `cat` the
-report the status leaves in the sandbox's `/tmp` if there is one (`ssh boiste 'ls -t /tmp'`). Show the user what it says. You cannot hold an
-interactive session, so invite them to open one themselves with `ssh boiste` afterwards.
+starts it). Then check from inside the sandbox, which you can do since it is a plain command over SSH: `ssh la-boiste 'la-boiste-agent status'`, and `cat` the
+report the status leaves in the sandbox's `/tmp` if there is one (`ssh la-boiste 'ls -t /tmp'`). Show the user what it says. You cannot hold an
+interactive session, so invite them to open one themselves with `ssh la-boiste` afterwards.
 
 ## 6. Wrap up
 
 Finish with a short, human summary, not a bare list:
 
 - what was installed and where (binaries, state and config directories, ssh block, images) and the choices made;
-- how to use it: `ssh boiste` starts the stack when needed, and the sandbox stops by itself after 30 minutes without a session
+- how to use it: `ssh la-boiste` starts the stack when needed, and the sandbox stops by itself after 30 minutes without a session
   (`docs/fr/how-to/delai-d-inactivite.md`);
 - a security reminder: while a session is open, the agent can ask the host's SSH agent for signatures, so keep per-signature
   confirmation enabled in that agent;

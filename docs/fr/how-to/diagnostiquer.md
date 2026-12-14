@@ -17,7 +17,7 @@ La commande interroge le superviseur. Elle affiche une ligne par contrôle. Elle
 | Ligne lue                                                  | Que faire                                                                                                                                                                                                                                                 |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Superviseur arrêté : lancer la-boiste up.`                   | Aucun superviseur ne répond. Lancez `la-boiste up`. S'il ne démarre pas, `la-boiste up` montre lui-même les 8 dernières lignes de `~/.local/state/boiste/supervisor.log`, chacune précédée de sa date `[AAAA-MM-JJ HH:MM:SS]`. Pour le reste, lisez le fichier. |
-| `✗ agent-sandbox  arrêté`                                  | Lancez `la-boiste up`, ou ouvrez `ssh boiste`.                                                                                                                                                                                                               |
+| `✗ agent-sandbox  arrêté`                                  | Lancez `la-boiste up`, ou ouvrez `ssh la-boiste`.                                                                                                                                                                                                               |
 | `✗ registry  arrêté`                                       | Lancez `la-boiste up`.                                                                                                                                                                                                                                       |
 | `✗ mcp <nom>  vMCP : backend défaillant`                   | Le serveur MCP `<nom>` ne répond pas. Démarre-le sur l'hôte. la-boiste ne le relance jamais.                                                                                                                                                                 |
 | `✗ mcp <nom>  vMCP injoignable depuis l'agent-sandbox ...` | Le vMCP ne répond pas. Lancez `la-boiste up`.                                                                                                                                                                                                                |
@@ -29,7 +29,7 @@ Quand le serveur de l'agent est KO depuis 10 contrôles de suite, le superviseur
 
 ## Lire l'état de l'intérieur
 
-Dans l'agent-sandbox (`ssh boiste`) :
+Dans l'agent-sandbox (`ssh la-boiste`) :
 
 ```sh
 la-boiste-agent status

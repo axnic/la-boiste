@@ -20,7 +20,7 @@ import (
 // The ports come from the supervisor, which reads the listeners of the agent-sandbox. A relay open does not count as activity: only an ssh session does.
 
 // Forwarder keeps one master and its relays. Run is ssh with its arguments: the CLI runs it through exec.Run, the tests fake it.
-// Sock is the control socket of the master. Host is the ssh alias of the agent-sandbox (boiste-direct: no ProxyCommand, since
+// Sock is the control socket of the master. Host is the ssh alias of the agent-sandbox (la-boiste-direct: no ProxyCommand, since
 // the supervisor runs only while the agent-sandbox is up).
 type Forwarder struct {
 	Host string

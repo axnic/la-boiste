@@ -31,17 +31,17 @@ load '../lib/common'
 }
 
 @test "mise run install écrit le bloc ssh, dans le HOME isolé" {
-  [ -f "$HOME/.ssh/config.d/boiste" ]
-  grep -qF "ProxyCommand $E2E_REPO/bin/la-boiste ssh %h %p" "$HOME/.ssh/config.d/boiste"
+  [ -f "$HOME/.ssh/config.d/la-boiste" ]
+  grep -qF "ProxyCommand $E2E_REPO/bin/la-boiste ssh %h %p" "$HOME/.ssh/config.d/la-boiste"
 }
 
 @test "mise run install relancé garde la CA et écrit le même bloc" {
   ca_before=$(shasum -a 256 "$BOISTE_STATE/secrets/ssh-ca" | cut -d' ' -f1)
-  block_before=$(shasum -a 256 "$HOME/.ssh/config.d/boiste" | cut -d' ' -f1)
+  block_before=$(shasum -a 256 "$HOME/.ssh/config.d/la-boiste" | cut -d' ' -f1)
   run mise_task install
   [ "$status" -eq 0 ]
   [ "$ca_before" = "$(shasum -a 256 "$BOISTE_STATE/secrets/ssh-ca" | cut -d' ' -f1)" ]
-  [ "$block_before" = "$(shasum -a 256 "$HOME/.ssh/config.d/boiste" | cut -d' ' -f1)" ]
+  [ "$block_before" = "$(shasum -a 256 "$HOME/.ssh/config.d/la-boiste" | cut -d' ' -f1)" ]
 }
 
 @test "mise run install relancé garde un certificat valable plus de 30 jours" {
@@ -63,7 +63,7 @@ load '../lib/common'
 }
 
 @test "ssh:config écrase le bloc la-boiste sans condition, sans copie .bak" {
-  block="$HOME/.ssh/config.d/boiste"
+  block="$HOME/.ssh/config.d/la-boiste"
   printf 'Host etranger\n  HostName x\n' >"$block"
   run mise_task ssh:config
   [ "$status" -eq 0 ]

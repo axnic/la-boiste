@@ -5,14 +5,14 @@
 
 load '../lib/common'
 
-@test "ssh boiste ouvre une session dans l'agent-sandbox avec le certificat de l'hôte" {
+@test "ssh la-boiste ouvre une session dans l'agent-sandbox avec le certificat de l'hôte" {
   run ssh_sandbox 'echo box-ok'
   [ "$status" -eq 0 ]
   [[ "$output" == *box-ok* ]]
 }
 
 @test "le bloc ssh nomme la clé et le certificat de l'état, transmet l'agent ssh (ForwardAgent yes), sans IdentityAgent none ni Match exec" {
-  block="$HOME/.ssh/config.d/boiste"
+  block="$HOME/.ssh/config.d/la-boiste"
   grep -qF "IdentityFile $BOISTE_STATE/ssh/boiste" "$block"
   grep -qF "CertificateFile $BOISTE_STATE/ssh/boiste-cert.pub" "$block"
   # IdentityAgent none would disable the forwarding too (ssh_config(5)): the agent is kept, and only the key file authenticates.

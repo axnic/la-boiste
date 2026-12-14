@@ -47,7 +47,7 @@ Related pages: [environment variables](variables-d-environnement.md), [mise task
 | `<config>/zot/htpasswd`              | `registry add`, `registry remove`, `up`                                                                  | zot                                   | 0600                        | text, empty           |
 | `<config>/buildkit/buildkitd.toml`   | `registry add`, `registry remove`, `up`                                                                  | BuildKit (folder mounted read-only)   | 0644                        | TOML, generated       |
 | `<config>/creds/<host>`              | `registry add --creds static`, `registry token`                                                          | `registry refresh`, `registry status` | 0600 (folder 0700)          | text                  |
-| `~/.ssh/config.d/boiste`             | `mise run ssh:config`                                                                                    | ssh                                   | 0644                        | ssh config            |
+| `~/.ssh/config.d/la-boiste`             | `mise run ssh:config`                                                                                    | ssh                                   | 0644                        | ssh config            |
 | `<repository>/.env`                  | `mise run dotfiles:set`, `dotfiles:unset`                                                                 | compose                               | 0600                        | `KEY="value"`         |
 | `<repository>/compose.override.yaml` | the user                                                                                                 | compose, `la-boiste`                     |                             | YAML                  |
 
@@ -216,12 +216,12 @@ The supervisor and the agent's server each issue themselves a 6-hour certificate
 
 ## SSH block
 
-`~/.ssh/config.d/boiste` defines two hosts.
+`~/.ssh/config.d/la-boiste` defines two hosts.
 
 | Host            | Content                                                                                                                                                                                                                                                                                                                                                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `la-boiste`        | `HostName 127.0.0.1`, `Port <BOISTE_SSH_PORT or 2222>`, `User agent`, `IdentityFile <state>/ssh/boiste`, `CertificateFile <state>/ssh/boiste-cert.pub`, `IdentitiesOnly yes`, `ForwardAgent yes`, `StrictHostKeyChecking accept-new`, `ProxyCommand <repository>/bin/la-boiste ssh %h %p`, `ControlMaster auto`, `ControlPath ~/.ssh/boiste.ctl`, `ControlPersist 10m`, `ServerAliveInterval 30`. |
-| `boiste-direct` | The same identity lines, without `ProxyCommand` or multiplexing. The supervisor uses it for the port relay.                                                                                                                                                                                                                                                                                    |
+| `la-boiste`        | `HostName 127.0.0.1`, `Port <BOISTE_SSH_PORT or 2222>`, `User agent`, `IdentityFile <state>/ssh/boiste`, `CertificateFile <state>/ssh/boiste-cert.pub`, `IdentitiesOnly yes`, `ForwardAgent yes`, `StrictHostKeyChecking accept-new`, `ProxyCommand <repository>/bin/la-boiste ssh %h %p`, `ControlMaster auto`, `ControlPath ~/.ssh/la-boiste.ctl`, `ControlPersist 10m`, `ServerAliveInterval 30`. |
+| `la-boiste-direct` | The same identity lines, without `ProxyCommand` or multiplexing. The supervisor uses it for the port relay.                                                                                                                                                                                                                                                                                    |
 
 The block names no `IdentityAgent`. The host's SSH agent is forwarded (`ForwardAgent yes`) to push. Not verified on Linux.
 

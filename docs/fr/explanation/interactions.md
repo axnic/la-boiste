@@ -93,7 +93,7 @@ Points à retenir :
 - Le superviseur ne se connecte pas à sshd pour savoir s'il répond. Il lit la table des sockets du noyau. sshd pénalise une source dont les connexions n'envoient pas d'authentification.
 - Rien n'est écrit sur stdout hors du relais, car ssh possède stdout. Les erreurs vont sur stderr.
 - `la-boiste wake` ne réveille rien. Il démarre le superviseur au besoin et relance son horloge d'inactivité.
-- L'alias `boiste-direct` vise la même cible sans `la-boiste ssh`. Le relais de ports l'utilise : le superviseur ne doit pas ouvrir une session sur lui-même.
+- L'alias `la-boiste-direct` vise la même cible sans `la-boiste ssh`. Le relais de ports l'utilise : le superviseur ne doit pas ouvrir une session sur lui-même.
 
 ## L'arrêt à l'inactivité
 
@@ -151,7 +151,7 @@ sequenceDiagram
   participant T as mise run ssh:certificate:renew
   participant K as ssh-keygen
   participant F as dossier d'état (ssh/, secrets/)
-  U->>P: ssh boiste
+  U->>P: ssh la-boiste
   P->>F: lit boiste-cert.pub
   P-->>U: refus si absent, expiré ou à moins de 30 jours
   U->>T: mise run ssh:certificate:renew
@@ -383,7 +383,7 @@ sequenceDiagram
     S->>A: compose exec en tant que agent : quels processus tiennent ces sockets
     A-->>S: ports en écoute sur 127.0.0.1 tenus par l'agent
     opt aucun maître ssh vivant
-      S->>M: ssh -f -N -M vers boiste-direct (ControlPersist=yes)
+      S->>M: ssh -f -N -M vers la-boiste-direct (ControlPersist=yes)
       M->>X: une session sshd
     end
     S->>S: le port est-il libre sur 127.0.0.1 de l'hôte ?
