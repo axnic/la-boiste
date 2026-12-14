@@ -53,12 +53,11 @@ func TestTableRowAlignment(t *testing.T) {
 	}
 }
 
-func TestLongLabelPutsValueOnNextLine(t *testing.T) {
+func TestLongLabelKeepsValueOnSameLine(t *testing.T) {
 	u, buf := newBuf()
 	u.Line(Line{State: Warn, Label: "tokens des registres non rafraîchis", Text: "gcloud introuvable"})
 
-	want := "▲  tokens des registres non rafraîchis\n" +
-		"│                  gcloud introuvable\n"
+	want := "▲  tokens des registres non rafraîchis  gcloud introuvable\n"
 	if buf.String() != want {
 		t.Errorf("got\n%s\nwant\n%s", buf.String(), want)
 	}
@@ -265,5 +264,46 @@ func TestMainLineIsCropped(t *testing.T) {
 	line := strings.TrimRight(buf.String(), "\n")
 	if got := visible(line); got != lineWidth {
 		t.Errorf("visible width = %d, want %d", got, lineWidth)
+	}
+}
+
+func TestTableAlignsValuesInOneColumn(t *testing.T) {
+	u, buf := newBuf()
+	u.Table([]Line{
+		{State: OK, Label: "supervisor", Text: "running for 9h11m52s, 1 session(s) open"},
+		{State: OK, Label: "mcp elasticsearch-privbase", Text: "linked"},
+		{State: KO, Label: "mcp grafana-privbase", Text: "vMCP: failing backend", Hint: "check the backend"},
+		{State: KO, Label: "mcp kubernetes", Text: "vMCP: failing backend"},
+		{State: OK, Label: "registry", Text: "zot registry:5000 reachable, authentication required"},
+	})
+
+	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
+	if len(lines) != 6 {
+		t.Fatalf("got %d lines:\n%s", len(lines), buf.String())
+	}
+
+	// The value column is the longest label (26) plus two spaces, after the glyph and its two spaces: 3+28.
+	want := []string{"running", "linked", "vMCP", "", "vMCP", "zot"}
+	for i, l := range lines {
+		r := []rune(l)
+		if i == 3 { // the Hint sub-line
+			if got := string(r[31:]); !strings.HasPrefix(got, "» check") || strings.TrimSpace(string(r[:31])) != "│" {
+				t.Errorf("hint not in value column: %q", l)
+			}
+
+			continue
+		}
+
+		if got := string(r[31:]); !strings.HasPrefix(got, want[i]) || r[30] != ' ' || r[29] != ' ' {
+			t.Errorf("line %d: value not at column 31: %q", i, l)
+		}
+	}
+
+	// The column does not leak out of Table.
+	buf.Reset()
+	u.Line(Line{State: OK, Label: "a", Text: "b"})
+
+	if want := "✓  a" + strings.Repeat(" ", 15) + "b\n"; buf.String() != want {
+		t.Errorf("got %q want %q", buf.String(), want)
 	}
 }

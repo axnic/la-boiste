@@ -85,6 +85,7 @@ type UI struct {
 	out   io.Writer
 	tty   bool
 	color bool
+	col   int // value column of the table being drawn by Table; 0 is valueCol
 }
 
 // New returns a UI for a command line. Colors and in-place drawing are on only for a terminal, and colors are off
@@ -172,23 +173,41 @@ func (u *UI) Line(l Line) {
 	}
 
 	head := glyph + "  " + u.style(blue, l.Label)
-	switch n := utf8.RuneCountInString(l.Label); {
-	case n >= labelWidth:
-		// A label too long for its column: the value goes on the next line, under the value column.
-		u.put(head)
-
-		if l.Text != "" {
-			u.put(u.rail() + strings.Repeat(" ", valueCol-1) + u.colorGlyphs(l.Text))
-		}
-	default:
-		if l.Text != "" {
-			head += strings.Repeat(" ", labelWidth-n) + u.colorGlyphs(l.Text)
-		}
-
-		u.put(head)
+	if l.Text != "" {
+		// A label too long for its column pushes the value right (two spaces), so the line stays on one line.
+		n := utf8.RuneCountInString(l.Label)
+		head += strings.Repeat(" ", max(u.valueCol()-3-n, 2)) + u.colorGlyphs(l.Text)
 	}
 
-	u.sub(l, valueCol)
+	u.put(head)
+	u.sub(l, u.valueCol())
+}
+
+func (u *UI) valueCol() int {
+	if u.col == 0 {
+		return valueCol
+	}
+
+	return u.col
+}
+
+// Table prints rows with one common value column: the widest label that has a value, two spaces, and never left of
+// valueCol. Sub-lines follow the same column.
+func (u *UI) Table(rows []Line) {
+	w := labelWidth
+
+	for _, l := range rows {
+		if l.Label != "" && l.Text != "" {
+			w = max(w, utf8.RuneCountInString(l.Label)+2)
+		}
+	}
+
+	u.col = 3 + w
+	defer func() { u.col = 0 }()
+
+	for _, l := range rows {
+		u.Line(l)
+	}
 }
 
 // sub prints the sub-lines of a line: the detail (always at column 5), then the continuation values and the hint, at

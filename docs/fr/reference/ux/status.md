@@ -6,7 +6,7 @@ Lieu : hôte. Titre : `État de` / `l'agent-sandbox`. Dans l'agent-sandbox, `la-
 
 Pages liées : [règles communes](../ux.md), [commande](../cli-utilisateur.md#status), [commande de l'agent-sandbox](../cli-agent-sandbox.md#status), [toutes les lignes](../statut.md), [diagnostiquer](../../how-to/diagnostiquer.md).
 
-Un seul bloc de lignes, libellés alignés. Un symbole par ligne, tiré du verdict : `✓` ok, `▲` warn, `–` skip, `✗` ko. Aucune question, aucun spinner.
+Un seul bloc de lignes, valeurs alignées dans une seule colonne (le libellé le plus large plus deux espaces, sous-lignes comprises). Un symbole par ligne, tiré du verdict : `✓` ok, `▲` warn, `–` skip, `✗` ko. Aucune question, aucun spinner.
 
 ## Vues
 
@@ -24,7 +24,7 @@ Le superviseur répond et aucune ligne n'est KO.
 ✓  registry        en marche
 –  relais          aucun port relayé
 ✓  inactivité      arrêt dans 29m30s sans session
-✓  la-boiste-agent    répond
+✓  la-boiste-agent répond
 ✓  vMCP            répond, 2 outil(s)
 ✓  registre        zot registry:5000 (lecture seule)
 │

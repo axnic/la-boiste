@@ -54,13 +54,13 @@ Rules:
 
 ### Outside the envelope
 
-| Output                    | Format                                                                                                                            |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `--help`                  | cobra text (the library that reads the command line). Code 0.                                                                     |
-| Usage error               | cobra message on stderr, code 2.                                                                                                  |
+| Output                    | Format                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `--help`                  | cobra text (the library that reads the command line). Code 0.                                                                        |
+| Usage error               | cobra message on stderr, code 2.                                                                                                     |
 | `ssh`                     | stdout carries only the bytes of the ssh relay. A failure gives a `la-boiste: <message>` line on stderr. See [ux/ssh.md](ux/ssh.md). |
 | `wake`                    | No output. A failure gives a `<message>` line on stderr, preceded by `la-boiste:`. See [ux/wake.md](ux/wake.md).                     |
-| `supervisor run`          | Dated log lines, without a symbol, on stderr. See [ux/supervisor.md](ux/supervisor.md).                                           |
+| `supervisor run`          | Dated log lines, without a symbol, on stderr. See [ux/supervisor.md](ux/supervisor.md).                                              |
 | Error before the envelope | A `<binary>: <message>` line on stderr, code 1. A message that already starts with `la-boiste` is not preceded by the binary name.   |
 
 The cobra decoration (`Usage:`, `Flags:`, `Available Commands:`) and its usage messages stay in English, whatever the language. The command help texts follow the language: English by default, French with `BOISTE_LANG=fr`.
@@ -99,23 +99,23 @@ Each symbol has a single meaning. The symbols stay distinct without color.
 
 ## 4. Colors
 
-| Element                                                                    | Color             | SGR code   |
-| -------------------------------------------------------------------------- | ----------------- | ---------- |
-| Logo (the two lines of braille signs)                                      | white             | `97`       |
-| Title, to the right of the rail (in full, the word `la-boiste` included)      | gray              | `90`       |
-| Rail, frame, rule, `»` advice                                              | dimmed            | `2`        |
-| Label of a table                                                           | blue              | `94`       |
-| Result (after `:` in a free line)                                          | dimmed            | `2`        |
+| Element                                                                          | Color             | SGR code   |
+| -------------------------------------------------------------------------------- | ----------------- | ---------- |
+| Logo (the two lines of braille signs)                                            | white             | `97`       |
+| Title, to the right of the rail (in full, the word `la-boiste` included)         | gray              | `90`       |
+| Rail, frame, rule, `»` advice                                                    | dimmed            | `2`        |
+| Label of a table                                                                 | blue              | `94`       |
+| Result (after `:` in a free line)                                                | dimmed            | `2`        |
 | Command quoted in a summary (`To check: la-boiste status.`, `run la-boiste up.`) | dimmed and italic | `2;3`      |
-| Date of a `supervisor.log` line shown by `up` (`[2026-12-11 21:28:17]`)    | dimmed            | `2`        |
-| `✓`                                                                        | green             | `32`       |
-| `▲`                                                                        | yellow            | `33`       |
-| `✗`                                                                        | red               | `31`       |
-| `●`                                                                        | blue              | `94`       |
-| `?` and `–`                                                                | dimmed            | `2`        |
-| Spinner and `◇`                                                            | cyan              | `36`       |
-| Gauge: used part                                                           | magenta           | `35`       |
-| Gauge: remainder                                                           | dark gray         | `38;5;237` |
+| Date of a `supervisor.log` line shown by `up` (`[2026-12-11 21:28:17]`)          | dimmed            | `2`        |
+| `✓`                                                                              | green             | `32`       |
+| `▲`                                                                              | yellow            | `33`       |
+| `✗`                                                                              | red               | `31`       |
+| `●`                                                                              | blue              | `94`       |
+| `?` and `–`                                                                      | dimmed            | `2`        |
+| Spinner and `◇`                                                                  | cyan              | `36`       |
+| Gauge: used part                                                                 | magenta           | `35`       |
+| Gauge: remainder                                                                 | dark gray         | `38;5;237` |
 
 Rules:
 
@@ -132,17 +132,17 @@ Rules:
 │                  » advice
 ```
 
-| Element                   | Rule                                                                              |
-| ------------------------- | --------------------------------------------------------------------------------- |
-| Free line                 | Symbol in column 0, two spaces, text in column 3.                                 |
-| Table                     | Label in columns 3 to 18 (16 columns), value from column 19.                      |
-| Label too long            | From 16 characters on, the value goes to the next line, under column 19.          |
-| Multi-line value          | `│` in column 0, then the value in column 19.                                     |
-| Detail                    | Output of a command, in sub-lines from column 5. Ten lines at most: the last ten. |
-| `»` advice                | Sub-line: column 19 in a table, column 5 under a free line.                       |
-| Result                    | In a free line, what follows the first `:` is written dimmed.                     |
-| Durations (`ui.Duration`) | `18 s`, `1 min 42`, `30 min`, `2 h 05`.                                           |
-| Summary                   | `└─ <sentence>` or `└─ ✗ <sentence>`.                                             |
+| Element                   | Rule                                                                                                                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free line                 | Symbol in column 0, two spaces, text in column 3.                                                                                                                                       |
+| Table                     | Label in columns 3 to 18 (16 columns), value from column 19.                                                                                                                            |
+| Label too long            | From 16 characters on, the value stays on the same line, two spaces after the label. In `status`, all values start in one column: the widest label plus two spaces, sub-lines included. |
+| Multi-line value          | `│` in column 0, then the value in column 19.                                                                                                                                           |
+| Detail                    | Output of a command, in sub-lines from column 5. Ten lines at most: the last ten.                                                                                                       |
+| `»` advice                | Sub-line: column 19 in a table, column 5 under a free line.                                                                                                                             |
+| Result                    | In a free line, what follows the first `:` is written dimmed.                                                                                                                           |
+| Durations (`ui.Duration`) | `18 s`, `1 min 42`, `30 min`, `2 h 05`.                                                                                                                                                 |
+| Summary                   | `└─ <sentence>` or `└─ ✗ <sentence>`.                                                                                                                                                   |
 
 A detail or a message never shows a token or a secret value.
 
@@ -170,8 +170,8 @@ Commands that show a spinner: `up`, `down`, `ssh` (only when the agent-sandbox s
 
 Two binaries exist: `la-boiste` on the host and `la-boiste-agent` in the agent-sandbox. A command of one binary does not exist in the other: it is an unknown command, with a usage error and code 2.
 
-| Location                       | Commands                                                                            |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
+| Location                          | Commands                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
 | Host (`la-boiste`)                | `up`, `down`, `status`, `mcp`, `registry`, `ssh`, `wake`, `supervisor run` (hidden) |
 | Agent-sandbox (`la-boiste-agent`) | `status`, `motd`, `_ serve` (hidden)                                                |
 
@@ -193,25 +193,25 @@ Summary formats:
 | Situation              | Format                              |
 | ---------------------- | ----------------------------------- |
 | Success                | `└─ <sentence>`                     |
-| Success with next step | `└─ To check: la-boiste status.`       |
+| Success with next step | `└─ To check: la-boiste status.`    |
 | Success with figure    | `└─ 2 prefix(es) declared.`         |
 | Failure                | `└─ ✗ <command> failed: see above.` |
 | KO state               | `└─ ✗ State KO: see above.`         |
 
 ## 9. Titles per command
 
-| Command                               | Line 1                                 | Line 2                   |
-| ------------------------------------- | -------------------------------------- | ------------------------ |
-| `up`                                  | Starting (`Updating` with `--upgrade`) | the agent-sandbox        |
-| `down`                                | Stopping                               | the stack                |
-| `status`, `la-boiste-agent status`       | State of                               | the agent-sandbox        |
-| `mcp list`                            | MCP servers                            | linked to the vMCP       |
-| `mcp add`                             | Adding                                 | an MCP server            |
-| `mcp remove`                          | Removing                               | an MCP server            |
-| `registry list`, `add`, `remove`      | OCI registries                         | read by zot              |
-| `registry refresh`, `status`, `token` | Tokens                                 | of the registries        |
-| `la-boiste-agent motd`                   | Welcome to                             | the la-boiste agent-sandbox |
-| `ssh`, `wake`, `supervisor run`       | no header                              |                          |
+| Command                               | Line 1                                 | Line 2                      |
+| ------------------------------------- | -------------------------------------- | --------------------------- |
+| `up`                                  | Starting (`Updating` with `--upgrade`) | the agent-sandbox           |
+| `down`                                | Stopping                               | the stack                   |
+| `status`, `la-boiste-agent status`    | State of                               | the agent-sandbox           |
+| `mcp list`                            | MCP servers                            | linked to the vMCP          |
+| `mcp add`                             | Adding                                 | an MCP server               |
+| `mcp remove`                          | Removing                               | an MCP server               |
+| `registry list`, `add`, `remove`      | OCI registries                         | read by zot                 |
+| `registry refresh`, `status`, `token` | Tokens                                 | of the registries           |
+| `la-boiste-agent motd`                | Welcome to                             | the la-boiste agent-sandbox |
+| `ssh`, `wake`, `supervisor run`       | no header                              |                             |
 
 ## 10. Language
 

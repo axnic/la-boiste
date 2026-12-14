@@ -6,7 +6,7 @@ Location: host. Title: `State of` / `the agent-sandbox`. Inside the agent-sandbo
 
 Related pages: [common rules](../ux.md), [command](../cli-utilisateur.md#status), [agent-sandbox command](../cli-agent-sandbox.md#status), [all the lines](../statut.md), [diagnose](../../how-to/diagnostiquer.md).
 
-A single block of lines, labels aligned. One symbol per line, taken from the verdict: `✓` ok, `▲` warn, `–` skip, `✗` ko. No question, no spinner.
+A single block of lines, values aligned in one column (widest label plus two spaces, sub-lines included). One symbol per line, taken from the verdict: `✓` ok, `▲` warn, `–` skip, `✗` ko. No question, no spinner.
 
 ## Views
 
@@ -24,7 +24,7 @@ The supervisor answers and no line is KO.
 ✓  registry        running
 –  relay           no port relayed
 ✓  idle            stop in 29m30s without session
-✓  la-boiste-agent    responds
+✓  la-boiste-agent responds
 ✓  vMCP            responds, 2 tool(s)
 ✓  registry        zot registry:5000 (read only)
 │

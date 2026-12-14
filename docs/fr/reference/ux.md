@@ -54,13 +54,13 @@ Règles :
 
 ### Hors enveloppe
 
-| Sortie                   | Forme                                                                                                                                  |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `--help`                 | Texte de cobra (la bibliothèque qui lit la ligne de commande). Code 0.                                                                 |
-| Erreur d'usage           | Message de cobra sur stderr, code 2.                                                                                                   |
+| Sortie                   | Forme                                                                                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `--help`                 | Texte de cobra (la bibliothèque qui lit la ligne de commande). Code 0.                                                                    |
+| Erreur d'usage           | Message de cobra sur stderr, code 2.                                                                                                      |
 | `ssh`                    | stdout porte seulement les octets du relais ssh. Un échec donne une ligne `la-boiste: <message>` sur stderr. Voir [ux/ssh.md](ux/ssh.md). |
 | `wake`                   | Aucune sortie. Un échec donne une ligne `<message>` sur stderr, précédée de `la-boiste:`. Voir [ux/wake.md](ux/wake.md).                  |
-| `supervisor run`         | Lignes de journal datées, sans symbole, sur stderr. Voir [ux/supervisor.md](ux/supervisor.md).                                         |
+| `supervisor run`         | Lignes de journal datées, sans symbole, sur stderr. Voir [ux/supervisor.md](ux/supervisor.md).                                            |
 | Erreur avant l'enveloppe | Une ligne `<binaire>: <message>` sur stderr, code 1. Un message qui commence déjà par `la-boiste` n'est pas précédé du nom du binaire.    |
 
 Le décor de cobra (`Usage:`, `Flags:`, `Available Commands:`) et ses messages d'usage restent en anglais, quelle que soit la langue. Les textes d'aide des commandes suivent la langue : anglais par défaut, français avec `BOISTE_LANG=fr`.
@@ -99,23 +99,23 @@ Chaque symbole a un seul sens. Les symboles restent distincts sans couleur.
 
 ## 4. Couleurs
 
-| Élément                                                                               | Couleur             | Code SGR   |
-| ------------------------------------------------------------------------------------- | ------------------- | ---------- |
-| Logo (les deux lignes de signes braille)                                              | blanc               | `97`       |
-| Titre, à droite du rail (en entier, le mot `la-boiste` compris)                          | gris                | `90`       |
-| Rail, cadre, règle, conseils `»`                                                      | atténué             | `2`        |
-| Libellé d'un tableau                                                                  | bleu                | `94`       |
-| Résultat (après `:` dans une ligne libre)                                             | atténué             | `2`        |
+| Élément                                                                                     | Couleur             | Code SGR   |
+| ------------------------------------------------------------------------------------------- | ------------------- | ---------- |
+| Logo (les deux lignes de signes braille)                                                    | blanc               | `97`       |
+| Titre, à droite du rail (en entier, le mot `la-boiste` compris)                             | gris                | `90`       |
+| Rail, cadre, règle, conseils `»`                                                            | atténué             | `2`        |
+| Libellé d'un tableau                                                                        | bleu                | `94`       |
+| Résultat (après `:` dans une ligne libre)                                                   | atténué             | `2`        |
 | Commande citée dans un résumé (`Pour vérifier : la-boiste status.`, `lancer la-boiste up.`) | atténué et italique | `2;3`      |
-| Date d'une ligne de `supervisor.log` montrée par `up` (`[2026-12-11 21:28:17]`)       | atténué             | `2`        |
-| `✓`                                                                                   | vert                | `32`       |
-| `▲`                                                                                   | jaune               | `33`       |
-| `✗`                                                                                   | rouge               | `31`       |
-| `●`                                                                                   | bleu                | `94`       |
-| `?` et `–`                                                                            | atténué             | `2`        |
-| Spinner et `◇`                                                                        | cyan                | `36`       |
-| Jauge : part utilisée                                                                 | magenta             | `35`       |
-| Jauge : reste                                                                         | gris foncé          | `38;5;237` |
+| Date d'une ligne de `supervisor.log` montrée par `up` (`[2026-12-11 21:28:17]`)             | atténué             | `2`        |
+| `✓`                                                                                         | vert                | `32`       |
+| `▲`                                                                                         | jaune               | `33`       |
+| `✗`                                                                                         | rouge               | `31`       |
+| `●`                                                                                         | bleu                | `94`       |
+| `?` et `–`                                                                                  | atténué             | `2`        |
+| Spinner et `◇`                                                                              | cyan                | `36`       |
+| Jauge : part utilisée                                                                       | magenta             | `35`       |
+| Jauge : reste                                                                               | gris foncé          | `38;5;237` |
 
 Règles :
 
@@ -132,17 +132,17 @@ Règles :
 │                  » conseil
 ```
 
-| Élément                     | Règle                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Ligne libre                 | Symbole en colonne 0, deux espaces, texte en colonne 3.                                                 |
-| Tableau                     | Libellé en colonnes 3 à 18 (16 colonnes), valeur à partir de la colonne 19.                             |
-| Libellé trop long           | À partir de 16 caractères, la valeur passe sur la ligne suivante, sous la colonne 19.                   |
-| Valeur sur plusieurs lignes | `│` en colonne 0, puis la valeur en colonne 19.                                                         |
-| Détail                      | Sortie d'une commande, en sous-lignes à partir de la colonne 5. Dix lignes au plus : les dix dernières. |
-| Conseil `»`                 | Sous-ligne : colonne 19 dans un tableau, colonne 5 sous une ligne libre.                                |
-| Résultat                    | Dans une ligne libre, ce qui suit le premier `:` est écrit atténué.                                     |
-| Durées (`ui.Duration`)      | `18 s`, `1 min 42`, `30 min`, `2 h 05`.                                                                 |
-| Résumé                      | `└─ <phrase>` ou `└─ ✗ <phrase>`.                                                                       |
+| Élément                     | Règle                                                                                                                                                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ligne libre                 | Symbole en colonne 0, deux espaces, texte en colonne 3.                                                                                                                                                                        |
+| Tableau                     | Libellé en colonnes 3 à 18 (16 colonnes), valeur à partir de la colonne 19.                                                                                                                                                    |
+| Libellé trop long           | À partir de 16 caractères, la valeur reste sur la même ligne, deux espaces après le libellé. Dans `status`, toutes les valeurs partent d'une même colonne : le libellé le plus large plus deux espaces, sous-lignes comprises. |
+| Valeur sur plusieurs lignes | `│` en colonne 0, puis la valeur en colonne 19.                                                                                                                                                                                |
+| Détail                      | Sortie d'une commande, en sous-lignes à partir de la colonne 5. Dix lignes au plus : les dix dernières.                                                                                                                        |
+| Conseil `»`                 | Sous-ligne : colonne 19 dans un tableau, colonne 5 sous une ligne libre.                                                                                                                                                       |
+| Résultat                    | Dans une ligne libre, ce qui suit le premier `:` est écrit atténué.                                                                                                                                                            |
+| Durées (`ui.Duration`)      | `18 s`, `1 min 42`, `30 min`, `2 h 05`.                                                                                                                                                                                        |
+| Résumé                      | `└─ <phrase>` ou `└─ ✗ <phrase>`.                                                                                                                                                                                              |
 
 Un détail ou un message n'affiche jamais un token ni une valeur secrète.
 
@@ -170,8 +170,8 @@ Commandes qui affichent un spinner : `up`, `down`, `ssh` (seulement quand l'agen
 
 Deux binaires existent : `la-boiste` sur l'hôte et `la-boiste-agent` dans l'agent-sandbox. Une commande d'un binaire n'existe pas dans l'autre : c'est une commande inconnue, avec une erreur d'usage et le code 2.
 
-| Lieu                           | Commandes                                                                           |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
+| Lieu                              | Commandes                                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
 | Hôte (`la-boiste`)                | `up`, `down`, `status`, `mcp`, `registry`, `ssh`, `wake`, `supervisor run` (cachée) |
 | Agent-sandbox (`la-boiste-agent`) | `status`, `motd`, `_ serve` (cachée)                                                |
 
@@ -193,25 +193,25 @@ Formes du résumé :
 | Situation           | Forme                                        |
 | ------------------- | -------------------------------------------- |
 | Succès              | `└─ <phrase>`                                |
-| Succès avec suite   | `└─ Pour vérifier : la-boiste status.`          |
+| Succès avec suite   | `└─ Pour vérifier : la-boiste status.`       |
 | Succès avec chiffre | `└─ 2 préfixe(s) déclaré(s).`                |
 | Échec               | `└─ ✗ <commande> a échoué : voir ci-dessus.` |
 | État KO             | `└─ ✗ État KO : voir ci-dessus.`             |
 
 ## 9. Titres par commande
 
-| Commande                              | Ligne 1                                          | Ligne 2                |
-| ------------------------------------- | ------------------------------------------------ | ---------------------- |
-| `up`                                  | Démarrage de (`Mise à jour de` avec `--upgrade`) | l'agent-sandbox        |
-| `down`                                | Arrêt de                                         | la pile                |
-| `status`, `la-boiste-agent status`       | État de                                          | l'agent-sandbox        |
-| `mcp list`                            | Serveurs MCP                                     | reliés au vMCP         |
-| `mcp add`                             | Ajout                                            | d'un serveur MCP       |
-| `mcp remove`                          | Retrait                                          | d'un serveur MCP       |
-| `registry list`, `add`, `remove`      | Registres OCI                                    | lus par zot            |
-| `registry refresh`, `status`, `token` | Tokens                                           | des registres          |
-| `la-boiste-agent motd`                   | Bienvenue dans                                   | l'agent-sandbox la-boiste |
-| `ssh`, `wake`, `supervisor run`       | pas d'en-tête                                    |                        |
+| Commande                              | Ligne 1                                          | Ligne 2                   |
+| ------------------------------------- | ------------------------------------------------ | ------------------------- |
+| `up`                                  | Démarrage de (`Mise à jour de` avec `--upgrade`) | l'agent-sandbox           |
+| `down`                                | Arrêt de                                         | la pile                   |
+| `status`, `la-boiste-agent status`    | État de                                          | l'agent-sandbox           |
+| `mcp list`                            | Serveurs MCP                                     | reliés au vMCP            |
+| `mcp add`                             | Ajout                                            | d'un serveur MCP          |
+| `mcp remove`                          | Retrait                                          | d'un serveur MCP          |
+| `registry list`, `add`, `remove`      | Registres OCI                                    | lus par zot               |
+| `registry refresh`, `status`, `token` | Tokens                                           | des registres             |
+| `la-boiste-agent motd`                | Bienvenue dans                                   | l'agent-sandbox la-boiste |
+| `ssh`, `wake`, `supervisor run`       | pas d'en-tête                                    |                           |
 
 ## 10. Langue
 

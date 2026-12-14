@@ -34,9 +34,14 @@ func (Status) Run(app *clirun.App) error {
 
 	ko := false
 
-	for _, c := range checks {
-		app.UI.Line(motd.CheckLine(c))
+	rows := make([]ui.Line, len(checks))
+	for i, c := range checks {
+		rows[i] = motd.CheckLine(c)
+	}
 
+	app.UI.Table(rows)
+
+	for _, c := range checks {
 		if c.Verdict == rpc.Verdict_VERDICT_KO || c.Verdict == rpc.Verdict_VERDICT_UNSPECIFIED {
 			ko = true
 		}
