@@ -15,7 +15,7 @@ garantit :
 - un commit écrit sans IA : signé par son auteur ;
 - un commit écrit ou aidé par une IA : signé seulement par la personne qui l'a relu, compris et en répond. Une IA ne
   signe jamais à votre place, et un commit généré puis envoyé sans relecture n'est pas accepté ;
-- la contribution assistée par IA reste à déclarer avec un trailer `Co-Authored-By:` dans le message du commit.
+- la contribution assistée par IA reste à déclarer avec un trailer `Assisted-by: <fournisseur>:<modèle>` dans le message du commit.
 
 ## Avant d'ouvrir une demande de fusion
 
