@@ -7,4 +7,4 @@ set -eu
 
 root="${MISE_PROJECT_ROOT:-$PWD}"
 "$root/bin/la-boiste" up --upgrade
-exec "$root/.mise/tasks/runtimes/clean"
+exec mise run runtimes:clean

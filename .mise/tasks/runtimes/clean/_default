@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
+#MISE depends_post=["runtimes:clean:*"]
 #MISE description="Recreate the runtimes volume (mise tools, claude, what the agent installed): stops the agent-sandbox, removes its volume, starts it again from the image"
 # The runtimes volume keeps what the image put there. A volume that exists is not refilled from a new image, so after an
 # image change it is removed: the next start creates it again from the image. What the agent installed by hand is lost.
 # Open sessions are cut: the agent-sandbox is removed. Arguments go to la-boiste up (upgrade:force passes --force).
+# The depends_post runs every runtimes:clean:<name> task after it, such as one declared in .mise.local.toml (not committed).
 set -eu
 
 root="${MISE_PROJECT_ROOT:-$PWD}"

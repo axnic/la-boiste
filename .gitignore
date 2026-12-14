@@ -9,3 +9,6 @@ coverage.txt
 
 # The Claude plugin (marketplace .claude-plugin/, skills in plugin/skills/): skills/ above is for another purpose.
 !/plugin/skills/
+
+# Local tasks of this machine, never committed (for example runtimes:clean:<name>, run after runtimes:clean).
+.mise.local.toml

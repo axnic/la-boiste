@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE hide=true
+#MISE description="Placeholder: keeps runtimes:clean:* matching when no local task is declared (mise fails on an empty pattern)"
+exit 0
