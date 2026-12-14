@@ -1,8 +1,8 @@
-# Interface : `boiste-agent motd`
+# Interface : `la-boiste-agent motd`
 
-Cette fiche décrit la bannière que `boiste-agent motd` écrit à chaque ouverture de session interactive dans l'agent-sandbox.
+Cette fiche décrit la bannière que `la-boiste-agent motd` écrit à chaque ouverture de session interactive dans l'agent-sandbox.
 
-Lieu : agent-sandbox. Titre : `Bienvenue dans` / `l'agent-sandbox boiste`. La bannière est toujours en couleur et ne fait jamais échouer la connexion (code 0).
+Lieu : agent-sandbox. Titre : `Bienvenue dans` / `l'agent-sandbox la-boiste`. La bannière est toujours en couleur et ne fait jamais échouer la connexion (code 0).
 
 Pages liées : [règles communes](../ux.md), [commande](../cli-agent-sandbox.md#motd), [lignes de contrôle](../statut.md).
 
@@ -26,7 +26,7 @@ Le serveur de l'agent répond et tous les contrôles sont `✓`.
 
 ```text
    ⣇⡀ ⢀⡀ ⠄ ⢀⣀ ⣰⡀ ⢀⡀   │ Bienvenue dans
-   ⠧⠜ ⠣⠜ ⠇ ⠭⠕ ⠘⠤ ⠣⠭   │ l'agent-sandbox boiste
+   ⠧⠜ ⠣⠜ ⠇ ⠭⠕ ⠘⠤ ⠣⠭   │ l'agent-sandbox la-boiste
 ┌─────────────────────┘
 │
 ●  Utilisateur     agent@boiste
@@ -35,7 +35,7 @@ Le serveur de l'agent répond et tous les contrôles sont `✓`.
 ✓  MCP memex       1 outil(s)
 ✓  registre        zot registry:5000 (lecture seule)
 ✓  BuildKit        buildkit:1234
-✓  Claude MCP      boiste connecté
+✓  Claude MCP      la-boiste connecté
 │
 ●  Disque (~/work) 12.3G utilisés, 40.1G libres
 │                  ━━━━━━━━━━━━━━━━━━━━  / 52.4G
@@ -72,7 +72,7 @@ Le serveur n'est pas lancé, ou le certificat du CLI manque. Une seule ligne de 
 
 Option ou argument inconnu : message d'usage de cobra, hors enveloppe, stderr, code 2.
 
-`boiste motd` n'existe pas : sur l'hôte, `motd` est une commande inconnue (code 2). `boiste-agent motd` lancé sur l'hôte affiche la vue V3.
+`la-boiste motd` n'existe pas : sur l'hôte, `motd` est une commande inconnue (code 2). `la-boiste-agent motd` lancé sur l'hôte affiche la vue V3.
 
 ## Transitions
 

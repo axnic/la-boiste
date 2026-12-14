@@ -7,7 +7,7 @@ load '../lib/common'
 @test "down arrête tous les services du projet, le superviseur, et garde tous les volumes" {
   before=$(docker volume ls -q | grep "^${E2E_PROJECT}_" | sort)
   [ -n "$before" ]
-  run boiste down
+  run la-boiste down
   [ "$status" -eq 0 ]
   wait_until 120 sandbox_stopped
   wait_until 60 vmcp_stopped
@@ -19,8 +19,8 @@ load '../lib/common'
   [ "$before" = "$after" ]
 }
 
-@test "après down, boiste status montre le superviseur arrêté, et l'agent-sandbox est arrêtée" {
-  run boiste status
+@test "après down, la-boiste status montre le superviseur arrêté, et l'agent-sandbox est arrêtée" {
+  run la-boiste status
   [[ "$output" == *"Superviseur arrêté"* ]]
   sandbox_stopped
 }

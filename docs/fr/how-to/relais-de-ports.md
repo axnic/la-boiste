@@ -21,7 +21,7 @@ Toutes les 5 secondes, le superviseur lit les écoutes de l'agent-sandbox. Il ou
 
 ## Avant de commencer
 
-- L'agent-sandbox est démarrée (`ssh boiste` ou `boiste up`). Le superviseur tourne donc.
+- L'agent-sandbox est démarrée (`ssh boiste` ou `la-boiste up`). Le superviseur tourne donc.
 - `mise run install` a écrit le bloc SSH : le relais utilise l'alias `boiste-direct`.
 
 ## Relayer un port

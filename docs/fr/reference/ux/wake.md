@@ -1,10 +1,10 @@
-# Interface : `boiste wake`
+# Interface : `la-boiste wake`
 
-Cette fiche décrit ce que `boiste wake` écrit : rien en fonctionnement normal.
+Cette fiche décrit ce que `la-boiste wake` écrit : rien en fonctionnement normal.
 
 Lieu : hôte. Pas d'en-tête, pas de symbole.
 
-`wake` démarre le superviseur s'il ne tourne pas, puis l'interroge. L'appel relance l'horloge d'inactivité. La commande ne démarre pas l'agent-sandbox et ne relaie rien : c'est le rôle de [`boiste ssh`](ssh.md).
+`wake` démarre le superviseur s'il ne tourne pas, puis l'interroge. L'appel relance l'horloge d'inactivité. La commande ne démarre pas l'agent-sandbox et ne relaie rien : c'est le rôle de [`la-boiste ssh`](ssh.md).
 
 Pages liées : [règles communes](../ux.md), [commande](../cli-utilisateur.md#wake), [régler le délai d'inactivité](../../how-to/delai-d-inactivite.md).
 
@@ -19,12 +19,12 @@ Le superviseur répond, déjà en marche ou démarré par la commande dans les 5
 Aucune réponse au bout de 5 secondes. Une ligne sur stderr, code 1 :
 
 ```text
-boiste: le superviseur n'a pas démarré dans le délai de 5s : lire <état>/supervisor.log
+la-boiste: le superviseur n'a pas démarré dans le délai de 5s : lire <état>/supervisor.log
 ```
 
 ### Échec de lancement
 
-Le chemin de `boiste` ou le dossier d'état n'est pas absolu, ou le lancement échoue. Une ligne `boiste: <message>` sur stderr, code 1.
+Le chemin de `la-boiste` ou le dossier d'état n'est pas absolu, ou le lancement échoue. Une ligne `la-boiste: <message>` sur stderr, code 1.
 
 ## Transitions
 

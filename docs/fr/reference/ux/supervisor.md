@@ -1,8 +1,8 @@
-# Interface : `boiste supervisor run`
+# Interface : `la-boiste supervisor run`
 
 Cette fiche décrit ce que le superviseur écrit dans son journal et comment il se termine.
 
-Lieu : hôte. `supervisor run` est une commande cachée de l'aide. Personne ne la lance à la main : `boiste ssh`, `boiste wake` et `boiste up` la démarrent, détachée et sans terminal, quand aucun superviseur ne répond sur son socket.
+Lieu : hôte. `supervisor run` est une commande cachée de l'aide. Personne ne la lance à la main : `la-boiste ssh`, `la-boiste wake` et `la-boiste up` la démarrent, détachée et sans terminal, quand aucun superviseur ne répond sur son socket.
 
 Pages liées : [règles communes](../ux.md), [commande](../cli-utilisateur.md#supervisor), [composant superviseur](../../explanation/composants/superviseur.md), [relais de ports](../../how-to/relais-de-ports.md).
 
@@ -12,7 +12,7 @@ Le démon n'a aucun écran, aucun en-tête et aucun symbole. Ses messages vont s
 
 Forme d'une ligne : `AAAA-MM-JJTHH:MM:SS±HH:MM <message>`.
 
-Quand `boiste up` échoue, il montre les 8 dernières lignes du fichier avec la date réécrite en `[AAAA-MM-JJ HH:MM:SS]`, atténuée. Le fichier garde la forme ci-dessus.
+Quand `la-boiste up` échoue, il montre les 8 dernières lignes du fichier avec la date réécrite en `[AAAA-MM-JJ HH:MM:SS]`, atténuée. Le fichier garde la forme ci-dessus.
 
 Le superviseur sert l'API gRPC sur `<état>/supervisor.sock` (mode 0600, connexions d'un autre utilisateur fermées, sans TLS). Un verrou `flock` sur `<état>/supervisor.sock.lock` garantit qu'un seul superviseur tourne. Un tour a lieu toutes les 15 secondes, la synchronisation du relais de ports toutes les 5 secondes.
 
@@ -35,8 +35,8 @@ Le superviseur sert l'API gRPC sur `<état>/supervisor.sock` (mode 0600, connexi
 | `relais : <erreur>`                                                             | La synchronisation du relais échoue. Écrit une fois par erreur.                                   |
 | `relais : fermeture : <erreur>`                                                 | La fermeture du relais a échoué.                                                                  |
 | `relais fermé`                                                                  | Le relais est fermé.                                                                              |
-| `boiste-agent KO : <n> échecs, <n> session(s) ouverte(s) : pas de redémarrage`  | 10 échecs de suite de la sonde de l'agent, mais une session est ouverte.                          |
-| `boiste-agent KO : <n> échecs, aucune session : redémarrage de l'agent-sandbox` | 10 échecs de suite, aucune session : l'agent-sandbox est recréé.                                  |
+| `la-boiste-agent KO : <n> échecs, <n> session(s) ouverte(s) : pas de redémarrage`  | 10 échecs de suite de la sonde de l'agent, mais une session est ouverte.                          |
+| `la-boiste-agent KO : <n> échecs, aucune session : redémarrage de l'agent-sandbox` | 10 échecs de suite, aucune session : l'agent-sandbox est recréé.                                  |
 | `agent-sandbox : redémarrage raté : <erreur>`                                   | Ce redémarrage a échoué.                                                                          |
 | `agent-sandbox : état inconnu, le superviseur continue : <erreur>`              | docker ne dit pas l'état du conteneur.                                                            |
 | `agent-sandbox : conteneur arrêté, le superviseur sort`                         | Le conteneur n'est plus en marche.                                                                |
@@ -50,7 +50,7 @@ Un message d'erreur de démarrage est écrit avec la même forme, puis le superv
 
 | Code | Cas                                                                                                                                                                                                                                                     |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | Signal reçu, arrêt demandé par `boiste down`, ou conteneur de l'agent-sandbox arrêté.                                                                                                                                                                   |
+| 0    | Signal reçu, arrêt demandé par `la-boiste down`, ou conteneur de l'agent-sandbox arrêté.                                                                                                                                                                   |
 | 10   | Arrêt de la pile entière pour inactivité. Le relais est fermé en premier.                                                                                                                                                                               |
 | 1    | Erreur au démarrage : `BOISTE_IDLE_MINUTES : entier positif attendu, reçu "<v>"`, docker ou ssh introuvable, CA gRPC absente ou illisible (clé lisible par d'autres, ou d'un autre propriétaire), `superviseur déjà lancé`, chemin de socket trop long. |
 
@@ -65,5 +65,5 @@ Un message d'erreur de démarrage est écrit avec la même forme, puis le superv
 | boucle | inactivité atteinte, arrêt réussi                    | fin                                         | 10   |
 | boucle | inactivité atteinte, arrêt raté                      | boucle                                      |      |
 | boucle | conteneur arrêté                                     | fin                                         | 0    |
-| boucle | `boiste down` (appel `Stop`)                         | fin                                         | 0    |
+| boucle | `la-boiste down` (appel `Stop`)                         | fin                                         | 0    |
 | boucle | `SIGTERM` ou `SIGINT`                                | fin                                         | 0    |

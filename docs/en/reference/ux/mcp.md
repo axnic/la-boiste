@@ -1,8 +1,8 @@
-# Interface: `boiste mcp`
+# Interface: `la-boiste mcp`
 
-This sheet describes what `boiste mcp list`, `mcp add` and `mcp remove` write to the screen.
+This sheet describes what `la-boiste mcp list`, `mcp add` and `mcp remove` write to the screen.
 
-Location: host. None of these commands asks a question. `boiste mcp` alone shows the help of the group.
+Location: host. None of these commands asks a question. `la-boiste mcp` alone shows the help of the group.
 
 Related pages: [common rules](../ux.md), [commands](../cli-utilisateur.md#mcp), [expose your MCPs](../../how-to/mcp.md), [vMCP](../../explanation/composants/vmcp.md).
 
@@ -39,7 +39,7 @@ Code 0. If `mcp.json` cannot be read: a `✗` line with the cause, then `└─ 
 
 ## mcp add
 
-`boiste mcp add <name> <url>`. Title: `Adding` / `an MCP server`.
+`la-boiste mcp add <name> <url>`. Title: `Adding` / `an MCP server`.
 
 Lines, in order:
 
@@ -59,11 +59,11 @@ Failures:
 
 Failure summary: `└─ ✗ mcp add failed: see above.` Code 1.
 
-If the image is missing, the validation line is refused with `image <image> missing: run mise run image:build`. The validation uses the image `boiste-vmcp:0.68.0`, which `mise run install` builds (`image:build` task), then `boiste up` rebuilds (see [cli-utilisateur.md](../cli-utilisateur.md#mcp)).
+If the image is missing, the validation line is refused with `image <image> missing: run mise run image:build`. The validation uses the image `boiste-vmcp:0.68.0`, which `mise run install` builds (`image:build` task), then `la-boiste up` rebuilds (see [cli-utilisateur.md](../cli-utilisateur.md#mcp)).
 
 ## mcp remove
 
-`boiste mcp remove <name>`. Title: `Removing` / `an MCP server`. The lines are those of `mcp add`, with `writing mcp.json: <name> removed`, or `<name> removed, no MCP server linked` for the last one. With no backend left, the validation line is not written.
+`la-boiste mcp remove <name>`. Title: `Removing` / `an MCP server`. The lines are those of `mcp add`, with `writing mcp.json: <name> removed`, or `<name> removed, no MCP server linked` for the last one. With no backend left, the validation line is not written.
 
 Summary: `└─ <name> removed.` For the last backend: `└─ <name> removed. No MCP server is linked: the vMCP keeps its built-in backend.` The supervisor then recreates the `vmcp` service (see [cli-utilisateur.md](../cli-utilisateur.md#mcp)).
 

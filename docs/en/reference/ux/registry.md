@@ -1,6 +1,6 @@
-# Interface: `boiste registry`
+# Interface: `la-boiste registry`
 
-This sheet describes what the six subcommands of `boiste registry` write to the screen.
+This sheet describes what the six subcommands of `la-boiste registry` write to the screen.
 
 Location: host. No subcommand asks a question. Errors are written inside the envelope, on stdout. A cobra usage error is outside the envelope, with code 2.
 
@@ -17,7 +17,7 @@ In the blocks below, `… header …` replaces the header and the rail.
 
 ## list
 
-`boiste registry list`: one prefix per line, with its access mode in square brackets. The mode is `anonymous` or `token <module>`.
+`la-boiste registry list`: one prefix per line, with its access mode in square brackets. The mode is `anonymous` or `token <module>`.
 
 ```text
 … header …
@@ -33,7 +33,7 @@ If `config.json` is invalid: `✗  reading config.json: invalid`, the error in a
 
 ## add
 
-`boiste registry add <host>/<prefix> [--creds <module>]`.
+`la-boiste registry add <host>/<prefix> [--creds <module>]`.
 
 | Case                                   | Screen                                                                                                                                                                                                       | Code |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
@@ -47,7 +47,7 @@ With `--creds static`, the token is read from stdin before anything else. A term
 
 ## remove
 
-`boiste registry remove <host>/<prefix>`.
+`la-boiste registry remove <host>/<prefix>`.
 
 | Case                                 | Screen                                                                        | Code |
 | ------------------------------------ | ----------------------------------------------------------------------------- | ---- |
@@ -58,7 +58,7 @@ With `--creds static`, the token is read from stdin before anything else. A term
 
 ## refresh
 
-`boiste registry refresh [<host>|<host>/<prefix>]`. Each requested host has a line with a spinner: `Token of <host>`.
+`la-boiste registry refresh [<host>|<host>/<prefix>]`. Each requested host has a line with a spinner: `Token of <host>`.
 
 | Result for a host       | Line                                                                                      |
 | ----------------------- | ----------------------------------------------------------------------------------------- |
@@ -71,13 +71,13 @@ Summaries:
 - Everything written: `└─ <n> token(s) written.` Code 0.
 - At least one failure: `└─ ✗ <n> host(s) without refreshed token.` Code 1.
 - No host with a token: `●  No host with token: the registries are read without authentication`, then `└─ 0 token(s) written.` Code 0.
-- Undeclared host: `✗  host not declared: <host>`, advice `» boiste registry list`, `└─ ✗ No token refreshed.` Code 1. Nothing is written.
+- Undeclared host: `✗  host not declared: <host>`, advice `» la-boiste registry list`, `└─ ✗ No token refreshed.` Code 1. Nothing is written.
 
 No token value is displayed.
 
 ## status
 
-`boiste registry status`: one line per host that has a token module. Read-only.
+`la-boiste registry status`: one line per host that has a token module. Read-only.
 
 ```text
 ✓  ghcr.io         [static] token obtained — token of 2026-12-01 — credentials.json of 2026-12-01 10:32
@@ -94,7 +94,7 @@ No token value is displayed.
 
 ## token
 
-`boiste registry token <host>`: replaces the token of a host declared with `--creds static`. The token is read from stdin.
+`la-boiste registry token <host>`: replaces the token of a host declared with `--creds static`. The token is read from stdin.
 
 | Case                                                   | Screen                                                                                                          | Code |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ---- |

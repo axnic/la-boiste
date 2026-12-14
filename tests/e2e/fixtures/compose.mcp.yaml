@@ -3,7 +3,7 @@
 # They join the agent-sandbox's network: the vMCP reaches them as http://mcp-echo:8080/mcp and http://mcp-
 # flaky:8081/mcp.
 # No port is published, so nothing listens on the host. run.sh builds the binary (mcp-fake) into E2E_MCP_BIN.
-# `boiste up` does not know these services and does not remove them (no --remove-orphans).
+# `la-boiste up` does not know these services and does not remove them (no --remove-orphans).
 services:
   mcp-echo:
     image: alpine:3.22

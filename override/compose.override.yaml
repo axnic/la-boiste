@@ -1,6 +1,6 @@
 # Orca (https://github.com/stablyai/orca) comme client de l'agent-sandbox.
 #
-# Copie ce fichier à la racine du dépôt sous le nom `compose.override.yaml` : boiste le lit à côté de `compose.yaml`
+# Copie ce fichier à la racine du dépôt sous le nom `compose.override.yaml` : la-boiste le lit à côté de `compose.yaml`
 # (`cp override/compose.override.yaml .`). Il est ignoré par git.
 services:
   agent-sandbox:

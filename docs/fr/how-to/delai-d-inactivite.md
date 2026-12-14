@@ -11,13 +11,13 @@ Le superviseur vérifie l'activité toutes les 15 secondes. Il arrête toute la 
 - aucune session SSH n'est ouverte ;
 - aucune commande n'est arrivée au superviseur : tout appel (`status`, `wake`, `up`, `mcp`, `registry`, `down`) relance l'horloge.
 
-Une session SSH est une connexion ouverte par `boiste ssh`. Un agent de code qui tourne sans session SSH ne compte pas. Un port relayé ne compte pas non plus : il ne garde pas l'agent-sandbox allumée.
+Une session SSH est une connexion ouverte par `la-boiste ssh`. Un agent de code qui tourne sans session SSH ne compte pas. Un port relayé ne compte pas non plus : il ne garde pas l'agent-sandbox allumée.
 
 Il arrête l'agent-sandbox, le vMCP, `guard`, le registre et BuildKit. Le superviseur s'arrête aussi, avec le code 10. Le délai d'inactivité ne garde rien allumé.
 
 ## Avant de commencer
 
-Le superviseur lit `BOISTE_IDLE_MINUTES` une seule fois, au démarrage. Il reçoit l'environnement du processus qui le lance : `ssh boiste`, `boiste wake` ou `boiste up`.
+Le superviseur lit `BOISTE_IDLE_MINUTES` une seule fois, au démarrage. Il reçoit l'environnement du processus qui le lance : `ssh boiste`, `la-boiste wake` ou `la-boiste up`.
 
 Un superviseur déjà en marche garde sa valeur.
 
@@ -32,10 +32,10 @@ Un superviseur déjà en marche garde sa valeur.
 2. Arrêtez le superviseur :
 
    ```sh
-   boiste down
+   la-boiste down
    ```
 
-3. Relancez avec `ssh boiste` ou `boiste up`.
+3. Relancez avec `ssh boiste` ou `la-boiste up`.
 
 La valeur est un entier supérieur ou égal à 0. Une autre valeur fait échouer le superviseur avec ce message dans `supervisor.log` :
 
@@ -56,7 +56,7 @@ L'arrêt a donc lieu `ControlPersist` + `BOISTE_IDLE_MINUTES` après la dernièr
 ## Vérifier
 
 ```sh
-boiste status
+la-boiste status
 ```
 
 La ligne `inactivité` donne l'état :
@@ -67,4 +67,4 @@ La ligne `inactivité` donne l'état :
 | `arrêt dans <durée> sans session`                          | Le décompte tourne.                |
 | `arrêt après inactivité désactivé (BOISTE_IDLE_MINUTES=0)` | Aucun arrêt automatique.           |
 
-Chaque appel de `boiste status` relance le décompte.
+Chaque appel de `la-boiste status` relance le décompte.

@@ -1,9 +1,9 @@
 # Index: explanation
 
-Explanation pages: why the *boiste* is built this way.
+Explanation pages: why the *la-boiste* is built this way.
 
 - [Agent-sandbox lifecycle](cycle-de-vie.md)
-- [Overview of the *boiste*](fonctionnement.md)
+- [Overview of the *la-boiste*](fonctionnement.md)
 - [Interactions between components](interactions.md)
 - [Difference between `up`, `wake` and `ssh`](up-wake-ssh.md)
 - [composants/](composants/README.md)

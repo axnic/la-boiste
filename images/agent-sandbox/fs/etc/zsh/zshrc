@@ -11,4 +11,4 @@ autoload -Uz compinit && compinit
 PROMPT='%n@%m %1~ %# '
 
 # MOTD of the agent-sandbox, at each interactive session.
-boiste-agent motd
+la-boiste-agent motd

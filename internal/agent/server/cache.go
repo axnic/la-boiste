@@ -9,7 +9,7 @@ import (
 )
 
 // Cache keeps the last round of checks of the agent. Run refreshes it in the background, every every, so a call (the
-// login banner, boiste status) is answered at once with the last round instead of waiting for the probes. Before the
+// login banner, la-boiste status) is answered at once with the last round instead of waiting for the probes. Before the
 // first round is over, a call waits at most wait for it, then answers with what there is (nothing yet).
 type Cache struct {
 	probe func(context.Context) []*rpc.Check
@@ -47,7 +47,7 @@ func (c *Cache) Run(ctx context.Context) {
 	}
 }
 
-// Get returns the last round. With fresh, it makes a round now, for the caller that must see a change at once (boiste
+// Get returns the last round. With fresh, it makes a round now, for the caller that must see a change at once (la-boiste
 // status after an mcp add). Otherwise it waits for the first round only while that is under wait, and never past ctx.
 func (c *Cache) Get(ctx context.Context, fresh bool) []*rpc.Check {
 	if fresh {

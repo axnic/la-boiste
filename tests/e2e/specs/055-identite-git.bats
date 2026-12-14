@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # The git config of the agent-sandbox is the user's: what they set with git config survives the recreation of the
 # agent-sandbox (the git-config volume). The host key and the machine-id are kept too. No SSH key and no identity are
-# configured by boiste: the git config is the user's, or their dotfiles'.
+# configured by la-boiste: the git config is the user's, or their dotfiles'.
 
 load '../lib/common'
 

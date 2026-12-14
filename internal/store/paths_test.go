@@ -15,7 +15,7 @@ func repoWithCompose(t *testing.T) (root, exe string) {
 		t.Fatal(err)
 	}
 
-	return root, filepath.Join(root, "dist", "boiste")
+	return root, filepath.Join(root, "dist", "la-boiste")
 }
 
 // TestResolvePathsOverrides: the defaults and the environment overrides of the paths (paths.go).
@@ -84,7 +84,7 @@ func TestResolvePathsOverrides(t *testing.T) {
 	}
 
 	env, _, _ = fakeEnv(nil, "")
-	if _, err := ResolvePaths(env, home, filepath.Join(t.TempDir(), "boiste")); err == nil {
+	if _, err := ResolvePaths(env, home, filepath.Join(t.TempDir(), "la-boiste")); err == nil {
 		t.Error("no compose.yaml above the binary and no BOISTE_ROOT: want an error")
 	}
 }

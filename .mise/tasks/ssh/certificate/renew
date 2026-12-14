@@ -10,7 +10,7 @@ key="$state/ssh/boiste"
 cert="$key-cert.pub"
 
 if [ ! -f "$key" ]; then
-  ssh-keygen -q -t ed25519 -N '' -C boiste -f "$key"
+  ssh-keygen -q -t ed25519 -N '' -C la-boiste -f "$key"
 fi
 chmod 600 "$key"
 

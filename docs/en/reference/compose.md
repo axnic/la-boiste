@@ -2,7 +2,7 @@
 
 This page describes the `compose.yaml` file at the root of the repository: the project, the network, the eight services, their rights, their volumes and their ports.
 
-Compose is the `docker compose` tool, which starts several containers from one file. The supervisor and `boiste up` always call it with `-f <repository>/compose.yaml`, and add `-f compose.override.yaml` if that file exists next to it.
+Compose is the `docker compose` tool, which starts several containers from one file. The supervisor and `la-boiste up` always call it with `-f <repository>/compose.yaml`, and add `-f compose.override.yaml` if that file exists next to it.
 
 Related pages: [environment variables](variables-d-environnement.md), [files read and written](fichiers-d-etat.md), [the agent-sandbox](../explanation/lieux/agent-sandbox.md), [guard](../explanation/composants/guard.md), [Docker](../explanation/composants/docker.md), [BuildKit](../explanation/composants/buildkit.md), [registry](../explanation/composants/registry.md), [vMCP](../explanation/composants/vmcp.md).
 
@@ -27,7 +27,7 @@ Related pages: [environment variables](variables-d-environnement.md), [files rea
 | `docker-guard`  | built from `images/guard`                                                   | `unless-stopped` | nothing                                                     |
 | `docker`        | `docker:28-dind-rootless` (pinned by digest), built from `images/docker`    | `unless-stopped` | `docker-guard` (healthy)                                    |
 
-Services that `boiste up` and the supervisor start:
+Services that `la-boiste up` and the supervisor start:
 
 - `guard`;
 - `agent-sandbox`;
@@ -42,12 +42,12 @@ The supervisor names them all in the compose command, for `up` as for a wake-up 
 
 | Key             | Value                                                                                                 |
 | --------------- | ----------------------------------------------------------------------------------------------------- |
-| Machine name    | `boiste`                                                                                              |
+| Machine name    | `la-boiste`                                                                                              |
 | User            | `0:0`, with `init: true`                                                                              |
 | Capabilities    | `cap_drop: [ALL]`, `cap_add: [NET_ADMIN]`                                                             |
 | `security_opt`  | `no-new-privileges:true`                                                                              |
 | `extra_hosts`   | `host.docker.internal:host-gateway`                                                                   |
-| Published ports | `127.0.0.1:${BOISTE_SSH_PORT:-2222}:22` (sshd) and `127.0.0.1:4484:4484` (`boiste-agent` gRPC server) |
+| Published ports | `127.0.0.1:${BOISTE_SSH_PORT:-2222}:22` (sshd) and `127.0.0.1:4484:4484` (`la-boiste-agent` gRPC server) |
 | Health check    | `test -f /run/guard.ready`, every 2 s, timeout 3 s, 30 attempts                                       |
 
 Why `NET_ADMIN`: guard sets the rule `iptables -I OUTPUT -d <address> -j REJECT`. `<address>` is the address of `host.docker.internal` in the container, resolved at startup. This rule denies the agent-sandbox access to the host's loopback. The `/run/guard.ready` file is only written once the rule is in place, so the agent-sandbox always starts after the rule. If `host.docker.internal` does not resolve, guard exits with an error without setting any rule.
@@ -64,7 +64,7 @@ The address is `0.250.250.254` with Docker Desktop, and the address that Docker 
 | Health check (Dockerfile) | sshd answers on `127.0.0.1:22` and a default route exists. Every 30 s, timeout 3 s.                                                      |
 | Build arguments           | `GIT_KNOWN_HOSTS`, `DOTFILES_REPO`, `DOTFILES_STAMP`, and `ssh: default` (the host's SSH agent, to clone a private dotfiles repository). |
 | Login user                | `agent` (uid 1000), zsh shell. Login by SSH certificate only.                                                                            |
-| Server user               | `boiste-agent`, a system user without a shell, which runs `boiste-agent _ serve`.                                                        |
+| Server user               | `la-boiste-agent`, a system user without a shell, which runs `la-boiste-agent _ serve`.                                                        |
 
 What the agent-sandbox does not have: no registry credentials (it cannot push anything), no direct access to the host's loopback, no port published by itself, no private SSH CA key. It keeps access to the internet and to the local network.
 
@@ -123,7 +123,7 @@ The vMCP has no authentication: `incomingAuth.type` is `anonymous` in `vmcp.yaml
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Command         | `--addr tcp://0.0.0.0:1234 --oci-worker-no-process-sandbox --config /etc/buildkit/buildkitd.toml`                                                                                           |
 | `security_opt`  | `seccomp=unconfined`, `apparmor=unconfined`                                                                                                                                                 |
-| Volumes         | `buildkit-cache` to `/home/user/.local/share/buildkit`; `${BOISTE_BUILDKIT_DIR:-<config>/buildkit}` to `/etc/buildkit`, read-only (folder generated by `boiste`, contains `buildkitd.toml`) |
+| Volumes         | `buildkit-cache` to `/home/user/.local/share/buildkit`; `${BOISTE_BUILDKIT_DIR:-<config>/buildkit}` to `/etc/buildkit`, read-only (folder generated by `la-boiste`, contains `buildkitd.toml`) |
 | Published ports | none                                                                                                                                                                                        |
 
 Why `seccomp` and `apparmor` are disabled: rootless BuildKit needs to create user namespaces, which Docker's default profile blocks. This service has no `cap_drop`: it keeps Docker's default capabilities. `buildkitd.toml` declares `registry:5000` as plain HTTP.
@@ -133,17 +133,17 @@ Why `seccomp` and `apparmor` are disabled: rootless BuildKit needs to create use
 | Host                                 | Service | Container port                    |
 | ------------------------------------ | ------- | --------------------------------- |
 | `127.0.0.1:2222` (`BOISTE_SSH_PORT`) | `guard` | 22 (agent-sandbox's sshd)         |
-| `127.0.0.1:4484`                     | `guard` | 4484 (`boiste-agent` gRPC server) |
+| `127.0.0.1:4484`                     | `guard` | 4484 (`la-boiste-agent` gRPC server) |
 
 On the compose network only: `vmcp:4483`, `registry:5000`, `buildkit:1234`.
 
 ## Named volumes
 
-`registry-data`, `agent-work`, `claude-home`, `git-config`, `runtimes`, `ssh-hostkeys`, `buildkit-cache`, `docker-sock`, `docker-data`, plus those of a `compose.override.yaml`. `boiste down` removes no volume.
+`registry-data`, `agent-work`, `claude-home`, `git-config`, `runtimes`, `ssh-hostkeys`, `buildkit-cache`, `docker-sock`, `docker-data`, plus those of a `compose.override.yaml`. `la-boiste down` removes no volume.
 
 ## compose.override.yaml
 
-A `compose.override.yaml` file placed next to `compose.yaml` is added to it. Compose reads it by itself when no `-f` is given, and `boiste` adds it to its calls. Git ignores it. A client puts its volumes and variables for `agent-sandbox` in it.
+A `compose.override.yaml` file placed next to `compose.yaml` is added to it. Compose reads it by itself when no `-f` is given, and `la-boiste` adds it to its calls. Git ignores it. A client puts its volumes and variables for `agent-sandbox` in it.
 
 | Variable                  | Effect                                                                              |
 | ------------------------- | ----------------------------------------------------------------------------------- |
@@ -156,7 +156,7 @@ Full example: `override/` (an overlay for a client).
 
 | Variable                                                             | Effect                                                                                                          | Default                                               |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `BOISTE_PROJECT`                                                     | Name of the project and of the network.                                                                         | `boiste`                                              |
+| `BOISTE_PROJECT`                                                     | Name of the project and of the network.                                                                         | `la-boiste`                                              |
 | `BOISTE_STATE`                                                       | Mounted state folder.                                                                                           | `${XDG_STATE_HOME:-${HOME}/.local/state}/boiste`      |
 | `BOISTE_ZOT_DIR`                                                     | zot folder.                                                                                                     | `${XDG_CONFIG_HOME:-${HOME}/.config}/boiste/zot`      |
 | `BOISTE_BUILDKIT_DIR`                                                | Folder of `buildkitd.toml`, mounted in `buildkit`.                                                              | `${XDG_CONFIG_HOME:-${HOME}/.config}/boiste/buildkit` |

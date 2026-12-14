@@ -26,7 +26,7 @@ func Render(in Input) string {
 	var buf strings.Builder
 
 	u := ui.Plain(&buf, in.Color)
-	u.Header(i18n.Sprintf("Welcome to"), i18n.Sprintf("the boiste agent-sandbox"))
+	u.Header(i18n.Sprintf("Welcome to"), i18n.Sprintf("the la-boiste agent-sandbox"))
 	u.Line(ui.Line{State: ui.Info, Label: i18n.Sprintf("user"), Text: in.User + "@" + in.Host})
 
 	for _, c := range in.Checks {
@@ -86,7 +86,7 @@ func info(u *ui.UI, f agent.Facts) {
 }
 
 // gitCheck is the last line when the agent-sandbox has no git user or email: its commits would have no author. The
-// user's dotfiles or git config set them: boiste does not.
+// user's dotfiles or git config set them: la-boiste does not.
 func gitCheck(u *ui.UI, f agent.Facts) {
 	if f.GitUser != "" && f.GitEmail != "" {
 		return

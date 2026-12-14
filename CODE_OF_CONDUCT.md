@@ -36,7 +36,7 @@ Ce code de conduite s'applique à la fois au sein des espaces du projet ainsi qu
 
 ## Application
 
-Les cas de comportements abusifs, harcelants ou tout autre comportement inacceptable peuvent être signalés aux responsables de la communauté de l'application du code de conduite du projet boiste, de l'une des deux manières suivantes :
+Les cas de comportements abusifs, harcelants ou tout autre comportement inacceptable peuvent être signalés aux responsables de la communauté de l'application du code de conduite du projet la-boiste, de l'une des deux manières suivantes :
 
 - via le signalement privé de GitHub (onglet **Security** > **Report a vulnerability**) ;
 - ou en contactant en privé le mainteneur du projet, [xunleii](https://github.com/xunleii), sur GitHub.

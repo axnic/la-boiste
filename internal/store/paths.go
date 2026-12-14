@@ -75,7 +75,7 @@ func findRoot(dir string) (string, error) {
 		}
 
 		if filepath.Dir(d) == d {
-			return "", fmt.Errorf("%s", i18n.Sprintf("boiste repository not found (no compose.yaml above %s): set BOISTE_ROOT", dir))
+			return "", fmt.Errorf("%s", i18n.Sprintf("la-boiste repository not found (no compose.yaml above %s): set BOISTE_ROOT", dir))
 		}
 	}
 }

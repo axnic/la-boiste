@@ -6,7 +6,7 @@ L'agent-sandbox est le conteneur où les agents de code travaillent. Il n'a aucu
 
 Un agent de code est utile s'il agit : lire du code, construire, pousser, appeler des outils. Il est risqué pour la même raison.
 
-boiste ne surveille pas l'agent. boiste réduit ce qu'il possède.
+la-boiste ne surveille pas l'agent. la-boiste réduit ce qu'il possède.
 
 L'agent-sandbox n'a ni `gcloud`, ni jeton GitLab, ni socket Docker de l'hôte, ni clé privée.
 
@@ -18,7 +18,7 @@ Chaque pouvoir est un composant séparé que le propriétaire relie : un MCP rel
 - Claude Code et des outils de développement, installés avec `mise` aux versions épinglées dans le `Dockerfile` : `claude`, `node`, `fzf`, `kubectl`, `gitleaks`, `rtk`, `crane`, `helm`, `gh`.
 - `git`, `curl`, `jq`, `zsh`.
 - Le client `docker` et `buildx`. `docker` parle au [démon Docker](../composants/docker.md) de l'agent, jamais à celui de l'hôte. Les images sont construites par [buildkit](../composants/buildkit.md).
-- Le binaire `boiste-agent` ([CLI de l'agent-sandbox](cli-agent-sandbox.md)). Son serveur gRPC (`boiste-agent _ serve`) tourne à côté de sshd, sous l'utilisateur système `boiste-agent`.
+- Le binaire `la-boiste-agent` ([CLI de l'agent-sandbox](cli-agent-sandbox.md)). Son serveur gRPC (`la-boiste-agent _ serve`) tourne à côté de sshd, sous l'utilisateur système `la-boiste-agent`.
 - Le profil Claude géré, dans `/etc/claude-code` : un seul serveur MCP (le vMCP) et un `CLAUDE.md`.
 - Le dépôt de dotfiles du propriétaire, s'il en a enregistré un.
 
@@ -30,7 +30,7 @@ Les volumes et leur rôle sont dans la [référence de compose](../../reference/
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `root`             | l'entrypoint et sshd                                                                                                                    |
 | `agent` (uid 1000) | l'utilisateur de connexion. Son shell est zsh. Il possède `~/work` et `~/.claude`                                                       |
-| `boiste-agent`     | utilisateur système, sans shell. Il fait tourner `boiste-agent _ serve`. Sa seule capacité est `CHOWN` : il donne au CLI son certificat |
+| `la-boiste-agent`     | utilisateur système, sans shell. Il fait tourner `la-boiste-agent _ serve`. Sa seule capacité est `CHOWN` : il donne au CLI son certificat |
 
 ## Les droits du conteneur
 
@@ -51,7 +51,7 @@ L'accès SSH se fait par certificat seulement, sur le loopback de l'hôte.
 - sshd ne fait confiance qu'à la CA SSH de l'hôte (`TrustedUserCAKeys /etc/ssh/boiste-ca.pub`).
 - Seul l'utilisateur `agent` peut se connecter (`AllowUsers agent`). Root est refusé. Les mots de passe sont refusés.
 - L'agent-sandbox ne reçoit que la moitié publique de la CA, en lecture seule.
-- Le certificat dure 365 jours. `boiste ssh` le vérifie. `mise run ssh:certificate:renew` le renouvelle.
+- Le certificat dure 365 jours. `la-boiste ssh` le vérifie. `mise run ssh:certificate:renew` le renouvelle.
 - Le transfert d'agent (`AllowAgentForwarding`) et le transfert de ports TCP (`AllowTcpForwarding`) sont permis. Le relais de ports en a besoin.
 
 Le port est publié par [guard](../composants/guard.md), pas par l'agent-sandbox.
@@ -66,7 +66,7 @@ Le bloc ssh ne nomme pas d'agent. ssh utilise celui de `$SSH_AUTH_SOCK` et le tr
 
 Un lien fixe, `~/.ssh/agent.sock`, pointe vers l'agent de la session ouverte (le fichier `/etc/ssh/sshrc` le maintient). Les processus qui vivent plus longtemps qu'une session s'en servent. Ce lien ne contient aucune clé. Il est mort quand la connexion qui l'a créé se ferme, jusqu'à la connexion suivante.
 
-boiste ne configure pas git. La config git vit dans le volume `git-config` (`~/.config/git`) : elle survit aux recréations. Vous la réglez par vos dotfiles ou directement dans l'agent-sandbox : voir [Configurer git dans l'agent-sandbox](../../how-to/identite-git.md). Aucune clé de signature n'est posée. Si `user.name` ou `user.email` est vide, la bannière le signale (`▲ git`).
+la-boiste ne configure pas git. La config git vit dans le volume `git-config` (`~/.config/git`) : elle survit aux recréations. Vous la réglez par vos dotfiles ou directement dans l'agent-sandbox : voir [Configurer git dans l'agent-sandbox](../../how-to/identite-git.md). Aucune clé de signature n'est posée. Si `user.name` ou `user.email` est vide, la bannière le signale (`▲ git`).
 
 ## Le démarrage
 
@@ -75,9 +75,9 @@ Au démarrage, l'entrypoint (root) fait, dans l'ordre :
 1. donne `~/work`, `~/.claude` et les dossiers de `BOISTE_CLIENT_DIRS` à l'utilisateur `agent` ;
 2. garde la clé d'hôte sshd sur le volume `ssh-hostkeys` et prépare l'environnement des sessions ssh ;
 3. remet le `machine-id` gardé sur ce volume ;
-4. crée le builder `buildx` `boiste` ;
-5. copie la clé de la CA gRPC pour `boiste-agent` ;
-6. lance `boiste-agent _ serve` en arrière-plan ;
+4. crée le builder `buildx` `la-boiste` ;
+5. copie la clé de la CA gRPC pour `la-boiste-agent` ;
+6. lance `la-boiste-agent _ serve` en arrière-plan ;
 7. lance sshd au premier plan.
 
 Une étape de préparation qui échoue n'arrête pas le démarrage.
@@ -86,7 +86,7 @@ Le contrôle de santé du conteneur vérifie que sshd écoute et qu'une route pa
 
 ## Le shell et les dotfiles
 
-Le shell de connexion est zsh. L'image fournit une configuration minimale : `/etc/zsh/zshenv`, `/etc/zsh/zshrc` (PATH, `mise`, historique, invite) et un `~/.zshrc` sans réglage. Le `zshrc` affiche la bannière `boiste-agent motd` à chaque session interactive.
+Le shell de connexion est zsh. L'image fournit une configuration minimale : `/etc/zsh/zshenv`, `/etc/zsh/zshrc` (PATH, `mise`, historique, invite) et un `~/.zshrc` sans réglage. Le `zshrc` affiche la bannière `la-boiste-agent motd` à chaque session interactive.
 
 Un dépôt de dotfiles est importé **à la construction de l'image**, pas au démarrage. La variable `DOTFILES_REPO` du fichier `.env` le désigne. Le dépôt est cloné par `mise bootstrap --only dotfiles,tools` : ses fichiers sont déployés et ses outils installés. Un dépôt privé en ssh est cloné par l'agent SSH de l'hôte, transmis à la construction. Voir [Appliquer des dotfiles](../../how-to/dotfiles.md).
 

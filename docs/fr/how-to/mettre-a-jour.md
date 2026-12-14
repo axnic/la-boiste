@@ -1,4 +1,4 @@
-# Mettre à jour boiste
+# Mettre à jour la-boiste
 
 Cette page explique comment recompiler les binaires et reconstruire l'agent-sandbox.
 
@@ -20,8 +20,8 @@ mise run upgrade
 
 Que fait cette tâche ?
 
-1. Elle lance `mise run build` : elle recompile `bin/boiste` et `bin/boiste-agent`.
-2. Elle lance `bin/boiste up --upgrade`.
+1. Elle lance `mise run build` : elle recompile `bin/la-boiste` et `bin/la-boiste-agent`.
+2. Elle lance `bin/la-boiste up --upgrade`.
 
 `up --upgrade` demande au superviseur de :
 
@@ -32,12 +32,12 @@ Que fait cette tâche ?
 
 Les volumes sont gardés. Voir [remise à zéro et désinstallation](remise-a-zero-et-desinstallation.md).
 
-Si des sessions SSH sont ouvertes, le superviseur refuse. Fermez-les, ou ajoutez `--force` : `bin/boiste up --upgrade --force`. Le conteneur est recréé : les sessions sont coupées.
+Si des sessions SSH sont ouvertes, le superviseur refuse. Fermez-les, ou ajoutez `--force` : `bin/la-boiste up --upgrade --force`. Le conteneur est recréé : les sessions sont coupées.
 
 Vérifiez ensuite :
 
 ```sh
-boiste status
+la-boiste status
 ```
 
 ## Relancer le superviseur
@@ -45,18 +45,18 @@ boiste status
 Le superviseur reste en marche pendant la mise à jour. Il garde donc l'ancien binaire en mémoire. Pour qu'il utilise le nouveau :
 
 ```sh
-boiste down
+la-boiste down
 ```
 
-Puis ouvre `ssh boiste` ou lance `boiste up`. Un nouveau superviseur démarre.
+Puis ouvre `ssh boiste` ou lance `la-boiste up`. Un nouveau superviseur démarre.
 
 ## Reconstruire sans retélécharger les images de base
 
 ```sh
-boiste up
+la-boiste up
 ```
 
-`boiste up` reconstruit l'image (le cache de couches la rend rapide) et recrée les services. Il ne recompile pas les binaires.
+`la-boiste up` reconstruit l'image (le cache de couches la rend rapide) et recrée les services. Il ne recompile pas les binaires.
 
 ## Séquence
 
@@ -64,13 +64,13 @@ boiste up
 sequenceDiagram
     actor U as Utilisateur
     participant M as mise run upgrade
-    participant C as boiste up --upgrade
+    participant C as la-boiste up --upgrade
     participant S as Superviseur
     participant D as docker compose
 
     U->>M: mise run upgrade
-    M->>M: go build : bin/boiste, bin/boiste-agent
-    M->>C: bin/boiste up --upgrade
+    M->>M: go build : bin/la-boiste, bin/la-boiste-agent
+    M->>C: bin/la-boiste up --upgrade
     C->>S: démarre le superviseur si besoin
     C->>S: Refresh(sandbox, upgrade)
     S->>D: build --pull

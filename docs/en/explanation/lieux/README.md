@@ -1,6 +1,6 @@
 # Index: explanation/lieux
 
-Explanation pages about the places where the *boiste* runs: the agent-sandbox and the two CLIs.
+Explanation pages about the places where the *la-boiste* runs: the agent-sandbox and the two CLIs.
 
 - [About the agent-sandbox](agent-sandbox.md)
 - [About the agent-sandbox CLI](cli-agent-sandbox.md)

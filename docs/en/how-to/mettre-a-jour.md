@@ -1,4 +1,4 @@
-# Update the *boiste*
+# Update the *la-boiste*
 
 This page explains how to recompile the binaries and rebuild the agent-sandbox.
 
@@ -20,8 +20,8 @@ mise run upgrade
 
 What does this task do?
 
-1. It runs `mise run build`: it recompiles `bin/boiste` and `bin/boiste-agent`.
-2. It runs `bin/boiste up --upgrade`.
+1. It runs `mise run build`: it recompiles `bin/la-boiste` and `bin/la-boiste-agent`.
+2. It runs `bin/la-boiste up --upgrade`.
 
 `up --upgrade` asks the supervisor to:
 
@@ -32,12 +32,12 @@ What does this task do?
 
 The volumes are kept. See [reset and uninstall](remise-a-zero-et-desinstallation.md).
 
-If SSH sessions are open, the supervisor refuses. Close them, or add `--force`: `bin/boiste up --upgrade --force`. The container is recreated: the sessions are cut.
+If SSH sessions are open, the supervisor refuses. Close them, or add `--force`: `bin/la-boiste up --upgrade --force`. The container is recreated: the sessions are cut.
 
 Then check:
 
 ```sh
-boiste status
+la-boiste status
 ```
 
 ## Restart the supervisor
@@ -45,18 +45,18 @@ boiste status
 The supervisor keeps running during the update. It therefore keeps the old binary in memory. For it to use the new one:
 
 ```sh
-boiste down
+la-boiste down
 ```
 
-Then open `ssh boiste` or run `boiste up`. A new supervisor starts.
+Then open `ssh boiste` or run `la-boiste up`. A new supervisor starts.
 
 ## Rebuild without downloading the base images again
 
 ```sh
-boiste up
+la-boiste up
 ```
 
-`boiste up` rebuilds the image (the layer cache makes it fast) and recreates the services. It does not recompile the binaries.
+`la-boiste up` rebuilds the image (the layer cache makes it fast) and recreates the services. It does not recompile the binaries.
 
 ## Sequence
 
@@ -64,13 +64,13 @@ boiste up
 sequenceDiagram
     actor U as User
     participant M as mise run upgrade
-    participant C as boiste up --upgrade
+    participant C as la-boiste up --upgrade
     participant S as Supervisor
     participant D as docker compose
 
     U->>M: mise run upgrade
-    M->>M: go build : bin/boiste, bin/boiste-agent
-    M->>C: bin/boiste up --upgrade
+    M->>M: go build : bin/la-boiste, bin/la-boiste-agent
+    M->>C: bin/la-boiste up --upgrade
     C->>S: starts the supervisor if needed
     C->>S: Refresh(sandbox, upgrade)
     S->>D: build --pull

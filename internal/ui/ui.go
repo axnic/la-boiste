@@ -1,4 +1,4 @@
-// Package ui draws the terminal output of boiste as docs/fr/reference/ux.md describes it: the envelope (header, rail,
+// Package ui draws the terminal output of la-boiste as docs/fr/reference/ux.md describes it: the envelope (header, rail,
 // summary), the glyph lines and their tables, the steps with a spinner, and the questions. A command gives it lines
 // and states; the glyphs, colors and columns are written here and nowhere else.
 package ui

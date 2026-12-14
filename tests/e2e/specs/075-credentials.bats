@@ -8,13 +8,13 @@ load '../lib/common'
 export GCLOUD_BIN="$E2E_REPO/tests/e2e/fixtures/gcloud-fake"
 
 @test "registry add n'accepte pas de token en argument, et le module gh est refusé hors ghcr.io" {
-  run boiste registry add ghcr.io/e2e/argument --creds static 'ghp_E2E_ARG'
+  run la-boiste registry add ghcr.io/e2e/argument --creds static 'ghp_E2E_ARG'
   [ "$status" -ne 0 ]
   ! grep -rq -- 'ghp_E2E_ARG' "$BOISTE_CREDS_DIR" "$BOISTE_ZOT_DIR" 2>/dev/null
-  run boiste registry add example.org/e2e/gh --creds gh
+  run la-boiste registry add example.org/e2e/gh --creds gh
   [ "$status" -ne 0 ]
   [[ "$output" == *"gh"* ]]
-  run boiste registry list
+  run la-boiste registry list
   [[ "$output" != *"ghcr.io/e2e/argument"* ]]
 }
 
@@ -42,14 +42,14 @@ export GCLOUD_BIN="$E2E_REPO/tests/e2e/fixtures/gcloud-fake"
 }
 
 @test "registry status : module, santé et date par hôte, jamais la valeur" {
-  run boiste registry status
+  run la-boiste registry status
   [ "$status" -eq 0 ]
   [[ "$output" == *"ghcr.io"*"static"* ]]
   [[ "$output" != *"ghp_E2E_"* ]]
 }
 
 @test "registry refresh <hôte> écrit le token de gcloud (factice), sans l'afficher" {
-  run boiste registry add europe-west9-docker.pkg.dev/e2e/depot
+  run la-boiste registry add europe-west9-docker.pkg.dev/e2e/depot
   [ "$status" -eq 0 ]
   token="ya29.E2E-A-$(date +%s)"
   run bash -c "FAKE_GCLOUD_TOKEN='$token' \"\$E2E_BOISTE\" registry refresh europe-west9-docker.pkg.dev"
@@ -81,10 +81,10 @@ export GCLOUD_BIN="$E2E_REPO/tests/e2e/fixtures/gcloud-fake"
 }
 
 @test "registry refresh refuse un hôte non déclaré, et gh (qui n'est pas un module)" {
-  run boiste registry refresh evil.example
+  run la-boiste registry refresh evil.example
   [ "$status" -ne 0 ]
   [[ "$output" == *"Hôte non déclaré"* ]]
-  run boiste registry refresh gh
+  run la-boiste registry refresh gh
   [ "$status" -ne 0 ]
   [[ "$output" == *"gh"* ]]
 }

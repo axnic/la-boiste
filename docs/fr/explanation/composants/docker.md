@@ -54,7 +54,7 @@ Ces réglages affaiblissent l'isolation du démon, par rapport à un démon sans
 - Un conteneur imbriqué sort de son espace de noms par une faille du noyau ou du démon. Il se retrouve alors dans le conteneur `docker`, avec ses capacités par défaut. Le conteneur `docker` n'a ni montage de l'hôte ni port publié, mais il n'est pas un bac à sable du noyau.
 - Sous Docker Desktop, le démon tourne dans la VM Linux de Docker, pas sur macOS. Une faille du démon touche la VM, pas le poste directement. Sous Linux, le démon rootless reste sans root sur l'hôte, mais le noyau reste partagé.
 - Les conteneurs imbriqués atteignent Internet et le réseau local. Seule l'adresse de `host.docker.internal` est refusée.
-- Les images tirées sont dans le volume `docker-data`. Elles survivent à une recréation du conteneur, mais un `boiste down -v` les supprime.
+- Les images tirées sont dans le volume `docker-data`. Elles survivent à une recréation du conteneur, mais un `la-boiste down -v` les supprime.
 
 Le choix est accepté : l'agent a besoin de conteneurs, et ce démon est la voie la moins risquée qu'on a trouvée. Le socket de l'hôte n'est jamais monté.
 

@@ -1,8 +1,8 @@
-# Interface: `boiste supervisor run`
+# Interface: `la-boiste supervisor run`
 
 This sheet describes what the supervisor writes to its log and how it ends.
 
-Location: host. `supervisor run` is a command hidden from the help. Nobody runs it by hand: `boiste ssh`, `boiste wake` and `boiste up` start it, detached and without a terminal, when no supervisor answers on its socket.
+Location: host. `supervisor run` is a command hidden from the help. Nobody runs it by hand: `la-boiste ssh`, `la-boiste wake` and `la-boiste up` start it, detached and without a terminal, when no supervisor answers on its socket.
 
 Related pages: [common rules](../ux.md), [command](../cli-utilisateur.md#supervisor), [supervisor component](../../explanation/composants/superviseur.md), [port relay](../../how-to/relais-de-ports.md).
 
@@ -12,7 +12,7 @@ The daemon has no screen, no header and no symbol. Its messages go to stderr, wh
 
 Line format: `YYYY-MM-DDTHH:MM:SS±HH:MM <message>`.
 
-When `boiste up` fails, it shows the last 8 lines of the file with the date rewritten as `[YYYY-MM-DD HH:MM:SS]`, dimmed. The file keeps the format above.
+When `la-boiste up` fails, it shows the last 8 lines of the file with the date rewritten as `[YYYY-MM-DD HH:MM:SS]`, dimmed. The file keeps the format above.
 
 The supervisor serves the gRPC API on `<state>/supervisor.sock` (mode 0600, connections from another user closed, no TLS). A `flock` lock on `<state>/supervisor.sock.lock` guarantees that only one supervisor runs. A tick happens every 15 seconds, the port relay synchronization every 5 seconds.
 
@@ -35,8 +35,8 @@ The supervisor serves the gRPC API on `<state>/supervisor.sock` (mode 0600, conn
 | `relay: <error>`                                                          | The relay synchronization fails. Written once per error.                                      |
 | `relay: closing: <error>`                                                 | Closing the relay failed.                                                                     |
 | `relay closed`                                                            | The relay is closed.                                                                          |
-| `boiste-agent KO: <n> failures, <n> session(s) open: no restart`          | 10 failures in a row of the agent probe, but a session is open.                               |
-| `boiste-agent KO: <n> failures, no session: restarting the agent-sandbox` | 10 failures in a row, no session: the agent-sandbox is recreated.                             |
+| `la-boiste-agent KO: <n> failures, <n> session(s) open: no restart`          | 10 failures in a row of the agent probe, but a session is open.                               |
+| `la-boiste-agent KO: <n> failures, no session: restarting the agent-sandbox` | 10 failures in a row, no session: the agent-sandbox is recreated.                             |
 | `agent-sandbox: restart failed: <error>`                                  | That restart failed.                                                                          |
 | `agent-sandbox: state unknown, the supervisor carries on: <error>`        | docker does not report the state of the container.                                            |
 | `agent-sandbox: container stopped, the supervisor exits`                  | The container is no longer running.                                                           |
@@ -50,7 +50,7 @@ A startup error message is written in the same format, then the supervisor exits
 
 | Code | Case                                                                                                                                                                                                                                       |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0    | Signal received, shutdown requested by `boiste down`, or agent-sandbox container stopped.                                                                                                                                                  |
+| 0    | Signal received, shutdown requested by `la-boiste down`, or agent-sandbox container stopped.                                                                                                                                                  |
 | 10   | Whole stack stopped for inactivity. The relay is closed first.                                                                                                                                                                             |
 | 1    | Startup error: `BOISTE_IDLE_MINUTES: positive integer expected, got "<v>"`, docker or ssh not found, gRPC CA missing or unreadable (key readable by others, or owned by another user), `supervisor already running`, socket path too long. |
 
@@ -65,5 +65,5 @@ A startup error message is written in the same format, then the supervisor exits
 | loop  | idle timeout reached, shutdown succeeds             | end                                       | 10   |
 | loop  | idle timeout reached, shutdown fails                | loop                                      |      |
 | loop  | container stopped                                   | end                                       | 0    |
-| loop  | `boiste down` (`Stop` call)                         | end                                       | 0    |
+| loop  | `la-boiste down` (`Stop` call)                         | end                                       | 0    |
 | loop  | `SIGTERM` or `SIGINT`                               | end                                       | 0    |

@@ -17,7 +17,7 @@ Here, the agent-sandbox only has the `docker buildx` client. The engine runs in 
    - an image from a host that has at least one declared prefix: `FROM <host>/<path>`. BuildKit asks [zot](registry.md) first, thanks to the `registry:5000/<host>` mirror of that host;
    - an image explicitly requested from zot: `FROM registry:5000/<host>/<path>`;
    - last, the fallback: if zot does not answer, BuildKit falls back to the original host. A forgotten prefix costs the cache, not the build.
-4. **The `buildkitd.toml` file.** `boiste` generates it from `config.json` in `<config>/buildkit/` (`BOISTE_BUILDKIT_DIR`). The folder is mounted read-only on `/etc/buildkit`. BuildKit is recreated on every `boiste up` and on every `registry add` or `registry remove`.
+4. **The `buildkitd.toml` file.** `la-boiste` generates it from `config.json` in `<config>/buildkit/` (`BOISTE_BUILDKIT_DIR`). The folder is mounted read-only on `/etc/buildkit`. BuildKit is recreated on every `la-boiste up` and on every `registry add` or `registry remove`.
 
 `registry:5000` stays on HTTP. A mirror without a host path (`registry:5000` alone) is useless: zot does not resolve the name without the host.
 
@@ -64,7 +64,7 @@ sequenceDiagram
   participant R as registry
   participant E as external registry
   participant I as internet
-  S->>B: docker buildx build, builder boiste (tcp://buildkit:1234)
+  S->>B: docker buildx build, builder la-boiste (tcp://buildkit:1234)
   alt FROM registry:5000/host/path
     B->>R: pulls host/path
     R->>E: https, token of the host (zot side)

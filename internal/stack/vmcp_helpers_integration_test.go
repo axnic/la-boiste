@@ -49,7 +49,7 @@ func newNetwork(t *testing.T) string {
 	return name
 }
 
-// containerName returns a unique name for a test resource. The prefix is never boiste.
+// containerName returns a unique name for a test resource. The prefix is never la-boiste.
 func containerName(t *testing.T, role string) string {
 	t.Helper()
 	return "boiste-vmcpcheck-" + role + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)

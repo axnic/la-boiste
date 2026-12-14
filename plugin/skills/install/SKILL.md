@@ -24,7 +24,7 @@ Run these read-only checks and report anything missing, with the fix. Install no
 - `ssh-add -L` lists at least one key: the sandbox pushes through the host's SSH agent and holds no private key. With no key,
   explain it and continue only if the user accepts a sandbox that cannot push.
 - Already installed? Look at the state directory, `${BOISTE_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/boiste}`. If it exists,
-  stop and use the `la-boiste:manage` skill. Do not use `bin/boiste` for this: it may exist from an earlier build, or not at all.
+  stop and use the `la-boiste:manage` skill. Do not use `bin/la-boiste` for this: it may exist from an earlier build, or not at all.
 - A `.env` at the repo root on a "fresh" clone: read its keys only (never echo values). the install keeps the lines it does not own, so reusing it is
   safe; mention it, and ask only if it holds `DOTFILES_REPO` or `GIT_KNOWN_HOSTS` you did not expect.
 
@@ -57,24 +57,24 @@ and can pass the 10-minute limit of a foreground command: run it in the backgrou
 output, fix the cause once, and retry; if the second try fails too, follow "Unsolved problem" in the `la-boiste:manage` skill.
 
 A non-default port goes in `BOISTE_SSH_PORT` on that same command (`ssh:config` reads it while writing the ssh block), and on every later
-`boiste` command: see `docs/fr/reference/variables-d-environnement.md` for where each reader looks, and tell the user to keep it in their shell profile.
+`la-boiste` command: see `docs/fr/reference/variables-d-environnement.md` for where each reader looks, and tell the user to keep it in their shell profile.
 
 ## 4. Optional parts, before the first start
 
 - Dotfiles: `mise run dotfiles:set <url>` (it rebuilds the image). A private repo needs an SSH URL, the host in `GIT_KNOWN_HOSTS`
   of `.env`, and its key loaded in the SSH agent. For GitHub, take the key from `gh api meta -q '.ssh_keys[]'` and compare its
   fingerprint (`ssh-keygen -lf -`) with the one GitHub publishes before writing `GIT_KNOWN_HOSTS="github.com <key>"`.
-- MCP servers: `bin/boiste mcp add <name> <url>` for each. Their servers must already run on the host; the URL is the one the vMCP sees
+- MCP servers: `bin/la-boiste mcp add <name> <url>` for each. Their servers must already run on the host; the URL is the one the vMCP sees
   (`http://host.docker.internal:<port>/mcp` for a host service). The images exist already, `mcp add` validates against them.
-- Registries: `bin/boiste registry add <spec> [--creds gcr|gh|static]`. For a static PAT the user runs
-  `bin/boiste registry token <host>` **in a separate terminal of their own** (it reads the token on stdin, which Claude's shell cannot
+- Registries: `bin/la-boiste registry add <spec> [--creds gcr|gh|static]`. For a static PAT the user runs
+  `bin/la-boiste registry token <host>` **in a separate terminal of their own** (it reads the token on stdin, which Claude's shell cannot
   provide), so the token never passes through you.
 
 ## 5. Start and verify
 
 ```sh
-bin/boiste up
-bin/boiste status
+bin/la-boiste up
+bin/la-boiste status
 ```
 
 Then git, if the user chose to set it now (the config lives in the sandbox's `git-config` volume and survives recreations):
@@ -86,8 +86,8 @@ ssh boiste 'git config --global user.name "<name>" && git config --global user.e
 Commit signing is the user's choice and not set by la-boiste: configure it (`gpg.format ssh`, `user.signingkey`, `commit.gpgsign`) only if they ask.
 
 A line starting with `✗` is KO: explain it with `docs/fr/how-to/diagnostiquer.md`. Two lines are normal: `– vmcp no MCP linked`
-when no server is linked, and an MCP server `failing backend`, which means that server is not running on the host (boiste never
-starts it). Then check from inside the sandbox, which you can do since it is a plain command over SSH: `ssh boiste 'boiste-agent status'`, and `cat` the
+when no server is linked, and an MCP server `failing backend`, which means that server is not running on the host (la-boiste never
+starts it). Then check from inside the sandbox, which you can do since it is a plain command over SSH: `ssh boiste 'la-boiste-agent status'`, and `cat` the
 report the status leaves in the sandbox's `/tmp` if there is one (`ssh boiste 'ls -t /tmp'`). Show the user what it says. You cannot hold an
 interactive session, so invite them to open one themselves with `ssh boiste` afterwards.
 

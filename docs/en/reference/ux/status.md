@@ -1,8 +1,8 @@
-# Interface: `boiste status`
+# Interface: `la-boiste status`
 
-This sheet describes what `boiste status` writes to the screen. The command reads the state and changes nothing.
+This sheet describes what `la-boiste status` writes to the screen. The command reads the state and changes nothing.
 
-Location: host. Title: `State of` / `the agent-sandbox`. Inside the agent-sandbox, `boiste-agent status` has the same title and the same layout, with the agent checks.
+Location: host. Title: `State of` / `the agent-sandbox`. Inside the agent-sandbox, `la-boiste-agent status` has the same title and the same layout, with the agent checks.
 
 Related pages: [common rules](../ux.md), [command](../cli-utilisateur.md#status), [agent-sandbox command](../cli-agent-sandbox.md#status), [all the lines](../statut.md), [diagnose](../../how-to/diagnostiquer.md).
 
@@ -24,14 +24,14 @@ The supervisor answers and no line is KO.
 ✓  registry        running
 –  relay           no port relayed
 ✓  idle            stop in 29m30s without session
-✓  boiste-agent    responds
+✓  la-boiste-agent    responds
 ✓  vMCP            responds, 2 tool(s)
 ✓  registry        zot registry:5000 (read only)
 │
 └─ State OK.
 ```
 
-With no MCP server linked, the `vMCP` line of `boiste status` is skipped (`–`): `–  vMCP            no MCP linked`. This is not a failure.
+With no MCP server linked, the `vMCP` line of `la-boiste status` is skipped (`–`): `–  vMCP            no MCP linked`. This is not a failure.
 
 Code 0.
 
@@ -44,23 +44,23 @@ No supervisor answers on its socket. This is not a KO.
    ⠧⠜ ⠣⠜ ⠇ ⠭⠕ ⠘⠤ ⠣⠭   │ the agent-sandbox
 ┌─────────────────────┘
 │
-└─ Supervisor stopped: run boiste up.
+└─ Supervisor stopped: run la-boiste up.
 ```
 
 Code 0.
 
 ### Agent-sandbox stopped
 
-The supervisor answers, but the agent-sandbox container is not running. The `mcp <name>` lines do not exist. The `boiste-agent` line goes from `▲` to `✗` after 10 failures in a row.
+The supervisor answers, but the agent-sandbox container is not running. The `mcp <name>` lines do not exist. The `la-boiste-agent` line goes from `▲` to `✗` after 10 failures in a row.
 
 ```text
 ✗  agent-sandbox   stopped
-│                  » run boiste up
+│                  » run la-boiste up
 ```
 
 Summary `└─ ✗ State KO: see above.` Code 1.
 
-### Backend or boiste-agent KO
+### Backend or la-boiste-agent KO
 
 ```text
 ✗  mcp flaky       vMCP: failing backend

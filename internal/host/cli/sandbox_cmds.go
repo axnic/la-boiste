@@ -27,14 +27,14 @@ const (
 	stopTimeout = 2 * time.Minute
 )
 
-// Up is `boiste up`: it checks the keys and the registry files, then the supervisor recreates the agent-sandbox. It refuses
+// Up is `la-boiste up`: it checks the keys and the registry files, then the supervisor recreates the agent-sandbox. It refuses
 // while sessions are open, unless force.
 type Up struct {
 	Upgrade bool
 	Force   bool
 }
 
-// Run starts the agent-sandbox (boiste up).
+// Run starts the agent-sandbox (la-boiste up).
 func (c Up) Run(app *clirun.App) error {
 	return upCmd(app, c.Upgrade, c.Force)
 }
@@ -82,7 +82,7 @@ func upCmd(app *clirun.App, upgrade, force bool) error {
 	if upgrade {
 		app.UI.Done(i18n.Sprintf("Update done."))
 	} else {
-		app.UI.Done(i18n.Sprintf("To check: %s.", app.UI.Cmd("boiste status")))
+		app.UI.Done(i18n.Sprintf("To check: %s.", app.UI.Cmd("la-boiste status")))
 	}
 
 	return nil
@@ -103,11 +103,11 @@ func refreshSandbox(app *clirun.App, upgrade, force bool) error {
 	return supervisorRefresh(app.Paths.State, &rpc.RefreshRequest{Target: rpc.Target_TARGET_SANDBOX, Upgrade: upgrade, Force: force})
 }
 
-// Down is `boiste down`: the supervisor stops the agent-sandbox and the vMCP, then ends. Without a supervisor, the containers are
+// Down is `la-boiste down`: the supervisor stops the agent-sandbox and the vMCP, then ends. Without a supervisor, the containers are
 // stopped directly.
 type Down struct{}
 
-// Run stops the whole stack, volumes kept (boiste down).
+// Run stops the whole stack, volumes kept (la-boiste down).
 func (Down) Run(app *clirun.App) error {
 	clirun.Enter(app, i18n.Sprintf("Stopping"), i18n.Sprintf("the stack"))
 
@@ -149,7 +149,7 @@ func (Down) Run(app *clirun.App) error {
 // stopped ends the envelope of down after a stop that went through.
 func stopped(app *clirun.App) error {
 	app.UI.Gap()
-	app.UI.Done(i18n.Sprintf("boiste stopped: all services are down, volumes kept."))
+	app.UI.Done(i18n.Sprintf("la-boiste stopped: all services are down, volumes kept."))
 
 	return nil
 }

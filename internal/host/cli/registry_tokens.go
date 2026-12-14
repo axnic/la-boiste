@@ -1,6 +1,6 @@
 package cli
 
-// `boiste registry refresh|status`: the tokens zot uses to read the registries. Never prints a token. Which hosts
+// `la-boiste registry refresh|status`: the tokens zot uses to read the registries. Never prints a token. Which hosts
 // get one is decided by core; this command only drives the modules. A static token is stored by `registry add --creds static`.
 
 import (
@@ -58,7 +58,7 @@ func ghModule(app *clirun.App) registry.Module {
 	return registry.GH(bin)
 }
 
-// RegistryRefresh is `boiste registry refresh [PREFIX]`: it asks the modules for new tokens now, and writes credentials.json.
+// RegistryRefresh is `la-boiste registry refresh [PREFIX]`: it asks the modules for new tokens now, and writes credentials.json.
 // A failure keeps the previous token.
 type RegistryRefresh struct {
 	Prefix string
@@ -84,7 +84,7 @@ func (c *RegistryRefresh) Run(app *clirun.App) error {
 	if c.Prefix != "" {
 		host, _, _ := strings.Cut(c.Prefix, "/")
 		if findRegistry(cfg, host) == nil {
-			return stop(ui.Line{State: ui.KO, Text: i18n.Sprintf("host not declared: %s", host), Hint: "boiste registry list"})
+			return stop(ui.Line{State: ui.KO, Text: i18n.Sprintf("host not declared: %s", host), Hint: "la-boiste registry list"})
 		}
 
 		sc.Host = host
@@ -99,7 +99,7 @@ func (c *RegistryRefresh) Run(app *clirun.App) error {
 	return reportRefresh(app, rep, i18n.Sprintf("%d token(s) written.", len(rep.Written)))
 }
 
-// RegistryStatus is `boiste registry status`: per host, the module, the health and the date of the token. It never prints the token.
+// RegistryStatus is `la-boiste registry status`: per host, the module, the health and the date of the token. It never prints the token.
 type RegistryStatus struct{}
 
 // Run prints the status of the token of each host.
@@ -205,10 +205,10 @@ func readPAT(app *clirun.App, creds, spec string) ([]byte, error) {
 		return nil, nil
 	}
 
-	return readStdinToken(app, i18n.Sprintf("boiste registry add %s --creds static < file", spec))
+	return readStdinToken(app, i18n.Sprintf("la-boiste registry add %s --creds static < file", spec))
 }
 
-// RegistryToken is `boiste registry token HOST`: it replaces the personal access token of a host declared with
+// RegistryToken is `la-boiste registry token HOST`: it replaces the personal access token of a host declared with
 // --creds static. The token is read on stdin, never taken as an argument.
 type RegistryToken struct {
 	Host string
@@ -226,7 +226,7 @@ func (c *RegistryToken) Run(app *clirun.App) error {
 		return ui.ExitError{Code: 1}
 	}
 
-	token, err := readStdinToken(app, i18n.Sprintf("boiste registry token %s < file", c.Host))
+	token, err := readStdinToken(app, i18n.Sprintf("la-boiste registry token %s < file", c.Host))
 	if err != nil {
 		app.UI.Line(ui.Line{State: ui.KO, Text: i18n.Sprintf("Token of %s: %s", c.Host, err.Error())})
 		app.UI.Fail(i18n.Sprintf("No token saved."))

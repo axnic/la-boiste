@@ -1,10 +1,10 @@
-# Interface: `boiste wake`
+# Interface: `la-boiste wake`
 
-This sheet describes what `boiste wake` writes: nothing in normal operation.
+This sheet describes what `la-boiste wake` writes: nothing in normal operation.
 
 Location: host. No header, no symbol.
 
-`wake` starts the supervisor if it is not running, then queries it. The call restarts the idle clock. The command does not start the agent-sandbox and relays nothing: that is the job of [`boiste ssh`](ssh.md).
+`wake` starts the supervisor if it is not running, then queries it. The call restarts the idle clock. The command does not start the agent-sandbox and relays nothing: that is the job of [`la-boiste ssh`](ssh.md).
 
 Related pages: [common rules](../ux.md), [command](../cli-utilisateur.md#wake), [set the idle timeout](../../how-to/delai-d-inactivite.md).
 
@@ -19,12 +19,12 @@ The supervisor answers, either already running or started by the command within 
 No answer after 5 seconds. One line on stderr, code 1:
 
 ```text
-boiste: the supervisor did not start within 5s: read <state>/supervisor.log
+la-boiste: the supervisor did not start within 5s: read <state>/supervisor.log
 ```
 
 ### Launch failure
 
-The path of `boiste` or the state directory is not absolute, or the launch fails. One `boiste: <message>` line on stderr, code 1.
+The path of `la-boiste` or the state directory is not absolute, or the launch fails. One `la-boiste: <message>` line on stderr, code 1.
 
 ## Transitions
 

@@ -1,6 +1,6 @@
 package cli
 
-// `boiste registry list|add|remove|refresh|status`: the OCI registries the agent-sandbox reads through zot. The list is
+// `la-boiste registry list|add|remove|refresh|status`: the OCI registries the agent-sandbox reads through zot. The list is
 // the `registries` section of config.json; which host gets a token is decided by core, not here (registry_tokens.go).
 
 import (
@@ -27,7 +27,7 @@ func zotReload() string {
 	return i18n.Sprintf("the supervisor recreates the registry, when the sessions are closed if one is open.")
 }
 
-// RegistryList is `boiste registry list`: the registries declared in the registries section of config.json.
+// RegistryList is `la-boiste registry list`: the registries declared in the registries section of config.json.
 type RegistryList struct{}
 
 // Run prints the declared registries.
@@ -69,7 +69,7 @@ func (c *RegistryList) Run(app *clirun.App) error {
 	return nil
 }
 
-// RegistryAdd is `boiste registry add SPEC`: it adds a prefix to the declared registries.
+// RegistryAdd is `la-boiste registry add SPEC`: it adds a prefix to the declared registries.
 type RegistryAdd struct {
 	Spec  string
 	Creds string
@@ -144,7 +144,7 @@ func (c *RegistryAdd) Run(app *clirun.App) error {
 	return nil
 }
 
-// RegistryRemove is `boiste registry remove SPEC`: it removes a prefix from the declared registries.
+// RegistryRemove is `la-boiste registry remove SPEC`: it removes a prefix from the declared registries.
 type RegistryRemove struct {
 	Spec string
 }

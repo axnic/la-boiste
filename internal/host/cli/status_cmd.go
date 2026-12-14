@@ -11,18 +11,18 @@ import (
 	"github.com/axnic/la-boiste/internal/ui"
 )
 
-// Status is `boiste status`, on the host: the checks the supervisor reports for the agent-sandbox, its containers, its relay,
-// its idle clock, its vMCP backends and the boiste-agent. It exits 1 on a KO. A supervisor that is not running is a state, not a KO.
+// Status is `la-boiste status`, on the host: the checks the supervisor reports for the agent-sandbox, its containers, its relay,
+// its idle clock, its vMCP backends and the la-boiste-agent. It exits 1 on a KO. A supervisor that is not running is a state, not a KO.
 type Status struct{}
 
-// Run prints the state of the agent-sandbox (boiste status).
+// Run prints the state of the agent-sandbox (la-boiste status).
 func (Status) Run(app *clirun.App) error {
 	clirun.Enter(app, i18n.Sprintf("State of"), i18n.Sprintf("the agent-sandbox"))
 
 	checks, err := client.Status(app.Paths.State)
 	if errors.Is(err, client.ErrNotRunning) {
 		app.UI.Gap()
-		app.UI.Done(i18n.Sprintf("Supervisor stopped: run %s.", app.UI.Cmd("boiste up")))
+		app.UI.Done(i18n.Sprintf("Supervisor stopped: run %s.", app.UI.Cmd("la-boiste up")))
 
 		return nil
 	}

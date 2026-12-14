@@ -433,9 +433,9 @@
             ]
         },
         {
-            "id": "{Action}: {Error_boiste_}",
-            "message": "{Action}: {Error_boiste_}",
-            "translation": "{Action} : {Error_boiste_}",
+            "id": "{Action}: {Error_la_boiste_}",
+            "message": "{Action}: {Error_la_boiste_}",
+            "translation": "{Action} : {Error_la_boiste_}",
             "placeholders": [
                 {
                     "id": "Action",
@@ -446,12 +446,12 @@
                     "expr": "action"
                 },
                 {
-                    "id": "Error_boiste_",
+                    "id": "Error_la_boiste_",
                     "string": "%[2]s",
                     "type": "string",
                     "underlyingType": "string",
                     "argNum": 2,
-                    "expr": "strings.TrimPrefix(err.Error(), \"boiste: \")"
+                    "expr": "strings.TrimPrefix(err.Error(), \"la-boiste: \")"
                 }
             ]
         },
@@ -993,9 +993,9 @@
             ]
         },
         {
-            "id": "boiste registry add {Spec} --creds static < file",
-            "message": "boiste registry add {Spec} --creds static < file",
-            "translation": "boiste registry add {Spec} --creds static < fichier",
+            "id": "la-boiste registry add {Spec} --creds static < file",
+            "message": "la-boiste registry add {Spec} --creds static < file",
+            "translation": "la-boiste registry add {Spec} --creds static < fichier",
             "placeholders": [
                 {
                     "id": "Spec",
@@ -1008,9 +1008,9 @@
             ]
         },
         {
-            "id": "boiste registry token {Host} < file",
-            "message": "boiste registry token {Host} < file",
-            "translation": "boiste registry token {Host} < fichier",
+            "id": "la-boiste registry token {Host} < file",
+            "message": "la-boiste registry token {Host} < file",
+            "translation": "la-boiste registry token {Host} < fichier",
             "placeholders": [
                 {
                     "id": "Host",
@@ -1175,9 +1175,9 @@
             ]
         },
         {
-            "id": "Drives the boiste agent-sandbox, its MCP servers and its supervisor from the host.",
-            "message": "Drives the boiste agent-sandbox, its MCP servers and its supervisor from the host.",
-            "translation": "Pilote l'agent-sandbox de boiste, ses MCP et son superviseur depuis l'hôte."
+            "id": "Drives the la-boiste agent-sandbox, its MCP servers and its supervisor from the host.",
+            "message": "Drives the la-boiste agent-sandbox, its MCP servers and its supervisor from the host.",
+            "translation": "Pilote l'agent-sandbox de la-boiste, ses MCP et son superviseur depuis l'hôte."
         },
         {
             "id": "Builds and starts the agent-sandbox",
@@ -1210,9 +1210,9 @@
             "translation": "Minuterie d'inactivité : démarre le superviseur au besoin et relance son délai"
         },
         {
-            "id": "Supervisor of the agent-sandbox (started in the background by boiste)",
-            "message": "Supervisor of the agent-sandbox (started in the background by boiste)",
-            "translation": "Superviseur de l'agent-sandbox (lancé en arrière-plan par boiste)"
+            "id": "Supervisor of the agent-sandbox (started in the background by la-boiste)",
+            "message": "Supervisor of the agent-sandbox (started in the background by la-boiste)",
+            "translation": "Superviseur de l'agent-sandbox (lancé en arrière-plan par la-boiste)"
         },
         {
             "id": "Supervisor loop: API on a socket, stop when idle, port relays",
@@ -1365,17 +1365,17 @@
             "translation": "Mise à jour terminée."
         },
         {
-            "id": "To check: {Cmdboiste_status}.",
-            "message": "To check: {Cmdboiste_status}.",
-            "translation": "Pour vérifier : {Cmdboiste_status}.",
+            "id": "To check: {Cmdla_boiste_status}.",
+            "message": "To check: {Cmdla_boiste_status}.",
+            "translation": "Pour vérifier : {Cmdla_boiste_status}.",
             "placeholders": [
                 {
-                    "id": "Cmdboiste_status",
+                    "id": "Cmdla_boiste_status",
                     "string": "%[1]s",
                     "type": "string",
                     "underlyingType": "string",
                     "argNum": 1,
-                    "expr": "app.UI.Cmd(\"boiste status\")"
+                    "expr": "app.UI.Cmd(\"la-boiste status\")"
                 }
             ]
         },
@@ -1420,8 +1420,8 @@
             ]
         },
         {
-            "id": "boiste stopped: all services are down, volumes kept.",
-            "message": "boiste stopped: all services are down, volumes kept.",
+            "id": "la-boiste stopped: all services are down, volumes kept.",
+            "message": "la-boiste stopped: all services are down, volumes kept.",
             "translation": "Boiste arrêté : tous les services sont coupés, volumes conservés."
         },
         {
@@ -1561,17 +1561,17 @@
             "translation": "État de"
         },
         {
-            "id": "Supervisor stopped: run {Cmdboiste_up}.",
-            "message": "Supervisor stopped: run {Cmdboiste_up}.",
-            "translation": "Superviseur arrêté : lancer {Cmdboiste_up}.",
+            "id": "Supervisor stopped: run {Cmdla_boiste_up}.",
+            "message": "Supervisor stopped: run {Cmdla_boiste_up}.",
+            "translation": "Superviseur arrêté : lancer {Cmdla_boiste_up}.",
             "placeholders": [
                 {
-                    "id": "Cmdboiste_up",
+                    "id": "Cmdla_boiste_up",
                     "string": "%[1]s",
                     "type": "string",
                     "underlyingType": "string",
                     "argNum": 1,
-                    "expr": "app.UI.Cmd(\"boiste up\")"
+                    "expr": "app.UI.Cmd(\"la-boiste up\")"
                 }
             ]
         },
@@ -1646,9 +1646,9 @@
             ]
         },
         {
-            "id": "boiste: {Name}: command refused, only URL entries are linked",
-            "message": "boiste: {Name}: command refused, only URL entries are linked",
-            "translation": "boiste: {Name} : la commande est refusée, seules les entrées URL sont reliées",
+            "id": "la-boiste: {Name}: command refused, only URL entries are linked",
+            "message": "la-boiste: {Name}: command refused, only URL entries are linked",
+            "translation": "la-boiste: {Name} : la commande est refusée, seules les entrées URL sont reliées",
             "placeholders": [
                 {
                     "id": "Name",
@@ -1661,9 +1661,9 @@
             ]
         },
         {
-            "id": "boiste: {Err}",
-            "message": "boiste: {Err}",
-            "translation": "boiste: {Err}",
+            "id": "la-boiste: {Err}",
+            "message": "la-boiste: {Err}",
+            "translation": "la-boiste: {Err}",
             "placeholders": [
                 {
                     "id": "Err",
@@ -1676,9 +1676,9 @@
             ]
         },
         {
-            "id": "boiste: {Name} is already in {MCP} (mcp remove first)",
-            "message": "boiste: {Name} is already in {MCP} (mcp remove first)",
-            "translation": "boiste: {Name} est déjà dans {MCP} (mcp remove d'abord)",
+            "id": "la-boiste: {Name} is already in {MCP} (mcp remove first)",
+            "message": "la-boiste: {Name} is already in {MCP} (mcp remove first)",
+            "translation": "la-boiste: {Name} est déjà dans {MCP} (mcp remove d'abord)",
             "placeholders": [
                 {
                     "id": "Name",
@@ -1745,9 +1745,9 @@
             ]
         },
         {
-            "id": "boiste: entry {N}: {Err}",
-            "message": "boiste: entry {N}: {Err}",
-            "translation": "boiste: entrée {N} : {Err}",
+            "id": "la-boiste: entry {N}: {Err}",
+            "message": "la-boiste: entry {N}: {Err}",
+            "translation": "la-boiste: entrée {N} : {Err}",
             "placeholders": [
                 {
                     "id": "N",
@@ -1768,9 +1768,9 @@
             ]
         },
         {
-            "id": "boiste: vMCP validation: {Err}",
-            "message": "boiste: vMCP validation: {Err}",
-            "translation": "boiste: validation du vMCP : {Err}",
+            "id": "la-boiste: vMCP validation: {Err}",
+            "message": "la-boiste: vMCP validation: {Err}",
+            "translation": "la-boiste: validation du vMCP : {Err}",
             "placeholders": [
                 {
                     "id": "Err",
@@ -1783,9 +1783,9 @@
             ]
         },
         {
-            "id": "boiste: vMCP restart: {Err}",
-            "message": "boiste: vMCP restart: {Err}",
-            "translation": "boiste: redémarrage du vMCP : {Err}",
+            "id": "la-boiste: vMCP restart: {Err}",
+            "message": "la-boiste: vMCP restart: {Err}",
+            "translation": "la-boiste: redémarrage du vMCP : {Err}",
             "placeholders": [
                 {
                     "id": "Err",
@@ -1979,9 +1979,9 @@
             "translation": "défaillant"
         },
         {
-            "id": "boiste: no backend {Name} in {MCP}",
-            "message": "boiste: no backend {Name} in {MCP}",
-            "translation": "boiste: pas de backend {Name} dans {MCP}",
+            "id": "la-boiste: no backend {Name} in {MCP}",
+            "message": "la-boiste: no backend {Name} in {MCP}",
+            "translation": "la-boiste: pas de backend {Name} dans {MCP}",
             "placeholders": [
                 {
                     "id": "Name",
@@ -2007,9 +2007,9 @@
             "translation": "Bienvenue dans"
         },
         {
-            "id": "the boiste agent-sandbox",
-            "message": "the boiste agent-sandbox",
-            "translation": "l'agent-sandbox boiste"
+            "id": "the la-boiste agent-sandbox",
+            "message": "the la-boiste agent-sandbox",
+            "translation": "l'agent-sandbox la-boiste"
         },
         {
             "id": "User",
@@ -2437,9 +2437,9 @@
             ]
         },
         {
-            "id": "absent: boiste creds set {Host}",
-            "message": "absent: boiste creds set {Host}",
-            "translation": "absent : boiste creds set {Host}",
+            "id": "absent: la-boiste creds set {Host}",
+            "message": "absent: la-boiste creds set {Host}",
+            "translation": "absent : la-boiste creds set {Host}",
             "placeholders": [
                 {
                     "id": "Host",
@@ -2492,9 +2492,9 @@
             ]
         },
         {
-            "id": "boiste repository not found (no compose.yaml above {Dir}): set BOISTE_ROOT",
-            "message": "boiste repository not found (no compose.yaml above {Dir}): set BOISTE_ROOT",
-            "translation": "dépôt boiste introuvable (pas de compose.yaml au-dessus de {Dir}) : définir BOISTE_ROOT",
+            "id": "la-boiste repository not found (no compose.yaml above {Dir}): set BOISTE_ROOT",
+            "message": "la-boiste repository not found (no compose.yaml above {Dir}): set BOISTE_ROOT",
+            "translation": "dépôt la-boiste introuvable (pas de compose.yaml au-dessus de {Dir}) : définir BOISTE_ROOT",
             "placeholders": [
                 {
                     "id": "Dir",
@@ -2720,9 +2720,9 @@
             "translation": "pas encore sondé"
         },
         {
-            "id": "boiste-agent KO: {Fails} failures: {Err}",
-            "message": "boiste-agent KO: {Fails} failures: {Err}",
-            "translation": "boiste-agent KO : {Fails} échecs : {Err}",
+            "id": "la-boiste-agent KO: {Fails} failures: {Err}",
+            "message": "la-boiste-agent KO: {Fails} failures: {Err}",
+            "translation": "la-boiste-agent KO : {Fails} échecs : {Err}",
             "placeholders": [
                 {
                     "id": "Fails",
@@ -3123,9 +3123,9 @@
             ]
         },
         {
-            "id": "boiste-agent KO: {Fails} failures, {Sessions} session(s) open: no restart",
-            "message": "boiste-agent KO: {Fails} failures, {Sessions} session(s) open: no restart",
-            "translation": "boiste-agent KO : {Fails} échecs, {Sessions} session(s) ouverte(s) : pas de redémarrage",
+            "id": "la-boiste-agent KO: {Fails} failures, {Sessions} session(s) open: no restart",
+            "message": "la-boiste-agent KO: {Fails} failures, {Sessions} session(s) open: no restart",
+            "translation": "la-boiste-agent KO : {Fails} échecs, {Sessions} session(s) ouverte(s) : pas de redémarrage",
             "placeholders": [
                 {
                     "id": "Fails",
@@ -3146,9 +3146,9 @@
             ]
         },
         {
-            "id": "boiste-agent KO: {Fails} failures, no session: restarting the agent-sandbox",
-            "message": "boiste-agent KO: {Fails} failures, no session: restarting the agent-sandbox",
-            "translation": "boiste-agent KO : {Fails} échecs, aucune session : redémarrage de l'agent-sandbox",
+            "id": "la-boiste-agent KO: {Fails} failures, no session: restarting the agent-sandbox",
+            "message": "la-boiste-agent KO: {Fails} failures, no session: restarting the agent-sandbox",
+            "translation": "la-boiste-agent KO : {Fails} échecs, aucune session : redémarrage de l'agent-sandbox",
             "placeholders": [
                 {
                     "id": "Fails",
@@ -3314,9 +3314,9 @@
             "translation": "relais"
         },
         {
-            "id": "run boiste up",
-            "message": "run boiste up",
-            "translation": "lance boiste up"
+            "id": "run la-boiste up",
+            "message": "run la-boiste up",
+            "translation": "lance la-boiste up"
         },
         {
             "id": "supervisor",
@@ -3433,9 +3433,9 @@
             ]
         },
         {
-            "id": "docker unreachable for {DockerFailures} rounds: the supervisor exits, the stack stays as it is; boiste up starts it again",
-            "message": "docker unreachable for {DockerFailures} rounds: the supervisor exits, the stack stays as it is; boiste up starts it again",
-            "translation": "docker ne répond pas depuis {DockerFailures} tours : le superviseur sort, la pile reste en l'état ; boiste up la relance",
+            "id": "docker unreachable for {DockerFailures} rounds: the supervisor exits, the stack stays as it is; la-boiste up starts it again",
+            "message": "docker unreachable for {DockerFailures} rounds: the supervisor exits, the stack stays as it is; la-boiste up starts it again",
+            "translation": "docker ne répond pas depuis {DockerFailures} tours : le superviseur sort, la pile reste en l'état ; la-boiste up la relance",
             "placeholders": [
                 {
                     "id": "DockerFailures",

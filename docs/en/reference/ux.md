@@ -1,13 +1,13 @@
 # Reference: user interface
 
-This page describes the display rules shared by all the `boiste` commands: frame, symbols, colors, columns, steps, exit codes and language.
+This page describes the display rules shared by all the `la-boiste` commands: frame, symbols, colors, columns, steps, exit codes and language.
 
 The code that draws the screen is in `internal/ui/ui.go` and `internal/ui/glyphs.go`. This page follows that code.
 
 Related pages:
 
 - [user CLI](cli-utilisateur.md): the commands, their arguments and their options.
-- [agent-sandbox CLI](cli-agent-sandbox.md): the `boiste-agent` commands.
+- [agent-sandbox CLI](cli-agent-sandbox.md): the `la-boiste-agent` commands.
 - One sheet per command: [up](ux/up.md), [down](ux/down.md), [status](ux/status.md), [mcp](ux/mcp.md), [registry](ux/registry.md), [ssh](ux/ssh.md), [wake](ux/wake.md), [supervisor](ux/supervisor.md), [motd](ux/motd.md).
 
 ## 1. Vocabulary
@@ -33,7 +33,7 @@ Example:
 │
 ✓  Stopping the supervisor
 │
-└─ boiste stopped: all services are down, volumes kept.
+└─ la-boiste stopped: all services are down, volumes kept.
 ```
 
 | Zone       | Content                                                                                        |
@@ -58,14 +58,14 @@ Rules:
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `--help`                  | cobra text (the library that reads the command line). Code 0.                                                                     |
 | Usage error               | cobra message on stderr, code 2.                                                                                                  |
-| `ssh`                     | stdout carries only the bytes of the ssh relay. A failure gives a `boiste: <message>` line on stderr. See [ux/ssh.md](ux/ssh.md). |
-| `wake`                    | No output. A failure gives a `<message>` line on stderr, preceded by `boiste:`. See [ux/wake.md](ux/wake.md).                     |
+| `ssh`                     | stdout carries only the bytes of the ssh relay. A failure gives a `la-boiste: <message>` line on stderr. See [ux/ssh.md](ux/ssh.md). |
+| `wake`                    | No output. A failure gives a `<message>` line on stderr, preceded by `la-boiste:`. See [ux/wake.md](ux/wake.md).                     |
 | `supervisor run`          | Dated log lines, without a symbol, on stderr. See [ux/supervisor.md](ux/supervisor.md).                                           |
-| Error before the envelope | A `<binary>: <message>` line on stderr, code 1. A message that already starts with `boiste` is not preceded by the binary name.   |
+| Error before the envelope | A `<binary>: <message>` line on stderr, code 1. A message that already starts with `la-boiste` is not preceded by the binary name.   |
 
 The cobra decoration (`Usage:`, `Flags:`, `Available Commands:`) and its usage messages stay in English, whatever the language. The command help texts follow the language: English by default, French with `BOISTE_LANG=fr`.
 
-### `boiste-agent motd` banner
+### `la-boiste-agent motd` banner
 
 The banner has a header and a body, with no summary. A lone `└` closes the frame. See [ux/motd.md](ux/motd.md).
 
@@ -88,7 +88,7 @@ The table follows `internal/ui/glyphs.go` and `internal/ui/ui.go`.
 
 Each symbol has a single meaning. The symbols stay distinct without color.
 
-`boiste` asks no question and has no menu: the `◆` and `›` glyphs and the `◇  <title>` section do not exist.
+`la-boiste` asks no question and has no menu: the `◆` and `›` glyphs and the `◇  <title>` section do not exist.
 
 ### Width
 
@@ -102,11 +102,11 @@ Each symbol has a single meaning. The symbols stay distinct without color.
 | Element                                                                    | Color             | SGR code   |
 | -------------------------------------------------------------------------- | ----------------- | ---------- |
 | Logo (the two lines of braille signs)                                      | white             | `97`       |
-| Title, to the right of the rail (in full, the word `boiste` included)      | gray              | `90`       |
+| Title, to the right of the rail (in full, the word `la-boiste` included)      | gray              | `90`       |
 | Rail, frame, rule, `»` advice                                              | dimmed            | `2`        |
 | Label of a table                                                           | blue              | `94`       |
 | Result (after `:` in a free line)                                          | dimmed            | `2`        |
-| Command quoted in a summary (`To check: boiste status.`, `run boiste up.`) | dimmed and italic | `2;3`      |
+| Command quoted in a summary (`To check: la-boiste status.`, `run la-boiste up.`) | dimmed and italic | `2;3`      |
 | Date of a `supervisor.log` line shown by `up` (`[2026-12-11 21:28:17]`)    | dimmed            | `2`        |
 | `✓`                                                                        | green             | `32`       |
 | `▲`                                                                        | yellow            | `33`       |
@@ -121,7 +121,7 @@ Rules:
 
 - No color if the `NO_COLOR` variable has a non-empty value.
 - No color outside a terminal (pipe, log, CI).
-- The `boiste-agent motd` banner is always in color, even when written to a file.
+- The `la-boiste-agent motd` banner is always in color, even when written to a file.
 - The `✓ ✗ ▲ ●` symbols found inside a value are colored like the line symbols.
 
 ## 5. Lines and columns
@@ -168,12 +168,12 @@ Commands that show a spinner: `up`, `down`, `ssh` (only when the agent-sandbox s
 
 ## 7. Locations
 
-Two binaries exist: `boiste` on the host and `boiste-agent` in the agent-sandbox. A command of one binary does not exist in the other: it is an unknown command, with a usage error and code 2.
+Two binaries exist: `la-boiste` on the host and `la-boiste-agent` in the agent-sandbox. A command of one binary does not exist in the other: it is an unknown command, with a usage error and code 2.
 
 | Location                       | Commands                                                                            |
 | ------------------------------ | ----------------------------------------------------------------------------------- |
-| Host (`boiste`)                | `up`, `down`, `status`, `mcp`, `registry`, `ssh`, `wake`, `supervisor run` (hidden) |
-| Agent-sandbox (`boiste-agent`) | `status`, `motd`, `_ serve` (hidden)                                                |
+| Host (`la-boiste`)                | `up`, `down`, `status`, `mcp`, `registry`, `ssh`, `wake`, `supervisor run` (hidden) |
+| Agent-sandbox (`la-boiste-agent`) | `status`, `motd`, `_ serve` (hidden)                                                |
 
 ## 8. Exit codes
 
@@ -193,7 +193,7 @@ Summary formats:
 | Situation              | Format                              |
 | ---------------------- | ----------------------------------- |
 | Success                | `└─ <sentence>`                     |
-| Success with next step | `└─ To check: boiste status.`       |
+| Success with next step | `└─ To check: la-boiste status.`       |
 | Success with figure    | `└─ 2 prefix(es) declared.`         |
 | Failure                | `└─ ✗ <command> failed: see above.` |
 | KO state               | `└─ ✗ State KO: see above.`         |
@@ -204,13 +204,13 @@ Summary formats:
 | ------------------------------------- | -------------------------------------- | ------------------------ |
 | `up`                                  | Starting (`Updating` with `--upgrade`) | the agent-sandbox        |
 | `down`                                | Stopping                               | the stack                |
-| `status`, `boiste-agent status`       | State of                               | the agent-sandbox        |
+| `status`, `la-boiste-agent status`       | State of                               | the agent-sandbox        |
 | `mcp list`                            | MCP servers                            | linked to the vMCP       |
 | `mcp add`                             | Adding                                 | an MCP server            |
 | `mcp remove`                          | Removing                               | an MCP server            |
 | `registry list`, `add`, `remove`      | OCI registries                         | read by zot              |
 | `registry refresh`, `status`, `token` | Tokens                                 | of the registries        |
-| `boiste-agent motd`                   | Welcome to                             | the boiste agent-sandbox |
+| `la-boiste-agent motd`                   | Welcome to                             | the la-boiste agent-sandbox |
 | `ssh`, `wake`, `supervisor run`       | no header                              |                          |
 
 ## 10. Language

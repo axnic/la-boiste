@@ -1,6 +1,6 @@
 // Package supervisor is the host supervisor. It serves the gRPC API of the CLI on a Unix socket in the state root, and it runs
 // the agent-sandbox: it starts the containers when a session opens, stops them after IdleMinutes without a session, reports
-// their state, probes the boiste-agent and restarts it when no session is open, and relays the agent's loopback ports to the host.
+// their state, probes the la-boiste-agent and restarts it when no session is open, and relays the agent's loopback ports to the host.
 // The supervisor client starts it detached. It exits when the agent-sandbox stops, after an idle stop, or on a signal.
 //
 // Every external action is a Config field: the real one is the function named in its comment, the tests use fakes.
@@ -31,7 +31,7 @@ import (
 	"github.com/axnic/la-boiste/internal/topology"
 )
 
-// RoundEvery is the period of the rounds: the containers, the boiste-agent, share/status and the idle clock are checked every 15 s.
+// RoundEvery is the period of the rounds: the containers, the la-boiste-agent, share/status and the idle clock are checked every 15 s.
 const RoundEvery = 15 * time.Second
 
 // ForwardEvery is the period of the port relay: a dev server listening on the loopback is relayed within seconds of its start.
@@ -40,7 +40,7 @@ const ForwardEvery = 5 * time.Second
 // ExitIdle is the exit code after an idle stop.
 const ExitIdle = 10
 
-// ExitDocker is the exit code when docker stayed unreachable: the supervisor leaves the stack as it is, and the next boiste
+// ExitDocker is the exit code when docker stayed unreachable: the supervisor leaves the stack as it is, and the next la-boiste
 // command starts it again once docker answers.
 const ExitDocker = 11
 
@@ -78,7 +78,7 @@ const vmcpService = "vmcp"
 
 // vmcpHealthURL is the vMCP's own health check of its backends. The agent-sandbox reads it: the vMCP is on the compose network,
 // and the host cannot reach the backends it links (mcp-echo, for one). A backend that is down is reported and never
-// restarted, since the MCP servers are not boiste's job.
+// restarted, since the MCP servers are not la-boiste's job.
 const vmcpHealthURL = "http://vmcp:4483/api/backends/health"
 
 // maxSocketPath is the length of a Unix socket path on macOS, the NUL byte included.
@@ -153,7 +153,7 @@ type server struct {
 	fwdErr string // the last relay error logged, so a failure that stays is logged once; guarded by fwdMu
 }
 
-// agentState is what the probes of the boiste-agent found: its checks when it answered, and the failures in a row.
+// agentState is what the probes of the la-boiste-agent found: its checks when it answered, and the failures in a row.
 type agentState struct {
 	probed bool // a probe ran, successful or not
 	checks []*rpc.Check
@@ -298,7 +298,7 @@ func (s *server) round(now time.Time) (int, bool) {
 			s.dockerFails++
 			s.logf(i18n.Sprintf("agent-sandbox: state unknown (%d/%d rounds), the supervisor carries on: %v", s.dockerFails, DockerFailures, err))
 			if s.dockerFails >= DockerFailures {
-				s.logf(i18n.Sprintf("docker unreachable for %d rounds: the supervisor exits, the stack stays as it is; boiste up starts it again", DockerFailures))
+				s.logf(i18n.Sprintf("docker unreachable for %d rounds: the supervisor exits, the stack stays as it is; la-boiste up starts it again", DockerFailures))
 				s.finishLocked(ExitDocker)
 
 				return ExitDocker, true
@@ -389,7 +389,7 @@ func (s *server) readBackends() {
 }
 
 // Status returns the checks of the supervisor, the agent-sandbox, the registry, the vMCP and its backends, the relay, the
-// idle clock and the boiste-agent.
+// idle clock and the la-boiste-agent.
 func (s *server) Status(_ context.Context, _ *rpc.StatusRequest) (*rpc.StatusResponse, error) {
 	s.touch()
 
@@ -660,11 +660,11 @@ func (s *server) probeAgent() {
 	}
 
 	if s.sessions > 0 {
-		s.logf(i18n.Sprintf("boiste-agent KO: %d failures, %d session(s) open: no restart", s.agent.fails, s.sessions))
+		s.logf(i18n.Sprintf("la-boiste-agent KO: %d failures, %d session(s) open: no restart", s.agent.fails, s.sessions))
 		return
 	}
 
-	s.logf(i18n.Sprintf("boiste-agent KO: %d failures, no session: restarting the agent-sandbox", s.agent.fails))
+	s.logf(i18n.Sprintf("la-boiste-agent KO: %d failures, no session: restarting the agent-sandbox", s.agent.fails))
 
 	if err := s.cfg.Restart(stack.AgentSandbox); err != nil {
 		s.logf(i18n.Sprintf("agent-sandbox: restart failed: %v", err))

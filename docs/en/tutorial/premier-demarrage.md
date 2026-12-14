@@ -1,6 +1,6 @@
 # Tutorial: from clone to a first SSH session
 
-This tutorial takes you from the cloned repository to an SSH session open in the agent-sandbox, with a `boiste status` read line by line.
+This tutorial takes you from the cloned repository to an SSH session open in the agent-sandbox, with a `la-boiste status` read line by line.
 
 The agent-sandbox is the Docker container where the coding agent works. The host is your machine. The commands below run on the host unless stated otherwise.
 
@@ -15,28 +15,28 @@ You need:
 - Docker answering (OrbStack, for example);
 - `mise` installed;
 - an SSH agent with at least one key loaded. To check: `ssh-add -L` prints a line;
-- the cloned repository: `git clone <repository-url> boiste`.
+- the cloned repository: `git clone <repository-url> la-boiste`.
 
 ## 1. Install the tools and build the binaries
 
 In the repository folder:
 
 ```sh
-cd boiste
+cd la-boiste
 mise trust
 mise install
 mise run build
 ```
 
-The `build` task creates two binaries: `bin/boiste` (the host CLI) and `bin/boiste-agent` (the agent-sandbox CLI).
+The `build` task creates two binaries: `bin/la-boiste` (the host CLI) and `bin/la-boiste-agent` (the agent-sandbox CLI).
 
 Check that the first one exists:
 
 ```sh
-ls bin/boiste
+ls bin/la-boiste
 ```
 
-The command prints `bin/boiste`.
+The command prints `bin/la-boiste`.
 
 ## 2. Prepare the host
 
@@ -56,7 +56,7 @@ This task runs the steps below. The task file does not set their order, except `
 The following message is printed before `image:build`, which runs after it:
 
 ```text
-Installation done. Next: bin/boiste up
+Installation done. Next: bin/la-boiste up
 ```
 
 The image build (`image:build`) therefore comes after this message.
@@ -66,13 +66,13 @@ Each step can be rerun safely: what exists is kept.
 ## 3. Start the agent-sandbox
 
 ```sh
-bin/boiste up
+bin/la-boiste up
 ```
 
 The images are already built by `mise run install`. The command ends with:
 
 ```text
-└─ To check: boiste status.
+└─ To check: la-boiste status.
 ```
 
 If it fails, read the message above the summary. The supervisor log is in `~/.local/state/boiste/supervisor.log`.
@@ -80,7 +80,7 @@ If it fails, read the message above the summary. The supervisor log is in `~/.lo
 ## 4. Read the state
 
 ```sh
-bin/boiste status
+bin/la-boiste status
 ```
 
 The supervisor answers. You read one line per check:
@@ -91,18 +91,18 @@ The supervisor answers. You read one line per check:
 ✓  registry        running
 –  relay           no port relayed
 ✓  idle            stop in 29m50s without session
-✓  boiste-agent    responds
+✓  la-boiste-agent    responds
 –  vMCP            no MCP linked
 ✓  registry        zot registry:5000 reachable, authentication required
 ✓  BuildKit        buildkit:1234
-✓  Claude MCP      boiste connected
+✓  Claude MCP      la-boiste connected
 ```
 
 The last line, `Claude MCP`, depends on Claude in the agent-sandbox: see [the status](../reference/statut.md).
 
-The vMCP is a service that groups your MCP servers. As long as you have not linked any MCP server, this service does not start. The `vMCP` line is therefore `–` (skipped) with `no MCP linked`. This is not an error: `boiste status` does not exit with code 1 for this line. To fix it, link a server: [Expose your MCP servers to the agent-sandbox](../how-to/mcp.md).
+The vMCP is a service that groups your MCP servers. As long as you have not linked any MCP server, this service does not start. The `vMCP` line is therefore `–` (skipped) with `no MCP linked`. This is not an error: `la-boiste status` does not exit with code 1 for this line. To fix it, link a server: [Expose your MCP servers to the agent-sandbox](../how-to/mcp.md).
 
-If you read `Supervisor stopped: run boiste up.`, step 3 did not succeed.
+If you read `Supervisor stopped: run la-boiste up.`, step 3 did not succeed.
 
 ## 5. Open the SSH session
 
@@ -112,9 +112,9 @@ ssh boiste
 
 What happens?
 
-1. `boiste ssh` checks your SSH certificate.
+1. `la-boiste ssh` checks your SSH certificate.
 2. It opens a session on the supervisor.
-3. The supervisor starts the agent-sandbox if needed. In that case, `boiste ssh` prints two steps on stderr, each with a spinner: `Starting the agent-sandbox`, then `Waiting for sshd`. If the agent-sandbox is already running, nothing is printed.
+3. The supervisor starts the agent-sandbox if needed. In that case, `la-boiste ssh` prints two steps on stderr, each with a spinner: `Starting the agent-sandbox`, then `Waiting for sshd`. If the agent-sandbox is already running, nothing is printed.
 4. The connection is relayed to sshd.
 
 You see the welcome banner, with the line:
@@ -132,7 +132,7 @@ Leave this session open.
 Open a second terminal on the host:
 
 ```sh
-bin/boiste status
+bin/la-boiste status
 ```
 
 The `supervisor` line shows `1 session(s) open`. The `idle` line shows `1 session(s) open: no stop`.
@@ -147,10 +147,10 @@ exit
 
 If no session remains, the agent-sandbox stops by itself after 30 minutes without activity. To change this timeout: [Set the idle timeout](../how-to/delai-d-inactivite.md).
 
-To stop everything right away: `bin/boiste down`.
+To stop everything right away: `bin/la-boiste down`.
 
 ## Going further
 
 - [Expose your MCP servers to the agent-sandbox](../how-to/mcp.md)
 - [Diagnose a problem](../how-to/diagnostiquer.md)
-- [Update the *boiste*](../how-to/mettre-a-jour.md)
+- [Update the *la-boiste*](../how-to/mettre-a-jour.md)

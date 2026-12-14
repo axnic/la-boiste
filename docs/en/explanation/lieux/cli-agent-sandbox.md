@@ -1,12 +1,12 @@
 # About the agent-sandbox CLI
 
-The agent-sandbox CLI is the `boiste-agent` binary, which runs in the agent-sandbox. This page explains what it does and why it is limited. The commands are in the [reference](../../reference/cli-agent-sandbox.md).
+The agent-sandbox CLI is the `la-boiste-agent` binary, which runs in the agent-sandbox. This page explains what it does and why it is limited. The commands are in the [reference](../../reference/cli-agent-sandbox.md).
 
 ## What it is
 
-A binary distinct from `boiste`: `boiste-agent` (`cmd/boiste-agent`). It is built in a stage of `images/agent-sandbox/Dockerfile`, then copied to `/usr/local/bin/boiste-agent`.
+A binary distinct from `la-boiste`: `la-boiste-agent` (`cmd/la-boiste-agent`). It is built in a stage of `images/agent-sandbox/Dockerfile`, then copied to `/usr/local/bin/la-boiste-agent`.
 
-The repository is not mounted in the agent-sandbox. Four elements come from the host, all read-only: `ca.crt` (gRPC CA certificate), `ca.key` (CA key, readable by root only, then copied for the `boiste-agent` user), `ssh/ca.pub` (public half of the SSH CA) and the `share/` folder (contains `status`, which the agent-sandbox does not read).
+The repository is not mounted in the agent-sandbox. Four elements come from the host, all read-only: `ca.crt` (gRPC CA certificate), `ca.key` (CA key, readable by root only, then copied for the `la-boiste-agent` user), `ssh/ca.pub` (public half of the SSH CA) and the `share/` folder (contains `status`, which the agent-sandbox does not read).
 
 It contains `status` and `motd`, and the hidden command `_ serve`, which the image starts itself. A host command is unknown there (code 2).
 
@@ -14,22 +14,22 @@ It contains `status` and `motd`, and the hidden command `_ serve`, which the ima
 
 ### Telling where things stand
 
-`motd` and `status` ask the `boiste-agent` server for the checks it runs from the inside. The call is gRPC over mTLS on `127.0.0.1:4484`.
+`motd` and `status` ask the `la-boiste-agent` server for the checks it runs from the inside. The call is gRPC over mTLS on `127.0.0.1:4484`.
 
 The checks: the vMCP and the tools exposed per backend, the registry, BuildKit, the Claude login.
 
 - `status` prints one line per check and exits with code 1 if a check is KO.
 - `motd` is the login banner. It adds the user name, the disk usage of `~/work`, the number of repositories and the load. It always exits with code 0, even with no reachable server. A banner must never prevent a login.
 
-This view from the inside complements `boiste status`, which does not see what the agent-sandbox sees.
+This view from the inside complements `la-boiste status`, which does not see what the agent-sandbox sees.
 
 ### Serving the agent
 
-`boiste-agent _ serve` is the agent's gRPC server. The entrypoint starts it next to sshd, under the `boiste-agent` system user, never root.
+`la-boiste-agent _ serve` is the agent's gRPC server. The entrypoint starts it next to sshd, under the `la-boiste-agent` system user, never root.
 
 The server:
 
-- issues its certificate (`boiste-agent`) and the CLI's (`boiste-agent-cli`) from the gRPC CA;
+- issues its certificate (`la-boiste-agent`) and the CLI's (`boiste-agent-cli`) from the gRPC CA;
 - renews them every 4 hours;
 - writes the CLI certificate to `/run/boiste-cli`, for the `agent` user;
 - listens on `:4484` (published by `guard` on the host loopback);
@@ -53,7 +53,7 @@ The Claude profile is not set by a command. It is written in the image, under `/
 - The CLI only holds a read certificate. It signs nothing.
 - It has no access to the host. The supervisor calls it. It never calls the supervisor.
 
-These limits make it possible to let a coding agent run `boiste-agent status`.
+These limits make it possible to let a coding agent run `la-boiste-agent status`.
 
 ## What it sees
 
@@ -68,6 +68,6 @@ Only `_ serve`, under its dedicated user, reads the gRPC CA key. It is a copy, m
 - [About the two CLIs](cli.md)
 - [About the user CLI](cli-utilisateur.md)
 - [About the agent-sandbox](agent-sandbox.md)
-- [About the supervisor](../composants/superviseur.md): it probes `boiste-agent` at every round
+- [About the supervisor](../composants/superviseur.md): it probes `la-boiste-agent` at every round
 - Reference: [agent-sandbox CLI](../../reference/cli-agent-sandbox.md), [status](../../reference/statut.md)
 - Guide: [Diagnose](../../how-to/diagnostiquer.md)

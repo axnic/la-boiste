@@ -21,7 +21,7 @@ Every 5 seconds, the supervisor reads the listeners of the agent-sandbox. It ope
 
 ## Before you start
 
-- The agent-sandbox is started (`ssh boiste` or `boiste up`). The supervisor is therefore running.
+- The agent-sandbox is started (`ssh boiste` or `la-boiste up`). The supervisor is therefore running.
 - `mise run install` has written the SSH block: the forward uses the `boiste-direct` alias.
 
 ## Forward a port

@@ -1,6 +1,6 @@
-# Interface: `boiste down`
+# Interface: `la-boiste down`
 
-This sheet describes what `boiste down` writes to the screen.
+This sheet describes what `la-boiste down` writes to the screen.
 
 Location: host. Title: `Stopping` / `the stack`.
 
@@ -31,7 +31,7 @@ Without a supervisor, there is one step: `Stopping the containers`. The command 
 ```text
 ✓  Stopping the supervisor
 │
-└─ boiste stopped: all services are down, volumes kept.
+└─ la-boiste stopped: all services are down, volumes kept.
 ```
 
 Code 0.
@@ -41,7 +41,7 @@ Code 0.
 ```text
 ✓  Stopping the containers
 │
-└─ boiste stopped: all services are down, volumes kept.
+└─ la-boiste stopped: all services are down, volumes kept.
 ```
 
 Code 0.

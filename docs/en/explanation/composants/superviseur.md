@@ -1,6 +1,6 @@
 # About the supervisor
 
-The supervisor is the host program that starts the stack when a session opens, stops it when it is no longer used, and reports its state to `boiste`.
+The supervisor is the host program that starts the stack when a session opens, stops it when it is no longer used, and reports its state to `la-boiste`.
 
 ## Why it exists
 
@@ -10,13 +10,13 @@ This program cannot be in the agent-sandbox. An internal process must not decide
 
 The supervisor therefore lives on the host, outside Docker, with the owner's rights.
 
-It has a second role. The agent-sandbox does not see the host. Someone on the host must know what is running: containers, port relays, vMCP backends, `boiste-agent`.
+It has a second role. The agent-sandbox does not see the host. Someone on the host must know what is running: containers, port relays, vMCP backends, `la-boiste-agent`.
 
 ## How it starts
 
-The supervisor is not a compose service. It is the `boiste supervisor run` command.
+The supervisor is not a compose service. It is the `la-boiste supervisor run` command.
 
-`boiste ssh`, `boiste wake` and `boiste up` start it if nobody answers on the socket. It is started detached:
+`la-boiste ssh`, `la-boiste wake` and `la-boiste up` start it if nobody answers on the socket. It is started detached:
 
 - in a new session, without a terminal;
 - with `stdin` on `/dev/null`;
@@ -24,8 +24,8 @@ The supervisor is not a compose service. It is the `boiste supervisor run` comma
 
 ```mermaid
 sequenceDiagram
-  participant C as boiste (ssh, wake, up)
-  participant S as boiste supervisor run
+  participant C as la-boiste (ssh, wake, up)
+  participant S as la-boiste supervisor run
   participant F as state folder
   C->>F: does the supervisor.sock socket answer? (1 s)
   alt nobody answers
@@ -66,23 +66,23 @@ The supervisor serves a gRPC API on the Unix socket `supervisor.sock`, in the st
 | `Refresh` | applies a change: vMCP, registry or agent-sandbox target                          |
 | `Stop`    | stops the whole stack, then ends the supervisor                                   |
 
-The supervisor's calls to `boiste-agent` go over the network, with mTLS. See [Interactions](../interactions.md#certificate-renewal).
+The supervisor's calls to `la-boiste-agent` go over the network, with mTLS. See [Interactions](../interactions.md#certificate-renewal).
 
 ## Sessions
 
-Each `ssh boiste` connection goes through `boiste ssh`. This command opens a `Session` call and keeps it open as long as the connection lives. The supervisor counts these calls.
+Each `ssh boiste` connection goes through `la-boiste ssh`. This command opens a `Session` call and keeps it open as long as the connection lives. The supervisor counts these calls.
 
-When sshd does not respond, the supervisor starts the stack, then tells `boiste ssh` that it can relay.
+When sshd does not respond, the supervisor starts the stack, then tells `la-boiste ssh` that it can relay.
 
 ## The round: every 15 seconds
 
-During a `boiste up`, the round skips the container check: the agent-sandbox does not exist yet.
+During a `la-boiste up`, the round skips the container check: the agent-sandbox does not exist yet.
 
 ```mermaid
 flowchart TD
   start["round (every 15 s)"] --> ps{"is the agent-sandbox container running?"}
   ps -->|"stopped"| exit0["logs, exits (code 0)"]
-  ps -->|"yes, or state unknown"| probe["probes boiste-agent (mTLS)"]
+  ps -->|"yes, or state unknown"| probe["probes la-boiste-agent (mTLS)"]
   probe --> pending["recreates the marked services,<br/>if there is no session"]
   pending --> status["writes share/status"]
   status --> active{"session open?"}
@@ -107,7 +107,7 @@ There is no duration cap.
 - The supervisor closes the port relay.
 - It stops the whole stack: `agent-sandbox`, `vmcp`, `guard`, `registry` and `buildkit`.
 - It exits with code 10.
-- When docker does not answer for 4 rounds (one minute), it exits with code 11 and stops nothing: the stack stays as it is, and the next `boiste up` starts the supervisor again once docker answers.
+- When docker does not answer for 4 rounds (one minute), it exits with code 11 and stops nothing: the stack stays as it is, and the next `la-boiste up` starts the supervisor again once docker answers.
 
 Volumes are kept.
 
@@ -116,7 +116,7 @@ Volumes are kept.
 | Cause                             | Exit code                     |
 | --------------------------------- | ----------------------------- |
 | idle shutdown                     | 10                            |
-| `Stop` received (`boiste down`)   | 0                             |
+| `Stop` received (`la-boiste down`)   | 0                             |
 | `agent-sandbox` container stopped | 0                             |
 | `SIGTERM` or `SIGINT` signal      | 0 (the relay is closed first) |
 | startup or API server error       | 1                             |
@@ -128,8 +128,8 @@ A supervisor killed by `kill -9` cannot close the relay's ssh master. The master
 `mcp add`, `mcp remove` and `registry add|remove` send `Refresh` to the supervisor.
 
 - For the vMCP, the supervisor marks `vmcp`. For the registry, it marks `registry` and `buildkit` (the `buildkitd.toml` file changes too). It recreates the service right away if there is no session. Otherwise, it recreates it at the first round without a session.
-- For the `agent-sandbox` target (`boiste up`), the supervisor refuses if there are sessions, unless `--force` is used. During the `up`, rounds do not conclude to a shutdown, because the container does not exist yet.
-- Without a supervisor, nothing is sent. The next `boiste up` applies the change.
+- For the `agent-sandbox` target (`la-boiste up`), the supervisor refuses if there are sessions, unless `--force` is used. During the `up`, rounds do not conclude to a shutdown, because the container does not exist yet.
+- Without a supervisor, nothing is sent. The next `la-boiste up` applies the change.
 
 When no backend remains, the supervisor recreates the `vmcp` service, which keeps its built-in backend.
 
@@ -150,14 +150,14 @@ How-to: [Relay a port](../../how-to/relais-de-ports.md).
 
 ## How it reports the state
 
-`boiste status` calls `Status`. The supervisor answers with checks:
+`la-boiste status` calls `Status`. The supervisor answers with checks:
 
 - `supervisor`, with the number of sessions;
 - `agent-sandbox`, `vMCP` (if there are backends) and `registry`;
 - `relay`;
 - `idle`;
 - one `mcp <name>` check per backend, when the agent-sandbox runs;
-- `boiste-agent`, followed by the checks that `boiste-agent` reports itself.
+- `la-boiste-agent`, followed by the checks that `la-boiste-agent` reports itself.
 
 The backend health comes from the vMCP. The supervisor reads it from the agent-sandbox: `docker compose exec`, then `curl http://vmcp:4483/api/backends/health`. The host does not reach the vMCP. The supervisor thus measures what the agent sees.
 
@@ -167,22 +167,22 @@ The list of backend names is read from `mcp.json` at startup, then at every vMCP
 
 The formats are in the [status reference](../../reference/statut.md).
 
-## The health of `boiste-agent`
+## The health of `la-boiste-agent`
 
 At every round, the supervisor calls `Status.Get` on `127.0.0.1:4484`.
 
 - A failure is counted, with a warning.
-- After 10 failures in a row, `boiste-agent` is KO.
+- After 10 failures in a row, `la-boiste-agent` is KO.
 - The supervisor then restarts the agent-sandbox, only if no session is open. Otherwise it logs and waits.
 
 ## What it does not do
 
-- It signs no SSH certificate. `boiste ssh` verifies the user's certificate before opening a session.
+- It signs no SSH certificate. `la-boiste ssh` verifies the user's certificate before opening a session.
 - It does not start, restart or monitor the owner's MCPs. A failing backend is reported, never restarted.
 - It touches no registry token.
 - It does not start by itself with the host.
 
-It logs to `supervisor.log`. If `boiste ssh`, `wake` or `up` fail to start it, their message points to this log. See [Diagnose](../../how-to/diagnostiquer.md).
+It logs to `supervisor.log`. If `la-boiste ssh`, `wake` or `up` fail to start it, their message points to this log. See [Diagnose](../../how-to/diagnostiquer.md).
 
 ## Going further
 

@@ -1,4 +1,4 @@
-// Package cli is the command line of the agent-sandbox, `boiste-agent`: the status and the banner the shell shows,
+// Package cli is the command line of the agent-sandbox, `la-boiste-agent`: the status and the banner the shell shows,
 // and `_ serve`, the gRPC server the image starts beside sshd. The image carries this binary only.
 package cli
 
@@ -11,16 +11,16 @@ import (
 )
 
 // The name of the binary, as the messages print it.
-const agentName = "boiste-agent"
+const agentName = "la-boiste-agent"
 
-// RunAgent runs `boiste-agent` and returns its exit code. status also runs on the host, where the agent is unreachable.
+// RunAgent runs `la-boiste-agent` and returns its exit code. status also runs on the host, where the agent is unreachable.
 func RunAgent(args []string, env store.Env) int {
 	i18n.Init(env.Getenv)
 
 	return clirun.Execute(newAgentRoot(env), args, env)
 }
 
-// newAgentRoot is the command tree of boiste-agent: the commands that run inside the agent-sandbox.
+// newAgentRoot is the command tree of la-boiste-agent: the commands that run inside the agent-sandbox.
 func newAgentRoot(env store.Env) *cobra.Command {
 	root := clirun.NewRoot(agentName, i18n.Sprintf("Internal tools of the agent-sandbox: state, banner, agent server."))
 

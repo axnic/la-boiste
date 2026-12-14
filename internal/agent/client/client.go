@@ -1,5 +1,5 @@
 // Package client is how the CLI of the agent-sandbox reaches the agent's server: over mTLS, with the CA of the link and
-// the CLI's own certificate, which the server writes in CLIDir. `boiste-agent status` and the banner ask through it.
+// the CLI's own certificate, which the server writes in CLIDir. `la-boiste-agent status` and the banner ask through it.
 package client
 
 import (

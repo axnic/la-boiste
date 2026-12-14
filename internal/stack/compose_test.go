@@ -42,14 +42,14 @@ func TestStopArgv(t *testing.T) {
 }
 
 func TestExecArgvNoTTY(t *testing.T) {
-	checkArgv(t, newCompose().ExecArgvNoTTY("boiste"),
-		[]string{"compose", "-f", composeFile, "exec", "-T", "agent-sandbox", "boiste"})
+	checkArgv(t, newCompose().ExecArgvNoTTY("la-boiste"),
+		[]string{"compose", "-f", composeFile, "exec", "-T", "agent-sandbox", "la-boiste"})
 }
 
 func TestExecTimeout5s(t *testing.T) {
 	c := newCompose()
 
-	cmd := c.execCmd("boiste")
+	cmd := c.execCmd("la-boiste")
 	if cmd.Timeout != 5*time.Second {
 		t.Errorf("timeout = %s, want 5s (an expired probe counts as active)", cmd.Timeout)
 	}
@@ -58,7 +58,7 @@ func TestExecTimeout5s(t *testing.T) {
 		t.Errorf("name = %q, want the absolute docker path %q", cmd.Name, c.Bin)
 	}
 
-	checkArgv(t, cmd.Args, c.ExecArgvNoTTY("boiste"))
+	checkArgv(t, cmd.Args, c.ExecArgvNoTTY("la-boiste"))
 }
 
 func TestPSParsesJSONLines(t *testing.T) {

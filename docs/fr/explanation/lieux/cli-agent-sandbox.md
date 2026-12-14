@@ -1,12 +1,12 @@
 # À propos de la CLI de l'agent-sandbox
 
-La CLI de l'agent-sandbox est le binaire `boiste-agent`, qui tourne dans l'agent-sandbox. Cette page explique ce qu'il fait et pourquoi il est limité. Les commandes sont dans la [référence](../../reference/cli-agent-sandbox.md).
+La CLI de l'agent-sandbox est le binaire `la-boiste-agent`, qui tourne dans l'agent-sandbox. Cette page explique ce qu'il fait et pourquoi il est limité. Les commandes sont dans la [référence](../../reference/cli-agent-sandbox.md).
 
 ## Ce que c'est
 
-Un binaire distinct de `boiste` : `boiste-agent` (`cmd/boiste-agent`). Il est construit dans une étape de `images/agent-sandbox/Dockerfile`, puis copié dans `/usr/local/bin/boiste-agent`.
+Un binaire distinct de `la-boiste` : `la-boiste-agent` (`cmd/la-boiste-agent`). Il est construit dans une étape de `images/agent-sandbox/Dockerfile`, puis copié dans `/usr/local/bin/la-boiste-agent`.
 
-Le dépôt n'est pas monté dans l'agent-sandbox. Quatre éléments viennent de l'hôte, tous en lecture seule : `ca.crt` (certificat de la CA gRPC), `ca.key` (clé de la CA, lisible par root seul, copiée ensuite pour l'utilisateur `boiste-agent`), `ssh/ca.pub` (moitié publique de la CA SSH) et le dossier `share/` (contient `status`, que l'agent-sandbox ne lit pas).
+Le dépôt n'est pas monté dans l'agent-sandbox. Quatre éléments viennent de l'hôte, tous en lecture seule : `ca.crt` (certificat de la CA gRPC), `ca.key` (clé de la CA, lisible par root seul, copiée ensuite pour l'utilisateur `la-boiste-agent`), `ssh/ca.pub` (moitié publique de la CA SSH) et le dossier `share/` (contient `status`, que l'agent-sandbox ne lit pas).
 
 Il contient `status` et `motd`, et la commande cachée `_ serve`, que l'image lance elle-même. Une commande de l'hôte y est inconnue (code 2).
 
@@ -14,22 +14,22 @@ Il contient `status` et `motd`, et la commande cachée `_ serve`, que l'image la
 
 ### Dire où on en est
 
-`motd` et `status` demandent au serveur de `boiste-agent` les contrôles qu'il fait de l'intérieur. L'appel est un gRPC en mTLS sur `127.0.0.1:4484`.
+`motd` et `status` demandent au serveur de `la-boiste-agent` les contrôles qu'il fait de l'intérieur. L'appel est un gRPC en mTLS sur `127.0.0.1:4484`.
 
 Les contrôles : le vMCP et les outils exposés par backend, le registre, BuildKit, la connexion de Claude.
 
 - `status` affiche une ligne par contrôle et sort avec le code 1 si un contrôle est KO.
 - `motd` est la bannière de connexion. Elle ajoute le nom d'utilisateur, le disque de `~/work`, le nombre de dépôts et la charge. Elle sort toujours avec le code 0, même sans serveur joignable. Une bannière ne doit jamais empêcher une connexion.
 
-Ce regard de l'intérieur complète `boiste status`, qui ne voit pas ce que voit l'agent-sandbox.
+Ce regard de l'intérieur complète `la-boiste status`, qui ne voit pas ce que voit l'agent-sandbox.
 
 ### Servir l'agent
 
-`boiste-agent _ serve` est le serveur gRPC de l'agent. L'entrypoint le lance à côté de sshd, sous l'utilisateur système `boiste-agent`, jamais root.
+`la-boiste-agent _ serve` est le serveur gRPC de l'agent. L'entrypoint le lance à côté de sshd, sous l'utilisateur système `la-boiste-agent`, jamais root.
 
 Le serveur :
 
-- émet son certificat (`boiste-agent`) et celui du CLI (`boiste-agent-cli`) à partir de la CA gRPC ;
+- émet son certificat (`la-boiste-agent`) et celui du CLI (`boiste-agent-cli`) à partir de la CA gRPC ;
 - les renouvelle toutes les 4 heures ;
 - écrit le certificat du CLI dans `/run/boiste-cli`, pour l'utilisateur `agent` ;
 - écoute sur `:4484` (publié par `guard` sur le loopback de l'hôte) ;
@@ -53,7 +53,7 @@ Le profil Claude n'est pas posé par une commande. Il est écrit dans l'image, s
 - Le CLI ne détient qu'un certificat de lecture. Il ne signe rien.
 - Il n'a pas accès à l'hôte. Le superviseur l'appelle. Il n'appelle jamais le superviseur.
 
-Ces limites permettent de laisser un agent de code lancer `boiste-agent status`.
+Ces limites permettent de laisser un agent de code lancer `la-boiste-agent status`.
 
 ## Ce qu'il voit
 
@@ -68,6 +68,6 @@ Seul `_ serve`, sous son utilisateur dédié, lit la clé de la CA gRPC. C'est u
 - [À propos des deux CLI](cli.md)
 - [À propos de la CLI utilisateur](cli-utilisateur.md)
 - [À propos de l'agent-sandbox](agent-sandbox.md)
-- [À propos du superviseur](../composants/superviseur.md) : il sonde `boiste-agent` à chaque tour
+- [À propos du superviseur](../composants/superviseur.md) : il sonde `la-boiste-agent` à chaque tour
 - Référence : [CLI de l'agent-sandbox](../../reference/cli-agent-sandbox.md), [statut](../../reference/statut.md)
 - Guide : [Diagnostiquer](../../how-to/diagnostiquer.md)

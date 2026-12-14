@@ -2,14 +2,14 @@
 
 Fiches d'affichage : ce que chaque commande écrit à l'écran.
 
-- [Interface : `boiste down`](down.md)
-- [Interface : `boiste mcp`](mcp.md)
-- [Interface : `boiste-agent motd`](motd.md)
-- [Interface : `boiste registry`](registry.md)
-- [Interface : `boiste ssh`](ssh.md)
-- [Interface : `boiste status`](status.md)
-- [Interface : `boiste supervisor run`](supervisor.md)
-- [Interface : `boiste up`](up.md)
-- [Interface : `boiste wake`](wake.md)
+- [Interface : `la-boiste down`](down.md)
+- [Interface : `la-boiste mcp`](mcp.md)
+- [Interface : `la-boiste-agent motd`](motd.md)
+- [Interface : `la-boiste registry`](registry.md)
+- [Interface : `la-boiste ssh`](ssh.md)
+- [Interface : `la-boiste status`](status.md)
+- [Interface : `la-boiste supervisor run`](supervisor.md)
+- [Interface : `la-boiste up`](up.md)
+- [Interface : `la-boiste wake`](wake.md)
 
 Retour à l'[index de la documentation](../../README.md).

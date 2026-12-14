@@ -1,8 +1,8 @@
 # =============================================================================
-# boiste Development Environment Configuration
+# la-boiste Development Environment Configuration
 # =============================================================================
 # This mise configuration provides the toolchain needed to build, lint, test and
-# audit boiste, and defines the tasks shared by local development and CI. CI never
+# audit la-boiste, and defines the tasks shared by local development and CI. CI never
 # calls the tools directly: the central workflows of axnic/.github, called from
 # this repository, run `mise run` tasks.
 #
@@ -27,9 +27,9 @@
 # -----------------------------------------------------------------------------
 # Go Toolchain
 # -----------------------------------------------------------------------------
-# Compiler used to build and test boiste (go.mod)
+# Compiler used to build and test la-boiste (go.mod)
 
-go = "1.27.5"                            # boiste is implemented in Go
+go = "1.27.5"                            # la-boiste is implemented in Go
 "go:golang.org/x/tools/gopls" = "latest" # Go language server, used by editors and agents
 
 # -----------------------------------------------------------------------------
@@ -90,21 +90,21 @@ run = "commitlint --verbose"
 # Compilation and unit tests; only needed when Go code (or what feeds it) changes
 
 [tasks."build:host"]
-description = "Compile the Go packages and bin/boiste, the host binary that the ssh ProxyCommand runs (alias: build)"
+description = "Compile the Go packages and bin/la-boiste, the host binary that the ssh ProxyCommand runs (alias: build)"
 alias = "build"
 # sources and outputs: mise skips the task when no Go source changed and the binary exists.
 sources = ["**/*.go", "go.mod", "go.sum"]
-outputs = ["bin/boiste"]
+outputs = ["bin/la-boiste"]
 run = [
   "go build -trimpath ./...",
-  "go build -trimpath -o bin/boiste ./cmd/boiste",
+  "go build -trimpath -o bin/la-boiste ./cmd/la-boiste",
 ]
 
 [tasks."build:agent"]
-description = "Compile bin/boiste-agent, the agent-sandbox binary: the agent image build and upgrade run it"
+description = "Compile bin/la-boiste-agent, the agent-sandbox binary: the agent image build and upgrade run it"
 sources = ["**/*.go", "go.mod", "go.sum"]
-outputs = ["bin/boiste-agent"]
-run = "go build -trimpath -o bin/boiste-agent ./cmd/boiste-agent"
+outputs = ["bin/la-boiste-agent"]
+run = "go build -trimpath -o bin/la-boiste-agent ./cmd/la-boiste-agent"
 
 [tasks."ci:build"]
 description = "Vet the Go packages and build the binaries"

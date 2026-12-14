@@ -11,13 +11,13 @@ The supervisor checks activity every 15 seconds. It stops the whole stack when t
 - no SSH session is open;
 - no command has reached the supervisor: any call (`status`, `wake`, `up`, `mcp`, `registry`, `down`) restarts the clock.
 
-An SSH session is a connection opened by `boiste ssh`. A coding agent running without an SSH session does not count. A forwarded port does not count either: it does not keep the agent-sandbox on.
+An SSH session is a connection opened by `la-boiste ssh`. A coding agent running without an SSH session does not count. A forwarded port does not count either: it does not keep the agent-sandbox on.
 
 It stops the agent-sandbox, the vMCP, `guard`, the registry and BuildKit. The supervisor also stops, with code 10. The idle timeout keeps nothing on.
 
 ## Before you start
 
-The supervisor reads `BOISTE_IDLE_MINUTES` only once, at startup. It receives the environment of the process that starts it: `ssh boiste`, `boiste wake` or `boiste up`.
+The supervisor reads `BOISTE_IDLE_MINUTES` only once, at startup. It receives the environment of the process that starts it: `ssh boiste`, `la-boiste wake` or `la-boiste up`.
 
 A supervisor that is already running keeps its value.
 
@@ -32,10 +32,10 @@ A supervisor that is already running keeps its value.
 2. Stop the supervisor:
 
    ```sh
-   boiste down
+   la-boiste down
    ```
 
-3. Start again with `ssh boiste` or `boiste up`.
+3. Start again with `ssh boiste` or `la-boiste up`.
 
 The value is an integer greater than or equal to 0. Any other value makes the supervisor fail with this message in `supervisor.log`:
 
@@ -56,7 +56,7 @@ The stop therefore happens `ControlPersist` + `BOISTE_IDLE_MINUTES` after the la
 ## Check
 
 ```sh
-boiste status
+la-boiste status
 ```
 
 The `idle` line gives the state:
@@ -67,4 +67,4 @@ The `idle` line gives the state:
 | `stop in <duration> without session`               | The countdown is running.             |
 | `stop after idle disabled (BOISTE_IDLE_MINUTES=0)` | No automatic stop.                    |
 
-Each call to `boiste status` restarts the countdown.
+Each call to `la-boiste status` restarts the countdown.

@@ -8,24 +8,24 @@ Un fil relie tous les flux. L'agent-sandbox ne détient rien. Chaque fois qu'il 
 
 Les diagrammes suivent le code. Les durées citées sont celles du code.
 
-## Démarrer la pile : `boiste up`
+## Démarrer la pile : `la-boiste up`
 
-`boiste up` construit l'image et recrée les conteneurs. Le superviseur fait le travail.
+`la-boiste up` construit l'image et recrée les conteneurs. Le superviseur fait le travail.
 
 ```mermaid
 sequenceDiagram
   actor U as Utilisateur
-  participant C as boiste up
+  participant C as la-boiste up
   participant Z as fichiers de zot
   participant S as superviseur
   participant D as docker compose
   participant P as pile (conteneurs)
-  U->>C: boiste up [--upgrade] [--force]
+  U->>C: la-boiste up [--upgrade] [--force]
   C->>C: vérifie que le dossier d'état est absolu
   C->>Z: écrit config.json et htpasswd s'ils manquent
   C->>S: ping sur supervisor.sock
   alt le superviseur ne répond pas
-    C->>S: lance boiste supervisor run, détaché (journal : supervisor.log)
+    C->>S: lance la-boiste supervisor run, détaché (journal : supervisor.log)
     Note over S: charge la CA gRPC, s'émet un certificat,<br/>ouvre le socket, prend le verrou
     C->>S: attend la réponse du socket, 5 s au plus
   end
@@ -39,25 +39,25 @@ sequenceDiagram
     S->>D: compose up -d --build --force-recreate<br/>guard agent-sandbox registry buildkit [vmcp si vmcp.yaml existe]
     D->>P: démarre les services
     S-->>C: terminé
-    C-->>U: Pour vérifier : boiste status.
+    C-->>U: Pour vérifier : la-boiste status.
   end
 ```
 
 Points à retenir :
 
-- `boiste up` ne parle pas à Docker lui-même. Le superviseur lance `docker compose`.
+- `la-boiste up` ne parle pas à Docker lui-même. Le superviseur lance `docker compose`.
 - La CA gRPC doit exister avant le superviseur. Sans elle, le superviseur ne démarre pas.
 - Le client attend au plus 20 minutes. Une construction longue est permise.
 - `--upgrade` retélécharge les images de base (`--pull`). Il ne recompile pas les binaires : c'est le rôle de `mise run build`.
 
-## La connexion SSH : `boiste ssh` et la session
+## La connexion SSH : `la-boiste ssh` et la session
 
-L'alias `boiste` du bloc ssh passe par `boiste ssh`, le ProxyCommand. Cette commande ouvre une **session** sur le superviseur pour toute la connexion.
+L'alias `la-boiste` du bloc ssh passe par `la-boiste ssh`, le ProxyCommand. Cette commande ouvre une **session** sur le superviseur pour toute la connexion.
 
 ```mermaid
 sequenceDiagram
   participant C as ssh (client)
-  participant P as boiste ssh
+  participant P as la-boiste ssh
   participant S as superviseur
   participant D as docker compose
   participant G as guard (127.0.0.1:2222)
@@ -87,13 +87,13 @@ sequenceDiagram
 
 Points à retenir :
 
-- `boiste ssh` ne signe jamais de certificat. Il vérifie seulement.
-- `boiste ssh` ne construit jamais d'image. Un réveil lent à cause d'une construction serait imprévisible. Construire est un geste explicite : `boiste up`.
+- `la-boiste ssh` ne signe jamais de certificat. Il vérifie seulement.
+- `la-boiste ssh` ne construit jamais d'image. Un réveil lent à cause d'une construction serait imprévisible. Construire est un geste explicite : `la-boiste up`.
 - La session compte dès son ouverture. Elle couvre le temps où sshd n'existe pas encore.
 - Le superviseur ne se connecte pas à sshd pour savoir s'il répond. Il lit la table des sockets du noyau. sshd pénalise une source dont les connexions n'envoient pas d'authentification.
 - Rien n'est écrit sur stdout hors du relais, car ssh possède stdout. Les erreurs vont sur stderr.
-- `boiste wake` ne réveille rien. Il démarre le superviseur au besoin et relance son horloge d'inactivité.
-- L'alias `boiste-direct` vise la même cible sans `boiste ssh`. Le relais de ports l'utilise : le superviseur ne doit pas ouvrir une session sur lui-même.
+- `la-boiste wake` ne réveille rien. Il démarre le superviseur au besoin et relance son horloge d'inactivité.
+- L'alias `boiste-direct` vise la même cible sans `la-boiste ssh`. Le relais de ports l'utilise : le superviseur ne doit pas ouvrir une session sur lui-même.
 
 ## L'arrêt à l'inactivité
 
@@ -103,7 +103,7 @@ Le superviseur fait un tour toutes les 15 secondes.
 sequenceDiagram
   participant S as superviseur
   participant D as docker compose
-  participant A as boiste-agent (agent-sandbox)
+  participant A as la-boiste-agent (agent-sandbox)
   participant R as relais de ports
   loop toutes les 15 s
     S->>D: ps agent-sandbox
@@ -147,7 +147,7 @@ C'est le propriétaire qui le renouvelle, par une tâche `mise`. Le certificat d
 ```mermaid
 sequenceDiagram
   actor U as Utilisateur
-  participant P as boiste ssh
+  participant P as la-boiste ssh
   participant T as mise run ssh:certificate:renew
   participant K as ssh-keygen
   participant F as dossier d'état (ssh/, secrets/)
@@ -155,7 +155,7 @@ sequenceDiagram
   P->>F: lit boiste-cert.pub
   P-->>U: refus si absent, expiré ou à moins de 30 jours
   U->>T: mise run ssh:certificate:renew
-  T->>F: crée la clé boiste si elle manque
+  T->>F: crée la clé la-boiste si elle manque
   T->>K: ssh-keygen -L : date de fin du certificat
   alt valable encore au moins 30 jours
     T-->>U: rien à faire
@@ -175,12 +175,12 @@ Chaque bout émet son propre certificat à partir de la CA gRPC. Personne ne les
 ```mermaid
 sequenceDiagram
   participant S as superviseur (hôte)
-  participant A as boiste-agent _ serve (agent-sandbox)
+  participant A as la-boiste-agent _ serve (agent-sandbox)
   participant F as /run/boiste-cli
-  participant L as boiste-agent status, motd
-  Note over S,A: CA gRPC : ca.crt partout, ca.key sur l'hôte et pour boiste-agent seul
+  participant L as la-boiste-agent status, motd
+  Note over S,A: CA gRPC : ca.crt partout, ca.key sur l'hôte et pour la-boiste-agent seul
   S->>S: émet un certificat boiste-supervisor (6 h)
-  A->>A: émet boiste-agent (6 h) et boiste-agent-cli (6 h)
+  A->>A: émet la-boiste-agent (6 h) et boiste-agent-cli (6 h)
   A->>F: écrit le certificat et la clé du CLI, propriété de agent
   loop toutes les 4 h
     S->>S: émet un nouveau certificat
@@ -197,23 +197,23 @@ Points à retenir :
 
 - Le serveur refuse tout appelant dont le nom de certificat n'est pas dans sa liste. Une méthode absente de la liste est refusée.
 - Le certificat du CLI ne peut rien signer. Il sert à lire l'état.
-- Le client vérifie que le serveur s'appelle `boiste-agent`.
+- Le client vérifie que le serveur s'appelle `la-boiste-agent`.
 
-## Un MCP ajouté : `boiste mcp add`
+## Un MCP ajouté : `la-boiste mcp add`
 
 Tout le côté écriture reste sur l'hôte.
 
 ```mermaid
 sequenceDiagram
   actor U as Utilisateur
-  participant C as boiste mcp add
+  participant C as la-boiste mcp add
   participant H as fichiers de l'hôte
   participant T as docker run (thv vmcp validate)
   participant S as superviseur
   participant D as docker compose
   participant V as vmcp
   participant A as agent-sandbox
-  U->>C: boiste mcp add nom url
+  U->>C: la-boiste mcp add nom url
   C->>C: vérifie le nom, l'URL (http ou https, sans identifiants ni paramètre sensible), l'absence du nom
   C->>H: lit mcp.json
   C->>C: génère vmcp.yaml pour toutes les entrées url
@@ -221,7 +221,7 @@ sequenceDiagram
   T-->>C: valide ou refusé (rien n'est écrit)
   C->>H: écrit vmcp.yaml (0600), puis mcp.json (0600)
   C->>S: Refresh(cible vMCP)
-  Note over C,S: sans superviseur : rien n'est envoyé,<br/>le prochain boiste up recrée le vMCP
+  Note over C,S: sans superviseur : rien n'est envoyé,<br/>le prochain la-boiste up recrée le vMCP
   S->>H: relit les noms des backends dans mcp.json
   alt une session est ouverte
     S->>S: marque vmcp, recréation au premier tour sans session
@@ -251,17 +251,17 @@ Voir [À propos de vMCP](composants/vmcp.md) et [Exposer ses MCP](../how-to/mcp.
 
 ## Le registre
 
-### Déclarer un préfixe : `boiste registry add`
+### Déclarer un préfixe : `la-boiste registry add`
 
 ```mermaid
 sequenceDiagram
   actor U as Utilisateur
-  participant C as boiste registry add
+  participant C as la-boiste registry add
   participant H as dossier de configuration (config.json, zot/)
   participant S as superviseur
   participant D as docker compose
   participant Z as zot (registry)
-  U->>C: boiste registry add hôte/préfixe [--creds module]
+  U->>C: la-boiste registry add hôte/préfixe [--creds module]
   C->>C: valide la syntaxe, refuse les jokers
   opt --creds static et premier ajout de l'hôte
     U->>C: jeton sur stdin
@@ -281,16 +281,16 @@ sequenceDiagram
   end
 ```
 
-### Obtenir un jeton : `boiste registry refresh`
+### Obtenir un jeton : `la-boiste registry refresh`
 
 ```mermaid
 sequenceDiagram
   actor U as Utilisateur
-  participant C as boiste registry refresh
+  participant C as la-boiste registry refresh
   participant M as module (gcloud, gh, fichier static)
   participant H as zot/ (config.json, credentials.json)
   participant Z as zot
-  U->>C: boiste registry refresh [hôte]
+  U->>C: la-boiste registry refresh [hôte]
   C->>H: lit config.json (hôtes déclarés avec un module)
   loop pour chaque hôte concerné
     C->>M: demande le jeton de cet hôte
@@ -323,9 +323,9 @@ Les préfixes déclarés servent à deux choses à la fois :
 - la liste de ce que zot va chercher en amont (la synchronisation `onDemand`) ;
 - la liste de ce qu'un lecteur anonyme a le droit de demander.
 
-Une seule déclaration alimente les deux, et un troisième usage : `boiste` en tire `buildkitd.toml`. On ne peut pas avoir un préfixe tiré mais non protégé. Un préfixe non déclaré répond 401.
+Une seule déclaration alimente les deux, et un troisième usage : `la-boiste` en tire `buildkitd.toml`. On ne peut pas avoir un préfixe tiré mais non protégé. Un préfixe non déclaré répond 401.
 
-BuildKit lit un fichier `buildkitd.toml` que `boiste` génère à partir de `config.json` :
+BuildKit lit un fichier `buildkitd.toml` que `la-boiste` génère à partir de `config.json` :
 
 - un hôte qui a au moins un préfixe devient un miroir `registry:5000/<hôte>` : son image passe par zot ;
 - un hôte sans préfixe n'a pas de miroir : BuildKit tire son image directement, sans identifiants.
@@ -341,9 +341,9 @@ sequenceDiagram
   participant R as registry (zot, registry:5000)
   participant E as registre externe
   participant I as internet (images publiques)
-  S->>B: docker buildx build, builder boiste (driver remote) : envoie le contexte
+  S->>B: docker buildx build, builder la-boiste (driver remote) : envoie le contexte
   alt FROM registry:5000/hôte/chemin:tag
-    B->>R: tire l'image (HTTP, configuré dans buildkitd.toml, généré par boiste)
+    B->>R: tire l'image (HTTP, configuré dans buildkitd.toml, généré par la-boiste)
     alt préfixe déclaré
       R->>E: https, jeton de l'hôte (synchronisation onDemand)
       E-->>R: image, mise en cache (volume registry-data)
@@ -362,9 +362,9 @@ sequenceDiagram
 
 Points à retenir :
 
-- L'agent-sandbox n'a que le client `docker` et `buildx`. Le builder `boiste` (driver remote) est créé par l'entrypoint au démarrage.
+- L'agent-sandbox n'a que le client `docker` et `buildx`. Le builder `la-boiste` (driver remote) est créé par l'entrypoint au démarrage.
 - Le moteur est séparé. L'agent-sandbox n'a pas le socket Docker de l'hôte : il lance ses conteneurs dans [le démon Docker](composants/docker.md), qui n'a aucun montage de l'hôte.
-- `registry:5000` n'est pas `localhost`. `buildkitd.toml` lui dit que ce registre parle HTTP. `boiste` génère ce fichier à partir de `config.json` : un miroir `registry:5000/<hôte>` par hôte qui a un préfixe.
+- `registry:5000` n'est pas `localhost`. `buildkitd.toml` lui dit que ce registre parle HTTP. `la-boiste` génère ce fichier à partir de `config.json` : un miroir `registry:5000/<hôte>` par hôte qui a un préfixe.
 - `buildkit` n'est pas dans le réseau de `guard`. Les règles de `guard` ne s'appliquent pas aux étapes de construction, qui peuvent joindre internet.
 - `buildkit` tourne avec `seccomp` et `apparmor` en `unconfined`, pour créer ses espaces d'utilisateurs (rootless).
 
@@ -402,27 +402,27 @@ Points à retenir :
 
 Voir [Relayer un port](../how-to/relais-de-ports.md).
 
-## La santé de `boiste-agent`
+## La santé de `la-boiste-agent`
 
 À chaque tour, le superviseur appelle `Status.Get` sur `127.0.0.1:4484` (publié par `guard`).
 
 - Un échec est compté.
-- Après 10 échecs de suite, `boiste-agent` est KO.
+- Après 10 échecs de suite, `la-boiste-agent` est KO.
 - Le superviseur redémarre alors l'agent-sandbox, seulement si aucune session n'est ouverte. Sinon, il journalise et attend.
 
-`boiste-agent` rapporte aussi ce que l'agent-sandbox voit de lui-même : vMCP et outils, registre, BuildKit, connexion de Claude. `boiste status` les affiche à la suite des contrôles du superviseur.
+`la-boiste-agent` rapporte aussi ce que l'agent-sandbox voit de lui-même : vMCP et outils, registre, BuildKit, connexion de Claude. `la-boiste status` les affiche à la suite des contrôles du superviseur.
 
 ## Qui détient quoi
 
 | Composant       | Identifiants                                                                                                                                                                    | Accès Docker                         | Accès réseau                                                                      | Données                           |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------- | --------------------------------- |
-| agent-sandbox   | aucun jeton ; l'agent SSH de l'hôte, transmis pendant une session ; la moitié publique de la CA SSH ; une copie de la clé de la CA gRPC, pour l'utilisateur `boiste-agent` seul | non                                  | internet et réseau local, pas l'adresse `host.docker.internal`                    | volumes de travail                |
+| agent-sandbox   | aucun jeton ; l'agent SSH de l'hôte, transmis pendant une session ; la moitié publique de la CA SSH ; une copie de la clé de la CA gRPC, pour l'utilisateur `la-boiste-agent` seul | non                                  | internet et réseau local, pas l'adresse `host.docker.internal`                    | volumes de travail                |
 | guard           | aucun                                                                                                                                                                           | non                                  | publie `127.0.0.1:2222` et `127.0.0.1:4484`, possède le réseau de l'agent-sandbox | aucune                            |
 | vmcp            | aucun (les MCP gardent les leurs)                                                                                                                                               | non                                  | joint les MCP de l'hôte                                                           | configuration en lecture seule    |
 | registry (zot)  | jetons de lecture, montés ici seulement                                                                                                                                         | non                                  | sort vers les registres externes                                                  | cache d'images                    |
 | buildkit        | aucun                                                                                                                                                                           | non (moteur propre, rootless)        | internet, et `registry:5000`                                                      | cache de construction             |
-| superviseur     | un certificat mTLS émis depuis la CA gRPC                                                                                                                                       | oui, avec les droits du propriétaire | ssh vers l'agent-sandbox, gRPC vers `boiste-agent`                                | socket, verrou, journal, `share/` |
-| `boiste` (hôte) | tous (configuration, jetons, clés, CA SSH)                                                                                                                                      | oui                                  | tout                                                                              | configuration et fichiers générés |
+| superviseur     | un certificat mTLS émis depuis la CA gRPC                                                                                                                                       | oui, avec les droits du propriétaire | ssh vers l'agent-sandbox, gRPC vers `la-boiste-agent`                                | socket, verrou, journal, `share/` |
+| `la-boiste` (hôte) | tous (configuration, jetons, clés, CA SSH)                                                                                                                                      | oui                                  | tout                                                                              | configuration et fichiers générés |
 
 La frontière de confiance passe entre les deux dernières lignes et les autres. Ce qui allume, éteint, lit un jeton ou écrit la configuration vit sur l'hôte. L'agent-sandbox, `buildkit` et `vmcp` ont chacun un canal étroit. Aucun ne cumule un accès à Docker et un identifiant.
 

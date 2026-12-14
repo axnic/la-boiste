@@ -17,7 +17,7 @@ func Static(dir string) Module {
 
 		present, _, reason := Presence(path)
 		if !present {
-			return Entry{}, errors.New(i18n.Sprintf("absent: boiste creds set %s", host))
+			return Entry{}, errors.New(i18n.Sprintf("absent: la-boiste creds set %s", host))
 		}
 
 		if reason != "" {

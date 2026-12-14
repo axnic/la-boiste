@@ -178,8 +178,8 @@ func claude(ctx context.Context) *rpc.Check {
 		return c
 	}
 
-	// boiste-agent runs this, not the agent: claude is the image's binary, and it reads the agent's config from the agent's
-	// home (the mise shims need a home boiste-agent cannot write).
+	// la-boiste-agent runs this, not the agent: claude is the image's binary, and it reads the agent's config from the agent's
+	// home (the mise shims need a home la-boiste-agent cannot write).
 	res, err := exec.Run(exec.Cmd{
 		Name:    claudeBin,
 		Args:    []string{"mcp", "list"},

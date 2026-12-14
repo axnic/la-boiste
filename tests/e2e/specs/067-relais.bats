@@ -15,7 +15,7 @@ box_answers() {
 
 setup_file() {
   ensure_sandbox_up || return 1
-  boiste wake || return 1
+  la-boiste wake || return 1
 }
 
 teardown() {

@@ -1,6 +1,6 @@
-# Interface : `boiste registry`
+# Interface : `la-boiste registry`
 
-Cette fiche décrit ce que les six sous-commandes de `boiste registry` écrivent à l'écran.
+Cette fiche décrit ce que les six sous-commandes de `la-boiste registry` écrivent à l'écran.
 
 Lieu : hôte. Aucune sous-commande ne pose de question. Les erreurs sont écrites dans l'enveloppe, sur stdout. Une erreur d'usage de cobra est hors enveloppe, avec le code 2.
 
@@ -17,7 +17,7 @@ Dans les blocs ci-dessous, `… en-tête …` remplace l'en-tête et le rail.
 
 ## list
 
-`boiste registry list` : un préfixe par ligne, avec son mode d'accès entre crochets. Le mode est `anonyme` ou `token <module>`.
+`la-boiste registry list` : un préfixe par ligne, avec son mode d'accès entre crochets. Le mode est `anonyme` ou `token <module>`.
 
 ```text
 … en-tête …
@@ -33,7 +33,7 @@ Si `config.json` est invalide : `✗  Lecture de config.json : invalide`, l'erre
 
 ## add
 
-`boiste registry add <hôte>/<préfixe> [--creds <module>]`.
+`la-boiste registry add <hôte>/<préfixe> [--creds <module>]`.
 
 | Cas                                       | Écran                                                                                                                                                                                                            | Code |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
@@ -47,7 +47,7 @@ Avec `--creds static`, le token est lu sur stdin avant tout le reste. Un termina
 
 ## remove
 
-`boiste registry remove <hôte>/<préfixe>`.
+`la-boiste registry remove <hôte>/<préfixe>`.
 
 | Cas                                         | Écran                                                                                   | Code |
 | ------------------------------------------- | --------------------------------------------------------------------------------------- | ---- |
@@ -58,7 +58,7 @@ Avec `--creds static`, le token est lu sur stdin avant tout le reste. Un termina
 
 ## refresh
 
-`boiste registry refresh [<hôte>|<hôte>/<préfixe>]`. Chaque hôte demandé a une ligne avec spinner : `Token de <hôte>`.
+`la-boiste registry refresh [<hôte>|<hôte>/<préfixe>]`. Chaque hôte demandé a une ligne avec spinner : `Token de <hôte>`.
 
 | Résultat d'un hôte        | Ligne                                                                                         |
 | ------------------------- | --------------------------------------------------------------------------------------------- |
@@ -71,13 +71,13 @@ Résumés :
 - Tout est écrit : `└─ <n> token(s) écrit(s).` Code 0.
 - Au moins un échec : `└─ ✗ <n> hôte(s) sans token rafraîchi.` Code 1.
 - Aucun hôte avec token : `●  Aucun hôte avec token : les registres sont lus sans authentification`, puis `└─ 0 token(s) écrit(s).` Code 0.
-- Hôte non déclaré : `✗  Hôte non déclaré : <hôte>`, conseil `» boiste registry list`, `└─ ✗ Aucun token rafraîchi.` Code 1. Rien n'est écrit.
+- Hôte non déclaré : `✗  Hôte non déclaré : <hôte>`, conseil `» la-boiste registry list`, `└─ ✗ Aucun token rafraîchi.` Code 1. Rien n'est écrit.
 
 Aucune valeur de token n'est affichée.
 
 ## status
 
-`boiste registry status` : une ligne par hôte qui a un module de token. Lecture seule.
+`la-boiste registry status` : une ligne par hôte qui a un module de token. Lecture seule.
 
 ```text
 ✓  ghcr.io         [static] token obtenu — token du 2026-12-01 — credentials.json du 2026-12-01 10:32
@@ -94,7 +94,7 @@ Aucune valeur de token n'est affichée.
 
 ## token
 
-`boiste registry token <hôte>` : remplace le token d'un hôte déclaré avec `--creds static`. Le token se lit sur stdin.
+`la-boiste registry token <hôte>` : remplace le token d'un hôte déclaré avec `--creds static`. Le token se lit sur stdin.
 
 | Cas                                                  | Écran                                                                                                                    | Code |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---- |

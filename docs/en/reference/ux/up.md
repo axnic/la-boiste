@@ -1,10 +1,10 @@
-# Interface: `boiste up`
+# Interface: `la-boiste up`
 
-This sheet describes what `boiste up` writes to the screen, view by view.
+This sheet describes what `la-boiste up` writes to the screen, view by view.
 
 Location: host. Title: `Starting` / `the agent-sandbox`, or `Updating` / `the agent-sandbox` with `--upgrade`.
 
-Related pages: [common rules](../ux.md), [options and exit codes](../cli-utilisateur.md#up), [update the *boiste*](../../how-to/mettre-a-jour.md).
+Related pages: [common rules](../ux.md), [options and exit codes](../cli-utilisateur.md#up), [update the *la-boiste*](../../how-to/mettre-a-jour.md).
 
 ## Steps
 
@@ -35,7 +35,7 @@ No summary: the command is not finished.
 ✓  Preparing the registry files: ready
 ✓  Starting the agent-sandbox : running (22 s)
 │
-└─ To check: boiste status.
+└─ To check: la-boiste status.
 ```
 
 With `--upgrade`, the summary is `└─ Update done.` Code 0.

@@ -2,7 +2,7 @@
 #MISE description="Recreate the runtimes volume (mise tools, claude, what the agent installed): stops the agent-sandbox, removes its volume, starts it again from the image"
 # The runtimes volume keeps what the image put there. A volume that exists is not refilled from a new image, so after an
 # image change it is removed: the next start creates it again from the image. What the agent installed by hand is lost.
-# Open sessions are cut: the agent-sandbox is removed. Arguments go to boiste up (upgrade:force passes --force).
+# Open sessions are cut: the agent-sandbox is removed. Arguments go to la-boiste up (upgrade:force passes --force).
 set -eu
 
 root="${MISE_PROJECT_ROOT:-$PWD}"
@@ -10,4 +10,4 @@ cd "$root"
 
 docker compose rm -sf agent-sandbox
 docker volume rm -f "${BOISTE_PROJECT:-boiste}_runtimes"
-exec "$root/bin/boiste" up "$@"
+exec "$root/bin/la-boiste" up "$@"

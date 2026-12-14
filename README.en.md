@@ -3,13 +3,13 @@
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo.full.dark.png">
-  <img src="docs/assets/logo.full.png" alt="the boiste" width="260">
+  <img src="docs/assets/logo.full.png" alt="the la-boiste" width="260">
 </picture>
 </p>
 
 <p align="center"><strong>Code agents keep watch in a sealed box, where no token or key sleeps. Free of tribute, free and local.</strong></p>
 
-The *boiste* runs Claude Code (or another agent) in a Docker container. You connect to it over SSH from your
+The *la-boiste* runs Claude Code (or another agent) in a Docker container. You connect to it over SSH from your
 terminal, your IDE or an orchestrator. The agent works in the container, and your credentials stay on your workstation.
 
 - **No secrets in the container.** No cloud, forge or ticketing token, no private key from your workstation.
@@ -33,35 +33,35 @@ mise run install
 ssh boiste
 ```
 
-- `git clone` fetches the repository, `cd boiste` moves into it.
+- `git clone` fetches the repository, `cd la-boiste` moves into it.
 - `mise trust` allows mise to run the tasks of this repository. Without it, mise refuses.
 - `mise install` installs the tools at the versions pinned in `.mise.toml` (Go, gitleaks, bats, and the rest).
-- `mise run build` compiles the two binaries: `bin/boiste`, which handles the SSH connection, and `bin/boiste-agent`,
+- `mise run build` compiles the two binaries: `bin/la-boiste`, which handles the SSH connection, and `bin/la-boiste-agent`,
   which runs in the container.
 - `mise run install` prepares the workstation: state folders, certificate authorities (gRPC and SSH), certificate, git
-  identity, then builds the container image. It writes the `boiste` alias in `~/.ssh/config.d/boiste` and adds
+  identity, then builds the container image. It writes the `la-boiste` alias in `~/.ssh/config.d/boiste` and adds
   `Include config.d/*` at the top of `~/.ssh/config` if it is missing. This is the only step that touches your SSH
   configuration. It can be run again.
 - `ssh boiste` opens a session in the agent. If the stack is not started, the command starts it before connecting.
 
 The step-by-step walkthrough, with what to check at each step, is in the [tutorial](docs/en/tutorial/premier-demarrage.md).
 
-## What the *boiste* protects
+## What the *la-boiste* protects
 
 The agent is a program like any other: it can read everything it has access to, and act with everything it is given.
-The *boiste* limits what it can reach. It covers four risks.
+The *la-boiste* limits what it can reach. It covers four risks.
 
-| Risk                                                                                       | What the *boiste* does                                                                                                                                                                                                                    |
+| Risk                                                                                       | What the *la-boiste* does                                                                                                                                                                                                                    |
 | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accessing your workstation's file system                                                   | The container sees only the files the *boiste* mounts into it: the gRPC authority certificate, the SSH authority public key, and a read-only shared folder. Your home folder is not mounted, and repositories live in a dedicated volume. |
+| Accessing your workstation's file system                                                   | The container sees only the files the *la-boiste* mounts into it: the gRPC authority certificate, the SSH authority public key, and a read-only shared folder. Your home folder is not mounted, and repositories live in a dedicated volume. |
 | Using credentials you would not want to give it                                            | No private key from your workstation is in the container, and it cannot log in with a password or as root. Registry tokens are visible only to the service that uses them. Signatures go through your workstation's SSH agent.            |
 | Exploiting services that listen on your workstation's localhost                            | The container cannot reach your workstation through `host.docker.internal`: a firewall rule blocks this address, and the agent does not have the rights to remove it.                                                                     |
-| Acting outside without explicit permission (pushing images, acting on Kubernetes clusters) | The *boiste* does not filter outbound traffic. The agent can act with any credential you give it, for example an MCP server you link. Link and provide only what you want it to use.                                                      |
+| Acting outside without explicit permission (pushing images, acting on Kubernetes clusters) | The *la-boiste* does not filter outbound traffic. The agent can act with any credential you give it, for example an MCP server you link. Link and provide only what you want it to use.                                                      |
 
 What remains open:
 
 - **The internet and the local network.** No outbound filtering: the agent can reach any service.
-- **MCP servers.** The vMCP has no authentication, and the *boiste* does not filter tools. Any process in the
+- **MCP servers.** The vMCP has no authentication, and the *la-boiste* does not filter tools. Any process in the
   container can call the linked MCP servers.
 - **Signing.** As long as a session is open, the agent can ask your workstation's SSH agent for a signature.
   Keep the confirmation of each signature enabled in that agent.
@@ -70,13 +70,13 @@ What remains open:
   runs with `seccomp` and `apparmor` set to `unconfined`, which rootless BuildKit requires to create its namespaces.
 
 The details and the decisions behind them are in [the explanations](docs/en/explanation/README.md). The commands are described
-in the [CLI reference](docs/en/reference/cli-utilisateur.md), and `boiste --help` lists them.
+in the [CLI reference](docs/en/reference/cli-utilisateur.md), and `la-boiste --help` lists them.
 
 ## Alternatives
 
 Two projects do the same kind of thing. They do not target the same need.
 
-|                      | **the *boiste***                                                  | [coop](https://github.com/trailofbits/coop)                                 | [paddock](https://github.com/vakovalskii/paddock)              |
+|                      | **the *la-boiste***                                                  | [coop](https://github.com/trailofbits/coop)                                 | [paddock](https://github.com/vakovalskii/paddock)              |
 | -------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | License              | MIT                                                               | Apache-2.0                                                                  | MIT                                                            |
 | Isolation            | Container, shared kernel                                          | One virtual machine per project                                             | One container per user, `cap_drop: ALL`                        |
@@ -90,9 +90,9 @@ Two projects do the same kind of thing. They do not target the same need.
 What coop does better: a VM isolates the kernel, so a container flaw does not reach the workstation. What paddock does
 better: it serves several people from one server, with a browser and a proxy chain for blocked APIs.
 
-### Why the *boiste*
+### Why the *la-boiste*
 
-I use Orca, which connects to its remotes over SSH. The *boiste* takes up that model: the agent runs in a container, and you
+I use Orca, which connects to its remotes over SSH. The *la-boiste* takes up that model: the agent runs in a container, and you
 connect to it like a remote. I had no VM manager on my Mac, but Docker was already installed, and I did not want to add a
 second one. Hence the container rather than the VM. The price is weaker isolation than coop's.
 

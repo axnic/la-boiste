@@ -8,7 +8,7 @@ Related pages: [the state files](../reference/fichiers-d-etat.md), [the mise tas
 
 ## When to renew
 
-`boiste ssh` checks the certificate on every connection. It never signs it. It refuses the connection in three cases:
+`la-boiste ssh` checks the certificate on every connection. It never signs it. It refuses the connection in three cases:
 
 | Case                          | Message                                                       |
 | ----------------------------- | ------------------------------------------------------------- |
@@ -46,4 +46,4 @@ In `~/.local/state/boiste`:
 
 ## If you lose the CA
 
-No command regenerates an existing CA. To start from scratch, delete `secrets/ssh-ca`, `ssh/ca.pub`, `ssh/boiste` and `ssh/boiste-cert.pub`, then run `mise run install` and `boiste up`.
+No command regenerates an existing CA. To start from scratch, delete `secrets/ssh-ca`, `ssh/ca.pub`, `ssh/boiste` and `ssh/boiste-cert.pub`, then run `mise run install` and `la-boiste up`.

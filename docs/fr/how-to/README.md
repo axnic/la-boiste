@@ -8,7 +8,7 @@ Guides : comment réaliser une tâche.
 - [Appliquer un dépôt de dotfiles à l'agent-sandbox](dotfiles.md)
 - [Configurer git dans l'agent-sandbox](identite-git.md)
 - [Exposer ses MCP à l'agent-sandbox](mcp.md)
-- [Mettre à jour boiste](mettre-a-jour.md)
+- [Mettre à jour la-boiste](mettre-a-jour.md)
 - [Ajouter un registre et rafraîchir ses identifiants](registry.md)
 - [Ouvrir sur l'hôte un serveur lancé dans l'agent-sandbox](relais-de-ports.md)
 - [Remettre à zéro et désinstaller](remise-a-zero-et-desinstallation.md)

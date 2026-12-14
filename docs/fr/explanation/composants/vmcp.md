@@ -12,7 +12,7 @@ Le vMCP est la frontière. L'agent-sandbox ne voit qu'une URL : `http://vmcp:448
 
 Le vMCP est le serveur `thv vmcp` de ToolHive, en version v0.68.0 (image `images/vmcp`). Il n'a aucun port publié. Il est joignable sur le réseau compose seulement.
 
-L'agent de code n'a pas d'autre configuration MCP. Le fichier géré `/etc/claude-code/managed-mcp.json` déclare un seul serveur, `boiste`, qui pointe vers cette URL. Il est en lecture seule pour l'agent.
+L'agent de code n'a pas d'autre configuration MCP. Le fichier géré `/etc/claude-code/managed-mcp.json` déclare un seul serveur, `la-boiste`, qui pointe vers cette URL. Il est en lecture seule pour l'agent.
 
 ## Comment il fonctionne
 
@@ -24,7 +24,7 @@ Seules les entrées `url` sont reliées. Une entrée stdio n'est pas un service 
 
 Le vMCP joint chaque backend par `host.docker.internal`. Il n'est pas dans l'espace réseau de [guard](guard.md). Il atteint donc ce que `guard` refuse à l'agent-sandbox. C'est pour cela qu'il est le seul chemin.
 
-Le vMCP expose un contrôle de santé de ses backends : `/api/backends/health`. Le [superviseur](superviseur.md) le lit (donc `boiste status`). `boiste-agent` sonde aussi le vMCP (donc `boiste-agent status`).
+Le vMCP expose un contrôle de santé de ses backends : `/api/backends/health`. Le [superviseur](superviseur.md) le lit (donc `la-boiste status`). `la-boiste-agent` sonde aussi le vMCP (donc `la-boiste-agent status`).
 
 ### Une recréation à chaque changement
 
@@ -34,7 +34,7 @@ La recréation attend qu'aucune session SSH ne soit ouverte. Quand elle a lieu, 
 
 - Sans session ssh ouverte, la recréation est immédiate.
 - Avec une session ouverte, elle a lieu au premier tour sans session (un tour dure 15 secondes).
-- Sans superviseur, rien n'est envoyé. Le prochain `boiste up` recrée le vMCP.
+- Sans superviseur, rien n'est envoyé. Le prochain `la-boiste up` recrée le vMCP.
 
 Un backend tout juste relié peut apparaître KO le temps que le vMCP démarre. Le tour suivant le corrige.
 
@@ -44,14 +44,14 @@ Le service `vmcp` ne démarre que si `vmcp.yaml` existe. Ce fichier n'existe que
 
 Quand le dernier backend est retiré, `vmcp.yaml` garde le backend intégré (`builtin`, le service `mcp-boiste`) : le vMCP reste debout, et Claude se connecte sans `mcp add`.
 
-Sans superviseur, le conteneur `vmcp` en marche n'est pas arrêté. Il l'est à l'arrêt suivant (`boiste down`, ou inactivité).
+Sans superviseur, le conteneur `vmcp` en marche n'est pas arrêté. Il l'est à l'arrêt suivant (`la-boiste down`, ou inactivité).
 
-Tant qu'il n'y a aucun backend, le contrôle `vMCP` de `boiste status` est sauté (`aucun MCP relié`), pas KO. La sonde de `boiste-agent status` affiche `✗ injoignable sur vmcp:4483`.
+Tant qu'il n'y a aucun backend, le contrôle `vMCP` de `la-boiste status` est sauté (`aucun MCP relié`), pas KO. La sonde de `la-boiste-agent status` affiche `✗ injoignable sur vmcp:4483`.
 
 ## Ce qu'il ne fait pas, et pourquoi
 
 - **Il n'authentifie pas ses appelants.** `vmcp.yaml` déclare `incomingAuth: anonymous`. Tout processus de l'agent-sandbox peut appeler les MCP reliés. Tout ce qui est sur le réseau compose le peut aussi. La borne est la liste des backends reliés. C'est un risque connu et voulu.
-- Il ne filtre ni les outils ni les droits. Le propriétaire choisit ses MCP et leurs droits (par exemple un MCP Kubernetes en lecture seule). boiste ne gère pas de droits.
+- Il ne filtre ni les outils ni les droits. Le propriétaire choisit ses MCP et leurs droits (par exemple un MCP Kubernetes en lecture seule). la-boiste ne gère pas de droits.
 - Il n'a ni journal d'audit, ni socket Docker, ni port publié.
 - Il ne lance pas les MCP. Ils tournent sur l'hôte, lancés par le propriétaire. Un backend en panne est signalé, jamais relancé.
 - L'identité derrière un MCP (sessions, jetons) est celle du propriétaire.
@@ -79,7 +79,7 @@ flowchart LR
   mcpjson["mcp.json (hôte)"] -->|"mcp add, mcp remove"| vmcpyaml["vmcp.yaml"]
   vmcpyaml -->|"le superviseur recrée vmcp"| vmcp
   sup["superviseur (hôte)"] -->|"compose exec dans l'agent-sandbox"| health["curl vmcp:4483/api/backends/health"]
-  health --> status["boiste status"]
+  health --> status["la-boiste status"]
 ```
 
 Le diagramme de séquence de `mcp add` est dans [Interactions](../interactions.md#un-mcp-ajouté--boiste-mcp-add).

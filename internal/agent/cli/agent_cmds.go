@@ -23,7 +23,7 @@ import (
 	"github.com/axnic/la-boiste/internal/ui"
 )
 
-// The boiste-agent server listens on every address of the agent-sandbox; the agent's own commands dial it on the loopback.
+// The la-boiste-agent server listens on every address of the agent-sandbox; the agent's own commands dial it on the loopback.
 const agentListen = ":4484"
 
 // checksEvery is how often the checks are made again; checksWait is how long a call waits for the first round.
@@ -39,7 +39,7 @@ const caKey = "/run/boiste-agent/ca.key"
 // agentUser owns the CLI's certificate.
 const agentUser = "agent"
 
-// Serve is `boiste-agent _ serve`: the agent's gRPC server, in the foreground, started beside sshd. It issues its own
+// Serve is `la-boiste-agent _ serve`: the agent's gRPC server, in the foreground, started beside sshd. It issues its own
 // certificate and the CLI's one, renews them, and serves over mTLS.
 type Serve struct{}
 
@@ -47,26 +47,26 @@ type Serve struct{}
 func (Serve) Run(app *clirun.App) error {
 	ca, err := pki.LoadCA(client.CACert(), caKey)
 	if err != nil {
-		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("la-boiste-agent _ serve: %v", err), err)
 	}
 
 	owner, err := agentUID()
 	if err != nil {
-		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("la-boiste-agent _ serve: %v", err), err)
 	}
 
 	id, err := pki.NewIdentity(ca, pki.CNAgent, []string{pki.CNAgent, "localhost"}, []net.IP{net.IPv4(127, 0, 0, 1)})
 	if err != nil {
-		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: certificate: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("la-boiste-agent _ serve: certificate: %v", err), err)
 	}
 
 	cli, err := pki.NewIdentity(ca, pki.CNAgentCLI, nil, nil)
 	if err != nil {
-		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: CLI certificate: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("la-boiste-agent _ serve: CLI certificate: %v", err), err)
 	}
 
 	if err := writeCLI(cli, owner); err != nil {
-		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: CLI certificate: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("la-boiste-agent _ serve: CLI certificate: %v", err), err)
 	}
 
 	ctx, stop := context.WithCancel(context.Background())
@@ -75,13 +75,13 @@ func (Serve) Run(app *clirun.App) error {
 	go id.Run(ctx, pki.RenewEvery, nil)
 	go cli.Run(ctx, pki.RenewEvery, func(tls.Certificate) {
 		if err := writeCLI(cli, owner); err != nil {
-			_, _ = fmt.Fprintf(app.Env.Stderr, "%s\n", i18n.Sprintf("boiste-agent _ serve: renewing the CLI certificate: %v", err))
+			_, _ = fmt.Fprintf(app.Env.Stderr, "%s\n", i18n.Sprintf("la-boiste-agent _ serve: renewing the CLI certificate: %v", err))
 		}
 	})
 
 	lis, err := net.Listen("tcp", agentListen)
 	if err != nil {
-		return i18n.Wrap(i18n.Sprintf("boiste-agent _ serve: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("la-boiste-agent _ serve: %v", err), err)
 	}
 
 	// The checks run in the background, every checksEvery: a login reads the last round at once.
@@ -117,7 +117,7 @@ func agentUID() (int, error) {
 	return strconv.Atoi(u.Uid)
 }
 
-// AgentStatus is `boiste-agent status`, in the agent-sandbox: the checks the agent runs from inside, as its server reports
+// AgentStatus is `la-boiste-agent status`, in the agent-sandbox: the checks the agent runs from inside, as its server reports
 // them. It exits 1 on a KO.
 type AgentStatus struct{}
 

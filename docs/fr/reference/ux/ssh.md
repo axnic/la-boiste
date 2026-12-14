@@ -1,10 +1,10 @@
-# Interface : `boiste ssh`
+# Interface : `la-boiste ssh`
 
-Cette fiche décrit ce que `boiste ssh` écrit : rien sur stdout sauf les octets du relais, et une ligne sur stderr en cas d'échec.
+Cette fiche décrit ce que `la-boiste ssh` écrit : rien sur stdout sauf les octets du relais, et une ligne sur stderr en cas d'échec.
 
 Lieu : hôte. Pas d'en-tête et pas de symbole. Quand l'agent-sandbox démarre, un spinner par étape s'affiche sur stderr.
 
-`boiste ssh` est le `ProxyCommand` du bloc ssh. Il vérifie le certificat, démarre le superviseur s'il ne tourne pas, ouvre une session sur lui pour toute la connexion, puis relaie ssh vers sshd. Si sshd ne répond pas, le superviseur démarre la pile (`guard`, l'agent-sandbox, `registry`, `buildkit`, et `vmcp` si `vmcp.yaml` existe) et attend que sshd écoute, jusqu'à 180 secondes. Ces deux étapes sont affichées sur stderr (voir « Agent-sandbox en démarrage »).
+`la-boiste ssh` est le `ProxyCommand` du bloc ssh. Il vérifie le certificat, démarre le superviseur s'il ne tourne pas, ouvre une session sur lui pour toute la connexion, puis relaie ssh vers sshd. Si sshd ne répond pas, le superviseur démarre la pile (`guard`, l'agent-sandbox, `registry`, `buildkit`, et `vmcp` si `vmcp.yaml` existe) et attend que sshd écoute, jusqu'à 180 secondes. Ces deux étapes sont affichées sur stderr (voir « Agent-sandbox en démarrage »).
 
 Pages liées : [règles communes](../ux.md), [commande](../cli-utilisateur.md#ssh), [tâches mise](../taches-mise.md), [cycle de vie](../../explanation/cycle-de-vie.md).
 
@@ -23,12 +23,12 @@ Le superviseur répond, la session est ouverte, sshd répond (si l'agent-sandbox
 Le superviseur n'est pas démarré et le relais ne commence pas. Une seule de ces lignes sur stderr, code 1 :
 
 ```text
-boiste: certificat SSH absent : lancer `mise run ssh:certificate:renew`
-boiste: certificat SSH expiré le <date> : lancer `mise run ssh:certificate:renew`
-boiste: certificat SSH valable jusqu'au <date>, moins de 30 jours : lancer `mise run ssh:certificate:renew`
+la-boiste: certificat SSH absent : lancer `mise run ssh:certificate:renew`
+la-boiste: certificat SSH expiré le <date> : lancer `mise run ssh:certificate:renew`
+la-boiste: certificat SSH valable jusqu'au <date>, moins de 30 jours : lancer `mise run ssh:certificate:renew`
 ```
 
-Autres messages possibles : `boiste: certificat SSH illisible : <détail>`.
+Autres messages possibles : `la-boiste: certificat SSH illisible : <détail>`.
 
 ### Agent-sandbox en démarrage
 
@@ -46,7 +46,7 @@ Si l'agent-sandbox tourne déjà et que sshd répond, rien n'est affiché.
 Après 180 secondes sans sshd, ou si le démarrage échoue. Une ligne sur stderr, code 1 :
 
 ```text
-boiste: superviseur : agent-sandbox pas prêt : <erreur du superviseur>
+la-boiste: superviseur : agent-sandbox pas prêt : <erreur du superviseur>
 ```
 
 ### Superviseur non démarré
@@ -54,12 +54,12 @@ boiste: superviseur : agent-sandbox pas prêt : <erreur du superviseur>
 Aucune réponse au bout de 5 secondes. Une ligne sur stderr, code 1 :
 
 ```text
-boiste: le superviseur n'a pas démarré dans le délai de 5s : lire <état>/supervisor.log
+la-boiste: le superviseur n'a pas démarré dans le délai de 5s : lire <état>/supervisor.log
 ```
 
 ### Relais impossible
 
-La connexion à sshd échoue au moment du relais. Une ligne `boiste: <erreur de connexion>` sur stderr, code 1.
+La connexion à sshd échoue au moment du relais. Une ligne `la-boiste: <erreur de connexion>` sur stderr, code 1.
 
 ## Transitions
 

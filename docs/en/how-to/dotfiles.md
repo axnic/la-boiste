@@ -8,7 +8,7 @@ The repository can deploy files and install tools. It cannot install system pack
 
 Related pages: [the agent-sandbox](../explanation/lieux/agent-sandbox.md), [the mise tasks](../reference/taches-mise.md), [update](mettre-a-jour.md).
 
-These commands run on the host, in the *boiste* repository.
+These commands run on the host, in the *la-boiste* repository.
 
 ## Before you start
 
@@ -31,14 +31,14 @@ The task refuses a URL with a space or a quote. It writes `DOTFILES_REPO="..."` 
 ## Apply
 
 ```sh
-boiste up
+la-boiste up
 ```
 
 `up` recreates the container with the new image.
 
-During the build, `dotfiles-import.sh` clones the repository into `~/.local/share/boiste-dotfiles`, then applies its `[dotfiles]` and installs its `[tools]` as the `agent` user.
+During the build, `dotfiles-import.sh` clones the repository into `~/.local/share/la-boiste.dotfiles`, then applies its `[dotfiles]` and installs its `[tools]` as the `agent` user.
 
-The repository tools are active for the agent: its `mise.toml` is copied to `~/.config/mise/conf.d/dotfiles.toml`, and the shims are recreated. The versions pinned by the *boiste* (`claude`, `node`, `fzf`, `kubectl`, ...) keep priority: in case of a conflict with the repository, the *boiste* version applies.
+The repository tools are active for the agent: its `mise.toml` is copied to `~/.config/mise/conf.d/dotfiles.toml`, and the shims are recreated. The versions pinned by the *la-boiste* (`claude`, `node`, `fzf`, `kubectl`, ...) keep priority: in case of a conflict with the repository, the *la-boiste* version applies.
 
 ## Check
 
@@ -46,19 +46,19 @@ The repository tools are active for the agent: its `mise.toml` is copied to `~/.
 grep DOTFILES_REPO .env
 ```
 
-In the agent-sandbox, look at a file from the repository. In `symlink` mode, `ls -l ~/<file>` points to `~/.local/share/boiste-dotfiles/`.
+In the agent-sandbox, look at a file from the repository. In `symlink` mode, `ls -l ~/<file>` points to `~/.local/share/la-boiste.dotfiles/`.
 
 If the import fails, the build fails. The output of `docker compose build agent-sandbox` gives the cause. The previous image stays in place.
 
 ## Change repository
 
-Run `mise run dotfiles:set <new URL>` again, then `boiste up`.
+Run `mise run dotfiles:set <new URL>` again, then `la-boiste up`.
 
 ## Remove the repository
 
 ```sh
 mise run dotfiles:unset
-boiste up
+la-boiste up
 ```
 
 `dotfiles:unset` removes the line from `.env` and rebuilds the image without the repository.

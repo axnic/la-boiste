@@ -24,7 +24,7 @@ ident() {
 {
   printf 'Host boiste\n'
   ident
-  printf '  ProxyCommand %s/bin/boiste ssh %%h %%p\n' "$root"
+  printf '  ProxyCommand %s/bin/la-boiste ssh %%h %%p\n' "$root"
   printf '  ControlMaster auto\n  ControlPath ~/.ssh/boiste.ctl\n  ControlPersist 10m\n  ServerAliveInterval 30\n\n'
   printf 'Host boiste-direct\n'
   ident
@@ -47,4 +47,4 @@ if ! grep -qE '^[[:space:]]*Include[[:space:]]+.*config\.d' "$cfg" 2>/dev/null; 
   echo "Include config.d/* added at the top of $cfg"
 fi
 
-[ -x "$root/bin/boiste" ] || echo "bin/boiste is missing: the ProxyCommand will not work (mise run build)." >&2
+[ -x "$root/bin/la-boiste" ] || echo "bin/la-boiste is missing: the ProxyCommand will not work (mise run build)." >&2

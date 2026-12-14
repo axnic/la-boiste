@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# MCP configuration: what `boiste mcp` accepts, writes, links and removes. The following specs rely on the two
+# MCP configuration: what `la-boiste mcp` accepts, writes, links and removes. The following specs rely on the two
 # test servers linked here (echo and flaky).
 
 load '../lib/common'
@@ -7,9 +7,9 @@ load '../lib/common'
 @test "mcp add relie les deux serveurs de test au vMCP" {
   # The supervisor recreates the vMCP on each change: it runs only while the agent-sandbox does.
   ensure_sandbox_up
-  run boiste mcp add echo http://mcp-echo:8080/mcp
+  run la-boiste mcp add echo http://mcp-echo:8080/mcp
   [ "$status" -eq 0 ]
-  run boiste mcp add flaky http://mcp-flaky:8081/mcp
+  run la-boiste mcp add flaky http://mcp-flaky:8081/mcp
   [ "$status" -eq 0 ]
   wait_until 60 vmcp_running
 }
@@ -26,30 +26,30 @@ load '../lib/common'
 
 @test "mcp add refuse un nom invalide, des identifiants dans l'URL, un paramètre sensible, un schéma non http et un doublon, sans rien écrire" {
   before=$(files_sum "$BOISTE_MCP_CONFIG" "$VMCP_YAML")
-  run boiste mcp add Bad_Name http://mcp-echo:8080/mcp
+  run la-boiste mcp add Bad_Name http://mcp-echo:8080/mcp
   [ "$status" -ne 0 ]
   [[ "$output" == *"nom invalide"* ]]
-  run boiste mcp add creds 'http://u:p@mcp-echo:8080/mcp'
+  run la-boiste mcp add creds 'http://u:p@mcp-echo:8080/mcp'
   [ "$status" -ne 0 ]
   [[ "$output" == *"identifiants"* ]]
-  run boiste mcp add tok 'http://mcp-echo:8080/mcp?token=abc'
+  run la-boiste mcp add tok 'http://mcp-echo:8080/mcp?token=abc'
   [ "$status" -ne 0 ]
   [[ "$output" == *"nom sensible"* ]]
-  run boiste mcp add ftp 'ftp://mcp-echo/mcp'
+  run la-boiste mcp add ftp 'ftp://mcp-echo/mcp'
   [ "$status" -ne 0 ]
   [[ "$output" == *"schéma"* ]]
-  run boiste mcp add echo http://autre:8080/mcp
+  run la-boiste mcp add echo http://autre:8080/mcp
   [ "$status" -ne 0 ]
   [[ "$output" == *"déjà dans"* ]]
   [ "$before" = "$(files_sum "$BOISTE_MCP_CONFIG" "$VMCP_YAML")" ]
 }
 
 @test "mcp remove retire un backend, régénère vmcp.yaml, et le superviseur recrée le vMCP" {
-  run boiste mcp add tmp http://mcp-tmp:9000/mcp
+  run la-boiste mcp add tmp http://mcp-tmp:9000/mcp
   [ "$status" -eq 0 ]
   grep -q 'mcp-tmp' "$VMCP_YAML"
   before=$(compose ps -aq vmcp)
-  run boiste mcp remove tmp
+  run la-boiste mcp remove tmp
   [ "$status" -eq 0 ]
   ! grep -q 'mcp-tmp' "$VMCP_YAML"
   # The CLI does not run compose: the new container is the supervisor's doing, done before the command returns.
@@ -74,13 +74,13 @@ load '../lib/common'
   jq '.mcpServers += {"off": {"type": "http", "url": "http://mcp-off:9000/mcp", "disabled": true},
                        "local": {"command": "npx", "args": ["some-mcp"]}}' "$saved" >"$BOISTE_MCP_CONFIG"
   # mcp remove regenerates vmcp.yaml from the whole mcp.json: the two extra entries are read and must be left out.
-  run boiste mcp remove flaky
+  run la-boiste mcp remove flaky
   local st=$status
   local leaked=0
   grep -qE 'mcp-off|npx' "$VMCP_YAML" && leaked=1
   # Back to the two test servers: the saved file still has flaky, so drop it, then add it again (this regenerates vmcp.yaml).
   jq 'del(.mcpServers.flaky)' "$saved" >"$BOISTE_MCP_CONFIG"
-  boiste mcp add flaky http://mcp-flaky:8081/mcp >/dev/null
+  la-boiste mcp add flaky http://mcp-flaky:8081/mcp >/dev/null
   [ "$st" -eq 0 ]
   [ "$leaked" -eq 0 ]
   grep -q 'mcp-flaky' "$VMCP_YAML"
@@ -88,7 +88,7 @@ load '../lib/common'
 
 @test "mcp list liste les entrées avec leur état et le bilan, sans rien demander ni écrire" {
   before=$(cat "$BOISTE_MCP_CONFIG")
-  run boiste mcp list
+  run la-boiste mcp list
   [ "$status" -eq 0 ]
   [[ "$output" == *"echo"* ]]
   [[ "$output" == *"flaky"* ]]
@@ -98,8 +98,8 @@ load '../lib/common'
 }
 
 @test "mcp sans sous-commande et mcp suggest n'existent plus" {
-  run boiste mcp
+  run la-boiste mcp
   [ "$status" -ne 0 ]
-  run boiste mcp suggest echo
+  run la-boiste mcp suggest echo
   [ "$status" -ne 0 ]
 }

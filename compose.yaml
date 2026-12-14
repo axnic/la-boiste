@@ -67,7 +67,7 @@ services:
       docker:
         condition: service_healthy
     environment:
-      # boiste detects the agent-sandbox with this and the hostname.
+      # la-boiste detects the agent-sandbox with this and the hostname.
       BOISTE_INSIDE: "1"
       # The rootless Docker daemon the agent drives: its socket is in the docker-sock volume, mounted below.
       DOCKER_HOST: unix:///run/boiste-docker/docker.sock
@@ -159,14 +159,14 @@ services:
       - ${BOISTE_STATE:-${XDG_STATE_HOME:-${HOME}/.local/state}/boiste}/vmcp:/etc/boiste:ro
 
   # zot, the registry the agent-sandbox reads through: a read-only pull-through cache of the registries declared in
-  # ~/.config/boiste/config.json (boiste registry add|remove). Reached as registry:5000 on the compose
+  # ~/.config/boiste/config.json (la-boiste registry add|remove). Reached as registry:5000 on the compose
   # network by the agent-sandbox and BuildKit only: no `ports:`, nothing listens on the host.
-  # The tokens (boiste registry refresh) live in ZOT_DIR, mounted read-only HERE and in no other service,
+  # The tokens (la-boiste registry refresh) live in ZOT_DIR, mounted read-only HERE and in no other service,
   # as a directory (a mounted file would keep the old inode after the atomic rename of the CLI). With
   # create_host_path off, a missing directory stops `up` instead of creating a root-owned one.
   # Image: multi-arch (linux/amd64, linux/arm64), full variant (the `sync` extension is not in "minimal").
   # No healthcheck: the binary name differs per architecture and the image has no shell. zot is probed over HTTP
-  # (`boiste-agent status` and the supervisor, on registry:5000).
+  # (`la-boiste-agent status` and the supervisor, on registry:5000).
   registry:
     image: ghcr.io/project-zot/zot:v2.1.23@sha256:9d3de83ac2099e6f4843045b4c9b65b7e8baf40f92d28f54906dee9d4d390fd7
     restart: unless-stopped
@@ -196,7 +196,7 @@ services:
     security_opt: ["seccomp=unconfined", "apparmor=unconfined"]
     volumes:
       - buildkit-cache:/home/user/.local/share/buildkit
-      # buildkitd.toml is written by boiste from the registries (registry.BuildKitConfig): one mirror per host with a
+      # buildkitd.toml is written by la-boiste from the registries (registry.BuildKitConfig): one mirror per host with a
       # prefix,
       # served by registry:5000, and plain HTTP for registry:5000 itself. The directory is mounted, not the file, so
       # that an

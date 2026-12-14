@@ -1,4 +1,4 @@
-// Package server is the gRPC server of boiste-agent: it answers the agent's status with the probes of package agent.
+// Package server is the gRPC server of la-boiste-agent: it answers the agent's status with the probes of package agent.
 package server
 
 import (

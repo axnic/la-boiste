@@ -61,7 +61,7 @@ func urlEntries(servers map[string]json.RawMessage) ([]Entry, error) {
 	for _, n := range slices.Sorted(maps.Keys(servers)) {
 		var s rawServer
 		if err := json.Unmarshal(servers[n], &s); err != nil {
-			return nil, i18n.Wrap(i18n.Sprintf("boiste: entry %q: %v", n, err), err)
+			return nil, i18n.Wrap(i18n.Sprintf("la-boiste: entry %q: %v", n, err), err)
 		}
 
 		res, err := Normalise(n, RawEntry{URL: s.URL, Type: s.Type, Command: s.Command, Headers: len(s.Headers) > 0, Disabled: s.Disabled})
@@ -92,7 +92,7 @@ func apply(doc, servers map[string]json.RawMessage, o Options) error {
 	}
 
 	if err := o.Validate(yaml); err != nil {
-		return i18n.Wrap(i18n.Sprintf("boiste: vMCP validation: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("la-boiste: vMCP validation: %v", err), err)
 	}
 
 	if err := WriteVMCP(o.VMCPYaml, yaml); err != nil {
@@ -116,7 +116,7 @@ func apply(doc, servers map[string]json.RawMessage, o Options) error {
 	}
 
 	if err := o.Restart(len(entries) == 0); err != nil {
-		return i18n.Wrap(i18n.Sprintf("boiste: vMCP restart: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("la-boiste: vMCP restart: %v", err), err)
 	}
 
 	return nil

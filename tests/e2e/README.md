@@ -1,8 +1,8 @@
-# Tests end-to-end de boiste
+# Tests end-to-end de la-boiste
 
 ## 1. À quoi servent ces tests
 
-La suite reprend boiste comme sur une machine neuve : elle installe l'agent-sandbox dans un dossier isolé, la démarre avec
+La suite reprend la-boiste comme sur une machine neuve : elle installe l'agent-sandbox dans un dossier isolé, la démarre avec
 deux serveurs MCP de test, puis vérifie une à une les fonctionnalités que l'utilisateur utilise, depuis l'hôte ou
 depuis l'agent-sandbox. Elle prouve que les pièces tiennent ensemble : le binaire, Docker, le vMCP, ssh, le superviseur, zot, BuildKit.
 
@@ -10,8 +10,8 @@ Elle ne remplace pas `go test ./...`, qui teste la logique seule. Elle ne se con
 un service externe (git, Atlassian), un registry distant, gcloud, l'agent SSH de l'hôte). Quand une fonctionnalité en dépend, la suite la teste
 avec un remplacement de test ; quand ce n'est pas possible, la ligne le dit dans la section 2.
 
-Le projet a deux binaires : `boiste` (hôte) et `boiste-agent` (dans l'agent-sandbox). Les specs appellent `boiste-agent`
-dans l'agent-sandbox (045, 050) et `boiste` (le binaire hôte de la copie, `E2E_BOISTE`) sur l'hôte.
+Le projet a deux binaires : `la-boiste` (hôte) et `la-boiste-agent` (dans l'agent-sandbox). Les specs appellent `la-boiste-agent`
+dans l'agent-sandbox (045, 050) et `la-boiste` (le binaire hôte de la copie, `E2E_BOISTE`) sur l'hôte.
 
 La suite est isolée d'une installation live : elle tourne dans son propre projet compose, sur son propre port ssh et dans
 ses propres dossiers. Elle peut donc tourner à côté d'une installation live, qu'elle ne touche pas (voir section 3).
@@ -25,7 +25,7 @@ Chaque ligne est une promesse faite à l'utilisateur. L'identifiant (F02 à F47)
 | ID  | Fonctionnalité         | Promesse testée                                                                                                                              | Spec                                                                  | Statut             |
 | --- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------ |
 | F02 | install                | `mise run install` crée les dossiers d'état, le dossier vMCP en 0700, un `mcp.json` vide en 0600                                              | `010-install`                                                         | couvert            |
-| F03 | install ssh            | `mise run install` écrit le bloc `~/.ssh/config.d/boiste` (ProxyCommand `boiste ssh`, ControlPersist)                                        | `010-install`                                                         | couvert            |
+| F03 | install ssh            | `mise run install` écrit le bloc `~/.ssh/config.d/boiste` (ProxyCommand `la-boiste ssh`, ControlPersist)                                        | `010-install`                                                         | couvert            |
 | F47 | ssh:config             | `ssh:config` écrase le bloc `config.d/boiste` et ajoute `Include config.d/*` en tête de `~/.ssh/config` une seule fois                       | `010-install`                                                         | couvert            |
 | F48 | dotfiles privés en ssh | le build de l'image clone `DOTFILES_REPO` en ssh par l'agent ssh transmis (`build.ssh`), sans clé dans l'image ; sans agent, le build échoue | `087-dotfiles-ssh` (dépôt de test `E2E_DOTFILES_SSH_REPO`, non lancé) | couvert, non lancé |
 
@@ -41,7 +41,7 @@ Chaque ligne est une promesse faite à l'utilisateur. L'identifiant (F02 à F47)
 | F26 | mcp list                            | `mcp list` liste les entrées, leur état et le bilan, sans rien demander                                        | `020-mcp-config`                     | couvert                                                                                                              |
 | F28 | vMCP dans l'agent-sandbox seulement | le vMCP n'a aucun port publié ; l'agent-sandbox le joint sur `http://vmcp:4483/mcp`                            | `030-sandbox-up`, `040-mcp-backends` | couvert                                                                                                              |
 | F29 | état des backends                   | le superviseur lit l'état donné par le vMCP : mcp-echo `healthy`, mcp-flaky `unhealthy`                        | `040-mcp-backends`                   | couvert                                                                                                              |
-| F30 | pas de relance                      | boiste ne redémarre jamais un backend défaillant, même quand le superviseur fait un tour                       | `040-mcp-backends`                   | couvert                                                                                                              |
+| F30 | pas de relance                      | la-boiste ne redémarre jamais un backend défaillant, même quand le superviseur fait un tour                       | `040-mcp-backends`                   | couvert                                                                                                              |
 
 ### Démarrage et arrêt de l'agent-sandbox
 
@@ -82,8 +82,8 @@ Toutes les 5 s, le superviseur relaie vers 127.0.0.1 de l'hôte les listeners de
 | ID  | Fonctionnalité         | Promesse testée                                                                                                                    | Spec                 | Statut  |
 | --- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ------- |
 | F17 | status                 | `status` affiche le superviseur, le vMCP, les backends, l'agent-sandbox, les sessions ssh ; il sort en erreur si un backend est KO | `045-sandbox-outils` | couvert |
-| F19 | status (agent-sandbox) | `boiste-agent status` dans l'agent-sandbox donne l'état du vMCP, vu de l'intérieur                                                 | `045-sandbox-outils` | couvert |
-| F34 | motd                   | la bannière de connexion affiche l'état rapporté par l'boiste-agent (vMCP, registre, BuildKit, agent ssh), le disque et la charge  | `045-sandbox-outils` | couvert |
+| F19 | status (agent-sandbox) | `la-boiste-agent status` dans l'agent-sandbox donne l'état du vMCP, vu de l'intérieur                                                 | `045-sandbox-outils` | couvert |
+| F34 | motd                   | la bannière de connexion affiche l'état rapporté par l'la-boiste-agent (vMCP, registre, BuildKit, agent ssh), le disque et la charge  | `045-sandbox-outils` | couvert |
 
 ### Sécurité, réseau et identité de l'agent-sandbox
 
@@ -92,7 +92,7 @@ Toutes les 5 s, le superviseur relaie vers 127.0.0.1 de l'hôte les listeners de
 | F31 | garde réseau          | l'agent-sandbox n'a pas `NET_ADMIN` ; la règle REJECT vers le loopback de l'hôte est en place ; ssh n'est publié que sur 127.0.0.1        | `030-sandbox-up`           | couvert |
 | F32 | sshd                  | sshd n'accepte que le certificat de la CA SSH, entre sous `agent`, transmet l'agent ssh, et garde la même clé d'hôte après un redémarrage | `050-ssh`, `055-identite-git` | couvert |
 | F46 | durcissement          | l'agent-sandbox a `cap_drop: ALL`, `no-new-privileges`, et aucun dépôt ni scratch monté                                                   | `030-sandbox-up`           | couvert |
-| F33 | config git persistante | la config git réglée par l'utilisateur (`git config`) survit à la recréation ; boiste ne configure ni identité ni clé de signature | `055-identite-git`            | couvert |
+| F33 | config git persistante | la config git réglée par l'utilisateur (`git config`) survit à la recréation ; la-boiste ne configure ni identité ni clé de signature | `055-identite-git`            | couvert |
 | F35 | profil géré           | le profil est dans l'image, sous `/etc/claude-code`, et appartient à root                                                                 | `045-sandbox-outils`       | couvert |
 
 ### Registry, credentials et BuildKit
@@ -159,23 +159,23 @@ minute), les attentes de backend `flaky` dans les specs de statut (environ 60 s 
 
 - **Projet compose propre.** Le projet s'appelle `boiste-e2e-<pid>` : conteneurs, réseau, volumes nommés (`claude-home`,
   `agent-work`, `ssh-hostkeys`, `registry-data`, `buildkit-cache`) et images construites portent ce nom, donc rien n'est
-  partagé avec le projet live `boiste`. `compose.yaml` lit `BOISTE_PROJECT` (nom du projet et du réseau) ; `run.sh` le
+  partagé avec le projet live `la-boiste`. `compose.yaml` lit `BOISTE_PROJECT` (nom du projet et du réseau) ; `run.sh` le
   définit avec `COMPOSE_PROJECT_NAME`, et tous les appels compose des helpers passent `-p`. Avant de démarrer, `run.sh` fait
   résoudre `docker compose config` et refuse si le nom du projet, le nom du réseau ou le port publié ne sont pas ceux du run.
   L'image de validation du vMCP porte aussi un nom propre (`BOISTE_VMCP_IMAGE`) : le tag du live n'est pas retiré.
 - **Port ssh éphémère.** `run.sh` tire un port libre sur 127.0.0.1 (jamais 2222, ni 47000 à 47010 que le relais utilise) et le passe
-  à `compose.yaml` par `BOISTE_SSH_PORT`. Le bloc ssh écrit par `mise run install`, `boiste ssh` et les helpers le suivent.
+  à `compose.yaml` par `BOISTE_SSH_PORT`. Le bloc ssh écrit par `mise run install`, `la-boiste ssh` et les helpers le suivent.
 - **Dossiers propres.** `HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `BOISTE_STATE`, `BOISTE_MCP_CONFIG`, `BOISTE_CONFIG`,
   `BOISTE_ZOT_DIR`, `BOISTE_CREDS_DIR` et `BOISTE_ROOT` pointent dans un dossier temporaire `/tmp/boiste-e2e.*`. Le dépôt
   y est copié (sans `.git`, `bin/`, `.env`). `~/.config/boiste`, `~/.local/state/boiste` et `~/.ssh` ne sont ni lus
   ni écrits ; `run.sh` refuse de démarrer si l'un de ces chemins est dans un dossier de l'installation réelle (ou des variables
   `BOISTE_*` de votre shell). L'agent ssh est un agent de test avec une clé générée pour le run. Seuls `~/.docker` (greffons buildx, lecture) et les caches Go sont lus
   ou écrits dans le vrai `$HOME`.
-- **Nettoyage.** Un `trap` sur la sortie, `INT` et `TERM` lance `boiste down` (état du run), puis
+- **Nettoyage.** Un `trap` sur la sortie, `INT` et `TERM` lance `la-boiste down` (état du run), puis
   `docker compose -p boiste-e2e-<pid> down -v --remove-orphans --rmi local`, retire le tag de l'image vMCP du run, arrête l'agent
   ssh de test et supprime le dossier temporaire (gardé après un échec ou avec `E2E_KEEP=1`). Aucun appel compose sans `-p`.
 - **Garde `E2E_CHECK_LIVE`** (actif par défaut). `run.sh` refuse de démarrer si le nom du projet est celui d'une installation live
-  (`boiste`, ou les valeurs de `BOISTE_PROJECT` et `COMPOSE_PROJECT_NAME` de votre shell), si le port choisi est déjà en écoute
+  (`la-boiste`, ou les valeurs de `BOISTE_PROJECT` et `COMPOSE_PROJECT_NAME` de votre shell), si le port choisi est déjà en écoute
   ou est 2222, ou si un dossier du run est sous les dossiers réels. Ces trois refus ne se désactivent pas. Tant que `E2E_CHECK_LIVE` n'est pas
   `0`, il liste aussi (`docker ps`, lecture seule) les projets live détectés, dit qu'il ne les touchera pas, puis compare à la fin les
   conteneurs et volumes hors du projet du run : toute différence fait échouer le run.
@@ -183,7 +183,7 @@ minute), les attentes de backend `flaky` dans les specs de statut (environ 60 s 
 Les ports 47001 à 47006 du relais sont ceux de l'hôte : `host_port_free` échoue si l'un est déjà pris.
 
 **Une remise à zéro à la main**, si un run a été tué par `SIGKILL` : `docker compose -p boiste-e2e-<pid> down -v` (le nom est affiché au
-début du run et dans `docker ps`). Jamais `-p boiste`.
+début du run et dans `docker ps`). Jamais `-p la-boiste`.
 
 **Dépendances entre specs.** Un spec lancé seul suppose l'état laissé par ceux dont il dépend.
 

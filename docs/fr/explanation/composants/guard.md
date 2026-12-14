@@ -27,7 +27,7 @@ flowchart TD
 
 L'adresse n'est pas figée. C'est `0.250.250.254` avec Docker Desktop. Sous Linux, c'est l'adresse que Docker donne à `host-gateway`.
 
-Le nom de machine du conteneur est `boiste`. L'agent-sandbox le voit, car il partage le réseau de `guard`.
+Le nom de machine du conteneur est `la-boiste`. L'agent-sandbox le voit, car il partage le réseau de `guard`.
 
 ## Pourquoi un conteneur dédié qui partage son réseau
 
@@ -59,7 +59,7 @@ Si `guard` redémarre sans `agent-sandbox`, la règle est reposée. L'agent-sand
 | Port de l'hôte                                | Vers                               | Usage                                    |
 | --------------------------------------------- | ---------------------------------- | ---------------------------------------- |
 | `127.0.0.1:2222` (variable `BOISTE_SSH_PORT`) | port 22 : sshd de l'agent-sandbox  | connexion SSH                            |
-| `127.0.0.1:4484`                              | port 4484 : `boiste-agent _ serve` | le superviseur interroge l'agent en mTLS |
+| `127.0.0.1:4484`                              | port 4484 : `la-boiste-agent _ serve` | le superviseur interroge l'agent en mTLS |
 
 Rien d'autre de l'agent-sandbox n'est publié.
 

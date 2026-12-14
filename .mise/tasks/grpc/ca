@@ -12,6 +12,6 @@ if [ -f "$dir/ca.key" ]; then
 fi
 mkdir -p "$dir"
 chmod 700 "$state/run" "$dir"
-step certificate create "boiste gRPC CA" "$dir/ca.crt" "$dir/ca.key" --profile root-ca --no-password --insecure --not-after 87600h
+step certificate create "la-boiste gRPC CA" "$dir/ca.crt" "$dir/ca.key" --profile root-ca --no-password --insecure --not-after 87600h
 chmod 600 "$dir/ca.key"
 echo "gRPC CA created: $dir/ca.crt"

@@ -37,7 +37,7 @@ const aliveTimeout = time.Second
 // EnsureConfig is what Ensure needs. Launch is the only way a supervisor starts: the CLI passes StartDetached, the tests a fake.
 type EnsureConfig struct {
 	State     string                                     // state root, absolute: the socket and supervisor.log
-	Argv      []string                                   // the supervisor command, Argv[0] absolute: boiste supervisor run
+	Argv      []string                                   // the supervisor command, Argv[0] absolute: la-boiste supervisor run
 	Launch    func(argv, env []string, log string) error // StartDetached
 	Timeout   time.Duration                              // how long Ensure waits for the socket after Launch; default 5 s
 	Interrupt <-chan os.Signal                           // a signal ends the wait with ErrInterrupted; nil: none

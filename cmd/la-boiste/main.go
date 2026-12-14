@@ -1,4 +1,4 @@
-// Command boiste is the host command line: it runs on the Mac, and the agent-sandbox runs boiste-agent. It parses
+// Command la-boiste is the host command line: it runs on the Mac, and the agent-sandbox runs la-boiste-agent. It parses
 // the command line and exits with the code of cli.RunHost.
 package main
 

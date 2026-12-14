@@ -1,4 +1,4 @@
-// Package cli is the command line of the host, `boiste`: the root of the commands that run on the Mac, and the commands
+// Package cli is the command line of the host, `la-boiste`: the root of the commands that run on the Mac, and the commands
 // that drive the supervisor. Each command group lives in its own file; this file builds the tree. The agent-sandbox has
 // its own command line (agent/cli).
 package cli
@@ -15,18 +15,18 @@ import (
 )
 
 // The name of the binary, as the messages print it.
-const hostName = "boiste"
+const hostName = "la-boiste"
 
-// RunHost runs `boiste` and returns its exit code.
+// RunHost runs `la-boiste` and returns its exit code.
 func RunHost(args []string, env store.Env) int {
 	i18n.Init(env.Getenv)
 
 	return clirun.Execute(newHostRoot(env), args, env)
 }
 
-// newHostRoot is the command tree of `boiste`: the commands that run on the Mac.
+// newHostRoot is the command tree of `la-boiste`: the commands that run on the Mac.
 func newHostRoot(env store.Env) *cobra.Command {
-	root := clirun.NewRoot(hostName, i18n.Sprintf("Drives the boiste agent-sandbox, its MCP servers and its supervisor from the host."))
+	root := clirun.NewRoot(hostName, i18n.Sprintf("Drives the la-boiste agent-sandbox, its MCP servers and its supervisor from the host."))
 	root.AddCommand(
 		newMcpCmd(env),
 		newRegistryCmd(env),
@@ -48,7 +48,7 @@ func leaf(env store.Env, use, short string, args cobra.PositionalArgs, fn func(a
 	return &cobra.Command{Use: use, Short: short, Args: args, RunE: clirun.Action(env, fn)}
 }
 
-// newUpCmd is `boiste up`: it builds and starts the agent-sandbox, through the supervisor.
+// newUpCmd is `la-boiste up`: it builds and starts the agent-sandbox, through the supervisor.
 func newUpCmd(env store.Env) *cobra.Command {
 	var up Up
 
@@ -61,30 +61,30 @@ func newUpCmd(env store.Env) *cobra.Command {
 	return cmd
 }
 
-// newDownCmd is `boiste down`.
+// newDownCmd is `la-boiste down`.
 func newDownCmd(env store.Env) *cobra.Command {
 	return leaf(env, "down", i18n.Sprintf("Stops the whole stack (volumes kept), then the supervisor"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 		return Down{}.Run(app)
 	})
 }
 
-// newStatusCmd is `boiste status`.
+// newStatusCmd is `la-boiste status`.
 func newStatusCmd(env store.Env) *cobra.Command {
 	return leaf(env, "status", i18n.Sprintf("State of the agent-sandbox, as the supervisor sees it"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 		return Status{}.Run(app)
 	})
 }
 
-// newWakeCmd is `boiste wake`: the idle timer of the supervisor.
+// newWakeCmd is `la-boiste wake`: the idle timer of the supervisor.
 func newWakeCmd(env store.Env) *cobra.Command {
 	return leaf(env, "wake", i18n.Sprintf("Idle timer: starts the supervisor if needed and restarts its delay"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 		return Wake{}.Run(app)
 	})
 }
 
-// newSupervisorCmd is `boiste supervisor run`, hidden: the detached supervisor boiste starts runs it.
+// newSupervisorCmd is `la-boiste supervisor run`, hidden: the detached supervisor la-boiste starts runs it.
 func newSupervisorCmd(env store.Env) *cobra.Command {
-	group := clirun.Group("supervisor", i18n.Sprintf("Supervisor of the agent-sandbox (started in the background by boiste)"))
+	group := clirun.Group("supervisor", i18n.Sprintf("Supervisor of the agent-sandbox (started in the background by la-boiste)"))
 	group.Hidden = true
 	group.AddCommand(leaf(env, "run", i18n.Sprintf("Supervisor loop: API on a socket, stop when idle, port relays"), cobra.NoArgs, func(app *clirun.App, _ []string) error {
 		return (&SupervisorRun{}).Run(app)
@@ -93,7 +93,7 @@ func newSupervisorCmd(env store.Env) *cobra.Command {
 	return group
 }
 
-// newSshCmd is `boiste ssh [HOST [PORT]]`, the ProxyCommand of the ssh configuration. The port defaults to
+// newSshCmd is `la-boiste ssh [HOST [PORT]]`, the ProxyCommand of the ssh configuration. The port defaults to
 // BOISTE_SSH_PORT, then 2222.
 func newSshCmd(env store.Env) *cobra.Command {
 	var s Ssh
@@ -145,7 +145,7 @@ func sshArgs(s *Ssh, env store.Env, args []string) error {
 	return nil
 }
 
-// newMcpCmd is `boiste mcp`: add, list and remove.
+// newMcpCmd is `la-boiste mcp`: add, list and remove.
 func newMcpCmd(env store.Env) *cobra.Command {
 	group := clirun.Group("mcp", i18n.Sprintf("Manages the MCP servers linked to the vMCP"))
 	group.AddCommand(
@@ -163,7 +163,7 @@ func newMcpCmd(env store.Env) *cobra.Command {
 	return group
 }
 
-// newRegistryCmd is `boiste registry`: the prefixes zot reads, and their tokens.
+// newRegistryCmd is `la-boiste registry`: the prefixes zot reads, and their tokens.
 func newRegistryCmd(env store.Env) *cobra.Command {
 	group := clirun.Group("registry", i18n.Sprintf("Manages the OCI registries the agent-sandbox can read, through zot"))
 

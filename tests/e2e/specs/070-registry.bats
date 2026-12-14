@@ -5,28 +5,28 @@
 load '../lib/common'
 
 @test "registry add : un préfixe entre dans la config et dans zot ; un joker est refusé" {
-  run boiste registry add 'ghcr.io/*'
+  run la-boiste registry add 'ghcr.io/*'
   [ "$status" -ne 0 ]
   [[ "$output" == *"joker"* ]]
   run bash -c "printf '%s' 'ghp_E2E_070' | \"\$E2E_BOISTE\" registry add ghcr.io/e2e/app --creds static"
   [ "$status" -eq 0 ]
-  run boiste registry add example.invalid/team
+  run la-boiste registry add example.invalid/team
   [ "$status" -eq 0 ]
   jq -e '.registries[] | select(.host == "ghcr.io") | .prefixes | index("e2e/app")' "$BOISTE_CONFIG"
   grep -q 'e2e/app' "$BOISTE_ZOT_DIR/config.json"
 }
 
 @test "registry list affiche chaque préfixe avec son mode d'accès" {
-  run boiste registry list
+  run la-boiste registry list
   [ "$status" -eq 0 ]
   [[ "$output" == *"ghcr.io/e2e/app"*"token static"* ]]
   [[ "$output" == *"example.invalid/team"*"anonyme"* ]]
 }
 
 @test "registry remove retire le préfixe de la liste et de la config de zot" {
-  run boiste registry remove example.invalid/team
+  run la-boiste registry remove example.invalid/team
   [ "$status" -eq 0 ]
-  run boiste registry list
+  run la-boiste registry list
   [[ "$output" != *"example.invalid/team"* ]]
   ! grep -q 'example.invalid' "$BOISTE_ZOT_DIR/config.json"
 }
@@ -34,13 +34,13 @@ load '../lib/common'
 @test "registry add et remove font recréer le registre par le superviseur" {
   ensure_sandbox_up
   before=$(compose ps -aq registry)
-  run boiste registry add example.invalid/team
+  run la-boiste registry add example.invalid/team
   [ "$status" -eq 0 ]
   [ "$before" != "$(compose ps -aq registry)" ]
   registry_running=$(docker inspect -f '{{.State.Running}}' "$(compose ps -aq registry)")
   [ "$registry_running" = true ]
   before=$(compose ps -aq registry)
-  run boiste registry remove example.invalid/team
+  run la-boiste registry remove example.invalid/team
   [ "$status" -eq 0 ]
   [ "$before" != "$(compose ps -aq registry)" ]
 }

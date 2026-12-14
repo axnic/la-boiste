@@ -4,8 +4,8 @@
 
 load '../lib/common'
 
-@test "boiste down arrête l'agent-sandbox avant le réveil" {
-  run boiste down
+@test "la-boiste down arrête l'agent-sandbox avant le réveil" {
+  run la-boiste down
   [ "$status" -eq 0 ]
   wait_until 120 sandbox_stopped
 }
@@ -25,7 +25,7 @@ load '../lib/common'
 }
 
 @test "trois ssh simultanés à froid démarrent l'agent-sandbox une seule fois" {
-  run boiste down
+  run la-boiste down
   [ "$status" -eq 0 ]
   wait_until 120 sandbox_stopped
   id=$(sandbox_id)

@@ -1,5 +1,5 @@
 // Package mcpclient is a minimal MCP client over streamable HTTP: JSON-RPC POSTs whose answer is
-// plain JSON or an SSE stream. It does what boiste needs: probe, open a session, list tools, call one.
+// plain JSON or an SSE stream. It does what la-boiste needs: probe, open a session, list tools, call one.
 package mcpclient
 
 import (
@@ -23,7 +23,7 @@ const (
 var initParams = map[string]any{
 	"protocolVersion": protocolVersion,
 	"capabilities":    map[string]any{},
-	"clientInfo":      map[string]any{"name": "boiste", "version": "0"},
+	"clientInfo":      map[string]any{"name": "la-boiste", "version": "0"},
 }
 
 // errSessionGone: the server answered 404 to a request carrying our session id.

@@ -1,5 +1,5 @@
 /*
- * boiste commit convention: the gitsym format, `type[scope]: Subject`.
+ * la-boiste commit convention: the gitsym format, `type[scope]: Subject`.
  *
  * The rules that matter here are copied from @axnic/commitlint-config-gitsym (MIT, same author), so the
  * repository needs no npm package to lint its commits. The format itself: docs/specification.md of axnic/gitsym.

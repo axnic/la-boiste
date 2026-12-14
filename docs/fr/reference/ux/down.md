@@ -1,6 +1,6 @@
-# Interface : `boiste down`
+# Interface : `la-boiste down`
 
-Cette fiche décrit ce que `boiste down` écrit à l'écran.
+Cette fiche décrit ce que `la-boiste down` écrit à l'écran.
 
 Lieu : hôte. Titre : `Arrêt de` / `la pile`.
 

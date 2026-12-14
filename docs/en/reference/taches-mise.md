@@ -2,28 +2,28 @@
 
 This page describes the mise tasks: those in `.mise.toml` (quality and build) and those in `.mise/tasks/` (host). For each one, what it reads, writes and assumes.
 
-mise is the tool that installs the repository's tools and runs its tasks (`mise run <task>`). The tasks prepare the host and build the project. Everything else goes through the `boiste` command ([user CLI](cli-utilisateur.md)).
+mise is the tool that installs the repository's tools and runs its tasks (`mise run <task>`). The tasks prepare the host and build the project. Everything else goes through the `la-boiste` command ([user CLI](cli-utilisateur.md)).
 
-Related pages: [environment variables](variables-d-environnement.md), [files read and written](fichiers-d-etat.md), [first start](../tutorial/premier-demarrage.md), [update the *boiste*](../how-to/mettre-a-jour.md), [dotfiles](../how-to/dotfiles.md).
+Related pages: [environment variables](variables-d-environnement.md), [files read and written](fichiers-d-etat.md), [first start](../tutorial/premier-demarrage.md), [update the *la-boiste*](../how-to/mettre-a-jour.md), [dotfiles](../how-to/dotfiles.md).
 
 ## Inventory
 
 | Task                                            | Role                                                                         |
 | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| [`build`](#build)                               | Builds `bin/boiste` and `bin/boiste-agent`.                                  |
+| [`build`](#build)                               | Builds `bin/la-boiste` and `bin/la-boiste-agent`.                                  |
 | [`test`](#test)                                 | `go vet` and unit tests.                                                     |
 | [`lint`](#lint)                                 | Fails if a Go file is not formatted (`gofmt`). `lint:fix` rewrites it.       |
 | [`test:integration`](#testintegration-teste2e)  | Go integration tests (Docker required).                                      |
 | [`test:e2e`](#testintegration-teste2e)          | End-to-end suite (Docker required).                                          |
 | [`security:audit`](#security)                   | `govulncheck` (network required), after `security:secrets`.                  |
 | [`security:secrets`](#security)                 | `gitleaks` on the git history, results redacted.                             |
-| [`upgrade`](#upgrade)                           | `build:host` and `build:agent`, then `boiste up --upgrade`, then `runtimes:clean`.                                         |
+| [`upgrade`](#upgrade)                           | `build:host` and `build:agent`, then `la-boiste up --upgrade`, then `runtimes:clean`.                                         |
 | [`install`](#install)                           | Prepares the host (calls five tasks, then `image:build`). |
 | [`setup:dirs`](#setupdirs)                      | State directories and an empty `mcp.json`.                                   |
 | [`grpc:ca`](#grpcca)                            | gRPC link CA.                                                                |
 | [`ssh:ca`](#sshca)                              | Host SSH CA.                                                                 |
 | [`ssh:certificate:renew`](#sshcertificaterenew) | User SSH key and certificate.                                                |
-| [`ssh:config`](#sshconfig)                      | ssh block `boiste` and `boiste-direct`.                                      |
+| [`ssh:config`](#sshconfig)                      | ssh block `la-boiste` and `boiste-direct`.                                      |
 | [`runtimes:clean`](#runtimesclean)              | Removes the runtimes volume and starts the agent-sandbox again from the image.
 | [`image:build`](#imagebuild)                    | Builds the stack images (`docker compose build`), vMCP included.             |
 | [`uninstall`](#uninstall)                       | Removes the stack, the state, the config and the ssh block.                  |
@@ -36,7 +36,7 @@ In this page, `<state>` is `BOISTE_STATE`, otherwise `$XDG_STATE_HOME/boiste`, o
 
 ## build
 
-Builds the Go packages, then `bin/boiste` (`./cmd/boiste`) and `bin/boiste-agent` (`./cmd/boiste-agent`), with `-trimpath`. Must run before everything else: `bin/boiste` is the program the ssh `ProxyCommand` runs. Safe to run again.
+Builds the Go packages, then `bin/la-boiste` (`./cmd/la-boiste`) and `bin/la-boiste-agent` (`./cmd/la-boiste-agent`), with `-trimpath`. Must run before everything else: `bin/la-boiste` is the program the ssh `ProxyCommand` runs. Safe to run again.
 
 ## test
 
@@ -59,7 +59,7 @@ Builds the Go packages, then `bin/boiste` (`./cmd/boiste`) and `bin/boiste-agent
 
 ## upgrade
 
-Depends on `build`, then runs `<repository>/bin/boiste up --upgrade`: the images are rebuilt with `--pull` and the services are recreated. No `git pull`. Without `--force`, `up` is refused while an ssh session is open.
+Depends on `build`, then runs `<repository>/bin/la-boiste up --upgrade`: the images are rebuilt with `--pull` and the services are recreated. No `git pull`. Without `--force`, `up` is refused while an ssh session is open.
 
 ## install
 
@@ -72,7 +72,7 @@ Single entry point to prepare the host. Each task it calls is safe to run again.
 
 Ordering constraints: `ssh:certificate:renew` depends on `ssh:ca`. `image:build` runs last (`depends_post`). The script sets no other order among the tasks of the first row.
 
-`install` first builds the host binary (`build:host`), then the images (`image:build`, which depends on `build:agent`). It does not call `up`. Its last message is: `Installation done. Next: bin/boiste up`.
+`install` first builds the host binary (`build:host`), then the images (`image:build`, which depends on `build:agent`). It does not call `up`. Its last message is: `Installation done. Next: bin/la-boiste up`.
 
 ## `image:build`
 
@@ -92,7 +92,7 @@ Asks you to type `yes`. Without that answer, the task stops ("Cancelled."). It t
 
 ## `grpc:ca`
 
-Creates the gRPC link CA with `step certificate create "boiste gRPC CA" ... --profile root-ca --no-password --insecure --not-after 87600h` (10 years).
+Creates the gRPC link CA with `step certificate create "la-boiste gRPC CA" ... --profile root-ca --no-password --insecure --not-after 87600h` (10 years).
 
 | Writes                                | Mode           |
 | ------------------------------------- | -------------- |
@@ -122,13 +122,13 @@ The certificate `<state>/ssh/boiste-cert.pub` is signed only if it is missing or
 
 Signing: `ssh-keygen -s <state>/secrets/ssh-ca -I boiste-user -n agent -V +365d -O clear -O permit-pty -O permit-agent-forwarding -O permit-port-forwarding`. The certificate lasts 365 days, its principal is `agent`, and it carries no other option.
 
-`boiste ssh` refuses a certificate that has less than 30 days left: running this task again fixes the error.
+`la-boiste ssh` refuses a certificate that has less than 30 days left: running this task again fixes the error.
 
 ## `ssh:config`
 
-Writes `~/.ssh/config.d/boiste` (0644), overwriting it on every run, with no `.bak` copy. Content: see [fichiers-d-etat.md](fichiers-d-etat.md#ssh-block). The port is `BOISTE_SSH_PORT`, otherwise `2222`. The `ProxyCommand` points to `<repository>/bin/boiste`.
+Writes `~/.ssh/config.d/boiste` (0644), overwriting it on every run, with no `.bak` copy. Content: see [fichiers-d-etat.md](fichiers-d-etat.md#ssh-block). The port is `BOISTE_SSH_PORT`, otherwise `2222`. The `ProxyCommand` points to `<repository>/bin/la-boiste`.
 
-Then the task looks at `~/.ssh/config`. If it contains no `Include ...config.d...` line, it adds `Include config.d/*` at the top of the file (or creates the file with mode 0600). The rest of the file is not modified. If `bin/boiste` does not exist, a warning on stderr says so: run `mise run build`.
+Then the task looks at `~/.ssh/config`. If it contains no `Include ...config.d...` line, it adds `Include config.d/*` at the top of the file (or creates the file with mode 0600). The rest of the file is not modified. If `bin/la-boiste` does not exist, a warning on stderr says so: run `mise run build`.
 
 ## `dotfiles:set`
 
@@ -138,7 +138,7 @@ Then the task looks at `~/.ssh/config`. If it contains no `Include ...config.d..
 2. Writes `DOTFILES_REPO="<url>"` into `<repository>/.env` (0600), replacing the old line.
 3. Runs `docker compose -f <repository>/compose.yaml build agent-sandbox` with `DOTFILES_STAMP` set to the current time. The image imports the repository at build time (`mise bootstrap --from`, `[dotfiles]` table only).
 
-The task does not recreate the container. You then need `boiste up`. A private repository over ssh needs an active SSH agent on the host during the build, and its host must be listed in `GIT_KNOWN_HOSTS`. A failed import makes the build fail.
+The task does not recreate the container. You then need `la-boiste up`. A private repository over ssh needs an active SSH agent on the host during the build, and its host must be listed in `GIT_KNOWN_HOSTS`. A failed import makes the build fail.
 
 ## `dotfiles:unset`
 

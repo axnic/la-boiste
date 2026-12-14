@@ -19,10 +19,10 @@ var rule = "┌" + strings.Repeat("─", 21) + "┘"
 
 func TestHeaderMatchesSpec(t *testing.T) {
 	u, buf := newBuf()
-	u.Header("Bienvenue dans", "l'agent-sandbox boiste")
+	u.Header("Bienvenue dans", "l'agent-sandbox la-boiste")
 
 	want := "   ⣇⡀ ⢀⡀ ⠄ ⢀⣀ ⣰⡀ ⢀⡀   │ Bienvenue dans\n" +
-		"   ⠧⠜ ⠣⠜ ⠇ ⠭⠕ ⠘⠤ ⠣⠭   │ l'agent-sandbox boiste\n" +
+		"   ⠧⠜ ⠣⠜ ⠇ ⠭⠕ ⠘⠤ ⠣⠭   │ l'agent-sandbox la-boiste\n" +
 		rule + "\n" +
 		"│\n"
 	if buf.String() != want {
@@ -158,7 +158,7 @@ func TestSpinnerFailureShowsDetail(t *testing.T) {
 }
 
 func TestSpinnerHintIsGreyUnderTheValue(t *testing.T) {
-	const detail, hint = "boiste@127.0.0.1: Permission denied (publickey).", "boiste up"
+	const detail, hint = "la-boiste@127.0.0.1: Permission denied (publickey).", "la-boiste up"
 
 	var plain, colored bytes.Buffer
 	Plain(&plain, false).Spin("ssh boiste").StopHint(KO, "", detail, hint)
@@ -227,7 +227,7 @@ func TestExitCarriesItsCode(t *testing.T) {
 func TestTitleIsGray(t *testing.T) {
 	var buf strings.Builder
 
-	if got := Plain(&buf, true).title("l'agent-sandbox boiste"); got != "\x1b[90ml'agent-sandbox boiste\x1b[0m" {
+	if got := Plain(&buf, true).title("l'agent-sandbox la-boiste"); got != "\x1b[90ml'agent-sandbox la-boiste\x1b[0m" {
 		t.Errorf("title = %q", got)
 	}
 }

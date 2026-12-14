@@ -32,7 +32,7 @@ load '../lib/common'
 
 @test "mise run install écrit le bloc ssh, dans le HOME isolé" {
   [ -f "$HOME/.ssh/config.d/boiste" ]
-  grep -qF "ProxyCommand $E2E_REPO/bin/boiste ssh %h %p" "$HOME/.ssh/config.d/boiste"
+  grep -qF "ProxyCommand $E2E_REPO/bin/la-boiste ssh %h %p" "$HOME/.ssh/config.d/boiste"
 }
 
 @test "mise run install relancé garde la CA et écrit le même bloc" {
@@ -62,13 +62,13 @@ load '../lib/common'
   [[ "$end" > "$(date -v+300d +%Y-%m-%dT%H:%M:%S)" ]]
 }
 
-@test "ssh:config écrase le bloc boiste sans condition, sans copie .bak" {
+@test "ssh:config écrase le bloc la-boiste sans condition, sans copie .bak" {
   block="$HOME/.ssh/config.d/boiste"
   printf 'Host etranger\n  HostName x\n' >"$block"
   run mise_task ssh:config
   [ "$status" -eq 0 ]
   ! grep -qF 'Host etranger' "$block"
-  grep -qF "ProxyCommand $E2E_REPO/bin/boiste ssh %h %p" "$block"
+  grep -qF "ProxyCommand $E2E_REPO/bin/la-boiste ssh %h %p" "$block"
   [ ! -e "$block.bak" ]
 }
 

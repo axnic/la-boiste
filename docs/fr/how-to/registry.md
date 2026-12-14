@@ -2,7 +2,7 @@
 
 Cette page explique comment déclarer les registres OCI que l'agent-sandbox peut lire, et comment renouveler leurs tokens.
 
-Un registre OCI est un serveur qui stocke des images et des charts. zot est le registre de boiste : il fait cache en lecture seule devant les registres que vous déclarez. Un token est une clé d'accès temporaire.
+Un registre OCI est un serveur qui stocke des images et des charts. zot est le registre de la-boiste : il fait cache en lecture seule devant les registres que vous déclarez. Un token est une clé d'accès temporaire.
 
 Pages liées : [le registre zot](../explanation/composants/registry.md), [le CLI de l'hôte](../reference/cli-utilisateur.md), [les fichiers d'état](../reference/fichiers-d-etat.md).
 
@@ -10,7 +10,7 @@ Ces commandes se lancent sur l'hôte.
 
 ## Avant de commencer
 
-- Avec un superviseur en marche, `registry` tourne déjà (`boiste up`). Sans superviseur, `add` et `remove` écrivent les fichiers et le changement est pris au prochain `boiste up`.
+- Avec un superviseur en marche, `registry` tourne déjà (`la-boiste up`). Sans superviseur, `add` et `remove` écrivent les fichiers et le changement est pris au prochain `la-boiste up`.
 - Pour GCR ou Artifact Registry : `gcloud` est installé et connecté (`gcloud auth login`).
 - Pour ghcr.io avec le module `gh` : `gh` est installé et connecté.
 
@@ -19,8 +19,8 @@ Le programme `gcloud` ou `gh` est cherché dans `/opt/homebrew/bin`, `/usr/local
 ## Ajouter un préfixe GCR ou Artifact Registry
 
 ```sh
-boiste registry add europe-west9-docker.pkg.dev/<projet>/<dépôt>
-boiste registry refresh europe-west9-docker.pkg.dev
+la-boiste registry add europe-west9-docker.pkg.dev/<projet>/<dépôt>
+la-boiste registry refresh europe-west9-docker.pkg.dev
 ```
 
 Le module `gcr` est choisi seul pour les hôtes `gcr.io`, `<région>.gcr.io` et `<région>-docker.pkg.dev`.
@@ -32,14 +32,14 @@ Un préfixe est un chemin complet : `<projet>` ou `<projet>/<dépôt>`. Les joke
 Sans option, un hôte qui n'est pas GCR est lu sans authentification :
 
 ```sh
-boiste registry add <hôte>/<préfixe>
+la-boiste registry add <hôte>/<préfixe>
 ```
 
 ## Ajouter ghcr.io avec le compte GitHub
 
 ```sh
-boiste registry add ghcr.io/<org> --creds gh
-boiste registry refresh ghcr.io
+la-boiste registry add ghcr.io/<org> --creds gh
+la-boiste registry refresh ghcr.io
 ```
 
 Le token vient de `gh auth token`. Il porte les droits de tout le compte GitHub. Pour un accès plus étroit, utilise un jeton personnel à portée fine avec `--creds static`.
@@ -47,7 +47,7 @@ Le token vient de `gh auth token`. Il porte les droits de tout le compte GitHub.
 ## Ajouter un registre avec un jeton personnel
 
 ```sh
-boiste registry add ghcr.io/<org> --creds static < fichier-du-jeton
+la-boiste registry add ghcr.io/<org> --creds static < fichier-du-jeton
 ```
 
 La commande lit le jeton sur l'entrée standard. Elle refuse :
@@ -63,15 +63,15 @@ Une fois le jeton enregistré, un second préfixe du même hôte ne le relit pas
 Pour remplacer le jeton :
 
 ```sh
-boiste registry token ghcr.io < nouveau-fichier-du-jeton
+la-boiste registry token ghcr.io < nouveau-fichier-du-jeton
 ```
 
 ## Rafraîchir les tokens
 
-Les tokens ne sont jamais renouvelés automatiquement, par choix. Aucun processus de boiste ne le fait. Vous lancez la commande :
+Les tokens ne sont jamais renouvelés automatiquement, par choix. Aucun processus de la-boiste ne le fait. Vous lancez la commande :
 
 ```sh
-boiste registry refresh
+la-boiste registry refresh
 ```
 
 Le token `gcr` dure environ une heure. Relancez la commande quand il expire.
@@ -86,8 +86,8 @@ zot relit ses tokens en quelques secondes. `refresh` ne recrée pas le service.
 ## Vérifier
 
 ```sh
-boiste registry list
-boiste registry status
+la-boiste registry list
+la-boiste registry status
 ```
 
 `registry status` affiche, par hôte : le module, `token obtenu` ou la raison, la date du token et la présence dans `credentials.json`. Il n'affiche jamais un token.
@@ -95,12 +95,12 @@ boiste registry status
 ## Retirer un préfixe
 
 ```sh
-boiste registry remove <hôte>/<préfixe>
+la-boiste registry remove <hôte>/<préfixe>
 ```
 
 Quand le dernier préfixe d'un hôte est retiré, l'hôte est retiré aussi, avec son token dans `credentials.json` et son jeton personnel `~/.config/boiste/creds/<hôte>`, qui est supprimé.
 
-Après `add` ou `remove`, le superviseur recrée les services `registry` et `buildkit`. S'il y a une session ouverte, la recréation attend la fermeture de la dernière session. Sans superviseur, le changement est pris au prochain `boiste up`.
+Après `add` ou `remove`, le superviseur recrée les services `registry` et `buildkit`. S'il y a une session ouverte, la recréation attend la fermeture de la dernière session. Sans superviseur, le changement est pris au prochain `la-boiste up`.
 
 ## Lire une image depuis l'agent-sandbox
 

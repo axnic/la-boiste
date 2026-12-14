@@ -13,7 +13,7 @@ import (
 )
 
 // checks builds the status the API returns: the supervisor, the containers, the relay, the idle clock, the backends of the vMCP,
-// and the boiste-agent with the checks its own server reports.
+// and the la-boiste-agent with the checks its own server reports.
 func (s *server) checks() []*rpc.Check {
 	s.mu.Lock()
 	sessions, ports, idleSince := s.sessions, s.ports, s.idleSince
@@ -24,15 +24,15 @@ func (s *server) checks() []*rpc.Check {
 	out := []*rpc.Check{check(i18n.Sprintf("supervisor"), rpc.Verdict_VERDICT_OK,
 		i18n.Sprintf("running for %s, %d session(s) open", since(time.Now(), s.started), sessions), "")}
 
-	sandbox, running := s.container(stack.AgentSandbox, "agent-sandbox", i18n.Sprintf("run boiste up"))
+	sandbox, running := s.container(stack.AgentSandbox, "agent-sandbox", i18n.Sprintf("run la-boiste up"))
 	out = append(out, sandbox)
 
 	if len(backends) > 0 {
-		vmcp, _ := s.container("vmcp", "vmcp", i18n.Sprintf("run boiste up"))
+		vmcp, _ := s.container("vmcp", "vmcp", i18n.Sprintf("run la-boiste up"))
 		out = append(out, vmcp)
 	}
 
-	registry, _ := s.container(registryService, "registry", i18n.Sprintf("run boiste up"))
+	registry, _ := s.container(registryService, "registry", i18n.Sprintf("run la-boiste up"))
 	out = append(out, registry, s.relayCheck(ports), s.idleCheck(sessions, idleSince, time.Now()))
 
 	if running {
@@ -152,19 +152,19 @@ func (s *server) vmcpHealth() (map[string]string, error) {
 	return out, nil
 }
 
-// agentChecks is the boiste-agent as the supervisor sees it: Skip until a probe ran; KO after
-// AgentFailures failed probes in a row, Warn while the failures stay below that. Else OK, with the checks boiste-agent reports itself.
+// agentChecks is the la-boiste-agent as the supervisor sees it: Skip until a probe ran; KO after
+// AgentFailures failed probes in a row, Warn while the failures stay below that. Else OK, with the checks la-boiste-agent reports itself.
 func agentChecks(a agentState) []*rpc.Check {
 	switch {
 	case !a.probed:
-		return []*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("not probed yet"), "")}
+		return []*rpc.Check{check("la-boiste-agent", rpc.Verdict_VERDICT_SKIP, i18n.Sprintf("not probed yet"), "")}
 	case a.fails >= AgentFailures:
-		return []*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_KO, i18n.Sprintf("boiste-agent KO: %d failures: %s", a.fails, a.err), "")}
+		return []*rpc.Check{check("la-boiste-agent", rpc.Verdict_VERDICT_KO, i18n.Sprintf("la-boiste-agent KO: %d failures: %s", a.fails, a.err), "")}
 	case a.fails > 0:
-		return []*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_WARN, i18n.Sprintf("%d failure(s): %s", a.fails, a.err), "")}
+		return []*rpc.Check{check("la-boiste-agent", rpc.Verdict_VERDICT_WARN, i18n.Sprintf("%d failure(s): %s", a.fails, a.err), "")}
 	}
 
-	return append([]*rpc.Check{check("boiste-agent", rpc.Verdict_VERDICT_OK, i18n.Sprintf("responds"), "")}, a.checks...)
+	return append([]*rpc.Check{check("la-boiste-agent", rpc.Verdict_VERDICT_OK, i18n.Sprintf("responds"), "")}, a.checks...)
 }
 
 // check builds one check.

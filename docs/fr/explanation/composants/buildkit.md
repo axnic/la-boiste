@@ -17,7 +17,7 @@ Ici, l'agent-sandbox n'a que le client `docker buildx`. Le moteur tourne dans un
    - une image d'un hôte qui a au moins un préfixe déclaré : `FROM <hôte>/<chemin>`. BuildKit demande d'abord à [zot](registry.md), grâce au miroir `registry:5000/<hôte>` de cet hôte ;
    - une image demandée explicitement à zot : `FROM registry:5000/<hôte>/<chemin>` ;
    - en dernier, le repli : si zot ne répond pas, BuildKit retombe sur l'hôte d'origine. Un préfixe oublié coûte le cache, pas la construction.
-4. **Le fichier `buildkitd.toml`.** `boiste` le génère à partir de `config.json` dans `<config>/buildkit/` (`BOISTE_BUILDKIT_DIR`). Le dossier est monté en lecture seule sur `/etc/buildkit`. BuildKit est recréé à chaque `boiste up` et à chaque `registry add` ou `registry remove`.
+4. **Le fichier `buildkitd.toml`.** `la-boiste` le génère à partir de `config.json` dans `<config>/buildkit/` (`BOISTE_BUILDKIT_DIR`). Le dossier est monté en lecture seule sur `/etc/buildkit`. BuildKit est recréé à chaque `la-boiste up` et à chaque `registry add` ou `registry remove`.
 
 `registry:5000` reste en HTTP. Un miroir sans chemin d'hôte (`registry:5000` seul) ne sert à rien : zot ne résout pas le nom sans l'hôte.
 
@@ -64,7 +64,7 @@ sequenceDiagram
   participant R as registry
   participant E as registre externe
   participant I as internet
-  S->>B: docker buildx build, builder boiste (tcp://buildkit:1234)
+  S->>B: docker buildx build, builder la-boiste (tcp://buildkit:1234)
   alt FROM registry:5000/hôte/chemin
     B->>R: tire hôte/chemin
     R->>E: https, jeton de l'hôte (côté zot)

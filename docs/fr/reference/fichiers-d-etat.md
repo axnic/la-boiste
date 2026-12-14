@@ -1,6 +1,6 @@
 # Référence : fichiers lus et écrits
 
-Cette page liste les fichiers que `boiste`, le superviseur et les tâches mise lisent ou écrivent, avec leur propriétaire, leur mode et leur format.
+Cette page liste les fichiers que `la-boiste`, le superviseur et les tâches mise lisent ou écrivent, avec leur propriétaire, leur mode et leur format.
 
 Trois dossiers reviennent souvent :
 
@@ -27,7 +27,7 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [tâch
 
 | Chemin                             | Écrit par                                                                                                   | Lu par                                    | Mode                              | Format                 |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------- | ---------------------- |
-| `<état>/supervisor.sock`           | superviseur                                                                                                 | `boiste`                                  | 0600                              | socket Unix, API gRPC  |
+| `<état>/supervisor.sock`           | superviseur                                                                                                 | `la-boiste`                                  | 0600                              | socket Unix, API gRPC  |
 | `<état>/supervisor.sock.lock`      | superviseur                                                                                                 | superviseur                               | 0600                              | verrou `flock`         |
 | `<état>/supervisor.log`            | superviseur (stderr, ajout)                                                                                 | l'utilisateur                             | 0600                              | texte daté             |
 | `<état>/forward.sock`              | maître ssh du relais de ports                                                                               | superviseur                               |                                   | socket de contrôle ssh |
@@ -39,7 +39,7 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [tâch
 | `<état>/secrets/ssh-ca`            | `mise run ssh:ca`                                                                                           | `mise run ssh:certificate:renew`          | 0600 (dossier 0700)               | clé OpenSSH ed25519    |
 | `<état>/ssh/ca.pub`                | `mise run ssh:ca`                                                                                           | sshd de l'agent-sandbox                   | 0644 (dossier 0700)               | clé publique OpenSSH   |
 | `<état>/ssh/boiste`, `boiste.pub`  | `mise run ssh:certificate:renew`                                                                            | ssh                                       | 0600 / par défaut de `ssh-keygen` | clé OpenSSH ed25519    |
-| `<état>/ssh/boiste-cert.pub`       | `mise run ssh:certificate:renew`                                                                            | ssh, `boiste ssh`                         | par défaut de `ssh-keygen`        | certificat OpenSSH     |
+| `<état>/ssh/boiste-cert.pub`       | `mise run ssh:certificate:renew`                                                                            | ssh, `la-boiste ssh`                         | par défaut de `ssh-keygen`        | certificat OpenSSH     |
 | `<config>/mcp.json`                | `mise run setup:dirs`, `mcp add`, `mcp remove`                                                              | `mcp`, superviseur                        | 0600                              | JSON                   |
 | `<config>/config.json`             | `registry add`, `registry remove`                                                                           | `registry`                                | 0600                              | JSON                   |
 | `<config>/zot/config.json`         | `registry add`, `registry remove`, `up`                                                                     | zot                                       | 0600 (dossier 0700)               | JSON                   |
@@ -49,7 +49,7 @@ Pages liées : [variables d'environnement](variables-d-environnement.md), [tâch
 | `<config>/creds/<hôte>`            | `registry add --creds static`, `registry token`                                                             | `registry refresh`, `registry status`     | 0600 (dossier 0700)               | texte                  |
 | `~/.ssh/config.d/boiste`           | `mise run ssh:config`                                                                                       | ssh                                       | 0644                              | config ssh             |
 | `<dépôt>/.env`                     | `mise run dotfiles:set`, `dotfiles:unset`                                                                    | compose                                   | 0600                              | `CLE="valeur"`         |
-| `<dépôt>/compose.override.yaml`    | l'utilisateur                                                                                               | compose, `boiste`                         |                                   | YAML                   |
+| `<dépôt>/compose.override.yaml`    | l'utilisateur                                                                                               | compose, `la-boiste`                         |                                   | YAML                   |
 
 Les variables `BOISTE_MCP_CONFIG`, `BOISTE_CONFIG`, `BOISTE_ZOT_DIR`, `BOISTE_BUILDKIT_DIR` et `BOISTE_CREDS_DIR` déplacent respectivement `mcp.json`, `config.json`, `zot/`, `buildkit/` et `creds/`.
 
@@ -60,7 +60,7 @@ Les variables `BOISTE_MCP_CONFIG`, `BOISTE_CONFIG`, `BOISTE_ZOT_DIR`, `BOISTE_BU
 | `/run/boiste`                | `<état>/share`          | lecture seule             | `status`. Aucun token. L'agent-sandbox ne lit pas ce fichier. |
 | `/etc/boiste/pki/ca.crt`     | `<état>/run/pki/ca.crt` | lecture seule             | Certificat de la CA du lien gRPC.                             |
 | `/etc/boiste/private/ca.key` | `<état>/run/pki/ca.key` | lecture seule             | Clé de la CA. Le dossier est en 0700, à root.                 |
-| `/run/boiste-agent/ca.key`   | copie de l'entrypoint   | 0600, `boiste-agent`      | Seule copie lisible par le serveur de l'agent.                |
+| `/run/boiste-agent/ca.key`   | copie de l'entrypoint   | 0600, `la-boiste-agent`      | Seule copie lisible par le serveur de l'agent.                |
 | `/run/boiste-cli`            | écrit par le serveur    | 0755 (fichiers à `agent`) | `agent-cli.crt` et `agent-cli.key`.                           |
 | `/etc/ssh/boiste-ca.pub`     | `<état>/ssh/ca.pub`     | lecture seule             | Moitié publique de la CA SSH.                                 |
 
@@ -107,8 +107,8 @@ Fichier généré. Il ne se modifie pas à la main. En-tête fixe :
 
 | Clé                              | Valeur                                       |
 | -------------------------------- | -------------------------------------------- |
-| `name`                           | `boiste`                                     |
-| `groupRef`                       | `boiste`                                     |
+| `name`                           | `la-boiste`                                     |
+| `groupRef`                       | `la-boiste`                                     |
 | `incomingAuth.type`              | `anonymous`                                  |
 | `outgoingAuth.source`            | `inline`                                     |
 | `aggregation.conflictResolution` | `prefix`, avec `prefixFormat: "{workload}_"` |
@@ -159,7 +159,7 @@ backends:
 | `registries[].creds`    | `gcr`, `gh`, `static`, ou absent (accès anonyme). |
 | `creds.static.hosts`    | Hôtes déclarés avec le module `static`.           |
 
-Aucun token n'est écrit dans ce fichier. Les clés que `boiste` ne gère pas sont gardées.
+Aucun token n'est écrit dans ce fichier. Les clés que `la-boiste` ne gère pas sont gardées.
 
 ## zot/config.json, zot/credentials.json et zot/htpasswd
 
@@ -195,9 +195,9 @@ Un fichier par hôte `static` : le token, suivi d'un saut de ligne. Un fichier d
 
 `ca.crt` et `ca.key` : la CA du lien gRPC, créée une fois par `mise run grpc:ca` (smallstep `step`, valable 10 ans, clé sans mot de passe). Elle n'est ni dans `share/` ni dans le dépôt.
 
-La clé est en 0600. `boiste` la refuse si d'autres utilisateurs peuvent la lire ou si elle appartient à un autre utilisateur.
+La clé est en 0600. `la-boiste` la refuse si d'autres utilisateurs peuvent la lire ou si elle appartient à un autre utilisateur.
 
-Dans l'agent-sandbox, la clé est montée sur `/etc/boiste/private/ca.key`, dans un dossier 0700 de root. L'entrypoint, qui tourne en root, la copie dans `/run/boiste-agent/ca.key` (0600, propriétaire `boiste-agent`). C'est la seule copie lisible par le serveur de l'agent. L'utilisateur `agent` ne peut ni lister ni ouvrir ces deux emplacements.
+Dans l'agent-sandbox, la clé est montée sur `/etc/boiste/private/ca.key`, dans un dossier 0700 de root. L'entrypoint, qui tourne en root, la copie dans `/run/boiste-agent/ca.key` (0600, propriétaire `la-boiste-agent`). C'est la seule copie lisible par le serveur de l'agent. L'utilisateur `agent` ne peut ni lister ni ouvrir ces deux emplacements.
 
 Pourquoi : la clé signe les certificats du lien gRPC. Qui la lit peut parler à la place du superviseur.
 
@@ -212,7 +212,7 @@ Le superviseur et le serveur de l'agent s'émettent chacun un certificat de 6 he
 | `<état>/ssh/boiste`, `boiste.pub` | Clé de l'utilisateur.                                                                                                                                             |
 | `<état>/ssh/boiste-cert.pub`      | Certificat de l'utilisateur : 365 jours, principal `agent`, options `permit-pty`, `permit-agent-forwarding`, `permit-port-forwarding`, rien d'autre (`-O clear`). |
 
-`boiste ssh` lit le certificat et ne le signe jamais.
+`la-boiste ssh` lit le certificat et ne le signe jamais.
 
 ## Bloc ssh
 
@@ -220,7 +220,7 @@ Le superviseur et le serveur de l'agent s'émettent chacun un certificat de 6 he
 
 | Hôte            | Contenu                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `boiste`        | `HostName 127.0.0.1`, `Port <BOISTE_SSH_PORT ou 2222>`, `User agent`, `IdentityFile <état>/ssh/boiste`, `CertificateFile <état>/ssh/boiste-cert.pub`, `IdentitiesOnly yes`, `ForwardAgent yes`, `StrictHostKeyChecking accept-new`, `ProxyCommand <dépôt>/bin/boiste ssh %h %p`, `ControlMaster auto`, `ControlPath ~/.ssh/boiste.ctl`, `ControlPersist 10m`, `ServerAliveInterval 30`. |
+| `la-boiste`        | `HostName 127.0.0.1`, `Port <BOISTE_SSH_PORT ou 2222>`, `User agent`, `IdentityFile <état>/ssh/boiste`, `CertificateFile <état>/ssh/boiste-cert.pub`, `IdentitiesOnly yes`, `ForwardAgent yes`, `StrictHostKeyChecking accept-new`, `ProxyCommand <dépôt>/bin/la-boiste ssh %h %p`, `ControlMaster auto`, `ControlPath ~/.ssh/boiste.ctl`, `ControlPersist 10m`, `ServerAliveInterval 30`. |
 | `boiste-direct` | Les mêmes lignes d'identité, sans `ProxyCommand` ni multiplexage. Le superviseur l'utilise pour le relais de ports.                                                                                                                                                                                                                                                                     |
 
 Le bloc ne nomme aucun `IdentityAgent`. L'agent SSH de l'hôte est transmis (`ForwardAgent yes`) pour pousser. Non vérifié sous Linux.

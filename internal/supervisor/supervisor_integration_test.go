@@ -26,7 +26,7 @@ import (
 // imageEnv names the throwaway sshd image. Unset, the test skips: no local image has sshd.
 const imageEnv = "BOISTE_HUBCHECK_IMAGE"
 
-// portsOff lists the ports the test must never use: the live agent-sandbox's ssh, its vMCP and its boiste-agent.
+// portsOff lists the ports the test must never use: the live agent-sandbox's ssh, its vMCP and its la-boiste-agent.
 var portsOff = map[int]bool{2222: true, 4483: true, 4484: true}
 
 // cmdTimeout bounds each docker call; buildTimeout the go build; pollEvery the wait between two looks.
@@ -86,7 +86,7 @@ func TestSupervisorDetached(t *testing.T) {
 	project := "boiste-sup-" + randHex(t)
 	t.Cleanup(func() { teardown(t, root, project) })
 
-	bin := filepath.Join(root, "bin", "boiste")
+	bin := filepath.Join(root, "bin", "la-boiste")
 	if err := os.MkdirAll(filepath.Dir(bin), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -250,11 +250,11 @@ func checkNothingLeft(t *testing.T, project, root string) {
 	}
 }
 
-// buildBinary builds cmd/boiste of repo into out. It runs before HOME is changed, so the module cache is found.
+// buildBinary builds cmd/la-boiste of repo into out. It runs before HOME is changed, so the module cache is found.
 func buildBinary(t *testing.T, repo, out string) {
 	t.Helper()
 
-	if _, errOut, err := run(buildTimeout, "go", "-C", repo, "build", "-o", out, "./cmd/boiste"); err != nil {
+	if _, errOut, err := run(buildTimeout, "go", "-C", repo, "build", "-o", out, "./cmd/la-boiste"); err != nil {
 		t.Fatalf("go build : %v: %s", err, errOut)
 	}
 }
@@ -271,12 +271,12 @@ func repoRoot(t *testing.T) string {
 	return out
 }
 
-// runBin runs the built boiste with args and fails the test on a non-zero exit.
+// runBin runs the built la-boiste with args and fails the test on a non-zero exit.
 func runBin(t *testing.T, bin string, args ...string) {
 	t.Helper()
 
 	if _, errOut, err := run(cmdTimeout, bin, args...); err != nil {
-		t.Fatalf("boiste %s : %v: %s", strings.Join(args, " "), err, errOut)
+		t.Fatalf("la-boiste %s : %v: %s", strings.Join(args, " "), err, errOut)
 	}
 }
 

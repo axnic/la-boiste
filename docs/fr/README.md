@@ -1,4 +1,4 @@
-# Documentation de boiste
+# Documentation de la-boiste
 
 Cette page est l'index de la documentation en français.
 
@@ -24,14 +24,14 @@ La documentation suit [Diátaxis](https://diataxis.fr/) : un document, un type. 
 - [Renouveler le certificat SSH](how-to/certificat-ssh.md)
 - [Ouvrir sur l'hôte un serveur lancé dans l'agent-sandbox](how-to/relais-de-ports.md)
 - [Régler le délai d'inactivité](how-to/delai-d-inactivite.md)
-- [Mettre à jour boiste](how-to/mettre-a-jour.md)
+- [Mettre à jour la-boiste](how-to/mettre-a-jour.md)
 - [Remettre à zéro et désinstaller](how-to/remise-a-zero-et-desinstallation.md)
 - [Diagnostiquer un problème](how-to/diagnostiquer.md)
 
 ## Chercher une valeur
 
-- [CLI utilisateur (`boiste`)](reference/cli-utilisateur.md)
-- [CLI de l'agent-sandbox (`boiste-agent`)](reference/cli-agent-sandbox.md)
+- [CLI utilisateur (`la-boiste`)](reference/cli-utilisateur.md)
+- [CLI de l'agent-sandbox (`la-boiste-agent`)](reference/cli-agent-sandbox.md)
 - [Tâches mise](reference/taches-mise.md)
 - [Variables d'environnement](reference/variables-d-environnement.md)
 - [compose.yaml](reference/compose.md)

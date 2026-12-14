@@ -75,9 +75,9 @@ func TestSandboxStatusShareIsReadOnly(t *testing.T) {
 func TestSandboxMOTDShowsSupervisorAndMCP(t *testing.T) {
 	id := agentContainerForSandbox(t)
 
-	out, err := dockerExecForSandbox(t, id, "boiste-agent", "motd")
+	out, err := dockerExecForSandbox(t, id, "la-boiste-agent", "motd")
 	if err != nil {
-		t.Fatalf("boiste-agent motd: %v: %s", err, out)
+		t.Fatalf("la-boiste-agent motd: %v: %s", err, out)
 	}
 
 	plain := ansiForSandbox.ReplaceAllString(out, "")

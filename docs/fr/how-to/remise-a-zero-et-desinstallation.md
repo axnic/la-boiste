@@ -1,24 +1,24 @@
 # Remettre à zéro et désinstaller
 
-Cette page explique ce que `boiste down` garde, comment remettre l'agent-sandbox à zéro, et comment retirer boiste avec `mise run uninstall`.
+Cette page explique ce que `la-boiste down` garde, comment remettre l'agent-sandbox à zéro, et comment retirer la-boiste avec `mise run uninstall`.
 
 Pages liées : [les fichiers d'état](../reference/fichiers-d-etat.md), [le fichier compose](../reference/compose.md), [mettre à jour](mettre-a-jour.md).
 
 ## Ce qui est stocké où
 
-| Donnée                                             | Où                                           | Gardée par `boiste down` |
+| Donnée                                             | Où                                           | Gardée par `la-boiste down` |
 | -------------------------------------------------- | -------------------------------------------- | ------------------------ |
 | Dépôts et worktrees de l'agent                     | volume `agent-work` (`/home/agent/work`)     | oui                      |
 | Connexion Claude, réglages, historique             | volume `claude-home` (`/home/agent/.claude`) | oui                      |
 | Clé d'hôte sshd et identité de la machine          | volume `ssh-hostkeys`                        | oui                      |
 | Cache de zot                                       | volume `registry-data`                       | oui                      |
 | Cache de BuildKit                                  | volume `buildkit-cache`                      | oui                      |
-| Config de boiste, tokens de zot, jetons personnels | `~/.config/boiste`                           | oui (sur l'hôte)         |
+| Config de la-boiste, tokens de zot, jetons personnels | `~/.config/boiste`                           | oui (sur l'hôte)         |
 | Sockets, journaux, CA, certificats                 | `~/.local/state/boiste`                      | oui (sur l'hôte)         |
 | Config git de l'agent                              | volume `git-config` (`/home/agent/.config/git`) | oui                   |
 | Dépôt de dotfiles                                  | `.env` du dépôt                              | oui                      |
 
-`boiste down` arrête le superviseur, puis coupe tous les services du projet : agent-sandbox, vMCP (s'il est présent), `guard`, `registry` et `buildkit`. Aucun volume n'est supprimé.
+`la-boiste down` arrête le superviseur, puis coupe tous les services du projet : agent-sandbox, vMCP (s'il est présent), `guard`, `registry` et `buildkit`. Aucun volume n'est supprimé.
 
 Aucun secret de l'hôte n'est dans l'agent-sandbox : ni jeton de registre, ni clé privée SSH. La clé de la CA gRPC n'est pas lisible par l'agent. Les tokens de zot (`credentials.json`) ne sont montés que dans le service `registry`.
 
@@ -30,7 +30,7 @@ Cette commande supprime les volumes du projet : dépôts de l'agent, connexion C
 docker compose down -v
 ```
 
-Lancez-la depuis le dépôt, après `boiste down`. Ensuite, `boiste up` recrée tout. Vous devez vous reconnecter à Claude, et la clé d'hôte change : votre client SSH la signale.
+Lancez-la depuis le dépôt, après `la-boiste down`. Ensuite, `la-boiste up` recrée tout. Vous devez vous reconnecter à Claude, et la clé d'hôte change : votre client SSH la signale.
 
 ## Désinstaller
 

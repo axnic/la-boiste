@@ -1,6 +1,6 @@
 # À propos du superviseur
 
-Le superviseur est le programme de l'hôte qui démarre la pile quand une session s'ouvre, l'arrête quand elle ne sert plus, et rapporte son état à `boiste`.
+Le superviseur est le programme de l'hôte qui démarre la pile quand une session s'ouvre, l'arrête quand elle ne sert plus, et rapporte son état à `la-boiste`.
 
 ## Pourquoi il existe
 
@@ -10,13 +10,13 @@ Ce programme ne peut pas être dans l'agent-sandbox. Un processus interne ne doi
 
 Le superviseur vit donc sur l'hôte, hors de Docker, avec les droits du propriétaire.
 
-Il a un second rôle. L'agent-sandbox ne voit pas l'hôte. Quelqu'un sur l'hôte doit savoir ce qui tourne : conteneurs, relais de ports, backends du vMCP, `boiste-agent`.
+Il a un second rôle. L'agent-sandbox ne voit pas l'hôte. Quelqu'un sur l'hôte doit savoir ce qui tourne : conteneurs, relais de ports, backends du vMCP, `la-boiste-agent`.
 
 ## Comment il démarre
 
-Le superviseur n'est pas un service compose. C'est la commande `boiste supervisor run`.
+Le superviseur n'est pas un service compose. C'est la commande `la-boiste supervisor run`.
 
-`boiste ssh`, `boiste wake` et `boiste up` la lancent si personne ne répond sur le socket. Elle est lancée détachée :
+`la-boiste ssh`, `la-boiste wake` et `la-boiste up` la lancent si personne ne répond sur le socket. Elle est lancée détachée :
 
 - dans une nouvelle session, sans terminal ;
 - avec `stdin` sur `/dev/null` ;
@@ -24,8 +24,8 @@ Le superviseur n'est pas un service compose. C'est la commande `boiste superviso
 
 ```mermaid
 sequenceDiagram
-  participant C as boiste (ssh, wake, up)
-  participant S as boiste supervisor run
+  participant C as la-boiste (ssh, wake, up)
+  participant S as la-boiste supervisor run
   participant F as dossier d'état
   C->>F: le socket supervisor.sock répond-il ? (1 s)
   alt personne ne répond
@@ -66,23 +66,23 @@ Le superviseur sert une API gRPC sur le socket Unix `supervisor.sock`, dans le d
 | `Refresh` | applique un changement : cible vMCP, registre ou agent-sandbox                      |
 | `Stop`    | arrête toute la pile, puis termine le superviseur                                   |
 
-Les appels du superviseur vers `boiste-agent` passent par le réseau, en mTLS. Voir [Interactions](../interactions.md#le-renouvellement-des-certificats).
+Les appels du superviseur vers `la-boiste-agent` passent par le réseau, en mTLS. Voir [Interactions](../interactions.md#le-renouvellement-des-certificats).
 
 ## Les sessions
 
-Chaque connexion `ssh boiste` passe par `boiste ssh`. Cette commande ouvre un appel `Session` et le garde ouvert tant que la connexion vit. Le superviseur compte ces appels.
+Chaque connexion `ssh boiste` passe par `la-boiste ssh`. Cette commande ouvre un appel `Session` et le garde ouvert tant que la connexion vit. Le superviseur compte ces appels.
 
-Quand sshd ne répond pas, le superviseur démarre la pile, puis dit à `boiste ssh` qu'il peut relayer.
+Quand sshd ne répond pas, le superviseur démarre la pile, puis dit à `la-boiste ssh` qu'il peut relayer.
 
 ## Le tour : chaque 15 secondes
 
-Pendant un `boiste up`, le tour saute le contrôle du conteneur : l'agent-sandbox n'existe pas encore.
+Pendant un `la-boiste up`, le tour saute le contrôle du conteneur : l'agent-sandbox n'existe pas encore.
 
 ```mermaid
 flowchart TD
   start["tour (toutes les 15 s)"] --> ps{"le conteneur agent-sandbox tourne ?"}
   ps -->|"arrêté"| exit0["journalise, sort (code 0)"]
-  ps -->|"oui, ou état inconnu"| probe["sonde boiste-agent (mTLS)"]
+  ps -->|"oui, ou état inconnu"| probe["sonde la-boiste-agent (mTLS)"]
   probe --> pending["recrée les services marqués,<br/>s'il n'y a aucune session"]
   pending --> status["écrit share/status"]
   status --> active{"session ouverte ?"}
@@ -107,7 +107,7 @@ Il n'y a pas de plafond de durée.
 - Le superviseur ferme le relais de ports.
 - Il arrête toute la pile : `agent-sandbox`, `vmcp`, `guard`, `registry` et `buildkit`.
 - Il sort avec le code 10.
-- Quand docker ne répond pas pendant 4 tours (une minute), il sort avec le code 11 sans rien arrêter : la pile reste en l'état, et le prochain `boiste up` relance le superviseur quand docker répond.
+- Quand docker ne répond pas pendant 4 tours (une minute), il sort avec le code 11 sans rien arrêter : la pile reste en l'état, et le prochain `la-boiste up` relance le superviseur quand docker répond.
 
 Les volumes sont conservés.
 
@@ -116,7 +116,7 @@ Les volumes sont conservés.
 | Cause                                   | Code de sortie                  |
 | --------------------------------------- | ------------------------------- |
 | arrêt à l'inactivité                    | 10                              |
-| `Stop` reçu (`boiste down`)             | 0                               |
+| `Stop` reçu (`la-boiste down`)             | 0                               |
 | conteneur `agent-sandbox` arrêté        | 0                               |
 | signal `SIGTERM` ou `SIGINT`            | 0 (le relais est fermé d'abord) |
 | erreur de démarrage ou du serveur d'API | 1                               |
@@ -128,8 +128,8 @@ Un superviseur tué par `kill -9` ne peut pas fermer le maître ssh du relais. L
 `mcp add`, `mcp remove` et `registry add|remove` envoient `Refresh` au superviseur.
 
 - Pour le vMCP, le superviseur marque `vmcp`. Pour le registre, il marque `registry` et `buildkit` (le fichier `buildkitd.toml` change aussi). Il recrée le service tout de suite s'il n'y a aucune session. Sinon, il le recrée au premier tour sans session.
-- Pour la cible `agent-sandbox` (`boiste up`), le superviseur refuse s'il y a des sessions, sauf avec `--force`. Pendant le `up`, les tours ne concluent pas à un arrêt, car le conteneur n'existe pas encore.
-- Sans superviseur, rien n'est envoyé. Le prochain `boiste up` applique le changement.
+- Pour la cible `agent-sandbox` (`la-boiste up`), le superviseur refuse s'il y a des sessions, sauf avec `--force`. Pendant le `up`, les tours ne concluent pas à un arrêt, car le conteneur n'existe pas encore.
+- Sans superviseur, rien n'est envoyé. Le prochain `la-boiste up` applique le changement.
 
 Quand il ne reste aucun backend, le superviseur recrée le service `vmcp`, qui garde son backend intégré.
 
@@ -150,14 +150,14 @@ Mode d'emploi : [Relayer un port](../../how-to/relais-de-ports.md).
 
 ## Comment il rapporte l'état
 
-`boiste status` appelle `Status`. Le superviseur répond avec des contrôles :
+`la-boiste status` appelle `Status`. Le superviseur répond avec des contrôles :
 
 - `superviseur`, avec le nombre de sessions ;
 - `agent-sandbox`, `vMCP` (s'il y a des backends) et `registry` ;
 - `relais` ;
 - `inactivité` ;
 - un contrôle `mcp <nom>` par backend, quand l'agent-sandbox tourne ;
-- `boiste-agent`, suivi des contrôles que `boiste-agent` rapporte lui-même.
+- `la-boiste-agent`, suivi des contrôles que `la-boiste-agent` rapporte lui-même.
 
 La santé des backends vient du vMCP. Le superviseur la lit depuis l'agent-sandbox : `docker compose exec`, puis `curl http://vmcp:4483/api/backends/health`. L'hôte n'atteint pas le vMCP. Le superviseur mesure ainsi ce que voit l'agent.
 
@@ -167,22 +167,22 @@ La liste des noms de backends est lue dans `mcp.json` au démarrage, puis à cha
 
 Les formats sont dans la [référence du statut](../../reference/statut.md).
 
-## La santé de `boiste-agent`
+## La santé de `la-boiste-agent`
 
 À chaque tour, le superviseur appelle `Status.Get` sur `127.0.0.1:4484`.
 
 - Un échec est compté, avec un avertissement.
-- Après 10 échecs de suite, `boiste-agent` est KO.
+- Après 10 échecs de suite, `la-boiste-agent` est KO.
 - Le superviseur redémarre alors l'agent-sandbox, seulement si aucune session n'est ouverte. Sinon il journalise et attend.
 
 ## Ce qu'il ne fait pas
 
-- Il ne signe aucun certificat SSH. `boiste ssh` vérifie le certificat de l'utilisateur avant d'ouvrir une session.
+- Il ne signe aucun certificat SSH. `la-boiste ssh` vérifie le certificat de l'utilisateur avant d'ouvrir une session.
 - Il ne lance, ne relance ni ne surveille les MCP du propriétaire. Un backend en panne est signalé, jamais redémarré.
 - Il ne touche à aucun jeton de registre.
 - Il ne démarre pas tout seul avec l'hôte.
 
-Il journalise dans `supervisor.log`. Si `boiste ssh`, `wake` ou `up` ne parviennent pas à le démarrer, leur message renvoie vers ce journal. Voir [Diagnostiquer](../../how-to/diagnostiquer.md).
+Il journalise dans `supervisor.log`. Si `la-boiste ssh`, `wake` ou `up` ne parviennent pas à le démarrer, leur message renvoie vers ce journal. Voir [Diagnostiquer](../../how-to/diagnostiquer.md).
 
 ## Pour aller plus loin
 

@@ -34,7 +34,7 @@ func TestValidateRealContainer(t *testing.T) {
 		t.Fatalf("valid config refused: %v", err)
 	}
 
-	broken := strings.Replace(good, "groupRef: boiste", "", 1)
+	broken := strings.Replace(good, "groupRef: la-boiste", "", 1)
 
 	err = ValidateVMCP(bin, validateTestImage, []byte(broken))
 	if err == nil {

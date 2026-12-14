@@ -30,12 +30,12 @@ type AddOptions struct {
 // validation has nothing to undo.
 func Add(name string, raw RawEntry, o AddOptions) error {
 	if raw.Command != "" {
-		return errors.New(i18n.Sprintf("boiste: %s: command refused, only URL entries are linked", name))
+		return errors.New(i18n.Sprintf("la-boiste: %s: command refused, only URL entries are linked", name))
 	}
 	// Disabled is never set here, so Normalise returns an entry or an error.
 	res, err := Normalise(name, RawEntry{URL: raw.URL, Type: raw.Type, Headers: raw.Headers})
 	if err != nil {
-		return i18n.Wrap(i18n.Sprintf("boiste: %v", err), err)
+		return i18n.Wrap(i18n.Sprintf("la-boiste: %v", err), err)
 	}
 
 	doc, servers, err := readDoc(o.MCP, "mcp.json")
@@ -44,7 +44,7 @@ func Add(name string, raw RawEntry, o AddOptions) error {
 	}
 
 	if _, ok := servers[name]; ok {
-		return errors.New(i18n.Sprintf("boiste: %q is already in %s (mcp remove first)", name, o.MCP))
+		return errors.New(i18n.Sprintf("la-boiste: %q is already in %s (mcp remove first)", name, o.MCP))
 	}
 
 	body, err := json.Marshal(map[string]string{"type": res.Entry.Type, "url": res.Entry.URL})

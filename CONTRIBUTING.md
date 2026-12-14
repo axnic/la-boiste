@@ -1,8 +1,8 @@
-# Contribuer à boiste
+# Contribuer à la-boiste
 
 ## Certificat d'origine (DCO)
 
-boiste utilise le [Developer Certificate of Origin](https://developercertificate.org/) : pas de CLA, mais chaque
+la-boiste utilise le [Developer Certificate of Origin](https://developercertificate.org/) : pas de CLA, mais chaque
 commit porte une ligne `Signed-off-by` qui atteste que vous avez le droit de le proposer sous la licence MIT du projet.
 
 ```sh

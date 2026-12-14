@@ -5,11 +5,11 @@ import (
 	"github.com/axnic/la-boiste/internal/supervisor/client"
 )
 
-// Wake is `boiste wake`: the idle timer of the supervisor. It starts the supervisor when no one answers, and its status call
-// restarts the idle clock. It starts nothing else and relays nothing: `boiste ssh` does that.
+// Wake is `la-boiste wake`: the idle timer of the supervisor. It starts the supervisor when no one answers, and its status call
+// restarts the idle clock. It starts nothing else and relays nothing: `la-boiste ssh` does that.
 type Wake struct{}
 
-// Run is `boiste wake`.
+// Run is `la-boiste wake`.
 func (Wake) Run(app *clirun.App) error {
 	argv, err := supervisorArgv()
 	if err != nil {

@@ -20,7 +20,7 @@ When the agent-sandbox requests `registry:5000/<host>/<path>`, zot fetches the i
 
 ## Who holds what
 
-- Tokens live on the host. `boiste` generates the zot folder (`<config>/zot/`): `config.json`, `credentials.json`, `htpasswd`. This folder is mounted read-only in the `registry` service only, on `/etc/zot`.
+- Tokens live on the host. `la-boiste` generates the zot folder (`<config>/zot/`): `config.json`, `credentials.json`, `htpasswd`. This folder is mounted read-only in the `registry` service only, on `/etc/zot`.
 - A folder is mounted, not a file. This way zot sees the atomic replacement of files. `create_host_path` is disabled: a missing folder stops `up` instead of being created by root.
 - Neither the agent-sandbox nor `buildkit` sees this folder.
 - The tokens of the `static` module are in `<config>/creds/<host>`. They are not mounted anywhere.
@@ -61,7 +61,7 @@ Rules:
 
 ### Renewal
 
-Tokens are never renewed automatically, by design. The owner runs `boiste registry refresh`.
+Tokens are never renewed automatically, by design. The owner runs `la-boiste registry refresh`.
 
 The command writes `credentials.json`, then updates the date of `zot/config.json`. zot watches this date and reloads its credentials, without restarting.
 
@@ -73,7 +73,7 @@ For a `gcr` token, which lasts about an hour, you therefore need to run the comm
 
 Nobody has write rights on zot. The agent-sandbox can build without ever being able to publish. Reading a registry is a broad but recoverable right. Writing to it is not.
 
-This refusal relies on the configuration `boiste` generates:
+This refusal relies on the configuration `la-boiste` generates:
 
 - Authentication is enabled (`http.auth.htpasswd`).
 - The `htpasswd` file is empty. Nobody has credentials to write.
@@ -94,7 +94,7 @@ The zot responses:
 | read of a declared prefix         | 200                                  |
 | read of an undeclared repository  | 401                                  |
 | write                             | 401                                  |
-| `GET /v2/` (`boiste-agent` probe) | 200 or 401, both mean "zot responds" |
+| `GET /v2/` (`la-boiste-agent` probe) | 200 or 401, both mean "zot responds" |
 
 `buildkit` pushes nothing either. A build produces a local cache or an OCI archive.
 
@@ -104,7 +104,7 @@ A host declared with at least one prefix is also a BuildKit mirror: `registry:50
 
 ## Configuration changes
 
-`boiste registry add` and `boiste registry remove` follow this path:
+`la-boiste registry add` and `la-boiste registry remove` follow this path:
 
 ```mermaid
 flowchart TD
@@ -127,10 +127,10 @@ A removed host loses its token in `credentials.json` as soon as it is written. W
 - It gives no token to the agent-sandbox or to `buildkit`.
 - It does not read an undeclared registry.
 - When idle, it is stopped along with the whole stack.
-- It has no Docker health check. The binary name changes depending on the architecture and the image has no shell. `boiste-agent` probes it over HTTP (`GET /v2/`).
+- It has no Docker health check. The binary name changes depending on the architecture and the image has no shell. `la-boiste-agent` probes it over HTTP (`GET /v2/`).
 - Compose gives it neither `cap_drop` nor `no-new-privileges`.
 
-`boiste up` and the startup by the supervisor name `registry` explicitly, because `agent-sandbox` does not depend on it. This way `registry:5000` responds as soon as the agent-sandbox runs.
+`la-boiste up` and the startup by the supervisor name `registry` explicitly, because `agent-sandbox` does not depend on it. This way `registry:5000` responds as soon as the agent-sandbox runs.
 
 ## Portability
 

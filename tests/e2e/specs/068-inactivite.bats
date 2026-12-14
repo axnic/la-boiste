@@ -12,7 +12,7 @@ export BOISTE_IDLE_MINUTES=1
 @test "le superviseur repart avec BOISTE_IDLE_MINUTES=1, l'agent-sandbox étant debout, et un listener de l'agent-sandbox est relayé" {
   stop_supervisor
   ensure_sandbox_up
-  run boiste wake
+  run la-boiste wake
   [ "$status" -eq 0 ]
   supervisor_up
   host_port_free 47006
@@ -39,7 +39,7 @@ export BOISTE_IDLE_MINUTES=1
   # A relayed port keeps the agent-sandbox up while it is open: the listener of the first test goes first.
   box_unlisten 47006
   wait_until 30 host_port_free 47006
-  ssh -F "$HOME/.ssh/config" -O exit boiste >/dev/null 2>&1 || true
+  ssh -F "$HOME/.ssh/config" -O exit la-boiste >/dev/null 2>&1 || true
   wait_until 120 sandbox_stopped
   wait_until 30 supervisor_stopped
   grep -q 'inactivité : pas de session depuis 1 min, agent-sandbox arrêté' "$log"

@@ -54,7 +54,7 @@ These settings weaken the daemon's isolation, compared with a daemon without ext
 - A nested container escapes its namespace through a kernel or daemon flaw. It then ends up in the `docker` container, with its default capabilities. The `docker` container has no host mount and no published port, but it is not a kernel sandbox.
 - Under Docker Desktop, the daemon runs in Docker's Linux VM, not on macOS. A daemon flaw affects the VM, not the workstation directly. Under Linux, the rootless daemon stays non-root on the host, but the kernel stays shared.
 - Nested containers reach the internet and the local network. Only the address of `host.docker.internal` is rejected.
-- Pulled images are in the `docker-data` volume. They survive a recreation of the container, but a `boiste down -v` deletes them.
+- Pulled images are in the `docker-data` volume. They survive a recreation of the container, but a `la-boiste down -v` deletes them.
 
 The choice is accepted: the agent needs containers, and this daemon is the least risky route we found. The host socket is never mounted.
 

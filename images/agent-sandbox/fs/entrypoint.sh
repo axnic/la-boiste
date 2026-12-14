@@ -74,6 +74,6 @@ install -d -m 0755 -o boiste-agent -g boiste-agent /run/boiste-cli
 install -m 0600 -o boiste-agent -g boiste-agent /etc/boiste/private/ca.key /run/boiste-agent/ca.key ||
 	echo "clé de la CA gRPC non copiée, le serveur de l'agent ne démarrera pas" >&2
 # The agent's server runs beside sshd, as boiste-agent: it answers the status and the motd over mTLS.
-as_server boiste-agent _ serve &
+as_server la-boiste-agent _ serve &
 
 exec /usr/sbin/sshd -D -e

@@ -1,4 +1,4 @@
-# The *boiste* overview
+# The *la-boiste* overview
 
 This page gives the overview: what the components are, who owns what, how a command reaches the agent-sandbox, and what remains when everything stops.
 
@@ -6,7 +6,7 @@ This page gives the overview: what the components are, who owns what, how a comm
 
 A coding agent is useful because it acts. It is risky for the same reason.
 
-The *boiste* does not watch what the agent does. The *boiste* reduces what the agent owns.
+The *la-boiste* does not watch what the agent does. The *la-boiste* reduces what the agent owns.
 
 The agent-sandbox therefore has:
 
@@ -29,8 +29,8 @@ One limit is known. The stack does not filter its network egress. The internet a
 
 The system has two places.
 
-- The **host** is the owner's machine (macOS or Linux). It carries the `boiste` binary, the supervisor, Docker, the owner's MCPs, their tokens and their SSH agent.
-- The **stack** is the set of containers of the `boiste` compose project. It contains `guard`, `agent-sandbox`, `vmcp`, `registry`, `buildkit`, `docker` and `docker-guard`.
+- The **host** is the owner's machine (macOS or Linux). It carries the `la-boiste` binary, the supervisor, Docker, the owner's MCPs, their tokens and their SSH agent.
+- The **stack** is the set of containers of the `la-boiste` compose project. It contains `guard`, `agent-sandbox`, `vmcp`, `registry`, `buildkit`, `docker` and `docker-guard`.
 
 The word "agent-sandbox" means the container where the agent works. The word "stack" means all the containers.
 
@@ -38,23 +38,23 @@ Each place has its binary:
 
 | Binary                              | Place         | Role                                            |
 | ----------------------------------- | ------------- | ----------------------------------------------- |
-| `boiste` (`cmd/boiste`)             | host          | drives Docker, the configuration and the tokens |
-| `boiste-agent` (`cmd/boiste-agent`) | agent-sandbox | observes: state, banner, gRPC server            |
+| `la-boiste` (`cmd/la-boiste`)             | host          | drives Docker, the configuration and the tokens |
+| `la-boiste-agent` (`cmd/la-boiste-agent`) | agent-sandbox | observes: state, banner, gRPC server            |
 
-The agent-sandbox image contains only `boiste-agent`. No control command exists there. See [About the two CLIs](lieux/cli.md).
+The agent-sandbox image contains only `la-boiste-agent`. No control command exists there. See [About the two CLIs](lieux/cli.md).
 
 ## The components
 
 ```mermaid
 flowchart LR
   subgraph HOST ["Host"]
-    cli["boiste (CLI)"]
+    cli["la-boiste (CLI)"]
     sup["supervisor<br/>(detached process)"]
     docker["Docker / docker compose"]
     mcpHote["MCP servers of the owner<br/>(127.0.0.1)"]
     sshAgent["SSH agent"]
   end
-  subgraph STACK ["boiste compose stack"]
+  subgraph STACK ["la-boiste compose stack"]
     guard["guard"]
     sandbox["agent-sandbox"]
     vmcp["vmcp"]
@@ -76,17 +76,17 @@ flowchart LR
 
 | Component       | Where     | Role in one line                                                                    |
 | --------------- | --------- | ----------------------------------------------------------------------------------- |
-| `boiste`        | host      | the only CLI that acts                                                              |
+| `la-boiste`        | host      | the only CLI that acts                                                              |
 | supervisor      | host      | starts the stack on demand, stops it when idle, reports the state, relays the ports |
 | `guard`         | container | owns the agent-sandbox network, denies the host loopback, publishes the ports       |
-| `agent-sandbox` | container | sshd, Claude Code, the tools, `boiste-agent`                                        |
+| `agent-sandbox` | container | sshd, Claude Code, the tools, `la-boiste-agent`                                        |
 | `vmcp`          | container | a single MCP access point                                                           |
 | `registry`      | container | zot: reads external registries, with no token on the agent side                     |
 | `buildkit`      | container | builds images, with no Docker socket                                                |
 
-The supervisor is not a container. It is a host process, started by `boiste ssh`, `boiste wake` or `boiste up`. See [About the supervisor](composants/superviseur.md).
+The supervisor is not a container. It is a host process, started by `la-boiste ssh`, `la-boiste wake` or `la-boiste up`. See [About the supervisor](composants/superviseur.md).
 
-The *boiste* does not start the owner's MCPs. The *boiste* connects their URL to the vMCP and shows their state.
+The *la-boiste* does not start the owner's MCPs. The *la-boiste* connects their URL to the vMCP and shows their state.
 
 ## Who owns what
 
@@ -148,7 +148,7 @@ erDiagram
 The diagram reads as follows:
 
 - The SSH CA key never leaves the host. No container mounts it.
-- The gRPC CA key is mounted alone, in a folder that only root can open. The entrypoint makes a copy of it for the `boiste-agent` user. The `agent` user never reads it.
+- The gRPC CA key is mounted alone, in a folder that only root can open. The entrypoint makes a copy of it for the `la-boiste-agent` user. The `agent` user never reads it.
 - Only the `registry` container mounts the zot folder, where the tokens are.
 - The `static` tokens (`creds/`) are mounted nowhere.
 - The `share/` folder contains no token. It contains the state written by the supervisor.
@@ -157,21 +157,21 @@ The exact paths, modes and formats are in the [state files reference](../referen
 
 ## How a command reaches the agent-sandbox
 
-A `boiste` command never starts a shell in the agent-sandbox. It goes through the supervisor, or through ssh. The supervisor only reads the container state with a few `docker compose exec` commands (network listeners, vMCP health).
+A `la-boiste` command never starts a shell in the agent-sandbox. It goes through the supervisor, or through ssh. The supervisor only reads the container state with a few `docker compose exec` commands (network listeners, vMCP health).
 
 ```mermaid
 flowchart TD
   subgraph HOST ["Host"]
-    cmd["boiste up, down, status, mcp, registry, wake"]
+    cmd["la-boiste up, down, status, mcp, registry, wake"]
     sshc["ssh boiste"]
-    proxy["boiste ssh (ProxyCommand)"]
+    proxy["la-boiste ssh (ProxyCommand)"]
     sup["supervisor"]
     comp["docker compose"]
   end
   subgraph STACK ["Compose stack"]
     guard["guard (127.0.0.1:2222)"]
     sshd["sshd (agent-sandbox)"]
-    agentSrv["boiste-agent _ serve<br/>(agent-sandbox, port 4484)"]
+    agentSrv["la-boiste-agent _ serve<br/>(agent-sandbox, port 4484)"]
   end
   cmd -->|"gRPC, Unix socket, 0600"| sup
   sshc --> proxy
@@ -190,7 +190,7 @@ Three paths exist:
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | supervisor Unix socket (gRPC, mode 0600) | `up`, `down`, `status`, `wake`, `mcp`, `registry`, `ssh`                                                           |
 | `docker compose`                         | the supervisor starts, stops and queries the containers; `down` without a supervisor stops the containers directly |
-| gRPC over mTLS on `127.0.0.1:4484`       | the supervisor queries `boiste-agent`                                                                              |
+| gRPC over mTLS on `127.0.0.1:4484`       | the supervisor queries `la-boiste-agent`                                                                              |
 
 The detail of each flow is in [Component interactions](interactions.md).
 
@@ -256,7 +256,7 @@ What does not remain:
 - SSH sessions and port relays;
 - everything written in the container outside the volumes, when the container is recreated.
 
-The image is rebuilt by `boiste up`. The dotfiles and the managed Claude profile are part of the image.
+The image is rebuilt by `la-boiste up`. The dotfiles and the managed Claude profile are part of the image.
 
 Detail per transition: [Lifecycle of the agent-sandbox](cycle-de-vie.md).
 

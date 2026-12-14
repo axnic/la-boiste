@@ -8,7 +8,7 @@ Le dépôt peut déployer des fichiers et installer des outils. Il ne peut pas i
 
 Pages liées : [l'agent-sandbox](../explanation/lieux/agent-sandbox.md), [les tâches mise](../reference/taches-mise.md), [mettre à jour](mettre-a-jour.md).
 
-Ces commandes se lancent sur l'hôte, dans le dépôt boiste.
+Ces commandes se lancent sur l'hôte, dans le dépôt la-boiste.
 
 ## Avant de commencer
 
@@ -31,14 +31,14 @@ La tâche refuse une URL avec un espace ou un guillemet. Elle écrit `DOTFILES_R
 ## Appliquer
 
 ```sh
-boiste up
+la-boiste up
 ```
 
 `up` recrée le conteneur avec la nouvelle image.
 
-Pendant la construction, `dotfiles-import.sh` clone le dépôt dans `~/.local/share/boiste-dotfiles`, puis applique ses `[dotfiles]` et installe ses `[tools]` sous l'utilisateur `agent`.
+Pendant la construction, `dotfiles-import.sh` clone le dépôt dans `~/.local/share/la-boiste.dotfiles`, puis applique ses `[dotfiles]` et installe ses `[tools]` sous l'utilisateur `agent`.
 
-Les outils du dépôt sont actifs pour l'agent : son `mise.toml` est copié dans `~/.config/mise/conf.d/dotfiles.toml`, et les shims sont recréés. Les versions épinglées par boiste (`claude`, `node`, `fzf`, `kubectl`, ...) gardent la priorité : en cas de conflit avec le dépôt, c'est la version de boiste qui s'applique.
+Les outils du dépôt sont actifs pour l'agent : son `mise.toml` est copié dans `~/.config/mise/conf.d/dotfiles.toml`, et les shims sont recréés. Les versions épinglées par la-boiste (`claude`, `node`, `fzf`, `kubectl`, ...) gardent la priorité : en cas de conflit avec le dépôt, c'est la version de la-boiste qui s'applique.
 
 ## Vérifier
 
@@ -46,19 +46,19 @@ Les outils du dépôt sont actifs pour l'agent : son `mise.toml` est copié dans
 grep DOTFILES_REPO .env
 ```
 
-Dans l'agent-sandbox, regarde un fichier du dépôt. En mode `symlink`, `ls -l ~/<fichier>` pointe vers `~/.local/share/boiste-dotfiles/`.
+Dans l'agent-sandbox, regarde un fichier du dépôt. En mode `symlink`, `ls -l ~/<fichier>` pointe vers `~/.local/share/la-boiste.dotfiles/`.
 
 Si l'import échoue, la construction échoue. La sortie de `docker compose build agent-sandbox` donne la cause. L'image précédente reste en place.
 
 ## Changer de dépôt
 
-Relancez `mise run dotfiles:set <nouvelle URL>`, puis `boiste up`.
+Relancez `mise run dotfiles:set <nouvelle URL>`, puis `la-boiste up`.
 
 ## Retirer le dépôt
 
 ```sh
 mise run dotfiles:unset
-boiste up
+la-boiste up
 ```
 
 `dotfiles:unset` retire la ligne de `.env` et reconstruit l'image sans le dépôt.

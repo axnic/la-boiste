@@ -2,7 +2,7 @@
 
 Cette page explique comment régler git (auteur des commits, alias, etc.) dans l'agent-sandbox, et où vit sa configuration.
 
-boiste ne configure plus git : il ne pose ni identité, ni clé, ni signature. L'agent-sandbox ne contient aucune clé privée. Le push passe par l'agent SSH de l'hôte, transmis par la connexion SSH.
+la-boiste ne configure plus git : il ne pose ni identité, ni clé, ni signature. L'agent-sandbox ne contient aucune clé privée. Le push passe par l'agent SSH de l'hôte, transmis par la connexion SSH.
 
 Pages liées : [appliquer un dépôt de dotfiles](dotfiles.md), [l'agent-sandbox](../explanation/lieux/agent-sandbox.md), [le fichier compose](../reference/compose.md).
 
@@ -17,7 +17,7 @@ Mettez votre config git dans votre dépôt de dotfiles (par exemple un `.gitconf
 
 ```sh
 mise run dotfiles:set <url>
-bin/boiste up
+bin/la-boiste up
 ```
 
 Le dépôt est importé à la construction de l'image. Le détail est dans [Appliquer un dépôt de dotfiles](dotfiles.md).
@@ -30,7 +30,7 @@ ssh boiste 'git config --global user.name "Ana" && git config --global user.emai
 
 ## Où vit la config git
 
-La config git de l'agent-sandbox vit dans le volume `git-config`, monté sur `~/.config/git`. Elle survit aux recréations de l'agent-sandbox (`boiste up`, mises à jour, `docker compose up --force-recreate`). Ce que vous réglez avec `git config --global` reste.
+La config git de l'agent-sandbox vit dans le volume `git-config`, monté sur `~/.config/git`. Elle survit aux recréations de l'agent-sandbox (`la-boiste up`, mises à jour, `docker compose up --force-recreate`). Ce que vous réglez avec `git config --global` reste.
 
 ## Si l'identité manque
 

@@ -8,7 +8,7 @@ Pages liées : [les fichiers d'état](../reference/fichiers-d-etat.md), [les tâ
 
 ## Quand renouveler
 
-`boiste ssh` vérifie le certificat à chaque connexion. Il ne le signe jamais. Il refuse la connexion dans trois cas :
+`la-boiste ssh` vérifie le certificat à chaque connexion. Il ne le signe jamais. Il refuse la connexion dans trois cas :
 
 | Cas                           | Message                                                           |
 | ----------------------------- | ----------------------------------------------------------------- |
@@ -46,4 +46,4 @@ Dans `~/.local/state/boiste` :
 
 ## Si vous perdez la CA
 
-Aucune commande ne régénère une CA existante. Pour repartir de zéro, supprime `secrets/ssh-ca`, `ssh/ca.pub`, `ssh/boiste` et `ssh/boiste-cert.pub`, puis lance `mise run install` et `boiste up`.
+Aucune commande ne régénère une CA existante. Pour repartir de zéro, supprime `secrets/ssh-ca`, `ssh/ca.pub`, `ssh/boiste` et `ssh/boiste-cert.pub`, puis lance `mise run install` et `la-boiste up`.

@@ -1,8 +1,8 @@
-# Interface : `boiste status`
+# Interface : `la-boiste status`
 
-Cette fiche décrit ce que `boiste status` écrit à l'écran. La commande lit l'état et ne change rien.
+Cette fiche décrit ce que `la-boiste status` écrit à l'écran. La commande lit l'état et ne change rien.
 
-Lieu : hôte. Titre : `État de` / `l'agent-sandbox`. Dans l'agent-sandbox, `boiste-agent status` a le même titre et la même mise en forme, avec les contrôles de l'agent.
+Lieu : hôte. Titre : `État de` / `l'agent-sandbox`. Dans l'agent-sandbox, `la-boiste-agent status` a le même titre et la même mise en forme, avec les contrôles de l'agent.
 
 Pages liées : [règles communes](../ux.md), [commande](../cli-utilisateur.md#status), [commande de l'agent-sandbox](../cli-agent-sandbox.md#status), [toutes les lignes](../statut.md), [diagnostiquer](../../how-to/diagnostiquer.md).
 
@@ -24,14 +24,14 @@ Le superviseur répond et aucune ligne n'est KO.
 ✓  registry        en marche
 –  relais          aucun port relayé
 ✓  inactivité      arrêt dans 29m30s sans session
-✓  boiste-agent    répond
+✓  la-boiste-agent    répond
 ✓  vMCP            répond, 2 outil(s)
 ✓  registre        zot registry:5000 (lecture seule)
 │
 └─ État OK.
 ```
 
-Sans serveur MCP relié, la ligne `vMCP` de `boiste status` est sautée (`–`) : `–  vMCP            aucun MCP relié`. Ce n'est pas un échec.
+Sans serveur MCP relié, la ligne `vMCP` de `la-boiste status` est sautée (`–`) : `–  vMCP            aucun MCP relié`. Ce n'est pas un échec.
 
 Code 0.
 
@@ -44,23 +44,23 @@ Aucun superviseur ne répond sur son socket. Ce n'est pas un KO.
    ⠧⠜ ⠣⠜ ⠇ ⠭⠕ ⠘⠤ ⠣⠭   │ l'agent-sandbox
 ┌─────────────────────┘
 │
-└─ Superviseur arrêté : lancer boiste up.
+└─ Superviseur arrêté : lancer la-boiste up.
 ```
 
 Code 0.
 
 ### Agent-sandbox arrêté
 
-Le superviseur répond, mais le conteneur de l'agent-sandbox ne tourne pas. Les lignes `mcp <nom>` n'existent pas. La ligne `boiste-agent` passe de `▲` à `✗` après 10 échecs de suite.
+Le superviseur répond, mais le conteneur de l'agent-sandbox ne tourne pas. Les lignes `mcp <nom>` n'existent pas. La ligne `la-boiste-agent` passe de `▲` à `✗` après 10 échecs de suite.
 
 ```text
 ✗  agent-sandbox   arrêté
-│                  » lance boiste up
+│                  » lance la-boiste up
 ```
 
 Résumé `└─ ✗ État KO : voir ci-dessus.` Code 1.
 
-### Backend ou boiste-agent KO
+### Backend ou la-boiste-agent KO
 
 ```text
 ✗  mcp flaky       vMCP : backend défaillant

@@ -13,7 +13,7 @@ import (
 	"github.com/axnic/la-boiste/internal/ui"
 )
 
-// The dependencies of `boiste ssh`. The tests replace them: a connection never starts a real supervisor.
+// The dependencies of `la-boiste ssh`. The tests replace them: a connection never starts a real supervisor.
 var (
 	sshCertCheckFn = func(state string, now time.Time) error {
 		return checkCertificate(filepath.Join(state, "ssh", "boiste-cert.pub"), now)
@@ -49,7 +49,7 @@ func sshSteps(u *ui.UI) (step func(string), finish func(st ui.State)) {
 	return step, end
 }
 
-// Ssh is `boiste ssh`, the ssh ProxyCommand. It checks the user certificate (it never signs one: a missing or expiring
+// Ssh is `la-boiste ssh`, the ssh ProxyCommand. It checks the user certificate (it never signs one: a missing or expiring
 // certificate is renewed with `mise run ssh:certificate:renew`), starts the supervisor when needed, opens a session on it
 // for the whole connection (which brings the agent-sandbox up when its sshd is down), then relays ssh to the
 // agent-sandbox's sshd. Host and Port are that sshd, on loopback by default. ssh owns stdin and stdout: only the relay
@@ -59,10 +59,10 @@ type Ssh struct {
 	Port int
 }
 
-// Run is `boiste ssh`.
+// Run is `la-boiste ssh`.
 func (s *Ssh) Run(app *clirun.App) error {
 	if err := sshCertCheckFn(app.Paths.State, time.Now()); err != nil {
-		return fmt.Errorf("boiste: %w", err)
+		return fmt.Errorf("la-boiste: %w", err)
 	}
 
 	argv, err := supervisorArgv()
@@ -75,7 +75,7 @@ func (s *Ssh) Run(app *clirun.App) error {
 		Argv:   argv,
 		Launch: client.StartDetached,
 	}); err != nil {
-		return fmt.Errorf("boiste: %w", err)
+		return fmt.Errorf("la-boiste: %w", err)
 	}
 
 	step, finish := sshSteps(ui.New(app.Env.Stderr))

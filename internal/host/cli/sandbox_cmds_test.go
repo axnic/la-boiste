@@ -197,7 +197,7 @@ func TestUpSuccessScreen(t *testing.T) {
 		"✓  Préparation des fichiers du registre : prêts",
 		"✓  Démarrage de l'agent-sandbox : en marche",
 		"│",
-		"└─ Pour vérifier : boiste status.")
+		"└─ Pour vérifier : la-boiste status.")
 	if out.String() != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out, want)
 	}

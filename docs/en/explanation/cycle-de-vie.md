@@ -19,16 +19,16 @@ The idle timeout keeps nothing on: when it expires, the whole stack turns off.
 
 Turning back on needs no rebuild and no reinstall: the containers and volumes still exist.
 
-`boiste status` answers `Supervisor stopped: run boiste up.` when the stack is off.
+`la-boiste status` answers `Supervisor stopped: run la-boiste up.` when the stack is off.
 
-Idle shutdown and `boiste down` both lead to the off state: they stop all the services of the project.
+Idle shutdown and `la-boiste down` both lead to the off state: they stop all the services of the project.
 
 ```mermaid
 stateDiagram-v2
   [*] --> Off
-  Off --> On: ssh boiste or boiste up
-  On --> Off: idle or boiste down
-  On --> On: boiste up (containers recreated)
+  Off --> On: ssh boiste or la-boiste up
+  On --> Off: idle or la-boiste down
+  On --> On: la-boiste up (containers recreated)
   On --> Off: Docker or the host stops
 ```
 
@@ -40,7 +40,7 @@ Two actions turn the stack on.
 
 ### An SSH connection
 
-The `boiste` alias goes through `boiste ssh` (the ProxyCommand). This command:
+The `la-boiste` alias goes through `la-boiste ssh` (the ProxyCommand). This command:
 
 1. checks the SSH certificate;
 2. starts the supervisor if it is not running;
@@ -50,25 +50,25 @@ The `boiste` alias goes through `boiste ssh` (the ProxyCommand). This command:
 
 If sshd does not answer, the supervisor starts `guard`, `agent-sandbox`, `registry`, `buildkit`, and `vmcp` when there are backends. The supervisor waits for sshd, 180 seconds at most.
 
-`boiste ssh` shows these steps on stderr, with one spinner per step, in this order: `Starting the agent-sandbox`, then `Waiting for sshd`. stdout stays reserved for the SSH stream. Nothing is shown if the agent-sandbox is already running.
+`la-boiste ssh` shows these steps on stderr, with one spinner per step, in this order: `Starting the agent-sandbox`, then `Waiting for sshd`. stdout stays reserved for the SSH stream. Nothing is shown if the agent-sandbox is already running.
 
-`boiste ssh` never builds an image.
+`la-boiste ssh` never builds an image.
 
 Two simultaneous connections start the stack only once. The supervisor is unique: a lock on its socket enforces this.
 
-### `boiste up`
+### `la-boiste up`
 
-`boiste up` starts the supervisor if needed. It then asks it to build the images and recreate the services.
+`la-boiste up` starts the supervisor if needed. It then asks it to build the images and recreate the services.
 
-`boiste up` refuses while sessions are open. The `--force` option overrides this.
+`la-boiste up` refuses while sessions are open. The `--force` option overrides this.
 
-After `boiste up`, a supervisor exists. It will stop the stack when idle.
+After `la-boiste up`, a supervisor exists. It will stop the stack when idle.
 
 ### Why the session counts from the moment it opens
 
-Between the container start and the first connection, the supervisor could see an unused stack and stop it. The session opened by `boiste ssh` already exists at that point. It covers this window.
+Between the container start and the first connection, the supervisor could see an unused stack and stop it. The session opened by `la-boiste ssh` already exists at that point. It covers this window.
 
-`boiste wake` only starts the supervisor and restarts its idle timer.
+`la-boiste wake` only starts the supervisor and restarts its idle timer.
 
 ## What turns it off
 
@@ -86,23 +86,23 @@ The timeout is set with `BOISTE_IDLE_MINUTES`. The value `0` disables the shutdo
 
 There is no duration cap. A process of the agent-sandbox does not decide its own shutdown. The decision is on the host.
 
-### `boiste down`
+### `la-boiste down`
 
-`boiste down` stops all the services of the project, in this order: `agent-sandbox`, `vmcp` (if present), `guard`, `registry`, `buildkit`. The volumes are kept.
+`la-boiste down` stops all the services of the project, in this order: `agent-sandbox`, `vmcp` (if present), `guard`, `registry`, `buildkit`. The volumes are kept.
 
 It first asks the supervisor to stop the stack, then to exit. Without a supervisor, it stops all the services directly.
 
-The final message is: `boiste stopped: all services are down, volumes kept.`
+The final message is: `la-boiste stopped: all services are down, volumes kept.`
 
 Idle shutdown stops the same services.
 
 ### The update
 
-`mise run upgrade` recompiles the binaries. It then runs `boiste up --upgrade`, which rebuilds the images (`--pull`) and recreates the containers.
+`mise run upgrade` recompiles the binaries. It then runs `la-boiste up --upgrade`, which rebuilds the images (`--pull`) and recreates the containers.
 
-The containers are recreated. Open sessions are cut. This is why `boiste up` refuses while sessions are open, unless `--force` is given.
+The containers are recreated. Open sessions are cut. This is why `la-boiste up` refuses while sessions are open, unless `--force` is given.
 
-The command does not run `git pull`. See [Update the *boiste*](../how-to/mettre-a-jour.md).
+The command does not run `git pull`. See [Update the *la-boiste*](../how-to/mettre-a-jour.md).
 
 ### The container stops on its own
 
@@ -110,11 +110,11 @@ If the `agent-sandbox` container is no longer running at a cycle, the supervisor
 
 ## What prevents shutdown
 
-Only one thing keeps the agent-sandbox on: an open session, that is, a `boiste ssh` connection.
+Only one thing keeps the agent-sandbox on: an open session, that is, a `la-boiste ssh` connection.
 
 A port relayed to the host does not keep it on.
 
-A command received by the supervisor (`boiste status`, `boiste wake`, and the others) also restarts the timer.
+A command received by the supervisor (`la-boiste status`, `la-boiste wake`, and the others) also restarts the timer.
 
 One trap: an ssh `ControlMaster` keeps its connection until `ControlPersist` ends. It counts as a session all that time. The ssh block sets `ControlPersist` to 10 minutes, below the default timeout. Do not raise this value above `BOISTE_IDLE_MINUTES`.
 
@@ -125,8 +125,8 @@ How to use the relay: [Relay a port](../how-to/relais-de-ports.md).
 | Change                             | What survives                                           | What is lost                                                                               |
 | ---------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | On to off                          | volumes, containers and their file system, host folders | agent-sandbox processes and sessions, port relays, supervisor, everything that was running |
-| Off to on                          | everything above                                        | nothing more; the entrypoint restarts `boiste-agent`                                       |
-| `boiste up` (containers recreated) | volumes                                                 | whatever is written outside the volumes, the sessions                                      |
+| Off to on                          | everything above                                        | nothing more; the entrypoint restarts `la-boiste-agent`                                       |
+| `la-boiste up` (containers recreated) | volumes                                                 | whatever is written outside the volumes, the sessions                                      |
 
 The agent's work is in volumes, not in the container. Do not rely on the container's file system: a recreated container starts from a blank layer.
 
@@ -134,28 +134,28 @@ On every start, the entrypoint:
 
 1. restores the `machine-id` kept on the `ssh-hostkeys` volume;
 2. creates the `buildx` builder;
-3. copies the gRPC CA key for `boiste-agent`;
-4. starts `boiste-agent _ serve` in the background;
+3. copies the gRPC CA key for `la-boiste-agent`;
+4. starts `la-boiste-agent _ serve` in the background;
 5. starts sshd.
 
 A preparation step that fails does not stop the start. A reachable, partly configured container is better than a container that does not start.
 
 The managed Claude profile and the dotfiles repository are part of the image. They are written at build time, not at start.
 
-The owner's MCPs do not follow this cycle. The *boiste* neither starts nor stops them.
+The owner's MCPs do not follow this cycle. The *la-boiste* neither starts nor stops them.
 
 ## After a host restart
 
-No process of the *boiste* restarts with the host. There is no supervisor.
+No process of the *la-boiste* restarts with the host. There is no supervisor.
 
-The *boiste* starts nothing at host login. It installs no service. It does not call `launchctl`. The stack starts at the first SSH connection, or at `boiste up`. This first connection pays for the full start.
+The *la-boiste* starts nothing at host login. It installs no service. It does not call `launchctl`. The stack starts at the first SSH connection, or at `la-boiste up`. This first connection pays for the full start.
 
 Docker, for its part, has a rule. The `compose.yaml` services carry `restart: unless-stopped`. When the Docker daemon restarts, it restarts the containers that had not been explicitly stopped.
 
 - A container stopped by `compose stop` (idle shutdown, `down`) stays stopped.
 - A container that was running when the host shut down may restart on its own, without a supervisor.
 
-If it is `agent-sandbox`, the stack is on with nobody to stop it when idle. It will be again after the first connection or the next `boiste wake`, which restart the supervisor.
+If it is `agent-sandbox`, the stack is on with nobody to stop it when idle. It will be again after the first connection or the next `la-boiste wake`, which restart the supervisor.
 
 This behavior depends on the Docker daemon. It is not observed in the repository.
 
@@ -165,8 +165,8 @@ Two families of certificates live during this cycle.
 
 | Certificate            | Lifetime | Who renews it                                      | When                                                           |
 | ---------------------- | -------- | -------------------------------------------------- | -------------------------------------------------------------- |
-| user SSH certificate   | 365 days | the owner, with `mise run ssh:certificate:renew`   | `boiste ssh` refuses a certificate with less than 30 days left |
-| gRPC link certificates | 6 hours  | the supervisor and `boiste-agent`, each for itself | every 4 hours, retry after 1 minute on failure                 |
+| user SSH certificate   | 365 days | the owner, with `mise run ssh:certificate:renew`   | `la-boiste ssh` refuses a certificate with less than 30 days left |
+| gRPC link certificates | 6 hours  | the supervisor and `la-boiste-agent`, each for itself | every 4 hours, retry after 1 minute on failure                 |
 
 The two sequence diagrams are in [Component interactions](interactions.md#certificate-renewal).
 

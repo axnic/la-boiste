@@ -1,10 +1,10 @@
-# Interface: `boiste ssh`
+# Interface: `la-boiste ssh`
 
-This sheet describes what `boiste ssh` writes: nothing on stdout except the relay bytes, and one line on stderr on failure.
+This sheet describes what `la-boiste ssh` writes: nothing on stdout except the relay bytes, and one line on stderr on failure.
 
 Location: host. No header and no symbol. When the agent-sandbox starts, one spinner per step is shown on stderr.
 
-`boiste ssh` is the `ProxyCommand` of the ssh block. It checks the certificate, starts the supervisor if it is not running, opens a session on it for the whole connection, then relays ssh to sshd. If sshd does not answer, the supervisor starts the stack (`guard`, the agent-sandbox, `registry`, `buildkit`, and `vmcp` if `vmcp.yaml` exists) and waits for sshd to listen, for up to 180 seconds. These two steps are shown on stderr (see "Agent-sandbox starting").
+`la-boiste ssh` is the `ProxyCommand` of the ssh block. It checks the certificate, starts the supervisor if it is not running, opens a session on it for the whole connection, then relays ssh to sshd. If sshd does not answer, the supervisor starts the stack (`guard`, the agent-sandbox, `registry`, `buildkit`, and `vmcp` if `vmcp.yaml` exists) and waits for sshd to listen, for up to 180 seconds. These two steps are shown on stderr (see "Agent-sandbox starting").
 
 Related pages: [common rules](../ux.md), [command](../cli-utilisateur.md#ssh), [mise tasks](../taches-mise.md), [lifecycle](../../explanation/cycle-de-vie.md).
 
@@ -23,12 +23,12 @@ The supervisor answers, the session is open, sshd answers (if the agent-sandbox 
 The supervisor is not started and the relay does not begin. Only one of these lines on stderr, code 1:
 
 ```text
-boiste: SSH certificate missing: run `mise run ssh:certificate:renew`
-boiste: SSH certificate expired on <date>: run `mise run ssh:certificate:renew`
-boiste: SSH certificate valid until <date>, less than 30 days: run `mise run ssh:certificate:renew`
+la-boiste: SSH certificate missing: run `mise run ssh:certificate:renew`
+la-boiste: SSH certificate expired on <date>: run `mise run ssh:certificate:renew`
+la-boiste: SSH certificate valid until <date>, less than 30 days: run `mise run ssh:certificate:renew`
 ```
 
-Other possible messages: `boiste: SSH certificate unreadable: <detail>`.
+Other possible messages: `la-boiste: SSH certificate unreadable: <detail>`.
 
 ### Agent-sandbox starting
 
@@ -46,7 +46,7 @@ If the agent-sandbox is already running and sshd answers, nothing is shown.
 After 180 seconds without sshd, or if startup fails. One line on stderr, code 1:
 
 ```text
-boiste: supervisor: agent-sandbox not ready: <supervisor error>
+la-boiste: supervisor: agent-sandbox not ready: <supervisor error>
 ```
 
 ### Supervisor not started
@@ -54,12 +54,12 @@ boiste: supervisor: agent-sandbox not ready: <supervisor error>
 No answer after 5 seconds. One line on stderr, code 1:
 
 ```text
-boiste: the supervisor did not start within 5s: read <state>/supervisor.log
+la-boiste: the supervisor did not start within 5s: read <state>/supervisor.log
 ```
 
 ### Relay impossible
 
-The connection to sshd fails at the time of the relay. One `boiste: <connection error>` line on stderr, code 1.
+The connection to sshd fails at the time of the relay. One `la-boiste: <connection error>` line on stderr, code 1.
 
 ## Transitions
 

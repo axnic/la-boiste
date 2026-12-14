@@ -37,7 +37,7 @@ load '../lib/common'
   [[ "$output" == *"/ssh/ca.pub"* ]]
 }
 
-@test "ca.key n'est lisible ni par l'agent ni par sa copie : seul le serveur (boiste-agent) la lit" {
+@test "ca.key n'est lisible ni par l'agent ni par sa copie : seul le serveur (la-boiste-agent) la lit" {
   # The key is mounted alone, on a root-only directory; the agent cannot list, open or find it.
   run sandbox_agent cat /etc/boiste/private/ca.key
   [ "$status" -ne 0 ]
@@ -48,8 +48,8 @@ load '../lib/common'
 
   # The server's copy is owned by its user, 0600, and that user reads it.
   run sandbox_exec stat -c '%U %a' /run/boiste-agent/ca.key
-  [ "$output" = "boiste-agent 600" ]
-  run docker exec -u boiste-agent "$(sandbox_id)" cat /run/boiste-agent/ca.key
+  [ "$output" = "la-boiste-agent 600" ]
+  run docker exec -u la-boiste-agent "$(sandbox_id)" cat /run/boiste-agent/ca.key
   [ "$status" -eq 0 ]
 
   # No other copy of the key anywhere in the container (root's view).
@@ -63,10 +63,10 @@ load '../lib/common'
   has_mode "$BOISTE_STATE/ssh/boiste" 600
 }
 
-@test "boiste ssh refuse un certificat de moins de 30 jours et demande le renouvellement" {
+@test "la-boiste ssh refuse un certificat de moins de 30 jours et demande le renouvellement" {
   ssh-keygen -q -s "$BOISTE_STATE/secrets/ssh-ca" -I e2e-short -n agent -V +10d -O clear -O permit-pty \
     -O permit-agent-forwarding -O permit-port-forwarding "$BOISTE_STATE/ssh/boiste.pub"
-  run boiste ssh 127.0.0.1 "$BOISTE_SSH_PORT"
+  run la-boiste ssh 127.0.0.1 "$BOISTE_SSH_PORT"
   [ "$status" -ne 0 ]
   [[ "$output" == *"ssh:certificate:renew"* ]]
 
@@ -93,7 +93,7 @@ load '../lib/common'
   [ "$(echo "$output" | tr -d ' ')" -gt 0 ]
 }
 
-@test "l'agent-sandbox lance boiste-agent motd sans erreur" {
-  run ssh_sandbox 'BOISTE_LANG=fr boiste-agent motd'
+@test "l'agent-sandbox lance la-boiste-agent motd sans erreur" {
+  run ssh_sandbox 'BOISTE_LANG=fr la-boiste-agent motd'
   [ "$status" -eq 0 ]
 }

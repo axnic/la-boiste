@@ -1,6 +1,6 @@
 # Tutoriel : du clone à une première session SSH
 
-Ce tutoriel mène du dépôt cloné à une session SSH ouverte dans l'agent-sandbox, avec un `boiste status` lu ligne par ligne.
+Ce tutoriel mène du dépôt cloné à une session SSH ouverte dans l'agent-sandbox, avec un `la-boiste status` lu ligne par ligne.
 
 L'agent-sandbox est le conteneur Docker où travaille l'agent de code. L'hôte est votre machine. Les commandes ci-dessous se lancent sur l'hôte, sauf mention contraire.
 
@@ -15,28 +15,28 @@ Il faut :
 - Docker qui répond (OrbStack, par exemple) ;
 - `mise` installé ;
 - un agent SSH avec au moins une clé chargée. Pour le vérifier : `ssh-add -L` affiche une ligne ;
-- le dépôt cloné : `git clone <url-du-dépôt> boiste`.
+- le dépôt cloné : `git clone <url-du-dépôt> la-boiste`.
 
 ## 1. Installer les outils et construire les binaires
 
 Dans le dossier du dépôt :
 
 ```sh
-cd boiste
+cd la-boiste
 mise trust
 mise install
 mise run build
 ```
 
-La tâche `build` crée deux binaires : `bin/boiste` (le CLI de l'hôte) et `bin/boiste-agent` (le CLI de l'agent-sandbox).
+La tâche `build` crée deux binaires : `bin/la-boiste` (le CLI de l'hôte) et `bin/la-boiste-agent` (le CLI de l'agent-sandbox).
 
 Vérifiez que le premier existe :
 
 ```sh
-ls bin/boiste
+ls bin/la-boiste
 ```
 
-La commande affiche `bin/boiste`.
+La commande affiche `bin/la-boiste`.
 
 ## 2. Préparer l'hôte
 
@@ -56,7 +56,7 @@ Cette tâche lance les étapes ci-dessous. Le fichier de tâches ne fixe pas leu
 Le message suivant s'affiche avant `image:build`, qui tourne après lui :
 
 ```text
-Installation done. Next: bin/boiste up
+Installation done. Next: bin/la-boiste up
 ```
 
 La construction des images (`image:build`) vient donc après ce message.
@@ -66,13 +66,13 @@ Chaque étape peut être relancée sans risque : ce qui existe est gardé.
 ## 3. Démarrer l'agent-sandbox
 
 ```sh
-bin/boiste up
+bin/la-boiste up
 ```
 
 Les images sont déjà construites par `mise run install`. La commande se termine par :
 
 ```text
-└─ Pour vérifier : boiste status.
+└─ Pour vérifier : la-boiste status.
 ```
 
 Si elle échoue, lis le message au-dessus du résumé. Le journal du superviseur est dans `~/.local/state/boiste/supervisor.log`.
@@ -80,7 +80,7 @@ Si elle échoue, lis le message au-dessus du résumé. Le journal du superviseur
 ## 4. Lire l'état
 
 ```sh
-bin/boiste status
+bin/la-boiste status
 ```
 
 Le superviseur répond. Vous lisez une ligne par contrôle :
@@ -91,18 +91,18 @@ Le superviseur répond. Vous lisez une ligne par contrôle :
 ✓  registry        en marche
 –  relais          aucun port relayé
 ✓  inactivité      arrêt dans 29m50s sans session
-✓  boiste-agent    répond
+✓  la-boiste-agent    répond
 –  vMCP            aucun MCP relié
 ✓  registre        zot registry:5000 joignable, authentification requise
 ✓  BuildKit        buildkit:1234
-✓  Claude MCP      boiste connecté
+✓  Claude MCP      la-boiste connecté
 ```
 
 La dernière ligne, `Claude MCP`, dépend de Claude dans l'agent-sandbox : voir [le statut](../reference/statut.md).
 
-Le vMCP est un service qui regroupe vos serveurs MCP. Tant que vous n'avez relié aucun serveur MCP, ce service ne démarre pas. La ligne `vMCP` est donc `–` (sautée) avec `aucun MCP relié`. Ce n'est pas une erreur : `boiste status` ne sort pas en code 1 pour cette ligne. Pour la corriger, reliez un serveur : [Exposer ses MCP à l'agent-sandbox](../how-to/mcp.md).
+Le vMCP est un service qui regroupe vos serveurs MCP. Tant que vous n'avez relié aucun serveur MCP, ce service ne démarre pas. La ligne `vMCP` est donc `–` (sautée) avec `aucun MCP relié`. Ce n'est pas une erreur : `la-boiste status` ne sort pas en code 1 pour cette ligne. Pour la corriger, reliez un serveur : [Exposer ses MCP à l'agent-sandbox](../how-to/mcp.md).
 
-Si vous lisez `Superviseur arrêté : lancer boiste up.`, l'étape 3 n'a pas abouti.
+Si vous lisez `Superviseur arrêté : lancer la-boiste up.`, l'étape 3 n'a pas abouti.
 
 ## 5. Ouvrir la session SSH
 
@@ -112,9 +112,9 @@ ssh boiste
 
 Que se passe-t-il ?
 
-1. `boiste ssh` vérifie votre certificat SSH.
+1. `la-boiste ssh` vérifie votre certificat SSH.
 2. Il ouvre une session sur le superviseur.
-3. Le superviseur démarre l'agent-sandbox si besoin. Dans ce cas, `boiste ssh` affiche deux étapes sur stderr, chacune avec un spinner : `Démarrage de l'agent-sandbox`, puis `Attente de sshd`. Si l'agent-sandbox tourne déjà, rien ne s'affiche.
+3. Le superviseur démarre l'agent-sandbox si besoin. Dans ce cas, `la-boiste ssh` affiche deux étapes sur stderr, chacune avec un spinner : `Démarrage de l'agent-sandbox`, puis `Attente de sshd`. Si l'agent-sandbox tourne déjà, rien ne s'affiche.
 4. La connexion est relayée vers sshd.
 
 Vous voyez la bannière d'accueil, avec la ligne :
@@ -132,7 +132,7 @@ Laissez cette session ouverte.
 Ouvrez un second terminal sur l'hôte :
 
 ```sh
-bin/boiste status
+bin/la-boiste status
 ```
 
 La ligne `superviseur` indique `1 session(s) ouverte(s)`. La ligne `inactivité` indique `1 session(s) ouverte(s) : pas d'arrêt`.
@@ -147,10 +147,10 @@ exit
 
 Si plus aucune session ne reste, l'agent-sandbox s'arrête seule après 30 minutes sans activité. Pour changer ce délai : [Régler le délai d'inactivité](../how-to/delai-d-inactivite.md).
 
-Pour tout arrêter tout de suite : `bin/boiste down`.
+Pour tout arrêter tout de suite : `bin/la-boiste down`.
 
 ## Pour aller plus loin
 
 - [Exposer ses MCP à l'agent-sandbox](../how-to/mcp.md)
 - [Diagnostiquer un problème](../how-to/diagnostiquer.md)
-- [Mettre à jour boiste](../how-to/mettre-a-jour.md)
+- [Mettre à jour la-boiste](../how-to/mettre-a-jour.md)

@@ -6,7 +6,7 @@ The agent-sandbox is the container where coding agents work. It has no credentia
 
 A coding agent is useful if it acts: reading code, building, pushing, calling tools. It is risky for the same reason.
 
-The *boiste* does not watch the agent. The *boiste* reduces what it owns.
+The *la-boiste* does not watch the agent. The *la-boiste* reduces what it owns.
 
 The agent-sandbox has no `gcloud`, no GitLab token, no host Docker socket, no private key.
 
@@ -18,7 +18,7 @@ Each power is a separate component that the owner links: an MCP linked to the vM
 - Claude Code and development tools, installed with `mise` at the versions pinned in the `Dockerfile`: `claude`, `node`, `fzf`, `kubectl`, `gitleaks`, `rtk`, `crane`, `helm`, `gh`.
 - `git`, `curl`, `jq`, `zsh`.
 - The `docker` client and `buildx`. `docker` talks to the agent's [Docker daemon](../composants/docker.md), never to the host's. Images are built by [buildkit](../composants/buildkit.md).
-- The `boiste-agent` binary ([agent-sandbox CLI](cli-agent-sandbox.md)). Its gRPC server (`boiste-agent _ serve`) runs next to sshd, under the `boiste-agent` system user.
+- The `la-boiste-agent` binary ([agent-sandbox CLI](cli-agent-sandbox.md)). Its gRPC server (`la-boiste-agent _ serve`) runs next to sshd, under the `la-boiste-agent` system user.
 - The managed Claude profile, in `/etc/claude-code`: a single MCP server (the vMCP) and a `CLAUDE.md`.
 - The owner's dotfiles repository, if they registered one.
 
@@ -30,7 +30,7 @@ The volumes and their role are in the [compose reference](../../reference/compos
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `root`             | the entrypoint and sshd                                                                                                 |
 | `agent` (uid 1000) | the login user. Its shell is zsh. It owns `~/work` and `~/.claude`                                                      |
-| `boiste-agent`     | system user, no shell. It runs `boiste-agent _ serve`. Its only capability is `CHOWN`: it gives the CLI its certificate |
+| `la-boiste-agent`     | system user, no shell. It runs `la-boiste-agent _ serve`. Its only capability is `CHOWN`: it gives the CLI its certificate |
 
 ## Container rights
 
@@ -51,7 +51,7 @@ SSH access is by certificate only, on the host loopback.
 - sshd only trusts the host's SSH CA (`TrustedUserCAKeys /etc/ssh/boiste-ca.pub`).
 - Only the `agent` user can log in (`AllowUsers agent`). Root is refused. Passwords are refused.
 - The agent-sandbox only receives the public half of the CA, read-only.
-- The certificate lasts 365 days. `boiste ssh` checks it. `mise run ssh:certificate:renew` renews it.
+- The certificate lasts 365 days. `la-boiste ssh` checks it. `mise run ssh:certificate:renew` renews it.
 - Agent forwarding (`AllowAgentForwarding`) and TCP port forwarding (`AllowTcpForwarding`) are allowed. The port relay needs them.
 
 The port is published by [guard](../composants/guard.md), not by the agent-sandbox.
@@ -66,7 +66,7 @@ The ssh block does not name an agent. ssh uses the one in `$SSH_AUTH_SOCK` and f
 
 A fixed link, `~/.ssh/agent.sock`, points to the agent of the open session (the `/etc/ssh/sshrc` file maintains it). Processes that live longer than a session use it. This link contains no key. It is dead when the connection that created it closes, until the next connection.
 
-boiste does not configure git. The git config lives in the `git-config` volume (`~/.config/git`): it survives the recreations. You set it through your dotfiles or directly in the agent-sandbox: see [Configure git in the agent-sandbox](../../how-to/identite-git.md). No signing key is set. If `user.name` or `user.email` is empty, the banner says so (`▲ git`).
+la-boiste does not configure git. The git config lives in the `git-config` volume (`~/.config/git`): it survives the recreations. You set it through your dotfiles or directly in the agent-sandbox: see [Configure git in the agent-sandbox](../../how-to/identite-git.md). No signing key is set. If `user.name` or `user.email` is empty, the banner says so (`▲ git`).
 
 ## Startup
 
@@ -75,9 +75,9 @@ At startup, the entrypoint (root) does, in order:
 1. gives `~/work`, `~/.claude` and the folders of `BOISTE_CLIENT_DIRS` to the `agent` user;
 2. keeps the sshd host key on the `ssh-hostkeys` volume and prepares the environment of ssh sessions;
 3. restores the `machine-id` kept on that volume;
-4. creates the `buildx` builder `boiste`;
-5. copies the gRPC CA key for `boiste-agent`;
-6. starts `boiste-agent _ serve` in the background;
+4. creates the `buildx` builder `la-boiste`;
+5. copies the gRPC CA key for `la-boiste-agent`;
+6. starts `la-boiste-agent _ serve` in the background;
 7. starts sshd in the foreground.
 
 A preparation step that fails does not stop the startup.
@@ -86,7 +86,7 @@ The container health check verifies that sshd is listening and that a default ro
 
 ## The shell and dotfiles
 
-The login shell is zsh. The image provides a minimal configuration: `/etc/zsh/zshenv`, `/etc/zsh/zshrc` (PATH, `mise`, history, prompt) and an empty `~/.zshrc`. The `zshrc` displays the `boiste-agent motd` banner on every interactive session.
+The login shell is zsh. The image provides a minimal configuration: `/etc/zsh/zshenv`, `/etc/zsh/zshrc` (PATH, `mise`, history, prompt) and an empty `~/.zshrc`. The `zshrc` displays the `la-boiste-agent motd` banner on every interactive session.
 
 A dotfiles repository is imported **at image build time**, not at startup. The `DOTFILES_REPO` variable of the `.env` file designates it. The repository is cloned by `mise bootstrap --only dotfiles,tools`: its files are deployed and its tools installed. A private repository over ssh is cloned by the host SSH agent, forwarded at build time. See [Apply dotfiles](../../how-to/dotfiles.md).
 

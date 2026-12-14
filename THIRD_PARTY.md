@@ -1,8 +1,8 @@
 # Logiciels tiers
 
-Ce fichier liste les logiciels tiers dont boiste dépend ou qu'il embarque, avec leur licence, pour permettre de vérifier la conformité des licences.
+Ce fichier liste les logiciels tiers dont la-boiste dépend ou qu'il embarque, avec leur licence, pour permettre de vérifier la conformité des licences.
 
-Le projet boiste lui-même est sous licence MIT (voir `LICENSE`).
+Le projet la-boiste lui-même est sous licence MIT (voir `LICENSE`).
 
 Important : l'image `agent-sandbox` (et les autres images du `compose.yaml`) est construite par l'utilisateur sur sa propre machine. Ce dépôt ne distribue aucune image ni aucun binaire tiers : il ne contient que les instructions pour les récupérer. Les obligations de redistribution (si vous publiez une image construite) incombent à celui qui la publie.
 
@@ -10,7 +10,7 @@ Les mentions « (à vérifier) » signalent une licence qui n'a pas pu être con
 
 ## 1. Modules Go
 
-Source : `go.mod` et `go.sum`, licences lues dans le cache de modules (`go env GOMODCACHE`). Ces modules sont compilés dans les binaires `boiste` et `boiste-agent`.
+Source : `go.mod` et `go.sum`, licences lues dans le cache de modules (`go env GOMODCACHE`). Ces modules sont compilés dans les binaires `la-boiste` et `la-boiste-agent`.
 
 | Module                            | Version | Type                     | Licence      | Source                               |
 | --------------------------------- | ------- | ------------------------ | ------------ | ------------------------------------ |

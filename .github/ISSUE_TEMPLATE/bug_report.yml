@@ -1,19 +1,19 @@
 name: Bug report
-description: Report unexpected or incorrect boiste behavior
+description: Report unexpected or incorrect la-boiste behavior
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
         Redact tokens, API keys and credentials from everything you paste below
-        (logs, `boiste status` output, environment variables, config files).
+        (logs, `la-boiste status` output, environment variables, config files).
         Security vulnerabilities go through a
         [private advisory](https://github.com/axnic/la-boiste/security/advisories/new), not here.
   - type: input
     id: version
     attributes:
-      label: boiste version
-      description: Output of `boiste --version`, if available.
+      label: la-boiste version
+      description: Output of `la-boiste --version`, if available.
     validations:
       required: false
   - type: input
@@ -35,8 +35,8 @@ body:
     attributes:
       label: Component
       options:
-        - boiste (host CLI)
-        - boiste-agent (inside the sandbox)
+        - la-boiste (host CLI)
+        - la-boiste-agent (inside the sandbox)
         - Not sure
     validations:
       required: true
@@ -63,7 +63,7 @@ body:
   - type: textarea
     id: status
     attributes:
-      label: Output of `boiste status`
+      label: Output of `la-boiste status`
       description: Tokens redacted.
       render: text
     validations:

@@ -12,7 +12,7 @@ The vMCP is the boundary. The agent-sandbox only sees one URL: `http://vmcp:4483
 
 The vMCP is the `thv vmcp` server from ToolHive, in version v0.68.0 (image `images/vmcp`). It has no published port. It is reachable on the compose network only.
 
-The coding agent has no other MCP configuration. The managed file `/etc/claude-code/managed-mcp.json` declares a single server, `boiste`, which points to this URL. It is read-only for the agent.
+The coding agent has no other MCP configuration. The managed file `/etc/claude-code/managed-mcp.json` declares a single server, `la-boiste`, which points to this URL. It is read-only for the agent.
 
 ## How it works
 
@@ -24,7 +24,7 @@ Only `url` entries are linked. A stdio entry is not a network service: you must 
 
 The vMCP reaches each backend through `host.docker.internal`. It is not in the [guard](guard.md) network namespace. It therefore reaches what `guard` denies to the agent-sandbox. That is why it is the only path.
 
-The vMCP exposes a health check of its backends: `/api/backends/health`. The [supervisor](superviseur.md) reads it (hence `boiste status`). `boiste-agent` also probes the vMCP (hence `boiste-agent status`).
+The vMCP exposes a health check of its backends: `/api/backends/health`. The [supervisor](superviseur.md) reads it (hence `la-boiste status`). `la-boiste-agent` also probes the vMCP (hence `la-boiste-agent status`).
 
 ### A recreation on every change
 
@@ -34,7 +34,7 @@ The recreation waits until no SSH session is open. When it happens, it cuts the 
 
 - With no open ssh session, the recreation is immediate.
 - With an open session, it happens at the first round without a session (a round lasts 15 seconds).
-- Without a supervisor, nothing is sent. The next `boiste up` recreates the vMCP.
+- Without a supervisor, nothing is sent. The next `la-boiste up` recreates the vMCP.
 
 A freshly linked backend may show as KO while the vMCP starts. The next round fixes it.
 
@@ -44,14 +44,14 @@ The `vmcp` service only starts if `vmcp.yaml` exists. This file only exists if t
 
 When the last backend is removed, `vmcp.yaml` keeps the built-in backend (`builtin`, the `mcp-boiste` service): the vMCP stays up, and Claude connects without `mcp add`.
 
-Without a supervisor, the running `vmcp` container is not stopped. It is stopped at the next shutdown (`boiste down`, or idle).
+Without a supervisor, the running `vmcp` container is not stopped. It is stopped at the next shutdown (`la-boiste down`, or idle).
 
-While there is no backend, the `vMCP` check of `boiste status` is skipped (`no MCP linked`), not KO. The `boiste-agent status` probe shows `✗ unreachable on vmcp:4483`.
+While there is no backend, the `vMCP` check of `la-boiste status` is skipped (`no MCP linked`), not KO. The `la-boiste-agent status` probe shows `✗ unreachable on vmcp:4483`.
 
 ## What it does not do, and why
 
 - **It does not authenticate its callers.** `vmcp.yaml` declares `incomingAuth: anonymous`. Any process of the agent-sandbox can call the linked MCPs. So can anything on the compose network. The boundary is the list of linked backends. It is a known and intended risk.
-- It filters neither tools nor rights. The owner chooses their MCPs and their rights (for example a read-only Kubernetes MCP). The *boiste* does not manage rights.
+- It filters neither tools nor rights. The owner chooses their MCPs and their rights (for example a read-only Kubernetes MCP). The *la-boiste* does not manage rights.
 - It has no audit log, no Docker socket, and no published port.
 - It does not start the MCPs. They run on the host, started by the owner. A failing backend is reported, never restarted.
 - The identity behind an MCP (sessions, tokens) is the owner's.
@@ -79,7 +79,7 @@ flowchart LR
   mcpjson["mcp.json (host)"] -->|"mcp add, mcp remove"| vmcpyaml["vmcp.yaml"]
   vmcpyaml -->|"the supervisor recreates vmcp"| vmcp
   sup["supervisor (host)"] -->|"compose exec in the agent-sandbox"| health["curl vmcp:4483/api/backends/health"]
-  health --> status["boiste status"]
+  health --> status["la-boiste status"]
 ```
 
 The sequence diagram of `mcp add` is in [Interactions](../interactions.md#an-mcp-added-boiste-mcp-add).

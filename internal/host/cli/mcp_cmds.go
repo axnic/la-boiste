@@ -16,7 +16,7 @@ import (
 	"github.com/axnic/la-boiste/internal/ui"
 )
 
-// The commands of `boiste mcp`: add, list and remove. They run on the host and only call the logic packages. A backend
+// The commands of `la-boiste mcp`: add, list and remove. They run on the host and only call the logic packages. A backend
 // change recreates the vMCP service with compose.
 
 // defaultVMCPImage is the vMCP image in which thv validates vmcp.yaml. BOISTE_VMCP_IMAGE replaces it (the e2e suite
@@ -100,7 +100,7 @@ func rowHint(r mcp.Row) string {
 	return r.URL
 }
 
-// McpList is `boiste mcp list`: the entries of mcp.json with their state, then the count. It changes nothing.
+// McpList is `la-boiste mcp list`: the entries of mcp.json with their state, then the count. It changes nothing.
 type McpList struct{}
 
 // Run prints each entry with its state, the summary last.
@@ -125,7 +125,7 @@ func (c *McpList) Run(app *clirun.App) error {
 	return nil
 }
 
-// McpAdd is `boiste mcp add <nom> <url>`.
+// McpAdd is `la-boiste mcp add <nom> <url>`.
 type McpAdd struct {
 	Name string
 	URL  string
@@ -145,7 +145,7 @@ func (c *McpAdd) Run(app *clirun.App) error {
 	return nil
 }
 
-// McpRemove is `boiste mcp remove <nom>`.
+// McpRemove is `la-boiste mcp remove <nom>`.
 type McpRemove struct {
 	Name string
 }
@@ -218,7 +218,7 @@ func actionErr(action string, err error) error {
 		return err
 	}
 
-	return fmt.Errorf("%s", i18n.Sprintf("%s: %s", action, strings.TrimPrefix(err.Error(), "boiste: ")))
+	return fmt.Errorf("%s", i18n.Sprintf("%s: %s", action, strings.TrimPrefix(err.Error(), "la-boiste: ")))
 }
 
 // endFailed ends the envelope of a sub-command whose step failed: the line of err in ✗ unless a step has printed it,

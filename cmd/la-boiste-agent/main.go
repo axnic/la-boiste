@@ -1,4 +1,4 @@
-// Command boiste-agent is the command line of the agent-sandbox: the image carries it, and the host runs boiste.
+// Command la-boiste-agent is the command line of the agent-sandbox: the image carries it, and the host runs la-boiste.
 // It parses the command line and exits with the code of cli.RunAgent.
 package main
 

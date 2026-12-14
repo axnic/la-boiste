@@ -1,6 +1,6 @@
 # Agent agent-sandbox: sshd + Claude Code + zsh + mise + docker CLI/buildx (BuildKit sidecar). No personal
 # configuration and no credentials: MCP servers come from the vMCP.
-# A client connects to it over SSH (boiste alias, 127.0.0.1:2222, user `agent`).
+# A client connects to it over SSH (la-boiste alias, 127.0.0.1:2222, user `agent`).
 # trixie: rtk needs glibc >= 2.39 (bookworm has 2.36).
 
 # Build stage: the agent-sandbox's binary. Pinned by digest to golang 1.26.12 (go.mod: go 1.26.0; the patch must be
@@ -13,7 +13,7 @@ COPY go.mod go.sum ./
 COPY cmd/ cmd/
 COPY internal/ internal/
 COPY pkg/ pkg/
-RUN CGO_ENABLED=0 go build -trimpath -o /out/boiste-agent ./cmd/boiste-agent
+RUN CGO_ENABLED=0 go build -trimpath -o /out/la-boiste-agent ./cmd/la-boiste-agent
 
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
@@ -86,7 +86,7 @@ RUN mkdir -p ~/.config/mise \
 
 # claude, from its npm package, with the node of mise. Its binary is native: it runs without node, but npm 11 needs the
 # approval of its install script, which copies that binary in place. The path is BOISTE_CLAUDE,
-# the probe of boiste-agent reads it (internal/agent), and boiste-agent runs without a writable home, so no shim.
+# the probe of la-boiste-agent reads it (internal/agent), and boiste-agent runs without a writable home, so no shim.
 RUN npm install --prefix /runtimes/claude --no-audit --no-fund @anthropic-ai/claude-code@${CLAUDE_VERSION} \
  && npm install-scripts approve @anthropic-ai/claude-code --prefix /runtimes/claude \
  && test -x /runtimes/claude/node_modules/@anthropic-ai/claude-code/bin/claude.exe
@@ -104,12 +104,12 @@ RUN sed -i '1i . /etc/boiste-agent.sh' /etc/bash.bashrc
 #   /etc/claude-code (managed Claude config, built from usr/share/boiste/profile (see the RUN below): the vMCP as the only MCP
 #   server, every claude.ai connector but Slack denied, managed skills in .claude/skills; root-owned, the
 #   agent-sandbox cannot change it),
-#   /usr/local/bin (boiste-agent from the build stage, the shell MOTD). The host's boiste is not in the image.
-COPY --from=build /out/boiste-agent /usr/local/bin/boiste-agent
-# zsh completion of boiste-agent in the vendor directory of Debian zsh: /etc/zsh/zshrc runs compinit, and that file is
+#   /usr/local/bin (la-boiste-agent from the build stage, the shell MOTD). The host's la-boiste is not in the image.
+COPY --from=build /out/la-boiste-agent /usr/local/bin/la-boiste-agent
+# zsh completion of la-boiste-agent in the vendor directory of Debian zsh: /etc/zsh/zshrc runs compinit, and that file is
 # read whatever ~/.zshrc holds, so the dotfiles that replace ~/.zshrc keep it.
 RUN mkdir -p /usr/share/zsh/vendor-completions \
- && /usr/local/bin/boiste-agent completion zsh > /usr/share/zsh/vendor-completions/_boiste-agent
+ && /usr/local/bin/la-boiste-agent completion zsh > /usr/share/zsh/vendor-completions/_la-boiste-agent
 COPY images/agent-sandbox/fs/ /
 # The managed Claude profile, at build (it was written at each start): CLAUDE.md, beside the managed-mcp.json that fs/ already
 # holds. The grep refuses a CLAUDE.md that mentions the Orca skills. The dotfiles bring the Claude settings, not the image.

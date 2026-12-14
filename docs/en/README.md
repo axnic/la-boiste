@@ -1,4 +1,4 @@
-# The *boiste* documentation
+# The *la-boiste* documentation
 
 This page is the index of the English documentation.
 
@@ -24,14 +24,14 @@ The documentation follows [Diátaxis](https://diataxis.fr/): one document, one t
 - [Renew the SSH certificate](how-to/certificat-ssh.md)
 - [Open on the host a server started in the agent-sandbox](how-to/relais-de-ports.md)
 - [Set the idle timeout](how-to/delai-d-inactivite.md)
-- [Update the *boiste*](how-to/mettre-a-jour.md)
+- [Update the *la-boiste*](how-to/mettre-a-jour.md)
 - [Reset and uninstall](how-to/remise-a-zero-et-desinstallation.md)
 - [Diagnose a problem](how-to/diagnostiquer.md)
 
 ## Look up a value
 
-- [User CLI (`boiste`)](reference/cli-utilisateur.md)
-- [Agent-sandbox CLI (`boiste-agent`)](reference/cli-agent-sandbox.md)
+- [User CLI (`la-boiste`)](reference/cli-utilisateur.md)
+- [Agent-sandbox CLI (`la-boiste-agent`)](reference/cli-agent-sandbox.md)
 - [mise tasks](reference/taches-mise.md)
 - [Environment variables](reference/variables-d-environnement.md)
 - [compose.yaml](reference/compose.md)

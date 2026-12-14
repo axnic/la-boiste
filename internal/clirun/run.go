@@ -108,11 +108,11 @@ func Execute(root *cobra.Command, args []string, env store.Env) int {
 	return 1
 }
 
-// printErr writes err as one line on w, prefixed with the name of the binary unless the message already starts with "boiste"
+// printErr writes err as one line on w, prefixed with the name of the binary unless the message already starts with "la-boiste"
 // (mcp, wake and up write their own).
 func printErr(w io.Writer, name string, err error) {
 	msg := err.Error()
-	if !strings.HasPrefix(msg, "boiste") {
+	if !strings.HasPrefix(msg, "la-boiste") {
 		msg = name + ": " + msg
 	}
 
@@ -139,7 +139,7 @@ func buildApp(env store.Env) (*App, error) {
 	return &App{UI: ui.New(env.Stdout), Paths: paths, Env: env}, nil
 }
 
-// NewRoot is the root command of a binary: no arguments of its own, and no completion command of cobra's (boiste has
+// NewRoot is the root command of a binary: no arguments of its own, and no completion command of cobra's (la-boiste has
 // its own, see the completion command). desc is the translated description.
 func NewRoot(name, desc string) *cobra.Command {
 	root := Group(name, desc)

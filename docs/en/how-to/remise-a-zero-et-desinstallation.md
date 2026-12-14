@@ -1,24 +1,24 @@
 # Reset and uninstall
 
-This page explains what `boiste down` keeps, how to reset the agent-sandbox, and how to remove the *boiste* with `mise run uninstall`.
+This page explains what `la-boiste down` keeps, how to reset the agent-sandbox, and how to remove the *la-boiste* with `mise run uninstall`.
 
 Related pages: [the state files](../reference/fichiers-d-etat.md), [the compose file](../reference/compose.md), [update](mettre-a-jour.md).
 
 ## What is stored where
 
-| Data                                         | Where                                        | Kept by `boiste down` |
+| Data                                         | Where                                        | Kept by `la-boiste down` |
 | -------------------------------------------- | -------------------------------------------- | --------------------- |
 | Agent repositories and worktrees             | volume `agent-work` (`/home/agent/work`)     | yes                   |
 | Claude login, settings, history              | volume `claude-home` (`/home/agent/.claude`) | yes                   |
 | sshd host key and machine identity           | volume `ssh-hostkeys`                        | yes                   |
 | zot cache                                    | volume `registry-data`                       | yes                   |
 | BuildKit cache                               | volume `buildkit-cache`                      | yes                   |
-| *boiste* config, zot tokens, personal tokens | `~/.config/boiste`                           | yes (on the host)     |
+| *la-boiste* config, zot tokens, personal tokens | `~/.config/boiste`                           | yes (on the host)     |
 | Sockets, logs, CAs, certificates             | `~/.local/state/boiste`                      | yes (on the host)     |
 | Git config of the agent                      | volume `git-config` (`/home/agent/.config/git`) | yes                |
 | Dotfiles repository                          | `.env` of the repository                     | yes                   |
 
-`boiste down` stops the supervisor, then shuts down all the services of the project: agent-sandbox, vMCP (if present), `guard`, `registry` and `buildkit`. No volume is deleted.
+`la-boiste down` stops the supervisor, then shuts down all the services of the project: agent-sandbox, vMCP (if present), `guard`, `registry` and `buildkit`. No volume is deleted.
 
 No host secret is in the agent-sandbox: no registry token, no SSH private key. The key of the gRPC CA is not readable by the agent. The zot tokens (`credentials.json`) are only mounted in the `registry` service.
 
@@ -30,7 +30,7 @@ This command deletes the project volumes: agent repositories, Claude login, host
 docker compose down -v
 ```
 
-Run it from the repository, after `boiste down`. Then `boiste up` recreates everything. You must log in to Claude again, and the host key changes: your SSH client flags it.
+Run it from the repository, after `la-boiste down`. Then `la-boiste up` recreates everything. You must log in to Claude again, and the host key changes: your SSH client flags it.
 
 ## Uninstall
 

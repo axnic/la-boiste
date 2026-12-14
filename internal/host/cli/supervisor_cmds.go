@@ -65,12 +65,12 @@ const (
 // vmcpService is the compose service of the vMCP.
 const vmcpService = "vmcp"
 
-// Supervisor is `boiste supervisor`: the supervisor of the agent-sandbox, which runs on the host. Only its detached start uses it,
+// Supervisor is `la-boiste supervisor`: the supervisor of the agent-sandbox, which runs on the host. Only its detached start uses it,
 
-// SupervisorRun is `boiste supervisor run`: the loop of the detached supervisor. Its exit code is the one of supervisor.Run.
+// SupervisorRun is `la-boiste supervisor run`: the loop of the detached supervisor. Its exit code is the one of supervisor.Run.
 type SupervisorRun struct{}
 
-// Run is `boiste supervisor run`. It has no screen: its messages and its errors are timestamped lines on stderr, which the
+// Run is `la-boiste supervisor run`. It has no screen: its messages and its errors are timestamped lines on stderr, which the
 // detached start sends to supervisor.log. A non-zero exit is an ExitStatusError, without a message.
 func (*SupervisorRun) Run(app *clirun.App) error {
 	logf := supervisorLog(app.Env.Stderr)
@@ -133,7 +133,7 @@ func (*SupervisorRun) Run(app *clirun.App) error {
 		InSandbox:   dc.Exec,
 		InSandboxAs: dc.ExecAs,
 		Probe: func(ctx context.Context) ([]*rpc.Check, error) {
-			// Fresh: the supervisor and boiste status must see a change (an mcp add, a stopped vMCP) at once.
+			// Fresh: the supervisor and la-boiste status must see a change (an mcp add, a stopped vMCP) at once.
 			return rpc.AgentChecks(ctx, agentTLS, true)
 		},
 		Forward: forward,

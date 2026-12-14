@@ -1,8 +1,8 @@
-# Interface: `boiste-agent motd`
+# Interface: `la-boiste-agent motd`
 
-This sheet describes the banner that `boiste-agent motd` writes each time an interactive session opens in the agent-sandbox.
+This sheet describes the banner that `la-boiste-agent motd` writes each time an interactive session opens in the agent-sandbox.
 
-Location: agent-sandbox. Title: `Welcome to` / `the boiste agent-sandbox`. The banner is always in color and never makes the login fail (code 0).
+Location: agent-sandbox. Title: `Welcome to` / `the la-boiste agent-sandbox`. The banner is always in color and never makes the login fail (code 0).
 
 Related pages: [common rules](../ux.md), [command](../cli-agent-sandbox.md#motd), [check lines](../statut.md).
 
@@ -26,7 +26,7 @@ The agent server answers and all checks are `✓`.
 
 ```text
    ⣇⡀ ⢀⡀ ⠄ ⢀⣀ ⣰⡀ ⢀⡀   │ Welcome to
-   ⠧⠜ ⠣⠜ ⠇ ⠭⠕ ⠘⠤ ⠣⠭   │ the boiste agent-sandbox
+   ⠧⠜ ⠣⠜ ⠇ ⠭⠕ ⠘⠤ ⠣⠭   │ the la-boiste agent-sandbox
 ┌─────────────────────┘
 │
 ●  User            agent@boiste
@@ -35,7 +35,7 @@ The agent server answers and all checks are `✓`.
 ✓  MCP memex       1 tool(s)
 ✓  registry        zot registry:5000 (read only)
 ✓  BuildKit        buildkit:1234
-✓  Claude MCP      boiste connected
+✓  Claude MCP      la-boiste connected
 │
 ●  Disk (~/work)   12.3G used, 40.1G free
 │                  ━━━━━━━━━━━━━━━━━━━━  / 52.4G
@@ -72,7 +72,7 @@ The server is not started, or the CLI certificate is missing. A single check lin
 
 Unknown option or argument: cobra usage message, outside the envelope, stderr, code 2.
 
-`boiste motd` does not exist: on the host, `motd` is an unknown command (code 2). `boiste-agent motd` run on the host shows view V3.
+`la-boiste motd` does not exist: on the host, `motd` is an unknown command (code 2). `la-boiste-agent motd` run on the host shows view V3.
 
 ## Transitions
 

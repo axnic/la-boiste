@@ -1,8 +1,8 @@
-# Interface : `boiste mcp`
+# Interface : `la-boiste mcp`
 
-Cette fiche décrit ce que `boiste mcp list`, `mcp add` et `mcp remove` écrivent à l'écran.
+Cette fiche décrit ce que `la-boiste mcp list`, `mcp add` et `mcp remove` écrivent à l'écran.
 
-Lieu : hôte. Aucune de ces commandes ne pose de question. `boiste mcp` seul affiche l'aide du groupe.
+Lieu : hôte. Aucune de ces commandes ne pose de question. `la-boiste mcp` seul affiche l'aide du groupe.
 
 Pages liées : [règles communes](../ux.md), [commandes](../cli-utilisateur.md#mcp), [exposer ses MCP](../../how-to/mcp.md), [vMCP](../../explanation/composants/vmcp.md).
 
@@ -39,7 +39,7 @@ Code 0. Si `mcp.json` ne se lit pas : une ligne `✗` avec la cause, puis `└�
 
 ## mcp add
 
-`boiste mcp add <nom> <url>`. Titre : `Ajout` / `d'un serveur MCP`.
+`la-boiste mcp add <nom> <url>`. Titre : `Ajout` / `d'un serveur MCP`.
 
 Lignes, dans l'ordre :
 
@@ -59,11 +59,11 @@ Résumé : `└─ <nom> relié au vMCP.`
 
 Résumé d'échec : `└─ ✗ mcp add a échoué : voir ci-dessus.` Code 1.
 
-Si l'image manque, la ligne de validation est refusée avec `image <image> absente : lancer mise run image:build`. La validation utilise l'image `boiste-vmcp:0.68.0`, que `mise run install` construit (tâche `image:build`), puis `boiste up` reconstruit (voir [cli-utilisateur.md](../cli-utilisateur.md#mcp)).
+Si l'image manque, la ligne de validation est refusée avec `image <image> absente : lancer mise run image:build`. La validation utilise l'image `boiste-vmcp:0.68.0`, que `mise run install` construit (tâche `image:build`), puis `la-boiste up` reconstruit (voir [cli-utilisateur.md](../cli-utilisateur.md#mcp)).
 
 ## mcp remove
 
-`boiste mcp remove <nom>`. Titre : `Retrait` / `d'un serveur MCP`. Les lignes sont celles de `mcp add`, avec `Écriture de mcp.json : <nom> retiré`, ou `<nom> retiré, aucun serveur MCP relié` pour le dernier. Sans backend restant, la ligne de validation n'est pas écrite.
+`la-boiste mcp remove <nom>`. Titre : `Retrait` / `d'un serveur MCP`. Les lignes sont celles de `mcp add`, avec `Écriture de mcp.json : <nom> retiré`, ou `<nom> retiré, aucun serveur MCP relié` pour le dernier. Sans backend restant, la ligne de validation n'est pas écrite.
 
 Résumé : `└─ <nom> retiré.` Pour le dernier backend : `└─ <nom> retiré. Aucun serveur MCP relié : le vMCP garde son backend intégré.` Le superviseur recrée alors le service `vmcp` (voir [cli-utilisateur.md](../cli-utilisateur.md#mcp)).
 

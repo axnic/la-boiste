@@ -1,10 +1,10 @@
-# Interface : `boiste up`
+# Interface : `la-boiste up`
 
-Cette fiche décrit ce que `boiste up` écrit à l'écran, vue par vue.
+Cette fiche décrit ce que `la-boiste up` écrit à l'écran, vue par vue.
 
 Lieu : hôte. Titre : `Démarrage de` / `l'agent-sandbox`, ou `Mise à jour de` / `l'agent-sandbox` avec `--upgrade`.
 
-Pages liées : [règles communes](../ux.md), [options et codes de sortie](../cli-utilisateur.md#up), [mettre à jour boiste](../../how-to/mettre-a-jour.md).
+Pages liées : [règles communes](../ux.md), [options et codes de sortie](../cli-utilisateur.md#up), [mettre à jour la-boiste](../../how-to/mettre-a-jour.md).
 
 ## Étapes
 
@@ -35,7 +35,7 @@ Pas de résumé : la commande n'est pas finie.
 ✓  Préparation des fichiers du registre : prêts
 ✓  Démarrage de l'agent-sandbox : en marche (22 s)
 │
-└─ Pour vérifier : boiste status.
+└─ Pour vérifier : la-boiste status.
 ```
 
 Avec `--upgrade`, le résumé est `└─ Mise à jour terminée.` Code 0.

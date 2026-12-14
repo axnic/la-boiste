@@ -1,4 +1,4 @@
-# Vue d'ensemble de boiste
+# Vue d'ensemble de la-boiste
 
 Cette page donne la vue d'ensemble : quels sont les composants, qui possède quoi, comment une commande atteint l'agent-sandbox, et ce qui reste quand tout s'arrête.
 
@@ -6,7 +6,7 @@ Cette page donne la vue d'ensemble : quels sont les composants, qui possède quo
 
 Un agent de code est utile parce qu'il agit. Il est risqué pour la même raison.
 
-boiste ne surveille pas ce que l'agent fait. boiste réduit ce que l'agent possède.
+la-boiste ne surveille pas ce que l'agent fait. la-boiste réduit ce que l'agent possède.
 
 L'agent-sandbox n'a donc :
 
@@ -29,8 +29,8 @@ Une limite est connue. La pile ne filtre pas sa sortie réseau. Internet et le r
 
 Le système a deux lieux.
 
-- L'**hôte** est la machine du propriétaire (macOS ou Linux). Il porte le binaire `boiste`, le superviseur, Docker, les MCP du propriétaire, ses jetons et son agent SSH.
-- La **pile** est l'ensemble des conteneurs du projet compose `boiste`. Elle contient `guard`, `agent-sandbox`, `vmcp`, `registry`, `buildkit`, `docker` et `docker-guard`.
+- L'**hôte** est la machine du propriétaire (macOS ou Linux). Il porte le binaire `la-boiste`, le superviseur, Docker, les MCP du propriétaire, ses jetons et son agent SSH.
+- La **pile** est l'ensemble des conteneurs du projet compose `la-boiste`. Elle contient `guard`, `agent-sandbox`, `vmcp`, `registry`, `buildkit`, `docker` et `docker-guard`.
 
 Le mot « agent-sandbox » désigne le conteneur où l'agent travaille. Le mot « pile » désigne tous les conteneurs.
 
@@ -38,23 +38,23 @@ Chaque lieu a son binaire :
 
 | Binaire                             | Lieu          | Rôle                                          |
 | ----------------------------------- | ------------- | --------------------------------------------- |
-| `boiste` (`cmd/boiste`)             | hôte          | pilote Docker, la configuration et les jetons |
-| `boiste-agent` (`cmd/boiste-agent`) | agent-sandbox | observe : état, bannière, serveur gRPC        |
+| `la-boiste` (`cmd/la-boiste`)             | hôte          | pilote Docker, la configuration et les jetons |
+| `la-boiste-agent` (`cmd/la-boiste-agent`) | agent-sandbox | observe : état, bannière, serveur gRPC        |
 
-L'image de l'agent-sandbox ne contient que `boiste-agent`. Une commande de pilotage n'y existe pas. Voir [À propos des deux CLI](lieux/cli.md).
+L'image de l'agent-sandbox ne contient que `la-boiste-agent`. Une commande de pilotage n'y existe pas. Voir [À propos des deux CLI](lieux/cli.md).
 
 ## Les composants
 
 ```mermaid
 flowchart LR
   subgraph HOTE ["Hôte"]
-    cli["boiste (CLI)"]
+    cli["la-boiste (CLI)"]
     sup["superviseur<br/>(processus détaché)"]
     docker["Docker / docker compose"]
     mcpHote["MCP du propriétaire<br/>(127.0.0.1)"]
     sshAgent["agent SSH"]
   end
-  subgraph PILE ["Pile compose boiste"]
+  subgraph PILE ["Pile compose la-boiste"]
     guard["guard"]
     sandbox["agent-sandbox"]
     vmcp["vmcp"]
@@ -76,17 +76,17 @@ flowchart LR
 
 | Composant       | Où        | Rôle en une ligne                                                                        |
 | --------------- | --------- | ---------------------------------------------------------------------------------------- |
-| `boiste`        | hôte      | la seule CLI qui agit                                                                    |
+| `la-boiste`        | hôte      | la seule CLI qui agit                                                                    |
 | superviseur     | hôte      | démarre la pile à la demande, l'arrête à l'inactivité, rapporte l'état, relaie les ports |
 | `guard`         | conteneur | possède le réseau de l'agent-sandbox, refuse le loopback de l'hôte, publie les ports     |
-| `agent-sandbox` | conteneur | sshd, Claude Code, les outils, `boiste-agent`                                            |
+| `agent-sandbox` | conteneur | sshd, Claude Code, les outils, `la-boiste-agent`                                            |
 | `vmcp`          | conteneur | un seul point d'accès MCP                                                                |
 | `registry`      | conteneur | zot : lecture des registres externes, sans jeton côté agent                              |
 | `buildkit`      | conteneur | construit les images, sans socket Docker                                                 |
 
-Le superviseur n'est pas un conteneur. C'est un processus de l'hôte, lancé par `boiste ssh`, `boiste wake` ou `boiste up`. Voir [À propos du superviseur](composants/superviseur.md).
+Le superviseur n'est pas un conteneur. C'est un processus de l'hôte, lancé par `la-boiste ssh`, `la-boiste wake` ou `la-boiste up`. Voir [À propos du superviseur](composants/superviseur.md).
 
-boiste ne lance pas les MCP du propriétaire. boiste relie leur URL au vMCP et affiche leur état.
+la-boiste ne lance pas les MCP du propriétaire. la-boiste relie leur URL au vMCP et affiche leur état.
 
 ## Qui possède quoi
 
@@ -148,7 +148,7 @@ erDiagram
 Le schéma se lit ainsi :
 
 - La clé de la CA SSH ne quitte pas l'hôte. Aucun conteneur ne la monte.
-- La clé de la CA gRPC est montée seule, dans un dossier que seul root ouvre. L'entrypoint en fait une copie pour l'utilisateur `boiste-agent`. L'utilisateur `agent` ne la lit jamais.
+- La clé de la CA gRPC est montée seule, dans un dossier que seul root ouvre. L'entrypoint en fait une copie pour l'utilisateur `la-boiste-agent`. L'utilisateur `agent` ne la lit jamais.
 - Seul le conteneur `registry` monte le dossier de zot, où se trouvent les jetons.
 - Les jetons `static` (`creds/`) ne sont montés nulle part.
 - Le dossier `share/` ne contient aucun jeton. Il contient l'état écrit par le superviseur.
@@ -157,21 +157,21 @@ Les chemins, les modes et les formats exacts sont dans la [référence des fichi
 
 ## Comment une commande atteint l'agent-sandbox
 
-Une commande de `boiste` ne lance jamais de shell dans l'agent-sandbox. Elle passe par le superviseur, ou par ssh. Le superviseur lit seulement l'état du conteneur avec quelques commandes `docker compose exec` (écoutes réseau, santé du vMCP).
+Une commande de `la-boiste` ne lance jamais de shell dans l'agent-sandbox. Elle passe par le superviseur, ou par ssh. Le superviseur lit seulement l'état du conteneur avec quelques commandes `docker compose exec` (écoutes réseau, santé du vMCP).
 
 ```mermaid
 flowchart TD
   subgraph HOTE ["Hôte"]
-    cmd["boiste up, down, status, mcp, registry, wake"]
+    cmd["la-boiste up, down, status, mcp, registry, wake"]
     sshc["ssh boiste"]
-    proxy["boiste ssh (ProxyCommand)"]
+    proxy["la-boiste ssh (ProxyCommand)"]
     sup["superviseur"]
     comp["docker compose"]
   end
   subgraph PILE ["Pile compose"]
     guard["guard (127.0.0.1:2222)"]
     sshd["sshd (agent-sandbox)"]
-    agentSrv["boiste-agent _ serve<br/>(agent-sandbox, port 4484)"]
+    agentSrv["la-boiste-agent _ serve<br/>(agent-sandbox, port 4484)"]
   end
   cmd -->|"gRPC, socket Unix, 0600"| sup
   sshc --> proxy
@@ -190,7 +190,7 @@ Trois chemins existent :
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | socket Unix du superviseur (gRPC, mode 0600) | `up`, `down`, `status`, `wake`, `mcp`, `registry`, `ssh`                                                               |
 | `docker compose`                             | le superviseur démarre, arrête et interroge les conteneurs ; `down` sans superviseur arrête les conteneurs directement |
-| gRPC en mTLS sur `127.0.0.1:4484`            | le superviseur interroge `boiste-agent`                                                                                |
+| gRPC en mTLS sur `127.0.0.1:4484`            | le superviseur interroge `la-boiste-agent`                                                                                |
 
 Le détail de chaque flux est dans [Interactions entre composants](interactions.md).
 
@@ -256,7 +256,7 @@ Ce qui ne reste pas :
 - les sessions SSH et les relais de ports ;
 - tout ce qui est écrit dans le conteneur hors des volumes, quand le conteneur est recréé.
 
-L'image est reconstruite par `boiste up`. Les dotfiles et le profil Claude géré font partie de l'image.
+L'image est reconstruite par `la-boiste up`. Les dotfiles et le profil Claude géré font partie de l'image.
 
 Détail par transition : [Cycle de vie de l'agent-sandbox](cycle-de-vie.md).
 

@@ -12,7 +12,7 @@
 # E2E_SPEC=<file.bats> runs only this spec file; it must exist, otherwise the script exits with code 2.
 # E2E_FILTER=<regex> runs only the tests whose name matches (bats --filter), in E2E_SPEC or in all the specs.
 # E2E_CHECK_LIVE=0 skips the detection of a live install (a read-only look at docker ps) and the check that the other
-#   containers and volumes are the same after the run. A running live install stops the run (boiste down first). The checks on the project name, the port and the directories stay.
+#   containers and volumes are the same after the run. A running live install stops the run (la-boiste down first). The checks on the project name, the port and the directories stay.
 # E2E_SET=quick|lifecycle|all picks the specs (see QUICK and LIFECYCLE below); E2E_FILES overrides it.
 # E2E_KEEP=1 keeps the temporary directory after a passing run; it is kept after a failing one in any case.
 # Example: E2E_SPEC=$PWD/tests/e2e/specs/065-superviseur.bats E2E_FILTER='agent-sandbox arrêté' bash tests/e2e/run.sh
@@ -64,7 +64,7 @@ HOST_ARCH=$("$GO_BIN" env GOARCH)
 # --- the project name -------------------------------------------------------------------------------------------------
 # The names a live install can have: the default one, and the ones this shell sets for it. They are read before the run
 # replaces the variables.
-LIVE_NAMES=(boiste)
+LIVE_NAMES=(la-boiste)
 for v in "${BOISTE_PROJECT:-}" "${COMPOSE_PROJECT_NAME:-}"; do
 	[ -z "$v" ] || LIVE_NAMES+=("$v")
 done
@@ -96,7 +96,7 @@ if [ "$E2E_CHECK_LIVE" != 0 ]; then
 	done < <(docker ps --filter label=com.docker.compose.service=guard \
 		--format '{{.Label "com.docker.compose.project"}}|{{.Names}}|{{.Ports}}')
 	if [ "${#LIVE_PROJECTS[@]}" -gt 0 ]; then
-		die "l'installation live tourne : arrêtez-la d'abord (boiste down), puis relancez l'e2e. Pour un run sans ce contrôle : E2E_CHECK_LIVE=0."
+		die "l'installation live tourne : arrêtez-la d'abord (la-boiste down), puis relancez l'e2e. Pour un run sans ce contrôle : E2E_CHECK_LIVE=0."
 	fi
 	echo "e2e: aucune installation live en cours"
 	for n in "${LIVE_PROJECTS[@]+"${LIVE_PROJECTS[@]}"}"; do
@@ -185,7 +185,7 @@ cleanup() {
 	if [ -n "${PROJECT_STARTED:-}" ]; then
 		# A failed run keeps the logs of its containers: they are gone once the project is down.
 		if [ "$status" -ne 0 ]; then compose_e2e logs --no-color >"$TMP/compose.log" 2>&1; fi
-		# boiste down stops the e2e containers (its environment is the e2e one) and ends the supervisor of the e2e state.
+		# la-boiste down stops the e2e containers (its environment is the e2e one) and ends the supervisor of the e2e state.
 		if [ -x "${E2E_BOISTE:-}" ]; then "$E2E_BOISTE" down >/dev/null 2>&1; fi
 		# The relay's ssh master, when the supervisor left it.
 		ssh -F "$TMP/home/.ssh/config" -S "$TMP/state/forward.sock" -O exit boiste-direct >/dev/null 2>&1
@@ -246,7 +246,7 @@ export BOISTE_PROJECT=$E2E_PROJECT COMPOSE_PROJECT_NAME=$E2E_PROJECT BOISTE_SSH_
 # The tag the CLI validates vmcp.yaml with: the run's own, so that it never retags the image of a live install.
 E2E_VMCP_IMAGE=boiste-e2e-vmcp:$$
 export BOISTE_VMCP_IMAGE=$E2E_VMCP_IMAGE
-export E2E_PROJECT E2E_REPO=$TMP/repo E2E_BOISTE=$TMP/repo/bin/boiste E2E_MCP_BIN=$TMP/bin/mcp-fake
+export E2E_PROJECT E2E_REPO=$TMP/repo E2E_BOISTE=$TMP/repo/bin/la-boiste E2E_MCP_BIN=$TMP/bin/mcp-fake
 # The test MCP servers are services of the overlay only: without it, compose calls them orphans of the agent-sandbox, on every up
 # and down of the run. Test-only: the user's own commands keep the warning.
 export COMPOSE_IGNORE_ORPHANS=true
@@ -269,10 +269,10 @@ ssh-add -q "$TMP/id_e2e"
 export E2E_SIGN_PUB=$TMP/id_e2e.pub
 
 phase "build de l'agent-sandbox, du serveur MCP de test et de l'image vMCP"
-(cd "$TMP/repo" && "$GO_BIN" build -trimpath -o bin/boiste ./cmd/boiste &&
+(cd "$TMP/repo" && "$GO_BIN" build -trimpath -o bin/la-boiste ./cmd/la-boiste &&
 	# mcp-fake runs in a Linux container of the host's architecture: not a macOS binary.
 	GOOS=linux GOARCH="$HOST_ARCH" CGO_ENABLED=0 "$GO_BIN" build -trimpath -o "$E2E_MCP_BIN" ./tests/e2e/fixtures/mcp-fake)
-# boiste validates vmcp.yaml with this image (mcp add): it is the image of images/vmcp, under the run's own tag.
+# la-boiste validates vmcp.yaml with this image (mcp add): it is the image of images/vmcp, under the run's own tag.
 docker build -q -t "$E2E_VMCP_IMAGE" "$TMP/repo/images/vmcp" >/dev/null
 
 phase "serveurs MCP de test (mcp-echo, mcp-flaky)"

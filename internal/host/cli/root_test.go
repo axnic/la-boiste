@@ -15,10 +15,10 @@ func TestHostHasNoAgentCommands(t *testing.T) {
 	for _, args := range [][]string{{"motd"}, {"_", "serve"}, {"profile"}} {
 		env, _, errOut := fakeEnv(nil, "")
 		if code := RunHost(args, env); code != 2 {
-			t.Errorf("%v in boiste = %d, want 2\n%s", args, code, errOut)
+			t.Errorf("%v in la-boiste = %d, want 2\n%s", args, code, errOut)
 		}
 
-		if !strings.HasPrefix(errOut.String(), "boiste: ") {
+		if !strings.HasPrefix(errOut.String(), "la-boiste: ") {
 			t.Errorf("%v: the host binary does not name itself in its error: %q", args, errOut.String())
 		}
 	}
@@ -40,7 +40,7 @@ func TestRouterOracle(t *testing.T) {
 			t.Errorf("RunHost(%q) = %d, want 0", args, code)
 		}
 
-		if !strings.Contains(out.String(), "boiste") {
+		if !strings.Contains(out.String(), "la-boiste") {
 			t.Errorf("RunHost(%q) help does not name the binary:\n%s", args, out)
 		}
 	}
@@ -72,7 +72,7 @@ func TestRouterOracle(t *testing.T) {
 func TestLanguageFromEnv(t *testing.T) {
 	t.Cleanup(func() { i18n.Init(i18ntest.Env) })
 
-	const english, french = "Drives the boiste agent-sandbox", "Pilote l'agent-sandbox de boiste"
+	const english, french = "Drives the la-boiste agent-sandbox", "Pilote l'agent-sandbox de la-boiste"
 
 	cases := []struct {
 		vars map[string]string

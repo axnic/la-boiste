@@ -1,11 +1,11 @@
 #!/usr/bin/env bats
-# boiste up on the copy: the build, the agent-sandbox healthy, the vMCP running. The guard, the ports
+# la-boiste up on the copy: the build, the agent-sandbox healthy, the vMCP running. The guard, the ports
 # and the hardening are checked here, on the running containers.
 
 load '../lib/common'
 
 @test "up construit l'agent-sandbox, puis démarre l'agent-sandbox et le vMCP" {
-  run boiste up
+  run la-boiste up
   [ "$status" -eq 0 ]
 }
 

@@ -1,12 +1,12 @@
 # Référence : CLI utilisateur
 
-Cette page liste toutes les commandes de `boiste`, le programme qui se lance sur l'hôte, avec leurs arguments, leurs options et leurs codes de sortie.
+Cette page liste toutes les commandes de `la-boiste`, le programme qui se lance sur l'hôte, avec leurs arguments, leurs options et leurs codes de sortie.
 
-L'hôte est la machine du propriétaire (macOS ou Linux), où tournent `boiste`, le superviseur et Docker. Le comportement sous Linux n'est pas vérifié de bout en bout.
+L'hôte est la machine du propriétaire (macOS ou Linux), où tournent `la-boiste`, le superviseur et Docker. Le comportement sous Linux n'est pas vérifié de bout en bout.
 
 Pages liées :
 
-- [CLI de l'agent-sandbox](cli-agent-sandbox.md) : les commandes de `boiste-agent`.
+- [CLI de l'agent-sandbox](cli-agent-sandbox.md) : les commandes de `la-boiste-agent`.
 - [Tâches mise](taches-mise.md) : `install`, `build`, `upgrade` et les autres tâches du dépôt.
 - [Variables d'environnement](variables-d-environnement.md).
 - [Interface utilisateur](ux.md) et les fiches `ux/` : ce que chaque commande écrit.
@@ -15,10 +15,10 @@ Pages liées :
 ## Syntaxe
 
 ```text
-boiste <commande> [<sous-commande>] [arguments] [options]
+la-boiste <commande> [<sous-commande>] [arguments] [options]
 ```
 
-Sans argument, `boiste` affiche l'aide (code 0). `--help` donne l'aide d'une commande ou d'un groupe. Il n'y a aucune autre option globale.
+Sans argument, `la-boiste` affiche l'aide (code 0). `--help` donne l'aide d'une commande ou d'un groupe. Il n'y a aucune autre option globale.
 
 ## Codes de sortie
 
@@ -42,11 +42,11 @@ Sans argument, `boiste` affiche l'aide (code 0). `--help` donne l'aide d'une com
 | [`ssh`](#ssh)                                                               | Commande interne de ssh (ProxyCommand).                | oui                 |
 | [`supervisor run`](#supervisor)                                             | Boucle du superviseur.                                 | non (cachée)        |
 
-Les tâches de mise (`install`, `build`, `upgrade`, `dotfiles:set`...) ne sont pas des commandes de `boiste` : elles sont dans [taches-mise.md](taches-mise.md).
+Les tâches de mise (`install`, `build`, `upgrade`, `dotfiles:set`...) ne sont pas des commandes de `la-boiste` : elles sont dans [taches-mise.md](taches-mise.md).
 
 ## up
 
-`boiste up [--upgrade] [--force]`
+`la-boiste up [--upgrade] [--force]`
 
 Prépare les fichiers de zot, démarre le superviseur s'il ne tourne pas, puis lui demande de recréer les services.
 
@@ -68,19 +68,19 @@ Délai maximal : 20 minutes (appel au superviseur et commande docker). Fiche : [
 
 ## down
 
-`boiste down`
+`la-boiste down`
 
 Sans option. Coupe tous les services du projet, dans cet ordre : `agent-sandbox`, `vmcp` et `mcp-boiste` (s'il y a un vMCP), `guard`, `registry`, `buildkit`. Avec un superviseur : lui demande d'arrêter toute la pile, puis de sortir, et attend sa fin (2 minutes au plus). Sans superviseur : exécute directement `docker compose stop` sur les services du projet. Les volumes sont gardés. Message de fin : `Boiste arrêté : tous les services sont coupés, volumes conservés.` Fiche : [ux/down.md](ux/down.md).
 
 ## status
 
-`boiste status`
+`la-boiste status`
 
-Sans option. Demande au superviseur ses contrôles et les affiche, une ligne par contrôle. Code 1 si une ligne est KO. Un superviseur arrêté n'est pas une erreur : `Superviseur arrêté : lancer boiste up.` avec le code 0. Chaque appel relance l'horloge d'inactivité. Lignes : [statut.md](statut.md). Fiche : [ux/status.md](ux/status.md).
+Sans option. Demande au superviseur ses contrôles et les affiche, une ligne par contrôle. Code 1 si une ligne est KO. Un superviseur arrêté n'est pas une erreur : `Superviseur arrêté : lancer la-boiste up.` avec le code 0. Chaque appel relance l'horloge d'inactivité. Lignes : [statut.md](statut.md). Fiche : [ux/status.md](ux/status.md).
 
 ## mcp
 
-Groupe sans action propre : `boiste mcp` seul affiche l'aide du groupe. Guide : [../how-to/mcp.md](../how-to/mcp.md). Fiche : [ux/mcp.md](ux/mcp.md).
+Groupe sans action propre : `la-boiste mcp` seul affiche l'aide du groupe. Guide : [../how-to/mcp.md](../how-to/mcp.md). Fiche : [ux/mcp.md](ux/mcp.md).
 
 | Sous-commande | Arguments     | Effet                                                                                                                                      |
 | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -98,7 +98,7 @@ Règles de `mcp add` :
 | Type       | `mcp add` écrit `type: http`.                                                                                                                                                                                                                                                                              |
 | Validation | `vmcp.yaml` est validé avant toute écriture, par `thv vmcp validate` dans un conteneur jetable de l'image `boiste-vmcp:0.68.0` (`BOISTE_VMCP_IMAGE` change l'image). Le conteneur a `--pull never --network none --read-only`.                                                                             |
 
-L'image du vMCP est nommée dans `compose.yaml` : `${BOISTE_VMCP_IMAGE:-boiste-vmcp:0.68.0}`. `mise run install` la construit (tâche `image:build`), donc `mcp add` marche avant le premier `up`. `boiste up` reconstruit ensuite toutes les images à chaque appel, vMCP compris, même sans backend.
+L'image du vMCP est nommée dans `compose.yaml` : `${BOISTE_VMCP_IMAGE:-boiste-vmcp:0.68.0}`. `mise run install` la construit (tâche `image:build`), donc `mcp add` marche avant le premier `up`. `la-boiste up` reconstruit ensuite toutes les images à chaque appel, vMCP compris, même sans backend.
 
 Ordre des écritures : validation, `vmcp.yaml`, `mcp.json`, puis `Mise à jour du vMCP`. Si une règle est refusée ou si la validation échoue, rien n'est écrit.
 
@@ -143,20 +143,20 @@ Les tokens ne sont jamais affichés. `gcloud` et `gh` sont cherchés dans `/opt/
 
 ## wake
 
-`boiste wake`
+`la-boiste wake`
 
 Sans option. Démarre le superviseur (détaché) s'il ne répond pas, puis l'interroge. L'appel relance l'horloge d'inactivité. Ne démarre pas l'agent-sandbox et ne relaie rien. Fiche : [ux/wake.md](ux/wake.md).
 
 ## ssh
 
-`boiste ssh [<hôte>] [<port>]`
+`la-boiste ssh [<hôte>] [<port>]`
 
 | Argument | Défaut                                   | Effet                               |
 | -------- | ---------------------------------------- | ----------------------------------- |
 | `<hôte>` | `127.0.0.1`                              | Adresse de sshd de l'agent-sandbox. |
 | `<port>` | variable `BOISTE_SSH_PORT`, sinon `2222` | Port de sshd.                       |
 
-C'est le `ProxyCommand` du bloc ssh (`<dépôt>/bin/boiste ssh %h %p`). Étapes :
+C'est le `ProxyCommand` du bloc ssh (`<dépôt>/bin/la-boiste ssh %h %p`). Étapes :
 
 1. Vérifie le certificat `<état>/ssh/boiste-cert.pub`. La commande ne signe jamais. Un certificat absent, expiré ou valable moins de 30 jours donne le code 1 et le message `mise run ssh:certificate:renew`.
 2. Démarre le superviseur s'il ne répond pas (5 secondes d'attente au plus).
@@ -167,7 +167,7 @@ Seuls les octets de sshd vont sur stdout. Fiche : [ux/ssh.md](ux/ssh.md).
 
 ## supervisor
 
-`boiste supervisor run`
+`la-boiste supervisor run`
 
 Commande cachée. `ssh`, `wake` et `up` la lancent détachée, avec sortie dans `<état>/supervisor.log`. Elle n'est pas faite pour un usage direct. Composant : [../explanation/composants/superviseur.md](../explanation/composants/superviseur.md). Fiche : [ux/supervisor.md](ux/supervisor.md).
 
@@ -186,12 +186,12 @@ L'API gRPC du superviseur est décrite plus bas, dans la section « API gRPC du 
 
 ## API gRPC du superviseur
 
-Le superviseur sert quatre appels sur son socket Unix. Le contrat est `internal/rpc/rpc.proto`, paquet `boiste.rpc.v1`, service `Supervisor`. `boiste` est son seul appelant.
+Le superviseur sert quatre appels sur son socket Unix. Le contrat est `internal/rpc/rpc.proto`, paquet `boiste.rpc.v1`, service `Supervisor`. `la-boiste` est son seul appelant.
 
 | Appel     | Requête                      | Effet                                                                                                                                                                                                                               | Délai du client |
 | --------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
 | `Status`  | vide                         | Renvoie la liste des contrôles. Relance l'horloge d'inactivité.                                                                                                                                                                     | 10 s            |
-| `Stop`    | `graceful`                   | Ferme le relais, arrête toute la pile (`agent-sandbox`, `vmcp`, `guard`, `registry`, `buildkit`), puis termine le superviseur (code 0). Avec `graceful`, refuse si une session est ouverte. `boiste down` n'utilise pas `graceful`. | 10 s            |
+| `Stop`    | `graceful`                   | Ferme le relais, arrête toute la pile (`agent-sandbox`, `vmcp`, `guard`, `registry`, `buildkit`), puis termine le superviseur (code 0). Avec `graceful`, refuse si une session est ouverte. `la-boiste down` n'utilise pas `graceful`. | 10 s            |
 | `Refresh` | `target`, `upgrade`, `force` | Applique un changement (tableau ci-dessous).                                                                                                                                                                                        | 20 min          |
 | `Session` | vide                         | Flux ouvert pendant toute une connexion ssh. Compte comme une session. Envoie un événement vide quand sshd répond.                                                                                                                  | pas de délai    |
 
@@ -207,7 +207,7 @@ Une cible inconnue donne l'erreur `cible inconnue`.
 
 ## API gRPC de l'agent
 
-Le serveur de `boiste-agent` sert un appel, `Status.Get`, sur le port 4484, en mTLS (TLS 1.3, certificat client obligatoire).
+Le serveur de `la-boiste-agent` sert un appel, `Status.Get`, sur le port 4484, en mTLS (TLS 1.3, certificat client obligatoire).
 
 | Appelant (nom du certificat) | Droit                       |
 | ---------------------------- | --------------------------- |

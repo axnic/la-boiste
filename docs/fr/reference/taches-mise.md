@@ -2,28 +2,28 @@
 
 Cette page décrit les tâches mise : celles de `.mise.toml` (qualité et build) et celles de `.mise/tasks/` (hôte). Pour chacune, ce qu'elle lit, écrit et suppose.
 
-mise est l'outil qui installe les outils du dépôt et lance ses tâches (`mise run <tâche>`). Les tâches préparent l'hôte et construisent le projet. Tout le reste passe par la commande `boiste` ([CLI utilisateur](cli-utilisateur.md)).
+mise est l'outil qui installe les outils du dépôt et lance ses tâches (`mise run <tâche>`). Les tâches préparent l'hôte et construisent le projet. Tout le reste passe par la commande `la-boiste` ([CLI utilisateur](cli-utilisateur.md)).
 
-Pages liées : [variables d'environnement](variables-d-environnement.md), [fichiers lus et écrits](fichiers-d-etat.md), [premier démarrage](../tutorial/premier-demarrage.md), [mettre à jour boiste](../how-to/mettre-a-jour.md), [dotfiles](../how-to/dotfiles.md).
+Pages liées : [variables d'environnement](variables-d-environnement.md), [fichiers lus et écrits](fichiers-d-etat.md), [premier démarrage](../tutorial/premier-demarrage.md), [mettre à jour la-boiste](../how-to/mettre-a-jour.md), [dotfiles](../how-to/dotfiles.md).
 
 ## Inventaire
 
 | Tâche                                           | Rôle                                                                        |
 | ----------------------------------------------- | --------------------------------------------------------------------------- |
-| [`build`](#build)                               | Compile `bin/boiste` et `bin/boiste-agent`.                                 |
+| [`build`](#build)                               | Compile `bin/la-boiste` et `bin/la-boiste-agent`.                                 |
 | [`test`](#test)                                 | `go vet` et tests unitaires.                                                |
 | [`lint`](#lint)                                 | Échoue si un fichier Go n'est pas formaté (`gofmt`). `lint:fix` le réécrit. |
 | [`test:integration`](#testintegration-teste2e)  | Tests d'intégration Go (Docker requis).                                     |
 | [`test:e2e`](#testintegration-teste2e)          | Suite de bout en bout (Docker requis).                                      |
 | [`security:audit`](#security)                   | `govulncheck` (réseau requis), après `security:secrets`.                    |
 | [`security:secrets`](#security)                 | `gitleaks` sur l'historique git, résultats caviardés.                       |
-| [`upgrade`](#upgrade)                           | `build:host` et `build:agent`, puis `boiste up --upgrade`, puis `runtimes:clean`.                                        |
+| [`upgrade`](#upgrade)                           | `build:host` et `build:agent`, puis `la-boiste up --upgrade`, puis `runtimes:clean`.                                        |
 | [`install`](#install)                           | Prépare l'hôte (appelle cinq tâches, puis `image:build`). |
 | [`setup:dirs`](#setupdirs)                      | Dossiers d'état et `mcp.json` vide.                                         |
 | [`grpc:ca`](#grpcca)                            | CA du lien gRPC.                                                            |
 | [`ssh:ca`](#sshca)                              | CA SSH de l'hôte.                                                           |
 | [`ssh:certificate:renew`](#sshcertificaterenew) | Clé et certificat SSH de l'utilisateur.                                     |
-| [`ssh:config`](#sshconfig)                      | Bloc ssh `boiste` et `boiste-direct`.                                       |
+| [`ssh:config`](#sshconfig)                      | Bloc ssh `la-boiste` et `boiste-direct`.                                       |
 | [`runtimes:clean`](#runtimesclean)              | Supprime le volume des runtimes et relance l'agent-sandbox depuis l'image.
 | [`image:build`](#imagebuild)                    | Construit les images de la pile (`docker compose build`), vMCP compris.     |
 | [`uninstall`](#uninstall)                       | Supprime la pile, l'état, la config et le bloc ssh.                         |
@@ -36,7 +36,7 @@ Dans cette page, `<état>` vaut `BOISTE_STATE`, sinon `$XDG_STATE_HOME/boiste`, 
 
 ## build
 
-Compile les paquets Go, puis `bin/boiste` (`./cmd/boiste`) et `bin/boiste-agent` (`./cmd/boiste-agent`), avec `-trimpath`. Doit se lancer avant tout le reste : `bin/boiste` est le programme que le `ProxyCommand` ssh exécute. Relançable sans risque.
+Compile les paquets Go, puis `bin/la-boiste` (`./cmd/la-boiste`) et `bin/la-boiste-agent` (`./cmd/la-boiste-agent`), avec `-trimpath`. Doit se lancer avant tout le reste : `bin/la-boiste` est le programme que le `ProxyCommand` ssh exécute. Relançable sans risque.
 
 ## test
 
@@ -59,7 +59,7 @@ Compile les paquets Go, puis `bin/boiste` (`./cmd/boiste`) et `bin/boiste-agent`
 
 ## upgrade
 
-Dépend de `build`, puis lance `<dépôt>/bin/boiste up --upgrade` : les images sont reconstruites avec `--pull` et les services recréés. Aucun `git pull`. Sans `--force`, `up` est refusé tant qu'une session ssh est ouverte.
+Dépend de `build`, puis lance `<dépôt>/bin/la-boiste up --upgrade` : les images sont reconstruites avec `--pull` et les services recréés. Aucun `git pull`. Sans `--force`, `up` est refusé tant qu'une session ssh est ouverte.
 
 ## install
 
@@ -72,7 +72,7 @@ Point d'entrée unique pour préparer l'hôte. Chaque tâche appelée peut se re
 
 Contraintes d'ordre : `ssh:certificate:renew` dépend de `ssh:ca`. `image:build` passe en dernier (`depends_post`). Le script ne fixe aucun autre ordre entre les tâches de la première ligne.
 
-`install` construit d'abord le binaire hôte (`build:host`), puis les images (`image:build`, qui dépend de `build:agent`). Il n'appelle pas `up`. Son dernier message est : `Installation done. Next: bin/boiste up`.
+`install` construit d'abord le binaire hôte (`build:host`), puis les images (`image:build`, qui dépend de `build:agent`). Il n'appelle pas `up`. Son dernier message est : `Installation done. Next: bin/la-boiste up`.
 
 ## `image:build`
 
@@ -92,7 +92,7 @@ Demande de taper `yes`. Sans cette réponse, la tâche s'arrête (« Cancelled. 
 
 ## `grpc:ca`
 
-Crée la CA du lien gRPC avec `step certificate create "boiste gRPC CA" ... --profile root-ca --no-password --insecure --not-after 87600h` (10 ans).
+Crée la CA du lien gRPC avec `step certificate create "la-boiste gRPC CA" ... --profile root-ca --no-password --insecure --not-after 87600h` (10 ans).
 
 | Écrit                              | Mode                 |
 | ---------------------------------- | -------------------- |
@@ -122,13 +122,13 @@ Le certificat `<état>/ssh/boiste-cert.pub` est signé seulement s'il manque ou 
 
 Signature : `ssh-keygen -s <état>/secrets/ssh-ca -I boiste-user -n agent -V +365d -O clear -O permit-pty -O permit-agent-forwarding -O permit-port-forwarding`. Le certificat dure 365 jours, son principal est `agent`, et il ne porte aucune autre option.
 
-`boiste ssh` refuse un certificat qui a moins de 30 jours : relancer cette tâche règle l'erreur.
+`la-boiste ssh` refuse un certificat qui a moins de 30 jours : relancer cette tâche règle l'erreur.
 
 ## `ssh:config`
 
-Écrit `~/.ssh/config.d/boiste` (0644) en l'écrasant à chaque passe, sans copie `.bak`. Contenu : voir [fichiers-d-etat.md](fichiers-d-etat.md#bloc-ssh). Le port est `BOISTE_SSH_PORT`, sinon `2222`. Le `ProxyCommand` pointe vers `<dépôt>/bin/boiste`.
+Écrit `~/.ssh/config.d/boiste` (0644) en l'écrasant à chaque passe, sans copie `.bak`. Contenu : voir [fichiers-d-etat.md](fichiers-d-etat.md#bloc-ssh). Le port est `BOISTE_SSH_PORT`, sinon `2222`. Le `ProxyCommand` pointe vers `<dépôt>/bin/la-boiste`.
 
-Ensuite la tâche regarde `~/.ssh/config`. S'il ne contient aucune ligne `Include ...config.d...`, elle ajoute `Include config.d/*` en tête du fichier (ou crée le fichier en 0600). Le reste du fichier n'est pas modifié. Si `bin/boiste` n'existe pas, un avertissement le dit sur stderr : lancer `mise run build`.
+Ensuite la tâche regarde `~/.ssh/config`. S'il ne contient aucune ligne `Include ...config.d...`, elle ajoute `Include config.d/*` en tête du fichier (ou crée le fichier en 0600). Le reste du fichier n'est pas modifié. Si `bin/la-boiste` n'existe pas, un avertissement le dit sur stderr : lancer `mise run build`.
 
 ## `dotfiles:set`
 
@@ -138,7 +138,7 @@ Ensuite la tâche regarde `~/.ssh/config`. S'il ne contient aucune ligne `Includ
 2. Écrit `DOTFILES_REPO="<url>"` dans `<dépôt>/.env` (0600), en remplaçant l'ancienne ligne.
 3. Lance `docker compose -f <dépôt>/compose.yaml build agent-sandbox` avec `DOTFILES_STAMP` égal à l'heure courante. L'image importe le dépôt à la construction (`mise bootstrap --from`, table `[dotfiles]` seulement).
 
-La tâche ne recrée pas le conteneur. Il faut ensuite `boiste up`. Un dépôt privé en ssh demande un agent SSH actif sur l'hôte pendant la construction, et son hôte doit figurer dans `GIT_KNOWN_HOSTS`. Un échec de l'import fait échouer la construction.
+La tâche ne recrée pas le conteneur. Il faut ensuite `la-boiste up`. Un dépôt privé en ssh demande un agent SSH actif sur l'hôte pendant la construction, et son hôte doit figurer dans `GIT_KNOWN_HOSTS`. Un échec de l'import fait échouer la construction.
 
 ## `dotfiles:unset`
 

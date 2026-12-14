@@ -2,7 +2,7 @@
 
 This page explains how to declare the OCI registries that the agent-sandbox can read, and how to renew their tokens.
 
-An OCI registry is a server that stores images and charts. zot is the registry of the *boiste*: it acts as a read-only cache in front of the registries you declare. A token is a temporary access key.
+An OCI registry is a server that stores images and charts. zot is the registry of the *la-boiste*: it acts as a read-only cache in front of the registries you declare. A token is a temporary access key.
 
 Related pages: [the zot registry](../explanation/composants/registry.md), [the host CLI](../reference/cli-utilisateur.md), [the state files](../reference/fichiers-d-etat.md).
 
@@ -10,7 +10,7 @@ These commands run on the host.
 
 ## Before you start
 
-- With a running supervisor, `registry` already runs (`boiste up`). Without a supervisor, `add` and `remove` write the files and the change is picked up at the next `boiste up`.
+- With a running supervisor, `registry` already runs (`la-boiste up`). Without a supervisor, `add` and `remove` write the files and the change is picked up at the next `la-boiste up`.
 - For GCR or Artifact Registry: `gcloud` is installed and logged in (`gcloud auth login`).
 - For ghcr.io with the `gh` module: `gh` is installed and logged in.
 
@@ -19,8 +19,8 @@ The `gcloud` or `gh` program is looked up in `/opt/homebrew/bin`, `/usr/local/bi
 ## Add a GCR or Artifact Registry prefix
 
 ```sh
-boiste registry add europe-west9-docker.pkg.dev/<project>/<repository>
-boiste registry refresh europe-west9-docker.pkg.dev
+la-boiste registry add europe-west9-docker.pkg.dev/<project>/<repository>
+la-boiste registry refresh europe-west9-docker.pkg.dev
 ```
 
 The `gcr` module is chosen automatically for the hosts `gcr.io`, `<region>.gcr.io` and `<region>-docker.pkg.dev`.
@@ -32,14 +32,14 @@ A prefix is a full path: `<project>` or `<project>/<repository>`. Wildcards are 
 With no option, a host that is not GCR is read without authentication:
 
 ```sh
-boiste registry add <host>/<prefix>
+la-boiste registry add <host>/<prefix>
 ```
 
 ## Add ghcr.io with the GitHub account
 
 ```sh
-boiste registry add ghcr.io/<org> --creds gh
-boiste registry refresh ghcr.io
+la-boiste registry add ghcr.io/<org> --creds gh
+la-boiste registry refresh ghcr.io
 ```
 
 The token comes from `gh auth token`. It carries the rights of the whole GitHub account. For narrower access, use a fine-grained personal token with `--creds static`.
@@ -47,7 +47,7 @@ The token comes from `gh auth token`. It carries the rights of the whole GitHub 
 ## Add a registry with a personal token
 
 ```sh
-boiste registry add ghcr.io/<org> --creds static < token-file
+la-boiste registry add ghcr.io/<org> --creds static < token-file
 ```
 
 The command reads the token on standard input. It refuses:
@@ -63,15 +63,15 @@ Once the token is saved, a second prefix on the same host does not read it again
 To replace the token:
 
 ```sh
-boiste registry token ghcr.io < new-token-file
+la-boiste registry token ghcr.io < new-token-file
 ```
 
 ## Refresh the tokens
 
-Tokens are never renewed automatically, by choice. No *boiste* process does it. You run the command:
+Tokens are never renewed automatically, by choice. No *la-boiste* process does it. You run the command:
 
 ```sh
-boiste registry refresh
+la-boiste registry refresh
 ```
 
 The `gcr` token lasts about an hour. Run the command again when it expires.
@@ -86,8 +86,8 @@ zot rereads its tokens within a few seconds. `refresh` does not recreate the ser
 ## Check
 
 ```sh
-boiste registry list
-boiste registry status
+la-boiste registry list
+la-boiste registry status
 ```
 
 `registry status` prints, per host: the module, `token obtained` or the reason, the token date and whether it is present in `credentials.json`. It never prints a token.
@@ -95,12 +95,12 @@ boiste registry status
 ## Remove a prefix
 
 ```sh
-boiste registry remove <host>/<prefix>
+la-boiste registry remove <host>/<prefix>
 ```
 
 When the last prefix of a host is removed, the host is removed too, along with its token in `credentials.json` and its personal token `~/.config/boiste/creds/<host>`, which is deleted.
 
-After `add` or `remove`, the supervisor recreates the `registry` and `buildkit` services. If a session is open, the recreation waits for the last session to close. Without a supervisor, the change is picked up at the next `boiste up`.
+After `add` or `remove`, the supervisor recreates the `registry` and `buildkit` services. If a session is open, the recreation waits for the last session to close. Without a supervisor, the change is picked up at the next `la-boiste up`.
 
 ## Read an image from the agent-sandbox
 

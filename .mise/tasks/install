@@ -5,4 +5,9 @@
 # Single entry point for the host set-up. Runs the host steps, then builds the images.
 set -eu
 
-echo "Installation done. Next: bin/boiste up"
+# Put the host command on the PATH: a symlink in ~/.local/bin, pointing at this checkout.
+root="${MISE_PROJECT_ROOT:-$PWD}"
+mkdir -p "$HOME/.local/bin"
+ln -sfn "$root/bin/la-boiste" "$HOME/.local/bin/la-boiste"
+
+echo "Installation done. Next: la-boiste up"

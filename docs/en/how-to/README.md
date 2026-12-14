@@ -8,7 +8,7 @@ Guides: how to do a task.
 - [Apply a dotfiles repository to the agent-sandbox](dotfiles.md)
 - [Configure git in the agent-sandbox](identite-git.md)
 - [Expose your MCP servers to the agent-sandbox](mcp.md)
-- [Update the *boiste*](mettre-a-jour.md)
+- [Update the *la-boiste*](mettre-a-jour.md)
 - [Add a registry and refresh its credentials](registry.md)
 - [Open on the host a server started in the agent-sandbox](relais-de-ports.md)
 - [Reset and uninstall](remise-a-zero-et-desinstallation.md)

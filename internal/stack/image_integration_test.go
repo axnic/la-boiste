@@ -58,28 +58,28 @@ func TestSandboxImageHasBinary(t *testing.T) {
 	// hostname is "unknown place": agent-sandbox commands refuse with exit 2. Without the variable, the binary
 	// fails earlier (no compose.yaml above it, exit 1).
 	refusal, err := exec.Command("docker", "run", "--rm", "--hostname", "x", "-e", "BOISTE_INSIDE=1",
-		"--entrypoint", "boiste-agent", sandboxImage, "motd").CombinedOutput()
+		"--entrypoint", "la-boiste-agent", sandboxImage, "motd").CombinedOutput()
 	if got := exitCode(err); got != 2 || !strings.Contains(string(refusal), "se lance sur") {
-		t.Errorf("boiste-agent motd on hostname x: exit %d, want 2 with the wrong-place message: %s", got, refusal)
+		t.Errorf("la-boiste-agent motd on hostname x: exit %d, want 2 with the wrong-place message: %s", got, refusal)
 	}
 
-	bin, err := exec.Command("docker", "run", "--rm", "--entrypoint", "cat", sandboxImage, "/usr/local/bin/boiste-agent").Output()
+	bin, err := exec.Command("docker", "run", "--rm", "--entrypoint", "cat", sandboxImage, "/usr/local/bin/la-boiste-agent").Output()
 	if err != nil {
-		t.Fatalf("docker run cat /usr/local/bin/boiste-agent: %v", err)
+		t.Fatalf("docker run cat /usr/local/bin/la-boiste-agent: %v", err)
 	}
 
 	ef, err := elf.NewFile(bytes.NewReader(bin))
 	if err != nil {
-		t.Fatalf("/usr/local/bin/boiste-agent is not an ELF file: %v", err)
+		t.Fatalf("/usr/local/bin/la-boiste-agent is not an ELF file: %v", err)
 	}
 
 	if ef.Machine != elf.EM_AARCH64 {
-		t.Errorf("/usr/local/bin/boiste-agent machine = %v, want EM_AARCH64 (linux/arm64)", ef.Machine)
+		t.Errorf("/usr/local/bin/la-boiste-agent machine = %v, want EM_AARCH64 (linux/arm64)", ef.Machine)
 	}
 
 	for _, p := range ef.Progs {
 		if p.Type == elf.PT_INTERP {
-			t.Error("/usr/local/bin/boiste-agent is dynamically linked: CGO_ENABLED=0 is expected")
+			t.Error("/usr/local/bin/la-boiste-agent is dynamically linked: CGO_ENABLED=0 is expected")
 		}
 	}
 }

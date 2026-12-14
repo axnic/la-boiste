@@ -6,15 +6,15 @@ import (
 )
 
 // TestAgentHasNoHostCommands: the agent command line has none of the host's commands. They are unknown here (2), so the
-// image, which carries boiste-agent only, has no host command to run.
+// image, which carries la-boiste-agent only, has no host command to run.
 func TestAgentHasNoHostCommands(t *testing.T) {
 	for _, args := range [][]string{{"up"}, {"mcp", "list"}, {"ssh"}, {"wake"}, {"supervisor", "run"}, {"install"}, {"profile"}} {
 		env, _, errOut := fakeEnv(nil, "")
 		if code := RunAgent(args, env); code != 2 {
-			t.Errorf("%v in boiste-agent = %d, want 2\n%s", args, code, errOut)
+			t.Errorf("%v in la-boiste-agent = %d, want 2\n%s", args, code, errOut)
 		}
 
-		if !strings.HasPrefix(errOut.String(), "boiste-agent: ") {
+		if !strings.HasPrefix(errOut.String(), "la-boiste-agent: ") {
 			t.Errorf("%v: the agent binary does not name itself in its error: %q", args, errOut.String())
 		}
 	}
@@ -28,7 +28,7 @@ func TestRouterOracle(t *testing.T) {
 			t.Errorf("RunAgent(%q) = %d, want 0", args, code)
 		}
 
-		if !strings.Contains(out.String(), "boiste-agent") {
+		if !strings.Contains(out.String(), "la-boiste-agent") {
 			t.Errorf("RunAgent(%q) help does not name the binary:\n%s", args, out)
 		}
 	}

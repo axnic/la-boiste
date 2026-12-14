@@ -20,7 +20,7 @@ Quand l'agent-sandbox demande `registry:5000/<hôte>/<chemin>`, zot va chercher 
 
 ## Qui détient quoi
 
-- Les jetons vivent sur l'hôte. `boiste` génère le dossier de zot (`<config>/zot/`) : `config.json`, `credentials.json`, `htpasswd`. Ce dossier est monté en lecture seule dans le seul service `registry`, sur `/etc/zot`.
+- Les jetons vivent sur l'hôte. `la-boiste` génère le dossier de zot (`<config>/zot/`) : `config.json`, `credentials.json`, `htpasswd`. Ce dossier est monté en lecture seule dans le seul service `registry`, sur `/etc/zot`.
 - Un dossier est monté, pas un fichier. Ainsi zot voit le remplacement atomique des fichiers. `create_host_path` est désactivé : un dossier absent arrête `up` au lieu d'être créé par root.
 - Ni l'agent-sandbox ni `buildkit` ne voient ce dossier.
 - Les jetons du module `static` sont dans `<config>/creds/<hôte>`. Ils ne sont montés nulle part.
@@ -61,7 +61,7 @@ Règles :
 
 ### Le renouvellement
 
-Les jetons ne sont jamais renouvelés automatiquement, par choix. Le propriétaire lance `boiste registry refresh`.
+Les jetons ne sont jamais renouvelés automatiquement, par choix. Le propriétaire lance `la-boiste registry refresh`.
 
 La commande écrit `credentials.json`, puis met à jour la date de `zot/config.json`. zot surveille cette date et relit ses identifiants, sans redémarrer.
 
@@ -73,7 +73,7 @@ Pour un jeton `gcr`, qui dure environ une heure, il faut donc relancer la comman
 
 Personne n'a de droit d'écriture sur zot. L'agent-sandbox peut construire sans jamais pouvoir publier. Lire un registre est un droit large mais récupérable. Y écrire ne l'est pas.
 
-Ce refus repose sur la configuration que `boiste` génère :
+Ce refus repose sur la configuration que `la-boiste` génère :
 
 - L'authentification est activée (`http.auth.htpasswd`).
 - Le fichier `htpasswd` est vide. Personne n'a d'identifiant pour écrire.
@@ -94,7 +94,7 @@ Les réponses de zot :
 | lecture d'un préfixe déclaré         | 200                                        |
 | lecture d'un dépôt non déclaré       | 401                                        |
 | écriture                             | 401                                        |
-| `GET /v2/` (sonde de `boiste-agent`) | 200 ou 401, les deux disent « zot répond » |
+| `GET /v2/` (sonde de `la-boiste-agent`) | 200 ou 401, les deux disent « zot répond » |
 
 `buildkit` ne pousse rien non plus. Une construction produit un cache local ou une archive OCI.
 
@@ -104,7 +104,7 @@ Un hôte déclaré avec au moins un préfixe est aussi un miroir de BuildKit : `
 
 ## Les changements de configuration
 
-`boiste registry add` et `boiste registry remove` suivent ce parcours :
+`la-boiste registry add` et `la-boiste registry remove` suivent ce parcours :
 
 ```mermaid
 flowchart TD
@@ -127,10 +127,10 @@ Un hôte retiré perd son jeton dans `credentials.json` dès l'écriture. Quand 
 - Il ne donne aucun jeton à l'agent-sandbox ni à `buildkit`.
 - Il ne lit pas un registre non déclaré.
 - À l'inactivité, il est arrêté avec toute la pile.
-- Il n'a pas de contrôle de santé Docker. Le nom du binaire change selon l'architecture et l'image n'a pas de shell. `boiste-agent` le sonde en HTTP (`GET /v2/`).
+- Il n'a pas de contrôle de santé Docker. Le nom du binaire change selon l'architecture et l'image n'a pas de shell. `la-boiste-agent` le sonde en HTTP (`GET /v2/`).
 - Compose ne lui donne ni `cap_drop` ni `no-new-privileges`.
 
-`boiste up` et le démarrage par le superviseur nomment `registry` explicitement, car `agent-sandbox` ne dépend pas de lui. Ainsi `registry:5000` répond dès que l'agent-sandbox tourne.
+`la-boiste up` et le démarrage par le superviseur nomment `registry` explicitement, car `agent-sandbox` ne dépend pas de lui. Ainsi `registry:5000` répond dès que l'agent-sandbox tourne.
 
 ## Portabilité
 

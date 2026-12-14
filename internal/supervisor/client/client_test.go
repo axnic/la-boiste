@@ -57,7 +57,7 @@ func serveFake(t *testing.T, state string) {
 // Ensure starts nothing when a supervisor answers, and starts one when none does, then waits for it.
 func TestEnsureStartsOnlyWhenNobodyAnswers(t *testing.T) {
 	state := shortDir(t)
-	argv := []string{"/bin/boiste", "supervisor", "run"}
+	argv := []string{"/bin/la-boiste", "supervisor", "run"}
 
 	launched := 0
 	launch := func(argv, env []string, log string) error {
@@ -91,7 +91,7 @@ func TestEnsureNotStartedNamesTheLog(t *testing.T) {
 	state := shortDir(t)
 	cfg := EnsureConfig{
 		State:   state,
-		Argv:    []string{"/bin/boiste", "supervisor", "run"},
+		Argv:    []string{"/bin/la-boiste", "supervisor", "run"},
 		Launch:  func([]string, []string, string) error { return nil },
 		Timeout: 300 * time.Millisecond,
 	}
@@ -112,7 +112,7 @@ func TestDetachedHasNoTTYAndLogs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	argv := []string{"/bin/boiste", "supervisor", "run"}
+	argv := []string{"/bin/la-boiste", "supervisor", "run"}
 	env := []string{"BOISTE_STATE=" + state}
 
 	cmd, done, err := detachedCmd(argv, env, logPath)

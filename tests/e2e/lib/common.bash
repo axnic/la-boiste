@@ -9,11 +9,11 @@ E2E_LIB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck disable=SC2034 # read by the specs (020-mcp-config.bats), not in this file
 VMCP_YAML="$BOISTE_STATE/vmcp/vmcp.yaml"
 
-# boiste runs the binary of the copy, with the isolated environment.
-# bats hands a test its file descriptors from 3 up. A process started by boiste (the detached supervisor) would inherit them,
-# and bats would wait for it to exit: those descriptors are closed for boiste and for the ssh run under it.
+# la-boiste runs the binary of the copy, with the isolated environment.
+# bats hands a test its file descriptors from 3 up. A process started by la-boiste (the detached supervisor) would inherit them,
+# and bats would wait for it to exit: those descriptors are closed for la-boiste and for the ssh run under it.
 bats_fds_closed=$(for i in $(seq 3 63); do printf ' %d>&-' "$i"; done)
-boiste() { eval '"$E2E_BOISTE" "$@"'"$bats_fds_closed"; }
+la-boiste() { eval '"$E2E_BOISTE" "$@"'"$bats_fds_closed"; }
 
 # compose runs the compose project of the copy, with the test MCP overlay, always under the e2e project name.
 compose() {
@@ -38,7 +38,7 @@ mise_task() {
 	)
 }
 
-# sandbox_agent runs a command in the agent-sandbox as the agent: the user that owns the buildx builder boiste and its config, under the
+# sandbox_agent runs a command in the agent-sandbox as the agent: the user that owns the buildx builder la-boiste and its config, under the
 # agent's HOME. A check that depends on that config must run as agent, not as root.
 sandbox_agent() { docker exec -u agent "$(sandbox_id)" "$@"; }
 
@@ -68,18 +68,18 @@ ssh_probe_direct() {
 # ssh_sandbox runs a command in the agent-sandbox over the real ssh path: the ProxyCommand of the block wakes the agent-sandbox
 # first, and the login uses the owner's key and certificate, which install made in the isolated state. known_hosts and the
 # control socket stay in the isolated HOME (ssh reads them from the account, not from $HOME).
-# ssh_sandbox runs a command over the boiste alias. A session that never ends fails after 120 s (perl's alarm), so it cannot
+# ssh_sandbox runs a command over the la-boiste alias. A session that never ends fails after 120 s (perl's alarm), so it cannot
 # hold the run.
 ssh_sandbox() {
 	eval 'perl -e '"'"'alarm shift; exec @ARGV'"'"' 120 ssh -F "$HOME/.ssh/config" \
     -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
     -o ControlMaster=no -o ControlPath=none \
     -o BatchMode=yes \
-    boiste "$@"'"$bats_fds_closed"
+    la-boiste "$@"'"$bats_fds_closed"
 }
 
 # flaky_failing: mcp-flaky is reported down (✗). Its vMCP check is transient: it reads unknown (▲) between two checks.
-flaky_failing() { boiste status | grep -qE '^✗ +mcp flaky'; }
+flaky_failing() { la-boiste status | grep -qE '^✗ +mcp flaky'; }
 
 # wait_until SECONDS COMMAND...: runs COMMAND every 2 s until it succeeds, and fails after SECONDS.
 wait_until() {
@@ -121,22 +121,22 @@ sandbox_stopped() { ! svc_running agent-sandbox; }
 vmcp_running() { svc_running vmcp; }
 vmcp_stopped() { ! svc_running vmcp; }
 
-# ensure_sandbox_up runs boiste up unless the agent-sandbox already runs and is healthy, then waits for it.
+# ensure_sandbox_up runs la-boiste up unless the agent-sandbox already runs and is healthy, then waits for it.
 ensure_sandbox_up() {
 	if sandbox_running && sandbox_healthy; then return 0; fi
-	boiste up || return 1
+	la-boiste up || return 1
 	wait_until 240 sandbox_healthy
 }
 
-# supervisor_up succeeds when the supervisor answers on its socket: `boiste status` reports it running.
-supervisor_up() { boiste status 2>/dev/null | grep -q 'en marche depuis'; }
+# supervisor_up succeeds when the supervisor answers on its socket: `la-boiste status` reports it running.
+supervisor_up() { la-boiste status 2>/dev/null | grep -q 'en marche depuis'; }
 
 # supervisor_stopped succeeds when no supervisor answers on its socket.
 supervisor_stopped() { ! supervisor_up; }
 
 # stop_supervisor stops the agent-sandbox with down, which ends the supervisor, and waits until it is gone.
 stop_supervisor() {
-	boiste down >/dev/null 2>&1 || true
+	la-boiste down >/dev/null 2>&1 || true
 	wait_until 30 supervisor_stopped
 }
 

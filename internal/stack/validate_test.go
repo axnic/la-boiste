@@ -63,7 +63,7 @@ exit %[4]d
 func TestValidateRunsInTempContainer(t *testing.T) {
 	t.Setenv("PATH", t.TempDir()) // thv is not on the PATH: the check must not need it
 
-	const yaml = "name: boiste\ngroupRef: boiste\n"
+	const yaml = "name: la-boiste\ngroupRef: la-boiste\n"
 
 	bin, argvLog, seen := fakeDocker(t, 0, "")
 	if err := ValidateVMCP(bin, validateImage, []byte(yaml)); err != nil {
@@ -97,7 +97,7 @@ func TestValidateRunsInTempContainer(t *testing.T) {
 		t.Errorf("file = %q, want mode 0644", lines[1])
 	}
 
-	if got := strings.Join(lines[2:], "\n"); !strings.Contains(got, "groupRef: boiste") {
+	if got := strings.Join(lines[2:], "\n"); !strings.Contains(got, "groupRef: la-boiste") {
 		t.Errorf("the container did not see the yaml: %q", got)
 	}
 
@@ -118,7 +118,7 @@ func TestValidateMissingImageNamesTheBuild(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
 	bin, _, _ := fakeDocker(t, 125, "Unable to find image 'boiste-vmcp:0.68.0' locally")
-	err := ValidateVMCP(bin, validateImage, []byte("name: boiste\n"))
+	err := ValidateVMCP(bin, validateImage, []byte("name: la-boiste\n"))
 	if err == nil || !strings.Contains(err.Error(), "mise run image:build") {
 		t.Fatalf("err = %v, want the image:build hint", err)
 	}

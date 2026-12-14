@@ -22,7 +22,7 @@ func Remove(name string, o Options) error {
 	}
 
 	if _, ok := servers[name]; !ok {
-		return errors.New(i18n.Sprintf("boiste: no backend %q in %s", name, filepath.Base(o.MCP)))
+		return errors.New(i18n.Sprintf("la-boiste: no backend %q in %s", name, filepath.Base(o.MCP)))
 	}
 
 	delete(servers, name)

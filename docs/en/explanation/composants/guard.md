@@ -27,7 +27,7 @@ flowchart TD
 
 The address is not fixed. It is `0.250.250.254` with Docker Desktop. Under Linux, it is the address Docker gives to `host-gateway`.
 
-The container hostname is `boiste`. The agent-sandbox sees it, because it shares the `guard` network.
+The container hostname is `la-boiste`. The agent-sandbox sees it, because it shares the `guard` network.
 
 ## Why a dedicated container that shares its network
 
@@ -59,7 +59,7 @@ If `guard` restarts without `agent-sandbox`, the rule is set again. The agent-sa
 | Host port                                     | To                                | Use                                        |
 | --------------------------------------------- | --------------------------------- | ------------------------------------------ |
 | `127.0.0.1:2222` (variable `BOISTE_SSH_PORT`) | port 22: agent-sandbox sshd       | SSH connection                             |
-| `127.0.0.1:4484`                              | port 4484: `boiste-agent _ serve` | the supervisor queries the agent over mTLS |
+| `127.0.0.1:4484`                              | port 4484: `la-boiste-agent _ serve` | the supervisor queries the agent over mTLS |
 
 Nothing else of the agent-sandbox is published.
 

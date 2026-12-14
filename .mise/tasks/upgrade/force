@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-#MISE description="Upgrade even with open sessions: rebuild the binaries and images, then restart the agent-sandbox with a fresh runtimes volume (boiste up --upgrade --force)"
+#MISE description="Upgrade even with open sessions: rebuild the binaries and images, then restart the agent-sandbox with a fresh runtimes volume (la-boiste up --upgrade --force)"
 #MISE depends=["build:host","build:agent"]
 # Like upgrade, but starts even when sessions are open: they are cut by the restart.
 set -eu
 
 root="${MISE_PROJECT_ROOT:-$PWD}"
-"$root/bin/boiste" up --upgrade --force
+"$root/bin/la-boiste" up --upgrade --force
 exec "$root/.mise/tasks/runtimes/clean" --force
