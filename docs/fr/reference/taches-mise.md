@@ -80,7 +80,7 @@ Dépend de `build:agent`. Lance `docker compose build` : toutes les images de la
 
 ## uninstall
 
-Demande de taper `yes`. Sans cette réponse, la tâche s'arrête (« Cancelled. »). Elle supprime ensuite les conteneurs, les volumes et les images locales (`docker compose down --volumes --remove-orphans --rmi local`), l'état, la config et `~/.ssh/config.d/boiste`. Le dépôt et `.env` restent. Elle refuse un chemin d'état ou de config suspect.
+Liste les volumes `boiste*` qui vont disparaître (dont `agent-work`, le travail de l'agent), puis demande de taper `yes`. Sans cette réponse, la tâche s'arrête (« Cancelled. »). `mise run uninstall -- --yes` saute la question, pour un script. Elle supprime ensuite les conteneurs, les volumes et les images locales (`docker compose down --volumes --remove-orphans --rmi local`), l'état, la config, `~/.ssh/config.d/boiste`, le socket `~/.ssh/boiste.ctl`, et l'entrée `[127.0.0.1]:<port>` de `~/.ssh/known_hosts` (sinon la réinstallation refuse la nouvelle clé d'hôte). Le lien `~/.local/bin/la-boiste` part s'il pointe sur ce dépôt. Le dépôt et `.env` restent. Elle refuse un chemin d'état ou de config suspect.
 
 ## `setup:dirs`
 

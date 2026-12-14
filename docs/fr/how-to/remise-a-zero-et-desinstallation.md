@@ -40,7 +40,7 @@ La désinstallation est une tâche mise.
 mise run uninstall
 ```
 
-La tâche demande de taper `yes` (le message est en anglais, comme le reste de la tâche). Toute autre réponse l'annule. Elle supprime :
+La tâche liste d'abord les volumes qui vont disparaître, dont `agent-work` (le travail de l'agent : dépôts, branches non poussées), puis demande de taper `yes` (le message est en anglais, comme le reste de la tâche). Toute autre réponse l'annule. Pour un script : `mise run uninstall -- --yes`. Elle supprime :
 
 - les conteneurs, les volumes et les images locales du projet ;
 - l'état (`~/.local/state/boiste`) : la CA SSH, la CA du lien gRPC et les certificats ;

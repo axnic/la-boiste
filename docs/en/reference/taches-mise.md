@@ -80,7 +80,7 @@ Depends on `build:agent`. Runs `docker compose build`: all the stack images are 
 
 ## uninstall
 
-Asks you to type `yes`. Without that answer, the task stops ("Cancelled."). It then removes the containers, the volumes and the local images (`docker compose down --volumes --remove-orphans --rmi local`), the state, the config and `~/.ssh/config.d/boiste`. The repository and `.env` stay. It refuses a suspicious state or config path.
+It lists the `boiste*` volumes that will disappear (the agent's work in `agent-work` included), then asks you to type `yes`. Without that answer, the task stops ("Cancelled."). `mise run uninstall -- --yes` skips the question, for a script. It then removes the containers, the volumes and the local images (`docker compose down --volumes --remove-orphans --rmi local`), the state, the config, `~/.ssh/config.d/boiste`, the `~/.ssh/boiste.ctl` socket, and the `[127.0.0.1]:<port>` entry of `~/.ssh/known_hosts` (otherwise the reinstall refuses the new host key). The `~/.local/bin/la-boiste` link goes if it points at this repository. The repository and `.env` stay. It refuses a suspicious state or config path.
 
 ## `setup:dirs`
 

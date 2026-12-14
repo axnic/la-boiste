@@ -40,7 +40,7 @@ Uninstalling is a mise task.
 mise run uninstall
 ```
 
-The task asks you to type `yes`. Any other answer cancels it. It deletes:
+The task first lists the volumes that will disappear, `agent-work` included (the agent's work: repositories, unpushed branches), then asks you to type `yes`. Any other answer cancels it. It deletes:
 
 - the containers, the volumes and the local images of the project;
 - the state (`~/.local/state/boiste`): the SSH CA, the gRPC link CA and the certificates;
