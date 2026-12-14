@@ -8,3 +8,8 @@
 "~/.claude/skills/orca-cli/SKILL.md" = { source = "orca-skills/orca-cli/SKILL.md" }
 "~/.claude/skills/orca-computer-use/SKILL.md" = { source = "orca-skills/orca-computer-use/SKILL.md" }
 "~/.claude/skills/orchestration/SKILL.md" = { source = "orca-skills/orchestration/SKILL.md" }
+"~/.claude/skills/orca-chat-visuals/SKILL.md" = { source = "orca-skills/orca-chat-visuals/SKILL.md" }
+"~/.claude/skills/orca-per-workspace-env/SKILL.md" = { source = "orca-skills/orca-per-workspace-env/SKILL.md" }
+"~/.claude/skills/orca-plugin-authoring/SKILL.md" = { source = "orca-skills/orca-plugin-authoring/SKILL.md" }
+"~/.claude/skills/orca-linear/SKILL.md" = { source = "orca-skills/orca-linear/SKILL.md" }
+"~/.claude/skills/orca-jira/SKILL.md" = { source = "orca-skills/orca-jira/SKILL.md" }
