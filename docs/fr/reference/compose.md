@@ -141,6 +141,8 @@ Sur le réseau compose seulement : `vmcp:4483`, `registry:5000`, `buildkit:1234`
 
 ## Volumes nommés
 
+Le volume `claude-home` masque `~/.claude` de l'image. Au démarrage, `claude-sync` recopie dedans la part des dotfiles (skills, réglages) : seuls les noms présents dans l'image sont remplacés. La connexion Claude, l'historique et les projets restent dans le volume.
+
 `registry-data`, `agent-work`, `claude-home`, `git-config`, `runtimes`, `ssh-hostkeys`, `buildkit-cache`, `docker-sock`, `docker-data`, plus ceux d'un `compose.override.yaml`. `la-boiste down` ne supprime aucun volume.
 
 ## compose.override.yaml

@@ -73,7 +73,7 @@ services:
       DOCKER_HOST: unix:///run/boiste-docker/docker.sock
     volumes:
       - agent-work:/home/agent/work # repos and worktrees live here, not on the host
-      - claude-home:/home/agent/.claude # `claude login` done in the agent-sandbox, settings, history
+      - claude-home:/home/agent/.claude # `claude login` done in the agent-sandbox, history; the dotfiles' files are rewritten from the image at each start (claude-sync)
       - runtimes:/runtimes # mise and its tools, claude: from the image; `mise run runtimes:clean` recreates it
       - git-config:/home/agent/.config/git # the git config of the agent-sandbox (user, aliases, ...): kept across recreations
       - ssh-hostkeys:/etc/ssh/keys

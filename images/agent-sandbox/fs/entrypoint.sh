@@ -58,6 +58,8 @@ registry_setup() {
 
 # A fresh named volume is root-owned. BOISTE_CLIENT_DIRS lists the directories a client keeps in volumes (compose.override.yaml).
 chown agent:agent /home/agent/work "$CLAUDE_CONFIG_DIR"
+# The dotfiles' part of ~/.claude, from the image, over the claude-home volume: a new skill or setting reaches an old volume.
+/usr/local/libexec/boiste/claude-sync.sh /usr/share/boiste/claude-dotfiles "$CLAUDE_CONFIG_DIR" || echo "claude-sync failed, continuing" >&2
 for dir in ${BOISTE_CLIENT_DIRS:-}; do
 	mkdir -p "$dir" && chown agent:agent "$dir"
 done

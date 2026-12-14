@@ -127,6 +127,9 @@ RUN install -d -m 700 -o 1000 -g 1000 /home/agent/.ssh \
 ARG DOTFILES_REPO=""
 ARG DOTFILES_STAMP=""
 RUN --mount=type=ssh,uid=1000,gid=1000 DOTFILES_REPO="$DOTFILES_REPO" DOTFILES_STAMP="$DOTFILES_STAMP" /usr/local/libexec/boiste/dotfiles-import.sh
+# The dotfiles' ~/.claude, kept in the image: the claude-home volume hides ~/.claude, and claude-sync (the entrypoint) writes
+# this copy over the volume at each start. Nothing is kept when the dotfiles put nothing there.
+RUN if [ -d /home/agent/.claude ]; then install -d /usr/share/boiste && cp -a /home/agent/.claude /usr/share/boiste/claude-dotfiles; fi
 EXPOSE 22
 # sshd, and a default route in the network (a guard restarted without the agent-sandbox leaves none).
 HEALTHCHECK --interval=30s --timeout=3s CMD bash -c '</dev/tcp/127.0.0.1/22 && awk "\$2 ~ /^0+\$/ && \$8 ~ /^0+\$/ {f=1} END {exit !f}" /proc/net/route'
