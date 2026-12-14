@@ -21,6 +21,11 @@ type Paths struct {
 func ResolvePaths(env Env, home, exe string) (Paths, error) {
 	root := env.Getenv("BOISTE_ROOT")
 	if root == "" {
+		// The binary is often reached through a symlink (~/.local/bin/la-boiste): the repository is above the target.
+		if real, err := filepath.EvalSymlinks(exe); err == nil {
+			exe = real
+		}
+
 		var err error
 		// In the agent-sandbox there is no repository above the binary, and the banner must still run: no root there.
 		if root, err = findRoot(filepath.Dir(exe)); err != nil && env.Getenv("BOISTE_INSIDE") != "1" {

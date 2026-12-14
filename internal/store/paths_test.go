@@ -100,3 +100,37 @@ func TestVMCPPath(t *testing.T) {
 func fakeEnv(vars map[string]string, _ string) (Env, any, any) {
 	return Env{Getenv: func(k string) string { return vars[k] }}, nil, nil
 }
+
+// TestResolvePathsThroughSymlink: the binary reached through a symlink outside the repository (the PATH link of
+// install) still finds the repository of its target.
+func TestResolvePathsThroughSymlink(t *testing.T) {
+	root, exe := repoWithCompose(t)
+	if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(exe, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	link := filepath.Join(t.TempDir(), "la-boiste")
+	if err := os.Symlink(exe, link); err != nil {
+		t.Fatal(err)
+	}
+
+	env, _, _ := fakeEnv(nil, "")
+
+	p, err := ResolvePaths(env, "/h", link)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if p.Root != want {
+		t.Fatalf("Root = %q, want %q", p.Root, want)
+	}
+}
