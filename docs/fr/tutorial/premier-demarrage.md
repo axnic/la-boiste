@@ -15,7 +15,7 @@ Il faut :
 - Docker qui répond (OrbStack, par exemple) ;
 - `mise` installé ;
 - un agent SSH avec au moins une clé chargée. Pour le vérifier : `ssh-add -L` affiche une ligne ;
-- le dépôt cloné : `git clone <url-du-dépôt> la-boiste`.
+- le dépôt cloné : `git clone <url-du-dépôt> ~/.local/share/la-boiste`.
 
 ## 1. Installer les outils et construire les binaires
 

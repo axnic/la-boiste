@@ -15,7 +15,7 @@ You need:
 - Docker answering (OrbStack, for example);
 - `mise` installed;
 - an SSH agent with at least one key loaded. To check: `ssh-add -L` prints a line;
-- the cloned repository: `git clone <repository-url> la-boiste`.
+- the cloned repository: `git clone <repository-url> ~/.local/share/la-boiste`.
 
 ## 1. Install the tools and build the binaries
 

@@ -25,7 +25,7 @@ terminal, votre IDE ou un orchestrateur. L'agent travaille dans le conteneur, et
 Il faut Docker et [mise](https://mise.jdx.dev/) sur le poste. Puis, depuis un terminal :
 
 ```sh
-git clone https://github.com/axnic/la-boiste && cd la-boiste
+git clone https://github.com/axnic/la-boiste ~/.local/share/la-boiste && cd ~/.local/share/la-boiste
 mise trust
 mise install
 mise run build
@@ -33,13 +33,13 @@ mise run install
 ssh boiste
 ```
 
-- `git clone` récupère le dépôt, `cd la-boiste` s'y place.
+- `git clone` récupère le dépôt dans `~/.local/share/la-boiste`, l'emplacement standard des données d'applications sous Linux et macOS. `cd` s'y place.
 - `mise trust` autorise mise à lancer les tâches de ce dépôt. Sans cela, mise refuse.
 - `mise install` installe les outils aux versions fixées dans `.mise.toml` (Go, gitleaks, bats, et le reste).
 - `mise run build` compile les deux binaires : `bin/la-boiste`, qui gère la connexion SSH, et `bin/la-boiste-agent`, qui tourne
   dans le conteneur.
 - `mise run install` prépare le poste : dossiers d'état, autorités de certificats (gRPC et SSH), certificat, identité
-  git, puis construit l'image du conteneur. Il écrit l'alias `la-boiste` dans `~/.ssh/config.d/boiste` et ajoute
+  git, puis construit l'image du conteneur. Il crée le lien `~/.local/bin/la-boiste` vers `bin/la-boiste`, qui met la commande sur le PATH. Il écrit l'alias `la-boiste` dans `~/.ssh/config.d/boiste` et ajoute
   `Include config.d/*` en tête de `~/.ssh/config` s'il manque. C'est la seule étape qui touche à votre configuration SSH.
   Elle peut être relancée.
 - `ssh boiste` ouvre une session dans l'agent. Si la pile n'est pas démarrée, la commande la démarre avant de se

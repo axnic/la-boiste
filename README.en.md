@@ -25,7 +25,7 @@ terminal, your IDE or an orchestrator. The agent works in the container, and you
 You need Docker and [mise](https://mise.jdx.dev/) on the workstation. Then, from a terminal:
 
 ```sh
-git clone https://github.com/axnic/la-boiste && cd la-boiste
+git clone https://github.com/axnic/la-boiste ~/.local/share/la-boiste && cd ~/.local/share/la-boiste
 mise trust
 mise install
 mise run build
@@ -33,13 +33,13 @@ mise run install
 ssh boiste
 ```
 
-- `git clone` fetches the repository, `cd la-boiste` moves into it.
+- `git clone` fetches the repository into `~/.local/share/la-boiste`, the standard place for application data on Linux and macOS. `cd` moves into it.
 - `mise trust` allows mise to run the tasks of this repository. Without it, mise refuses.
 - `mise install` installs the tools at the versions pinned in `.mise.toml` (Go, gitleaks, bats, and the rest).
 - `mise run build` compiles the two binaries: `bin/la-boiste`, which handles the SSH connection, and `bin/la-boiste-agent`,
   which runs in the container.
 - `mise run install` prepares the workstation: state folders, certificate authorities (gRPC and SSH), certificate, git
-  identity, then builds the container image. It writes the `la-boiste` alias in `~/.ssh/config.d/boiste` and adds
+  identity, then builds the container image. It creates the `~/.local/bin/la-boiste` link to `bin/la-boiste`, which puts the command on the PATH. It writes the `la-boiste` alias in `~/.ssh/config.d/boiste` and adds
   `Include config.d/*` at the top of `~/.ssh/config` if it is missing. This is the only step that touches your SSH
   configuration. It can be run again.
 - `ssh boiste` opens a session in the agent. If the stack is not started, the command starts it before connecting.
