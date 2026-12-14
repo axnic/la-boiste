@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "la-boiste",
-      "description": "Install la-boiste and manage it from Claude: MCP servers, registries, dotfiles, upgrades, troubleshooting.",
+      "description": "Install la-boiste and manage it from Claude: MCP servers, registries, dotfiles, upgrades, troubleshooting, and overlays for Orca and Nix.",
       "source": "./plugin",
       "category": "development"
     }
