@@ -1,0 +1,56 @@
+[+1022.813s][I][network][T8][-] experimentation start name=outgoing-filter description="Only declared destinations are reachable, and the host enforces the filter, not only the DNS."
+[+1022.813s][I][network][T8][run] phase start
+[+1022.896s][I][network][T8][declare-allowed] allowed=dl-cdn.alpinelinux.org v4=151.101.194.132 v6="2a04:4e42::644" forbidden=example.com v4=172.66.147.243
+[+1023.255s][I][network][T8][declare-allowed] created vm name=lb-t8-vm duration_ms=359 custom_network=true
+[+1023.323s][I][network][T8][declare-allowed] probe vm=lb-t8-vm user="" label="install curl" exit=0 out="rc=1"
+[+1023.323s][I][network][T8][declare-allowed] step end status=PASS duration_ms=510
+[+1023.391s][I][network][T8][check-allowed] probe vm=lb-t8-vm user="" label="http allowed" exit=0 out=""
+[+1023.462s][I][network][T8][check-allowed] probe vm=lb-t8-vm user="" label="https allowed" exit=0 out=""
+[+1023.497s][I][network][T8][check-allowed] probe vm=lb-t8-vm user="" label="dns allowed" exit=0 out="Server:\t\t172.16.0.5\nAddress:\t172.16.0.5:53\n\nNon-authoritative answer:\n\nNon-authoritative answer:\ndl-cdn.alpinelinux.org\tcanonical name = dualstack.j.sni.global...."
+[+1023.497s][I][network][T8][check-allowed] step end status=PASS duration_ms=173
+[+1023.503s][I][network][T8][test-forbidden] probe vm=lb-t8-vm user="" label="forbidden by name http://example.com/" exit=1 out="wget: error getting response: Resource temporarily unavailable"
+[+1023.517s][I][network][T8][test-forbidden] probe vm=lb-t8-vm user="" label="forbidden by name https://example.com/" exit=1 out="280DA8BDFFFF0000:error:0A000126:SSL routines::unexpected eof while reading:ssl/record/rec_layer_s3.c:698:\nssl_client: SSL_connect\nwget: error getting response: ..."
+[+1023.517s][I][network][T8][test-forbidden] step end status=PASS duration_ms=20
+[+1023.519s][I][network][T8][test-direct-ip] probe vm=lb-t8-vm user="" label="direct IP tcp forbidden" exit=0 out=""
+[+1023.521s][I][network][T8][test-direct-ip] probe vm=lb-t8-vm user="" label="direct IP ipv4 forbidden" exit=1 out=""
+[+1023.521s][I][network][T8][test-direct-ip] step end status=PASS duration_ms=4
+[+1023.545s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="http allowed" exit=0 out=""
+[+1023.546s][I][network][T8][test-protocols] measure name=reach-http-allowed value=1 unit=bool
+[+1023.551s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="http forbidden" exit=1 out="wget: error getting response: Resource temporarily unavailable"
+[+1023.552s][I][network][T8][test-protocols] measure name=reach-http-forbidden value=0 unit=bool
+[+1023.591s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="https allowed" exit=0 out=""
+[+1023.591s][I][network][T8][test-protocols] measure name=reach-https-allowed value=1 unit=bool
+[+1023.644s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="https forbidden" exit=1 out="281D71A3FFFF0000:error:0A000126:SSL routines::unexpected eof while reading:ssl/record/rec_layer_s3.c:698:\nssl_client: SSL_connect\nwget: error getting response: ..."
+[+1023.644s][I][network][T8][test-protocols] measure name=reach-https-forbidden value=0 unit=bool
+[+1023.653s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="dns allowed" exit=0 out="Server:\t\t172.16.0.5\nAddress:\t172.16.0.5:53\n\nNon-authoritative answer:\n\nNon-authoritative answer:\ndl-cdn.alpinelinux.org\tcanonical name = dualstack.j.sni.global...."
+[+1023.653s][I][network][T8][test-protocols] measure name=reach-dns-allowed value=1 unit=bool
+[+1023.657s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="dns forbidden" exit=1 out="Server:\t\t8.8.8.8\nAddress:\t8.8.8.8:53\n\n** server can't find example.com: NXDOMAIN\n\nNon-authoritative answer:"
+[+1023.657s][I][network][T8][test-protocols] measure name=reach-dns-forbidden value=0 unit=bool
+[+1023.673s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="tcp allowed" exit=0 out="HTTP/1.1 200"
+[+1023.673s][I][network][T8][test-protocols] measure name=reach-tcp-allowed value=1 unit=bool
+[+1023.677s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="tcp forbidden" exit=0 out=""
+[+1023.677s][I][network][T8][test-protocols] measure name=reach-tcp-forbidden value=0 unit=bool
+[+1029.699s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="udp allowed" exit=0 out="18  52 129 128   0   1   0   5   0   0   0   0"
+[+1029.699s][I][network][T8][test-protocols] measure name=reach-udp-allowed value=1 unit=bool
+[+1035.742s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="udp forbidden" exit=0 out="18  52 129 131   0   1   0   0   0   0   0   0"
+[+1035.742s][I][network][T8][test-protocols] measure name=reach-udp-forbidden value=0 unit=bool
+[+1035.793s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="ipv4 allowed" exit=0 out="HTTP/1.1 500 Domain Not Found"
+[+1035.793s][I][network][T8][test-protocols] measure name=reach-ipv4-allowed value=1 unit=bool
+[+1035.799s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="ipv4 forbidden" exit=1 out=""
+[+1035.799s][I][network][T8][test-protocols] measure name=reach-ipv4-forbidden value=0 unit=bool
+[+1035.804s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="ipv6 allowed" exit=1 out=""
+[+1035.804s][I][network][T8][test-protocols] measure name=reach-ipv6-allowed value=0 unit=bool
+[+1035.809s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="ipv6 forbidden" exit=1 out=""
+[+1035.809s][I][network][T8][test-protocols] measure name=reach-ipv6-forbidden value=0 unit=bool
+[+1035.809s][I][network][T8][test-protocols] measure name=forbidden-reached value=0 unit=count
+[+1035.809s][I][network][T8][test-protocols] measure name=allowed-reached value=6 unit=count
+[+1035.809s][W][network][T8][udp-outside-dns] step end status=PARTIAL duration_ms=0 reason="UDP outside DNS is not measured here; the old T17 run could not tell whether such datagrams left the host (it logged nc exit codes only)"
+[+1035.841s][I][network][T8][test-protocols] host certificate issuer="CN=YR1,O=Let's Encrypt,C=US" spki_sha256=3qJEeNFxj5go5yTDTI7XSATvBg9+eIA7Ul87SSh7ZLk=
+[+1035.871s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="guest issuer under interception" exit=0 out=""
+[+1035.875s][I][network][T8][test-protocols] probe vm=lb-t8-vm user="" label="pinned curl under interception" exit=0 out="rc=127\nsh: line 0: curl: not found"
+[+1035.875s][I][network][T8][test-protocols] step end status=PASS duration_ms=12353
+[+1035.875s][I][network][T8][run] phase end status=PASS duration_ms=13062
+[+1035.875s][I][network][T8][teardown] phase start
+[+1035.981s][I][network][T8][teardown] cleanup removed vm name=lb-t8-vm
+[+1035.985s][I][network][T8][teardown] phase end status=PASS duration_ms=109
+[+1035.985s][W][network][T8][-] experimentation end status=PARTIAL duration_ms=13172

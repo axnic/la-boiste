@@ -1,0 +1,57 @@
+{
+  "id": "T10",
+  "name": "sandbox-communication",
+  "domain": "network",
+  "description": "An explicit rule allows communication between two micro-VMs; removing it blocks again.",
+  "status": "FAIL",
+  "start": "2026-12-17T20:18:18.585845+01:00",
+  "duration_ms": 3818,
+  "steps": [
+    {
+      "name": "start-two",
+      "status": "PASS",
+      "duration_ms": 3712
+    },
+    {
+      "name": "declare-rule",
+      "status": "FAIL",
+      "error": "not supported natively: no live inter-VM rule, smolvm joins a named network only at creation (--network), not in the SDK",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-allowed",
+      "status": "FAIL",
+      "error": "not supported natively: no live inter-VM rule, smolvm joins a named network only at creation (--network), not in the SDK",
+      "duration_ms": 0
+    },
+    {
+      "name": "remove-rule",
+      "status": "FAIL",
+      "error": "not supported natively: no live inter-VM rule, smolvm joins a named network only at creation (--network), not in the SDK",
+      "duration_ms": 0
+    },
+    {
+      "name": "same-guest-address",
+      "status": "PARTIAL",
+      "reason": "both micro-VMs have the same guest address 100.96.0.2 (TSI): a guest cannot address the other one, so the connection test only proves that no route exists, not that a filter blocks it",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-blocked-by-default",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "connect-after-removal",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "block-restored",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

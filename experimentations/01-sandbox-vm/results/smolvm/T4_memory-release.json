@@ -1,0 +1,218 @@
+{
+  "id": "T4",
+  "name": "memory-release",
+  "domain": "memory",
+  "description": "Heap freed in the guest returns to the host, measured at 5, 15 and 60 s.",
+  "status": "PASS",
+  "start": "2026-12-17T20:10:01.021229+01:00",
+  "duration_ms": 225806,
+  "steps": [
+    {
+      "name": "measure-peak",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "free-memory",
+      "status": "PASS",
+      "duration_ms": 1014
+    },
+    {
+      "name": "measure-5s",
+      "status": "PASS",
+      "duration_ms": 5011
+    },
+    {
+      "name": "measure-15s",
+      "status": "PASS",
+      "duration_ms": 10001
+    },
+    {
+      "name": "measure-60s",
+      "status": "PASS",
+      "duration_ms": 45003
+    },
+    {
+      "name": "setup-p2",
+      "status": "PASS",
+      "duration_ms": 14165
+    },
+    {
+      "name": "measure-peak-p2",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "free-memory-p2",
+      "status": "PASS",
+      "duration_ms": 1025
+    },
+    {
+      "name": "measure-5s-p2",
+      "status": "PASS",
+      "duration_ms": 5013
+    },
+    {
+      "name": "measure-15s-p2",
+      "status": "PASS",
+      "duration_ms": 10000
+    },
+    {
+      "name": "measure-60s-p2",
+      "status": "PASS",
+      "duration_ms": 45002
+    },
+    {
+      "name": "setup-p3",
+      "status": "PASS",
+      "duration_ms": 14297
+    },
+    {
+      "name": "measure-peak-p3",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "free-memory-p3",
+      "status": "PASS",
+      "duration_ms": 1018
+    },
+    {
+      "name": "measure-5s-p3",
+      "status": "PASS",
+      "duration_ms": 5015
+    },
+    {
+      "name": "measure-15s-p3",
+      "status": "PASS",
+      "duration_ms": 9998
+    },
+    {
+      "name": "measure-60s-p3",
+      "status": "PASS",
+      "duration_ms": 45000
+    }
+  ],
+  "measures": [
+    {
+      "name": "released-60s-min",
+      "value": 1499,
+      "unit": "MiB"
+    },
+    {
+      "name": "released-60s-median",
+      "value": 1521,
+      "unit": "MiB"
+    },
+    {
+      "name": "released-60s-p95",
+      "value": 1566,
+      "unit": "MiB"
+    },
+    {
+      "name": "released-60s-max",
+      "value": 1566,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-min",
+      "value": 263,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-median",
+      "value": 272,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-p95",
+      "value": 682,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-max",
+      "value": 682,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-min",
+      "value": 1020,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-median",
+      "value": 1091,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-p95",
+      "value": 1365,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-max",
+      "value": 1365,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-min",
+      "value": 237,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-median",
+      "value": 244,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-p95",
+      "value": 257,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-max",
+      "value": 257,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-min",
+      "value": 1743,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-median",
+      "value": 1758,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-p95",
+      "value": 1823,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-max",
+      "value": 1823,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-min",
+      "value": 356,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-median",
+      "value": 357,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-p95",
+      "value": 359,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-max",
+      "value": 359,
+      "unit": "MiB"
+    }
+  ]
+}

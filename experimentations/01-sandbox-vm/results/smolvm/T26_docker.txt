@@ -1,0 +1,23 @@
+[+1138.774s][I][integration][T26][-] experimentation start name=docker description="dockerd, a container, docker compose, volumes and networks work in the guest. Record the ARM64 limits."
+[+1138.774s][I][integration][T26][setup] phase start
+[+1139.699s][I][integration][T26][setup] created vm name=lb-t26-docker duration_ms=924
+[+1139.795s][I][integration][T26][setup] guest memory tool-default total_mib=7955 available_mib=7849
+[+1139.795s][I][integration][T26][setup] phase end status=PASS duration_ms=1021
+[+1139.795s][I][integration][T26][run] phase start
+[+1139.799s][I][integration][T26][start-guest] guest arch and release: aarch64 3.25.1
+[+1139.799s][I][integration][T26][start-guest] step end status=PASS duration_ms=3
+[+1143.515s][I][integration][T26][start-dockerd] measure name=dockerd-start-ms value=1119 unit=ms
+[+1143.515s][I][integration][T26][start-dockerd] dockerd ready driver=overlayfs cgroup=2 cgroupdriver=cgroupfs
+[+1143.520s][I][integration][T26][start-dockerd] arm64 limits err=<nil> aarch64 | CapEff:	000001ffffffffff | time="2026-12-17T19:21:05.357407126Z" level=info msg="Deleting nftables IPv4 rules" error="failed to find nft tool: exec: \"nft\": executable file not found in $PATH" | time="2026-12-17T19:21:05.357410209Z" level=info msg="Deleting nftables IPv6 rules" error="failed to find nft tool: exec: \"nft\": executable file not found in $PATH" | time="2026-12-17T19:21:05.386249584Z" level=warning msg="Could not load necessary modules for IPSEC rules: protocol not supported" | time="2026-12-17T19:21:05.414122334Z" level=warning msg="WARNING: No swap limit support" | time="2026-12-17T19:21:05.484477043Z" level=warning msg="git source cannot be enabled: failed to find git binary: exec: \"git\": executable file not found in $PATH"
+[+1143.520s][I][integration][T26][start-dockerd] step end status=PASS duration_ms=3720
+[+1145.349s][I][integration][T26][run-container] measure name=container-ok value=1 unit=bool
+[+1145.350s][I][integration][T26][run-container] step end status=PASS duration_ms=1829
+[+1146.696s][I][integration][T26][test-compose] measure name=compose-ok value=1 unit=bool
+[+1146.696s][I][integration][T26][test-compose] step end status=PASS duration_ms=1346
+[+1147.269s][I][integration][T26][test-volumes-networks] measure name=volumes-ok value=1 unit=bool
+[+1147.652s][I][integration][T26][test-volumes-networks] measure name=networks-ok value=1 unit=bool
+[+1147.652s][I][integration][T26][test-volumes-networks] step end status=PASS duration_ms=955
+[+1147.652s][I][integration][T26][run] phase end status=PASS duration_ms=7856
+[+1147.652s][I][integration][T26][teardown] phase start
+[+1147.803s][I][integration][T26][teardown] phase end status=PASS duration_ms=151
+[+1147.803s][I][integration][T26][-] experimentation end status=PASS duration_ms=9029

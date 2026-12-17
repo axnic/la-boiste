@@ -1,0 +1,59 @@
+{
+  "id": "T9",
+  "name": "sandbox-isolation",
+  "domain": "network",
+  "description": "Two micro-VMs cannot reach each other by default.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T20:18:14.291852+01:00",
+  "duration_ms": 4293,
+  "steps": [
+    {
+      "name": "start-two",
+      "status": "PASS",
+      "duration_ms": 2149
+    },
+    {
+      "name": "expose-services",
+      "status": "PASS",
+      "duration_ms": 2046
+    },
+    {
+      "name": "same-guest-address",
+      "status": "PARTIAL",
+      "reason": "both micro-VMs have the same guest address 100.96.0.2 (TSI): a guest cannot address the other one, so the connection test only proves that no route exists, not that a filter blocks it",
+      "duration_ms": 0
+    },
+    {
+      "name": "connect-a-to-b",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "connect-b-to-a",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-blocked",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "connect-a-to-b",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "connect-b-to-a",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "blocked",
+      "value": 2,
+      "unit": "count"
+    }
+  ]
+}

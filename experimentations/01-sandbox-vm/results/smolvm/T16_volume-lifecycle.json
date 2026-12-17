@@ -1,0 +1,42 @@
+{
+  "id": "T16",
+  "name": "volume-lifecycle",
+  "domain": "lifecycle",
+  "description": "Named volumes are created, attached, detached, reused, mounted read-only and removed, independently of micro-VMs.",
+  "status": "SKIP",
+  "start": "2026-12-17T20:18:32.346233+01:00",
+  "duration_ms": 22,
+  "steps": [
+    {
+      "name": "create-volumes",
+      "status": "SKIP",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    },
+    {
+      "name": "attach-detach",
+      "status": "SKIP",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    },
+    {
+      "name": "reuse-in-other-vm",
+      "status": "SKIP",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-read-only",
+      "status": "SKIP",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    },
+    {
+      "name": "remove-volume",
+      "status": "SKIP",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

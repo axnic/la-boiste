@@ -1,0 +1,203 @@
+{
+  "id": "T17",
+  "name": "start-time",
+  "domain": "lifecycle",
+  "description": "Starting a micro-VM with the image cached gives a working guest and SSH in a few hundred ms (10 cold, 30 warm runs).",
+  "status": "PASS",
+  "start": "2026-12-17T20:00:28.293143+01:00",
+  "duration_ms": 65002,
+  "steps": [
+    {
+      "name": "start-measured",
+      "status": "PASS",
+      "duration_ms": 384
+    },
+    {
+      "name": "run-cold-10",
+      "status": "PASS",
+      "duration_ms": 53685
+    },
+    {
+      "name": "run-warm-30",
+      "status": "PASS",
+      "duration_ms": 10334
+    },
+    {
+      "name": "aggregate",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "runs-cold",
+      "value": 10,
+      "unit": "count"
+    },
+    {
+      "name": "runs-warm",
+      "value": 30,
+      "unit": "count"
+    },
+    {
+      "name": "create-ms-cold-min",
+      "value": 233.956,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-cold-median",
+      "value": 244.934,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-cold-p95",
+      "value": 259.901,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-cold-max",
+      "value": 259.901,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-cold-min",
+      "value": 260.032,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-cold-median",
+      "value": 273.404,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-cold-p95",
+      "value": 287.823,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-cold-max",
+      "value": 287.823,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-cold-min",
+      "value": 268.672,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-cold-median",
+      "value": 281.641,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-cold-p95",
+      "value": 295.869,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-cold-max",
+      "value": 295.869,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-cold-min",
+      "value": 100.436,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-cold-median",
+      "value": 103.476,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-cold-p95",
+      "value": 146.491,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-cold-max",
+      "value": 146.491,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-warm-min",
+      "value": 216.977,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-warm-median",
+      "value": 226.158,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-warm-p95",
+      "value": 239.884,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-warm-max",
+      "value": 245.658,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-warm-min",
+      "value": 244.416,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-warm-median",
+      "value": 254.985,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-warm-p95",
+      "value": 269.731,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-warm-max",
+      "value": 281.755,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-warm-min",
+      "value": 253.817,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-warm-median",
+      "value": 263.812,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-warm-p95",
+      "value": 277.908,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-warm-max",
+      "value": 292.599,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-warm-min",
+      "value": 77.448,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-warm-median",
+      "value": 117.411,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-warm-p95",
+      "value": 121.584,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-warm-max",
+      "value": 124.855,
+      "unit": "ms"
+    }
+  ]
+}

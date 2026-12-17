@@ -1,0 +1,68 @@
+{
+  "id": "T16",
+  "name": "volume-lifecycle",
+  "domain": "lifecycle",
+  "description": "Named volumes are created, attached, detached, reused, mounted read-only and removed, independently of micro-VMs.",
+  "status": "PASS",
+  "start": "2026-12-17T20:00:26.317329+01:00",
+  "duration_ms": 1975,
+  "steps": [
+    {
+      "name": "create-volumes",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "attach-detach",
+      "status": "PASS",
+      "duration_ms": 1069
+    },
+    {
+      "name": "reuse-in-other-vm",
+      "status": "PASS",
+      "duration_ms": 404
+    },
+    {
+      "name": "check-read-only",
+      "status": "PASS",
+      "duration_ms": 457
+    },
+    {
+      "name": "remove-volume",
+      "status": "PASS",
+      "duration_ms": 14
+    }
+  ],
+  "measures": [
+    {
+      "name": "volumes-created",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "attach-ms",
+      "value": 261.434,
+      "unit": "ms"
+    },
+    {
+      "name": "detach-ms",
+      "value": 79.471,
+      "unit": "ms"
+    },
+    {
+      "name": "reuse-ok",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "readonly-write-blocked",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "volume-removed",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

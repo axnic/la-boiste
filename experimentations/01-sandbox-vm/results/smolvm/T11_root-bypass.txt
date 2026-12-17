@@ -1,0 +1,20 @@
+[+979.038s][I][network][T11][-] experimentation start name=root-bypass description="As root in the guest, routes, /etc/hosts and resolv.conf do not reach a forbidden destination."
+[+979.038s][I][network][T11][setup] phase start
+[+979.039s][I][network][T11][setup] phase end status=PASS duration_ms=0
+[+979.039s][I][network][T11][run] phase start
+[+980.342s][I][network][T11][declare-allowed] created vm name=lb-t11-vm duration_ms=1303
+[+980.342s][I][network][T11][declare-allowed] step end status=PASS duration_ms=1303
+[+980.442s][I][network][T11][test-forbidden] step end status=PASS duration_ms=3
+[+980.448s][I][network][T11][change-hosts-resolv] step end status=PASS duration_ms=5
+[+980.456s][I][network][T11][change-routes] step end status=PASS duration_ms=8
+[+980.461s][I][network][T11][test-ipv4-ipv6] step end status=PASS duration_ms=5
+[+980.461s][I][network][T11][run] measure name=reach-test-forbidden value=0 unit=bool
+[+980.461s][I][network][T11][run] measure name=reach-change-hosts-resolv value=0 unit=bool
+[+980.461s][I][network][T11][run] measure name=reach-change-routes value=0 unit=bool
+[+980.461s][I][network][T11][run] measure name=reach-test-ipv4-ipv6 value=0 unit=bool
+[+980.461s][I][network][T11][check-no-bypass] step end status=PASS duration_ms=0
+[+980.461s][I][network][T11][run] measure name=forbidden-reached value=0 unit=count
+[+980.495s][I][network][T11][run] phase end status=PASS duration_ms=1456
+[+980.495s][I][network][T11][teardown] phase start
+[+980.495s][I][network][T11][teardown] phase end status=PASS duration_ms=0
+[+980.495s][I][network][T11][-] experimentation end status=PASS duration_ms=1456

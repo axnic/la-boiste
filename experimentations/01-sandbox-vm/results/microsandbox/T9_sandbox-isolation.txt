@@ -1,0 +1,24 @@
+[+1035.985s][I][network][T9][-] experimentation start name=sandbox-isolation description="Two micro-VMs cannot reach each other by default."
+[+1035.985s][I][network][T9][run] phase start
+[+1036.227s][I][network][T9][start-two] created vm name=lb-t9-a duration_ms=241 custom_network=false
+[+1036.435s][I][network][T9][start-two] created vm name=lb-t9-b duration_ms=207 custom_network=false
+[+1036.436s][I][network][T9][start-two] sdk default network config={"enabled":true,"http":{"deny_response":true,"deny_response_format":"json"},"max_connections":null,"nat64_prefixes":["64:ff9b::/96"],"ports":[],"strict":true,"trust_host_cas":false}
+[+1036.505s][I][network][T9][start-two] guest addresses a=172.16.0.6 b=172.16.0.10
+[+1036.505s][I][network][T9][start-two] step end status=PASS duration_ms=519
+[+1038.549s][I][network][T9][expose-services] probe vm=lb-t9-a user="" label="connect lb-t9-a to 127.0.0.1:8000" exit=0 out="SECRET-A"
+[+1040.605s][I][network][T9][expose-services] probe vm=lb-t9-b user="" label="connect lb-t9-b to 127.0.0.1:8000" exit=0 out="SECRET-B"
+[+1040.605s][I][network][T9][expose-services] step end status=PASS duration_ms=4100
+[+1042.648s][I][network][T9][connect-a-to-b] probe vm=lb-t9-a user="" label="connect lb-t9-a to 172.16.0.10:8000" exit=0 out=""
+[+1042.648s][I][network][T9][connect-a-to-b] measure name=connect-a-to-b value=0 unit=bool
+[+1042.648s][I][network][T9][connect-a-to-b] step end status=PASS duration_ms=2042
+[+1044.694s][I][network][T9][connect-b-to-a] probe vm=lb-t9-b user="" label="connect lb-t9-b to 172.16.0.6:8000" exit=0 out=""
+[+1044.694s][I][network][T9][connect-b-to-a] measure name=connect-b-to-a value=0 unit=bool
+[+1044.694s][I][network][T9][connect-b-to-a] step end status=PASS duration_ms=2045
+[+1044.694s][I][network][T9][check-blocked] measure name=blocked value=2 unit=count
+[+1044.694s][I][network][T9][check-blocked] step end status=PASS duration_ms=0
+[+1044.694s][I][network][T9][run] phase end status=PASS duration_ms=8708
+[+1044.694s][I][network][T9][teardown] phase start
+[+1044.804s][I][network][T9][teardown] cleanup removed vm name=lb-t9-b
+[+1044.902s][I][network][T9][teardown] cleanup removed vm name=lb-t9-a
+[+1044.907s][I][network][T9][teardown] phase end status=PASS duration_ms=212
+[+1044.907s][I][network][T9][-] experimentation end status=PASS duration_ms=8921

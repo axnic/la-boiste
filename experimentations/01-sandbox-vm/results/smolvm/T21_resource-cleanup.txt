@@ -1,0 +1,136 @@
+[+1120.942s][I][lifecycle][T21][-] experimentation start name=resource-cleanup description="Destroy removes VM processes, sockets, ports and temporary files, keeps the volumes, and repeated cycles leave no leak."
+[+1120.942s][I][lifecycle][T21][setup] phase start
+[+1120.974s][I][lifecycle][T21][setup] exec start name=lsof cmd="lsof -p 31284"
+[+1121.083s][I][lifecycle][T21][setup] exec end name=lsof exit=0 duration_ms=108
+[+1121.083s][I][lifecycle][T21][setup] phase end status=PASS duration_ms=141
+[+1121.083s][I][lifecycle][T21][run] phase start
+[+1121.083s][I][lifecycle][T21][create-start-several] exec start name="create lb-t21-c1-vm0" cmd="smolvm machine create --name lb-t21-c1-vm0 --image alpine -p 57464:22"
+[+1121.113s][I][lifecycle][T21][create-start-several] exec end name="create lb-t21-c1-vm0" exit=0 duration_ms=29
+[+1121.113s][I][lifecycle][T21][create-start-several] exec start name="start lb-t21-c1-vm0" cmd="smolvm machine start --name lb-t21-c1-vm0"
+[+1122.172s][I][lifecycle][T21][create-start-several] exec end name="start lb-t21-c1-vm0" exit=0 duration_ms=1058
+[+1122.174s][I][lifecycle][T21][create-start-several] exec start name=data-dir cmd="smolvm machine data-dir --name lb-t21-c1-vm0"
+[+1122.198s][I][lifecycle][T21][create-start-several] exec end name=data-dir exit=0 duration_ms=23
+[+1122.198s][I][lifecycle][T21][create-start-several] exec start name="create lb-t21-c1-vm1" cmd="smolvm machine create --name lb-t21-c1-vm1 --image alpine -p 57466:22"
+[+1122.229s][I][lifecycle][T21][create-start-several] exec end name="create lb-t21-c1-vm1" exit=0 duration_ms=31
+[+1122.229s][I][lifecycle][T21][create-start-several] exec start name="start lb-t21-c1-vm1" cmd="smolvm machine start --name lb-t21-c1-vm1"
+[+1123.250s][I][lifecycle][T21][create-start-several] exec end name="start lb-t21-c1-vm1" exit=0 duration_ms=1020
+[+1123.252s][I][lifecycle][T21][create-start-several] exec start name=data-dir cmd="smolvm machine data-dir --name lb-t21-c1-vm1"
+[+1123.273s][I][lifecycle][T21][create-start-several] exec end name=data-dir exit=0 duration_ms=20
+[+1123.273s][I][lifecycle][T21][create-start-several] exec start name="create lb-t21-c1-vm2" cmd="smolvm machine create --name lb-t21-c1-vm2 --image alpine -p 57469:22"
+[+1123.294s][I][lifecycle][T21][create-start-several] exec end name="create lb-t21-c1-vm2" exit=0 duration_ms=21
+[+1123.294s][I][lifecycle][T21][create-start-several] exec start name="start lb-t21-c1-vm2" cmd="smolvm machine start --name lb-t21-c1-vm2"
+[+1124.358s][I][lifecycle][T21][create-start-several] exec end name="start lb-t21-c1-vm2" exit=0 duration_ms=1063
+[+1124.361s][I][lifecycle][T21][create-start-several] exec start name=data-dir cmd="smolvm machine data-dir --name lb-t21-c1-vm2"
+[+1124.387s][I][lifecycle][T21][create-start-several] exec end name=data-dir exit=0 duration_ms=25
+[+1124.387s][I][lifecycle][T21][create-start-several] step end status=PASS duration_ms=3304
+[+1124.387s][I][lifecycle][T21][destroy-all] exec start name="stop lb-t21-c1-vm0" cmd="smolvm machine stop --name lb-t21-c1-vm0"
+[+1124.428s][I][lifecycle][T21][destroy-all] exec end name="stop lb-t21-c1-vm0" exit=0 duration_ms=40
+[+1124.428s][I][lifecycle][T21][destroy-all] exec start name="delete lb-t21-c1-vm0" cmd="smolvm machine delete --name lb-t21-c1-vm0 --force"
+[+1124.461s][I][lifecycle][T21][destroy-all] exec end name="delete lb-t21-c1-vm0" exit=0 duration_ms=32
+[+1124.461s][I][lifecycle][T21][destroy-all] exec start name="stop lb-t21-c1-vm1" cmd="smolvm machine stop --name lb-t21-c1-vm1"
+[+1124.503s][I][lifecycle][T21][destroy-all] exec end name="stop lb-t21-c1-vm1" exit=0 duration_ms=41
+[+1124.503s][I][lifecycle][T21][destroy-all] exec start name="delete lb-t21-c1-vm1" cmd="smolvm machine delete --name lb-t21-c1-vm1 --force"
+[+1124.540s][I][lifecycle][T21][destroy-all] exec end name="delete lb-t21-c1-vm1" exit=0 duration_ms=36
+[+1124.540s][I][lifecycle][T21][destroy-all] exec start name="stop lb-t21-c1-vm2" cmd="smolvm machine stop --name lb-t21-c1-vm2"
+[+1124.582s][I][lifecycle][T21][destroy-all] exec end name="stop lb-t21-c1-vm2" exit=0 duration_ms=41
+[+1124.582s][I][lifecycle][T21][destroy-all] exec start name="delete lb-t21-c1-vm2" cmd="smolvm machine delete --name lb-t21-c1-vm2 --force"
+[+1124.616s][I][lifecycle][T21][destroy-all] exec end name="delete lb-t21-c1-vm2" exit=0 duration_ms=34
+[+1124.616s][I][lifecycle][T21][destroy-all] step end status=PASS duration_ms=228
+[+1124.636s][I][lifecycle][T21][check-leftovers] leftovers processes=0 sockets=0 ports=0 tmp=0
+[+1124.636s][I][lifecycle][T21][check-leftovers] step end status=PASS duration_ms=20
+[+1124.636s][W][lifecycle][T21][check-volumes-kept] step end status=PARTIAL duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+1124.637s][I][lifecycle][T21][check-host-interfaces] host interfaces before=38 after=38
+[+1124.637s][I][lifecycle][T21][check-host-interfaces] step end status=PASS duration_ms=0
+[+1124.673s][I][lifecycle][T21][check-host-fds] exec start name=lsof cmd="lsof -p 31284"
+[+1124.808s][I][lifecycle][T21][check-host-fds] exec end name=lsof exit=0 duration_ms=134
+[+1124.808s][I][lifecycle][T21][check-host-fds] server fds before=47 after=47
+[+1124.808s][I][lifecycle][T21][check-host-fds] step end status=PASS duration_ms=171
+[+1124.808s][I][lifecycle][T21][repeat-cycles] cycle 2 of 3
+[+1124.808s][I][lifecycle][T21][repeat-cycles] exec start name="create lb-t21-c2-vm0" cmd="smolvm machine create --name lb-t21-c2-vm0 --image alpine -p 57475:22"
+[+1124.832s][I][lifecycle][T21][repeat-cycles] exec end name="create lb-t21-c2-vm0" exit=0 duration_ms=23
+[+1124.832s][I][lifecycle][T21][repeat-cycles] exec start name="start lb-t21-c2-vm0" cmd="smolvm machine start --name lb-t21-c2-vm0"
+[+1125.866s][I][lifecycle][T21][repeat-cycles] exec end name="start lb-t21-c2-vm0" exit=0 duration_ms=1034
+[+1125.867s][I][lifecycle][T21][repeat-cycles] exec start name=data-dir cmd="smolvm machine data-dir --name lb-t21-c2-vm0"
+[+1125.890s][I][lifecycle][T21][repeat-cycles] exec end name=data-dir exit=0 duration_ms=22
+[+1125.890s][I][lifecycle][T21][repeat-cycles] exec start name="create lb-t21-c2-vm1" cmd="smolvm machine create --name lb-t21-c2-vm1 --image alpine -p 57480:22"
+[+1125.914s][I][lifecycle][T21][repeat-cycles] exec end name="create lb-t21-c2-vm1" exit=0 duration_ms=23
+[+1125.914s][I][lifecycle][T21][repeat-cycles] exec start name="start lb-t21-c2-vm1" cmd="smolvm machine start --name lb-t21-c2-vm1"
+[+1126.891s][I][lifecycle][T21][repeat-cycles] exec end name="start lb-t21-c2-vm1" exit=0 duration_ms=976
+[+1126.893s][I][lifecycle][T21][repeat-cycles] exec start name=data-dir cmd="smolvm machine data-dir --name lb-t21-c2-vm1"
+[+1126.917s][I][lifecycle][T21][repeat-cycles] exec end name=data-dir exit=0 duration_ms=23
+[+1126.917s][I][lifecycle][T21][repeat-cycles] exec start name="create lb-t21-c2-vm2" cmd="smolvm machine create --name lb-t21-c2-vm2 --image alpine -p 57482:22"
+[+1126.940s][I][lifecycle][T21][repeat-cycles] exec end name="create lb-t21-c2-vm2" exit=0 duration_ms=22
+[+1126.940s][I][lifecycle][T21][repeat-cycles] exec start name="start lb-t21-c2-vm2" cmd="smolvm machine start --name lb-t21-c2-vm2"
+[+1128.013s][I][lifecycle][T21][repeat-cycles] exec end name="start lb-t21-c2-vm2" exit=0 duration_ms=1072
+[+1128.015s][I][lifecycle][T21][repeat-cycles] exec start name=data-dir cmd="smolvm machine data-dir --name lb-t21-c2-vm2"
+[+1128.037s][I][lifecycle][T21][repeat-cycles] exec end name=data-dir exit=0 duration_ms=21
+[+1128.037s][I][lifecycle][T21][repeat-cycles] exec start name="stop lb-t21-c2-vm0" cmd="smolvm machine stop --name lb-t21-c2-vm0"
+[+1128.075s][I][lifecycle][T21][repeat-cycles] exec end name="stop lb-t21-c2-vm0" exit=0 duration_ms=37
+[+1128.075s][I][lifecycle][T21][repeat-cycles] exec start name="delete lb-t21-c2-vm0" cmd="smolvm machine delete --name lb-t21-c2-vm0 --force"
+[+1128.105s][I][lifecycle][T21][repeat-cycles] exec end name="delete lb-t21-c2-vm0" exit=0 duration_ms=30
+[+1128.105s][I][lifecycle][T21][repeat-cycles] exec start name="stop lb-t21-c2-vm1" cmd="smolvm machine stop --name lb-t21-c2-vm1"
+[+1128.140s][I][lifecycle][T21][repeat-cycles] exec end name="stop lb-t21-c2-vm1" exit=0 duration_ms=34
+[+1128.140s][I][lifecycle][T21][repeat-cycles] exec start name="delete lb-t21-c2-vm1" cmd="smolvm machine delete --name lb-t21-c2-vm1 --force"
+[+1128.177s][I][lifecycle][T21][repeat-cycles] exec end name="delete lb-t21-c2-vm1" exit=0 duration_ms=36
+[+1128.177s][I][lifecycle][T21][repeat-cycles] exec start name="stop lb-t21-c2-vm2" cmd="smolvm machine stop --name lb-t21-c2-vm2"
+[+1128.214s][I][lifecycle][T21][repeat-cycles] exec end name="stop lb-t21-c2-vm2" exit=0 duration_ms=37
+[+1128.214s][I][lifecycle][T21][repeat-cycles] exec start name="delete lb-t21-c2-vm2" cmd="smolvm machine delete --name lb-t21-c2-vm2 --force"
+[+1128.248s][I][lifecycle][T21][repeat-cycles] exec end name="delete lb-t21-c2-vm2" exit=0 duration_ms=33
+[+1128.267s][I][lifecycle][T21][repeat-cycles] leftovers processes=0 sockets=0 ports=0 tmp=0
+[+1128.267s][I][lifecycle][T21][repeat-cycles] host interfaces before=38 after=38
+[+1128.302s][I][lifecycle][T21][repeat-cycles] exec start name=lsof cmd="lsof -p 31284"
+[+1128.338s][I][lifecycle][T21][repeat-cycles] exec end name=lsof exit=0 duration_ms=36
+[+1128.338s][I][lifecycle][T21][repeat-cycles] server fds before=47 after=47
+[+1128.338s][I][lifecycle][T21][repeat-cycles] cycle 3 of 3
+[+1128.339s][I][lifecycle][T21][repeat-cycles] exec start name="create lb-t21-c3-vm0" cmd="smolvm machine create --name lb-t21-c3-vm0 --image alpine -p 57487:22"
+[+1128.361s][I][lifecycle][T21][repeat-cycles] exec end name="create lb-t21-c3-vm0" exit=0 duration_ms=22
+[+1128.361s][I][lifecycle][T21][repeat-cycles] exec start name="start lb-t21-c3-vm0" cmd="smolvm machine start --name lb-t21-c3-vm0"
+[+1129.167s][I][lifecycle][T21][repeat-cycles] exec end name="start lb-t21-c3-vm0" exit=0 duration_ms=806
+[+1129.169s][I][lifecycle][T21][repeat-cycles] exec start name=data-dir cmd="smolvm machine data-dir --name lb-t21-c3-vm0"
+[+1129.192s][I][lifecycle][T21][repeat-cycles] exec end name=data-dir exit=0 duration_ms=22
+[+1129.192s][I][lifecycle][T21][repeat-cycles] exec start name="create lb-t21-c3-vm1" cmd="smolvm machine create --name lb-t21-c3-vm1 --image alpine -p 57489:22"
+[+1129.216s][I][lifecycle][T21][repeat-cycles] exec end name="create lb-t21-c3-vm1" exit=0 duration_ms=24
+[+1129.216s][I][lifecycle][T21][repeat-cycles] exec start name="start lb-t21-c3-vm1" cmd="smolvm machine start --name lb-t21-c3-vm1"
+[+1130.074s][I][lifecycle][T21][repeat-cycles] exec end name="start lb-t21-c3-vm1" exit=0 duration_ms=857
+[+1130.076s][I][lifecycle][T21][repeat-cycles] exec start name=data-dir cmd="smolvm machine data-dir --name lb-t21-c3-vm1"
+[+1130.099s][I][lifecycle][T21][repeat-cycles] exec end name=data-dir exit=0 duration_ms=22
+[+1130.099s][I][lifecycle][T21][repeat-cycles] exec start name="create lb-t21-c3-vm2" cmd="smolvm machine create --name lb-t21-c3-vm2 --image alpine -p 57491:22"
+[+1130.121s][I][lifecycle][T21][repeat-cycles] exec end name="create lb-t21-c3-vm2" exit=0 duration_ms=22
+[+1130.121s][I][lifecycle][T21][repeat-cycles] exec start name="start lb-t21-c3-vm2" cmd="smolvm machine start --name lb-t21-c3-vm2"
+[+1130.987s][I][lifecycle][T21][repeat-cycles] exec end name="start lb-t21-c3-vm2" exit=0 duration_ms=865
+[+1130.989s][I][lifecycle][T21][repeat-cycles] exec start name=data-dir cmd="smolvm machine data-dir --name lb-t21-c3-vm2"
+[+1131.010s][I][lifecycle][T21][repeat-cycles] exec end name=data-dir exit=0 duration_ms=21
+[+1131.010s][I][lifecycle][T21][repeat-cycles] exec start name="stop lb-t21-c3-vm0" cmd="smolvm machine stop --name lb-t21-c3-vm0"
+[+1131.047s][I][lifecycle][T21][repeat-cycles] exec end name="stop lb-t21-c3-vm0" exit=0 duration_ms=36
+[+1131.047s][I][lifecycle][T21][repeat-cycles] exec start name="delete lb-t21-c3-vm0" cmd="smolvm machine delete --name lb-t21-c3-vm0 --force"
+[+1131.079s][I][lifecycle][T21][repeat-cycles] exec end name="delete lb-t21-c3-vm0" exit=0 duration_ms=31
+[+1131.079s][I][lifecycle][T21][repeat-cycles] exec start name="stop lb-t21-c3-vm1" cmd="smolvm machine stop --name lb-t21-c3-vm1"
+[+1131.114s][I][lifecycle][T21][repeat-cycles] exec end name="stop lb-t21-c3-vm1" exit=0 duration_ms=35
+[+1131.114s][I][lifecycle][T21][repeat-cycles] exec start name="delete lb-t21-c3-vm1" cmd="smolvm machine delete --name lb-t21-c3-vm1 --force"
+[+1131.150s][I][lifecycle][T21][repeat-cycles] exec end name="delete lb-t21-c3-vm1" exit=0 duration_ms=36
+[+1131.151s][I][lifecycle][T21][repeat-cycles] exec start name="stop lb-t21-c3-vm2" cmd="smolvm machine stop --name lb-t21-c3-vm2"
+[+1131.185s][I][lifecycle][T21][repeat-cycles] exec end name="stop lb-t21-c3-vm2" exit=0 duration_ms=34
+[+1131.185s][I][lifecycle][T21][repeat-cycles] exec start name="delete lb-t21-c3-vm2" cmd="smolvm machine delete --name lb-t21-c3-vm2 --force"
+[+1131.218s][I][lifecycle][T21][repeat-cycles] exec end name="delete lb-t21-c3-vm2" exit=0 duration_ms=32
+[+1131.235s][I][lifecycle][T21][repeat-cycles] leftovers processes=0 sockets=0 ports=0 tmp=0
+[+1131.236s][I][lifecycle][T21][repeat-cycles] host interfaces before=38 after=38
+[+1131.270s][I][lifecycle][T21][repeat-cycles] exec start name=lsof cmd="lsof -p 31284"
+[+1131.306s][I][lifecycle][T21][repeat-cycles] exec end name=lsof exit=0 duration_ms=35
+[+1131.307s][I][lifecycle][T21][repeat-cycles] server fds before=47 after=47
+[+1131.307s][I][lifecycle][T21][repeat-cycles] step end status=PASS duration_ms=6498
+[+1131.307s][I][lifecycle][T21][run] measure name=leftover-sockets value=0 unit=count
+[+1131.307s][I][lifecycle][T21][run] measure name=leftover-ports value=0 unit=count
+[+1131.307s][I][lifecycle][T21][run] measure name=volumes-remaining value=0 unit=count
+[+1131.307s][I][lifecycle][T21][run] measure name=fds-after value=47 unit=count
+[+1131.307s][I][lifecycle][T21][run] measure name=cycles value=3 unit=count
+[+1131.307s][I][lifecycle][T21][run] measure name=leftover-processes value=0 unit=count
+[+1131.307s][I][lifecycle][T21][run] measure name=leftover-tmp value=0 unit=count
+[+1131.307s][I][lifecycle][T21][run] measure name=ifaces-before value=38 unit=count
+[+1131.307s][I][lifecycle][T21][run] measure name=ifaces-after value=38 unit=count
+[+1131.307s][I][lifecycle][T21][run] measure name=fds-before value=47 unit=count
+[+1131.307s][I][lifecycle][T21][run] phase end status=PASS duration_ms=10223
+[+1131.307s][I][lifecycle][T21][teardown] phase start
+[+1131.307s][I][lifecycle][T21][teardown] exec start name=ls cmd="smolvm machine ls --quiet"
+[+1131.328s][I][lifecycle][T21][teardown] exec end name=ls exit=0 duration_ms=20
+[+1131.328s][I][lifecycle][T21][teardown] phase end status=PASS duration_ms=21
+[+1131.328s][W][lifecycle][T21][-] experimentation end status=PARTIAL duration_ms=10386

@@ -1,0 +1,48 @@
+{
+  "id": "T14",
+  "name": "volume-persistence",
+  "domain": "lifecycle",
+  "description": "A named volume's data survives the destroy of its micro-VM.",
+  "status": "PASS",
+  "start": "2026-12-17T20:00:24.912215+01:00",
+  "duration_ms": 708,
+  "steps": [
+    {
+      "name": "create-volume",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "start-vm1-with-volume",
+      "status": "PASS",
+      "duration_ms": 236
+    },
+    {
+      "name": "write-volume-file",
+      "status": "PASS",
+      "duration_ms": 47
+    },
+    {
+      "name": "destroy-vm1",
+      "status": "PASS",
+      "duration_ms": 71
+    },
+    {
+      "name": "recreate-vm2-with-volume",
+      "status": "PASS",
+      "duration_ms": 238
+    },
+    {
+      "name": "check-volume-file",
+      "status": "PASS",
+      "duration_ms": 30
+    }
+  ],
+  "measures": [
+    {
+      "name": "volume-file-present",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

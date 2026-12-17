@@ -1,0 +1,30 @@
+[+884.215s][I][memory][T7][-] experimentation start name=cpu-limit description="The micro-VM uses the configured number of vCPU (1, 2, 4)."
+[+884.215s][I][memory][T7][setup] phase start
+[+884.215s][I][memory][T7][setup] phase end status=PASS duration_ms=0
+[+884.215s][I][memory][T7][run] phase start
+[+886.800s][I][memory][T7][start-1vcpu] created vm name=lb-t7-1 duration_ms=2584
+[+886.800s][I][memory][T7][start-1vcpu] step end status=PASS duration_ms=2584
+[+886.895s][I][memory][T7][load-1vcpu] measure name=guest-nproc-1 value=1 unit=count
+[+906.971s][I][memory][T7][load-1vcpu] measure name=host-cpu-1 value=99.8217300020302 unit=%
+[+906.971s][I][memory][T7][load-1vcpu] measure name=host-cpu-time-1 value=20.03 unit=s
+[+906.971s][I][memory][T7][load-1vcpu] step end status=PASS duration_ms=20171
+[+915.152s][I][memory][T7][start-2vcpu] created vm name=lb-t7-2 duration_ms=8143
+[+915.152s][I][memory][T7][start-2vcpu] step end status=PASS duration_ms=8143
+[+915.258s][I][memory][T7][load-2vcpu] measure name=guest-nproc-2 value=2 unit=count
+[+935.410s][I][memory][T7][load-2vcpu] measure name=host-cpu-2 value=198.25579585402593 unit=%
+[+935.410s][I][memory][T7][load-2vcpu] measure name=host-cpu-time-2 value=39.93 unit=s
+[+935.410s][I][memory][T7][load-2vcpu] step end status=PASS duration_ms=20258
+[+936.555s][I][memory][T7][start-4vcpu] created vm name=lb-t7-4 duration_ms=1110
+[+936.555s][I][memory][T7][start-4vcpu] step end status=PASS duration_ms=1110
+[+936.652s][I][memory][T7][load-4vcpu] measure name=guest-nproc-4 value=4 unit=count
+[+956.706s][I][memory][T7][load-4vcpu] measure name=host-cpu-4 value=394.96752857912907 unit=%
+[+956.706s][I][memory][T7][load-4vcpu] measure name=host-cpu-time-4 value=79.16000000000001 unit=s
+[+956.706s][I][memory][T7][load-4vcpu] step end status=PASS duration_ms=20150
+[+956.744s][I][memory][T7][compare-cpu] 1 vCPU: host cpu 100% (limit 100%)
+[+956.744s][I][memory][T7][compare-cpu] 2 vCPU: host cpu 198% (limit 200%)
+[+956.744s][I][memory][T7][compare-cpu] 4 vCPU: host cpu 395% (limit 400%)
+[+956.744s][I][memory][T7][compare-cpu] step end status=PASS duration_ms=0
+[+956.744s][I][memory][T7][run] phase end status=PASS duration_ms=72528
+[+956.744s][I][memory][T7][teardown] phase start
+[+956.744s][I][memory][T7][teardown] phase end status=PASS duration_ms=0
+[+956.744s][I][memory][T7][-] experimentation end status=PASS duration_ms=72529

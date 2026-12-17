@@ -1,0 +1,18 @@
+[+975.219s][I][network][T10][-] experimentation start name=sandbox-communication description="An explicit rule allows communication between two micro-VMs; removing it blocks again."
+[+975.219s][I][network][T10][setup] phase start
+[+975.219s][I][network][T10][setup] phase end status=PASS duration_ms=0
+[+975.219s][I][network][T10][run] phase start
+[+976.746s][I][network][T10][start-two] created vm name=lb-t10-a duration_ms=1526
+[+977.829s][I][network][T10][start-two] created vm name=lb-t10-b duration_ms=1082
+[+978.932s][I][network][T10][start-two] step end status=PASS duration_ms=3712
+[+978.932s][E][network][T10][declare-rule] step end status=FAIL duration_ms=0 error="not supported natively: no live inter-VM rule, smolvm joins a named network only at creation (--network), not in the SDK"
+[+978.932s][E][network][T10][check-allowed] step end status=FAIL duration_ms=0 error="not supported natively: no live inter-VM rule, smolvm joins a named network only at creation (--network), not in the SDK"
+[+978.932s][E][network][T10][remove-rule] step end status=FAIL duration_ms=0 error="not supported natively: no live inter-VM rule, smolvm joins a named network only at creation (--network), not in the SDK"
+[+978.955s][W][network][T10][same-guest-address] step end status=PARTIAL duration_ms=0 reason="both micro-VMs have the same guest address 100.96.0.2 (TSI): a guest cannot address the other one, so the connection test only proves that no route exists, not that a filter blocks it"
+[+978.962s][I][network][T10][check-blocked-by-default] step end status=PASS duration_ms=0
+[+978.962s][I][network][T10][run] measure name=connect-after-removal value=0 unit=bool
+[+978.962s][I][network][T10][run] measure name=block-restored value=1 unit=bool
+[+979.038s][I][network][T10][run] phase end status=PASS duration_ms=3818
+[+979.038s][I][network][T10][teardown] phase start
+[+979.038s][I][network][T10][teardown] phase end status=PASS duration_ms=0
+[+979.038s][E][network][T10][-] experimentation end status=FAIL duration_ms=3818

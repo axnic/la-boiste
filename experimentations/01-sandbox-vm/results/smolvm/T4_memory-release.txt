@@ -1,0 +1,53 @@
+[+477.653s][I][memory][T4][-] experimentation start name=memory-release description="Heap freed in the guest returns to the host, measured at 5, 15 and 60 s."
+[+477.653s][I][memory][T4][setup] phase start
+[+478.612s][I][memory][T4][setup] created vm name=lb-t4-p1 duration_ms=958
+[+491.813s][I][memory][T4][setup] phase end status=PASS duration_ms=14159
+[+491.813s][I][memory][T4][run] phase start
+[+491.818s][I][memory][T4][measure-peak] step end status=PASS duration_ms=5
+[+492.833s][I][memory][T4][free-memory] step end status=PASS duration_ms=1014
+[+497.845s][I][memory][T4][measure-5s] step end status=PASS duration_ms=5011
+[+507.846s][I][memory][T4][measure-15s] step end status=PASS duration_ms=10001
+[+552.849s][I][memory][T4][measure-60s] step end status=PASS duration_ms=45003
+[+553.800s][I][memory][T4][setup-p2] created vm name=lb-t4-p2 duration_ms=892
+[+567.015s][I][memory][T4][setup-p2] step end status=PASS duration_ms=14165
+[+567.022s][I][memory][T4][measure-peak-p2] step end status=PASS duration_ms=6
+[+568.047s][I][memory][T4][free-memory-p2] step end status=PASS duration_ms=1025
+[+573.060s][I][memory][T4][measure-5s-p2] step end status=PASS duration_ms=5013
+[+583.061s][I][memory][T4][measure-15s-p2] step end status=PASS duration_ms=10000
+[+628.064s][I][memory][T4][measure-60s-p2] step end status=PASS duration_ms=45002
+[+629.169s][I][memory][T4][setup-p3] created vm name=lb-t4-p3 duration_ms=1047
+[+642.361s][I][memory][T4][setup-p3] step end status=PASS duration_ms=14297
+[+642.366s][I][memory][T4][measure-peak-p3] step end status=PASS duration_ms=4
+[+643.384s][I][memory][T4][free-memory-p3] step end status=PASS duration_ms=1018
+[+648.400s][I][memory][T4][measure-5s-p3] step end status=PASS duration_ms=5015
+[+658.398s][I][memory][T4][measure-15s-p3] step end status=PASS duration_ms=9998
+[+703.399s][I][memory][T4][measure-60s-p3] step end status=PASS duration_ms=45000
+[+703.399s][I][memory][T4][run] measure name=released-60s-min value=1499 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=released-60s-median value=1521 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=released-60s-p95 value=1566 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=released-60s-max value=1566 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-15s-min value=263 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-15s-median value=272 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-15s-p95 value=682 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-15s-max value=682 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-5s-min value=1020 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-5s-median value=1091 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-5s-p95 value=1365 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-5s-max value=1365 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-60s-min value=237 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-60s-median value=244 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-60s-p95 value=257 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-60s-max value=257 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-peak-min value=1743 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-peak-median value=1758 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-peak-p95 value=1823 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-peak-max value=1823 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-rest-min value=356 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-rest-median value=357 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-rest-p95 value=359 unit=MiB
+[+703.399s][I][memory][T4][run] measure name=rss-rest-max value=359 unit=MiB
+[+703.399s][I][memory][T4][run] phase end status=PASS duration_ms=211586
+[+703.399s][I][memory][T4][teardown] phase start
+[+703.459s][I][memory][T4][teardown] cleanup removed vm name=lb-t4-p3
+[+703.459s][I][memory][T4][teardown] phase end status=PASS duration_ms=59
+[+703.459s][I][memory][T4][-] experimentation end status=PASS duration_ms=225806

@@ -1,0 +1,53 @@
+{
+  "id": "T24",
+  "name": "signed-commit",
+  "domain": "integration",
+  "description": "A guest key signs a commit, the host verifies it, and the push reaches a mounted bare repository.",
+  "status": "PASS",
+  "start": "2026-12-17T20:01:45.815918+01:00",
+  "duration_ms": 1619,
+  "steps": [
+    {
+      "name": "configure-git-signing",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "make-signed-commit",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "name": "verify-on-host",
+      "status": "PASS",
+      "duration_ms": 69
+    },
+    {
+      "name": "push-to-bare",
+      "status": "PASS",
+      "duration_ms": 53
+    },
+    {
+      "name": "check-bare-signature",
+      "status": "PASS",
+      "duration_ms": 46
+    }
+  ],
+  "measures": [
+    {
+      "name": "signature-ok-host",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "push-ok",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "signature-ok-bare",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

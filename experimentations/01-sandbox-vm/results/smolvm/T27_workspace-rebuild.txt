@@ -1,0 +1,53 @@
+[+1147.804s][I][scenario][T27][-] experimentation start name=workspace-rebuild description="A 4 GB micro-VM with a named volume is destroyed and recreated: temporary data is gone, persistent data and SSH stay."
+[+1147.804s][I][scenario][T27][setup] phase start
+[+1147.804s][I][scenario][T27][setup] exec start name=ssh-keygen cmd="ssh-keygen -q -t ed25519 -N  -f /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t27-1484811003/key"
+[+1147.814s][I][scenario][T27][setup] exec end name=ssh-keygen exit=0 duration_ms=10
+[+1147.815s][I][scenario][T27][setup] phase end status=PASS duration_ms=11
+[+1147.815s][I][scenario][T27][run] phase start
+[+1147.815s][I][scenario][T27][run] exec start name="create lb-t27-vm" cmd="smolvm machine create --name lb-t27-vm --image alpine --cpus 1 --mem 4096 -v /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t27-1484811003/vol:/data -p 57540:22 --allow-host cdn.alpinelinux.org"
+[+1147.859s][I][scenario][T27][run] exec end name="create lb-t27-vm" exit=0 duration_ms=43
+[+1147.859s][I][scenario][T27][run] exec start name="start lb-t27-vm" cmd="smolvm machine start --name lb-t27-vm"
+[+1148.624s][I][scenario][T27][run] exec end name="start lb-t27-vm" exit=0 duration_ms=764
+[+1148.624s][W][scenario][T27][start-4g-with-volume] step end status=PARTIAL duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin, a host directory is mounted at /data instead"
+[+1148.624s][I][scenario][T27][run] exec start name="exec lb-t27-vm" cmd="smolvm machine exec --name lb-t27-vm --timeout 60s -- sh -c echo t27-temp > /tmp/t27-temp.txt && echo t27-persistent > /data/t27-persistent.txt && sync"
+[+1148.729s][I][scenario][T27][run] exec end name="exec lb-t27-vm" exit=0 duration_ms=105
+[+1148.729s][W][scenario][T27][write-temp-and-volume-files] step end status=PARTIAL duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin, a host directory is mounted at /data instead"
+[+1148.729s][I][scenario][T27][check-ssh-before] exec start name="exec lb-t27-vm" cmd="smolvm machine exec --name lb-t27-vm --timeout 180s -- sh -c sed -i 's#https://#http://#' /etc/apk/repositories && apk add --no-cache openssh-server; ssh-keygen -A >/dev/null && chown root:root /var/empty /root; chmod 755 /var/empty; chmod 700 /root && mkdir -p /root/.ssh && chmod 700 /root/.ssh && echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINsCyOag8+1S4qjjCnXk11BjLFGTRRFAKJjNNBnUXkmv alexandre@Mac-Mini-M4.local' > /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys && echo 'PermitRootLogin prohibit-password' >> /etc/ssh/sshd_config && /usr/sbin/sshd"
+[+1149.218s][I][scenario][T27][check-ssh-before] exec end name="exec lb-t27-vm" exit=0 duration_ms=488
+[+1149.218s][I][scenario][T27][check-ssh-before] exec start name="ssh lb-t27-vm" cmd="ssh -p 57540 -i /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t27-1484811003/key -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o LogLevel=ERROR root@127.0.0.1 echo ok"
+[+1149.298s][I][scenario][T27][check-ssh-before] exec end name="ssh lb-t27-vm" exit=0 duration_ms=79
+[+1149.298s][I][scenario][T27][check-ssh-before] measure name=ssh-before value=1 unit=bool
+[+1149.298s][I][scenario][T27][check-ssh-before] step end status=PASS duration_ms=568
+[+1149.298s][I][scenario][T27][destroy-vm] destroying vm name=lb-t27-vm, volume /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t27-1484811003/vol kept
+[+1149.298s][I][scenario][T27][destroy-vm] exec start name="stop lb-t27-vm" cmd="smolvm machine stop --name lb-t27-vm --force"
+[+1149.332s][I][scenario][T27][destroy-vm] exec end name="stop lb-t27-vm" exit=0 duration_ms=33
+[+1149.332s][I][scenario][T27][destroy-vm] exec start name="delete lb-t27-vm" cmd="smolvm machine delete --name lb-t27-vm --force"
+[+1149.367s][I][scenario][T27][destroy-vm] exec end name="delete lb-t27-vm" exit=0 duration_ms=34
+[+1149.367s][I][scenario][T27][destroy-vm] step end status=PASS duration_ms=68
+[+1149.367s][I][scenario][T27][run] exec start name="create lb-t27-vm" cmd="smolvm machine create --name lb-t27-vm --image alpine --cpus 1 --mem 4096 -v /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t27-1484811003/vol:/data -p 57540:22 --allow-host cdn.alpinelinux.org"
+[+1149.396s][I][scenario][T27][run] exec end name="create lb-t27-vm" exit=0 duration_ms=28
+[+1149.396s][I][scenario][T27][run] exec start name="start lb-t27-vm" cmd="smolvm machine start --name lb-t27-vm"
+[+1150.180s][I][scenario][T27][run] exec end name="start lb-t27-vm" exit=0 duration_ms=783
+[+1150.180s][I][scenario][T27][run] measure name=rebuild-ms value=882 unit=ms
+[+1150.180s][W][scenario][T27][recreate-with-volume] step end status=PARTIAL duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin, a host directory is mounted at /data instead"
+[+1150.180s][I][scenario][T27][check-temp-gone] exec start name="exec lb-t27-vm" cmd="smolvm machine exec --name lb-t27-vm --timeout 60s -- sh -c cat /tmp/t27-temp.txt"
+[+1150.281s][W][scenario][T27][check-temp-gone] exec end name="exec lb-t27-vm" exit=1 duration_ms=100
+[+1150.281s][I][scenario][T27][check-temp-gone] measure name=temp-gone value=1 unit=bool
+[+1150.281s][I][scenario][T27][check-temp-gone] step end status=PASS duration_ms=100
+[+1150.281s][I][scenario][T27][run] exec start name="exec lb-t27-vm" cmd="smolvm machine exec --name lb-t27-vm --timeout 60s -- sh -c cat /data/t27-persistent.txt"
+[+1150.308s][I][scenario][T27][run] exec end name="exec lb-t27-vm" exit=0 duration_ms=26
+[+1150.308s][I][scenario][T27][run] measure name=persistent-kept value=1 unit=bool
+[+1150.308s][W][scenario][T27][check-persistent-kept] step end status=PARTIAL duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin, a host directory is mounted at /data instead"
+[+1150.308s][I][scenario][T27][check-ssh-again] exec start name="exec lb-t27-vm" cmd="smolvm machine exec --name lb-t27-vm --timeout 180s -- sh -c sed -i 's#https://#http://#' /etc/apk/repositories && apk add --no-cache openssh-server; ssh-keygen -A >/dev/null && chown root:root /var/empty /root; chmod 755 /var/empty; chmod 700 /root && mkdir -p /root/.ssh && chmod 700 /root/.ssh && echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINsCyOag8+1S4qjjCnXk11BjLFGTRRFAKJjNNBnUXkmv alexandre@Mac-Mini-M4.local' > /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys && echo 'PermitRootLogin prohibit-password' >> /etc/ssh/sshd_config && /usr/sbin/sshd"
+[+1150.776s][I][scenario][T27][check-ssh-again] exec end name="exec lb-t27-vm" exit=0 duration_ms=467
+[+1150.776s][I][scenario][T27][check-ssh-again] exec start name="ssh lb-t27-vm" cmd="ssh -p 57540 -i /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t27-1484811003/key -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o LogLevel=ERROR root@127.0.0.1 echo ok"
+[+1150.853s][I][scenario][T27][check-ssh-again] exec end name="ssh lb-t27-vm" exit=0 duration_ms=76
+[+1150.853s][I][scenario][T27][check-ssh-again] measure name=ssh-after value=1 unit=bool
+[+1150.853s][I][scenario][T27][check-ssh-again] step end status=PASS duration_ms=544
+[+1150.853s][I][scenario][T27][run] phase end status=PASS duration_ms=3038
+[+1150.853s][I][scenario][T27][teardown] phase start
+[+1150.879s][I][scenario][T27][teardown] cleanup removed vm name=lb-t27-vm
+[+1150.879s][I][scenario][T27][teardown] exec start name=ls cmd="smolvm machine ls --quiet"
+[+1150.899s][I][scenario][T27][teardown] exec end name=ls exit=0 duration_ms=20
+[+1150.900s][I][scenario][T27][teardown] phase end status=PASS duration_ms=46
+[+1150.900s][W][scenario][T27][-] experimentation end status=PARTIAL duration_ms=3096

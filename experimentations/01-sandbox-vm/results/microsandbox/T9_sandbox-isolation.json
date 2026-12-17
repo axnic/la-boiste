@@ -1,0 +1,53 @@
+{
+  "id": "T9",
+  "name": "sandbox-isolation",
+  "domain": "network",
+  "description": "Two micro-VMs cannot reach each other by default.",
+  "status": "PASS",
+  "start": "2026-12-17T19:56:03.989287+01:00",
+  "duration_ms": 8921,
+  "steps": [
+    {
+      "name": "start-two",
+      "status": "PASS",
+      "duration_ms": 519
+    },
+    {
+      "name": "expose-services",
+      "status": "PASS",
+      "duration_ms": 4100
+    },
+    {
+      "name": "connect-a-to-b",
+      "status": "PASS",
+      "duration_ms": 2042
+    },
+    {
+      "name": "connect-b-to-a",
+      "status": "PASS",
+      "duration_ms": 2045
+    },
+    {
+      "name": "check-blocked",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "connect-a-to-b",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "connect-b-to-a",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "blocked",
+      "value": 2,
+      "unit": "count"
+    }
+  ]
+}

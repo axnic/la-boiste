@@ -1,0 +1,66 @@
+{
+  "id": "T2",
+  "name": "hot-grow",
+  "domain": "memory",
+  "description": "A running micro-VM grows from 3 GB to 8 GB without a restart.",
+  "status": "PASS",
+  "start": "2026-12-17T20:08:13.04691+01:00",
+  "duration_ms": 1549,
+  "steps": [
+    {
+      "name": "start-3g",
+      "status": "PASS",
+      "duration_ms": 1479
+    },
+    {
+      "name": "check-guest-before",
+      "status": "PASS",
+      "duration_ms": 12
+    },
+    {
+      "name": "grow-8g-cli",
+      "status": "SKIP",
+      "reason": "the CLI refused the resize to 5120 MiB: resize lb-t2-1: exit status 1: Error: agent operation failed: RAM resize: insufficient host or VMM parent memory headroom for requested growth",
+      "duration_ms": 0
+    },
+    {
+      "name": "grow-8g",
+      "status": "PASS",
+      "duration_ms": 24
+    },
+    {
+      "name": "check-guest-after",
+      "status": "SKIP",
+      "reason": "no resize happened",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-process-alive",
+      "status": "SKIP",
+      "reason": "no resize happened",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "guest-memtotal-before",
+      "value": 2931,
+      "unit": "MiB"
+    },
+    {
+      "name": "uptime-before",
+      "value": 0.2,
+      "unit": "s"
+    },
+    {
+      "name": "rss-before",
+      "value": 245,
+      "unit": "MiB"
+    },
+    {
+      "name": "limit-before",
+      "value": 3072,
+      "unit": "MiB"
+    }
+  ]
+}

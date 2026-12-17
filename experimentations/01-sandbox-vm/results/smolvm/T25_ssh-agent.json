@@ -1,0 +1,54 @@
+{
+  "id": "T25",
+  "name": "ssh-agent",
+  "domain": "integration",
+  "description": "The guest signs through the host SSH agent without a key copy. The socket access rights are recorded.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T20:21:00.463573+01:00",
+  "duration_ms": 1676,
+  "steps": [
+    {
+      "name": "start-host-agent",
+      "status": "PASS",
+      "duration_ms": 21
+    },
+    {
+      "name": "expose-socket",
+      "status": "PASS",
+      "duration_ms": 805
+    },
+    {
+      "name": "run-signing-op",
+      "status": "PASS",
+      "duration_ms": 551
+    },
+    {
+      "name": "check-no-key-in-guest",
+      "status": "PASS",
+      "duration_ms": 173
+    },
+    {
+      "name": "record-socket-rights",
+      "status": "PASS",
+      "duration_ms": 61
+    },
+    {
+      "name": "guest-process-access",
+      "status": "PARTIAL",
+      "reason": "any guest process that reaches the socket can ask for signatures: the agent has no per-process or per-key limit (README 7)",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "signature-ok",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "key-in-guest",
+      "value": 0,
+      "unit": "count"
+    }
+  ]
+}

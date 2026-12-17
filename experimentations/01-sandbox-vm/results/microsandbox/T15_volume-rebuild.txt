@@ -1,0 +1,21 @@
+[+1297.618s][I][lifecycle][T15][-] experimentation start name=volume-rebuild description="After destroy and recreate, files outside the volume are lost and the volume is intact."
+[+1297.618s][I][lifecycle][T15][setup] phase start
+[+1297.621s][I][lifecycle][T15][setup] created volume name=lb-t15-vol
+[+1297.851s][I][lifecycle][T15][setup] created vm name=lb-t15-vm1 duration_ms=230
+[+1297.891s][I][lifecycle][T15][setup] phase end status=PASS duration_ms=272
+[+1297.891s][I][lifecycle][T15][run] phase start
+[+1297.901s][I][lifecycle][T15][write-guest-file] step end status=PASS duration_ms=10
+[+1297.968s][I][lifecycle][T15][destroy-vm1] step end status=PASS duration_ms=66
+[+1298.202s][I][lifecycle][T15][recreate-vm2-with-volume] created vm name=lb-t15-vm2 duration_ms=233
+[+1298.230s][I][lifecycle][T15][recreate-vm2-with-volume] measure name=rebuild-ms value=328.285 unit=ms
+[+1298.230s][I][lifecycle][T15][recreate-vm2-with-volume] step end status=PASS duration_ms=261
+[+1298.232s][I][lifecycle][T15][check-guest-file-absent] measure name=guest-file-present-after value=0 unit=bool
+[+1298.232s][I][lifecycle][T15][check-guest-file-absent] step end status=PASS duration_ms=2
+[+1298.234s][I][lifecycle][T15][check-volume-file-present] measure name=volume-file-present-after value=1 unit=bool
+[+1298.234s][I][lifecycle][T15][check-volume-file-present] step end status=PASS duration_ms=1
+[+1298.234s][I][lifecycle][T15][run] phase end status=PASS duration_ms=343
+[+1298.234s][I][lifecycle][T15][teardown] phase start
+[+1298.309s][I][lifecycle][T15][teardown] cleanup removed vm name=lb-t15-vm2
+[+1298.314s][I][lifecycle][T15][teardown] cleanup removed volume name=lb-t15-vol
+[+1298.314s][I][lifecycle][T15][teardown] phase end status=PASS duration_ms=80
+[+1298.314s][I][lifecycle][T15][-] experimentation end status=PASS duration_ms=695

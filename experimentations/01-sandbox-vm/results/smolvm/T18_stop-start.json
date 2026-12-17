@@ -1,0 +1,68 @@
+{
+  "id": "T18",
+  "name": "stop-start",
+  "domain": "lifecycle",
+  "description": "A file outside the volume survives a stop then a start of the same micro-VM. Record what happens to a running process.",
+  "status": "PASS",
+  "start": "2026-12-17T20:20:34.533699+01:00",
+  "duration_ms": 2163,
+  "steps": [
+    {
+      "name": "start-vm",
+      "status": "PASS",
+      "duration_ms": 1688
+    },
+    {
+      "name": "create-file-and-process",
+      "status": "PASS",
+      "duration_ms": 110
+    },
+    {
+      "name": "stop-vm",
+      "status": "PASS",
+      "duration_ms": 26
+    },
+    {
+      "name": "start-vm-again",
+      "status": "PASS",
+      "duration_ms": 251
+    },
+    {
+      "name": "check-file-and-process",
+      "status": "PASS",
+      "duration_ms": 7
+    },
+    {
+      "name": "record-modes",
+      "status": "PASS",
+      "duration_ms": 47
+    }
+  ],
+  "measures": [
+    {
+      "name": "stop-ms",
+      "value": 26,
+      "unit": "ms"
+    },
+    {
+      "name": "start-ms",
+      "value": 251,
+      "unit": "ms"
+    },
+    {
+      "name": "file-survived",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "process-alive",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "modes-present",
+      "value": 3,
+      "unit": "count"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+[+1296.909s][I][lifecycle][T14][-] experimentation start name=volume-persistence description="A named volume's data survives the destroy of its micro-VM."
+[+1296.909s][I][lifecycle][T14][setup] phase start
+[+1296.910s][I][lifecycle][T14][setup] phase end status=PASS duration_ms=0
+[+1296.910s][I][lifecycle][T14][run] phase start
+[+1296.913s][I][lifecycle][T14][create-volume] created volume name=lb-t14-vol
+[+1296.913s][I][lifecycle][T14][create-volume] step end status=PASS duration_ms=2
+[+1297.149s][I][lifecycle][T14][start-vm1-with-volume] created vm name=lb-t14-vm1 duration_ms=236
+[+1297.149s][I][lifecycle][T14][start-vm1-with-volume] step end status=PASS duration_ms=236
+[+1297.196s][W][lifecycle][T14][write-volume-file] volume-bytes-before unavailable: volume lb-t14-vol: used bytes not reported
+[+1297.196s][I][lifecycle][T14][write-volume-file] step end status=PASS duration_ms=47
+[+1297.265s][I][lifecycle][T14][destroy-vm1] destroyed vm1 duration_ms=69
+[+1297.267s][I][lifecycle][T14][destroy-vm1] step end status=PASS duration_ms=71
+[+1297.506s][I][lifecycle][T14][recreate-vm2-with-volume] created vm name=lb-t14-vm2 duration_ms=238
+[+1297.506s][I][lifecycle][T14][recreate-vm2-with-volume] step end status=PASS duration_ms=238
+[+1297.533s][I][lifecycle][T14][check-volume-file] measure name=volume-file-present value=1 unit=bool
+[+1297.536s][W][lifecycle][T14][check-volume-file] volume-bytes-after unavailable: volume lb-t14-vol: used bytes not reported
+[+1297.536s][I][lifecycle][T14][check-volume-file] step end status=PASS duration_ms=30
+[+1297.536s][I][lifecycle][T14][run] phase end status=PASS duration_ms=626
+[+1297.536s][I][lifecycle][T14][teardown] phase start
+[+1297.613s][I][lifecycle][T14][teardown] cleanup removed vm name=lb-t14-vm2
+[+1297.618s][I][lifecycle][T14][teardown] cleanup removed volume name=lb-t14-vol
+[+1297.618s][I][lifecycle][T14][teardown] phase end status=PASS duration_ms=81
+[+1297.618s][I][lifecycle][T14][-] experimentation end status=PASS duration_ms=708

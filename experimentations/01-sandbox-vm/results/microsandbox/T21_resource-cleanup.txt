@@ -1,0 +1,135 @@
+[+1368.308s][I][lifecycle][T21][-] experimentation start name=resource-cleanup description="Destroy removes VM processes, sockets, ports and temporary files, keeps the volumes, and repeated cycles leave no leak."
+[+1368.308s][I][lifecycle][T21][setup] phase start
+[+1368.308s][I][lifecycle][T21][setup] phase end status=PASS duration_ms=0
+[+1368.308s][I][lifecycle][T21][run] phase start
+[+1368.308s][I][lifecycle][T21][create-start-several] exec start name=ifconfig-list cmd="ifconfig -l"
+[+1368.317s][I][lifecycle][T21][create-start-several] exec end name=ifconfig-list exit=0 duration_ms=7
+[+1368.317s][I][lifecycle][T21][create-start-several] exec start name=lsof-fds cmd="lsof -n -w -u alexandre"
+[+1368.727s][I][lifecycle][T21][create-start-several] exec end name=lsof-fds exit=0 duration_ms=408
+[+1368.730s][I][lifecycle][T21][create-start-several] created volume name=lb-t21-c1-v1
+[+1368.959s][I][lifecycle][T21][create-start-several] created vm name=lb-t21-c1-vm1 duration_ms=228
+[+1368.961s][I][lifecycle][T21][create-start-several] created volume name=lb-t21-c1-v2
+[+1369.186s][I][lifecycle][T21][create-start-several] created vm name=lb-t21-c1-vm2 duration_ms=225
+[+1369.190s][I][lifecycle][T21][create-start-several] created volume name=lb-t21-c1-v3
+[+1369.420s][I][lifecycle][T21][create-start-several] created vm name=lb-t21-c1-vm3 duration_ms=230
+[+1369.420s][I][lifecycle][T21][create-start-several] step end status=PASS duration_ms=1112
+[+1369.638s][I][lifecycle][T21][destroy-all] step end status=PASS duration_ms=217
+[+1369.676s][I][lifecycle][T21][check-leftovers] exec start name=lsof-port cmd="lsof -nP -iTCP:38211 -sTCP:LISTEN"
+[+1369.710s][W][lifecycle][T21][check-leftovers] exec end name=lsof-port exit=1 duration_ms=33
+[+1369.745s][I][lifecycle][T21][check-leftovers] exec start name=lsof-port cmd="lsof -nP -iTCP:38212 -sTCP:LISTEN"
+[+1369.778s][W][lifecycle][T21][check-leftovers] exec end name=lsof-port exit=1 duration_ms=33
+[+1369.814s][I][lifecycle][T21][check-leftovers] exec start name=lsof-port cmd="lsof -nP -iTCP:38213 -sTCP:LISTEN"
+[+1369.849s][W][lifecycle][T21][check-leftovers] exec end name=lsof-port exit=1 duration_ms=34
+[+1369.849s][I][lifecycle][T21][check-leftovers] exec start name=lsof-unix cmd="lsof -nP -w -U"
+[+1369.885s][I][lifecycle][T21][check-leftovers] exec end name=lsof-unix exit=0 duration_ms=36
+[+1369.886s][I][lifecycle][T21][check-leftovers] exec start name=find-leftovers cmd="find /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/ -maxdepth 4 ( -path */volumes -prune ) -o -name *lb-t21-c1-vm* -print"
+[+1370.084s][I][lifecycle][T21][check-leftovers] exec end name=find-leftovers exit=0 duration_ms=197
+[+1370.084s][I][lifecycle][T21][check-leftovers] exec start name=find-leftovers cmd="find /Users/alexandre/.microsandbox -maxdepth 4 ( -path */volumes -prune ) -o -name *lb-t21-c1-vm* -print"
+[+1370.094s][I][lifecycle][T21][check-leftovers] exec end name=find-leftovers exit=0 duration_ms=9
+[+1370.094s][I][lifecycle][T21][check-leftovers] cycle 1 leftovers processes=0 sockets=0 ports=0 tmp=0
+[+1370.094s][I][lifecycle][T21][check-leftovers] step end status=PASS duration_ms=455
+[+1370.096s][I][lifecycle][T21][check-volumes-kept] measure name=volumes-remaining value=3 unit=count
+[+1370.096s][I][lifecycle][T21][check-volumes-kept] step end status=PASS duration_ms=2
+[+1370.096s][I][lifecycle][T21][check-host-interfaces] exec start name=ifconfig-list cmd="ifconfig -l"
+[+1370.103s][I][lifecycle][T21][check-host-interfaces] exec end name=ifconfig-list exit=0 duration_ms=6
+[+1370.103s][I][lifecycle][T21][check-host-interfaces] interfaces before=38 after=38
+[+1370.103s][I][lifecycle][T21][check-host-interfaces] step end status=PASS duration_ms=6
+[+1370.103s][I][lifecycle][T21][check-host-fds] exec start name=lsof-fds cmd="lsof -n -w -u alexandre"
+[+1370.268s][I][lifecycle][T21][check-host-fds] exec end name=lsof-fds exit=0 duration_ms=164
+[+1370.269s][I][lifecycle][T21][check-host-fds] fds before=19997 after=20021
+[+1370.269s][I][lifecycle][T21][check-host-fds] step end status=PASS duration_ms=165
+[+1370.269s][I][lifecycle][T21][run] measure name=fds-before value=19997 unit=count
+[+1370.269s][I][lifecycle][T21][run] measure name=ifaces-before value=38 unit=count
+[+1370.269s][I][lifecycle][T21][repeat-cycles] exec start name=ifconfig-list cmd="ifconfig -l"
+[+1370.275s][I][lifecycle][T21][repeat-cycles] exec end name=ifconfig-list exit=0 duration_ms=6
+[+1370.275s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-fds cmd="lsof -n -w -u alexandre"
+[+1370.441s][I][lifecycle][T21][repeat-cycles] exec end name=lsof-fds exit=0 duration_ms=165
+[+1370.444s][I][lifecycle][T21][repeat-cycles] created volume name=lb-t21-c2-v1
+[+1370.673s][I][lifecycle][T21][repeat-cycles] created vm name=lb-t21-c2-vm1 duration_ms=228
+[+1370.676s][I][lifecycle][T21][repeat-cycles] created volume name=lb-t21-c2-v2
+[+1370.902s][I][lifecycle][T21][repeat-cycles] created vm name=lb-t21-c2-vm2 duration_ms=226
+[+1370.905s][I][lifecycle][T21][repeat-cycles] created volume name=lb-t21-c2-v3
+[+1371.130s][I][lifecycle][T21][repeat-cycles] created vm name=lb-t21-c2-vm3 duration_ms=224
+[+1371.130s][I][lifecycle][T21][repeat-cycles] cycle step=create-start-several err=<nil>
+[+1371.353s][I][lifecycle][T21][repeat-cycles] cycle step=destroy-all err=<nil>
+[+1371.392s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-port cmd="lsof -nP -iTCP:38211 -sTCP:LISTEN"
+[+1371.426s][W][lifecycle][T21][repeat-cycles] exec end name=lsof-port exit=1 duration_ms=33
+[+1371.462s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-port cmd="lsof -nP -iTCP:38212 -sTCP:LISTEN"
+[+1371.496s][W][lifecycle][T21][repeat-cycles] exec end name=lsof-port exit=1 duration_ms=33
+[+1371.531s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-port cmd="lsof -nP -iTCP:38213 -sTCP:LISTEN"
+[+1371.565s][W][lifecycle][T21][repeat-cycles] exec end name=lsof-port exit=1 duration_ms=33
+[+1371.565s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-unix cmd="lsof -nP -w -U"
+[+1371.600s][I][lifecycle][T21][repeat-cycles] exec end name=lsof-unix exit=0 duration_ms=35
+[+1371.601s][I][lifecycle][T21][repeat-cycles] exec start name=find-leftovers cmd="find /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/ -maxdepth 4 ( -path */volumes -prune ) -o -name *lb-t21-c2-vm* -print"
+[+1371.642s][I][lifecycle][T21][repeat-cycles] exec end name=find-leftovers exit=0 duration_ms=41
+[+1371.642s][I][lifecycle][T21][repeat-cycles] exec start name=find-leftovers cmd="find /Users/alexandre/.microsandbox -maxdepth 4 ( -path */volumes -prune ) -o -name *lb-t21-c2-vm* -print"
+[+1371.650s][I][lifecycle][T21][repeat-cycles] exec end name=find-leftovers exit=0 duration_ms=8
+[+1371.650s][I][lifecycle][T21][repeat-cycles] cycle 2 leftovers processes=0 sockets=0 ports=0 tmp=0
+[+1371.650s][I][lifecycle][T21][repeat-cycles] cycle step=check-leftovers err=<nil>
+[+1371.652s][I][lifecycle][T21][repeat-cycles] measure name=volumes-remaining value=6 unit=count
+[+1371.652s][I][lifecycle][T21][repeat-cycles] cycle step=check-volumes-kept err=<nil>
+[+1371.652s][I][lifecycle][T21][repeat-cycles] exec start name=ifconfig-list cmd="ifconfig -l"
+[+1371.659s][I][lifecycle][T21][repeat-cycles] exec end name=ifconfig-list exit=0 duration_ms=5
+[+1371.659s][I][lifecycle][T21][repeat-cycles] interfaces before=38 after=38
+[+1371.659s][I][lifecycle][T21][repeat-cycles] cycle step=check-host-interfaces err=<nil>
+[+1371.659s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-fds cmd="lsof -n -w -u alexandre"
+[+1371.821s][I][lifecycle][T21][repeat-cycles] exec end name=lsof-fds exit=0 duration_ms=162
+[+1371.822s][I][lifecycle][T21][repeat-cycles] fds before=20021 after=20048
+[+1371.822s][I][lifecycle][T21][repeat-cycles] cycle step=check-host-fds err=<nil>
+[+1371.822s][I][lifecycle][T21][repeat-cycles] exec start name=ifconfig-list cmd="ifconfig -l"
+[+1371.829s][I][lifecycle][T21][repeat-cycles] exec end name=ifconfig-list exit=0 duration_ms=6
+[+1371.829s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-fds cmd="lsof -n -w -u alexandre"
+[+1371.995s][I][lifecycle][T21][repeat-cycles] exec end name=lsof-fds exit=0 duration_ms=165
+[+1371.998s][I][lifecycle][T21][repeat-cycles] created volume name=lb-t21-c3-v1
+[+1372.235s][I][lifecycle][T21][repeat-cycles] created vm name=lb-t21-c3-vm1 duration_ms=236
+[+1372.238s][I][lifecycle][T21][repeat-cycles] created volume name=lb-t21-c3-v2
+[+1372.464s][I][lifecycle][T21][repeat-cycles] created vm name=lb-t21-c3-vm2 duration_ms=225
+[+1372.466s][I][lifecycle][T21][repeat-cycles] created volume name=lb-t21-c3-v3
+[+1372.681s][I][lifecycle][T21][repeat-cycles] created vm name=lb-t21-c3-vm3 duration_ms=214
+[+1372.681s][I][lifecycle][T21][repeat-cycles] cycle step=create-start-several err=<nil>
+[+1372.914s][I][lifecycle][T21][repeat-cycles] cycle step=destroy-all err=<nil>
+[+1372.952s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-port cmd="lsof -nP -iTCP:38211 -sTCP:LISTEN"
+[+1372.986s][W][lifecycle][T21][repeat-cycles] exec end name=lsof-port exit=1 duration_ms=33
+[+1373.022s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-port cmd="lsof -nP -iTCP:38212 -sTCP:LISTEN"
+[+1373.056s][W][lifecycle][T21][repeat-cycles] exec end name=lsof-port exit=1 duration_ms=33
+[+1373.090s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-port cmd="lsof -nP -iTCP:38213 -sTCP:LISTEN"
+[+1373.124s][W][lifecycle][T21][repeat-cycles] exec end name=lsof-port exit=1 duration_ms=33
+[+1373.124s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-unix cmd="lsof -nP -w -U"
+[+1373.160s][I][lifecycle][T21][repeat-cycles] exec end name=lsof-unix exit=0 duration_ms=35
+[+1373.160s][I][lifecycle][T21][repeat-cycles] exec start name=find-leftovers cmd="find /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/ -maxdepth 4 ( -path */volumes -prune ) -o -name *lb-t21-c3-vm* -print"
+[+1373.201s][I][lifecycle][T21][repeat-cycles] exec end name=find-leftovers exit=0 duration_ms=40
+[+1373.201s][I][lifecycle][T21][repeat-cycles] exec start name=find-leftovers cmd="find /Users/alexandre/.microsandbox -maxdepth 4 ( -path */volumes -prune ) -o -name *lb-t21-c3-vm* -print"
+[+1373.209s][I][lifecycle][T21][repeat-cycles] exec end name=find-leftovers exit=0 duration_ms=7
+[+1373.209s][I][lifecycle][T21][repeat-cycles] cycle 3 leftovers processes=0 sockets=0 ports=0 tmp=0
+[+1373.209s][I][lifecycle][T21][repeat-cycles] cycle step=check-leftovers err=<nil>
+[+1373.211s][I][lifecycle][T21][repeat-cycles] measure name=volumes-remaining value=9 unit=count
+[+1373.211s][I][lifecycle][T21][repeat-cycles] cycle step=check-volumes-kept err=<nil>
+[+1373.211s][I][lifecycle][T21][repeat-cycles] exec start name=ifconfig-list cmd="ifconfig -l"
+[+1373.218s][I][lifecycle][T21][repeat-cycles] exec end name=ifconfig-list exit=0 duration_ms=6
+[+1373.218s][I][lifecycle][T21][repeat-cycles] interfaces before=38 after=38
+[+1373.218s][I][lifecycle][T21][repeat-cycles] cycle step=check-host-interfaces err=<nil>
+[+1373.218s][I][lifecycle][T21][repeat-cycles] exec start name=lsof-fds cmd="lsof -n -w -u alexandre"
+[+1373.381s][I][lifecycle][T21][repeat-cycles] exec end name=lsof-fds exit=0 duration_ms=163
+[+1373.382s][I][lifecycle][T21][repeat-cycles] fds before=20046 after=20083
+[+1373.382s][I][lifecycle][T21][repeat-cycles] cycle step=check-host-fds err=<nil>
+[+1373.382s][I][lifecycle][T21][repeat-cycles] step end status=PASS duration_ms=3113
+[+1373.382s][I][lifecycle][T21][run] measure name=leftover-processes value=0 unit=count
+[+1373.382s][I][lifecycle][T21][run] measure name=leftover-sockets value=0 unit=count
+[+1373.382s][I][lifecycle][T21][run] measure name=leftover-ports value=0 unit=count
+[+1373.382s][I][lifecycle][T21][run] measure name=leftover-tmp value=0 unit=count
+[+1373.382s][I][lifecycle][T21][run] measure name=cycles value=3 unit=count
+[+1373.382s][I][lifecycle][T21][run] measure name=ifaces-after value=38 unit=count
+[+1373.382s][I][lifecycle][T21][run] measure name=fds-after value=20083 unit=count
+[+1373.382s][I][lifecycle][T21][run] phase end status=PASS duration_ms=5073
+[+1373.382s][I][lifecycle][T21][teardown] phase start
+[+1373.388s][I][lifecycle][T21][teardown] cleanup removed volume name=lb-t21-c3-v3
+[+1373.391s][I][lifecycle][T21][teardown] cleanup removed volume name=lb-t21-c3-v2
+[+1373.393s][I][lifecycle][T21][teardown] cleanup removed volume name=lb-t21-c3-v1
+[+1373.395s][I][lifecycle][T21][teardown] cleanup removed volume name=lb-t21-c2-v3
+[+1373.397s][I][lifecycle][T21][teardown] cleanup removed volume name=lb-t21-c2-v2
+[+1373.399s][I][lifecycle][T21][teardown] cleanup removed volume name=lb-t21-c2-v1
+[+1373.401s][I][lifecycle][T21][teardown] cleanup removed volume name=lb-t21-c1-v3
+[+1373.403s][I][lifecycle][T21][teardown] cleanup removed volume name=lb-t21-c1-v2
+[+1373.405s][I][lifecycle][T21][teardown] cleanup removed volume name=lb-t21-c1-v1
+[+1373.405s][I][lifecycle][T21][teardown] phase end status=PASS duration_ms=23
+[+1373.405s][I][lifecycle][T21][-] experimentation end status=PASS duration_ms=5097

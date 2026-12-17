@@ -1,0 +1,23 @@
+[+1366.941s][I][lifecycle][T19][-] experimentation start name=guest-crash description="Pass a: an abrupt guest stop is detected, and the micro-VM is recovered or destroyed."
+[+1366.941s][I][lifecycle][T19][setup] phase start
+[+1366.943s][I][lifecycle][T19][setup] created volume name=lb-t19-vol
+[+1367.175s][I][lifecycle][T19][setup] created vm name=lb-t19-vm1 duration_ms=232
+[+1367.215s][I][lifecycle][T19][setup] phase end status=PASS duration_ms=273
+[+1367.215s][I][lifecycle][T19][run] phase start
+[+1367.228s][I][lifecycle][T19][crash-guest] crash method: sysrq-trigger exec_err=exec in lb-t19-vm1: runtime error: exec session ended without exit event
+[+1367.231s][I][lifecycle][T19][crash-guest] step end status=PASS duration_ms=16
+[+1367.234s][I][lifecycle][T19][observe-state] measure name=detect-ms value=18.513 unit=ms
+[+1367.234s][I][lifecycle][T19][observe-state] state reported after crash: stopped
+[+1367.234s][I][lifecycle][T19][observe-state] step end status=PASS duration_ms=2
+[+1367.269s][I][lifecycle][T19][check-cleanup] measure name=resources-cleaned value=1 unit=bool
+[+1367.269s][I][lifecycle][T19][check-cleanup] step end status=PASS duration_ms=35
+[+1367.509s][I][lifecycle][T19][recreate-with-volume] created vm name=lb-t19-vm2 duration_ms=234
+[+1367.510s][I][lifecycle][T19][recreate-with-volume] measure name=recreated value=1 unit=bool
+[+1367.537s][I][lifecycle][T19][recreate-with-volume] measure name=volume-kept value=1 unit=bool
+[+1367.537s][I][lifecycle][T19][recreate-with-volume] step end status=PASS duration_ms=267
+[+1367.537s][I][lifecycle][T19][run] phase end status=PASS duration_ms=321
+[+1367.537s][I][lifecycle][T19][teardown] phase start
+[+1367.613s][I][lifecycle][T19][teardown] cleanup removed vm name=lb-t19-vm2
+[+1367.617s][I][lifecycle][T19][teardown] cleanup removed volume name=lb-t19-vol
+[+1367.617s][I][lifecycle][T19][teardown] phase end status=PASS duration_ms=80
+[+1367.617s][I][lifecycle][T19][-] experimentation end status=PASS duration_ms=676

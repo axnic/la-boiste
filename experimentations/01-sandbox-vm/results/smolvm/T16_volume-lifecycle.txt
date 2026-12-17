@@ -1,0 +1,13 @@
+[+988.980s][I][lifecycle][T16][-] experimentation start name=volume-lifecycle description="Named volumes are created, attached, detached, reused, mounted read-only and removed, independently of micro-VMs."
+[+988.980s][I][lifecycle][T16][run] phase start
+[+988.980s][I][lifecycle][T16][create-volumes] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.980s][I][lifecycle][T16][attach-detach] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.980s][I][lifecycle][T16][reuse-in-other-vm] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.980s][I][lifecycle][T16][check-read-only] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.980s][I][lifecycle][T16][remove-volume] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.980s][I][lifecycle][T16][run] phase end status=PASS duration_ms=0
+[+988.980s][I][lifecycle][T16][teardown] phase start
+[+988.980s][I][lifecycle][T16][teardown] exec start name=ls cmd="smolvm machine ls --quiet"
+[+989.002s][I][lifecycle][T16][teardown] exec end name=ls exit=0 duration_ms=21
+[+989.002s][I][lifecycle][T16][teardown] phase end status=PASS duration_ms=22
+[+989.002s][I][lifecycle][T16][-] experimentation end status=SKIP duration_ms=22

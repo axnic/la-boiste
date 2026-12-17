@@ -1,0 +1,23 @@
+[+1365.293s][I][lifecycle][T18][-] experimentation start name=stop-start description="A file outside the volume survives a stop then a start of the same micro-VM. Record what happens to a running process."
+[+1365.293s][I][lifecycle][T18][setup] phase start
+[+1365.293s][I][lifecycle][T18][setup] phase end status=PASS duration_ms=0
+[+1365.293s][I][lifecycle][T18][run] phase start
+[+1365.510s][I][lifecycle][T18][start-vm] created vm name=lb-t18-vm duration_ms=217
+[+1365.510s][I][lifecycle][T18][start-vm] step end status=PASS duration_ms=217
+[+1366.555s][I][lifecycle][T18][create-file-and-process] step end status=PASS duration_ms=1044
+[+1366.621s][I][lifecycle][T18][stop-vm] measure name=stop-ms value=65.916 unit=ms
+[+1366.621s][I][lifecycle][T18][stop-vm] step end status=PASS duration_ms=66
+[+1366.822s][I][lifecycle][T18][start-vm-again] measure name=start-ms value=201.165 unit=ms
+[+1366.822s][I][lifecycle][T18][start-vm-again] step end status=PASS duration_ms=201
+[+1366.852s][I][lifecycle][T18][check-file-and-process] measure name=file-survived value=1 unit=bool
+[+1366.855s][I][lifecycle][T18][check-file-and-process] measure name=process-alive value=0 unit=bool
+[+1366.855s][I][lifecycle][T18][check-file-and-process] process after stop/start: alive=false
+[+1366.855s][I][lifecycle][T18][check-file-and-process] step end status=PASS duration_ms=33
+[+1366.863s][I][lifecycle][T18][record-modes] modes: stop=graceful shutdown of the guest (disk kept), see process-alive; suspend=Pause, freezes resident execution without a snapshot; resume=Resume after Pause
+[+1366.863s][I][lifecycle][T18][record-modes] measure name=modes-present value=3 unit=count
+[+1366.863s][I][lifecycle][T18][record-modes] step end status=PASS duration_ms=8
+[+1366.863s][I][lifecycle][T18][run] phase end status=PASS duration_ms=1570
+[+1366.863s][I][lifecycle][T18][teardown] phase start
+[+1366.939s][I][lifecycle][T18][teardown] cleanup removed vm name=lb-t18-vm
+[+1366.941s][I][lifecycle][T18][teardown] phase end status=PASS duration_ms=77
+[+1366.941s][I][lifecycle][T18][-] experimentation end status=PASS duration_ms=1648

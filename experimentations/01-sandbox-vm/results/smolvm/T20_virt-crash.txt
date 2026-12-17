@@ -1,0 +1,39 @@
+[+1118.812s][I][lifecycle][T20][-] experimentation start name=virt-crash description="Pass b: after the virtualization process is killed, cleanup is possible and the micro-VM is rebuilt with its volume."
+[+1118.812s][I][lifecycle][T20][setup] phase start
+[+1118.812s][W][lifecycle][T20][setup] named volumes are Linux-only: the micro-VM starts without a volume, volume checks will be Partial
+[+1118.812s][I][lifecycle][T20][setup] exec start name="create lb-t20-vm" cmd="smolvm machine create --name lb-t20-vm --image alpine"
+[+1118.831s][I][lifecycle][T20][setup] exec end name="create lb-t20-vm" exit=0 duration_ms=18
+[+1118.831s][I][lifecycle][T20][setup] exec start name="start lb-t20-vm" cmd="smolvm machine start --name lb-t20-vm"
+[+1119.867s][I][lifecycle][T20][setup] exec end name="start lb-t20-vm" exit=0 duration_ms=1035
+[+1119.868s][I][lifecycle][T20][setup] phase end status=PASS duration_ms=1055
+[+1119.868s][I][lifecycle][T20][run] phase start
+[+1119.872s][I][lifecycle][T20][kill-virt-process] kill vm process name=lb-t20-vm pid=39426
+[+1119.872s][I][lifecycle][T20][kill-virt-process] step end status=PASS duration_ms=3
+[+1119.872s][I][lifecycle][T20][observe-state] exec start name="status lb-t20-vm" cmd="smolvm machine status --name lb-t20-vm --json"
+[+1119.896s][I][lifecycle][T20][observe-state] exec end name="status lb-t20-vm" exit=0 duration_ms=24
+[+1119.896s][I][lifecycle][T20][observe-state] measure name=detect-ms value=28 unit=ms
+[+1119.897s][I][lifecycle][T20][observe-state] state reported after kill=stopped
+[+1119.897s][I][lifecycle][T20][observe-state] step end status=PASS duration_ms=24
+[+1119.899s][I][lifecycle][T20][check-cleanup] exec start name="stop lb-t20-vm" cmd="smolvm machine stop --name lb-t20-vm --force"
+[+1119.920s][I][lifecycle][T20][check-cleanup] exec end name="stop lb-t20-vm" exit=0 duration_ms=20
+[+1119.920s][I][lifecycle][T20][check-cleanup] measure name=cleanup-ms value=52 unit=ms
+[+1119.920s][I][lifecycle][T20][check-cleanup] measure name=resources-cleaned value=1 unit=bool
+[+1119.920s][I][lifecycle][T20][check-cleanup] step end status=PASS duration_ms=23
+[+1119.920s][I][lifecycle][T20][recreate-with-volume] exec start name="stop lb-t20-vm" cmd="smolvm machine stop --name lb-t20-vm"
+[+1119.939s][I][lifecycle][T20][recreate-with-volume] exec end name="stop lb-t20-vm" exit=0 duration_ms=19
+[+1119.940s][I][lifecycle][T20][recreate-with-volume] exec start name="delete lb-t20-vm" cmd="smolvm machine delete --name lb-t20-vm --force"
+[+1119.967s][I][lifecycle][T20][recreate-with-volume] exec end name="delete lb-t20-vm" exit=0 duration_ms=27
+[+1119.967s][I][lifecycle][T20][recreate-with-volume] exec start name="create lb-t20-vm" cmd="smolvm machine create --name lb-t20-vm --image alpine"
+[+1119.988s][I][lifecycle][T20][recreate-with-volume] exec end name="create lb-t20-vm" exit=0 duration_ms=20
+[+1119.988s][I][lifecycle][T20][recreate-with-volume] exec start name="start lb-t20-vm" cmd="smolvm machine start --name lb-t20-vm"
+[+1120.899s][I][lifecycle][T20][recreate-with-volume] exec end name="start lb-t20-vm" exit=0 duration_ms=910
+[+1120.901s][I][lifecycle][T20][recreate-with-volume] measure name=recreated value=1 unit=bool
+[+1120.901s][W][lifecycle][T20][volume-kept] step end status=PARTIAL duration_ms=0 reason="named volumes are Linux-only: recreated without a volume"
+[+1120.901s][I][lifecycle][T20][recreate-with-volume] step end status=PASS duration_ms=981
+[+1120.901s][I][lifecycle][T20][run] phase end status=PASS duration_ms=1033
+[+1120.901s][I][lifecycle][T20][teardown] phase start
+[+1120.922s][I][lifecycle][T20][teardown] cleanup removed vm name=lb-t20-vm
+[+1120.922s][I][lifecycle][T20][teardown] exec start name=ls cmd="smolvm machine ls --quiet"
+[+1120.941s][I][lifecycle][T20][teardown] exec end name=ls exit=0 duration_ms=18
+[+1120.941s][I][lifecycle][T20][teardown] phase end status=PASS duration_ms=40
+[+1120.941s][W][lifecycle][T20][-] experimentation end status=PARTIAL duration_ms=2129

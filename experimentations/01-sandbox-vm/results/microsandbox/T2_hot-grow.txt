@@ -1,0 +1,21 @@
+[+361.943s][I][memory][T2][-] experimentation start name=hot-grow description="A running micro-VM grows from 3 GB to 8 GB without a restart."
+[+361.943s][I][memory][T2][run] phase start
+[+362.194s][I][memory][T2][start-3g] created vm name=lb-t2-grow duration_ms=250
+[+362.221s][I][memory][T2][start-3g] step end status=PASS duration_ms=277
+[+365.305s][I][memory][T2][check-guest-before] measure name=guest-memtotal-before value=2925 unit=MiB
+[+365.305s][I][memory][T2][check-guest-before] measure name=uptime-before value=3 unit=s
+[+365.305s][I][memory][T2][check-guest-before] measure name=rss-before value=242 unit=MiB
+[+365.305s][I][memory][T2][check-guest-before] measure name=limit-before value=3072 unit=MiB
+[+365.305s][I][memory][T2][check-guest-before] step end status=PASS duration_ms=3084
+[+365.534s][I][memory][T2][grow-8g] measure name=limit-after value=8192 unit=MiB
+[+365.535s][I][memory][T2][grow-8g] step end status=PASS duration_ms=229
+[+367.627s][I][memory][T2][check-guest-after] measure name=guest-memtotal-after value=8045 unit=MiB
+[+367.627s][I][memory][T2][check-guest-after] measure name=uptime-after value=5 unit=s
+[+367.627s][I][memory][T2][check-guest-after] measure name=rss-after value=332 unit=MiB
+[+367.627s][I][memory][T2][check-guest-after] step end status=PASS duration_ms=2092
+[+367.660s][I][memory][T2][check-process-alive] step end status=PASS duration_ms=33
+[+367.660s][I][memory][T2][run] phase end status=PASS duration_ms=5717
+[+367.660s][I][memory][T2][teardown] phase start
+[+367.745s][I][memory][T2][teardown] cleanup removed vm name=lb-t2-grow
+[+367.747s][I][memory][T2][teardown] phase end status=PASS duration_ms=86
+[+367.747s][I][memory][T2][-] experimentation end status=PASS duration_ms=5803

@@ -1,0 +1,99 @@
+{
+  "id": "T21",
+  "name": "resource-cleanup",
+  "domain": "lifecycle",
+  "description": "Destroy removes VM processes, sockets, ports and temporary files, keeps the volumes, and repeated cycles leave no leak.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T20:20:44.307809+01:00",
+  "duration_ms": 10386,
+  "steps": [
+    {
+      "name": "create-start-several",
+      "status": "PASS",
+      "duration_ms": 3304
+    },
+    {
+      "name": "destroy-all",
+      "status": "PASS",
+      "duration_ms": 228
+    },
+    {
+      "name": "check-leftovers",
+      "status": "PASS",
+      "duration_ms": 20
+    },
+    {
+      "name": "check-volumes-kept",
+      "status": "PARTIAL",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-host-interfaces",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-host-fds",
+      "status": "PASS",
+      "duration_ms": 171
+    },
+    {
+      "name": "repeat-cycles",
+      "status": "PASS",
+      "duration_ms": 6498
+    }
+  ],
+  "measures": [
+    {
+      "name": "leftover-sockets",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "leftover-ports",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "volumes-remaining",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "fds-after",
+      "value": 47,
+      "unit": "count"
+    },
+    {
+      "name": "cycles",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "leftover-processes",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "leftover-tmp",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "ifaces-before",
+      "value": 38,
+      "unit": "count"
+    },
+    {
+      "name": "ifaces-after",
+      "value": 38,
+      "unit": "count"
+    },
+    {
+      "name": "fds-before",
+      "value": 47,
+      "unit": "count"
+    }
+  ]
+}

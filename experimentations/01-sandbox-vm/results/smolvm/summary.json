@@ -1,0 +1,199 @@
+{
+  "counts": {
+    "FAIL": 2,
+    "PARTIAL": 11,
+    "PASS": 11,
+    "SKIP": 3
+  },
+  "experimentations": [
+    {
+      "id": "T1",
+      "name": "memory-limit",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 369674
+    },
+    {
+      "id": "T2",
+      "name": "hot-grow",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 1549
+    },
+    {
+      "id": "T3",
+      "name": "memory-consumption",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 106423
+    },
+    {
+      "id": "T4",
+      "name": "memory-release",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 225806
+    },
+    {
+      "id": "T5",
+      "name": "memory-load",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 105585
+    },
+    {
+      "id": "T6",
+      "name": "density",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 75168
+    },
+    {
+      "id": "T7",
+      "name": "cpu-limit",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 72529
+    },
+    {
+      "id": "T8",
+      "name": "outgoing-filter",
+      "domain": "network",
+      "status": "PARTIAL",
+      "duration_ms": 14179
+    },
+    {
+      "id": "T9",
+      "name": "sandbox-isolation",
+      "domain": "network",
+      "status": "PARTIAL",
+      "duration_ms": 4293
+    },
+    {
+      "id": "T10",
+      "name": "sandbox-communication",
+      "domain": "network",
+      "status": "FAIL",
+      "duration_ms": 3818
+    },
+    {
+      "id": "T11",
+      "name": "root-bypass",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 1456
+    },
+    {
+      "id": "T12",
+      "name": "mcp-access",
+      "domain": "network",
+      "status": "FAIL",
+      "duration_ms": 1660
+    },
+    {
+      "id": "T13",
+      "name": "microvm-isolation",
+      "domain": "network",
+      "status": "PARTIAL",
+      "duration_ms": 6775
+    },
+    {
+      "id": "T14",
+      "name": "volume-persistence",
+      "domain": "lifecycle",
+      "status": "SKIP",
+      "duration_ms": 26
+    },
+    {
+      "id": "T15",
+      "name": "volume-rebuild",
+      "domain": "lifecycle",
+      "status": "SKIP",
+      "duration_ms": 20
+    },
+    {
+      "id": "T16",
+      "name": "volume-lifecycle",
+      "domain": "lifecycle",
+      "status": "SKIP",
+      "duration_ms": 22
+    },
+    {
+      "id": "T17",
+      "name": "start-time",
+      "domain": "lifecycle",
+      "status": "PARTIAL",
+      "duration_ms": 122164
+    },
+    {
+      "id": "T18",
+      "name": "stop-start",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 2163
+    },
+    {
+      "id": "T19",
+      "name": "guest-crash",
+      "domain": "lifecycle",
+      "status": "PARTIAL",
+      "duration_ms": 5480
+    },
+    {
+      "id": "T20",
+      "name": "virt-crash",
+      "domain": "lifecycle",
+      "status": "PARTIAL",
+      "duration_ms": 2129
+    },
+    {
+      "id": "T21",
+      "name": "resource-cleanup",
+      "domain": "lifecycle",
+      "status": "PARTIAL",
+      "duration_ms": 10386
+    },
+    {
+      "id": "T22",
+      "name": "ssh-access",
+      "domain": "integration",
+      "status": "PARTIAL",
+      "duration_ms": 2588
+    },
+    {
+      "id": "T23",
+      "name": "no-host-key",
+      "domain": "integration",
+      "status": "PARTIAL",
+      "duration_ms": 1335
+    },
+    {
+      "id": "T24",
+      "name": "signed-commit",
+      "domain": "integration",
+      "status": "PASS",
+      "duration_ms": 1843
+    },
+    {
+      "id": "T25",
+      "name": "ssh-agent",
+      "domain": "integration",
+      "status": "PARTIAL",
+      "duration_ms": 1676
+    },
+    {
+      "id": "T26",
+      "name": "docker",
+      "domain": "integration",
+      "status": "PASS",
+      "duration_ms": 9029
+    },
+    {
+      "id": "T27",
+      "name": "workspace-rebuild",
+      "domain": "scenario",
+      "status": "PARTIAL",
+      "duration_ms": 3096
+    }
+  ]
+}

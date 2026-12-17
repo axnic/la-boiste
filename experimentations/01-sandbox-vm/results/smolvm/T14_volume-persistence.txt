@@ -1,0 +1,14 @@
+[+988.932s][I][lifecycle][T14][-] experimentation start name=volume-persistence description="A named volume's data survives the destroy of its micro-VM."
+[+988.932s][I][lifecycle][T14][run] phase start
+[+988.933s][I][lifecycle][T14][create-volume] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.933s][I][lifecycle][T14][start-vm1-with-volume] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.933s][I][lifecycle][T14][write-volume-file] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.933s][I][lifecycle][T14][destroy-vm1] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.933s][I][lifecycle][T14][recreate-vm2-with-volume] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.933s][I][lifecycle][T14][check-volume-file] step end status=SKIP duration_ms=0 reason="named volumes are Linux-only in smolvm; host is darwin"
+[+988.933s][I][lifecycle][T14][run] phase end status=PASS duration_ms=0
+[+988.933s][I][lifecycle][T14][teardown] phase start
+[+988.933s][I][lifecycle][T14][teardown] exec start name=ls cmd="smolvm machine ls --quiet"
+[+988.952s][I][lifecycle][T14][teardown] exec end name=ls exit=0 duration_ms=18
+[+988.959s][I][lifecycle][T14][teardown] phase end status=PASS duration_ms=26
+[+988.959s][I][lifecycle][T14][-] experimentation end status=SKIP duration_ms=26

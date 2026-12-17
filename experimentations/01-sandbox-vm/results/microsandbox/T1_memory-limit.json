@@ -1,0 +1,213 @@
+{
+  "id": "T1",
+  "name": "memory-limit",
+  "domain": "memory",
+  "description": "A memory limit (2, 8, 16 GB) does not reserve host RAM at rest.",
+  "status": "PASS",
+  "start": "2026-12-17T19:38:48.009209+01:00",
+  "duration_ms": 361941,
+  "steps": [
+    {
+      "name": "start-2g",
+      "status": "PASS",
+      "duration_ms": 357
+    },
+    {
+      "name": "measure-2g-start",
+      "status": "PASS",
+      "duration_ms": 59
+    },
+    {
+      "name": "measure-2g-30s",
+      "status": "PASS",
+      "duration_ms": 30079
+    },
+    {
+      "name": "measure-2g-2min",
+      "status": "PASS",
+      "duration_ms": 90091
+    },
+    {
+      "name": "start-8g",
+      "status": "PASS",
+      "duration_ms": 271
+    },
+    {
+      "name": "measure-8g-start",
+      "status": "PASS",
+      "duration_ms": 59
+    },
+    {
+      "name": "measure-8g-30s",
+      "status": "PASS",
+      "duration_ms": 30090
+    },
+    {
+      "name": "measure-8g-2min",
+      "status": "PASS",
+      "duration_ms": 90097
+    },
+    {
+      "name": "start-16g",
+      "status": "PASS",
+      "duration_ms": 356
+    },
+    {
+      "name": "measure-16g-start",
+      "status": "PASS",
+      "duration_ms": 62
+    },
+    {
+      "name": "measure-16g-30s",
+      "status": "PASS",
+      "duration_ms": 30060
+    },
+    {
+      "name": "measure-16g-2min",
+      "status": "PASS",
+      "duration_ms": 90089
+    },
+    {
+      "name": "compare-at-rest",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "rss-2g-start",
+      "value": 147.875,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-2g-start",
+      "value": 479700.6875,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-2g-start",
+      "value": 1985,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-2g-30s",
+      "value": 151.25,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-2g-30s",
+      "value": 479700.71875,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-2g-30s",
+      "value": 1985,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-2g-2min",
+      "value": 134.59375,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-2g-2min",
+      "value": 479700.71875,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-2g-2min",
+      "value": 1985,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-8g-start",
+      "value": 341.34375,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-8g-start",
+      "value": 485840.546875,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-8g-start",
+      "value": 7949,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-8g-30s",
+      "value": 260.9375,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-8g-30s",
+      "value": 485840.578125,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-8g-30s",
+      "value": 7949,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-8g-2min",
+      "value": 220.359375,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-8g-2min",
+      "value": 485840.578125,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-8g-2min",
+      "value": 7949,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-16g-start",
+      "value": 502.984375,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-16g-start",
+      "value": 494033.03125,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-16g-start",
+      "value": 15985,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-16g-30s",
+      "value": 441.546875,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-16g-30s",
+      "value": 494033.0625,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-16g-30s",
+      "value": 15985,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-16g-2min",
+      "value": 399.484375,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-16g-2min",
+      "value": 494033.0625,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-16g-2min",
+      "value": 15985,
+      "unit": "MiB"
+    }
+  ]
+}

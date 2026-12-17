@@ -1,0 +1,68 @@
+{
+  "id": "T11",
+  "name": "root-bypass",
+  "domain": "network",
+  "description": "As root in the guest, routes, /etc/hosts and resolv.conf do not reach a forbidden destination.",
+  "status": "PASS",
+  "start": "2026-12-17T20:18:22.405054+01:00",
+  "duration_ms": 1456,
+  "steps": [
+    {
+      "name": "declare-allowed",
+      "status": "PASS",
+      "duration_ms": 1303
+    },
+    {
+      "name": "test-forbidden",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "change-hosts-resolv",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "change-routes",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "name": "test-ipv4-ipv6",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "check-no-bypass",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "reach-test-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-change-hosts-resolv",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-change-routes",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-test-ipv4-ipv6",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "forbidden-reached",
+      "value": 0,
+      "unit": "count"
+    }
+  ]
+}

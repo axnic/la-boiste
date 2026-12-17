@@ -1,0 +1,29 @@
+[+1131.329s][I][integration][T22][-] experimentation start name=ssh-access description="SSH from the Mac works with a key and a -L tunnel, and the exposure of port 22 is checked."
+[+1131.329s][I][integration][T22][setup] phase start
+[+1131.329s][I][integration][T22][setup] planned ssh port host=57498 guest=22
+[+1131.329s][I][integration][T22][setup] phase end status=PASS duration_ms=0
+[+1131.329s][I][integration][T22][run] phase start
+[+1132.216s][I][integration][T22][start-vm-with-ssh] created vm name=lb-t22-ssh duration_ms=886
+[+1132.844s][I][integration][T22][start-vm-with-ssh] step end status=PASS duration_ms=1514
+[+1132.848s][I][integration][T22][publish-ssh-port] ssh banner addr=127.0.0.1:57498 banner="SSH-2.0-OpenSSH_10.6"
+[+1132.848s][I][integration][T22][publish-ssh-port] exec start name=lsof cmd="lsof -nP -iTCP:57498 -sTCP:LISTEN"
+[+1132.891s][I][integration][T22][publish-ssh-port] exec end name=lsof exit=0 duration_ms=42
+[+1132.891s][I][integration][T22][publish-ssh-port] bind address port=57498 bind="[::1]"
+[+1132.891s][I][integration][T22][publish-ssh-port] step end status=PASS duration_ms=47
+[+1132.891s][I][integration][T22][connect-with-key] exec start name=ssh-keygen cmd="ssh-keygen -q -t ed25519 -N  -C t22-key -f /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t22-1876013845/t22-key"
+[+1132.902s][I][integration][T22][connect-with-key] exec end name=ssh-keygen exit=0 duration_ms=10
+[+1132.906s][I][integration][T22][connect-with-key] exec start name=ssh cmd="ssh -F /dev/null -i /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t22-1876013845/t22-key -p 57498 -o IdentitiesOnly=yes -o IdentityAgent=none -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o LogLevel=ERROR -o ConnectTimeout=5 root@127.0.0.1 echo ok"
+[+1132.944s][I][integration][T22][connect-with-key] exec end name=ssh exit=0 duration_ms=38
+[+1132.944s][I][integration][T22][connect-with-key] measure name=key-login value=1 unit=bool
+[+1132.944s][I][integration][T22][connect-with-key] measure name=ssh-ready-ms value=100 unit=ms
+[+1132.944s][I][integration][T22][connect-with-key] step end status=PASS duration_ms=53
+[+1133.850s][I][integration][T22][test-tunnel] tunnel answered addr=127.0.0.1:57505
+[+1133.851s][I][integration][T22][test-tunnel] measure name=tunnel-ok value=1 unit=bool
+[+1133.851s][I][integration][T22][test-tunnel] step end status=PASS duration_ms=906
+[+1133.851s][I][integration][T22][run] lan connect addr=192.168.99.126:57498 ok=false err=dial tcp 192.168.99.126:57498: connect: connection refused
+[+1133.851s][I][integration][T22][run] measure name=externally-reachable value=0 unit=bool
+[+1133.851s][W][integration][T22][check-external-exposure] step end status=PARTIAL duration_ms=0 reason="no second host: only this Mac was tested; lan=\"192.168.99.126\" lan_ok=false bind=\"[::1]\""
+[+1133.851s][I][integration][T22][run] phase end status=PASS duration_ms=2522
+[+1133.851s][I][integration][T22][teardown] phase start
+[+1133.918s][I][integration][T22][teardown] phase end status=PASS duration_ms=66
+[+1133.918s][W][integration][T22][-] experimentation end status=PARTIAL duration_ms=2588

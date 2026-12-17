@@ -1,0 +1,53 @@
+{
+  "id": "T15",
+  "name": "volume-rebuild",
+  "domain": "lifecycle",
+  "description": "After destroy and recreate, files outside the volume are lost and the volume is intact.",
+  "status": "PASS",
+  "start": "2026-12-17T20:00:25.621372+01:00",
+  "duration_ms": 695,
+  "steps": [
+    {
+      "name": "write-guest-file",
+      "status": "PASS",
+      "duration_ms": 10
+    },
+    {
+      "name": "destroy-vm1",
+      "status": "PASS",
+      "duration_ms": 66
+    },
+    {
+      "name": "recreate-vm2-with-volume",
+      "status": "PASS",
+      "duration_ms": 261
+    },
+    {
+      "name": "check-guest-file-absent",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "check-volume-file-present",
+      "status": "PASS",
+      "duration_ms": 1
+    }
+  ],
+  "measures": [
+    {
+      "name": "rebuild-ms",
+      "value": 328.285,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-file-present-after",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "volume-file-present-after",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

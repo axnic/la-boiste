@@ -1,0 +1,20 @@
+[+970.925s][I][network][T9][-] experimentation start name=sandbox-isolation description="Two micro-VMs cannot reach each other by default."
+[+970.925s][I][network][T9][setup] phase start
+[+970.925s][I][network][T9][setup] phase end status=PASS duration_ms=0
+[+970.925s][I][network][T9][run] phase start
+[+972.007s][I][network][T9][start-two] created vm name=lb-t9-a duration_ms=1081
+[+973.075s][I][network][T9][start-two] created vm name=lb-t9-b duration_ms=1067
+[+973.075s][I][network][T9][start-two] step end status=PASS duration_ms=2149
+[+975.122s][I][network][T9][expose-services] step end status=PASS duration_ms=2046
+[+975.122s][I][network][T9][run] guest addresses a=100.96.0.2 b=100.96.0.2
+[+975.122s][W][network][T9][same-guest-address] step end status=PARTIAL duration_ms=0 reason="both micro-VMs have the same guest address 100.96.0.2 (TSI): a guest cannot address the other one, so the connection test only proves that no route exists, not that a filter blocks it"
+[+975.138s][I][network][T9][connect-a-to-b] step end status=PASS duration_ms=0
+[+975.138s][I][network][T9][connect-b-to-a] step end status=PASS duration_ms=0
+[+975.138s][I][network][T9][run] measure name=connect-a-to-b value=0 unit=bool
+[+975.138s][I][network][T9][run] measure name=connect-b-to-a value=0 unit=bool
+[+975.138s][I][network][T9][check-blocked] step end status=PASS duration_ms=0
+[+975.138s][I][network][T9][run] measure name=blocked value=2 unit=count
+[+975.219s][I][network][T9][run] phase end status=PASS duration_ms=4293
+[+975.219s][I][network][T9][teardown] phase start
+[+975.219s][I][network][T9][teardown] phase end status=PASS duration_ms=0
+[+975.219s][W][network][T9][-] experimentation end status=PARTIAL duration_ms=4293

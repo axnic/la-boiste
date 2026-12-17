@@ -1,0 +1,89 @@
+[+371.228s][I][memory][T3][-] experimentation start name=memory-consumption description="Host RSS follows the heap (512 MiB, 2 GiB, 6 GiB) then the stack (512 MiB) a guest process really touches."
+[+371.228s][I][memory][T3][setup] phase start
+[+371.229s][I][memory][T3][setup] phase end status=PASS duration_ms=0
+[+371.229s][I][memory][T3][run] phase start
+[+372.228s][I][memory][T3][start-8g] created vm name=lb-t3-p1 duration_ms=998
+[+372.228s][I][memory][T3][start-8g] exec start name=build-memtouch cmd="sh -c cd '/Users/alexandre/.local/share/la-boiste/experimentations/01-sandbox-vm/internal/memtouch/build' && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags=-s\\ -w -o '/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/memtouch-571568327/memtouch' la-boiste/experimentations/internal/memtouch"
+[+372.637s][I][memory][T3][start-8g] exec end name=build-memtouch exit=0 duration_ms=408
+[+382.674s][I][memory][T3][start-8g] step end status=PASS duration_ms=11445
+[+382.674s][I][memory][T3][run] level 512m: heap +512 MiB, 512 MiB of heap in total
+[+383.702s][I][memory][T3][touch-512m] step end status=PASS duration_ms=1027
+[+388.728s][I][memory][T3][measure-512m] step end status=PASS duration_ms=5026
+[+388.728s][I][memory][T3][run] level 2g: heap +1536 MiB, 2048 MiB of heap in total
+[+389.747s][I][memory][T3][touch-2g] step end status=PASS duration_ms=1018
+[+394.771s][I][memory][T3][measure-2g] step end status=PASS duration_ms=5024
+[+394.771s][I][memory][T3][run] level 6g: heap +4096 MiB, 6144 MiB of heap in total
+[+395.791s][I][memory][T3][touch-6g] step end status=PASS duration_ms=1019
+[+400.813s][I][memory][T3][measure-6g] step end status=PASS duration_ms=5022
+[+401.829s][I][memory][T3][touch-stack-512m] step end status=PASS duration_ms=1016
+[+406.852s][I][memory][T3][measure-stack-512m] step end status=PASS duration_ms=5022
+[+407.854s][I][memory][T3][start-8g-p2] created vm name=lb-t3-p2 duration_ms=954
+[+417.985s][I][memory][T3][start-8g-p2] step end status=PASS duration_ms=11085
+[+417.986s][I][memory][T3][run] level 512m: heap +512 MiB, 512 MiB of heap in total
+[+419.006s][I][memory][T3][touch-512m-p2] step end status=PASS duration_ms=1020
+[+424.030s][I][memory][T3][measure-512m-p2] step end status=PASS duration_ms=5023
+[+424.030s][I][memory][T3][run] level 2g: heap +1536 MiB, 2048 MiB of heap in total
+[+425.047s][I][memory][T3][touch-2g-p2] step end status=PASS duration_ms=1017
+[+430.072s][I][memory][T3][measure-2g-p2] step end status=PASS duration_ms=5024
+[+430.072s][I][memory][T3][run] level 6g: heap +4096 MiB, 6144 MiB of heap in total
+[+431.088s][I][memory][T3][touch-6g-p2] step end status=PASS duration_ms=1015
+[+436.111s][I][memory][T3][measure-6g-p2] step end status=PASS duration_ms=5023
+[+437.130s][I][memory][T3][touch-stack-512m-p2] step end status=PASS duration_ms=1019
+[+442.150s][I][memory][T3][measure-stack-512m-p2] step end status=PASS duration_ms=5019
+[+443.305s][I][memory][T3][start-8g-p3] created vm name=lb-t3-p3 duration_ms=1099
+[+453.430s][I][memory][T3][start-8g-p3] step end status=PASS duration_ms=11224
+[+453.430s][I][memory][T3][run] level 512m: heap +512 MiB, 512 MiB of heap in total
+[+454.452s][I][memory][T3][touch-512m-p3] step end status=PASS duration_ms=1021
+[+459.477s][I][memory][T3][measure-512m-p3] step end status=PASS duration_ms=5024
+[+459.477s][I][memory][T3][run] level 2g: heap +1536 MiB, 2048 MiB of heap in total
+[+460.495s][I][memory][T3][touch-2g-p3] step end status=PASS duration_ms=1017
+[+465.521s][I][memory][T3][measure-2g-p3] step end status=PASS duration_ms=5024
+[+465.521s][I][memory][T3][run] level 6g: heap +4096 MiB, 6144 MiB of heap in total
+[+466.539s][I][memory][T3][touch-6g-p3] step end status=PASS duration_ms=1018
+[+471.563s][I][memory][T3][measure-6g-p3] step end status=PASS duration_ms=5023
+[+472.580s][I][memory][T3][touch-stack-512m-p3] step end status=PASS duration_ms=1017
+[+477.604s][I][memory][T3][measure-stack-512m-p3] step end status=PASS duration_ms=5023
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-2g-min value=5772 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-2g-median value=5773 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-2g-p95 value=5786 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-2g-max value=5786 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-512m-min value=7317 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-512m-median value=7322 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-512m-p95 value=7329 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-512m-max value=7329 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-6g-min value=1658 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-6g-median value=1659 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-6g-p95 value=1674 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-6g-max value=1674 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-stack-512m-min value=1137 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-stack-512m-median value=1140 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-stack-512m-p95 value=1152 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=guest-memfree-stack-512m-max value=1152 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-2g-min value=508 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-2g-median value=1261 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-2g-p95 value=1680 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-2g-max value=1680 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-512m-min value=708 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-512m-median value=806 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-512m-p95 value=869 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-512m-max value=869 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-6g-min value=1183 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-6g-median value=1552 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-6g-p95 value=1844 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-6g-max value=1844 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-rest-min value=356 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-rest-median value=359 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-rest-p95 value=359 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-rest-max value=359 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-stack-512m-min value=743 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-stack-512m-median value=1135 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-stack-512m-p95 value=1439 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-stack-512m-max value=1439 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-stack-512m-delta-min value=-440 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-stack-512m-delta-median value=-417 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-stack-512m-delta-p95 value=-405 unit=MiB
+[+477.652s][I][memory][T3][run] measure name=rss-stack-512m-delta-max value=-405 unit=MiB
+[+477.652s][I][memory][T3][run] phase end status=PASS duration_ms=106423
+[+477.652s][I][memory][T3][teardown] phase start
+[+477.652s][I][memory][T3][teardown] phase end status=PASS duration_ms=0
+[+477.652s][I][memory][T3][-] experimentation end status=PASS duration_ms=106423

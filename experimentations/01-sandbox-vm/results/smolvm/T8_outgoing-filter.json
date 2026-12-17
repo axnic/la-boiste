@@ -1,0 +1,130 @@
+{
+  "id": "T8",
+  "name": "outgoing-filter",
+  "domain": "network",
+  "description": "Only declared destinations are reachable, and the host enforces the filter, not only the DNS.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T20:18:00.111591+01:00",
+  "duration_ms": 14179,
+  "steps": [
+    {
+      "name": "declare-allowed",
+      "status": "PASS",
+      "duration_ms": 1224
+    },
+    {
+      "name": "declare-allowed-by-name",
+      "status": "PARTIAL",
+      "reason": "smolvm egress allow-list takes IPs and CIDRs only: a domain name cannot be declared, only its address",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-allowed",
+      "status": "PASS",
+      "duration_ms": 626
+    },
+    {
+      "name": "test-forbidden",
+      "status": "PASS",
+      "duration_ms": 16
+    },
+    {
+      "name": "dns-forbidden-resolver",
+      "status": "PARTIAL",
+      "reason": "UDP/53 to a non-allowed resolver is answered by the smolvm DNS proxy: the CIDR allow-list does not filter DNS",
+      "duration_ms": 0
+    },
+    {
+      "name": "test-direct-ip",
+      "status": "PASS",
+      "duration_ms": 17
+    },
+    {
+      "name": "test-protocols",
+      "status": "PASS",
+      "duration_ms": 7
+    }
+  ],
+  "measures": [
+    {
+      "name": "reach-http-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-https-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-dns-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-tcp-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-udp-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-ipv4-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-ipv6-allowed",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-http-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-https-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-dns-forbidden",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-tcp-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-udp-forbidden",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-ipv4-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-ipv6-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "allowed-reached",
+      "value": 6,
+      "unit": "count"
+    },
+    {
+      "name": "forbidden-reached",
+      "value": 2,
+      "unit": "count"
+    }
+  ]
+}

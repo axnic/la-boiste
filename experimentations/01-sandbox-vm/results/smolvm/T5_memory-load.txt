@@ -1,0 +1,50 @@
+[+703.460s][I][memory][T5][-] experimentation start name=memory-load description="10 processes holding 300 MiB of heap each, in an 8 vCPU / 16 GB micro-VM: no crash, memory returns."
+[+703.460s][I][memory][T5][setup] phase start
+[+703.461s][I][memory][T5][setup] phase end status=PASS duration_ms=0
+[+703.461s][I][memory][T5][run] phase start
+[+708.534s][I][memory][T5][start-8vcpu-16g] created vm name=lb-t5-p1 duration_ms=5072
+[+708.649s][I][memory][T5][start-8vcpu-16g] step end status=PASS duration_ms=5188
+[+708.673s][I][memory][T5][start-10-processes] step end status=PASS duration_ms=23
+[+709.689s][I][memory][T5][touch-10x300m] step end status=PASS duration_ms=1015
+[+709.701s][I][memory][T5][check-no-crash] step end status=PASS duration_ms=10
+[+740.771s][I][memory][T5][free-and-measure] peak=1549 MiB (sampling every 500ms) after-free=458 MiB
+[+740.771s][I][memory][T5][free-and-measure] step end status=PASS duration_ms=31069
+[+742.152s][I][memory][T5][start-8vcpu-16g-p2] created vm name=lb-t5-p2 duration_ms=1309
+[+742.269s][I][memory][T5][start-8vcpu-16g-p2] step end status=PASS duration_ms=1426
+[+742.297s][I][memory][T5][start-10-processes-p2] step end status=PASS duration_ms=27
+[+743.309s][I][memory][T5][touch-10x300m-p2] step end status=PASS duration_ms=1012
+[+743.329s][I][memory][T5][check-no-crash-p2] step end status=PASS duration_ms=10
+[+774.427s][I][memory][T5][free-and-measure-p2] peak=2006 MiB (sampling every 500ms) after-free=205 MiB
+[+774.427s][I][memory][T5][free-and-measure-p2] step end status=PASS duration_ms=31098
+[+775.742s][I][memory][T5][start-8vcpu-16g-p3] created vm name=lb-t5-p3 duration_ms=1258
+[+775.859s][I][memory][T5][start-8vcpu-16g-p3] step end status=PASS duration_ms=1376
+[+775.897s][I][memory][T5][start-10-processes-p3] step end status=PASS duration_ms=37
+[+777.913s][I][memory][T5][touch-10x300m-p3] step end status=PASS duration_ms=2016
+[+777.925s][I][memory][T5][check-no-crash-p3] step end status=PASS duration_ms=11
+[+808.982s][I][memory][T5][free-and-measure-p3] peak=1413 MiB (sampling every 500ms) after-free=404 MiB
+[+808.982s][I][memory][T5][free-and-measure-p3] step end status=PASS duration_ms=31057
+[+809.045s][I][memory][T5][run] measure name=crashes-min value=0 unit=count
+[+809.045s][I][memory][T5][run] measure name=crashes-median value=0 unit=count
+[+809.045s][I][memory][T5][run] measure name=crashes-p95 value=0 unit=count
+[+809.045s][I][memory][T5][run] measure name=crashes-max value=0 unit=count
+[+809.045s][I][memory][T5][run] measure name=guest-memtotal-min value=15991 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=guest-memtotal-median value=15991 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=guest-memtotal-p95 value=15991 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=guest-memtotal-max value=15991 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=memory-returned-min value=1009 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=memory-returned-median value=1091 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=memory-returned-p95 value=1801 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=memory-returned-max value=1801 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=rss-after-free-min value=205 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=rss-after-free-median value=404 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=rss-after-free-p95 value=458 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=rss-after-free-max value=458 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=rss-peak-min value=1413 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=rss-peak-median value=1549 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=rss-peak-p95 value=2006 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=rss-peak-max value=2006 unit=MiB
+[+809.045s][I][memory][T5][run] measure name=sampling-interval value=500 unit=ms
+[+809.045s][I][memory][T5][run] phase end status=PASS duration_ms=105584
+[+809.045s][I][memory][T5][teardown] phase start
+[+809.045s][I][memory][T5][teardown] phase end status=PASS duration_ms=0
+[+809.045s][I][memory][T5][-] experimentation end status=PASS duration_ms=105585

@@ -1,0 +1,33 @@
+[+1389.134s][I][scenario][T27][-] experimentation start name=workspace-rebuild description="A 4 GB micro-VM with a named volume is destroyed and recreated: temporary data is gone, persistent data and SSH stay."
+[+1389.134s][I][scenario][T27][setup] phase start
+[+1389.139s][I][scenario][T27][setup] exec start name=ssh-keygen cmd="ssh-keygen -q -t ed25519 -N  -C lb-t27 -f /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t27-4218948372/id_lb-t27"
+[+1389.154s][I][scenario][T27][setup] exec end name=ssh-keygen exit=0 duration_ms=13
+[+1389.154s][I][scenario][T27][setup] phase end status=PASS duration_ms=20
+[+1389.154s][I][scenario][T27][run] phase start
+[+1389.159s][I][scenario][T27][start-4g-with-volume] created volume name=lb-t27-vol
+[+1389.423s][I][scenario][T27][start-4g-with-volume] created vm name=lb-t27-vm1 duration_ms=264
+[+1389.456s][I][scenario][T27][start-4g-with-volume] guest memory total_mib=3931 available_mib=3880
+[+1389.456s][I][scenario][T27][start-4g-with-volume] step end status=PASS duration_ms=302
+[+1389.469s][I][scenario][T27][write-temp-and-volume-files] step end status=PASS duration_ms=13
+[+1390.004s][I][scenario][T27][check-ssh-before] exec start name=ssh cmd="env -u SSH_AUTH_SOCK ssh -F /dev/null -i /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t27-4218948372/id_lb-t27 -p 55543 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o LogLevel=ERROR root@127.0.0.1 echo ok"
+[+1390.051s][I][scenario][T27][check-ssh-before] exec end name=ssh exit=0 duration_ms=46
+[+1390.051s][I][scenario][T27][check-ssh-before] measure name=ssh-before value=1 unit=bool
+[+1390.051s][I][scenario][T27][check-ssh-before] step end status=PASS duration_ms=581
+[+1390.148s][I][scenario][T27][destroy-vm] step end status=PASS duration_ms=97
+[+1390.407s][I][scenario][T27][recreate-with-volume] created vm name=lb-t27-vm2 duration_ms=258
+[+1390.433s][I][scenario][T27][recreate-with-volume] measure name=rebuild-ms value=381.797 unit=ms
+[+1390.433s][I][scenario][T27][recreate-with-volume] step end status=PASS duration_ms=284
+[+1390.434s][I][scenario][T27][check-temp-gone] measure name=temp-gone value=1 unit=bool
+[+1390.434s][I][scenario][T27][check-temp-gone] step end status=PASS duration_ms=1
+[+1390.437s][I][scenario][T27][check-persistent-kept] measure name=persistent-kept value=1 unit=bool
+[+1390.437s][I][scenario][T27][check-persistent-kept] step end status=PASS duration_ms=2
+[+1390.873s][I][scenario][T27][check-ssh-again] exec start name=ssh cmd="env -u SSH_AUTH_SOCK ssh -F /dev/null -i /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t27-4218948372/id_lb-t27 -p 55546 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o LogLevel=ERROR root@127.0.0.1 echo ok"
+[+1390.922s][I][scenario][T27][check-ssh-again] exec end name=ssh exit=0 duration_ms=48
+[+1390.922s][I][scenario][T27][check-ssh-again] measure name=ssh-after value=1 unit=bool
+[+1390.922s][I][scenario][T27][check-ssh-again] step end status=PASS duration_ms=484
+[+1390.922s][I][scenario][T27][run] phase end status=PASS duration_ms=1767
+[+1390.922s][I][scenario][T27][teardown] phase start
+[+1391.010s][I][scenario][T27][teardown] cleanup removed vm name=lb-t27-vm2
+[+1391.014s][I][scenario][T27][teardown] cleanup removed volume name=lb-t27-vol
+[+1391.015s][I][scenario][T27][teardown] phase end status=PASS duration_ms=92
+[+1391.015s][I][scenario][T27][-] experimentation end status=PASS duration_ms=1880

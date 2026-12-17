@@ -1,0 +1,298 @@
+{
+  "id": "T5",
+  "name": "memory-load",
+  "domain": "memory",
+  "description": "10 processes holding 300 MiB of heap each, in an 8 vCPU / 16 GB micro-VM: no crash, memory returns.",
+  "status": "PASS",
+  "start": "2026-12-17T19:50:37.26647+01:00",
+  "duration_ms": 143201,
+  "steps": [
+    {
+      "name": "start-8vcpu-16g",
+      "status": "PASS",
+      "duration_ms": 15325
+    },
+    {
+      "name": "start-10-processes",
+      "status": "PASS",
+      "duration_ms": 80
+    },
+    {
+      "name": "touch-10x300m",
+      "status": "PASS",
+      "duration_ms": 1016
+    },
+    {
+      "name": "check-no-crash",
+      "status": "PASS",
+      "duration_ms": 58
+    },
+    {
+      "name": "free-and-measure",
+      "status": "PASS",
+      "duration_ms": 31086
+    },
+    {
+      "name": "start-8vcpu-16g-p2",
+      "status": "PASS",
+      "duration_ms": 15333
+    },
+    {
+      "name": "start-10-processes-p2",
+      "status": "PASS",
+      "duration_ms": 85
+    },
+    {
+      "name": "touch-10x300m-p2",
+      "status": "PASS",
+      "duration_ms": 1014
+    },
+    {
+      "name": "check-no-crash-p2",
+      "status": "PASS",
+      "duration_ms": 103
+    },
+    {
+      "name": "free-and-measure-p2",
+      "status": "PASS",
+      "duration_ms": 31109
+    },
+    {
+      "name": "start-8vcpu-16g-p3",
+      "status": "PASS",
+      "duration_ms": 15360
+    },
+    {
+      "name": "start-10-processes-p3",
+      "status": "PASS",
+      "duration_ms": 80
+    },
+    {
+      "name": "touch-10x300m-p3",
+      "status": "PASS",
+      "duration_ms": 1018
+    },
+    {
+      "name": "check-no-crash-p3",
+      "status": "PASS",
+      "duration_ms": 62
+    },
+    {
+      "name": "free-and-measure-p3",
+      "status": "PASS",
+      "duration_ms": 31081
+    }
+  ],
+  "measures": [
+    {
+      "name": "guest-memtotal-p1",
+      "value": 15984,
+      "unit": "MiB"
+    },
+    {
+      "name": "sampling-interval-p1",
+      "value": 500,
+      "unit": "ms"
+    },
+    {
+      "name": "rss-peak-p1",
+      "value": 1645,
+      "unit": "MiB"
+    },
+    {
+      "name": "crashes-p1",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "rss-after-free-p1",
+      "value": 624,
+      "unit": "MiB"
+    },
+    {
+      "name": "memory-returned-p1",
+      "value": 1021,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-p2",
+      "value": 15984,
+      "unit": "MiB"
+    },
+    {
+      "name": "sampling-interval-p2",
+      "value": 500,
+      "unit": "ms"
+    },
+    {
+      "name": "rss-peak-p2",
+      "value": 1960,
+      "unit": "MiB"
+    },
+    {
+      "name": "crashes-p2",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "rss-after-free-p2",
+      "value": 864,
+      "unit": "MiB"
+    },
+    {
+      "name": "memory-returned-p2",
+      "value": 1096,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-p3",
+      "value": 15984,
+      "unit": "MiB"
+    },
+    {
+      "name": "sampling-interval-p3",
+      "value": 500,
+      "unit": "ms"
+    },
+    {
+      "name": "rss-peak-p3",
+      "value": 2051,
+      "unit": "MiB"
+    },
+    {
+      "name": "crashes-p3",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "rss-after-free-p3",
+      "value": 272,
+      "unit": "MiB"
+    },
+    {
+      "name": "memory-returned-p3",
+      "value": 1779,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-min",
+      "value": 15984,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-median",
+      "value": 15984,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-p95",
+      "value": 15984,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-max",
+      "value": 15984,
+      "unit": "MiB"
+    },
+    {
+      "name": "sampling-interval-min",
+      "value": 500,
+      "unit": "ms"
+    },
+    {
+      "name": "sampling-interval-median",
+      "value": 500,
+      "unit": "ms"
+    },
+    {
+      "name": "sampling-interval-p95",
+      "value": 500,
+      "unit": "ms"
+    },
+    {
+      "name": "sampling-interval-max",
+      "value": 500,
+      "unit": "ms"
+    },
+    {
+      "name": "rss-peak-min",
+      "value": 1645,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-median",
+      "value": 1960,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-p95",
+      "value": 2051,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-max",
+      "value": 2051,
+      "unit": "MiB"
+    },
+    {
+      "name": "crashes-min",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "crashes-median",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "crashes-p95",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "crashes-max",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "rss-after-free-min",
+      "value": 272,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-after-free-median",
+      "value": 624,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-after-free-p95",
+      "value": 864,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-after-free-max",
+      "value": 864,
+      "unit": "MiB"
+    },
+    {
+      "name": "memory-returned-min",
+      "value": 1021,
+      "unit": "MiB"
+    },
+    {
+      "name": "memory-returned-median",
+      "value": 1096,
+      "unit": "MiB"
+    },
+    {
+      "name": "memory-returned-p95",
+      "value": 1779,
+      "unit": "MiB"
+    },
+    {
+      "name": "memory-returned-max",
+      "value": 1779,
+      "unit": "MiB"
+    }
+  ]
+}
