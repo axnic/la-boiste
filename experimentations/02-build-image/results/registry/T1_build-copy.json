@@ -1,0 +1,28 @@
+{
+  "id": "T1",
+  "name": "build-copy",
+  "domain": "build",
+  "description": "Cold build of FROM alpine + COPY + CMD gives a valid archive holding the file.",
+  "status": "PASS",
+  "start": "2026-12-17T19:36:50.51988+01:00",
+  "duration_ms": 1264,
+  "steps": [
+    {
+      "name": "build",
+      "status": "PASS",
+      "duration_ms": 1202
+    },
+    {
+      "name": "archive-has-file",
+      "status": "PASS",
+      "duration_ms": 62
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-cold",
+      "value": 1202,
+      "unit": "ms"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[+0.001s][I][build][T1][-] experimentation start name=build-copy description="Cold build of FROM alpine + COPY + CMD gives a valid archive holding the file."
+[+0.001s][I][build][T1][setup] phase start
+[+0.001s][I][build][T1][setup] approach=buildkit caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:true}
+[+0.309s][I][build][T1][setup] created vm name=lb-b-buildkit-1 port=54551 restricted=false ms=250
+[+1.397s][I][build][T1][setup] buildkit installed and started ms=1338
+[+1.437s][I][build][T1][setup] versions (apk, unpinned) buildkit-0.33.0-r1 runc-1.6.0-r0
+[+1.530s][I][build][T1][setup] buildkitd ready ms=1472 worker=oci snapshotter=native platforms=[{arm64 linux  [] }]
+[+1.530s][I][build][T1][setup] phase end status=PASS duration_ms=1529
+[+1.531s][I][build][T1][run] phase start
+[+5.805s][I][build][T1][build] buildkit manifest=sha256:9047d567816a77000807df3455d896736ca6cbf392c478d490cf945e95ee412d cached=0
+[+5.809s][I][build][T1][build] built tag=lb-b-t1:latest ms=4266 cached=0 digest=sha256:814d6e1c5b3f34b88fc48011941d6568447bf10bb96730bbe6199ecee125e55f tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-800303833/image.tar
+[+5.809s][I][build][T1][build] measure name=build-cold value=4266 unit=ms
+[+5.809s][I][build][T1][build] step end status=PASS duration_ms=4278
+[+5.853s][I][build][T1][archive-has-file] step end status=PASS duration_ms=44
+[+5.856s][I][build][T1][run] phase end status=PASS duration_ms=4325
+[+5.856s][I][build][T1][teardown] phase start
+[+5.856s][I][build][T1][teardown] phase end status=PASS duration_ms=0
+[+5.856s][I][build][T1][-] experimentation end status=PASS duration_ms=5855

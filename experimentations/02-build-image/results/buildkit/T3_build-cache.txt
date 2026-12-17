@@ -1,0 +1,27 @@
+[+11.398s][I][build][T3][-] experimentation start name=build-cache description="A second identical build is faster; changing hello.txt rebuilds only the later steps."
+[+11.398s][I][build][T3][setup] phase start
+[+11.398s][I][build][T3][setup] approach=buildkit caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:true}
+[+11.398s][I][build][T3][setup] phase end status=PASS duration_ms=0
+[+11.398s][I][build][T3][run] phase start
+[+11.402s][I][build][T3][prepare] step end status=PASS duration_ms=0
+[+16.619s][I][build][T3][build-cold] buildkit manifest=sha256:922a8e87dc036d2108a1e3e090fe3421613ffc10fef9db9c4821cc542c669f9b cached=0
+[+16.621s][I][build][T3][build-cold] built tag=lb-b-t3:latest ms=4857 cached=0 digest=sha256:05fde5b57f9994979ef12dbeaf1dd77db39e2171729d690923c63dd68ac704b8 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-1939125570/image.tar
+[+16.621s][I][build][T3][build-cold] measure name=build-cold value=4857 unit=ms
+[+16.621s][I][build][T3][build-cold] measure name=cached-steps-cold value=0 unit=steps
+[+16.621s][I][build][T3][build-cold] step end status=PASS duration_ms=5219
+[+17.472s][I][build][T3][build-same-input] buildkit manifest=sha256:922a8e87dc036d2108a1e3e090fe3421613ffc10fef9db9c4821cc542c669f9b cached=2
+[+17.475s][I][build][T3][build-same-input] built tag=lb-b-t3:latest ms=850 cached=2 digest=sha256:05fde5b57f9994979ef12dbeaf1dd77db39e2171729d690923c63dd68ac704b8 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-3207486755/image.tar
+[+17.475s][I][build][T3][build-same-input] measure name=build-same-input value=850 unit=ms
+[+17.475s][I][build][T3][build-same-input] measure name=cached-steps-same-input value=2 unit=steps
+[+17.475s][I][build][T3][build-same-input] step end status=PASS duration_ms=853
+[+19.736s][I][build][T3][build-changed-input] buildkit manifest=sha256:cf8305e4b16fb380b9e3d26a988589014affd0d19964525872f3c2a0ccb492fc cached=1
+[+19.738s][I][build][T3][build-changed-input] built tag=lb-b-t3:latest ms=2256 cached=1 digest=sha256:c804770b748659f25e57c800e749aa8029165b56f6211a99952f0dcba77c6a62 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-158348600/image.tar
+[+19.738s][I][build][T3][build-changed-input] measure name=build-changed-input value=2256 unit=ms
+[+19.738s][I][build][T3][build-changed-input] measure name=cached-steps-changed-input value=1 unit=steps
+[+19.738s][I][build][T3][build-changed-input] step end status=PASS duration_ms=2262
+[+19.738s][I][build][T3][second-faster] step end status=PASS duration_ms=0
+[+19.738s][I][build][T3][partial-rebuild] step end status=PASS duration_ms=0
+[+19.738s][I][build][T3][run] phase end status=PASS duration_ms=8340
+[+19.738s][I][build][T3][teardown] phase start
+[+19.745s][I][build][T3][teardown] phase end status=PASS duration_ms=7
+[+19.745s][I][build][T3][-] experimentation end status=PASS duration_ms=8347

@@ -1,0 +1,13 @@
+[+6.116s][I][build][T2][-] experimentation start name=build-run description="A RUN apk add curl step builds and curl is in a layer of the archive."
+[+6.116s][I][build][T2][setup] phase start
+[+6.116s][I][build][T2][setup] approach=buildah caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:false}
+[+6.116s][I][build][T2][setup] phase end status=PASS duration_ms=0
+[+6.116s][I][build][T2][run] phase start
+[+11.377s][I][build][T2][build] built tag=lb-b-t2:latest ms=5261 cached=0 digest=sha256:c9053bf36748ff61c286ce9130190476c0fa5939c065cdc9d26609d9c22e9f62 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildah-1914252838/image.tar
+[+11.377s][I][build][T2][build] measure name=build-run-cold value=5261 unit=ms
+[+11.378s][I][build][T2][build] step end status=PASS duration_ms=5261
+[+11.459s][I][build][T2][curl-in-layers] step end status=PASS duration_ms=81
+[+11.459s][I][build][T2][run] phase end status=PASS duration_ms=5343
+[+11.459s][I][build][T2][teardown] phase start
+[+11.459s][I][build][T2][teardown] phase end status=PASS duration_ms=0
+[+11.459s][I][build][T2][-] experimentation end status=PASS duration_ms=5343

@@ -1,0 +1,23 @@
+{
+  "id": "T5",
+  "name": "load-in-vm",
+  "domain": "load",
+  "description": "The built archives load into microsandbox (msb load) and run.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T19:36:54.136655+01:00",
+  "duration_ms": 919,
+  "steps": [
+    {
+      "name": "microsandbox-hello",
+      "status": "PASS",
+      "duration_ms": 743
+    },
+    {
+      "name": "microsandbox-curl",
+      "status": "PARTIAL",
+      "reason": "no T2 archive (RUN unsupported by the approach, or T2 not run): curl not checked",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

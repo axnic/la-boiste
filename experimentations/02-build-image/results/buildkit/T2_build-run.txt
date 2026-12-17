@@ -1,0 +1,14 @@
+[+5.856s][I][build][T2][-] experimentation start name=build-run description="A RUN apk add curl step builds and curl is in a layer of the archive."
+[+5.856s][I][build][T2][setup] phase start
+[+5.856s][I][build][T2][setup] approach=buildkit caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:true}
+[+5.856s][I][build][T2][setup] phase end status=PASS duration_ms=0
+[+5.856s][I][build][T2][run] phase start
+[+11.315s][I][build][T2][build] buildkit manifest=sha256:922a8e87dc036d2108a1e3e090fe3421613ffc10fef9db9c4821cc542c669f9b cached=0
+[+11.318s][I][build][T2][build] built tag=lb-b-t2:latest ms=5149 cached=0 digest=sha256:05fde5b57f9994979ef12dbeaf1dd77db39e2171729d690923c63dd68ac704b8 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-3147572256/image.tar
+[+11.318s][I][build][T2][build] measure name=build-run-cold value=5149 unit=ms
+[+11.318s][I][build][T2][build] step end status=PASS duration_ms=5462
+[+11.395s][I][build][T2][curl-in-layers] step end status=PASS duration_ms=77
+[+11.397s][I][build][T2][run] phase end status=PASS duration_ms=5541
+[+11.397s][I][build][T2][teardown] phase start
+[+11.397s][I][build][T2][teardown] phase end status=PASS duration_ms=0
+[+11.397s][I][build][T2][-] experimentation end status=PASS duration_ms=5541

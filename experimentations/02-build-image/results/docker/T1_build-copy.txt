@@ -1,0 +1,16 @@
+[+0.001s][I][build][T1][-] experimentation start name=build-copy description="Cold build of FROM alpine + COPY + CMD gives a valid archive holding the file."
+[+0.001s][I][build][T1][setup] phase start
+[+0.001s][I][build][T1][setup] approach=docker caps={Run:true MultiStage:true NetworkPolicy:false NeedsDaemon:true}
+[+0.073s][I][build][T1][setup] daemon ok api=1.56 os=linux default-builder=2 (BuildKit requested explicitly)
+[+0.091s][I][build][T1][setup] docker version=29.8.2 platform="Docker Engine - Community" components=[Engine=29.8.2 containerd=v2.3.6 runc=1.5.2 docker-init=0.19.0]
+[+0.091s][I][build][T1][setup] phase end status=PASS duration_ms=90
+[+0.091s][I][build][T1][run] phase start
+[+1.719s][I][build][T1][build] tag=lb-b-t1:latest builder=buildkit(requested) trace=true image=sha256:29de2a2d94077cc63d24e171f3cd25cba43995870c625def787a3a198f339126 cached-vertexes=["copy /context /" "[1/2] FROM docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab"]
+[+1.719s][I][build][T1][build] built tag=lb-b-t1:latest ms=1628 cached=2 digest=sha256:29de2a2d94077cc63d24e171f3cd25cba43995870c625def787a3a198f339126 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-docker-2078773760/image.tar
+[+1.719s][I][build][T1][build] measure name=build-cold value=1628 unit=ms
+[+1.719s][I][build][T1][build] step end status=PASS duration_ms=1628
+[+1.733s][I][build][T1][archive-has-file] step end status=PASS duration_ms=13
+[+1.733s][I][build][T1][run] phase end status=PASS duration_ms=1642
+[+1.733s][I][build][T1][teardown] phase start
+[+1.733s][I][build][T1][teardown] phase end status=PASS duration_ms=0
+[+1.733s][I][build][T1][-] experimentation end status=PASS duration_ms=1732

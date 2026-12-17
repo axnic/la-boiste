@@ -1,0 +1,13 @@
+[+20.191s][I][build][T4][-] experimentation start name=build-multistage description="A multi-stage build copies a file produced by a RUN in the first stage."
+[+20.191s][I][build][T4][setup] phase start
+[+20.191s][I][build][T4][setup] approach=buildah caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:false}
+[+20.191s][I][build][T4][setup] phase end status=PASS duration_ms=0
+[+20.191s][I][build][T4][run] phase start
+[+26.468s][I][build][T4][build] built tag=lb-b-t4:latest ms=6275 cached=0 digest=sha256:43ff28f0c1179cba01e73415e8a37c2dc98d20c164743c49ac7e713f82253f7f tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildah-1388121231/image.tar
+[+26.468s][I][build][T4][build] measure name=build-multistage value=6275 unit=ms
+[+26.468s][I][build][T4][build] step end status=PASS duration_ms=6276
+[+26.524s][I][build][T4][out-from-first-stage] step end status=PASS duration_ms=56
+[+26.524s][I][build][T4][run] phase end status=PASS duration_ms=6332
+[+26.524s][I][build][T4][teardown] phase start
+[+26.524s][I][build][T4][teardown] phase end status=PASS duration_ms=0
+[+26.524s][I][build][T4][-] experimentation end status=PASS duration_ms=6333

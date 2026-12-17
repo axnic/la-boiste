@@ -1,0 +1,27 @@
+[+4.001s][I][build][T3][-] experimentation start name=build-cache description="A second identical build is faster; changing hello.txt rebuilds only the later steps."
+[+4.001s][I][build][T3][setup] phase start
+[+4.001s][I][build][T3][setup] approach=docker caps={Run:true MultiStage:true NetworkPolicy:false NeedsDaemon:true}
+[+4.001s][I][build][T3][setup] phase end status=PASS duration_ms=0
+[+4.001s][I][build][T3][run] phase start
+[+4.002s][I][build][T3][prepare] step end status=PASS duration_ms=0
+[+6.117s][I][build][T3][build-cold] tag=lb-b-t3:latest builder=buildkit(requested) trace=true image=sha256:5b990f5327e198cc435123feb4f19900b0d5cbfe272fa1bd021a1f8d787210b6 cached-vertexes=["[1/3] FROM docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab"]
+[+6.117s][I][build][T3][build-cold] built tag=lb-b-t3:latest ms=2115 cached=1 digest=sha256:5b990f5327e198cc435123feb4f19900b0d5cbfe272fa1bd021a1f8d787210b6 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-docker-2735958143/image.tar
+[+6.117s][I][build][T3][build-cold] measure name=build-cold value=2115 unit=ms
+[+6.117s][I][build][T3][build-cold] measure name=cached-steps-cold value=1 unit=steps
+[+6.117s][I][build][T3][build-cold] step end status=PASS duration_ms=2115
+[+6.844s][I][build][T3][build-same-input] tag=lb-b-t3:latest builder=buildkit(requested) trace=true image=sha256:5b990f5327e198cc435123feb4f19900b0d5cbfe272fa1bd021a1f8d787210b6 cached-vertexes=["copy /context /" "[2/3] RUN apk add --no-cache curl" "[3/3] COPY hello.txt /hello.txt"]
+[+6.845s][I][build][T3][build-same-input] built tag=lb-b-t3:latest ms=727 cached=3 digest=sha256:5b990f5327e198cc435123feb4f19900b0d5cbfe272fa1bd021a1f8d787210b6 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-docker-34505386/image.tar
+[+6.845s][I][build][T3][build-same-input] measure name=build-same-input value=727 unit=ms
+[+6.845s][I][build][T3][build-same-input] measure name=cached-steps-same-input value=3 unit=steps
+[+6.845s][I][build][T3][build-same-input] step end status=PASS duration_ms=727
+[+7.740s][I][build][T3][build-changed-input] tag=lb-b-t3:latest builder=buildkit(requested) trace=true image=sha256:73e347f6b2821775f5651b0995b0c60b4f9f578798b7605b6bf723181e6487ec cached-vertexes=["[2/3] RUN apk add --no-cache curl" "[3/3] COPY hello.txt /hello.txt"]
+[+7.740s][I][build][T3][build-changed-input] built tag=lb-b-t3:latest ms=895 cached=2 digest=sha256:73e347f6b2821775f5651b0995b0c60b4f9f578798b7605b6bf723181e6487ec tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-docker-623484522/image.tar
+[+7.740s][I][build][T3][build-changed-input] measure name=build-changed-input value=895 unit=ms
+[+7.740s][I][build][T3][build-changed-input] measure name=cached-steps-changed-input value=2 unit=steps
+[+7.740s][I][build][T3][build-changed-input] step end status=PASS duration_ms=895
+[+7.740s][I][build][T3][second-faster] step end status=PASS duration_ms=0
+[+7.740s][I][build][T3][partial-rebuild] step end status=PASS duration_ms=0
+[+7.740s][I][build][T3][run] phase end status=PASS duration_ms=3738
+[+7.740s][I][build][T3][teardown] phase start
+[+7.741s][I][build][T3][teardown] phase end status=PASS duration_ms=1
+[+7.741s][I][build][T3][-] experimentation end status=PASS duration_ms=3739

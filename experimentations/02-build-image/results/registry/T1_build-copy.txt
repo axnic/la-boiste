@@ -1,0 +1,15 @@
+[+0.001s][I][build][T1][-] experimentation start name=build-copy description="Cold build of FROM alpine + COPY + CMD gives a valid archive holding the file."
+[+0.001s][I][build][T1][setup] phase start
+[+0.001s][I][build][T1][setup] approach=registry caps={Run:false MultiStage:false NetworkPolicy:false NeedsDaemon:false}
+[+0.001s][I][build][T1][setup] go-containerregistry version=v0.22.1
+[+0.001s][I][build][T1][setup] phase end status=PASS duration_ms=0
+[+0.001s][I][build][T1][run] phase start
+[+1.203s][I][build][T1][build] registry build: 0 cached steps
+[+1.203s][I][build][T1][build] built tag=lb-b-t1:latest ms=1202 cached=0 digest=sha256:d88d03abde27f611324e2e65614828a0a827640f3b488dc8042d4127f389d418 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-registry-1831865527/image.tar
+[+1.203s][I][build][T1][build] measure name=build-cold value=1202 unit=ms
+[+1.203s][I][build][T1][build] step end status=PASS duration_ms=1202
+[+1.265s][I][build][T1][archive-has-file] step end status=PASS duration_ms=62
+[+1.266s][I][build][T1][run] phase end status=PASS duration_ms=1264
+[+1.266s][I][build][T1][teardown] phase start
+[+1.266s][I][build][T1][teardown] phase end status=PASS duration_ms=0
+[+1.266s][I][build][T1][-] experimentation end status=PASS duration_ms=1264

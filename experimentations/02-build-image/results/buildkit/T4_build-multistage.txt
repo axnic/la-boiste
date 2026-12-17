@@ -1,0 +1,14 @@
+[+19.748s][I][build][T4][-] experimentation start name=build-multistage description="A multi-stage build copies a file produced by a RUN in the first stage."
+[+19.748s][I][build][T4][setup] phase start
+[+19.748s][I][build][T4][setup] approach=buildkit caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:true}
+[+19.748s][I][build][T4][setup] phase end status=PASS duration_ms=0
+[+19.748s][I][build][T4][run] phase start
+[+25.516s][I][build][T4][build] buildkit manifest=sha256:90ded5586d06d8ee985af9cf2146fc3a656a8daf37377bac4e111dbf36e2aa09 cached=0
+[+25.516s][I][build][T4][build] built tag=lb-b-t4:latest ms=5239 cached=0 digest=sha256:ef6f0e6cc239e25284bb6f8e02e42cfed323ffaf03f7d4e3d5642e7cc351def2 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-3566964364/image.tar
+[+25.516s][I][build][T4][build] measure name=build-multistage value=5239 unit=ms
+[+25.516s][I][build][T4][build] step end status=PASS duration_ms=5767
+[+25.569s][I][build][T4][out-from-first-stage] step end status=PASS duration_ms=49
+[+25.569s][I][build][T4][run] phase end status=PASS duration_ms=5820
+[+25.569s][I][build][T4][teardown] phase start
+[+25.573s][I][build][T4][teardown] phase end status=PASS duration_ms=3
+[+25.573s][I][build][T4][-] experimentation end status=PASS duration_ms=5825

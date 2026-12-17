@@ -1,0 +1,18 @@
+{
+  "id": "T4",
+  "name": "build-multistage",
+  "domain": "build",
+  "description": "A multi-stage build copies a file produced by a RUN in the first stage.",
+  "status": "SKIP",
+  "start": "2026-12-17T19:36:54.136455+01:00",
+  "duration_ms": 0,
+  "steps": [
+    {
+      "name": "multistage",
+      "status": "SKIP",
+      "reason": "the approach needs Caps.Run and Caps.MultiStage (RUN in a stage, COPY --from)",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

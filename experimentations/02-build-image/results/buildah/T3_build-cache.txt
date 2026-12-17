@@ -1,0 +1,24 @@
+[+11.460s][I][build][T3][-] experimentation start name=build-cache description="A second identical build is faster; changing hello.txt rebuilds only the later steps."
+[+11.460s][I][build][T3][setup] phase start
+[+11.460s][I][build][T3][setup] approach=buildah caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:false}
+[+11.460s][I][build][T3][setup] phase end status=PASS duration_ms=0
+[+11.460s][I][build][T3][run] phase start
+[+11.460s][I][build][T3][prepare] step end status=PASS duration_ms=0
+[+16.797s][I][build][T3][build-cold] built tag=lb-b-t3:latest ms=5336 cached=0 digest=sha256:c9053bf36748ff61c286ce9130190476c0fa5939c065cdc9d26609d9c22e9f62 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildah-67117079/image.tar
+[+16.797s][I][build][T3][build-cold] measure name=build-cold value=5336 unit=ms
+[+16.797s][I][build][T3][build-cold] measure name=cached-steps-cold value=0 unit=steps
+[+16.797s][I][build][T3][build-cold] step end status=PASS duration_ms=5337
+[+18.267s][I][build][T3][build-same-input] built tag=lb-b-t3:latest ms=1469 cached=3 digest=sha256:c9053bf36748ff61c286ce9130190476c0fa5939c065cdc9d26609d9c22e9f62 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildah-1148708874/image.tar
+[+18.267s][I][build][T3][build-same-input] measure name=build-same-input value=1469 unit=ms
+[+18.267s][I][build][T3][build-same-input] measure name=cached-steps-same-input value=3 unit=steps
+[+18.267s][I][build][T3][build-same-input] step end status=PASS duration_ms=1469
+[+20.188s][I][build][T3][build-changed-input] built tag=lb-b-t3:latest ms=1920 cached=1 digest=sha256:98f3a9832f6bed0b9ea9f5b5224cfc21e78111d7aff9eac8c8cefc1cb13df117 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildah-3768292902/image.tar
+[+20.188s][I][build][T3][build-changed-input] measure name=build-changed-input value=1920 unit=ms
+[+20.188s][I][build][T3][build-changed-input] measure name=cached-steps-changed-input value=1 unit=steps
+[+20.188s][I][build][T3][build-changed-input] step end status=PASS duration_ms=1921
+[+20.188s][I][build][T3][second-faster] step end status=PASS duration_ms=0
+[+20.188s][I][build][T3][partial-rebuild] step end status=PASS duration_ms=0
+[+20.188s][I][build][T3][run] phase end status=PASS duration_ms=8728
+[+20.188s][I][build][T3][teardown] phase start
+[+20.191s][I][build][T3][teardown] phase end status=PASS duration_ms=2
+[+20.191s][I][build][T3][-] experimentation end status=PASS duration_ms=8730

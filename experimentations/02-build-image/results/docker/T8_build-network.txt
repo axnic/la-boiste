@@ -1,0 +1,10 @@
+[+14.633s][I][network][T8][-] experimentation start name=build-network description="With an allow-list, a RUN reaches the Alpine CDN but not example.com."
+[+14.633s][I][network][T8][setup] phase start
+[+14.633s][I][network][T8][setup] approach=docker caps={Run:true MultiStage:true NetworkPolicy:false NeedsDaemon:true}
+[+14.633s][I][network][T8][setup] phase end status=PASS duration_ms=0
+[+14.633s][I][network][T8][run] phase start
+[+14.633s][W][network][T8][policy] step end status=PARTIAL duration_ms=0 reason="the approach has no per-build network policy: a RUN step has the network of its engine"
+[+14.633s][I][network][T8][run] phase end status=PASS duration_ms=0
+[+14.633s][I][network][T8][teardown] phase start
+[+14.692s][I][network][T8][teardown] phase end status=PASS duration_ms=59
+[+14.692s][W][network][T8][-] experimentation end status=PARTIAL duration_ms=59

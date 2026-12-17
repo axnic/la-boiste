@@ -1,0 +1,18 @@
+{
+  "id": "T8",
+  "name": "build-network",
+  "domain": "network",
+  "description": "With an allow-list, a RUN reaches the Alpine CDN but not example.com.",
+  "status": "SKIP",
+  "start": "2026-12-17T19:36:58.370563+01:00",
+  "duration_ms": 0,
+  "steps": [
+    {
+      "name": "policy",
+      "status": "SKIP",
+      "reason": "the approach cannot execute RUN steps: no build network at all",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

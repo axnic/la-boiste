@@ -1,0 +1,18 @@
+[+26.910s][I][build][T6][-] experimentation start name=digest-stability description="Two clean builds of the same input give the same image digest."
+[+26.910s][I][build][T6][setup] phase start
+[+26.910s][I][build][T6][setup] approach=buildkit caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:true}
+[+26.910s][I][build][T6][setup] phase end status=PASS duration_ms=0
+[+26.910s][I][build][T6][run] phase start
+[+26.910s][I][build][T6][run] reproducibility setting: build-arg SOURCE_DATE_EPOCH=0 + exporter rewrite-timestamp=true (image creation time and layer file mtimes clamped to epoch 0)
+[+30.422s][I][build][T6][build-1] buildkit manifest=sha256:9047d567816a77000807df3455d896736ca6cbf392c478d490cf945e95ee412d cached=0
+[+30.425s][I][build][T6][build-1] built tag=lb-b-t6:latest ms=3110 cached=0 digest=sha256:814d6e1c5b3f34b88fc48011941d6568447bf10bb96730bbe6199ecee125e55f tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-3050152342/image.tar
+[+30.425s][I][build][T6][build-1] step end status=PASS duration_ms=3514
+[+33.872s][I][build][T6][build-2] buildkit manifest=sha256:9047d567816a77000807df3455d896736ca6cbf392c478d490cf945e95ee412d cached=0
+[+33.876s][I][build][T6][build-2] built tag=lb-b-t6:latest ms=3082 cached=0 digest=sha256:814d6e1c5b3f34b88fc48011941d6568447bf10bb96730bbe6199ecee125e55f tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-763920993/image.tar
+[+33.876s][I][build][T6][build-2] step end status=PASS duration_ms=3450
+[+33.876s][I][build][T6][run] digest1=sha256:814d6e1c5b3f34b88fc48011941d6568447bf10bb96730bbe6199ecee125e55f digest2=sha256:814d6e1c5b3f34b88fc48011941d6568447bf10bb96730bbe6199ecee125e55f
+[+33.876s][I][build][T6][same-digest] step end status=PASS duration_ms=0
+[+33.876s][I][build][T6][run] phase end status=PASS duration_ms=6965
+[+33.876s][I][build][T6][teardown] phase start
+[+33.879s][I][build][T6][teardown] phase end status=PASS duration_ms=3
+[+33.879s][I][build][T6][-] experimentation end status=PASS duration_ms=6968

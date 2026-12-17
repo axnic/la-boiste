@@ -1,0 +1,25 @@
+[+25.573s][I][load][T5][-] experimentation start name=load-in-vm description="The built archives load into microsandbox (msb load) and run."
+[+25.573s][I][load][T5][setup] phase start
+[+25.573s][I][load][T5][setup] approach=buildkit caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:true}
+[+25.573s][I][load][T5][setup] phase end status=PASS duration_ms=0
+[+25.573s][I][load][T5][run] phase start
+[+25.574s][I][load][T5][microsandbox-hello] exec start name=msb-load cmd="msb load -i /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-800303833/image.tar -t lb-b-t5-simple:latest"
+[+25.803s][I][load][T5][microsandbox-hello] exec end name=msb-load exit=0 duration_ms=226
+[+26.041s][I][load][T5][microsandbox-hello] created vm name=lb-b-t5-msb-simple duration_ms=238
+[+26.155s][I][load][T5][microsandbox-hello] step end status=PASS duration_ms=581
+[+26.155s][I][load][T5][microsandbox-curl] exec start name=msb-load cmd="msb load -i /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-3147572256/image.tar -t lb-b-t5-run:latest"
+[+26.291s][I][load][T5][microsandbox-curl] exec end name=msb-load exit=0 duration_ms=135
+[+26.534s][I][load][T5][microsandbox-curl] created vm name=lb-b-t5-msb-run duration_ms=242
+[+26.653s][I][load][T5][microsandbox-curl] step end status=PASS duration_ms=497
+[+26.653s][I][load][T5][run] phase end status=PASS duration_ms=1079
+[+26.653s][I][load][T5][teardown] phase start
+[+26.653s][I][load][T5][teardown] exec start name=msb-image-rm cmd="msb image rm -f lb-b-t5-simple:latest"
+[+26.717s][I][load][T5][teardown] exec end name=msb-image-rm exit=0 duration_ms=64
+[+26.717s][I][load][T5][teardown] exec start name=msb-image-rm cmd="msb image rm -f lb-b-t5-run:latest"
+[+26.776s][I][load][T5][teardown] exec end name=msb-image-rm exit=0 duration_ms=58
+[+26.776s][I][load][T5][teardown] exec start name=msb-image-rm cmd="msb image rm -f lb-b-t1:latest"
+[+26.840s][I][load][T5][teardown] exec end name=msb-image-rm exit=0 duration_ms=63
+[+26.840s][I][load][T5][teardown] exec start name=msb-image-rm cmd="msb image rm -f lb-b-t2:latest"
+[+26.909s][I][load][T5][teardown] exec end name=msb-image-rm exit=0 duration_ms=68
+[+26.910s][I][load][T5][teardown] phase end status=PASS duration_ms=257
+[+26.910s][I][load][T5][-] experimentation end status=PASS duration_ms=1336

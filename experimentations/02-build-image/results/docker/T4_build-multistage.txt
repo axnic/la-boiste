@@ -1,0 +1,14 @@
+[+7.741s][I][build][T4][-] experimentation start name=build-multistage description="A multi-stage build copies a file produced by a RUN in the first stage."
+[+7.741s][I][build][T4][setup] phase start
+[+7.741s][I][build][T4][setup] approach=docker caps={Run:true MultiStage:true NetworkPolicy:false NeedsDaemon:true}
+[+7.741s][I][build][T4][setup] phase end status=PASS duration_ms=0
+[+7.741s][I][build][T4][run] phase start
+[+9.513s][I][build][T4][build] tag=lb-b-t4:latest builder=buildkit(requested) trace=true image=sha256:e887eff893a8357a731d5091f5b03cd543724e3541b2ecf4785e724a6aa0823c cached-vertexes=["copy /context /" "[b 1/2] FROM docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab"]
+[+9.513s][I][build][T4][build] built tag=lb-b-t4:latest ms=1771 cached=2 digest=sha256:e887eff893a8357a731d5091f5b03cd543724e3541b2ecf4785e724a6aa0823c tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-docker-1245801586/image.tar
+[+9.513s][I][build][T4][build] measure name=build-multistage value=1771 unit=ms
+[+9.513s][I][build][T4][build] step end status=PASS duration_ms=1771
+[+9.525s][I][build][T4][out-from-first-stage] step end status=PASS duration_ms=12
+[+9.525s][I][build][T4][run] phase end status=PASS duration_ms=1783
+[+9.525s][I][build][T4][teardown] phase start
+[+9.526s][I][build][T4][teardown] phase end status=PASS duration_ms=0
+[+9.526s][I][build][T4][-] experimentation end status=PASS duration_ms=1784

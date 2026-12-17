@@ -1,0 +1,32 @@
+[+36.415s][I][network][T8][-] experimentation start name=build-network description="With an allow-list, a RUN reaches the Alpine CDN but not example.com."
+[+36.415s][I][network][T8][setup] phase start
+[+36.415s][I][network][T8][setup] approach=buildah caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:false}
+[+36.415s][I][network][T8][setup] phase end status=PASS duration_ms=0
+[+36.415s][I][network][T8][run] phase start
+[+36.752s][I][network][T8][allowed-host-reachable] created vm name=lb-b-buildah-2 ms=337 restricted=true
+[+38.390s][I][network][T8][allowed-host-reachable] installed buildah vm=lb-b-buildah-2 ms=1637
+[+38.438s][I][network][T8][allowed-host-reachable] versions (apk, unpinned) vm=lb-b-buildah-2 buildah-1.46.1-r0 crun-1.31-r0 netavark-2.1.0-r1
+[+38.821s][I][network][T8][allowed-host-reachable] storage driver vm=lb-b-buildah-2 driver=overlay
+[+42.675s][I][network][T8][allowed-host-reachable] built tag=lb-b-t8-ok:latest ms=3853 cached=0 digest=sha256:86ee3f6213e4b0d32b75d5eaa9fe382d81a0890bc54e89807c2f0aae9aaae782 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildah-306724057/image.tar
+[+42.745s][I][network][T8][allowed-host-reachable] step end status=PASS duration_ms=6329
+[+45.052s][I][network][T8][other-host-blocked] build blocked as expected: build lb-b-t8-ko:latest: buildah build exit 1: STEP 1/2: FROM alpine:3.21
+[+45.052s][I][network][T8][other-host-blocked] Resolved "alpine" as an alias (/etc/containers/registries.conf.d/00-shortnames.conf)
+[+45.052s][I][network][T8][other-host-blocked] Trying to pull docker.io/library/alpine:3.21...
+[+45.052s][I][network][T8][other-host-blocked] Getting image source signatures
+[+45.052s][I][network][T8][other-host-blocked] Copying blob sha256:26089ff12bb135aa8812e1bf486b799444fdf6cac9f60bf694ac523fbb8ad19a
+[+45.052s][I][network][T8][other-host-blocked] Copying config sha256:ed2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee
+[+45.052s][I][network][T8][other-host-blocked] Writing manifest to image destination
+[+45.052s][I][network][T8][other-host-blocked] STEP 2/2: RUN wget -q -T 10 -O /dev/null https://example.com
+[+45.052s][I][network][T8][other-host-blocked] 20CD7987FFFF0000:error:0A000126:SSL routines::unexpected eof while reading:ssl/record/rec_layer_s3.c:694:
+[+45.052s][I][network][T8][other-host-blocked] ssl_client: SSL_connect
+[+45.052s][I][network][T8][other-host-blocked] wget: error getting response: Connection reset by peer
+[+45.052s][I][network][T8][other-host-blocked] subprocess exited with status 1
+[+45.052s][I][network][T8][other-host-blocked] subprocess exited with status 1
+[+45.052s][I][network][T8][other-host-blocked] Error: building at STEP "RUN wget -q -T 10 -O /dev/null https://example.com": exit status 1
+[+45.052s][I][network][T8][other-host-blocked] step end status=PASS duration_ms=2307
+[+45.052s][I][network][T8][run] phase end status=PASS duration_ms=8636
+[+45.052s][I][network][T8][teardown] phase start
+[+45.289s][I][network][T8][teardown] cleanup removed vm name=lb-b-buildah-2
+[+45.472s][I][network][T8][teardown] cleanup removed vm name=lb-b-buildah-1
+[+45.474s][I][network][T8][teardown] phase end status=PASS duration_ms=422
+[+45.474s][I][network][T8][-] experimentation end status=PASS duration_ms=9059

@@ -1,0 +1,27 @@
+[+1.266s][I][build][T3][-] experimentation start name=build-cache description="A second identical build is faster; changing hello.txt rebuilds only the later steps."
+[+1.266s][I][build][T3][setup] phase start
+[+1.266s][I][build][T3][setup] approach=registry caps={Run:false MultiStage:false NetworkPolicy:false NeedsDaemon:false}
+[+1.266s][I][build][T3][setup] phase end status=PASS duration_ms=0
+[+1.266s][I][build][T3][run] phase start
+[+1.267s][I][build][T3][prepare] step end status=PASS duration_ms=0
+[+2.097s][I][build][T3][build-cold] registry build: 0 cached steps
+[+2.097s][I][build][T3][build-cold] built tag=lb-b-t3:latest ms=830 cached=0 digest=sha256:d88d03abde27f611324e2e65614828a0a827640f3b488dc8042d4127f389d418 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-registry-1228526345/image.tar
+[+2.097s][I][build][T3][build-cold] measure name=build-cold value=830 unit=ms
+[+2.097s][I][build][T3][build-cold] measure name=cached-steps-cold value=0 unit=steps
+[+2.097s][I][build][T3][build-cold] step end status=PASS duration_ms=830
+[+2.860s][I][build][T3][build-same-input] registry build: 2 cached steps
+[+2.860s][I][build][T3][build-same-input] built tag=lb-b-t3:latest ms=762 cached=2 digest=sha256:d88d03abde27f611324e2e65614828a0a827640f3b488dc8042d4127f389d418 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-registry-2557963936/image.tar
+[+2.860s][I][build][T3][build-same-input] measure name=build-same-input value=762 unit=ms
+[+2.860s][I][build][T3][build-same-input] measure name=cached-steps-same-input value=2 unit=steps
+[+2.860s][I][build][T3][build-same-input] step end status=PASS duration_ms=762
+[+3.616s][I][build][T3][build-changed-input] registry build: 1 cached steps
+[+3.616s][I][build][T3][build-changed-input] built tag=lb-b-t3:latest ms=756 cached=1 digest=sha256:8f6ef787f2b5fa07d34c1f6dab2c77d36f5b7ca69509cdf5681099263709e110 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-registry-142640595/image.tar
+[+3.616s][I][build][T3][build-changed-input] measure name=build-changed-input value=756 unit=ms
+[+3.616s][I][build][T3][build-changed-input] measure name=cached-steps-changed-input value=1 unit=steps
+[+3.616s][I][build][T3][build-changed-input] step end status=PASS duration_ms=756
+[+3.616s][I][build][T3][second-faster] step end status=PASS duration_ms=0
+[+3.616s][I][build][T3][partial-rebuild] step end status=PASS duration_ms=0
+[+3.616s][I][build][T3][run] phase end status=PASS duration_ms=2349
+[+3.616s][I][build][T3][teardown] phase start
+[+3.617s][I][build][T3][teardown] phase end status=PASS duration_ms=0
+[+3.617s][I][build][T3][-] experimentation end status=PASS duration_ms=2350

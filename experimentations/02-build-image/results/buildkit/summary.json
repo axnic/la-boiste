@@ -1,0 +1,66 @@
+{
+  "counts": {
+    "FAIL": 0,
+    "PARTIAL": 1,
+    "PASS": 7,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "T1",
+      "name": "build-copy",
+      "domain": "build",
+      "status": "PASS",
+      "duration_ms": 5855
+    },
+    {
+      "id": "T2",
+      "name": "build-run",
+      "domain": "build",
+      "status": "PASS",
+      "duration_ms": 5541
+    },
+    {
+      "id": "T3",
+      "name": "build-cache",
+      "domain": "build",
+      "status": "PASS",
+      "duration_ms": 8347
+    },
+    {
+      "id": "T4",
+      "name": "build-multistage",
+      "domain": "build",
+      "status": "PASS",
+      "duration_ms": 5825
+    },
+    {
+      "id": "T5",
+      "name": "load-in-vm",
+      "domain": "load",
+      "status": "PASS",
+      "duration_ms": 1336
+    },
+    {
+      "id": "T6",
+      "name": "digest-stability",
+      "domain": "build",
+      "status": "PASS",
+      "duration_ms": 6968
+    },
+    {
+      "id": "T7",
+      "name": "host-footprint",
+      "domain": "host",
+      "status": "PARTIAL",
+      "duration_ms": 3466
+    },
+    {
+      "id": "T8",
+      "name": "build-network",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 9822
+    }
+  ]
+}
