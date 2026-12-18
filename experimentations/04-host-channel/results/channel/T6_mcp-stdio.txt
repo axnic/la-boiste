@@ -1,0 +1,23 @@
+[+52.285s][I][mcp][T6][-] experimentation start name=mcp-stdio description="The agent VM runs the MCP command `lbguest stdio 7002` (stdio <-> vsock). The daemon relays to the MCP VM, where socat starts one stdio server per connection. initialize, tools/list and tools/call echo work; two connections give two server processes."
+[+52.285s][I][mcp][T6][run] phase start
+[+52.570s][I][mcp][T6][start-mcp-vm] created vm name=lb-hc-mcp-t6 image=node:22-alpine routes=0 detached=false duration_ms=280
+[+58.517s][I][mcp][T6][start-mcp-vm] vm lb-hc-mcp-t6 exec cmd="apk add --no-cache socat >/dev/null && npm install -g --silent @modelcontextprotocol/server-everything@2.5.0 >/dev/null 2>&1 && which mcp-server-everything" exit=0 out="/usr/local/bin/mcp-server-everything"
+[+58.523s][I][mcp][T6][start-mcp-vm] vm lb-hc-mcp-t6 exec cmd="(HOST=0.0.0.0 PORT=3001 mcp-server-everything streamableHttp > /var/log/mcp-http.log 2>&1 &)" exit=0 out=""
+[+58.533s][I][mcp][T6][start-mcp-vm] vm lb-hc-mcp-t6 exec cmd="(socat TCP-LISTEN:3002,fork,reuseaddr EXEC:'mcp-server-everything stdio' > /var/log/mcp-stdio.log 2>&1 &)" exit=0 out=""
+[+58.533s][I][mcp][T6][start-mcp-vm] mcp vm lb-hc-mcp-t6: http on 127.0.0.1:50120, stdio on 127.0.0.1:50121
+[+58.534s][I][mcp][T6][start-mcp-vm] step end status=PASS duration_ms=6248
+[+58.542s][I][mcp][T6][start-daemon-and-vm] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t6-2732512320 vm lb-hc-t6
+[+59.773s][I][mcp][T6][start-daemon-and-vm] up in 1231 ms
+[+59.781s][I][mcp][T6][start-daemon-and-vm] step end status=PASS duration_ms=1247
+[+60.143s][I][mcp][T6][mcp-session] vm lb-hc-t6 exec cmd="/opt/lb/lbguest mcp-stdio 7002" exit=0 out="initialize server=\"mcp-servers/everything\"\ntools/list count=16\ntools/call echo=\"Echo: lb-echo-42\""
+[+60.143s][I][mcp][T6][mcp-session] step end status=PASS duration_ms=362
+[+60.143s][I][mcp][T6][initialize] step end status=PASS duration_ms=0
+[+60.143s][I][mcp][T6][tools-list] tools listed: 16
+[+60.143s][I][mcp][T6][tools-list] step end status=PASS duration_ms=0
+[+60.143s][I][mcp][T6][tool-call-echo] step end status=PASS duration_ms=0
+[+60.716s][I][mcp][T6][one-process-per-connection] stdio server processes (with socat): before=2 during two connections=6
+[+60.716s][I][mcp][T6][one-process-per-connection] step end status=PASS duration_ms=572
+[+60.716s][I][mcp][T6][run] phase end status=PASS duration_ms=8430
+[+60.716s][I][mcp][T6][teardown] phase start
+[+61.328s][I][mcp][T6][teardown] phase end status=PASS duration_ms=611
+[+61.328s][I][mcp][T6][-] experimentation end status=PASS duration_ms=9042

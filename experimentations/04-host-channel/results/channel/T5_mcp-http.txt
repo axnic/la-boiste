@@ -1,0 +1,23 @@
+[+43.355s][I][mcp][T5][-] experimentation start name=mcp-http description="The agent VM calls the reference MCP server (HTTP mode, in the MCP VM) at http://127.0.0.1:7001/mcp: guest relay -> vsock -> daemon -> port published by the MCP VM. initialize, tools/list and tools/call echo work; the agent VM has no direct route to the MCP VM."
+[+43.356s][I][mcp][T5][run] phase start
+[+44.038s][I][mcp][T5][start-mcp-vm] created vm name=lb-hc-mcp-t5 image=node:22-alpine routes=0 detached=false duration_ms=665
+[+50.828s][I][mcp][T5][start-mcp-vm] vm lb-hc-mcp-t5 exec cmd="apk add --no-cache socat >/dev/null && npm install -g --silent @modelcontextprotocol/server-everything@2.5.0 >/dev/null 2>&1 && which mcp-server-everything" exit=0 out="/usr/local/bin/mcp-server-everything"
+[+50.856s][I][mcp][T5][start-mcp-vm] vm lb-hc-mcp-t5 exec cmd="(HOST=0.0.0.0 PORT=3001 mcp-server-everything streamableHttp > /var/log/mcp-http.log 2>&1 &)" exit=0 out=""
+[+50.866s][I][mcp][T5][start-mcp-vm] vm lb-hc-mcp-t5 exec cmd="(socat TCP-LISTEN:3002,fork,reuseaddr EXEC:'mcp-server-everything stdio' > /var/log/mcp-stdio.log 2>&1 &)" exit=0 out=""
+[+50.866s][I][mcp][T5][start-mcp-vm] mcp vm lb-hc-mcp-t5: http on 127.0.0.1:50080, stdio on 127.0.0.1:50081
+[+50.867s][I][mcp][T5][start-mcp-vm] step end status=PASS duration_ms=7510
+[+50.878s][I][mcp][T5][start-daemon-and-vm] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t5-526145563 vm lb-hc-t5
+[+51.701s][I][mcp][T5][start-daemon-and-vm] up in 822 ms
+[+51.708s][I][mcp][T5][start-daemon-and-vm] step end status=PASS duration_ms=841
+[+51.785s][I][mcp][T5][mcp-session] vm lb-hc-t5 exec cmd="/opt/lb/lbguest mcp-http http://127.0.0.1:7001/mcp" exit=0 out="initialize server=\"mcp-servers/everything\"\ntools/list count=16\ntools/call echo=\"Echo: lb-echo-42\""
+[+51.785s][I][mcp][T5][mcp-session] step end status=PASS duration_ms=76
+[+51.785s][I][mcp][T5][initialize] step end status=PASS duration_ms=0
+[+51.785s][I][mcp][T5][tools-list] tools listed: 16
+[+51.785s][I][mcp][T5][tools-list] step end status=PASS duration_ms=0
+[+51.785s][I][mcp][T5][tool-call-echo] step end status=PASS duration_ms=0
+[+51.821s][I][mcp][T5][no-direct-route-to-mcp-vm] dial MCP VM port 172.16.0.9:50080 -> refused
+[+51.821s][I][mcp][T5][no-direct-route-to-mcp-vm] step end status=PASS duration_ms=36
+[+51.821s][I][mcp][T5][run] phase end status=PASS duration_ms=8465
+[+51.821s][I][mcp][T5][teardown] phase start
+[+52.285s][I][mcp][T5][teardown] phase end status=PASS duration_ms=463
+[+52.285s][I][mcp][T5][-] experimentation end status=PASS duration_ms=8929

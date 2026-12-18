@@ -1,0 +1,16 @@
+[+111.373s][I][lifecycle][T13][-] experimentation start name=no-listener-at-boot description="Observation. A VM boots with a vsock route whose host socket does not exist. Record whether msb refuses to start, what a guest connect gets, and what it gets once the host socket listens."
+[+111.373s][I][lifecycle][T13][run] phase start
+[+111.681s][I][lifecycle][T13][boot-with-no-listener] created vm name=lb-hc-t13 image=docker:29.10.2-dind routes=1 detached=false duration_ms=302
+[+111.681s][I][lifecycle][T13][boot-with-no-listener] msb-start-error: none, the VM starts with a missing host socket
+[+111.722s][I][lifecycle][T13][boot-with-no-listener] vm lb-hc-t13 exec cmd="mkdir -p /opt/lb" exit=0 out=""
+[+111.807s][I][lifecycle][T13][boot-with-no-listener] vm lb-hc-t13 exec cmd="chmod 755 /opt/lb/lbguest" exit=0 out=""
+[+111.807s][I][lifecycle][T13][boot-with-no-listener] step end status=PASS duration_ms=433
+[+111.814s][I][lifecycle][T13][guest-connect] no listener: connect=error err="vsock connect port 5000: connection reset by peer" after_ms=1
+[+111.814s][I][lifecycle][T13][guest-connect] step end status=PASS duration_ms=7
+[+111.821s][I][lifecycle][T13][listener-appears] listener up: connect=ok after_ms=0
+[+111.821s][I][lifecycle][T13][listener-appears] read=data first="HTTP/1.0 200 late" write_err=<nil>
+[+111.821s][I][lifecycle][T13][listener-appears] step end status=PASS duration_ms=6
+[+111.821s][I][lifecycle][T13][run] phase end status=PASS duration_ms=447
+[+111.821s][I][lifecycle][T13][teardown] phase start
+[+111.919s][I][lifecycle][T13][teardown] phase end status=PASS duration_ms=98
+[+111.919s][I][lifecycle][T13][-] experimentation end status=PASS duration_ms=546

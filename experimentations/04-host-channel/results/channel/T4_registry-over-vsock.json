@@ -1,0 +1,47 @@
+{
+  "id": "T4",
+  "name": "registry-over-vsock",
+  "domain": "registry",
+  "description": "dockerd of the VM uses the proxy on 127.0.0.1:5000 (guest relay to vsock). Pull from Docker Hub and from a configured private registry (fake, basic auth); push inside the globs works, push outside is refused with no upstream write; no registry credential in the VM; no direct route to the registry.",
+  "status": "PASS",
+  "start": "2026-12-18T21:32:04.059688+01:00",
+  "duration_ms": 31410,
+  "steps": [
+    {
+      "name": "start-daemon-and-vm",
+      "status": "PASS",
+      "duration_ms": 1839
+    },
+    {
+      "name": "docker-pull-alpine",
+      "status": "PASS",
+      "duration_ms": 2562
+    },
+    {
+      "name": "docker-pull-private",
+      "status": "PASS",
+      "duration_ms": 137
+    },
+    {
+      "name": "push-inside-glob",
+      "status": "PASS",
+      "duration_ms": 111
+    },
+    {
+      "name": "push-outside-glob-refused",
+      "status": "PASS",
+      "duration_ms": 26
+    },
+    {
+      "name": "no-credential-in-vm",
+      "status": "PASS",
+      "duration_ms": 26226
+    },
+    {
+      "name": "no-route-to-registry",
+      "status": "PASS",
+      "duration_ms": 5
+    }
+  ],
+  "measures": []
+}

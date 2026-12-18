@@ -1,0 +1,25 @@
+# Tools for experiment 04-host-channel.
+# The VM tests need msb (Homebrew, not managed by mise): see the README of 01-sandbox-vm.
+#
+#   mise run            the channel series, then cleanup
+#   mise run cleanup    after a crash or Ctrl+C
+# Script: .mise/tasks/cleanup.
+
+[tools]
+go = "1.27.5"   # version of go.mod
+
+[task_config]
+includes = [".mise/tasks", "../00-experimentations-sdk/.mise/tasks"]
+
+[tasks.default]
+description = "Run the channel series, then clean up"
+run = [{ task = "program channel" }]
+depends_post = ["cleanup"]
+
+[tasks.test]
+description = "Unit tests (no VM, no network)"
+run = "go test ./..."
+
+[tasks.lint]
+description = "gofmt, go vet and unit tests"
+run = "test -z \"$(gofmt -l .)\" && go vet ./... && go test ./..."

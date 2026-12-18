@@ -1,0 +1,28 @@
+[+62.296s][I][git][T8][-] experimentation start name=git-ssh-sign-push description="In the VM: clone, commit signed with gpg.format=ssh and K1 (through the filtered agent), push over SSH to a fixture git server of the host (reached through a vsock route). The host verifies the signature with git verify-commit. No private key in the VM. A push as a user that needs K2 fails (control: K2 works from the host)."
+[+62.296s][I][git][T8][run] phase start
+[+62.336s][I][git][T8][start-fixtures] step end status=PASS duration_ms=40
+[+62.342s][I][git][T8][start-vm] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t8-2783905818 vm lb-hc-t8
+[+62.961s][I][git][T8][start-vm] up in 618 ms
+[+62.979s][I][git][T8][start-vm] step end status=PASS duration_ms=642
+[+63.044s][I][git][T8][clone-and-commit] git fixture: user git authenticated
+[+63.045s][I][git][T8][clone-and-commit] git fixture: git-upload-pack /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-git-3630416247/repo.git
+[+63.073s][I][git][T8][clone-and-commit] vm lb-hc-t8 exec cmd="export SSH_AUTH_SOCK=/run/lb/ssh-agent.sock; export GIT_SSH_COMMAND=\"ssh -o ProxyCommand='/opt/lb/lbguest stdio 7003' -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR\"; rm -rf /tmp/w && git clone -q git@fixture:repo.git /tmp/w && cd /tmp/w && git config user.name lb && git config user.email lb@test && git config gpg.format ssh && git config user.signingkey 'key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINjOmiJGYmQEqJPcDyqDzSb+QD3qgAtH5Pkd+NgyopSS' && git config commit.gpgsign true && echo lb > f && git add f && git commit -q -m 'signed by the host agent'" exit=0 out="warning: You appear to have cloned an empty repository.\nhint: Using 'master' as the name for the initial branch. This default branch name\nhint: will change to \"main\" in Git 3.0. To configure the initial branch name\nhint: to use in all of your new repositories, which will suppress this warning,\nhint: call:\nhint:\nhint: \tgit config --global init.defaultBranch <name>\nhint:\nhint: Names commonly chosen instead of 'master' are 'main', 'trunk' and\nhint: 'development'. The just-created branch can be renamed via this command:\nhint:\nhint: \tgit branch -m <name>\nhint:\nhint: Disable this message with \"git config set advice.defaultBranchName false\""
+[+63.073s][I][git][T8][clone-and-commit] step end status=PASS duration_ms=93
+[+63.103s][I][git][T8][commit-is-signed] vm lb-hc-t8 exec cmd="cd /tmp/w && git cat-file commit HEAD | grep -c 'BEGIN SSH SIGNATURE'" exit=0 out="1"
+[+63.103s][I][git][T8][commit-is-signed] step end status=PASS duration_ms=30
+[+63.116s][I][git][T8][push-over-ssh] git fixture: user git authenticated
+[+63.117s][I][git][T8][push-over-ssh] git fixture: git-receive-pack /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-git-3630416247/repo.git
+[+63.176s][I][git][T8][push-over-ssh] vm lb-hc-t8 exec cmd="export SSH_AUTH_SOCK=/run/lb/ssh-agent.sock; export GIT_SSH_COMMAND=\"ssh -o ProxyCommand='/opt/lb/lbguest stdio 7003' -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR\"; cd /tmp/w && git push -q origin HEAD:main" exit=0 out=""
+[+63.176s][I][git][T8][push-over-ssh] step end status=PASS duration_ms=72
+[+63.209s][I][git][T8][verify-on-host] git verify-commit main: Good "git" signature for lb@test with ED25519 key SHA256:GhjdBuDoMboUWWYK0bd9iHNYO6504w1citbeiU29r0Q
+[+63.240s][I][git][T8][verify-on-host] step end status=PASS duration_ms=64
+[+63.609s][I][git][T8][no-key-in-vm] scan private key K1 needle 1: found=false (want false)
+[+63.641s][I][git][T8][no-key-in-vm] step end status=PASS duration_ms=400
+[+63.652s][I][git][T8][undeclared-key-push-refused] git fixture: handshake: [ssh: no auth passed yet, key refused for k2]
+[+63.653s][I][git][T8][undeclared-key-push-refused] vm lb-hc-t8 exec cmd="export SSH_AUTH_SOCK=/run/lb/ssh-agent.sock; export GIT_SSH_COMMAND=\"ssh -o ProxyCommand='/opt/lb/lbguest stdio 7003' -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR\"; cd /tmp/w && git push -q k2@fixture:other.git HEAD:main" exit=128 out="k2@fixture: Permission denied (publickey).\r\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists."
+[+63.655s][I][git][T8][undeclared-key-push-refused] git fixture: user k2 authenticated
+[+63.655s][I][git][T8][undeclared-key-push-refused] step end status=PASS duration_ms=14
+[+63.655s][I][git][T8][run] phase end status=PASS duration_ms=1358
+[+63.655s][I][git][T8][teardown] phase start
+[+63.923s][I][git][T8][teardown] phase end status=PASS duration_ms=268
+[+63.923s][I][git][T8][-] experimentation end status=PASS duration_ms=1627

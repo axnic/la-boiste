@@ -1,0 +1,47 @@
+{
+  "id": "T6",
+  "name": "mcp-stdio",
+  "domain": "mcp",
+  "description": "The agent VM runs the MCP command `lbguest stdio 7002` (stdio \u003c-\u003e vsock). The daemon relays to the MCP VM, where socat starts one stdio server per connection. initialize, tools/list and tools/call echo work; two connections give two server processes.",
+  "status": "PASS",
+  "start": "2026-12-18T21:32:44.401591+01:00",
+  "duration_ms": 9042,
+  "steps": [
+    {
+      "name": "start-mcp-vm",
+      "status": "PASS",
+      "duration_ms": 6248
+    },
+    {
+      "name": "start-daemon-and-vm",
+      "status": "PASS",
+      "duration_ms": 1247
+    },
+    {
+      "name": "mcp-session",
+      "status": "PASS",
+      "duration_ms": 362
+    },
+    {
+      "name": "initialize",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "tools-list",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "tool-call-echo",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "one-process-per-connection",
+      "status": "PASS",
+      "duration_ms": 572
+    }
+  ],
+  "measures": []
+}

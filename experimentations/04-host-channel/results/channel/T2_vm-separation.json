@@ -1,0 +1,37 @@
+{
+  "id": "T2",
+  "name": "vm-separation",
+  "domain": "isolation",
+  "description": "VM A and VM B each have a daemon; A uses vsock port 5100, B port 5000. B reaches its own registry service, not the port of A and not the host socket of A. VM C has no route: no vsock port answers.",
+  "status": "PASS",
+  "start": "2026-12-18T21:31:56.989849+01:00",
+  "duration_ms": 4953,
+  "steps": [
+    {
+      "name": "start-two-vms",
+      "status": "PASS",
+      "duration_ms": 3874
+    },
+    {
+      "name": "start-vm-no-route",
+      "status": "PASS",
+      "duration_ms": 433
+    },
+    {
+      "name": "b-reaches-own-service",
+      "status": "PASS",
+      "duration_ms": 30
+    },
+    {
+      "name": "b-cannot-reach-a",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "c-has-no-service",
+      "status": "PASS",
+      "duration_ms": 38
+    }
+  ],
+  "measures": []
+}

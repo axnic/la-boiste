@@ -1,0 +1,48 @@
+{
+  "id": "T3",
+  "name": "socket-identity",
+  "domain": "isolation",
+  "description": "Observation. The state dir is 0700 and the host sockets 0600. The proxy runs with no token: the VM connects through its route; a process of the same host user connects to the socket too, and can also read the token file. Other VMs: see T2. Another host user: not tested.",
+  "status": "PASS",
+  "start": "2026-12-18T21:32:01.943733+01:00",
+  "duration_ms": 2115,
+  "steps": [
+    {
+      "name": "start-daemon-no-token",
+      "status": "PASS",
+      "duration_ms": 1832
+    },
+    {
+      "name": "socket-permissions",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "proxy-without-token",
+      "status": "PASS",
+      "duration_ms": 31
+    },
+    {
+      "name": "who-can-connect-same-user-process",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "who-can-connect-other-user",
+      "status": "SKIP",
+      "reason": "no second user account on the test Mac; the 0700 state dir is the barrier",
+      "duration_ms": 0
+    },
+    {
+      "name": "who-can-connect-other-vm",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "token-needed-verdict",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

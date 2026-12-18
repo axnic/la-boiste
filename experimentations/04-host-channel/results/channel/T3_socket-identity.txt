@@ -1,0 +1,24 @@
+[+9.827s][I][isolation][T3][-] experimentation start name=socket-identity description="Observation. The state dir is 0700 and the host sockets 0600. The proxy runs with no token: the VM connects through its route; a process of the same host user connects to the socket too, and can also read the token file. Other VMs: see T2. Another host user: not tested."
+[+9.827s][I][isolation][T3][run] phase start
+[+9.834s][I][isolation][T3][start-daemon-no-token] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t3-1083921672 vm lb-hc-t3
+[+11.652s][I][isolation][T3][start-daemon-no-token] up in 1818 ms
+[+11.660s][I][isolation][T3][start-daemon-no-token] step end status=PASS duration_ms=1832
+[+11.660s][I][isolation][T3][socket-permissions] mode lb-hc-t3-1083921672 -rwx------
+[+11.660s][I][isolation][T3][socket-permissions] mode registry.sock -rw-------
+[+11.660s][I][isolation][T3][socket-permissions] mode token -rw-------
+[+11.660s][I][isolation][T3][socket-permissions] mode ca-key.pem -rw-------
+[+11.660s][I][isolation][T3][socket-permissions] step end status=PASS duration_ms=0
+[+11.691s][I][isolation][T3][proxy-without-token] vm lb-hc-t3 exec cmd="printf 'CONNECT registry-1.docker.io:443 HTTP/1.1\\r\\nHost: registry-1.docker.io:443\\r\\n\\r\\n' | nc -w 5 127.0.0.1 5000 | head -n 1" exit=0 out="HTTP/1.1 200 Connection established"
+[+11.691s][I][isolation][T3][proxy-without-token] step end status=PASS duration_ms=31
+[+11.691s][I][isolation][T3][who-can-connect-same-user-process] same-user process of the host: connect=ok answer="HTTP/1.1 200 Connection established"
+[+11.691s][I][isolation][T3][who-can-connect-same-user-process] same-user process of the host: reads the token file: true
+[+11.691s][I][isolation][T3][who-can-connect-same-user-process] step end status=PASS duration_ms=0
+[+11.691s][I][isolation][T3][who-can-connect-other-user] step end status=SKIP duration_ms=0 reason="no second user account on the test Mac; the 0700 state dir is the barrier"
+[+11.691s][I][isolation][T3][who-can-connect-other-vm] another VM: no route to this host socket; see T2 (b-cannot-reach-a, c-has-no-service)
+[+11.691s][I][isolation][T3][who-can-connect-other-vm] step end status=PASS duration_ms=0
+[+11.691s][I][isolation][T3][token-needed-verdict] verdict: the socket path identifies the VM. A same-user host process can use the socket and can also read the token file (0600, same user): the token adds no barrier against it. Other users: the 0700 dir. Other VMs: no route. The token is not needed for the vsock path.
+[+11.691s][I][isolation][T3][token-needed-verdict] step end status=PASS duration_ms=0
+[+11.692s][I][isolation][T3][run] phase end status=PASS duration_ms=1864
+[+11.692s][I][isolation][T3][teardown] phase start
+[+11.943s][I][isolation][T3][teardown] phase end status=PASS duration_ms=251
+[+11.943s][I][isolation][T3][-] experimentation end status=PASS duration_ms=2115

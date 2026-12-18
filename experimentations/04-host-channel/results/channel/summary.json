@@ -1,0 +1,129 @@
+{
+  "counts": {
+    "FAIL": 1,
+    "PARTIAL": 0,
+    "PASS": 16,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "T1",
+      "name": "no-host-route",
+      "domain": "isolation",
+      "status": "PASS",
+      "duration_ms": 4871
+    },
+    {
+      "id": "T2",
+      "name": "vm-separation",
+      "domain": "isolation",
+      "status": "PASS",
+      "duration_ms": 4953
+    },
+    {
+      "id": "T3",
+      "name": "socket-identity",
+      "domain": "isolation",
+      "status": "PASS",
+      "duration_ms": 2115
+    },
+    {
+      "id": "T4",
+      "name": "registry-over-vsock",
+      "domain": "registry",
+      "status": "PASS",
+      "duration_ms": 31410
+    },
+    {
+      "id": "T5",
+      "name": "mcp-http",
+      "domain": "mcp",
+      "status": "PASS",
+      "duration_ms": 8929
+    },
+    {
+      "id": "T6",
+      "name": "mcp-stdio",
+      "domain": "mcp",
+      "status": "PASS",
+      "duration_ms": 9042
+    },
+    {
+      "id": "T7",
+      "name": "ssh-agent-filter",
+      "domain": "agent",
+      "status": "PASS",
+      "duration_ms": 967
+    },
+    {
+      "id": "T8",
+      "name": "git-ssh-sign-push",
+      "domain": "git",
+      "status": "PASS",
+      "duration_ms": 1627
+    },
+    {
+      "id": "T9",
+      "name": "daemon-kill",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 3400
+    },
+    {
+      "id": "T10",
+      "name": "vm-crash",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 5968
+    },
+    {
+      "id": "T11",
+      "name": "keeper-kill-revive",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 15460
+    },
+    {
+      "id": "T12",
+      "name": "vsock-reconnect",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 22617
+    },
+    {
+      "id": "T13",
+      "name": "no-listener-at-boot",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 546
+    },
+    {
+      "id": "T14",
+      "name": "down",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 22017
+    },
+    {
+      "id": "T15",
+      "name": "throughput",
+      "domain": "performance",
+      "status": "PASS",
+      "duration_ms": 28441
+    },
+    {
+      "id": "T16",
+      "name": "concurrency",
+      "domain": "performance",
+      "status": "PASS",
+      "duration_ms": 20427
+    },
+    {
+      "id": "T17",
+      "name": "msb-proxy",
+      "domain": "option",
+      "status": "FAIL",
+      "duration_ms": 998
+    }
+  ]
+}

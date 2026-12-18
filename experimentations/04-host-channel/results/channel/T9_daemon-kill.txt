@@ -1,0 +1,16 @@
+[+63.923s][I][lifecycle][T9][-] experimentation start name=daemon-kill description="kill -9 of the daemon: the keeper starts a new daemon, the services answer again within 15 s, and the VM process is the same."
+[+63.924s][I][lifecycle][T9][run] phase start
+[+63.937s][I][lifecycle][T9][run] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t9-3674504748 vm lb-hc-t9
+[+66.366s][I][lifecycle][T9][run] up in 2428 ms
+[+66.376s][I][lifecycle][T9][start-all] step end status=PASS duration_ms=0
+[+66.414s][I][lifecycle][T9][kill-daemon] daemon pid=85568 vm pid=85576
+[+66.414s][I][lifecycle][T9][kill-daemon] step end status=PASS duration_ms=0
+[+67.021s][I][lifecycle][T9][keeper-restarts-daemon] new daemon pid=85593 after 607 ms
+[+67.021s][I][lifecycle][T9][keeper-restarts-daemon] step end status=PASS duration_ms=607
+[+67.064s][I][lifecycle][T9][services-back] measure name=services-back-after-daemon-kill value=649 unit=ms
+[+67.064s][I][lifecycle][T9][services-back] step end status=PASS duration_ms=42
+[+67.085s][I][lifecycle][T9][vm-kept-running] step end status=PASS duration_ms=20
+[+67.085s][I][lifecycle][T9][run] phase end status=PASS duration_ms=3161
+[+67.085s][I][lifecycle][T9][teardown] phase start
+[+67.323s][I][lifecycle][T9][teardown] phase end status=PASS duration_ms=238
+[+67.324s][I][lifecycle][T9][-] experimentation end status=PASS duration_ms=3400

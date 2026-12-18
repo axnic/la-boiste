@@ -1,0 +1,52 @@
+{
+  "id": "T8",
+  "name": "git-ssh-sign-push",
+  "domain": "git",
+  "description": "In the VM: clone, commit signed with gpg.format=ssh and K1 (through the filtered agent), push over SSH to a fixture git server of the host (reached through a vsock route). The host verifies the signature with git verify-commit. No private key in the VM. A push as a user that needs K2 fails (control: K2 works from the host).",
+  "status": "PASS",
+  "start": "2026-12-18T21:32:54.412162+01:00",
+  "duration_ms": 1627,
+  "steps": [
+    {
+      "name": "start-fixtures",
+      "status": "PASS",
+      "duration_ms": 40
+    },
+    {
+      "name": "start-vm",
+      "status": "PASS",
+      "duration_ms": 642
+    },
+    {
+      "name": "clone-and-commit",
+      "status": "PASS",
+      "duration_ms": 93
+    },
+    {
+      "name": "commit-is-signed",
+      "status": "PASS",
+      "duration_ms": 30
+    },
+    {
+      "name": "push-over-ssh",
+      "status": "PASS",
+      "duration_ms": 72
+    },
+    {
+      "name": "verify-on-host",
+      "status": "PASS",
+      "duration_ms": 64
+    },
+    {
+      "name": "no-key-in-vm",
+      "status": "PASS",
+      "duration_ms": 400
+    },
+    {
+      "name": "undeclared-key-push-refused",
+      "status": "PASS",
+      "duration_ms": 14
+    }
+  ],
+  "measures": []
+}

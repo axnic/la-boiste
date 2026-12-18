@@ -1,0 +1,58 @@
+{
+  "id": "T11",
+  "name": "keeper-kill-revive",
+  "domain": "lifecycle",
+  "description": "kill -9 of the keeper and the daemon: nothing restarts by itself. Then `ssh -F \u003cstate\u003e/ssh_config \u003cvm\u003e true` (ProxyCommand lbhost connect) starts the keeper and the daemon again and the SSH session works (throwaway key, authorized in microsandbox for the test only). The ssh has no registry password: the daemon skips that registry and starts.",
+  "status": "PASS",
+  "start": "2026-12-18T21:33:05.409609+01:00",
+  "duration_ms": 15460,
+  "steps": [
+    {
+      "name": "start-all",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "throwaway-key",
+      "status": "PASS",
+      "duration_ms": 68
+    },
+    {
+      "name": "kill-keeper-and-daemon",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "nothing-restarts",
+      "status": "PASS",
+      "duration_ms": 12021
+    },
+    {
+      "name": "connect-revives",
+      "status": "PASS",
+      "duration_ms": 638
+    },
+    {
+      "name": "keeper-and-daemon-back",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "services-back",
+      "status": "PASS",
+      "duration_ms": 11
+    },
+    {
+      "name": "registry-skipped-without-password",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "ssh-revive",
+      "value": 638,
+      "unit": "ms"
+    }
+  ]
+}

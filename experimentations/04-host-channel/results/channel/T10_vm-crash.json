@@ -1,0 +1,43 @@
+{
+  "id": "T10",
+  "name": "vm-crash",
+  "domain": "lifecycle",
+  "description": "kill -9 of the VM process: the daemon sees the end, starts the VM again (new process), provisions it, and the services and dockerd answer.",
+  "status": "PASS",
+  "start": "2026-12-18T21:32:59.440543+01:00",
+  "duration_ms": 5968,
+  "steps": [
+    {
+      "name": "start-all",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "kill-vm",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "daemon-sees-end",
+      "status": "PASS",
+      "duration_ms": 804
+    },
+    {
+      "name": "vm-started-again",
+      "status": "PASS",
+      "duration_ms": 1236
+    },
+    {
+      "name": "services-back",
+      "status": "PASS",
+      "duration_ms": 1496
+    }
+  ],
+  "measures": [
+    {
+      "name": "ready-after-vm-crash",
+      "value": 3486,
+      "unit": "ms"
+    }
+  ]
+}

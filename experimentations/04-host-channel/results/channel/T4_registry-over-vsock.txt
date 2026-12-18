@@ -1,0 +1,31 @@
+[+11.943s][I][registry][T4][-] experimentation start name=registry-over-vsock description="dockerd of the VM uses the proxy on 127.0.0.1:5000 (guest relay to vsock). Pull from Docker Hub and from a configured private registry (fake, basic auth); push inside the globs works, push outside is refused with no upstream write; no registry credential in the VM; no direct route to the registry."
+[+11.943s][I][registry][T4][run] phase start
+[+11.955s][I][registry][T4][start-daemon-and-vm] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t4-1169500256 vm lb-hc-t4
+[+13.774s][I][registry][T4][start-daemon-and-vm] up in 1818 ms
+[+13.783s][I][registry][T4][start-daemon-and-vm] step end status=PASS duration_ms=1839
+[+15.650s][I][registry][T4][docker-pull-alpine] vm lb-hc-t4 exec cmd="docker pull -q alpine:3.21" exit=0 out="docker.io/library/alpine:3.21"
+[+15.701s][I][registry][T4][docker-pull-alpine] vm lb-hc-t4 exec cmd="docker image inspect --format '{{json .RepoDigests}}' alpine:3.21" exit=0 out="[\"alpine@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\"]"
+[+16.346s][I][registry][T4][docker-pull-alpine] step end status=PASS duration_ms=2562
+[+16.435s][I][registry][T4][docker-pull-private] vm lb-hc-t4 exec cmd="docker pull -q reg.lb.test/team/app:v1" exit=0 out="reg.lb.test/team/app:v1"
+[+16.484s][I][registry][T4][docker-pull-private] vm lb-hc-t4 exec cmd="docker image inspect --format '{{json .RepoDigests}}' reg.lb.test/team/app:v1" exit=0 out="[\"reg.lb.test/team/app@sha256:438b8f0c9ac6f13312dbae6039184185b515b1365de2dc2da8042bedad28fb9e\"]"
+[+16.484s][I][registry][T4][docker-pull-private] step end status=PASS duration_ms=137
+[+16.527s][I][registry][T4][push-inside-glob] vm lb-hc-t4 exec cmd="mkdir -p /tmp/root && head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - lb/local:1 && docker tag lb/local:1 reg.lb.test/team/new:v1" exit=0 out="sha256:4c694a2a874caa1b7216b040f3409049bca27bd4878e0cbbf21f0141362de7c9"
+[+16.581s][I][registry][T4][push-inside-glob] vm lb-hc-t4 exec cmd="docker push -q reg.lb.test/team/new:v1" exit=0 out="reg.lb.test/team/new:v1"
+[+16.594s][I][registry][T4][push-inside-glob] vm lb-hc-t4 exec cmd="docker image inspect --format '{{json .RepoDigests}}' reg.lb.test/team/new:v1" exit=0 out="[\"lb/local@sha256:4c694a2a874caa1b7216b040f3409049bca27bd4878e0cbbf21f0141362de7c9\",\"reg.lb.test/team/new@sha256:4c694a2a874caa1b7216b040f3409049bca27bd4878e0cbbf21f0141362de7c9\"]"
+[+16.595s][I][registry][T4][push-inside-glob] push inside glob: upstream writes 10 -> 15
+[+16.595s][I][registry][T4][push-inside-glob] step end status=PASS duration_ms=111
+[+16.608s][I][registry][T4][push-outside-glob-refused] vm lb-hc-t4 exec cmd="docker tag lb/local:1 reg.lb.test/other/x:v1" exit=0 out=""
+[+16.622s][I][registry][T4][push-outside-glob-refused] vm lb-hc-t4 exec cmd="docker push reg.lb.test/other/x:v1" exit=1 out="The push refers to repository [reg.lb.test/other/x]\n151a467f4953: Layer already exists\nerror from registry: push refused: the repository matches no push glob of this registry"
+[+16.622s][I][registry][T4][push-outside-glob-refused] refused: The push refers to repository [reg.lb.test/other/x]
+[+16.622s][I][registry][T4][push-outside-glob-refused] 151a467f4953: Layer already exists
+[+16.622s][I][registry][T4][push-outside-glob-refused] error from registry: push refused: the repository matches no push glob of this registry
+[+16.622s][I][registry][T4][push-outside-glob-refused] step end status=PASS duration_ms=26
+[+34.384s][I][registry][T4][no-credential-in-vm] scan registry password needle 1: found=false (want false)
+[+42.815s][I][registry][T4][no-credential-in-vm] scan registry password needle 2: found=false (want false)
+[+42.848s][I][registry][T4][no-credential-in-vm] step end status=PASS duration_ms=26226
+[+42.854s][I][registry][T4][no-route-to-registry] dial upstream 172.16.0.5:50017 -> refused
+[+42.854s][I][registry][T4][no-route-to-registry] step end status=PASS duration_ms=5
+[+42.854s][I][registry][T4][run] phase end status=PASS duration_ms=30911
+[+42.854s][I][registry][T4][teardown] phase start
+[+43.353s][I][registry][T4][teardown] phase end status=PASS duration_ms=499
+[+43.354s][I][registry][T4][-] experimentation end status=PASS duration_ms=31410

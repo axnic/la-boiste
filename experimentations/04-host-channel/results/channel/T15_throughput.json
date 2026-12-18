@@ -1,0 +1,78 @@
+{
+  "id": "T15",
+  "name": "throughput",
+  "domain": "performance",
+  "description": "Measure. python:3.13-slim is pulled three times over vsock (daemon, guest relay) and three times over the gateway rule of experiment 03 (same proxy code, TCP to the host gateway). The image is removed between pulls. Record each time and the medians.",
+  "status": "PASS",
+  "start": "2026-12-18T21:34:06.054121+01:00",
+  "duration_ms": 28441,
+  "steps": [
+    {
+      "name": "start-vsock-path",
+      "status": "PASS",
+      "duration_ms": 2034
+    },
+    {
+      "name": "start-gateway-path",
+      "status": "PASS",
+      "duration_ms": 714
+    },
+    {
+      "name": "pull-over-vsock",
+      "status": "PASS",
+      "duration_ms": 13262
+    },
+    {
+      "name": "pull-over-gateway",
+      "status": "PASS",
+      "duration_ms": 12028
+    },
+    {
+      "name": "compare",
+      "status": "PASS",
+      "duration_ms": 51
+    }
+  ],
+  "measures": [
+    {
+      "name": "pull-vsock-1",
+      "value": 4829,
+      "unit": "ms"
+    },
+    {
+      "name": "pull-vsock-2",
+      "value": 3831,
+      "unit": "ms"
+    },
+    {
+      "name": "pull-vsock-3",
+      "value": 4430,
+      "unit": "ms"
+    },
+    {
+      "name": "pull-gateway-1",
+      "value": 3966,
+      "unit": "ms"
+    },
+    {
+      "name": "pull-gateway-2",
+      "value": 3534,
+      "unit": "ms"
+    },
+    {
+      "name": "pull-gateway-3",
+      "value": 4381,
+      "unit": "ms"
+    },
+    {
+      "name": "median-vsock",
+      "value": 4430,
+      "unit": "ms"
+    },
+    {
+      "name": "median-gateway",
+      "value": 3966,
+      "unit": "ms"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[+162.380s][I][performance][T16][-] experimentation start name=concurrency description="20 parallel pulls from a fake registry through the registry route all work. Then 300 vsock connections are opened and held on the route: record how many open, and whether the registry still answers during the hold. After the hold, a new pull works."
+[+162.380s][I][performance][T16][run] phase start
+[+162.419s][I][performance][T16][start-all] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t16-3701678095 vm lb-hc-t16
+[+164.240s][I][performance][T16][start-all] up in 1820 ms
+[+164.247s][I][performance][T16][start-all] step end status=PASS duration_ms=1866
+[+164.747s][I][performance][T16][parallel-pulls-below-limit] vm lb-hc-t16 exec cmd="docker pull -q reg.lb.test/p/i0:v1 > /tmp/pull-0.log 2>&1 & docker pull -q reg.lb.test/p/i1:v1 > /tmp/pull-1.log 2>&1 & docker pull -q reg.lb.test/p/i2:v1 > /tmp/pull-2.log 2>&1 & docker pull -q reg.lb.test/p/i3:v1 > /tmp/pull-3.log 2>&1 & docker pull -q reg.lb.test/p/i4:v1 > /tmp/pull-4.log 2>&1 & docker pull -q reg.lb.test/p/i5:v1 > /tmp/pull-5.log 2>&1 & docker pull -q reg.lb.test/p/i6:v1 > /tmp/pull-6.log 2>&1 & docker pull -q reg.lb.test/p/i7:v1 > /tmp/pull-7.log 2>&1 & docker pull -q reg.lb.test/p/i8:v1 > /tmp/pull-8.log 2>&1 & docker pull -q reg.lb.test/p/i9:v1 > /tmp/pull-9.log 2>&1 & docker pull -q reg.lb.test/p/i10:v1 > /tmp/pull-10.log 2>&1 & docker pull -q reg.lb.test/p/i11:v1 > /tmp/pull-11.log 2>&1 & docker pull -q reg.lb.test/p/i12:v1 > /tmp/pull-12.log 2>&1 & docker pull -q reg.lb.test/p/i13:v1 > /tmp/pull-13.log 2>&1 & docker pull -q reg.lb.test/p/i14:v1 > /tmp/pull-14.log 2>&1 & docker pull -q reg.lb.test/p/i15:v1 > /tmp/pull-15.log 2>&1 & docker pull -q reg.lb.test/p/i16:v1 > /tmp/pull-16.log 2>&1 & docker pull -q reg.lb.test/p/i17:v1 > /tmp/pull-17.log 2>&1 & docker pull -q reg.lb.test/p/i18:v1 > /tmp/pull-18.log 2>&1 & docker pull -q reg.lb.test/p/i19:v1 > /tmp/pull-19.log 2>&1 & wait; fails=0; for f in /tmp/pull-*.log; do grep -q sha256 $f || fails=$((fails+1)); done; echo fails=$fails" exit=0 out="fails=20"
+[+164.816s][I][performance][T16][parallel-pulls-below-limit] vm lb-hc-t16 exec cmd="docker images --format '{{.Repository}}' | grep -c '^reg.lb.test/p/'" exit=0 out="20"
+[+164.816s][I][performance][T16][parallel-pulls-below-limit] measure name=parallel-pulls value=568 unit=ms
+[+164.816s][I][performance][T16][parallel-pulls-below-limit] step end status=PASS duration_ms=568
+[+182.376s][I][performance][T16][connections-above-limit] hold 300 connections: opened=225 failed=75 first_error="connection 226: vsock connect port 5000: connection reset by peer" | alive_after_hold=225
+[+182.376s][I][performance][T16][connections-above-limit] registry route during the hold: connect=error err="vsock connect port 5000: connection reset by peer" after_ms=0
+[+182.376s][I][performance][T16][connections-above-limit] step end status=PASS duration_ms=17559
+[+182.469s][I][performance][T16][recover] vm lb-hc-t16 exec cmd="docker pull -q reg.lb.test/p/i20:v1" exit=0 out="reg.lb.test/p/i20:v1"
+[+182.469s][I][performance][T16][recover] step end status=PASS duration_ms=92
+[+182.469s][I][performance][T16][run] phase end status=PASS duration_ms=20088
+[+182.469s][I][performance][T16][teardown] phase start
+[+182.808s][I][performance][T16][teardown] phase end status=PASS duration_ms=338
+[+182.808s][I][performance][T16][-] experimentation end status=PASS duration_ms=20427
