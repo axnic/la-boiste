@@ -1,0 +1,77 @@
+{
+  "id": "T4",
+  "name": "push",
+  "domain": "push",
+  "description": "docker push in the VM, without credential: allowed for a repository that matches a glob (team/*, exact x/sticky, *); refused outside the globs, for a registry without glob, for an unconfigured registry, and DELETE is refused; each refusal makes zero upstream write, with a positive control.",
+  "status": "PASS",
+  "start": "2026-12-18T13:28:07.027767+01:00",
+  "duration_ms": 1142,
+  "steps": [
+    {
+      "name": "seed-upstreams",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "start-proxy",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "start-vm-dockerd",
+      "status": "PASS",
+      "duration_ms": 567
+    },
+    {
+      "name": "local-image",
+      "status": "PASS",
+      "duration_ms": 60
+    },
+    {
+      "name": "push-glob-allowed",
+      "status": "PASS",
+      "duration_ms": 100
+    },
+    {
+      "name": "push-glob-crosses-slash",
+      "status": "PASS",
+      "duration_ms": 33
+    },
+    {
+      "name": "push-exact-allowed",
+      "status": "PASS",
+      "duration_ms": 28
+    },
+    {
+      "name": "push-star-allowed",
+      "status": "PASS",
+      "duration_ms": 30
+    },
+    {
+      "name": "push-outside-glob-refused",
+      "status": "PASS",
+      "duration_ms": 25
+    },
+    {
+      "name": "push-exact-neighbours-refused",
+      "status": "PASS",
+      "duration_ms": 44
+    },
+    {
+      "name": "push-no-glob-refused",
+      "status": "PASS",
+      "duration_ms": 45
+    },
+    {
+      "name": "push-unconfigured-refused",
+      "status": "PASS",
+      "duration_ms": 70
+    },
+    {
+      "name": "delete-refused",
+      "status": "PASS",
+      "duration_ms": 36
+    }
+  ],
+  "measures": []
+}

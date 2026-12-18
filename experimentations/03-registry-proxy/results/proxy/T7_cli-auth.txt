@@ -1,0 +1,239 @@
+[+29.206s][I][auth][T7][-] experimentation start name=cli-auth description="The password comes from fnox, gh or gcloud (fakes) against fake Bearer registries. The VM pulls and pushes; after the token expires (upstream 401) the command runs again once, for pull, for push, and in the middle of a layer upload (body request refused); a failing command gives an error without its output; the tokens stay on the host and are in no proxy response."
+[+29.206s][I][auth][T7][run] phase start
+[+29.206s][I][auth][T7][write-fake-clis] step end status=PASS duration_ms=0
+[+29.780s][I][auth][T7][upstream-images] step end status=PASS duration_ms=573
+[+29.886s][I][auth][T7][start-proxy-runs-each-cli-once] proxy port=50505 configured=[cli.example.com(push=[team/*]) europe-docker.pkg.dev(push=[]) ghcr.io(push=[team/*])]
+[+29.886s][I][auth][T7][start-proxy-runs-each-cli-once] fnox ran 1 times so far
+[+29.886s][I][auth][T7][start-proxy-runs-each-cli-once] gcloud ran 1 times so far
+[+29.886s][I][auth][T7][start-proxy-runs-each-cli-once] gh ran 1 times so far
+[+29.887s][I][auth][T7][start-proxy-runs-each-cli-once] step end status=PASS duration_ms=106
+[+30.118s][I][auth][T7][start-vm-dockerd] created vm name=lb-r-t7 image=docker:29.10.2-dind host_ports=[50505] duration_ms=231
+[+30.158s][I][auth][T7][start-vm-dockerd] vm exec cmd="mkdir -p /etc/docker /run/lb && chmod 700 /run/lb && touch /etc/docker/daemon.json /run/lb/token && chmod 600 /etc/docker/daemon.json /run/lb/token" exit=0 out=""
+[+30.170s][I][auth][T7][start-vm-dockerd] vm exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt" exit=0 out=""
+[+30.171s][I][auth][T7][start-vm-dockerd] vm exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+30.173s][I][auth][T7][start-vm-dockerd] vm exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+30.174s][I][auth][T7][start-vm-dockerd] vm exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+30.510s][I][auth][T7][start-vm-dockerd] dockerd up in vm lb-r-t7 after 336 ms
+[+30.510s][I][auth][T7][start-vm-dockerd] dockerd of vm lb-r-t7 uses the proxy (gateway 172.16.0.5, port 50505)
+[+30.510s][I][auth][T7][start-vm-dockerd] step end status=PASS duration_ms=623
+[+30.542s][I][auth][T7][vm-pull-with-each-cli-token] proxy: connect host=cli.example.com
+[+30.557s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=HEAD host=cli.example.com path=/v2/team/app/manifests/v1 status=200
+[+30.559s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=cli.example.com path=/v2/team/app/manifests/sha256:940e058304be604e955979c9a1f81b6cfccf87f379b9ed6046bcf03987b1779b status=200
+[+30.560s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=cli.example.com path=/v2/team/app/blobs/sha256:183ad1bde89fec5c0ff4a14964d2f7d532215731bd1f77022a18cd602682cd30 status=200
+[+30.561s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=cli.example.com path=/v2/team/app/blobs/sha256:a6327b183064cac066438bd34b6202404046c4920fc2c6c379bc05486a4a2c49 status=200
+[+30.561s][I][auth][T7][vm-pull-with-each-cli-token] proxy: connect host=cli.example.com
+[+30.562s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=cli.example.com path=/v2/team/app/blobs/sha256:3d77c9ae0de16b67f0a96a19249b31173cba5cf8073bf43e4d374e21b7808b02 status=200
+[+30.578s][I][auth][T7][vm-pull-with-each-cli-token] vm exec cmd="docker pull cli.example.com/team/app:v1" exit=0 out="v1: Pulling from team/app\n3d77c9ae0de1: Pulling fs layer\na6327b183064: Pulling fs layer\n3d77c9ae0de1: Download complete\na6327b183064: Download complete\n3d77c9ae0de1: Pull complete\na6327b183064: Pull complete\nDigest: sha256:940e058304be604e955979c9a1f81b6cfccf87f379b9ed6046bcf03987b1779b\nStatus: Downloaded newer image for cli.example.com/team/app:v1\ncli.example.com/team/app:v1"
+[+30.612s][I][auth][T7][vm-pull-with-each-cli-token] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' cli.example.com/team/app:v1" exit=0 out="[\"cli.example.com/team/app@sha256:940e058304be604e955979c9a1f81b6cfccf87f379b9ed6046bcf03987b1779b\"]"
+[+30.621s][I][auth][T7][vm-pull-with-each-cli-token] proxy: connect host=europe-docker.pkg.dev
+[+30.623s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=HEAD host=europe-docker.pkg.dev path=/v2/team/app/manifests/v1 status=200
+[+30.624s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/manifests/sha256:d48715abe5663b1a5b068f4f4928a383af1e48efea9efbd56a3104ca64cb1087 status=200
+[+30.625s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/blobs/sha256:19a3e805952926726ce903827f9b0a263da2f0ded2299f199d536ae3ebdcc877 status=200
+[+30.627s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/blobs/sha256:094bd6739ef511f7a15b5a14c51114e7ae294a3580096d090b5cb4408528e2a5 status=200
+[+30.627s][I][auth][T7][vm-pull-with-each-cli-token] proxy: connect host=europe-docker.pkg.dev
+[+30.627s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/blobs/sha256:da8ecc02bd4067509e12e110a80f9ee1172d2647c7886ac7640033f1e6b60090 status=200
+[+30.634s][I][auth][T7][vm-pull-with-each-cli-token] vm exec cmd="docker pull europe-docker.pkg.dev/team/app:v1" exit=0 out="v1: Pulling from team/app\n094bd6739ef5: Pulling fs layer\nda8ecc02bd40: Pulling fs layer\n094bd6739ef5: Download complete\nda8ecc02bd40: Download complete\n094bd6739ef5: Pull complete\nda8ecc02bd40: Pull complete\nDigest: sha256:d48715abe5663b1a5b068f4f4928a383af1e48efea9efbd56a3104ca64cb1087\nStatus: Downloaded newer image for europe-docker.pkg.dev/team/app:v1\neurope-docker.pkg.dev/team/app:v1"
+[+30.643s][I][auth][T7][vm-pull-with-each-cli-token] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' europe-docker.pkg.dev/team/app:v1" exit=0 out="[\"europe-docker.pkg.dev/team/app@sha256:d48715abe5663b1a5b068f4f4928a383af1e48efea9efbd56a3104ca64cb1087\"]"
+[+30.651s][I][auth][T7][vm-pull-with-each-cli-token] proxy: connect host=ghcr.io
+[+30.653s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=HEAD host=ghcr.io path=/v2/team/app/manifests/v1 status=200
+[+30.655s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=ghcr.io path=/v2/team/app/manifests/sha256:82060e709be83b6a4e9273b0f03f9014ff5b65aa9cd43d47124aa6e1fe3e0a6a status=200
+[+30.655s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=ghcr.io path=/v2/team/app/blobs/sha256:c2b5d5c59d809eee1cfac6029836001f85dd2b251d6148367517c61d9212c251 status=200
+[+30.657s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=ghcr.io path=/v2/team/app/blobs/sha256:607046949406fa34c63f8c131df3f45bd47d917048126579dbcf76224bd5fb60 status=200
+[+30.657s][I][auth][T7][vm-pull-with-each-cli-token] proxy: connect host=ghcr.io
+[+30.657s][I][auth][T7][vm-pull-with-each-cli-token] proxy: ok method=GET host=ghcr.io path=/v2/team/app/blobs/sha256:29fd1fa7bda24560bf14a40a99031221bdf21e09ae0942e3f04ce713ad6625c8 status=200
+[+30.663s][I][auth][T7][vm-pull-with-each-cli-token] vm exec cmd="docker pull ghcr.io/team/app:v1" exit=0 out="v1: Pulling from team/app\n29fd1fa7bda2: Pulling fs layer\n607046949406: Pulling fs layer\n29fd1fa7bda2: Download complete\n607046949406: Download complete\n29fd1fa7bda2: Pull complete\n607046949406: Pull complete\nDigest: sha256:82060e709be83b6a4e9273b0f03f9014ff5b65aa9cd43d47124aa6e1fe3e0a6a\nStatus: Downloaded newer image for ghcr.io/team/app:v1\nghcr.io/team/app:v1"
+[+30.690s][I][auth][T7][vm-pull-with-each-cli-token] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' ghcr.io/team/app:v1" exit=0 out="[\"ghcr.io/team/app@sha256:82060e709be83b6a4e9273b0f03f9014ff5b65aa9cd43d47124aa6e1fe3e0a6a\"]"
+[+30.690s][I][auth][T7][vm-pull-with-each-cli-token] fnox ran 1 times so far
+[+30.690s][I][auth][T7][vm-pull-with-each-cli-token] gcloud ran 1 times so far
+[+30.690s][I][auth][T7][vm-pull-with-each-cli-token] gh ran 1 times so far
+[+30.690s][I][auth][T7][vm-pull-with-each-cli-token] step end status=PASS duration_ms=179
+[+30.693s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] vm exec cmd="mkdir -p /tmp/root" exit=0 out=""
+[+30.714s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: connect host=cli.example.com
+[+30.714s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: connect host=cli.example.com
+[+30.716s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: error method=HEAD host=cli.example.com path=/v2/team/pushed/blobs/sha256:b7c0d8ba4dd1a209155d83b169cb9a0aeda9427a3d4fa14a546f96ef1047733d status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+30.717s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: error method=HEAD host=cli.example.com path=/v2/team/pushed/blobs/sha256:22920ec2cb4159e006d67088f5d7058ea2d39e7533b081b24fb4a756105edb62 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+30.718s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: ok method=POST host=cli.example.com path=/v2/team/pushed/blobs/uploads/ status=202
+[+30.718s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: ok method=POST host=cli.example.com path=/v2/team/pushed/blobs/uploads/ status=202
+[+30.719s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: ok method=PUT host=cli.example.com path=/v2/team/pushed/blobs/uploads/2285d47f3268c7bfb1965522202f4966 status=201
+[+30.720s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: ok method=PUT host=cli.example.com path=/v2/team/pushed/blobs/uploads/bde5af22ff66c2b50d0a1ceb302ceca6 status=201
+[+30.720s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: error method=HEAD host=cli.example.com path=/v2/team/pushed/manifests/p1 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+30.721s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: ok method=PUT host=cli.example.com path=/v2/team/pushed/manifests/p1 status=201
+[+30.726s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - cli.example.com/team/pushed:p1 && docker push cli.example.com/team/pushed:p1" exit=0 out="sha256:93ac5dd84d38c30e83a6bf5dfaac49291ac394b6190a47b56a2b654444f4d484\nThe push refers to repository [cli.example.com/team/pushed]\n22920ec2cb41: Pushed\np1: digest: sha256:93ac5dd84d38c30e83a6bf5dfaac49291ac394b6190a47b56a2b654444f4d484 size: 402"
+[+30.761s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' cli.example.com/team/pushed:p1" exit=0 out="[\"cli.example.com/team/pushed@sha256:93ac5dd84d38c30e83a6bf5dfaac49291ac394b6190a47b56a2b654444f4d484\"]"
+[+30.780s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: connect host=ghcr.io
+[+30.780s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: connect host=ghcr.io
+[+30.782s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: error method=HEAD host=ghcr.io path=/v2/team/pushed/blobs/sha256:fe0f0dc32f49d819abd99a04596b7f961d145e8c4ff484978a3f1b0a0b4ece75 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+30.782s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: error method=HEAD host=ghcr.io path=/v2/team/pushed/blobs/sha256:8c6f4bee89c73513c47c23e28a4f30fcaf15f6342a3af9b27c94021ec97d36dc status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+30.783s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: ok method=POST host=ghcr.io path=/v2/team/pushed/blobs/uploads/ status=202
+[+30.783s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: ok method=POST host=ghcr.io path=/v2/team/pushed/blobs/uploads/ status=202
+[+30.783s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: ok method=PUT host=ghcr.io path=/v2/team/pushed/blobs/uploads/d667eb0a2b803009b8a61ec3ff23f52e status=201
+[+30.783s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: ok method=PUT host=ghcr.io path=/v2/team/pushed/blobs/uploads/b33e99b10a0666338fcdc1f5686ac34e status=201
+[+30.784s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: error method=HEAD host=ghcr.io path=/v2/team/pushed/manifests/p1 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+30.784s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] proxy: ok method=PUT host=ghcr.io path=/v2/team/pushed/manifests/p1 status=201
+[+30.786s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - ghcr.io/team/pushed:p1 && docker push ghcr.io/team/pushed:p1" exit=0 out="sha256:ffadf5d2d6fcad3305ab57eea0a718c0729be9ea1f7bf55ba9060c71f0a444ce\nThe push refers to repository [ghcr.io/team/pushed]\n8c6f4bee89c7: Pushed\np1: digest: sha256:ffadf5d2d6fcad3305ab57eea0a718c0729be9ea1f7bf55ba9060c71f0a444ce size: 402"
+[+30.822s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' ghcr.io/team/pushed:p1" exit=0 out="[\"ghcr.io/team/pushed@sha256:ffadf5d2d6fcad3305ab57eea0a718c0729be9ea1f7bf55ba9060c71f0a444ce\"]"
+[+30.823s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] fnox ran 1 times so far
+[+30.823s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] gcloud ran 1 times so far
+[+30.823s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] gh ran 1 times so far
+[+30.823s][I][auth][T7][vm-push-with-fnox-and-gh-tokens] step end status=PASS duration_ms=132
+[+31.927s][I][auth][T7][expired-tokens-refused-by-registries] old token straight on cli: GET http://127.0.0.1:50481/token?scope=repository%3Ateam%2Fapp%3Apull&service=fakeup: unexpected status code 401 Unauthorized
+[+31.929s][I][auth][T7][expired-tokens-refused-by-registries] old token straight on gcp: GET http://127.0.0.1:50489/token?scope=repository%3Ateam%2Fapp%3Apull&service=fakeup: unexpected status code 401 Unauthorized
+[+31.931s][I][auth][T7][expired-tokens-refused-by-registries] old token straight on ghcr: GET http://127.0.0.1:50497/token?scope=repository%3Ateam%2Fapp%3Apull&service=fakeup: unexpected status code 401 Unauthorized
+[+31.931s][I][auth][T7][expired-tokens-refused-by-registries] step end status=PASS duration_ms=1108
+[+31.985s][I][auth][T7][pull-after-expiry-renews-once] proxy: connect host=cli.example.com
+[+32.047s][I][auth][T7][pull-after-expiry-renews-once] proxy: registry cli.example.com: credential renewed after a 401
+[+32.048s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=HEAD host=cli.example.com path=/v2/team/app/manifests/v2 status=200
+[+32.049s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=cli.example.com path=/v2/team/app/manifests/sha256:a517b8ce6d1bc168a19433271d9f05087ca840c36c652a60c5cb25fd971b1232 status=200
+[+32.050s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=cli.example.com path=/v2/team/app/blobs/sha256:1ce06e7afc8b7b4503126098989a9cd105e3aa461f42efd532346e833d74780f status=200
+[+32.051s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=cli.example.com path=/v2/team/app/blobs/sha256:c4e42ede77c7527fe86a293597a45e8060ab4782171a735271b4b7171e6fe850 status=200
+[+32.051s][I][auth][T7][pull-after-expiry-renews-once] proxy: connect host=cli.example.com
+[+32.051s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=cli.example.com path=/v2/team/app/blobs/sha256:95c9a754a2586e59563d378385cd2ac63bd693841a21514b67a5b7a538bcbff8 status=200
+[+32.056s][I][auth][T7][pull-after-expiry-renews-once] vm exec cmd="docker pull cli.example.com/team/app:v2" exit=0 out="v2: Pulling from team/app\n95c9a754a258: Pulling fs layer\nc4e42ede77c7: Pulling fs layer\n95c9a754a258: Download complete\nc4e42ede77c7: Download complete\n95c9a754a258: Pull complete\nc4e42ede77c7: Pull complete\nDigest: sha256:a517b8ce6d1bc168a19433271d9f05087ca840c36c652a60c5cb25fd971b1232\nStatus: Downloaded newer image for cli.example.com/team/app:v2\ncli.example.com/team/app:v2"
+[+32.092s][I][auth][T7][pull-after-expiry-renews-once] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' cli.example.com/team/app:v2" exit=0 out="[\"cli.example.com/team/app@sha256:a517b8ce6d1bc168a19433271d9f05087ca840c36c652a60c5cb25fd971b1232\"]"
+[+32.099s][I][auth][T7][pull-after-expiry-renews-once] proxy: connect host=europe-docker.pkg.dev
+[+32.145s][I][auth][T7][pull-after-expiry-renews-once] proxy: registry europe-docker.pkg.dev: credential renewed after a 401
+[+32.146s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=HEAD host=europe-docker.pkg.dev path=/v2/team/app/manifests/v2 status=200
+[+32.147s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/manifests/sha256:4cdcc4a8e508ef087f43cebcf9e4ec7bfe5c639c5cd33bd4ba876acd6252ebe0 status=200
+[+32.148s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/blobs/sha256:8a47a51d8c0f98dc0287911f795fb8efccf092d61fa3f199421dd8effcdbb83b status=200
+[+32.149s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/blobs/sha256:6de488fe0424f9ce348ec88e3225b5e19cd51815fb6a9d0607f0e29d16ea0098 status=200
+[+32.149s][I][auth][T7][pull-after-expiry-renews-once] proxy: connect host=europe-docker.pkg.dev
+[+32.149s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/blobs/sha256:15180935b6dff42634beb9e2acf22c0bbb9d0de7208567e2167946738c4a2bcd status=200
+[+32.154s][I][auth][T7][pull-after-expiry-renews-once] vm exec cmd="docker pull europe-docker.pkg.dev/team/app:v2" exit=0 out="v2: Pulling from team/app\n15180935b6df: Pulling fs layer\n6de488fe0424: Pulling fs layer\n15180935b6df: Download complete\n6de488fe0424: Download complete\n15180935b6df: Pull complete\n6de488fe0424: Pull complete\nDigest: sha256:4cdcc4a8e508ef087f43cebcf9e4ec7bfe5c639c5cd33bd4ba876acd6252ebe0\nStatus: Downloaded newer image for europe-docker.pkg.dev/team/app:v2\neurope-docker.pkg.dev/team/app:v2"
+[+32.180s][I][auth][T7][pull-after-expiry-renews-once] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' europe-docker.pkg.dev/team/app:v2" exit=0 out="[\"europe-docker.pkg.dev/team/app@sha256:4cdcc4a8e508ef087f43cebcf9e4ec7bfe5c639c5cd33bd4ba876acd6252ebe0\"]"
+[+32.188s][I][auth][T7][pull-after-expiry-renews-once] proxy: connect host=ghcr.io
+[+32.234s][I][auth][T7][pull-after-expiry-renews-once] proxy: registry ghcr.io: credential renewed after a 401
+[+32.235s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=HEAD host=ghcr.io path=/v2/team/app/manifests/v2 status=200
+[+32.236s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=ghcr.io path=/v2/team/app/manifests/sha256:b27b76bfd62a0f951a30e1ab1bf0d5c0eb9ea8a41e05f3c7a27de4dd39ee749f status=200
+[+32.236s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=ghcr.io path=/v2/team/app/blobs/sha256:1cdb1db728aa52734120cdc650657af153f4a2e77495f63f5fe4286d792e035a status=200
+[+32.238s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=ghcr.io path=/v2/team/app/blobs/sha256:e2fdd1d66e3b002f5c963fa02d56f7ee24a556caec8fc798c8fe387f568e29c8 status=200
+[+32.238s][I][auth][T7][pull-after-expiry-renews-once] proxy: connect host=ghcr.io
+[+32.238s][I][auth][T7][pull-after-expiry-renews-once] proxy: ok method=GET host=ghcr.io path=/v2/team/app/blobs/sha256:ba2848a9379577ea47aa1754a086bf387929b7ea7937f12a1f80cc50d70929e9 status=200
+[+32.242s][I][auth][T7][pull-after-expiry-renews-once] vm exec cmd="docker pull ghcr.io/team/app:v2" exit=0 out="v2: Pulling from team/app\nba2848a93795: Pulling fs layer\ne2fdd1d66e3b: Pulling fs layer\ne2fdd1d66e3b: Download complete\nba2848a93795: Download complete\ne2fdd1d66e3b: Pull complete\nba2848a93795: Pull complete\nDigest: sha256:b27b76bfd62a0f951a30e1ab1bf0d5c0eb9ea8a41e05f3c7a27de4dd39ee749f\nStatus: Downloaded newer image for ghcr.io/team/app:v2\nghcr.io/team/app:v2"
+[+32.269s][I][auth][T7][pull-after-expiry-renews-once] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' ghcr.io/team/app:v2" exit=0 out="[\"ghcr.io/team/app@sha256:b27b76bfd62a0f951a30e1ab1bf0d5c0eb9ea8a41e05f3c7a27de4dd39ee749f\"]"
+[+32.270s][I][auth][T7][pull-after-expiry-renews-once] fnox ran 2 times so far
+[+32.270s][I][auth][T7][pull-after-expiry-renews-once] gcloud ran 2 times so far
+[+32.270s][I][auth][T7][pull-after-expiry-renews-once] gh ran 2 times so far
+[+32.270s][I][auth][T7][pull-after-expiry-renews-once] step end status=PASS duration_ms=338
+[+33.428s][I][auth][T7][push-after-expiry-renews-once] proxy: connect host=cli.example.com
+[+33.428s][I][auth][T7][push-after-expiry-renews-once] proxy: connect host=cli.example.com
+[+33.478s][I][auth][T7][push-after-expiry-renews-once] proxy: registry cli.example.com: credential renewed after a 401
+[+33.479s][I][auth][T7][push-after-expiry-renews-once] proxy: error method=HEAD host=cli.example.com path=/v2/team/pushed/blobs/sha256:8fdf74e7afc0ed1e2f007ecca7eb2bc548eaf6dd49e5c1569ba720d973f61203 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+33.479s][I][auth][T7][push-after-expiry-renews-once] proxy: error method=HEAD host=cli.example.com path=/v2/team/pushed/blobs/sha256:86ba0269c06c1fd965882756c00476a9ca7848d1cd5724447117d664baceb3fc status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+33.480s][I][auth][T7][push-after-expiry-renews-once] proxy: ok method=POST host=cli.example.com path=/v2/team/pushed/blobs/uploads/ status=202
+[+33.480s][I][auth][T7][push-after-expiry-renews-once] proxy: ok method=POST host=cli.example.com path=/v2/team/pushed/blobs/uploads/ status=202
+[+33.481s][I][auth][T7][push-after-expiry-renews-once] proxy: ok method=PUT host=cli.example.com path=/v2/team/pushed/blobs/uploads/772cfe01b74f8ad5ea9a12befa07de5c status=201
+[+33.481s][I][auth][T7][push-after-expiry-renews-once] proxy: ok method=PUT host=cli.example.com path=/v2/team/pushed/blobs/uploads/509aaafdc9158cc9335506a789ee24c2 status=201
+[+33.481s][I][auth][T7][push-after-expiry-renews-once] proxy: error method=HEAD host=cli.example.com path=/v2/team/pushed/manifests/p2 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+33.481s][I][auth][T7][push-after-expiry-renews-once] proxy: ok method=PUT host=cli.example.com path=/v2/team/pushed/manifests/p2 status=201
+[+33.483s][I][auth][T7][push-after-expiry-renews-once] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - cli.example.com/team/pushed:p2 && docker push cli.example.com/team/pushed:p2" exit=0 out="sha256:9c537d77963bfc3e3ef676931e4ca635d63c0df62e48387ed28a15f3fdffdfc3\nThe push refers to repository [cli.example.com/team/pushed]\n8fdf74e7afc0: Pushed\np2: digest: sha256:9c537d77963bfc3e3ef676931e4ca635d63c0df62e48387ed28a15f3fdffdfc3 size: 402"
+[+33.520s][I][auth][T7][push-after-expiry-renews-once] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' cli.example.com/team/pushed:p2" exit=0 out="[\"cli.example.com/team/pushed@sha256:9c537d77963bfc3e3ef676931e4ca635d63c0df62e48387ed28a15f3fdffdfc3\"]"
+[+33.544s][I][auth][T7][push-after-expiry-renews-once] proxy: connect host=ghcr.io
+[+33.544s][I][auth][T7][push-after-expiry-renews-once] proxy: connect host=ghcr.io
+[+33.588s][I][auth][T7][push-after-expiry-renews-once] proxy: registry ghcr.io: credential renewed after a 401
+[+33.589s][I][auth][T7][push-after-expiry-renews-once] proxy: error method=HEAD host=ghcr.io path=/v2/team/pushed/blobs/sha256:8c75dec857c6df39bfa719cae705de4193cc2bb97d87c921b3304fe74135e296 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+33.589s][I][auth][T7][push-after-expiry-renews-once] proxy: error method=HEAD host=ghcr.io path=/v2/team/pushed/blobs/sha256:8d9db2911a6369f64cba97b0f797e3388de0209b48c53468d4d0f324f589960a status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+33.590s][I][auth][T7][push-after-expiry-renews-once] proxy: ok method=POST host=ghcr.io path=/v2/team/pushed/blobs/uploads/ status=202
+[+33.590s][I][auth][T7][push-after-expiry-renews-once] proxy: ok method=POST host=ghcr.io path=/v2/team/pushed/blobs/uploads/ status=202
+[+33.591s][I][auth][T7][push-after-expiry-renews-once] proxy: ok method=PUT host=ghcr.io path=/v2/team/pushed/blobs/uploads/17177edd2ea787dfef0a5bc1a36cc19d status=201
+[+33.591s][I][auth][T7][push-after-expiry-renews-once] proxy: ok method=PUT host=ghcr.io path=/v2/team/pushed/blobs/uploads/2f06b5cf37d9653e9762bc613bbf4e39 status=201
+[+33.591s][I][auth][T7][push-after-expiry-renews-once] proxy: error method=HEAD host=ghcr.io path=/v2/team/pushed/manifests/p2 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+33.591s][I][auth][T7][push-after-expiry-renews-once] proxy: ok method=PUT host=ghcr.io path=/v2/team/pushed/manifests/p2 status=201
+[+33.593s][I][auth][T7][push-after-expiry-renews-once] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - ghcr.io/team/pushed:p2 && docker push ghcr.io/team/pushed:p2" exit=0 out="sha256:3a2fe964b887b0fa70e4cc3b58f63825ebb57a88401fa0b698302ea232286668\nThe push refers to repository [ghcr.io/team/pushed]\n8d9db2911a63: Pushed\np2: digest: sha256:3a2fe964b887b0fa70e4cc3b58f63825ebb57a88401fa0b698302ea232286668 size: 402"
+[+33.631s][I][auth][T7][push-after-expiry-renews-once] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' ghcr.io/team/pushed:p2" exit=0 out="[\"ghcr.io/team/pushed@sha256:3a2fe964b887b0fa70e4cc3b58f63825ebb57a88401fa0b698302ea232286668\"]"
+[+33.632s][I][auth][T7][push-after-expiry-renews-once] fnox ran 3 times so far
+[+33.632s][I][auth][T7][push-after-expiry-renews-once] gh ran 3 times so far
+[+33.632s][I][auth][T7][push-after-expiry-renews-once] step end status=PASS duration_ms=1362
+[+34.810s][I][auth][T7][push-expiry-mid-layer-upload] proxy: connect host=cli.example.com
+[+34.810s][I][auth][T7][push-expiry-mid-layer-upload] proxy: connect host=cli.example.com
+[+34.812s][I][auth][T7][push-expiry-mid-layer-upload] proxy: error method=HEAD host=cli.example.com path=/v2/team/pushed/blobs/sha256:1b45dbb43ffec610ee19b08b23cbd5a158c444f23f2757ac212120c116d7c9e1 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+34.812s][I][auth][T7][push-expiry-mid-layer-upload] proxy: error method=HEAD host=cli.example.com path=/v2/team/pushed/blobs/sha256:926add0399801fd748ce54b2b8c2adfc7ecd419fb02f32325860082502aac8dd status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+34.813s][I][auth][T7][push-expiry-mid-layer-upload] proxy: ok method=POST host=cli.example.com path=/v2/team/pushed/blobs/uploads/ status=202
+[+34.813s][I][auth][T7][push-expiry-mid-layer-upload] proxy: ok method=POST host=cli.example.com path=/v2/team/pushed/blobs/uploads/ status=202
+[+34.893s][I][auth][T7][push-expiry-mid-layer-upload] proxy: registry cli.example.com: credential renewed after a 401
+[+34.894s][I][auth][T7][push-expiry-mid-layer-upload] proxy: ok method=PUT host=cli.example.com path=/v2/team/pushed/blobs/uploads/1b3f1d4102a0b454a73f274394f82675 status=201
+[+34.894s][I][auth][T7][push-expiry-mid-layer-upload] proxy: ok method=PUT host=cli.example.com path=/v2/team/pushed/blobs/uploads/f7d9ff6eb0f1dbd69fdd5ef6a21cc5eb status=201
+[+34.895s][I][auth][T7][push-expiry-mid-layer-upload] proxy: error method=HEAD host=cli.example.com path=/v2/team/pushed/manifests/p3 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+34.896s][I][auth][T7][push-expiry-mid-layer-upload] proxy: ok method=PUT host=cli.example.com path=/v2/team/pushed/manifests/p3 status=201
+[+34.900s][I][auth][T7][push-expiry-mid-layer-upload] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - cli.example.com/team/pushed:p3 && docker push cli.example.com/team/pushed:p3" exit=0 out="sha256:c9f9422f7d94132e75746b0411cc244ddac8a30b0e578d57c1e0d6da0110827f\nThe push refers to repository [cli.example.com/team/pushed]\n926add039980: Pushed\np3: digest: sha256:c9f9422f7d94132e75746b0411cc244ddac8a30b0e578d57c1e0d6da0110827f size: 402"
+[+34.943s][I][auth][T7][push-expiry-mid-layer-upload] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' cli.example.com/team/pushed:p3" exit=0 out="[\"cli.example.com/team/pushed@sha256:c9f9422f7d94132e75746b0411cc244ddac8a30b0e578d57c1e0d6da0110827f\"]"
+[+34.943s][I][auth][T7][push-expiry-mid-layer-upload] cli: token expired at "PUT /v2/team/pushed/blobs/uploads/5336980144302545479"; upstream refusals 8
+[+34.965s][I][auth][T7][push-expiry-mid-layer-upload] proxy: connect host=ghcr.io
+[+34.965s][I][auth][T7][push-expiry-mid-layer-upload] proxy: connect host=ghcr.io
+[+34.966s][I][auth][T7][push-expiry-mid-layer-upload] proxy: error method=HEAD host=ghcr.io path=/v2/team/pushed/blobs/sha256:a445b89ee2ccf7ee368021d97e00c40cdbac78673cc552051aee938d2676c3aa status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+34.966s][I][auth][T7][push-expiry-mid-layer-upload] proxy: error method=HEAD host=ghcr.io path=/v2/team/pushed/blobs/sha256:5be3c60c90accf1090f13ad5d95f47a221fdea89f2aa2471a9f2e5a0d0e1b6e1 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+34.966s][I][auth][T7][push-expiry-mid-layer-upload] proxy: ok method=POST host=ghcr.io path=/v2/team/pushed/blobs/uploads/ status=202
+[+34.966s][I][auth][T7][push-expiry-mid-layer-upload] proxy: ok method=POST host=ghcr.io path=/v2/team/pushed/blobs/uploads/ status=202
+[+35.021s][I][auth][T7][push-expiry-mid-layer-upload] proxy: registry ghcr.io: credential renewed after a 401
+[+35.022s][I][auth][T7][push-expiry-mid-layer-upload] proxy: ok method=PUT host=ghcr.io path=/v2/team/pushed/blobs/uploads/f77ac98ea840ab217d54091403e5f689 status=201
+[+35.022s][I][auth][T7][push-expiry-mid-layer-upload] proxy: ok method=PUT host=ghcr.io path=/v2/team/pushed/blobs/uploads/e79806443cdefe35c3052087588c363d status=201
+[+35.024s][I][auth][T7][push-expiry-mid-layer-upload] proxy: error method=HEAD host=ghcr.io path=/v2/team/pushed/manifests/p3 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+35.025s][I][auth][T7][push-expiry-mid-layer-upload] proxy: ok method=PUT host=ghcr.io path=/v2/team/pushed/manifests/p3 status=201
+[+35.027s][I][auth][T7][push-expiry-mid-layer-upload] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - ghcr.io/team/pushed:p3 && docker push ghcr.io/team/pushed:p3" exit=0 out="sha256:6cd098f87bf6e73857c57e2e08a6faf0d815cc00c1a253798402088ab58a6487\nThe push refers to repository [ghcr.io/team/pushed]\n5be3c60c90ac: Pushed\np3: digest: sha256:6cd098f87bf6e73857c57e2e08a6faf0d815cc00c1a253798402088ab58a6487 size: 402"
+[+35.060s][I][auth][T7][push-expiry-mid-layer-upload] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' ghcr.io/team/pushed:p3" exit=0 out="[\"ghcr.io/team/pushed@sha256:6cd098f87bf6e73857c57e2e08a6faf0d815cc00c1a253798402088ab58a6487\"]"
+[+35.061s][I][auth][T7][push-expiry-mid-layer-upload] ghcr: token expired at "PUT /v2/team/pushed/blobs/uploads/5646064988208978712"; upstream refusals 8
+[+35.061s][I][auth][T7][push-expiry-mid-layer-upload] fnox ran 4 times so far
+[+35.061s][I][auth][T7][push-expiry-mid-layer-upload] gh ran 4 times so far
+[+35.061s][I][auth][T7][push-expiry-mid-layer-upload] step end status=PASS duration_ms=1428
+[+36.202s][I][auth][T7][failing-cli-no-output-echo] proxy: connect host=cli.example.com
+[+36.248s][I][auth][T7][failing-cli-no-output-echo] proxy: registry cli.example.com: the credential was refused and cannot be renewed: fnox secret "REGISTRY_TOKEN": command "fnox" exited with code 1
+[+36.248s][I][auth][T7][failing-cli-no-output-echo] proxy: error method=HEAD host=cli.example.com path=/v2/team/app/manifests/v3 status=403 reason="the upstream registry refused the credential"
+[+36.249s][I][auth][T7][failing-cli-no-output-echo] proxy: error method=GET host=cli.example.com path=/v2/team/app/manifests/v3 status=403 reason="the upstream registry refused the credential"
+[+36.251s][I][auth][T7][failing-cli-no-output-echo] vm exec cmd="docker pull cli.example.com/team/app:v3" exit=1 out="Error response from daemon: error from registry: the upstream registry refused the credential"
+[+37.404s][I][auth][T7][failing-cli-no-output-echo] proxy: connect host=cli.example.com
+[+37.474s][I][auth][T7][failing-cli-no-output-echo] proxy: registry cli.example.com: credential renewed after a 401
+[+37.475s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=HEAD host=cli.example.com path=/v2/team/app/manifests/v3 status=200
+[+37.476s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=cli.example.com path=/v2/team/app/manifests/sha256:14bfeee2b5876219bc0155f9cf656089a8965710c5948c2b9ac6d8ea89844f2b status=200
+[+37.478s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=cli.example.com path=/v2/team/app/blobs/sha256:66a33a4cc6e352129a2c45bc1d5fd907b63fe898f3c0cf4b408e481de0a1bfda status=200
+[+37.479s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=cli.example.com path=/v2/team/app/blobs/sha256:63ca70efd0a06b91742559d6450a7f8ba95a1a71c012175ef0504487b5da0929 status=200
+[+37.479s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=cli.example.com path=/v2/team/app/blobs/sha256:66aec43101cf0e94f0dc431eda4e84f99c4edfb78ae7169ad7150c5f02ba64be status=200
+[+37.479s][I][auth][T7][failing-cli-no-output-echo] proxy: connect host=cli.example.com
+[+37.486s][I][auth][T7][failing-cli-no-output-echo] vm exec cmd="docker pull cli.example.com/team/app:v3" exit=0 out="v3: Pulling from team/app\n63ca70efd0a0: Pulling fs layer\n66aec43101cf: Pulling fs layer\n63ca70efd0a0: Download complete\n66aec43101cf: Download complete\n63ca70efd0a0: Pull complete\n66aec43101cf: Pull complete\nDigest: sha256:14bfeee2b5876219bc0155f9cf656089a8965710c5948c2b9ac6d8ea89844f2b\nStatus: Downloaded newer image for cli.example.com/team/app:v3\ncli.example.com/team/app:v3"
+[+37.520s][I][auth][T7][failing-cli-no-output-echo] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' cli.example.com/team/app:v3" exit=0 out="[\"cli.example.com/team/app@sha256:14bfeee2b5876219bc0155f9cf656089a8965710c5948c2b9ac6d8ea89844f2b\"]"
+[+38.672s][I][auth][T7][failing-cli-no-output-echo] proxy: connect host=europe-docker.pkg.dev
+[+38.727s][I][auth][T7][failing-cli-no-output-echo] proxy: registry europe-docker.pkg.dev: the credential was refused and cannot be renewed: command "gcloud" exited with code 1
+[+38.727s][I][auth][T7][failing-cli-no-output-echo] proxy: error method=HEAD host=europe-docker.pkg.dev path=/v2/team/app/manifests/v3 status=403 reason="the upstream registry refused the credential"
+[+38.728s][I][auth][T7][failing-cli-no-output-echo] proxy: error method=GET host=europe-docker.pkg.dev path=/v2/team/app/manifests/v3 status=403 reason="the upstream registry refused the credential"
+[+38.730s][I][auth][T7][failing-cli-no-output-echo] vm exec cmd="docker pull europe-docker.pkg.dev/team/app:v3" exit=1 out="Error response from daemon: error from registry: the upstream registry refused the credential"
+[+39.885s][I][auth][T7][failing-cli-no-output-echo] proxy: connect host=europe-docker.pkg.dev
+[+39.947s][I][auth][T7][failing-cli-no-output-echo] proxy: registry europe-docker.pkg.dev: credential renewed after a 401
+[+39.948s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=HEAD host=europe-docker.pkg.dev path=/v2/team/app/manifests/v3 status=200
+[+39.949s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/manifests/sha256:315a54c42183648c4e7b04715030d9a9b2e0d9fdc5d3f6fd66fc6fcc4f099737 status=200
+[+39.950s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/blobs/sha256:a41252dddcb34d8e5407dcd4d24012f40622f873239ce931c4a5c227ad121302 status=200
+[+39.951s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/blobs/sha256:c447df13e5e9d701604d2d3d68ed16da04b042e5b5b8d2ab91005faddc761990 status=200
+[+39.952s][I][auth][T7][failing-cli-no-output-echo] proxy: connect host=europe-docker.pkg.dev
+[+39.952s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=europe-docker.pkg.dev path=/v2/team/app/blobs/sha256:741c75bccdfd8aa194e9e14ee7000d278c9400135736e9d654ab51dcfc9fc539 status=200
+[+39.997s][I][auth][T7][failing-cli-no-output-echo] vm exec cmd="docker pull europe-docker.pkg.dev/team/app:v3" exit=0 out="v3: Pulling from team/app\n741c75bccdfd: Pulling fs layer\nc447df13e5e9: Pulling fs layer\nc447df13e5e9: Download complete\nc447df13e5e9: Pull complete\n741c75bccdfd: Download complete\n741c75bccdfd: Pull complete\nDigest: sha256:315a54c42183648c4e7b04715030d9a9b2e0d9fdc5d3f6fd66fc6fcc4f099737\nStatus: Downloaded newer image for europe-docker.pkg.dev/team/app:v3\neurope-docker.pkg.dev/team/app:v3"
+[+40.020s][I][auth][T7][failing-cli-no-output-echo] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' europe-docker.pkg.dev/team/app:v3" exit=0 out="[\"europe-docker.pkg.dev/team/app@sha256:315a54c42183648c4e7b04715030d9a9b2e0d9fdc5d3f6fd66fc6fcc4f099737\"]"
+[+41.177s][I][auth][T7][failing-cli-no-output-echo] proxy: connect host=ghcr.io
+[+41.231s][I][auth][T7][failing-cli-no-output-echo] proxy: registry ghcr.io: the credential was refused and cannot be renewed: command "gh" exited with code 1
+[+41.231s][I][auth][T7][failing-cli-no-output-echo] proxy: error method=HEAD host=ghcr.io path=/v2/team/app/manifests/v3 status=403 reason="the upstream registry refused the credential"
+[+41.233s][I][auth][T7][failing-cli-no-output-echo] proxy: error method=GET host=ghcr.io path=/v2/team/app/manifests/v3 status=403 reason="the upstream registry refused the credential"
+[+41.234s][I][auth][T7][failing-cli-no-output-echo] vm exec cmd="docker pull ghcr.io/team/app:v3" exit=1 out="Error response from daemon: error from registry: the upstream registry refused the credential"
+[+42.379s][I][auth][T7][failing-cli-no-output-echo] proxy: connect host=ghcr.io
+[+42.448s][I][auth][T7][failing-cli-no-output-echo] proxy: registry ghcr.io: credential renewed after a 401
+[+42.449s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=HEAD host=ghcr.io path=/v2/team/app/manifests/v3 status=200
+[+42.451s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=ghcr.io path=/v2/team/app/manifests/sha256:048006adea918eee3f21ee6b5576cf2545cd0ec1a01f3ba8ec2ab4d216b97b71 status=200
+[+42.452s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=ghcr.io path=/v2/team/app/blobs/sha256:eb9c969d4ac9d2fa1544f4d0c6747375e126d77f68533903c758b3c0adcd02fc status=200
+[+42.454s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=ghcr.io path=/v2/team/app/blobs/sha256:85c0d514ab66af14d9e42fac9aa847e82e0f4b46b375abc6835315e658367900 status=200
+[+42.454s][I][auth][T7][failing-cli-no-output-echo] proxy: connect host=ghcr.io
+[+42.454s][I][auth][T7][failing-cli-no-output-echo] proxy: ok method=GET host=ghcr.io path=/v2/team/app/blobs/sha256:560bf1c8e9dde239bc59ed31f476bf0d072391e181a8be17fa0696a8b2f5a2d0 status=200
+[+42.459s][I][auth][T7][failing-cli-no-output-echo] vm exec cmd="docker pull ghcr.io/team/app:v3" exit=0 out="v3: Pulling from team/app\n560bf1c8e9dd: Pulling fs layer\n85c0d514ab66: Pulling fs layer\n560bf1c8e9dd: Download complete\n85c0d514ab66: Download complete\n560bf1c8e9dd: Pull complete\n85c0d514ab66: Pull complete\nDigest: sha256:048006adea918eee3f21ee6b5576cf2545cd0ec1a01f3ba8ec2ab4d216b97b71\nStatus: Downloaded newer image for ghcr.io/team/app:v3\nghcr.io/team/app:v3"
+[+42.490s][I][auth][T7][failing-cli-no-output-echo] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' ghcr.io/team/app:v3" exit=0 out="[\"ghcr.io/team/app@sha256:048006adea918eee3f21ee6b5576cf2545cd0ec1a01f3ba8ec2ab4d216b97b71\"]"
+[+42.490s][I][auth][T7][failing-cli-no-output-echo] step end status=PASS duration_ms=7428
+[+42.497s][I][auth][T7][no-token-in-proxy-responses] proxy: connect host=cli.example.com
+[+42.546s][I][auth][T7][no-token-in-proxy-responses] proxy: registry cli.example.com: credential renewed after a 401
+[+42.547s][I][auth][T7][no-token-in-proxy-responses] proxy: ok method=GET host=cli.example.com path=/v2/team/app/tags/list status=200
+[+42.548s][I][auth][T7][no-token-in-proxy-responses] vm exec cmd="{ printf 'GET /v2/team/app/tags/list HTTP/1.1\\r\\nHost: cli.example.com\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50505 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect cli.example.com:443 -servername cli.example.com 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 200 OK"
+[+42.548s][I][auth][T7][no-token-in-proxy-responses] 100 proxy responses scanned (52878 body bytes)
+[+42.549s][I][auth][T7][no-token-in-proxy-responses] step end status=PASS duration_ms=59
+[+42.549s][I][auth][T7][no-token-in-vm] 76 needles (command tokens, Basic values, Bearer tokens)
+[+42.573s][I][auth][T7][no-token-in-vm] vm exec cmd="mkdir -p /dev/shm" exit=0 out=""
+[+43.031s][I][auth][T7][no-token-in-vm] vm exec cmd="grep -raFl -f /dev/shm/needles /etc /root /run /tmp /var /home /opt /srv /certs /usr/local/share 2>/dev/null | head -20" exit=0 out="/tmp/planted.txt"
+[+43.500s][I][auth][T7][no-token-in-vm] vm exec cmd="rm -f /tmp/planted.txt; grep -raFl -f /dev/shm/needles /etc /root /run /tmp /var /home /opt /srv /certs /usr/local/share 2>/dev/null | head -20; (env; ps -ef 2>/dev/null; cat /proc/[0-9]*/environ /proc/[0-9]*/cmdline 2>/dev/null | tr '\\0' '\\n') | grep -aF -f /dev/shm/needles | wc -l" exit=0 out="0"
+[+43.500s][I][auth][T7][no-token-in-vm] step end status=PASS duration_ms=950
+[+43.611s][I][auth][T7][no-token-in-host-argv] step end status=PASS duration_ms=111
+[+43.611s][I][auth][T7][run] leak-scan control lbctl-38c89d5b45865c0e
+[+43.611s][I][auth][T7][run] phase end status=PASS duration_ms=14405
+[+43.611s][I][auth][T7][teardown] phase start
+[+43.695s][I][auth][T7][teardown] phase end status=PASS duration_ms=84
+[+43.695s][I][auth][T7][-] experimentation end status=PASS duration_ms=14489

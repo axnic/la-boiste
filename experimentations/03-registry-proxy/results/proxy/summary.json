@@ -1,0 +1,101 @@
+{
+  "counts": {
+    "FAIL": 0,
+    "PARTIAL": 0,
+    "PASS": 13,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "T1",
+      "name": "config-parse",
+      "domain": "template",
+      "status": "PASS",
+      "duration_ms": 605
+    },
+    {
+      "id": "T2",
+      "name": "anonymous-pull",
+      "domain": "pull",
+      "status": "PASS",
+      "duration_ms": 5503
+    },
+    {
+      "id": "T3",
+      "name": "private-registry",
+      "domain": "pull",
+      "status": "PASS",
+      "duration_ms": 17532
+    },
+    {
+      "id": "T4",
+      "name": "push",
+      "domain": "push",
+      "status": "PASS",
+      "duration_ms": 1142
+    },
+    {
+      "id": "T5",
+      "name": "isolation",
+      "domain": "isolation",
+      "status": "PASS",
+      "duration_ms": 3097
+    },
+    {
+      "id": "T6",
+      "name": "no-leak",
+      "domain": "secrets",
+      "status": "PASS",
+      "duration_ms": 1319
+    },
+    {
+      "id": "T7",
+      "name": "cli-auth",
+      "domain": "auth",
+      "status": "PASS",
+      "duration_ms": 14489
+    },
+    {
+      "id": "T8",
+      "name": "footprint",
+      "domain": "footprint",
+      "status": "PASS",
+      "duration_ms": 3132
+    },
+    {
+      "id": "T9",
+      "name": "secrets-only",
+      "domain": "secrets",
+      "status": "PASS",
+      "duration_ms": 1173
+    },
+    {
+      "id": "T10",
+      "name": "mtls-proxy",
+      "domain": "auth",
+      "status": "PASS",
+      "duration_ms": 3754
+    },
+    {
+      "id": "T12",
+      "name": "podman",
+      "domain": "clients",
+      "status": "PASS",
+      "duration_ms": 12558
+    },
+    {
+      "id": "T13",
+      "name": "buildah",
+      "domain": "clients",
+      "status": "PASS",
+      "duration_ms": 27735
+    },
+    {
+      "id": "T14",
+      "name": "result-leaks",
+      "domain": "secrets",
+      "status": "PASS",
+      "duration_ms": 10
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+[+23.644s][I][push][T4][-] experimentation start name=push description="docker push in the VM, without credential: allowed for a repository that matches a glob (team/*, exact x/sticky, *); refused outside the globs, for a registry without glob, for an unconfigured registry, and DELETE is refused; each refusal makes zero upstream write, with a positive control."
+[+23.644s][I][push][T4][run] phase start
+[+23.644s][I][push][T4][run] leak-scan control lbctl-aec5cc367b5c038f
+[+23.651s][I][push][T4][seed-upstreams] step end status=PASS duration_ms=6
+[+23.652s][I][push][T4][start-proxy] proxy port=50317 configured=[all.example.com(push=[*]) push.example.com(push=[team/* x/sticky]) ro.example.com(push=[])]
+[+23.652s][I][push][T4][start-proxy] step end status=PASS duration_ms=0
+[+23.890s][I][push][T4][start-vm-dockerd] created vm name=lb-r-t4 image=docker:29.10.2-dind host_ports=[50317] duration_ms=237
+[+23.926s][I][push][T4][start-vm-dockerd] vm exec cmd="mkdir -p /etc/docker /run/lb && chmod 700 /run/lb && touch /etc/docker/daemon.json /run/lb/token && chmod 600 /etc/docker/daemon.json /run/lb/token" exit=0 out=""
+[+23.938s][I][push][T4][start-vm-dockerd] vm exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt" exit=0 out=""
+[+23.939s][I][push][T4][start-vm-dockerd] vm exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+23.941s][I][push][T4][start-vm-dockerd] vm exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+23.942s][I][push][T4][start-vm-dockerd] vm exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+24.219s][I][push][T4][start-vm-dockerd] dockerd up in vm lb-r-t4 after 277 ms
+[+24.219s][I][push][T4][start-vm-dockerd] dockerd of vm lb-r-t4 uses the proxy (gateway 172.16.0.5, port 50317)
+[+24.219s][I][push][T4][start-vm-dockerd] step end status=PASS duration_ms=567
+[+24.280s][I][push][T4][local-image] vm exec cmd="mkdir -p /tmp/root && head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - lb/local:1" exit=0 out="sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f"
+[+24.280s][I][push][T4][local-image] step end status=PASS duration_ms=60
+[+24.326s][I][push][T4][push-glob-allowed] proxy: connect host=push.example.com
+[+24.326s][I][push][T4][push-glob-allowed] proxy: connect host=push.example.com
+[+24.337s][I][push][T4][push-glob-allowed] proxy: error method=HEAD host=push.example.com path=/v2/team/app/blobs/sha256:dad1641ac3ff0687a8d1b918456b723f12cdbb12404569fe018d521cc3887778 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.337s][I][push][T4][push-glob-allowed] proxy: error method=HEAD host=push.example.com path=/v2/team/app/blobs/sha256:5bd92b79b6bab91ad02fa18ce4c7391d549babeeec2ca42ce2b095aaf4a2b428 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.338s][I][push][T4][push-glob-allowed] proxy: ok method=POST host=push.example.com path=/v2/team/app/blobs/uploads/ status=202
+[+24.338s][I][push][T4][push-glob-allowed] proxy: ok method=POST host=push.example.com path=/v2/team/app/blobs/uploads/ status=202
+[+24.339s][I][push][T4][push-glob-allowed] proxy: ok method=PUT host=push.example.com path=/v2/team/app/blobs/uploads/7b094c452b78be0064c5719e60cd2e40 status=201
+[+24.339s][I][push][T4][push-glob-allowed] proxy: ok method=PUT host=push.example.com path=/v2/team/app/blobs/uploads/3e6cda2cd061a8ff7fe3e47215dad784 status=201
+[+24.339s][I][push][T4][push-glob-allowed] proxy: error method=HEAD host=push.example.com path=/v2/team/app/manifests/v1 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.340s][I][push][T4][push-glob-allowed] proxy: ok method=PUT host=push.example.com path=/v2/team/app/manifests/v1 status=201
+[+24.342s][I][push][T4][push-glob-allowed] vm exec cmd="docker tag lb/local:1 push.example.com/team/app:v1 && docker push push.example.com/team/app:v1" exit=0 out="The push refers to repository [push.example.com/team/app]\n5bd92b79b6ba: Pushed\nv1: digest: sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f size: 402"
+[+24.379s][I][push][T4][push-glob-allowed] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' push.example.com/team/app:v1" exit=0 out="[\"lb/local@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\",\"push.example.com/team/app@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\"]"
+[+24.380s][I][push][T4][push-glob-allowed] pushed push.example.com/team/app:v1: digest sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f, upstream sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f, upstream writes 0 -> 5
+[+24.380s][I][push][T4][push-glob-allowed] step end status=PASS duration_ms=100
+[+24.396s][I][push][T4][push-glob-crosses-slash] proxy: connect host=push.example.com
+[+24.396s][I][push][T4][push-glob-crosses-slash] proxy: connect host=push.example.com
+[+24.398s][I][push][T4][push-glob-crosses-slash] proxy: ok method=HEAD host=push.example.com path=/v2/team/a/b/blobs/sha256:dad1641ac3ff0687a8d1b918456b723f12cdbb12404569fe018d521cc3887778 status=200
+[+24.399s][I][push][T4][push-glob-crosses-slash] proxy: ok method=HEAD host=push.example.com path=/v2/team/a/b/blobs/sha256:5bd92b79b6bab91ad02fa18ce4c7391d549babeeec2ca42ce2b095aaf4a2b428 status=200
+[+24.399s][I][push][T4][push-glob-crosses-slash] proxy: error method=HEAD host=push.example.com path=/v2/team/a/b/manifests/v1 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.400s][I][push][T4][push-glob-crosses-slash] proxy: ok method=PUT host=push.example.com path=/v2/team/a/b/manifests/v1 status=201
+[+24.403s][I][push][T4][push-glob-crosses-slash] vm exec cmd="docker tag lb/local:1 push.example.com/team/a/b:v1 && docker push push.example.com/team/a/b:v1" exit=0 out="The push refers to repository [push.example.com/team/a/b]\n5bd92b79b6ba: Layer already exists\nv1: digest: sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f size: 402"
+[+24.414s][I][push][T4][push-glob-crosses-slash] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' push.example.com/team/a/b:v1" exit=0 out="[\"lb/local@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\",\"push.example.com/team/a/b@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\",\"push.example.com/team/app@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\"]"
+[+24.414s][I][push][T4][push-glob-crosses-slash] pushed push.example.com/team/a/b:v1: digest sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f, upstream sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f, upstream writes 5 -> 6
+[+24.414s][I][push][T4][push-glob-crosses-slash] step end status=PASS duration_ms=33
+[+24.429s][I][push][T4][push-exact-allowed] proxy: connect host=push.example.com
+[+24.429s][I][push][T4][push-exact-allowed] proxy: connect host=push.example.com
+[+24.430s][I][push][T4][push-exact-allowed] proxy: ok method=HEAD host=push.example.com path=/v2/x/sticky/blobs/sha256:dad1641ac3ff0687a8d1b918456b723f12cdbb12404569fe018d521cc3887778 status=200
+[+24.431s][I][push][T4][push-exact-allowed] proxy: ok method=HEAD host=push.example.com path=/v2/x/sticky/blobs/sha256:5bd92b79b6bab91ad02fa18ce4c7391d549babeeec2ca42ce2b095aaf4a2b428 status=200
+[+24.431s][I][push][T4][push-exact-allowed] proxy: error method=HEAD host=push.example.com path=/v2/x/sticky/manifests/v1 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.431s][I][push][T4][push-exact-allowed] proxy: ok method=PUT host=push.example.com path=/v2/x/sticky/manifests/v1 status=201
+[+24.433s][I][push][T4][push-exact-allowed] vm exec cmd="docker tag lb/local:1 push.example.com/x/sticky:v1 && docker push push.example.com/x/sticky:v1" exit=0 out="The push refers to repository [push.example.com/x/sticky]\n5bd92b79b6ba: Layer already exists\nv1: digest: sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f size: 402"
+[+24.442s][I][push][T4][push-exact-allowed] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' push.example.com/x/sticky:v1" exit=0 out="[\"lb/local@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\",\"push.example.com/team/a/b@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\",\"push.example.com/team/app@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\",\"push.example.com/x/sticky@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\"]"
+[+24.442s][I][push][T4][push-exact-allowed] pushed push.example.com/x/sticky:v1: digest sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f, upstream sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f, upstream writes 6 -> 7
+[+24.442s][I][push][T4][push-exact-allowed] step end status=PASS duration_ms=28
+[+24.458s][I][push][T4][push-star-allowed] proxy: connect host=all.example.com
+[+24.458s][I][push][T4][push-star-allowed] proxy: connect host=all.example.com
+[+24.460s][I][push][T4][push-star-allowed] proxy: error method=HEAD host=all.example.com path=/v2/any/where/app/blobs/sha256:dad1641ac3ff0687a8d1b918456b723f12cdbb12404569fe018d521cc3887778 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.460s][I][push][T4][push-star-allowed] proxy: error method=HEAD host=all.example.com path=/v2/any/where/app/blobs/sha256:5bd92b79b6bab91ad02fa18ce4c7391d549babeeec2ca42ce2b095aaf4a2b428 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.461s][I][push][T4][push-star-allowed] proxy: ok method=POST host=all.example.com path=/v2/any/where/app/blobs/uploads/ status=202
+[+24.461s][I][push][T4][push-star-allowed] proxy: ok method=POST host=all.example.com path=/v2/any/where/app/blobs/uploads/ status=202
+[+24.461s][I][push][T4][push-star-allowed] proxy: ok method=PUT host=all.example.com path=/v2/any/where/app/blobs/uploads/f20b3eb856817c432fe6abc06af4e20e status=201
+[+24.461s][I][push][T4][push-star-allowed] proxy: ok method=PUT host=all.example.com path=/v2/any/where/app/blobs/uploads/777e2f561f9dae5c006725cdd3b548b1 status=201
+[+24.462s][I][push][T4][push-star-allowed] proxy: error method=HEAD host=all.example.com path=/v2/any/where/app/manifests/v1 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.462s][I][push][T4][push-star-allowed] proxy: ok method=PUT host=all.example.com path=/v2/any/where/app/manifests/v1 status=201
+[+24.463s][I][push][T4][push-star-allowed] vm exec cmd="docker tag lb/local:1 all.example.com/any/where/app:v1 && docker push all.example.com/any/where/app:v1" exit=0 out="The push refers to repository [all.example.com/any/where/app]\n5bd92b79b6ba: Pushed\nv1: digest: sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f size: 402"
+[+24.472s][I][push][T4][push-star-allowed] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' all.example.com/any/where/app:v1" exit=0 out="[\"all.example.com/any/where/app@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\",\"lb/local@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\",\"push.example.com/team/a/b@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\",\"push.example.com/team/app@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\",\"push.example.com/x/sticky@sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f\"]"
+[+24.473s][I][push][T4][push-star-allowed] pushed all.example.com/any/where/app:v1: digest sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f, upstream sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f, upstream writes 0 -> 5
+[+24.473s][I][push][T4][push-star-allowed] step end status=PASS duration_ms=30
+[+24.488s][I][push][T4][push-outside-glob-refused] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - push.example.com/other/app:v2" exit=0 out="sha256:1f0680fc997e37b03b5358bace6eb6caecb91a1007acae3afb84974d14eebf4b"
+[+24.496s][I][push][T4][push-outside-glob-refused] proxy: connect host=push.example.com
+[+24.496s][I][push][T4][push-outside-glob-refused] proxy: connect host=push.example.com
+[+24.498s][I][push][T4][push-outside-glob-refused] proxy: error method=HEAD host=push.example.com path=/v2/other/app/blobs/sha256:476e631759a49d5e574e713c0f973bd06de707c12d854ee3e0c699c08a0385ef status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.498s][I][push][T4][push-outside-glob-refused] proxy: error method=HEAD host=push.example.com path=/v2/other/app/blobs/sha256:c273389da73915c2ee19b198617118fe8f00592bb4cd6d708d4f9caefd558867 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.498s][I][push][T4][push-outside-glob-refused] proxy: error method=POST host=push.example.com path=/v2/other/app/blobs/uploads/ status=403 reason="push refused: the repository matches no push glob of this registry"
+[+24.498s][I][push][T4][push-outside-glob-refused] proxy: error method=POST host=push.example.com path=/v2/other/app/blobs/uploads/ status=403 reason="push refused: the repository matches no push glob of this registry"
+[+24.499s][I][push][T4][push-outside-glob-refused] vm exec cmd="docker push push.example.com/other/app:v2" exit=1 out="The push refers to repository [push.example.com/other/app]\nc273389da739: Waiting\nerror from registry: push refused: the repository matches no push glob of this registry"
+[+24.499s][I][push][T4][push-outside-glob-refused] step end status=PASS duration_ms=25
+[+24.510s][I][push][T4][push-exact-neighbours-refused] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - push.example.com/x/sticky2:v2" exit=0 out="sha256:6c26a254f4cd08026153a98ad4673f76fba7b895c509dad289a1d2f044671547"
+[+24.517s][I][push][T4][push-exact-neighbours-refused] proxy: connect host=push.example.com
+[+24.517s][I][push][T4][push-exact-neighbours-refused] proxy: connect host=push.example.com
+[+24.519s][I][push][T4][push-exact-neighbours-refused] proxy: error method=HEAD host=push.example.com path=/v2/x/sticky2/blobs/sha256:b765ae1c14b50598daf6fe86c312c1243f30617a7e843a922f2086ff56089071 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.519s][I][push][T4][push-exact-neighbours-refused] proxy: error method=HEAD host=push.example.com path=/v2/x/sticky2/blobs/sha256:e3cd4b806e98bea7c1981d410574dd283cb6f84ea5c0b677761b3e8f150b12e6 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.519s][I][push][T4][push-exact-neighbours-refused] proxy: error method=POST host=push.example.com path=/v2/x/sticky2/blobs/uploads/ status=403 reason="push refused: the repository matches no push glob of this registry"
+[+24.519s][I][push][T4][push-exact-neighbours-refused] proxy: error method=POST host=push.example.com path=/v2/x/sticky2/blobs/uploads/ status=403 reason="push refused: the repository matches no push glob of this registry"
+[+24.520s][I][push][T4][push-exact-neighbours-refused] vm exec cmd="docker push push.example.com/x/sticky2:v2" exit=1 out="The push refers to repository [push.example.com/x/sticky2]\ne3cd4b806e98: Waiting\nerror from registry: push refused: the repository matches no push glob of this registry"
+[+24.531s][I][push][T4][push-exact-neighbours-refused] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - push.example.com/x/sticky/sub:v2" exit=0 out="sha256:684381695f5ee257bbb5400760448abf5881d1d3800f4b2a75ccb1403a1990fb"
+[+24.541s][I][push][T4][push-exact-neighbours-refused] proxy: connect host=push.example.com
+[+24.541s][I][push][T4][push-exact-neighbours-refused] proxy: connect host=push.example.com
+[+24.542s][I][push][T4][push-exact-neighbours-refused] proxy: error method=HEAD host=push.example.com path=/v2/x/sticky/sub/blobs/sha256:5e6307ad112e3095fb107883df7b2ead0b0292e95a78142c0ced58b300f21175 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.542s][I][push][T4][push-exact-neighbours-refused] proxy: error method=HEAD host=push.example.com path=/v2/x/sticky/sub/blobs/sha256:047bc6ba47e0d030e8081e058efa3d30d28f529279cc9d08af548d4f1011ad67 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.543s][I][push][T4][push-exact-neighbours-refused] proxy: error method=POST host=push.example.com path=/v2/x/sticky/sub/blobs/uploads/ status=403 reason="push refused: the repository matches no push glob of this registry"
+[+24.543s][I][push][T4][push-exact-neighbours-refused] proxy: error method=POST host=push.example.com path=/v2/x/sticky/sub/blobs/uploads/ status=403 reason="push refused: the repository matches no push glob of this registry"
+[+24.544s][I][push][T4][push-exact-neighbours-refused] vm exec cmd="docker push push.example.com/x/sticky/sub:v2" exit=1 out="The push refers to repository [push.example.com/x/sticky/sub]\n047bc6ba47e0: Waiting\nerror from registry: push refused: the repository matches no push glob of this registry"
+[+24.544s][I][push][T4][push-exact-neighbours-refused] step end status=PASS duration_ms=44
+[+24.563s][I][push][T4][push-no-glob-refused] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - ro.example.com/team/app:v2" exit=0 out="sha256:86aa8c953c3e7bc14d8a24663340fa0d6ed55e87c0df1064eca1063be099c97b"
+[+24.571s][I][push][T4][push-no-glob-refused] proxy: connect host=ro.example.com
+[+24.571s][I][push][T4][push-no-glob-refused] proxy: connect host=ro.example.com
+[+24.573s][I][push][T4][push-no-glob-refused] proxy: error method=HEAD host=ro.example.com path=/v2/team/app/blobs/sha256:81f86230e6c1b7efe81cdad175286313d8414f64ad17d93aca8165c8364dea47 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.573s][I][push][T4][push-no-glob-refused] proxy: error method=HEAD host=ro.example.com path=/v2/team/app/blobs/sha256:9a72301404b76045fb70ac5177ac524b0c180496eff4808e55939167cb0aa989 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.573s][I][push][T4][push-no-glob-refused] proxy: error method=POST host=ro.example.com path=/v2/team/app/blobs/uploads/ status=403 reason="push refused: the repository matches no push glob of this registry"
+[+24.573s][I][push][T4][push-no-glob-refused] proxy: error method=POST host=ro.example.com path=/v2/team/app/blobs/uploads/ status=403 reason="push refused: the repository matches no push glob of this registry"
+[+24.574s][I][push][T4][push-no-glob-refused] vm exec cmd="docker push ro.example.com/team/app:v2" exit=1 out="The push refers to repository [ro.example.com/team/app]\n9a72301404b7: Waiting\nerror from registry: push refused: the repository matches no push glob of this registry"
+[+24.581s][I][push][T4][push-no-glob-refused] proxy: connect host=ro.example.com
+[+24.582s][I][push][T4][push-no-glob-refused] proxy: ok method=HEAD host=ro.example.com path=/v2/team/app/manifests/v1 status=200
+[+24.583s][I][push][T4][push-no-glob-refused] proxy: ok method=GET host=ro.example.com path=/v2/team/app/manifests/sha256:2e9043eea8eb4713d9f3a47b52103a5228f2885e2783a8fcfd003bd40b1eb7f6 status=200
+[+24.583s][I][push][T4][push-no-glob-refused] proxy: ok method=GET host=ro.example.com path=/v2/team/app/blobs/sha256:41750a50e786c98f532a3a5009923e52b295f549230533d9fc9ed22cac6d4855 status=200
+[+24.585s][I][push][T4][push-no-glob-refused] proxy: ok method=GET host=ro.example.com path=/v2/team/app/blobs/sha256:c9f792588e1593dd7012b9d8d18d1394c8f8983d5eddc940576d2c4e44c12beb status=200
+[+24.585s][I][push][T4][push-no-glob-refused] proxy: connect host=ro.example.com
+[+24.585s][I][push][T4][push-no-glob-refused] proxy: ok method=GET host=ro.example.com path=/v2/team/app/blobs/sha256:63746c2dd9de802a5616907f0504b8900dd6ae4d11a7cc8a16a5cb7fa025b155 status=200
+[+24.589s][I][push][T4][push-no-glob-refused] vm exec cmd="docker pull ro.example.com/team/app:v1" exit=0 out="v1: Pulling from team/app\nc9f792588e15: Pulling fs layer\n63746c2dd9de: Pulling fs layer\nc9f792588e15: Download complete\n63746c2dd9de: Download complete\nc9f792588e15: Pull complete\n63746c2dd9de: Pull complete\nDigest: sha256:2e9043eea8eb4713d9f3a47b52103a5228f2885e2783a8fcfd003bd40b1eb7f6\nStatus: Downloaded newer image for ro.example.com/team/app:v1\nro.example.com/team/app:v1"
+[+24.589s][I][push][T4][push-no-glob-refused] step end status=PASS duration_ms=45
+[+24.629s][I][push][T4][push-unconfigured-refused] vm exec cmd="head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - unconfigured.example.com/team/app:v2" exit=0 out="sha256:7322279422ead9a64e109858313cf283b2f991d121dbeb3b9c65f57be7760158"
+[+24.637s][I][push][T4][push-unconfigured-refused] proxy: connect host=unconfigured.example.com
+[+24.637s][I][push][T4][push-unconfigured-refused] proxy: connect host=unconfigured.example.com
+[+24.638s][I][push][T4][push-unconfigured-refused] proxy: error method=HEAD host=unconfigured.example.com path=/v2/team/app/blobs/sha256:a233a0c096847dced98bfff505de7c0c2aef8a9d04b8bc01f7e87a9999e1c9e9 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.638s][I][push][T4][push-unconfigured-refused] proxy: error method=HEAD host=unconfigured.example.com path=/v2/team/app/blobs/sha256:a714b93243c2a8b1f62fd57f2ca3b6f749b41b7f6067c160949d6318559b2b42 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+24.638s][I][push][T4][push-unconfigured-refused] proxy: error method=POST host=unconfigured.example.com path=/v2/team/app/blobs/uploads/ status=403 reason="push refused: this registry is not configured (anonymous pull only)"
+[+24.638s][I][push][T4][push-unconfigured-refused] proxy: error method=POST host=unconfigured.example.com path=/v2/team/app/blobs/uploads/ status=403 reason="push refused: this registry is not configured (anonymous pull only)"
+[+24.639s][I][push][T4][push-unconfigured-refused] vm exec cmd="docker push unconfigured.example.com/team/app:v2" exit=1 out="The push refers to repository [unconfigured.example.com/team/app]\na714b93243c2: Waiting\nerror from registry: push refused: this registry is not configured (anonymous pull only)"
+[+24.646s][I][push][T4][push-unconfigured-refused] proxy: connect host=unconfigured.example.com
+[+24.647s][I][push][T4][push-unconfigured-refused] proxy: ok method=HEAD host=unconfigured.example.com path=/v2/team/app/manifests/v1 status=200
+[+24.648s][I][push][T4][push-unconfigured-refused] proxy: ok method=GET host=unconfigured.example.com path=/v2/team/app/manifests/sha256:e28bc9d1c8c6d0f719f24ed083e4661928d6921541e79cda73814cd0e6b6964e status=200
+[+24.650s][I][push][T4][push-unconfigured-refused] proxy: ok method=GET host=unconfigured.example.com path=/v2/team/app/blobs/sha256:608a234d384b72d08c02f79e27de3494f9bafbf05af3ff5a6df0da2b7e27200e status=200
+[+24.652s][I][push][T4][push-unconfigured-refused] proxy: ok method=GET host=unconfigured.example.com path=/v2/team/app/blobs/sha256:9692291e6dffa6246adcc2d5ac8b32a55fbd90de68ac75eb66d3b318c1f6b3f9 status=200
+[+24.652s][I][push][T4][push-unconfigured-refused] proxy: connect host=unconfigured.example.com
+[+24.652s][I][push][T4][push-unconfigured-refused] proxy: ok method=GET host=unconfigured.example.com path=/v2/team/app/blobs/sha256:0361ae490cb859c869875ad9d80f43452e6dc0c24fe7102b87b2a2ad311cb77a status=200
+[+24.659s][I][push][T4][push-unconfigured-refused] vm exec cmd="docker pull unconfigured.example.com/team/app:v1" exit=0 out="v1: Pulling from team/app\n0361ae490cb8: Pulling fs layer\n9692291e6dff: Pulling fs layer\n9692291e6dff: Download complete\n0361ae490cb8: Download complete\n9692291e6dff: Pull complete\n0361ae490cb8: Pull complete\nDigest: sha256:e28bc9d1c8c6d0f719f24ed083e4661928d6921541e79cda73814cd0e6b6964e\nStatus: Downloaded newer image for unconfigured.example.com/team/app:v1\nunconfigured.example.com/team/app:v1"
+[+24.659s][I][push][T4][push-unconfigured-refused] step end status=PASS duration_ms=70
+[+24.676s][I][push][T4][delete-refused] proxy: connect host=push.example.com
+[+24.681s][I][push][T4][delete-refused] proxy: ok method=GET host=push.example.com path=/v2/team/app/manifests/sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f status=200
+[+24.685s][I][push][T4][delete-refused] vm exec cmd="{ printf 'GET /v2/team/app/manifests/sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f HTTP/1.1\\r\\nHost: push.example.com\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50317 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect push.example.com:443 -servername push.example.com 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 200 OK"
+[+24.688s][I][push][T4][delete-refused] proxy: connect host=push.example.com
+[+24.689s][I][push][T4][delete-refused] proxy: error method=DELETE host=push.example.com path=/v2/team/app/manifests/sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f status=403 reason="delete is never allowed"
+[+24.690s][I][push][T4][delete-refused] vm exec cmd="{ printf 'DELETE /v2/team/app/manifests/sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f HTTP/1.1\\r\\nHost: push.example.com\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50317 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect push.example.com:443 -servername push.example.com 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 403 Forbidden"
+[+24.693s][I][push][T4][delete-refused] proxy: connect host=push.example.com
+[+24.694s][I][push][T4][delete-refused] proxy: error method=DELETE host=push.example.com path=/v2/team/app/blobs/sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f status=403 reason="delete is never allowed"
+[+24.695s][I][push][T4][delete-refused] vm exec cmd="{ printf 'DELETE /v2/team/app/blobs/sha256:f505ea5f94616fb2ff0e2e9f4c7db1bede5ccee6bceaf23c73731495e6f0577f HTTP/1.1\\r\\nHost: push.example.com\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50317 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect push.example.com:443 -servername push.example.com 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 403 Forbidden"
+[+24.695s][I][push][T4][delete-refused] step end status=PASS duration_ms=36
+[+24.695s][I][push][T4][run] phase end status=PASS duration_ms=1050
+[+24.695s][I][push][T4][teardown] phase start
+[+24.787s][I][push][T4][teardown] phase end status=PASS duration_ms=91
+[+24.787s][I][push][T4][-] experimentation end status=PASS duration_ms=1142

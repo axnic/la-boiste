@@ -1,0 +1,17 @@
+{
+  "id": "T14",
+  "name": "result-leaks",
+  "domain": "secrets",
+  "description": "Runs last: no registry secret and no proxy token (nor its Proxy-Authorization value) of any experimentation of this run is in a file of the results directory; the control string that each experimentation with secrets wrote is found in its file. run.txt is read while still open, and the summaries are written after this test from the step results scanned here.",
+  "status": "PASS",
+  "start": "2026-12-18T13:29:15.435023+01:00",
+  "duration_ms": 10,
+  "steps": [
+    {
+      "name": "no-secret-in-result-files",
+      "status": "PASS",
+      "duration_ms": 10
+    }
+  ],
+  "measures": []
+}

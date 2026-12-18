@@ -1,0 +1,76 @@
+[+0.001s][I][template][T1][-] experimentation start name=config-parse description="A valid CUE template (one registry = one credential set + push globs) parses with its defaults; invalid templates give readable errors without the secret; credential sources run the expected command (fakes)."
+[+0.001s][I][template][T1][run] phase start
+[+0.003s][I][template][T1][parse-each-auth-type] registry gcp host=europe-docker.pkg.dev push=[]
+[+0.004s][I][template][T1][parse-each-auth-type] registry ghcr host=ghcr.io push=[*]
+[+0.004s][I][template][T1][parse-each-auth-type] registry hub host=docker.io push=[]
+[+0.004s][I][template][T1][parse-each-auth-type] registry lit host=lit.example.com push=[]
+[+0.004s][I][template][T1][parse-each-auth-type] registry vault host=vault.example.com:5000 push=[toto/* toto/sticky]
+[+0.004s][I][template][T1][parse-each-auth-type] step end status=PASS duration_ms=2
+[+0.004s][I][template][T1][hosts-and-push-defaults] step end status=PASS duration_ms=0
+[+0.004s][I][template][T1][no-registry-block-is-valid] step end status=PASS duration_ms=0
+[+0.004s][I][template][T1][invalid-no-auth] error for no-auth:
+[+0.004s][I][template][T1][invalid-no-auth] no-auth.cue:1: registry.a.auth: auth is required: a configured registry is one credential set (remove the entry for anonymous pull)
+[+0.004s][I][template][T1][invalid-no-auth] step end status=PASS duration_ms=0
+[+0.005s][I][template][T1][invalid-push-bool] error for push-bool:
+[+0.005s][I][template][T1][invalid-push-bool] push-bool.cue:1: registry.a.push: use a list of repository globs, for example ["team/*"]
+[+0.005s][I][template][T1][invalid-push-bool] step end status=PASS duration_ms=0
+[+0.005s][I][template][T1][invalid-push-glob] error for push-glob:
+[+0.005s][I][template][T1][invalid-push-glob] push-glob.cue: registry."a".push: invalid glob "Team/[x]": use lower-case repository path characters and "*"
+[+0.005s][I][template][T1][invalid-push-glob] step end status=PASS duration_ms=0
+[+0.006s][I][template][T1][invalid-cache] error for cache:
+[+0.006s][I][template][T1][invalid-cache] cache.cue:1: registry.a.cache: unknown field
+[+0.006s][I][template][T1][invalid-cache] step end status=PASS duration_ms=0
+[+0.006s][I][template][T1][invalid-two-auths] error for two-auths:
+[+0.006s][I][template][T1][invalid-two-auths] two-auths.cue:1: registry.a.auth: use exactly one of ghcr: {}, gcr: {}, or username with password (a string, or {from: ...} with exactly one of env or fnox: {config, profile, key})
+[+0.006s][I][template][T1][invalid-two-auths] step end status=PASS duration_ms=0
+[+0.007s][I][template][T1][invalid-two-sources] error for two-sources:
+[+0.007s][I][template][T1][invalid-two-sources] two-sources.cue:1: registry.a.auth: use exactly one of ghcr: {}, gcr: {}, or username with password (a string, or {from: ...} with exactly one of env or fnox: {config, profile, key})
+[+0.007s][I][template][T1][invalid-two-sources] step end status=PASS duration_ms=0
+[+0.007s][I][template][T1][invalid-fnox-no-key] error for fnox-no-key:
+[+0.007s][I][template][T1][invalid-fnox-no-key] fnox-no-key.cue:1: registry.a.auth.password.from.fnox.key: field is required but not present
+[+0.007s][I][template][T1][invalid-fnox-no-key] step end status=PASS duration_ms=0
+[+0.008s][I][template][T1][invalid-ghcr-host] error for ghcr-host:
+[+0.008s][I][template][T1][invalid-ghcr-host] ghcr-host.cue:1: registry.a.url: this auth sends a host token, only to its own registry: ghcr needs https://ghcr.io; gcr needs https://gcr.io, https://<zone>.gcr.io or https://<region>-docker.pkg.dev
+[+0.008s][I][template][T1][invalid-ghcr-host] step end status=PASS duration_ms=0
+[+0.008s][I][template][T1][invalid-gcr-host] error for gcr-host:
+[+0.008s][I][template][T1][invalid-gcr-host] gcr-host.cue:1: registry.a.url: this auth sends a host token, only to its own registry: ghcr needs https://ghcr.io; gcr needs https://gcr.io, https://<zone>.gcr.io or https://<region>-docker.pkg.dev
+[+0.008s][I][template][T1][invalid-gcr-host] step end status=PASS duration_ms=0
+[+0.009s][I][template][T1][invalid-duplicate-host] error for duplicate-host:
+[+0.009s][I][template][T1][invalid-duplicate-host] duplicate-host.cue: registry."b".url: same registry host "docker.io" as registry "a": one host has one credential set; remove one
+[+0.009s][I][template][T1][invalid-duplicate-host] step end status=PASS duration_ms=0
+[+0.009s][I][template][T1][invalid-name] error for name:
+[+0.009s][I][template][T1][invalid-name] name.cue: registry."../x": invalid name: use lower-case letters and digits, separated by ".", "_" or "-" (64 at most, no "/")
+[+0.009s][I][template][T1][invalid-name] step end status=PASS duration_ms=0
+[+0.010s][I][template][T1][invalid-url-password] error for url-password:
+[+0.010s][I][template][T1][invalid-url-password] url-password.cue: registry."a".url: want https://host[:port] only: no user, path or query (put credentials in auth)
+[+0.010s][I][template][T1][invalid-url-password] step end status=PASS duration_ms=0
+[+0.010s][I][template][T1][invalid-url-http] error for url-http:
+[+0.010s][I][template][T1][invalid-url-http] url-http.cue: registry."a".url: want https://host[:port]
+[+0.010s][I][template][T1][invalid-url-http] step end status=PASS duration_ms=0
+[+0.010s][I][template][T1][invalid-typo] error for typo:
+[+0.010s][I][template][T1][invalid-typo] typo.cue:1: registry.a.autth: unknown field
+[+0.010s][I][template][T1][invalid-typo] step end status=PASS duration_ms=0
+[+0.010s][I][template][T1][invalid-literal-conflict] error for literal-conflict:
+[+0.010s][I][template][T1][invalid-literal-conflict] literal-conflict.cue:1: registry.a.auth: use exactly one of ghcr: {}, gcr: {}, or username with password (a string, or {from: ...} with exactly one of env or fnox: {config, profile, key})
+[+0.010s][I][template][T1][invalid-literal-conflict] step end status=PASS duration_ms=0
+[+0.011s][I][template][T1][invalid-literal-with-ghcr] error for literal-with-ghcr:
+[+0.011s][I][template][T1][invalid-literal-with-ghcr] literal-with-ghcr.cue:1: registry.a.auth: use exactly one of ghcr: {}, gcr: {}, or username with password (a string, or {from: ...} with exactly one of env or fnox: {config, profile, key})
+[+0.011s][I][template][T1][invalid-literal-with-ghcr] step end status=PASS duration_ms=0
+[+0.011s][I][template][T1][invalid-literal-misplaced] error for literal-misplaced:
+[+0.011s][I][template][T1][invalid-literal-misplaced] literal-misplaced.cue:1: registry.a.password: unknown field
+[+0.011s][I][template][T1][invalid-literal-misplaced] step end status=PASS duration_ms=0
+[+0.011s][I][template][T1][literal-password-never-prints] step end status=PASS duration_ms=0
+[+0.011s][I][template][T1][secret-env-missing] missing env gives: registry "hub": environment variable LB_T1_UNSET_TOKEN is not set
+[+0.011s][I][template][T1][secret-env-missing] step end status=PASS duration_ms=0
+[+0.011s][I][template][T1][fake-clis] step end status=PASS duration_ms=0
+[+0.605s][I][template][T1][cli-sources-resolve] gh auth token --hostname github.com
+[+0.605s][I][template][T1][cli-sources-resolve] gcloud auth print-access-token
+[+0.605s][I][template][T1][cli-sources-resolve] fnox --config /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-r-cli-681180839/fnox.toml --profile base,ci --non-interactive --no-daemon get -- REGISTRY_TOKEN
+[+0.605s][I][template][T1][cli-sources-resolve] resolved host=cli.example.com user=ci renewable=true
+[+0.605s][I][template][T1][cli-sources-resolve] resolved host=europe-docker.pkg.dev user=oauth2accesstoken renewable=true
+[+0.605s][I][template][T1][cli-sources-resolve] resolved host=ghcr.io user=x-access-token renewable=true
+[+0.605s][I][template][T1][cli-sources-resolve] step end status=PASS duration_ms=593
+[+0.605s][I][template][T1][run] phase end status=PASS duration_ms=603
+[+0.605s][I][template][T1][teardown] phase start
+[+0.606s][I][template][T1][teardown] phase end status=PASS duration_ms=1
+[+0.606s][I][template][T1][-] experimentation end status=PASS duration_ms=605

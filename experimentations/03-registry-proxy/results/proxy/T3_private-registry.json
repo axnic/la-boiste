@@ -1,0 +1,52 @@
+{
+  "id": "T3",
+  "name": "private-registry",
+  "domain": "pull",
+  "description": "A local private registry (CNCF distribution registry:3 with htpasswd, in another VM, published on host loopback) is configured as registry.example.com: `docker pull registry.example.com/team/app` works in the VM with no registry credential and no docker login, with the upstream digest; the VM has no direct route to the registry.",
+  "status": "PASS",
+  "start": "2026-12-18T13:27:49.495068+01:00",
+  "duration_ms": 17532,
+  "steps": [
+    {
+      "name": "start-private-registry",
+      "status": "PASS",
+      "duration_ms": 502
+    },
+    {
+      "name": "seed-team-app",
+      "status": "PASS",
+      "duration_ms": 14919
+    },
+    {
+      "name": "registry-is-private",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "start-proxy",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "start-vm-dockerd",
+      "status": "PASS",
+      "duration_ms": 768
+    },
+    {
+      "name": "docker-pull-private",
+      "status": "PASS",
+      "duration_ms": 616
+    },
+    {
+      "name": "no-registry-credential-in-vm",
+      "status": "PASS",
+      "duration_ms": 20
+    },
+    {
+      "name": "no-direct-route-to-registry",
+      "status": "PASS",
+      "duration_ms": 2
+    }
+  ],
+  "measures": []
+}

@@ -1,0 +1,74 @@
+[+48.002s][I][auth][T10][-] experimentation start name=mtls-proxy description="dockerd with an https:// proxy that requires a client certificate (PASS = observation confirmed). The claim \"dockerd cannot authenticate\" is FALSE with the containerd image store: daemon.json alone gives no certificate and certs.d/<proxy address> is not used, but the certs.d certificate of a registry is presented to the proxy, and certs.d/_default is presented for any registry. Control: the same proxy without the requirement works."
+[+48.002s][I][auth][T10][run] phase start
+[+48.005s][I][auth][T10][start-proxy-and-tls-fronts] step end status=PASS duration_ms=2
+[+48.238s][I][auth][T10][start-vm-dockerd] created vm name=lb-r-t10 image=docker:29.10.2-dind host_ports=[50640 50641 50642] duration_ms=233
+[+48.274s][I][auth][T10][start-vm-dockerd] vm exec cmd="mkdir -p /etc/docker /run/lb && chmod 700 /run/lb && touch /etc/docker/daemon.json /run/lb/token && chmod 600 /etc/docker/daemon.json /run/lb/token" exit=0 out=""
+[+48.287s][I][auth][T10][start-vm-dockerd] vm exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt" exit=0 out=""
+[+48.289s][I][auth][T10][start-vm-dockerd] vm exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+48.290s][I][auth][T10][start-vm-dockerd] vm exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+48.291s][I][auth][T10][start-vm-dockerd] vm exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+48.554s][I][auth][T10][start-vm-dockerd] dockerd up in vm lb-r-t10 after 262 ms
+[+48.554s][I][auth][T10][start-vm-dockerd] dockerd of vm lb-r-t10 uses the proxy (gateway 172.16.0.5, port 50640)
+[+48.554s][I][auth][T10][start-vm-dockerd] step end status=PASS duration_ms=549
+[+48.589s][I][auth][T10][control-https-proxy-without-client-cert] vm exec cmd="cat /usr/local/share/ca-certificates/lb-front.crt >> /etc/ssl/certs/ca-certificates.crt" exit=0 out=""
+[+48.797s][I][auth][T10][control-https-proxy-without-client-cert] vm exec cmd="p=$(cat /var/run/docker.pid); kill $p; for i in $(seq 100); do kill -0 $p 2>/dev/null || exit 0; sleep 0.2; done; exit 1" exit=0 out=""
+[+48.831s][I][auth][T10][control-https-proxy-without-client-cert] vm exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+48.838s][I][auth][T10][control-https-proxy-without-client-cert] vm exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+48.846s][I][auth][T10][control-https-proxy-without-client-cert] vm exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+49.905s][I][auth][T10][control-https-proxy-without-client-cert] dockerd up in vm lb-r-t10 after 1059 ms
+[+49.956s][I][auth][T10][control-https-proxy-without-client-cert] proxy: connect host=open.example.com
+[+49.958s][I][auth][T10][control-https-proxy-without-client-cert] proxy: ok method=HEAD host=open.example.com path=/v2/team/app/manifests/v1 status=200
+[+49.959s][I][auth][T10][control-https-proxy-without-client-cert] proxy: ok method=GET host=open.example.com path=/v2/team/app/manifests/sha256:f181d88eb3aea1e806122f24dd0a6eae7b40fc9f65bd1a55c33d45c080c5e050 status=200
+[+49.960s][I][auth][T10][control-https-proxy-without-client-cert] proxy: ok method=GET host=open.example.com path=/v2/team/app/blobs/sha256:4071c28070ee783f6932dd3a912d79f94169919ff59f9cbabf133db047cf0538 status=200
+[+49.962s][I][auth][T10][control-https-proxy-without-client-cert] proxy: ok method=GET host=open.example.com path=/v2/team/app/blobs/sha256:5ed62756b21c57cdf25a0e1770b98d1391c3a43f75341621ea503147e6f51664 status=200
+[+49.964s][I][auth][T10][control-https-proxy-without-client-cert] proxy: ok method=GET host=open.example.com path=/v2/team/app/blobs/sha256:7b3a71cd633bdc8b6864b3430a158e5f4ceeee0de651bcf2af3d01bc48395c77 status=200
+[+49.968s][I][auth][T10][control-https-proxy-without-client-cert] proxy: connect host=open.example.com
+[+49.971s][I][auth][T10][control-https-proxy-without-client-cert] vm exec cmd="docker pull open.example.com/team/app:v1" exit=0 out="v1: Pulling from team/app\n7b3a71cd633b: Pulling fs layer\n5ed62756b21c: Pulling fs layer\n5ed62756b21c: Download complete\n7b3a71cd633b: Download complete\n5ed62756b21c: Pull complete\n7b3a71cd633b: Pull complete\nDigest: sha256:f181d88eb3aea1e806122f24dd0a6eae7b40fc9f65bd1a55c33d45c080c5e050\nStatus: Downloaded newer image for open.example.com/team/app:v1\nopen.example.com/team/app:v1"
+[+49.971s][I][auth][T10][control-https-proxy-without-client-cert] step end status=PASS duration_ms=1416
+[+50.200s][I][auth][T10][client-cert-required-no-daemon-setting-fails] vm exec cmd="p=$(cat /var/run/docker.pid); kill $p; for i in $(seq 100); do kill -0 $p 2>/dev/null || exit 0; sleep 0.2; done; exit 1" exit=0 out=""
+[+50.230s][I][auth][T10][client-cert-required-no-daemon-setting-fails] vm exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+50.236s][I][auth][T10][client-cert-required-no-daemon-setting-fails] vm exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+50.243s][I][auth][T10][client-cert-required-no-daemon-setting-fails] vm exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+51.331s][I][auth][T10][client-cert-required-no-daemon-setting-fails] dockerd up in vm lb-r-t10 after 1087 ms
+[+51.382s][I][auth][T10][client-cert-required-no-daemon-setting-fails] vm exec cmd="docker rmi -f none.example.com/team/app:v1 >/dev/null 2>&1; docker pull none.example.com/team/app:v1" exit=1 out="Error response from daemon: failed to resolve reference \"none.example.com/team/app:v1\": failed to do request: Head \"https://none.example.com/v2/team/app/manifests/v1\": remote error: tls: certificate required"
+[+51.382s][I][auth][T10][client-cert-required-no-daemon-setting-fails] pull none.example.com: ok=false client certificates=[] handshake errors=[tls: client didn't provide a certificate]
+[+51.382s][I][auth][T10][client-cert-required-no-daemon-setting-fails] step end status=PASS duration_ms=1411
+[+51.384s][I][auth][T10][certs.d-of-proxy-address-not-presented] vm exec cmd="rm -rf /etc/docker/certs.d && mkdir -p /etc/docker/certs.d/172.16.0.5:50642" exit=0 out=""
+[+51.400s][I][auth][T10][certs.d-of-proxy-address-not-presented] vm exec cmd="docker rmi -f proxydir.example.com/team/app:v1 >/dev/null 2>&1; docker pull proxydir.example.com/team/app:v1" exit=1 out="Error response from daemon: failed to resolve reference \"proxydir.example.com/team/app:v1\": failed to do request: Head \"https://proxydir.example.com/v2/team/app/manifests/v1\": remote error: tls: certificate required"
+[+51.400s][I][auth][T10][certs.d-of-proxy-address-not-presented] pull proxydir.example.com: ok=false client certificates=[] handshake errors=[tls: client didn't provide a certificate]
+[+51.400s][I][auth][T10][certs.d-of-proxy-address-not-presented] step end status=PASS duration_ms=18
+[+51.419s][I][auth][T10][certs.d-of-a-registry-is-presented-to-the-proxy] vm exec cmd="rm -rf /etc/docker/certs.d && mkdir -p /etc/docker/certs.d/perreg.example.com" exit=0 out=""
+[+51.435s][I][auth][T10][certs.d-of-a-registry-is-presented-to-the-proxy] proxy: connect host=perreg.example.com
+[+51.436s][I][auth][T10][certs.d-of-a-registry-is-presented-to-the-proxy] proxy: ok method=HEAD host=perreg.example.com path=/v2/team/app/manifests/v1 status=200
+[+51.440s][I][auth][T10][certs.d-of-a-registry-is-presented-to-the-proxy] vm exec cmd="docker rmi -f perreg.example.com/team/app:v1 >/dev/null 2>&1; docker pull perreg.example.com/team/app:v1" exit=0 out="v1: Pulling from team/app\nDigest: sha256:f181d88eb3aea1e806122f24dd0a6eae7b40fc9f65bd1a55c33d45c080c5e050\nStatus: Downloaded newer image for perreg.example.com/team/app:v1\nperreg.example.com/team/app:v1"
+[+51.440s][I][auth][T10][certs.d-of-a-registry-is-presented-to-the-proxy] pull perreg.example.com: ok=true client certificates=[lb-test-client] handshake errors=[]
+[+51.440s][I][auth][T10][certs.d-of-a-registry-is-presented-to-the-proxy] step end status=PASS duration_ms=39
+[+51.456s][I][auth][T10][certs.d-covers-that-registry-only] vm exec cmd="docker rmi -f other.example.com/team/app:v1 >/dev/null 2>&1; docker pull other.example.com/team/app:v1" exit=1 out="Error response from daemon: failed to resolve reference \"other.example.com/team/app:v1\": failed to do request: Head \"https://other.example.com/v2/team/app/manifests/v1\": remote error: tls: certificate required"
+[+51.456s][I][auth][T10][certs.d-covers-that-registry-only] pull other.example.com: ok=false client certificates=[] handshake errors=[tls: client didn't provide a certificate]
+[+51.456s][I][auth][T10][certs.d-covers-that-registry-only] step end status=PASS duration_ms=15
+[+51.489s][I][auth][T10][certs.d-docker.io-is-presented-for-docker-hub] vm exec cmd="rm -rf /etc/docker/certs.d && mkdir -p /etc/docker/certs.d/docker.io" exit=0 out=""
+[+51.505s][I][auth][T10][certs.d-docker.io-is-presented-for-docker-hub] proxy: connect host=docker.io
+[+51.506s][I][auth][T10][certs.d-docker.io-is-presented-for-docker-hub] proxy: ok method=HEAD host=docker.io path=/v2/team/app/manifests/v1 status=200
+[+51.509s][I][auth][T10][certs.d-docker.io-is-presented-for-docker-hub] vm exec cmd="docker rmi -f docker.io/team/app:v1 >/dev/null 2>&1; docker pull docker.io/team/app:v1" exit=0 out="v1: Pulling from team/app\nDigest: sha256:f181d88eb3aea1e806122f24dd0a6eae7b40fc9f65bd1a55c33d45c080c5e050\nStatus: Downloaded newer image for team/app:v1\ndocker.io/team/app:v1"
+[+51.509s][I][auth][T10][certs.d-docker.io-is-presented-for-docker-hub] pull docker.io: ok=true client certificates=[lb-test-client] handshake errors=[]
+[+51.509s][I][auth][T10][certs.d-docker.io-is-presented-for-docker-hub] step end status=PASS duration_ms=53
+[+51.511s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] vm exec cmd="rm -rf /etc/docker/certs.d && mkdir -p /etc/docker/certs.d/_default" exit=0 out=""
+[+51.527s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] proxy: connect host=fallback.example.com
+[+51.528s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] proxy: ok method=HEAD host=fallback.example.com path=/v2/team/app/manifests/v1 status=200
+[+51.537s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] vm exec cmd="docker rmi -f fallback.example.com/team/app:v1 >/dev/null 2>&1; docker pull fallback.example.com/team/app:v1" exit=0 out="v1: Pulling from team/app\nDigest: sha256:f181d88eb3aea1e806122f24dd0a6eae7b40fc9f65bd1a55c33d45c080c5e050\nStatus: Downloaded newer image for fallback.example.com/team/app:v1\nfallback.example.com/team/app:v1"
+[+51.537s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] pull fallback.example.com: ok=true client certificates=[lb-test-client] handshake errors=[]
+[+51.582s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] proxy: connect host=another.example.org
+[+51.583s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] proxy: ok method=HEAD host=another.example.org path=/v2/team/app/manifests/v1 status=200
+[+51.586s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] vm exec cmd="docker rmi -f another.example.org/team/app:v1 >/dev/null 2>&1; docker pull another.example.org/team/app:v1" exit=0 out="v1: Pulling from team/app\nDigest: sha256:f181d88eb3aea1e806122f24dd0a6eae7b40fc9f65bd1a55c33d45c080c5e050\nStatus: Downloaded newer image for another.example.org/team/app:v1\nanother.example.org/team/app:v1"
+[+51.586s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] pull another.example.org: ok=true client certificates=[lb-test-client] handshake errors=[]
+[+51.600s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] proxy: connect host=docker.io
+[+51.602s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] proxy: ok method=HEAD host=docker.io path=/v2/team/app/manifests/v1 status=200
+[+51.605s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] vm exec cmd="docker rmi -f docker.io/team/app:v1 >/dev/null 2>&1; docker pull docker.io/team/app:v1" exit=0 out="v1: Pulling from team/app\nDigest: sha256:f181d88eb3aea1e806122f24dd0a6eae7b40fc9f65bd1a55c33d45c080c5e050\nStatus: Downloaded newer image for team/app:v1\ndocker.io/team/app:v1"
+[+51.605s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] pull docker.io: ok=true client certificates=[lb-test-client] handshake errors=[]
+[+51.605s][I][auth][T10][certs.d-_default-is-presented-for-any-registry] step end status=PASS duration_ms=96
+[+51.661s][I][auth][T10][record-image-store] vm exec cmd="docker info -f '{{.Driver}} {{.DriverStatus}}'" exit=0 out="overlayfs [[driver-type io.containerd.snapshotter.v1]]"
+[+51.661s][I][auth][T10][record-image-store] step end status=PASS duration_ms=56
+[+51.661s][I][auth][T10][run] phase end status=PASS duration_ms=3659
+[+51.661s][I][auth][T10][teardown] phase start
+[+51.756s][I][auth][T10][teardown] phase end status=PASS duration_ms=94
+[+51.756s][I][auth][T10][-] experimentation end status=PASS duration_ms=3754

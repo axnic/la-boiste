@@ -1,0 +1,132 @@
+{
+  "id": "T1",
+  "name": "config-parse",
+  "domain": "template",
+  "description": "A valid CUE template (one registry = one credential set + push globs) parses with its defaults; invalid templates give readable errors without the secret; credential sources run the expected command (fakes).",
+  "status": "PASS",
+  "start": "2026-12-18T13:27:43.384401+01:00",
+  "duration_ms": 605,
+  "steps": [
+    {
+      "name": "parse-each-auth-type",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "hosts-and-push-defaults",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "no-registry-block-is-valid",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-no-auth",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-push-bool",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-push-glob",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-cache",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-two-auths",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-two-sources",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-fnox-no-key",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-ghcr-host",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-gcr-host",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-duplicate-host",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-name",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-url-password",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-url-http",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-typo",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-literal-conflict",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-literal-with-ghcr",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "invalid-literal-misplaced",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "literal-password-never-prints",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "secret-env-missing",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "fake-clis",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "cli-sources-resolve",
+      "status": "PASS",
+      "duration_ms": 593
+    }
+  ],
+  "measures": []
+}

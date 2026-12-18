@@ -1,0 +1,67 @@
+{
+  "id": "T12",
+  "name": "podman",
+  "domain": "clients",
+  "description": "podman (quay.io/podman/stable) in a VM whose only egress is the proxy, with the proxy URL and token in containers.conf [engine] env and the CA in the system trust: anonymous pull of alpine from Docker Hub (same digest), no proxy variable nor token in the environment of `podman run` and `podman build` RUN with [containers] http_proxy = false (positive control without it), pull from a configured registry with no registry credential in the VM, a push inside the glob arrives upstream with the same digest, a push outside is refused with zero upstream write, and the same proxy URL without the token fails (407).",
+  "status": "PASS",
+  "start": "2026-12-18T13:28:35.140079+01:00",
+  "duration_ms": 12558,
+  "steps": [
+    {
+      "name": "seed-upstream-and-hub-digest",
+      "status": "PASS",
+      "duration_ms": 345
+    },
+    {
+      "name": "start-proxy",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "start-vm-podman",
+      "status": "PASS",
+      "duration_ms": 1222
+    },
+    {
+      "name": "pull-alpine-anonymous",
+      "status": "PASS",
+      "duration_ms": 1486
+    },
+    {
+      "name": "pull-configured-registry",
+      "status": "PASS",
+      "duration_ms": 417
+    },
+    {
+      "name": "control-proxy-env-seen-without-setting",
+      "status": "PASS",
+      "duration_ms": 3625
+    },
+    {
+      "name": "no-proxy-env-in-containers",
+      "status": "PASS",
+      "duration_ms": 3916
+    },
+    {
+      "name": "push-inside-glob",
+      "status": "PASS",
+      "duration_ms": 413
+    },
+    {
+      "name": "push-outside-glob-refused",
+      "status": "PASS",
+      "duration_ms": 317
+    },
+    {
+      "name": "proxy-without-token-fails",
+      "status": "PASS",
+      "duration_ms": 488
+    },
+    {
+      "name": "no-credential-in-vm",
+      "status": "PASS",
+      "duration_ms": 86
+    }
+  ],
+  "measures": []
+}

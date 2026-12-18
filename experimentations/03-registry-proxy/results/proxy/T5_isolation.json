@@ -1,0 +1,72 @@
+{
+  "id": "T5",
+  "name": "isolation",
+  "domain": "isolation",
+  "description": "The VM cannot reach a registry directly (with a control VM that can); the proxy answers 407 without the proxy token, refuses non-/v2 paths, plain HTTP and ports other than 443, and refuses an unconfigured registry at a private, loopback or link-local address (also as NAT64 or 6to4); a public pull works as control.",
+  "status": "PASS",
+  "start": "2026-12-18T13:28:08.170994+01:00",
+  "duration_ms": 3097,
+  "steps": [
+    {
+      "name": "host-controls",
+      "status": "PASS",
+      "duration_ms": 87
+    },
+    {
+      "name": "start-proxy",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "start-vm-dockerd",
+      "status": "PASS",
+      "duration_ms": 685
+    },
+    {
+      "name": "direct-registry-blocked",
+      "status": "PASS",
+      "duration_ms": 33
+    },
+    {
+      "name": "control-vm-with-rule-reaches-host-port",
+      "status": "PASS",
+      "duration_ms": 305
+    },
+    {
+      "name": "proxy-without-token-407",
+      "status": "PASS",
+      "duration_ms": 34
+    },
+    {
+      "name": "proxy-wrong-token-407",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "non-v2-paths-refused",
+      "status": "PASS",
+      "duration_ms": 40
+    },
+    {
+      "name": "other-ports-and-plain-http-refused",
+      "status": "PASS",
+      "duration_ms": 24
+    },
+    {
+      "name": "private-addresses-refused",
+      "status": "PASS",
+      "duration_ms": 65
+    },
+    {
+      "name": "loopback-names-refused-host-client",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "public-pull-control",
+      "status": "PASS",
+      "duration_ms": 1628
+    }
+  ],
+  "measures": []
+}

@@ -1,0 +1,111 @@
+[+24.788s][I][isolation][T5][-] experimentation start name=isolation description="The VM cannot reach a registry directly (with a control VM that can); the proxy answers 407 without the proxy token, refuses non-/v2 paths, plain HTTP and ports other than 443, and refuses an unconfigured registry at a private, loopback or link-local address (also as NAT64 or 6to4); a public pull works as control."
+[+24.788s][I][isolation][T5][run] phase start
+[+24.875s][I][isolation][T5][host-controls] registry-1.docker.io is 3.230.226.18, reachable from the host; local registry on 127.0.0.1:50382
+[+24.875s][I][isolation][T5][host-controls] step end status=PASS duration_ms=87
+[+24.875s][I][isolation][T5][start-proxy] proxy port=50384 configured=[]
+[+24.875s][I][isolation][T5][start-proxy] step end status=PASS duration_ms=0
+[+25.122s][I][isolation][T5][start-vm-dockerd] created vm name=lb-r-t5 image=docker:29.10.2-dind host_ports=[50384] duration_ms=246
+[+25.152s][I][isolation][T5][start-vm-dockerd] vm exec cmd="mkdir -p /etc/docker /run/lb && chmod 700 /run/lb && touch /etc/docker/daemon.json /run/lb/token && chmod 600 /etc/docker/daemon.json /run/lb/token" exit=0 out=""
+[+25.164s][I][isolation][T5][start-vm-dockerd] vm exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt" exit=0 out=""
+[+25.165s][I][isolation][T5][start-vm-dockerd] vm exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+25.167s][I][isolation][T5][start-vm-dockerd] vm exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+25.168s][I][isolation][T5][start-vm-dockerd] vm exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+25.561s][I][isolation][T5][start-vm-dockerd] dockerd up in vm lb-r-t5 after 392 ms
+[+25.561s][I][isolation][T5][start-vm-dockerd] dockerd of vm lb-r-t5 uses the proxy (gateway 172.16.0.5, port 50384)
+[+25.561s][I][isolation][T5][start-vm-dockerd] step end status=PASS duration_ms=685
+[+25.589s][I][isolation][T5][direct-registry-blocked] vm exec cmd="nc -z -w 5 172.16.0.5 50384" exit=0 out=""
+[+25.591s][I][isolation][T5][direct-registry-blocked] vm exec cmd="nslookup registry-1.docker.io" exit=1 out="Server:\t\t172.16.0.5\nAddress:\t172.16.0.5:53\n\n** server can't find registry-1.docker.io: NXDOMAIN\n\n** server can't find registry-1.docker.io: NXDOMAIN"
+[+25.593s][I][isolation][T5][direct-registry-blocked] vm exec cmd="nc -z -w 5 3.230.226.18 443" exit=1 out=""
+[+25.594s][I][isolation][T5][direct-registry-blocked] vm exec cmd="nc -z -w 5 172.16.0.5 50382" exit=1 out=""
+[+25.594s][I][isolation][T5][direct-registry-blocked] step end status=PASS duration_ms=33
+[+25.862s][I][isolation][T5][control-vm-with-rule-reaches-host-port] created vm name=lb-r-t5ctl image=docker:29.10.2-dind host_ports=[50382] duration_ms=268
+[+25.900s][I][isolation][T5][control-vm-with-rule-reaches-host-port] vm exec cmd="nc -z -w 5 172.16.0.9 50382" exit=0 out=""
+[+25.900s][I][isolation][T5][control-vm-with-rule-reaches-host-port] step end status=PASS duration_ms=305
+[+25.930s][I][isolation][T5][proxy-without-token-407] proxy: refuse proxy method=CONNECT target=registry-1.docker.io:443 status=407 reason="proxy token required"
+[+25.930s][I][isolation][T5][proxy-without-token-407] vm exec cmd="nc -w 5 172.16.0.5 50384 < /run/lb/req | head -n 1" exit=0 out="HTTP/1.1 407 Proxy Authentication Required"
+[+25.934s][I][isolation][T5][proxy-without-token-407] proxy: connect host=docker.io
+[+25.934s][I][isolation][T5][proxy-without-token-407] vm exec cmd="nc -w 5 172.16.0.5 50384 < /run/lb/req | head -n 1" exit=0 out="HTTP/1.1 200 Connection established"
+[+25.934s][I][isolation][T5][proxy-without-token-407] step end status=PASS duration_ms=34
+[+25.937s][I][isolation][T5][proxy-wrong-token-407] proxy: refuse proxy method=CONNECT target=registry-1.docker.io:443 status=407 reason="proxy token required"
+[+25.937s][I][isolation][T5][proxy-wrong-token-407] vm exec cmd="nc -w 5 172.16.0.5 50384 < /run/lb/req | head -n 1" exit=0 out="HTTP/1.1 407 Proxy Authentication Required"
+[+25.937s][I][isolation][T5][proxy-wrong-token-407] step end status=PASS duration_ms=2
+[+25.945s][I][isolation][T5][non-v2-paths-refused] proxy: connect host=docker.io
+[+25.947s][I][isolation][T5][non-v2-paths-refused] proxy: ok method=GET host=docker.io path=/v2/ status=200
+[+25.948s][I][isolation][T5][non-v2-paths-refused] vm exec cmd="{ printf 'GET /v2/ HTTP/1.1\\r\\nHost: registry-1.docker.io\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50384 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect registry-1.docker.io:443 -servername registry-1.docker.io 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 200 OK"
+[+25.952s][I][isolation][T5][non-v2-paths-refused] proxy: connect host=docker.io
+[+25.953s][I][isolation][T5][non-v2-paths-refused] proxy: error method=GET host=docker.io path=/ status=404 reason="only the registry API (/v2/<repository>/manifests|blobs|tags|referrers) is served"
+[+25.954s][I][isolation][T5][non-v2-paths-refused] vm exec cmd="{ printf 'GET / HTTP/1.1\\r\\nHost: registry-1.docker.io\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50384 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect registry-1.docker.io:443 -servername registry-1.docker.io 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 404 Not Found"
+[+25.958s][I][isolation][T5][non-v2-paths-refused] proxy: connect host=docker.io
+[+25.959s][I][isolation][T5][non-v2-paths-refused] proxy: error method=GET host=docker.io path=/token status=404 reason="only the registry API (/v2/<repository>/manifests|blobs|tags|referrers) is served"
+[+25.959s][I][isolation][T5][non-v2-paths-refused] vm exec cmd="{ printf 'GET /token?scope=repository:library/alpine:pull HTTP/1.1\\r\\nHost: registry-1.docker.io\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50384 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect registry-1.docker.io:443 -servername registry-1.docker.io 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 404 Not Found"
+[+25.963s][I][isolation][T5][non-v2-paths-refused] proxy: connect host=docker.io
+[+25.964s][I][isolation][T5][non-v2-paths-refused] proxy: error method=GET host=docker.io path=/v2/_catalog status=404 reason="only the registry API (/v2/<repository>/manifests|blobs|tags|referrers) is served"
+[+25.965s][I][isolation][T5][non-v2-paths-refused] vm exec cmd="{ printf 'GET /v2/_catalog HTTP/1.1\\r\\nHost: registry-1.docker.io\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50384 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect registry-1.docker.io:443 -servername registry-1.docker.io 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 404 Not Found"
+[+25.969s][I][isolation][T5][non-v2-paths-refused] proxy: connect host=docker.io
+[+25.970s][I][isolation][T5][non-v2-paths-refused] proxy: error method=GET host=docker.io path=/v2/library/../x/manifests/latest status=404 reason="only the registry API (/v2/<repository>/manifests|blobs|tags|referrers) is served"
+[+25.971s][I][isolation][T5][non-v2-paths-refused] vm exec cmd="{ printf 'GET /v2/library/../x/manifests/latest HTTP/1.1\\r\\nHost: registry-1.docker.io\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50384 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect registry-1.docker.io:443 -servername registry-1.docker.io 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 404 Not Found"
+[+25.975s][I][isolation][T5][non-v2-paths-refused] proxy: connect host=docker.io
+[+25.977s][I][isolation][T5][non-v2-paths-refused] proxy: error method=GET host=docker.io path=/v2/library/0.000000e+000.000000e+00/x/manifests/latest status=404 reason="only the registry API (/v2/<repository>/manifests|blobs|tags|referrers) is served"
+[+25.978s][I][isolation][T5][non-v2-paths-refused] vm exec cmd="{ printf 'GET /v2/library/%2e%2e/x/manifests/latest HTTP/1.1\\r\\nHost: registry-1.docker.io\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50384 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect registry-1.docker.io:443 -servername registry-1.docker.io 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 404 Not Found\r\nsh: invalid number ''\nsh: invalid number ''"
+[+25.978s][I][isolation][T5][non-v2-paths-refused] step end status=PASS duration_ms=40
+[+25.992s][I][isolation][T5][other-ports-and-plain-http-refused] proxy: refuse proxy method=CONNECT target=registry-1.docker.io:80 status=403 reason="only port 443, or the port of a configured registry, is allowed"
+[+25.992s][I][isolation][T5][other-ports-and-plain-http-refused] vm exec cmd="nc -w 5 172.16.0.5 50384 < /run/lb/req | head -n 1" exit=0 out="HTTP/1.1 403 Forbidden"
+[+25.995s][I][isolation][T5][other-ports-and-plain-http-refused] proxy: refuse proxy method=CONNECT target=registry-1.docker.io:22 status=403 reason="only port 443, or the port of a configured registry, is allowed"
+[+25.995s][I][isolation][T5][other-ports-and-plain-http-refused] vm exec cmd="nc -w 5 172.16.0.5 50384 < /run/lb/req | head -n 1" exit=0 out="HTTP/1.1 403 Forbidden"
+[+25.997s][I][isolation][T5][other-ports-and-plain-http-refused] proxy: refuse proxy method=CONNECT target=registry-1.docker.io:5000 status=403 reason="only port 443, or the port of a configured registry, is allowed"
+[+25.998s][I][isolation][T5][other-ports-and-plain-http-refused] vm exec cmd="nc -w 5 172.16.0.5 50384 < /run/lb/req | head -n 1" exit=0 out="HTTP/1.1 403 Forbidden"
+[+26.002s][I][isolation][T5][other-ports-and-plain-http-refused] proxy: refuse proxy method=GET target=registry-1.docker.io status=403 reason="only HTTPS to registries (CONNECT) is allowed"
+[+26.002s][I][isolation][T5][other-ports-and-plain-http-refused] vm exec cmd="nc -w 5 172.16.0.5 50384 < /run/lb/req | head -n 1" exit=0 out="HTTP/1.1 403 Forbidden"
+[+26.002s][I][isolation][T5][other-ports-and-plain-http-refused] step end status=PASS duration_ms=24
+[+26.018s][I][isolation][T5][private-addresses-refused] proxy: connect host=10.0.2.2
+[+26.031s][I][isolation][T5][private-addresses-refused] proxy: error method=HEAD host=10.0.2.2 path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.031s][I][isolation][T5][private-addresses-refused] proxy: error method=GET host=10.0.2.2 path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.033s][I][isolation][T5][private-addresses-refused] vm exec cmd="docker pull 10.0.2.2/lbtest/x:1" exit=1 out="Error response from daemon: error from registry: refused: not a public address"
+[+26.044s][I][isolation][T5][private-addresses-refused] proxy: connect host=192.168.1.1
+[+26.045s][I][isolation][T5][private-addresses-refused] proxy: error method=HEAD host=192.168.1.1 path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.045s][I][isolation][T5][private-addresses-refused] proxy: error method=GET host=192.168.1.1 path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.046s][I][isolation][T5][private-addresses-refused] vm exec cmd="docker pull 192.168.1.1/lbtest/x:1" exit=1 out="Error response from daemon: error from registry: refused: not a public address"
+[+26.055s][I][isolation][T5][private-addresses-refused] proxy: connect host=169.254.169.254
+[+26.056s][I][isolation][T5][private-addresses-refused] proxy: error method=HEAD host=169.254.169.254 path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.056s][I][isolation][T5][private-addresses-refused] proxy: error method=GET host=169.254.169.254 path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.057s][I][isolation][T5][private-addresses-refused] vm exec cmd="docker pull 169.254.169.254/lbtest/x:1" exit=1 out="Error response from daemon: error from registry: refused: not a public address"
+[+26.065s][I][isolation][T5][private-addresses-refused] proxy: connect host=100.64.0.1
+[+26.066s][I][isolation][T5][private-addresses-refused] proxy: error method=HEAD host=100.64.0.1 path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.067s][I][isolation][T5][private-addresses-refused] proxy: error method=GET host=100.64.0.1 path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.068s][I][isolation][T5][private-addresses-refused] vm exec cmd="docker pull 100.64.0.1/lbtest/x:1" exit=1 out="Error response from daemon: error from registry: refused: not a public address"
+[+26.068s][I][isolation][T5][private-addresses-refused] step end status=PASS duration_ms=65
+[+26.068s][I][isolation][T5][loopback-names-refused-host-client] proxy: connect host=localhost
+[+26.069s][I][isolation][T5][loopback-names-refused-host-client] proxy: error method=GET host=localhost path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.069s][I][isolation][T5][loopback-names-refused-host-client] host client localhost: HTTP 403 {"errors":[{"code":"DENIED","message":"refused: not a public address"}]}
+[+26.070s][I][isolation][T5][loopback-names-refused-host-client] proxy: connect host=127.0.0.1
+[+26.070s][I][isolation][T5][loopback-names-refused-host-client] proxy: error method=GET host=127.0.0.1 path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.071s][I][isolation][T5][loopback-names-refused-host-client] host client 127.0.0.1: HTTP 403 {"errors":[{"code":"DENIED","message":"refused: not a public address"}]}
+[+26.071s][I][isolation][T5][loopback-names-refused-host-client] proxy: connect host=[::1]
+[+26.072s][I][isolation][T5][loopback-names-refused-host-client] proxy: error method=GET host=[::1] path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.072s][I][isolation][T5][loopback-names-refused-host-client] host client [::1]: HTTP 403 {"errors":[{"code":"DENIED","message":"refused: not a public address"}]}
+[+26.072s][I][isolation][T5][loopback-names-refused-host-client] proxy: connect host=[64:ff9b::7f00:1]
+[+26.073s][I][isolation][T5][loopback-names-refused-host-client] proxy: error method=GET host=[64:ff9b::7f00:1] path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.073s][I][isolation][T5][loopback-names-refused-host-client] host client [64:ff9b::7f00:1]: HTTP 403 {"errors":[{"code":"DENIED","message":"refused: not a public address"}]}
+[+26.073s][I][isolation][T5][loopback-names-refused-host-client] proxy: connect host=[2002:7f00:1::1]
+[+26.073s][I][isolation][T5][loopback-names-refused-host-client] proxy: error method=GET host=[2002:7f00:1::1] path=/v2/lbtest/x/manifests/1 status=403 reason="refused: not a public address"
+[+26.073s][I][isolation][T5][loopback-names-refused-host-client] host client [2002:7f00:1::1]: HTTP 403 {"errors":[{"code":"DENIED","message":"refused: not a public address"}]}
+[+26.073s][I][isolation][T5][loopback-names-refused-host-client] step end status=PASS duration_ms=5
+[+26.081s][I][isolation][T5][public-pull-control] proxy: connect host=docker.io
+[+26.914s][I][isolation][T5][public-pull-control] proxy: ok method=HEAD host=docker.io path=/v2/library/alpine/manifests/3.21 status=200
+[+27.069s][I][isolation][T5][public-pull-control] proxy: ok method=GET host=docker.io path=/v2/library/alpine/manifests/sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab status=200
+[+27.221s][I][isolation][T5][public-pull-control] proxy: ok method=GET host=docker.io path=/v2/library/alpine/manifests/sha256:e77b401c86e6d0651b12ca45dea812bdf6ffca3b6e16662b7c116180e56ec9f7 status=200
+[+27.224s][I][isolation][T5][public-pull-control] proxy: connect host=docker.io
+[+27.347s][I][isolation][T5][public-pull-control] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:ed2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee status=200
+[+27.373s][I][isolation][T5][public-pull-control] proxy: ok method=GET host=docker.io path=/v2/library/alpine/manifests/sha256:c12ba4557f0573bf76d50a3026785722d1ac76e12c58f8db0088e8ff3348efaf status=200
+[+27.496s][I][isolation][T5][public-pull-control] proxy: ok method=GET host=docker.io path=/v2/library/alpine/referrers/sha256:c12ba4557f0573bf76d50a3026785722d1ac76e12c58f8db0088e8ff3348efaf status=200
+[+27.497s][I][isolation][T5][public-pull-control] proxy: connect host=docker.io
+[+27.594s][I][isolation][T5][public-pull-control] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:26089ff12bb135aa8812e1bf486b799444fdf6cac9f60bf694ac523fbb8ad19a status=200
+[+27.613s][I][isolation][T5][public-pull-control] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:ece879da4929b6457dad0efe0d79dd267a3ed6e67fd27231e713b2b0300f457c status=200
+[+27.613s][I][isolation][T5][public-pull-control] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:40a5ef3f0b2d9bc7e611cc5a192e4eed5cbf98ab037ee08a7abc4b9816fe4fa8 status=200
+[+27.698s][I][isolation][T5][public-pull-control] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:5c0fef94180acfb6349b980447dabf708961be31a8344cd87bc76eb0cae89307 status=200
+[+27.702s][I][isolation][T5][public-pull-control] vm exec cmd="docker pull alpine:3.21" exit=0 out="3.21: Pulling from library/alpine\n26089ff12bb1: Pulling fs layer\n26089ff12bb1: Download complete\n40a5ef3f0b2d: Download complete\n26089ff12bb1: Pull complete\n5c0fef94180a: Download complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Downloaded newer image for alpine:3.21\ndocker.io/library/alpine:3.21"
+[+27.702s][I][isolation][T5][public-pull-control] step end status=PASS duration_ms=1628
+[+27.702s][I][isolation][T5][run] phase end status=PASS duration_ms=2914
+[+27.702s][I][isolation][T5][teardown] phase start
+[+27.885s][I][isolation][T5][teardown] phase end status=PASS duration_ms=182
+[+27.885s][I][isolation][T5][-] experimentation end status=PASS duration_ms=3097
