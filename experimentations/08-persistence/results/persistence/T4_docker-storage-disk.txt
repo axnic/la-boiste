@@ -1,0 +1,37 @@
+[+206.351s][I][engine][T4][-] experimentation start name=docker-storage-disk description="/var/lib/docker on a disk volume (4G, ext4): dockerd starts with overlayfs; pull alpine through the proxy (manifest request in the proxy log: control); rebuild (image b, same volumes, new proxy, no ext4 journal replay): the image is still in the cache, and the proxy log of the new instance has no manifest request."
+[+206.351s][I][engine][T4][run] phase start
+[+206.351s][I][engine][T4][images] step end status=PASS duration_ms=0
+[+206.603s][I][engine][T4][start-docker] created vm name=lb-ps-t4 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=248
+[+206.639s][I][engine][T4][start-docker] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+206.656s][I][engine][T4][start-docker] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+206.660s][I][engine][T4][start-docker] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+206.667s][I][engine][T4][start-docker] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd  > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+207.302s][I][engine][T4][start-docker] measure name=t4-sandbox-start-ms value=947 unit=ms
+[+207.302s][I][engine][T4][start-docker] t4 sandbox up (lb-ps-docker-a:latest, 1 volumes): proxy port 65258, gateway 172.16.0.5, 947 ms
+[+207.366s][I][engine][T4][start-docker] vm docker exec cmd="docker info --format '{{.Driver}}'" exit=0 out="overlayfs"
+[+207.366s][I][engine][T4][start-docker] docker storage driver "overlayfs"
+[+207.366s][I][engine][T4][start-docker] step end status=PASS duration_ms=1015
+[+209.315s][I][engine][T4][pull-through-proxy] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker pull alpine:3.21' 2>&1" exit=0 out="3.21: Pulling from library/alpine\n26089ff12bb1: Pulling fs layer\n26089ff12bb1: Download complete\n5c0fef94180a: Download complete\n40a5ef3f0b2d: Download complete\n26089ff12bb1: Pull complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Downloaded newer image for alpine:3.21\ndocker.io/library/alpine:3.21"
+[+209.317s][I][engine][T4][pull-through-proxy] manifest requests for alpine: 4
+[+209.318s][I][engine][T4][pull-through-proxy] step end status=PASS duration_ms=1951
+[+210.458s][I][engine][T4][rebuild] vm docker exec cmd="comm() { cat \"$1/comm\" 2>/dev/null; }\nfor p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|podman) kill -TERM \"${p#/proc/}\" 2>/dev/null;; esac; done\nalive() { for p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|containerd|podman) return 0;; esac; done; return 1; }\ni=0; while alive && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done\necho \"engines stopped after ${i}s\"; sync; ! alive" exit=0 out="engines stopped after 1s"
+[+210.553s][I][engine][T4][rebuild] sandbox lb-ps-t4 stopped gracefully in 94 ms
+[+210.831s][I][engine][T4][rebuild] created vm name=lb-ps-t4 image=lb-ps-docker-b:latest routes=0 detached=false duration_ms=252
+[+210.869s][I][engine][T4][rebuild] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+210.882s][I][engine][T4][rebuild] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+210.885s][I][engine][T4][rebuild] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+210.892s][I][engine][T4][rebuild] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd  > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+211.294s][I][engine][T4][rebuild] measure name=t4-sandbox-start-ms value=714 unit=ms
+[+211.294s][I][engine][T4][rebuild] t4 sandbox up (lb-ps-docker-b:latest, 1 volumes): proxy port 65274, gateway 172.16.0.5, 714 ms
+[+211.323s][I][engine][T4][rebuild] vm docker exec cmd="dmesg | grep -i ext4" exit=0 out="[    0.075459] EXT4-fs (vdb): mounted filesystem 645d23d0-8f44-4385-e2a0-9c4e49bb65db r/w with ordered data mode. Quota mode: disabled.\n[    0.084538] EXT4-fs (vdc): mounted filesystem 0a448a03-855a-458b-f136-47e0ccee60f3 r/w with ordered data mode. Quota mode: disabled."
+[+211.356s][I][engine][T4][rebuild] vm docker exec cmd="docker info --format '{{.Driver}}'" exit=0 out="overlayfs"
+[+211.356s][I][engine][T4][rebuild] docker storage driver "overlayfs"
+[+211.356s][I][engine][T4][rebuild] step end status=PASS duration_ms=2038
+[+211.991s][I][engine][T4][image-still-cached] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker image inspect alpine:3.21 --format '\\''{{.Id}}'\\'' && docker run --rm alpine:3.21 echo lb-run-ok' 2>&1" exit=0 out="sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nlb-run-ok"
+[+211.991s][I][engine][T4][image-still-cached] step end status=PASS duration_ms=634
+[+211.991s][I][engine][T4][no-new-pull] step end status=PASS duration_ms=0
+[+211.991s][I][engine][T4][run] phase end status=PASS duration_ms=5640
+[+211.991s][I][engine][T4][teardown] phase start
+[+212.050s][I][engine][T4][teardown] measure name=host-free-disk-after value=1.4086590464e+10 unit=bytes
+[+212.050s][I][engine][T4][teardown] phase end status=PASS duration_ms=59
+[+212.050s][I][engine][T4][-] experimentation end status=PASS duration_ms=5699

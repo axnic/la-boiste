@@ -1,0 +1,45 @@
+[+199.205s][I][engine][T3][-] experimentation start name=docker-storage-dir description="/var/lib/docker on a dir volume (virtiofs). Records the storage driver of dockerd and if a container runs, or the error; if no container runs, the fallback --storage-driver=vfs is tried and recorded. dockerd must start and run a container (a start alone does not prove the storage: run 1). PASS if a container runs with the default driver or with the recorded fallback."
+[+199.205s][I][engine][T3][run] phase start
+[+199.205s][I][engine][T3][image] step end status=PASS duration_ms=0
+[+199.472s][I][engine][T3][default-driver] created vm name=lb-ps-t3 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=262
+[+199.513s][I][engine][T3][default-driver] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+199.525s][I][engine][T3][default-driver] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+199.527s][I][engine][T3][default-driver] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+199.538s][I][engine][T3][default-driver] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd  > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+200.110s][I][engine][T3][default-driver] measure name=t3-sandbox-start-ms value=900 unit=ms
+[+200.110s][I][engine][T3][default-driver] t3 sandbox up (lb-ps-docker-a:latest, 1 volumes): proxy port 65231, gateway 172.16.0.5, 900 ms
+[+200.172s][I][engine][T3][default-driver] vm docker exec cmd="docker info --format '{{.Driver}}'" exit=0 out="overlayfs"
+[+200.172s][I][engine][T3][default-driver] default driver: dockerd up, driver "overlayfs"
+[+202.520s][I][engine][T3][default-driver] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker run --rm alpine:3.21 echo lb-run-ok' 2>&1" exit=125 out="Unable to find image 'alpine:3.21' locally\n3.21: Pulling from library/alpine\n26089ff12bb1: Pulling fs layer\n5c0fef94180a: Download complete\n40a5ef3f0b2d: Download complete\n26089ff12bb1: Download complete\n26089ff12bb1: Pull complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Downloaded newer image for alpine:3.21\ndocker: Error response from daemon: mount callback failed on /tmp/containerd-mount849637890: mkdir /tmp/containerd-mount849637890/dev/shm: read-only file system\n\nRun 'docker run --help' for more information"
+[+202.520s][I][engine][T3][default-driver] measure name=dir-default-driver-works value=0 unit=bool
+[+202.520s][I][engine][T3][default-driver] record: default driver: driver "overlayfs", a container does not run: exit 125: Unable to find image 'alpine:3.21' locally
+[+202.520s][I][engine][T3][default-driver] 3.21: Pulling from library/alpine
+[+202.520s][I][engine][T3][default-driver] 26089ff12bb1: Pulling fs layer
+[+202.520s][I][engine][T3][default-driver] 5c0fef94180a: Download complete
+[+202.520s][I][engine][T3][default-driver] 40a5ef3f0b2d: Download complete
+[+202.520s][I][engine][T3][default-driver] 26089ff12bb1: Download complete
+[+202.520s][I][engine][T3][default-driver] 26089ff12bb1: Pull complete
+[+202.520s][I][engine][T3][default-driver] Digest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+[+202.520s][I][engine][T3][default-driver] Status: Downloaded newer image for alpine:3.21
+[+202.520s][I][engine][T3][default-driver] docker: Error response from daemon: mount callback failed on /tmp/containerd-mount849637890: mkdir /tmp/containerd-mount849637890/dev/shm: read-only file system
+[+202.520s][I][engine][T3][default-driver] 
+[+202.520s][I][engine][T3][default-driver] Run 'docker run --help' for more information
+[+202.520s][I][engine][T3][default-driver] step end status=PASS duration_ms=3315
+[+202.823s][I][engine][T3][fallback-vfs] created vm name=lb-ps-t3 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=257
+[+202.858s][I][engine][T3][fallback-vfs] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+202.873s][I][engine][T3][fallback-vfs] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+202.878s][I][engine][T3][fallback-vfs] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+202.886s][I][engine][T3][fallback-vfs] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd --storage-driver=vfs > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+203.237s][I][engine][T3][fallback-vfs] measure name=t3-sandbox-start-ms value=671 unit=ms
+[+203.237s][I][engine][T3][fallback-vfs] t3 sandbox up (lb-ps-docker-a:latest, 1 volumes): proxy port 65244, gateway 172.16.0.5, 671 ms
+[+203.306s][I][engine][T3][fallback-vfs] vm docker exec cmd="docker info --format '{{.Driver}}'" exit=0 out="vfs"
+[+203.306s][I][engine][T3][fallback-vfs] fallback --storage-driver=vfs: dockerd up, driver "vfs"
+[+206.240s][I][engine][T3][fallback-vfs] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker run --rm alpine:3.21 echo lb-run-ok' 2>&1" exit=0 out="Unable to find image 'alpine:3.21' locally\n3.21: Pulling from library/alpine\n26089ff12bb1: Pulling fs layer\n26089ff12bb1: Verifying Checksum\n26089ff12bb1: Download complete\n26089ff12bb1: Pull complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Downloaded newer image for alpine:3.21\nlb-run-ok"
+[+206.240s][I][engine][T3][fallback-vfs] fallback --storage-driver=vfs: driver "vfs", a container runs
+[+206.240s][I][engine][T3][fallback-vfs] measure name=dir-vfs-works value=1 unit=bool
+[+206.240s][I][engine][T3][fallback-vfs] step end status=PASS duration_ms=3719
+[+206.240s][I][engine][T3][run] phase end status=PASS duration_ms=7035
+[+206.240s][I][engine][T3][teardown] phase start
+[+206.350s][I][engine][T3][teardown] measure name=host-free-disk-after value=1.409163264e+10 unit=bytes
+[+206.350s][I][engine][T3][teardown] phase end status=PASS duration_ms=110
+[+206.350s][I][engine][T3][-] experimentation end status=PASS duration_ms=7145

@@ -1,0 +1,87 @@
+{
+  "counts": {
+    "FAIL": 0,
+    "PARTIAL": 0,
+    "PASS": 11,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "T1",
+      "name": "cue-schema",
+      "domain": "schema",
+      "status": "PASS",
+      "duration_ms": 80
+    },
+    {
+      "id": "T2",
+      "name": "rebuild-new-image",
+      "domain": "persistence",
+      "status": "PASS",
+      "duration_ms": 199119
+    },
+    {
+      "id": "T3",
+      "name": "docker-storage-dir",
+      "domain": "engine",
+      "status": "PASS",
+      "duration_ms": 7145
+    },
+    {
+      "id": "T4",
+      "name": "docker-storage-disk",
+      "domain": "engine",
+      "status": "PASS",
+      "duration_ms": 5699
+    },
+    {
+      "id": "T5",
+      "name": "podman-storage-disk",
+      "domain": "engine",
+      "status": "PASS",
+      "duration_ms": 331995
+    },
+    {
+      "id": "T6",
+      "name": "compose-volume",
+      "domain": "engine",
+      "status": "PASS",
+      "duration_ms": 19288
+    },
+    {
+      "id": "T7",
+      "name": "no-instance-secret-in-volumes",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 196661
+    },
+    {
+      "id": "T8",
+      "name": "orphan-and-owned",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 1295
+    },
+    {
+      "id": "T9",
+      "name": "hard-kill",
+      "domain": "crash",
+      "status": "PASS",
+      "duration_ms": 11753
+    },
+    {
+      "id": "T10",
+      "name": "host-disk",
+      "domain": "host",
+      "status": "PASS",
+      "duration_ms": 4452
+    },
+    {
+      "id": "T11",
+      "name": "no-leak-in-results",
+      "domain": "leak",
+      "status": "PASS",
+      "duration_ms": 705
+    }
+  ]
+}

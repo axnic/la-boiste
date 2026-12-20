@@ -1,0 +1,10 @@
+[+777.504s][I][leak][T11][-] experimentation start name=no-leak-in-results description="Scan of the results dir for every test value of this run, and for its base64 form. A planted control file must be found first. The values are the proxy tokens and a line of the CA of every instance, the fake registry credentials and their Basic forms. Stops the shared builder, removes the images and the lb-ps- volumes left."
+[+777.504s][I][leak][T11][run] phase start
+[+777.506s][I][leak][T11][scan-finds-control] step end status=PASS duration_ms=2
+[+777.506s][I][leak][T11][scan-results] values of this run: 105 (with base64: 210 needles)
+[+777.512s][I][leak][T11][scan-results] step end status=PASS duration_ms=5
+[+777.512s][I][leak][T11][run] phase end status=PASS duration_ms=8
+[+777.512s][I][leak][T11][teardown] phase start
+[+777.514s][I][leak][T11][teardown] measure name=host-free-disk-after value=1.3015097344e+10 unit=bytes
+[+778.209s][I][leak][T11][teardown] phase end status=PASS duration_ms=696
+[+778.209s][I][leak][T11][-] experimentation end status=PASS duration_ms=705

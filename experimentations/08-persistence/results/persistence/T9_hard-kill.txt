@@ -1,0 +1,57 @@
+[+761.296s][I][crash][T9][-] experimentation start name=hard-kill description="Docker storage on disk volumes, alpine pulled then sync (older data is flushed, as the kernel writeback does in 30 s). A loop writes numbered 9-byte records, with no sync, on a disk volume (1G). The VM is killed (SDK Kill), removed and created again with the same volumes: the ext4 volumes mount (kernel messages recorded), dockerd starts with overlayfs, alpine runs. The records lost are recorded, not checked. Negative control of the clean stop: alpine removed and pulled again, the VM killed at once with no sync, created again: the state of the docker cache is recorded (an observation: the corruption is not deterministic)."
+[+761.296s][I][crash][T9][run] phase start
+[+761.296s][I][crash][T9][image] step end status=PASS duration_ms=0
+[+761.580s][I][crash][T9][start-docker] created vm name=lb-ps-t9 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=279
+[+761.610s][I][crash][T9][start-docker] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+761.622s][I][crash][T9][start-docker] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+761.623s][I][crash][T9][start-docker] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+761.632s][I][crash][T9][start-docker] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd  > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+762.449s][I][crash][T9][start-docker] measure name=t9-sandbox-start-ms value=1148 unit=ms
+[+762.449s][I][crash][T9][start-docker] t9 sandbox up (lb-ps-docker-a:latest, 2 volumes): proxy port 49720, gateway 172.16.0.5, 1148 ms
+[+764.785s][I][crash][T9][start-docker] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker pull alpine:3.21' 2>&1" exit=0 out="3.21: Pulling from library/alpine\n26089ff12bb1: Pulling fs layer\n26089ff12bb1: Download complete\n5c0fef94180a: Download complete\n40a5ef3f0b2d: Download complete\n26089ff12bb1: Pull complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Downloaded newer image for alpine:3.21\ndocker.io/library/alpine:3.21"
+[+764.788s][I][crash][T9][start-docker] step end status=PASS duration_ms=3491
+[+764.883s][I][crash][T9][sync-old-data] vm docker exec cmd="sync" exit=0 out=""
+[+764.883s][I][crash][T9][sync-old-data] step end status=PASS duration_ms=95
+[+767.975s][I][crash][T9][write-loop] vm docker exec cmd="tail -n 1 /data/loop" exit=0 out="01513385"
+[+767.975s][I][crash][T9][write-loop] last record written before the kill (seen in the VM): 1513385
+[+767.975s][I][crash][T9][write-loop] step end status=PASS duration_ms=3091
+[+767.995s][I][crash][T9][kill-vm] step end status=PASS duration_ms=20
+[+768.307s][I][crash][T9][start-again] created vm name=lb-ps-t9 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=286
+[+768.343s][I][crash][T9][start-again] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+768.355s][I][crash][T9][start-again] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+768.357s][I][crash][T9][start-again] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+768.361s][I][crash][T9][start-again] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd  > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+768.713s][I][crash][T9][start-again] measure name=t9-sandbox-start-ms value=691 unit=ms
+[+768.713s][I][crash][T9][start-again] t9 sandbox up (lb-ps-docker-a:latest, 2 volumes): proxy port 49737, gateway 172.16.0.5, 691 ms
+[+768.713s][I][crash][T9][start-again] step end status=PASS duration_ms=717
+[+768.741s][I][crash][T9][volume-mounts] vm docker exec cmd="grep -E ' /data | /var/lib/docker ' /proc/mounts; dmesg 2>/dev/null | grep -i ext4 | tail -n 10" exit=0 out="/dev/vdc /data ext4 rw,relatime 0 0\n/dev/vdd /var/lib/docker ext4 rw,relatime 0 0\n[    0.074034] EXT4-fs (vdb): mounted filesystem 1b01751d-70c7-4594-5742-60a5079934a2 r/w with ordered data mode. Quota mode: disabled.\n[    0.087121] EXT4-fs (vdc): recovery complete\n[    0.091087] EXT4-fs (vdc): mounted filesystem 73382e12-57bc-46a3-f1b4-b575336b9995 r/w with ordered data mode. Quota mode: disabled.\n[    0.106994] EXT4-fs (vdd): recovery complete\n[    0.111121] EXT4-fs (vdd): mounted filesystem 985e6497-e181-4d98-3b49-d8318eaeb094 r/w with ordered data mode. Quota mode: disabled."
+[+768.741s][I][crash][T9][volume-mounts] step end status=PASS duration_ms=27
+[+768.769s][I][crash][T9][dockerd-starts] vm docker exec cmd="docker info --format '{{.Driver}}'" exit=0 out="overlayfs"
+[+768.769s][I][crash][T9][dockerd-starts] docker storage driver "overlayfs"
+[+768.769s][I][crash][T9][dockerd-starts] step end status=PASS duration_ms=28
+[+769.456s][I][crash][T9][cache-usable] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker image inspect alpine:3.21 --format '\\''{{.Id}}'\\'' && docker run --rm alpine:3.21 echo lb-run-ok' 2>&1" exit=0 out="sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nlb-run-ok"
+[+769.456s][I][crash][T9][cache-usable] step end status=PASS duration_ms=687
+[+769.490s][I][crash][T9][record-data-lost] vm docker exec cmd="if [ -e /data/loop ]; then tail -n 1 /data/loop; wc -c < /data/loop; else echo none; fi" exit=0 out="none"
+[+769.490s][I][crash][T9][record-data-lost] after the kill: file exists=false, last record -1 (0 bytes); records lost at least 1513386 (13620474 bytes): the loop also ran until the kill
+[+769.490s][I][crash][T9][record-data-lost] measure name=loop-file-survives value=0 unit=bool
+[+769.490s][I][crash][T9][record-data-lost] measure name=records-lost-min value=1.513386e+06 unit=records
+[+769.490s][I][crash][T9][record-data-lost] step end status=PASS duration_ms=33
+[+771.466s][I][crash][T9][unsynced-pull-kill] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker rmi alpine:3.21 && docker pull alpine:3.21' 2>&1" exit=0 out="Untagged: alpine:3.21\nDeleted: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\n3.21: Pulling from library/alpine\n26089ff12bb1: Pulling fs layer\n26089ff12bb1: Download complete\n5c0fef94180a: Download complete\n40a5ef3f0b2d: Download complete\n26089ff12bb1: Pull complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Downloaded newer image for alpine:3.21\ndocker.io/library/alpine:3.21"
+[+771.806s][I][crash][T9][unsynced-pull-kill] created vm name=lb-ps-t9 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=301
+[+771.844s][I][crash][T9][unsynced-pull-kill] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+771.857s][I][crash][T9][unsynced-pull-kill] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+771.859s][I][crash][T9][unsynced-pull-kill] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+771.865s][I][crash][T9][unsynced-pull-kill] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd  > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+772.296s][I][crash][T9][unsynced-pull-kill] measure name=t9-sandbox-start-ms value=791 unit=ms
+[+772.296s][I][crash][T9][unsynced-pull-kill] t9 sandbox up (lb-ps-docker-a:latest, 2 volumes): proxy port 49750, gateway 172.16.0.5, 791 ms
+[+772.296s][I][crash][T9][unsynced-pull-kill] step end status=PASS duration_ms=2806
+[+772.937s][I][crash][T9][unsynced-cache-state] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker image inspect alpine:3.21 --format '\\''{{.Id}}'\\'' && docker run --rm alpine:3.21 echo lb-run-ok' 2>&1" exit=255 out="sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nexec /bin/echo: exec format error"
+[+772.937s][I][crash][T9][unsynced-cache-state] measure name=unsynced-kill-cache-works value=0 unit=bool
+[+772.937s][I][crash][T9][unsynced-cache-state] record: after a pull and a kill with no sync, the cache works: false (exit 255): sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+[+772.937s][I][crash][T9][unsynced-cache-state] exec /bin/echo: exec format error
+[+772.937s][I][crash][T9][unsynced-cache-state] step end status=PASS duration_ms=641
+[+772.937s][I][crash][T9][run] phase end status=PASS duration_ms=11640
+[+772.937s][I][crash][T9][teardown] phase start
+[+773.050s][I][crash][T9][teardown] measure name=host-free-disk-after value=1.3015519232e+10 unit=bytes
+[+773.050s][I][crash][T9][teardown] phase end status=PASS duration_ms=113
+[+773.050s][I][crash][T9][-] experimentation end status=PASS duration_ms=11753

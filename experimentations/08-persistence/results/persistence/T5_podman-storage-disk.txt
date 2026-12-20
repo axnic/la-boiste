@@ -1,0 +1,195 @@
+[+212.052s][I][engine][T5][-] experimentation start name=podman-storage-disk description="Rootless: /home/agent/.local/share/containers on a disk volume (4G, given to agent). Root: /var/lib/containers on a disk volume (4G). For each: podman info shows the storage on the volume; pull alpine through the proxy (manifest request: control); rebuild (image b, same volume, new proxy): podman image inspect works and the new proxy log has no manifest request. Ownership: a file chowned to 123:456 in a podman volume (in the storage, on the disk volume; subordinate uids in rootless mode) keeps 123:456 after the rebuild."
+[+212.052s][I][engine][T5][run] phase start
+[+212.053s][I][engine][T5][images-podman] Dockerfile of lb-ps-podman-a:latest:
+[+212.053s][I][engine][T5][images-podman] # Generated from the CUE template.
+[+212.053s][I][engine][T5][images-podman] FROM cgr.dev/chainguard/wolfi-base:latest
+[+212.053s][I][engine][T5][images-podman] RUN apk add --no-cache git bash libstdc++
+[+212.053s][I][engine][T5][images-podman] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+212.053s][I][engine][T5][images-podman] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+212.053s][I][engine][T5][images-podman] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+212.053s][I][engine][T5][images-podman] ENV MISE_ENV=lb MISE_YES=1
+[+212.053s][I][engine][T5][images-podman] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+212.053s][I][engine][T5][images-podman] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+212.053s][I][engine][T5][images-podman] USER agent
+[+212.053s][I][engine][T5][images-podman] WORKDIR /home/agent
+[+212.053s][I][engine][T5][images-podman] RUN mise install
+[+212.053s][I][engine][T5][images-podman] RUN mise dotfiles apply --yes
+[+212.053s][I][engine][T5][images-podman] USER root
+[+212.053s][I][engine][T5][images-podman] COPY --chmod=755 lb-wrap/ /usr/local/bin/
+[+212.053s][I][engine][T5][images-podman] RUN apk add --no-cache podman buildah fuse-overlayfs aardvark-dns mount slirp4netns just-newuidmap-newgidmap && chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap && echo agent:100000:65536 > /etc/subuid && echo agent:100000:65536 > /etc/subgid && mkdir -p /etc/containers && printf '%s\n' 'unqualified-search-registries = ["docker.io"]' > /etc/containers/registries.conf
+[+212.053s][I][engine][T5][images-podman] lb.toml of lb-ps-podman-a:latest:
+[+212.053s][I][engine][T5][images-podman] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+212.053s][I][engine][T5][images-podman] [settings]
+[+212.053s][I][engine][T5][images-podman] experimental = true
+[+212.446s][I][engine][T5][images-podman] created vm name=lb-ps-builder port=65275 domains=11 host_ports=[] ms=389
+[+215.546s][I][engine][T5][images-podman] buildkit installed ms=3489 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+215.592s][I][engine][T5][images-podman] buildkitd ready ms=3535 platforms=[{arm64 linux  [] }]
+[+287.842s][I][engine][T5][images-podman] built tag=lb-ps-podman-a:latest digest=sha256:c2a1d14e0680c58578174ec0a692841e9028609bd6d9e40dd1b3fae5ac956141 seconds=72.2 steps cached=0 run=12
+[+287.843s][I][engine][T5][images-podman] measure name=build-seconds-podman-a value=72.248989791 unit=s
+[+288.543s][I][engine][T5][images-podman] removed vm name=lb-ps-builder
+[+289.456s][I][engine][T5][images-podman] Dockerfile of lb-ps-podman-b:latest:
+[+289.456s][I][engine][T5][images-podman] # Generated from the CUE template.
+[+289.456s][I][engine][T5][images-podman] FROM cgr.dev/chainguard/wolfi-base:latest
+[+289.456s][I][engine][T5][images-podman] RUN apk add --no-cache git bash libstdc++
+[+289.456s][I][engine][T5][images-podman] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+289.456s][I][engine][T5][images-podman] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+289.456s][I][engine][T5][images-podman] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+289.456s][I][engine][T5][images-podman] ENV MISE_ENV=lb MISE_YES=1
+[+289.456s][I][engine][T5][images-podman] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+289.456s][I][engine][T5][images-podman] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+289.456s][I][engine][T5][images-podman] USER agent
+[+289.456s][I][engine][T5][images-podman] WORKDIR /home/agent
+[+289.456s][I][engine][T5][images-podman] RUN mise install
+[+289.456s][I][engine][T5][images-podman] RUN mise dotfiles apply --yes
+[+289.456s][I][engine][T5][images-podman] USER root
+[+289.456s][I][engine][T5][images-podman] COPY --chmod=755 lb-wrap/ /usr/local/bin/
+[+289.456s][I][engine][T5][images-podman] RUN apk add --no-cache podman buildah fuse-overlayfs aardvark-dns mount slirp4netns just-newuidmap-newgidmap && chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap && echo agent:100000:65536 > /etc/subuid && echo agent:100000:65536 > /etc/subgid && mkdir -p /etc/containers && printf '%s\n' 'unqualified-search-registries = ["docker.io"]' > /etc/containers/registries.conf
+[+289.456s][I][engine][T5][images-podman] lb.toml of lb-ps-podman-b:latest:
+[+289.456s][I][engine][T5][images-podman] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+289.456s][I][engine][T5][images-podman] [settings]
+[+289.456s][I][engine][T5][images-podman] experimental = true
+[+289.456s][I][engine][T5][images-podman] 
+[+289.456s][I][engine][T5][images-podman] [bootstrap.packages]
+[+289.456s][I][engine][T5][images-podman] "apk:jq" = "latest"
+[+289.975s][I][engine][T5][images-podman] created vm name=lb-ps-builder port=65416 domains=11 host_ports=[] ms=515
+[+292.804s][I][engine][T5][images-podman] buildkit installed ms=3344 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+292.839s][I][engine][T5][images-podman] buildkitd ready ms=3379 platforms=[{arm64 linux  [] }]
+[+368.529s][I][engine][T5][images-podman] built tag=lb-ps-podman-b:latest digest=sha256:07e750a5bdf8bf6aae50c7aa1f873843308e8c15c890943fa05370d50bbfba7d seconds=75.7 steps cached=0 run=12
+[+368.533s][I][engine][T5][images-podman] measure name=build-seconds-podman-b value=75.690237167 unit=s
+[+369.265s][I][engine][T5][images-podman] removed vm name=lb-ps-builder
+[+370.186s][I][engine][T5][images-podman] step end status=PASS duration_ms=158133
+[+370.551s][I][engine][T5][start-podman] created vm name=lb-ps-t5-rootless image=lb-ps-podman-a:latest routes=0 detached=false duration_ms=358
+[+370.607s][I][engine][T5][start-podman] vm podman exec cmd="chown agent:agent /home/agent/.local/share/containers" exit=0 out=""
+[+370.610s][I][engine][T5][start-podman] vm podman exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+370.628s][I][engine][T5][start-podman] vm podman exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+370.643s][I][engine][T5][start-podman] vm podman exec cmd="{ grep -q ' /var/tmp ' /proc/mounts || mount -t tmpfs -o size=1g,mode=1777 tmpfs /var/tmp; } && u=$(id -u agent) && mkdir -p /run/user/$u /home/agent/.local/share/containers /home/agent/.config/containers/containers.conf.d && chown agent:agent /run/user/$u && chmod 700 /run/user/$u && { grep -q ' /home/agent/.local/share/containers ' /proc/mounts || mount -t tmpfs -o size=2g,mode=700,uid=$u,gid=$(id -g agent) tmpfs /home/agent/.local/share/containers; } && chown agent:agent /home/agent/.local /home/agent/.local/share /home/agent/.local/share/containers /home/agent/.config /home/agent/.config/containers /home/agent/.config/containers/containers.conf.d && install -m 600 -o agent -g agent /dev/null /home/agent/.config/containers/containers.conf.d/90-la-boiste.conf" exit=0 out=""
+[+370.644s][I][engine][T5][start-podman] measure name=t5-rootless-sandbox-start-ms value=451 unit=ms
+[+370.644s][I][engine][T5][start-podman] t5-rootless sandbox up (lb-ps-podman-a:latest, 1 volumes): proxy port 49192, gateway 172.16.0.5, 451 ms
+[+370.982s][I][engine][T5][start-podman] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman info --format '\\''graphroot={{.Store.GraphRoot}} driver={{.Store.GraphDriverName}} rootless={{.Host.Security.Rootless}}'\\''' 2>&1" exit=0 out="time=\"2026-12-20T10:31:35Z\" level=warning msg=\"\\\"/\\\" is not a shared mount, this could cause issues or missing mounts with rootless containers\"\ngraphroot=/home/agent/.local/share/containers/storage driver=overlay rootless=true"
+[+370.982s][I][engine][T5][start-podman] podman: time="2026-12-20T10:31:35Z" level=warning msg="\"/\" is not a shared mount, this could cause issues or missing mounts with rootless containers"
+[+370.982s][I][engine][T5][start-podman] graphroot=/home/agent/.local/share/containers/storage driver=overlay rootless=true
+[+370.982s][I][engine][T5][start-podman] step end status=PASS duration_ms=796
+[+372.882s][I][engine][T5][pull-through-proxy-podman] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman pull docker.io/library/alpine:3.21' 2>&1" exit=0 out="Trying to pull docker.io/library/alpine:3.21...\nGetting image source signatures\nCopying blob sha256:26089ff12bb135aa8812e1bf486b799444fdf6cac9f60bf694ac523fbb8ad19a\nCopying config sha256:ed2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee\nWriting manifest to image destination\ned2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee"
+[+372.882s][I][engine][T5][pull-through-proxy-podman] step end status=PASS duration_ms=1900
+[+373.213s][I][engine][T5][chown-in-storage-podman] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman volume create lbown && podman run --rm -v lbown:/v docker.io/library/alpine:3.21 sh -c '\\''touch /v/f && chown 123:456 /v/f'\\''' 2>&1" exit=0 out="lbown"
+[+373.574s][I][engine][T5][chown-in-storage-podman] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman run --rm -v lbown:/v docker.io/library/alpine:3.21 stat -c %u:%g /v/f' 2>&1" exit=0 out="123:456"
+[+373.574s][I][engine][T5][chown-in-storage-podman] step end status=PASS duration_ms=692
+[+373.690s][I][engine][T5][rebuild-podman] vm podman exec cmd="comm() { cat \"$1/comm\" 2>/dev/null; }\nfor p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|podman) kill -TERM \"${p#/proc/}\" 2>/dev/null;; esac; done\nalive() { for p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|containerd|podman) return 0;; esac; done; return 1; }\ni=0; while alive && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done\necho \"engines stopped after ${i}s\"; sync; ! alive" exit=0 out="engines stopped after 0s"
+[+373.849s][I][engine][T5][rebuild-podman] sandbox lb-ps-t5-rootless stopped gracefully in 159 ms
+[+374.143s][I][engine][T5][rebuild-podman] created vm name=lb-ps-t5-rootless image=lb-ps-podman-b:latest routes=0 detached=false duration_ms=263
+[+374.184s][I][engine][T5][rebuild-podman] vm podman exec cmd="chown agent:agent /home/agent/.local/share/containers" exit=0 out=""
+[+374.187s][I][engine][T5][rebuild-podman] vm podman exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+374.201s][I][engine][T5][rebuild-podman] vm podman exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+374.211s][I][engine][T5][rebuild-podman] vm podman exec cmd="{ grep -q ' /var/tmp ' /proc/mounts || mount -t tmpfs -o size=1g,mode=1777 tmpfs /var/tmp; } && u=$(id -u agent) && mkdir -p /run/user/$u /home/agent/.local/share/containers /home/agent/.config/containers/containers.conf.d && chown agent:agent /run/user/$u && chmod 700 /run/user/$u && { grep -q ' /home/agent/.local/share/containers ' /proc/mounts || mount -t tmpfs -o size=2g,mode=700,uid=$u,gid=$(id -g agent) tmpfs /home/agent/.local/share/containers; } && chown agent:agent /home/agent/.local /home/agent/.local/share /home/agent/.local/share/containers /home/agent/.config /home/agent/.config/containers /home/agent/.config/containers/containers.conf.d && install -m 600 -o agent -g agent /dev/null /home/agent/.config/containers/containers.conf.d/90-la-boiste.conf" exit=0 out=""
+[+374.214s][I][engine][T5][rebuild-podman] measure name=t5-rootless-sandbox-start-ms value=334 unit=ms
+[+374.214s][I][engine][T5][rebuild-podman] t5-rootless sandbox up (lb-ps-podman-b:latest, 1 volumes): proxy port 49207, gateway 172.16.0.5, 334 ms
+[+374.218s][I][engine][T5][rebuild-podman] vm podman exec cmd="dmesg | grep -i ext4" exit=0 out="[    0.076777] EXT4-fs (vdb): mounted filesystem 6a1de7b5-2f5d-4599-ae4b-5257a1a4a4e2 r/w with ordered data mode. Quota mode: disabled.\n[    0.082658] EXT4-fs (vdc): mounted filesystem de87d382-0e02-4c8a-4348-4d466d146010 r/w with ordered data mode. Quota mode: disabled."
+[+374.356s][I][engine][T5][rebuild-podman] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman info --format '\\''graphroot={{.Store.GraphRoot}} driver={{.Store.GraphDriverName}} rootless={{.Host.Security.Rootless}}'\\''' 2>&1" exit=0 out="time=\"2026-12-20T10:31:39Z\" level=warning msg=\"\\\"/\\\" is not a shared mount, this could cause issues or missing mounts with rootless containers\"\ngraphroot=/home/agent/.local/share/containers/storage driver=overlay rootless=true"
+[+374.357s][I][engine][T5][rebuild-podman] podman: time="2026-12-20T10:31:39Z" level=warning msg="\"/\" is not a shared mount, this could cause issues or missing mounts with rootless containers"
+[+374.357s][I][engine][T5][rebuild-podman] graphroot=/home/agent/.local/share/containers/storage driver=overlay rootless=true
+[+374.357s][I][engine][T5][rebuild-podman] step end status=PASS duration_ms=782
+[+374.634s][I][engine][T5][owner-kept-podman] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman run --rm -v lbown:/v docker.io/library/alpine:3.21 stat -c %u:%g /v/f' 2>&1" exit=0 out="123:456"
+[+374.634s][I][engine][T5][owner-kept-podman] step end status=PASS duration_ms=277
+[+374.946s][I][engine][T5][image-still-there-podman] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman image inspect docker.io/library/alpine:3.21 --format '\\''{{.Id}}'\\'' && podman run --rm docker.io/library/alpine:3.21 echo lb-run-ok' 2>&1" exit=0 out="ed2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee\nlb-run-ok"
+[+374.946s][I][engine][T5][image-still-there-podman] step end status=PASS duration_ms=311
+[+374.946s][I][engine][T5][no-new-pull-podman] step end status=PASS duration_ms=0
+[+374.949s][I][engine][T5][images-podman-root] Dockerfile of lb-ps-podman-root-a:latest:
+[+374.949s][I][engine][T5][images-podman-root] # Generated from the CUE template.
+[+374.949s][I][engine][T5][images-podman-root] FROM cgr.dev/chainguard/wolfi-base:latest
+[+374.949s][I][engine][T5][images-podman-root] RUN apk add --no-cache git bash libstdc++
+[+374.949s][I][engine][T5][images-podman-root] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+374.949s][I][engine][T5][images-podman-root] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+374.949s][I][engine][T5][images-podman-root] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+374.949s][I][engine][T5][images-podman-root] ENV MISE_ENV=lb MISE_YES=1
+[+374.949s][I][engine][T5][images-podman-root] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+374.949s][I][engine][T5][images-podman-root] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+374.949s][I][engine][T5][images-podman-root] USER agent
+[+374.949s][I][engine][T5][images-podman-root] WORKDIR /home/agent
+[+374.949s][I][engine][T5][images-podman-root] RUN mise install
+[+374.949s][I][engine][T5][images-podman-root] RUN mise dotfiles apply --yes
+[+374.949s][I][engine][T5][images-podman-root] USER root
+[+374.949s][I][engine][T5][images-podman-root] COPY --chmod=755 lb-wrap/ /usr/local/bin/
+[+374.949s][I][engine][T5][images-podman-root] RUN apk add --no-cache podman buildah fuse-overlayfs aardvark-dns mount && (addgroup -S podman 2>/dev/null || true) && addgroup agent podman && mkdir -p /etc/containers && printf '%s\n' 'unqualified-search-registries = ["docker.io"]' > /etc/containers/registries.conf
+[+374.949s][I][engine][T5][images-podman-root] ENV CONTAINER_HOST=unix:///run/podman/podman.sock
+[+374.949s][I][engine][T5][images-podman-root] lb.toml of lb-ps-podman-root-a:latest:
+[+374.949s][I][engine][T5][images-podman-root] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+374.949s][I][engine][T5][images-podman-root] [settings]
+[+374.949s][I][engine][T5][images-podman-root] experimental = true
+[+375.346s][I][engine][T5][images-podman-root] created vm name=lb-ps-builder port=49208 domains=11 host_ports=[] ms=389
+[+378.749s][I][engine][T5][images-podman-root] buildkit installed ms=3792 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+378.790s][I][engine][T5][images-podman-root] buildkitd ready ms=3833 platforms=[{arm64 linux  [] }]
+[+451.547s][I][engine][T5][images-podman-root] built tag=lb-ps-podman-root-a:latest digest=sha256:46d3b1b50e33cdd828c35686ddb00a6c1145fc8f85184d26f6f8a6be71646353 seconds=72.8 steps cached=0 run=12
+[+451.548s][I][engine][T5][images-podman-root] measure name=build-seconds-podman-root-a value=72.755857916 unit=s
+[+452.253s][I][engine][T5][images-podman-root] removed vm name=lb-ps-builder
+[+453.159s][I][engine][T5][images-podman-root] Dockerfile of lb-ps-podman-root-b:latest:
+[+453.159s][I][engine][T5][images-podman-root] # Generated from the CUE template.
+[+453.159s][I][engine][T5][images-podman-root] FROM cgr.dev/chainguard/wolfi-base:latest
+[+453.159s][I][engine][T5][images-podman-root] RUN apk add --no-cache git bash libstdc++
+[+453.159s][I][engine][T5][images-podman-root] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+453.159s][I][engine][T5][images-podman-root] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+453.159s][I][engine][T5][images-podman-root] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+453.159s][I][engine][T5][images-podman-root] ENV MISE_ENV=lb MISE_YES=1
+[+453.159s][I][engine][T5][images-podman-root] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+453.159s][I][engine][T5][images-podman-root] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+453.159s][I][engine][T5][images-podman-root] USER agent
+[+453.159s][I][engine][T5][images-podman-root] WORKDIR /home/agent
+[+453.159s][I][engine][T5][images-podman-root] RUN mise install
+[+453.159s][I][engine][T5][images-podman-root] RUN mise dotfiles apply --yes
+[+453.159s][I][engine][T5][images-podman-root] USER root
+[+453.159s][I][engine][T5][images-podman-root] COPY --chmod=755 lb-wrap/ /usr/local/bin/
+[+453.159s][I][engine][T5][images-podman-root] RUN apk add --no-cache podman buildah fuse-overlayfs aardvark-dns mount && (addgroup -S podman 2>/dev/null || true) && addgroup agent podman && mkdir -p /etc/containers && printf '%s\n' 'unqualified-search-registries = ["docker.io"]' > /etc/containers/registries.conf
+[+453.159s][I][engine][T5][images-podman-root] ENV CONTAINER_HOST=unix:///run/podman/podman.sock
+[+453.159s][I][engine][T5][images-podman-root] lb.toml of lb-ps-podman-root-b:latest:
+[+453.159s][I][engine][T5][images-podman-root] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+453.159s][I][engine][T5][images-podman-root] [settings]
+[+453.159s][I][engine][T5][images-podman-root] experimental = true
+[+453.159s][I][engine][T5][images-podman-root] 
+[+453.159s][I][engine][T5][images-podman-root] [bootstrap.packages]
+[+453.159s][I][engine][T5][images-podman-root] "apk:jq" = "latest"
+[+453.678s][I][engine][T5][images-podman-root] created vm name=lb-ps-builder port=49358 domains=11 host_ports=[] ms=513
+[+457.040s][I][engine][T5][images-podman-root] buildkit installed ms=3876 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+457.099s][I][engine][T5][images-podman-root] buildkitd ready ms=3935 platforms=[{arm64 linux  [] }]
+[+532.979s][I][engine][T5][images-podman-root] built tag=lb-ps-podman-root-b:latest digest=sha256:4706205fe179790d965943760f5e723c8f351590acf04617c2321e9d87f495d9 seconds=75.9 steps cached=0 run=12
+[+532.980s][I][engine][T5][images-podman-root] measure name=build-seconds-podman-root-b value=75.877729875 unit=s
+[+533.815s][I][engine][T5][images-podman-root] removed vm name=lb-ps-builder
+[+536.171s][I][engine][T5][images-podman-root] step end status=PASS duration_ms=161225
+[+537.851s][I][engine][T5][start-podman-root] created vm name=lb-ps-t5-root image=lb-ps-podman-root-a:latest routes=0 detached=false duration_ms=1668
+[+537.910s][I][engine][T5][start-podman-root] vm podman-root exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+537.927s][I][engine][T5][start-podman-root] vm podman-root exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+537.940s][I][engine][T5][start-podman-root] vm podman-root exec cmd="for d in /var/tmp /var/lib/containers; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g,mode=1777 tmpfs $d; }; done && chmod 700 /var/lib/containers && u=$(id -u agent) && mkdir -p /run/user/$u && chown agent:agent /run/user/$u && chmod 700 /run/user/$u && mkdir -p -m 700 /etc/la-boiste && install -m 600 /dev/null /etc/la-boiste/podman.conf && mkdir -p /etc/containers/containers.conf.d && install -m 644 /dev/null /etc/containers/containers.conf.d/90-la-boiste.conf" exit=0 out=""
+[+537.944s][I][engine][T5][start-podman-root] vm podman-root exec cmd="pkill -f 'podman system service' && sleep 1" exit=-1 out=""
+[+537.947s][I][engine][T5][start-podman-root] vm podman-root exec cmd="mkdir -p /run/podman && chgrp podman /run/podman && chmod 750 /run/podman && rm -f /run/podman/podman.sock && (env -u CONTAINER_HOST CONTAINERS_CONF_OVERRIDE=/etc/la-boiste/podman.conf /usr/bin/podman system service --time=0 unix:///run/podman/podman.sock > /var/log/podman-service.log 2>&1 &)" exit=0 out=""
+[+538.986s][I][engine][T5][start-podman-root] measure name=t5-root-sandbox-start-ms value=2803 unit=ms
+[+538.986s][I][engine][T5][start-podman-root] t5-root sandbox up (lb-ps-podman-root-a:latest, 1 volumes): proxy port 49526, gateway 172.16.0.9, 2803 ms
+[+539.063s][I][engine][T5][start-podman-root] vm podman-root exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman info --format '\\''graphroot={{.Store.GraphRoot}} driver={{.Store.GraphDriverName}} rootless={{.Host.Security.Rootless}}'\\''' 2>&1" exit=0 out="graphroot=/var/lib/containers/storage driver=overlay rootless=false"
+[+539.063s][I][engine][T5][start-podman-root] podman-root: graphroot=/var/lib/containers/storage driver=overlay rootless=false
+[+539.063s][I][engine][T5][start-podman-root] step end status=PASS duration_ms=2891
+[+540.674s][I][engine][T5][pull-through-proxy-podman-root] vm podman-root exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman pull docker.io/library/alpine:3.21' 2>&1" exit=0 out="Trying to pull docker.io/library/alpine:3.21...\nGetting image source signatures\nCopying blob sha256:26089ff12bb135aa8812e1bf486b799444fdf6cac9f60bf694ac523fbb8ad19a\nCopying config sha256:ed2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee\nWriting manifest to image destination\ned2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee"
+[+540.674s][I][engine][T5][pull-through-proxy-podman-root] step end status=PASS duration_ms=1610
+[+541.050s][I][engine][T5][chown-in-storage-podman-root] vm podman-root exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman volume create lbown && podman run --rm -v lbown:/v docker.io/library/alpine:3.21 sh -c '\\''touch /v/f && chown 123:456 /v/f'\\''' 2>&1" exit=0 out="lbown"
+[+541.404s][I][engine][T5][chown-in-storage-podman-root] vm podman-root exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman run --rm -v lbown:/v docker.io/library/alpine:3.21 stat -c %u:%g /v/f' 2>&1" exit=0 out="123:456"
+[+541.404s][I][engine][T5][chown-in-storage-podman-root] step end status=PASS duration_ms=729
+[+541.540s][I][engine][T5][rebuild-podman-root] vm podman-root exec cmd="comm() { cat \"$1/comm\" 2>/dev/null; }\nfor p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|podman) kill -TERM \"${p#/proc/}\" 2>/dev/null;; esac; done\nalive() { for p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|containerd|podman) return 0;; esac; done; return 1; }\ni=0; while alive && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done\necho \"engines stopped after ${i}s\"; sync; ! alive" exit=0 out="engines stopped after 0s"
+[+541.670s][I][engine][T5][rebuild-podman-root] sandbox lb-ps-t5-root stopped gracefully in 130 ms
+[+541.968s][I][engine][T5][rebuild-podman-root] created vm name=lb-ps-t5-root image=lb-ps-podman-root-b:latest routes=0 detached=false duration_ms=266
+[+542.005s][I][engine][T5][rebuild-podman-root] vm podman-root exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+542.018s][I][engine][T5][rebuild-podman-root] vm podman-root exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+542.025s][I][engine][T5][rebuild-podman-root] vm podman-root exec cmd="for d in /var/tmp /var/lib/containers; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g,mode=1777 tmpfs $d; }; done && chmod 700 /var/lib/containers && u=$(id -u agent) && mkdir -p /run/user/$u && chown agent:agent /run/user/$u && chmod 700 /run/user/$u && mkdir -p -m 700 /etc/la-boiste && install -m 600 /dev/null /etc/la-boiste/podman.conf && mkdir -p /etc/containers/containers.conf.d && install -m 644 /dev/null /etc/containers/containers.conf.d/90-la-boiste.conf" exit=0 out=""
+[+542.029s][I][engine][T5][rebuild-podman-root] vm podman-root exec cmd="pkill -f 'podman system service' && sleep 1" exit=-1 out=""
+[+542.032s][I][engine][T5][rebuild-podman-root] vm podman-root exec cmd="mkdir -p /run/podman && chgrp podman /run/podman && chmod 750 /run/podman && rm -f /run/podman/podman.sock && (env -u CONTAINER_HOST CONTAINERS_CONF_OVERRIDE=/etc/la-boiste/podman.conf /usr/bin/podman system service --time=0 unix:///run/podman/podman.sock > /var/log/podman-service.log 2>&1 &)" exit=0 out=""
+[+543.069s][I][engine][T5][rebuild-podman-root] measure name=t5-root-sandbox-start-ms value=1367 unit=ms
+[+543.069s][I][engine][T5][rebuild-podman-root] t5-root sandbox up (lb-ps-podman-root-b:latest, 1 volumes): proxy port 49539, gateway 172.16.0.9, 1367 ms
+[+543.074s][I][engine][T5][rebuild-podman-root] vm podman-root exec cmd="dmesg | grep -i ext4" exit=0 out="[    0.075802] EXT4-fs (vdb): mounted filesystem aed71f72-f3b0-4b8c-8ee0-9887dee120a6 r/w with ordered data mode. Quota mode: disabled.\n[    0.080655] EXT4-fs (vdc): mounted filesystem 2d3baaaf-28ed-44a1-ae9a-1090570f51ad r/w with ordered data mode. Quota mode: disabled."
+[+543.138s][I][engine][T5][rebuild-podman-root] vm podman-root exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman info --format '\\''graphroot={{.Store.GraphRoot}} driver={{.Store.GraphDriverName}} rootless={{.Host.Security.Rootless}}'\\''' 2>&1" exit=0 out="graphroot=/var/lib/containers/storage driver=overlay rootless=false"
+[+543.138s][I][engine][T5][rebuild-podman-root] podman-root: graphroot=/var/lib/containers/storage driver=overlay rootless=false
+[+543.138s][I][engine][T5][rebuild-podman-root] step end status=PASS duration_ms=1734
+[+543.549s][I][engine][T5][owner-kept-podman-root] vm podman-root exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman run --rm -v lbown:/v docker.io/library/alpine:3.21 stat -c %u:%g /v/f' 2>&1" exit=0 out="123:456"
+[+543.549s][I][engine][T5][owner-kept-podman-root] step end status=PASS duration_ms=410
+[+543.920s][I][engine][T5][image-still-there-podman-root] vm podman-root exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman image inspect docker.io/library/alpine:3.21 --format '\\''{{.Id}}'\\'' && podman run --rm docker.io/library/alpine:3.21 echo lb-run-ok' 2>&1" exit=0 out="ed2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee\nlb-run-ok"
+[+543.920s][I][engine][T5][image-still-there-podman-root] step end status=PASS duration_ms=371
+[+543.920s][I][engine][T5][no-new-pull-podman-root] step end status=PASS duration_ms=0
+[+543.920s][I][engine][T5][run] phase end status=PASS duration_ms=331868
+[+543.920s][I][engine][T5][teardown] phase start
+[+544.048s][I][engine][T5][teardown] measure name=host-free-disk-after value=1.3006884864e+10 unit=bytes
+[+544.048s][I][engine][T5][teardown] phase end status=PASS duration_ms=127
+[+544.048s][I][engine][T5][-] experimentation end status=PASS duration_ms=331995

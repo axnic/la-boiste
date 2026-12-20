@@ -1,0 +1,28 @@
+{
+  "id": "T11",
+  "name": "no-leak-in-results",
+  "domain": "leak",
+  "description": "Scan of the results dir for every test value of this run, and for its base64 form. A planted control file must be found first. The values are the proxy tokens and a line of the CA of every instance, the fake registry credentials and their Basic forms. Stops the shared builder, removes the images and the lb-ps- volumes left.",
+  "status": "PASS",
+  "start": "2026-12-20T11:38:22.297644+01:00",
+  "duration_ms": 705,
+  "steps": [
+    {
+      "name": "scan-finds-control",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "scan-results",
+      "status": "PASS",
+      "duration_ms": 5
+    }
+  ],
+  "measures": [
+    {
+      "name": "host-free-disk-after",
+      "value": 13015097344,
+      "unit": "bytes"
+    }
+  ]
+}
