@@ -1,0 +1,73 @@
+{
+  "counts": {
+    "FAIL": 0,
+    "PARTIAL": 0,
+    "PASS": 9,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "T1",
+      "name": "one-template",
+      "domain": "template",
+      "status": "PASS",
+      "duration_ms": 35
+    },
+    {
+      "id": "T2",
+      "name": "up-and-measure",
+      "domain": "ssh",
+      "status": "PASS",
+      "duration_ms": 114112
+    },
+    {
+      "id": "T3",
+      "name": "ssh-orca-worktree",
+      "domain": "ssh",
+      "status": "PASS",
+      "duration_ms": 12542
+    },
+    {
+      "id": "T4",
+      "name": "git-sign-push",
+      "domain": "git",
+      "status": "PASS",
+      "duration_ms": 3159
+    },
+    {
+      "id": "T5",
+      "name": "compose-service-volume",
+      "domain": "docker",
+      "status": "PASS",
+      "duration_ms": 5838
+    },
+    {
+      "id": "T6",
+      "name": "mcp-and-isolation",
+      "domain": "mcp",
+      "status": "PASS",
+      "duration_ms": 1151
+    },
+    {
+      "id": "T7",
+      "name": "egress-refusal",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 16022
+    },
+    {
+      "id": "T8",
+      "name": "rebuild",
+      "domain": "rebuild",
+      "status": "PASS",
+      "duration_ms": 109039
+    },
+    {
+      "id": "T9",
+      "name": "no-leak-in-results",
+      "domain": "leak",
+      "status": "PASS",
+      "duration_ms": 1958
+    }
+  ]
+}

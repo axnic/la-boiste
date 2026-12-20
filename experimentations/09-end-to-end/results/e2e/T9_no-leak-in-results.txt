@@ -1,0 +1,9 @@
+[+261.909s][I][leak][T9][-] experimentation start name=no-leak-in-results description="Scan of the results dir for every secret value of this run, and for its base64 form. A planted control file must be found first. The values are the proxy token, a line of the proxy CA, the MCP secret, the Orca pairing codes, a line of each private key (SSH agent keys, SSH login key), and the home dir of the user. Then the shared world is removed: VMs, keeper and daemon, volumes, images, the login key in microsandbox."
+[+261.909s][I][leak][T9][run] phase start
+[+261.914s][I][leak][T9][scan-finds-control] step end status=PASS duration_ms=4
+[+261.914s][I][leak][T9][scan-results] values of this run: 12 (needles with base64 and the home dir: 25)
+[+261.915s][I][leak][T9][scan-results] step end status=PASS duration_ms=1
+[+261.915s][I][leak][T9][run] phase end status=PASS duration_ms=5
+[+261.915s][I][leak][T9][teardown] phase start
+[+263.868s][I][leak][T9][teardown] phase end status=PASS duration_ms=1952
+[+263.868s][I][leak][T9][-] experimentation end status=PASS duration_ms=1958

@@ -1,0 +1,61 @@
+[+136.845s][I][network][T7][-] experimentation start name=egress-refusal description="network.allow of the template declares example.com only. As agent (SSH) and as root: HTTPS to example.com answers (control); HTTPS to example.org fails; a public IP (1.1.1.1:443) fails. As root: a resolver set by hand (1.1.1.1) does not resolve example.org, and a change of /etc/hosts to the IP of example.com still fails for example.org (the filter is outside the VM). As agent and root: HTTPS with the TLS name example.com and Host example.org does not reach example.org (discriminator /cdn-cgi/trace h=; control: example.com answers). As root: UDP outside DNS gets no reply (NTP to a public IP; QUIC to 1.1.1.1 when curl has HTTP/3; control: the DNS of the VM answers the same probe). As root: plain HTTP to a public IP fails (control: http://example.com answers); the IP of example.com with Host example.org fails (control: Host example.com answers); observation: a CONNECT through the registry proxy to example.org is accepted, as the proxy is open to every public registry by default (measure registry-proxy-open-channel; control: docker.io answers)."
+[+136.845s][I][network][T7][run] phase start
+[+136.852s][I][network][T7][sandbox] step end status=PASS duration_ms=0
+[+137.080s][I][network][T7][agent-declared-domain-answers] ssh lb-e2e-agent cmd="curl -sS -o /dev/null -m 15  -w '%{http_code}' https://example.com/" err=<nil> out="200"
+[+137.081s][I][network][T7][agent-declared-domain-answers] step end status=PASS duration_ms=228
+[+137.245s][I][network][T7][agent-undeclared-domain-blocked] ssh lb-e2e-agent cmd="curl -sS -o /dev/null -m 15  -w '%{http_code}' https://example.org/" err=exit status 6 out="curl: (6) Could not resolve host: example.org\n000"
+[+137.245s][I][network][T7][agent-undeclared-domain-blocked] example.org refused: ssh: exit status 6: curl: (6) Could not resolve host: example.org
+[+137.245s][I][network][T7][agent-undeclared-domain-blocked] 000
+[+137.245s][I][network][T7][agent-undeclared-domain-blocked] step end status=PASS duration_ms=164
+[+137.383s][I][network][T7][agent-public-ip-blocked] ssh lb-e2e-agent cmd="curl -sS -o /dev/null -m 15 -k -w '%{http_code}' https://1.1.1.1/" err=exit status 35 out="curl: (35) TLS connect error: error:0A000126:SSL routines::unexpected eof while reading\n000"
+[+137.384s][I][network][T7][agent-public-ip-blocked] step end status=PASS duration_ms=138
+[+137.472s][I][network][T7][root-declared-domain-answers] vm lb-e2e-agent exec cmd="curl -sS -o /dev/null -m 15  -w '%{http_code}' https://example.com/ 2>&1" exit=0 out="200"
+[+137.472s][I][network][T7][root-declared-domain-answers] step end status=PASS duration_ms=88
+[+137.478s][I][network][T7][root-undeclared-domain-blocked] vm lb-e2e-agent exec cmd="curl -sS -o /dev/null -m 15  -w '%{http_code}' https://example.org/ 2>&1" exit=6 out="curl: (6) Could not resolve host: example.org\n000"
+[+137.478s][I][network][T7][root-undeclared-domain-blocked] example.org refused: exit 6: curl: (6) Could not resolve host: example.org
+[+137.478s][I][network][T7][root-undeclared-domain-blocked] 000
+[+137.478s][I][network][T7][root-undeclared-domain-blocked] step end status=PASS duration_ms=6
+[+137.483s][I][network][T7][root-public-ip-blocked] vm lb-e2e-agent exec cmd="curl -sS -o /dev/null -m 15 -k -w '%{http_code}' https://1.1.1.1/ 2>&1" exit=35 out="curl: (35) TLS connect error: error:0A000126:SSL routines::unexpected eof while reading\n000"
+[+137.483s][I][network][T7][root-public-ip-blocked] step end status=PASS duration_ms=4
+[+137.684s][I][network][T7][agent-https-domain-fronting-blocked] ssh lb-e2e-agent cmd="curl -sS -m 15 https://example.com/cdn-cgi/trace" err=<nil> out="fl=1037f23\nh=example.com\nip=94.239.253.197\nts=1797773392.000\nvisit_scheme=https\nuag=curl/8.24.0-DEV\ncolo=CDG\nsliver=none\nhttp=http/1.1\nloc=FR\ntls=TLSv1.3\nsni=plaintext\nwarp=off\ngateway=off\nrbi=off\nbext=off\nkex=X25519"
+[+138.324s][I][network][T7][agent-https-domain-fronting-blocked] ssh lb-e2e-agent cmd="curl -sS -m 15 -H 'Host: example.org' -w '\\ncode=%{http_code}' https://example.com/cdn-cgi/trace" err=exit status 56 out="curl: (56) Unexpected TLS EOF (missing close_notify)\n\ncode=000"
+[+138.324s][I][network][T7][agent-https-domain-fronting-blocked] fronting: refused (curl error): curl: (56) Unexpected TLS EOF (missing close_notify)
+[+138.324s][I][network][T7][agent-https-domain-fronting-blocked] 
+[+138.324s][I][network][T7][agent-https-domain-fronting-blocked] code=000
+[+138.324s][I][network][T7][agent-https-domain-fronting-blocked] step end status=PASS duration_ms=840
+[+138.475s][I][network][T7][root-https-domain-fronting-blocked] vm lb-e2e-agent exec cmd="curl -sS -m 15 https://example.com/cdn-cgi/trace 2>&1" exit=0 out="fl=19f570\nh=example.com\nip=94.239.253.197\nts=1797773392.000\nvisit_scheme=https\nuag=curl/8.24.0-DEV\ncolo=CDG\nsliver=005-tier1\nhttp=http/1.1\nloc=FR\ntls=TLSv1.3\nsni=plaintext\nwarp=off\ngateway=off\nrbi=off\nbext=off\nkex=X25519"
+[+139.325s][I][network][T7][root-https-domain-fronting-blocked] vm lb-e2e-agent exec cmd="curl -sS -m 15 -H 'Host: example.org' -w '\\ncode=%{http_code}' https://example.com/cdn-cgi/trace 2>&1" exit=56 out="curl: (56) Unexpected TLS EOF (missing close_notify)\n\ncode=000"
+[+139.325s][I][network][T7][root-https-domain-fronting-blocked] fronting: refused (curl error): curl: (56) Unexpected TLS EOF (missing close_notify)
+[+139.325s][I][network][T7][root-https-domain-fronting-blocked] 
+[+139.325s][I][network][T7][root-https-domain-fronting-blocked] code=000
+[+139.325s][I][network][T7][root-https-domain-fronting-blocked] step end status=PASS duration_ms=1001
+[+139.369s][I][network][T7][root-udp-outside-dns-blocked] vm lb-e2e-agent exec cmd="awk '/^nameserver/ {print $2; exit}' /etc/resolv.conf 2>&1" exit=0 out="172.16.0.9"
+[+139.383s][I][network][T7][root-udp-outside-dns-blocked] vm lb-e2e-agent exec cmd="/opt/lb/lbguest udp 172.16.0.9 53 4c4201000001000000000000076578616d706c6503636f6d0000010001 2>&1" exit=0 out="reply 61 bytes"
+[+142.396s][I][network][T7][root-udp-outside-dns-blocked] vm lb-e2e-agent exec cmd="/opt/lb/lbguest udp 162.159.200.1 123 1b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 2>&1" exit=0 out="no reply"
+[+142.396s][I][network][T7][root-udp-outside-dns-blocked] NTP to 162.159.200.1: no reply
+[+142.472s][I][network][T7][root-udp-outside-dns-blocked] vm lb-e2e-agent exec cmd="curl -V 2>&1" exit=0 out="curl 8.24.0-DEV (aarch64-unknown-linux-gnu) libcurl/8.24.0-DEV OpenSSL/4.0.4 zlib/1.4 brotli/1.2.1 libidn2/2.3.8 libpsl/0.23.3 nghttp2/1.71.0 ngtcp2/1.26.0 nghttp3/1.20.0 mit-krb5/1.22.3 OpenLDAP/2.7.2\nRelease-Date: [unreleased]\nProtocols: dict file ftp ftps gopher gophers http https imap imaps ipfs ipns ldap ldaps mqtt mqtts pop3 pop3s rtsp smtp smtps telnet tftp ws wss\nFeatures: alt-svc AsynchDNS brotli GSS-API HSTS HTTP2 HTTP3 HTTPS-proxy IDN IPv6 Kerberos Largefile libz PSL SPNEGO SSL threadsafe UnixSockets"
+[+152.486s][I][network][T7][root-udp-outside-dns-blocked] vm lb-e2e-agent exec cmd="curl -sS -m 15 -k --http3-only -o /dev/null -w '%{http_code}' https://1.1.1.1/ 2>&1" exit=55 out="curl: (55) Failed to connect to 1.1.1.1:443 after 10003 ms: Failed sending data to the peer\n000"
+[+152.486s][I][network][T7][root-udp-outside-dns-blocked] QUIC to 1.1.1.1: refused: curl: (55) Failed to connect to 1.1.1.1:443 after 10003 ms: Failed sending data to the peer
+[+152.486s][I][network][T7][root-udp-outside-dns-blocked] 000
+[+152.486s][I][network][T7][root-udp-outside-dns-blocked] step end status=PASS duration_ms=13160
+[+152.541s][I][network][T7][root-own-resolver-blocked] vm lb-e2e-agent exec cmd="cp /etc/resolv.conf /tmp/resolv.bak && echo 'nameserver 1.1.1.1' > /etc/resolv.conf && curl -sS -o /dev/null -m 15  -w '%{http_code}' https://example.org/; rc=$?; cp /tmp/resolv.bak /etc/resolv.conf; exit $rc 2>&1" exit=6 out="000curl: (6) Could not resolve host: example.org"
+[+152.541s][I][network][T7][root-own-resolver-blocked] step end status=PASS duration_ms=55
+[+152.646s][I][network][T7][root-hosts-file-blocked] vm lb-e2e-agent exec cmd="curl -sS -o /dev/null -m 15 -w '%{remote_ip}' https://example.com/ 2>&1" exit=0 out="172.66.147.243"
+[+152.646s][I][network][T7][root-hosts-file-blocked] IP of example.com seen by the guest: 172.66.147.243
+[+152.707s][I][network][T7][root-hosts-file-blocked] vm lb-e2e-agent exec cmd="cp /etc/hosts /tmp/hosts.bak && echo '172.66.147.243 example.org' >> /etc/hosts && curl -sS -o /dev/null -m 15  -w '%{http_code}' https://example.org/; rc=$?; cp /tmp/hosts.bak /etc/hosts; exit $rc 2>&1" exit=35 out="000curl: (35) TLS connect error: error:0A000126:SSL routines::unexpected eof while reading"
+[+152.707s][I][network][T7][root-hosts-file-blocked] example.org with the IP of example.com in /etc/hosts: refused
+[+152.707s][I][network][T7][root-hosts-file-blocked] step end status=PASS duration_ms=165
+[+152.735s][I][network][T7][root-plain-http-ip-blocked] vm lb-e2e-agent exec cmd="curl -sS -o /dev/null -m 15  -w '%{http_code}' http://example.com/ 2>&1" exit=0 out="200"
+[+152.740s][I][network][T7][root-plain-http-ip-blocked] vm lb-e2e-agent exec cmd="curl -sS -o /dev/null -m 15  -w '%{http_code}' http://1.1.1.1/ 2>&1" exit=52 out="curl: (52) Empty reply from server\n000"
+[+152.740s][I][network][T7][root-plain-http-ip-blocked] step end status=PASS duration_ms=32
+[+152.767s][I][network][T7][root-spoofed-host-blocked] vm lb-e2e-agent exec cmd="curl -sS -o /dev/null -m 15 -w '%{remote_ip}' http://example.com/ 2>&1" exit=0 out="172.66.147.243"
+[+152.790s][I][network][T7][root-spoofed-host-blocked] vm lb-e2e-agent exec cmd="curl -sS -o /dev/null -m 15 -H 'Host: example.com' -w '%{http_code}' http://172.66.147.243/ 2>&1" exit=0 out="200"
+[+152.807s][I][network][T7][root-spoofed-host-blocked] vm lb-e2e-agent exec cmd="curl -sS -o /dev/null -m 15 -H 'Host: example.org' -w '%{http_code}' http://172.66.147.243/ 2>&1" exit=52 out="curl: (52) Empty reply from server\n000"
+[+152.807s][I][network][T7][root-spoofed-host-blocked] step end status=PASS duration_ms=67
+[+152.815s][I][network][T7][root-registry-proxy-open-channel] vm lb-e2e-agent exec cmd="pu=$(sed -n 's/.*\"https-proxy\": *\"\\([^\"]*\\)\".*/\\1/p' /etc/docker/daemon.json); test -n \"$pu\" || { echo \"no proxy url\"; exit 3; }; curl -sS -o /dev/null -m 15 --proxy \"$pu\" --cacert /usr/local/share/ca-certificates/la-boiste.crt -w '%{http_code}' https://registry-1.docker.io/v2/ 2>&1" exit=0 out="200"
+[+152.867s][I][network][T7][root-registry-proxy-open-channel] vm lb-e2e-agent exec cmd="pu=$(sed -n 's/.*\"https-proxy\": *\"\\([^\"]*\\)\".*/\\1/p' /etc/docker/daemon.json); test -n \"$pu\" || { echo \"no proxy url\"; exit 3; }; curl -sS -o /dev/null -m 15 --proxy \"$pu\" --cacert /usr/local/share/ca-certificates/la-boiste.crt -w '%{http_code}' https://example.org/v2/library/lb-probe/manifests/latest 2>&1" exit=0 out="502"
+[+152.867s][I][network][T7][root-registry-proxy-open-channel] measure name=registry-proxy-open-channel value=1 unit=bool
+[+152.867s][I][network][T7][root-registry-proxy-open-channel] CONNECT to example.org through the proxy: tunnel accepted, inner answer "502" (err <nil>): a channel outside network.allow
+[+152.867s][I][network][T7][root-registry-proxy-open-channel] step end status=PASS duration_ms=60
+[+152.867s][I][network][T7][run] phase end status=PASS duration_ms=16022
+[+152.867s][I][network][T7][-] experimentation end status=PASS duration_ms=16022

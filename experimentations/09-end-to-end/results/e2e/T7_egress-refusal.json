@@ -1,0 +1,93 @@
+{
+  "id": "T7",
+  "name": "egress-refusal",
+  "domain": "network",
+  "description": "network.allow of the template declares example.com only. As agent (SSH) and as root: HTTPS to example.com answers (control); HTTPS to example.org fails; a public IP (1.1.1.1:443) fails. As root: a resolver set by hand (1.1.1.1) does not resolve example.org, and a change of /etc/hosts to the IP of example.com still fails for example.org (the filter is outside the VM). As agent and root: HTTPS with the TLS name example.com and Host example.org does not reach example.org (discriminator /cdn-cgi/trace h=; control: example.com answers). As root: UDP outside DNS gets no reply (NTP to a public IP; QUIC to 1.1.1.1 when curl has HTTP/3; control: the DNS of the VM answers the same probe). As root: plain HTTP to a public IP fails (control: http://example.com answers); the IP of example.com with Host example.org fails (control: Host example.com answers); observation: a CONNECT through the registry proxy to example.org is accepted, as the proxy is open to every public registry by default (measure registry-proxy-open-channel; control: docker.io answers).",
+  "status": "PASS",
+  "start": "2026-12-20T14:29:51.172874+01:00",
+  "duration_ms": 16022,
+  "steps": [
+    {
+      "name": "sandbox",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "agent-declared-domain-answers",
+      "status": "PASS",
+      "duration_ms": 228
+    },
+    {
+      "name": "agent-undeclared-domain-blocked",
+      "status": "PASS",
+      "duration_ms": 164
+    },
+    {
+      "name": "agent-public-ip-blocked",
+      "status": "PASS",
+      "duration_ms": 138
+    },
+    {
+      "name": "root-declared-domain-answers",
+      "status": "PASS",
+      "duration_ms": 88
+    },
+    {
+      "name": "root-undeclared-domain-blocked",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "root-public-ip-blocked",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "agent-https-domain-fronting-blocked",
+      "status": "PASS",
+      "duration_ms": 840
+    },
+    {
+      "name": "root-https-domain-fronting-blocked",
+      "status": "PASS",
+      "duration_ms": 1001
+    },
+    {
+      "name": "root-udp-outside-dns-blocked",
+      "status": "PASS",
+      "duration_ms": 13160
+    },
+    {
+      "name": "root-own-resolver-blocked",
+      "status": "PASS",
+      "duration_ms": 55
+    },
+    {
+      "name": "root-hosts-file-blocked",
+      "status": "PASS",
+      "duration_ms": 165
+    },
+    {
+      "name": "root-plain-http-ip-blocked",
+      "status": "PASS",
+      "duration_ms": 32
+    },
+    {
+      "name": "root-spoofed-host-blocked",
+      "status": "PASS",
+      "duration_ms": 67
+    },
+    {
+      "name": "root-registry-proxy-open-channel",
+      "status": "PASS",
+      "duration_ms": 60
+    }
+  ],
+  "measures": [
+    {
+      "name": "registry-proxy-open-channel",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

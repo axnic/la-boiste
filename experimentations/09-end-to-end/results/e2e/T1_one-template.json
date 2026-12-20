@@ -1,0 +1,62 @@
+{
+  "id": "T1",
+  "name": "one-template",
+  "domain": "template",
+  "description": "template.cue plus the run overlay (public key of the test agent) is valid: image, resources, volumes, git, ssh agent, network, mcp. The plan lists the volumes, domains, keys and MCP secret sources, never a value. Refused variants: a volume on a reserved path, git.sign without a key, a literal MCP secret, too many CPUs, an MCP image that is not one FROM line.",
+  "status": "PASS",
+  "start": "2026-12-20T14:27:34.328762+01:00",
+  "duration_ms": 35,
+  "steps": [
+    {
+      "name": "template-valid",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "name": "template-b-valid",
+      "status": "PASS",
+      "duration_ms": 7
+    },
+    {
+      "name": "minimal-template-valid",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "reserved-volume-refused",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "sign-without-key-refused",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "literal-secret-refused",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "cpus-out-of-range-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "mcp-image-two-lines-refused",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "git-value-newline-refused",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "bad-agent-key-refused",
+      "status": "PASS",
+      "duration_ms": 2
+    }
+  ],
+  "measures": []
+}

@@ -1,0 +1,108 @@
+{
+  "id": "T8",
+  "name": "rebuild",
+  "domain": "rebuild",
+  "description": "Marks: a file in /home/agent/work (volume), files in /home/agent and /opt (not volumes). Template b (one more package, jq) is built; lbhost down (engines stopped, sync), VM removed, lbhost up with image b. Then: the volume file stays, the other files are gone, jq is there; the Orca server is deployed again (its deploy dir is gone) and finds its repo and worktree; the worktree keeps the signed commit, and a new commit is signed, pushed and verified on the host; the MCP answers through the new VM; docker has alpine without a new pull and the compose volume keeps its file.",
+  "status": "PASS",
+  "start": "2026-12-20T14:30:07.196245+01:00",
+  "duration_ms": 109039,
+  "steps": [
+    {
+      "name": "sandbox",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "write-marks",
+      "status": "PASS",
+      "duration_ms": 154
+    },
+    {
+      "name": "build-image-b",
+      "status": "PASS",
+      "duration_ms": 85104
+    },
+    {
+      "name": "down-and-remove-vm",
+      "status": "PASS",
+      "duration_ms": 12783
+    },
+    {
+      "name": "up-with-image-b",
+      "status": "PASS",
+      "duration_ms": 2091
+    },
+    {
+      "name": "volume-file-stays",
+      "status": "PASS",
+      "duration_ms": 158
+    },
+    {
+      "name": "other-files-gone",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "new-image-in-use",
+      "status": "PASS",
+      "duration_ms": 80
+    },
+    {
+      "name": "docker-cache-kept",
+      "status": "PASS",
+      "duration_ms": 21
+    },
+    {
+      "name": "compose-volume-kept",
+      "status": "PASS",
+      "duration_ms": 735
+    },
+    {
+      "name": "orca-deployed-again",
+      "status": "PASS",
+      "duration_ms": 5178
+    },
+    {
+      "name": "orca-finds-worktree",
+      "status": "PASS",
+      "duration_ms": 283
+    },
+    {
+      "name": "worktree-keeps-signed-commit",
+      "status": "PASS",
+      "duration_ms": 1246
+    },
+    {
+      "name": "new-signed-commit-after-rebuild",
+      "status": "PASS",
+      "duration_ms": 1052
+    },
+    {
+      "name": "mcp-after-rebuild",
+      "status": "PASS",
+      "duration_ms": 139
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-seconds-agent-b",
+      "value": 81.051066125,
+      "unit": "s"
+    },
+    {
+      "name": "down-ms",
+      "value": 12763,
+      "unit": "ms"
+    },
+    {
+      "name": "rebuild-up-ms",
+      "value": 2027,
+      "unit": "ms"
+    },
+    {
+      "name": "orca-redeploy-ms",
+      "value": 4920,
+      "unit": "ms"
+    }
+  ]
+}

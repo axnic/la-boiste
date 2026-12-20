@@ -1,0 +1,70 @@
+[+0.036s][I][ssh][T2][-] experimentation start name=up-and-measure description="Host fixtures (test SSH agent, Git forge, SSH login key, MCP VM), build of the template image (BuildKit), then lbhost up: keeper, daemon, VM with the declared volumes, domains and vsock routes, dockerd on the disk volume. Measures: build time, up time, idle RAM in the VM and on the host after 30 s."
+[+0.036s][I][ssh][T2][run] phase start
+[+1.691s][I][ssh][T2][host-fixtures] plan:
+[+1.691s][I][ssh][T2][host-fixtures] resources: cpus=2 memory=3G
+[+1.691s][I][ssh][T2][host-fixtures] volume /home/agent/.orcad: orcad kind=dir size= (kept at rebuild)
+[+1.691s][I][ssh][T2][host-fixtures] volume /home/agent/orca: orca kind=dir size= (kept at rebuild)
+[+1.691s][I][ssh][T2][host-fixtures] volume /home/agent/work: work kind=dir size= (kept at rebuild)
+[+1.691s][I][ssh][T2][host-fixtures] volume /var/lib/docker: docker kind=disk size=4G (kept at rebuild)
+[+1.691s][I][ssh][T2][host-fixtures] network allow: example.com
+[+1.691s][I][ssh][T2][host-fixtures] ssh agent key: ssh-ed25519 ...VYd2JVoN
+[+1.691s][I][ssh][T2][host-fixtures] git: name="LB E2E" email="e2e@lb.test" sign=true
+[+1.691s][I][ssh][T2][host-fixtures] mcp tools: image=alpine:3.21 port=8080/mcp
+[+1.691s][I][ssh][T2][host-fixtures]   network allow: example.com
+[+1.691s][I][ssh][T2][host-fixtures]   secret MCP_TOKEN: from env LB_E2E_MCP_TOKEN, real value to example.com
+[+2.183s][I][ssh][T2][host-fixtures] created vm name=lb-e2e-mcp-tools image=alpine:3.21 routes=0 detached=false duration_ms=483
+[+2.221s][I][ssh][T2][host-fixtures] vm lb-e2e-mcp-tools exec cmd="mkdir -p /opt/lb" exit=0 out=""
+[+2.325s][I][ssh][T2][host-fixtures] mcp tools up: vm=lb-e2e-mcp-tools published=127.0.0.1:58001 vsock=7001
+[+2.325s][I][ssh][T2][host-fixtures] step end status=PASS duration_ms=2288
+[+2.325s][I][ssh][T2][build-image] Dockerfile of lb-e2e-agent-a:latest:
+[+2.325s][I][ssh][T2][build-image] # Generated from the CUE template.
+[+2.325s][I][ssh][T2][build-image] FROM cgr.dev/chainguard/wolfi-base:latest
+[+2.325s][I][ssh][T2][build-image] RUN apk add --no-cache git bash libstdc++
+[+2.325s][I][ssh][T2][build-image] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+2.325s][I][ssh][T2][build-image] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+2.325s][I][ssh][T2][build-image] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+2.325s][I][ssh][T2][build-image] ENV MISE_ENV=lb MISE_YES=1
+[+2.325s][I][ssh][T2][build-image] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+2.325s][I][ssh][T2][build-image] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+2.325s][I][ssh][T2][build-image] USER agent
+[+2.325s][I][ssh][T2][build-image] WORKDIR /home/agent
+[+2.325s][I][ssh][T2][build-image] RUN mise install
+[+2.325s][I][ssh][T2][build-image] RUN mise dotfiles apply --yes
+[+2.325s][I][ssh][T2][build-image] USER root
+[+2.325s][I][ssh][T2][build-image] RUN apk add --no-cache docker-29 mount && (addgroup -S docker 2>/dev/null || true) && addgroup agent docker
+[+2.325s][I][ssh][T2][build-image] lb.toml of lb-e2e-agent-a:latest:
+[+2.325s][I][ssh][T2][build-image] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+2.325s][I][ssh][T2][build-image] [settings]
+[+2.325s][I][ssh][T2][build-image] experimental = true
+[+2.325s][I][ssh][T2][build-image] 
+[+2.325s][I][ssh][T2][build-image] [bootstrap.packages]
+[+2.325s][I][ssh][T2][build-image] "apk:curl" = "latest"
+[+2.325s][I][ssh][T2][build-image] "apk:openssh-client" = "latest"
+[+2.325s][I][ssh][T2][build-image] "apk:openssh-keygen" = "latest"
+[+2.715s][I][ssh][T2][build-image] created vm name=lb-e2e-builder port=58003 domains=11 host_ports=[] ms=387
+[+4.476s][I][ssh][T2][build-image] buildkit installed ms=2148 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+4.523s][I][ssh][T2][build-image] buildkitd ready ms=2195 platforms=[{arm64 linux  [] }]
+[+79.713s][I][ssh][T2][build-image] built tag=lb-e2e-agent-a:latest digest=sha256:aed813de7326669ff879d223d7aa33cab52e5cdbec2b5f3312ebe2fb8253d16d seconds=75.2
+[+79.714s][I][ssh][T2][build-image] measure name=build-seconds-agent-a value=75.189361333 unit=s
+[+80.017s][I][ssh][T2][build-image] removed vm name=lb-e2e-builder
+[+81.302s][I][ssh][T2][build-image] step end status=PASS duration_ms=78976
+[+83.916s][I][ssh][T2][lbhost-up] lbhost up in 2613 ms
+[+83.972s][I][ssh][T2][lbhost-up] vm lb-e2e-agent exec cmd="install -d -m 700 -o agent -g agent /home/agent/.ssh && install -m 600 -o agent -g agent /tmp/lb-forge /home/agent/.ssh/config && rm /tmp/lb-forge" exit=0 out=""
+[+83.972s][I][ssh][T2][lbhost-up] measure name=up-ms value=2613 unit=ms
+[+83.972s][I][ssh][T2][lbhost-up] step end status=PASS duration_ms=2669
+[+83.983s][I][ssh][T2][declared-volumes-mounted] vm lb-e2e-agent exec cmd="cat /proc/mounts" exit=0 out="overlay / overlay rw,relatime,lowerdir=/.msb/rootfs/lower,upperdir=/.msb/rootfs/upperfs/upper,workdir=/.msb/rootfs/upperfs/work,uuid=on 0 0\nmsb_runtime /.msb virtiofs rw,relatime 0 0\ndevtmpfs /dev devtmpfs rw,relatime,size=1463776k,nr_inodes=365944,mode=755 0 0\nproc /proc proc rw,nosuid,nodev,noexec,relatime 0 0\nsysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0\ncgroup2 /sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime 0 0\ndevpts /dev/pts devpts rw,nosuid,noexec,relatime,mode=600,ptmxmode=000 0 0\ntmpfs /dev/shm tmpfs rw,nosuid,noexec,relatime 0 0\nhome_agent__1e52b8b8 /home/agent/.orcad virtiofs rw,relatime 0 0\nhome_agent__b3660290 /home/agent/orca virtiofs rw,relatime 0 0\nhome_agent__fe0282e8 /home/agent/work virtiofs rw,relatime 0 0\n/dev/vdc /var/lib/docker ext4 rw,relatime 0 0"
+[+83.983s][I][ssh][T2][declared-volumes-mounted] step end status=PASS duration_ms=4
+[+83.986s][I][ssh][T2][resources-applied] vm lb-e2e-agent exec cmd="nproc; awk '/MemTotal/ {print $2}' /proc/meminfo" exit=0 out="2\n2995648"
+[+83.986s][I][ssh][T2][resources-applied] measure name=vm-memtotal-kib value=2.995648e+06 unit=KiB
+[+83.986s][I][ssh][T2][resources-applied] step end status=PASS duration_ms=2
+[+84.015s][I][ssh][T2][dockerd-on-disk-volume] vm lb-e2e-agent exec cmd="docker info --format '{{.Driver}} {{.DockerRootDir}}'" exit=0 out="overlayfs /var/lib/docker"
+[+84.015s][I][ssh][T2][dockerd-on-disk-volume] step end status=PASS duration_ms=28
+[+114.060s][I][ssh][T2][idle-memory] vm lb-e2e-agent exec cmd="awk '/MemTotal/ {t=$2} /MemAvailable/ {a=$2} END {print t-a}' /proc/meminfo" exit=0 out="105324"
+[+114.060s][I][ssh][T2][idle-memory] measure name=vm-used-kib-idle value=105324 unit=KiB
+[+114.088s][I][ssh][T2][idle-memory] measure name=host-vm-rss-kib-idle value=811024 unit=KiB
+[+114.089s][I][ssh][T2][idle-memory] step end status=PASS duration_ms=30073
+[+114.098s][I][ssh][T2][run] version msb: msb 0.8.5
+[+114.148s][I][ssh][T2][run] vm lb-e2e-agent exec cmd="docker --version" exit=0 out="Docker version 29.10.2, build 57d3ebd"
+[+114.148s][I][ssh][T2][run] version docker in the image: Docker version 29.10.2, build 57d3ebd
+[+114.148s][I][ssh][T2][run] phase end status=PASS duration_ms=114111
+[+114.148s][I][ssh][T2][-] experimentation end status=PASS duration_ms=114112
