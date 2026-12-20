@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="Scan results/ after the run: no test value, no home or tmp path"
+#
+# T16 runs inside the program, before the SDK writes its own result file and
+# the summary. This scan runs after the program, on all files.
+# A test value is lbsec-<kind>-<20 hex>. A masked value (<lbsec-kind>) does not match.
+set -uo pipefail
+
+dir=results/mcpsecrets
+[ -d "$dir" ] || { echo "no $dir: run the series first" >&2; exit 2; }
+pat='lbsec-[a-z]+-[0-9a-f]{20}|/var/folders/|/private/var/folders/'
+[ -n "${HOME:-}" ] && pat="$pat|$HOME/"
+if hits=$(grep -rlE "$pat" "$dir"); then
+  echo "leak-scan: test value or personal path in:" >&2
+  echo "$hits" >&2
+  exit 1
+fi
+echo "leak-scan: no test value and no home or tmp path in $dir"

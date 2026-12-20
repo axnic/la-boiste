@@ -1,0 +1,136 @@
+{
+  "counts": {
+    "FAIL": 0,
+    "PARTIAL": 0,
+    "PASS": 18,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "T1",
+      "name": "placeholder-only",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 2070
+    },
+    {
+      "id": "T2",
+      "name": "header-to-allowed",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 535
+    },
+    {
+      "id": "T3",
+      "name": "other-host-blocked",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 7869
+    },
+    {
+      "id": "T4",
+      "name": "query-and-body",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 984
+    },
+    {
+      "id": "T5",
+      "name": "redirect",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 527
+    },
+    {
+      "id": "T6",
+      "name": "reflection",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 473
+    },
+    {
+      "id": "T7",
+      "name": "no-tls-identity",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 540
+    },
+    {
+      "id": "T8",
+      "name": "egress-allow-list",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 644
+    },
+    {
+      "id": "T9",
+      "name": "no-host-access",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 481
+    },
+    {
+      "id": "T10",
+      "name": "mount-readonly",
+      "domain": "mount",
+      "status": "PASS",
+      "duration_ms": 543
+    },
+    {
+      "id": "T11",
+      "name": "update-in-place",
+      "domain": "mount",
+      "status": "PASS",
+      "duration_ms": 468
+    },
+    {
+      "id": "T12",
+      "name": "update-by-rename",
+      "domain": "mount",
+      "status": "PASS",
+      "duration_ms": 5599
+    },
+    {
+      "id": "T13",
+      "name": "mount-scope",
+      "domain": "mount",
+      "status": "PASS",
+      "duration_ms": 612
+    },
+    {
+      "id": "T14",
+      "name": "permissions",
+      "domain": "mount",
+      "status": "PASS",
+      "duration_ms": 1069
+    },
+    {
+      "id": "T15",
+      "name": "cue-template",
+      "domain": "cue",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "id": "T16",
+      "name": "no-leak-in-results",
+      "domain": "leak",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "id": "T17",
+      "name": "dns-exfiltration",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 6717
+    },
+    {
+      "id": "T18",
+      "name": "secret-at-rest",
+      "domain": "leak",
+      "status": "PASS",
+      "duration_ms": 1667
+    }
+  ]
+}

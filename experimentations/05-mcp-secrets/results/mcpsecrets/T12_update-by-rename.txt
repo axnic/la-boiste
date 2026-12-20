@@ -1,0 +1,37 @@
+[+15.147s][I][mount][T12][-] experimentation start name=update-by-rename description="Observation. The host writes a temp file and renames it over the token (as tsh and kubectl). Record, for the single-file mount and the directory mount, whether the VM sees the new token within 10 s, and whether a listing of the directory refreshes the entry."
+[+15.147s][I][mount][T12][run] phase start
+[+15.148s][I][mount][T12][start-mcp-vm] plan:
+[+15.148s][I][mount][T12][start-mcp-vm] mcp test
+[+15.148s][I][mount][T12][start-mcp-vm]   image: alpine:3.21
+[+15.148s][I][mount][T12][start-mcp-vm]   port: 8000/mcp
+[+15.148s][I][mount][T12][start-mcp-vm]   network allow: example.com
+[+15.148s][I][mount][T12][start-mcp-vm]   network allow: host.microsandbox.internal
+[+15.148s][I][mount][T12][start-mcp-vm]   network rule: allow host ports=38278-38280
+[+15.148s][I][mount][T12][start-mcp-vm]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+15.148s][I][mount][T12][start-mcp-vm]   mount /run/kube/token <- $TMPDIR/lb-ms-t12-996620220/token (read-only)
+[+15.148s][I][mount][T12][start-mcp-vm]   mount /run/kubedir <- $TMPDIR/lb-ms-t12-996620220/kubedir (read-only)
+[+15.485s][I][mount][T12][start-mcp-vm] created vm name=lb-ms-t12 image=alpine:3.21 duration_ms=331
+[+15.599s][I][mount][T12][start-mcp-vm] mcptest up: vm=lb-ms-t12 published=127.0.0.1:57501 gateway=172.16.0.5
+[+15.599s][I][mount][T12][start-mcp-vm] step end status=PASS duration_ms=452
+[+15.600s][I][mount][T12][read-old-tokens] step end status=PASS duration_ms=1
+[+15.601s][I][mount][T12][host-writes-rename] step end status=PASS duration_ms=0
+[+15.601s][I][mount][T12][file-mount] /run/kube/token: answers before the new token: []
+[+15.601s][I][mount][T12][file-mount] /run/kube/token: new token after 0 ms
+[+15.601s][I][mount][T12][file-mount] measure name=file-mount-sees-new value=1 unit=bool
+[+15.601s][I][mount][T12][file-mount] step end status=PASS duration_ms=0
+[+20.636s][I][mount][T12][dir-mount] /run/kubedir/token: answers before the new token: ["open /run/kubedir/token: no such file or directory"]
+[+20.636s][I][mount][T12][dir-mount] /run/kubedir/token: new token after 5034 ms
+[+20.636s][I][mount][T12][dir-mount] measure name=dir-mount-sees-new value=1 unit=bool
+[+20.636s][I][mount][T12][dir-mount] step end status=PASS duration_ms=5034
+[+20.678s][I][mount][T12][readdir-refreshes] read before ls: "cat: can't open '/run/kubedir/token': No such file or directory" (stale=true); read after ls: new token = true
+[+20.678s][I][mount][T12][readdir-refreshes] measure name=stale-before-ls value=1 unit=bool
+[+20.678s][I][mount][T12][readdir-refreshes] measure name=readdir-refreshes value=1 unit=bool
+[+20.678s][I][mount][T12][readdir-refreshes] step end status=PASS duration_ms=42
+[+20.684s][I][mount][T12][dir-listing] listing of /run/kubedir after the rename:
+[+20.684s][I][mount][T12][dir-listing] total 4
+[+20.684s][I][mount][T12][dir-listing] -rw-------    1 0        0               32 Dec 20 13:21 token
+[+20.684s][I][mount][T12][dir-listing] step end status=PASS duration_ms=5
+[+20.684s][I][mount][T12][run] phase end status=PASS duration_ms=5536
+[+20.684s][I][mount][T12][teardown] phase start
+[+20.746s][I][mount][T12][teardown] phase end status=PASS duration_ms=62
+[+20.746s][I][mount][T12][-] experimentation end status=PASS duration_ms=5599

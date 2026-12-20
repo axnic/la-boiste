@@ -1,0 +1,25 @@
+[+0.001s][I][secret][T1][-] experimentation start name=placeholder-only description="The env var of the secret in the VM holds a placeholder. A scan of /proc/*/environ and of the VM files does not find the real value; the scan first finds planted controls."
+[+0.001s][I][secret][T1][run] phase start
+[+0.007s][I][secret][T1][start-mcp-vm] plan:
+[+0.007s][I][secret][T1][start-mcp-vm] mcp test
+[+0.007s][I][secret][T1][start-mcp-vm]   image: alpine:3.21
+[+0.007s][I][secret][T1][start-mcp-vm]   port: 8000/mcp
+[+0.007s][I][secret][T1][start-mcp-vm]   network allow: example.com
+[+0.007s][I][secret][T1][start-mcp-vm]   network allow: host.microsandbox.internal
+[+0.007s][I][secret][T1][start-mcp-vm]   network rule: allow host ports=44345-44347
+[+0.007s][I][secret][T1][start-mcp-vm]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+0.007s][I][secret][T1][start-mcp-vm]   mount /run/kube/token <- $TMPDIR/lb-ms-t1-3129089933/token (read-only)
+[+0.007s][I][secret][T1][start-mcp-vm]   mount /run/kubedir <- $TMPDIR/lb-ms-t1-3129089933/kubedir (read-only)
+[+0.684s][I][secret][T1][start-mcp-vm] created vm name=lb-ms-t1 image=alpine:3.21 duration_ms=603
+[+1.349s][I][secret][T1][start-mcp-vm] mcptest up: vm=lb-ms-t1 published=127.0.0.1:57441 gateway=172.16.0.5
+[+1.349s][I][secret][T1][start-mcp-vm] step end status=PASS duration_ms=1348
+[+1.350s][I][secret][T1][env-is-placeholder] placeholder in the VM: "LB_PH_MCP_API_TOKEN" (real value: 33 chars)
+[+1.350s][I][secret][T1][env-is-placeholder] step end status=PASS duration_ms=0
+[+1.991s][I][secret][T1][scan-no-real-value] scan: 2254303 bytes dumped from the VM
+[+1.991s][I][secret][T1][scan-no-real-value] scan: planted controls found in a file and in /proc/*/environ
+[+2.025s][I][secret][T1][scan-no-real-value] real value: not found in the VM
+[+2.025s][I][secret][T1][scan-no-real-value] step end status=PASS duration_ms=675
+[+2.025s][I][secret][T1][run] phase end status=PASS duration_ms=2023
+[+2.025s][I][secret][T1][teardown] phase start
+[+2.072s][I][secret][T1][teardown] phase end status=PASS duration_ms=46
+[+2.072s][I][secret][T1][-] experimentation end status=PASS duration_ms=2070

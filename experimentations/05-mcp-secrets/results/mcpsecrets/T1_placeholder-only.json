@@ -1,0 +1,27 @@
+{
+  "id": "T1",
+  "name": "placeholder-only",
+  "domain": "secret",
+  "description": "The env var of the secret in the VM holds a placeholder. A scan of /proc/*/environ and of the VM files does not find the real value; the scan first finds planted controls.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:29.80169+01:00",
+  "duration_ms": 2070,
+  "steps": [
+    {
+      "name": "start-mcp-vm",
+      "status": "PASS",
+      "duration_ms": 1348
+    },
+    {
+      "name": "env-is-placeholder",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "scan-no-real-value",
+      "status": "PASS",
+      "duration_ms": 675
+    }
+  ],
+  "measures": []
+}

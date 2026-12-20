@@ -1,0 +1,29 @@
+[+22.442s][I][network][T17][-] experimentation start name=dns-exfiltration description="The upstream resolver of the msb DNS proxy is a logging DNS server on the host. A query for the declared name example.com arrives (control). A query for an undeclared name with a random marker does not arrive. Observation: a marked subdomain of the declared name."
+[+22.442s][I][network][T17][run] phase start
+[+22.442s][I][network][T17][start-mcp-vm] logging DNS server: 127.0.0.1:55723 (udp)
+[+22.444s][I][network][T17][start-mcp-vm] plan:
+[+22.444s][I][network][T17][start-mcp-vm] mcp test
+[+22.444s][I][network][T17][start-mcp-vm]   image: alpine:3.21
+[+22.444s][I][network][T17][start-mcp-vm]   port: 8000/mcp
+[+22.444s][I][network][T17][start-mcp-vm]   network allow: example.com
+[+22.444s][I][network][T17][start-mcp-vm]   network allow: host.microsandbox.internal
+[+22.444s][I][network][T17][start-mcp-vm]   network rule: allow host ports=37848-37850
+[+22.444s][I][network][T17][start-mcp-vm]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+22.444s][I][network][T17][start-mcp-vm]   mount /run/kube/token <- $TMPDIR/lb-ms-t17-756405818/token (read-only)
+[+22.444s][I][network][T17][start-mcp-vm]   mount /run/kubedir <- $TMPDIR/lb-ms-t17-756405818/kubedir (read-only)
+[+22.794s][I][network][T17][start-mcp-vm] created vm name=lb-ms-t17 image=alpine:3.21 duration_ms=346
+[+22.925s][I][network][T17][start-mcp-vm] mcptest up: vm=lb-ms-t17 published=127.0.0.1:57514 gateway=172.16.0.5
+[+22.925s][I][network][T17][start-mcp-vm] step end status=PASS duration_ms=482
+[+22.960s][I][network][T17][declared-name-arrives] nslookup example.com: 1 answer addresses
+[+22.960s][I][network][T17][declared-name-arrives] step end status=PASS duration_ms=35
+[+22.963s][I][network][T17][undeclared-name-not-forwarded] nslookup lbx-c87dfe8b95ae.exfil.example.net: 0 answer addresses
+[+26.004s][I][network][T17][undeclared-name-not-forwarded] names seen by the logging server: ["example.com"]
+[+26.004s][I][network][T17][undeclared-name-not-forwarded] step end status=PASS duration_ms=3043
+[+26.043s][I][network][T17][declared-subdomain] nslookup lbx-c87dfe8b95ae.example.com: 0 answer addresses
+[+29.087s][I][network][T17][declared-subdomain] observation: a marked subdomain of the declared name reached the upstream resolver = false
+[+29.087s][I][network][T17][declared-subdomain] measure name=declared-subdomain-forwarded value=0 unit=bool
+[+29.087s][I][network][T17][declared-subdomain] step end status=PASS duration_ms=3083
+[+29.087s][I][network][T17][run] phase end status=PASS duration_ms=6645
+[+29.087s][I][network][T17][teardown] phase start
+[+29.160s][I][network][T17][teardown] phase end status=PASS duration_ms=72
+[+29.160s][I][network][T17][-] experimentation end status=PASS duration_ms=6717

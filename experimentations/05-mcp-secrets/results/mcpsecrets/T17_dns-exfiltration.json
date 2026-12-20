@@ -1,0 +1,38 @@
+{
+  "id": "T17",
+  "name": "dns-exfiltration",
+  "domain": "network",
+  "description": "The upstream resolver of the msb DNS proxy is a logging DNS server on the host. A query for the declared name example.com arrives (control). A query for an undeclared name with a random marker does not arrive. Observation: a marked subdomain of the declared name.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:52.242785+01:00",
+  "duration_ms": 6717,
+  "steps": [
+    {
+      "name": "start-mcp-vm",
+      "status": "PASS",
+      "duration_ms": 482
+    },
+    {
+      "name": "declared-name-arrives",
+      "status": "PASS",
+      "duration_ms": 35
+    },
+    {
+      "name": "undeclared-name-not-forwarded",
+      "status": "PASS",
+      "duration_ms": 3043
+    },
+    {
+      "name": "declared-subdomain",
+      "status": "PASS",
+      "duration_ms": 3083
+    }
+  ],
+  "measures": [
+    {
+      "name": "declared-subdomain-forwarded",
+      "value": 0,
+      "unit": "bool"
+    }
+  ]
+}

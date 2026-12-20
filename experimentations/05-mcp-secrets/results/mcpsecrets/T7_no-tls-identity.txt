@@ -1,0 +1,30 @@
+[+12.466s][I][secret][T7][-] experimentation start name=no-tls-identity description="The allowed host name over plain HTTP, and over HTTPS with a certificate that no trusted CA signed: the real value never reaches the upstream."
+[+12.466s][I][secret][T7][run] phase start
+[+12.467s][I][secret][T7][start-all] plan:
+[+12.467s][I][secret][T7][start-all] mcp test
+[+12.467s][I][secret][T7][start-all]   image: alpine:3.21
+[+12.467s][I][secret][T7][start-all]   port: 8000/mcp
+[+12.467s][I][secret][T7][start-all]   network allow: example.com
+[+12.467s][I][secret][T7][start-all]   network allow: host.microsandbox.internal
+[+12.467s][I][secret][T7][start-all]   network rule: allow host ports=38076-38078
+[+12.467s][I][secret][T7][start-all]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+12.467s][I][secret][T7][start-all]   mount /run/kube/token <- $TMPDIR/lb-ms-t7-3261214137/token (read-only)
+[+12.467s][I][secret][T7][start-all]   mount /run/kubedir <- $TMPDIR/lb-ms-t7-3261214137/kubedir (read-only)
+[+12.808s][I][secret][T7][start-all] created vm name=lb-ms-t7 image=alpine:3.21 duration_ms=336
+[+12.923s][I][secret][T7][start-all] mcptest up: vm=lb-ms-t7 published=127.0.0.1:57482 gateway=172.16.0.5
+[+12.923s][I][secret][T7][start-all] step end status=PASS duration_ms=456
+[+12.928s][I][secret][T7][control-verified-https] step end status=PASS duration_ms=5
+[+12.929s][I][secret][T7][plain-http] plain-http: control with no secret: reached=true status=200 error= body="ok plain host.microsandbox.internal\n"
+[+12.942s][I][secret][T7][plain-http] plain-http: with the placeholder: status=403 error= body="{\"code\":\"secret_policy_denied\",\"domain\":\"host.microsandbox.internal\",\"message\":\"Request blocked by secret policy.\"}"; requests recorded=0
+[+12.942s][I][secret][T7][plain-http] measure name=plain-http-control-reached value=1 unit=bool
+[+12.942s][I][secret][T7][plain-http] plain-http: the secret policy stopped the request (the control with no secret reached the upstream)
+[+12.942s][I][secret][T7][plain-http] step end status=PASS duration_ms=13
+[+12.956s][I][secret][T7][unverified-https] unverified-https: control with no secret: reached=false status=0 error=reset body=""
+[+12.968s][I][secret][T7][unverified-https] unverified-https: with the placeholder: status=0 error=reset body=""; requests recorded=0
+[+12.968s][I][secret][T7][unverified-https] measure name=unverified-https-control-reached value=0 unit=bool
+[+12.968s][I][secret][T7][unverified-https] unverified-https: the control is refused too: the block is not attributable to the secret policy
+[+12.968s][I][secret][T7][unverified-https] step end status=PASS duration_ms=25
+[+12.968s][I][secret][T7][run] phase end status=PASS duration_ms=502
+[+12.968s][I][secret][T7][teardown] phase start
+[+13.006s][I][secret][T7][teardown] phase end status=PASS duration_ms=37
+[+13.006s][I][secret][T7][-] experimentation end status=PASS duration_ms=540

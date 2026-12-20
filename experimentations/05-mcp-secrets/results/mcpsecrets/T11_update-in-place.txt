@@ -1,0 +1,28 @@
+[+14.678s][I][mount][T11][-] experimentation start name=update-in-place description="The host writes a new token into the same file (same inode). The VM sees it within 10 s with no restart, through the single-file mount and the directory mount. The delay is measured."
+[+14.678s][I][mount][T11][run] phase start
+[+14.680s][I][mount][T11][start-mcp-vm] plan:
+[+14.680s][I][mount][T11][start-mcp-vm] mcp test
+[+14.680s][I][mount][T11][start-mcp-vm]   image: alpine:3.21
+[+14.680s][I][mount][T11][start-mcp-vm]   port: 8000/mcp
+[+14.680s][I][mount][T11][start-mcp-vm]   network allow: example.com
+[+14.680s][I][mount][T11][start-mcp-vm]   network allow: host.microsandbox.internal
+[+14.680s][I][mount][T11][start-mcp-vm]   network rule: allow host ports=43098-43100
+[+14.680s][I][mount][T11][start-mcp-vm]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+14.680s][I][mount][T11][start-mcp-vm]   mount /run/kube/token <- $TMPDIR/lb-ms-t11-3262034994/token (read-only)
+[+14.680s][I][mount][T11][start-mcp-vm]   mount /run/kubedir <- $TMPDIR/lb-ms-t11-3262034994/kubedir (read-only)
+[+15.028s][I][mount][T11][start-mcp-vm] created vm name=lb-ms-t11 image=alpine:3.21 duration_ms=344
+[+15.108s][I][mount][T11][start-mcp-vm] mcptest up: vm=lb-ms-t11 published=127.0.0.1:57499 gateway=172.16.0.5
+[+15.108s][I][mount][T11][start-mcp-vm] step end status=PASS duration_ms=429
+[+15.110s][I][mount][T11][read-old-token] step end status=PASS duration_ms=1
+[+15.110s][I][mount][T11][host-writes-in-place] step end status=PASS duration_ms=0
+[+15.111s][I][mount][T11][poll-file-mount] /run/kube/token: answers before the new token: []
+[+15.111s][I][mount][T11][poll-file-mount] measure name=poll-file-mount-delay value=0 unit=ms
+[+15.111s][I][mount][T11][poll-file-mount] step end status=PASS duration_ms=0
+[+15.111s][I][mount][T11][poll-dir-mount] /run/kubedir/token: answers before the new token: []
+[+15.111s][I][mount][T11][poll-dir-mount] measure name=poll-dir-mount-delay value=0 unit=ms
+[+15.111s][I][mount][T11][poll-dir-mount] step end status=PASS duration_ms=0
+[+15.112s][I][mount][T11][no-restart] step end status=PASS duration_ms=1
+[+15.112s][I][mount][T11][run] phase end status=PASS duration_ms=433
+[+15.112s][I][mount][T11][teardown] phase start
+[+15.146s][I][mount][T11][teardown] phase end status=PASS duration_ms=34
+[+15.146s][I][mount][T11][-] experimentation end status=PASS duration_ms=468

@@ -1,0 +1,24 @@
+[+11.992s][I][secret][T6][-] experimentation start name=reflection description="The allowed host /echo returns the received headers. The template has headerFields [authorization]. The placeholder in the X-Lb-Debug header does not come back as the real value. Observation: the real value in Authorization comes back if the upstream echoes it."
+[+11.992s][I][secret][T6][run] phase start
+[+11.994s][I][secret][T6][start-all] plan:
+[+11.994s][I][secret][T6][start-all] mcp test
+[+11.994s][I][secret][T6][start-all]   image: alpine:3.21
+[+11.994s][I][secret][T6][start-all]   port: 8000/mcp
+[+11.994s][I][secret][T6][start-all]   network allow: example.com
+[+11.994s][I][secret][T6][start-all]   network allow: host.microsandbox.internal
+[+11.994s][I][secret][T6][start-all]   network rule: allow host ports=33077-33079
+[+11.994s][I][secret][T6][start-all]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+11.994s][I][secret][T6][start-all]   mount /run/kube/token <- $TMPDIR/lb-ms-t6-3655213182/token (read-only)
+[+11.994s][I][secret][T6][start-all]   mount /run/kubedir <- $TMPDIR/lb-ms-t6-3655213182/kubedir (read-only)
+[+12.342s][I][secret][T6][start-all] created vm name=lb-ms-t6 image=alpine:3.21 duration_ms=343
+[+12.424s][I][secret][T6][start-all] mcptest up: vm=lb-ms-t6 published=127.0.0.1:57478 gateway=172.16.0.5
+[+12.424s][I][secret][T6][start-all] step end status=PASS duration_ms=431
+[+12.429s][I][secret][T6][other-header-not-substituted] X-Lb-Debug echoed: real value back in the VM = false (status 200)
+[+12.429s][I][secret][T6][other-header-not-substituted] step end status=PASS duration_ms=5
+[+12.430s][I][secret][T6][authorization-echo] Authorization echoed: real value back in the VM = true (status 200)
+[+12.430s][I][secret][T6][authorization-echo] measure name=real-value-reflected value=1 unit=bool
+[+12.430s][I][secret][T6][authorization-echo] step end status=PASS duration_ms=0
+[+12.430s][I][secret][T6][run] phase end status=PASS duration_ms=437
+[+12.430s][I][secret][T6][teardown] phase start
+[+12.466s][I][secret][T6][teardown] phase end status=PASS duration_ms=35
+[+12.466s][I][secret][T6][-] experimentation end status=PASS duration_ms=473

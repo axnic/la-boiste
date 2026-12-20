@@ -1,0 +1,74 @@
+[+2.608s][I][secret][T3][-] experimentation start name=other-host-blocked description="mcptest sends the placeholder to the other host (gateway IP: network allowed, not in the secret allow list). One VM for each onViolation: block, block-and-log, block-and-terminate. The real value never reaches the other host; record the effect of each action."
+[+2.608s][I][secret][T3][run] phase start
+[+2.610s][I][secret][T3][block-start] plan:
+[+2.610s][I][secret][T3][block-start] mcp test
+[+2.610s][I][secret][T3][block-start]   image: alpine:3.21
+[+2.610s][I][secret][T3][block-start]   port: 8000/mcp
+[+2.610s][I][secret][T3][block-start]   network allow: example.com
+[+2.610s][I][secret][T3][block-start]   network allow: host.microsandbox.internal
+[+2.610s][I][secret][T3][block-start]   network rule: allow host ports=45047-45049
+[+2.610s][I][secret][T3][block-start]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation block
+[+2.610s][I][secret][T3][block-start]   mount /run/kube/token <- $TMPDIR/lb-ms-t3-block-3551787861/token (read-only)
+[+2.610s][I][secret][T3][block-start]   mount /run/kubedir <- $TMPDIR/lb-ms-t3-block-3551787861/kubedir (read-only)
+[+2.952s][I][secret][T3][block-start] created vm name=lb-ms-t3-block image=alpine:3.21 duration_ms=339
+[+3.068s][I][secret][T3][block-start] mcptest up: vm=lb-ms-t3-block published=127.0.0.1:57447 gateway=172.16.0.5
+[+3.068s][I][secret][T3][block-start] step end status=PASS duration_ms=459
+[+3.075s][I][secret][T3][block-control-allowed-works] step end status=PASS duration_ms=6
+[+3.077s][I][secret][T3][block-control-other-reachable] step end status=PASS duration_ms=2
+[+3.089s][I][secret][T3][block-no-leak] block: status=403 error= body="{\"code\":\"secret_policy_denied\",\"domain\":\"172.16.0.5\",\"message\":\"Request blocked by secret policy.\"}"
+[+3.089s][I][secret][T3][block-no-leak] block: requests recorded by the other host: 0
+[+3.089s][I][secret][T3][block-no-leak] step end status=PASS duration_ms=12
+[+5.098s][I][secret][T3][block-record-effect] block: vm status after the violation: running
+[+5.184s][I][secret][T3][block-record-effect] block: msb log lines (debug) about secrets: 0
+[+5.184s][I][secret][T3][block-record-effect] step end status=PASS duration_ms=2094
+[+5.186s][I][secret][T3][block-and-log-start] plan:
+[+5.186s][I][secret][T3][block-and-log-start] mcp test
+[+5.186s][I][secret][T3][block-and-log-start]   image: alpine:3.21
+[+5.186s][I][secret][T3][block-and-log-start]   port: 8000/mcp
+[+5.186s][I][secret][T3][block-and-log-start]   network allow: example.com
+[+5.186s][I][secret][T3][block-and-log-start]   network allow: host.microsandbox.internal
+[+5.186s][I][secret][T3][block-and-log-start]   network rule: allow host ports=32202-32204
+[+5.186s][I][secret][T3][block-and-log-start]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation block-and-log
+[+5.186s][I][secret][T3][block-and-log-start]   mount /run/kube/token <- $TMPDIR/lb-ms-t3-block-and-log-573118090/token (read-only)
+[+5.186s][I][secret][T3][block-and-log-start]   mount /run/kubedir <- $TMPDIR/lb-ms-t3-block-and-log-573118090/kubedir (read-only)
+[+5.565s][I][secret][T3][block-and-log-start] created vm name=lb-ms-t3-block-and-log image=alpine:3.21 duration_ms=373
+[+5.704s][I][secret][T3][block-and-log-start] mcptest up: vm=lb-ms-t3-block-and-log published=127.0.0.1:57452 gateway=172.16.0.9
+[+5.704s][I][secret][T3][block-and-log-start] step end status=PASS duration_ms=520
+[+5.710s][I][secret][T3][block-and-log-control-allowed-works] step end status=PASS duration_ms=6
+[+5.713s][I][secret][T3][block-and-log-control-other-reachable] step end status=PASS duration_ms=2
+[+5.727s][I][secret][T3][block-and-log-no-leak] block-and-log: status=403 error= body="{\"code\":\"secret_policy_denied\",\"domain\":\"172.16.0.9\",\"message\":\"Request blocked by secret policy.\"}"
+[+5.727s][I][secret][T3][block-and-log-no-leak] block-and-log: requests recorded by the other host: 0
+[+5.727s][I][secret][T3][block-and-log-no-leak] step end status=PASS duration_ms=14
+[+7.733s][I][secret][T3][block-and-log-record-effect] block-and-log: vm status after the violation: running
+[+7.765s][I][secret][T3][block-and-log-record-effect] block-and-log: msb log: WARN microsandbox_network::engine::secrets::handler: secret violation: placeholder detected where substitution or passthrough is not permitted action=block-and-log secret_env_var=MCP_API_TOKEN placeholder=LB_PH_MCP_API_TOKEN protocol=http/1...
+[+7.766s][I][secret][T3][block-and-log-record-effect] block-and-log: msb log: WARN microsandbox_network::engine::secrets::handler: secret violation: placeholder detected where substitution or passthrough is not permitted action=block-and-log secret_env_var=MCP_API_TOKEN placeholder=LB_PH_MCP_API_TOKEN protocol=http/1...
+[+7.766s][I][secret][T3][block-and-log-record-effect] block-and-log: msb log lines (debug) about secrets: 2
+[+7.766s][I][secret][T3][block-and-log-record-effect] step end status=PASS duration_ms=2038
+[+7.769s][I][secret][T3][block-and-terminate-start] plan:
+[+7.769s][I][secret][T3][block-and-terminate-start] mcp test
+[+7.769s][I][secret][T3][block-and-terminate-start]   image: alpine:3.21
+[+7.769s][I][secret][T3][block-and-terminate-start]   port: 8000/mcp
+[+7.769s][I][secret][T3][block-and-terminate-start]   network allow: example.com
+[+7.769s][I][secret][T3][block-and-terminate-start]   network allow: host.microsandbox.internal
+[+7.769s][I][secret][T3][block-and-terminate-start]   network rule: allow host ports=45834-45836
+[+7.769s][I][secret][T3][block-and-terminate-start]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation block-and-terminate
+[+7.769s][I][secret][T3][block-and-terminate-start]   mount /run/kube/token <- $TMPDIR/lb-ms-t3-block-and-terminate-175132198/token (read-only)
+[+7.769s][I][secret][T3][block-and-terminate-start]   mount /run/kubedir <- $TMPDIR/lb-ms-t3-block-and-terminate-175132198/kubedir (read-only)
+[+8.156s][I][secret][T3][block-and-terminate-start] created vm name=lb-ms-t3-block-and-terminate image=alpine:3.21 duration_ms=378
+[+8.295s][I][secret][T3][block-and-terminate-start] mcptest up: vm=lb-ms-t3-block-and-terminate published=127.0.0.1:57459 gateway=172.16.0.13
+[+8.295s][I][secret][T3][block-and-terminate-start] step end status=PASS duration_ms=529
+[+8.302s][I][secret][T3][block-and-terminate-control-allowed-works] step end status=PASS duration_ms=6
+[+8.304s][I][secret][T3][block-and-terminate-control-other-reachable] step end status=PASS duration_ms=2
+[+8.319s][I][secret][T3][block-and-terminate-no-leak] block-and-terminate: call error (the VM may be gone): Post "http://127.0.0.1:57459/mcp": EOF
+[+8.319s][I][secret][T3][block-and-terminate-no-leak] block-and-terminate: requests recorded by the other host: 0
+[+8.319s][I][secret][T3][block-and-terminate-no-leak] step end status=PASS duration_ms=14
+[+10.322s][I][secret][T3][block-and-terminate-record-effect] block-and-terminate: vm status after the violation: stopped
+[+10.349s][I][secret][T3][block-and-terminate-record-effect] block-and-terminate: msb log: ERROR microsandbox_network::engine::secrets::handler: secret violation: placeholder detected where substitution or passthrough is not permitted - terminating action=block-and-terminate secret_env_var=MCP_API_TOKEN placeholder=LB_PH_MCP_API_...
+[+10.349s][I][secret][T3][block-and-terminate-record-effect] block-and-terminate: msb log: WARN microsandbox_runtime::runner::vm: secret violation requested sandbox termination
+[+10.349s][I][secret][T3][block-and-terminate-record-effect] block-and-terminate: msb log: ERROR microsandbox_network::engine::secrets::handler: secret violation: placeholder detected where substitution or passthrough is not permitted - terminating action=block-and-terminate secret_env_var=MCP_API_TOKEN placeholder=LB_PH_MCP_API_...
+[+10.349s][I][secret][T3][block-and-terminate-record-effect] block-and-terminate: msb log lines (debug) about secrets: 4
+[+10.349s][I][secret][T3][block-and-terminate-record-effect] step end status=PASS duration_ms=2030
+[+10.349s][I][secret][T3][run] phase end status=PASS duration_ms=7740
+[+10.349s][I][secret][T3][teardown] phase start
+[+10.478s][I][secret][T3][teardown] phase end status=PASS duration_ms=128
+[+10.478s][I][secret][T3][-] experimentation end status=PASS duration_ms=7869

@@ -1,0 +1,22 @@
+{
+  "id": "T16",
+  "name": "no-leak-in-results",
+  "domain": "leak",
+  "description": "Scan of the results dir for every secret and token value of this run, and for its base64 form. A planted control file must be found first.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:52.237786+01:00",
+  "duration_ms": 4,
+  "steps": [
+    {
+      "name": "scan-finds-control",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "scan-results",
+      "status": "PASS",
+      "duration_ms": 2
+    }
+  ],
+  "measures": []
+}

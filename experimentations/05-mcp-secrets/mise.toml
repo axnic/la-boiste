@@ -1,0 +1,26 @@
+# Tools for experiment 05-mcp-secrets.
+# The VM tests need msb (Homebrew, not managed by mise): see the README of 01-sandbox-vm.
+#
+#   mise run            the mcpsecrets series, the leak scan of results/, then cleanup
+#   mise run cleanup    after a crash or Ctrl+C
+#   mise run leak-scan  scan results/ again
+# Scripts: .mise/tasks/cleanup, .mise/tasks/leak-scan.
+
+[tools]
+go = "1.27.5"   # version of go.mod
+
+[task_config]
+includes = [".mise/tasks", "../00-experimentations-sdk/.mise/tasks"]
+
+[tasks.default]
+description = "Run the mcpsecrets series, scan results/, then clean up"
+run = [{ task = "program mcpsecrets" }, { task = "leak-scan" }]
+depends_post = ["cleanup"]
+
+[tasks.test]
+description = "Unit tests (no VM, no network)"
+run = "go test ./..."
+
+[tasks.lint]
+description = "gofmt, go vet and unit tests"
+run = "test -z \"$(gofmt -l .)\" && go vet ./... && go test ./..."

@@ -1,0 +1,68 @@
+{
+  "id": "T12",
+  "name": "update-by-rename",
+  "domain": "mount",
+  "description": "Observation. The host writes a temp file and renames it over the token (as tsh and kubectl). Record, for the single-file mount and the directory mount, whether the VM sees the new token within 10 s, and whether a listing of the directory refreshes the entry.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:44.947383+01:00",
+  "duration_ms": 5599,
+  "steps": [
+    {
+      "name": "start-mcp-vm",
+      "status": "PASS",
+      "duration_ms": 452
+    },
+    {
+      "name": "read-old-tokens",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "host-writes-rename",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "file-mount",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "dir-mount",
+      "status": "PASS",
+      "duration_ms": 5034
+    },
+    {
+      "name": "readdir-refreshes",
+      "status": "PASS",
+      "duration_ms": 42
+    },
+    {
+      "name": "dir-listing",
+      "status": "PASS",
+      "duration_ms": 5
+    }
+  ],
+  "measures": [
+    {
+      "name": "file-mount-sees-new",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "dir-mount-sees-new",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "stale-before-ls",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "readdir-refreshes",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

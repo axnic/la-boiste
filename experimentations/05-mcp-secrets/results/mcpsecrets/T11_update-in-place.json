@@ -1,0 +1,53 @@
+{
+  "id": "T11",
+  "name": "update-in-place",
+  "domain": "mount",
+  "description": "The host writes a new token into the same file (same inode). The VM sees it within 10 s with no restart, through the single-file mount and the directory mount. The delay is measured.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:44.47865+01:00",
+  "duration_ms": 468,
+  "steps": [
+    {
+      "name": "start-mcp-vm",
+      "status": "PASS",
+      "duration_ms": 429
+    },
+    {
+      "name": "read-old-token",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "host-writes-in-place",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "poll-file-mount",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "poll-dir-mount",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "no-restart",
+      "status": "PASS",
+      "duration_ms": 1
+    }
+  ],
+  "measures": [
+    {
+      "name": "poll-file-mount-delay",
+      "value": 0,
+      "unit": "ms"
+    },
+    {
+      "name": "poll-dir-mount-delay",
+      "value": 0,
+      "unit": "ms"
+    }
+  ]
+}

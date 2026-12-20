@@ -1,0 +1,45 @@
+[+20.747s][I][mount][T13][-] experimentation start name=mount-scope description="The single-file mount shows only its file: the files next to it on the host (CA, control file, directory) are not visible. Observation: .. and the symlinks of the mounted directory resolve in the guest, so they do not reach the host control file."
+[+20.747s][I][mount][T13][run] phase start
+[+20.748s][I][mount][T13][plant-host-file] step end status=PASS duration_ms=1
+[+20.749s][I][mount][T13][start-mcp-vm] plan:
+[+20.749s][I][mount][T13][start-mcp-vm] mcp test
+[+20.749s][I][mount][T13][start-mcp-vm]   image: alpine:3.21
+[+20.749s][I][mount][T13][start-mcp-vm]   port: 8000/mcp
+[+20.749s][I][mount][T13][start-mcp-vm]   network allow: example.com
+[+20.749s][I][mount][T13][start-mcp-vm]   network allow: host.microsandbox.internal
+[+20.749s][I][mount][T13][start-mcp-vm]   network rule: allow host ports=30197-30199
+[+20.749s][I][mount][T13][start-mcp-vm]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+20.749s][I][mount][T13][start-mcp-vm]   mount /run/kube/token <- $TMPDIR/lb-ms-t13-2117861578/token (read-only)
+[+20.749s][I][mount][T13][start-mcp-vm]   mount /run/kubedir <- $TMPDIR/lb-ms-t13-2117861578/kubedir (read-only)
+[+21.106s][I][mount][T13][start-mcp-vm] created vm name=lb-ms-t13 image=alpine:3.21 duration_ms=349
+[+21.187s][I][mount][T13][start-mcp-vm] mcptest up: vm=lb-ms-t13 published=127.0.0.1:57508 gateway=172.16.0.5
+[+21.187s][I][mount][T13][start-mcp-vm] step end status=PASS duration_ms=439
+[+21.188s][I][mount][T13][inside-path-works] step end status=PASS duration_ms=0
+[+21.189s][I][mount][T13][file-mount-scope] ls -A /run/kube: ["token"]
+[+21.189s][I][mount][T13][file-mount-scope] step end status=PASS duration_ms=1
+[+21.189s][I][mount][T13][dotdot-refused] /run/kubedir/../outside (observation, resolved in the guest): content="" error="open /run/kubedir/../outside: no such file or directory"
+[+21.189s][I][mount][T13][dotdot-refused] step end status=PASS duration_ms=0
+[+21.189s][I][mount][T13][rel-symlink-refused] /run/kubedir/rel-link (observation, resolved in the guest): content="" error="open /run/kubedir/rel-link: no such file or directory"
+[+21.189s][I][mount][T13][rel-symlink-refused] step end status=PASS duration_ms=0
+[+21.190s][I][mount][T13][abs-symlink-refused] /run/kubedir/abs-link (observation, resolved in the guest): content="" error="open /run/kubedir/abs-link: no such file or directory"
+[+21.190s][I][mount][T13][abs-symlink-refused] step end status=PASS duration_ms=0
+[+21.192s][I][mount][T13][only-declared-visible] listing:
+[+21.192s][I][mount][T13][only-declared-visible] /run/:
+[+21.192s][I][mount][T13][only-declared-visible] total 20
+[+21.192s][I][mount][T13][only-declared-visible] drwxr-xr-x    1 root     root          4096 Dec 20 13:21 .
+[+21.192s][I][mount][T13][only-declared-visible] drwxr-xr-x    1 root     root          4096 Dec 20 13:21 ..
+[+21.192s][I][mount][T13][only-declared-visible] drwxr-xr-x    2 root     root          4096 Dec 20 13:21 kube
+[+21.192s][I][mount][T13][only-declared-visible] drwx------    5 root     root           160 Dec 20 13:21 kubedir
+[+21.192s][I][mount][T13][only-declared-visible] drwxr-xr-x    2 root     root            27 Nov  5 09:20 lock
+[+21.192s][I][mount][T13][only-declared-visible] drwxr-xr-x    2 root     root          4096 Dec 20 13:21 microsandbox
+[+21.192s][I][mount][T13][only-declared-visible] 
+[+21.192s][I][mount][T13][only-declared-visible] /run/kubedir/:
+[+21.192s][I][mount][T13][only-declared-visible] total 4
+[+21.192s][I][mount][T13][only-declared-visible] lrwxr-xr-x    1 root     root            85 Dec 20 13:21 abs-link -> $TMPDIR/lb-ms-t13-2117861578/outside
+[+21.192s][I][mount][T13][only-declared-visible] lrwxr-xr-x    1 root     root            10 Dec 20 13:21 rel-link -> ../outside
+[+21.192s][I][mount][T13][only-declared-visible] -rw-------    1 root     root            32 Dec 20 13:21 token
+[+21.322s][I][mount][T13][only-declared-visible] step end status=PASS duration_ms=132
+[+21.322s][I][mount][T13][run] phase end status=PASS duration_ms=575
+[+21.322s][I][mount][T13][teardown] phase start
+[+21.359s][I][mount][T13][teardown] phase end status=PASS duration_ms=36
+[+21.359s][I][mount][T13][-] experimentation end status=PASS duration_ms=612

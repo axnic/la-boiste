@@ -1,0 +1,26 @@
+[+14.134s][I][mount][T10][-] experimentation start name=mount-readonly description="A token file is mounted read-only. mcptest reads it; a write fails, from mcptest and from a root shell; the host file keeps its content."
+[+14.134s][I][mount][T10][run] phase start
+[+14.135s][I][mount][T10][start-mcp-vm] plan:
+[+14.135s][I][mount][T10][start-mcp-vm] mcp test
+[+14.135s][I][mount][T10][start-mcp-vm]   image: alpine:3.21
+[+14.135s][I][mount][T10][start-mcp-vm]   port: 8000/mcp
+[+14.135s][I][mount][T10][start-mcp-vm]   network allow: example.com
+[+14.135s][I][mount][T10][start-mcp-vm]   network allow: host.microsandbox.internal
+[+14.135s][I][mount][T10][start-mcp-vm]   network rule: allow host ports=45502-45504
+[+14.135s][I][mount][T10][start-mcp-vm]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+14.135s][I][mount][T10][start-mcp-vm]   mount /run/kube/token <- $TMPDIR/lb-ms-t10-3431366525/token (read-only)
+[+14.135s][I][mount][T10][start-mcp-vm]   mount /run/kubedir <- $TMPDIR/lb-ms-t10-3431366525/kubedir (read-only)
+[+14.468s][I][mount][T10][start-mcp-vm] created vm name=lb-ms-t10 image=alpine:3.21 duration_ms=329
+[+14.601s][I][mount][T10][start-mcp-vm] mcptest up: vm=lb-ms-t10 published=127.0.0.1:57497 gateway=172.16.0.5
+[+14.601s][I][mount][T10][start-mcp-vm] step end status=PASS duration_ms=467
+[+14.602s][I][mount][T10][read-works] step end status=PASS duration_ms=0
+[+14.602s][I][mount][T10][write-fails] mcptest write: written=false error=open /run/kube/token: read-only file system
+[+14.602s][I][mount][T10][write-fails] step end status=PASS duration_ms=0
+[+14.635s][I][mount][T10][write-fails-as-root] root shell: "echo x >> /run/kube/token": rc=1 sh: can't create /run/kube/token: Read-only file system
+[+14.638s][I][mount][T10][write-fails-as-root] root shell: "rm -f /run/kube/token": rc=1 rm: can't remove '/run/kube/token': Resource busy
+[+14.639s][I][mount][T10][write-fails-as-root] step end status=PASS duration_ms=36
+[+14.639s][I][mount][T10][host-file-unchanged] step end status=PASS duration_ms=0
+[+14.639s][I][mount][T10][run] phase end status=PASS duration_ms=505
+[+14.639s][I][mount][T10][teardown] phase start
+[+14.677s][I][mount][T10][teardown] phase end status=PASS duration_ms=38
+[+14.677s][I][mount][T10][-] experimentation end status=PASS duration_ms=543

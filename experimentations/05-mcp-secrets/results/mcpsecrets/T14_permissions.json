@@ -1,0 +1,42 @@
+{
+  "id": "T14",
+  "name": "permissions",
+  "domain": "mount",
+  "description": "The token file is 0600 on the host. With owner {uid, gid: 65534} in the template, a process of user nobody (65534) reads it. Control run with no owner and no hostPermissions: record mode, owner and whether nobody reads it.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:51.160088+01:00",
+  "duration_ms": 1069,
+  "steps": [
+    {
+      "name": "start-owner",
+      "status": "PASS",
+      "duration_ms": 457
+    },
+    {
+      "name": "record-mode-owner-owner",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "nobody-reads-owner",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "start-default",
+      "status": "PASS",
+      "duration_ms": 489
+    },
+    {
+      "name": "record-mode-owner-default",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "nobody-reads-default",
+      "status": "PASS",
+      "duration_ms": 32
+    }
+  ],
+  "measures": []
+}
