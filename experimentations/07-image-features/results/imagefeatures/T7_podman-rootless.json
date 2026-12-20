@@ -1,0 +1,53 @@
+{
+  "id": "T7",
+  "name": "podman-rootless",
+  "domain": "podman",
+  "description": "Podman sandbox (drop-in of the agent, 0600, with the proxy and http_proxy = false): podman info as agent says rootless, with the storage driver, the uid map, the cgroup manager and the network command recorded; pull alpine through the proxy and run a command.",
+  "status": "PASS",
+  "start": "2026-12-20T11:43:59.513546+01:00",
+  "duration_ms": 2624,
+  "steps": [
+    {
+      "name": "start-sandbox",
+      "status": "PASS",
+      "duration_ms": 409
+    },
+    {
+      "name": "tools",
+      "status": "PASS",
+      "duration_ms": 180
+    },
+    {
+      "name": "podman-info-rootless",
+      "status": "PASS",
+      "duration_ms": 110
+    },
+    {
+      "name": "pull-through-proxy",
+      "status": "PASS",
+      "duration_ms": 1536
+    },
+    {
+      "name": "run",
+      "status": "PASS",
+      "duration_ms": 185
+    },
+    {
+      "name": "run-no-proxy-env",
+      "status": "PASS",
+      "duration_ms": 198
+    }
+  ],
+  "measures": [
+    {
+      "name": "podman-sandbox-start-ms",
+      "value": 405,
+      "unit": "ms"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 14046056448,
+      "unit": "bytes"
+    }
+  ]
+}

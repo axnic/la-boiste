@@ -1,0 +1,63 @@
+{
+  "id": "T1",
+  "name": "cue-schema-generate",
+  "domain": "generator",
+  "description": "features docker, podman (rootless by default) and podman with rootless: false give their Dockerfile steps, and each podman mode lacks the steps of the other, twice byte-identical; both together, empty, builder, an unknown feature, rootless on docker and a non-bool rootless are refused; the podman context holds the two wrappers (--http-proxy=false on build, bud, build-using-dockerfile, image build, buildx build), the docker context none; the context holds no proxy setting (no daemon.json, no containers.conf drop-in, no _proxy=). No VM.",
+  "status": "PASS",
+  "start": "2026-12-20T11:39:11.514936+01:00",
+  "duration_ms": 59,
+  "steps": [
+    {
+      "name": "generate-docker",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "generate-podman",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "generate-podman_root",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "rootless-not-bool-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "both-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "empty-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "builder-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "unknown-refused",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "docker-rootless-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "host-free-disk-after",
+      "value": 15097171968,
+      "unit": "bytes"
+    }
+  ]
+}

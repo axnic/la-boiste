@@ -1,0 +1,15 @@
+[+287.814s][I][docker][T6][-] experimentation start name=docker-push description="As agent, no docker login: pull of the configured registry (the proxy adds the host credential); push to push.example.com/team/app is accepted (written upstream); push to push.example.com/other/app is refused by the proxy (matches no push glob, no write upstream)."
+[+287.814s][I][docker][T6][run] phase start
+[+287.814s][I][docker][T6][sandbox] step end status=PASS duration_ms=0
+[+287.864s][I][docker][T6][pull-configured-registry] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker pull push.example.com/team/app:v1' 2>&1" exit=0 out="v1: Pulling from team/app\nbcb77226fcdd: Pulling fs layer\n9c901980069a: Pulling fs layer\nbcb77226fcdd: Download complete\n9c901980069a: Download complete\nbcb77226fcdd: Pull complete\n9c901980069a: Pull complete\nDigest: sha256:dbb43cf1a1cab7c1e892bef2b47d4b37daee2570d730c89abdda00444dd4874b\nStatus: Downloaded newer image for push.example.com/team/app:v1\npush.example.com/team/app:v1"
+[+287.864s][I][docker][T6][pull-configured-registry] step end status=PASS duration_ms=49
+[+287.923s][I][docker][T6][push-inside-glob] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; mkdir -p /tmp/lbroot && head -c 4096 /dev/urandom > /tmp/lbroot/data && tar -C /tmp/lbroot -c . | docker import - push.example.com/team/pushed:v1 && docker push push.example.com/team/pushed:v1' 2>&1" exit=0 out="sha256:eae0f53cf019df634839dff7989c72e4ebe98509b2f26c97b0a1289ec72cc46d\nThe push refers to repository [push.example.com/team/pushed]\n41759ffd6efc: Pushed\nv1: digest: sha256:eae0f53cf019df634839dff7989c72e4ebe98509b2f26c97b0a1289ec72cc46d size: 402"
+[+287.923s][I][docker][T6][push-inside-glob] upstream writes 10 -> 15
+[+287.923s][I][docker][T6][push-inside-glob] step end status=PASS duration_ms=58
+[+287.995s][I][docker][T6][push-outside-glob-refused] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; mkdir -p /tmp/lbroot && head -c 4096 /dev/urandom > /tmp/lbroot/data && tar -C /tmp/lbroot -c . | docker import - push.example.com/other/app:v1 >/dev/null && docker push push.example.com/other/app:v1' 2>&1" exit=1 out="The push refers to repository [push.example.com/other/app]\nd8ab3bdb2c94: Waiting\nerror from registry: push refused: the repository matches no push glob of this registry"
+[+287.995s][I][docker][T6][push-outside-glob-refused] step end status=PASS duration_ms=72
+[+287.995s][I][docker][T6][run] phase end status=PASS duration_ms=181
+[+287.995s][I][docker][T6][teardown] phase start
+[+287.999s][I][docker][T6][teardown] measure name=host-free-disk-after value=1.405075456e+10 unit=bytes
+[+287.999s][I][docker][T6][teardown] phase end status=PASS duration_ms=3
+[+287.999s][I][docker][T6][-] experimentation end status=PASS duration_ms=185

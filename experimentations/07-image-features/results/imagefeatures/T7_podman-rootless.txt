@@ -1,0 +1,24 @@
+[+288.000s][I][podman][T7][-] experimentation start name=podman-rootless description="Podman sandbox (drop-in of the agent, 0600, with the proxy and http_proxy = false): podman info as agent says rootless, with the storage driver, the uid map, the cgroup manager and the network command recorded; pull alpine through the proxy and run a command."
+[+288.000s][I][podman][T7][run] phase start
+[+288.323s][I][podman][T7][start-sandbox] created vm name=lb-if-podman image=lb-if-podman:latest routes=0 detached=false duration_ms=319
+[+288.365s][I][podman][T7][start-sandbox] vm podman exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+288.383s][I][podman][T7][start-sandbox] vm podman exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+288.406s][I][podman][T7][start-sandbox] vm podman exec cmd="{ grep -q ' /var/tmp ' /proc/mounts || mount -t tmpfs -o size=1g,mode=1777 tmpfs /var/tmp; } && u=$(id -u agent) && mkdir -p /run/user/$u /home/agent/.local/share/containers /home/agent/.config/containers/containers.conf.d && chown agent:agent /run/user/$u && chmod 700 /run/user/$u && { grep -q ' /home/agent/.local/share/containers ' /proc/mounts || mount -t tmpfs -o size=2g,mode=700,uid=$u,gid=$(id -g agent) tmpfs /home/agent/.local/share/containers; } && chown -R agent:agent /home/agent/.local /home/agent/.config && install -m 600 -o agent -g agent /dev/null /home/agent/.config/containers/containers.conf.d/90-la-boiste.conf" exit=0 out=""
+[+288.409s][I][podman][T7][start-sandbox] measure name=podman-sandbox-start-ms value=405 unit=ms
+[+288.409s][I][podman][T7][start-sandbox] podman sandbox up: proxy port 50401, gateway 172.16.0.9, 405 ms
+[+288.409s][I][podman][T7][start-sandbox] step end status=PASS duration_ms=409
+[+288.590s][I][podman][T7][tools] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman --version && buildah --version && command -v newuidmap && command -v newgidmap && cat /proc/self/uid_map' 2>&1" exit=0 out="podman version 6.0.2\nbuildah version 1.43.1 (image-spec 1.1.1, runtime-spec 1.2.1)\n/usr/bin/newuidmap\n/usr/bin/newgidmap\n         0          0 4294967295"
+[+288.590s][I][podman][T7][tools] step end status=PASS duration_ms=180
+[+288.701s][I][podman][T7][podman-info-rootless] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman info --format '\\''rootless={{.Host.Security.Rootless}} storage={{.Store.GraphDriverName}} cgroup={{.Host.CgroupManager}} cgroupv={{.Host.CgroupsVersion}} net={{.Host.RootlessNetworkCmd}} uidmap={{json .Host.IDMappings.UIDMap}}'\\''' 2>&1" exit=0 out="time=\"2026-12-20T10:44:00Z\" level=warning msg=\"\\\"/\\\" is not a shared mount, this could cause issues or missing mounts with rootless containers\"\nrootless=true storage=overlay cgroup=cgroupfs cgroupv=v2 net=pasta uidmap=[{\"container_id\":0,\"host_id\":1000,\"size\":1},{\"container_id\":1,\"host_id\":100000,\"size\":65536}]"
+[+288.701s][I][podman][T7][podman-info-rootless] step end status=PASS duration_ms=110
+[+290.238s][I][podman][T7][pull-through-proxy] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman pull docker.io/library/alpine:3.21' 2>&1" exit=0 out="Trying to pull docker.io/library/alpine:3.21...\nGetting image source signatures\nCopying blob sha256:26089ff12bb135aa8812e1bf486b799444fdf6cac9f60bf694ac523fbb8ad19a\nCopying config sha256:ed2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee\nWriting manifest to image destination\ned2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee"
+[+290.238s][I][podman][T7][pull-through-proxy] step end status=PASS duration_ms=1536
+[+290.423s][I][podman][T7][run] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; podman run --rm docker.io/library/alpine:3.21 sh -c '\\''echo lb-run-ok; id -u'\\''' 2>&1" exit=0 out="lb-run-ok\n0"
+[+290.424s][I][podman][T7][run] step end status=PASS duration_ms=185
+[+290.622s][I][podman][T7][run-no-proxy-env] podman run: proxy variables [], proxy token seen=false
+[+290.622s][I][podman][T7][run-no-proxy-env] step end status=PASS duration_ms=198
+[+290.622s][I][podman][T7][run] phase end status=PASS duration_ms=2621
+[+290.622s][I][podman][T7][teardown] phase start
+[+290.625s][I][podman][T7][teardown] measure name=host-free-disk-after value=1.4046056448e+10 unit=bytes
+[+290.625s][I][podman][T7][teardown] phase end status=PASS duration_ms=3
+[+290.625s][I][podman][T7][-] experimentation end status=PASS duration_ms=2624

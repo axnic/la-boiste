@@ -1,0 +1,10 @@
+[+352.078s][I][leak][T12][-] experimentation start name=no-leak-in-results description="Scan of the results dir for every test value of this run, and for its base64 form. A planted control file must be found first. Stops the shared builder, the engine sandboxes, their proxies and the images."
+[+352.078s][I][leak][T12][run] phase start
+[+352.087s][I][leak][T12][scan-finds-control] step end status=PASS duration_ms=8
+[+352.087s][I][leak][T12][scan-results] values of this run: 12 (with base64: 24 needles)
+[+352.088s][I][leak][T12][scan-results] step end status=PASS duration_ms=1
+[+352.088s][I][leak][T12][run] phase end status=PASS duration_ms=10
+[+352.088s][I][leak][T12][teardown] phase start
+[+352.091s][I][leak][T12][teardown] measure name=host-free-disk-after value=1.4024773632e+10 unit=bytes
+[+352.677s][I][leak][T12][teardown] phase end status=PASS duration_ms=588
+[+352.678s][I][leak][T12][-] experimentation end status=PASS duration_ms=600

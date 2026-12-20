@@ -1,0 +1,15 @@
+[+284.709s][I][docker][T4][-] experimentation start name=docker-pull-run description="As agent: docker pull alpine (Docker Hub, anonymous) through the proxy (the proxy log shows it), docker run of a command; the state of the default bridge network is recorded."
+[+284.709s][I][docker][T4][run] phase start
+[+284.709s][I][docker][T4][sandbox] step end status=PASS duration_ms=0
+[+286.704s][I][docker][T4][pull-through-proxy] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker pull alpine:3.21' 2>&1" exit=0 out="3.21: Pulling from library/alpine\n26089ff12bb1: Pulling fs layer\n5c0fef94180a: Download complete\n40a5ef3f0b2d: Download complete\n26089ff12bb1: Download complete\n26089ff12bb1: Pull complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Downloaded newer image for alpine:3.21\ndocker.io/library/alpine:3.21"
+[+286.704s][I][docker][T4][pull-through-proxy] step end status=PASS duration_ms=1994
+[+287.054s][I][docker][T4][run] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker run --rm alpine:3.21 echo lb-run-ok' 2>&1" exit=0 out="lb-run-ok"
+[+287.054s][I][docker][T4][run] step end status=PASS duration_ms=350
+[+287.293s][I][docker][T4][bridge-network-state] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker run --rm alpine:3.21 ip -o -4 addr show eth0' 2>&1" exit=0 out="2: eth0    inet 172.17.0.2/16 brd 172.17.255.255 scope global eth0\\       valid_lft forever preferred_lft forever"
+[+287.293s][I][docker][T4][bridge-network-state] measure name=bridge-works value=1 unit=bool
+[+287.293s][I][docker][T4][bridge-network-state] step end status=PASS duration_ms=238
+[+287.293s][I][docker][T4][run] phase end status=PASS duration_ms=2583
+[+287.293s][I][docker][T4][teardown] phase start
+[+287.296s][I][docker][T4][teardown] measure name=host-free-disk-after value=1.4051262464e+10 unit=bytes
+[+287.296s][I][docker][T4][teardown] phase end status=PASS duration_ms=3
+[+287.296s][I][docker][T4][-] experimentation end status=PASS duration_ms=2587

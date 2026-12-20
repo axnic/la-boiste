@@ -1,0 +1,38 @@
+{
+  "id": "T5",
+  "name": "docker-build",
+  "domain": "docker",
+  "description": "As agent: docker build (BuildKit) of a Dockerfile FROM alpine; a RUN step and docker run print their environment: no proxy variable and no proxy token in it.",
+  "status": "PASS",
+  "start": "2026-12-20T11:43:58.810726+01:00",
+  "duration_ms": 516,
+  "steps": [
+    {
+      "name": "sandbox",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "write-context",
+      "status": "PASS",
+      "duration_ms": 26
+    },
+    {
+      "name": "build-run-env",
+      "status": "PASS",
+      "duration_ms": 250
+    },
+    {
+      "name": "run-env",
+      "status": "PASS",
+      "duration_ms": 236
+    }
+  ],
+  "measures": [
+    {
+      "name": "host-free-disk-after",
+      "value": 14050816000,
+      "unit": "bytes"
+    }
+  ]
+}

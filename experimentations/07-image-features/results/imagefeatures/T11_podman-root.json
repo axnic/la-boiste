@@ -1,0 +1,93 @@
+{
+  "id": "T11",
+  "name": "podman-root",
+  "domain": "podman",
+  "description": "Podman image with rootless: false. As agent (podman group, CONTAINER_HOST): podman info says rootless=false and remote; pull through the proxy, run, no proxy variable in the container. Builds: positive control without http_proxy = false (podman build and buildah as root see the token); with it, the real binaries (no wrapper) are recorded: does the root mode leak? (experiment 03, as root, saw no leak). The wrappers (default flags) must show no token. Push to team/* accepted, to other/app refused.",
+  "status": "PASS",
+  "start": "2026-12-20T11:44:59.088981+01:00",
+  "duration_ms": 4501,
+  "steps": [
+    {
+      "name": "start-sandbox",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "podman-info-root-remote",
+      "status": "PASS",
+      "duration_ms": 73
+    },
+    {
+      "name": "buildah-agent-denied",
+      "status": "PASS",
+      "duration_ms": 67
+    },
+    {
+      "name": "pull-through-proxy",
+      "status": "PASS",
+      "duration_ms": 527
+    },
+    {
+      "name": "run-no-proxy-env",
+      "status": "PASS",
+      "duration_ms": 157
+    },
+    {
+      "name": "write-context",
+      "status": "PASS",
+      "duration_ms": 34
+    },
+    {
+      "name": "control-without-setting",
+      "status": "PASS",
+      "duration_ms": 1480
+    },
+    {
+      "name": "set-http-proxy-false",
+      "status": "PASS",
+      "duration_ms": 1065
+    },
+    {
+      "name": "record-real-binaries-with-setting",
+      "status": "PASS",
+      "duration_ms": 431
+    },
+    {
+      "name": "podman-build-wrapper-no-proxy",
+      "status": "PASS",
+      "duration_ms": 224
+    },
+    {
+      "name": "buildah-build-wrapper-no-proxy",
+      "status": "PASS",
+      "duration_ms": 185
+    },
+    {
+      "name": "push-inside-glob",
+      "status": "PASS",
+      "duration_ms": 146
+    },
+    {
+      "name": "push-outside-glob-refused",
+      "status": "PASS",
+      "duration_ms": 101
+    }
+  ],
+  "measures": [
+    {
+      "name": "root-podman-build-leaks-without-wrapper",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "root-buildah-build-leaks-without-wrapper",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 14024790016,
+      "unit": "bytes"
+    }
+  ]
+}

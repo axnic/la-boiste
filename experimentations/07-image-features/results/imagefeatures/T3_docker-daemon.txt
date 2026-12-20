@@ -1,0 +1,19 @@
+[+283.228s][I][docker][T3][-] experimentation start name=docker-daemon description="Proxy of experiment 03 and docker sandbox (only TCP to the proxy port): CA, daemon.json (root, 0600), cgroup v2, dockerd and its containerd as root. docker info works as agent through the docker group; versions, drivers, security options and start time recorded."
+[+283.228s][I][docker][T3][run] phase start
+[+283.727s][I][docker][T3][start-sandbox] created vm name=lb-if-docker image=lb-if-docker:latest routes=0 detached=false duration_ms=468
+[+283.823s][I][docker][T3][start-sandbox] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+283.846s][I][docker][T3][start-sandbox] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+283.851s][I][docker][T3][start-sandbox] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+283.867s][I][docker][T3][start-sandbox] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+284.509s][I][docker][T3][start-sandbox] measure name=docker-sandbox-start-ms value=1250 unit=ms
+[+284.509s][I][docker][T3][start-sandbox] docker sandbox up: proxy port 50370, gateway 172.16.0.5, 1251 ms
+[+284.509s][I][docker][T3][start-sandbox] step end status=PASS duration_ms=1280
+[+284.594s][I][docker][T3][docker-info-as-agent] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; id && docker info --format '\\''server={{.ServerVersion}} storage={{.Driver}} cgroup={{.CgroupDriver}} cgroupv={{.CgroupVersion}} security={{.SecurityOptions}} proxy={{if .HTTPSProxy}}set{{end}}'\\''' 2>&1" exit=0 out="uid=1000(agent) gid=1000(agent) groups=100(docker),1000(agent)\nserver=29.10.2 storage=overlayfs cgroup=cgroupfs cgroupv=2 security=[name=seccomp,profile=builtin name=cgroupns] proxy=set"
+[+284.595s][I][docker][T3][docker-info-as-agent] step end status=PASS duration_ms=85
+[+284.706s][I][docker][T3][versions] vm docker exec cmd="docker version --format 'client={{.Client.Version}} server={{.Server.Version}}'; docker buildx version; containerd --version; runc --version | head -1" exit=0 out="client=29.10.2 server=29.10.2\ngithub.com/docker/buildx 0.39.1 \ncontainerd github.com/containerd/containerd/v2 v2.4.3 4c315d1b6e22360ebab31214e9e4302f503988df.m\nrunc version 1.6.1"
+[+284.706s][I][docker][T3][versions] step end status=PASS duration_ms=111
+[+284.706s][I][docker][T3][run] phase end status=PASS duration_ms=1477
+[+284.706s][I][docker][T3][teardown] phase start
+[+284.708s][I][docker][T3][teardown] measure name=host-free-disk-after value=1.4052667392e+10 unit=bytes
+[+284.708s][I][docker][T3][teardown] phase end status=PASS duration_ms=2
+[+284.708s][I][docker][T3][-] experimentation end status=PASS duration_ms=1480

@@ -1,0 +1,14 @@
+[+287.297s][I][docker][T5][-] experimentation start name=docker-build description="As agent: docker build (BuildKit) of a Dockerfile FROM alpine; a RUN step and docker run print their environment: no proxy variable and no proxy token in it."
+[+287.297s][I][docker][T5][run] phase start
+[+287.297s][I][docker][T5][sandbox] step end status=PASS duration_ms=0
+[+287.324s][I][docker][T5][write-context] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; mkdir -p ctx && printf '\\''FROM alpine:3.21\nRUN env; echo lbdone\n'\\'' > ctx/Dockerfile' 2>&1" exit=0 out=""
+[+287.324s][I][docker][T5][write-context] step end status=PASS duration_ms=26
+[+287.574s][I][docker][T5][build-run-env] docker build RUN: proxy variables [], proxy token seen=false
+[+287.574s][I][docker][T5][build-run-env] step end status=PASS duration_ms=250
+[+287.811s][I][docker][T5][run-env] docker run: proxy variables [], proxy token seen=false
+[+287.811s][I][docker][T5][run-env] step end status=PASS duration_ms=236
+[+287.811s][I][docker][T5][run] phase end status=PASS duration_ms=513
+[+287.811s][I][docker][T5][teardown] phase start
+[+287.813s][I][docker][T5][teardown] measure name=host-free-disk-after value=1.4050816e+10 unit=bytes
+[+287.813s][I][docker][T5][teardown] phase end status=PASS duration_ms=2
+[+287.813s][I][docker][T5][-] experimentation end status=PASS duration_ms=516

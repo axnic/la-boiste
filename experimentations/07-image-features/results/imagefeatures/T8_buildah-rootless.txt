@@ -1,0 +1,33 @@
+[+290.625s][I][podman][T8][-] experimentation start name=buildah-rootless description="As agent: buildah build of a Dockerfile FROM alpine. Positive control first: without http_proxy = false a RUN step sees the proxy token. With it, podman 6 and buildah 1.43 still pass the proxy to builds: the image wrappers (first in PATH) add --http-proxy=false. podman build and buildah build with default flags (wrappers), and the real /usr/bin/podman and /usr/bin/buildah with --http-proxy=false, show no proxy variable and no token in RUN; the real /usr/bin/buildah without the flag leaks (control); the real /usr/bin/podman build without the flag is recorded (finding). Push to team/* accepted (written upstream), push to other/app refused by the proxy."
+[+290.626s][I][podman][T8][run] phase start
+[+290.626s][I][podman][T8][sandbox] step end status=PASS duration_ms=0
+[+290.659s][I][podman][T8][write-context] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; mkdir -p ctx && printf '\\''FROM alpine:3.21\nRUN env; echo lbdone\n'\\'' > ctx/Dockerfile' 2>&1" exit=0 out=""
+[+290.659s][I][podman][T8][write-context] step end status=PASS duration_ms=33
+[+290.663s][I][podman][T8][wrappers-first-in-path] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; test \"$(command -v podman)\" = /usr/local/bin/podman && test \"$(command -v buildah)\" = /usr/local/bin/buildah' 2>&1" exit=0 out=""
+[+290.663s][I][podman][T8][wrappers-first-in-path] step end status=PASS duration_ms=3
+[+290.993s][I][podman][T8][control-run-env-without-setting] control /usr/bin/buildah RUN, no setting: proxy variables [HTTPS_PROXY= https_proxy=], proxy token seen=true
+[+290.993s][I][podman][T8][control-run-env-without-setting] step end status=PASS duration_ms=330
+[+290.995s][I][podman][T8][set-http-proxy-false] step end status=PASS duration_ms=2
+[+291.288s][I][podman][T8][podman-build-no-proxy-in-run-env] podman build RUN: proxy variables [], proxy token seen=false
+[+291.288s][I][podman][T8][podman-build-no-proxy-in-run-env] step end status=PASS duration_ms=293
+[+291.579s][I][podman][T8][podman-build-http-proxy-false] /usr/bin/podman build --http-proxy=false RUN: proxy variables [], proxy token seen=false
+[+291.579s][I][podman][T8][podman-build-http-proxy-false] step end status=PASS duration_ms=290
+[+291.790s][I][podman][T8][buildah-build-no-proxy-in-run-env] buildah build RUN: proxy variables [], proxy token seen=false
+[+291.790s][I][podman][T8][buildah-build-no-proxy-in-run-env] step end status=PASS duration_ms=211
+[+291.994s][I][podman][T8][control-real-buildah-leaks] control /usr/bin/buildah RUN, with the setting (podman 6 bug): proxy variables [HTTPS_PROXY= https_proxy=], proxy token seen=true
+[+291.994s][I][podman][T8][control-real-buildah-leaks] step end status=PASS duration_ms=203
+[+292.188s][I][podman][T8][buildah-build-http-proxy-false] /usr/bin/buildah build --http-proxy=false RUN: proxy variables [], proxy token seen=false
+[+292.188s][I][podman][T8][buildah-build-http-proxy-false] step end status=PASS duration_ms=194
+[+292.441s][I][podman][T8][record-real-podman-with-setting] /usr/bin/podman build RUN, with the setting: proxy variables [HTTPS_PROXY= https_proxy=], proxy token seen=true
+[+292.441s][I][podman][T8][record-real-podman-with-setting] measure name=rootless-podman-build-leaks-without-wrapper value=1 unit=bool
+[+292.441s][I][podman][T8][record-real-podman-with-setting] step end status=PASS duration_ms=252
+[+292.627s][I][podman][T8][push-inside-glob] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; buildah push lb/t8 docker://push.example.com/team/built:v1' 2>&1" exit=0 out="Getting image source signatures\nCopying blob sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef\nCopying blob sha256:c414b70900bff0fc663162f3cff355e6efe10fd87a218fbb99cec3bc8fb1ffa2\nCopying config sha256:54f092e1f7f053ce33d14b381aaca937790361b2b717419a010991e0e6409164\nWriting manifest to image destination"
+[+292.627s][I][podman][T8][push-inside-glob] upstream writes 10 -> 20
+[+292.627s][I][podman][T8][push-inside-glob] step end status=PASS duration_ms=186
+[+292.714s][I][podman][T8][push-outside-glob-refused] vm podman exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; buildah push lb/t8 docker://push.example.com/other/app:v1' 2>&1" exit=125 out="Getting image source signatures\nCopying blob sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef\nCopying blob sha256:c414b70900bff0fc663162f3cff355e6efe10fd87a218fbb99cec3bc8fb1ffa2\nError: pushing image \"lb/t8\" to \"docker://push.example.com/other/app:v1\": writing blob: initiating layer upload to /v2/other/app/blobs/uploads/ in push.example.com: denied: push refused: the repository matches no push glob of this registry"
+[+292.714s][I][podman][T8][push-outside-glob-refused] step end status=PASS duration_ms=87
+[+292.714s][I][podman][T8][run] phase end status=PASS duration_ms=2088
+[+292.714s][I][podman][T8][teardown] phase start
+[+292.720s][I][podman][T8][teardown] measure name=host-free-disk-after value=1.4042157056e+10 unit=bytes
+[+292.720s][I][podman][T8][teardown] phase end status=PASS duration_ms=5
+[+292.720s][I][podman][T8][-] experimentation end status=PASS duration_ms=2094

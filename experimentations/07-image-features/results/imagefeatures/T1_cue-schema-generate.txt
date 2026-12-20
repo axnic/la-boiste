@@ -1,0 +1,29 @@
+[+0.001s][I][generator][T1][-] experimentation start name=cue-schema-generate description="features docker, podman (rootless by default) and podman with rootless: false give their Dockerfile steps, and each podman mode lacks the steps of the other, twice byte-identical; both together, empty, builder, an unknown feature, rootless on docker and a non-bool rootless are refused; the podman context holds the two wrappers (--http-proxy=false on build, bud, build-using-dockerfile, image build, buildx build), the docker context none; the context holds no proxy setting (no daemon.json, no containers.conf drop-in, no _proxy=). No VM."
+[+0.001s][I][generator][T1][run] phase start
+[+0.003s][I][generator][T1][generate-docker] t01_docker.cue: Dockerfile ends with:
+[+0.003s][I][generator][T1][generate-docker] RUN apk add --no-cache docker-29 mount && (addgroup -S docker 2>/dev/null || true) && addgroup agent docker
+[+0.003s][I][generator][T1][generate-docker] step end status=PASS duration_ms=2
+[+0.004s][I][generator][T1][generate-podman] t01_podman.cue: Dockerfile ends with:
+[+0.004s][I][generator][T1][generate-podman] RUN apk add --no-cache podman buildah fuse-overlayfs aardvark-dns mount slirp4netns just-newuidmap-newgidmap && chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap && echo agent:100000:65536 > /etc/subuid && echo agent:100000:65536 > /etc/subgid && mkdir -p /etc/containers && printf '%s\n' 'unqualified-search-registries = ["docker.io"]' > /etc/containers/registries.conf
+[+0.004s][I][generator][T1][generate-podman] step end status=PASS duration_ms=1
+[+0.005s][I][generator][T1][generate-podman_root] t01_podman_root.cue: Dockerfile ends with:
+[+0.005s][I][generator][T1][generate-podman_root] RUN apk add --no-cache podman buildah fuse-overlayfs aardvark-dns mount && (addgroup -S podman 2>/dev/null || true) && addgroup agent podman && mkdir -p /etc/containers && printf '%s\n' 'unqualified-search-registries = ["docker.io"]' > /etc/containers/registries.conf
+[+0.005s][I][generator][T1][generate-podman_root] ENV CONTAINER_HOST=unix:///run/podman/podman.sock
+[+0.005s][I][generator][T1][generate-podman_root] step end status=PASS duration_ms=1
+[+0.006s][I][generator][T1][rootless-not-bool-refused] rootless-not-bool-refused: cue: image: 2 errors in empty disjunction: | image.managed: field not allowed: |     src0.cue:1:8 | image.managed.features: field not allowed: |     src0.cue:1:17 | 
+[+0.006s][I][generator][T1][rootless-not-bool-refused] step end status=PASS duration_ms=0
+[+0.006s][I][generator][T1][both-refused] both-refused: cue: image: 2 errors in empty disjunction: | image.managed: field not allowed: |     src0.cue:1:8 | image.managed.features: field not allowed: |     src0.cue:1:17 | 
+[+0.006s][I][generator][T1][both-refused] step end status=PASS duration_ms=0
+[+0.007s][I][generator][T1][empty-refused] empty-refused: cue: image.managed.features: incomplete value {docker!:{}} | {podman!:{rootless?:bool}}: |     schema.cue:30:13 |     src0.cue:1:27 | 
+[+0.007s][I][generator][T1][empty-refused] step end status=PASS duration_ms=0
+[+0.007s][I][generator][T1][builder-refused] builder-refused: cue: image: 2 errors in empty disjunction: | image.managed: field not allowed: |     src0.cue:1:8 | image.managed.features: field not allowed: |     src0.cue:1:17 | 
+[+0.007s][I][generator][T1][builder-refused] step end status=PASS duration_ms=0
+[+0.008s][I][generator][T1][unknown-refused] unknown-refused: cue: image: 4 errors in empty disjunction: | image.managed: 2 errors in empty disjunction: | image.managed: field not allowed: |     src0.cue:1:8 | image.managed.features: field not allowed: |     src0.cue:1:17 | image.managed.features.k8s: field not allowed: |     src0.cue:1:27 | 
+[+0.009s][I][generator][T1][unknown-refused] step end status=PASS duration_ms=1
+[+0.009s][I][generator][T1][docker-rootless-refused] docker-rootless-refused: cue: image: 2 errors in empty disjunction: | image.managed: field not allowed: |     src0.cue:1:8 | image.managed.features: field not allowed: |     src0.cue:1:17 | 
+[+0.009s][I][generator][T1][docker-rootless-refused] step end status=PASS duration_ms=0
+[+0.009s][I][generator][T1][run] phase end status=PASS duration_ms=8
+[+0.009s][I][generator][T1][teardown] phase start
+[+0.060s][I][generator][T1][teardown] measure name=host-free-disk-after value=1.5097171968e+10 unit=bytes
+[+0.060s][I][generator][T1][teardown] phase end status=PASS duration_ms=51
+[+0.060s][I][generator][T1][-] experimentation end status=PASS duration_ms=59

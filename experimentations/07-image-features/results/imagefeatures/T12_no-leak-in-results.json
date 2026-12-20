@@ -1,0 +1,28 @@
+{
+  "id": "T12",
+  "name": "no-leak-in-results",
+  "domain": "leak",
+  "description": "Scan of the results dir for every test value of this run, and for its base64 form. A planted control file must be found first. Stops the shared builder, the engine sandboxes, their proxies and the images.",
+  "status": "PASS",
+  "start": "2026-12-20T11:45:03.591211+01:00",
+  "duration_ms": 600,
+  "steps": [
+    {
+      "name": "scan-finds-control",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "name": "scan-results",
+      "status": "PASS",
+      "duration_ms": 1
+    }
+  ],
+  "measures": [
+    {
+      "name": "host-free-disk-after",
+      "value": 14024773632,
+      "unit": "bytes"
+    }
+  ]
+}
