@@ -1,0 +1,188 @@
+---
+titre: Daemon reference
+statut: draft
+date: 2026-12-20
+auteur: Alexandre
+---
+
+# Daemon reference
+
+This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
+
+The values come from experiments on one Mac with Apple Silicon and msb 0.8.5. They have no statistics. Names of internal files can change before the product exists.
+
+## Process
+
+| Item | Value |
+|---|---|
+| Count | One Daemon for each running environment. |
+| Start | `la-boiste start`. The CLI starts the Daemon as a detached process in its own session (`setsid`). It has no terminal. |
+| Restart | The `ProxyCommand` of the SSH client runs the internal command `la-boiste connect`. This command starts the Daemon again if it is dead, then waits until it is ready. |
+| Stop | `la-boiste stop`. See [Stop sequence](#stop-sequence). |
+| System service | None. No `launchd`, no `systemd`, no root access. |
+| Command of the process | `la-boiste daemon`. It is internal. Users do not type it. |
+
+## Locks
+
+The Daemon takes an exclusive `flock` on a lock file in the state directory. A held lock means that the process is alive. A second Daemon for the same environment cannot start. The lock file holds the process ID for information only. The CLI removes the lock file after the process stops.
+
+## State directory
+
+The Daemon writes only in the state directory of the environment.
+
+| Location | Value |
+|---|---|
+| Default | `$XDG_RUNTIME_DIR/la-boiste/<name>/`, or `~/.local/state/la-boiste/<name>/` if the variable is not set. |
+| Mode | 0700 |
+
+The experiments used these files in the directory. The exact names can change.
+
+| File | Content |
+|---|---|
+| Daemon lock | The lock of the Daemon, and its process ID. |
+| `ready` | Written when the provisioning succeeds. Removed when the sandbox does not run, and when the Daemon stops. |
+| Host sockets, `*.sock` | One Unix socket for each service. Mode 0600. |
+| Proxy state | The proxy token, the CA certificate and the CA key of the registry proxy. Mode 0600. The Daemon keeps them between restarts, so the sandbox keeps trusting the CA. |
+| Log | The log of the Daemon. |
+| `ssh_config` | The SSH settings for the environment. Written by the CLI. |
+| `known_hosts` | The SSH host keys of the sandbox. The Daemon removes this file when it provisions a new sandbox. A new sandbox has a new SSH host key. The SSH client uses `accept-new`, so it accepts the new key at the first connection. This page owns this rule. |
+
+The CLI and the Daemon never edit `~/.ssh`. See [CLI and the Host](../cli/host-integration.md) for all files that the product writes.
+
+## Services
+
+Each service is a host socket in the state directory. A route links the host socket to a vsock port. A guest relay in the sandbox links the vsock port to a local address.
+
+| Service | Daemon side | Sandbox side |
+|---|---|---|
+| Registry proxy | Runs in the Daemon. HTTPS proxy with its own CA and one token for each sandbox. | A guest relay on a local TCP port. The container engine uses it as its HTTP and HTTPS proxy. |
+| SSH agent filter | Lists and signs with the declared keys only. | A guest relay on a Unix socket. The agent user gets `SSH_AUTH_SOCK` for it. |
+| MCP relay | Relays to the port of the MCP Toolset MicroVM. | A guest relay on a local TCP port, or a command that copies stdin and stdout to the vsock port. |
+
+The sandbox has no network route to the Host. The vsock channel is the only path.
+
+### Registry proxy
+
+- It serves every public registry by default. See [Network reference](../sandbox/network-reference.md#registry-proxy).
+- It adds registry credentials on the Host.
+- It allows a push only to the repositories that match the declared globs.
+- It renews credentials that come from a command or a store after a 401 answer.
+- It installs its CA in the sandbox so that the container engine trusts it.
+- If a credential source has no value at start, the Daemon skips that registry and writes a warning in its log.
+
+See [Secret sources](../cli/host-integration.md#secret-sources) for the secret sources.
+
+### SSH agent filter
+
+| Request | Answer |
+|---|---|
+| List keys | Only the declared keys. |
+| Sign | Allowed with a declared key. Refused with any other key. |
+| Add, remove, lock, unlock | Refused. |
+| Extension | Not supported. |
+
+The filter connects to the Host SSH agent for each request. So it works after the Host agent restarts. Signing uses SSH keys only. GPG and X.509 signing are not supported.
+
+### Limits of the channel
+
+| Limit | Value |
+|---|---|
+| Connections for each route | 256. The route refused connection 226 and the next ones in a test where other clients also held about 30 connections. |
+| Transport | One vsock connection for each connection of the sandbox. No multiplexing. |
+
+## Provisioning
+
+After the MicroVM runs, the Daemon makes sure that the services work in the sandbox. Each step checks first, so the Daemon can repair a sandbox that it takes back.
+
+| Step | Check |
+|---|---|
+| Guest relay program | The size of the file in the sandbox equals the size of the file on the Host. The Daemon writes a new file, runs `sync`, then renames it. |
+| Guest relays | A PID file and the command line of the process in `/proc`. |
+| Container engine | `docker info` answers. If not, the Daemon installs the proxy CA and the proxy settings, mounts `cgroup2`, and starts the engine. |
+| SSH agent socket | The socket belongs to the agent user. |
+| Disk volumes under `/home/agent` | The Daemon gives them to the agent user. |
+| Git identity | The Daemon writes the declared identity and signing settings. |
+
+When the Daemon takes a sandbox back after a restart, it first kills the guest relays of the previous Daemon and starts new ones. This closes the connections that were open when the previous Daemon died.
+
+## Supervision loop
+
+```mermaid
+stateDiagram-v2
+    [*] --> Lock: Daemon starts
+    Lock --> Sockets: lock held
+    Sockets --> Check: host sockets open
+    Check --> Provision: MicroVM runs, or is created or started
+    Provision --> Ready: success, write ready
+    Provision --> Check: failure, try again in 1 s
+    Ready --> Check: MicroVM stopped, remove ready
+    Ready --> [*]: stop signal
+```
+
+1. The Daemon takes its lock and removes the `ready` file.
+2. It opens the host sockets, the registry proxy and the filter.
+3. Every second, it checks the MicroVM. It takes back a running MicroVM, starts a stopped one, or creates a new one.
+4. It provisions the sandbox. After a failure, it tries again every second while the MicroVM runs.
+5. It writes `ready` after the first success.
+
+The Daemon creates the MicroVM detached. If the Daemon dies, the MicroVM keeps running. The next Daemon takes it back.
+
+A new sandbox gets its network policy from the declared domains. The policy denies by default, uses TLS interception, and has a DNS proxy that answers only the declared names. See [Network reference](../sandbox/network-reference.md).
+
+## Stop sequence
+
+This page owns the stop sequence. `la-boiste stop` and `la-boiste rebuild` use it. `stop` asks the Daemon to stop. The Daemon runs the whole sequence in this order.
+
+1. It sends TERM to the agent processes and to the container engines in the sandbox.
+2. It waits up to 30 seconds for them to exit.
+3. It sends KILL only to the agent-user processes that remain. It never kills `dockerd` or `containerd`. It records the names of the processes that it killed.
+4. It stops the engines cleanly.
+5. It runs `sync`.
+6. It stops the MicroVM.
+7. The Daemon exits.
+
+If an engine ignores TERM, the Daemon waits up to 30 seconds. It never sends KILL to an engine. If a process survives, or an engine does not stop cleanly, the Daemon stops the MicroVM anyway. `stop` then reports the failure: a non-zero exit code and the names of the processes. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). See [Sandbox reference](../sandbox/reference.md) for what survives a stop.
+
+If the Daemon is dead when you run `stop`, the CLI starts the Daemon first, as `connect` does. Then the Daemon runs the normal sequence.
+
+On `rebuild` of a running environment, the Daemon runs this sequence first. Then the CLI creates the new sandbox. The user does not need `stop` before `rebuild`.
+
+During the sequence, the supervision loop does not start the MicroVM again.
+
+A signal to the Daemon alone closes the host sockets and leaves the MicroVM running. Only the stop sequence stops the MicroVM. If a MicroVM stops in another way, the Daemon starts it again.
+
+## Measured times
+
+One run on one Mac mini with Apple M4. No statistics. The rows "New Daemon" and "SSH connection" ran with a restarter process that the product may not keep. Do not use them as the time of the `ProxyCommand` path in the product.
+
+| Event | Time |
+|---|---:|
+| New Daemon after a kill of the Daemon, registry route answers again | 0.65 s |
+| Daemon sees that the MicroVM ended | 0.8 s |
+| `ready` again after a kill of the MicroVM | 3.5 s |
+| `ready` again after a manual `msb stop` | 3.6 s |
+| SSH connection with the Daemon and its restarter dead | 0.64 s |
+| Start with a registry service (starts the engine) | 1.8 s to 2.6 s |
+| Start without a registry service | 0.6 s to 1.2 s |
+| Stop, no agent process running | 0.3 s |
+| Stop, with an ADE server and agents running | 12.8 s |
+
+## Exit and error behavior
+
+| Situation | Behavior |
+|---|---|
+| Lock held by another process | The Daemon exits with an error. |
+| Missing configuration value | The Daemon exits with an error. |
+| Registry secret not set | The Daemon skips that registry and starts. |
+| Provisioning fails | The Daemon does not write `ready`. It tries again. |
+| The CLI waits too long for `ready` | The CLI reports an error and points to the log. |
+
+For the exit codes of the CLI, see [CLI and the Host](../cli/host-integration.md#exit-codes).
+
+## Known limits
+
+- The experiments used a second process, a restarter, that ran the Daemon as a child and restarted it with a delay. The delay started at 0.5 s, doubled after each quick exit, and stopped at 10 s. A Daemon that ran 30 s reset the delay. The product has not decided if it keeps this process.
+- A connection from the sandbox stays blocked between the death of the Daemon and the start of the new one.
+- The sandbox has no services while no Daemon runs. This does not leak anything.
+- A client in the sandbox that opens vsock directly, not through a relay, sees nothing.
+- For what was not tested, see [Platforms](../platforms.md). A `git push` over SSH to a real forge was not tested.

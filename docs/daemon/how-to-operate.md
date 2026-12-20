@@ -1,0 +1,54 @@
+---
+titre: How to check and restart the Daemon
+statut: draft
+date: 2026-12-20
+auteur: Alexandre
+---
+
+# How to check and restart the Daemon
+
+Use this guide to check that the Daemon of an environment runs, and to restart it if it is dead. The CLI starts the Daemon. For what the Daemon does, see [About the Daemon](about.md). For its facts, see the [Daemon reference](reference.md). For other problems, see [How to troubleshoot la boiste](../cli/troubleshooting.md).
+
+The CLI commands are a proposal. See [CLI commands](../cli/commands.md).
+
+## Before you start
+
+- You have an environment that you started with `la-boiste start`.
+- You run the commands on the Host.
+
+## Check that the Daemon runs
+
+1. Run:
+
+   ```text
+   la-boiste status
+   ```
+
+   The command shows the state of the environment. If the output says that the Daemon runs, the check passes. If the Daemon is not ready, the sandbox has no registry, no SSH agent and no MCP services.
+
+   For an end-to-end check, run `la-boiste ssh`. If you get a shell in the sandbox, the Daemon and the sandbox work.
+
+2. To see all environments, run `la-boiste list`.
+
+## Restart a dead Daemon
+
+You can do nothing and wait for the next SSH connection. The `ProxyCommand` of your ADE or SSH client restarts the Daemon. The time of this path is not measured for the product.
+
+To restart it at once, run:
+
+```text
+la-boiste start
+```
+
+The command starts the Daemon if it is not running, and it waits until the Daemon is ready. If the environment already runs, nothing changes. The Daemon takes the running sandbox back. It does not restart your agents. The Daemon death closed the open connections. Open them again.
+
+## If the Daemon does not become ready
+
+1. Run `la-boiste logs` and read the last error.
+2. Wait. The Daemon tries again every second while the MicroVM runs.
+3. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
+
+For the causes and the actions, see [How to troubleshoot la boiste](../cli/troubleshooting.md).
+
+> [!WARNING]
+> Do not stop the MicroVM with `msb stop`, and do not kill the Daemon to stop an environment. The Daemon starts the MicroVM again. A stop without the clean sequence can corrupt the cache of the container engine. Use `la-boiste stop`. See [Daemon reference](reference.md#stop-sequence).

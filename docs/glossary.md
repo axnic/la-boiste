@@ -1,0 +1,115 @@
+---
+titre: Glossary
+statut: draft
+date: 2026-12-20
+auteur: Alexandre
+---
+
+# Glossary
+
+This document defines the terms of la boiste. It gives one definition for each term. The terms are in two groups: core terms and supporting terms. Each group is in alphabetical order.
+
+The product fixes the core terms. The supporting terms marked "working term" are not yet fixed by the product. Their meaning can change.
+
+For the way the components work together, see [About the components and how they communicate](architecture.md).
+
+## Core terms
+
+### ADE
+
+AI development environment, for example Orca. The ADE connects to the sandbox over SSH. It creates the git worktrees and runs the agent sessions. La boiste supplies the SSH target and nothing more.
+
+### CLI
+
+The `la-boiste` command. The user runs it on the Host. The CLI reads the configuration, builds the images and starts the Daemon.
+
+Not to confuse with: the agent CLIs of the harness, such as Claude Code. Those programs run in the sandbox.
+
+### Daemon
+
+A Host process that exists only while an environment runs. Each environment has its own Daemon. `la-boiste start` starts it. The Daemon starts the sandbox, carries the channel between the Host and the sandbox, and stops the sandbox when `la-boiste stop` asks it to stop. It is not a system service: it does not use `launchd` or `systemd`.
+
+### Host
+
+The machine where the sandboxes run. For now, the Host is a Mac with Apple Silicon (macOS).
+
+### MicroVM
+
+The isolation technology of la boiste. A micro virtual machine with its own kernel. msb (microsandbox) makes it on the hypervisor of the Host. The sandbox and each Toolset that is not a Host process run in a MicroVM.
+
+Not to confuse with: the sandbox. The MicroVM is the technology. The sandbox is the product concept.
+
+### Sandbox
+
+The isolated place where the agents of one environment run. The product name "la boiste" comes from its alias, "boiste". A sandbox runs in a MicroVM. Its network is deny-by-default. msb filters the network outside the sandbox.
+
+Not to confuse with: a Toolset. A Toolset can also run in its own MicroVM, but it holds no agent.
+
+### Toolset
+
+A side tool that the agents use but that is not the sandbox. Examples are the registry proxy and an MCP server. A Toolset can be a Host process or run in its own MicroVM. The registry proxy runs in the Daemon. Each MCP server runs in its own MicroVM.
+
+## Supporting terms
+
+### Agent
+
+An AI coding CLI, such as Claude Code, that runs in the sandbox. Working term.
+
+### Egress allow list
+
+The domains that the sandbox can reach. msb applies the list outside the sandbox. msb uses TLS interception and a DNS proxy. The DNS proxy answers only for the declared names.
+
+### Environment
+
+One sandbox, plus its Toolsets and its Daemon, made from one configuration. Working term.
+
+### Guest relay
+
+A small program in the sandbox. It maps a local socket or a local port to one vsock port.
+
+### Harness
+
+The agent CLIs that the image contains. Working term.
+
+### Image
+
+The OCI image of the sandbox. The CLI builds it.
+
+### Rebuild
+
+The creation of a new sandbox from the image. Only the declared volumes stay.
+
+### Registry proxy
+
+A Toolset in the Daemon: an HTTPS proxy for the images of the container engine of the sandbox, with the registry credentials on the Host. The rules are in [Network reference](sandbox/network-reference.md#registry-proxy).
+
+### Secret placeholder
+
+A fake value in the sandbox. msb replaces it with the real value in the HTTP headers that go to the declared host only.
+
+### Snapshot
+
+A copy that msb makes of the disk of a sandbox. With the full mode, the copy also holds the memory and the processes. The Host folders that the sandbox mounts are not in the copy.
+
+### SSH agent filter
+
+A part of the Daemon. It exposes to the sandbox only the declared keys of the Host SSH agent, and only the signing of SSH keys. The private keys never enter the sandbox.
+
+### State directory
+
+The Host folder where the CLI keeps the state of an environment, for example the `ssh_config` file. The CLI writes nothing outside this folder. The CLI never edits `~/.ssh`. msb keeps its own state in `~/.microsandbox`, out of this folder.
+
+### Volume
+
+Storage that stays after a rebuild. There are two kinds. Their names are working terms:
+
+| Kind | Meaning |
+|---|---|
+| `dir` | A Host folder that virtiofs shares with the sandbox. |
+| `disk` | An ext4 disk image. |
+
+Engine storage, such as `/var/lib/docker`, needs the kind `disk`.
+
+### Vsock channel
+
+The only path from the sandbox to the Host. The sandbox has no network route to the Host.

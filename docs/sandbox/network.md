@@ -1,0 +1,142 @@
+---
+titre: About the network of a sandbox
+statut: draft
+date: 2026-12-20
+auteur: Alexandre
+---
+
+# About the network of a sandbox
+
+This document explains why the network of a sandbox has its current shape. It answers one question: how can an agent do real work, but reach only what the user declared?
+
+The terms are in the [Glossary](../glossary.md). The general view of the components is in [About the components and how they communicate](../architecture.md). The exact rules and errors are in the [Network reference](network-reference.md).
+
+## The problem
+
+An agent needs the network. It downloads packages, calls the API of its model, pulls container images and pushes commits. But the agent runs code that can be wrong or hostile. A prompt injection can tell it to send the source code to a server of the attacker.
+
+Thus the network must do two contradictory things. It must let the agent work. It must also stop the agent when it goes to a place that the user did not declare.
+
+A second problem is the Host. The Host runs services that the user forgot: a database on a local port, a development server, a cloud metadata endpoint. A sandbox with a route to the Host can reach all of them.
+
+## Three kinds of flows
+
+The flows of a sandbox are in three groups. Each group has its own path and its own control.
+
+```mermaid
+flowchart LR
+    subgraph Host["Host"]
+        ADE["ADE"]
+        CLI["CLI (ProxyCommand)"]
+        subgraph Daemon["Daemon"]
+            RP["Registry proxy"]
+            AF["SSH agent filter"]
+            MR["MCP relay"]
+        end
+        MSB["msb network filter"]
+        SB["Sandbox (MicroVM)"]
+        MCP["MCP Toolset (MicroVM)"]
+    end
+    NET["Internet"]
+
+    ADE -->|"inbound: SSH"| CLI
+    CLI -->|"msb SSH stream"| SB
+    Daemon -.->|"inbound: provisioning and stop, msb control path"| SB
+    SB <-->|"Toolsets: vsock channel"| Daemon
+    MR --> MCP
+    RP -->|"public registries"| NET
+    SB -->|"outbound: declared domains"| MSB
+    MCP -->|"outbound: declared domains"| MSB
+    MSB --> NET
+```
+
+- **Outbound flows** go from the sandbox to the Internet. msb filters them outside the sandbox.
+- **Inbound flows** go from the Host into the sandbox. The ADE uses SSH. The Daemon uses the control path of msb.
+- **Flows with Toolsets** go from the sandbox to the Daemon, over the vsock channel. The Daemon then reaches the registries or the MCP Toolsets.
+
+## Outbound flows: deny by default, filter outside
+
+The default answer is "no". The user declares the domains that the sandbox can reach. msb refuses every other destination.
+
+The filter is outside the sandbox. The agent can be root in its sandbox, for example through the docker group. A root user can change the routes, `/etc/hosts`, `/etc/resolv.conf` and the firewall of the sandbox. A filter in the sandbox is thus not a boundary. msb applies the filter on the Host side, where the agent has no access.
+
+### Why domains and not IP addresses
+
+A user thinks in names: `api.github.com`, `registry.npmjs.org`. The IP addresses behind these names change, and one address can serve many names through a CDN. A list of IP addresses is wrong on the day that the user writes it. It also opens every other site that shares the same CDN address.
+
+msb filters on names with two parts that work together:
+
+- **A DNS proxy.** It answers only for the declared names. It does not forward other names to an upstream resolver. So DNS is not a channel to send data out.
+- **TLS interception.** msb reads the TLS name of each HTTPS connection and checks it against the list.
+
+A filter on DNS alone is weak. An agent can connect to an IP address directly, or put a false entry in `/etc/hosts`. The check of the TLS name closes these paths. A filter on the TLS name alone is weak too, because DNS then leaks names. The two parts together hold. The end-to-end tests tried the usual ways around the filter, as the agent user and as root, and all of them failed. The [Network reference](network-reference.md#blocked-paths) lists each case.
+
+### The cost of TLS interception
+
+msb decrypts the HTTPS traffic of the sandbox. The sandbox trusts a CA of msb. Thus msb, a component on the Host, sees the requests and the headers in clear text.
+
+The project accepts this cost for three reasons. msb is already in the trusted base, because it runs the MicroVM. With msb 0.8.5, the interception is the only way to filter HTTPS on names. And the secret substitution needs it anyway: msb can put a real secret value in a header only if it can read the header. The [Secrets reference](secrets.md) describes this mechanism.
+
+### Why a denied connection is reset
+
+msb can answer a denied request with an HTTP 403 page. la boiste turns this off, so a denied connection is reset.
+
+An HTTP 403 page looks like an answer of the real server. A tool can store it, parse it, or retry with other credentials. A reset is not ambiguous: the connection failed. The cost is a poorer message for a human. [How to allow a domain](how-to-allow-a-domain.md#diagnose-a-denied-request) shows how to read the errors.
+
+## Inbound flows: no port open outside the Host
+
+No port of the sandbox is open outside the Host. The ADE still needs a shell, and the Daemon still needs to configure the sandbox. Each one uses a path that does not open the network.
+
+### SSH from the ADE
+
+The ADE connects with a normal SSH client. The SSH configuration in the state directory names a `ProxyCommand`. That command is `la-boiste connect`, an internal command of the CLI. It opens the SSH stream of msb into the sandbox.
+
+This design has three effects:
+
+- msb binds one SSH port for each sandbox, on `127.0.0.1` of the Host. No port is open outside the Host. But any local process can reach this loopback port. msb authenticates the client with a key in its own `authorized_keys` file.
+- Each SSH connection is also a health check. If the Daemon is dead, `la-boiste connect` starts it again before it opens the stream.
+- The ADE needs only standard SSH. It does not need a plugin for la boiste.
+
+Each new sandbox gets a new SSH host key. The [Daemon reference](../daemon/reference.md#state-directory) describes how the Daemon handles the `known_hosts` file.
+
+### Port forwarding
+
+la boiste does not forward ports itself. The ADE does it, with the port forwarding of SSH. SSH already knows how to forward ports, with authentication, and the ADE already uses SSH. A second mechanism would add a second listener and a second set of rules.
+
+### Actions of the Daemon
+
+The Daemon configures the sandbox after each start and stops its processes at a stop. It uses the control path of msb, which runs a command or writes a file in the MicroVM. It does not use the network or SSH. The details are in the [Daemon reference](../daemon/reference.md#provisioning).
+
+## Flows with Toolsets: one vsock channel
+
+A Toolset is a service that the agent uses but that is not in the sandbox. The sandbox reaches the Toolsets only through the vsock channel to the Daemon. Inside the sandbox, a guest relay maps a local port or a local socket to a vsock port. A service that the Daemon does not relay does not exist for the sandbox. [About the components and how they communicate](../architecture.md#why-one-vsock-channel-and-no-route-to-the-host) explains why the channel replaces a network route.
+
+### The registry proxy
+
+The container engine of the sandbox pulls and pushes images through the registry proxy, in the Daemon. The proxy adds the registry credentials on the Host, so the sandbox never holds them.
+
+The proxy is open to every public registry by default. Thus it is a channel outside the egress allow list. [About the security model](../security-model.md) explains this choice and its cost. The [Network reference](network-reference.md#registry-proxy) gives the rules of the proxy.
+
+The containers and the `RUN` steps of an image build do not use the proxy. Their traffic follows the egress allow list.
+
+### The MCP Toolsets
+
+Each MCP server runs in its own MicroVM. The agent calls it through a guest relay, the vsock channel and the MCP relay of the Daemon. The sandbox has no network path to the MCP Toolset. The MCP Toolset reaches the Internet through msb, with its own list of declared domains.
+
+## Alternatives, and why not
+
+**A TCP rule to a port of the Host.** An early test gave the sandbox one network rule: TCP to the port of the registry proxy on the Host. It worked, but it kept a network path from the sandbox to the Host. The vsock channel removes this path completely.
+
+**The outbound proxy of msb.** msb can send all traffic through an HTTP proxy. With msb 0.8.5, it sends `CONNECT` with the IP address and not the name. The registry proxy needs the name to select the registry and its credential. The test failed, so la boiste does not use this option.
+
+**A network between MicroVMs.** msb 0.8.5 has no object that links two MicroVMs with a rule. The relay in the Daemon is the only path. This limit is an advantage: the Daemon controls each path.
+
+**A filter inside the sandbox.** Simple to build, but a root agent can remove it. This is not a boundary.
+
+## See also
+
+- [Network reference](network-reference.md): the flows, the rules, the errors and the untested cases.
+- [How to allow a domain](how-to-allow-a-domain.md): declare a domain and diagnose a denied request.
+- [Secrets reference](secrets.md): where each secret lives.
+- [How to sign commits from the sandbox](how-to-sign-commits.md): the SSH agent filter in use.
+- [About the Daemon](../daemon/about.md): the process that carries the vsock channel.
