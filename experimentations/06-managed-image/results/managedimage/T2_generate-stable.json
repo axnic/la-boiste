@@ -1,0 +1,42 @@
+{
+  "id": "T2",
+  "name": "generate-stable",
+  "domain": "generator",
+  "description": "Same CUE twice and with the keys in another order: byte-identical Dockerfile and lb.toml. The plan names the secret source. features is refused (experiment 07). No VM.",
+  "status": "PASS",
+  "start": "2026-12-20T12:10:18.665775+01:00",
+  "duration_ms": 5,
+  "steps": [
+    {
+      "name": "read-specs",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "generate-twice",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "generate-reordered",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "control-change-differs",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "plan-names-secret",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "features-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

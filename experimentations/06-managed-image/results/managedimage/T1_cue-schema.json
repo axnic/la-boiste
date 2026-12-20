@@ -1,0 +1,62 @@
+{
+  "id": "T1",
+  "name": "cue-schema",
+  "domain": "cue",
+  "description": "Valid and invalid CUE cases of the image block. No VM.",
+  "status": "PASS",
+  "start": "2026-12-20T12:10:18.591377+01:00",
+  "duration_ms": 74,
+  "steps": [
+    {
+      "name": "valid-cases-load",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "override-without-repo-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "spec-next-to-repo-refused",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "injection-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "typo-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "clear-secret-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "network-outside-build-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "bad-shell-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "task-without-run-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "empty-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

@@ -1,0 +1,27 @@
+{
+  "id": "T10",
+  "name": "run-network",
+  "domain": "network",
+  "description": "The sandbox from the T4 image runs with the sandbox network (example.com only): example.com works, apk.cgr.dev (build only) fails with no DNS answer (curl exit 6). curl comes from the packages of the spec.",
+  "status": "PASS",
+  "start": "2026-12-20T12:16:46.208101+01:00",
+  "duration_ms": 99236,
+  "steps": [
+    {
+      "name": "start-sandbox",
+      "status": "PASS",
+      "duration_ms": 98639
+    },
+    {
+      "name": "control-sandbox-domain",
+      "status": "PASS",
+      "duration_ms": 247
+    },
+    {
+      "name": "build-domain-refused",
+      "status": "PASS",
+      "duration_ms": 41
+    }
+  ],
+  "measures": []
+}

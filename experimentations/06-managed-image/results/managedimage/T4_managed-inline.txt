@@ -1,0 +1,86 @@
+[+12.575s][I][image][T4][-] experimentation start name=managed-inline description="A full managed spec with no repository (t04_managed_inline.cue): build, load, start. Every item is present in zsh -i as agent. Build time and image size recorded."
+[+12.575s][I][image][T4][run] phase start
+[+12.576s][I][image][T4][generate] step end status=PASS duration_ms=1
+[+12.576s][I][image][T4][build-load] Dockerfile of lb-mi-t4:latest:
+[+12.576s][I][image][T4][build-load] # Generated from the CUE template.
+[+12.576s][I][image][T4][build-load] FROM cgr.dev/chainguard/wolfi-base:latest
+[+12.576s][I][image][T4][build-load] RUN apk add --no-cache git bash libstdc++ zsh
+[+12.576s][I][image][T4][build-load] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+12.576s][I][image][T4][build-load] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+12.576s][I][image][T4][build-load] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc
+[+12.576s][I][image][T4][build-load] ENV MISE_ENV=lb MISE_YES=1
+[+12.576s][I][image][T4][build-load] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+12.576s][I][image][T4][build-load] COPY --chown=agent:agent lb-dots /home/agent/.config/mise/lb-dots
+[+12.576s][I][image][T4][build-load] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+12.576s][I][image][T4][build-load] USER agent
+[+12.576s][I][image][T4][build-load] WORKDIR /home/agent
+[+12.576s][I][image][T4][build-load] RUN mise install
+[+12.576s][I][image][T4][build-load] RUN mise dotfiles apply --yes
+[+12.576s][I][image][T4][build-load] USER root
+[+12.576s][I][image][T4][build-load] RUN mkdir -p /etc/ssh && printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > /etc/ssh/ssh_known_hosts
+[+12.576s][I][image][T4][build-load] RUN apk add --no-cache curl bzip2 nodejs-24 npm && npm install -g --no-fund --no-audit --cache /tmp/lb-npm --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@latest && rm -rf /tmp/lb-npm
+[+12.576s][I][image][T4][build-load] ENV PATH=/home/agent/.local/bin:$PATH NPM_CONFIG_UPDATE_NOTIFIER=false DISABLE_AUTOUPDATER=1
+[+12.576s][I][image][T4][build-load] lb.toml of lb-mi-t4:latest:
+[+12.576s][I][image][T4][build-load] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+12.576s][I][image][T4][build-load] [settings]
+[+12.576s][I][image][T4][build-load] experimental = true
+[+12.576s][I][image][T4][build-load] 
+[+12.576s][I][image][T4][build-load] [tools]
+[+12.576s][I][image][T4][build-load] "jq" = "1.7.1"
+[+12.576s][I][image][T4][build-load] "node" = "24"
+[+12.576s][I][image][T4][build-load] "ripgrep" = "14.1.1"
+[+12.576s][I][image][T4][build-load] 
+[+12.576s][I][image][T4][build-load] [env]
+[+12.576s][I][image][T4][build-load] "LB_INLINE" = "inline-value"
+[+12.576s][I][image][T4][build-load] 
+[+12.576s][I][image][T4][build-load] [shell_alias]
+[+12.576s][I][image][T4][build-load] "ll" = "ls -la"
+[+12.576s][I][image][T4][build-load] 
+[+12.576s][I][image][T4][build-load] [bootstrap.packages]
+[+12.576s][I][image][T4][build-load] "apk:curl" = "latest"
+[+12.576s][I][image][T4][build-load] "apk:tree" = "latest"
+[+12.576s][I][image][T4][build-load] 
+[+12.576s][I][image][T4][build-load] [dotfiles]
+[+12.576s][I][image][T4][build-load] "~/.vimrc" = { source = "lb-dots/files/vimrc", mode = "copy" }
+[+12.576s][I][image][T4][build-load] 
+[+12.576s][I][image][T4][build-load] [tasks."hello"]
+[+12.576s][I][image][T4][build-load] run = "echo hello-from-inline"
+[+12.576s][I][image][T4][build-load] description = "Print a marker"
+[+12.947s][I][image][T4][build-load] created vm name=lb-mi-builder port=52167 domains=14 host_ports=[] ms=368
+[+15.867s][I][image][T4][build-load] buildkit installed ms=3288 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+15.895s][I][image][T4][build-load] buildkitd ready ms=3317 platforms=[{arm64 linux  [] }]
+[+100.575s][I][image][T4][build-load] built tag=lb-mi-t4:latest digest=sha256:37755baa6885b369fd19f3f8e1b4322e188fa5bf7dfa10f0f1fca20721c843be seconds=84.7 steps cached=0 run=13
+[+100.578s][I][image][T4][build-load] measure name=build-seconds value=84.679636583 unit=s
+[+100.578s][I][image][T4][build-load] measure name=image-bytes value=4.527744e+08 unit=bytes
+[+100.578s][I][image][T4][build-load] step end status=PASS duration_ms=88001
+[+101.636s][I][image][T4][start] removed vm name=lb-mi-builder
+[+104.163s][I][image][T4][start] created vm name=lb-mi-t4-latest image=lb-mi-t4:latest routes=0 detached=false duration_ms=372
+[+104.163s][I][image][T4][start] step end status=PASS duration_ms=3584
+[+104.327s][I][image][T4][check-runtime-node] runtime-node: "node --version" exit 0: v24.24.0
+[+104.327s][I][image][T4][check-runtime-node] step end status=PASS duration_ms=164
+[+104.366s][I][image][T4][check-tool-jq] tool-jq: "jq --version" exit 0: jq-1.7.1
+[+104.366s][I][image][T4][check-tool-jq] step end status=PASS duration_ms=39
+[+104.377s][I][image][T4][check-tool-ripgrep] tool-ripgrep: "rg --version" exit 0: simd(runtime):+NEON |  | PCRE2 10.43 is available (JIT is available)
+[+104.377s][I][image][T4][check-tool-ripgrep] step end status=PASS duration_ms=10
+[+104.414s][I][image][T4][check-harness-claude] harness-claude: "claude --version" exit 0: 2.1.353 (Claude Code)
+[+104.414s][I][image][T4][check-harness-claude] step end status=PASS duration_ms=36
+[+104.456s][I][image][T4][check-package-tree] package-tree: "command -v tree" exit 0: /usr/bin/tree
+[+104.456s][I][image][T4][check-package-tree] step end status=PASS duration_ms=41
+[+104.464s][I][image][T4][check-alias] alias: "alias ll" exit 0: ll='ls -la'
+[+104.464s][I][image][T4][check-alias] step end status=PASS duration_ms=8
+[+104.473s][I][image][T4][check-env] env: "echo $LB_INLINE" exit 0: inline-value
+[+104.473s][I][image][T4][check-env] step end status=PASS duration_ms=8
+[+104.501s][I][image][T4][check-task] task: "mise run hello" exit 0: [hello] $ echo hello-from-inline | hello-from-inline
+[+104.501s][I][image][T4][check-task] step end status=PASS duration_ms=27
+[+104.535s][I][image][T4][check-shell-zsh] shell-zsh: "grep '^agent:' /etc/passwd" exit 0: agent:x:1000:1000::/home/agent:/bin/zsh
+[+104.535s][I][image][T4][check-shell-zsh] step end status=PASS duration_ms=34
+[+104.544s][I][image][T4][check-known-host] known-host: "cat /etc/ssh/ssh_known_hosts" exit 0: github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+[+104.544s][I][image][T4][check-known-host] step end status=PASS duration_ms=8
+[+104.553s][I][image][T4][check-dotfile] dotfile: "cat ~/.vimrc" exit 0: " inline dotfile of the T4 spec | set number
+[+104.553s][I][image][T4][check-dotfile] step end status=PASS duration_ms=8
+[+104.565s][I][image][T4][control-missing-fails] kubectl (not in the spec): exit 127
+[+104.565s][I][image][T4][control-missing-fails] step end status=PASS duration_ms=11
+[+104.565s][I][image][T4][run] phase end status=PASS duration_ms=91989
+[+104.565s][I][image][T4][teardown] phase start
+[+104.808s][I][image][T4][teardown] phase end status=PASS duration_ms=243
+[+104.809s][I][image][T4][-] experimentation end status=PASS duration_ms=92233

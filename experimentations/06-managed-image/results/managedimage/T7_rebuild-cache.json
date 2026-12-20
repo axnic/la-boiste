@@ -1,0 +1,83 @@
+{
+  "id": "T7",
+  "name": "rebuild-cache",
+  "domain": "cache",
+  "description": "The CUE of T6 again (all cached), after a new commit in the repository (rebuilt from the repository step on), after a changed override tool (rebuilt from COPY lb.toml on).",
+  "status": "PASS",
+  "start": "2026-12-20T12:13:36.903753+01:00",
+  "duration_ms": 104305,
+  "steps": [
+    {
+      "name": "start-repo",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "first-build",
+      "status": "PASS",
+      "duration_ms": 50909
+    },
+    {
+      "name": "rebuild-same",
+      "status": "PASS",
+      "duration_ms": 4953
+    },
+    {
+      "name": "rebuild-new-commit",
+      "status": "PASS",
+      "duration_ms": 23557
+    },
+    {
+      "name": "rebuild-new-override",
+      "status": "PASS",
+      "duration_ms": 24295
+    },
+    {
+      "name": "control-step-count",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "first-build-cached",
+      "value": 0,
+      "unit": "steps"
+    },
+    {
+      "name": "first-build-run",
+      "value": 12,
+      "unit": "steps"
+    },
+    {
+      "name": "rebuild-same-cached",
+      "value": 11,
+      "unit": "steps"
+    },
+    {
+      "name": "rebuild-same-run",
+      "value": 1,
+      "unit": "steps"
+    },
+    {
+      "name": "rebuild-new-commit-cached",
+      "value": 4,
+      "unit": "steps"
+    },
+    {
+      "name": "rebuild-new-commit-run",
+      "value": 8,
+      "unit": "steps"
+    },
+    {
+      "name": "rebuild-new-override-cached",
+      "value": 6,
+      "unit": "steps"
+    },
+    {
+      "name": "rebuild-new-override-run",
+      "value": 6,
+      "unit": "steps"
+    }
+  ]
+}

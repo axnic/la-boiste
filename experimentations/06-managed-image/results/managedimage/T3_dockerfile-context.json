@@ -1,0 +1,32 @@
+{
+  "id": "T3",
+  "name": "dockerfile-context",
+  "domain": "image",
+  "description": "image: dockerfile with a context directory (COPY and RUN). Build with the builder, load, start: the file and the marker are in the sandbox.",
+  "status": "PASS",
+  "start": "2026-12-20T12:10:18.671195+01:00",
+  "duration_ms": 12494,
+  "steps": [
+    {
+      "name": "write-context",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "build-load",
+      "status": "PASS",
+      "duration_ms": 11432
+    },
+    {
+      "name": "start",
+      "status": "PASS",
+      "duration_ms": 910
+    },
+    {
+      "name": "file-present",
+      "status": "PASS",
+      "duration_ms": 36
+    }
+  ],
+  "measures": []
+}

@@ -1,0 +1,33 @@
+[+302.634s][I][network][T8][-] experimentation start name=build-network description="RUN steps in the builder VM, on the build network of t08_build_network.cue: the domain of its build.network.allow (example.com) works (curl exit 0); an undeclared domain fails with no DNS answer (curl exit 6); a public IP fails. Records the base list of domains."
+[+302.634s][I][network][T8][run] phase start
+[+302.635s][I][network][T8][start-builder] Dockerfile of lb-mi-t8:latest:
+[+302.635s][I][network][T8][start-builder] FROM cgr.dev/chainguard/wolfi-base:latest
+[+302.635s][I][network][T8][start-builder] RUN apk add --no-cache curl
+[+302.635s][I][network][T8][start-builder] ARG NONCE
+[+302.635s][I][network][T8][start-builder] RUN echo "nonce $NONCE"; \
+[+302.635s][I][network][T8][start-builder]   probe() { curl -sS -m 8 -o /dev/null "$2" 2>/tmp/err; rc=$?; echo "PROBE $1 $rc"; echo "DETAIL $1 $(head -c 160 /tmp/err)"; }; \
+[+302.635s][I][network][T8][start-builder]   probe declared https://example.com/; \
+[+302.635s][I][network][T8][start-builder]   probe undeclared https://example.org/; \
+[+302.635s][I][network][T8][start-builder]   probe direct-ip https://1.1.1.1/
+[+304.352s][I][network][T8][start-builder] created vm name=lb-mi-builder port=52592 domains=12 host_ports=[] ms=1713
+[+308.184s][I][network][T8][start-builder] buildkit installed ms=5544 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+308.222s][I][network][T8][start-builder] buildkitd ready ms=5583 platforms=[{arm64 linux  [] }]
+[+327.645s][I][network][T8][start-builder] built tag=lb-mi-t8:latest digest=sha256:77928ebe48a81ba64bb8ef1b44c635489234a2ca433ad0cd8e28cf8429e82606 seconds=19.4 steps cached=0 run=3
+[+327.648s][I][network][T8][start-builder] step end status=PASS duration_ms=25014
+[+327.648s][I][network][T8][declared-domain-works] declared: curl exit 0 ()
+[+327.648s][I][network][T8][declared-domain-works] step end status=PASS duration_ms=0
+[+327.648s][I][network][T8][undeclared-domain-fails] undeclared: curl exit 6 (curl: (6) Could not resolve host: example.org)
+[+327.648s][I][network][T8][undeclared-domain-fails] step end status=PASS duration_ms=0
+[+327.649s][I][network][T8][dns-undeclared-no-answer] undeclared: curl exit 6 (curl: (6) Could not resolve host: example.org)
+[+327.649s][I][network][T8][dns-undeclared-no-answer] step end status=PASS duration_ms=0
+[+327.649s][I][network][T8][direct-ip-fails] direct-ip: curl exit 35 (curl: (35) TLS connect error: error:0A000126:SSL routines::unexpected eof while reading)
+[+327.649s][I][network][T8][direct-ip-fails] step end status=PASS duration_ms=0
+[+327.649s][I][network][T8][base-list-record] base list of the build network (11): cgr.dev .r2.cloudflarestorage.com apk.cgr.dev github.com objects.githubusercontent.com release-assets.githubusercontent.com api.github.com raw.githubusercontent.com nodejs.org mise-versions.jdx.dev mise.jdx.dev
+[+327.649s][I][network][T8][base-list-record] spec allow: map[example.com:true] (a spec with a repository adds a host rule for its port)
+[+327.649s][I][network][T8][base-list-record] measure name=base-domains value=11 unit=domains
+[+327.649s][I][network][T8][base-list-record] step end status=PASS duration_ms=0
+[+327.649s][I][network][T8][run] phase end status=PASS duration_ms=25015
+[+327.649s][I][network][T8][teardown] phase start
+[+328.170s][I][network][T8][teardown] removed vm name=lb-mi-builder
+[+328.170s][I][network][T8][teardown] phase end status=PASS duration_ms=520
+[+328.170s][I][network][T8][-] experimentation end status=PASS duration_ms=25536

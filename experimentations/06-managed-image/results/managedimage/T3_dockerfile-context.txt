@@ -1,0 +1,22 @@
+[+0.080s][I][image][T3][-] experimentation start name=dockerfile-context description="image: dockerfile with a context directory (COPY and RUN). Build with the builder, load, start: the file and the marker are in the sandbox."
+[+0.080s][I][image][T3][run] phase start
+[+0.081s][I][image][T3][write-context] step end status=PASS duration_ms=0
+[+0.082s][I][image][T3][build-load] Dockerfile of lb-mi-t3:latest:
+[+0.082s][I][image][T3][build-load] # Context of T3: a COPY and a RUN.
+[+0.082s][I][image][T3][build-load] FROM cgr.dev/chainguard/wolfi-base:latest
+[+0.082s][I][image][T3][build-load] COPY hello.txt /opt/lb/hello.txt
+[+0.082s][I][image][T3][build-load] RUN echo marker-from-run > /opt/lb/marker
+[+0.639s][I][image][T3][build-load] created vm name=lb-mi-builder port=52154 domains=11 host_ports=[] ms=554
+[+4.415s][I][image][T3][build-load] buildkit installed ms=4331 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+4.435s][I][image][T3][build-load] buildkitd ready ms=4350 platforms=[{arm64 linux  [] }]
+[+11.511s][I][image][T3][build-load] built tag=lb-mi-t3:latest digest=sha256:3ebe28954fdc9c582ff4a4de76147855c4ae59bb16989886d26fdd78e541240c seconds=7.1 steps cached=0 run=3
+[+11.513s][I][image][T3][build-load] step end status=PASS duration_ms=11432
+[+12.024s][I][image][T3][start] removed vm name=lb-mi-builder
+[+12.423s][I][image][T3][start] created vm name=lb-mi-t3-latest image=lb-mi-t3:latest routes=0 detached=false duration_ms=235
+[+12.424s][I][image][T3][start] step end status=PASS duration_ms=910
+[+12.460s][I][image][T3][file-present] files: "hello-from-context\nmarker-from-run"
+[+12.460s][I][image][T3][file-present] step end status=PASS duration_ms=36
+[+12.460s][I][image][T3][run] phase end status=PASS duration_ms=12379
+[+12.460s][I][image][T3][teardown] phase start
+[+12.574s][I][image][T3][teardown] phase end status=PASS duration_ms=114
+[+12.574s][I][image][T3][-] experimentation end status=PASS duration_ms=12494

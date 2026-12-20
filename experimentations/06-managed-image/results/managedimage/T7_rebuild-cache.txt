@@ -1,0 +1,201 @@
+[+198.321s][I][cache][T7][-] experimentation start name=rebuild-cache description="The CUE of T6 again (all cached), after a new commit in the repository (rebuilt from the repository step on), after a changed override tool (rebuilt from COPY lb.toml on)."
+[+198.321s][I][cache][T7][run] phase start
+[+198.321s][I][cache][T7][start-repo] step end status=PASS duration_ms=0
+[+198.323s][I][cache][T7][first-build] Dockerfile of lb-mi-t7a:latest:
+[+198.323s][I][cache][T7][first-build] # Generated from the CUE template.
+[+198.323s][I][cache][T7][first-build] FROM cgr.dev/chainguard/wolfi-base:latest
+[+198.323s][I][cache][T7][first-build] RUN apk add --no-cache git bash libstdc++ zsh
+[+198.323s][I][cache][T7][first-build] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+198.323s][I][cache][T7][first-build] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+198.323s][I][cache][T7][first-build] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc
+[+198.323s][I][cache][T7][first-build] ENV MISE_ENV=lb MISE_YES=1
+[+198.323s][I][cache][T7][first-build] ADD --chown=agent:agent http://host.microsandbox.internal:52289/dots.git#main /home/agent/.config/mise
+[+198.323s][I][cache][T7][first-build] RUN cd /home/agent/.config/mise && if [ ! -f config.toml ] && [ -f mise.toml ]; then mv mise.toml config.toml; fi
+[+198.323s][I][cache][T7][first-build] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+198.323s][I][cache][T7][first-build] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+198.323s][I][cache][T7][first-build] USER agent
+[+198.323s][I][cache][T7][first-build] WORKDIR /home/agent
+[+198.323s][I][cache][T7][first-build] RUN mise install
+[+198.323s][I][cache][T7][first-build] RUN mise dotfiles apply --yes
+[+198.323s][I][cache][T7][first-build] USER root
+[+198.323s][I][cache][T7][first-build] lb.toml of lb-mi-t7a:latest:
+[+198.323s][I][cache][T7][first-build] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+198.323s][I][cache][T7][first-build] [settings]
+[+198.323s][I][cache][T7][first-build] experimental = true
+[+198.323s][I][cache][T7][first-build] 
+[+198.323s][I][cache][T7][first-build] [tools]
+[+198.323s][I][cache][T7][first-build] "ripgrep" = "14.1.0"
+[+198.323s][I][cache][T7][first-build] 
+[+198.323s][I][cache][T7][first-build] [env]
+[+198.323s][I][cache][T7][first-build] "EDITOR" = "nano"
+[+198.323s][I][cache][T7][first-build] 
+[+198.323s][I][cache][T7][first-build] [shell_alias]
+[+198.323s][I][cache][T7][first-build] "ll" = "ls -l"
+[+198.705s][I][cache][T7][first-build] created vm name=lb-mi-builder port=52455 domains=12 host_ports=[52289] ms=379
+[+202.569s][I][cache][T7][first-build] buildkit installed ms=4244 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+202.610s][I][cache][T7][first-build] buildkitd ready ms=4284 platforms=[{arm64 linux  [] }]
+[+249.217s][I][cache][T7][first-build] built tag=lb-mi-t7a:latest digest=sha256:3beee1e7f7217b3964da0f76a6c410f00c899edc007016e0ce3759a5c16c805c seconds=46.6 steps cached=0 run=12
+[+249.223s][I][cache][T7][first-build] measure name=first-build-cached value=0 unit=steps
+[+249.223s][I][cache][T7][first-build] measure name=first-build-run value=12 unit=steps
+[+249.223s][I][cache][T7][first-build] first-build:
+[+249.223s][I][cache][T7][first-build]   run: [ 1/12] FROM cgr.dev/chainguard/wolfi-base:latest@sha256:08fde33c72c0d405d41a7176291e445d1...
+[+249.223s][I][cache][T7][first-build]   run: [ 2/12] RUN apk add --no-cache git bash libstdc++ zsh
+[+249.223s][I][cache][T7][first-build]   run: [ 3/12] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d677...
+[+249.223s][I][cache][T7][first-build]   run: [ 4/12] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R ...
+[+249.223s][I][cache][T7][first-build]   run: [ 5/12] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshr...
+[+249.223s][I][cache][T7][first-build]   run: [ 6/12] ADD --chown=agent:agent http://host.microsandbox.internal:52289/dots.git#main /hom...
+[+249.223s][I][cache][T7][first-build]   run: [ 7/12] RUN cd /home/agent/.config/mise && if [ ! -f config.toml ] && [ -f mise.toml ]; th...
+[+249.223s][I][cache][T7][first-build]   run: [ 8/12] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+249.223s][I][cache][T7][first-build]   run: [ 9/12] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE...
+[+249.223s][I][cache][T7][first-build]   run: [10/12] WORKDIR /home/agent
+[+249.223s][I][cache][T7][first-build]   run: [11/12] RUN mise install
+[+249.223s][I][cache][T7][first-build]   run: [12/12] RUN mise dotfiles apply --yes
+[+249.230s][I][cache][T7][first-build] step end status=PASS duration_ms=50909
+[+249.245s][I][cache][T7][rebuild-same] Dockerfile of lb-mi-t7b:latest:
+[+249.245s][I][cache][T7][rebuild-same] # Generated from the CUE template.
+[+249.245s][I][cache][T7][rebuild-same] FROM cgr.dev/chainguard/wolfi-base:latest
+[+249.245s][I][cache][T7][rebuild-same] RUN apk add --no-cache git bash libstdc++ zsh
+[+249.245s][I][cache][T7][rebuild-same] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+249.245s][I][cache][T7][rebuild-same] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+249.245s][I][cache][T7][rebuild-same] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc
+[+249.245s][I][cache][T7][rebuild-same] ENV MISE_ENV=lb MISE_YES=1
+[+249.245s][I][cache][T7][rebuild-same] ADD --chown=agent:agent http://host.microsandbox.internal:52289/dots.git#main /home/agent/.config/mise
+[+249.245s][I][cache][T7][rebuild-same] RUN cd /home/agent/.config/mise && if [ ! -f config.toml ] && [ -f mise.toml ]; then mv mise.toml config.toml; fi
+[+249.245s][I][cache][T7][rebuild-same] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+249.245s][I][cache][T7][rebuild-same] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+249.245s][I][cache][T7][rebuild-same] USER agent
+[+249.245s][I][cache][T7][rebuild-same] WORKDIR /home/agent
+[+249.245s][I][cache][T7][rebuild-same] RUN mise install
+[+249.245s][I][cache][T7][rebuild-same] RUN mise dotfiles apply --yes
+[+249.245s][I][cache][T7][rebuild-same] USER root
+[+249.245s][I][cache][T7][rebuild-same] lb.toml of lb-mi-t7b:latest:
+[+249.245s][I][cache][T7][rebuild-same] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+249.245s][I][cache][T7][rebuild-same] [settings]
+[+249.245s][I][cache][T7][rebuild-same] experimental = true
+[+249.245s][I][cache][T7][rebuild-same] 
+[+249.245s][I][cache][T7][rebuild-same] [tools]
+[+249.245s][I][cache][T7][rebuild-same] "ripgrep" = "14.1.0"
+[+249.245s][I][cache][T7][rebuild-same] 
+[+249.245s][I][cache][T7][rebuild-same] [env]
+[+249.245s][I][cache][T7][rebuild-same] "EDITOR" = "nano"
+[+249.245s][I][cache][T7][rebuild-same] 
+[+249.245s][I][cache][T7][rebuild-same] [shell_alias]
+[+249.245s][I][cache][T7][rebuild-same] "ll" = "ls -l"
+[+254.180s][I][cache][T7][rebuild-same] built tag=lb-mi-t7b:latest digest=sha256:3beee1e7f7217b3964da0f76a6c410f00c899edc007016e0ce3759a5c16c805c seconds=4.9 steps cached=11 run=1
+[+254.184s][I][cache][T7][rebuild-same] measure name=rebuild-same-cached value=11 unit=steps
+[+254.184s][I][cache][T7][rebuild-same] measure name=rebuild-same-run value=1 unit=steps
+[+254.184s][I][cache][T7][rebuild-same] rebuild-same:
+[+254.184s][I][cache][T7][rebuild-same]   run: [ 1/12] FROM cgr.dev/chainguard/wolfi-base:latest@sha256:08fde33c72c0d405d41a7176291e445d1...
+[+254.184s][I][cache][T7][rebuild-same]   cached: [ 2/12] RUN apk add --no-cache git bash libstdc++ zsh
+[+254.184s][I][cache][T7][rebuild-same]   cached: [ 3/12] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d677...
+[+254.184s][I][cache][T7][rebuild-same]   cached: [ 4/12] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R ...
+[+254.184s][I][cache][T7][rebuild-same]   cached: [ 5/12] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshr...
+[+254.184s][I][cache][T7][rebuild-same]   cached: [ 6/12] ADD --chown=agent:agent http://host.microsandbox.internal:52289/dots.git#main /hom...
+[+254.184s][I][cache][T7][rebuild-same]   cached: [ 7/12] RUN cd /home/agent/.config/mise && if [ ! -f config.toml ] && [ -f mise.toml ]; th...
+[+254.184s][I][cache][T7][rebuild-same]   cached: [ 8/12] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+254.184s][I][cache][T7][rebuild-same]   cached: [ 9/12] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE...
+[+254.184s][I][cache][T7][rebuild-same]   cached: [10/12] WORKDIR /home/agent
+[+254.184s][I][cache][T7][rebuild-same]   cached: [11/12] RUN mise install
+[+254.184s][I][cache][T7][rebuild-same]   cached: [12/12] RUN mise dotfiles apply --yes
+[+254.184s][I][cache][T7][rebuild-same] step end status=PASS duration_ms=4953
+[+254.329s][I][cache][T7][rebuild-new-commit] new commit 05673e0336c2
+[+254.330s][I][cache][T7][rebuild-new-commit] Dockerfile of lb-mi-t7c:latest:
+[+254.330s][I][cache][T7][rebuild-new-commit] # Generated from the CUE template.
+[+254.330s][I][cache][T7][rebuild-new-commit] FROM cgr.dev/chainguard/wolfi-base:latest
+[+254.330s][I][cache][T7][rebuild-new-commit] RUN apk add --no-cache git bash libstdc++ zsh
+[+254.330s][I][cache][T7][rebuild-new-commit] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+254.330s][I][cache][T7][rebuild-new-commit] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+254.330s][I][cache][T7][rebuild-new-commit] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc
+[+254.330s][I][cache][T7][rebuild-new-commit] ENV MISE_ENV=lb MISE_YES=1
+[+254.330s][I][cache][T7][rebuild-new-commit] ADD --chown=agent:agent http://host.microsandbox.internal:52289/dots.git#main /home/agent/.config/mise
+[+254.330s][I][cache][T7][rebuild-new-commit] RUN cd /home/agent/.config/mise && if [ ! -f config.toml ] && [ -f mise.toml ]; then mv mise.toml config.toml; fi
+[+254.330s][I][cache][T7][rebuild-new-commit] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+254.330s][I][cache][T7][rebuild-new-commit] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+254.330s][I][cache][T7][rebuild-new-commit] USER agent
+[+254.330s][I][cache][T7][rebuild-new-commit] WORKDIR /home/agent
+[+254.330s][I][cache][T7][rebuild-new-commit] RUN mise install
+[+254.330s][I][cache][T7][rebuild-new-commit] RUN mise dotfiles apply --yes
+[+254.330s][I][cache][T7][rebuild-new-commit] USER root
+[+254.330s][I][cache][T7][rebuild-new-commit] lb.toml of lb-mi-t7c:latest:
+[+254.330s][I][cache][T7][rebuild-new-commit] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+254.330s][I][cache][T7][rebuild-new-commit] [settings]
+[+254.330s][I][cache][T7][rebuild-new-commit] experimental = true
+[+254.330s][I][cache][T7][rebuild-new-commit] 
+[+254.330s][I][cache][T7][rebuild-new-commit] [tools]
+[+254.330s][I][cache][T7][rebuild-new-commit] "ripgrep" = "14.1.0"
+[+254.330s][I][cache][T7][rebuild-new-commit] 
+[+254.330s][I][cache][T7][rebuild-new-commit] [env]
+[+254.330s][I][cache][T7][rebuild-new-commit] "EDITOR" = "nano"
+[+254.330s][I][cache][T7][rebuild-new-commit] 
+[+254.330s][I][cache][T7][rebuild-new-commit] [shell_alias]
+[+254.330s][I][cache][T7][rebuild-new-commit] "ll" = "ls -l"
+[+277.740s][I][cache][T7][rebuild-new-commit] built tag=lb-mi-t7c:latest digest=sha256:2746d76d118981ad61f0e44ea0968e4ce704bd7fe442ffd7d13c907fe4049512 seconds=23.4 steps cached=4 run=8
+[+277.741s][I][cache][T7][rebuild-new-commit] measure name=rebuild-new-commit-cached value=4 unit=steps
+[+277.741s][I][cache][T7][rebuild-new-commit] measure name=rebuild-new-commit-run value=8 unit=steps
+[+277.741s][I][cache][T7][rebuild-new-commit] rebuild-new-commit:
+[+277.741s][I][cache][T7][rebuild-new-commit]   run: [ 1/12] FROM cgr.dev/chainguard/wolfi-base:latest@sha256:08fde33c72c0d405d41a7176291e445d1...
+[+277.741s][I][cache][T7][rebuild-new-commit]   cached: [ 2/12] RUN apk add --no-cache git bash libstdc++ zsh
+[+277.741s][I][cache][T7][rebuild-new-commit]   cached: [ 3/12] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d677...
+[+277.741s][I][cache][T7][rebuild-new-commit]   cached: [ 4/12] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R ...
+[+277.741s][I][cache][T7][rebuild-new-commit]   cached: [ 5/12] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshr...
+[+277.741s][I][cache][T7][rebuild-new-commit]   run: [ 6/12] ADD --chown=agent:agent http://host.microsandbox.internal:52289/dots.git#main /hom...
+[+277.741s][I][cache][T7][rebuild-new-commit]   run: [ 7/12] RUN cd /home/agent/.config/mise && if [ ! -f config.toml ] && [ -f mise.toml ]; th...
+[+277.741s][I][cache][T7][rebuild-new-commit]   run: [ 8/12] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+277.741s][I][cache][T7][rebuild-new-commit]   run: [ 9/12] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE...
+[+277.741s][I][cache][T7][rebuild-new-commit]   run: [10/12] WORKDIR /home/agent
+[+277.741s][I][cache][T7][rebuild-new-commit]   run: [11/12] RUN mise install
+[+277.741s][I][cache][T7][rebuild-new-commit]   run: [12/12] RUN mise dotfiles apply --yes
+[+277.741s][I][cache][T7][rebuild-new-commit] step end status=PASS duration_ms=23557
+[+277.760s][I][cache][T7][rebuild-new-override] Dockerfile of lb-mi-t7d:latest:
+[+277.760s][I][cache][T7][rebuild-new-override] # Generated from the CUE template.
+[+277.760s][I][cache][T7][rebuild-new-override] FROM cgr.dev/chainguard/wolfi-base:latest
+[+277.760s][I][cache][T7][rebuild-new-override] RUN apk add --no-cache git bash libstdc++ zsh
+[+277.760s][I][cache][T7][rebuild-new-override] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+277.760s][I][cache][T7][rebuild-new-override] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+277.760s][I][cache][T7][rebuild-new-override] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc
+[+277.760s][I][cache][T7][rebuild-new-override] ENV MISE_ENV=lb MISE_YES=1
+[+277.760s][I][cache][T7][rebuild-new-override] ADD --chown=agent:agent http://host.microsandbox.internal:52289/dots.git#main /home/agent/.config/mise
+[+277.760s][I][cache][T7][rebuild-new-override] RUN cd /home/agent/.config/mise && if [ ! -f config.toml ] && [ -f mise.toml ]; then mv mise.toml config.toml; fi
+[+277.760s][I][cache][T7][rebuild-new-override] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+277.760s][I][cache][T7][rebuild-new-override] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+277.760s][I][cache][T7][rebuild-new-override] USER agent
+[+277.760s][I][cache][T7][rebuild-new-override] WORKDIR /home/agent
+[+277.760s][I][cache][T7][rebuild-new-override] RUN mise install
+[+277.760s][I][cache][T7][rebuild-new-override] RUN mise dotfiles apply --yes
+[+277.760s][I][cache][T7][rebuild-new-override] USER root
+[+277.760s][I][cache][T7][rebuild-new-override] lb.toml of lb-mi-t7d:latest:
+[+277.760s][I][cache][T7][rebuild-new-override] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+277.760s][I][cache][T7][rebuild-new-override] [settings]
+[+277.760s][I][cache][T7][rebuild-new-override] experimental = true
+[+277.760s][I][cache][T7][rebuild-new-override] 
+[+277.760s][I][cache][T7][rebuild-new-override] [tools]
+[+277.760s][I][cache][T7][rebuild-new-override] "ripgrep" = "14.0.3"
+[+277.760s][I][cache][T7][rebuild-new-override] 
+[+277.760s][I][cache][T7][rebuild-new-override] [env]
+[+277.760s][I][cache][T7][rebuild-new-override] "EDITOR" = "nano"
+[+277.760s][I][cache][T7][rebuild-new-override] 
+[+277.760s][I][cache][T7][rebuild-new-override] [shell_alias]
+[+277.760s][I][cache][T7][rebuild-new-override] "ll" = "ls -l"
+[+302.037s][I][cache][T7][rebuild-new-override] built tag=lb-mi-t7d:latest digest=sha256:b6483a6a2e060c31c07b13d4699f8fea44fef8164ea755d5152852127bb3aa76 seconds=24.3 steps cached=6 run=6
+[+302.037s][I][cache][T7][rebuild-new-override] measure name=rebuild-new-override-cached value=6 unit=steps
+[+302.037s][I][cache][T7][rebuild-new-override] measure name=rebuild-new-override-run value=6 unit=steps
+[+302.037s][I][cache][T7][rebuild-new-override] rebuild-new-override:
+[+302.037s][I][cache][T7][rebuild-new-override]   run: [ 1/12] FROM cgr.dev/chainguard/wolfi-base:latest@sha256:08fde33c72c0d405d41a7176291e445d1...
+[+302.037s][I][cache][T7][rebuild-new-override]   cached: [ 2/12] RUN apk add --no-cache git bash libstdc++ zsh
+[+302.037s][I][cache][T7][rebuild-new-override]   cached: [ 3/12] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d677...
+[+302.037s][I][cache][T7][rebuild-new-override]   cached: [ 4/12] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R ...
+[+302.037s][I][cache][T7][rebuild-new-override]   cached: [ 5/12] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshr...
+[+302.037s][I][cache][T7][rebuild-new-override]   cached: [ 6/12] ADD --chown=agent:agent http://host.microsandbox.internal:52289/dots.git#main /hom...
+[+302.037s][I][cache][T7][rebuild-new-override]   cached: [ 7/12] RUN cd /home/agent/.config/mise && if [ ! -f config.toml ] && [ -f mise.toml ]; th...
+[+302.037s][I][cache][T7][rebuild-new-override]   run: [ 8/12] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+302.037s][I][cache][T7][rebuild-new-override]   run: [ 9/12] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE...
+[+302.037s][I][cache][T7][rebuild-new-override]   run: [10/12] WORKDIR /home/agent
+[+302.037s][I][cache][T7][rebuild-new-override]   run: [11/12] RUN mise install
+[+302.037s][I][cache][T7][rebuild-new-override]   run: [12/12] RUN mise dotfiles apply --yes
+[+302.037s][I][cache][T7][rebuild-new-override] step end status=PASS duration_ms=24295
+[+302.037s][I][cache][T7][control-step-count] step end status=PASS duration_ms=0
+[+302.042s][I][cache][T7][run] phase end status=PASS duration_ms=103720
+[+302.042s][I][cache][T7][teardown] phase start
+[+302.626s][I][cache][T7][teardown] removed vm name=lb-mi-builder
+[+302.626s][I][cache][T7][teardown] phase end status=PASS duration_ms=583
+[+302.626s][I][cache][T7][-] experimentation end status=PASS duration_ms=104305

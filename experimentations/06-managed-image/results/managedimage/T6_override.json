@@ -1,0 +1,37 @@
+{
+  "id": "T6",
+  "name": "override",
+  "domain": "image",
+  "description": "A repository and an override (ripgrep 14.1.0 over 14.1.1, EDITOR, alias ll): the override wins, the other values of the repository stay.",
+  "status": "PASS",
+  "start": "2026-12-20T12:12:48.701276+01:00",
+  "duration_ms": 48201,
+  "steps": [
+    {
+      "name": "start-repo",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "generate",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "build-load-start",
+      "status": "PASS",
+      "duration_ms": 47854
+    },
+    {
+      "name": "override-wins",
+      "status": "PASS",
+      "duration_ms": 162
+    },
+    {
+      "name": "repo-values-stay",
+      "status": "PASS",
+      "duration_ms": 36
+    }
+  ],
+  "measures": []
+}

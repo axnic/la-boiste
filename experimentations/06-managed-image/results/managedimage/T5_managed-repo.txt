@@ -1,0 +1,51 @@
+[+104.810s][I][image][T5][-] experimentation start name=managed-repo description="The short form managed: \"<url of the fake repo>\": the tools, env, alias, apk package, dotfile and task of the repository mise.toml are in the sandbox."
+[+104.810s][I][image][T5][run] phase start
+[+104.934s][I][image][T5][start-repo] fake repository at http://host.microsandbox.internal:52289/dots.git
+[+104.934s][I][image][T5][start-repo] step end status=PASS duration_ms=124
+[+104.937s][I][image][T5][generate] step end status=PASS duration_ms=2
+[+104.937s][I][image][T5][build-load-start] Dockerfile of lb-mi-t5:latest:
+[+104.937s][I][image][T5][build-load-start] # Generated from the CUE template.
+[+104.937s][I][image][T5][build-load-start] FROM cgr.dev/chainguard/wolfi-base:latest
+[+104.937s][I][image][T5][build-load-start] RUN apk add --no-cache git bash libstdc++ zsh
+[+104.937s][I][image][T5][build-load-start] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+104.937s][I][image][T5][build-load-start] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+104.937s][I][image][T5][build-load-start] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc
+[+104.937s][I][image][T5][build-load-start] ENV MISE_ENV=lb MISE_YES=1
+[+104.937s][I][image][T5][build-load-start] ADD --chown=agent:agent http://host.microsandbox.internal:52289/dots.git#main /home/agent/.config/mise
+[+104.937s][I][image][T5][build-load-start] RUN cd /home/agent/.config/mise && if [ ! -f config.toml ] && [ -f mise.toml ]; then mv mise.toml config.toml; fi
+[+104.937s][I][image][T5][build-load-start] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+104.937s][I][image][T5][build-load-start] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+104.937s][I][image][T5][build-load-start] USER agent
+[+104.937s][I][image][T5][build-load-start] WORKDIR /home/agent
+[+104.937s][I][image][T5][build-load-start] RUN mise install
+[+104.937s][I][image][T5][build-load-start] RUN mise dotfiles apply --yes
+[+104.937s][I][image][T5][build-load-start] USER root
+[+104.937s][I][image][T5][build-load-start] lb.toml of lb-mi-t5:latest:
+[+104.937s][I][image][T5][build-load-start] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+104.937s][I][image][T5][build-load-start] [settings]
+[+104.937s][I][image][T5][build-load-start] experimental = true
+[+105.299s][I][image][T5][build-load-start] created vm name=lb-mi-builder port=52290 domains=11 host_ports=[52289] ms=359
+[+108.188s][I][image][T5][build-load-start] buildkit installed ms=3248 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+108.238s][I][image][T5][build-load-start] buildkitd ready ms=3299 platforms=[{arm64 linux  [] }]
+[+148.365s][I][image][T5][build-load-start] built tag=lb-mi-t5:latest digest=sha256:fd1151a9f52ad868d0d3dec61e8d98839e5419f7ece2dd4fd067f42e2309319c seconds=40.1 steps cached=0 run=12
+[+148.889s][I][image][T5][build-load-start] removed vm name=lb-mi-builder
+[+149.725s][I][image][T5][build-load-start] created vm name=lb-mi-t5-latest image=lb-mi-t5:latest routes=0 detached=false duration_ms=261
+[+149.725s][I][image][T5][build-load-start] step end status=PASS duration_ms=44788
+[+149.883s][I][image][T5][check-tool-jq] tool-jq: "jq --version" exit 0: jq-1.7.1
+[+149.883s][I][image][T5][check-tool-jq] step end status=PASS duration_ms=158
+[+149.920s][I][image][T5][check-tool-ripgrep] tool-ripgrep: "rg --version" exit 0: simd(runtime):+NEON |  | PCRE2 10.43 is available (JIT is available)
+[+149.920s][I][image][T5][check-tool-ripgrep] step end status=PASS duration_ms=37
+[+149.929s][I][image][T5][check-env-from-repo] env-from-repo: "echo $FROM_REPO" exit 0: repo-value
+[+149.929s][I][image][T5][check-env-from-repo] step end status=PASS duration_ms=9
+[+149.938s][I][image][T5][check-alias-ll] alias-ll: "alias ll" exit 0: ll='ls -la'
+[+149.939s][I][image][T5][check-alias-ll] step end status=PASS duration_ms=8
+[+149.947s][I][image][T5][check-package-file] package-file: "command -v file" exit 0: /usr/bin/file
+[+149.947s][I][image][T5][check-package-file] step end status=PASS duration_ms=8
+[+149.956s][I][image][T5][check-dotfile-gitconfig] dotfile-gitconfig: "cat ~/.gitconfig" exit 0: [user] | 	name = lb-test
+[+149.956s][I][image][T5][check-dotfile-gitconfig] step end status=PASS duration_ms=9
+[+149.983s][I][image][T5][check-task-hello] task-hello: "mise run hello" exit 0: [hello] $ echo hello-from-repo | hello-from-repo
+[+149.983s][I][image][T5][check-task-hello] step end status=PASS duration_ms=26
+[+149.983s][I][image][T5][run] phase end status=PASS duration_ms=45173
+[+149.983s][I][image][T5][teardown] phase start
+[+150.117s][I][image][T5][teardown] phase end status=PASS duration_ms=134
+[+150.117s][I][image][T5][-] experimentation end status=PASS duration_ms=45307
