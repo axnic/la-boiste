@@ -6,11 +6,11 @@ import (
 	"crypto/x509"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/google/go-containerregistry/pkg/name"
@@ -30,12 +30,13 @@ func (r rewrite) RoundTrip(req *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(req)
 }
 
+// quiet keeps the logs of the proxy out of the test output.
+var quiet = slog.New(slog.DiscardHandler)
+
 type env struct {
 	p            *Proxy
 	priv, anon   *fakeup.Upstream
 	client, bare *http.Client // with and without the proxy token
-	logs         []string
-	mu           sync.Mutex
 }
 
 func setup(t *testing.T) *env {
@@ -46,11 +47,7 @@ func setup(t *testing.T) *env {
 	p, err := Start(Config{
 		Registries: []Registry{{Host: "registry.example.com", URL: e.priv.URL(), Username: "ci", Password: "pw-lbunit", Push: []string{"team/*", "x/sticky"}}},
 		Anonymous:  rewrite{e.anon.Host()},
-		Logf: func(f string, a ...any) {
-			e.mu.Lock()
-			e.logs = append(e.logs, fmt.Sprintf(f, a...))
-			e.mu.Unlock()
-		},
+		Logger:     quiet,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -204,8 +201,7 @@ func TestRefusals(t *testing.T) {
 func TestPrivateAddressRefused(t *testing.T) {
 	up := fakeup.New("", "")
 	defer up.Close()
-	var logs []string
-	p, err := Start(Config{Logf: func(f string, a ...any) { logs = append(logs, fmt.Sprintf(f, a...)) }})
+	p, err := Start(Config{Logger: quiet})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +248,7 @@ func rawConnect(t *testing.T, p *Proxy, target string) string {
 // With Pull set, the proxy serves the declared registries only: a CONNECT to
 // any other host is refused before a tunnel exists (experiment 09, T7).
 func TestPullListRefusesOtherHosts(t *testing.T) {
-	p, err := Start(Config{Logf: func(string, ...any) {}, Pull: []string{"docker.io"},
+	p, err := Start(Config{Logger: quiet, Pull: []string{"docker.io"},
 		Registries: []Registry{{Host: "registry.example.com", URL: "https://registry.example.com"}}})
 	if err != nil {
 		t.Fatal(err)
@@ -272,7 +268,7 @@ func TestPullListRefusesOtherHosts(t *testing.T) {
 // Without Pull (the default), the proxy stays open to every public registry:
 // a CONNECT to any host on 443 gets a tunnel.
 func TestNoPullListIsOpen(t *testing.T) {
-	p, err := Start(Config{Logf: func(string, ...any) {}})
+	p, err := Start(Config{Logger: quiet})
 	if err != nil {
 		t.Fatal(err)
 	}

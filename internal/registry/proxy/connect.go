@@ -69,7 +69,7 @@ func (p *Proxy) serveProxy(w http.ResponseWriter, r *http.Request) {
 		conn.Close()
 		return
 	}
-	p.logf("connect host=%s", client)
+	p.log.Info("connect", "host", client)
 	name := strings.ToLower(host)
 	tc := tls.Server(&bufConn{Conn: conn, r: buf.Reader}, &tls.Config{
 		MinVersion: tls.VersionTLS12,
@@ -82,7 +82,7 @@ func (p *Proxy) serveProxy(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Proxy) plain(w http.ResponseWriter, r *http.Request, status int, msg string) {
-	p.logf("refuse proxy method=%s target=%s status=%d reason=%q", r.Method, r.Host, status, msg)
+	p.log.Warn("refuse proxy", "method", r.Method, "target", r.Host, "status", status, "reason", msg)
 	http.Error(w, msg, status)
 	p.seen(r, r.Host, status, w.Header(), []byte(msg))
 }

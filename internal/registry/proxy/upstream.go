@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/netip"
@@ -42,7 +43,7 @@ type upstream struct {
 	user     string
 	inner    http.RoundTripper
 	renewFn  func() (Secret, error) // nil: the password is static
-	logf     func(format string, args ...any)
+	log      *slog.Logger
 	clientID string // registry host as the VM names it, for logs
 
 	mu         sync.Mutex
@@ -73,7 +74,7 @@ func evictOne[K comparable, V any](m map[K]V, max int) {
 
 // newUpstream makes the upstream of clientHost. own reaches the upstream host
 // itself, other every other host (see split).
-func newUpstream(clientHost, rawURL, user string, pass Secret, renew func() (Secret, error), own, other http.RoundTripper, logf func(string, ...any)) (*upstream, error) {
+func newUpstream(clientHost, rawURL, user string, pass Secret, renew func() (Secret, error), own, other http.RoundTripper, log *slog.Logger) (*upstream, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
 		return nil, fmt.Errorf("registry %s: invalid upstream url", clientHost)
@@ -87,7 +88,7 @@ func newUpstream(clientHost, rawURL, user string, pass Secret, renew func() (Sec
 		return nil, fmt.Errorf("registry %s: %w", clientHost, err)
 	}
 	return &upstream{reg: reg, base: u.Scheme + "://" + u.Host, user: user, pass: pass, renewFn: renew,
-		inner: split{u.Host, own, other}, logf: logf, clientID: clientHost, transports: map[string]authed{}}, nil
+		inner: split{u.Host, own, other}, log: log, clientID: clientHost, transports: map[string]authed{}}, nil
 }
 
 // transport returns an authenticated transport for the scopes.
@@ -173,7 +174,7 @@ func (u *upstream) renew(old Secret) bool {
 	u.renewed = time.Now()
 	pw, err := u.renewFn()
 	if err != nil {
-		u.logf("registry %s: the credential was refused and cannot be renewed: %v", u.clientID, err)
+		u.log.Warn("the credential was refused and cannot be renewed", "registry", u.clientID, "err", err)
 		return false
 	}
 	if pw == old {
@@ -181,7 +182,7 @@ func (u *upstream) renew(old Secret) bool {
 	}
 	u.pass = pw
 	u.transports = map[string]authed{}
-	u.logf("registry %s: credential renewed after a 401", u.clientID)
+	u.log.Info("credential renewed after a 401", "registry", u.clientID)
 	return true
 }
 

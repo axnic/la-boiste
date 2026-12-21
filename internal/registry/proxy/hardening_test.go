@@ -67,7 +67,7 @@ func TestRedirectToOtherHostIsPublicOnly(t *testing.T) {
 		}
 	}))
 	defer reg.Close()
-	p, err := Start(Config{Registries: []Registry{{Host: "registry.example.com", URL: reg.URL}}, Logf: t.Logf})
+	p, err := Start(Config{Registries: []Registry{{Host: "registry.example.com", URL: reg.URL}}, Logger: quiet})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func TestPublicAddresses(t *testing.T) {
 func TestCachesCapped(t *testing.T) {
 	up := fakeup.New("", "")
 	defer up.Close()
-	p, err := Start(Config{Registries: []Registry{{Host: "registry.example.com", URL: up.URL()}}, Logf: func(string, ...any) {}})
+	p, err := Start(Config{Registries: []Registry{{Host: "registry.example.com", URL: up.URL()}}, Logger: quiet})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestIdleConnectionsClosed(t *testing.T) {
 	oldH, oldI := headerTimeout, idleTimeout
 	headerTimeout, idleTimeout = 300*time.Millisecond, 300*time.Millisecond
 	defer func() { headerTimeout, idleTimeout = oldH, oldI }()
-	p, err := Start(Config{Logf: func(string, ...any) {}})
+	p, err := Start(Config{Logger: quiet})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestUploadBodyAfterExpiry(t *testing.T) {
 	up := fakeup.NewRotating("ci", pass)
 	defer up.Close()
 	renews := 0
-	p, err := Start(Config{Logf: t.Logf, Registries: []Registry{{Host: "registry.example.com", URL: up.URL(), Username: "ci", Password: "pw-1",
+	p, err := Start(Config{Logger: quiet, Registries: []Registry{{Host: "registry.example.com", URL: up.URL(), Username: "ci", Password: "pw-1",
 		Renew: func() (Secret, error) { renews++; return Secret(pass()), nil }, Push: []string{"team/*"}}}})
 	if err != nil {
 		t.Fatal(err)

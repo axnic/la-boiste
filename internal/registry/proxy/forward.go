@@ -141,7 +141,7 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, host string, rt 
 
 // fail answers with a registry-style error.
 func (p *Proxy) fail(w http.ResponseWriter, r *http.Request, host string, status int, code, msg string) {
-	p.logf("error method=%s host=%s path=%s status=%d reason=%q", r.Method, host, r.URL.EscapedPath(), status, msg)
+	p.log.Warn("error", "method", r.Method, "host", host, "path", r.URL.EscapedPath(), "status", status, "reason", msg)
 	b, _ := json.Marshal(map[string]any{"errors": []map[string]string{{"code": code, "message": msg}}})
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -153,7 +153,7 @@ func (p *Proxy) fail(w http.ResponseWriter, r *http.Request, host string, status
 
 func (p *Proxy) seen(r *http.Request, host string, status int, h http.Header, body []byte) {
 	if status < 300 {
-		p.logf("ok method=%s host=%s path=%s status=%d", r.Method, host, r.URL.EscapedPath(), status)
+		p.log.Info("ok", "method", r.Method, "host", host, "path", r.URL.EscapedPath(), "status", status)
 	}
 	if p.observe != nil {
 		p.observe(Exchange{Method: r.Method, Host: host, Path: r.URL.EscapedPath(), Status: status, Header: h.Clone(), Body: body})
@@ -208,7 +208,7 @@ func (p *Proxy) failUpstream(w http.ResponseWriter, r *http.Request, host string
 	case unauthorized(err):
 		p.fail(w, r, host, http.StatusForbidden, "DENIED", "the upstream registry refused the credential")
 	default:
-		p.logf("upstream error host=%s err=%v", host, redactErr(err))
+		p.log.Error("upstream error", "host", host, "err", redactErr(err))
 		p.fail(w, r, host, http.StatusBadGateway, "UNKNOWN", "the upstream registry did not answer")
 	}
 }

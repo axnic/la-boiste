@@ -43,8 +43,7 @@ func (s *Service) Start(context.Context) ([]daemon.Route, error) {
 	// The CA and the token live in the state directory: a restarted daemon
 	// keeps what the MicroVM already trusts. No Pull list: open to every public
 	// registry (product choice).
-	s.px, err = proxy.Start(proxy.Config{Registries: regs, Listener: ln, StateDir: string(s.d),
-		Logf: func(f string, a ...any) { slog.Info("proxy: " + fmt.Sprintf(f, a...)) }})
+	s.px, err = proxy.Start(proxy.Config{Registries: regs, Listener: ln, StateDir: string(s.d), Logger: slog.Default().With("service", "registry")})
 	if err != nil {
 		ln.Close()
 		return nil, err

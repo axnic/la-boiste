@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -53,8 +54,8 @@ type Exchange struct {
 // Config describes one proxy.
 type Config struct {
 	Registries []Registry
-	Addr       string // default 127.0.0.1:0
-	Logf       func(format string, args ...any)
+	Addr       string         // default 127.0.0.1:0
+	Logger     *slog.Logger   // default: slog.Default()
 	OnResponse func(Exchange) // optional
 	// Anonymous is the transport of the unconfigured registries; nil: the
 	// public-only dialer. Tests only. Redirects and token servers of every
@@ -89,7 +90,7 @@ type Proxy struct {
 	token    Secret
 	noToken  bool
 	ca       *ca
-	logf     func(string, ...any)
+	log      *slog.Logger
 	observe  func(Exchange)
 	anonRT   http.RoundTripper
 	otherRT  http.RoundTripper // every host that is not a registry itself
@@ -109,10 +110,10 @@ func Start(c Config) (*Proxy, error) {
 	if c.Addr == "" {
 		c.Addr = "127.0.0.1:0"
 	}
-	if c.Logf == nil {
-		c.Logf = log.Printf
+	if c.Logger == nil {
+		c.Logger = slog.Default()
 	}
-	p := &Proxy{logf: c.Logf, observe: c.OnResponse, anonRT: c.Anonymous, otherRT: publicOnly(),
+	p := &Proxy{log: c.Logger, observe: c.OnResponse, anonRT: c.Anonymous, otherRT: publicOnly(),
 		push: map[string][]string{}, ups: map[string]*upstream{}, anon: map[string]*upstream{}, sessions: map[string]session{}}
 	if p.anonRT == nil {
 		p.anonRT = p.otherRT
@@ -128,7 +129,7 @@ func Start(c Config) (*Proxy, error) {
 		if _, dup := p.ups[h]; dup {
 			return nil, fmt.Errorf("registry %s: configured twice", h)
 		}
-		u, err := newUpstream(h, upstreamURL(r.URL), r.Username, r.Password, r.Renew, plainTransport(), p.otherRT, p.logf)
+		u, err := newUpstream(h, upstreamURL(r.URL), r.Username, r.Password, r.Renew, plainTransport(), p.otherRT, p.log)
 		if err != nil {
 			return nil, err
 		}
@@ -252,7 +253,7 @@ func (p *Proxy) upstreamFor(host string) (*upstream, error) {
 	if u, ok := p.anon[host]; ok {
 		return u, nil
 	}
-	u, err := newUpstream(host, upstreamURL("https://"+host), "", "", nil, p.anonRT, p.otherRT, p.logf)
+	u, err := newUpstream(host, upstreamURL("https://"+host), "", "", nil, p.anonRT, p.otherRT, p.log)
 	if err != nil {
 		return nil, err
 	}
