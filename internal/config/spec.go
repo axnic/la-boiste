@@ -273,21 +273,13 @@ func (w Workload) ReadEnv(run Runner) (map[string]string, error) {
 // Decode turns a validated value into a Spec, and returns its JSON (the
 // frozen copy).
 func Decode(v cue.Value, dir string) (*Spec, []byte, error) {
-	s, err := decode(v, dir)
-	if err != nil {
-		return nil, nil, err
-	}
-	b, err := json.Marshal(s)
-	return s, b, err
-}
-
-func decode(v cue.Value, dir string) (*Spec, error) {
 	var s Spec
 	if err := v.Decode(&s); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	s.rebase(dir)
-	return &s, nil
+	b, err := json.Marshal(&s)
+	return &s, b, err
 }
 
 // rebase makes the paths of the file absolute: they start at its folder.
@@ -328,16 +320,11 @@ func ReadFrozen(path string) (*Spec, []byte, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	s, err := parse(b)
-	return s, b, err
-}
-
-func parse(b []byte) (*Spec, error) {
 	var s Spec
 	if err := json.Unmarshal(b, &s); err != nil {
-		return nil, err
+		return nil, b, err
 	}
-	return &s, nil
+	return &s, b, nil
 }
 
 // Allow is the union of the root and sandbox outbound rules.
