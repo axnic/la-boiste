@@ -1,6 +1,10 @@
 package config
 
-import "sort"
+import (
+	"iter"
+	"maps"
+	"slices"
+)
 
 // Commands lists the distinct command strings of the configuration, sorted.
 func (s *Spec) Commands() []string {
@@ -33,21 +37,37 @@ func (s *Spec) Commands() []string {
 			val(i.Mise.Git.Sign)
 		}
 	}
-	work(s.Sandbox.Workload)
-	build(s.Sandbox.Image)
-	for _, r := range s.Toolset.Registries {
-		src(r.Password.From)
-	}
-	for _, m := range s.Toolset.MCP.Servers {
+	for m := range s.Machines() {
 		work(m.Workload)
 		build(m.Image)
 	}
-	out := make([]string, 0, len(set))
-	for c := range set {
-		out = append(out, c)
+	for _, r := range s.Toolset.Registries {
+		src(r.Password.From)
 	}
-	sort.Strings(out)
-	return out
+	return slices.Sorted(maps.Keys(set))
+}
+
+// Machine is the sandbox or one MCP server, as the code that walks all of
+// them sees it.
+type Machine struct {
+	Name     string // "" for the sandbox
+	Workload Workload
+	Image    Image
+}
+
+// Machines yields the sandbox, then each MCP server in name order.
+func (s *Spec) Machines() iter.Seq[Machine] {
+	return func(yield func(Machine) bool) {
+		if !yield(Machine{"", s.Sandbox.Workload, s.Sandbox.Image}) {
+			return
+		}
+		for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
+			m := s.Toolset.MCP.Servers[n]
+			if !yield(Machine{n, m.Workload, m.Image}) {
+				return
+			}
+		}
+	}
 }
 
 // KnownHosts is the knownHosts map of the sandbox image (domain -> "auto" or a key).

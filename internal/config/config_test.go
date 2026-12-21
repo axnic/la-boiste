@@ -247,3 +247,16 @@ func TestReadEnv(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestMachines(t *testing.T) {
+	s := &Spec{}
+	s.Sandbox.Image.Ref = "sb"
+	s.Toolset.MCP.Servers = map[string]MCPServer{"b": {Image: Image{Ref: "b"}}, "a": {Image: Image{Ref: "a"}}}
+	var got []string
+	for m := range s.Machines() {
+		got = append(got, m.Name+"="+m.Image.Ref)
+	}
+	if strings.Join(got, " ") != "=sb a=a b=b" {
+		t.Errorf("got %q", got)
+	}
+}

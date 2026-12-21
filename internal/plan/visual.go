@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -252,11 +253,8 @@ func model(s *config.Spec) *graph {
 		vols(id, srv.Mounts)
 		secrets(id, srv.Secrets)
 	}
-	for _, who := range append([]string{"sandbox"}, slices.Sorted(maps.Keys(s.Toolset.MCP.Servers))...) {
-		i := s.Sandbox.Image
-		if who != "sandbox" {
-			i = s.Toolset.MCP.Servers[who].Image
-		}
+	for m := range s.Machines() {
+		who, i := cmp.Or(m.Name, "sandbox"), m.Image
 		if i.Build != nil {
 			g.node("builder", "Host", "**Image builder**")
 			g.nodes["builder"] = item{"**Image builder**", "Host", "", "lin-rect"} // run by the CLI, not by the Daemon
