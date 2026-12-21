@@ -16,8 +16,8 @@ import (
 	"la-boiste/internal/state"
 )
 
-// Port is the vsock port, and the TCP port of the guest relay (127.0.0.1).
-const Port = 5000
+// port is the vsock port, and the TCP port of the guest relay (127.0.0.1).
+const port = 5000
 
 type Service struct {
 	d    state.Dir
@@ -38,7 +38,7 @@ func (s *Service) sock() string { return s.d.F("registry.sock") }
 // Start opens the socket and the proxy. A registry whose password is not
 // available is skipped with a warning: the daemon still starts.
 func (s *Service) Start(context.Context) ([]daemon.Route, error) {
-	regs := Registries(s.spec, s.run)
+	regs := registries(s.spec, s.run)
 	ln, err := daemon.ListenUnix(s.sock())
 	if err != nil {
 		return nil, err
@@ -52,11 +52,11 @@ func (s *Service) Start(context.Context) ([]daemon.Route, error) {
 		return nil, err
 	}
 	s.ln = ln
-	return []daemon.Route{{HostSocket: s.sock(), Port: Port}}, nil
+	return []daemon.Route{{HostSocket: s.sock(), Port: port}}, nil
 }
 
-// Registries reads the credentials of the configured registries.
-func Registries(spec *config.Spec, run config.Runner) []proxy.Registry {
+// registries reads the credentials of the configured registries.
+func registries(spec *config.Spec, run config.Runner) []proxy.Registry {
 	var regs []proxy.Registry
 	for host, r := range spec.Toolset.Registries {
 		pass, err := readPassword(r, run)
@@ -82,7 +82,7 @@ func readPassword(r config.Registry, run config.Runner) (string, error) {
 }
 
 func (s *Service) Provision(ctx context.Context, g *daemon.Guest, restart bool) error {
-	return g.Relay(ctx, fmt.Sprintf("relay-tcp 127.0.0.1:%d %d", Port, Port), Port, restart)
+	return g.Relay(ctx, fmt.Sprintf("relay-tcp 127.0.0.1:%d %d", port, port), port, restart)
 }
 
 // CAPEM is the CA that the MicroVM must trust.
@@ -101,7 +101,7 @@ func (s *Service) ProxyURL() proxy.Secret {
 	if s.px == nil {
 		return ""
 	}
-	return proxy.Secret(fmt.Sprintf("http://%s:%s@127.0.0.1:%d", proxy.ProxyUser, s.px.Token().Reveal(), Port))
+	return proxy.Secret(fmt.Sprintf("http://%s:%s@127.0.0.1:%d", proxy.ProxyUser, s.px.Token().Reveal(), port))
 }
 
 func (s *Service) Close() {

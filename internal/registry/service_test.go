@@ -17,7 +17,7 @@ func TestRegistries(t *testing.T) {
 	}
 	got := map[string]string{}
 	renew := map[string]bool{}
-	for _, r := range Registries(spec, func(string) (string, error) { return "cmdpw", nil }) {
+	for _, r := range registries(spec, func(string) (string, error) { return "cmdpw", nil }) {
 		got[r.Host] = r.Password.Reveal()
 		renew[r.Host] = r.Renew != nil
 	}

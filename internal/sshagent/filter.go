@@ -29,18 +29,14 @@ type Filter struct {
 }
 
 // NewFilter returns a filter. allow holds public keys in authorized_keys format.
-// A nil log means slog.Default().
-func NewFilter(source string, allow []string, log *slog.Logger) (*Filter, error) {
-	f := &Filter{Source: source, allow: map[string]bool{}, log: log}
+func NewFilter(source string, allow []string) (*Filter, error) {
+	f := &Filter{Source: source, allow: map[string]bool{}, log: slog.Default()}
 	for _, a := range allow {
 		k, _, _, _, err := ssh.ParseAuthorizedKey([]byte(a))
 		if err != nil {
 			return nil, fmt.Errorf("allowed key %q: %w", daemon.Trunc(a, 40), err)
 		}
 		f.allow[string(k.Marshal())] = true
-	}
-	if f.log == nil {
-		f.log = slog.Default()
 	}
 	return f, nil
 }
