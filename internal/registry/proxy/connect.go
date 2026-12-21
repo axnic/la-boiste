@@ -1,0 +1,136 @@
+package proxy
+
+import (
+	"bufio"
+	"crypto/subtle"
+	"crypto/tls"
+	"encoding/base64"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+)
+
+// --- The proxy side: CONNECT only ---
+
+func (p *Proxy) authorized(r *http.Request) bool {
+	if p.noToken {
+		return true
+	}
+	v, ok := strings.CutPrefix(r.Header.Get("Proxy-Authorization"), "Basic ")
+	if !ok {
+		return false
+	}
+	b, err := base64.StdEncoding.DecodeString(v)
+	if err != nil {
+		return false
+	}
+	_, pass, _ := strings.Cut(string(b), ":")
+	return subtle.ConstantTimeCompare([]byte(pass), []byte(p.token.Reveal())) == 1
+}
+
+func (p *Proxy) serveProxy(w http.ResponseWriter, r *http.Request) {
+	if !p.authorized(r) {
+		w.Header().Set("Proxy-Authenticate", `Basic realm="la-boiste"`)
+		p.plain(w, r, http.StatusProxyAuthRequired, "proxy token required")
+		return
+	}
+	if r.Method != http.MethodConnect {
+		p.plain(w, r, http.StatusForbidden, "only HTTPS to registries (CONNECT) is allowed")
+		return
+	}
+	host, port, err := net.SplitHostPort(r.Host)
+	if err != nil {
+		p.plain(w, r, http.StatusBadRequest, "want CONNECT host:port")
+		return
+	}
+	client := FoldHost(net.JoinHostPort(host, port))
+	p.mu.Lock()
+	_, configured := p.push[client]
+	p.mu.Unlock()
+	if port != "443" && !configured {
+		p.plain(w, r, http.StatusForbidden, "only port 443, or the port of a configured registry, is allowed")
+		return
+	}
+	if !configured && p.pull != nil && !p.pull[client] {
+		p.plain(w, r, http.StatusForbidden, "only the configured and the declared pull registries are served")
+		return
+	}
+	hj, ok := w.(http.Hijacker)
+	if !ok {
+		p.plain(w, r, http.StatusInternalServerError, "cannot hijack")
+		return
+	}
+	conn, buf, err := hj.Hijack()
+	if err != nil {
+		return
+	}
+	if _, err := conn.Write([]byte("HTTP/1.1 200 Connection established\r\n\r\n")); err != nil {
+		conn.Close()
+		return
+	}
+	p.logf("connect host=%s", client)
+	name := strings.ToLower(host)
+	tc := tls.Server(&bufConn{Conn: conn, r: buf.Reader}, &tls.Config{
+		MinVersion: tls.VersionTLS12,
+		NextProtos: []string{"http/1.1"},
+		GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+			return p.ca.leaf(name) // the CONNECT host, never the SNI
+		},
+	})
+	p.conns.push(&hostConn{Conn: tc, host: client})
+}
+
+func (p *Proxy) plain(w http.ResponseWriter, r *http.Request, status int, msg string) {
+	p.logf("refuse proxy method=%s target=%s status=%d reason=%q", r.Method, r.Host, status, msg)
+	http.Error(w, msg, status)
+	p.seen(r, r.Host, status, w.Header(), []byte(msg))
+}
+
+// --- Plumbing: the tunnels become connections of the inner server ---
+
+// hostConn is a tunnel and the host named by its CONNECT.
+type hostConn struct {
+	net.Conn
+	host string
+}
+
+// bufConn reads first what the HTTP server already buffered.
+type bufConn struct {
+	net.Conn
+	r *bufio.Reader
+}
+
+func (c *bufConn) Read(b []byte) (int, error) { return c.r.Read(b) }
+
+// chanListener hands the tunnels to the inner server.
+type chanListener struct {
+	addr net.Addr
+	ch   chan net.Conn
+	once sync.Once
+	done chan struct{}
+}
+
+func newChanListener(a net.Addr) *chanListener {
+	return &chanListener{addr: a, ch: make(chan net.Conn), done: make(chan struct{})}
+}
+
+func (l *chanListener) push(c net.Conn) {
+	select {
+	case l.ch <- c:
+	case <-l.done:
+		c.Close()
+	}
+}
+
+func (l *chanListener) Accept() (net.Conn, error) {
+	select {
+	case c := <-l.ch:
+		return c, nil
+	case <-l.done:
+		return nil, net.ErrClosed
+	}
+}
+
+func (l *chanListener) Close() error   { l.once.Do(func() { close(l.done) }); return nil }
+func (l *chanListener) Addr() net.Addr { return l.addr }
