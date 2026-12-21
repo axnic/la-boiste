@@ -260,3 +260,23 @@ func TestMachines(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestMCPServerSignature(t *testing.T) {
+	a := MCPServer{Port: 80, Command: "x", Workload: Workload{AllowOutbound: []string{"a.example.com"}}}
+	same := MCPServer{Port: 80, Command: "x", Workload: Workload{AllowOutbound: []string{"a.example.com"}}}
+	if a.Signature() != same.Signature() {
+		t.Error("equal servers, different signatures")
+	}
+	for name, mod := range map[string]func(*MCPServer){
+		"port":    func(m *MCPServer) { m.Port = 81 },
+		"command": func(m *MCPServer) { m.Command = "y" },
+		"allow":   func(m *MCPServer) { m.AllowOutbound = []string{"b.example.com"} },
+		"image":   func(m *MCPServer) { m.Image.Ref = "img" },
+	} {
+		b := same
+		mod(&b)
+		if a.Signature() == b.Signature() {
+			t.Errorf("%s changed, signature did not", name)
+		}
+	}
+}

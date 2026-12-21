@@ -361,6 +361,13 @@ func (s *Spec) SandboxHash() string {
 	return fmt.Sprintf("%x", sha256.Sum256(b))
 }
 
+// Signature identifies everything that defines the server: it changes when a
+// field of the server changes, and only then.
+func (m MCPServer) Signature() string {
+	b, _ := json.Marshal(m)
+	return fmt.Sprintf("%x", sha256.Sum256(b))
+}
+
 // MiB converts a size like "512M" or "3G".
 func MiB(size string) (uint32, error) {
 	n, err := strconv.ParseUint(strings.TrimRight(size, "MG"), 10, 32)

@@ -2,7 +2,6 @@ package plan
 
 import (
 	"cmp"
-	"encoding/json"
 	"fmt"
 	"io"
 	"maps"
@@ -246,8 +245,7 @@ func model(s *config.Spec) *graph {
 			kind = fmt.Sprintf("**http** :%d", srv.Port)
 		}
 		g.node(id, "MCP servers", "**MCP** "+n)
-		b, _ := json.Marshal(srv)
-		g.withSig(id, string(b)+strings.Join(s.AllowMCP(n), " ")) // all that defines the server
+		g.withSig(id, srv.Signature()+strings.Join(s.AllowMCP(n), " ")) // all that defines the server
 		g.both("agg", id, kind)
 		out(id, s.AllowMCP(n))
 		vols(id, srv.Mounts)
