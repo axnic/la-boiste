@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -114,10 +115,10 @@ func TestOpensHTTPS(t *testing.T) {
 }
 
 func TestSimilar(t *testing.T) {
-	if got := similar("satus", commandNames()); len(got) == 0 || got[0] != "status" {
+	if got := similar("satus", []string{"start", "stop", "status"}); len(got) == 0 || got[0] != "status" {
 		t.Errorf("satus: %v", got)
 	}
-	if got := similar("frobnicate", commandNames()); len(got) != 0 {
+	if got := similar("frobnicate", []string{"start", "stop", "status"}); len(got) != 0 {
 		t.Errorf("frobnicate: %v", got)
 	}
 	if tip := similarTip("subcommand", "lst", []string{"list", "prune"}); tip != "a similar subcommand exists: 'list'" {
@@ -196,8 +197,8 @@ func TestTakeAllows(t *testing.T) {
 	if !allowed["0123456789abcdef"] || !allowed["fedcba9876543210"] || len(allowed) != 2 {
 		t.Errorf("allowed = %v", allowed)
 	}
-	if _, err := parseFlags("start", []string{"--yes"}, 0, nil); err == nil {
-		t.Error("--yes must not exist")
+	if code := run([]string{"start", "--yes"}, io.Discard, io.Discard); code != 2 {
+		t.Errorf("start --yes: exit code %d; --yes must not exist", code)
 	}
 }
 

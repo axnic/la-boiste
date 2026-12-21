@@ -8,11 +8,13 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/term"
+
 	"la-boiste/internal/ui"
 )
 
-// The look of the output is in internal/ui. Here: the commands, their help and
-// the "did you mean" of a wrong word.
+// The look of the output is in internal/ui. Here: the "did you mean" of a wrong
+// word, and the small formats of the feedback.
 
 // similarTip is the tip of the candidates that look like word (see tipFor).
 func similarTip(kind, word string, cands []string) string { return tipFor(kind, similar(word, cands)) }
@@ -92,86 +94,6 @@ func jaro(a, b string) float64 {
 	return (mm/float64(len(ra)) + mm/float64(len(rb)) + (mm-float64(t)/2)/mm) / 3
 }
 
-// --- the commands --------------------------------------------------------------
-
-type command struct {
-	name, group, desc, args string
-	aliases                 []string
-}
-
-var commands = []command{
-	{"start", "Environment", "Start the environment (builds, validates, creates the sandbox)", "[NAME] [OPTIONS]", nil},
-	{"stop", "Environment", "Stop the environment", "[NAME]", nil},
-	{"rebuild", "Environment", "Create a new sandbox from rebuilt images", "[NAME] [OPTIONS]", nil},
-	{"build", "Environment", "Build the missing and stale images, without starting", "[NAME] [OPTIONS]", nil},
-	{"remove", "Environment", "Remove the sandbox, its images and the state", "[NAME]", []string{"rm"}},
-	{"list", "Inspect", "List the environments of the Host", "[OPTIONS]", []string{"ls"}},
-	{"status", "Inspect", "Show the daemon, the sandbox and what is stale", "[NAME] [OPTIONS]", nil},
-	{"plan", "Inspect", "Show what start would change", "[NAME] [OPTIONS]", nil},
-	{"check", "Inspect", "Check the configuration and the Host", "", nil},
-	{"logs", "Inspect", "Show the log of the daemon", "[NAME] [OPTIONS]", nil},
-	{"ssh", "Use", "Open a shell, or run one command, in the sandbox", "[NAME] [-- CMD]", nil},
-	{"volume", "Host", "List or remove the volumes (ls, rm, prune)", "<COMMAND>", []string{"vol"}},
-	{"image", "Host", "List or remove the images built by la-boiste (ls, rm, prune)", "<COMMAND>", nil},
-	{"lock", "Use", `Resolve the "auto" host keys of Boistefile.lock`, "[OPTIONS]", nil},
-}
-
-// canonical gives the name of a command, whatever its alias.
-func canonical(name string) string {
-	for _, c := range commands {
-		if c.name == name {
-			return name
-		}
-		for _, a := range c.aliases {
-			if a == name {
-				return c.name
-			}
-		}
-	}
-	return ""
-}
-
-func commandNames() []string {
-	var l []string
-	for _, c := range commands {
-		l = append(l, c.name)
-	}
-	return l
-}
-
-// usageOf is the usage line of a command ("la-boiste plan [OPTIONS] [NAME]").
-func usageOf(name string) string {
-	for _, c := range commands {
-		if c.name == name {
-			return strings.TrimSpace("la-boiste " + c.name + " " + c.args)
-		}
-	}
-	return "la-boiste [OPTIONS] <COMMAND>"
-}
-
-// helpText is the help of la-boiste, in groups.
-func helpText(p ui.Pen) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "la-boiste: run AI coding agents in a MicroVM sandbox\n\n%s %s\n", p.S("1;33", "Usage:"), p.UsageLine("la-boiste [OPTIONS] <COMMAND>"))
-	for _, g := range []string{"Environment", "Inspect", "Use", "Host"} {
-		fmt.Fprintf(&b, "\n%s\n", p.S("1;33", g+":"))
-		for _, c := range commands {
-			if c.group != g {
-				continue
-			}
-			al := ""
-			if len(c.aliases) > 0 {
-				al = "  [aliases: " + strings.Join(c.aliases, ", ") + "]"
-			}
-			fmt.Fprintf(&b, "  %s %s%s\n", p.S("1;34", fmt.Sprintf("%-9s", c.name)), c.desc, al)
-		}
-	}
-	fmt.Fprintf(&b, "\n%s\n  %s, %s %s  Configuration file (default: Boistefile, then Boistefile.cue)\n      %s %s    auto, always or never (default: auto)\n  %s, %s            Print help\n",
-		p.S("1;33", "Options:"), p.S("32", "-c"), p.S("32", "--config"), p.S("32", "<FILE>"), p.S("32", "--color"), p.S("32", "<WHEN>"), p.S("32", "-h"), p.S("32", "--help"))
-	fmt.Fprintf(&b, "\nThe commands on one environment take its %s: la-boiste stop quickstart\n", p.S("32", "<NAME>"))
-	return b.String()
-}
-
 // home shows a path under the home folder with ~.
 func home(p string) string {
 	if h, err := os.UserHomeDir(); err == nil && strings.HasPrefix(p, h+"/") {
@@ -183,16 +105,6 @@ func home(p string) string {
 // step is a line of feedback (see ui.Step).
 func step(sym ui.Symbol, kind, name, verb, extra string) ui.Step {
 	return ui.Step{Sym: sym, Kind: kind, Name: name, Verb: verb, Extra: extra}
-}
-
-// describe is the one-line description of a command.
-func describe(name string) string {
-	for _, c := range commands {
-		if c.name == name {
-			return c.desc
-		}
-	}
-	return ""
 }
 
 // took is a duration for the feedback: "0.3s", "1m16s".
@@ -221,3 +133,6 @@ func words(d time.Duration) string {
 	}
 	return fmt.Sprintf("%d %s", n, unit)
 }
+
+// isTerminal reports a terminal on the standard input: a question can be asked.
+func isTerminal() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
