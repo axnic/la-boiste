@@ -16,14 +16,15 @@ import (
 
 // item is a node of the diagram. group is the subgraph that holds it ("" for
 // none). sig holds what a change of the node is made of but the diagram does
-// not show (the content of a MicroVM).
-type item struct{ label, group, sig, shape string }
+// not show (the content of a MicroVM). status: see diffGraph.
+type item struct{ label, group, sig, shape, status string }
 
 // edge: from is the Host side or the user of the other end. both: the flow
 // goes both ways. The Host stays on the left because it is always "from".
 type edge struct {
 	from, to, label string
 	both            bool
+	status          string // see diffGraph
 }
 
 type graph struct {
@@ -55,7 +56,7 @@ var shapes = map[string]string{
 }
 
 func (g *graph) node(id, group, label string) {
-	g.nodes[id] = item{label, group, "", shapes[group]}
+	g.nodes[id] = item{label: label, group: group, shape: shapes[group]}
 }
 
 // withSig records the hidden content of a node.
@@ -149,11 +150,11 @@ func (g *graph) shape(id, shape string) {
 }
 
 func (g *graph) edge(from, to, label string) {
-	g.edges[from+">"+to+">"+label] = edge{from, to, label, false}
+	g.edges[from+">"+to+">"+label] = edge{from: from, to: to, label: label}
 }
 
 func (g *graph) both(from, to, label string) {
-	g.edges[from+">"+to+">"+label] = edge{from, to, label, true}
+	g.edges[from+">"+to+">"+label] = edge{from: from, to: to, label: label, both: true}
 }
 
 // model draws a configuration: the Host, the Daemon with its processes, the
@@ -266,21 +267,12 @@ var (
 	nonID  = regexp.MustCompile(`[^A-Za-z0-9]`)
 )
 
-// Node and Edge are one element of the plan graph, with its change since the
-// last start: Status is "added", "changed", "removed" or "" (unchanged).
-type Node struct {
-	ID, Label, Group, Shape, Status string
-}
-type Edge struct {
-	From, To, Label string
-	Both            bool
-	Status          string
-}
-
-// Diff gives the nodes and the edges of s, with what changed since old (the
-// configuration of the last start; nil: none, so everything is new). stale: the
-// images changed since their build (an image can change with no change of the file).
-func Diff(s, old *config.Spec, stale map[string]bool) ([]Node, []Edge) {
+// diffGraph gives the nodes (by ID, with their sorted IDs) and the edges of s,
+// each with its change since old (the configuration of the last start; nil:
+// none, so everything is new): status is "added", "changed", "removed" or ""
+// (unchanged). stale: the images changed since their build (an image can change
+// with no change of the file).
+func diffGraph(s, old *config.Spec, stale map[string]bool) ([]string, map[string]item, []edge) {
 	cur := model(s)
 	prev := newGraph()
 	if old != nil {
@@ -290,64 +282,47 @@ func Diff(s, old *config.Spec, stale map[string]bool) ([]Node, []Edge) {
 	for n := range s.Toolset.MCP.Servers {
 		staleNode["mcp_"+n] = stale["mcp-"+n]
 	}
-	all := map[string]item{} // the nodes of both, the current one first
-	for id, it := range prev.nodes {
-		all[id] = it
-	}
-	for id, it := range cur.nodes {
-		all[id] = it
-	}
-	var nodes []Node
-	for _, id := range slices.Sorted(maps.Keys(all)) {
-		it := all[id]
-		st := ""
+	nodes := map[string]item{} // the nodes of both, the current one first
+	maps.Copy(nodes, prev.nodes)
+	maps.Copy(nodes, cur.nodes)
+	ids := slices.Sorted(maps.Keys(nodes))
+	for _, id := range ids {
+		it := nodes[id]
 		a, inNew := cur.nodes[id]
 		b, inOld := prev.nodes[id]
 		switch {
 		case !inOld:
-			st = "added"
+			it.status = "added"
 		case !inNew:
-			st = "removed"
+			it.status = "removed"
 		case a.label != b.label || a.sig != b.sig || staleNode[id]:
-			st = "changed"
+			it.status = "changed"
 		}
-		nodes = append(nodes, Node{id, it.label, it.group, it.shape, st})
+		nodes[id] = it
 	}
-	all2 := map[string]edge{}
-	for _, g := range []*graph{prev, cur} {
-		for id, e := range g.edges {
-			all2[id] = e
-		}
-	}
-	var edges []Edge
-	for _, id := range slices.Sorted(maps.Keys(all2)) {
-		e := all2[id]
-		st := ""
+	all := map[string]edge{}
+	maps.Copy(all, prev.edges)
+	maps.Copy(all, cur.edges)
+	var edges []edge
+	for _, id := range slices.Sorted(maps.Keys(all)) {
+		e := all[id]
 		_, inNew := cur.edges[id]
 		_, inOld := prev.edges[id]
 		switch {
 		case !inNew:
-			st = "removed"
+			e.status = "removed"
 		case !inOld:
-			st = "added"
+			e.status = "added"
 		}
-		edges = append(edges, Edge{e.from, e.to, e.label, e.both, st})
+		edges = append(edges, e)
 	}
-	return nodes, edges
+	return ids, nodes, edges
 }
 
 // Visual writes a Mermaid flowchart of s. With old, an addition is green, a
 // change orange and a removal red. dark: the colours and the theme for a dark background.
 func Visual(w io.Writer, s, old *config.Spec, stale map[string]bool, dark bool) {
-	ns, es := Diff(s, old, stale)
-	nodes := map[string]item{}
-	status := map[string]string{}
-	var ids []string
-	for _, n := range ns {
-		nodes[n.ID] = item{label: n.Label, group: n.Group, shape: n.Shape}
-		status[n.ID] = n.Status
-		ids = append(ids, n.ID)
-	}
+	ids, nodes, es := diffGraph(s, old, stale)
 	mid := func(id string) string { return "n_" + nonID.ReplaceAllString(id, "_") }
 	p := func(f string, a ...any) { fmt.Fprintf(w, f+"\n", a...) }
 	// A markdown string of Mermaid: **bold**, _italic_ and real new lines.
@@ -395,10 +370,9 @@ func Visual(w io.Writer, s, old *config.Spec, stale map[string]bool, dark bool) 
 	}
 
 	var colors []string
-	for i, x := range es {
-		e := edge{x.From, x.To, x.Label, x.Both}
+	for i, e := range es {
 		p("  %s %s|%s| %s", mid(e.from), arrow(e), q(e.label), mid(e.to))
-		switch x.Status {
+		switch e.status {
 		case "added":
 			colors = append(colors, fmt.Sprintf("  linkStyle %d stroke:#2da44e,stroke-width:3px", i))
 		case "removed":
@@ -410,7 +384,7 @@ func Visual(w io.Writer, s, old *config.Spec, stale map[string]bool, dark bool) 
 	p("  classDef changed fill:%s,stroke:#d97706,stroke-width:2px", changed)
 	p("  classDef removed fill:%s,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3", removed)
 	for _, id := range ids {
-		if st := status[id]; st != "" {
+		if st := nodes[id].status; st != "" {
 			p("  class %s %s", mid(id), st)
 		}
 	}
