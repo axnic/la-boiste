@@ -1,0 +1,111 @@
+package sshagent
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net"
+	"os"
+	"strings"
+
+	"la-boiste/internal/config"
+	"la-boiste/internal/daemon"
+	"la-boiste/internal/state"
+)
+
+// Port is the vsock port of the filter.
+const Port = 6000
+
+// GuestSock is the socket of the filter in the MicroVM.
+const GuestSock = "/run/lb/ssh-agent.sock"
+
+// SigningKey is the declared signing key (public, authorized_keys format), or
+// "" when the environment declares none.
+func SigningKey(spec *config.Spec) (string, error) {
+	m := spec.Sandbox.Image.Mise
+	if m == nil || m.Git == nil || m.Git.Sign == nil {
+		return "", nil
+	}
+	// A command runs only if approved: Source.Read goes through config.CommandRunner.
+	k, err := m.Git.Sign.Read()
+	if err != nil {
+		return "", fmt.Errorf("git.sign: %w", err)
+	}
+	return strings.TrimSpace(k), nil
+}
+
+// Service serves the filter. It exists only when a signing key is declared.
+type Service struct {
+	d   state.Dir
+	key string
+	ln  net.Listener
+}
+
+// NewService returns nil when no signing key is declared or readable (a warning says
+// why): then the MicroVM has no agent and no signed commit.
+func NewService(d state.Dir, spec *config.Spec) *Service {
+	key, err := SigningKey(spec)
+	if err != nil {
+		slog.Warn("ssh agent filter not started", "err", err)
+		return nil
+	}
+	if key == "" {
+		return nil
+	}
+	return &Service{d: d, key: key}
+}
+
+// Key is the declared signing key.
+func (s *Service) Key() string { return s.key }
+
+func (s *Service) Name() string { return "ssh-agent" }
+
+func (s *Service) sock() string { return s.d.F("ssh-agent.sock") }
+
+// Start serves the filter on a socket. The Host agent is $SSH_AUTH_SOCK of the
+// daemon: the filter dials it for each request, so only the environment of the
+// daemon matters.
+func (s *Service) Start(context.Context) ([]daemon.Route, error) {
+	src := os.Getenv("SSH_AUTH_SOCK")
+	if src == "" {
+		slog.Warn("SSH_AUTH_SOCK is not set in the daemon: signing will fail")
+	}
+	f, err := NewFilter(src, []string{s.key}, func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) })
+	if err != nil {
+		return nil, err
+	}
+	ln, err := daemon.ListenUnix(s.sock())
+	if err != nil {
+		return nil, err
+	}
+	s.ln = ln
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go f.Serve(c) //nolint:errcheck // one client
+		}
+	}()
+	return []daemon.Route{{HostSocket: s.sock(), Port: Port}}, nil
+}
+
+// Provision starts the guest relay and gives the socket to the agent user (when
+// the image has one: the managed image). /run/lb is 0711: agent reaches the
+// socket, and cannot list the directory.
+func (s *Service) Provision(ctx context.Context, g *daemon.Guest, restart bool) error {
+	if err := g.Relay(ctx, fmt.Sprintf("relay-unix %s %d", GuestSock, Port), Port, restart); err != nil {
+		return err
+	}
+	return g.Sh(ctx, "chmod 711 /run/lb; i=0; while [ ! -S "+GuestSock+" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; "+
+		"[ -S "+GuestSock+" ] && { ! id agent >/dev/null 2>&1 || chown agent:agent "+GuestSock+"; } && "+
+		"echo 'export SSH_AUTH_SOCK="+GuestSock+"' > /etc/profile.d/lb-agent.sh")
+}
+
+func (s *Service) Close() {
+	if s.ln != nil {
+		s.ln.Close()
+	}
+	os.Remove(s.sock())
+}

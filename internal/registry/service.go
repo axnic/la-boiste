@@ -1,0 +1,101 @@
+// Package registry is the registry proxy service of the daemon: the container
+// engine of the MicroVM pulls and pushes through it, and never holds a
+// registry credential.
+package registry
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net"
+	"os"
+
+	"la-boiste/internal/config"
+	"la-boiste/internal/daemon"
+	"la-boiste/internal/registry/proxy"
+	"la-boiste/internal/state"
+)
+
+// Port is the vsock port, and the TCP port of the guest relay (127.0.0.1).
+const Port = 5000
+
+type Service struct {
+	d    state.Dir
+	spec *config.Spec
+	ln   net.Listener
+	px   *proxy.Proxy
+}
+
+func New(d state.Dir, spec *config.Spec) *Service { return &Service{d: d, spec: spec} }
+
+func (s *Service) Name() string { return "registry" }
+
+func (s *Service) sock() string { return s.d.F("registry.sock") }
+
+// Start opens the socket and the proxy. A registry whose password is not
+// available is skipped with a warning: the daemon still starts.
+func (s *Service) Start(context.Context) ([]daemon.Route, error) {
+	regs := Registries(s.spec)
+	ln, err := daemon.ListenUnix(s.sock())
+	if err != nil {
+		return nil, err
+	}
+	// The CA and the token live in the state directory: a restarted daemon
+	// keeps what the MicroVM already trusts. No Pull list: open to every public
+	// registry (product choice).
+	s.px, err = proxy.Start(proxy.Config{Registries: regs, Listener: ln, StateDir: string(s.d),
+		Logf: func(f string, a ...any) { slog.Info("proxy: " + fmt.Sprintf(f, a...)) }})
+	if err != nil {
+		ln.Close()
+		return nil, err
+	}
+	s.ln = ln
+	return []daemon.Route{{HostSocket: s.sock(), Port: Port}}, nil
+}
+
+// Registries reads the credentials of the configured registries.
+func Registries(spec *config.Spec) []proxy.Registry {
+	var regs []proxy.Registry
+	for host, r := range spec.Toolset.Registries {
+		pass, err := readPassword(r)
+		if err != nil {
+			slog.Warn("registry skipped: no password", "registry", host, "err", err)
+			continue
+		}
+		reg := proxy.Registry{Host: host, URL: "https://" + host, Username: r.Username, Password: proxy.Secret(pass), Push: r.Push}
+		if r.Password.Command != "" { // a command renews the credential after a 401
+			src := r.Password
+			reg.Renew = func() (proxy.Secret, error) { v, err := src.Read(); return proxy.Secret(v), err }
+		}
+		regs = append(regs, reg)
+	}
+	return regs
+}
+
+func readPassword(r config.Registry) (string, error) {
+	if r.Password == (config.Source{}) {
+		return "", nil // anonymous
+	}
+	// A command runs only if approved: Source.Read goes through config.CommandRunner.
+	return r.Password.Read()
+}
+
+func (s *Service) Provision(ctx context.Context, g *daemon.Guest, restart bool) error {
+	return g.Relay(ctx, fmt.Sprintf("relay-tcp 127.0.0.1:%d %d", Port, Port), Port, restart)
+}
+
+// CAPEM is the CA that the MicroVM must trust.
+func (s *Service) CAPEM() []byte { return s.px.CAPEM() }
+
+// ProxyURL is the proxy of the container engine in the MicroVM. It holds the
+// token: write it to a 0600 file, never to a log.
+func (s *Service) ProxyURL() proxy.Secret {
+	return proxy.Secret(fmt.Sprintf("http://%s:%s@127.0.0.1:%d", proxy.ProxyUser, s.px.Token().Reveal(), Port))
+}
+
+func (s *Service) Close() {
+	if s.px != nil {
+		s.px.Close()
+	}
+	os.Remove(s.sock())
+}

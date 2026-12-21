@@ -1,0 +1,131 @@
+package mcp
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net"
+	"os"
+	"sort"
+
+	"la-boiste/internal/config"
+	"la-boiste/internal/daemon"
+	"la-boiste/internal/state"
+)
+
+const (
+	// VsockPort links the host socket of the aggregator to the MicroVM.
+	VsockPort = 7010
+	// URL is the address of the aggregator in the sandbox. It never changes.
+	URL = "http://127.0.0.1:4483/mcp"
+	// ClientConfig is the MCP client configuration that the agent can read.
+	ClientConfig = "/etc/la-boiste/mcp.json"
+	socketFile   = "mcp.sock"
+)
+
+// Service is the MCP aggregator, as a daemon service.
+type Service struct {
+	dir  state.Dir
+	spec *config.Spec
+	log  *slog.Logger
+
+	agg *Aggregator
+	vms []*vmServer
+	ln  net.Listener
+}
+
+// NewService returns the service of the environment. It has work to do only when the
+// toolset has MCP servers.
+func NewService(d state.Dir, spec *config.Spec) *Service {
+	return &Service{dir: d, spec: spec, log: slog.Default()}
+}
+
+// Needed reports whether the environment has MCP servers.
+func Needed(spec *config.Spec) bool { return len(spec.Toolset.MCP.Servers) > 0 }
+
+func (s *Service) Name() string { return "mcp" }
+
+// Start opens the socket and starts the aggregator. The MicroVMs of the servers
+// start in the background: a server that does not start gives a warning in the
+// log and `start` succeeds (the aggregator tries again with a growing delay).
+func (s *Service) Start(ctx context.Context) ([]daemon.Route, error) {
+	names := make([]string, 0, len(s.spec.Toolset.MCP.Servers))
+	for n := range s.spec.Toolset.MCP.Servers {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	root := append(append([]string{}, s.spec.AllowOutbound...), s.spec.Toolset.MCP.AllowOutbound...)
+	var servers []*Server
+	for _, n := range names {
+		cfg := s.spec.Toolset.MCP.Servers[n]
+		// A MicroVM left by a dead daemon may still run: start from a clean one.
+		remove(ctx, vmName(s.spec.Name, n))
+		v := &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, log: s.log}
+		if cfg.Port != 0 {
+			p, err := freePort()
+			if err != nil {
+				return nil, err
+			}
+			v.hostPort = p
+		}
+		s.vms = append(s.vms, v)
+		mode := Mode(cfg.Sessions)
+		if mode == "" {
+			mode = PerClient
+		}
+		servers = append(servers, &Server{Name: n, Mode: mode, Runner: v, Endpoint: v.endpoint()})
+	}
+	ln, err := daemon.ListenUnix(s.dir.F(socketFile))
+	if err != nil {
+		return nil, err
+	}
+	s.ln = ln
+	s.agg = NewAggregator(Options{Log: s.log}, servers...)
+	s.agg.Serve(ln)
+	return []daemon.Route{{HostSocket: s.dir.F(socketFile), Port: VsockPort}}, nil
+}
+
+// Provision makes the aggregator reachable in the sandbox: the relay of the URL
+// and the client configuration for the agent.
+func (s *Service) Provision(ctx context.Context, g *daemon.Guest, restart bool) error {
+	conf := fmt.Sprintf("{\n  \"mcpServers\": {\n    \"la-boiste\": {\"type\": \"http\", \"url\": %q}\n  }\n}\n", URL)
+	if err := g.Sh(ctx, "mkdir -p /etc/la-boiste"); err != nil {
+		return err
+	}
+	if err := g.WriteFile(ctx, ClientConfig, []byte(conf)); err != nil {
+		return err
+	}
+	return g.Relay(ctx, fmt.Sprintf("relay-tcp 127.0.0.1:4483 %d", VsockPort), VsockPort, restart)
+}
+
+// Close stops the aggregator and removes the MicroVMs of the servers. The
+// state of a server lives in its volumes.
+func (s *Service) Close() {
+	if s.agg != nil {
+		s.agg.Close()
+	}
+	if s.ln != nil {
+		s.ln.Close()
+		os.Remove(s.dir.F(socketFile))
+	}
+	for _, v := range s.vms {
+		v.close(context.Background())
+	}
+}
+
+// RemoveServers removes the MicroVMs of the servers of an environment, for
+// `la-boiste remove`. A volume stays.
+func RemoveServers(ctx context.Context, spec *config.Spec) {
+	for n := range spec.Toolset.MCP.Servers {
+		remove(ctx, vmName(spec.Name, n))
+	}
+}
+
+func freePort() (int, error) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	defer l.Close()
+	return l.Addr().(*net.TCPAddr).Port, nil
+}
