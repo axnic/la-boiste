@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, host string, rt route) {
@@ -34,6 +35,10 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, host string, rt 
 	case upload && rt.ref != "":
 		p.mu.Lock()
 		s, ok := p.sessions[rt.ref]
+		if ok {
+			s.used = time.Now()
+			p.sessions[rt.ref] = s
+		}
 		p.mu.Unlock()
 		if !ok || s.host != host || s.repo != rt.repo {
 			p.fail(w, r, host, http.StatusNotFound, "BLOB_UPLOAD_UNKNOWN", "unknown upload session")
@@ -116,6 +121,10 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, host string, rt 
 		out.Del("Content-Length") // the body is dropped
 		out.Del("Content-Range")
 		loc, err := p.location(host, target, res, rt, digest, mounted)
+		if errors.Is(err, errTooManyUploads) {
+			p.fail(w, r, host, http.StatusTooManyRequests, "TOOMANYREQUESTS", err.Error())
+			return
+		}
 		if err != nil {
 			p.fail(w, r, host, http.StatusBadGateway, "UNKNOWN", "the upstream registry gave an unusable Location")
 			return

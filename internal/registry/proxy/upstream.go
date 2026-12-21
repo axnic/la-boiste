@@ -53,7 +53,8 @@ type upstream struct {
 }
 
 // Caps of the caches that a VM can grow with new names: a full cache drops
-// one entry at random (it is made again on the next use).
+// one entry at random (it is made again on the next use), except the upload
+// sessions, which cannot be made again (see location).
 const (
 	maxLeaves     = 256 // TLS certificates, by registry host
 	maxAnonymous  = 256 // upstreams of unconfigured registries

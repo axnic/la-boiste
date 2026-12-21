@@ -3,13 +3,22 @@ package proxy
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"net/http"
 	"net/url"
+	"time"
 )
+
+// sessionIdle is how long an upload session may stay unused before a full
+// table can drop it.
+const sessionIdle = time.Hour
+
+var errTooManyUploads = errors.New("too many uploads in progress")
 
 type session struct {
 	host, repo string
-	url        *url.URL // upload URL given by the upstream; the VM never sees it
+	url        *url.URL  // upload URL given by the upstream; the VM never sees it
+	used       time.Time // last request of the upload
 }
 
 // location builds the Location for the VM from our own parts: the upstream
@@ -49,10 +58,18 @@ func (p *Proxy) location(host string, sent *url.URL, res *http.Response, rt rout
 		id = hex.EncodeToString(b)
 	}
 	p.mu.Lock()
-	if _, ok := p.sessions[id]; !ok {
-		evictOne(p.sessions, maxSessions) // ponytail: a full table drops a random upload, maybe a live one; add an expiry if pushes break
+	defer p.mu.Unlock()
+	if _, ok := p.sessions[id]; !ok && len(p.sessions) >= maxSessions {
+		// Only an idle upload makes room: a live one is never dropped.
+		for k, s := range p.sessions {
+			if time.Since(s.used) > sessionIdle {
+				delete(p.sessions, k)
+			}
+		}
+		if len(p.sessions) >= maxSessions {
+			return "", errTooManyUploads
+		}
 	}
-	p.sessions[id] = session{host, rt.repo, next}
-	p.mu.Unlock()
+	p.sessions[id] = session{host, rt.repo, next, time.Now()}
 	return prefix + "blobs/uploads/" + id, nil
 }

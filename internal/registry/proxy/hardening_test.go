@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -13,6 +14,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"path"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -124,7 +126,8 @@ func TestPublicAddresses(t *testing.T) {
 	}
 }
 
-// N > cap distinct names: every cache stays at its cap.
+// N > cap distinct names: every cache stays at its cap (the upload sessions
+// refuse the extra ones, see TestLiveUploadSessionsSurviveAFullTable).
 func TestCachesCapped(t *testing.T) {
 	up := fakeup.New("", "")
 	defer up.Close()
@@ -147,8 +150,9 @@ func TestCachesCapped(t *testing.T) {
 	sent, _ := url.Parse(up.URL() + "/v2/team/app/blobs/uploads/")
 	for i := range maxSessions + extra {
 		res := &http.Response{StatusCode: http.StatusAccepted, Header: http.Header{"Location": {fmt.Sprintf("/v2/team/app/blobs/uploads/u%d", i)}}}
-		if _, err := p.location("registry.example.com", sent, res, route{repo: "team/app", kind: "blobs/uploads"}, "", ""); err != nil {
-			t.Fatal(err)
+		_, err := p.location("registry.example.com", sent, res, route{repo: "team/app", kind: "blobs/uploads"}, "", "")
+		if full := i >= maxSessions; full != errors.Is(err, errTooManyUploads) || (!full && err != nil) {
+			t.Fatalf("session %d: %v", i, err)
 		}
 	}
 	u := p.ups["registry.example.com"]
@@ -281,5 +285,48 @@ func TestUploadBodyAfterExpiry(t *testing.T) {
 		if !bytes.Equal(got, blob) {
 			t.Fatalf("%s: upstream blob of %d bytes, sent %d", repo, len(got), len(blob))
 		}
+	}
+}
+
+// A full session table must not drop an upload that is in progress: the push
+// that owns it would fail with BLOB_UPLOAD_UNKNOWN.
+func TestLiveUploadSessionsSurviveAFullTable(t *testing.T) {
+	p, err := start(Config{Logger: quiet})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	rt := route{repo: "team/app", kind: "blobs/uploads", write: true}
+	start := func() (string, error) {
+		res := &http.Response{StatusCode: http.StatusAccepted, Header: http.Header{"Location": {"https://up.example/u?_state=x"}}}
+		sent, _ := url.Parse("https://up.example/v2/team/app/blobs/uploads/")
+		loc, err := p.location("registry.example.com", sent, res, rt, "", "")
+		return path.Base(loc), err
+	}
+	var ids []string
+	for range maxSessions {
+		id, err := start()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	if _, err := start(); !errors.Is(err, errTooManyUploads) {
+		t.Errorf("a new upload in a table full of live ones: %v, want errTooManyUploads", err)
+	}
+	for _, id := range ids {
+		if _, ok := p.sessions[id]; !ok {
+			t.Fatalf("live upload session %s was evicted", id)
+		}
+	}
+	// An idle upload makes room.
+	s := p.sessions[ids[0]]
+	s.used = time.Now().Add(-2 * sessionIdle)
+	p.sessions[ids[0]] = s
+	if _, err := start(); err != nil {
+		t.Errorf("a new upload after an idle one: %v", err)
+	}
+	if _, ok := p.sessions[ids[0]]; ok {
+		t.Error("the idle upload session was kept")
 	}
 }
