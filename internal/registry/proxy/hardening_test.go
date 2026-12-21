@@ -23,7 +23,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
-	"la-boiste/internal/registry/fakeup"
+	"la-boiste/internal/testutil/fakeup"
 )
 
 // clientFor is an HTTP client of the VM: the proxy with its token, its CA.

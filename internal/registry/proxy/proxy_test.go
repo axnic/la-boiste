@@ -17,7 +17,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/random"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
-	"la-boiste/internal/registry/fakeup"
+	"la-boiste/internal/testutil/fakeup"
 )
 
 // rewrite sends every request to one fake upstream: the anonymous registries
