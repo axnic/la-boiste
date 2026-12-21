@@ -238,7 +238,7 @@ type request struct {
 // build builds the request and writes a docker archive. Secrets reach a
 // "RUN --mount=type=secret" step through the BuildKit session only.
 func (b *builder) build(ctx context.Context, r request, tar string, logf func(string, ...any)) error {
-	ctxFS, err := fsutil.NewFS(r.ContextDir)
+	ctxFS, err := contextFS(r.ContextDir)
 	if err != nil {
 		return err
 	}

@@ -200,3 +200,57 @@ func TestPruneAndRemove(t *testing.T) {
 		t.Errorf("left %v", store)
 	}
 }
+
+// A file that .dockerignore excludes is not in the context: it does not change
+// the hash. The negations and the directory patterns of Docker apply.
+func TestHashDockerignore(t *testing.T) {
+	dir := t.TempDir()
+	w := func(p, s string) {
+		os.MkdirAll(filepath.Dir(filepath.Join(dir, p)), 0o755)
+		os.WriteFile(filepath.Join(dir, p), []byte(s), 0o644)
+	}
+	w("app.txt", "1")
+	w("logs/a.log", "1")
+	w("tmp/x", "1")
+	w("tmp/keep", "1")
+	w(".dockerignore", "logs\ntmp/*\n!tmp/keep\n")
+	img := config.Image{Dockerfile: &config.Dockerfile{Inline: "FROM alpine\n", Context: dir}}
+	hash := func() string {
+		j, err := prepare(img, Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return j.hash
+	}
+	base := hash()
+	for _, c := range []struct {
+		path    string
+		changes bool
+	}{
+		{"logs/a.log", false}, {"logs/new/b.log", false}, {"tmp/x", false},
+		{"tmp/keep", true}, {"app.txt", true}, {"new.txt", true},
+	} {
+		w(c.path, "2")
+		if got := hash() != base; got != c.changes {
+			t.Errorf("%s: hash changed = %v, want %v", c.path, got, c.changes)
+		}
+		base = hash()
+	}
+}
+
+// With no .dockerignore, the hash is the one of the whole tree, as before
+// .dockerignore was read (the value was computed by the old hashTree).
+func TestHashNoDockerignore(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "sub"), 0o755)
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o644)
+	os.WriteFile(filepath.Join(dir, "sub", "b"), []byte("b"), 0o755)
+	os.Symlink("a.txt", filepath.Join(dir, "link"))
+	for p, m := range map[string]os.FileMode{"": 0o755, "sub": 0o755, "a.txt": 0o644, "sub/b": 0o755} {
+		os.Chmod(filepath.Join(dir, p), m)
+	}
+	j, err := prepare(config.Image{Dockerfile: &config.Dockerfile{Inline: "FROM alpine\n", Context: dir}}, Options{})
+	if err != nil || j.hash != "84c43ab989cbbc537810a29c37726db45b1464eea80f6da1959833bcb9a545cf" {
+		t.Errorf("hash = %v, %v", j.hash, err)
+	}
+}

@@ -28,7 +28,10 @@ import (
 	"la-boiste/internal/lock"
 	"la-boiste/internal/state"
 
+	"github.com/moby/patternmatcher/ignorefile"
 	ms "github.com/superradcompany/microsandbox/sdk/go"
+	"github.com/tonistiigi/fsutil"
+	"github.com/tonistiigi/fsutil/types"
 )
 
 // Sandbox is the name of the sandbox image. Its reference is in the file
@@ -208,7 +211,7 @@ func prepare(img config.Image, o Options) (*job, error) {
 		args, _ := json.Marshal(d.Args) // sorted keys
 		fmt.Fprintf(h, "dockerfile %d\n%s\ntarget %s\nargs %s\n", len(j.dockerfile), j.dockerfile, d.Target, args)
 		if d.Context != "" {
-			if err := hashTree(h, d.Context); err != nil {
+			if err := hashContext(h, d.Context); err != nil {
 				return nil, err
 			}
 		}
@@ -226,31 +229,58 @@ func secretIDs(b *config.Build) []string {
 	return slices.Sorted(maps.Keys(b.Secrets))
 }
 
-// hashTree hashes the paths, the modes and the content of a directory tree.
-// ponytail: .dockerignore is not read: an ignored file changes the hash.
-func hashTree(h io.Writer, root string) error {
-	return filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
+// contextFS is the build context: the directory less what its .dockerignore
+// excludes. The build sends it and the hash reads it, so they cannot differ.
+func contextFS(dir string) (fsutil.FS, error) {
+	f, err := fsutil.NewFS(dir)
+	if err != nil {
+		return nil, err
+	}
+	ig, err := os.Open(filepath.Join(dir, ".dockerignore"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return f, nil
+	} else if err != nil {
+		return nil, err
+	}
+	defer ig.Close()
+	patterns, err := ignorefile.ReadAll(ig)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", ig.Name(), err)
+	}
+	return fsutil.NewFilterFS(f, &fsutil.FilterOpt{ExcludePatterns: patterns})
+}
+
+// hashContext hashes the paths, the modes, the link targets and the content
+// of the build context.
+func hashContext(h io.Writer, dir string) error {
+	root, err := os.Lstat(dir)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(h, "tree . %o\n", root.Mode()) // the walk skips the root
+	f, err := contextFS(dir)
+	if err != nil {
+		return err
+	}
+	return f.Walk(context.Background(), "/", func(p string, e fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		rel, _ := filepath.Rel(root, p)
 		info, err := e.Info()
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(h, "tree %s %o\n", rel, info.Mode())
+		fmt.Fprintf(h, "tree %s %o\n", p, info.Mode())
 		switch {
 		case info.Mode()&fs.ModeSymlink != 0:
-			t, err := os.Readlink(p)
-			fmt.Fprintf(h, "link %s\n", t)
-			return err
+			fmt.Fprintf(h, "link %s\n", info.Sys().(*types.Stat).Linkname)
 		case info.Mode().IsRegular():
-			f, err := os.Open(p)
+			r, err := f.Open(p)
 			if err != nil {
 				return err
 			}
-			defer f.Close()
-			_, err = io.Copy(h, f)
+			defer r.Close()
+			_, err = io.Copy(h, r)
 			return err
 		}
 		return nil
