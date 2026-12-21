@@ -46,7 +46,7 @@ func (b *bsess) newClient() *mcp.Client {
 		opts.ElicitationHandler = b.onElicit
 	}
 	opts.Capabilities = caps
-	c := mcp.NewClient(&mcp.Implementation{Name: "lb-aggregator-backend", Version: "0.2.0"}, opts)
+	c := mcp.NewClient(&mcp.Implementation{Name: "lb-aggregator-backend", Version: Version}, opts)
 	if f := b.front; f != nil {
 		if caps.Roots.ListChanged || caps.RootsV2 != nil {
 			f.mu.Lock()

@@ -40,7 +40,7 @@ type front struct {
 
 func (a *Aggregator) newFront() *front {
 	f := &front{a: a, bs: map[string]*bsess{}}
-	f.srv = mcp.NewServer(&mcp.Implementation{Name: "lb-aggregator", Version: "0.2.0"}, &mcp.ServerOptions{
+	f.srv = mcp.NewServer(&mcp.Implementation{Name: "lb-aggregator", Version: Version}, &mcp.ServerOptions{
 		Capabilities: &mcp.ServerCapabilities{
 			Tools:       &mcp.ToolCapabilities{ListChanged: true},
 			Prompts:     &mcp.PromptCapabilities{ListChanged: true},

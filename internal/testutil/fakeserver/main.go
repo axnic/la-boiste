@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -37,7 +38,7 @@ func server() *mcp.Server {
 	s.AddTool(&mcp.Tool{Name: "fetch", InputSchema: map[string]any{"type": "object", "properties": map[string]any{"url": map[string]any{"type": "string"}}}},
 		func(_ context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			var a struct{ URL string }
-			if err := jsonUnmarshal(req.Params.Arguments, &a); err != nil {
+			if err := json.Unmarshal(req.Params.Arguments, &a); err != nil {
 				return nil, err
 			}
 			return text(fetch(a.URL)), nil

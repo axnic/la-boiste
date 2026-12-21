@@ -9,7 +9,6 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -24,6 +23,10 @@ import (
 // BackendProtocol is the protocol version of the backend sessions. The stateful
 // HTTP handler of the Go SDK cannot serve 2026-07-28 (experiment 12, F19).
 const BackendProtocol = "2025-11-25"
+
+// Version is the version of the aggregator, as the front and the backend
+// sessions announce it.
+const Version = "0.2.0"
 
 // Mode of a server.
 type Mode string
@@ -141,43 +144,6 @@ func (a *Aggregator) Serve(ln net.Listener) {
 	}
 }
 
-// WaitUp waits until the shared servers and the HTTP processes are up.
-func (a *Aggregator) WaitUp(timeout time.Duration) error {
-	end := time.Now().Add(timeout)
-	for {
-		bad := ""
-		for n, bs := range a.shared {
-			if bs.State() != "up" {
-				bad = n
-			}
-		}
-		for n, p := range a.procs {
-			if p.State() != "up" {
-				bad = n
-			}
-		}
-		if bad == "" {
-			return nil
-		}
-		if time.Now().After(end) {
-			return fmt.Errorf("server %s is not up after %s", bad, timeout)
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-}
-
-// Hold stops the restarts of a server (all its backend sessions). Test hook.
-func (a *Aggregator) Hold(server string) { a.setHeld(server, true) }
-
-// Release lets the aggregator restart the server.
-func (a *Aggregator) Release(server string) { a.setHeld(server, false) }
-
-func (a *Aggregator) setHeld(server string, v bool) {
-	a.mu.Lock()
-	a.held[server] = v
-	a.mu.Unlock()
-}
-
 func (a *Aggregator) isHeld(server string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -228,46 +194,6 @@ func (a *Aggregator) Close() {
 		p.kill()
 	}
 	a.wg.Wait()
-}
-
-// ServerState is the state of a server for a client session: up, starting or
-// dead. frontID "" is for a shared server or an HTTP process. Test hook.
-func (a *Aggregator) ServerState(frontID, server string) string {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if frontID == "" {
-		if b := a.shared[server]; b != nil {
-			return b.State()
-		}
-		if p := a.procs[server]; p != nil {
-			return p.State()
-		}
-		return ""
-	}
-	for f := range a.fronts {
-		if f.id == frontID {
-			f.mu.Lock()
-			b := f.bs[server]
-			f.mu.Unlock()
-			if b != nil {
-				return b.State()
-			}
-		}
-	}
-	return ""
-}
-
-// BackendCount is the number of open backend sessions. Test hook.
-func (a *Aggregator) BackendCount() int {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	n := len(a.shared)
-	for f := range a.fronts {
-		f.mu.Lock()
-		n += len(f.bs)
-		f.mu.Unlock()
-	}
-	return n
 }
 
 func serverOfTool(name string) string {

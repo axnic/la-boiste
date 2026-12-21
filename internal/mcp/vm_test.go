@@ -23,9 +23,9 @@ import (
 	ms "github.com/superradcompany/microsandbox/sdk/go"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/mcp/testup"
 	"la-boiste/internal/secrets"
 	"la-boiste/internal/state"
+	"la-boiste/internal/testutil/testup"
 )
 
 const fakeBin = "/usr/local/bin/fakeserver"
@@ -33,7 +33,7 @@ const fakeBin = "/usr/local/bin/fakeserver"
 func TestVM(t *testing.T) {
 	ctx := context.Background()
 	tmp := t.TempDir()
-	build := exec.Command("go", "build", "-trimpath", "-o", filepath.Join(tmp, "fakeserver"), "./fakeserver")
+	build := exec.Command("go", "build", "-trimpath", "-o", filepath.Join(tmp, "fakeserver"), "../testutil/fakeserver")
 	build.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH=arm64")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
