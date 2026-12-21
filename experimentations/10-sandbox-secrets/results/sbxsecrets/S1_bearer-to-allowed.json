@@ -1,0 +1,27 @@
+{
+  "id": "S1",
+  "name": "bearer-to-allowed",
+  "domain": "secret",
+  "description": "The agent sends the secret variable in Authorization: Bearer to the allowed host. The upstream gets the real value. The VM only holds the placeholder.",
+  "status": "PASS",
+  "start": "2026-12-20T21:57:20.595182+01:00",
+  "duration_ms": 1731,
+  "steps": [
+    {
+      "name": "start",
+      "status": "PASS",
+      "duration_ms": 1659
+    },
+    {
+      "name": "vm-holds-placeholder",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "allowed-gets-real-value",
+      "status": "PASS",
+      "duration_ms": 14
+    }
+  ],
+  "measures": []
+}

@@ -1,0 +1,27 @@
+{
+  "id": "S6",
+  "name": "ssh-session",
+  "domain": "secret",
+  "description": "An SSH session of msb (the way the ADE reaches the sandbox) shows the placeholder and never the real value, and the secret works from that session.",
+  "status": "PASS",
+  "start": "2026-12-20T21:57:25.467875+01:00",
+  "duration_ms": 720,
+  "steps": [
+    {
+      "name": "start",
+      "status": "PASS",
+      "duration_ms": 492
+    },
+    {
+      "name": "env-in-ssh",
+      "status": "PASS",
+      "duration_ms": 139
+    },
+    {
+      "name": "secret-works-from-ssh",
+      "status": "PASS",
+      "duration_ms": 31
+    }
+  ],
+  "measures": []
+}

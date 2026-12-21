@@ -1,0 +1,13 @@
+[+3.665s][I][secret][S5][-] experimentation start name=root-view description="As root in the VM, search env of every process, command lines, kernel command line and files for the real value. A planted control must be found first."
+[+3.665s][I][secret][S5][run] phase start
+[+4.053s][I][secret][S5][start] created vm name=lb-ms-s5 image=alpine:3.21 duration_ms=381
+[+4.151s][I][secret][S5][start] sandbox up: name=lb-ms-s5 gateway=172.16.0.5 placeholder=$MSB_API_TOKEN
+[+4.151s][I][secret][S5][start] step end status=PASS duration_ms=486
+[+4.161s][I][secret][S5][use-secret-first] step end status=PASS duration_ms=9
+[+4.779s][I][secret][S5][no-real-value-in-vm] scan: 2253809 bytes dumped from the VM
+[+4.780s][I][secret][S5][no-real-value-in-vm] scan: planted controls found in a file and in /proc/*/environ
+[+4.810s][I][secret][S5][no-real-value-in-vm] step end status=PASS duration_ms=649
+[+4.810s][I][secret][S5][run] phase end status=PASS duration_ms=1145
+[+4.810s][I][secret][S5][teardown] phase start
+[+4.874s][I][secret][S5][teardown] phase end status=PASS duration_ms=63
+[+4.874s][I][secret][S5][-] experimentation end status=PASS duration_ms=1209

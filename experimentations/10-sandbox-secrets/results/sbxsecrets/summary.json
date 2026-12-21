@@ -1,0 +1,66 @@
+{
+  "counts": {
+    "FAIL": 0,
+    "PARTIAL": 0,
+    "PASS": 8,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "S1",
+      "name": "bearer-to-allowed",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 1731
+    },
+    {
+      "id": "S2",
+      "name": "custom-header",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 668
+    },
+    {
+      "id": "S3",
+      "name": "other-host-refused",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 711
+    },
+    {
+      "id": "S4",
+      "name": "basic-auth",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 551
+    },
+    {
+      "id": "S5",
+      "name": "root-view",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 1209
+    },
+    {
+      "id": "S6",
+      "name": "ssh-session",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 720
+    },
+    {
+      "id": "S7",
+      "name": "shaped-placeholder",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 548
+    },
+    {
+      "id": "S8",
+      "name": "no-leak-in-results",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ]
+}

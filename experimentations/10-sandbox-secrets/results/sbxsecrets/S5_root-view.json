@@ -1,0 +1,27 @@
+{
+  "id": "S5",
+  "name": "root-view",
+  "domain": "secret",
+  "description": "As root in the VM, search env of every process, command lines, kernel command line and files for the real value. A planted control must be found first.",
+  "status": "PASS",
+  "start": "2026-12-20T21:57:24.258603+01:00",
+  "duration_ms": 1209,
+  "steps": [
+    {
+      "name": "start",
+      "status": "PASS",
+      "duration_ms": 486
+    },
+    {
+      "name": "use-secret-first",
+      "status": "PASS",
+      "duration_ms": 9
+    },
+    {
+      "name": "no-real-value-in-vm",
+      "status": "PASS",
+      "duration_ms": 649
+    }
+  ],
+  "measures": []
+}

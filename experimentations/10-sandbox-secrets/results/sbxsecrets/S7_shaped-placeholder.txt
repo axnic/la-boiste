@@ -1,0 +1,11 @@
+[+5.595s][I][secret][S7][-] experimentation start name=shaped-placeholder description="A custom placeholder with the prefix of a real API key (sk-ant-api03-...) is accepted, shown in the VM, and replaced on the allowed host."
+[+5.595s][I][secret][S7][run] phase start
+[+5.987s][I][secret][S7][start] created vm name=lb-ms-s7 image=alpine:3.21 duration_ms=386
+[+6.062s][I][secret][S7][start] sandbox up: name=lb-ms-s7 gateway=172.16.0.5 placeholder=sk-ant-api03-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+[+6.062s][I][secret][S7][start] step end status=PASS duration_ms=467
+[+6.062s][I][secret][S7][vm-holds-shaped-placeholder] step end status=PASS duration_ms=0
+[+6.074s][I][secret][S7][allowed-gets-real-value] step end status=PASS duration_ms=12
+[+6.075s][I][secret][S7][run] phase end status=PASS duration_ms=479
+[+6.075s][I][secret][S7][teardown] phase start
+[+6.143s][I][secret][S7][teardown] phase end status=PASS duration_ms=68
+[+6.143s][I][secret][S7][-] experimentation end status=PASS duration_ms=548

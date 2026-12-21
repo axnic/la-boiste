@@ -1,0 +1,12 @@
+[+0.002s][I][secret][S1][-] experimentation start name=bearer-to-allowed description="The agent sends the secret variable in Authorization: Bearer to the allowed host. The upstream gets the real value. The VM only holds the placeholder."
+[+0.002s][I][secret][S1][run] phase start
+[+0.738s][I][secret][S1][start] created vm name=lb-ms-s1 image=alpine:3.21 duration_ms=656
+[+1.661s][I][secret][S1][start] sandbox up: name=lb-ms-s1 gateway=172.16.0.5 placeholder=$MSB_API_TOKEN
+[+1.661s][I][secret][S1][start] step end status=PASS duration_ms=1659
+[+1.661s][I][secret][S1][vm-holds-placeholder] default placeholder: $MSB_API_TOKEN
+[+1.661s][I][secret][S1][vm-holds-placeholder] step end status=PASS duration_ms=0
+[+1.675s][I][secret][S1][allowed-gets-real-value] step end status=PASS duration_ms=14
+[+1.675s][I][secret][S1][run] phase end status=PASS duration_ms=1673
+[+1.675s][I][secret][S1][teardown] phase start
+[+1.733s][I][secret][S1][teardown] phase end status=PASS duration_ms=57
+[+1.733s][I][secret][S1][-] experimentation end status=PASS duration_ms=1731
