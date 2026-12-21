@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/netrule"
 )
 
 // item is a node of the diagram. group is the subgraph that holds it ("" for
@@ -91,7 +92,7 @@ func buildLabel(who string) string {
 // keeps its own node, unless it opens the local network: one node for all of them.
 // ponytail: "co.uk" would merge every site of the suffix; a public suffix list if it matters.
 func domain(rule string) string {
-	if Local(rule) { // every opening of the local network shares one node
+	if netrule.Local(rule) { // every opening of the local network shares one node
 		return "local network"
 	}
 	h := strings.TrimSuffix(rule, "/udp")

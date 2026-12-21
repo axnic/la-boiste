@@ -50,6 +50,14 @@ func (s *Spec) Commands() []string {
 	return out
 }
 
+// KnownHosts is the knownHosts map of the sandbox image (domain -> "auto" or a key).
+func (s *Spec) KnownHosts() map[string]string {
+	if m := s.Sandbox.Image.Mise; m != nil {
+		return m.KnownHosts
+	}
+	return nil
+}
+
 // AllowMCP is the effective outbound list of an MCP server: root, MCP-wide
 // and the server's own rules.
 func (s *Spec) AllowMCP(name string) []string {

@@ -15,7 +15,7 @@ import (
 	"la-boiste/internal/approve"
 	"la-boiste/internal/config"
 	"la-boiste/internal/lock"
-	"la-boiste/internal/plan"
+	"la-boiste/internal/netrule"
 	"la-boiste/internal/state"
 	"la-boiste/internal/ui"
 )
@@ -438,7 +438,7 @@ func semantic(s *config.Spec, file string) []*row {
 	nr := &row{name: "Network", sym: ui.Done}
 	rules, local := len(s.Allow()), 0
 	for _, r := range s.Allow() {
-		if plan.Local(r) {
+		if netrule.Local(r) {
 			local++
 		}
 	}
@@ -560,7 +560,7 @@ func semantic(s *config.Spec, file string) []*row {
 	kr := &row{name: "Host keys", sym: ui.Skip, detail: `no "auto" host key`}
 	if lk, err := lock.Load(lock.Path(file)); err == nil {
 		auto, todo := 0, 0
-		for d, v := range plan.KnownHosts(s) {
+		for d, v := range s.KnownHosts() {
 			if v == "auto" {
 				auto++
 				if len(lk.KnownHosts[d]) == 0 {

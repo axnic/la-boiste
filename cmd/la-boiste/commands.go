@@ -138,7 +138,7 @@ func (e *environment) resolveHostKeys(ctx context.Context, all bool) error {
 		return err
 	}
 	var todo []string
-	for d, v := range plan.KnownHosts(e.spec) {
+	for d, v := range e.spec.KnownHosts() {
 		if v == "auto" && (all || len(lk.KnownHosts[d]) == 0) {
 			todo = append(todo, d)
 		}
@@ -479,7 +479,7 @@ func (e *environment) lock(args []string) error {
 	if _, err := parseFlags("lock", args, 0, func(fs *flag.FlagSet) { fs.BoolVar(&update, "update", false, "") }); err != nil {
 		return err
 	}
-	if len(plan.KnownHosts(e.spec)) == 0 {
+	if len(e.spec.KnownHosts()) == 0 {
 		e.ui.Info("no knownHosts in the file: nothing to resolve")
 		return nil
 	}
