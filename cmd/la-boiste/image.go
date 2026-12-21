@@ -16,13 +16,29 @@ import (
 
 func (e *environment) imageOptions() image.Options { return image.Options{ConfigFile: e.file} }
 
+// imgState is what a build must do for an image (see image.State).
+type imgState string
+
+const (
+	imgReference imgState = "reference" // an existing reference: nothing to build
+	imgMissing   imgState = "missing"
+	imgStale     imgState = "stale" // its inputs changed since the build
+	imgCurrent   imgState = "current"
+)
+
+// buildState is the state of an image of the environment.
+func (e *environment) buildState(name string, img config.Image) (imgState, error) {
+	st, err := image.State(e.dir, name, img, e.imageOptions())
+	return imgState(st), err
+}
+
 // buildImages builds the images that are not built yet, and warns about a
 // stale one. It never rebuilds a stale image: la-boiste rebuild does.
 func (e *environment) buildImages(ctx context.Context) error {
 	for _, t := range e.imageTargets() {
-		if st, err := image.State(e.dir, t.name, t.img, e.imageOptions()); err != nil {
+		if st, err := e.buildState(t.name, t.img); err != nil {
 			return err
-		} else if st == "missing" {
+		} else if st == imgMissing {
 			if err := e.buildOne(ctx, t, "not built yet"); err != nil {
 				return err
 			}
@@ -91,22 +107,22 @@ func (e *environment) build(args []string) error {
 
 	var built, skipped int
 	for _, t := range e.imageTargets() {
-		st, err := image.State(e.dir, t.name, t.img, e.imageOptions())
+		st, err := e.buildState(t.name, t.img)
 		if err != nil {
 			return err
 		}
-		reason := map[string]string{"missing": "not built yet", "stale": "its inputs changed"}[st]
+		reason := map[imgState]string{imgMissing: "not built yet", imgStale: "its inputs changed"}[st]
 		switch {
-		case st == "reference":
+		case st == imgReference:
 			e.say(step(ui.Skip, "Image", t.name, "Existing", "nothing to build: "+t.img.Ref))
 			skipped++
 			continue
-		case st == "current" && !all:
+		case st == imgCurrent && !all:
 			h := image.Built(e.dir, t.name)
 			e.say(step(ui.Skip, "Image", t.name, "Up to date", h[:min(12, len(h))]))
 			skipped++
 			continue
-		case st == "current":
+		case st == imgCurrent:
 			reason = "--all"
 		}
 		if err := e.buildOne(ctx, t, reason); err != nil {
@@ -133,13 +149,13 @@ func tail(path string, n int) string {
 func (e *environment) pendingBuilds(all bool) map[string]string {
 	out := map[string]string{}
 	for _, t := range e.imageTargets() {
-		st, _ := image.State(e.dir, t.name, t.img, e.imageOptions())
+		st, _ := e.buildState(t.name, t.img)
 		switch {
-		case st == "missing":
+		case st == imgMissing:
 			out[t.name] = "not built yet"
-		case st == "stale":
+		case st == imgStale:
 			out[t.name] = "its inputs changed"
-		case st == "current" && all:
+		case st == imgCurrent && all:
 			out[t.name] = "--all"
 		}
 	}
@@ -153,7 +169,7 @@ func (e *environment) toBuild(only map[string]bool) map[string]string {
 	for _, t := range e.imageTargets() {
 		if t.img.Ref == "" && (only == nil || only[t.name]) {
 			out[t.name] = "rebuild"
-			if st, _ := image.State(e.dir, t.name, t.img, e.imageOptions()); st == "stale" {
+			if st, _ := e.buildState(t.name, t.img); st == imgStale {
 				out[t.name] = "its inputs changed"
 			}
 		}

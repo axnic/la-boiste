@@ -173,10 +173,10 @@ type statusDoc struct {
 		Running bool `json:"running"`
 		PID     int  `json:"pid"`
 	} `json:"daemon"`
-	Ready   bool              `json:"ready"`
-	Images  map[string]string `json:"images"` // reference, missing, stale or current
-	Sandbox string            `json:"sandbox"`
-	Stale   []staleItem       `json:"stale"`
+	Ready   bool                `json:"ready"`
+	Images  map[string]imgState `json:"images"` // reference, missing, stale or current
+	Sandbox string              `json:"sandbox"`
+	Stale   []staleItem         `json:"stale"`
 }
 
 func (e *environment) statusDoc() statusDoc {
@@ -192,11 +192,10 @@ func (e *environment) statusDoc() statusDoc {
 	if e.sandboxStale(s.Sandbox) {
 		s.Stale = append(s.Stale, staleItem{"sandbox", staleMsg})
 	}
-	s.Images = map[string]string{}
-	o := e.imageOptions()
-	s.Images[image.Sandbox], _ = image.State(e.dir, image.Sandbox, e.spec.Sandbox.Image, o)
+	s.Images = map[string]imgState{}
+	s.Images[image.Sandbox], _ = e.buildState(image.Sandbox, e.spec.Sandbox.Image)
 	for n, srv := range e.spec.Toolset.MCP.Servers {
-		s.Images["mcp-"+n], _ = image.State(e.dir, "mcp-"+n, srv.Image, o)
+		s.Images["mcp-"+n], _ = e.buildState("mcp-"+n, srv.Image)
 	}
 	imgs := e.staleImages()
 	for _, n := range keys(imgs) {
@@ -267,11 +266,11 @@ func (e *environment) status(args []string) error {
 			d = d[:12]
 		}
 		switch s.Images[n] {
-		case "reference":
+		case imgReference:
 			sy, v, d = ui.Skip, "existing", "nothing to build"
-		case "missing":
+		case imgMissing:
 			sy, v, d = ui.Skip, "not built", "start builds it"
-		case "stale":
+		case imgStale:
 			sy, v, d = ui.Warn, "stale", "its inputs changed"
 		}
 		steps = append(steps, step(sy, "Image", n, v, d))
