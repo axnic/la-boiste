@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"sort"
 	"strings"
 	"sync"
@@ -86,17 +87,17 @@ func Add(d state.Dir, cmds []string) error {
 	return save(d, set)
 }
 
-// Install sets config.CommandRunner: a command runs only if its exact string
-// is in the approved set of d, and runs once per process (the output is kept).
-// A secret output stays in memory only.
-func Install(d state.Dir) {
+// Runner returns the command runner of the configuration: a command runs only
+// if its exact string is in the approved set of d, and runs once for this
+// runner (the output is kept). A secret output stays in memory only.
+func Runner(d state.Dir) config.Runner {
 	var mu sync.Mutex
 	type res struct {
 		out string
 		err error
 	}
 	done := map[string]res{}
-	config.CommandRunner = func(cmd string) (string, error) {
+	return func(cmd string) (string, error) {
 		mu.Lock()
 		defer mu.Unlock()
 		if r, ok := done[cmd]; ok {
@@ -109,11 +110,17 @@ func Install(d state.Dir) {
 		if !set[cmd] {
 			return "", fmt.Errorf("command not approved: %s", cmd)
 		}
-		out, err := config.RunShell(cmd)
+		out, err := runShell(cmd)
 		if err != nil {
 			err = fmt.Errorf("command %q failed: %w", cmd, err) // never the output
 		}
 		done[cmd] = res{out, err}
 		return out, err
 	}
+}
+
+// runShell runs a command in /bin/sh on the Host.
+func runShell(cmd string) (string, error) {
+	out, err := exec.Command("/bin/sh", "-c", cmd).Output()
+	return strings.TrimRight(string(out), "\r\n"), err
 }

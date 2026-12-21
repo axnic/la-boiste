@@ -22,11 +22,14 @@ const Port = 5000
 type Service struct {
 	d    state.Dir
 	spec *config.Spec
+	run  config.Runner
 	ln   net.Listener
 	px   *proxy.Proxy
 }
 
-func New(d state.Dir, spec *config.Spec) *Service { return &Service{d: d, spec: spec} }
+func New(d state.Dir, spec *config.Spec, run config.Runner) *Service {
+	return &Service{d: d, spec: spec, run: run}
+}
 
 func (s *Service) Name() string { return "registry" }
 
@@ -35,7 +38,7 @@ func (s *Service) sock() string { return s.d.F("registry.sock") }
 // Start opens the socket and the proxy. A registry whose password is not
 // available is skipped with a warning: the daemon still starts.
 func (s *Service) Start(context.Context) ([]daemon.Route, error) {
-	regs := Registries(s.spec)
+	regs := Registries(s.spec, s.run)
 	ln, err := daemon.ListenUnix(s.sock())
 	if err != nil {
 		return nil, err
@@ -53,10 +56,10 @@ func (s *Service) Start(context.Context) ([]daemon.Route, error) {
 }
 
 // Registries reads the credentials of the configured registries.
-func Registries(spec *config.Spec) []proxy.Registry {
+func Registries(spec *config.Spec, run config.Runner) []proxy.Registry {
 	var regs []proxy.Registry
 	for host, r := range spec.Toolset.Registries {
-		pass, err := readPassword(r)
+		pass, err := readPassword(r, run)
 		if err != nil {
 			slog.Warn("registry skipped: no password", "registry", host, "err", err)
 			continue
@@ -64,19 +67,18 @@ func Registries(spec *config.Spec) []proxy.Registry {
 		reg := proxy.Registry{Host: host, URL: "https://" + host, Username: r.Username, Password: proxy.Secret(pass), Push: r.Push}
 		if r.Password.From.Command != "" { // a command renews the credential after a 401
 			src := r.Password.From
-			reg.Renew = func() (proxy.Secret, error) { v, err := src.Read(); return proxy.Secret(v), err }
+			reg.Renew = func() (proxy.Secret, error) { v, err := src.Read(run); return proxy.Secret(v), err }
 		}
 		regs = append(regs, reg)
 	}
 	return regs
 }
 
-func readPassword(r config.Registry) (string, error) {
+func readPassword(r config.Registry, run config.Runner) (string, error) {
 	if r.Password.From == (config.Source{}) {
 		return "", nil // anonymous
 	}
-	// A command runs only if approved: Source.Read goes through config.CommandRunner.
-	return r.Password.From.Read()
+	return r.Password.From.Read(run)
 }
 
 func (s *Service) Provision(ctx context.Context, g *daemon.Guest, restart bool) error {

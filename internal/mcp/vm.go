@@ -33,6 +33,7 @@ type vmServer struct {
 	name string // name of the server
 	cfg  config.MCPServer
 	root []string // rules that every MCP server gets: root + toolset.mcp
+	run  config.Runner
 	log  *slog.Logger
 
 	hostPort int           // HTTP: the port of 127.0.0.1 that reaches the server
@@ -93,7 +94,7 @@ func (v *vmServer) sandbox(ctx context.Context) (*ms.Sandbox, error) {
 }
 
 func (v *vmServer) options(ctx context.Context) ([]ms.SandboxOption, error) {
-	img, err := ensureImage(ctx, v.dir, v.name, v.cfg.Image)
+	img, err := ensureImage(ctx, v.dir, v.name, v.cfg.Image, v.run)
 	if err != nil {
 		return nil, fmt.Errorf("image: %w", err)
 	}
@@ -116,14 +117,14 @@ func (v *vmServer) options(ctx context.Context) ([]ms.SandboxOption, error) {
 	net.Rules = rules(allow)
 	o := []ms.SandboxOption{ms.WithImage(img), ms.WithRegistryAnonymous(), ms.WithMemory(mem),
 		ms.WithCPUs(uint8(v.cfg.Resources.CPUs)), ms.WithNetwork(net), ms.WithMaxDuration(maxLifetime)}
-	env, err := secrets.Env(v.cfg.Env)
+	env, err := secrets.Env(v.cfg.Env, v.run)
 	if err != nil {
 		return nil, err
 	}
 	if len(env) > 0 {
 		o = append(o, ms.WithEnv(env))
 	}
-	entries, err := secrets.Entries(v.cfg.Secrets)
+	entries, err := secrets.Entries(v.cfg.Secrets, v.run)
 	if err != nil {
 		return nil, err
 	}
@@ -250,11 +251,11 @@ func trunc(s string) string {
 
 // ensureImage builds the image of a server if needed. A panic in the builder
 // must not kill the daemon: the aggregator tries again later.
-func ensureImage(ctx context.Context, d state.Dir, server string, img config.Image) (ref string, err error) {
+func ensureImage(ctx context.Context, d state.Dir, server string, img config.Image, run config.Runner) (ref string, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("image build panic: %v", r)
 		}
 	}()
-	return image.Ensure(ctx, d, "mcp-"+server, img, image.Options{})
+	return image.Ensure(ctx, d, "mcp-"+server, img, image.Options{Run: run})
 }

@@ -248,8 +248,9 @@ type environment struct {
 	spec *config.Spec
 	json []byte
 	dir  state.Dir
-	ui   *ui.UI      // the output (set by main; nil in tests that do not print)
-	rep  ui.Reporter // where the actions tell what they do: ui, or a fake in tests
+	ui   *ui.UI        // the output (set by main; nil in tests that do not print)
+	rep  ui.Reporter   // where the actions tell what they do: ui, or a fake in tests
+	run  config.Runner // runs the approved commands: nil until the user approved them
 
 	imagesOnly bool   // the plan shown to validate is the images only (build)
 	verb       string // the header of the feedback: Starting, Updating, Rebuilding, Building
@@ -352,7 +353,7 @@ func (e *environment) startWith() error {
 	if err := e.resolveHostKeys(ctx, false); err != nil {
 		return err
 	}
-	approve.Install(e.dir) // the CLI reads values too (build secrets)
+	e.run = approve.Runner(e.dir) // the CLI reads values too (build secrets)
 	if err := e.buildImages(ctx); err != nil {
 		return err
 	}
@@ -491,8 +492,8 @@ func runDaemon(d state.Dir) error {
 	if err != nil {
 		return err
 	}
-	approve.Install(d)
-	return daemon.Run(d, spec, services(d, spec), guestbin.Binary)
+	run := approve.Runner(d)
+	return daemon.Run(d, spec, run, services(d, spec, run), guestbin.Binary)
 }
 
 func (e *environment) stop() error {

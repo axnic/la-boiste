@@ -228,3 +228,9 @@ func TestHostPath(t *testing.T) {
 		t.Error("no home folder: error expected")
 	}
 }
+
+func TestNoRunnerRefuses(t *testing.T) {
+	if _, err := (Source{Command: "echo hi"}).Read(nil); err == nil {
+		t.Error("a command ran with no runner")
+	}
+}

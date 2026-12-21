@@ -21,13 +21,12 @@ const GuestSock = "/run/lb/ssh-agent.sock"
 
 // SigningKey is the declared signing key (public, authorized_keys format), or
 // "" when the environment declares none.
-func SigningKey(spec *config.Spec) (string, error) {
+func SigningKey(spec *config.Spec, run config.Runner) (string, error) {
 	m := spec.Sandbox.Image.Mise
 	if m == nil || m.Git == nil || m.Git.Sign == nil {
 		return "", nil
 	}
-	// A command runs only if approved: Source.Read goes through config.CommandRunner.
-	k, err := m.Git.Sign.Read()
+	k, err := m.Git.Sign.Read(run)
 	if err != nil {
 		return "", fmt.Errorf("git.sign: %w", err)
 	}
@@ -43,8 +42,8 @@ type Service struct {
 
 // NewService returns nil when no signing key is declared or readable (a warning says
 // why): then the MicroVM has no agent and no signed commit.
-func NewService(d state.Dir, spec *config.Spec) *Service {
-	key, err := SigningKey(spec)
+func NewService(d state.Dir, spec *config.Spec, run config.Runner) *Service {
+	key, err := SigningKey(spec, run)
 	if err != nil {
 		slog.Warn("ssh agent filter not started", "err", err)
 		return nil

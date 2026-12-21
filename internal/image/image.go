@@ -36,8 +36,9 @@ const Sandbox = "sandbox"
 
 // Options of the functions of this package.
 type Options struct {
-	ConfigFile string    // Boistefile.cue: the lock file is next to it
-	Log        io.Writer // progress and warnings. Default: stderr
+	ConfigFile string        // Boistefile.cue: the lock file is next to it
+	Log        io.Writer     // progress and warnings. Default: stderr
+	Run        config.Runner // runs the approved commands of the values
 }
 
 func (o Options) logf(f string, a ...any) {
@@ -182,7 +183,7 @@ func prepare(img config.Image, o Options) (*job, error) {
 		}
 		var signKey string
 		if g := img.Mise.Git; g != nil && g.Sign != nil {
-			if signKey, err = g.Sign.Read(); err != nil {
+			if signKey, err = g.Sign.Read(o.Run); err != nil {
 				return nil, fmt.Errorf("git.sign: %w", err)
 			}
 		}
@@ -319,7 +320,7 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 		return "", err
 	}
 	defer os.RemoveAll(tmp)
-	r, err := j.request(tmp, ref)
+	r, err := j.request(tmp, ref, o.Run)
 	if err != nil {
 		return "", err
 	}
@@ -353,7 +354,7 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 }
 
 // request materializes the build inputs under tmp.
-func (j *job) request(tmp, ref string) (request, error) {
+func (j *job) request(tmp, ref string, run config.Runner) (request, error) {
 	r := request{Tag: ref, Secrets: map[string][]byte{}, Dockerfile: "Dockerfile"}
 	switch {
 	case j.managed != nil:
@@ -381,7 +382,7 @@ func (j *job) request(tmp, ref string) (request, error) {
 	}
 	if b := j.img.Build; b != nil {
 		for id, s := range b.Secrets {
-			v, err := s.From.Read()
+			v, err := s.From.Read(run)
 			if err != nil {
 				if s.From.Env != "" { // optional in a Dockerfile: "required=false"
 					continue

@@ -9,8 +9,6 @@ import (
 func TestRegistries(t *testing.T) {
 	t.Setenv("LB_TEST_PW", "pw")
 	t.Setenv("LB_TEST_NONE", "")
-	config.CommandRunner = func(string) (string, error) { return "cmdpw", nil }
-	defer func() { config.CommandRunner = nil }()
 	spec := &config.Spec{}
 	spec.Toolset.Registries = map[string]config.Registry{
 		"ok.example":      {Username: "u", Password: config.FromSource{From: config.Source{Env: "LB_TEST_PW"}}, Push: []string{"team/*"}},
@@ -19,7 +17,7 @@ func TestRegistries(t *testing.T) {
 	}
 	got := map[string]string{}
 	renew := map[string]bool{}
-	for _, r := range Registries(spec) {
+	for _, r := range Registries(spec, func(string) (string, error) { return "cmdpw", nil }) {
 		got[r.Host] = r.Password.Reveal()
 		renew[r.Host] = r.Renew != nil
 	}
@@ -32,7 +30,7 @@ func TestRegistries(t *testing.T) {
 }
 
 func TestNotStarted(t *testing.T) {
-	s := New("", &config.Spec{})
+	s := New("", &config.Spec{}, nil)
 	if s.CAPEM() != nil || s.ProxyURL() != "" {
 		t.Error("a service that is not started has no CA and no proxy URL")
 	}

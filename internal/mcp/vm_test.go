@@ -197,7 +197,7 @@ func gateway(t *testing.T, v *vmServer) string {
 }
 
 func sandboxVM(t *testing.T, ctx context.Context, name string, bin []byte, up *testup.Upstream, tlsCfg *ms.TLSConfig, ports string) *ms.Sandbox {
-	entries, err := secrets.Entries(map[string]config.Secret{"FAKE_TOKEN": {From: config.Source{Env: "LB_VMTEST_SECRET"}, SendTo: []string{testup.Allowed}}})
+	entries, err := secrets.Entries(map[string]config.Secret{"FAKE_TOKEN": {From: config.Source{Env: "LB_VMTEST_SECRET"}, SendTo: []string{testup.Allowed}}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

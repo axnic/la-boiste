@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -207,19 +206,13 @@ type Secret struct {
 	SendTo []string `json:"sendTo"`
 }
 
-// CommandRunner is the only place that runs a command of the configuration.
-// The CLI and the daemon set it (internal/approve): it runs a command only if
-// the user approved its exact string. Nil refuses every command.
-var CommandRunner func(cmd string) (string, error)
+// Runner runs a command of the configuration on the Host and returns its
+// output. internal/approve makes the only one: it runs a command only if the
+// user approved its exact string. Nil refuses every command.
+type Runner func(cmd string) (string, error)
 
-// RunShell runs a command in /bin/sh on the Host. Only internal/approve calls it.
-func RunShell(cmd string) (string, error) {
-	out, err := exec.Command("/bin/sh", "-c", cmd).Output()
-	return strings.TrimRight(string(out), "\r\n"), err
-}
-
-// Read returns the value of a source. A command goes through CommandRunner.
-func (s Source) Read() (string, error) {
+// Read returns the value of a source. A command goes through run.
+func (s Source) Read(run Runner) (string, error) {
 	switch {
 	case s.Env != "":
 		v, ok := os.LookupEnv(s.Env)
@@ -235,10 +228,10 @@ func (s Source) Read() (string, error) {
 		b, err := os.ReadFile(p)
 		return strings.TrimRight(string(b), "\r\n"), err
 	case s.Command != "":
-		if CommandRunner == nil {
+		if run == nil {
 			return "", fmt.Errorf("command not approved: %s", s.Command)
 		}
-		return CommandRunner(s.Command)
+		return run(s.Command)
 	}
 	return "", fmt.Errorf("empty source")
 }
@@ -256,9 +249,9 @@ func HostPath(p string) (string, error) {
 }
 
 // Read returns the literal, or reads the source.
-func (v Value) Read() (string, error) {
+func (v Value) Read(run Runner) (string, error) {
 	if v.From != nil {
-		return v.From.Read()
+		return v.From.Read(run)
 	}
 	return v.Literal, nil
 }

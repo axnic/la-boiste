@@ -435,7 +435,7 @@ func (e *environment) rebuildWith(only map[string]bool, newSandbox bool, why str
 	if err := e.resolveHostKeys(ctx, false); err != nil {
 		return err
 	}
-	approve.Install(e.dir)
+	e.run = approve.Runner(e.dir)
 	if err := e.rebuildImages(ctx, only); err != nil {
 		return err
 	}

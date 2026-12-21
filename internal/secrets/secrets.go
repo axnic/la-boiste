@@ -20,7 +20,7 @@ import (
 //
 // The placeholder is "LB_PH_<NAME>": the default one holds a "$", and a client
 // that encodes it as %24 breaks the substitution (experiment 05).
-func Entries(m map[string]config.Secret) ([]ms.SecretEntry, error) {
+func Entries(m map[string]config.Secret, run config.Runner) ([]ms.SecretEntry, error) {
 	names := make([]string, 0, len(m))
 	for n := range m {
 		names = append(names, n)
@@ -29,7 +29,7 @@ func Entries(m map[string]config.Secret) ([]ms.SecretEntry, error) {
 	var out []ms.SecretEntry
 	for _, n := range names {
 		s := m[n]
-		v, err := s.From.Read()
+		v, err := s.From.Read(run)
 		if err != nil {
 			return nil, fmt.Errorf("secret %s: %w", n, err)
 		}
@@ -43,10 +43,10 @@ func Entries(m map[string]config.Secret) ([]ms.SecretEntry, error) {
 
 // Env reads the values of "env" on the Host. They enter the MicroVM in clear,
 // by design.
-func Env(m map[string]config.Value) (map[string]string, error) {
+func Env(m map[string]config.Value, run config.Runner) (map[string]string, error) {
 	out := make(map[string]string, len(m))
 	for k, val := range m {
-		v, err := val.Read()
+		v, err := val.Read(run)
 		if err != nil {
 			return nil, fmt.Errorf("env %s: %w", k, err)
 		}

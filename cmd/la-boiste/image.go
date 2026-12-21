@@ -14,7 +14,9 @@ import (
 	"la-boiste/internal/ui"
 )
 
-func (e *environment) imageOptions() image.Options { return image.Options{ConfigFile: e.file} }
+func (e *environment) imageOptions() image.Options {
+	return image.Options{ConfigFile: e.file, Run: e.run}
+}
 
 // imgState is what a build must do for an image (see image.State).
 type imgState string
@@ -103,7 +105,7 @@ func (e *environment) build(args []string) error {
 	if err := e.resolveHostKeys(ctx, false); err != nil {
 		return err
 	}
-	approve.Install(e.dir)
+	e.run = approve.Runner(e.dir)
 
 	var built, skipped int
 	for _, t := range e.imageTargets() {

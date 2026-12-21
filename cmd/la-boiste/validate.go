@@ -150,7 +150,7 @@ func (e *environment) validate(cmd string, builds func() map[string]string, chan
 	if err := approve.Add(e.dir, ok); err != nil {
 		return err
 	}
-	approve.Install(e.dir)
+	e.run = approve.Runner(e.dir)
 	bld, err := e.buildItems(builds())
 	if err != nil {
 		return err

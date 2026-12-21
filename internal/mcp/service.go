@@ -27,6 +27,7 @@ const (
 type Service struct {
 	dir  state.Dir
 	spec *config.Spec
+	run  config.Runner
 	log  *slog.Logger
 
 	agg *Aggregator
@@ -36,8 +37,8 @@ type Service struct {
 
 // NewService returns the service of the environment. It has work to do only when the
 // toolset has MCP servers.
-func NewService(d state.Dir, spec *config.Spec) *Service {
-	return &Service{dir: d, spec: spec, log: slog.Default()}
+func NewService(d state.Dir, spec *config.Spec, run config.Runner) *Service {
+	return &Service{dir: d, spec: spec, run: run, log: slog.Default()}
 }
 
 // Needed reports whether the environment has MCP servers.
@@ -60,7 +61,7 @@ func (s *Service) Start(ctx context.Context) ([]daemon.Route, error) {
 		cfg := s.spec.Toolset.MCP.Servers[n]
 		// A MicroVM left by a dead daemon may still run: start from a clean one.
 		remove(ctx, vmName(s.spec.Name, n))
-		v := &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, log: s.log}
+		v := &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, run: s.run, log: s.log}
 		if cfg.Port != 0 {
 			p, err := freePort()
 			if err != nil {

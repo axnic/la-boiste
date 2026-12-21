@@ -59,7 +59,7 @@ func TestVMSigning(t *testing.T) {
 		Sign  *config.Value `json:"sign"`
 	}{Name: "T", Email: "t@example.org", Sign: &config.Value{From: &config.Source{File: filepath.Join(dir, "declared.pub")}}}}
 	sd := state.Dir(dir)
-	svc := sshagent.NewService(sd, spec)
+	svc := sshagent.NewService(sd, spec, nil)
 	if svc == nil {
 		t.Fatal("no service")
 	}

@@ -41,17 +41,16 @@ func TestRunner(t *testing.T) {
 	d := dir(t)
 	count := d.F("count")
 	cmd := "echo x >> " + count + "; echo secret-out"
-	Install(d)
-	t.Cleanup(func() { config.CommandRunner = nil })
+	run := Runner(d)
 	src := config.Source{Command: cmd}
-	if _, err := src.Read(); err == nil || !strings.Contains(err.Error(), "not approved") {
+	if _, err := src.Read(run); err == nil || !strings.Contains(err.Error(), "not approved") {
 		t.Fatalf("unapproved command ran or wrong error: %v", err)
 	}
 	if err := Add(d, []string{cmd}); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 3; i++ {
-		if v, err := src.Read(); err != nil || v != "secret-out" {
+		if v, err := src.Read(run); err != nil || v != "secret-out" {
 			t.Fatalf("read = %q, %v", v, err)
 		}
 	}
@@ -61,14 +60,7 @@ func TestRunner(t *testing.T) {
 	// A failing command: the error carries the command, never its output.
 	fail := "echo secret-out; exit 3"
 	Add(d, []string{fail}) //nolint:errcheck
-	if _, err := (config.Source{Command: fail}).Read(); err == nil || strings.Contains(err.Error(), "secret-out\n") {
+	if _, err := (config.Source{Command: fail}).Read(run); err == nil || strings.Contains(err.Error(), "secret-out\n") {
 		t.Errorf("err = %v", err)
-	}
-}
-
-func TestNoRunnerRefuses(t *testing.T) {
-	config.CommandRunner = nil
-	if _, err := (config.Source{Command: "echo hi"}).Read(); err == nil {
-		t.Error("a command ran with no runner")
 	}
 }

@@ -40,7 +40,7 @@ const maxLifetime = 183 * 24 * time.Hour
 // svcs are the services of the environment (registry proxy, SSH agent filter,
 // MCP aggregator); bin is the lbguest program. Their host sockets open before
 // the MicroVM is created, and they are provisioned each time it (re)starts.
-func Run(d state.Dir, spec *config.Spec, svcs []Service, bin []byte) error {
+func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, bin []byte) error {
 	if err := d.Lock(); err != nil {
 		return err
 	}
@@ -67,7 +67,7 @@ func Run(d state.Dir, spec *config.Spec, svcs []Service, bin []byte) error {
 	}
 
 	for {
-		sb, err := ensure(ctx, d, spec, routes)
+		sb, err := ensure(ctx, d, spec, run, routes)
 		if err == nil {
 			g := &Guest{SB: sb, Binary: bin}
 			if len(svcs) > 0 {
@@ -147,7 +147,7 @@ func running(ctx context.Context, name string) bool {
 }
 
 // ensure takes back the running MicroVM, starts a stopped one, or creates it.
-func ensure(ctx context.Context, d state.Dir, spec *config.Spec, routes []Route) (*ms.Sandbox, error) {
+func ensure(ctx context.Context, d state.Dir, spec *config.Spec, run config.Runner, routes []Route) (*ms.Sandbox, error) {
 	if sb, err := ms.GetSandbox(ctx, spec.Name); err == nil {
 		if st, _ := sb.Status(ctx); strings.EqualFold(string(st), "running") {
 			return sb, nil
@@ -158,7 +158,7 @@ func ensure(ctx context.Context, d state.Dir, spec *config.Spec, routes []Route)
 	} else if !ms.IsKind(err, ms.ErrSandboxNotFound) {
 		return nil, err
 	}
-	opts, err := options(d, spec, routes)
+	opts, err := options(d, spec, run, routes)
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +181,7 @@ type opts struct {
 
 // options maps the configuration to msb. Everything is denied but the declared
 // outbound rules.
-func options(d state.Dir, spec *config.Spec, routes []Route) (opts, error) {
+func options(d state.Dir, spec *config.Spec, run config.Runner, routes []Route) (opts, error) {
 	img := spec.Sandbox.Image.Ref
 	if img == "" { // a built image: the CLI wrote its msb reference
 		ref, err := state.ReadTrim(d.F(state.ImageRef))
@@ -228,7 +228,7 @@ func options(d state.Dir, spec *config.Spec, routes []Route) (opts, error) {
 	}
 	env := map[string]string{}
 	for k, val := range spec.Sandbox.Env {
-		v, err := val.Read()
+		v, err := val.Read(run)
 		if err != nil {
 			return opts{}, fmt.Errorf("env %s: %w", k, err)
 		}
@@ -243,7 +243,7 @@ func options(d state.Dir, spec *config.Spec, routes []Route) (opts, error) {
 	if len(env) > 0 {
 		o = append(o, ms.WithEnv(env))
 	}
-	if sec, err := secrets.Entries(spec.Sandbox.Secrets); err != nil { // mcp worker: msb secrets
+	if sec, err := secrets.Entries(spec.Sandbox.Secrets, run); err != nil { // mcp worker: msb secrets
 		return opts{}, err
 	} else if len(sec) > 0 {
 		o = append(o, ms.WithSecrets(sec...))
