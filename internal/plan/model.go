@@ -412,7 +412,7 @@ type Change struct {
 
 // Changes lists the changes of the plan since the last start (old; nil: none, so
 // everything is new). Commands and host keys are validated apart.
-func Changes(s, old *config.Spec, lk *lock.Lock, approved map[string]bool) []Change {
+func Changes(s, old *config.Spec, lk *lock.Lock) []Change {
 	by := map[string]*Change{}
 	var order []string
 	for _, e := range diff(s, old, lk, nil, "") {

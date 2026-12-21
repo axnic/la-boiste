@@ -74,9 +74,8 @@ func (e *environment) changeItems() ([]item, error) {
 	if err != nil {
 		return nil, err
 	}
-	approved, _ := approve.Load(e.dir)
 	var out []item
-	for _, c := range plan.Changes(e.spec, e.frozen(), lk, approved) {
+	for _, c := range plan.Changes(e.spec, e.frozen(), lk) {
 		n := map[byte]int{}
 		for _, l := range c.Lines {
 			n[l[0]]++
