@@ -16,7 +16,7 @@ const fileRecord = "config_file"
 
 // rebuild stops the environment, removes the sandbox, builds the images again
 // and starts with a new sandbox. The volumes stay.
-func (e *environment) rebuild(args []string) error {
+func (e *environment) rebuild(ctx context.Context, args []string) error {
 	if _, err := parseFlags("rebuild", takeAllows(args), 0, nil); err != nil {
 		return err
 	}
@@ -27,7 +27,7 @@ func (e *environment) rebuild(args []string) error {
 		return err
 	}
 	e.verb = "Rebuilding"
-	return e.rebuildWith(nil, true, "")
+	return e.rebuildWith(ctx, nil, true, "")
 }
 
 // staleImages lists the images whose inputs changed since their build, by
@@ -50,12 +50,11 @@ func (e *environment) staleImages() map[string]bool {
 // rebuildWith stops, removes the sandbox (when newSandbox), rebuilds the images
 // named in only (nil: all of them) and starts again. A MicroVM of an MCP server
 // is made again at each start, so a new image of a server needs no new sandbox.
-func (e *environment) rebuildWith(only map[string]bool, newSandbox bool, why string) error {
-	ctx := context.Background()
+func (e *environment) rebuildWith(ctx context.Context, only map[string]bool, newSandbox bool, why string) error {
 	e.head()
 	// The caller validated: a refusal must not leave the environment stopped.
 	if alive, _ := e.dir.Alive(); alive || daemon.Status(ctx, e.spec.Name) == "running" {
-		if err := e.stopSteps(); err != nil {
+		if err := e.stopSteps(ctx); err != nil {
 			return err
 		}
 	}
@@ -75,7 +74,7 @@ func (e *environment) rebuildWith(only map[string]bool, newSandbox bool, why str
 	if err := e.rebuildImages(ctx, only); err != nil {
 		return err
 	}
-	return e.startWith()
+	return e.startWith(ctx)
 }
 
 func (e *environment) rebuildImages(ctx context.Context, only map[string]bool) error {

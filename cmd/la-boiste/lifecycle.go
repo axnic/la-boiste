@@ -26,7 +26,7 @@ const readyWait = 180 // seconds
 // start approves the commands, resolves the host keys, builds the missing
 // images, freezes the configuration, makes the login key and the SSH
 // configuration, starts the daemon, and waits for it.
-func (e *environment) start(args []string) error {
+func (e *environment) start(ctx context.Context, args []string) error {
 	if _, err := parseFlags("start", takeAllows(args), 0, nil); err != nil {
 		return err
 	}
@@ -34,13 +34,13 @@ func (e *environment) start(args []string) error {
 		return err
 	}
 	e.verb = "Starting"
-	return e.apply()
+	return e.apply(ctx)
 }
 
 // apply makes start follow a changed configuration: an image whose inputs
 // changed is rebuilt, a stale sandbox is recreated, a changed daemon
 // configuration restarts the daemon.
-func (e *environment) apply() error {
+func (e *environment) apply(ctx context.Context) error {
 	if err := e.validate("start", func() map[string]string { return e.pendingBuilds(false) }, true); err != nil {
 		return err
 	}
@@ -48,24 +48,24 @@ func (e *environment) apply() error {
 	switch {
 	case stale[image.Sandbox]: // a new image of the sandbox: a new sandbox
 		e.verb = "Updating"
-		return e.rebuildWith(stale, true, "its image changed")
+		return e.rebuildWith(ctx, stale, true, "its image changed")
 	case len(stale) > 0: // only MCP servers: the sandbox stays
 		e.verb = "Updating"
-		return e.rebuildWith(stale, false, "")
-	case e.sandboxStale(daemon.Status(context.Background(), e.spec.Name)):
+		return e.rebuildWith(ctx, stale, false, "")
+	case e.sandboxStale(daemon.Status(ctx, e.spec.Name)):
 		e.verb = "Updating"
-		return e.rebuildWith(map[string]bool{}, true, "its configuration changed")
+		return e.rebuildWith(ctx, map[string]bool{}, true, "its configuration changed")
 	}
 	if e.configChanged(false) {
 		if alive, _ := e.dir.Alive(); alive {
 			e.verb = "Updating"
 			e.head()
-			if err := e.stopSteps(); err != nil {
+			if err := e.stopSteps(ctx); err != nil {
 				return err
 			}
 		}
 	}
-	return e.startWith()
+	return e.startWith(ctx)
 }
 
 // checkOwner refuses a second configuration file with the name of an
@@ -77,9 +77,8 @@ func (e *environment) checkOwner() error {
 	return nil
 }
 
-func (e *environment) startWith() error {
-	e.warnStale()
-	ctx := context.Background()
+func (e *environment) startWith(ctx context.Context) error {
+	e.warnStale(ctx)
 	if alive, _ := e.dir.Alive(); alive {
 		e.say(step(ui.Skip, "Sandbox", e.spec.Name, "Running", "already, up "+e.uptime()))
 		return nil
@@ -160,10 +159,10 @@ func runDaemon(d state.Dir) error {
 	return daemon.Run(d, spec, run, services(d, spec, run), guestbin.Binary)
 }
 
-func (e *environment) stop() error {
+func (e *environment) stop(ctx context.Context) error {
 	alive, pid := e.dir.Alive()
 	if !alive {
-		err := daemon.Stop(context.Background(), e.spec.Name)
+		err := daemon.Stop(ctx, e.spec.Name)
 		if k := daemon.Killed(); k != "" {
 			e.rep.Warn("killed after TERM timeout: " + k)
 		}
@@ -189,19 +188,19 @@ func (e *environment) stop() error {
 }
 
 // stopCmd is stop with its feedback.
-func (e *environment) stopCmd() error {
+func (e *environment) stopCmd(ctx context.Context) error {
 	alive, _ := e.dir.Alive()
-	if !alive && daemon.Status(context.Background(), e.spec.Name) != "running" {
+	if !alive && daemon.Status(ctx, e.spec.Name) != "running" {
 		e.rep.Step(step(ui.Skip, "Sandbox", e.spec.Name, "Stopped", "it was not running"))
 		return nil
 	}
-	return e.stopSteps()
+	return e.stopSteps(ctx)
 }
 
 // stopSteps stops the daemon and the sandbox, and tells it.
-func (e *environment) stopSteps() error {
+func (e *environment) stopSteps(ctx context.Context) error {
 	began := time.Now()
-	if err := e.stop(); err != nil {
+	if err := e.stop(ctx); err != nil {
 		return err
 	}
 	e.say(step(ui.Done, "Sandbox", e.spec.Name, "Stopped", took(began)))
@@ -209,8 +208,7 @@ func (e *environment) stopSteps() error {
 	return nil
 }
 
-func (e *environment) remove() error {
-	ctx := context.Background()
+func (e *environment) remove(ctx context.Context) error {
 	if alive, _ := e.dir.Alive(); alive {
 		return cliError(fmt.Sprintf("%s is running", e.spec.Name), e.spec.Name, fmt.Sprintf("run 'la-boiste stop %s' first", e.spec.Name))
 	}

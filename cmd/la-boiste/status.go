@@ -31,12 +31,12 @@ type statusDoc struct {
 	Stale   []staleItem         `json:"stale"`
 }
 
-func (e *environment) statusDoc() statusDoc {
+func (e *environment) statusDoc(ctx context.Context) statusDoc {
 	var s statusDoc
 	s.Name, s.File = e.spec.Name, e.file
 	s.Daemon.Running, s.Daemon.PID = e.dir.Alive()
 	s.Ready = e.dir.Exists(state.Ready)
-	s.Sandbox = daemon.Status(context.Background(), e.spec.Name)
+	s.Sandbox = daemon.Status(ctx, e.spec.Name)
 	s.Stale = []staleItem{}
 	if e.configChanged(false) {
 		s.Stale = append(s.Stale, staleItem{"configuration", "the file changed since start: run la-boiste start"})
@@ -66,13 +66,13 @@ func (e *environment) sandboxStale(status string) bool {
 }
 
 // warnStale tells, on stderr, that start keeps the old sandbox.
-func (e *environment) warnStale() {
-	if e.sandboxStale(daemon.Status(context.Background(), e.spec.Name)) {
+func (e *environment) warnStale(ctx context.Context) {
+	if e.sandboxStale(daemon.Status(ctx, e.spec.Name)) {
 		e.rep.Warn(staleMsg)
 	}
 }
 
-func (e *environment) status(args []string) error {
+func (e *environment) status(ctx context.Context, args []string) error {
 	var format string
 	if _, err := parseFlags("status", args, 0, func(fs *flag.FlagSet) { fs.StringVar(&format, "format", "human", "") }); err != nil {
 		return err
@@ -80,7 +80,7 @@ func (e *environment) status(args []string) error {
 	if err := oneOf("status", "format", format, "human", "json"); err != nil {
 		return err
 	}
-	s := e.statusDoc()
+	s := e.statusDoc(ctx)
 	if format == "json" {
 		return e.ui.JSON(s)
 	}

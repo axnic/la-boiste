@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -63,7 +64,7 @@ func TestStopStepsReports(t *testing.T) {
 	}
 	rep := &fakeReporter{}
 	e := &environment{spec: &config.Spec{Name: "x"}, dir: dir, rep: rep}
-	if err := e.stopSteps(); err != nil {
+	if err := e.stopSteps(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if len(rep.steps) != 2 || rep.steps[0].Kind != "Sandbox" || rep.steps[0].Verb != "Stopped" || rep.steps[1].Kind != "Daemon" || rep.steps[1].Sym != ui.Done {

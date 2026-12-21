@@ -21,7 +21,7 @@ type listItem struct {
 	dir     state.Dir
 }
 
-func list(u *ui.UI, args []string) error {
+func list(ctx context.Context, u *ui.UI, args []string) error {
 	var format string
 	var quiet bool
 	if _, err := parseFlags("list", args, 0, func(fs *flag.FlagSet) {
@@ -40,7 +40,7 @@ func list(u *ui.UI, args []string) error {
 		it.File, _ = state.ReadTrim(d.F(fileRecord))
 		it.Running, _ = d.Alive()
 		it.Ready = d.Exists(state.Ready)
-		it.Sandbox = daemon.Status(context.Background(), name)
+		it.Sandbox = daemon.Status(ctx, name)
 		switch {
 		case it.Running && it.Ready:
 			it.Status = "running"
@@ -53,7 +53,7 @@ func list(u *ui.UI, args []string) error {
 		}
 		it.Changes = -1
 		if env, err := byName(name, "status"); err == nil {
-			it.Changes = len(env.statusDoc().Stale)
+			it.Changes = len(env.statusDoc(ctx).Stale)
 		}
 		items = append(items, it)
 	}

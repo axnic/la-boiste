@@ -90,7 +90,7 @@ func (e *environment) buildOne(ctx context.Context, t imageTarget, reason string
 // build builds the missing and the stale images and starts nothing: the next
 // start uses them. The log of each build is a file of the state directory; the
 // end of it is shown when a build fails.
-func (e *environment) build(args []string) error {
+func (e *environment) build(ctx context.Context, args []string) error {
 	var all bool
 	if _, err := parseFlags("build", takeAllows(args), 0, func(fs *flag.FlagSet) { fs.BoolVar(&all, "all", false, "") }); err != nil {
 		return err
@@ -98,7 +98,6 @@ func (e *environment) build(args []string) error {
 	if err := e.checkOwner(); err != nil {
 		return err
 	}
-	ctx := context.Background()
 	e.imagesOnly = true // a build shows its images only, not the rest of the plan
 	e.verb = "Building"
 	if err := e.validate("build", func() map[string]string { return e.pendingBuilds(all) }, false); err != nil {

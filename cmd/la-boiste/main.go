@@ -6,14 +6,17 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"log/slog"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"la-boiste/internal/state"
 	"la-boiste/internal/ui"
@@ -67,18 +70,23 @@ func main() {
 			return
 		}
 	}
+	// Ctrl-C and TERM cancel the calls to the daemon. The first one gives the
+	// signals back, so that a second one stops what does not look at the context.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	context.AfterFunc(ctx, stop)
+	defer stop()
 	switch cmd {
 	case "list":
-		fail(u, list(u, args))
+		fail(u, list(ctx, u, args))
 		return
 	case "check":
 		fail(u, checkCmd(u, *file, args))
 		return
 	case "volume":
-		fail(u, volumeCmd(u, args))
+		fail(u, volumeCmd(ctx, u, args))
 		return
 	case "image":
-		fail(u, imageCmd(u, args))
+		fail(u, imageCmd(ctx, u, args))
 		return
 	}
 	name, args := takeName(cmd, args)
@@ -106,27 +114,27 @@ func main() {
 	case "plan":
 		fail(u, env.plan(args))
 	case "start":
-		fail(u, env.start(args))
+		fail(u, env.start(ctx, args))
 	case "stop":
 		_, err := parseFlags("stop", args, 0, nil)
 		fail(u, err)
-		fail(u, env.stopCmd())
+		fail(u, env.stopCmd(ctx))
 	case "status":
-		fail(u, env.status(args))
+		fail(u, env.status(ctx, args))
 	case "ssh":
 		fail(u, env.ssh(args))
 	case "build":
-		fail(u, env.build(args))
+		fail(u, env.build(ctx, args))
 	case "rebuild":
-		fail(u, env.rebuild(args))
+		fail(u, env.rebuild(ctx, args))
 	case "logs":
 		fail(u, env.logs(args))
 	case "remove":
 		_, err := parseFlags("remove", args, 0, nil)
 		fail(u, err)
-		fail(u, env.remove())
+		fail(u, env.remove(ctx))
 	case "lock":
-		fail(u, env.lock(args))
+		fail(u, env.lock(ctx, args))
 	case "connect":
 		fail(u, env.connect())
 	}

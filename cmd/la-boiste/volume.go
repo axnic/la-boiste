@@ -136,4 +136,6 @@ var volumeRes = resource[volItem]{
 	stopOnFail: true,
 }
 
-func volumeCmd(u *ui.UI, args []string) error { return volumeRes.run(context.Background(), u, args) }
+func volumeCmd(ctx context.Context, u *ui.UI, args []string) error {
+	return volumeRes.run(ctx, u, args)
+}

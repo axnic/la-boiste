@@ -40,7 +40,7 @@ func (e *environment) resolveHostKeys(ctx context.Context, all bool) error {
 	return lk.Save(path)
 }
 
-func (e *environment) lock(args []string) error {
+func (e *environment) lock(ctx context.Context, args []string) error {
 	var update bool
 	if _, err := parseFlags("lock", args, 0, func(fs *flag.FlagSet) { fs.BoolVar(&update, "update", false, "") }); err != nil {
 		return err
@@ -49,7 +49,7 @@ func (e *environment) lock(args []string) error {
 		e.ui.Info("no knownHosts in the file: nothing to resolve")
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	if err := e.resolveHostKeys(ctx, update); err != nil {
 		return err
