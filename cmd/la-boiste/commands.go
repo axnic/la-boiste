@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -505,12 +504,8 @@ func keys[V any](m map[string]V) []string {
 
 // frozen is the configuration of the last start (nil: never started).
 func (e *environment) frozen() *config.Spec {
-	b, err := os.ReadFile(e.dir.F(state.Frozen))
+	old, _, err := config.ReadFrozen(e.dir.F(state.Frozen))
 	if err != nil {
-		return nil
-	}
-	old := new(config.Spec)
-	if json.Unmarshal(b, old) != nil {
 		return nil
 	}
 	return old
