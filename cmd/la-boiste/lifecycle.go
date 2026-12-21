@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -108,7 +110,7 @@ func (e *environment) startWith() error {
 	if err := e.dir.WaitReady(readyWait); err != nil {
 		return err
 	}
-	for _, v := range keys(e.volumeSet(ctx)) {
+	for _, v := range slices.Sorted(maps.Keys(e.volumeSet(ctx))) {
 		if !before[v] {
 			e.say(step(ui.Done, "Volume", v, "Created", ""))
 		}
@@ -213,7 +215,7 @@ func (e *environment) remove() error {
 	if alive, _ := e.dir.Alive(); alive {
 		return &ui.Error{Msg: fmt.Sprintf("%s is running", e.spec.Name), Word: e.spec.Name, Tip: fmt.Sprintf("run 'la-boiste stop %s' first", e.spec.Name), Code: 1}
 	}
-	vols := keys(e.volumeSet(ctx))
+	vols := slices.Sorted(maps.Keys(e.volumeSet(ctx)))
 	var steps []ui.Step
 	if daemon.Status(ctx, e.spec.Name) != "absent" {
 		if err := daemon.Remove(ctx, e.spec.Name); err != nil {

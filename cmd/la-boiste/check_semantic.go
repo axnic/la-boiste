@@ -2,9 +2,11 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"la-boiste/internal/approve"
@@ -77,7 +79,7 @@ func checkVolumes(s *config.Spec, h hostPaths) *row {
 	vr := &row{name: "Volumes", sym: ui.Done}
 	mounted := map[string]bool{}
 	mounts := func(who string, w config.Workload) {
-		for _, p := range keys(w.Mounts) {
+		for _, p := range slices.Sorted(maps.Keys(w.Mounts)) {
 			m := w.Mounts[p]
 			if m.Kind == "file" {
 				if !h.exists(m.Path) {
@@ -89,7 +91,7 @@ func checkVolumes(s *config.Spec, h hostPaths) *row {
 		}
 	}
 	mounts("sandbox", s.Sandbox.Workload)
-	for _, n := range keys(s.Toolset.MCP.Servers) {
+	for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
 		mounts("mcp "+n, s.Toolset.MCP.Servers[n].Workload)
 	}
 	vr.detail = fmt.Sprintf("%d declared, %d mounted", len(s.Volumes), len(mounted))
@@ -104,7 +106,7 @@ func checkNetwork(s *config.Spec) *row {
 			local++
 		}
 	}
-	for _, n := range keys(s.Toolset.MCP.Servers) {
+	for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
 		rules += len(s.AllowMCP(n))
 	}
 	nr.detail = fmt.Sprintf("%d rules, none opens the local network", rules)
@@ -132,12 +134,12 @@ func checkSecrets(s *config.Spec, h hostPaths) *row {
 		}
 	}
 	work := func(who string, w config.Workload, allow []string) {
-		for _, n := range keys(w.Env) {
+		for _, n := range slices.Sorted(maps.Keys(w.Env)) {
 			if f := w.Env[n].From; f != nil {
 				src([]string{who, "env"}, fmt.Sprintf("%q", n)+" = { from", *f)
 			}
 		}
-		for _, n := range keys(w.Secrets) {
+		for _, n := range slices.Sorted(maps.Keys(w.Secrets)) {
 			sec := w.Secrets[n]
 			src([]string{who, "secrets", fmt.Sprintf("%q = {", n)}, "from", sec.From)
 			for _, host := range sec.SendTo {
@@ -148,10 +150,10 @@ func checkSecrets(s *config.Spec, h hostPaths) *row {
 		}
 	}
 	work("sandbox", s.Sandbox.Workload, s.Allow())
-	for _, n := range keys(s.Toolset.MCP.Servers) {
+	for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
 		work("mcp "+n, s.Toolset.MCP.Servers[n].Workload, s.AllowMCP(n))
 	}
-	for _, host := range keys(s.Toolset.Registries) {
+	for _, host := range slices.Sorted(maps.Keys(s.Toolset.Registries)) {
 		src([]string{"registries", fmt.Sprintf("%q = {", host)}, "password_from", s.Toolset.Registries[host].Password.From)
 	}
 	sr.detail = "none"
@@ -198,7 +200,7 @@ func checkImages(s *config.Spec, h hostPaths) *row {
 			desc = append(desc, who+": managed"+harness)
 		}
 		if i.Build != nil {
-			for _, n := range keys(i.Build.Secrets) {
+			for _, n := range slices.Sorted(maps.Keys(i.Build.Secrets)) {
 				if f := i.Build.Secrets[n].From; f.File != "" && !h.exists(f.File) {
 					ir.fail([]string{who, "image", "build secrets"}, fmt.Sprintf("%q = file %q", n, f.File), "the file does not exist", h.ex(f.File))
 				}
@@ -209,7 +211,7 @@ func checkImages(s *config.Spec, h hostPaths) *row {
 		}
 	}
 	img("sandbox", s.Sandbox.Image)
-	for _, n := range keys(s.Toolset.MCP.Servers) {
+	for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
 		img("mcp "+n, s.Toolset.MCP.Servers[n].Image)
 	}
 	ir.detail = strings.Join(desc, ", ")

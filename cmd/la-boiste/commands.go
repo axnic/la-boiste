@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"sort"
 	"strings"
 
 	"golang.org/x/term"
@@ -53,12 +52,3 @@ func oneOf(name, flagName, v string, allowed ...string) error {
 }
 
 func isTerminal() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
-
-func keys[V any](m map[string]V) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
-}

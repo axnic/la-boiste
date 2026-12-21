@@ -4,7 +4,9 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -186,7 +188,7 @@ type imageTarget struct {
 
 func (e *environment) imageTargets() []imageTarget {
 	out := []imageTarget{{image.Sandbox, e.spec.Sandbox.Image}}
-	for _, n := range keys(e.spec.Toolset.MCP.Servers) {
+	for _, n := range slices.Sorted(maps.Keys(e.spec.Toolset.MCP.Servers)) {
 		out = append(out, imageTarget{"mcp-" + n, e.spec.Toolset.MCP.Servers[n].Image})
 	}
 	return out

@@ -4,7 +4,9 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 
 	"la-boiste/internal/daemon"
@@ -50,7 +52,7 @@ func (e *environment) statusDoc() statusDoc {
 		s.Images["mcp-"+n], _ = e.buildState("mcp-"+n, srv.Image)
 	}
 	imgs := e.staleImages()
-	for _, n := range keys(imgs) {
+	for _, n := range slices.Sorted(maps.Keys(imgs)) {
 		s.Stale = append(s.Stale, staleItem{"image " + n, "its inputs changed: la-boiste start rebuilds it"})
 	}
 	return s
@@ -112,7 +114,7 @@ func (e *environment) status(args []string) error {
 		}
 	}
 	steps = append(steps, sbx)
-	for _, n := range keys(s.Images) {
+	for _, n := range slices.Sorted(maps.Keys(s.Images)) {
 		sy, v, d := ui.Done, "up to date", image.Built(e.dir, n)
 		if len(d) > 12 {
 			d = d[:12]
