@@ -54,23 +54,6 @@ func oneOf(name, flagName, v string, allowed ...string) error {
 
 func isTerminal() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
 
-// opensHTTPS reports whether a rule lets the host be reached on port 443/tcp.
-func opensHTTPS(rules []string, host string) bool {
-	for _, r := range rules {
-		if strings.HasSuffix(r, "/udp") {
-			continue
-		}
-		t, port, hasPort := strings.Cut(r, ":")
-		if hasPort && port != "443" {
-			continue
-		}
-		if t == host || strings.HasPrefix(t, "*.") && strings.HasSuffix(host, t[1:]) {
-			return true
-		}
-	}
-	return false
-}
-
 func keys[V any](m map[string]V) []string {
 	out := make([]string, 0, len(m))
 	for k := range m {
