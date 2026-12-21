@@ -26,7 +26,7 @@ type Options struct {
 // change: start rebuilds it.
 func Render(w io.Writer, s, old *config.Spec, lk *lock.Lock, approved map[string]bool, o Options) {
 	r := &renderer{w: w, o: o, pen: ui.Pen(o.Color), approved: approved}
-	all := diff(s, old, lk, approved, o.Hashes, o.Dir)
+	all := diff(s, old, lk, o.Hashes, o.Dir)
 	if o.Images {
 		var keep []entry
 		for _, e := range all {
