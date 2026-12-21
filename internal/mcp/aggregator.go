@@ -9,6 +9,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -111,7 +112,14 @@ type Aggregator struct {
 }
 
 // NewAggregator makes an aggregator.
-func NewAggregator(opt Options, servers ...*Server) *Aggregator {
+// It rejects a server name with "_": the name of a tool or a prompt is
+// "<server>_<name>" and serverOfTool cuts it at the first "_".
+func NewAggregator(opt Options, servers ...*Server) (*Aggregator, error) {
+	for _, s := range servers {
+		if strings.Contains(s.Name, "_") {
+			return nil, fmt.Errorf("mcp server name %q: \"_\" is not allowed (it separates the server from the tool name)", s.Name)
+		}
+	}
 	opt.defaults()
 	a := &Aggregator{opt: opt, log: opt.Log.With("service", "mcp"), by: map[string]*Server{}, fronts: map[*front]struct{}{}, shared: map[string]*bsess{},
 		procs: map[string]*httpProc{}, held: map[string]bool{}, ptoks: map[string]ptok{}, subs: map[string]int{}}
@@ -120,7 +128,7 @@ func NewAggregator(opt Options, servers ...*Server) *Aggregator {
 		a.servers = append(a.servers, s)
 		a.by[s.Name] = s
 	}
-	return a
+	return a, nil
 }
 
 // Serve serves MCP on ln and starts the shared servers and the HTTP processes.

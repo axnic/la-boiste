@@ -132,7 +132,10 @@ func newRig(t *testing.T, opt Options, servers ...*Server) *rig {
 	if opt.Backoff[0] == 0 {
 		opt.Backoff = [2]time.Duration{100 * time.Millisecond, 400 * time.Millisecond}
 	}
-	a := NewAggregator(opt, servers...)
+	a, err := NewAggregator(opt, servers...)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -360,14 +363,14 @@ func TestPerClientSessions(t *testing.T) {
 	waitFor(t, "1 backend session", func() bool { return r.agg.BackendCount() == 1 })
 }
 
-// Known bug: serverOfTool cuts a tool or prompt name at the first "_", so the
-// tool my_srv_echo of the server my_srv resolves to the server "my". The call
-// then misses the "server is not available" check, and a prompt completion
-// finds no server. The configuration cannot reach it today: #Name in
-// config/schema.cue forbids "_" in server names; only the Go API can.
-func TestServerOfToolUnderscore(t *testing.T) {
-	t.Skip("known bug: serverOfTool splits on the first \"_\"; a server name with \"_\" resolves wrong")
-	if s := serverOfTool("my_srv_echo"); s != "my_srv" {
-		t.Errorf("server of my_srv_echo: %q, want my_srv", s)
+// serverOfTool cuts a tool or prompt name at the first "_", so a server name
+// with "_" would resolve wrong: NewAggregator rejects it. The configuration
+// cannot reach it anyway: #Name in config/schema.cue forbids "_".
+func TestNewAggregatorRejectsUnderscore(t *testing.T) {
+	if _, err := NewAggregator(Options{}, &Server{Name: "my_srv"}); err == nil || !strings.Contains(err.Error(), "my_srv") {
+		t.Errorf("error for a server named my_srv: %v", err)
+	}
+	if _, err := NewAggregator(Options{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}, &Server{Name: "my-srv"}); err != nil {
+		t.Errorf("my-srv: %v", err)
 	}
 }

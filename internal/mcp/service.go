@@ -81,7 +81,12 @@ func (s *Service) Start(ctx context.Context) ([]daemon.Route, error) {
 		return nil, err
 	}
 	s.ln = ln
-	s.agg = NewAggregator(Options{Log: s.log}, servers...)
+	agg, err := NewAggregator(Options{Log: s.log}, servers...)
+	if err != nil {
+		ln.Close()
+		return nil, err
+	}
+	s.agg = agg
 	s.agg.Serve(ln)
 	return []daemon.Route{{HostSocket: s.dir.F(socketFile), Port: VsockPort}}, nil
 }

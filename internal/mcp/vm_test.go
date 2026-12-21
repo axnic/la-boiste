@@ -85,9 +85,12 @@ func TestVM(t *testing.T) {
 	gw := gateway(t, fs)
 	up.SetOther(gw)
 
-	a := NewAggregator(Options{Log: slog.New(slog.NewTextHandler(os.Stderr, nil))},
+	a, err := NewAggregator(Options{Log: slog.New(slog.NewTextHandler(os.Stderr, nil))},
 		&Server{Name: "fh", Mode: Shared, Runner: fh, Endpoint: fh.endpoint()},
 		&Server{Name: "fs", Mode: PerClient, Runner: fs}, &Server{Name: "fx", Mode: PerClient, Runner: fx})
+	if err != nil {
+		t.Fatal(err)
+	}
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")
 	a.Serve(ln)
 	defer a.Close()
