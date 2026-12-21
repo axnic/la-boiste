@@ -276,3 +276,16 @@ func TestNoPullListIsOpen(t *testing.T) {
 		t.Errorf("CONNECT without a pull list: %q, want a tunnel (200)", got)
 	}
 }
+
+// Port is the TCP port of the proxy on the host.
+func (p *Proxy) Port() int {
+	if a, ok := p.ln.Addr().(*net.TCPAddr); ok {
+		return a.Port
+	}
+	return 0
+}
+
+// URL is the HTTPS_PROXY value for a VM that reaches the host at gw.
+func (p *Proxy) URL(gw string) Secret {
+	return Secret(fmt.Sprintf("http://%s:%s@%s", ProxyUser, p.token.Reveal(), net.JoinHostPort(gw, fmt.Sprint(p.Port()))))
+}

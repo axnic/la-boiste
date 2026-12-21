@@ -46,9 +46,8 @@ type Registry struct {
 // Config describes one proxy.
 type Config struct {
 	Registries []Registry
-	Addr       string       // default 127.0.0.1:0
 	Logger     *slog.Logger // default: slog.Default()
-	// Listener, when set, replaces Addr (the daemon of 04 gives a Unix socket).
+	// Listener, when set, is where the proxy serves. Default: 127.0.0.1:0.
 	Listener net.Listener
 	// StateDir, when set, keeps the CA and the token in files (mode 0600), so
 	// that a restarted proxy keeps what the VM already has.
@@ -97,9 +96,6 @@ func Start(c Config) (*Proxy, error) { return start(c) }
 type option func(*Proxy)
 
 func start(c Config, opts ...option) (*Proxy, error) {
-	if c.Addr == "" {
-		c.Addr = "127.0.0.1:0"
-	}
 	if c.Logger == nil {
 		c.Logger = slog.Default()
 	}
@@ -139,7 +135,7 @@ func start(c Config, opts ...option) (*Proxy, error) {
 		return nil, err
 	}
 	if p.ln = c.Listener; p.ln == nil {
-		if p.ln, err = net.Listen("tcp", c.Addr); err != nil {
+		if p.ln, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 			return nil, err
 		}
 	}
@@ -167,24 +163,11 @@ func upstreamURL(raw string) string {
 	return raw
 }
 
-// Port is the TCP port of the proxy on the host.
-func (p *Proxy) Port() int {
-	if a, ok := p.ln.Addr().(*net.TCPAddr); ok {
-		return a.Port
-	}
-	return 0
-}
-
 // Token is the proxy token of the VM.
 func (p *Proxy) Token() Secret { return p.token }
 
 // CAPEM is the CA certificate that the VM must trust (no private key).
 func (p *Proxy) CAPEM() []byte { return p.ca.pem }
-
-// URL is the HTTPS_PROXY value for a VM that reaches the host at gw.
-func (p *Proxy) URL(gw string) Secret {
-	return Secret(fmt.Sprintf("http://%s:%s@%s", ProxyUser, p.token.Reveal(), net.JoinHostPort(gw, fmt.Sprint(p.Port()))))
-}
 
 // Close stops the proxy and every connection.
 func (p *Proxy) Close() {
