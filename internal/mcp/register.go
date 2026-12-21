@@ -3,8 +3,6 @@ package mcp
 import (
 	"context"
 	"time"
-
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // --- items on the front servers.
@@ -109,81 +107,53 @@ func (b *bsess) registerInto(f *front) {
 	init := cs.InitializeResult()
 	r := &regNames{}
 	if init.Capabilities.Tools != nil {
-		for cursor := "-"; cursor != ""; {
-			if cursor == "-" {
-				cursor = ""
-			}
-			c, cancel := context.WithTimeout(ctx, 20*time.Second)
-			out, err := cs.ListTools(c, &mcp.ListToolsParams{Cursor: cursor})
-			cancel()
+		c, cancel := context.WithTimeout(ctx, 20*time.Second)
+		for t, err := range cs.Tools(c, nil) {
 			if err != nil {
 				b.a.logf("list tools %s: %v", b.label(), err)
 				break
 			}
-			for _, t := range out.Tools {
-				nt := *t
-				nt.Name = name + "_" + t.Name
-				f.srv.AddTool(&nt, b.forwardTool(f, t.Name))
-				r.tools = append(r.tools, nt.Name)
-			}
-			cursor = out.NextCursor
+			nt := *t
+			nt.Name = name + "_" + t.Name
+			f.srv.AddTool(&nt, b.forwardTool(f, t.Name))
+			r.tools = append(r.tools, nt.Name)
 		}
+		cancel()
 	}
 	if init.Capabilities.Prompts != nil {
-		for cursor := "-"; cursor != ""; {
-			if cursor == "-" {
-				cursor = ""
-			}
-			c, cancel := context.WithTimeout(ctx, 20*time.Second)
-			out, err := cs.ListPrompts(c, &mcp.ListPromptsParams{Cursor: cursor})
-			cancel()
+		c, cancel := context.WithTimeout(ctx, 20*time.Second)
+		for p, err := range cs.Prompts(c, nil) {
 			if err != nil {
 				b.a.logf("list prompts %s: %v", b.label(), err)
 				break
 			}
-			for _, p := range out.Prompts {
-				np := *p
-				np.Name = name + "_" + p.Name
-				f.srv.AddPrompt(&np, b.forwardPrompt(p.Name))
-				r.prompts = append(r.prompts, np.Name)
-			}
-			cursor = out.NextCursor
+			np := *p
+			np.Name = name + "_" + p.Name
+			f.srv.AddPrompt(&np, b.forwardPrompt(p.Name))
+			r.prompts = append(r.prompts, np.Name)
 		}
+		cancel()
 	}
 	if init.Capabilities.Resources != nil {
-		for cursor := "-"; cursor != ""; {
-			if cursor == "-" {
-				cursor = ""
-			}
-			out, err := cs.ListResources(ctx, &mcp.ListResourcesParams{Cursor: cursor})
+		for x, err := range cs.Resources(ctx, nil) {
 			if err != nil {
 				b.a.logf("list resources %s: %v", b.label(), err)
 				break
 			}
-			for _, x := range out.Resources {
-				nr := *x
-				nr.URI = prefixOf(name) + x.URI
-				f.srv.AddResource(&nr, b.read())
-				r.resources = append(r.resources, nr.URI)
-			}
-			cursor = out.NextCursor
+			nr := *x
+			nr.URI = prefixOf(name) + x.URI
+			f.srv.AddResource(&nr, b.read())
+			r.resources = append(r.resources, nr.URI)
 		}
-		for cursor := "-"; cursor != ""; {
-			if cursor == "-" {
-				cursor = ""
-			}
-			out, err := cs.ListResourceTemplates(ctx, &mcp.ListResourceTemplatesParams{Cursor: cursor})
+		for x, err := range cs.ResourceTemplates(ctx, nil) {
 			if err != nil {
 				b.a.logf("list templates %s: %v", b.label(), err)
 				break
 			}
-			for _, x := range out.ResourceTemplates {
-				nt := *x
-				nt.URITemplate = prefixOf(name) + x.URITemplate
-				f.srv.AddResourceTemplate(&nt, b.read())
-				r.templates = append(r.templates, nt.URITemplate)
-			}
-			cursor = out.NextCursor
+			nt := *x
+			nt.URITemplate = prefixOf(name) + x.URITemplate
+			f.srv.AddResourceTemplate(&nt, b.read())
+			r.templates = append(r.templates, nt.URITemplate)
 		}
 	}
 	b.mu.Lock()
