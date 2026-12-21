@@ -37,15 +37,6 @@ type Upstream struct {
 	writes   []string // "METHOD path?query" of every request that is not a read
 	bearer   bool
 	tokens   map[string]issued // token -> grant
-	scopes   []string          // every scope asked to the token server
-	hook     func(*http.Request)
-}
-
-// SetHook runs f on every request, before the credential check.
-func (u *Upstream) SetHook(f func(*http.Request)) {
-	u.mu.Lock()
-	u.hook = f
-	u.mu.Unlock()
 }
 
 type issued struct {
@@ -78,11 +69,7 @@ func start(user string, pass func() string, bearer bool) *Upstream {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			u.writes = append(u.writes, r.Method+" "+r.URL.RequestURI())
 		}
-		hook := u.hook
 		u.mu.Unlock()
-		if hook != nil {
-			hook(r)
-		}
 		if u.bearer {
 			if u.serveToken(w, r) {
 				return
@@ -122,7 +109,6 @@ func (u *Upstream) serveToken(w http.ResponseWriter, r *http.Request) bool {
 		rand.Read(b) //nolint:errcheck
 		tok := "lbtok-" + hex.EncodeToString(b)
 		u.tokens[tok] = issued{u.pass(), r.URL.Query()["scope"]}
-		u.scopes = append(u.scopes, r.URL.Query()["scope"]...)
 		fmt.Fprintf(w, `{"token":%q}`, tok)
 		return true
 	}
@@ -156,16 +142,6 @@ func (u *Upstream) Writes() []string {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	return append([]string(nil), u.writes...)
-}
-
-// Tokens returns the tokens given and the scopes asked (bearer mode).
-func (u *Upstream) Tokens() (tokens, scopes []string) {
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	for t := range u.tokens {
-		tokens = append(tokens, t)
-	}
-	return tokens, append([]string(nil), u.scopes...)
 }
 
 // URL is the base URL, for example http://127.0.0.1:41234.
