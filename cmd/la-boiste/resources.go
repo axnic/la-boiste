@@ -2,19 +2,10 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"fmt"
-	"io/fs"
-	"path/filepath"
-	"regexp"
 	"strings"
 
-	ms "github.com/superradcompany/microsandbox/sdk/go"
-
-	"la-boiste/internal/config"
-	"la-boiste/internal/image"
-	"la-boiste/internal/state"
 	"la-boiste/internal/ui"
 )
 
@@ -37,361 +28,165 @@ func subcommand(parent string, args []string, subs map[string]string) (string, [
 
 var subs = map[string]string{"ls": "ls", "list": "ls", "rm": "rm", "remove": "rm", "prune": "prune"}
 
-// envDeclares gives, by environment, the volumes of its last start.
-func envDeclares() map[string]map[string]bool {
-	out := map[string]map[string]bool{}
-	for _, n := range environmentNames() {
-		d, _ := state.Open(n)
-		out[n] = map[string]bool{}
-		if spec, _, err := config.ReadFrozen(d.F(state.Frozen)); err == nil {
-			for v := range spec.Volumes {
-				out[n][v] = true
-			}
-		}
-	}
-	return out
+// resource is the ls, rm and prune commands of one kind of thing on the Host.
+type resource[T any] struct {
+	kind  string // "volume" or "image": the word of the messages and of the steps (capitalized)
+	items func(ctx context.Context) ([]T, error)
+	name  func(T) string // what ls -q prints, and what rm names
+
+	head    [][2]string // the header of the table of ls
+	row     func(T) [][2]string
+	prune   func(T) bool // what prune removes
+	nothing string       // what prune says when there is nothing to remove
+
+	// rm: the names are normalized, matched against the items, and an unknown one is refused.
+	normalize func(string) string // nil: as given
+	match     func(it T, name string) bool
+	noName    ui.Error // refused when rm has no name
+	unknown   string   // the message of an unknown name, with %s for the name
+
+	guard   func(todo []T) error // refuses a removal that must not happen now; nil: none
+	confirm bool                 // -y, or a question in a terminal
+	remove  func(ctx context.Context, it T) (size int64, note string, err error)
+	// stopOnFail ends at the first failure, with no total; otherwise the others
+	// are removed and the failure comes at the end.
+	stopOnFail bool
 }
 
-// --- volume ---------------------------------------------------------------------
-
-type volItem struct {
-	Name   string `json:"name"`
-	Env    string `json:"environment"`
-	Volume string `json:"volume"`
-	Kind   string `json:"kind"`
-	Status string `json:"status"` // in use, undeclared (the file no longer declares it) or orphan (its environment is gone)
-	vol    *ms.Volume
+func (r resource[T]) run(ctx context.Context, u *ui.UI, args []string) error {
+	sub, rest, err := subcommand(r.kind, args, subs)
+	if err != nil {
+		return err
+	}
+	items, err := r.items(ctx)
+	if err != nil {
+		return err
+	}
+	if sub == "ls" {
+		return r.list(u, rest, items)
+	}
+	return r.rm(ctx, u, sub, rest, items)
 }
 
-// volumeBytes is the space a volume takes on the Host: msb says it for a disk,
-// and for a folder it is the sum of its files.
-func volumeBytes(ctx context.Context, v *ms.Volume) int64 {
-	if info, err := v.Info(ctx); err == nil && info.UsedBytes != nil {
-		return int64(*info.UsedBytes)
+func (r resource[T]) list(u *ui.UI, args []string, items []T) error {
+	var format string
+	var quiet bool
+	if _, err := parseFlags(r.kind+" ls", args, 0, func(fs *flag.FlagSet) {
+		fs.StringVar(&format, "format", "human", "")
+		fs.BoolVar(&quiet, "q", false, "")
+	}); err != nil {
+		return err
 	}
-	var n int64
-	filepath.WalkDir(v.Path(), func(_ string, d fs.DirEntry, err error) error { //nolint:errcheck // a file that vanishes counts for nothing
-		if err == nil && !d.IsDir() {
-			if fi, err := d.Info(); err == nil {
-				n += fi.Size()
-			}
+	if err := oneOf(r.kind+" ls", "format", format, "human", "json"); err != nil {
+		return err
+	}
+	switch {
+	case quiet:
+		for _, it := range items {
+			fmt.Fprintln(u.Out, r.name(it))
 		}
-		return nil
+	case format == "json":
+		if items == nil {
+			items = []T{}
+		}
+		return u.JSON(items)
+	default:
+		rows := [][][2]string{r.head}
+		for _, it := range items {
+			rows = append(rows, r.row(it))
+		}
+		u.Table(rows)
+	}
+	return nil
+}
+
+func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, args []string, items []T) error {
+	var yes bool
+	names, err := parseFlags(r.kind+" "+sub, args, 1<<10, func(fs *flag.FlagSet) {
+		if r.confirm {
+			fs.BoolVar(&yes, "y", false, "")
+		}
 	})
-	return n
-}
-
-func volumeItems(ctx context.Context) ([]volItem, error) {
-	all, err := ms.ListVolumes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	decl := envDeclares()
-	var out []volItem
-	for _, v := range all {
-		env, vol, ok := strings.Cut(v.Name(), "_")
-		if !ok {
-			continue // not a volume of la-boiste
-		}
-		it := volItem{Name: v.Name(), Env: env, Volume: vol, Kind: string(v.Kind()), vol: v}
-		switch d, exists := decl[env]; {
-		case !exists:
-			it.Status = "orphan"
-		case !d[vol]:
-			it.Status = "undeclared"
-		default:
-			it.Status = "in use"
-		}
-		out = append(out, it)
-	}
-	return out, nil
-}
-
-func volumeCmd(u *ui.UI, args []string) error {
-	sub, rest, err := subcommand("volume", args, subs)
 	if err != nil {
 		return err
 	}
-	ctx := context.Background()
-	items, err := volumeItems(ctx)
-	if err != nil {
-		return err
-	}
-	switch sub {
-	case "ls":
-		var format string
-		var quiet bool
-		if _, err := parseFlags("volume ls", rest, 0, func(fs *flag.FlagSet) {
-			fs.StringVar(&format, "format", "human", "")
-			fs.BoolVar(&quiet, "q", false, "")
-		}); err != nil {
-			return err
-		}
-		if err := oneOf("volume ls", "format", format, "human", "json"); err != nil {
-			return err
-		}
-		switch {
-		case quiet:
-			for _, it := range items {
-				fmt.Fprintln(u.Out, it.Name)
+	kind := strings.ToUpper(r.kind[:1]) + r.kind[1:]
+	var todo []T
+	if sub == "prune" {
+		for _, it := range items {
+			if r.prune(it) {
+				todo = append(todo, it)
 			}
-		case format == "json":
-			if items == nil {
-				items = []volItem{}
-			}
-			return u.JSON(items)
-		default:
-			rows := [][][2]string{{{"VOLUME", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"STATUS", "1"}}}
-			for _, it := range items {
-				code := map[string]string{"in use": "32", "undeclared": "33", "orphan": "33"}[it.Status]
-				rows = append(rows, [][2]string{{it.Name, ""}, {it.Env, ""}, {it.Kind, ""}, {it.Status, code}})
-			}
-			u.Table(rows)
 		}
-		return nil
-	case "rm", "prune":
-		var yes bool
-		names, err := parseFlags("volume "+sub, rest, 1<<10, func(fs *flag.FlagSet) { fs.BoolVar(&yes, "y", false, "") })
-		if err != nil {
-			return err
+		if len(todo) == 0 {
+			u.Steps(step(ui.Skip, kind, "", "Clean", r.nothing))
+			return nil
 		}
-		var todo []volItem
-		if sub == "prune" {
+	} else {
+		if len(names) == 0 {
+			e := r.noName
+			return &e
+		}
+		for _, n := range names {
+			if r.normalize != nil {
+				n = r.normalize(n)
+			}
+			found := false
 			for _, it := range items {
-				if it.Status != "in use" {
-					todo = append(todo, it)
+				if r.match(it, n) {
+					todo, found = append(todo, it), true
 				}
 			}
-			if len(todo) == 0 {
-				u.Steps(step(ui.Skip, "Volume", "", "Clean", "nothing to prune: every volume is declared by an environment"))
-				return nil
-			}
-		} else {
-			if len(names) == 0 {
-				return &ui.Error{Msg: "a volume name is required", Tip: "la-boiste volume ls shows them", Usage: "la-boiste volume rm <NAME>... [OPTIONS]", Code: 2}
-			}
-			for _, n := range names {
-				n = strings.Replace(n, "/", "_", 1)
-				found := false
+			if !found {
+				var all []string
 				for _, it := range items {
-					if it.Name == n {
-						todo, found = append(todo, it), true
-					}
+					all = append(all, r.name(it))
 				}
-				if !found {
-					var all []string
-					for _, it := range items {
-						all = append(all, it.Name)
-					}
-					tip := similarTip("volume", n, all)
-					if tip == "" {
-						tip = "la-boiste volume ls shows them"
-					}
-					return &ui.Error{Msg: fmt.Sprintf("no volume named '%s'", n), Word: n, Tip: tip, Code: 1}
+				tip := similarTip(r.kind, n, all)
+				if tip == "" {
+					tip = "la-boiste " + r.kind + " ls shows them"
 				}
+				return &ui.Error{Msg: fmt.Sprintf(r.unknown, n), Word: n, Tip: tip, Code: 1}
 			}
 		}
-		for _, it := range todo { // a running environment uses its volumes
-			if d, _ := state.Open(it.Env); d != "" {
-				if alive, _ := d.Alive(); alive {
-					return &ui.Error{Msg: fmt.Sprintf("the volume '%s' belongs to %s, which is running", it.Name, it.Env), Word: it.Name, Tip: fmt.Sprintf("run 'la-boiste stop %s' first", it.Env), Code: 1}
-				}
-			}
+	}
+	if r.guard != nil {
+		if err := r.guard(todo); err != nil {
+			return err
 		}
-		if !yes {
-			var l []string
-			for _, it := range todo {
-				l = append(l, it.Name)
-			}
-			if !isTerminal() {
-				return tipError(fmt.Sprintf("this would remove %s and its data", strings.Join(l, ", ")), "run it in a terminal to confirm, or add '-y'")
-			}
-			fmt.Fprintf(u.Out, "Remove %s and the data in it? [y/N] ", strings.Join(l, ", "))
-			a, _ := stdin.ReadString('\n')
-			if a = strings.ToLower(strings.TrimSpace(a)); a != "y" && a != "yes" {
-				return errors.New("not confirmed: nothing was removed")
-			}
-		}
-		var total int64
+	}
+	if r.confirm && !yes {
+		var l []string
 		for _, it := range todo {
-			n := volumeBytes(ctx, it.vol) // before: a removed volume has no size
-			if err := it.vol.Destroy(ctx); err != nil {
-				u.Steps(step(ui.Failed, "Volume", it.Name, "Failed", err.Error()))
+			l = append(l, r.name(it))
+		}
+		if !isTerminal() {
+			return tipError(fmt.Sprintf("this would remove %s and its data", strings.Join(l, ", ")), "run it in a terminal to confirm, or add '-y'")
+		}
+		fmt.Fprintf(u.Out, "Remove %s and the data in it? [y/N] ", strings.Join(l, ", "))
+		a, _ := stdin.ReadString('\n')
+		if a = strings.ToLower(strings.TrimSpace(a)); a != "y" && a != "yes" {
+			return fmt.Errorf("not confirmed: nothing was removed")
+		}
+	}
+	failed := false
+	var total int64
+	for _, it := range todo {
+		size, note, err := r.remove(ctx, it)
+		if err != nil {
+			u.Steps(step(ui.Failed, kind, r.name(it), "Failed", err.Error()))
+			if r.stopOnFail {
 				return silentError{}
 			}
-			total += n
-			u.Steps(step(ui.Done, "Volume", it.Name, "Removed", ui.Bytes(n)))
+			failed = true
+			continue
 		}
-		fmt.Fprintf(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), ui.Bytes(total))
+		total += size
+		u.Steps(step(ui.Done, kind, r.name(it), "Removed", note))
+	}
+	fmt.Fprintf(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), ui.Bytes(total))
+	if failed {
+		return silentError{}
 	}
 	return nil
-}
-
-// --- image ----------------------------------------------------------------------
-
-var imageRe = regexp.MustCompile(`^lb-(.+)-(sandbox|mcp-.+):([0-9a-f]+)$`)
-
-type imgItem struct {
-	Ref    string `json:"image"`
-	Env    string `json:"environment"`
-	Kind   string `json:"kind"` // sandbox or mcp-<server>
-	Hash   string `json:"hash"`
-	Size   string `json:"size"`
-	Status string `json:"status"` // current, replaced (a newer build is recorded) or orphan (its environment is gone)
-	bytes  int64
-}
-
-func imageItems() ([]imgItem, error) {
-	all, err := image.List()
-	if err != nil {
-		return nil, err
-	}
-	envs := map[string]bool{}
-	for _, n := range environmentNames() {
-		envs[n] = true
-	}
-	var out []imgItem
-	for _, i := range all {
-		m := imageRe.FindStringSubmatch(i.Ref)
-		if m == nil {
-			continue // not built by la-boiste
-		}
-		it := imgItem{Ref: i.Ref, Env: m[1], Kind: m[2], Hash: m[3], Size: ui.Bytes(i.Bytes), bytes: i.Bytes}
-		switch {
-		case !envs[m[1]]:
-			it.Status = "orphan"
-		default:
-			d, _ := state.Open(m[1])
-			if image.Ref(d, imageState(m[2])) == i.Ref {
-				it.Status = "current"
-			} else {
-				it.Status = "replaced"
-			}
-		}
-		out = append(out, it)
-	}
-	return out, nil
-}
-
-// imageState is the name an image has in the state folder: the sandbox is "sandbox".
-func imageState(kind string) string { return kind }
-
-func imageCmd(u *ui.UI, args []string) error {
-	sub, rest, err := subcommand("image", args, subs)
-	if err != nil {
-		return err
-	}
-	items, err := imageItems()
-	if err != nil {
-		return err
-	}
-	switch sub {
-	case "ls":
-		var format string
-		var quiet bool
-		if _, err := parseFlags("image ls", rest, 0, func(fs *flag.FlagSet) {
-			fs.StringVar(&format, "format", "human", "")
-			fs.BoolVar(&quiet, "q", false, "")
-		}); err != nil {
-			return err
-		}
-		if err := oneOf("image ls", "format", format, "human", "json"); err != nil {
-			return err
-		}
-		switch {
-		case quiet:
-			for _, it := range items {
-				fmt.Fprintln(u.Out, it.Ref)
-			}
-		case format == "json":
-			if items == nil {
-				items = []imgItem{}
-			}
-			return u.JSON(items)
-		default:
-			rows := [][][2]string{{{"IMAGE", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"STATUS", "1"}}}
-			for _, it := range items {
-				code := map[string]string{"current": "32", "replaced": "33", "orphan": "33"}[it.Status]
-				rows = append(rows, [][2]string{{it.Ref, ""}, {it.Env, ""}, {it.Kind, ""}, {it.Size, ""}, {it.Status, code}})
-			}
-			u.Table(rows)
-		}
-		return nil
-	case "rm", "prune":
-		names, err := parseFlags("image "+sub, rest, 1<<10, nil)
-		if err != nil {
-			return err
-		}
-		var todo []imgItem
-		if sub == "prune" {
-			for _, it := range items {
-				if it.Status != "current" {
-					todo = append(todo, it)
-				}
-			}
-			if len(todo) == 0 {
-				u.Steps(step(ui.Skip, "Image", "", "Clean", "nothing to prune: every image is the current one of an environment"))
-				return nil
-			}
-		} else {
-			if len(names) == 0 {
-				return &ui.Error{Msg: "an image or an environment name is required", Tip: "la-boiste image ls shows them", Usage: "la-boiste image rm <IMAGE|NAME>...", Code: 2}
-			}
-			for _, n := range names { // an image, or all the images of an environment
-				found := false
-				for _, it := range items {
-					if it.Ref == n || it.Env == n {
-						todo, found = append(todo, it), true
-					}
-				}
-				if !found {
-					var all []string
-					for _, it := range items {
-						all = append(all, it.Ref)
-					}
-					tip := similarTip("image", n, all)
-					if tip == "" {
-						tip = "la-boiste image ls shows them"
-					}
-					return &ui.Error{Msg: fmt.Sprintf("no image or environment named '%s'", n), Word: n, Tip: tip, Code: 1}
-				}
-			}
-		}
-		failed := false
-		var total int64
-		for _, it := range todo {
-			if err := image.RemoveRef(it.Ref); err != nil {
-				u.Steps(step(ui.Failed, "Image", it.Ref, "Failed", err.Error()))
-				failed = true
-				continue
-			}
-			note := it.Size
-			if it.Status == "current" {
-				note += "   the next start builds it again"
-			}
-			total += it.bytes
-			u.Steps(step(ui.Done, "Image", it.Ref, "Removed", note))
-		}
-		fmt.Fprintf(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), ui.Bytes(total))
-		if failed {
-			return silentError{}
-		}
-	}
-	return nil
-}
-
-// volumes returns the msb volumes of this environment: "<name>_<volume>"
-// (names hold no "_", so the prefix is exact), by their name in the file.
-func (e *environment) volumes(ctx context.Context) (map[string]*ms.Volume, error) {
-	all, err := ms.ListVolumes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]*ms.Volume{}
-	for _, v := range all {
-		if n, ok := strings.CutPrefix(v.Name(), e.spec.Name+"_"); ok && !strings.Contains(n, "_") {
-			out[n] = v
-		}
-	}
-	return out, nil
 }
