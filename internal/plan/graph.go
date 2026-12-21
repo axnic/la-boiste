@@ -6,7 +6,6 @@ import (
 	"io"
 	"maps"
 	"net/netip"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -53,14 +52,6 @@ var shapes = map[string]string{
 	"Registries":  "cyl",       // a database
 	"Secrets":     "lean-r",    // data in transit
 	"Network out": "curv-trap", // a target
-}
-
-// shortImage is image() with a Dockerfile named by its file name only.
-func shortImage(i config.Image) string {
-	if i.Dockerfile != nil && i.Dockerfile.Path != "" {
-		return "Dockerfile " + filepath.Base(i.Dockerfile.Path)
-	}
-	return imageText(i)
 }
 
 func (g *graph) node(id, group, label string) {
@@ -255,7 +246,7 @@ func model(s *config.Spec) *graph {
 		who, i := cmp.Or(m.Name, "sandbox"), m.Image
 		if i.Build != nil {
 			g.node("builder", "Host", "**Image builder**")
-			g.nodes["builder"] = item{"**Image builder**", "Host", "", "lin-rect"} // run by the CLI, not by the Daemon
+			g.shape("builder", "lin-rect") // run by the CLI, not by the Daemon
 			if len(i.Build.AllowOutbound) == 0 {
 				g.node("net_*public", "Network out", "**Internet**")
 				g.shape("net_*public", "cloud")
@@ -452,17 +443,6 @@ func arrow(e edge) string {
 		return r
 	}
 	return l
-}
-
-// imageText describes an image in words, for a label.
-func imageText(i config.Image) string {
-	switch {
-	case i.Dockerfile != nil:
-		return "build of a Dockerfile"
-	case i.Mise != nil:
-		return fmt.Sprintf("managed image (harness %v, %d tools)", i.Mise.Harness, len(i.Mise.Tools))
-	}
-	return "image " + i.Ref
 }
 
 func volume(v config.Volume) string {
