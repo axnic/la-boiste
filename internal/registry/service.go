@@ -84,11 +84,21 @@ func (s *Service) Provision(ctx context.Context, g *daemon.Guest, restart bool) 
 }
 
 // CAPEM is the CA that the MicroVM must trust.
-func (s *Service) CAPEM() []byte { return s.px.CAPEM() }
+// It is nil until the service has started.
+func (s *Service) CAPEM() []byte {
+	if s.px == nil {
+		return nil
+	}
+	return s.px.CAPEM()
+}
 
 // ProxyURL is the proxy of the container engine in the MicroVM. It holds the
-// token: write it to a 0600 file, never to a log.
+// token: write it to a 0600 file, never to a log. It is empty until the service
+// has started.
 func (s *Service) ProxyURL() proxy.Secret {
+	if s.px == nil {
+		return ""
+	}
 	return proxy.Secret(fmt.Sprintf("http://%s:%s@127.0.0.1:%d", proxy.ProxyUser, s.px.Token().Reveal(), Port))
 }
 

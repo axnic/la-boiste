@@ -30,3 +30,10 @@ func TestRegistries(t *testing.T) {
 		t.Errorf("only a command renews: %v", renew)
 	}
 }
+
+func TestNotStarted(t *testing.T) {
+	s := New("", &config.Spec{})
+	if s.CAPEM() != nil || s.ProxyURL() != "" {
+		t.Error("a service that is not started has no CA and no proxy URL")
+	}
+}
