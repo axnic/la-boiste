@@ -121,8 +121,9 @@ func freeAddr(t *testing.T) string {
 }
 
 type rig struct {
-	agg *Aggregator
-	url string
+	agg     *Aggregator
+	url     string
+	clients int // client sessions opened by client()
 }
 
 func newRig(t *testing.T, opt Options, servers ...*Server) *rig {
@@ -138,10 +139,10 @@ func newRig(t *testing.T, opt Options, servers ...*Server) *rig {
 	}
 	a.Serve(ln)
 	t.Cleanup(a.Close)
-	if err := a.WaitUp(10 * time.Second); err != nil {
+	if err := a.WaitUp(0, 10*time.Second); err != nil {
 		t.Fatal(err)
 	}
-	return &rig{a, "http://" + ln.Addr().String() + "/mcp"}
+	return &rig{agg: a, url: "http://" + ln.Addr().String() + "/mcp"}
 }
 
 // client connects an MCP client; changed counts the tools/list_changed.
@@ -159,6 +160,10 @@ func (r *rig) client(t *testing.T, changed *chan struct{}) *mcp.ClientSession {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { cs.Close() })
+	r.clients++
+	if err := r.agg.WaitUp(r.clients, 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
 	return cs
 }
 

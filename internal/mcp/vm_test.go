@@ -90,7 +90,7 @@ func TestVM(t *testing.T) {
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")
 	a.Serve(ln)
 	defer a.Close()
-	if err := a.WaitUp(60 * time.Second); err != nil {
+	if err := a.WaitUp(0, 60*time.Second); err != nil {
 		t.Fatal(err)
 	}
 	cs, err := mcp.NewClient(&mcp.Implementation{Name: "t", Version: "0"}, nil).Connect(ctx,

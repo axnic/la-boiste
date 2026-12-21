@@ -5,11 +5,14 @@ import (
 	"time"
 )
 
-// WaitUp waits until the shared servers and the HTTP processes are up.
-func (a *Aggregator) WaitUp(timeout time.Duration) error {
+// WaitUp waits until the shared servers, the HTTP processes, and the
+// perClient backend sessions of at least fronts client sessions are up. The
+// perClient sessions start after the client is connected (front.initialized),
+// so a client that lists the tools at once can miss them.
+func (a *Aggregator) WaitUp(fronts int, timeout time.Duration) error {
 	end := time.Now().Add(timeout)
 	for {
-		bad := ""
+		bad := a.frontsDown(fronts)
 		for n, bs := range a.shared {
 			if bs.State() != "up" {
 				bad = n
@@ -28,6 +31,37 @@ func (a *Aggregator) WaitUp(timeout time.Duration) error {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+}
+
+// frontsDown names what is not up yet among the perClient backend sessions of
+// the client sessions, or returns "".
+func (a *Aggregator) frontsDown(want int) string {
+	per := 0
+	for _, s := range a.servers {
+		if s.Mode == PerClient {
+			per++
+		}
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if len(a.fronts) < want {
+		return fmt.Sprintf("client session %d", want)
+	}
+	for f := range a.fronts {
+		f.mu.Lock()
+		n := len(f.bs)
+		for name, b := range f.bs {
+			if b.State() != "up" {
+				f.mu.Unlock()
+				return name
+			}
+		}
+		f.mu.Unlock()
+		if n < per {
+			return "perClient sessions"
+		}
+	}
+	return ""
 }
 
 // Hold stops the restarts of a server (all its backend sessions).
