@@ -359,3 +359,15 @@ func TestPerClientSessions(t *testing.T) {
 	c1.Close()
 	waitFor(t, "1 backend session", func() bool { return r.agg.BackendCount() == 1 })
 }
+
+// Known bug: serverOfTool cuts a tool or prompt name at the first "_", so the
+// tool my_srv_echo of the server my_srv resolves to the server "my". The call
+// then misses the "server is not available" check, and a prompt completion
+// finds no server. The configuration cannot reach it today: #Name in
+// config/schema.cue forbids "_" in server names; only the Go API can.
+func TestServerOfToolUnderscore(t *testing.T) {
+	t.Skip("known bug: serverOfTool splits on the first \"_\"; a server name with \"_\" resolves wrong")
+	if s := serverOfTool("my_srv_echo"); s != "my_srv" {
+		t.Errorf("server of my_srv_echo: %q, want my_srv", s)
+	}
+}
