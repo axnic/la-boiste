@@ -37,31 +37,51 @@ func hostRow() *row {
 	return r
 }
 
-// semantic checks what the schema cannot see in a valid configuration.
-func semantic(s *config.Spec, file string) []*row {
-	var rows []*row
-	ex := func(p string) string { // the path on the Host: ~ is the home folder
-		if h, err := config.HostPath(p); err == nil {
-			return h
-		}
-		return p
-	}
-	exists := func(p string) bool {
-		_, err := os.Stat(ex(p))
-		return err == nil
-	}
-	rel := func(p string) string { return relTo(filepath.Dir(file), p) }
-	rows = append(rows, &row{name: "Configuration", sym: ui.Done, detail: "parsed, valid against the schema"})
+// hostPaths resolves the paths that the configuration names on the Host.
+type hostPaths struct {
+	dir string // the folder of the configuration file
+}
 
-	// Volumes.
+// ex is the path on the Host: ~ is the home folder.
+func (h hostPaths) ex(p string) string {
+	if x, err := config.HostPath(p); err == nil {
+		return x
+	}
+	return p
+}
+
+func (h hostPaths) exists(p string) bool {
+	_, err := os.Stat(h.ex(p))
+	return err == nil
+}
+
+func (h hostPaths) rel(p string) string { return relTo(h.dir, p) }
+
+// semantic checks what the schema cannot see in a valid configuration: one row
+// for each check, in the order of the report.
+func semantic(s *config.Spec, file string) []*row {
+	h := hostPaths{dir: filepath.Dir(file)}
+	return []*row{
+		{name: "Configuration", sym: ui.Done, detail: "parsed, valid against the schema"},
+		checkVolumes(s, h),
+		checkNetwork(s),
+		checkSecrets(s, h),
+		checkCommands(s),
+		checkImages(s, h),
+		checkMCP(s),
+		checkHostKeys(s, file),
+	}
+}
+
+func checkVolumes(s *config.Spec, h hostPaths) *row {
 	vr := &row{name: "Volumes", sym: ui.Done}
 	mounted := map[string]bool{}
 	mounts := func(who string, w config.Workload) {
 		for _, p := range keys(w.Mounts) {
 			m := w.Mounts[p]
 			if m.Kind == "file" {
-				if !exists(m.Path) {
-					vr.fail([]string{who, "mounts"}, fmt.Sprintf("%q = host file %s", p, rel(m.Path)), "the file does not exist", ex(m.Path))
+				if !h.exists(m.Path) {
+					vr.fail([]string{who, "mounts"}, fmt.Sprintf("%q = host file %s", p, h.rel(m.Path)), "the file does not exist", h.ex(m.Path))
 				}
 			} else {
 				mounted[m.Name] = true
@@ -73,9 +93,10 @@ func semantic(s *config.Spec, file string) []*row {
 		mounts("mcp "+n, s.Toolset.MCP.Servers[n].Workload)
 	}
 	vr.detail = fmt.Sprintf("%d declared, %d mounted", len(s.Volumes), len(mounted))
-	rows = append(rows, vr)
+	return vr
+}
 
-	// Network.
+func checkNetwork(s *config.Spec) *row {
 	nr := &row{name: "Network", sym: ui.Done}
 	rules, local := len(s.Allow()), 0
 	for _, r := range s.Allow() {
@@ -90,17 +111,19 @@ func semantic(s *config.Spec, file string) []*row {
 	if local > 0 {
 		nr.detail = fmt.Sprintf("%d rules, %d opens the local network", rules, local)
 	}
-	rows = append(rows, nr)
+	return nr
+}
 
-	// Secrets, values, build secrets, registries.
+// checkSecrets covers the values, the secrets, the build secrets and the registries.
+func checkSecrets(s *config.Spec, h hostPaths) *row {
 	sr := &row{name: "Secrets", sym: ui.Done}
 	count := 0
 	src := func(path []string, label string, c config.Source) {
 		count++
 		switch {
 		case c.File != "":
-			if !exists(c.File) {
-				sr.fail(path, fmt.Sprintf("%s = file %q", label, c.File), "the file does not exist", ex(c.File))
+			if !h.exists(c.File) {
+				sr.fail(path, fmt.Sprintf("%s = file %q", label, c.File), "the file does not exist", h.ex(c.File))
 			}
 		case c.Env != "":
 			if _, ok := os.LookupEnv(c.Env); !ok {
@@ -117,9 +140,9 @@ func semantic(s *config.Spec, file string) []*row {
 		for _, n := range keys(w.Secrets) {
 			sec := w.Secrets[n]
 			src([]string{who, "secrets", fmt.Sprintf("%q = {", n)}, "from", sec.From)
-			for _, h := range sec.SendTo {
-				if !opensHTTPS(allow, h) {
-					sr.notes = append(sr.notes, fmt.Sprintf("%s secret %s is sent to %s, but no rule opens HTTPS (port 443, tcp) to it", who, n, h))
+			for _, host := range sec.SendTo {
+				if !opensHTTPS(allow, host) {
+					sr.notes = append(sr.notes, fmt.Sprintf("%s secret %s is sent to %s, but no rule opens HTTPS (port 443, tcp) to it", who, n, host))
 				}
 			}
 		}
@@ -128,31 +151,32 @@ func semantic(s *config.Spec, file string) []*row {
 	for _, n := range keys(s.Toolset.MCP.Servers) {
 		work("mcp "+n, s.Toolset.MCP.Servers[n].Workload, s.AllowMCP(n))
 	}
-	for _, h := range keys(s.Toolset.Registries) {
-		src([]string{"registries", fmt.Sprintf("%q = {", h)}, "password_from", s.Toolset.Registries[h].Password.From)
+	for _, host := range keys(s.Toolset.Registries) {
+		src([]string{"registries", fmt.Sprintf("%q = {", host)}, "password_from", s.Toolset.Registries[host].Password.From)
 	}
 	sr.detail = "none"
 	if count > 0 {
 		sr.detail = fmt.Sprintf("%d sources, files exist", count)
 	}
-	rows = append(rows, sr)
+	return sr
+}
 
-	// Commands to approve.
+// checkCommands lists the commands that wait for the approval of the user.
+func checkCommands(s *config.Spec) *row {
 	cr := &row{name: "Commands", sym: ui.Done, detail: "none"}
 	if cmds := s.Commands(); len(cmds) > 0 {
 		cr.detail = fmt.Sprintf("%d, run on the Host once approved", len(cmds))
 		if d, err := state.Open(s.Name); err == nil {
 			if pending, _ := approve.Pending(d, cmds); len(pending) > 0 {
 				cr.sym, cr.detail = ui.Warn, fmt.Sprintf("%d will ask for your approval at the first start", len(pending))
-				for _, c := range pending {
-					cr.notes = append(cr.notes, c)
-				}
+				cr.notes = append(cr.notes, pending...)
 			}
 		}
 	}
-	rows = append(rows, cr)
+	return cr
+}
 
-	// Images.
+func checkImages(s *config.Spec, h hostPaths) *row {
 	ir := &row{name: "Image", sym: ui.Done}
 	var desc []string
 	img := func(who string, i config.Image) {
@@ -161,27 +185,27 @@ func semantic(s *config.Spec, file string) []*row {
 			desc = append(desc, who+": reference")
 		case i.Dockerfile != nil:
 			desc = append(desc, who+": Dockerfile")
-			if d := i.Dockerfile; d.Path != "" && !exists(d.Path) {
-				ir.fail([]string{who, "image", "dockerfile"}, fmt.Sprintf("path = %q", rel(d.Path)), "the file does not exist", ex(d.Path))
-			} else if d.Context != "" && !exists(d.Context) {
-				ir.fail([]string{who, "image", "dockerfile"}, fmt.Sprintf("context = %q", rel(d.Context)), "the folder does not exist", ex(d.Context))
+			if d := i.Dockerfile; d.Path != "" && !h.exists(d.Path) {
+				ir.fail([]string{who, "image", "dockerfile"}, fmt.Sprintf("path = %q", h.rel(d.Path)), "the file does not exist", h.ex(d.Path))
+			} else if d.Context != "" && !h.exists(d.Context) {
+				ir.fail([]string{who, "image", "dockerfile"}, fmt.Sprintf("context = %q", h.rel(d.Context)), "the folder does not exist", h.ex(d.Context))
 			}
 		default:
-			h := ""
+			harness := ""
 			if i.Mise != nil && len(i.Mise.Harness) > 0 {
-				h = " (" + strings.Join(i.Mise.Harness, ", ") + ")"
+				harness = " (" + strings.Join(i.Mise.Harness, ", ") + ")"
 			}
-			desc = append(desc, who+": managed"+h)
+			desc = append(desc, who+": managed"+harness)
 		}
 		if i.Build != nil {
 			for _, n := range keys(i.Build.Secrets) {
-				if f := i.Build.Secrets[n].From; f.File != "" && !exists(f.File) {
-					ir.fail([]string{who, "image", "build secrets"}, fmt.Sprintf("%q = file %q", n, f.File), "the file does not exist", ex(f.File))
+				if f := i.Build.Secrets[n].From; f.File != "" && !h.exists(f.File) {
+					ir.fail([]string{who, "image", "build secrets"}, fmt.Sprintf("%q = file %q", n, f.File), "the file does not exist", h.ex(f.File))
 				}
 			}
 		}
-		if m := i.Mise; m != nil && m.Git != nil && m.Git.Sign != nil && m.Git.Sign.From != nil && m.Git.Sign.From.File != "" && !exists(m.Git.Sign.From.File) {
-			ir.fail([]string{who, "image", "git"}, fmt.Sprintf("sign = file %q", m.Git.Sign.From.File), "the file does not exist", ex(m.Git.Sign.From.File))
+		if m := i.Mise; m != nil && m.Git != nil && m.Git.Sign != nil && m.Git.Sign.From != nil && m.Git.Sign.From.File != "" && !h.exists(m.Git.Sign.From.File) {
+			ir.fail([]string{who, "image", "git"}, fmt.Sprintf("sign = file %q", m.Git.Sign.From.File), "the file does not exist", h.ex(m.Git.Sign.From.File))
 		}
 	}
 	img("sandbox", s.Sandbox.Image)
@@ -189,15 +213,18 @@ func semantic(s *config.Spec, file string) []*row {
 		img("mcp "+n, s.Toolset.MCP.Servers[n].Image)
 	}
 	ir.detail = strings.Join(desc, ", ")
-	rows = append(rows, ir)
+	return ir
+}
 
+func checkMCP(s *config.Spec) *row {
 	mr := &row{name: "MCP servers", sym: ui.Done, detail: "none"}
 	if n := len(s.Toolset.MCP.Servers); n > 0 {
 		mr.detail = fmt.Sprintf("%d declared", n)
 	}
-	rows = append(rows, mr)
+	return mr
+}
 
-	// Host keys.
+func checkHostKeys(s *config.Spec, file string) *row {
 	kr := &row{name: "Host keys", sym: ui.Skip, detail: `no "auto" host key`}
 	if lk, err := lock.Load(lock.Path(file)); err == nil {
 		auto, todo := 0, 0
@@ -216,8 +243,7 @@ func semantic(s *config.Spec, file string) []*row {
 			kr.sym, kr.detail = ui.Done, fmt.Sprintf(`%d "auto" host key(s) recorded in Boistefile.lock`, auto)
 		}
 	}
-	rows = append(rows, kr)
-	return rows
+	return kr
 }
 
 // relTo shows a path relative to the folder of the file when it is below it.

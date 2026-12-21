@@ -69,6 +69,15 @@ func checkCmd(u *ui.UI, file string, args []string) error {
 	}
 	fmt.Fprintf(u.Out, "%s %s  %s\n\n", u.Pen.S("1", "Checking"), u.Pen.S("1", name), u.Pen.S("2", file))
 
+	rows := append(configRows(u.Pen, v, loadErr, abs), hostRow())
+	t := printRows(u, rows)
+	fmt.Fprintln(u.Out)
+	return t.print(u, name)
+}
+
+// configRows is the checks of the configuration: the syntax, then the schema,
+// then the semantic checks, as far as the file allows.
+func configRows(p ui.Pen, v cue.Value, loadErr error, abs string) []*row {
 	var rows []*row
 	skipped := func(why string, names ...string) {
 		for _, n := range names {
@@ -80,20 +89,18 @@ func checkCmd(u *ui.UI, file string, args []string) error {
 		// The file does not parse: show the lines around the error.
 		r := &row{name: "Configuration", detail: "the file does not parse", sym: ui.Failed}
 		_, lines := cueProblems(v, loadErr, abs)
-		r.raw = sourceLines(u.Pen, lines, loadErr)
+		r.raw = sourceLines(p, lines, loadErr)
 		if len(r.raw) == 0 {
-			r.raw = []string{"      " + u.Pen.S("31", loadErr.Error())}
+			r.raw = []string{"      " + p.S("31", loadErr.Error())}
 		}
 		rows = append(rows, r)
 		skipped("needs a valid configuration", "Other checks")
 	case loadErr != nil:
 		by, _ := cueProblems(v, loadErr, abs)
-		total := 0
 		for _, sec := range sections {
 			r := &row{name: sec, sym: ui.Done, detail: "valid against the schema"}
 			if ps := by[sec]; len(ps) > 0 {
 				r.sym, r.probs = ui.Failed, ps
-				total += len(ps)
 			}
 			rows = append(rows, r)
 		}
@@ -107,9 +114,16 @@ func checkCmd(u *ui.UI, file string, args []string) error {
 		}
 		rows = append(rows, semantic(spec, abs)...)
 	}
-	rows = append(rows, hostRow())
+	return rows
+}
 
-	var pass, failed, warn, skip, errs int
+// tally counts the rows by result.
+type tally struct{ pass, failed, warn, skip, errs int }
+
+// printRows writes the rows, with the notes and the faulty lines under each,
+// and counts them.
+func printRows(u *ui.UI, rows []*row) tally {
+	var t tally
 	w := 14
 	for _, r := range rows {
 		if r.sym == ui.Done && len(r.notes) > 0 {
@@ -124,14 +138,14 @@ func checkCmd(u *ui.UI, file string, args []string) error {
 		}
 		switch r.sym {
 		case ui.Done:
-			pass++
+			t.pass++
 		case ui.Failed:
-			failed++
-			errs += max(1, len(r.probs))
+			t.failed++
+			t.errs += max(1, len(r.probs))
 		case ui.Warn:
-			warn++
+			t.warn++
 		default:
-			skip++
+			t.skip++
 		}
 		fmt.Fprintf(u.Out, "  %s %s %s\n", u.Pen.Symbol(r.sym), u.Pen.S("1", fmt.Sprintf("%-*s", w, r.name)), strings.TrimRight(r.detail, " "))
 		for _, n := range r.raw {
@@ -147,30 +161,35 @@ func checkCmd(u *ui.UI, file string, args []string) error {
 			fmt.Fprintln(u.Out)
 		}
 	}
-	count := func(n int, one, many string) string {
-		if n == 1 {
-			return fmt.Sprintf("%d %s", n, one)
-		}
-		return fmt.Sprintf("%d %s", n, many)
+	return t
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return fmt.Sprintf("%d %s", n, one)
 	}
-	fmt.Fprintln(u.Out)
-	stats := []string{fmt.Sprintf("%d passed", pass)}
-	if failed > 0 {
-		stats = append(stats, fmt.Sprintf("%d failed", failed))
+	return fmt.Sprintf("%d %s", n, many)
+}
+
+// print writes the result line; a failed check ends with exit code 1.
+func (t tally) print(u *ui.UI, name string) error {
+	stats := []string{fmt.Sprintf("%d passed", t.pass)}
+	if t.failed > 0 {
+		stats = append(stats, fmt.Sprintf("%d failed", t.failed))
 	}
-	if warn > 0 {
-		stats = append(stats, count(warn, "warning", "warnings"))
+	if t.warn > 0 {
+		stats = append(stats, plural(t.warn, "warning", "warnings"))
 	}
-	if skip > 0 {
-		stats = append(stats, fmt.Sprintf("%d skipped", skip))
+	if t.skip > 0 {
+		stats = append(stats, fmt.Sprintf("%d skipped", t.skip))
 	}
-	if failed > 0 {
+	if t.failed > 0 {
 		fmt.Fprintf(u.Out, "%s %s (%s). Nothing was started.\nFix the lines marked %s and run la-boiste check again.\n",
-			u.Pen.S("1;31", "Result:"), strings.Join(stats, ", "), count(errs, "error", "errors"), u.Pen.S("1;31", "✗"))
+			u.Pen.S("1;31", "Result:"), strings.Join(stats, ", "), plural(t.errs, "error", "errors"), u.Pen.S("1;31", "✗"))
 		return silentError{}
 	}
 	tail := fmt.Sprintf("%s is ready: la-boiste start", u.Pen.S("1", name))
-	if warn > 0 {
+	if t.warn > 0 {
 		tail = fmt.Sprintf("%s can start.", u.Pen.S("1", name))
 	}
 	fmt.Fprintf(u.Out, "%s %s. %s\n", u.Pen.S("1;32", "Result:"), strings.Join(stats, ", "), tail)
