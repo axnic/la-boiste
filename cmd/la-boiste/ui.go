@@ -5,6 +5,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"time"
 
 	"la-boiste/internal/ui"
 )
@@ -181,4 +182,41 @@ func home(p string) string {
 // step is a line of feedback (see ui.Step).
 func step(sym ui.Symbol, kind, name, verb, extra string) ui.Step {
 	return ui.Step{Sym: sym, Kind: kind, Name: name, Verb: verb, Extra: extra}
+}
+
+// describe is the one-line description of a command.
+func describe(name string) string {
+	for _, c := range commands {
+		if c.name == name {
+			return c.desc
+		}
+	}
+	return ""
+}
+
+// took is a duration for the feedback: "0.3s", "1m16s".
+func took(since time.Time) string {
+	d := time.Since(since)
+	if d < 10*time.Second {
+		return fmt.Sprintf("%.1fs", d.Seconds())
+	}
+	return d.Round(time.Second).String()
+}
+
+func words(d time.Duration) string {
+	n, unit := int(d.Seconds()), "second"
+	switch {
+	case d < time.Second:
+		return "less than a second"
+	case d >= 24*time.Hour:
+		n, unit = int(d.Hours()/24), "day"
+	case d >= time.Hour:
+		n, unit = int(d.Hours()), "hour"
+	case d >= time.Minute:
+		n, unit = int(d.Minutes()), "minute"
+	}
+	if n != 1 {
+		unit += "s"
+	}
+	return fmt.Sprintf("%d %s", n, unit)
 }
