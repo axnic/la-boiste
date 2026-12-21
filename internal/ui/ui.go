@@ -1,0 +1,235 @@
+// Package ui is the look of the output of la-boiste, in the style of msb (clap)
+// and docker compose: a symbol for each line (done, failed, warning, nothing to
+// do), the kind in bold, the verb in the past tense, the time in grey. Errors are
+// "error:" in bold red, then a "tip:" in bold green, then the usage. No colour
+// when the output is not a terminal or NO_COLOR is set (--color=always|never
+// decides).
+package ui
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"regexp"
+	"strings"
+
+	"golang.org/x/term"
+)
+
+// UI is where the output goes: the standard output and error, with the colours
+// of each.
+type UI struct {
+	Out, Err    io.Writer
+	Pen, ErrPen Pen  // the colours of Out and Err
+	tty         bool // Out is a terminal: the spinner draws
+}
+
+// New makes the UI of two outputs; mode is --color: auto, always or never.
+func New(out, err io.Writer, mode string) *UI {
+	return &UI{Out: out, Err: err, Pen: PenFor(out, mode), ErrPen: PenFor(err, mode), tty: isTerminal(out)}
+}
+
+func isTerminal(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	return ok && term.IsTerminal(int(f.Fd()))
+}
+
+// Pen paints text for one output (it knows whether that output takes colours).
+type Pen bool
+
+// PenFor is the pen of an output for a --color mode.
+func PenFor(w io.Writer, mode string) Pen {
+	return Pen(mode == "always" || mode == "auto" && os.Getenv("NO_COLOR") == "" && isTerminal(w))
+}
+
+// S paints text with an SGR code ("1;32": bold green).
+func (p Pen) S(code, text string) string {
+	if !p || text == "" {
+		return text
+	}
+	return "\x1b[" + code + "m" + text + "\x1b[0m"
+}
+
+// pad paints t and pads it to w columns.
+func (p Pen) pad(code, t string, w int) string {
+	return p.S(code, t) + strings.Repeat(" ", max(0, w-len(t)))
+}
+
+// --- steps ---------------------------------------------------------------------
+
+// Symbol is the mark at the start of a step.
+type Symbol int
+
+const (
+	Skip   Symbol = iota // – nothing to do
+	Done                 // ✓
+	Failed               // ✗
+	Warn                 // !
+)
+
+func (s Symbol) code() string {
+	return [...]string{Skip: "2", Done: "1;32", Failed: "1;31", Warn: "1;33"}[s]
+}
+
+// Symbol paints the mark of a symbol.
+func (p Pen) Symbol(s Symbol) string {
+	return p.S(s.code(), [...]string{Skip: "–", Done: "✓", Failed: "✗", Warn: "!"}[s])
+}
+
+// Step is one line of the feedback: "  ✓ Image    sandbox   Built   1m16s  9aab · 307 MiB".
+type Step struct {
+	Sym                     Symbol
+	Kind, Name, Verb, Extra string
+}
+
+// Line formats a step; nameW is the width of the name column.
+func (p Pen) Line(s Step, nameW int) string {
+	return p.layout(p.Symbol(s.Sym), s.Kind, s.Name, nameW, s.Sym.code(), s.Verb, p.S("2", s.Extra))
+}
+
+// layout is the columns of a step, the spinner included: rest is painted.
+func (p Pen) layout(sym, kind, name string, nameW int, verbCode, verb, rest string) string {
+	return fmt.Sprintf("  %s %s %s %s %s", sym, p.pad("1", kind, 8), p.pad("", name, nameW), p.pad(verbCode, verb, 10), rest)
+}
+
+// Header is the first line of a block of steps: "[+] Starting quickstart".
+func (p Pen) Header(verb, name string) string { return " " + p.S("1", "[+] "+verb+" "+name) }
+
+// Steps prints steps aligned on the longest name.
+func (u *UI) Steps(steps ...Step) {
+	w := 0
+	for _, s := range steps {
+		w = max(w, len(s.Name))
+	}
+	for _, s := range steps {
+		fmt.Fprintln(u.Out, strings.TrimRight(u.Pen.Line(s, w), " "))
+	}
+}
+
+// Reporter receives the events of an action, so that the code that acts does not
+// print: the UI prints them, a test records them.
+type Reporter interface {
+	Step(Step)     // one line of feedback, the name in a column of 14
+	Steps(...Step) // a block of lines, aligned on the longest name
+	Info(string)   // a line of text on the standard output
+	Warn(string)   // a line of text on the standard error
+}
+
+// Step prints one line of the feedback, the name in a column of 14.
+func (u *UI) Step(s Step) { fmt.Fprintln(u.Out, strings.TrimRight(u.Pen.Line(s, 14), " ")) }
+
+// Info prints a line on the standard output.
+func (u *UI) Info(s string) { fmt.Fprintln(u.Out, s) }
+
+// Warn prints a line on the standard error.
+func (u *UI) Warn(s string) { fmt.Fprintln(u.Err, s) }
+
+// --- table, sizes, JSON --------------------------------------------------------
+
+// Cell is a cell of a table: its text and its colour.
+type Cell struct{ Text, Code string }
+
+// Table prints rows of cells aligned on the longest text (the colours do not
+// count).
+func (u *UI) Table(rows [][]Cell) {
+	var w []int
+	for _, r := range rows {
+		for i, c := range r {
+			if i >= len(w) {
+				w = append(w, 0)
+			}
+			w[i] = max(w[i], len(c.Text))
+		}
+	}
+	for _, r := range rows {
+		var line []string
+		for i, c := range r {
+			line = append(line, u.Pen.pad(c.Code, c.Text, w[i]))
+		}
+		fmt.Fprintln(u.Out, strings.TrimRight(strings.Join(line, "  "), " "))
+	}
+}
+
+// Bytes is a size for the feedback: "485.4 MiB".
+func Bytes(n int64) string {
+	switch {
+	case n >= 1<<30:
+		return fmt.Sprintf("%.1f GiB", float64(n)/(1<<30))
+	case n >= 1<<20:
+		return fmt.Sprintf("%.1f MiB", float64(n)/(1<<20))
+	case n >= 1<<10:
+		return fmt.Sprintf("%.1f KiB", float64(n)/(1<<10))
+	}
+	return fmt.Sprintf("%d B", n)
+}
+
+// JSON writes v on the standard output, indented by two spaces.
+func (u *UI) JSON(v any) error {
+	enc := json.NewEncoder(u.Out)
+	enc.SetIndent("", "  ")
+	return enc.Encode(v)
+}
+
+// --- errors --------------------------------------------------------------------
+
+// Error is an error shown like clap does: the message, the tip, the usage.
+type Error struct {
+	Msg   string // the wrong word, quoted in it, is painted
+	Word  string
+	Extra string // a line under the message
+	Tip   string // the quoted words of the tip are painted
+	Usage string // the command that was typed ("" for no usage)
+	Code  int    // the exit code
+}
+
+func (e *Error) Error() string { return e.Msg }
+
+var quotedRe = regexp.MustCompile(`'([^']*)'`)
+
+// Render formats the error for a pen.
+func (e *Error) Render(p Pen) string {
+	var b strings.Builder
+	msg := e.Msg
+	if e.Word != "" {
+		msg = strings.Replace(msg, "'"+e.Word+"'", "'"+p.S("1;31", e.Word)+"'", 1)
+	}
+	fmt.Fprintf(&b, "%s %s\n", p.S("1;31", "error:"), msg)
+	if e.Extra != "" {
+		fmt.Fprintf(&b, "  %s\n", p.S("2", e.Extra))
+	}
+	if e.Tip != "" {
+		tip := quotedRe.ReplaceAllStringFunc(e.Tip, func(m string) string { return "'" + p.S("1;32", m[1:len(m)-1]) + "'" })
+		fmt.Fprintf(&b, "\n  %s %s\n", p.S("1;32", "tip:"), tip)
+	}
+	if e.Usage != "" {
+		fmt.Fprintf(&b, "\n%s %s\n\nFor more information, try '%s'.\n", p.S("1;33", "Usage:"), p.UsageLine(e.Usage), p.S("1;34", "--help"))
+	}
+	return b.String()
+}
+
+// RenderError formats any error: an *Error with its tip and usage, another one
+// as "error: msg".
+func RenderError(p Pen, err error) string {
+	var e *Error
+	if errors.As(err, &e) {
+		return e.Render(p)
+	}
+	return fmt.Sprintf("%s %v\n", p.S("1;31", "error:"), err)
+}
+
+// UsageLine paints "la-boiste plan [OPTIONS] [NAME]": the command in bold blue,
+// the arguments in green.
+func (p Pen) UsageLine(u string) string {
+	f := strings.Fields(u)
+	i := 0
+	for i < len(f) && !strings.HasPrefix(f[i], "[") && !strings.HasPrefix(f[i], "<") {
+		i++
+	}
+	rest := make([]string, len(f)-i)
+	for j := i; j < len(f); j++ {
+		rest[j-i] = p.S("32", f[j])
+	}
+	return strings.TrimSpace(p.S("1;34", strings.Join(f[:i], " ")) + " " + strings.Join(rest, " "))
+}
