@@ -9,7 +9,7 @@ auteur: Alexandre
 
 Use this guide to check that the Daemon of an environment runs, and to restart it if it is dead. The CLI starts the Daemon. For what the Daemon does, see [About the Daemon](about.md). For its facts, see the [Daemon reference](reference.md). For other problems, see [How to troubleshoot la boiste](../cli/troubleshooting.md).
 
-The CLI commands are a proposal. See [CLI commands](../cli/commands.md).
+The commands are in [CLI commands](../cli/commands.md).
 
 ## Before you start
 
@@ -32,7 +32,7 @@ The CLI commands are a proposal. See [CLI commands](../cli/commands.md).
 
 ## Restart a dead Daemon
 
-You can do nothing and wait for the next SSH connection. The `ProxyCommand` of your ADE or SSH client restarts the Daemon. The time of this path is not measured for the product.
+You can do nothing and wait for the next SSH connection. The `ProxyCommand` of your ADE or SSH client restarts the Daemon, but only while the configuration file equals the frozen copy of the last `start`. If you edited the file since that `start`, the connection fails and the message tells you to run `start`. The time of this path is not measured for the product.
 
 To restart it at once, run:
 
@@ -40,7 +40,7 @@ To restart it at once, run:
 la-boiste start
 ```
 
-The command starts the Daemon if it is not running, and it waits until the Daemon is ready. If the environment already runs, nothing changes. The Daemon takes the running sandbox back. It does not restart your agents. The Daemon death closed the open connections. Open them again.
+The command starts the Daemon if it is not running, and it waits until the Daemon is ready. If the file holds a new or changed command, `start` asks you to approve it. If the environment already runs, nothing changes. The Daemon takes the running sandbox back. It does not restart your agents. The Daemon death closed the open connections. Open them again.
 
 ## If the Daemon does not become ready
 

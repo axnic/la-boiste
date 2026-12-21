@@ -7,69 +7,73 @@ auteur: Alexandre
 
 # About the configuration
 
-This document explains what the user can configure in la boiste, at which level, and how the configuration changes with the versions of the CLI. It does not show a syntax.
+This document explains what the user can configure in la boiste and why one file holds all of it. It also explains how the configuration changes with the versions of the CLI. It does not list the fields. The schema [`internal/config/schema.cue`](../internal/config/schema.cue) gives each field, type and default. The file [`examples/full-reference/la-boiste.cue`](../examples/full-reference/la-boiste.cue) shows each option.
 
-> [!NOTE]
-> The format of the configuration is not defined. This document gives no key name, no file name and no example. It describes concepts only.
-
-The terms are in the [Glossary](glossary.md). The commands that read the configuration are in [CLI commands](cli/commands.md).
+The terms are in the [Glossary](glossary.md). The commands that read the configuration are in [CLI commands](cli/commands.md). The full design is in [Design of the configuration format and the CLI](specs/2026-12-20-configuration-and-cli-design.md).
 
 ## What the configuration is for
 
-One configuration describes one environment: a sandbox, its Toolsets and its Daemon. The CLI reads the configuration and makes the environment match it. `la-boiste init` writes a default configuration. `la-boiste check` finds errors. `la-boiste plan` shows the result.
+One CUE file describes one environment: a sandbox, its Toolsets and its Daemon. The default file is `./la-boiste.cue`. The option `-c` selects another file. The CLI reads the file and makes the environment match it. `la-boiste init` writes a small file. `la-boiste check` finds errors. `la-boiste plan` shows the result.
 
-The configuration holds no secret value. A secret has a name and a source. See [Secrets reference](sandbox/secrets.md).
+The file holds no secret value. A value from the Host has a source: `env`, `command` or `file`. See [Secrets reference](sandbox/secrets.md) and [CLI and the Host](cli/host-integration.md#value-sources).
+
+`name` identifies the environment on the Host: the state directory, the MicroVMs and the volumes. Two files with the same `name` are the same environment.
 
 ## What the configuration covers
 
-The configuration has one area for each part of the environment. Each area has its own page. This document does not repeat the details.
+The file has one area for each part of the environment. Each area has its own page. This document does not repeat the details.
 
 | Area | What the user declares | Where to read more |
 |---|---|---|
-| Image | The agent CLIs, from a closed catalog of eight. The tools, the packages, the shell and the dotfiles. The SSH host keys of the Git forges. The container engine. The user can also give an image that the user builds. | [Sandbox reference](sandbox/reference.md) |
-| Build | The domains that the build can reach. The build network is not the sandbox network. | [About the sandbox and its ecosystem](sandbox/composition.md) |
-| Resources | The memory and the number of CPUs. The default memory of msb is low. | [Sandbox reference](sandbox/reference.md#resources) |
-| Storage | The volumes. Only declared volumes stay after a rebuild. | [Sandbox reference](sandbox/reference.md) |
-| Network | The domains that the sandbox can reach, and the registries with their secret sources. | [About the network of a sandbox](sandbox/network.md) |
-| Git and SSH | The Git identity, the public keys that the SSH agent filter shows, and the choice to sign commits. | [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md) |
-| Toolsets | Each MCP server, with its own domains and secrets. For OAuth, see the secrets reference. | [Secrets reference](sandbox/secrets.md) |
-| ADE access | The SSH access of the ADE. The CLI makes the login key itself. | [How to connect an ADE to a sandbox](sandbox/how-to-connect-an-ade.md) |
+| Image | One of three forms: an existing image, a Dockerfile, or a managed image (`mise`). The managed image takes the agent CLIs from a closed catalog of eight. It also takes the tools, the packages, the shell, the dotfiles and the SSH host keys of the Git forges. | [Sandbox reference](sandbox/reference.md) |
+| Build | The build network (`build.allowOutbound`), the build secrets and the resources of the builder. With no list, the build reaches the public Internet. | [About the sandbox and its ecosystem](sandbox/composition.md) |
+| Resources | The CPUs, the memory and the root disk of each MicroVM. | [Sandbox reference](sandbox/reference.md#resources) |
+| Storage | The volumes in `volumes`, and the mounts of each MicroVM. A mount can also give one Host file to a MicroVM. Only volumes stay after a rebuild. | [Sandbox reference](sandbox/reference.md#storage) |
+| Network | The rules that each MicroVM can reach: a domain or an IP address, with an optional port. | [About the network of a sandbox](sandbox/network.md) |
+| Values | `env` gives a value to a MicroVM. `secrets` gives a placeholder, and msb sends the real value to the hosts in `sendTo`. | [Secrets reference](sandbox/secrets.md) |
+| Git and SSH | The public keys that the SSH agent filter shows (`ssh.keys`), the Git identity, and the key that signs commits (`git.sign`). | [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md) |
+| Toolsets | The registries with their credentials, and each MCP server with its own image, network, values and mounts. | [Secrets reference](sandbox/secrets.md) |
 
-The base of the image is Wolfi. The CLI installs `mise` in the image, and the Host needs no `mise`.
+The base of the managed image is Wolfi. The CLI installs `mise` in the image, and the Host needs no `mise`. The CLI makes the login key of the ADE itself. The file has no field for it.
 
-## The levels
+## One file and no levels
 
-Three levels can hold configuration. The levels are an intent of the author. The merge rules between levels are not decided.
+An earlier design had three levels: user, project and environment. The levels needed merge rules. With them, a file in a repository could widen the network or run a command on the Mac. So la boiste has one file for each environment, and no merge.
 
-| Level | Scope | Examples of what belongs there |
+CUE does the reuse. A file can join lists with `list.Concat`, and it can keep shared values in variables that start with `_` or `#`. A user who shares lists between files writes a CUE package. The helper package `la-boiste.dev/boiste` covers the frequent cases: `boiste.outbounds.Anthropic`, `boiste.outbounds.GitHub`, `boiste.outbounds.mise`, `boiste.#ClaudeCode` and `boiste.#OnPort`. The CLI embeds this package, so the user needs no `cue.mod`. The module name is a placeholder.
+
+The network has levels inside the file. A level adds rules. No level can remove a rule of another level.
+
+| MicroVM | Its allow list is the union of |
+|---|---|
+| Sandbox | The root `allowOutbound`, `sandbox.allowOutbound` |
+| MCP server | The root `allowOutbound`, `toolset.mcp.allowOutbound`, the list of the server |
+| Builder | `build.allowOutbound` only |
+
+## Why the file asks for approval
+
+A `from: command:` value runs on the Mac with the rights of the user. A file from a repository is enough to add one. So `start` shows each new or changed command and asks the user to approve it. The CLI records the approved commands in the state directory, never next to the file. `plan` shows each command and runs none. The rules are in [About the design of the CLI](cli/design.md#start-asks-before-it-runs-a-command).
+
+A file can also open the local network with a private IP address or a CIDR block. `plan` marks each such rule. See [About the security model](security-model.md#the-configuration-file).
+
+## Files next to the configuration
+
+| File | Content | Who writes it |
 |---|---|---|
-| User | All the environments of one user | The dotfiles, the shell, the aliases, the Git identity, the declared SSH keys, the sources of the secrets, the choice of agent CLIs |
-| Project | One code project, shared by the people who work on it | The tools and the runtimes of the project, the packages, the domains that the project needs, the registries, the MCP servers |
-| Environment | One environment on one Host | The memory and the CPUs, the path of the Host folders for the volumes, local overrides |
+| `la-boiste.cue` | The configuration | The user. `init` writes a first version and never overwrites a file. |
+| `la-boiste.lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints | The CLI. The user commits this file. Only `lock --update` changes a recorded value. |
 
-How to choose the level of an item:
-
-- If the item is a personal taste, put it at the user level.
-- If the item is a need of the code, put it at the project level.
-- If the item depends on the Host, put it at the environment level.
-
-One rule has a test. A value that overrides a dotfiles repository wins, and the other values of the repository stay. The author expects a more specific level to win in the same way.
-
-Not decided:
-
-- How the lists combine. For the allowed domains, a level can add to the list or replace it.
-- Whether a lower level can widen the network that a higher level allows.
-- Where the files of each level live.
+Relative paths in the file start at the folder of the file.
 
 ## How the configuration changes with the CLI
 
 The configuration and the CLI have versions that change over time. The author did not fix a policy for this. These facts hold now:
 
-- The CLI is strict. It refuses a field that it does not know. An old CLI refuses a configuration that uses a new field. A new CLI refuses a field that it removed.
+- The CLI embeds the schema. It is strict and refuses a field that it does not know. An old CLI refuses a configuration that uses a new field. A new CLI refuses a field that it removed.
 - The CLI pins the version of `mise` that goes in the image. A new CLI can build a different image from the same configuration.
 - The CLI does not pin the base image, the system packages and the `latest` version of an agent CLI. A new build can give a different image from the same configuration and the same CLI.
 - The program that the Daemon installs in the sandbox for the guest relays comes with the CLI. A new CLI installs its own version.
-- A change of the image needs a rebuild of the sandbox. See [How to change an environment](cli/how-to-change-an-environment.md).
+- When an input of an image changes, `status` and `start` report a stale image. The CLI does not rebuild on its own. See [How to change an environment](cli/how-to-change-an-environment.md).
 
 For the steps after an update of the CLI, see [How to change an environment](cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
 
@@ -83,6 +87,7 @@ Not decided:
 
 ## See also
 
+- [Design of the configuration format and the CLI](specs/2026-12-20-configuration-and-cli-design.md)
 - [About the design of the CLI](cli/design.md)
 - [CLI and the Host](cli/host-integration.md)
 - [Platforms](platforms.md)

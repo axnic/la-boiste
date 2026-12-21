@@ -16,10 +16,10 @@ The values come from tests on one Mac with Apple Silicon, with msb 0.8.5. They h
 | MicroVM | Count | Lifetime | Holds |
 |---|---|---|---|
 | Sandbox | 1 | While the environment runs | The agents, the ADE server, the container engine |
-| MCP Toolset | 1 for each MCP server | While the environment runs | One MCP server and its secret placeholders |
+| MCP Toolset | 1 for each MCP server | While the environment runs | One MCP server, its `env` values, its Host files and its secret placeholders |
 | Builder | 1 | During an image build only | BuildKit |
 
-The registry proxy is not a MicroVM. It runs in the Daemon. See the [Daemon reference](../daemon/reference.md).
+The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daemon. See the [Daemon reference](../daemon/reference.md).
 
 ## Image
 
@@ -89,7 +89,7 @@ To build a custom image, see [Building your own sandbox image](tutorial-custom-i
 |---|---|
 | `/home/agent` | Home of `agent` |
 | `/run/lb/ssh-agent.sock` | Filtered SSH agent of the Host. Value of `SSH_AUTH_SOCK` in an SSH session. |
-| `127.0.0.1:<port>` | One local port for each MCP server, relayed to the Daemon |
+| `http://127.0.0.1:4483/mcp` | The one URL of the MCP aggregator, for all MCP servers, relayed to the Daemon. The port and the path are a proposal. |
 | `/etc/gitconfig` | Git name, email and signing setup, written at start |
 | `/run/podman/podman.sock` | Socket of the root `podman` service (root mode only) |
 
@@ -132,11 +132,11 @@ The root file system comes from the image. msb keeps it when the sandbox stops a
 
 ### Volume kinds
 
-The names `dir` and `disk` are working names.
+The user declares each volume in `volumes`, then mounts it by reference. msb manages the volumes on the Host.
 
 | Kind | Backing on the Host | Size | Engine storage |
 |---|---|---|---|
-| `dir` | A Host folder, shared with virtiofs | Size of the Host folder | Not supported. `dockerd` starts, but the first container fails. |
+| `dir` | A folder that msb keeps, shared with virtiofs | Size of the folder | Not supported. `dockerd` starts, but the first container fails. |
 | `disk` | An ext4 disk image, sparse file | Fixed capacity | Supported (`overlayfs` for `docker`, `overlay` for `podman`) |
 
 ### Volume lifetime
@@ -145,7 +145,21 @@ The names `dir` and `disk` are working names.
 |---|---|
 | Named volume | Lives after the sandbox. Survives a rebuild. |
 | Owned volume | Private to one sandbox. Removed with the sandbox. Does not survive a rebuild. |
-| Orphan volume | A named volume that the configuration no longer declares. La boiste does not remove it automatically. `la-boiste volume list` shows it. |
+| Orphan volume | A named volume of this environment that the configuration no longer declares. La boiste does not remove it automatically. `la-boiste volume list` shows it, and `la-boiste volume prune` removes it. |
+
+`start` fails if the kind or the size of an existing volume differs from the declaration (proposal).
+
+### Host files
+
+A mount of kind `file` gives one file of the Host to one MicroVM. It is not a volume, and it is not in `volumes`.
+
+| Item | Value |
+|---|---|
+| Default mode | `ro`, read-only |
+| `rw` | The MicroVM can change the file on the Host. |
+| Test | Both modes work on msb 0.8.5 (test of 2026-12-20). |
+| Special paths | None. The CLI has no special rule for any path, `.ssh` included. |
+| Owner in the MicroVM | Root. The schema has no owner field. See [Secrets reference](secrets.md#host-files). |
 
 ### Ownership
 
@@ -199,7 +213,7 @@ As a result, these paths are also refused as volumes: `/`, `/etc`, `/home/agent/
 
 - "Kept" for the root file system after a stop and start is a test result of msb. Running processes do not survive a stop.
 - `la-boiste remove` keeps the named volumes. See [CLI commands](../cli/commands.md#remove).
-- For a snapshot, see [How to use snapshots](how-to-use-snapshots.md).
+- Snapshots are deferred. See [How to use snapshots](how-to-use-snapshots.md).
 
 ## Effects of a kill
 
@@ -218,12 +232,19 @@ This section is the single place for the measures of la boiste. Other pages link
 
 ### Settings
 
-| Resource | Range in the prototype | Tested value |
+| MicroVM | Default CPUs | Default memory |
+|---|---:|---:|
+| Sandbox | 2 | 3G |
+| MCP server | 1 | 512M |
+| Builder | 2 | 4G |
+
+| Resource | Range | Tested value |
 |---|---|---|
 | CPUs | 1 to 8 | 2 |
-| Memory | Size in MiB or GiB | 3 GiB |
+| Memory | Size in `M` or `G` | 3G |
+| Root disk | Size in `M` or `G`. Optional. | Not tested |
 
-The default memory of msb is 480 MiB. The Orca server does not start with it.
+The default memory of msb is 480 MiB. The Orca server does not start with it. The defaults of la boiste replace it.
 
 ### Measures
 
@@ -253,7 +274,7 @@ The default memory of msb is 480 MiB. The Orca server does not start with it.
 | Named `disk` volume | `~/.microsandbox/volumes/<name>/disk.raw` |
 | Owned volumes | `~/.microsandbox/sandboxes/<sandbox>/owned-volumes/` |
 
-msb also keeps images, snapshots and the builder disk on the Host. The naming scheme of la boiste for sandboxes and volumes is not defined. The full list, and the files that the CLI writes, are in [CLI and the Host](../cli/host-integration.md).
+msb gets each volume as `<name>_<volume>`, where `<name>` is the name of the environment (proposal). A name has no `_`, so the prefix is not ambiguous. The naming scheme of the MicroVMs is not defined. msb also keeps images, snapshots and the builder disk on the Host. The full list, and the files that the CLI writes, are in [CLI and the Host](../cli/host-integration.md).
 
 ## See also
 

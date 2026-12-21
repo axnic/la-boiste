@@ -22,7 +22,7 @@ All facts come from tests on one Mac with Apple Silicon and msb 0.8.5. Each test
 | Provisioning and stop | Daemon | Sandbox | Control path of msb: command execution and file write | Daemon only |
 | Registry | Container engine of the sandbox | Registries | Guest relay, vsock channel, registry proxy | Proxy rules, push globs |
 | SSH agent signing | SSH and git clients of the sandbox | Host SSH agent | Guest relay, vsock channel, SSH agent filter | Declared keys, signing only |
-| MCP | Agent | MCP Toolset | Guest relay, vsock channel, MCP relay of the Daemon | Relay declared by the Daemon |
+| MCP | Agent | MCP Toolset | One URL, guest relay, vsock channel, MCP aggregator of the Daemon | The declared MCP servers only |
 | Sandbox to Host network | Sandbox | Host | None | No route |
 | Sandbox to MicroVM | Sandbox | Other MicroVM | None | No route |
 
@@ -33,13 +33,17 @@ All facts come from tests on one Mac with Apple Silicon and msb 0.8.5. Each test
 | Rule | Value |
 |---|---|
 | Default | Deny |
-| Unit of the allow list | Domain name |
+| Unit of the allow list | A rule: `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. |
+| Rule with no port | All ports open |
+| Subdomains | A domain does not cover its subdomains. |
+| Allow list of the sandbox | The union of the root `allowOutbound` and `sandbox.allowOutbound` |
+| Private address or CIDR block | Opens the local network. `plan` marks it. The private ranges are RFC 1918, link-local, loopback and `100.64.0.0/10` (proposal). |
 | Place of the filter | msb, on the Host side of the MicroVM |
 | DNS | The DNS proxy of msb answers only the declared names. |
 | Undeclared name | Not forwarded to the upstream resolver. |
 | Random subdomain of a declared name | Not forwarded to the upstream resolver. |
 | TLS interception | On when the configuration declares at least one domain. The sandbox trusts a CA of msb. |
-| HTTPS to an allowed domain without TLS interception | Reset by msb 0.8.5. |
+| HTTPS to an allowed domain without TLS interception | Reset by msb 0.8.5. Seen again in an MCP server MicroVM with no secret ([experiment 11](../../experimentations/11-mcp-aggregator/RESULT.md#2-findings-before-the-series)). TLS interception on port 443 fixed it. |
 | Denied connection | Reset. msb sends no HTTP 403 page. |
 | Record of denied requests on the Host | None. msb exposes no such record. |
 | Changes made as root in the sandbox | No effect on the filter. Tested: `/etc/resolv.conf`, `/etc/hosts`. |
@@ -165,11 +169,12 @@ A git push to a real forge goes through the egress of the sandbox, over SSH or H
 
 | Item | Value |
 |---|---|
-| Sandbox side | A local TCP port for HTTP servers, or a command that copies stdin and stdout for stdio servers |
-| Daemon side | A relay to the port of the MCP Toolset MicroVM |
-| Port of the MCP Toolset | Published on `127.0.0.1` of the Host in the tests. The product design of this path is not fixed. |
+| Sandbox side | One URL for all servers: `http://127.0.0.1:4483/mcp` (port and path are a proposal) |
+| Daemon side | The MCP aggregator. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. |
+| Authentication of the URL | None. Each process in the sandbox can call each tool. |
+| Port of an HTTP MCP server | Published on `127.0.0.1` of the Host in the tests. Each local process can call the server with no authentication. A path with no Host port is not designed. |
 | Direct connection from the sandbox to the MCP Toolset | Fails |
-| Egress of the MCP Toolset | Its own allow list, through msb, with the same DNS rules as the sandbox |
+| Egress of the MCP Toolset | The union of the root `allowOutbound`, `toolset.mcp.allowOutbound` and the list of the server, through msb, with the same DNS rules as the sandbox |
 | Access of the MCP Toolset to the Host | Refused for every address and port that the configuration does not declare |
 
 ## Unknown and untested
@@ -181,6 +186,9 @@ This table gives only the network items. IPv6, TCP that is not HTTP, git over SS
 | CA of msb in the containers of the sandbox | Not tested |
 | Remote SSH port forwarding | Not tested |
 | Wildcard domains in the allow list | Not tested |
+| IP, CIDR, UDP and SSH rules | Not tested |
+| A domain that resolves to a private address | Behavior not known. `plan` cannot mark it. |
+| A domain rule with a port other than 443, over TLS | Not tested |
 
 ## See also
 

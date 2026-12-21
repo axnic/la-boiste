@@ -19,7 +19,7 @@ You do not need Docker on the Host. The CLI builds the image in a builder MicroV
 
 ## Step 1: make the build folder
 
-Create an empty folder for the image, for example `~/my-image`. Create a file `Dockerfile` in it, with this first line:
+Go to the folder of the environment, where `la-boiste.cue` is. Create an empty folder `image` in it. Create a file `Dockerfile` in `image`, with this first line:
 
 ```dockerfile
 FROM cgr.dev/chainguard/wolfi-base:latest
@@ -78,12 +78,27 @@ Keep the last user of the image as `root`. Do not add a `USER` line at the end.
 
 ## Step 5: declare the image and its build network
 
-In the configuration of the environment, declare the folder `~/my-image` as the image of the environment, with its Dockerfile. This replaces the managed image.
+In `la-boiste.cue`, replace the `image` of the sandbox with the Dockerfile of the folder `image`. Relative paths start at the folder of `la-boiste.cue`:
 
-The builder MicroVM has its own network. It reaches only a base list of domains: the Wolfi packages, GitHub and a few release servers. The npm registry is not in this list. In the configuration of the environment, declare these two domains in the build network:
+```cue
+sandbox: image: {
+	from: dockerfile: {
+		path:    "./image/Dockerfile"
+		context: "./image"
+	}
 
-- `registry.npmjs.org`, for `npm install`.
-- `storage.googleapis.com`, for the native binary of Claude Code.
+	// This list closes the build network. It is the whole list.
+	build: allowOutbound: [
+		"cgr.dev",                    // base image
+		"apk.cgr.dev",                // apk
+		"*.r2.cloudflarestorage.com", // apk files
+		"registry.npmjs.org",         // npm install
+		"storage.googleapis.com",     // native binary of Claude Code
+	]
+}
+```
+
+The builder MicroVM has its own network. With no `build.allowOutbound`, the build reaches the whole public Internet. With a list, the list is the whole list: la boiste adds no domain. So the list must hold the domains of the base image and of `apk`, not only the npm domains. The list comes from a test, and the wildcard rule is not tested. If the build fails on a name, add the name to the list.
 
 Run:
 
@@ -91,11 +106,17 @@ Run:
 la-boiste plan
 ```
 
-The plan shows the Dockerfile as the image source, and the two build domains.
+The plan shows the Dockerfile as the image source, and the build domains.
 
 ## Step 6: allow one domain for the sandbox
 
-The sandbox network is not the build network. The sandbox denies every domain that you do not declare. In the configuration of the environment, declare the domain `example.com` in the egress allow list.
+The sandbox network is not the build network. The sandbox denies every domain that you do not declare. In `la-boiste.cue`, add the domain `example.com` to `sandbox.allowOutbound`:
+
+```cue
+sandbox: allowOutbound: ["example.com"]
+```
+
+If the list already holds other rules, add `"example.com"` to it.
 
 We will use this domain in the last check.
 
@@ -107,7 +128,7 @@ Run:
 la-boiste rebuild
 ```
 
-The CLI builds the image in the builder MicroVM, then creates a new sandbox. The first build takes a few minutes, because Claude Code is large.
+The CLI builds the image in the builder MicroVM, then creates a new sandbox. The first build takes a few minutes, because Claude Code is large. Later, when you change the Dockerfile, `status` and `start` report a stale image. Run `la-boiste rebuild` again.
 
 ## Step 8: check the sandbox
 

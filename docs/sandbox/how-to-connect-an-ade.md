@@ -13,7 +13,7 @@ This guide shows how to connect an ADE, for example Orca, to the sandbox of an e
 
 - The environment runs. See [How to start and stop a sandbox](how-to-start-and-stop-a-sandbox.md).
 - The ADE can connect to a remote machine over SSH, and it can use an SSH configuration file.
-- The sandbox has enough memory for the server of the ADE. The Orca server does not start with the default memory of msb. The values are in the [Sandbox reference](reference.md#resources).
+- The sandbox has enough memory for the server of the ADE. The Orca server does not start with the default memory of msb. The default of la boiste, 3G, is enough. The values are in the [Sandbox reference](reference.md#resources).
 
 ## Find the SSH target
 
@@ -40,7 +40,7 @@ You do not give a key to the ADE. At `start`, the CLI makes one login key for th
 3. Connect. The ADE opens a session as `agent`.
 4. To reach a server in the sandbox, for example a web application, use the port forwarding of the ADE. La boiste has no port forwarding feature.
 
-If the Daemon is dead, `la-boiste connect` starts it again before it opens the stream. You do not need to restart the environment.
+If the Daemon is dead, `la-boiste connect` starts it again before it opens the stream. It does this only while the configuration file equals the frozen copy of the last `start`. If you edited the file since that `start`, the connection fails and the message tells you to run `start`. Run `la-boiste start` on the Host, then connect again.
 
 ## Connect Orca
 

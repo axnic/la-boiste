@@ -15,7 +15,7 @@ Run `la-boiste status`. Find your case below.
 
 ## The Daemon is dead and the sandbox runs
 
-Connect again with `la-boiste ssh` or from the ADE. The SSH connection starts the Daemon again.
+Connect again with `la-boiste ssh` or from the ADE. The SSH connection starts the Daemon again, while the configuration file equals the frozen copy of the last `start`. If you edited the file since that `start`, the connection fails. Run `la-boiste start`, then connect again.
 
 The tools that use the Host services, such as the container engine or an MCP client, lose their open connections. They must connect again. To check the Daemon, follow [How to check and restart the Daemon](../daemon/how-to-operate.md).
 
@@ -38,7 +38,7 @@ The engine cache is on its `disk` volume. Recreate this volume. All images, cont
    ```
 
 2. Remove the declaration of the engine storage volume from the configuration of the environment.
-3. Remove the volumes that no configuration declares.
+3. Remove the volumes of this environment that the file does not declare. `volume prune` asks before it removes a volume.
 
    ```text
    la-boiste volume list
@@ -78,7 +78,7 @@ Make sure that the ADE uses the `ssh_config` of the state directory, and not an 
 ## Prevent the next damage
 
 - Always stop with `la-boiste stop`.
-- Keep a copy of the data that you cannot get back. A snapshot is not a safety net yet. See [How to use snapshots](how-to-use-snapshots.md).
+- Keep a copy of the data that you cannot get back. The first version has no snapshot command. See [How to use snapshots](how-to-use-snapshots.md).
 
 ## Check the result
 

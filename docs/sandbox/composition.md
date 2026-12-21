@@ -37,6 +37,7 @@ flowchart LR
         subgraph Daemon["Daemon (one per environment)"]
             RP["Registry proxy (Toolset)"]
             AF["SSH agent filter"]
+            AGG["MCP aggregator"]
         end
         SB["Sandbox (MicroVM)"]
         MCP1["MCP Toolset (MicroVM)"]
@@ -46,14 +47,14 @@ flowchart LR
     CLI -->|"starts"| Daemon
     CLI -->|"builds the image"| BLD
     SB <-->|"vsock channel"| Daemon
-    Daemon -->|"relays MCP calls"| MCP1
+    AGG -->|"MCP calls"| MCP1
 ```
 
 Four kinds of parts surround the sandbox:
 
 - **The CLI.** The user types `la-boiste` commands on the Host. See [About the design of the CLI](../cli/design.md).
 - **The Daemon.** A Host process that lives as long as the environment. It carries the vsock channel and holds the Host-side Toolsets. See [About the Daemon](../daemon/about.md).
-- **The Toolsets.** Side tools that the agents use. The registry proxy runs inside the Daemon. Each MCP server runs in its own MicroVM.
+- **The Toolsets.** Side tools that the agents use. The registry proxy runs inside the Daemon. Each MCP server runs in its own MicroVM. The MCP aggregator in the Daemon shows all their tools to the agent on one URL.
 - **The ADE.** For example Orca. It connects to the sandbox over SSH, creates the worktrees and runs the agent sessions. La boiste gives the SSH target and nothing more.
 
 The flows between these parts are in [About the components and how they communicate](../architecture.md).
@@ -110,14 +111,14 @@ So the stop is a procedure, not a signal. The Daemon asks the agent processes an
 
 If a process survives or an engine does not stop cleanly, the Daemon stops the MicroVM anyway and `stop` reports the failure. The user then knows that the state is not clean. The next start can find a stale lock in a volume. The sequence is in the [Daemon reference](../daemon/reference.md#stop-sequence). The recorded effects of a kill are in the [Sandbox reference](reference.md#effects-of-a-kill). The recovery is in [How to recover after a crash](how-to-recover-after-a-crash.md).
 
-The same reason applies before a disk snapshot: stop the sandbox first. See [How to use snapshots](how-to-use-snapshots.md).
+The same reason applies before a disk snapshot: stop the sandbox first. Snapshots are deferred. See [How to use snapshots](how-to-use-snapshots.md).
 
 ## Accepted limits
 
 La boiste knows these limits. It accepts them, or the tests do not cover them.
 
 - **The agent can be root in its sandbox** when the image has `docker`. The boundary is the MicroVM and the Host controls.
-- **Two sandboxes on one `disk` volume can corrupt it.** Two environments that declare the same named volume share it.
+- **Two mounts of one `disk` volume can corrupt it.** The schema refuses two mounts of one `disk` volume in one file. msb gets each volume as `<name>_<volume>` (proposal), so two environments with different names do not share a volume. Two files with the same `name` are the same environment.
 - **The data after a crash is not guaranteed.** Writes of the last seconds can be lost, and the engine cache can break.
 - **The base image is not pinned.** A new Wolfi image can change the content of a rebuild.
 - **The `podman` build wrappers protect the build steps, not the agent.** The agent can call the real binary. See the [Secrets reference](secrets.md).

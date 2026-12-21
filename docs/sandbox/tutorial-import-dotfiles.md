@@ -62,7 +62,16 @@ Notice that the file `mise.toml` is at the root of the repository. The managed i
 
 ## Step 2: give the repository to the managed image
 
-In the configuration of the environment, declare the URL of your repository as the dotfiles source of the managed image. Keep the branch `main`.
+In `la-boiste.cue`, give the URL of your repository to the managed image, in `image.from.mise.dotfiles`. Keep the branch `main`:
+
+```cue
+sandbox: image: from: mise: {
+	harness: ["claude"]
+	dotfiles: {repository: "https://github.com/<you>/my-dotfiles", ref: "main"}
+}
+```
+
+Replace `<you>` with your GitHub account. The other fields of the managed image stay as they are.
 
 Now run:
 
@@ -126,7 +135,7 @@ In the repository on the Host, add one more alias to the `[shell_alias]` section
 gs = "git status"
 ```
 
-Commit and push the change. Then run:
+Commit and push the change. A new commit on the branch does not change `la-boiste.cue`, so `la-boiste status` does not report a stale image. Run the rebuild yourself:
 
 ```text
 la-boiste rebuild
@@ -138,7 +147,11 @@ Open a shell with `la-boiste ssh` and run `alias gs`. The output is `gs='git sta
 
 ## Step 6: change one value for this environment only
 
-Sometimes one environment needs a different value than the repository. In the configuration of the environment, declare an override of the variable `EDITOR` with the value `nano`.
+Sometimes one environment needs a different value than the repository. In `la-boiste.cue`, give the variable `EDITOR` the value `nano` in the `env` of the sandbox:
+
+```cue
+sandbox: env: EDITOR: "nano"
+```
 
 Run `la-boiste rebuild`, then `la-boiste ssh`, then:
 

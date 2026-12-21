@@ -55,13 +55,25 @@ A side tool that the agents use but that is not the sandbox. Examples are the re
 
 An AI coding CLI, such as Claude Code, that runs in the sandbox. Working term.
 
+### Aggregator
+
+The MCP aggregator. A vMCP server in the Daemon. It is one MCP server that shows all the MCP servers of an environment, on one URL in the sandbox. It carries all MCP features, not only tools. A tool gets the name `<server>_<tool>`. By default, it opens one session to each server for each agent session (proposal).
+
+### Approved commands
+
+The `from: command:` strings that the user approved at `start`. The CLI records them in the state directory. The Daemon runs no other command.
+
 ### Egress allow list
 
-The domains that the sandbox can reach. msb applies the list outside the sandbox. msb uses TLS interception and a DNS proxy. The DNS proxy answers only for the declared names.
+The rules that a MicroVM can reach. Each rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. A domain with no port opens all ports. A domain does not cover its subdomains. msb applies the list outside the MicroVM. msb uses TLS interception and a DNS proxy. The DNS proxy answers only for the declared names.
 
 ### Environment
 
 One sandbox, plus its Toolsets and its Daemon, made from one configuration. Working term.
+
+### Frozen copy
+
+The resolved configuration that `start` saves in the state directory, with no secret value. The Daemon reads this copy only. A later edit of the file has no effect until the next `start`.
 
 ### Guest relay
 
@@ -71,9 +83,17 @@ A small program in the sandbox. It maps a local socket or a local port to one vs
 
 The agent CLIs that the image contains. Working term.
 
+### Host file
+
+One file of the Host that a mount of kind `file` gives to one MicroVM. It is read-only by default. With `rw`, the MicroVM can change the file on the Host. Also called a single-file mount.
+
 ### Image
 
-The OCI image of the sandbox. The CLI builds it.
+The OCI image of the sandbox or of an MCP server. It is an existing image, or the CLI builds it from a Dockerfile or from the managed image (`mise`).
+
+### Lock file
+
+The file `la-boiste.lock`, next to the configuration. It records the host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints. The user commits it.
 
 ### Rebuild
 
@@ -85,11 +105,11 @@ A Toolset in the Daemon: an HTTPS proxy for the images of the container engine o
 
 ### Secret placeholder
 
-A fake value in the sandbox. msb replaces it with the real value in the HTTP headers that go to the declared host only.
+A fake value in a MicroVM, for a value in `secrets`. msb replaces it with the real value in the HTTP headers that go to the hosts in `sendTo` only.
 
 ### Snapshot
 
-A copy that msb makes of the disk of a sandbox. With the full mode, the copy also holds the memory and the processes. The Host folders that the sandbox mounts are not in the copy.
+A copy that msb makes of the disk of a sandbox. With the full mode, the copy also holds the memory and the processes. The Host files that the sandbox mounts are not in the copy. The first version of la boiste has no snapshot command.
 
 ### SSH agent filter
 
@@ -97,16 +117,16 @@ A part of the Daemon. It exposes to the sandbox only the declared keys of the Ho
 
 ### State directory
 
-The Host folder where the CLI keeps the state of an environment, for example the `ssh_config` file. The CLI writes nothing outside this folder. The CLI never edits `~/.ssh`. msb keeps its own state in `~/.microsandbox`, out of this folder.
+The Host folder where the CLI keeps the state of an environment, for example the `ssh_config` file, the frozen copy and the approved commands. Outside this folder, the CLI writes only the configuration (`init`), `la-boiste.lock` and one entry in the `authorized_keys` file of msb. The CLI never edits `~/.ssh`. msb keeps its own state in `~/.microsandbox`, out of this folder.
 
 ### Volume
 
-Storage that stays after a rebuild. There are two kinds. Their names are working terms:
+Storage that stays after a rebuild. The user declares it in `volumes`, then mounts it by reference. msb manages the volume on the Host, with the name `<name>_<volume>` (proposal). There are two kinds:
 
 | Kind | Meaning |
 |---|---|
-| `dir` | A Host folder that virtiofs shares with the sandbox. |
-| `disk` | An ext4 disk image. |
+| `dir` | A folder that msb keeps on the Host and shares with virtiofs. |
+| `disk` | An ext4 disk image, with a fixed size. |
 
 Engine storage, such as `/var/lib/docker`, needs the kind `disk`.
 

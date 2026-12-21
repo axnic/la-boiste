@@ -16,8 +16,7 @@ This document lists what the CLI uses on the Host and what it writes there. It i
 | `msb` (microsandbox) 0.8.5 | Makes the MicroVMs. It also opens the SSH stream to the sandbox. The CLI must find `msb` in `PATH`. | Yes |
 | SSH client | The ADE and `la-boiste ssh` use it. | Yes |
 | Host SSH agent | Holds the private keys. The SSH agent filter asks it for signatures. | If the configuration declares SSH keys |
-| A credential command, for example `gh` | Gives a registry credential. See [Secret sources](#secret-sources). | If a secret uses a command source |
-| A secret store, for example `fnox` | Gives a registry credential. See [Secret sources](#secret-sources). | If a secret uses a store source |
+| `/bin/sh` and the commands of the configuration, for example `gh` or `fnox` | Give a value. See [Value sources](#value-sources). | If a value uses a `command` source |
 
 The CLI does not need a container engine on the Host. The Host needs no root access and no system service.
 
@@ -25,7 +24,15 @@ Version limits: the experiments used msb 0.8.5 only. They ran on one Mac with Ap
 
 ## Files that the CLI writes
 
-The CLI writes in the [state directory](../glossary.md#state-directory) of the environment. The directory is private to the user. The one exception is the entry of the login key in the file of msb. See [ADE login key](#ade-login-key).
+The CLI writes the state of an environment in its [state directory](../glossary.md#state-directory). The directory is private to the user. Outside it, the CLI writes only these files:
+
+| File | Written by | Role |
+|---|---|---|
+| The configuration, `./la-boiste.cue` by default | `init` | A small first configuration. `init` never overwrites a file. |
+| `la-boiste.lock`, next to the configuration | `start`, `lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints. The user commits it. |
+| One entry in the `authorized_keys` file of msb | `start` | The login key. See [ADE login key](#ade-login-key). |
+
+The state directory holds these files:
 
 | Content | Role |
 |---|---|
@@ -34,6 +41,8 @@ The CLI writes in the [state directory](../glossary.md#state-directory) of the e
 | `known_hosts` | The host keys of the sandbox. The Daemon manages it. See [Daemon reference](../daemon/reference.md#state-directory). |
 | Lock files | Show that the Daemon is alive. They hold the process number for information only. |
 | Ready marker | The Daemon writes it when the sandbox and the services are up. `start` waits for it. |
+| Frozen copy | The resolved configuration of the last `start`, with no secret value. The Daemon reads this copy only. `connect` compares its hash with the hash of the file. |
+| Approved commands | The exact command strings that the user approved. Never next to the configuration. |
 | Sockets | The Host sockets that the Daemon serves. They are private to the user. |
 | CA and token of the registry proxy | Kept in files that only the user can read. |
 | Daemon log | Output of the Daemon. `logs` shows it. |
@@ -64,44 +73,45 @@ The ADE needs no key from the user. The CLI manages one login key for each envir
 3. The `ssh_config` of the state directory names this key. The ADE only needs this `ssh_config`.
 4. `la-boiste remove` removes the key and its registration.
 
-The entry in the `authorized_keys` file of msb is the one write of the CLI outside the state directory. The CLI does not touch `~/.ssh`. For the steps for the ADE, see [How to connect an ADE to a sandbox](../sandbox/how-to-connect-an-ade.md).
+The entry in the `authorized_keys` file of msb is the one write of the CLI in the files of msb. The CLI does not touch `~/.ssh`. For the steps for the ADE, see [How to connect an ADE to a sandbox](../sandbox/how-to-connect-an-ade.md).
 
 ## Environment variables
 
-The CLI defines no fixed environment variable. The user names a variable in the configuration, when a secret reads its value from the environment.
+The CLI defines no fixed environment variable. The user names a variable in the configuration, with `from: env:`.
 
 Rules:
 
 - The Daemon reads the variable when it starts.
 - A Daemon that `la-boiste connect` restarts has the environment of the SSH client. This environment has no secret in general. Thus a restart after a reboot of the Host does not get the variable.
-- If the variable is not set, the Daemon skips that registry and starts. A pull or push to that registry fails. No secret leaks. The Daemon writes a warning in its log.
+- If a registry password has no value, the Daemon skips that registry and starts. A pull or push to that registry fails. No secret leaks. The Daemon writes a warning in its log.
 
-For a durable secret, use a command source or a store source.
+For a durable value, use a `command` source or a `file` source.
 
-## Secret sources
+## Value sources
 
-A secret has a source. The configuration names the source. It never holds the value. The plan shows the name and the source of each secret. It never shows the value.
+A value from the Host always uses `from`, with one source. The configuration names the source. It never holds the value. The plan shows the name and the source of each value. It never shows a secret value.
 
-| Source | How the Host gets the value | Renewal |
+| Source | How the CLI reads it | Renewal |
 |---|---|---|
-| Environment | Reads a variable when the Daemon starts. | None. The value is gone after a reboot of the Host. |
-| Command | Runs a command on the Host. The command prints the value. | The registry proxy runs the command again after a 401 answer. It runs it at most once each second. |
-| Store | Reads the value from a secret store at the time of use. | The registry proxy reads the store again after a 401 answer. |
+| `env` | A variable of the Host, read when the Daemon starts. | None. The value is gone after a reboot of the Host. |
+| `command` | The output of a string that `/bin/sh -c` runs on the Mac, in the folder of the configuration (proposal). The user approves each new or changed command. | The registry proxy runs the command again after a 401 answer. It runs it at most once each second. |
+| `file` | The content of a file of the Host. | Not defined. |
 
 Notes:
 
+- The CLI removes the last newline of a file or of a command output.
+- The CLI runs identical command strings once and gives the output to each place that uses it.
+- The Daemon runs only the approved commands. See [CLI commands](commands.md#approval-of-commands).
+- A source that gives no value: for a registry, the Daemon skips the registry and writes a warning. For all other values, `start` fails and names the source (proposal).
 - The registry proxy never prints the output of a failed command in an error or in the log. It logs the exit code.
 - A value of the environment is never read again. Only a 401 answer starts a renewal.
-- The image build supports the environment source only. The command source and the store source are not supported for build secrets.
-- The tests of the command source and the store source used test scripts. The real tools `gh`, `gcloud` and `fnox` were not tested.
+- The image build supports the `env` source only.
+- The tests of the command source used test scripts. The real tools `gh`, `gcloud` and `fnox` were not tested.
+- The `command` of an MCP server is a different field. The CLI splits it into arguments, with quotes and no shell. No variable expands.
 
 For the secrets that msb replaces in the sandbox, see [Secrets reference](../sandbox/secrets.md).
 
 ## Exit codes
-
-The product has not defined its exit codes. The table below shows the codes of the prototype of the Host program, and it is not a promise for the product. Only the rule "non-zero means failure" is certain, for example when `stop` reports a failed stop.
-
-The prototype returned these codes:
 
 | Code | Meaning |
 |---|---|
@@ -109,7 +119,10 @@ The prototype returned these codes:
 | 1 | The command failed. The error is on `stderr`. |
 | 2 | Usage error. |
 
-A product exit code for each failure type (for example "Daemon not ready") is not decided.
+- `ssh -- <cmd>` returns the exit code of the remote command (proposal).
+- A warning does not change the exit code (proposal).
+- `stop` returns 1 when it reports a failed stop.
+- An exit code for each failure type (for example "Daemon not ready") is not in the design.
 
 ## What is not tested
 

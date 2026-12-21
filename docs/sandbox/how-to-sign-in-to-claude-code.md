@@ -17,16 +17,37 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
 - You have a Claude account that can use Claude Code.
 - You have a web browser on the Host.
 
-## Allow the Claude domains
+## Allow the Claude domains and keep the sign-in
 
-1. Declare these three domains in the egress allow list, in the configuration of the environment: `api.anthropic.com`, `claude.ai` and `platform.claude.com`.
+1. In `la-boiste.cue`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste`:
+
+   ```cue
+   import (
+   	"list"
+   	"la-boiste.dev/boiste"
+   )
+
+   volumes: claude: {kind: "dir"}
+
+   sandbox: {
+   	// Sign-in and history of Claude Code survive a rebuild.
+   	boiste.#ClaudeCode & {#volume: volumes.claude}
+
+   	allowOutbound: list.Concat([boiste.outbounds.Anthropic, [
+   		"github.com",
+   	]])
+   }
+   ```
+
+   `boiste.outbounds.Anthropic` holds the three domains `api.anthropic.com`, `claude.ai` and `platform.claude.com`. `boiste.#ClaudeCode` mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. The [quickstart example](../../examples/quickstart/la-boiste.cue) holds these lines.
+
 2. Check the configuration:
 
    ```text
    la-boiste check
    ```
 
-3. Read the plan. Make sure that the plan shows the three domains:
+3. Read the plan. Make sure that the plan shows the three domains and the volume:
 
    ```text
    la-boiste plan
@@ -57,7 +78,7 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
 3. Claude Code asks you to connect your account and shows a URL. Open this URL in the web browser of the Host and accept the access.
 4. If the page shows a code, copy it and paste it in the sandbox terminal.
 
-Claude Code shows its prompt. Exit it with `/exit`.
+Claude Code shows its prompt. Exit it with `/exit`. The sign-in is in the volume, so a rebuild keeps it.
 
 ## Check the result
 

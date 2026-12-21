@@ -31,7 +31,7 @@ This choice is important because the agent can be root. The agent user is in the
 
 ### The network filter outside the sandbox
 
-A filter in the sandbox has no value against a root user. So msb filters the network outside the sandbox. The network is deny by default. The sandbox reaches only the domains in the egress allow list.
+A filter in the sandbox has no value against a root user. So msb filters the network outside the sandbox. The network is deny by default. The sandbox reaches only the rules in the egress allow list. A rule is a domain or an IP address, with an optional port.
 
 msb checks the name of the domain in the TLS connection and in the HTTP request. Its DNS proxy answers only for the declared names. For this check, msb decrypts the HTTPS traffic of the sandbox. A CA of msb is in the sandbox. This is a cost: msb sees the HTTPS traffic in clear text.
 
@@ -47,17 +47,50 @@ In the other direction, no port is open outside the Host. But one loopback port 
 
 ## Secrets stay on the Host
 
-A secret that enters the sandbox can leak. So la boiste keeps each secret out of the sandbox, in one of three ways.
+A secret that enters the sandbox can leak. So la boiste keeps each credential out of the sandbox, in one of three ways.
 
 | Secret | Where the real value stays | What the sandbox gets |
 |---|---|---|
-| API token for a declared domain | Host | A secret placeholder. msb puts the real value in the HTTP headers to the declared host only. Tested only for an MCP Toolset, not for an agent in the sandbox. |
+| API token in `secrets` | Host, in msb | A secret placeholder. msb puts the real value in the HTTP headers to the hosts in `sendTo` only. |
 | Registry credentials | Host, in the registry proxy | A token of the registry proxy, for this sandbox only. |
 | SSH private key | Host SSH agent | Signatures, through the SSH agent filter, for the declared keys only. |
 
 With these ways, an attacker in the sandbox can use a secret while the environment runs. The attacker can ask for a signature, or send a request with the token to the declared host. But the attacker cannot take the secret away. When the environment stops, the access stops.
 
-The secret placeholders are not a general protection for the tokens of the agents yet. The tests used them for an MCP Toolset only. The detail of each source is in [Secrets reference](sandbox/secrets.md).
+A test on 2026-12-20 checked the placeholders for a simulated agent in the sandbox ([experiment 10](../experimentations/10-sandbox-secrets/RESULT.md)). The real value reached the allowed host in `Authorization: Bearer`, in a custom header and in `Authorization: Basic`, where msb replaced the placeholder inside the base64 text. Root found no real value in the MicroVM. An `msb ssh` session held the same placeholder. Another host got the HTTP 403 `secret_policy_denied` from msb and no request. A real agent session is not tested.
+
+The placeholder works in HTTP headers only. A use of the secret that is not HTTP, for example `git` over SSH or a signature, gets the placeholder and fails. The placeholder hides the value. It does not limit the requests: the agent can use the secret at the allowed host.
+
+### Values that enter a MicroVM on purpose
+
+The user can also put a value in a MicroVM. These values are not protected:
+
+- A value in `env` enters the MicroVM. Each process in it can read the value, the agent included. A value in `env` can be a secret or not. The user decides.
+- A Host file that a mount gives to a MicroVM is in that MicroVM. With `rw`, the MicroVM can change the file on the Mac.
+
+Give each token the fewest rights that the task needs. The detail of each source is in [Secrets reference](sandbox/secrets.md).
+
+## The configuration file
+
+The configuration file is an input that la boiste does not trust fully. A file from a repository, or from another person, can ask for these actions:
+
+- **Run commands on the Mac.** A `from: command:` value runs on the Mac with the rights of the user. So `plan` shows each command and runs none. `start` asks the user to approve each new or changed command. With no terminal and no `--trust-commands`, `start` fails and runs nothing. The CLI records the approved commands in the state directory, never next to the file. The Daemon runs no command that is not in the approved set.
+- **Open the local network.** A private IP address or a CIDR block in an allow list opens the local network to a MicroVM. `plan` marks each such rule. A domain that resolves to a private address is not marked.
+- **Give a Host file to a MicroVM.** `plan` shows each Host file with its mode.
+
+The Daemon reads a frozen copy of the configuration that `start` saved. A later edit of the file has no effect until the next `start`. `connect` restarts a dead Daemon only while the file equals this copy. So an edit cannot reach the Daemon without a new `start` and its approval.
+
+Read a file that you did not write before you start it. The rules are in [About the design of the CLI](cli/design.md#start-asks-before-it-runs-a-command).
+
+## The MCP aggregator
+
+The MCP aggregator runs in the Daemon. It parses the output of MCP servers that nobody trusts. The Daemon also holds the registry credentials. A defect in the parser can thus expose the Daemon. The aggregator can later move to a separate process. This is not decided.
+
+The aggregator carries all MCP features, not only tools. It does not judge the content of tool descriptions, results, prompts, resources or log messages. A hostile MCP server can put instructions for the agent in them. During a call, it can also ask the model for text through sampling, or ask the user for data through elicitation.
+
+By default, the aggregator opens one session to each server for each agent session (proposal). So a server keeps the state of each agent apart, and an agent cannot read through the server what another agent wrote. This is not true for a server that keeps its state in a file: its processes share that file. La boiste does not isolate the storage of a server. The user configures it. A server with `sessions: "shared"` has one session for all agents, and the agents share its state. These rules are not tested.
+
+The URL of the aggregator has no authentication. Each process in the sandbox can use each feature of each server. For tools, this is accepted, because the agent can be root in the sandbox. Authentication of the URL is an open point. The port of an HTTP MCP server on `127.0.0.1` of the Mac is another open point: each local process can call that server with no authentication.
 
 ## The open registry proxy
 
@@ -73,6 +106,8 @@ Each limit below is a choice or a known gap. None is a defect that la boiste hid
 
 - **Root in the sandbox.** The agent can be root through the group `docker`. It can read the token of the registry proxy. The MicroVM is the boundary.
 - **TLS interception.** msb decrypts the HTTPS of the sandbox. The effect on a client that pins a certificate is not tested.
+- **Secret placeholders.** A tool that URL-encodes the `$` of the default placeholder breaks the substitution. An allowed host that sends the header back gives the real value to the MicroVM.
+- **Values in `env` and Host files.** They are readable in their MicroVM.
 - **Signatures while the environment runs.** A compromised sandbox can ask the SSH agent filter for signatures with a declared key. It cannot get the private key.
 - **Git push over SSH.** A push to a real forge over SSH is not tested. The egress filter is for HTTP and TLS, so it can block SSH to the forge.
 - **New host key at each sandbox.** Each new sandbox has a new SSH host key. The detail is in [Daemon reference](daemon/reference.md).
@@ -84,7 +119,7 @@ Each limit below is a choice or a known gap. None is a defect that la boiste hid
 
 La boiste does not check what the agent writes in the project. It does not read the content of the requests to a declared domain. A declared domain is trusted for everything that the sandbox sends to it.
 
-So the allow list is the main decision of the user. Each domain in the list is a place where the agent can send data. A short list is a small risk.
+So the allow list is the main decision of the user. Each rule in the list is a place where the agent can send data. A domain with no port opens all ports. A short list is a small risk.
 
 ## See also
 

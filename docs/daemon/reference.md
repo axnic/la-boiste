@@ -17,7 +17,9 @@ The values come from experiments on one Mac with Apple Silicon and msb 0.8.5. Th
 |---|---|
 | Count | One Daemon for each running environment. |
 | Start | `la-boiste start`. The CLI starts the Daemon as a detached process in its own session (`setsid`). It has no terminal. |
-| Restart | The `ProxyCommand` of the SSH client runs the internal command `la-boiste connect`. This command starts the Daemon again if it is dead, then waits until it is ready. |
+| Restart | The `ProxyCommand` of the SSH client runs the internal command `la-boiste connect`. If the Daemon is dead, this command starts it again. It does this only while the hash of the file equals the hash of the frozen copy of the last `start`. Then it waits until the Daemon is ready. If the file differs, the connection fails and the message tells the user to run `start`. |
+| Input | The frozen copy of the resolved configuration, with no secret value. `start` saves it in the state directory. |
+| Commands | The Daemon runs only the approved commands, after its restart or to renew a credential. |
 | Stop | `la-boiste stop`. See [Stop sequence](#stop-sequence). |
 | System service | None. No `launchd`, no `systemd`, no root access. |
 | Command of the process | `la-boiste daemon`. It is internal. Users do not type it. |
@@ -45,6 +47,8 @@ The experiments used these files in the directory. The exact names can change.
 | Proxy state | The proxy token, the CA certificate and the CA key of the registry proxy. Mode 0600. The Daemon keeps them between restarts, so the sandbox keeps trusting the CA. |
 | Log | The log of the Daemon. |
 | `ssh_config` | The SSH settings for the environment. Written by the CLI. |
+| Frozen copy | The resolved configuration of the last `start`, with no secret value. Written by the CLI. |
+| Approved commands | The exact command strings that the user approved. Written by the CLI. |
 | `known_hosts` | The SSH host keys of the sandbox. The Daemon removes this file when it provisions a new sandbox. A new sandbox has a new SSH host key. The SSH client uses `accept-new`, so it accepts the new key at the first connection. This page owns this rule. |
 
 The CLI and the Daemon never edit `~/.ssh`. See [CLI and the Host](../cli/host-integration.md) for all files that the product writes.
@@ -57,7 +61,7 @@ Each service is a host socket in the state directory. A route links the host soc
 |---|---|---|
 | Registry proxy | Runs in the Daemon. HTTPS proxy with its own CA and one token for each sandbox. | A guest relay on a local TCP port. The container engine uses it as its HTTP and HTTPS proxy. |
 | SSH agent filter | Lists and signs with the declared keys only. | A guest relay on a Unix socket. The agent user gets `SSH_AUTH_SOCK` for it. |
-| MCP relay | Relays to the port of the MCP Toolset MicroVM. | A guest relay on a local TCP port, or a command that copies stdin and stdout to the vsock port. |
+| MCP aggregator | One vMCP server for all the MCP servers. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. | A guest relay on one local URL: `http://127.0.0.1:4483/mcp` (port and path are a proposal). |
 
 The sandbox has no network route to the Host. The vsock channel is the only path.
 
@@ -70,7 +74,23 @@ The sandbox has no network route to the Host. The vsock channel is the only path
 - It installs its CA in the sandbox so that the container engine trusts it.
 - If a credential source has no value at start, the Daemon skips that registry and writes a warning in its log.
 
-See [Secret sources](../cli/host-integration.md#secret-sources) for the secret sources.
+See [Value sources](../cli/host-integration.md#value-sources) for the sources.
+
+### MCP aggregator
+
+| Item | Value |
+|---|---|
+| URL in the sandbox | `http://127.0.0.1:4483/mcp` (proposal). It does not change when the user adds a server. It answers, with no tool, when there is no server (proposal). |
+| Tools | Tools only. Each tool has the name `<server>_<tool>`. |
+| stdio server | The aggregator runs the command in the MicroVM and uses its input and output through the msb SDK. Without `command`, the server runs the command of its image. |
+| HTTP server | The aggregator connects to `port` and `path` (default `/mcp`) of the MicroVM. |
+| Sessions | One server process serves all agent sessions of the environment (proposal). |
+| Dead server | Its tools leave the list. A call gives a tool error that names the server. The other servers keep working. |
+| Restart of a server | The Daemon starts it again with a growing delay (proposal). The tools come back in the same session. The aggregator sends `list_changed`. |
+| Server that does not start | A warning. `start` succeeds. |
+| Limits | The aggregator limits the time and the size of each answer. The values are not defined. |
+
+[Experiment 11](../../experimentations/11-mcp-aggregator/RESULT.md) tested a prototype on the Mac, not in the Daemon. `list_changed` came 44 ms and 47 ms after the kill of a server. The tools came back about 1 s after the release of the server, with a first delay of 1 s. A call over a limit of 5 s gave `server everything: context deadline exceeded`. The growth of the delay and the size limit are not tested.
 
 ### SSH agent filter
 
@@ -127,7 +147,7 @@ stateDiagram-v2
 
 The Daemon creates the MicroVM detached. If the Daemon dies, the MicroVM keeps running. The next Daemon takes it back.
 
-A new sandbox gets its network policy from the declared domains. The policy denies by default, uses TLS interception, and has a DNS proxy that answers only the declared names. See [Network reference](../sandbox/network-reference.md).
+A new sandbox gets its network policy from the frozen copy: the union of the root `allowOutbound` and `sandbox.allowOutbound`. The policy denies by default, uses TLS interception, and has a DNS proxy that answers only the declared names. See [Network reference](../sandbox/network-reference.md).
 
 ## Stop sequence
 
@@ -173,6 +193,7 @@ One run on one Mac mini with Apple M4. No statistics. The rows "New Daemon" and 
 |---|---|
 | Lock held by another process | The Daemon exits with an error. |
 | Missing configuration value | The Daemon exits with an error. |
+| Command that is not in the approved set | The Daemon does not run it. |
 | Registry secret not set | The Daemon skips that registry and starts. |
 | Provisioning fails | The Daemon does not write `ready`. It tries again. |
 | The CLI waits too long for `ready` | The CLI reports an error and points to the log. |

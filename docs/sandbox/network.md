@@ -31,7 +31,7 @@ flowchart LR
         subgraph Daemon["Daemon"]
             RP["Registry proxy"]
             AF["SSH agent filter"]
-            MR["MCP relay"]
+            MR["MCP aggregator"]
         end
         MSB["msb network filter"]
         SB["Sandbox (MicroVM)"]
@@ -56,11 +56,13 @@ flowchart LR
 
 ## Outbound flows: deny by default, filter outside
 
-The default answer is "no". The user declares the domains that the sandbox can reach. msb refuses every other destination.
+The default answer is "no". The user declares the rules that the sandbox can reach. msb refuses every other destination.
+
+A rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. A domain with no port opens all ports. This is an explicit choice. The allow list of the sandbox is the union of the root `allowOutbound` and `sandbox.allowOutbound`. A level adds rules. No level can remove a rule of another level.
 
 The filter is outside the sandbox. The agent can be root in its sandbox, for example through the docker group. A root user can change the routes, `/etc/hosts`, `/etc/resolv.conf` and the firewall of the sandbox. A filter in the sandbox is thus not a boundary. msb applies the filter on the Host side, where the agent has no access.
 
-### Why domains and not IP addresses
+### Why domains first
 
 A user thinks in names: `api.github.com`, `registry.npmjs.org`. The IP addresses behind these names change, and one address can serve many names through a CDN. A list of IP addresses is wrong on the day that the user writes it. It also opens every other site that shares the same CDN address.
 
@@ -71,11 +73,17 @@ msb filters on names with two parts that work together:
 
 A filter on DNS alone is weak. An agent can connect to an IP address directly, or put a false entry in `/etc/hosts`. The check of the TLS name closes these paths. A filter on the TLS name alone is weak too, because DNS then leaks names. The two parts together hold. The end-to-end tests tried the usual ways around the filter, as the agent user and as root, and all of them failed. The [Network reference](network-reference.md#blocked-paths) lists each case.
 
+### IP addresses and the local network
+
+Some targets have no name, for example a cluster on the local network. So a rule can also hold an IP address or a CIDR block. A private address or block opens the local network. `plan` marks each such rule. The private ranges are RFC 1918, link-local, loopback and `100.64.0.0/10` (proposal). A domain that resolves to a private address has no mark, because `plan` does not resolve names.
+
+Only domain names are tested. IP, CIDR, UDP and SSH rules are not tested.
+
 ### The cost of TLS interception
 
 msb decrypts the HTTPS traffic of the sandbox. The sandbox trusts a CA of msb. Thus msb, a component on the Host, sees the requests and the headers in clear text.
 
-The project accepts this cost for three reasons. msb is already in the trusted base, because it runs the MicroVM. With msb 0.8.5, the interception is the only way to filter HTTPS on names. And the secret substitution needs it anyway: msb can put a real secret value in a header only if it can read the header. The [Secrets reference](secrets.md) describes this mechanism.
+The project accepts this cost for three reasons. msb is already in the trusted base, because it runs the MicroVM. With msb 0.8.5, the interception is the only way to filter HTTPS on names: without it, msb resets HTTPS to an allowed domain. And the secret substitution needs it anyway: msb can put a real secret value in a header only if it can read the header. The [Secrets reference](secrets.md) describes this mechanism.
 
 ### Why a denied connection is reset
 
@@ -94,7 +102,7 @@ The ADE connects with a normal SSH client. The SSH configuration in the state di
 This design has three effects:
 
 - msb binds one SSH port for each sandbox, on `127.0.0.1` of the Host. No port is open outside the Host. But any local process can reach this loopback port. msb authenticates the client with a key in its own `authorized_keys` file.
-- Each SSH connection is also a health check. If the Daemon is dead, `la-boiste connect` starts it again before it opens the stream.
+- Each SSH connection is also a health check. If the Daemon is dead, `la-boiste connect` starts it again before it opens the stream, while the file equals the frozen copy of the last `start`.
 - The ADE needs only standard SSH. It does not need a plugin for la boiste.
 
 Each new sandbox gets a new SSH host key. The [Daemon reference](../daemon/reference.md#state-directory) describes how the Daemon handles the `known_hosts` file.
@@ -121,7 +129,7 @@ The containers and the `RUN` steps of an image build do not use the proxy. Their
 
 ### The MCP Toolsets
 
-Each MCP server runs in its own MicroVM. The agent calls it through a guest relay, the vsock channel and the MCP relay of the Daemon. The sandbox has no network path to the MCP Toolset. The MCP Toolset reaches the Internet through msb, with its own list of declared domains.
+Each MCP server runs in its own MicroVM. The agent calls one URL in the sandbox. A guest relay and the vsock channel carry the call to the MCP aggregator of the Daemon. The aggregator reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. The sandbox has no network path to the MCP Toolset. The MCP Toolset reaches the Internet through msb. Its allow list is the union of the root `allowOutbound`, `toolset.mcp.allowOutbound` and the list of the server.
 
 ## Alternatives, and why not
 
@@ -129,7 +137,7 @@ Each MCP server runs in its own MicroVM. The agent calls it through a guest rela
 
 **The outbound proxy of msb.** msb can send all traffic through an HTTP proxy. With msb 0.8.5, it sends `CONNECT` with the IP address and not the name. The registry proxy needs the name to select the registry and its credential. The test failed, so la boiste does not use this option.
 
-**A network between MicroVMs.** msb 0.8.5 has no object that links two MicroVMs with a rule. The relay in the Daemon is the only path. This limit is an advantage: the Daemon controls each path.
+**A network between MicroVMs.** msb 0.8.5 has no object that links two MicroVMs with a rule. The aggregator in the Daemon is the only path. This limit is an advantage: the Daemon controls each path.
 
 **A filter inside the sandbox.** Simple to build, but a root agent can remove it. This is not a boundary.
 

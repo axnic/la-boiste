@@ -17,7 +17,7 @@ This guide shows how to apply a change of the configuration to an environment th
 
 ## Steps
 
-1. Edit the configuration of the environment.
+1. Edit the configuration of the environment, `la-boiste.cue` by default.
 
 2. Check the configuration.
 
@@ -33,18 +33,11 @@ This guide shows how to apply a change of the configuration to an environment th
    la-boiste plan
    ```
 
-   Make sure that the plan shows the change that you want. The plan shows each secret by name and source, not by value.
+   Make sure that the plan shows the change that you want. The plan shows each value by name and source, not by value, and each command as written.
 
-4. Optional. Stop the sandbox, then make a disk snapshot, to go back if the change is wrong.
+4. Optional. Copy the data of your volumes that you cannot get back. The first version has no snapshot command.
 
-   ```text
-   la-boiste stop
-   la-boiste snapshot create <name>
-   ```
-
-   Do not use a snapshot as a safety net yet: nobody knows if it holds the named volumes. See [How to use snapshots](../sandbox/how-to-use-snapshots.md).
-
-5. Apply the change. Use the table below to choose. `rebuild` stops a running environment first, so you do not need `stop` before it.
+5. Apply the change. Use the table below to choose. `rebuild` stops a running environment first, so you do not need `stop` before it. If the change adds or changes a `from: command:` value, `start` and `rebuild` ask you to approve it.
 
 6. Check the state.
 
@@ -52,20 +45,23 @@ This guide shows how to apply a change of the configuration to an environment th
    la-boiste status
    ```
 
+   `status` reports a stale image or a stale sandbox until you run `rebuild`. The CLI does not rebuild on its own.
+
 ## Which command applies the change
 
 | What you changed | Command |
 |---|---|
-| A secret source or a registry credential | `la-boiste stop`, then `la-boiste start` |
-| The image: tools, packages, agent CLIs, dotfiles | `la-boiste rebuild` |
+| A value source or a registry credential | `la-boiste stop`, then `la-boiste start` |
+| The image: tools, packages, agent CLIs, dotfiles, Dockerfile, build network | `la-boiste rebuild` |
 | The size of the memory, the number of CPUs | `la-boiste rebuild` |
-| The allowed domains | `la-boiste rebuild` |
-| A volume | `la-boiste rebuild` |
+| The allow list | `la-boiste rebuild` |
+| A volume or a mount | `la-boiste rebuild` |
 
 Notes on the table:
 
-- The Daemon reads the secrets when it starts. So a change of a secret needs a restart of the Daemon.
-- The prototype applied the memory, the CPUs and the allowed domains when it created the sandbox. Whether a running sandbox can take a new value is not tested. Use `rebuild` to be sure.
+- The Daemon reads the frozen copy of the last `start`. So each change needs a new `start` or a `rebuild`. Until then, the next SSH connection does not restart a dead Daemon. It tells you to run `start`.
+- msb applies the network, the resources and the mounts when it creates the sandbox. `status` and `start` report a stale sandbox. Until the rebuild, the old rules stay. A rule that you removed stays active.
+- A new commit on the dotfiles branch does not make the image stale. Run `la-boiste rebuild` to take it.
 - A rebuild builds again only the image steps that changed.
 
 ## After a rebuild

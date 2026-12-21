@@ -12,7 +12,7 @@ This guide shows how to start the sandbox of an environment, check its state, an
 ## Before you start
 
 - You have an environment with a configuration. If not, follow [Your first sandbox with Claude Code](../getting-started.md).
-- You run the commands on the Host, in the folder of the environment. For a configuration in another place, add `--config <path>` to each command.
+- You run the commands on the Host, in the folder of the environment. The CLI reads `./la-boiste.cue`. For a configuration in another place, add `-c <file>` to each command.
 
 ## Start the sandbox
 
@@ -22,13 +22,13 @@ This guide shows how to start the sandbox of an environment, check its state, an
    la-boiste check
    ```
 
-2. Read what the CLI will build and create.
+2. Read what the CLI will build and create, and each command that it will run on the Host.
 
    ```text
    la-boiste plan
    ```
 
-3. If a secret comes from an environment variable of the Host, set the variable in your shell. The Daemon reads it at start only. See the [Secrets reference](secrets.md).
+3. If a value comes from an environment variable of the Host, set the variable in your shell. The Daemon reads it at start only. See the [Secrets reference](secrets.md).
 
 4. Start the environment.
 
@@ -36,11 +36,13 @@ This guide shows how to start the sandbox of an environment, check its state, an
    la-boiste start
    ```
 
-The CLI builds the image if it changed, creates the sandbox and starts the Daemon. The first build takes the most time. If the environment runs already, `start` does nothing more.
+   If the configuration holds a new or changed `from: command:` value, `start` shows it and asks you to approve it. Read the command before you approve it. If you refuse, `start` stops and runs nothing. With no terminal, add `--trust-commands`, only for a file that you trust.
+
+The CLI builds a missing image, creates the sandbox and starts the Daemon. The first build takes the most time. `start` does not rebuild an image that changed. It reports a stale image or a stale sandbox: run `la-boiste rebuild` to apply the change. If the environment runs already, `start` does nothing more.
 
 ## Check the state
 
-- To see the state of one environment, run `la-boiste status`.
+- To see the state of one environment, run `la-boiste status`. It shows the Daemon, the sandbox, each MCP server and each stale item.
 - To see all the environments of the Host, run `la-boiste list`.
 - To read the log of the environment, run `la-boiste logs`.
 
@@ -53,7 +55,7 @@ The CLI builds the image if it changed, creates the sandbox and starts the Daemo
    la-boiste stop
    ```
 
-The stop can take up to 30 seconds. The Daemon stops the agent processes and the container engines before it stops the MicroVM. The sequence is in the [Daemon reference](../daemon/reference.md#stop-sequence).
+The stop can take up to 30 seconds. `stop` keeps the approval of the commands. The next `start` asks nothing for them. The Daemon stops the agent processes and the container engines before it stops the MicroVM. The sequence is in the [Daemon reference](../daemon/reference.md#stop-sequence).
 
 Do not stop the MicroVM with `msb` or another tool. A stop without the sequence can corrupt the cache of the container engine.
 

@@ -44,7 +44,7 @@ The cost is real. The BuildKit daemon runs in a builder MicroVM. The Host binary
 
 The build needs domains that the sandbox does not need, such as the package sources. The sandbox needs domains that the build does not need. So each one has its own allow list.
 
-The builder MicroVM resolves only the declared build domains. A sandbox does not resolve the build domains. A build secret goes in the one `RUN` step that needs it, and in no layer of the image.
+With no build list, the build reaches the whole public Internet. The Mac and the local network stay refused (proposal, not tested). With a list, the builder MicroVM reaches only the declared build domains. The list is the whole list: la boiste adds no domain. A sandbox does not resolve the build domains. A build secret goes in the one `RUN` step that needs it, and in no layer of the image.
 
 ## The managed image: Wolfi and mise
 
@@ -68,12 +68,28 @@ The Daemon lives only while its environment runs. It is not a `launchd` or `syst
 
 ## TLS interception
 
-With domain rules and no TLS interception, msb reset HTTPS to an allowed domain. HTTP passed. So la boiste enables the TLS interception of msb when the allow list of the sandbox contains domains. msb can then read the domain name of each HTTPS request. The cost is in [About the security model](security-model.md).
+With domain rules and no TLS interception, msb reset HTTPS to an allowed domain. HTTP passed. So la boiste enables the TLS interception of msb when the allow list of a MicroVM contains domains. msb can then read the domain name of each HTTPS request. The cost is in [About the security model](security-model.md).
+
+[Experiment 11](../experimentations/11-mcp-aggregator/RESULT.md) found the same reset in an MCP server MicroVM with no secret. A domain rule alone, and a domain rule with a published port, both failed. A domain rule with TLS interception on port 443 worked. A secret also turns on the interception. The cause in msb 0.8.5 is not known.
+
+## The MCP aggregator
+
+The agent reaches all the MCP servers through one aggregator, on one URL. The aggregator carries all MCP features, not only tools. It is in Go, with the official MCP Go SDK, and it runs in the Daemon. The author compared two ways:
+
+| Way | Strong point | Weak point |
+|---|---|---|
+| Own aggregator in the Daemon | Takes stdio servers through the msb SDK, with nothing to add in the image | Code to write and to keep. It reads the output of untrusted servers. |
+| `thv vmcp` of ToolHive, used by the `v0` branch | Exists | Takes URL backends only, so each stdio server needs an HTTP bridge |
+
+The author also did not keep an adapter for each agent CLI in the CLI. It conflicts with the dotfiles of the user. The user declares the URL once, in the dotfiles.
+
+[Experiment 11](../experimentations/11-mcp-aggregator/RESULT.md) tested a prototype on the Mac, with one stdio server and one HTTP server, each in its own MicroVM. The stdio path used `ExecStream` of the msb SDK, and the image had no `socat`. One URL gave the 32 tools of both servers with their prefixes. A dead server left the others working, and its tools came back in the same session. A real agent CLI did not connect. The experiment tested tools only. The prototype used one backend session for all clients. The design now opens one backend session for each agent session by default (proposal), so these results apply to the mode `shared` only. The behavior is in [About the components and how they communicate](architecture.md#why-one-mcp-aggregator).
 
 ## Alternatives that stay open
 
 - **buildah** stays the alternative builder, for its smaller Host binary.
 - **smolvm** is not tested on Linux. A Linux Host is not tested at all. See [Platforms](platforms.md).
+- **The aggregator in a separate process.** It can move out of the Daemon, so that the code that parses untrusted output holds no credential. This is not decided.
 - **A pinned base image.** The Wolfi base image is not pinned by digest. A new base image changes the build.
 
 ## See also

@@ -23,7 +23,7 @@ The reasons for the network design are in [About the network of a sandbox](netwo
 Some flows do not use the egress allow list. Do not declare a domain for them.
 
 - **Container images.** The container engine pulls through the registry proxy, not through the egress allow list. See the [Network reference](network-reference.md#registry-proxy). A `RUN` step of a build and a running container do not use the proxy. Declare the domains that they reach.
-- **MCP servers.** The agent calls an MCP server through the Daemon. Declare the domains of the MCP server on its MCP Toolset, not on the sandbox.
+- **MCP servers.** The agent calls an MCP server through the MCP aggregator of the Daemon. Declare the domains of the MCP server in its own `allowOutbound`, or in `toolset.mcp.allowOutbound` for all servers. Not on the sandbox.
 - **Services of the Host.** The sandbox has no route to the Host. A domain in the allow list does not change this.
 
 ## Find the exact names
@@ -37,20 +37,51 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
 
 ## Declare the domain
 
-1. Add the domain to the allowed domains, in the configuration of the environment.
-2. Check the configuration:
+1. Choose the level of the rule. A level adds rules. No level can remove a rule of another level.
+
+   | Level | Field | Applies to |
+   |---|---|---|
+   | Root | `allowOutbound` | The sandbox and each MCP server |
+   | Sandbox | `sandbox.allowOutbound` | The sandbox |
+   | MCP servers | `toolset.mcp.allowOutbound`, or `allowOutbound` of one server | The MCP servers, or one server |
+
+   The build has its own list, `build.allowOutbound`. The root list does not apply to a build.
+
+2. Add the rule to the list, in `la-boiste.cue`. A rule is `target[:port][/udp]`. A domain with no port opens all ports. To open one port, add it:
+
+   ```cue
+   import (
+   	"list"
+   	"la-boiste.dev/boiste"
+   )
+
+   sandbox: allowOutbound: list.Concat([boiste.outbounds.Anthropic, [
+   	"github.com",
+   	"pypi.org:443",
+   ]])
+   ```
+
+   The helper `boiste.#OnPort` limits a list of hosts to one port:
+
+   ```cue
+   (boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org"]}).out
+   ```
+
+   A private IP address or a CIDR block opens the local network. `plan` marks it. IP, CIDR, UDP and SSH rules are not tested.
+
+3. Check the configuration:
 
    ```text
    la-boiste check
    ```
 
-3. Read the plan. Make sure that the plan shows the new domain:
+4. Read the plan. Make sure that the plan shows the new rule in the effective allow list:
 
    ```text
    la-boiste plan
    ```
 
-4. Apply the change with a rebuild. la boiste gives the allow list to msb when it creates the sandbox:
+5. Apply the change with a rebuild. la boiste gives the allow list to msb when it creates the sandbox. Until the rebuild, `status` reports a stale sandbox and the old rules stay:
 
    ```text
    la-boiste rebuild
@@ -80,7 +111,7 @@ The first request returns an HTTP status from the real server. The second reques
 msb keeps no record of denied requests on the Host, and `la-boiste logs` does not show them. A denied request is a connection error in the tool, not an HTTP status. Read the error in the sandbox:
 
 1. Run the request again with `curl -v` in the sandbox. Read each host in the output, for example a redirect to a CDN.
-2. Find the error in the [Network reference](network-reference.md#errors-that-a-client-sees). `Could not resolve host` means that the name is not declared: declare it, then rebuild.
+2. Find the error in the [Network reference](network-reference.md#errors-that-a-client-sees). `Could not resolve host` means that the name is not declared: declare it, then rebuild. If the name is declared with a port, make sure that the port is the one that the tool uses.
 3. If the name is in the plan and the request still fails, make sure that you did the rebuild. A change without a rebuild does not apply.
 
 ## Related

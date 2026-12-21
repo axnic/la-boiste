@@ -43,13 +43,21 @@ Run this command:
 la-boiste init
 ```
 
-The CLI writes a default configuration for one environment and prints the path of the file. Notice that nothing runs yet. `init` only writes the configuration.
+The CLI writes a small configuration for one environment in the file `la-boiste.cue`. The file is in CUE. Notice that nothing runs yet. `init` only writes the configuration, and it never overwrites a file.
 
 ## Step 3: Add Claude Code to the image
 
-The format of the configuration is not defined yet. So this step gives the change as a concept, not as text to copy. Open the file that `init` printed, in your text editor. Add Claude Code to the agent CLIs of the image.
+Open `la-boiste.cue` in your text editor. Find the managed image of the sandbox, in `sandbox: image: from: mise:`. Make sure that its `harness` list holds `"claude"`:
 
-Save the configuration.
+```cue
+sandbox: {
+	image: from: mise: {
+		harness: ["claude"]
+	}
+}
+```
+
+The other lines of the file stay as `init` wrote them. Save the configuration.
 
 ## Step 4: Check the configuration
 
@@ -69,7 +77,7 @@ Run this command:
 la-boiste plan
 ```
 
-The plan shows what `start` will do: the image, the sandbox and the egress allow list. Notice Claude Code in the image. Notice also that `example.org` is not in the allow list. Nothing starts yet.
+The plan shows what `start` will do: the image, the volumes, the sandbox and the egress allow list. It also shows each command that `start` will run on the Host. Notice Claude Code in the image. Notice also that `example.org` is not in the allow list. Nothing starts yet.
 
 ## Step 6: Start the environment
 
@@ -78,6 +86,8 @@ Run this command:
 ```text
 la-boiste start
 ```
+
+If the configuration holds a command that runs on the Host, a `from: command:` value, `start` shows the command and asks you to approve it. A file from another person can hold such a command, so read it before you approve. Our file holds no command, so `start` asks nothing.
 
 The first start builds the image, so it takes some minutes. The CLI then starts the Daemon, and the Daemon starts the sandbox. The command returns when the environment is ready.
 

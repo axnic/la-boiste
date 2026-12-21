@@ -19,18 +19,34 @@ The mechanism is in [About the components and how they communicate](../architect
 
 ## Declare the key
 
-In the configuration of the environment, declare these items:
+In `la-boiste.cue`, declare these items in `sandbox`:
 
-1. The public key in the allowed keys of the SSH agent. The filter shows only the declared keys to the sandbox.
-2. The git identity: the name and the email of the commits.
-3. Commit signing, with the declared key as the signing key.
-4. The package `openssh-keygen` in the image. Git calls `ssh-keygen` to sign. Without it, the commit fails with "cannot run ssh-keygen".
+```cue
+sandbox: {
+	image: from: mise: {
+		packages: ["openssh-keygen"]
 
-If the image is a custom image, put `ssh-keygen` in your image. See [Building your own sandbox image](tutorial-custom-image.md).
+		// The CLI reads the key once and records it in la-boiste.lock.
+		knownHosts: "github.com": "auto"
+	}
+
+	// Replace with your public key. The private key stays on the Host.
+	ssh: keys: personal: "ssh-ed25519 AAAA..."
+	git: {name: "Me", email: "me@example.org", sign: "personal"}
+}
+```
+
+1. `ssh.keys` holds the public keys that the SSH agent filter shows to the sandbox. Each key has a name.
+2. `git.name` and `git.email` give the identity of the commits.
+3. `git.sign` names the key in `ssh.keys` that signs the commits. Without `git.sign`, the commits are not signed. `check` refuses a name that is not in `ssh.keys`.
+4. The package `openssh-keygen` goes in the image. Git calls `ssh-keygen` to sign. Without it, the commit fails with "cannot run ssh-keygen".
+5. `knownHosts` gives the SSH host key of the forge to the image. With `"auto"`, the CLI resolves the key once and records it and its fingerprint in `la-boiste.lock`. Commit this file. Check the fingerprint that `start` or `lock` shows.
+
+If the image is a custom image, put `ssh-keygen` in your image. See [Building your own sandbox image](tutorial-custom-image.md). The [daily-driver example](../../examples/daily-driver/la-boiste.cue) holds a full file.
 
 ## Apply the change
 
-- If you added the package, run `la-boiste rebuild`.
+- If you added the package or a host key, run `la-boiste rebuild`. `status` reports a stale image until then.
 - If you changed only the key or the identity, follow [How to change an environment](../cli/how-to-change-an-environment.md).
 
 ## Sign a commit
@@ -47,6 +63,7 @@ A push to a real forge from the sandbox is not tested. The tests pushed to a for
 
 - A push over SSH can fail. The egress filter checks HTTP and TLS. TCP that is not HTTP is not tested, and the filter can block SSH to the forge.
 - A push over HTTPS needs the domain of the forge in the egress allow list. See [How to allow a domain](how-to-allow-a-domain.md).
+- A token in `secrets` does not work for a push over SSH. A placeholder works in HTTP headers only. See [Secrets reference](secrets.md#constraints).
 
 The SSH agent filter accepts only signing requests. It refuses all requests that add, remove or lock keys.
 

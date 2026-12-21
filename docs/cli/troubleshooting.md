@@ -52,7 +52,17 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 ## SSH cannot connect and the Daemon is dead
 
 - Cause: the Daemon stopped while the environment runs.
-- Action: connect again. The `ProxyCommand` restarts the Daemon. To restart it at once, see [How to check and restart the Daemon](../daemon/how-to-operate.md). If the connection still fails, run `la-boiste logs`.
+- Action: connect again. The `ProxyCommand` restarts the Daemon while the configuration file equals the frozen copy of the last `start`. If the file changed, the connection fails and the message tells you to run `start`. Run `la-boiste start`. To restart the Daemon at once, see [How to check and restart the Daemon](../daemon/how-to-operate.md). If the connection still fails, run `la-boiste logs`.
+
+## `start` fails with a new or changed command
+
+- Cause: the configuration holds a `from: command:` value that you did not approve, and `start` has no terminal to ask.
+- Action: read the command. Run `la-boiste start` in a terminal and approve the command. In a script, add `--trust-commands` only for a file that you trust. See [CLI commands](commands.md#approval-of-commands).
+
+## `status` reports a stale image or a stale sandbox
+
+- Cause: an input of an image changed, or the network, the resources or the mounts changed. The CLI does not rebuild on its own.
+- Action: run `la-boiste rebuild`. Until then, the old rules stay. See [How to change an environment](how-to-change-an-environment.md).
 
 ## The sandbox restarts after `msb stop`
 
@@ -61,7 +71,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 
 ## The sandbox cannot reach a domain
 
-- Cause: the domain is not in the allow list. msb refuses it outside the sandbox. There is no Host log of the refusals.
+- Cause: the domain is not in the allow list, or the rule does not open its port. msb refuses it outside the sandbox. There is no Host log of the refusals.
 - Action: see [How to allow a domain](../sandbox/how-to-allow-a-domain.md). For the signs inside the sandbox, see [Network reference](../sandbox/network-reference.md).
 
 ## Image pulls hang for a short time, then fail
@@ -72,12 +82,12 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 ## A pull or push to a registry fails with no credential
 
 - Cause: the Daemon skipped the registry. The credential came from an environment variable. The Daemon read the variable at the first start. After a reboot of the Host, `la-boiste connect` restarted the Daemon with the environment of the SSH client, and the variable was not set. The Daemon logs that it skips the registry.
-- Action: set the variable in your shell, then run `la-boiste stop` and `la-boiste start`. For a durable fix, use a command source or a store source. See [CLI and the Host](host-integration.md#secret-sources).
+- Action: set the variable in your shell, then run `la-boiste stop` and `la-boiste start`. For a durable fix, use a `command` source or a `file` source. See [CLI and the Host](host-integration.md#value-sources).
 
 ## The agent process stops with an out-of-memory error
 
-- Cause: the sandbox has too little memory. In a test, the default memory of msb was too small for the ADE server, which uses about 520 MB. A short spike killed it.
-- Action: raise the memory in the configuration of the environment. Then run `la-boiste rebuild`. See [How to change an environment](how-to-change-an-environment.md).
+- Cause: the sandbox has too little memory. The default of la boiste is 3G. In a test, the default memory of msb, 480 MiB, was too small for the ADE server, which uses about 520 MB. A short spike killed it.
+- Action: raise `sandbox.resources.memory` in the configuration of the environment. Then run `la-boiste rebuild`. See [How to change an environment](how-to-change-an-environment.md).
 
 ## An ADE server does not start after a rebuild
 

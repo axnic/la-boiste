@@ -11,9 +11,15 @@ This document explains why the CLI works as it does. The terms are in the [Gloss
 
 The CLI is the part of la boiste that the user touches. It has one job: it makes the environment match the configuration, and it never reaches outside its own area.
 
+## One file, read strictly
+
+The configuration is one CUE file, `./la-boiste.cue` by default. The CLI is in Go, uses the CUE library and embeds the schema. So the user needs no CUE tool and no `cue.mod`. The format is in [About the configuration](../configuration.md).
+
+The CLI is strict. An unknown field is an error. CUE checks the shape of the file. `check` does the remaining work. It turns each rule of the schema into a readable message. It also makes sure that the Host files, the Dockerfiles and the build contexts exist.
+
 ## The CLI writes in one directory
 
-The CLI writes only in the state directory of the environment. It never edits `~/.ssh`. It writes no `launchd` or `systemd` file.
+The CLI writes the state of an environment only in its state directory. It never edits `~/.ssh`. It writes no `launchd` or `systemd` file. Next to the configuration, it writes only two files: the configuration itself, with `init`, and `la-boiste.lock`. `init` never overwrites a file.
 
 The reason is trust. A tool that edits `~/.ssh/config` can break the SSH access of the user to every other machine. A tool that installs a system service stays on the Host after the user stops using it. With one directory, the user can read everything that the CLI did.
 
@@ -27,7 +33,7 @@ The `ssh_config` of the state directory sets a `ProxyCommand`. The command is `l
 
 The sandbox has no network route to the Host, and the CLI opens no port. The `ProxyCommand` gives the SSH client a stream through msb. msb binds the SSH port of the sandbox on `127.0.0.1` of the Host. No port is open outside the Host. Any local process can reach the loopback port, and the authentication is by key. The CLI generates one login key for each environment. See [ADE login key](host-integration.md#ade-login-key).
 
-The path has one more use. Before it opens the stream, `connect` checks the Daemon. If the Daemon is dead, `connect` restarts it. A dead Daemon does not stop the ADE for long. The next connection restarts it.
+The path has one more use. Before it opens the stream, `connect` checks the Daemon. If the Daemon is dead, `connect` restarts it, but only while the hash of the file equals the hash of the frozen copy of the last `start`. A dead Daemon does not stop the ADE for long. If the file changed, the connection fails, and the message tells the user to run `start`. Thus an edit of the file never reaches the Daemon without `start` and its approval.
 
 ## Start is idempotent and uses locks
 
@@ -48,15 +54,31 @@ The Daemon exists only while the environment runs. There is one Daemon for each 
 `check` and `plan` start nothing. They exist because a start is slow and has effects: an image build, a sandbox, a Daemon.
 
 - `check` finds an error in the configuration. The CLI refuses an unknown field. This catches a typing error before it becomes a silent default.
-- `plan` shows what `start` will do. It shows each secret by name and by source. It never shows a value.
+- `plan` shows what `start` will do. It shows each value by name and by source, and each command as written. It runs no command and never shows a secret value.
 
 A plan that shows no secret value is a security property. The user can paste a plan in a ticket or a chat. For this reason a test planted a random value in the environment and checked that the plan did not contain it.
 
+## Start asks before it runs a command
+
+A `from: command:` value runs on the Mac with the rights of the user. A file from a repository is enough to add one. So the CLI asks before it runs one.
+
+`start` compares the commands of the file with the approved set. If a command is new or changed, `start` shows it and asks the user to approve it. If all commands are in the approved set, `start` asks nothing, and it needs no terminal. `--trust-commands` skips the question. With a new command, no terminal and no flag, `start` fails and runs nothing. The rules are in [CLI commands](commands.md#approval-of-commands).
+
+The approved set depends on the configuration only. `stop` does not end it. The reason is the Daemon. The Daemon has no terminal and cannot ask a question. It runs an approved command again after its restart, or to renew a credential. It runs no command that is not in the approved set.
+
+`start` also saves a frozen copy of the resolved configuration, with no secret value. The Daemon reads this copy only. A later edit of the file has no effect until the next `start`. The resolved values stay in memory only.
+
 ## Secrets have a name, not a value
 
-The configuration holds the name of a secret and its source. It does not hold the value. The value stays on the Host. The registry proxy adds a registry credential on the Host. For an MCP Toolset, the MicroVM holds a placeholder. A test checked placeholders for an MCP Toolset only, not for an agent in the sandbox. See [Secrets reference](../sandbox/secrets.md).
+The configuration holds the name of a value and its source: `env`, `command` or `file`. It does not hold the value. The registry proxy adds a registry credential on the Host. For a value in `secrets`, the MicroVM holds a placeholder, and msb sends the real value to the hosts in `sendTo`. A value in `env` enters the MicroVM. See [Secrets reference](../sandbox/secrets.md).
 
-A source of the type command or store lets the registry proxy renew a credential that expires. The environment source cannot do this. A value in the environment is gone after a reboot of the Host. For this reason, the environment source is the weakest source. See [CLI and the Host](host-integration.md#secret-sources).
+A `command` source lets the registry proxy renew a credential that expires. The `env` source cannot do this. A variable of the Host is gone after a reboot. For this reason, the `env` source is the weakest source. See [CLI and the Host](host-integration.md#value-sources).
+
+## The CLI reports, it does not rebuild
+
+The CLI computes a hash of all inputs of each image: the image and build configuration, the lock file, the Dockerfile and the context. When the inputs change, `status` and `start` report a stale image. A change of the network, the resources or the mounts makes the sandbox stale. msb applies these values when it creates the sandbox.
+
+The CLI does not rebuild on its own, because a rebuild removes all that is not in a volume. The user runs `rebuild`. Until then, the old rules stay. A rule that the user removed stays active. A change upstream, for example a new commit on the dotfiles branch, does not change the hash.
 
 ## Stop is strict
 
@@ -79,14 +101,16 @@ This is a choice of the product. It removes a false alarm after each rebuild. Th
 
 ## The CLI builds the image on its own
 
-The Host needs no `mise`, no container engine and no Dockerfile. The CLI generates the build from the configuration. A builder MicroVM runs BuildKit and does the build. The build itself installs the tools of the image.
+The Host needs no `mise` and no container engine. For a managed image, the CLI writes the Dockerfile from the configuration. For a `dockerfile` image, the CLI builds the Dockerfile of the user. A builder MicroVM runs BuildKit and does the build. The build itself installs the tools of the image.
 
-The build has its own network, separate from the sandbox network. A build secret exists only in the one step that needs it. It is not in the image. A rebuild runs again only the steps that changed.
+The build has its own network, separate from the sandbox network. With no build list, the build reaches the public Internet. With a list, the list is the whole list: the CLI adds no domain. A build secret exists only in the one step that needs it. It is not in the image. A rebuild runs again only the steps that changed.
+
+## Exit codes
+
+The CLI returns 0 for success, 1 for a failure and 2 for a usage error. The error text is on `stderr`. A code for each failure type is not in the design.
 
 ## Limits
 
-- The command set is a proposal. See [CLI commands](commands.md).
-- The format of the configuration is not defined. See [About the configuration](../configuration.md).
-- The product exit codes are not defined.
+- Some items of the command set are a proposal. See [CLI commands](commands.md).
 - The first connection to a new sandbox accepts its host key without a check.
 - The tests ran on one Mac with msb 0.8.5. They have no statistics.
