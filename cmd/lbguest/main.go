@@ -64,7 +64,7 @@ func fail(msg string) {
 
 // dialVsock connects to a vsock port of the host (CID 2). net.FileConn does
 // not know AF_VSOCK, so the fd is wrapped by hand (non-blocking: deadlines work).
-func dialVsock(p uint32) (net.Conn, error) {
+func dialVsock(p uint32) (*vconn, error) {
 	fd, err := unix.Socket(unix.AF_VSOCK, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
 	if err != nil {
 		return nil, fmt.Errorf("vsock socket: %w", err)
@@ -80,20 +80,13 @@ func dialVsock(p uint32) (net.Conn, error) {
 	return &vconn{File: os.NewFile(uintptr(fd), "vsock"), fd: fd}, nil
 }
 
-// vconn is a vsock connection as a net.Conn.
+// vconn is a vsock connection: a file that can half close.
 type vconn struct {
 	*os.File
 	fd int
 }
 
-type vaddr struct{}
-
-func (vaddr) Network() string { return "vsock" }
-func (vaddr) String() string  { return "vsock" }
-
-func (c *vconn) LocalAddr() net.Addr  { return vaddr{} }
-func (c *vconn) RemoteAddr() net.Addr { return vaddr{} }
-func (c *vconn) CloseWrite() error    { return unix.Shutdown(c.fd, unix.SHUT_WR) }
+func (c *vconn) CloseWrite() error { return unix.Shutdown(c.fd, unix.SHUT_WR) }
 
 // relay accepts on a local listener and copies each connection to a new vsock
 // connection. One failed vsock dial closes only that connection.
@@ -126,9 +119,9 @@ func relay(network, addr string, p uint32) error {
 }
 
 // pipe copies both ways and returns when one way ends.
-func pipe(a, b net.Conn) {
+func pipe(a, b io.ReadWriteCloser) {
 	done := make(chan struct{}, 2)
-	cp := func(dst, src net.Conn) {
+	cp := func(dst, src io.ReadWriteCloser) {
 		io.Copy(dst, src) //nolint:errcheck // the end of a stream is the end of the relay
 		if cw, ok := dst.(interface{ CloseWrite() error }); ok {
 			cw.CloseWrite() //nolint:errcheck // half close, best effort
@@ -149,9 +142,7 @@ func stdio(p uint32) error {
 	defer v.Close()
 	go func() {
 		io.Copy(v, os.Stdin) //nolint:errcheck // end of stdin
-		if cw, ok := v.(interface{ CloseWrite() error }); ok {
-			cw.CloseWrite() //nolint:errcheck // half close
-		}
+		v.CloseWrite()       //nolint:errcheck // half close
 	}()
 	_, err = io.Copy(os.Stdout, v)
 	return err
