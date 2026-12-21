@@ -1,5 +1,5 @@
-// Package secrets maps the secrets and the env of a machine (the sandbox or an
-// MCP server) to msb options. The real value of a secret goes to msb only: the
+// Package secrets maps the secrets of a machine (the sandbox or an MCP server)
+// to msb options. The real value of a secret goes to msb only: the
 // MicroVM gets a placeholder, and msb puts the value into the HTTP headers of
 // the requests to the "sendTo" hosts (TLS interception reads the headers).
 //
@@ -36,20 +36,6 @@ func Entries(m map[string]config.Secret, run config.Runner) ([]ms.SecretEntry, e
 			return nil, fmt.Errorf("secret %s: the source gives an empty value", n)
 		}
 		out = append(out, ms.Secret.Env(n, v, ms.SecretEnvOptions{Allow: s.SendTo, Placeholder: "LB_PH_" + n}))
-	}
-	return out, nil
-}
-
-// Env reads the values of "env" on the Host. They enter the MicroVM in clear,
-// by design.
-func Env(m map[string]config.Value, run config.Runner) (map[string]string, error) {
-	out := make(map[string]string, len(m))
-	for k, val := range m {
-		v, err := val.Read(run)
-		if err != nil {
-			return nil, fmt.Errorf("env %s: %w", k, err)
-		}
-		out[k] = v
 	}
 	return out, nil
 }

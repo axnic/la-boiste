@@ -117,7 +117,7 @@ func (v *vmServer) options(ctx context.Context) ([]ms.SandboxOption, error) {
 	net.Rules = rules(allow)
 	o := []ms.SandboxOption{ms.WithImage(img), ms.WithRegistryAnonymous(), ms.WithMemory(mem),
 		ms.WithCPUs(uint8(v.cfg.Resources.CPUs)), ms.WithNetwork(net), ms.WithMaxDuration(maxLifetime)}
-	env, err := secrets.Env(v.cfg.Env, v.run)
+	env, err := v.cfg.ReadEnv(v.run)
 	if err != nil {
 		return nil, err
 	}

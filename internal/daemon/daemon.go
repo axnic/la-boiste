@@ -206,13 +206,9 @@ func options(d state.Dir, spec *config.Spec, run config.Runner, routes []Route) 
 	if err != nil {
 		return opts{}, err
 	}
-	env := map[string]string{}
-	for k, val := range spec.Sandbox.Env {
-		v, err := val.Read(run)
-		if err != nil {
-			return opts{}, fmt.Errorf("env %s: %w", k, err)
-		}
-		env[k] = v
+	env, err := spec.Sandbox.ReadEnv(run)
+	if err != nil {
+		return opts{}, err
 	}
 	o := []ms.SandboxOption{ms.WithImage(img), ms.WithRegistryAnonymous(), ms.WithMemory(mem),
 		ms.WithCPUs(uint8(spec.Sandbox.Resources.CPUs)), ms.WithNetwork(net), ms.WithMaxDuration(maxLifetime),

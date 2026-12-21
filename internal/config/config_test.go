@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -232,5 +233,17 @@ func TestHostPath(t *testing.T) {
 func TestNoRunnerRefuses(t *testing.T) {
 	if _, err := (Source{Command: "echo hi"}).Read(nil); err == nil {
 		t.Error("a command ran with no runner")
+	}
+}
+
+func TestReadEnv(t *testing.T) {
+	t.Setenv("LB_T_ENV", "e")
+	w := Workload{Env: map[string]Value{"A": {Literal: "l"}, "B": {From: &Source{Env: "LB_T_ENV"}}}}
+	if m, err := w.ReadEnv(nil); err != nil || m["A"] != "l" || m["B"] != "e" {
+		t.Errorf("%v %v", m, err)
+	}
+	w.Env["C"] = Value{From: &Source{Command: "echo x"}}
+	if _, err := w.ReadEnv(nil); err == nil || !strings.Contains(err.Error(), "env C") {
+		t.Errorf("err = %v", err)
 	}
 }

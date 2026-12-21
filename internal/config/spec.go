@@ -256,6 +256,20 @@ func (v Value) Read(run Runner) (string, error) {
 	return v.Literal, nil
 }
 
+// ReadEnv reads the values of "env" on the Host. They enter the MicroVM in
+// clear, by design.
+func (w Workload) ReadEnv(run Runner) (map[string]string, error) {
+	out := make(map[string]string, len(w.Env))
+	for k, val := range w.Env {
+		v, err := val.Read(run)
+		if err != nil {
+			return nil, fmt.Errorf("env %s: %w", k, err)
+		}
+		out[k] = v
+	}
+	return out, nil
+}
+
 // Decode turns a validated value into a Spec, and returns its JSON (the
 // frozen copy).
 func Decode(v cue.Value, dir string) (*Spec, []byte, error) {
