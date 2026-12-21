@@ -1,10 +1,10 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -47,7 +47,7 @@ func similar(word string, cands []string) []string {
 			l = append(l, sc{c, v})
 		}
 	}
-	sort.SliceStable(l, func(i, j int) bool { return l[i].v > l[j].v })
+	slices.SortStableFunc(l, func(a, b sc) int { return cmp.Compare(b.v, a.v) })
 	var out []string
 	for i := 0; i < len(l) && i < 3; i++ {
 		out = append(out, l[i].s)

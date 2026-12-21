@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"sort"
+	"slices"
 	"time"
 
 	"la-boiste/internal/lock"
@@ -23,7 +23,7 @@ func (e *environment) resolveHostKeys(ctx context.Context, all bool) error {
 			todo = append(todo, d)
 		}
 	}
-	sort.Strings(todo)
+	slices.Sort(todo)
 	for _, d := range todo {
 		if err := lk.Resolve(ctx, d); err != nil {
 			return err
