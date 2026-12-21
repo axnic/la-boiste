@@ -80,9 +80,9 @@ func (e *environment) status(ctx context.Context, format string) error {
 	verdict := e.ui.Pen.S("2", "stopped")
 	switch {
 	case up && len(s.Stale) == 0:
-		verdict = e.ui.Pen.S("1;32", "running") + ", up " + e.uptime() + ", " + e.ui.Pen.S("32", "up to date")
+		verdict = e.ui.Pen.S("1;32", "running") + ", up " + uptime(e.dir) + ", " + e.ui.Pen.S("32", "up to date")
 	case up:
-		verdict = e.ui.Pen.S("1;32", "running") + ", up " + e.uptime() + ", " + e.ui.Pen.S("1;33", fmt.Sprintf("%d change(s) to apply", len(s.Stale)))
+		verdict = e.ui.Pen.S("1;32", "running") + ", up " + uptime(e.dir) + ", " + e.ui.Pen.S("1;33", fmt.Sprintf("%d change(s) to apply", len(s.Stale)))
 	case s.Daemon.Running:
 		verdict = e.ui.Pen.S("1;33", "starting")
 	}

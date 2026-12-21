@@ -77,7 +77,7 @@ func (e *environment) checkOwner() error {
 func (e *environment) startWith(ctx context.Context) error {
 	e.warnStale(ctx)
 	if alive, _ := e.dir.Alive(); alive {
-		e.say(step(ui.Skip, "Sandbox", e.spec.Name, "Running", "already, up "+e.uptime()))
+		e.say(step(ui.Skip, "Sandbox", e.spec.Name, "Running", "already, up "+uptime(e.dir)))
 		return nil
 	}
 	began := time.Now()
@@ -136,8 +136,6 @@ func (e *environment) volumeSet(ctx context.Context) map[string]bool {
 }
 
 // uptime is how long the daemon has run, in words: "12 minutes".
-func (e *environment) uptime() string { return uptime(e.dir) }
-
 func uptime(d state.Dir) string {
 	st, err := os.Stat(d.F(state.Ready))
 	if err != nil {
