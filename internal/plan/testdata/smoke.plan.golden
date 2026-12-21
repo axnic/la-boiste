@@ -1,0 +1,40 @@
+la-boiste will make these changes to mvp:
+Legend: + add  ~ change  - remove
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image          = "alpine:3.21"
+      + mounts         = {
+          + "/work" = volume.work   # writable
+        }
+      + allow_outbound = [
+          + "example.com",
+        ]
+    }
+
+Plan: 2 to add, 0 to change, 0 to remove, 0 to build.
+[1mla-boiste will make these changes to mvp:[0m
+[2mLegend:[0m [32m+ add[0m  [33m~ change[0m  [31m- remove[0m
+
+  [1m# volume.work is unchanged[0m
+    volume [1m"work"[0m {
+        kind = "dir"
+    }
+
+  [1m# sandbox is unchanged[0m
+    sandbox {
+        image          = "alpine:3.21"
+        mounts         = {
+            "/work" = volume.work   [2m# writable[0m
+        }
+        allow_outbound = [
+            "example.com",
+        ]
+    }
+
+[1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

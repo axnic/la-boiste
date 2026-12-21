@@ -1,0 +1,76 @@
+la-boiste will make these changes to quickstart:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image          = {
+          + source  = "managed"
+          + harness = [
+              + "claude",
+            ]
+          + shell   = "zsh"
+        }
+      + env            = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + mounts         = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "github.com",
+        ]
+    }
+
+Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
+[1mla-boiste will make these changes to quickstart:[0m
+[2mLegend:[0m [32m+ add[0m  [33m~ change[0m  [31m- remove[0m
+
+  [1m# volume.claude is unchanged[0m
+    volume [1m"claude"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.work is unchanged[0m
+    volume [1m"work"[0m {
+        kind = "dir"
+    }
+
+  [1m# sandbox is unchanged[0m
+    sandbox {
+        image          = {
+            source  = "managed"
+            harness = [
+                "claude",
+            ]
+            shell   = "zsh"
+        }
+        env            = {
+            "CLAUDE_CONFIG_DIR" = literal
+        }
+        mounts         = {
+            "/home/agent/.claude" = volume.claude   [2m# writable[0m
+            "/home/agent/work"    = volume.work   [2m# writable[0m
+        }
+        allow_outbound = [
+            "api.anthropic.com:443",
+            "claude.ai:443",
+            "platform.claude.com:443",
+            "github.com",
+        ]
+    }
+
+[1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

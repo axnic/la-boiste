@@ -1,0 +1,48 @@
+---
+config:
+  theme: default
+  flowchart:
+    nodeSpacing: 12
+    padding: 6
+---
+flowchart LR
+  subgraph n_g_Host["`Host`"]
+    n_ade@{ shape: stadium, label: "`**ADE** / ssh client`" }
+    subgraph n_g_Daemon["`Daemon`"]
+      n_regproxy@{ shape: lin-rect, label: "`**Registry proxy**`" }
+      n_supervisor@{ shape: lin-rect, label: "`**Supervisor**`" }
+    end
+  end
+  n_sb@{ shape: fr-rect, label: "`**Sandbox**
+host-eng`" }
+  subgraph n_g_Volumes["`Volumes`"]
+    n_vol_docker@{ shape: lin-cyl, label: "`**disk** docker`" }
+  end
+  subgraph n_g_Registries["`Registries`"]
+    n_push_registry_example_invalid@{ shape: curv-trap, label: "`team/*`" }
+    n_reg_registry_example_invalid@{ shape: cyl, label: "`**registry** registry.example.invalid`" }
+  end
+  n_ade -->|"`ssh through connect`"| n_sb
+  n_reg_registry_example_invalid -->|"`push`"| n_push_registry_example_invalid
+  n_regproxy -->|"`login as ci`"| n_reg_registry_example_invalid
+  n_regproxy <-->|"`localhost:5000`"| n_sb
+  n_sb ==>|"`**(RW)** /var/lib/docker`"| n_vol_docker
+  n_supervisor -->|"`supervises`"| n_sb
+  classDef net font-size:12px
+  classDef added fill:#dafbe1,stroke:#2da44e,stroke-width:2px
+  classDef changed fill:#fff1d6,stroke:#d97706,stroke-width:2px
+  classDef removed fill:#ffebe9,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3
+  class n_ade added
+  class n_push_registry_example_invalid added
+  class n_reg_registry_example_invalid added
+  class n_regproxy added
+  class n_sb added
+  class n_supervisor added
+  class n_vol_docker added
+  style n_sb font-size:28px,stroke-width:4px
+  linkStyle 0 stroke:#2da44e,stroke-width:3px
+  linkStyle 1 stroke:#2da44e,stroke-width:3px
+  linkStyle 2 stroke:#2da44e,stroke-width:3px
+  linkStyle 3 stroke:#2da44e,stroke-width:3px
+  linkStyle 4 stroke:#2da44e,stroke-width:3px
+  linkStyle 5 stroke:#2da44e,stroke-width:3px

@@ -1,0 +1,168 @@
+la-boiste will make these changes to daily:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.codex will be created
+  + volume "codex" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # known_host.github.com will be created
+  + known_host "github.com" {
+      + key = (known after start)   # la-boiste start or la-boiste lock resolves it
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source      = "managed"
+          + harness     = [
+              + "claude",
+              + "codex",
+            ]
+          + shell       = "zsh"
+          + packages    = [
+              + "jq",
+              + "openssh-keygen",
+              + "ripgrep",
+            ]
+          + dotfiles    = "https://github.com/me/dotfiles@main"
+          + known_hosts = {
+              + "github.com" = "auto"
+            }
+          + git_name    = "Me"
+          + git_email   = "me@example.org"
+          + git_sign    = file "~/.ssh/id_ed25519.pub"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/.codex"  = volume.codex   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "github.com",
+          + "registry.npmjs.org",
+          + "api.openai.com",
+        ]
+      + build_allow_outbound = [
+          + "cdn.alpinelinux.org:443",
+          + "cdn.alpinelinux.org:80",
+          + "dl-cdn.alpinelinux.org:443",
+          + "dl-cdn.alpinelinux.org:80",
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "*.r2.cloudflarestorage.com:443",
+          + "api.github.com:443",
+          + "github.com:443",
+          + "objects.githubusercontent.com:443",
+          + "raw.githubusercontent.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "storage.googleapis.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "mise.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+    }
+
+Plan: 5 to add, 0 to change, 0 to remove, 0 to build.
+[1mla-boiste will make these changes to daily:[0m
+[2mLegend:[0m [32m+ add[0m  [33m~ change[0m  [31m- remove[0m
+
+  [1m# volume.claude is unchanged[0m
+    volume [1m"claude"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.codex is unchanged[0m
+    volume [1m"codex"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.work is unchanged[0m
+    volume [1m"work"[0m {
+        kind = "dir"
+    }
+
+  [1m# known_host.github.com is unchanged[0m
+    known_host [1m"github.com"[0m {
+        key = (known after start)   [2m# la-boiste start or la-boiste lock resolves it[0m
+    }
+
+  [1m# sandbox is unchanged[0m
+    sandbox {
+        image                = {
+            source      = "managed"
+            harness     = [
+                "claude",
+                "codex",
+            ]
+            shell       = "zsh"
+            packages    = [
+                "jq",
+                "openssh-keygen",
+                "ripgrep",
+            ]
+            dotfiles    = "https://github.com/me/dotfiles@main"
+            known_hosts = {
+                "github.com" = "auto"
+            }
+            git_name    = "Me"
+            git_email   = "me@example.org"
+            git_sign    = file "~/.ssh/id_ed25519.pub"
+        }
+        env                  = {
+            "CLAUDE_CONFIG_DIR" = literal
+        }
+        mounts               = {
+            "/home/agent/.claude" = volume.claude   [2m# writable[0m
+            "/home/agent/.codex"  = volume.codex   [2m# writable[0m
+            "/home/agent/work"    = volume.work   [2m# writable[0m
+        }
+        allow_outbound       = [
+            "api.anthropic.com:443",
+            "claude.ai:443",
+            "platform.claude.com:443",
+            "github.com",
+            "registry.npmjs.org",
+            "api.openai.com",
+        ]
+        build_allow_outbound = [
+            "cdn.alpinelinux.org:443",
+            "cdn.alpinelinux.org:80",
+            "dl-cdn.alpinelinux.org:443",
+            "dl-cdn.alpinelinux.org:80",
+            "apk.cgr.dev:443",
+            "cgr.dev:443",
+            "*.r2.cloudflarestorage.com:443",
+            "api.github.com:443",
+            "github.com:443",
+            "objects.githubusercontent.com:443",
+            "raw.githubusercontent.com:443",
+            "release-assets.githubusercontent.com:443",
+            "storage.googleapis.com:443",
+            "mise-versions.jdx.dev:443",
+            "mise.jdx.dev:443",
+            "nodejs.org:443",
+            "registry.npmjs.org:443",
+            "tuf-repo-cdn.sigstore.dev:443",
+        ]
+    }
+
+[1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

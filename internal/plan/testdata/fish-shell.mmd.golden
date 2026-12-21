@@ -1,0 +1,28 @@
+---
+config:
+  theme: default
+  flowchart:
+    nodeSpacing: 12
+    padding: 6
+---
+flowchart LR
+  subgraph n_g_Host["`Host`"]
+    n_ade@{ shape: stadium, label: "`**ADE** / ssh client`" }
+    subgraph n_g_Daemon["`Daemon`"]
+      n_supervisor@{ shape: lin-rect, label: "`**Supervisor**`" }
+    end
+  end
+  n_sb@{ shape: fr-rect, label: "`**Sandbox**
+fish-sh`" }
+  n_ade -->|"`ssh through connect`"| n_sb
+  n_supervisor -->|"`supervises`"| n_sb
+  classDef net font-size:12px
+  classDef added fill:#dafbe1,stroke:#2da44e,stroke-width:2px
+  classDef changed fill:#fff1d6,stroke:#d97706,stroke-width:2px
+  classDef removed fill:#ffebe9,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3
+  class n_ade added
+  class n_sb added
+  class n_supervisor added
+  style n_sb font-size:28px,stroke-width:4px
+  linkStyle 0 stroke:#2da44e,stroke-width:3px
+  linkStyle 1 stroke:#2da44e,stroke-width:3px
