@@ -120,12 +120,26 @@ func (g *Guest) Relay(ctx context.Context, args string, port uint32, restart boo
 	return g.Sh(ctx, fmt.Sprintf("mkdir -p /run/lb; { %s; } || { %s %s > /var/log/lb-relay-%d.log 2>&1 & echo $! > %s; }", alive, GuestBin, args, port, pid))
 }
 
-func trunc(s string) string {
+func trunc(s string) string { return Trunc(s, 300) }
+
+// Trunc trims s and cuts it to n bytes, with "..." when cut. For logs and
+// error messages.
+func Trunc(s string, n int) string {
 	s = strings.TrimSpace(s)
-	if len(s) > 300 {
-		return s[:300] + "..."
+	if len(s) > n {
+		return s[:n] + "..."
 	}
 	return s
+}
+
+// FreePort returns a TCP port free on 127.0.0.1 at the time of the call.
+func FreePort() (int, error) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	defer l.Close()
+	return l.Addr().(*net.TCPAddr).Port, nil
 }
 
 // ListenUnix opens a Unix socket (mode 0600). The caller removes it on close.

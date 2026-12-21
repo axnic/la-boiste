@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net"
 	"os"
 	"slices"
 	"sort"
@@ -28,6 +27,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/daemon"
 	"la-boiste/internal/netrule"
 	"la-boiste/internal/state"
 )
@@ -143,10 +143,11 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (*
 }
 
 func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string, ...any)) (*builder, error) {
-	port, err := freePort()
+	p, err := daemon.FreePort()
 	if err != nil {
 		return nil, err
 	}
+	port := uint16(p)
 	mem, err := config.MiB(n.Mem)
 	if err != nil {
 		return nil, err
@@ -342,12 +343,3 @@ for a in "$@"; do
 done
 exec runc "$@"
 `
-
-func freePort() (uint16, error) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return 0, err
-	}
-	defer l.Close()
-	return uint16(l.Addr().(*net.TCPAddr).Port), nil
-}

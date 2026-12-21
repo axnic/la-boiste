@@ -10,10 +10,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
-	"strings"
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
+
+	"la-boiste/internal/daemon"
 )
 
 // ErrRefused is the answer to every operation the filter does not permit.
@@ -34,7 +35,7 @@ func NewFilter(source string, allow []string, log *slog.Logger) (*Filter, error)
 	for _, a := range allow {
 		k, _, _, _, err := ssh.ParseAuthorizedKey([]byte(a))
 		if err != nil {
-			return nil, fmt.Errorf("allowed key %q: %w", trunc(a), err)
+			return nil, fmt.Errorf("allowed key %q: %w", daemon.Trunc(a, 40), err)
 		}
 		f.allow[string(k.Marshal())] = true
 	}
@@ -103,10 +104,3 @@ func (f *Filter) Lock([]byte) error                        { f.log.Info("agent l
 func (f *Filter) Unlock([]byte) error                      { f.log.Info("agent unlock refused"); return ErrRefused }
 func (f *Filter) Signers() ([]ssh.Signer, error)           { return nil, ErrRefused }
 func (f *Filter) Extension(string, []byte) ([]byte, error) { return nil, agent.ErrExtensionUnsupported }
-
-func trunc(s string) string {
-	if len(s) > 40 {
-		return s[:40] + "..."
-	}
-	return strings.TrimSpace(s)
-}

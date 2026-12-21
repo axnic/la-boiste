@@ -63,7 +63,7 @@ func (s *Service) Start(ctx context.Context) ([]daemon.Route, error) {
 		remove(ctx, vmName(s.spec.Name, n))
 		v := &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, run: s.run, log: s.log}
 		if cfg.Port != 0 {
-			p, err := freePort()
+			p, err := daemon.FreePort()
 			if err != nil {
 				return nil, err
 			}
@@ -120,13 +120,4 @@ func RemoveServers(ctx context.Context, spec *config.Spec) {
 	for n := range spec.Toolset.MCP.Servers {
 		remove(ctx, vmName(spec.Name, n))
 	}
-}
-
-func freePort() (int, error) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return 0, err
-	}
-	defer l.Close()
-	return l.Addr().(*net.TCPAddr).Port, nil
 }

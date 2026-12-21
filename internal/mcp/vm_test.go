@@ -23,6 +23,7 @@ import (
 	ms "github.com/superradcompany/microsandbox/sdk/go"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/daemon"
 	"la-boiste/internal/secrets"
 	"la-boiste/internal/state"
 	"la-boiste/internal/testutil/testup"
@@ -62,7 +63,7 @@ func TestVM(t *testing.T) {
 				}}}
 	}
 	fh := mk("fh", 3001, fakeBin+" http 0.0.0.0:3001")
-	fh.hostPort, _ = freePort()
+	fh.hostPort, _ = daemon.FreePort()
 	fs := mk("fs", 0, fakeBin+" stdio")
 	// The upstream is open in the network, but not in "sendTo" of this secret.
 	fx := mk("fx", 0, fakeBin+" stdio")

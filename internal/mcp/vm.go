@@ -15,6 +15,7 @@ import (
 	ms "github.com/superradcompany/microsandbox/sdk/go"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/daemon"
 	"la-boiste/internal/image"
 	"la-boiste/internal/netrule"
 	"la-boiste/internal/secrets"
@@ -233,20 +234,12 @@ func (p *vmProc) pump(log *slog.Logger, out io.Writer) {
 				out.Write(ev.Data) //nolint:errcheck // reader gone
 			}
 		case ms.ExecEventStderr:
-			log.Info("process: stderr", "service", "mcp", "line", trunc(string(ev.Data)))
+			log.Info("process: stderr", "service", "mcp", "line", daemon.Trunc(string(ev.Data), 160))
 		case ms.ExecEventExited, ms.ExecEventFailed, ms.ExecEventDone:
 			log.Info("process: ended", "service", "mcp", "pid", p.PID(), "code", ev.ExitCode)
 			return
 		}
 	}
-}
-
-func trunc(s string) string {
-	s = strings.TrimSpace(s)
-	if len(s) > 160 {
-		s = s[:160] + "..."
-	}
-	return s
 }
 
 // ensureImage builds the image of a server if needed. A panic in the builder
