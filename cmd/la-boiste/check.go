@@ -399,10 +399,9 @@ func hostRow() *row {
 // semantic checks what the schema cannot see in a valid configuration.
 func semantic(s *config.Spec, file string) []*row {
 	var rows []*row
-	home, _ := os.UserHomeDir()
 	ex := func(p string) string { // the path on the Host: ~ is the home folder
-		if strings.HasPrefix(p, "~/") {
-			return home + p[1:]
+		if h, err := config.HostPath(p); err == nil {
+			return h
 		}
 		return p
 	}

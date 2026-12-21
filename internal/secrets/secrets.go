@@ -8,10 +8,8 @@ package secrets
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 
 	ms "github.com/superradcompany/microsandbox/sdk/go"
 
@@ -65,10 +63,9 @@ func Mounts(env string, m map[string]config.Volume) (map[string]ms.MountConfig, 
 		ro := ms.MountOptions{Readonly: v.Mode != "rw"}
 		switch v.Kind {
 		case "file":
-			p := v.Path
-			if strings.HasPrefix(p, "~/") {
-				home, _ := os.UserHomeDir()
-				p = home + p[1:]
+			p, err := config.HostPath(v.Path)
+			if err != nil {
+				return nil, fmt.Errorf("mount %s: %w", path, err)
 			}
 			// msb refuses a path through a symlink (/var on macOS).
 			real, err := filepath.EvalSymlinks(p)

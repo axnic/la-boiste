@@ -228,10 +228,9 @@ func (s Source) Read() (string, error) {
 		}
 		return v, nil
 	case s.File != "":
-		p := s.File
-		if strings.HasPrefix(p, "~/") {
-			home, _ := os.UserHomeDir()
-			p = home + p[1:]
+		p, err := HostPath(s.File)
+		if err != nil {
+			return "", err
 		}
 		b, err := os.ReadFile(p)
 		return strings.TrimRight(string(b), "\r\n"), err
@@ -242,6 +241,18 @@ func (s Source) Read() (string, error) {
 		return CommandRunner(s.Command)
 	}
 	return "", fmt.Errorf("empty source")
+}
+
+// HostPath expands a leading "~/" of a path of the Host to the home folder.
+func HostPath(p string) (string, error) {
+	if !strings.HasPrefix(p, "~/") {
+		return p, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return home + p[1:], nil
 }
 
 // Read returns the literal, or reads the source.

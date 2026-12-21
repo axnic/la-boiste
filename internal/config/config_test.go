@@ -215,3 +215,16 @@ func TestLoadErrorMessage(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+func TestHostPath(t *testing.T) {
+	t.Setenv("HOME", "/h")
+	for in, want := range map[string]string{"~/a/b": "/h/a/b", "/abs": "/abs", "./rel": "./rel"} {
+		if got, err := HostPath(in); err != nil || got != want {
+			t.Errorf("%s: %q %v", in, got, err)
+		}
+	}
+	t.Setenv("HOME", "")
+	if _, err := HostPath("~/a"); err == nil {
+		t.Error("no home folder: error expected")
+	}
+}
