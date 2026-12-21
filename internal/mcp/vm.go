@@ -115,7 +115,7 @@ func (v *vmServer) options(ctx context.Context) ([]ms.SandboxOption, error) {
 	if v.tls != nil {
 		net.TLS = v.tls
 	}
-	net.Rules = rules(allow)
+	net.Rules = netrule.Rules(allow)
 	o := []ms.SandboxOption{ms.WithImage(img), ms.WithRegistryAnonymous(), ms.WithMemory(mem),
 		ms.WithCPUs(uint8(v.cfg.Resources.CPUs)), ms.WithNetwork(net), ms.WithMaxDuration(maxLifetime)}
 	env, err := v.cfg.ReadEnv(v.run)
@@ -144,9 +144,6 @@ func (v *vmServer) options(ctx context.Context) ([]ms.SandboxOption, error) {
 	}
 	return o, nil
 }
-
-// rules maps "target[:port][/udp]" to msb rules.
-func rules(allow []string) []ms.PolicyRule { return netrule.Rules(allow) }
 
 // close stops and removes the MicroVM.
 func (v *vmServer) close(ctx context.Context) {

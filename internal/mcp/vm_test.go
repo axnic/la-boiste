@@ -24,6 +24,7 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
+	"la-boiste/internal/netrule"
 	"la-boiste/internal/secrets"
 	"la-boiste/internal/state"
 	"la-boiste/internal/testutil/testup"
@@ -207,7 +208,7 @@ func sandboxVM(t *testing.T, ctx context.Context, name string, bin []byte, up *t
 	}
 	remove(ctx, name)
 	sb, err := ms.CreateSandbox(ctx, name, ms.WithImage("alpine:3.21"), ms.WithRegistryAnonymous(), ms.WithMemory(512), ms.WithMaxDuration(time.Hour),
-		ms.WithNetwork(&ms.NetworkConfig{DefaultEgress: ms.PolicyActionDeny, TLS: tlsCfg, Rules: rules([]string{testup.Allowed, "host:" + ports})}),
+		ms.WithNetwork(&ms.NetworkConfig{DefaultEgress: ms.PolicyActionDeny, TLS: tlsCfg, Rules: netrule.Rules([]string{testup.Allowed, "host:" + ports})}),
 		ms.WithSecrets(entries...))
 	if err != nil {
 		t.Fatal(err)
