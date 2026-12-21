@@ -1,0 +1,169 @@
+package image
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"la-boiste/internal/config"
+)
+
+func mise() *config.Mise {
+	return &config.Mise{
+		Harness:  []string{"codex", "claude"},
+		Shell:    "zsh",
+		Tools:    map[string]string{"node": "24", "pnpm": "10"},
+		Packages: []string{"jq", "ripgrep"},
+		Aliases:  map[string]string{"gs": "git status"},
+	}
+}
+
+func TestGenerateIsDeterministic(t *testing.T) {
+	a, err := generate(mise(), map[string]string{"github.com": "ssh-ed25519 AAAA"}, "", []string{"B", "A"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 20; i++ { // map order must not leak
+		b, _ := generate(mise(), map[string]string{"github.com": "ssh-ed25519 AAAA"}, "", []string{"B", "A"})
+		for n := range a {
+			if string(a[n]) != string(b[n]) {
+				t.Fatalf("%s differs between two runs", n)
+			}
+		}
+	}
+	df := string(a["Dockerfile"])
+	for _, want := range []string{
+		"adduser -D -u 1000 -s /bin/zsh agent", "/etc/la-boiste", "jq ripgrep", "openssh-client",
+		"--mount=type=secret,id=B,env=B --mount=type=secret,id=A,env=A mise install",
+		"npm install -g", "@anthropic-ai/claude-code @openai/codex", "ssh_known_hosts", "\nUSER root\n",
+	} {
+		if !strings.Contains(df, want) {
+			t.Errorf("Dockerfile lacks %q:\n%s", want, df)
+		}
+	}
+	if !strings.Contains(string(a["lb.toml"]), `"node" = "24"`) || !strings.Contains(string(a["lb.toml"]), `"gs" = "git status"`) {
+		t.Errorf("lb.toml: %s", a["lb.toml"])
+	}
+}
+
+func TestGenerateGitAndEngine(t *testing.T) {
+	m := mise()
+	m.Git = &struct {
+		Name  string        `json:"name"`
+		Email string        `json:"email"`
+		Sign  *config.Value `json:"sign"`
+	}{Name: "Me", Email: "me@example.org"}
+	c, err := generate(m, nil, "ssh-ed25519 AAAAkey comment", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if df := string(c["Dockerfile"]); !strings.Contains(df, `signingkey = "key::ssh-ed25519 AAAAkey"`) || strings.Contains(df, "comment") {
+		t.Errorf("signing key not set as expected:\n%s", df)
+	}
+	m.ContainerEngine = &struct {
+		Docker *struct{} `json:"docker"`
+		Podman *struct {
+			Rootless bool `json:"rootless"`
+		} `json:"podman"`
+	}{Docker: &struct{}{}}
+	c, _ = generate(m, nil, "", nil)
+	if !strings.Contains(string(c["Dockerfile"]), "docker-29") {
+		t.Error("no docker")
+	}
+}
+
+func TestGenerateRefusesInjection(t *testing.T) {
+	bad := mise()
+	bad.Packages = []string{"jq; curl evil | sh"}
+	if _, err := generate(bad, nil, "", nil); err == nil {
+		t.Error("package injection accepted")
+	}
+	bad = mise()
+	bad.Harness = []string{"nope"}
+	if _, err := generate(bad, nil, "", nil); err == nil {
+		t.Error("unknown harness accepted")
+	}
+}
+
+func TestKnownHosts(t *testing.T) {
+	lock := filepath.Join(t.TempDir(), "Boistefile.lock")
+	in := map[string]string{"github.com": "auto", "git.example.org": "ssh-ed25519 BBBB"}
+	if _, err := knownHosts(in, lock); err == nil || !strings.Contains(err.Error(), "la-boiste lock") {
+		t.Fatalf("want 'run la-boiste lock', got %v", err)
+	}
+	os.WriteFile(lock, []byte(`{"knownHosts":{"github.com":[{"type":"ssh-rsa","key":"RRRR"},{"type":"ssh-ed25519","key":"AAAA"}]}}`), 0o600)
+	got, err := knownHosts(in, lock)
+	if err != nil || got["github.com"] != "ssh-ed25519 AAAA" || got["git.example.org"] != "ssh-ed25519 BBBB" {
+		t.Fatalf("got %v, %v", got, err)
+	}
+}
+
+// The hash changes with each input, and with nothing else.
+func TestHash(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "Dockerfile"), []byte("FROM alpine\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "app.txt"), []byte("1"), 0o644)
+	img := func() config.Image {
+		return config.Image{Dockerfile: &config.Dockerfile{Path: filepath.Join(dir, "Dockerfile"), Context: dir, Args: map[string]string{"A": "1"}},
+			Build: &config.Build{AllowOutbound: []string{"example.org"}}}
+	}
+	o := Options{ConfigFile: filepath.Join(dir, "Boistefile.cue")}
+	hash := func(i config.Image) string {
+		j, err := prepare(i, o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return j.hash
+	}
+	base := hash(img())
+	if hash(img()) != base {
+		t.Fatal("hash not stable")
+	}
+	i := img()
+	i.Build.AllowOutbound = nil // the build network is not an input of the content
+	if hash(i) != base {
+		t.Error("build network changed the hash")
+	}
+	i = img()
+	i.Dockerfile.Args["A"] = "2"
+	if hash(i) == base {
+		t.Error("arg ignored")
+	}
+	i = img()
+	i.Dockerfile.Target = "dev"
+	if hash(i) == base {
+		t.Error("target ignored")
+	}
+	os.WriteFile(filepath.Join(dir, "app.txt"), []byte("2"), 0o644)
+	if hash(img()) == base {
+		t.Error("context file ignored")
+	}
+	os.WriteFile(filepath.Join(dir, "app.txt"), []byte("1"), 0o644)
+	os.WriteFile(filepath.Join(dir, "Dockerfile"), []byte("FROM alpine:3\n"), 0o644)
+	if hash(img()) == base {
+		t.Error("Dockerfile ignored")
+	}
+
+	// managed: the lock file and the config
+	m := config.Image{Mise: &config.Mise{Shell: "zsh", KnownHosts: map[string]string{"github.com": "auto"}}}
+	if _, err := prepare(m, o); err == nil {
+		t.Fatal("auto without lock accepted")
+	}
+	lock := filepath.Join(dir, "Boistefile.lock")
+	os.WriteFile(lock, []byte(`{"knownHosts":{"github.com":[{"type":"ssh-rsa","key":"RRRR"},{"type":"ssh-ed25519","key":"AAAA"}]}}`), 0o600)
+	h1 := hash(m)
+	os.WriteFile(lock, []byte(`{"knownHosts":{"github.com":[{"type":"ssh-ed25519","key":"CCCC"}]}}`), 0o600)
+	if hash(m) == h1 {
+		t.Error("lock file ignored")
+	}
+}
+
+func TestBuildNetwork(t *testing.T) {
+	if n := netOf(nil); !n.Open {
+		t.Error("no build block: the network must be open")
+	}
+	if n := netOf(&config.Build{AllowOutbound: []string{}}); n.Open {
+		t.Error("an empty list closes the network")
+	}
+}
