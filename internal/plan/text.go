@@ -8,6 +8,7 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/lock"
+	"la-boiste/internal/ui"
 )
 
 // Options of Render.
@@ -24,7 +25,7 @@ type Options struct {
 // resource, "+" new, "~" changed (old -> new), "-" gone. A stale image is a
 // change: start rebuilds it.
 func Render(w io.Writer, s, old *config.Spec, lk *lock.Lock, approved map[string]bool, o Options) {
-	r := &renderer{w: w, o: o, approved: approved}
+	r := &renderer{w: w, o: o, pen: ui.Pen(o.Color), approved: approved}
 	all := diff(s, old, lk, approved, o.Hashes, o.Dir)
 	if o.Images {
 		var keep []entry
@@ -84,18 +85,18 @@ func Render(w io.Writer, s, old *config.Spec, lk *lock.Lock, approved map[string
 		}
 		return
 	}
-	fmt.Fprintf(w, "%s\n%s %s  %s  %s\n", r.paint("1", "la-boiste will make these changes to "+s.Name+":"),
-		r.paint("2", "Legend:"), r.paint("32", "+ add"), r.paint("33", "~ change"), r.paint("31", "- remove"))
+	fmt.Fprintf(w, "%s\n%s %s  %s  %s\n", r.pen.S("1", "la-boiste will make these changes to "+s.Name+":"),
+		r.pen.S("2", "Legend:"), r.pen.S("32", "+ add"), r.pen.S("33", "~ change"), r.pen.S("31", "- remove"))
 	for _, k := range blocks {
 		r.resource(byRes[k])
 	}
 	if o.Images {
-		fmt.Fprintf(w, "\n%s %s.\n", r.paint("1", "Plan:"), r.paint("1;33", fmt.Sprintf("%d to build", build)))
+		fmt.Fprintf(w, "\n%s %s.\n", r.pen.S("1", "Plan:"), r.pen.S("1;33", fmt.Sprintf("%d to build", build)))
 		return
 	}
-	fmt.Fprintf(w, "\n%s %s, %s, %s, %s.\n", r.paint("1", "Plan:"), r.paint("1;32", fmt.Sprintf("%d to add", add)),
-		r.paint("1;33", fmt.Sprintf("%d to change", chg)), r.paint("1;31", fmt.Sprintf("%d to remove", del)),
-		r.paint("1;33", fmt.Sprintf("%d to build", build)))
+	fmt.Fprintf(w, "\n%s %s, %s, %s, %s.\n", r.pen.S("1", "Plan:"), r.pen.S("1;32", fmt.Sprintf("%d to add", add)),
+		r.pen.S("1;33", fmt.Sprintf("%d to change", chg)), r.pen.S("1;31", fmt.Sprintf("%d to remove", del)),
+		r.pen.S("1;33", fmt.Sprintf("%d to build", build)))
 }
 
 // resMark is the mark of a resource (or of an attribute): "+" when all of its
@@ -119,18 +120,12 @@ func resMark(es []entry) string {
 type renderer struct {
 	w        io.Writer
 	o        Options
+	pen      ui.Pen
 	approved map[string]bool
 }
 
-func (r *renderer) paint(code, text string) string {
-	if !r.o.Color || text == "" {
-		return text
-	}
-	return "\x1b[" + code + "m" + text + "\x1b[0m"
-}
-
 func (r *renderer) mark(m string) string {
-	return r.paint(map[string]string{"+": "32", "~": "33", "-": "31"}[m], m)
+	return r.pen.S(map[string]string{"+": "32", "~": "33", "-": "31"}[m], m)
 }
 
 // line writes a line at a depth: the mark sits two columns before the text.
@@ -154,13 +149,13 @@ func (r *renderer) close(depth int, text string) {
 func (r *renderer) remark(e entry) string {
 	switch {
 	case e.note != "":
-		return r.paint("2", "# "+e.note)
+		return r.pen.S("2", "# "+e.note)
 	case e.tag != "":
-		return r.paint("1;33", "# "+e.tag)
+		return r.pen.S("1;33", "# "+e.tag)
 	case e.mode != "":
-		return r.paint("2", "# "+e.mode)
+		return r.pen.S("2", "# "+e.mode)
 	case e.cmd != "" && e.mark != "-" && !r.approved[e.cmd]:
-		return r.paint("1;33", "# needs approval")
+		return r.pen.S("1;33", "# needs approval")
 	}
 	return ""
 }
@@ -168,13 +163,13 @@ func (r *renderer) remark(e entry) string {
 // scalar is the text of a value: "old -> new" for a change.
 func (r *renderer) scalar(e entry) string {
 	if e.mark == "~" && e.was != "" {
-		return r.paint("1;31", e.was) + " -> " + r.paint("1;32", e.val)
+		return r.pen.S("1;31", e.was) + " -> " + r.pen.S("1;32", e.val)
 	}
 	switch e.mark {
 	case "+":
-		return r.paint("32", e.val)
+		return r.pen.S("32", e.val)
 	case "-":
-		return r.paint("31", e.val)
+		return r.pen.S("31", e.val)
 	}
 	return e.val
 }
@@ -192,7 +187,7 @@ func (r *renderer) resource(es []entry) {
 	title := head.rtype
 	if head.rname != "" {
 		addr += "." + head.rname
-		title += fmt.Sprintf(" %s", r.paint("1", fmt.Sprintf("%q", head.rname)))
+		title += fmt.Sprintf(" %s", r.pen.S("1", fmt.Sprintf("%q", head.rname)))
 	}
 	m := resMark(es)
 	why := map[string]string{"+": "will be created", "-": "will be destroyed", "~": "will be updated in-place", "": "is unchanged"}[m]
@@ -202,7 +197,7 @@ func (r *renderer) resource(es []entry) {
 			m = ""
 		}
 	}
-	fmt.Fprintf(r.w, "\n  %s\n", r.paint("1", "# "+addr+" "+why))
+	fmt.Fprintf(r.w, "\n  %s\n", r.pen.S("1", "# "+addr+" "+why))
 	r.line(0, m, title+" {", "")
 
 	// Attributes, in a fixed order, then the entries of each.
@@ -232,7 +227,7 @@ func (r *renderer) resource(es []entry) {
 		r.attribute(1, a, by[a], width)
 	}
 	if hidden > 0 && m == "~" {
-		r.line(1, "", r.paint("2", fmt.Sprintf("# (%d unchanged attribute(s) hidden)", hidden)), "")
+		r.line(1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged attribute(s) hidden)", hidden)), "")
 	}
 	r.close(0, "}")
 }
@@ -264,7 +259,7 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 			r.line(depth+1, e.mark, r.listItem(e), r.remark(e))
 		}
 		if hidden > 0 {
-			r.line(depth+1, "", r.paint("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
+			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
 		}
 		r.close(depth, "]")
 	case "map":
@@ -284,7 +279,7 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 			r.line(depth+1, e.mark, fmt.Sprintf("%-*s", kw, fmt.Sprintf("%q", e.key))+" = "+r.scalar(e), r.remark(e))
 		}
 		if hidden > 0 {
-			r.line(depth+1, "", r.paint("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
+			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
 		}
 		r.close(depth, "}")
 	case "block": // an attribute that holds attributes
@@ -316,7 +311,7 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 			r.attribute(depth+1, sb, by[sb], sw)
 		}
 		if hidden > 0 {
-			r.line(depth+1, "", r.paint("2", fmt.Sprintf("# (%d unchanged attribute(s) hidden)", hidden)), "")
+			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged attribute(s) hidden)", hidden)), "")
 		}
 		r.close(depth, "}")
 	case "nested":
@@ -351,12 +346,12 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 				r.line(depth+2, e.mark, fmt.Sprintf("%-*s", sw, e.sub)+" = "+r.scalar(e), r.remark(e))
 			}
 			if h > 0 {
-				r.line(depth+2, "", r.paint("2", fmt.Sprintf("# (%d unchanged attribute(s) hidden)", h)), "")
+				r.line(depth+2, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged attribute(s) hidden)", h)), "")
 			}
 			r.close(depth+1, "}")
 		}
 		if hidden > 0 {
-			r.line(depth+1, "", r.paint("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
+			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
 		}
 		r.close(depth, "}")
 	}
@@ -367,9 +362,9 @@ func (r *renderer) listItem(e entry) string {
 	t := fmt.Sprintf("%q,", e.key)
 	switch e.mark {
 	case "+":
-		return r.paint("32", t)
+		return r.pen.S("32", t)
 	case "-":
-		return r.paint("31", t)
+		return r.pen.S("31", t)
 	}
 	return t
 }
