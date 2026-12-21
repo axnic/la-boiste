@@ -80,5 +80,3 @@ var imageRes = resource[imgItem]{
 		return it.bytes, note, nil
 	},
 }
-
-func imageCmd(ctx context.Context, u *ui.UI, args []string) error { return imageRes.run(ctx, u, args) }

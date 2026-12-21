@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"maps"
 	"slices"
@@ -72,14 +71,7 @@ func (e *environment) warnStale(ctx context.Context) {
 	}
 }
 
-func (e *environment) status(ctx context.Context, args []string) error {
-	var format string
-	if _, err := parseFlags("status", args, 0, func(fs *flag.FlagSet) { fs.StringVar(&format, "format", "human", "") }); err != nil {
-		return err
-	}
-	if err := oneOf("status", "format", format, "human", "json"); err != nil {
-		return err
-	}
+func (e *environment) status(ctx context.Context, format string) error {
 	s := e.statusDoc(ctx)
 	if format == "json" {
 		return e.ui.JSON(s)

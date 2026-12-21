@@ -14,35 +14,32 @@ type usageError struct{ msg string }
 
 func (u usageError) Error() string { return u.msg }
 
-// silentError ends the command with exit code 1 and no message: it was shown.
-type silentError struct{}
+// silentError ends the command with its exit code and no message: it was shown.
+type silentError struct{ code int }
 
 func (silentError) Error() string { return "" }
 
-// fail prints the error and exits: 3 when the user must validate, 2 for a usage
-// error, 1 for the others.
-func fail(u *ui.UI, err error) {
-	if err == nil {
-		return
-	}
+// report prints the error and gives the exit code: 3 when the user must
+// validate, 2 for a usage error, 1 for the others.
+func report(u *ui.UI, err error) int {
 	var nu *needsUser
 	if errors.As(err, &nu) {
 		fmt.Fprint(u.Err, nu.render(isAgent()))
-		os.Exit(3)
+		return 3
 	}
-	if errors.As(err, new(silentError)) {
-		os.Exit(1)
+	var se silentError
+	if errors.As(err, &se) {
+		return se.code
 	}
 	fmt.Fprint(u.Err, ui.RenderError(u.ErrPen, err))
 	var ce *ui.Error
 	if errors.As(err, &ce) {
-		os.Exit(ce.Code)
+		return ce.Code
 	}
-	var ue usageError
-	if errors.As(err, &ue) {
-		os.Exit(2)
+	if errors.As(err, new(usageError)) {
+		return 2
 	}
-	os.Exit(1)
+	return 1
 }
 
 // isAgent reports an AI agent: LB_AGENT=1, or the variable of a known agent.
@@ -94,7 +91,7 @@ func (n *needsUser) render(agent bool) string {
 }
 
 // The four kinds of error, each with its exit code. Build them with these
-// constructors; fail picks the exit code from the kind.
+// constructors; report picks the exit code from the kind.
 
 // cliError is a failure shown like clap does, with the word at fault and a tip
 // (either can be empty): exit code 1.
@@ -111,4 +108,4 @@ func usageErr(usage, msg, word, tip string) *ui.Error {
 func badUsage(msg string) error { return usageError{msg} }
 
 // silent ends the command with exit code 1 and no message: it was shown.
-func silent() error { return silentError{} }
+func silent() error { return silentError{1} }

@@ -26,10 +26,7 @@ const readyWait = 180 // seconds
 // start approves the commands, resolves the host keys, builds the missing
 // images, freezes the configuration, makes the login key and the SSH
 // configuration, starts the daemon, and waits for it.
-func (e *environment) start(ctx context.Context, args []string) error {
-	if _, err := parseFlags("start", takeAllows(args), 0, nil); err != nil {
-		return err
-	}
+func (e *environment) start(ctx context.Context) error {
 	if err := e.checkOwner(); err != nil {
 		return err
 	}

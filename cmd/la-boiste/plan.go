@@ -1,7 +1,6 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"os"
 	"os/exec"
@@ -15,20 +14,7 @@ import (
 	"la-boiste/internal/ui"
 )
 
-func (e *environment) plan(args []string) error {
-	var dark, light, all bool
-	var format string
-	if _, err := parseFlags("plan", args, 0, func(fs *flag.FlagSet) {
-		fs.StringVar(&format, "format", "human", "")
-		fs.BoolVar(&dark, "dark", false, "")
-		fs.BoolVar(&light, "light", false, "")
-		fs.BoolVar(&all, "all", false, "")
-	}); err != nil {
-		return err
-	}
-	if err := oneOf("plan", "format", format, "human", "mermaid", "svg"); err != nil {
-		return err
-	}
+func (e *environment) plan(format string, dark, light, all bool) error {
 	if dark && light {
 		return badUsage("plan: --dark and --light exclude each other")
 	}
@@ -36,7 +22,7 @@ func (e *environment) plan(args []string) error {
 		return e.visual(format, dark)
 	}
 	if dark || light {
-		return usageErr(usageOf("plan"), "'--dark' and '--light' draw a diagram", "", "use them with '--format mermaid' or '--format svg'")
+		return usageErr("la-boiste plan [NAME] [OPTIONS]", "'--dark' and '--light' draw a diagram", "", "use them with '--format mermaid' or '--format svg'")
 	}
 	return e.printPlan(all)
 }

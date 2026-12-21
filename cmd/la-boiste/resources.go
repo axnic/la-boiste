@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"strings"
 
@@ -13,20 +12,6 @@ import (
 // volumes (they hold the data of the user), so they need their own commands. A
 // volume is "<environment>_<volume>" in msb (an environment name holds no "_"); an
 // image is "lb-<environment>-<sandbox|mcp-server>:<hash>".
-
-// subcommand finds the subcommand of volume or image, with its aliases.
-func subcommand(parent string, args []string, subs map[string]string) (string, []string, error) {
-	if len(args) == 0 {
-		return "", nil, usageErr("la-boiste "+parent+" <COMMAND>", "a subcommand is required: ls, rm or prune", "", "")
-	}
-	if c, ok := subs[args[0]]; ok {
-		return c, args[1:], nil
-	}
-	names := []string{"ls", "rm", "prune"}
-	return "", nil, usageErr("la-boiste "+parent+" <COMMAND>", fmt.Sprintf("unrecognized subcommand '%s'", args[0]), args[0], similarTip("subcommand", args[0], names))
-}
-
-var subs = map[string]string{"ls": "ls", "list": "ls", "rm": "rm", "remove": "rm", "prune": "prune"}
 
 // resource is the ls, rm and prune commands of one kind of thing on the Host.
 type resource[T any] struct {
@@ -53,31 +38,10 @@ type resource[T any] struct {
 	stopOnFail bool
 }
 
-func (r resource[T]) run(ctx context.Context, u *ui.UI, args []string) error {
-	sub, rest, err := subcommand(r.kind, args, subs)
-	if err != nil {
-		return err
-	}
+// ls lists the items.
+func (r resource[T]) ls(ctx context.Context, u *ui.UI, format string, quiet bool) error {
 	items, err := r.items(ctx)
 	if err != nil {
-		return err
-	}
-	if sub == "ls" {
-		return r.list(u, rest, items)
-	}
-	return r.rm(ctx, u, sub, rest, items)
-}
-
-func (r resource[T]) list(u *ui.UI, args []string, items []T) error {
-	var format string
-	var quiet bool
-	if _, err := parseFlags(r.kind+" ls", args, 0, func(fs *flag.FlagSet) {
-		fs.StringVar(&format, "format", "human", "")
-		fs.BoolVar(&quiet, "q", false, "")
-	}); err != nil {
-		return err
-	}
-	if err := oneOf(r.kind+" ls", "format", format, "human", "json"); err != nil {
 		return err
 	}
 	switch {
@@ -100,13 +64,9 @@ func (r resource[T]) list(u *ui.UI, args []string, items []T) error {
 	return nil
 }
 
-func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, args []string, items []T) error {
-	var yes bool
-	names, err := parseFlags(r.kind+" "+sub, args, 1<<10, func(fs *flag.FlagSet) {
-		if r.confirm {
-			fs.BoolVar(&yes, "y", false, "")
-		}
-	})
+// rm removes the named items (sub is "rm"), or the ones nothing uses ("prune").
+func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, names []string, yes bool) error {
+	items, err := r.items(ctx)
 	if err != nil {
 		return err
 	}

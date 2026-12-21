@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 
 	"la-boiste/internal/daemon"
@@ -21,18 +20,7 @@ type listItem struct {
 	dir     state.Dir
 }
 
-func list(ctx context.Context, u *ui.UI, args []string) error {
-	var format string
-	var quiet bool
-	if _, err := parseFlags("list", args, 0, func(fs *flag.FlagSet) {
-		fs.StringVar(&format, "format", "human", "")
-		fs.BoolVar(&quiet, "q", false, "")
-	}); err != nil {
-		return err
-	}
-	if err := oneOf("list", "format", format, "human", "json"); err != nil {
-		return err
-	}
+func list(ctx context.Context, u *ui.UI, format string, quiet bool) error {
 	items := []listItem{}
 	for _, name := range environmentNames() {
 		d, _ := state.Open(name)

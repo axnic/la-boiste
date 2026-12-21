@@ -35,8 +35,10 @@ func TestResourceRun(t *testing.T) {
 	}
 	run := func(args ...string) (string, error) {
 		var out bytes.Buffer
-		u := ui.New(&out, &out, "never")
-		err := r.run(context.Background(), u, args)
+		c := resourceCmd("thing", "", "la-boiste thing rm <NAME>...", r, func() *ui.UI { return ui.New(&out, &out, "never") })
+		c.SetArgs(args)
+		c.SilenceErrors, c.SilenceUsage = true, true
+		err := c.ExecuteContext(context.Background())
 		return out.String(), err
 	}
 	if out, err := run("ls", "-q"); err != nil || out != "a\nb\n" {

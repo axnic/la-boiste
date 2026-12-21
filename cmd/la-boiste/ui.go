@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -13,9 +14,12 @@ import (
 // The look of the output is in internal/ui. Here: the commands, their help and
 // the "did you mean" of a wrong word.
 
-// similarTip is "a similar X exists: 'a'" or "some similar Xs exist: 'a', 'b'", or "".
-func similarTip(kind, word string, cands []string) string {
-	s := similar(word, cands)
+// similarTip is the tip of the candidates that look like word (see tipFor).
+func similarTip(kind, word string, cands []string) string { return tipFor(kind, similar(word, cands)) }
+
+// tipFor is "a similar X exists: 'a'" or "some similar Xs exist: 'a', 'b'", or "".
+func tipFor(kind string, s []string) string {
+	s = slices.Clone(s)
 	for i := range s {
 		s[i] = "'" + s[i] + "'"
 	}

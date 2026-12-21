@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"sort"
 	"time"
@@ -40,11 +39,7 @@ func (e *environment) resolveHostKeys(ctx context.Context, all bool) error {
 	return lk.Save(path)
 }
 
-func (e *environment) lock(ctx context.Context, args []string) error {
-	var update bool
-	if _, err := parseFlags("lock", args, 0, func(fs *flag.FlagSet) { fs.BoolVar(&update, "update", false, "") }); err != nil {
-		return err
-	}
+func (e *environment) lock(ctx context.Context, update bool) error {
 	if len(e.spec.KnownHosts()) == 0 {
 		e.ui.Info("no knownHosts in the file: nothing to resolve")
 		return nil

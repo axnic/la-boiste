@@ -43,10 +43,7 @@ func (r *row) fail(path []string, line, msg string, what ...string) {
 }
 
 // checkCmd is la-boiste check.
-func checkCmd(u *ui.UI, file string, args []string) error {
-	if _, err := parseFlags("check", args, 0, nil); err != nil {
-		return err
-	}
+func checkCmd(u *ui.UI, file string) error {
 	if file == "" {
 		f, err := discover()
 		if err != nil {

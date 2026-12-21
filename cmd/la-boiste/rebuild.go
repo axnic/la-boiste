@@ -16,10 +16,7 @@ const fileRecord = "config_file"
 
 // rebuild stops the environment, removes the sandbox, builds the images again
 // and starts with a new sandbox. The volumes stay.
-func (e *environment) rebuild(ctx context.Context, args []string) error {
-	if _, err := parseFlags("rebuild", takeAllows(args), 0, nil); err != nil {
-		return err
-	}
+func (e *environment) rebuild(ctx context.Context) error {
 	if err := e.checkOwner(); err != nil {
 		return err
 	}

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"os"
 	"strings"
@@ -88,11 +87,7 @@ func (e *environment) buildOne(ctx context.Context, t imageTarget, reason string
 // build builds the missing and the stale images and starts nothing: the next
 // start uses them. The log of each build is a file of the state directory; the
 // end of it is shown when a build fails.
-func (e *environment) build(ctx context.Context, args []string) error {
-	var all bool
-	if _, err := parseFlags("build", takeAllows(args), 0, func(fs *flag.FlagSet) { fs.BoolVar(&all, "all", false, "") }); err != nil {
-		return err
-	}
+func (e *environment) build(ctx context.Context, all bool) error {
 	if err := e.checkOwner(); err != nil {
 		return err
 	}
