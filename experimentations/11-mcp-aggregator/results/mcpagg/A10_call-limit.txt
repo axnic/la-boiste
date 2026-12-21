@@ -1,0 +1,9 @@
+[+15.927s][I][agg][A10][-] experimentation start name=call-limit description="A call longer than the aggregator limit gives an error that names the server. The session stays alive."
+[+15.928s][I][agg][A10][run] phase start
+[+20.934s][I][agg][A10][long-call] answer after 5003 ms: isError=true err=false text=server everything: context deadline exceeded
+[+20.934s][I][agg][A10][long-call] step end status=PASS duration_ms=5003
+[+20.957s][I][agg][A10][session-alive] step end status=PASS duration_ms=22
+[+20.957s][I][agg][A10][run] phase end status=PASS duration_ms=5029
+[+20.957s][I][agg][A10][teardown] phase start
+[+20.957s][I][agg][A10][teardown] phase end status=PASS duration_ms=0
+[+20.957s][I][agg][A10][-] experimentation end status=PASS duration_ms=5029

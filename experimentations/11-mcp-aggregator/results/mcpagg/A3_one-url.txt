@@ -1,0 +1,19 @@
+[+11.415s][I][agg][A3][-] experimentation start name=one-url description="The aggregator serves both servers on one URL. A client lists the tools: each name has its prefix, no duplicate, count equals A1 plus A2."
+[+11.415s][I][agg][A3][run] phase start
+[+11.415s][I][agg][A3][start-aggregator] backend everything: starting
+[+11.415s][I][agg][A3][start-aggregator] backend memory: starting
+[+11.625s][I][agg][A3][start-aggregator] backend memory: stderr: WARNING: the memory file /usr/local/lib/node_modules/@modelcontextprotocol/server-memory/dist/memory.jsonl is inside a node_modules directory, which npm manages: reinstalling or updating the server, o
+[+11.625s][I][agg][A3][start-aggregator] backend memory: stderr: Knowledge Graph MCP Server running on stdio
+[+11.693s][I][agg][A3][start-aggregator] backend memory: up pid=235 tools=9 protocol=2026-07-28
+[+11.755s][I][agg][A3][start-aggregator] backend everything: stderr: MCP Streamable HTTP Server listening on 0.0.0.0:3001
+[+11.892s][I][agg][A3][start-aggregator] backend everything: up pid=229 tools=23 protocol=2026-07-28
+[+12.018s][I][agg][A3][start-aggregator] aggregator url=http://127.0.0.1:55856/mcp
+[+12.030s][I][agg][A3][start-aggregator] step end status=PASS duration_ms=615
+[+12.033s][I][agg][A3][connect] session id=G6M6FQEQG5XEOOQBLYC77Z7CTB
+[+12.037s][I][agg][A3][connect] step end status=PASS duration_ms=6
+[+12.039s][I][agg][A3][list] tools=32 memory=9 everything=23
+[+12.039s][I][agg][A3][list] step end status=PASS duration_ms=1
+[+12.039s][I][agg][A3][run] phase end status=PASS duration_ms=623
+[+12.039s][I][agg][A3][teardown] phase start
+[+12.039s][I][agg][A3][teardown] phase end status=PASS duration_ms=0
+[+12.039s][I][agg][A3][-] experimentation end status=PASS duration_ms=623

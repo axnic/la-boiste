@@ -1,0 +1,32 @@
+{
+  "id": "A12",
+  "name": "resources-read",
+  "domain": "res",
+  "description": "A read through a prefixed URI gives the content of the original resource, with the prefixed URI in the answer.",
+  "status": "PASS",
+  "start": "2026-12-20T23:05:57.075826+01:00",
+  "duration_ms": 30,
+  "steps": [
+    {
+      "name": "open-direct",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "read-static",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "read-template",
+      "status": "PASS",
+      "duration_ms": 17
+    },
+    {
+      "name": "read-unknown",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

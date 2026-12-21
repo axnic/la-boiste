@@ -1,0 +1,8 @@
+[+29.564s][I][secret][A15][-] experimentation start name=no-leak-in-results description="Scan of the results dir for the real value of the secret and its base64 form. A planted control must be found first."
+[+29.564s][I][secret][A15][run] phase start
+[+29.567s][I][secret][A15][scan-finds-control] step end status=PASS duration_ms=3
+[+29.568s][I][secret][A15][scan-results] step end status=PASS duration_ms=0
+[+29.568s][I][secret][A15][run] phase end status=PASS duration_ms=3
+[+29.568s][I][secret][A15][teardown] phase start
+[+29.669s][I][secret][A15][teardown] phase end status=PASS duration_ms=101
+[+29.669s][I][secret][A15][-] experimentation end status=PASS duration_ms=105

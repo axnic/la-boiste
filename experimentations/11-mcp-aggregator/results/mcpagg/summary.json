@@ -1,0 +1,115 @@
+{
+  "counts": {
+    "FAIL": 0,
+    "PARTIAL": 0,
+    "PASS": 15,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "A1",
+      "name": "stdio-via-sdk",
+      "domain": "stdio",
+      "status": "PASS",
+      "duration_ms": 9946
+    },
+    {
+      "id": "A2",
+      "name": "http-backend",
+      "domain": "http",
+      "status": "PASS",
+      "duration_ms": 1465
+    },
+    {
+      "id": "A3",
+      "name": "one-url",
+      "domain": "agg",
+      "status": "PASS",
+      "duration_ms": 623
+    },
+    {
+      "id": "A4",
+      "name": "call-each",
+      "domain": "agg",
+      "status": "PASS",
+      "duration_ms": 20
+    },
+    {
+      "id": "A5",
+      "name": "kill-stdio",
+      "domain": "agg",
+      "status": "PASS",
+      "duration_ms": 387
+    },
+    {
+      "id": "A6",
+      "name": "restart-stdio",
+      "domain": "agg",
+      "status": "PASS",
+      "duration_ms": 1032
+    },
+    {
+      "id": "A7",
+      "name": "kill-http",
+      "domain": "agg",
+      "status": "PASS",
+      "duration_ms": 382
+    },
+    {
+      "id": "A8",
+      "name": "restart-http",
+      "domain": "agg",
+      "status": "PASS",
+      "duration_ms": 1274
+    },
+    {
+      "id": "A9",
+      "name": "secret-to-stdio-process",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 786
+    },
+    {
+      "id": "A10",
+      "name": "call-limit",
+      "domain": "agg",
+      "status": "PASS",
+      "duration_ms": 5029
+    },
+    {
+      "id": "A11",
+      "name": "resources-list",
+      "domain": "res",
+      "status": "PASS",
+      "duration_ms": 28
+    },
+    {
+      "id": "A12",
+      "name": "resources-read",
+      "domain": "res",
+      "status": "PASS",
+      "duration_ms": 30
+    },
+    {
+      "id": "A13",
+      "name": "resources-subscribe",
+      "domain": "res",
+      "status": "PASS",
+      "duration_ms": 3008
+    },
+    {
+      "id": "A14",
+      "name": "resources-restart",
+      "domain": "res",
+      "status": "PASS",
+      "duration_ms": 5536
+    },
+    {
+      "id": "A15",
+      "name": "no-leak-in-results",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 105
+    }
+  ]
+}

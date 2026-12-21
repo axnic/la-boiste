@@ -1,0 +1,37 @@
+{
+  "id": "A1",
+  "name": "stdio-via-sdk",
+  "domain": "stdio",
+  "description": "Start mcp-server-memory with ExecStream of the msb SDK and speak MCP on its pipes. The image has no socat.",
+  "status": "PASS",
+  "start": "2026-12-20T23:05:36.090449+01:00",
+  "duration_ms": 9946,
+  "steps": [
+    {
+      "name": "start-vms",
+      "status": "PASS",
+      "duration_ms": 9815
+    },
+    {
+      "name": "no-socat",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "start-and-initialize",
+      "status": "PASS",
+      "duration_ms": 112
+    },
+    {
+      "name": "tools-list",
+      "status": "PASS",
+      "duration_ms": 15
+    },
+    {
+      "name": "stop",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

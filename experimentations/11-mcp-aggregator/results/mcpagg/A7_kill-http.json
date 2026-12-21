@@ -1,0 +1,42 @@
+{
+  "id": "A7",
+  "name": "kill-http",
+  "domain": "agg",
+  "description": "Kill the HTTP server in its VM. Same checks as A5, with the roles swapped.",
+  "status": "PASS",
+  "start": "2026-12-20T23:05:49.570495+01:00",
+  "duration_ms": 382,
+  "steps": [
+    {
+      "name": "kill",
+      "status": "PASS",
+      "duration_ms": 375
+    },
+    {
+      "name": "see-dead",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "list",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "call-dead",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "other-works",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "aggregator-alive",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

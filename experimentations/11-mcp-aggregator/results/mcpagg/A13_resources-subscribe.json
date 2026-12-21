@@ -1,0 +1,27 @@
+{
+  "id": "A13",
+  "name": "resources-subscribe",
+  "domain": "res",
+  "description": "One client subscribes to a prefixed URI, another does not. An update of the backend reaches only the subscriber, with the prefixed URI.",
+  "status": "PASS",
+  "start": "2026-12-20T23:05:57.106974+01:00",
+  "duration_ms": 3008,
+  "steps": [
+    {
+      "name": "protocol",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "trigger",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "updated",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}
