@@ -5,9 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"maps"
-	"os"
 	"slices"
-	"strings"
 
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/image"
@@ -40,7 +38,7 @@ func (e *environment) statusDoc() statusDoc {
 	s.Ready = e.dir.Exists(state.Ready)
 	s.Sandbox = daemon.Status(context.Background(), e.spec.Name)
 	s.Stale = []staleItem{}
-	if frozen, _ := os.ReadFile(e.dir.F(state.Frozen)); len(frozen) > 0 && string(frozen) != string(e.json) {
+	if e.configChanged(false) {
 		s.Stale = append(s.Stale, staleItem{"configuration", "the file changed since start: run la-boiste start"})
 	}
 	if e.sandboxStale(s.Sandbox) {
@@ -63,8 +61,8 @@ const staleMsg = "sandbox is stale: la-boiste start recreates it"
 // sandboxStale reports a sandbox created with another configuration: msb
 // applies the network, resources, mounts and env only at creation.
 func (e *environment) sandboxStale(status string) bool {
-	h, err := os.ReadFile(e.dir.F(state.SandboxHash))
-	return err == nil && status != "absent" && strings.TrimSpace(string(h)) != e.spec.SandboxHash()
+	h, err := state.ReadTrim(e.dir.F(state.SandboxHash))
+	return err == nil && status != "absent" && h != e.spec.SandboxHash()
 }
 
 // warnStale tells, on stderr, that start keeps the old sandbox.

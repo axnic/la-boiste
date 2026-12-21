@@ -56,7 +56,7 @@ func (e *environment) apply() error {
 		e.verb = "Updating"
 		return e.rebuildWith(map[string]bool{}, true, "its configuration changed")
 	}
-	if frozen, _ := os.ReadFile(e.dir.F(state.Frozen)); len(frozen) > 0 && string(frozen) != string(e.json) {
+	if e.configChanged(false) {
 		if alive, _ := e.dir.Alive(); alive {
 			e.verb = "Updating"
 			e.head()
@@ -71,8 +71,7 @@ func (e *environment) apply() error {
 // checkOwner refuses a second configuration file with the name of an
 // environment that another file already owns.
 func (e *environment) checkOwner() error {
-	b, _ := os.ReadFile(e.dir.F(fileRecord))
-	if owner := strings.TrimSpace(string(b)); owner != "" && owner != e.file {
+	if owner, _ := state.ReadTrim(e.dir.F(fileRecord)); owner != "" && owner != e.file {
 		return fmt.Errorf("the name %q belongs to %s: run la-boiste remove there, or rename this environment", e.spec.Name, owner)
 	}
 	return nil
@@ -176,12 +175,12 @@ func (e *environment) stop() error {
 	}
 	for start := time.Now(); time.Since(start) < 3*time.Minute; time.Sleep(200 * time.Millisecond) {
 		if alive, _ := e.dir.Alive(); !alive {
-			if b, err := os.ReadFile(e.dir.F(daemon.StopReportFile)); err == nil {
-				e.rep.Warn("killed after TERM timeout: " + strings.TrimSpace(string(b)))
+			if b, err := state.ReadTrim(e.dir.F(daemon.StopReportFile)); err == nil {
+				e.rep.Warn("killed after TERM timeout: " + b)
 				os.Remove(e.dir.F(daemon.StopReportFile))
 			}
-			if b, err := os.ReadFile(e.dir.F(daemon.StopErrorFile)); err == nil {
-				return errors.New(strings.TrimSpace(string(b)))
+			if b, err := state.ReadTrim(e.dir.F(daemon.StopErrorFile)); err == nil {
+				return errors.New(b)
 			}
 			return nil
 		}
@@ -225,10 +224,8 @@ func (e *environment) remove() error {
 	}
 	mcp.RemoveServers(ctx, e.spec)
 	size := map[string]string{}
-	for _, n := range []string{image.Sandbox} {
-		if r := image.Ref(e.dir, n); r != "" {
-			size[r] = image.Size(r)
-		}
+	if r := image.Ref(e.dir, image.Sandbox); r != "" {
+		size[r] = image.Size(r)
 	}
 	refs, err := image.Remove(e.dir)
 	for _, r := range refs {

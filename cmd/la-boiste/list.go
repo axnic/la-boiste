@@ -4,8 +4,6 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"os"
-	"strings"
 
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/state"
@@ -39,8 +37,7 @@ func list(u *ui.UI, args []string) error {
 	for _, name := range environmentNames() {
 		d, _ := state.Open(name)
 		it := listItem{Name: name, dir: d}
-		b, _ := os.ReadFile(d.F(fileRecord))
-		it.File = strings.TrimSpace(string(b))
+		it.File, _ = state.ReadTrim(d.F(fileRecord))
 		it.Running, _ = d.Alive()
 		it.Ready = d.Exists(state.Ready)
 		it.Sandbox = daemon.Status(context.Background(), name)

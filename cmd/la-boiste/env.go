@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -29,8 +30,7 @@ func byName(name, cmd string) (*environment, error) {
 		}
 		return nil, &ui.Error{Msg: fmt.Sprintf("no environment named '%s'", name), Word: name, Tip: tip, Code: 1}
 	}
-	b, _ := os.ReadFile(dir.F(fileRecord))
-	file := strings.TrimSpace(string(b))
+	file, _ := state.ReadTrim(dir.F(fileRecord))
 	if cmd == "stop" || cmd == "remove" || cmd == "logs" || cmd == "ssh" {
 		spec, js, err := config.ReadFrozen(dir.F(state.Frozen))
 		if err != nil {
@@ -116,6 +116,16 @@ func discover() (string, error) {
 		}
 	}
 	return "", &ui.Error{Msg: "no Boistefile or Boistefile.cue in this folder", Tip: "go to the folder of the environment, use '--config <FILE>', or run 'la-boiste list' to see the environments already started on this Host", Code: 1}
+}
+
+// configChanged reports a file that changed since the last start (never: the
+// answer for an environment that was never started).
+func (e *environment) configChanged(never bool) bool {
+	frozen, _ := os.ReadFile(e.dir.F(state.Frozen))
+	if len(frozen) == 0 {
+		return never
+	}
+	return !bytes.Equal(frozen, e.json)
 }
 
 // frozen is the configuration of the last start (nil: never started).

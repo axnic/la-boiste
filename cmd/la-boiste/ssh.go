@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -79,8 +78,7 @@ func (e *environment) logs(args []string) error {
 // file is the one of the last start, then becomes the msb SSH stream.
 func (e *environment) connect() error {
 	if alive, _ := e.dir.Alive(); !alive {
-		frozen, _ := os.ReadFile(e.dir.F(state.Frozen))
-		if !bytes.Equal(frozen, e.json) {
+		if e.configChanged(true) {
 			return fmt.Errorf("%s changed since the last start: run la-boiste start", e.file)
 		}
 		if err := e.spawn(); err != nil {
