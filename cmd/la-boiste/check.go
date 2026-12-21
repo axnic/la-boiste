@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"cuelang.org/go/cue"
-
 	"la-boiste/internal/config"
 	"la-boiste/internal/ui"
 )
@@ -62,10 +60,8 @@ func checkCmd(u *ui.UI, file string, args []string) error {
 	}
 	v, loadErr := config.Load(abs)
 	name := filepath.Base(filepath.Dir(abs))
-	if v.Exists() {
-		if n, e := v.LookupPath(cue.ParsePath("name")).String(); e == nil && n != "" {
-			name = n
-		}
+	if n := config.Name(v); n != "" {
+		name = n
 	}
 	fmt.Fprintf(u.Out, "%s %s  %s\n\n", u.Pen.S("1", "Checking"), u.Pen.S("1", name), u.Pen.S("2", file))
 
@@ -77,7 +73,7 @@ func checkCmd(u *ui.UI, file string, args []string) error {
 
 // configRows is the checks of the configuration: the syntax, then the schema,
 // then the semantic checks, as far as the file allows.
-func configRows(p ui.Pen, v cue.Value, loadErr error, abs string) []*row {
+func configRows(p ui.Pen, v config.Doc, loadErr error, abs string) []*row {
 	var rows []*row
 	skipped := func(why string, names ...string) {
 		for _, n := range names {
@@ -88,7 +84,7 @@ func configRows(p ui.Pen, v cue.Value, loadErr error, abs string) []*row {
 	case loadErr != nil && !v.Exists():
 		// The file does not parse: show the lines around the error.
 		r := &row{name: "Configuration", detail: "the file does not parse", sym: ui.Failed}
-		_, lines := cueProblems(v, loadErr, abs)
+		_, lines := cueProblems(loadErr, abs)
 		r.raw = sourceLines(p, lines, loadErr)
 		if len(r.raw) == 0 {
 			r.raw = []string{"      " + p.S("31", loadErr.Error())}
@@ -96,7 +92,7 @@ func configRows(p ui.Pen, v cue.Value, loadErr error, abs string) []*row {
 		rows = append(rows, r)
 		skipped("needs a valid configuration", "Other checks")
 	case loadErr != nil:
-		by, _ := cueProblems(v, loadErr, abs)
+		by, _ := cueProblems(loadErr, abs)
 		for _, sec := range sections {
 			r := &row{name: sec, sym: ui.Done, detail: "valid against the schema"}
 			if ps := by[sec]; len(ps) > 0 {

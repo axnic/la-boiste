@@ -129,11 +129,11 @@ func TestSimilar(t *testing.T) {
 func TestCheckAllErrors(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "Boistefile.cue")
 	os.WriteFile(file, []byte("package lb\nname: \"x\"\nsandbox: {image: from: \"i\", allowOutbound: [\"a.example.com:99999\", 3]}\n"), 0o600) //nolint:errcheck
-	v, err := config.Load(file)
+	_, err := config.Load(file)
 	if err == nil {
 		t.Fatal("no error")
 	}
-	by, _ := cueProblems(v, err, file)
+	by, _ := cueProblems(err, file)
 	if len(by["Network"]) != 2 {
 		t.Fatalf("both rules must be reported: %+v", by)
 	}

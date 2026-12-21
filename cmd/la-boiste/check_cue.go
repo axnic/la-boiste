@@ -2,15 +2,10 @@ package main
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 
-	"cuelang.org/go/cue"
-	cueerrors "cuelang.org/go/cue/errors"
-	"cuelang.org/go/cue/token"
-
+	"la-boiste/internal/config"
 	"la-boiste/internal/ui"
 )
 
@@ -97,28 +92,15 @@ func section(path []string) string {
 
 var sections = []string{"Configuration", "Volumes", "Network", "Secrets", "Image", "MCP servers"}
 
-// cueProblems turns the errors of CUE into problems by check. file is the
-// configuration (its lines give the wrong line).
-func cueProblems(v cue.Value, err error, file string) (map[string][]problem, []string) {
+// cueProblems turns the diagnostics of the configuration into problems by check.
+// file is the configuration (its lines give the wrong line).
+func cueProblems(err error, file string) (map[string][]problem, []string) {
 	by := map[string][]problem{}
-	var lines []string
-	if b, e := os.ReadFile(file); e == nil {
-		lines = strings.Split(string(b), "\n")
-	}
+	ds, lines := config.Diagnose(err, file)
 	seen := map[string]bool{}
-	for _, ce := range cueerrors.Errors(err) {
-		f, args := ce.Msg()
-		msg := nice(fmt.Sprintf(f, args...))
-		path := ce.Path()
-		line, tok := "", ""
-		all := append([]token.Pos{ce.Position()}, ce.InputPositions()...)
-		for _, pos := range all {
-			if n := pos.Line(); n > 0 && n <= len(lines) && filepath.Base(pos.Filename()) == filepath.Base(file) {
-				line = strings.TrimSpace(lines[n-1])
-				tok = tokenAt(lines[n-1], pos.Column())
-				break
-			}
-		}
+	for _, d := range ds {
+		msg := nice(d.Msg)
+		path, line, tok := d.Path, d.Src, d.Tok
 		leaf := ""
 		if len(path) > 0 {
 			leaf, path = path[len(path)-1], path[:len(path)-1]
@@ -150,41 +132,17 @@ func cueProblems(v cue.Value, err error, file string) (map[string][]problem, []s
 	return by, lines
 }
 
-// tokenAt reads the value that starts at a column of a line: a string, or a word up
-// to a comma or a closing bracket.
-func tokenAt(line string, col int) string {
-	if col < 1 || col > len(line) {
-		return ""
-	}
-	r := line[col-1:]
-	if r[0] == '"' {
-		for i := 1; i < len(r); i++ {
-			if r[i] == '\\' {
-				i++
-			} else if r[i] == '"' {
-				return r[:i+1]
-			}
-		}
-		return ""
-	}
-	if i := strings.IndexAny(r, ",]} "); i >= 0 {
-		return r[:i]
-	}
-	return r
-}
-
 // sourceLines shows the lines around a syntax error, like a compiler.
 func sourceLines(p ui.Pen, lines []string, err error) []string {
-	for _, ce := range cueerrors.Errors(err) {
-		pos := ce.Position()
-		n := pos.Line()
+	ds, _ := config.Diagnose(err, "")
+	for _, d := range ds {
+		n := d.Line
 		if n <= 0 || n > len(lines) {
 			continue
 		}
-		f, a := ce.Msg()
-		msg := nice(fmt.Sprintf(f, a...))
+		msg := nice(d.Msg)
 		var l []string
-		l = append(l, "      "+p.S("2", fmt.Sprintf("%s:%d:%d", filepath.Base(pos.Filename()), n, pos.Column())))
+		l = append(l, "      "+p.S("2", fmt.Sprintf("%s:%d:%d", d.File, n, d.Col)))
 		for i := max(1, n-1); i <= min(len(lines), n+1); i++ {
 			if i == n {
 				l = append(l, "  "+p.S("1;31", "✗")+"   "+p.S("1;31", fmt.Sprintf("%d |", i))+"  "+p.S("31", lines[i-1])+"   "+p.S("31", "# "+msg))
