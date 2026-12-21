@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"regexp"
 	"strings"
@@ -44,6 +45,14 @@ func takeAllows(args []string) []string {
 type item struct{ kind, what, id string }
 
 var stdin = bufio.NewReader(os.Stdin)
+
+// confirmed asks a question on w and reads the answer: only "y" or "yes" is a yes.
+func confirmed(w io.Writer, prompt string) bool {
+	fmt.Fprint(w, prompt)
+	a, _ := stdin.ReadString('\n')
+	a = strings.ToLower(strings.TrimSpace(a))
+	return a == "y" || a == "yes"
+}
 
 // commandItems lists the new or changed commands.
 func (e *environment) commandItems() ([]item, []string, error) {
@@ -166,12 +175,6 @@ func (e *environment) validate(cmd string, builds func() map[string]string, chan
 // ask validates in the terminal: each command, then the changes and the builds
 // together. Anything but "y" cancels the run.
 func (e *environment) ask(todo []item) error {
-	yes := func(prompt string) bool {
-		fmt.Fprint(e.ui.Out, prompt)
-		a, _ := stdin.ReadString('\n')
-		a = strings.ToLower(strings.TrimSpace(a))
-		return a == "y" || a == "yes"
-	}
 	cancel := fmt.Errorf("cancelled: nothing was started")
 	var cmds, rest []item
 	for _, it := range todo {
@@ -184,7 +187,7 @@ func (e *environment) ask(todo []item) error {
 	if len(cmds) > 0 {
 		fmt.Fprintf(e.ui.Out, "%d command(s) run on the Host (sh -c): approve?\n", len(cmds))
 		for i, c := range cmds {
-			if !yes(fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.what)) {
+			if !confirmed(e.ui.Out, fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.what)) {
 				return cancel
 			}
 			allowed[c.id] = true
@@ -211,7 +214,7 @@ func (e *environment) ask(todo []item) error {
 				q = append(q, fmt.Sprintf("%d %s(s)", n, k))
 			}
 		}
-		if !yes(fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(q, " and "))) {
+		if !confirmed(e.ui.Out, fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(q, " and "))) {
 			return cancel
 		}
 		for _, it := range rest {

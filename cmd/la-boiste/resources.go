@@ -122,9 +122,7 @@ func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, names []strin
 		if !isTerminal() {
 			return cliError(fmt.Sprintf("this would remove %s and its data", strings.Join(l, ", ")), "", "run it in a terminal to confirm, or add '-y'")
 		}
-		fmt.Fprintf(u.Out, "Remove %s and the data in it? [y/N] ", strings.Join(l, ", "))
-		a, _ := stdin.ReadString('\n')
-		if a = strings.ToLower(strings.TrimSpace(a)); a != "y" && a != "yes" {
+		if !confirmed(u.Out, fmt.Sprintf("Remove %s and the data in it? [y/N] ", strings.Join(l, ", "))) {
 			return fmt.Errorf("not confirmed: nothing was removed")
 		}
 	}
