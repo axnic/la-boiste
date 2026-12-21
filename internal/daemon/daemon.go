@@ -184,11 +184,11 @@ type opts struct {
 func options(d state.Dir, spec *config.Spec, routes []Route) (opts, error) {
 	img := spec.Sandbox.Image.Ref
 	if img == "" { // a built image: the CLI wrote its msb reference
-		b, err := os.ReadFile(d.F(state.ImageRef))
+		ref, err := state.ReadTrim(d.F(state.ImageRef))
 		if err != nil {
 			return opts{}, fmt.Errorf("no image: run la-boiste start (%w)", err)
 		}
-		img = strings.TrimSpace(string(b))
+		img = ref
 	}
 	mem, err := config.MiB(spec.Sandbox.Resources.Memory)
 	if err != nil {

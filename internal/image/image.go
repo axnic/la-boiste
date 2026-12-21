@@ -16,10 +16,12 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -61,7 +63,7 @@ func Ensure(ctx context.Context, dir state.Dir, name string, img config.Image, o
 		return "", err
 	}
 	if ref, built := recorded(dir, name); built {
-		if h, _ := os.ReadFile(dir.F(hashFile(name))); strings.TrimSpace(string(h)) != j.hash {
+		if h, _ := state.ReadTrim(dir.F(hashFile(name))); h != j.hash {
 			o.logf("warning: image %s is stale: run la-boiste rebuild", name)
 		}
 		return ref, nil
@@ -99,8 +101,8 @@ func Stale(dir state.Dir, name string, img config.Image, o Options) (bool, error
 	if err != nil {
 		return false, err
 	}
-	h, _ := os.ReadFile(dir.F(hashFile(name)))
-	return strings.TrimSpace(string(h)) != j.hash, nil
+	h, _ := state.ReadTrim(dir.F(hashFile(name)))
+	return h != j.hash, nil
 }
 
 // State tells what Build must do for an image: "reference" (an existing
@@ -137,8 +139,8 @@ func Built(dir state.Dir, name string) string {
 	if _, ok := recorded(dir, name); !ok {
 		return ""
 	}
-	h, _ := os.ReadFile(dir.F(hashFile(name)))
-	return strings.TrimSpace(string(h))
+	h, _ := state.ReadTrim(dir.F(hashFile(name)))
+	return h
 }
 
 func refFile(name string) string {
@@ -152,8 +154,7 @@ func hashFile(name string) string { return refFile(name) + ".hash" }
 
 // recorded returns the reference of the built image, when msb still has it.
 func recorded(dir state.Dir, name string) (string, bool) {
-	b, err := os.ReadFile(dir.F(refFile(name)))
-	ref := strings.TrimSpace(string(b))
+	ref, err := state.ReadTrim(dir.F(refFile(name)))
 	if err != nil || ref == "" || exec.Command("msb", "image", "inspect", ref).Run() != nil {
 		return "", false
 	}
@@ -188,7 +189,7 @@ func prepare(img config.Image, o Options) (*job, error) {
 		if j.managed, err = generate(img.Mise, hosts, signKey, secretIDs(img.Build)); err != nil {
 			return nil, err
 		}
-		for _, n := range keys(j.managed) {
+		for _, n := range slices.Sorted(maps.Keys(j.managed)) {
 			fmt.Fprintf(h, "file %s %d\n%s\n", n, len(j.managed[n]), j.managed[n])
 		}
 	case img.Dockerfile != nil:
@@ -220,7 +221,7 @@ func secretIDs(b *config.Build) []string {
 	if b == nil {
 		return nil
 	}
-	return keys(b.Secrets)
+	return slices.Sorted(maps.Keys(b.Secrets))
 }
 
 // hashTree hashes the paths, the modes and the content of a directory tree.
@@ -289,13 +290,13 @@ func (j *job) record(dir state.Dir, name, ref string) error {
 	if err := dir.Create(); err != nil {
 		return err
 	}
-	old, _ := os.ReadFile(dir.F(refFile(name)))
+	old, _ := state.ReadTrim(dir.F(refFile(name)))
 	if err := dir.WriteFile(refFile(name), []byte(ref+"\n")); err != nil {
 		return err
 	}
 	// The image this one replaces is no use any more: do not leave it in msb.
-	if o := strings.TrimSpace(string(old)); o != ref && strings.HasPrefix(o, "lb-") {
-		exec.Command("msb", "image", "remove", "--quiet", o).Run() //nolint:errcheck // best effort: it may still be in use
+	if old != ref && strings.HasPrefix(old, "lb-") {
+		exec.Command("msb", "image", "remove", "--quiet", old).Run() //nolint:errcheck // best effort: it may still be in use
 	}
 	return dir.WriteFile(hashFile(name), []byte(j.hash+"\n"))
 }
@@ -341,12 +342,12 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 	if out, err := exec.CommandContext(ctx, "msb", "load", "-i", tar, "-t", ref).CombinedOutput(); err != nil {
 		return "", fmt.Errorf("msb load: %v: %s", err, out)
 	}
-	old, _ := os.ReadFile(dir.F(refFile(name)))
+	old, _ := state.ReadTrim(dir.F(refFile(name)))
 	if err := j.record(dir, name, ref); err != nil {
 		return "", err
 	}
-	if prev := strings.TrimSpace(string(old)); prev != "" && prev != ref {
-		exec.Command("msb", "image", "rm", prev).Run() //nolint:errcheck // best effort: the old image may be in use
+	if old != "" && old != ref {
+		exec.Command("msb", "image", "rm", old).Run() //nolint:errcheck // best effort: the old image may be in use
 	}
 	return ref, nil
 }
@@ -404,8 +405,7 @@ func Remove(dir state.Dir) ([]string, error) {
 		if strings.HasSuffix(f, ".hash") {
 			continue
 		}
-		b, _ := os.ReadFile(f)
-		ref := strings.TrimSpace(string(b))
+		ref, _ := state.ReadTrim(f)
 		if !strings.HasPrefix(ref, "lb-") {
 			continue
 		}
@@ -431,8 +431,8 @@ func Prune(dir state.Dir) (gone []string) {
 	files, _ := filepath.Glob(filepath.Join(string(dir), "image*"))
 	for _, f := range files {
 		if !strings.HasSuffix(f, ".hash") {
-			b, _ := os.ReadFile(f)
-			keep[strings.TrimSpace(string(b))] = true
+			ref, _ := state.ReadTrim(f)
+			keep[ref] = true
 		}
 	}
 	for _, ref := range strings.Fields(string(out)) {

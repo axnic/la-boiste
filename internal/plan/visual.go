@@ -4,10 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/netip"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"la-boiste/internal/config"
@@ -130,7 +131,7 @@ func (g *graph) flush() {
 		}
 	}
 	for d, rules := range all {
-		rs := sortedKeys(rules)
+		rs := slices.Sorted(maps.Keys(rules))
 		label := "**" + d + "**"
 		if len(rs) > 1 || rs[0] != d {
 			label += "\n" + strings.Join(rs, "\n")
@@ -143,7 +144,7 @@ func (g *graph) flush() {
 	for _, u := range g.uses {
 		label := u.label
 		if u.label == sentLabel || len(u.rules) != len(all[u.group]) { // a partial use names its rules
-			label = rePart.ReplaceAllString(label, "**($1)**") + " " + strings.Join(sortedKeys(u.rules), ", ") // (allow) rules
+			label = rePart.ReplaceAllString(label, "**($1)**") + " " + strings.Join(slices.Sorted(maps.Keys(u.rules)), ", ") // (allow) rules
 		}
 		g.edge(u.from, "net_"+u.group, label)
 	}
@@ -250,7 +251,7 @@ func model(s *config.Spec) *graph {
 		vols(id, srv.Mounts)
 		secrets(id, srv.Secrets)
 	}
-	for _, who := range append([]string{"sandbox"}, keys(s.Toolset.MCP.Servers)...) {
+	for _, who := range append([]string{"sandbox"}, slices.Sorted(maps.Keys(s.Toolset.MCP.Servers))...) {
 		i := s.Sandbox.Image
 		if who != "sandbox" {
 			i = s.Toolset.MCP.Servers[who].Image
@@ -309,7 +310,7 @@ func Diff(s, old *config.Spec, stale map[string]bool) ([]Node, []Edge) {
 		all[id] = it
 	}
 	var nodes []Node
-	for _, id := range sortedKeys(all) {
+	for _, id := range slices.Sorted(maps.Keys(all)) {
 		it := all[id]
 		st := ""
 		a, inNew := cur.nodes[id]
@@ -331,7 +332,7 @@ func Diff(s, old *config.Spec, stale map[string]bool) ([]Node, []Edge) {
 		}
 	}
 	var edges []Edge
-	for _, id := range sortedKeys(all2) {
+	for _, id := range slices.Sorted(maps.Keys(all2)) {
 		e := all2[id]
 		st := ""
 		_, inNew := cur.edges[id]
@@ -454,15 +455,6 @@ func arrow(e edge) string {
 		return r
 	}
 	return l
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
 }
 
 // imageText describes an image in words, for a label.

@@ -37,6 +37,12 @@ func (d Dir) Create() error {
 	return os.Chmod(string(d), 0o700)
 }
 
+// ReadTrim reads a file as text without its surrounding white space.
+func ReadTrim(path string) (string, error) {
+	b, err := os.ReadFile(path)
+	return strings.TrimSpace(string(b)), err
+}
+
 // F is the path of a file of the directory.
 func (d Dir) F(name string) string { return filepath.Join(string(d), name) }
 
@@ -81,8 +87,8 @@ func (d Dir) Alive() (bool, int) {
 		syscall.Flock(int(f.Fd()), syscall.LOCK_UN) //nolint:errcheck // probe only
 		return false, 0
 	}
-	b, _ := os.ReadFile(d.F(lockFile))
-	pid, _ := strconv.Atoi(strings.TrimSpace(string(b)))
+	s, _ := ReadTrim(d.F(lockFile))
+	pid, _ := strconv.Atoi(s)
 	return true, pid
 }
 

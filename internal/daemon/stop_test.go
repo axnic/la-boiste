@@ -28,3 +28,9 @@ func TestKilledNames(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestShq(t *testing.T) {
+	if Shq("a'b") != `'a'\''b'` {
+		t.Fatal(Shq("a'b"))
+	}
+}

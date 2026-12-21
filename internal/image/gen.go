@@ -6,14 +6,17 @@ package image
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/daemon"
 )
 
 // Base image and pinned mise release (glibc, arm64). Wolfi has no mise apk.
@@ -132,7 +135,7 @@ func table(b *strings.Builder, name string, m map[string]string) {
 		return
 	}
 	fmt.Fprintf(b, "\n[%s]\n", name)
-	for _, k := range keys(m) {
+	for _, k := range slices.Sorted(maps.Keys(m)) {
 		fmt.Fprintf(b, "%s = %s\n", strconv.Quote(k), strconv.Quote(m[k]))
 	}
 }
@@ -165,7 +168,7 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 	// msb ssh starts /bin/sh with no SHELL. SHELL says which shell the agent
 	// uses, and an interactive sh (it reads $ENV) hands over to it.
 	// ponytail: a command run by ssh is still `sh -c`, not the login shell.
-	w("RUN printf '%%s\\n' %s > /etc/la-boiste/shrc", shq(`case $- in *i*) [ -x /bin/`+sh+` ] && exec /bin/`+sh+` -l;; esac`))
+	w("RUN printf '%%s\\n' %s > /etc/la-boiste/shrc", daemon.Shq(`case $- in *i*) [ -x /bin/`+sh+` ] && exec /bin/`+sh+` -l;; esac`))
 	w("ENV SHELL=/bin/%s ENV=/etc/la-boiste/shrc", sh)
 	if d := m.Dotfiles; d != nil {
 		// BuildKit takes an https URL as a git source when it ends with ".git".
@@ -196,8 +199,8 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 	w("USER root")
 	if len(hosts) > 0 {
 		var lines []string
-		for _, d := range keys(hosts) {
-			lines = append(lines, shq(d+" "+hosts[d]))
+		for _, d := range slices.Sorted(maps.Keys(hosts)) {
+			lines = append(lines, daemon.Shq(d+" "+hosts[d]))
 		}
 		w("RUN mkdir -p /etc/ssh && printf '%%s\\n' %s > /etc/ssh/ssh_known_hosts", strings.Join(lines, " "))
 	}
@@ -212,7 +215,7 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 		}
 		var q []string
 		for _, l := range lines {
-			q = append(q, shq(l))
+			q = append(q, daemon.Shq(l))
 		}
 		w("RUN printf '%%s\\n' %s > /etc/gitconfig", strings.Join(q, " "))
 	}
@@ -243,16 +246,4 @@ func prefix(mounts []string) string {
 		return ""
 	}
 	return strings.Join(mounts, " ") + " "
-}
-
-// shq quotes for sh.
-func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
-
-func keys[V any](m map[string]V) []string {
-	k := make([]string, 0, len(m))
-	for x := range m {
-		k = append(k, x)
-	}
-	sort.Strings(k)
-	return k
 }

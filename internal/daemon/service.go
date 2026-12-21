@@ -65,6 +65,9 @@ func (g *Guest) Exec(ctx context.Context, cmd string, timeout time.Duration) (Re
 	return Result{o.Stdout(), o.Stderr(), o.ExitCode()}, nil
 }
 
+// Shq quotes s for sh.
+func Shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
 // Sh runs a shell command (2 minutes at most) and fails on a non-zero code.
 func (g *Guest) Sh(ctx context.Context, cmd string) error {
 	r, err := g.Exec(ctx, cmd, 2*time.Minute)

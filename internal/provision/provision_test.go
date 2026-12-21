@@ -41,12 +41,6 @@ func TestChowns(t *testing.T) {
 	}
 }
 
-func TestShq(t *testing.T) {
-	if shq("a'b") != `'a'\''b'` {
-		t.Fatal(shq("a'b"))
-	}
-}
-
 func TestConfigsKeepTokenOutOfCommands(t *testing.T) {
 	for _, c := range append([]string{podmanSteps, CAInstall}, dockerSteps...) {
 		if strings.Contains(c, "la-boiste:") {

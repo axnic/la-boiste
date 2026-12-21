@@ -66,7 +66,7 @@ func (s *Service) chowns() []string {
 	var out []string
 	for path, m := range s.spec.Sandbox.Mounts {
 		if m.Kind == "disk" && InAgentHome(path) {
-			out = append(out, fmt.Sprintf("! id agent >/dev/null 2>&1 || chown agent:agent %s", shq(path)))
+			out = append(out, fmt.Sprintf("! id agent >/dev/null 2>&1 || chown agent:agent %s", daemon.Shq(path)))
 		}
 	}
 	return out
@@ -107,8 +107,6 @@ func GitConfig(name, email, key string) (string, error) {
 	}
 	return conf, nil
 }
-
-func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 // engine detects the container engine of the image and starts it behind the
 // proxy. An image without engine is left alone.

@@ -5,8 +5,10 @@ package plan
 import (
 	"fmt"
 	"io"
+	"maps"
 	"net/netip"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -60,7 +62,7 @@ func (e entry) resource() string { return e.rtype + "\x00" + e.rname }
 // sections lists the entries of s. hashes: the hash of each built image
 // ("sandbox", "mcp-<server>"), nil when it is not known.
 func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes map[string]ImageHash, dir string) []entry {
-	servers := keys(s.Toolset.MCP.Servers)
+	servers := slices.Sorted(maps.Keys(s.Toolset.MCP.Servers))
 	type vm struct{ rtype, rname string }
 	who := []vm{{"sandbox", ""}} // the MicroVMs, with what each one has
 	for _, n := range servers {
@@ -107,7 +109,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 			if d.Target != "" {
 				blk("target", "scalar", "", q(d.Target))
 			}
-			for _, k := range keys(d.Args) {
+			for _, k := range slices.Sorted(maps.Keys(d.Args)) {
 				blk("args", "map", k, q(d.Args[k]))
 			}
 		case i.Mise != nil:
@@ -129,13 +131,13 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 					blk("container_engine", "scalar", "", q("podman"))
 				}
 			}
-			for _, k := range keys(m.Tools) {
+			for _, k := range slices.Sorted(maps.Keys(m.Tools)) {
 				blk("tools", "map", k, q(m.Tools[k]))
 			}
 			for _, p := range m.Packages {
 				blk("packages", "list", p, "")
 			}
-			for _, k := range keys(m.Aliases) {
+			for _, k := range slices.Sorted(maps.Keys(m.Aliases)) {
 				blk("aliases", "map", k, q(m.Aliases[k]))
 			}
 			if d := m.Dotfiles; d != nil {
@@ -145,7 +147,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 				}
 				blk("dotfiles", "scalar", "", q(t))
 			}
-			for _, k := range keys(m.KnownHosts) {
+			for _, k := range slices.Sorted(maps.Keys(m.KnownHosts)) {
 				v := "key given in the file"
 				if m.KnownHosts[k] == "auto" {
 					v = "auto"
@@ -177,7 +179,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 		img(vm{"mcp", n}, "mcp-"+n, s.Toolset.MCP.Servers[n].Image)
 	}
 
-	for _, n := range keys(s.Volumes) {
+	for _, n := range slices.Sorted(maps.Keys(s.Volumes)) {
 		v := s.Volumes[n]
 		add("volumes", vm{"volume", n}, "kind", "scalar", "", "", fmt.Sprintf("%q", v.Kind))
 		if v.Kind == "disk" {
@@ -186,7 +188,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 	}
 	for _, w := range who {
 		m := workload(w).Mounts
-		for _, p := range keys(m) {
+		for _, p := range slices.Sorted(maps.Keys(m)) {
 			v := m[p]
 			mode := "writable"
 			if v.Mode == "ro" {
@@ -233,20 +235,20 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 
 	for _, w := range who {
 		wl := workload(w)
-		for _, n := range keys(wl.Env) {
+		for _, n := range slices.Sorted(maps.Keys(wl.Env)) {
 			if v := wl.Env[n]; v.From != nil {
 				from("values", w, "env", "map", n, "", *v.From)
 			} else {
 				add("values", w, "env", "map", n, "", "literal")
 			}
 		}
-		for _, n := range keys(wl.Secrets) {
+		for _, n := range slices.Sorted(maps.Keys(wl.Secrets)) {
 			sec := wl.Secrets[n]
 			from("values", w, "secrets", "nested", n, "from", sec.From)
 			add("values", w, "secrets", "nested", n, "send_to", fmt.Sprintf("[%s]", strings.Join(quoted(sec.SendTo), ", ")))
 		}
 	}
-	for _, h := range keys(s.Toolset.Registries) {
+	for _, h := range slices.Sorted(maps.Keys(s.Toolset.Registries)) {
 		r := s.Toolset.Registries[h]
 		w := vm{"registry", h}
 		add("values", w, "username", "scalar", "", "", fmt.Sprintf("%q", r.Username))
@@ -254,7 +256,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 	}
 	buildSecrets := func(w vm, i config.Image) {
 		if i.Build != nil {
-			for _, n := range keys(i.Build.Secrets) {
+			for _, n := range slices.Sorted(maps.Keys(i.Build.Secrets)) {
 				from("values", w, "build_secrets", "map", n, "", i.Build.Secrets[n].From)
 			}
 		}
@@ -265,7 +267,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 	}
 
 	kh := KnownHosts(s)
-	for _, d := range keys(kh) {
+	for _, d := range slices.Sorted(maps.Keys(kh)) {
 		w := vm{"known_host", d}
 		switch ks := lk.KnownHosts[d]; {
 		case kh[d] != "auto":
@@ -802,15 +804,6 @@ func source(s config.Source) string {
 		return "file " + fmt.Sprintf("%q", s.File)
 	}
 	return "command " + fmt.Sprintf("%q", s.Command) // its approval is a remark on the line
-}
-
-func keys[V any](m map[string]V) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
 }
 
 // KnownHosts is the knownHosts map of the sandbox image (domain -> "auto" or a key).
