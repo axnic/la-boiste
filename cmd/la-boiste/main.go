@@ -112,7 +112,7 @@ func main() {
 		env, err = load(abs)
 		fail(u, err)
 	}
-	env.ui = u
+	env.ui, env.rep = u, u
 	switch cmd {
 	case "plan":
 		fail(u, env.plan(args))
@@ -248,7 +248,8 @@ type environment struct {
 	spec *config.Spec
 	json []byte
 	dir  state.Dir
-	ui   *ui.UI // the output (set by main; nil in tests that do not print)
+	ui   *ui.UI      // the output (set by main; nil in tests that do not print)
+	rep  ui.Reporter // where the actions tell what they do: ui, or a fake in tests
 
 	imagesOnly bool   // the plan shown to validate is the images only (build)
 	verb       string // the header of the feedback: Starting, Updating, Rebuilding, Building
@@ -262,14 +263,14 @@ func (e *environment) head() {
 	}
 	e.headed = true
 	if e.verb != "" { // stop and remove have no header
-		e.ui.Info(e.ui.Pen.Header(e.verb, e.spec.Name))
+		e.rep.Info(e.ui.Pen.Header(e.verb, e.spec.Name))
 	}
 }
 
 // say prints one line of the feedback under the header.
 func (e *environment) say(s ui.Step) {
 	e.head()
-	e.ui.Step(s)
+	e.rep.Step(s)
 }
 
 func load(file string) (*environment, error) {
@@ -387,7 +388,7 @@ func (e *environment) startWith() error {
 		e.say(step(ui.Done, "Image", o, "Removed", "replaced"))
 	}
 	p := e.ui.Pen
-	e.ui.Info(fmt.Sprintf("\n%s is running (%s).\n  %s   open a shell in the sandbox\n  %s  stop it\n  %s", p.S("1;32", e.spec.Name), took(began),
+	e.rep.Info(fmt.Sprintf("\n%s is running (%s).\n  %s   open a shell in the sandbox\n  %s  stop it\n  %s", p.S("1;32", e.spec.Name), took(began),
 		p.S("1;34", "la-boiste ssh"), p.S("1;34", "la-boiste stop"), p.S("2", "ssh config: "+home(e.dir.F(state.SSHConfig)))))
 	return nil
 }
@@ -499,7 +500,7 @@ func (e *environment) stop() error {
 	if !alive {
 		err := daemon.Stop(context.Background(), e.spec.Name)
 		if k := daemon.Killed(); k != "" {
-			e.ui.Warn("killed after TERM timeout: " + k)
+			e.rep.Warn("killed after TERM timeout: " + k)
 		}
 		return err
 	}
@@ -510,7 +511,7 @@ func (e *environment) stop() error {
 	for start := time.Now(); time.Since(start) < 3*time.Minute; time.Sleep(200 * time.Millisecond) {
 		if alive, _ := e.dir.Alive(); !alive {
 			if b, err := os.ReadFile(e.dir.F(daemon.StopReportFile)); err == nil {
-				e.ui.Warn("killed after TERM timeout: " + strings.TrimSpace(string(b)))
+				e.rep.Warn("killed after TERM timeout: " + strings.TrimSpace(string(b)))
 				os.Remove(e.dir.F(daemon.StopReportFile))
 			}
 			if b, err := os.ReadFile(e.dir.F(daemon.StopErrorFile)); err == nil {
@@ -526,7 +527,7 @@ func (e *environment) stop() error {
 func (e *environment) stopCmd() error {
 	alive, _ := e.dir.Alive()
 	if !alive && daemon.Status(context.Background(), e.spec.Name) != "running" {
-		e.ui.Step(step(ui.Skip, "Sandbox", e.spec.Name, "Stopped", "it was not running"))
+		e.rep.Step(step(ui.Skip, "Sandbox", e.spec.Name, "Stopped", "it was not running"))
 		return nil
 	}
 	return e.stopSteps()
@@ -607,7 +608,7 @@ func (e *environment) remove() error {
 		steps = append(steps, step(ui.Done, "Image", r, "Removed", size[r]))
 	}
 	if err != nil {
-		e.ui.Steps(steps...)
+		e.rep.Steps(steps...)
 		return err
 	}
 	e.forgetLoginKey()
@@ -621,7 +622,7 @@ func (e *environment) remove() error {
 	if len(vols) > 0 {
 		steps = append(steps, step(ui.Warn, "Volume", strings.Join(vols, ", "), "Kept", "la-boiste volume ls"))
 	}
-	e.ui.Steps(steps...)
+	e.rep.Steps(steps...)
 	return nil
 }
 

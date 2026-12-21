@@ -68,7 +68,7 @@ func (e *environment) buildOne(ctx context.Context, t imageTarget, reason string
 	if err != nil {
 		e.say(step(ui.Failed, "Image", t.name, "Failed", took(start)))
 		p := e.ui.Pen
-		fmt.Fprintf(e.ui.Out, "%s\n        %s\n", p.S("2", strings.ReplaceAll(tail(logPath, 10), "\n    ", "\n        ")), p.S("2", "full log: "+home(logPath)))
+		e.rep.Info(fmt.Sprintf("%s\n        %s", p.S("2", strings.ReplaceAll(tail(logPath, 10), "\n    ", "\n        ")), p.S("2", "full log: "+home(logPath))))
 		first, _, _ := strings.Cut(err.Error(), "\n")
 		return fmt.Errorf("the image '%s' did not build (%s). Nothing was started.", t.name, first)
 	}

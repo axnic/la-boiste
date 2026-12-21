@@ -149,13 +149,13 @@ func (e *environment) resolveHostKeys(ctx context.Context, all bool) error {
 			return err
 		}
 		for _, k := range lk.KnownHosts[d] {
-			e.ui.Info(fmt.Sprintf("%s: %s %s", d, k.Type, k.Fingerprint))
+			e.rep.Info(fmt.Sprintf("%s: %s %s", d, k.Type, k.Fingerprint))
 		}
 	}
 	if len(todo) == 0 {
 		return nil
 	}
-	e.ui.Info(fmt.Sprintf("recorded in %s - check the fingerprints", path))
+	e.rep.Info(fmt.Sprintf("recorded in %s - check the fingerprints", path))
 	return lk.Save(path)
 }
 
@@ -216,7 +216,7 @@ func (e *environment) sandboxStale(status string) bool {
 // warnStale tells, on stderr, that start keeps the old sandbox.
 func (e *environment) warnStale() {
 	if e.sandboxStale(daemon.Status(context.Background(), e.spec.Name)) {
-		e.ui.Warn(staleMsg)
+		e.rep.Warn(staleMsg)
 	}
 }
 
