@@ -101,7 +101,7 @@ func TestDotfilesLocal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer exec.Command("msb", "image", "rm", ref).Run()
+	defer ms.Image.Remove(context.Background(), ref, false)
 	sb, err := ms.CreateSandbox(context.Background(), "img-dots-check", ms.WithImage(ref), ms.WithRegistryAnonymous(), ms.WithReplace())
 	if err != nil {
 		t.Fatal(err)
@@ -131,10 +131,10 @@ func TestBuildSecret(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer exec.Command("msb", "image", "rm", ref).Run()
+	defer ms.Image.Remove(context.Background(), ref, false)
 	tar := filepath.Join(t.TempDir(), "i.tar")
-	if out, err := exec.Command("msb", "image", "save", ref, "-o", tar).CombinedOutput(); err != nil {
-		t.Fatalf("save: %v %s", err, out)
+	if err := ms.Image.Save(context.Background(), []string{ref}, tar, ms.ImageArchiveDocker); err != nil {
+		t.Fatalf("save: %v", err)
 	}
 	if out, _ := exec.Command("grep", "-rac", secret, tar).Output(); strings.TrimSpace(string(out)) != "0" {
 		t.Fatalf("secret found in the image archive: %s", out)

@@ -1,12 +1,15 @@
 package image
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/state"
 )
 
 func mise() *config.Mise {
@@ -165,5 +168,35 @@ func TestBuildNetwork(t *testing.T) {
 	}
 	if n := netOf(&config.Build{AllowOutbound: []string{}}); n.Open {
 		t.Error("an empty list closes the network")
+	}
+}
+
+// Prune removes the images of this environment that no record names, and
+// nothing else; Remove removes the recorded ones.
+func TestPruneAndRemove(t *testing.T) {
+	saved := msb
+	t.Cleanup(func() { msb = saved })
+	store := map[string]bool{"lb-e-sandbox:aaa": true, "lb-e-sandbox:bbb": true, "lb-e-mcp-x:ccc": true, "lb-e-b-sandbox:ddd": true, "alpine:3": true}
+	msb.list = func(context.Context) ([]Info, error) {
+		var l []Info
+		for r := range store {
+			l = append(l, Info{Ref: r})
+		}
+		return l, nil
+	}
+	msb.remove = func(_ context.Context, r string) error { delete(store, r); return nil }
+	msb.exists = func(_ context.Context, r string) bool { return store[r] }
+	dir := state.Dir(filepath.Join(t.TempDir(), "e"))
+	dir.Create()
+	dir.WriteFile(refFile(Sandbox), []byte("lb-e-sandbox:bbb\n"))
+	dir.WriteFile(hashFile(Sandbox), []byte("bbb\n"))
+	if gone := Prune(dir); !slices.Equal(slices.Sorted(slices.Values(gone)), []string{"lb-e-mcp-x:ccc", "lb-e-sandbox:aaa"}) {
+		t.Errorf("Prune removed %v", gone)
+	}
+	if gone, err := Remove(dir); err != nil || !slices.Equal(gone, []string{"lb-e-sandbox:bbb"}) {
+		t.Errorf("Remove = %v, %v", gone, err)
+	}
+	if !store["lb-e-b-sandbox:ddd"] || !store["alpine:3"] || len(store) != 2 {
+		t.Errorf("left %v", store)
 	}
 }
