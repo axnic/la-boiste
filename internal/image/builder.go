@@ -69,7 +69,7 @@ func (n network) policy() *ms.NetworkConfig {
 	}
 	var rules []ms.PolicyRule
 	for _, h := range slices.Concat(n.Rules, alpineHosts) {
-		rules = append(rules, rule(h))
+		rules = append(rules, netrule.Rule(h))
 	}
 	return &ms.NetworkConfig{
 		DefaultEgress:  ms.PolicyActionDeny,
@@ -79,8 +79,6 @@ func (n network) policy() *ms.NetworkConfig {
 		HTTP:           &ms.HTTPConfig{DenyResponse: false},
 	}
 }
-
-func rule(r string) ms.PolicyRule { return netrule.Rule(r) }
 
 // netOf maps the build block of an image to the builder VM configuration.
 func netOf(b *config.Build) network {

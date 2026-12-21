@@ -2,7 +2,7 @@ package image
 
 import (
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 
 	"la-boiste/internal/config"
@@ -34,15 +34,14 @@ func harnessSteps(w func(string, ...any), names []string) {
 	if len(names) == 0 {
 		return
 	}
-	var npm, allow []string
+	var npm []string
 	goose := false
-	for _, n := range sorted(names) {
+	for _, n := range slices.Sorted(slices.Values(names)) {
 		if n == "goose" {
 			goose = true
 			continue
 		}
 		npm = append(npm, harnesses[n].Npm)
-		allow = append(allow, harnesses[n].Npm)
 	}
 	run := []string{"apk add --no-cache curl bzip2"}
 	if len(npm) > 0 {
@@ -50,18 +49,12 @@ func harnessSteps(w func(string, ...any), names []string) {
 		// npm 12 blocks install scripts by default; allow only the harness
 		// packages (claude and opencode fetch their native binary there).
 		run = append(run, fmt.Sprintf("npm install -g --no-fund --no-audit --cache /tmp/lb-npm --allow-scripts=%s %s",
-			strings.Join(allow, ","), strings.Join(npm, " ")), "rm -rf /tmp/lb-npm")
+			strings.Join(npm, ","), strings.Join(npm, " ")), "rm -rf /tmp/lb-npm")
 	}
 	if goose {
 		run = append(run, fmt.Sprintf("mkdir -p %[1]s/.local/bin && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-aarch64-unknown-linux-gnu.tar.bz2 | tar -xj -C %[1]s/.local/bin && chown -R agent:agent %[1]s/.local", home))
 	}
 	w("RUN %s", strings.Join(run, " && "))
-}
-
-func sorted(s []string) []string {
-	c := append([]string{}, s...)
-	sort.Strings(c)
-	return c
 }
 
 // The engines. The image holds no proxy URL, no token and no CA: the runtime

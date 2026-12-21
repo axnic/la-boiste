@@ -170,9 +170,8 @@ func recorded(dir state.Dir, name string) (string, bool) {
 type job struct {
 	hash       string
 	img        config.Image
-	managed    files             // managed image: the generated context
-	dockerfile []byte            // Dockerfile image: its text
-	secrets    map[string][]byte // build secrets read on the Host
+	managed    files  // managed image: the generated context
+	dockerfile []byte // Dockerfile image: its text
 }
 
 // prepare reads every input, and computes the hash. It builds nothing.
@@ -181,7 +180,7 @@ func prepare(img config.Image, o Options) (*job, error) {
 	h := sha256.New()
 	switch {
 	case img.Mise != nil:
-		hosts, err := knownHosts(img.Mise.KnownHosts, filepath.Join(filepath.Dir(o.ConfigFile), "Boistefile.lock"))
+		hosts, err := knownHosts(img.Mise.KnownHosts, lock.Path(o.ConfigFile))
 		if err != nil {
 			return nil, err
 		}
@@ -374,14 +373,7 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 	if err := msb.load(ctx, tar, ref); err != nil {
 		return "", fmt.Errorf("msb load: %w", err)
 	}
-	old, _ := state.ReadTrim(dir.F(refFile(name)))
-	if err := j.record(dir, name, ref); err != nil {
-		return "", err
-	}
-	if old != "" && old != ref {
-		msb.remove(ctx, old) //nolint:errcheck // best effort: the old image may be in use
-	}
-	return ref, nil
+	return ref, j.record(dir, name, ref) // record removes the image it replaces
 }
 
 // request materializes the build inputs under tmp.
