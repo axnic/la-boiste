@@ -196,6 +196,8 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 	connect := onEnv("connect", "", "The SSH ProxyCommand of an environment",
 		func(_ context.Context, e *environment, _ []string) error { return e.connect() })
 	connect.Hidden, connect.Args = true, cobra.ArbitraryArgs
+	connectBody := connect.RunE // its arguments are ignored: it takes no name
+	connect.RunE = func(c *cobra.Command, _ []string) error { return connectBody(c, nil) }
 	daemon := &cobra.Command{
 		Use: "daemon <STATE_DIR>", Hidden: true, DisableFlagParsing: true, Short: "The process of start",
 		PersistentPreRun: func(*cobra.Command, []string) {}, // the daemon handles its signals
