@@ -96,35 +96,13 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, host string, rt 
 	follow := r.Method == http.MethodGet || r.Method == http.MethodHead
 	res, err := up.do(r.Context(), scopes, build, follow, func() bool { return !withBody || vmBody.n == 0 })
 	if err != nil {
-		msg := "the upstream registry did not answer"
-		switch {
-		case errors.Is(err, errPrivate):
-			msg = errPrivate.Error()
-			p.fail(w, r, host, http.StatusForbidden, "DENIED", msg)
-			return
-		case unauthorized(err):
-			p.fail(w, r, host, http.StatusForbidden, "DENIED", "the upstream registry refused the credential")
-			return
-		}
-		p.logf("upstream error host=%s err=%v", host, redactErr(err))
-		p.fail(w, r, host, http.StatusBadGateway, "UNKNOWN", msg)
+		p.failUpstream(w, r, host, err)
 		return
 	}
 	defer res.Body.Close()
 
 	if res.StatusCode >= 300 {
-		status, code := res.StatusCode, "UNKNOWN"
-		var body struct{ Errors []struct{ Code string } }
-		if json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&body) == nil && len(body.Errors) > 0 && errorCode(body.Errors[0].Code) {
-			code = body.Errors[0].Code
-		}
-		switch {
-		case status == http.StatusUnauthorized || status == http.StatusForbidden:
-			status, code = http.StatusForbidden, "DENIED" // a 401 would make the VM look for a credential
-		case status < 400:
-			status = http.StatusBadGateway
-		}
-		p.fail(w, r, host, status, code, "the upstream registry refused the request (HTTP "+http.StatusText(res.StatusCode)+")")
+		p.failStatus(w, r, host, res)
 		return
 	}
 
@@ -221,3 +199,32 @@ func (b *countingBody) Read(p []byte) (int, error) {
 }
 
 func (b *countingBody) Close() error { return nil }
+
+// failUpstream answers the VM when the upstream did not give a response.
+func (p *Proxy) failUpstream(w http.ResponseWriter, r *http.Request, host string, err error) {
+	switch {
+	case errors.Is(err, errPrivate):
+		p.fail(w, r, host, http.StatusForbidden, "DENIED", errPrivate.Error())
+	case unauthorized(err):
+		p.fail(w, r, host, http.StatusForbidden, "DENIED", "the upstream registry refused the credential")
+	default:
+		p.logf("upstream error host=%s err=%v", host, redactErr(err))
+		p.fail(w, r, host, http.StatusBadGateway, "UNKNOWN", "the upstream registry did not answer")
+	}
+}
+
+// failStatus answers the VM when the upstream answered with an error status.
+func (p *Proxy) failStatus(w http.ResponseWriter, r *http.Request, host string, res *http.Response) {
+	status, code := res.StatusCode, "UNKNOWN"
+	var body struct{ Errors []struct{ Code string } }
+	if json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&body) == nil && len(body.Errors) > 0 && errorCode(body.Errors[0].Code) {
+		code = body.Errors[0].Code
+	}
+	switch {
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		status, code = http.StatusForbidden, "DENIED" // a 401 would make the VM look for a credential
+	case status < 400:
+		status = http.StatusBadGateway
+	}
+	p.fail(w, r, host, status, code, "the upstream registry refused the request (HTTP "+http.StatusText(res.StatusCode)+")")
+}
