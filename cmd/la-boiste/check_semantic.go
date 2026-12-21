@@ -17,6 +17,14 @@ import (
 	"la-boiste/internal/ui"
 )
 
+// who names a machine in the checks.
+func who(m config.Machine) string {
+	if m.Name == "" {
+		return "sandbox"
+	}
+	return "mcp " + m.Name
+}
+
 // hostRow checks the tools of the Host.
 func hostRow() *row {
 	r := &row{name: "Host", sym: ui.Done}
@@ -90,9 +98,8 @@ func checkVolumes(s *config.Spec, h hostPaths) *row {
 			}
 		}
 	}
-	mounts("sandbox", s.Sandbox.Workload)
-	for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
-		mounts("mcp "+n, s.Toolset.MCP.Servers[n].Workload)
+	for m := range s.Machines() {
+		mounts(who(m), m.Workload)
 	}
 	vr.detail = fmt.Sprintf("%d declared, %d mounted", len(s.Volumes), len(mounted))
 	return vr
@@ -100,14 +107,14 @@ func checkVolumes(s *config.Spec, h hostPaths) *row {
 
 func checkNetwork(s *config.Spec) *row {
 	nr := &row{name: "Network", sym: ui.Done}
-	rules, local := len(s.Allow()), 0
+	rules, local := 0, 0
 	for _, r := range s.Allow() {
 		if netrule.Local(r) {
 			local++
 		}
 	}
-	for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
-		rules += len(s.AllowMCP(n))
+	for m := range s.Machines() {
+		rules += len(m.Allow)
 	}
 	nr.detail = fmt.Sprintf("%d rules, none opens the local network", rules)
 	if local > 0 {
@@ -149,9 +156,8 @@ func checkSecrets(s *config.Spec, h hostPaths) *row {
 			}
 		}
 	}
-	work("sandbox", s.Sandbox.Workload, s.Allow())
-	for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
-		work("mcp "+n, s.Toolset.MCP.Servers[n].Workload, s.AllowMCP(n))
+	for m := range s.Machines() {
+		work(who(m), m.Workload, m.Allow)
 	}
 	for _, host := range slices.Sorted(maps.Keys(s.Toolset.Registries)) {
 		src([]string{"registries", fmt.Sprintf("%q = {", host)}, "password_from", s.Toolset.Registries[host].Password.From)
@@ -210,9 +216,8 @@ func checkImages(s *config.Spec, h hostPaths) *row {
 			ir.fail([]string{who, "image", "git"}, fmt.Sprintf("sign = file %q", m.Git.Sign.From.File), "the file does not exist", h.ex(m.Git.Sign.From.File))
 		}
 	}
-	img("sandbox", s.Sandbox.Image)
-	for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
-		img("mcp "+n, s.Toolset.MCP.Servers[n].Image)
+	for m := range s.Machines() {
+		img(who(m), m.Image)
 	}
 	ir.detail = strings.Join(desc, ", ")
 	return ir

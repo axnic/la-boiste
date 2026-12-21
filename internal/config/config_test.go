@@ -251,12 +251,13 @@ func TestReadEnv(t *testing.T) {
 func TestMachines(t *testing.T) {
 	s := &Spec{}
 	s.Sandbox.Image.Ref = "sb"
-	s.Toolset.MCP.Servers = map[string]MCPServer{"b": {Image: Image{Ref: "b"}}, "a": {Image: Image{Ref: "a"}}}
+	s.AllowOutbound = []string{"root"}
+	s.Toolset.MCP.Servers = map[string]MCPServer{"b": {Image: Image{Ref: "b"}}, "a": {Image: Image{Ref: "a"}, Workload: Workload{AllowOutbound: []string{"own"}}}}
 	var got []string
 	for m := range s.Machines() {
-		got = append(got, m.Name+"="+m.Image.Ref)
+		got = append(got, m.Name+"="+m.Image.Ref+":"+strings.Join(m.Allow, ","))
 	}
-	if strings.Join(got, " ") != "=sb a=a b=b" {
+	if strings.Join(got, " ") != "=sb:root a=a:root,own b=b:root" {
 		t.Errorf("got %q", got)
 	}
 }

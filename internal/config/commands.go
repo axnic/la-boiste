@@ -53,17 +53,18 @@ type Machine struct {
 	Name     string // "" for the sandbox
 	Workload Workload
 	Image    Image
+	Allow    []string // the effective outbound rules
 }
 
 // Machines yields the sandbox, then each MCP server in name order.
 func (s *Spec) Machines() iter.Seq[Machine] {
 	return func(yield func(Machine) bool) {
-		if !yield(Machine{"", s.Sandbox.Workload, s.Sandbox.Image}) {
+		if !yield(Machine{"", s.Sandbox.Workload, s.Sandbox.Image, s.Allow()}) {
 			return
 		}
 		for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
 			m := s.Toolset.MCP.Servers[n]
-			if !yield(Machine{n, m.Workload, m.Image}) {
+			if !yield(Machine{n, m.Workload, m.Image, s.AllowMCP(n)}) {
 				return
 			}
 		}
