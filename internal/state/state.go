@@ -8,8 +8,9 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
+
+	"github.com/gofrs/flock"
 )
 
 // Dir is the state directory: $XDG_RUNTIME_DIR/la-boiste/<name>, or
@@ -58,33 +59,27 @@ const (
 	LoginKey    = "login_key"
 )
 
-var held *os.File // an open file keeps its flock: never closed
+var held *flock.Flock // never unlocked: the lock lasts as long as the process
 
 // Lock takes the lock of the daemon, or fails when another process holds it.
 func (d Dir) Lock() error {
-	f, err := os.OpenFile(d.F(lockFile), os.O_CREATE|os.O_RDWR, 0o600)
-	if err != nil {
-		return err
-	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		f.Close()
+	fl := flock.New(d.F(lockFile))
+	if ok, err := fl.TryLock(); err != nil || !ok {
 		return errors.New("another daemon runs for this environment")
 	}
-	f.Truncate(0)                            //nolint:errcheck // the PID is information only
-	f.WriteString(strconv.Itoa(os.Getpid())) //nolint:errcheck // idem
-	held = f
+	os.WriteFile(d.F(lockFile), []byte(strconv.Itoa(os.Getpid())), 0o600) //nolint:errcheck // the PID is information only
+	held = fl
 	return nil
 }
 
 // Alive reports whether a daemon holds the lock, and its PID.
 func (d Dir) Alive() (bool, int) {
-	f, err := os.OpenFile(d.F(lockFile), os.O_RDWR, 0)
-	if err != nil {
+	if _, err := os.Stat(d.F(lockFile)); err != nil {
 		return false, 0
 	}
-	defer f.Close()
-	if syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) == nil {
-		syscall.Flock(int(f.Fd()), syscall.LOCK_UN) //nolint:errcheck // probe only
+	fl := flock.New(d.F(lockFile))
+	if ok, _ := fl.TryLock(); ok {
+		fl.Unlock() //nolint:errcheck // probe only
 		return false, 0
 	}
 	s, _ := ReadTrim(d.F(lockFile))

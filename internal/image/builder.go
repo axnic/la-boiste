@@ -17,9 +17,9 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
+	"github.com/gofrs/flock"
 	"github.com/moby/buildkit/client"
 	"github.com/moby/buildkit/session"
 	"github.com/moby/buildkit/session/secrets/secretsprovider"
@@ -217,15 +217,11 @@ func lockBuilder() (func(), error) {
 	if err := kv.Create(); err != nil {
 		return nil, err
 	}
-	f, err := os.OpenFile(kv.F("build.lock"), os.O_CREATE|os.O_RDWR, 0o600)
-	if err != nil {
+	fl := flock.New(kv.F("build.lock"))
+	if err := fl.Lock(); err != nil {
 		return nil, err
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
-		f.Close()
-		return nil, err
-	}
-	return func() { f.Close() }, nil // closing releases the lock
+	return func() { fl.Unlock() }, nil //nolint:errcheck // release only
 }
 
 // request is one build.
