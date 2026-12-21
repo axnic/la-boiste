@@ -53,7 +53,7 @@ func TestTable(t *testing.T) {
 	for _, on := range []bool{false, true} {
 		var b bytes.Buffer
 		u := &UI{Out: &b, Pen: Pen(on)}
-		u.Table([][]Cell{{{"NAME", "1"}, {"STATUS", "1"}}, {{"a-long-name", ""}, {"up", "32"}}})
+		u.Table([][][2]string{{{"NAME", "1"}, {"STATUS", "1"}}, {{"a-long-name", ""}, {"up", "32"}}})
 		want := "NAME         STATUS\na-long-name  up\n"
 		if on {
 			want = "\x1b[1mNAME\x1b[0m         \x1b[1mSTATUS\x1b[0m\n\x1b[ma-long-name\x1b[0m  \x1b[32mup\x1b[0m\n"

@@ -27,6 +27,7 @@ import (
 	"la-boiste/internal/image"
 	"la-boiste/internal/mcp"
 	"la-boiste/internal/state"
+	"la-boiste/internal/ui"
 )
 
 const readyWait = 180 // seconds
@@ -35,109 +36,110 @@ func main() {
 	file := new(string)
 	flag.StringVar(file, "config", "", "configuration file (default: Boistefile, then Boistefile.cue)")
 	flag.StringVar(file, "c", "", "same as --config")
-	flag.StringVar(&colorMode, "color", "auto", "auto, always or never")
+	mode := flag.String("color", "auto", "auto, always or never")
 	flag.CommandLine.SetOutput(io.Discard)
 	flag.Usage = func() {}
 	if err := flag.CommandLine.Parse(os.Args[1:]); err != nil {
-		initColors()
+		u := ui.New(os.Stdout, os.Stderr, *mode)
 		if errors.Is(err, flag.ErrHelp) {
-			fmt.Print(helpText(out))
+			fmt.Fprint(u.Out, helpText(u.Pen))
 			return
 		}
-		fail(&cliError{msg: strings.TrimPrefix(err.Error(), "flag provided but not defined: -") + " is not an option", usage: usageOf(""), code: 2})
+		fail(u, &ui.Error{Msg: strings.TrimPrefix(err.Error(), "flag provided but not defined: -") + " is not an option", Usage: usageOf(""), Code: 2})
 	}
-	if colorMode != "auto" && colorMode != "always" && colorMode != "never" {
-		colorMode = "auto"
-		initColors()
-		fail(&cliError{msg: "invalid value for '--color <WHEN>'", extra: "[possible values: auto, always, never]", usage: usageOf(""), code: 2})
+	if *mode != "auto" && *mode != "always" && *mode != "never" {
+		fail(ui.New(os.Stdout, os.Stderr, "auto"), &ui.Error{Msg: "invalid value for '--color <WHEN>'", Extra: "[possible values: auto, always, never]", Usage: usageOf(""), Code: 2})
 	}
-	initColors()
+	u := ui.New(os.Stdout, os.Stderr, *mode)
 	if flag.NArg() == 0 {
-		fmt.Fprint(os.Stderr, helpText(errp))
+		fmt.Fprint(u.Err, helpText(u.ErrPen))
 		os.Exit(2)
 	}
 	cmd, args := flag.Arg(0), flag.Args()[1:]
 	switch cmd {
 	case "daemon": // internal: la-boiste daemon <state dir>
 		slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
-		fail(runDaemon(state.Dir(args[0])))
+		fail(u, runDaemon(state.Dir(args[0])))
 		return
 	case "help":
-		fmt.Print(helpText(out))
+		fmt.Fprint(u.Out, helpText(u.Pen))
 		return
 	case "connect":
 	default:
 		c := canonical(cmd)
 		if c == "" {
-			fail(&cliError{msg: fmt.Sprintf("unrecognized subcommand '%s'", cmd), word: cmd, tip: similarTip("subcommand", cmd, commandNames()), usage: usageOf(""), code: 2})
+			fail(u, &ui.Error{Msg: fmt.Sprintf("unrecognized subcommand '%s'", cmd), Word: cmd, Tip: similarTip("subcommand", cmd, commandNames()), Usage: usageOf(""), Code: 2})
 		}
 		cmd = c
 	}
 	for _, a := range args {
 		if a == "--help" || a == "-h" {
-			fmt.Printf("%s\n\n%s %s\n", describe(cmd), out.s("1;33", "Usage:"), usageLine(out, usageOf(cmd)))
+			fmt.Fprintf(u.Out, "%s\n\n%s %s\n", describe(cmd), u.Pen.S("1;33", "Usage:"), u.Pen.UsageLine(usageOf(cmd)))
 			return
 		}
 	}
 	switch cmd {
 	case "list":
-		fail(list(args))
+		fail(u, list(u, args))
 		return
 	case "check":
-		fail(checkCmd(*file, args))
+		fail(u, checkCmd(u, *file, args))
 		return
 	case "volume":
-		fail(volumeCmd(args))
+		fail(u, volumeCmd(u, args))
 		return
 	case "image":
-		fail(imageCmd(args))
+		fail(u, imageCmd(u, args))
 		return
 	}
 	name, args := takeName(cmd, args)
 	var env *environment
 	if name != "" {
 		if *file != "" {
-			fail(usageError{"a name and --config together: give one"})
+			fail(u, usageError{"a name and --config together: give one"})
 		}
 		var err error
 		env, err = byName(name, cmd)
-		fail(err)
+		fail(u, err)
 	} else {
 		if *file == "" {
-			*file = discover()
+			f, err := discover()
+			fail(u, err)
+			*file = f
 		}
 		abs, err := filepath.Abs(*file)
-		fail(err)
+		fail(u, err)
 		env, err = load(abs)
-		fail(err)
+		fail(u, err)
 	}
+	env.ui = u
 	switch cmd {
 	case "plan":
-		fail(env.plan(args))
+		fail(u, env.plan(args))
 	case "start":
-		fail(env.start(args))
+		fail(u, env.start(args))
 	case "stop":
 		_, err := parseFlags("stop", args, 0, nil)
-		fail(err)
-		fail(env.stopCmd())
+		fail(u, err)
+		fail(u, env.stopCmd())
 	case "status":
-		fail(env.status(args))
+		fail(u, env.status(args))
 	case "ssh":
-		fail(env.ssh(args))
+		fail(u, env.ssh(args))
 	case "build":
-		fail(env.build(args))
+		fail(u, env.build(args))
 	case "rebuild":
-		fail(env.rebuild(args))
+		fail(u, env.rebuild(args))
 	case "logs":
-		fail(env.logs(args))
+		fail(u, env.logs(args))
 	case "remove":
 		_, err := parseFlags("remove", args, 0, nil)
-		fail(err)
-		fail(env.remove())
+		fail(u, err)
+		fail(u, env.remove())
 	case "lock":
-		fail(env.lock(args))
+		fail(u, env.lock(args))
 	case "connect":
-		fail(env.connect())
+		fail(u, env.connect())
 	}
 }
 
@@ -179,7 +181,7 @@ func byName(name, cmd string) (*environment, error) {
 		} else {
 			tip = "la-boiste list shows the environments of this Host"
 		}
-		return nil, &cliError{msg: fmt.Sprintf("no environment named '%s'", name), word: name, tip: tip, code: 1}
+		return nil, &ui.Error{Msg: fmt.Sprintf("no environment named '%s'", name), Word: name, Tip: tip, Code: 1}
 	}
 	b, _ := os.ReadFile(dir.F(fileRecord))
 	file := strings.TrimSpace(string(b))
@@ -201,26 +203,25 @@ func byName(name, cmd string) (*environment, error) {
 
 // fail prints the error and exits: 3 when the user must validate, 2 for a usage
 // error, 1 for the others.
-func fail(err error) {
+func fail(u *ui.UI, err error) {
 	if err == nil {
 		return
 	}
 	var nu *needsUser
 	if errors.As(err, &nu) {
-		fmt.Fprint(os.Stderr, nu.render(isAgent()))
+		fmt.Fprint(u.Err, nu.render(isAgent()))
 		os.Exit(3)
 	}
 	if errors.As(err, new(silentError)) {
 		os.Exit(1)
 	}
-	var ce *cliError
+	fmt.Fprint(u.Err, ui.RenderError(u.ErrPen, err))
+	var ce *ui.Error
 	if errors.As(err, &ce) {
-		fmt.Fprint(os.Stderr, ce.render(errp))
-		os.Exit(ce.code)
+		os.Exit(ce.Code)
 	}
-	fmt.Fprintf(os.Stderr, "%s %v\n", errp.s("1;31", "error:"), err)
-	var u usageError
-	if errors.As(err, &u) {
+	var ue usageError
+	if errors.As(err, &ue) {
 		os.Exit(2)
 	}
 	os.Exit(1)
@@ -247,6 +248,7 @@ type environment struct {
 	spec *config.Spec
 	json []byte
 	dir  state.Dir
+	ui   *ui.UI // the output (set by main; nil in tests that do not print)
 
 	imagesOnly bool   // the plan shown to validate is the images only (build)
 	verb       string // the header of the feedback: Starting, Updating, Rebuilding, Building
@@ -260,14 +262,14 @@ func (e *environment) head() {
 	}
 	e.headed = true
 	if e.verb != "" { // stop and remove have no header
-		fmt.Println(out.header(e.verb, e.spec.Name))
+		e.ui.Info(e.ui.Pen.Header(e.verb, e.spec.Name))
 	}
 }
 
 // say prints one line of the feedback under the header.
-func (e *environment) say(s step) {
+func (e *environment) say(s ui.Step) {
 	e.head()
-	fmt.Println(strings.TrimRight(out.line(s, 14), " "))
+	e.ui.Step(s)
 }
 
 func load(file string) (*environment, error) {
@@ -342,7 +344,7 @@ func (e *environment) startWith() error {
 	e.warnStale()
 	ctx := context.Background()
 	if alive, _ := e.dir.Alive(); alive {
-		e.say(step{'-', "Sandbox", e.spec.Name, "Running", "already, up " + e.uptime()})
+		e.say(step(ui.Skip, "Sandbox", e.spec.Name, "Running", "already, up "+e.uptime()))
 		return nil
 	}
 	began := time.Now()
@@ -372,20 +374,21 @@ func (e *environment) startWith() error {
 	}
 	for _, v := range keys(e.volumeSet(ctx)) {
 		if !before[v] {
-			e.say(step{'o', "Volume", v, "Created", ""})
+			e.say(step(ui.Done, "Volume", v, "Created", ""))
 		}
 	}
 	verb := "Created"
 	if had {
 		verb = "Started"
 	}
-	e.say(step{'o', "Sandbox", e.spec.Name, verb, ""})
-	e.say(step{'o', "Daemon", e.spec.Name, "Ready", took(spawned)})
+	e.say(step(ui.Done, "Sandbox", e.spec.Name, verb, ""))
+	e.say(step(ui.Done, "Daemon", e.spec.Name, "Ready", took(spawned)))
 	for _, o := range image.Prune(e.dir) { // the sandbox runs the new image: the one it replaced can go
-		e.say(step{'o', "Image", o, "Removed", "replaced"})
+		e.say(step(ui.Done, "Image", o, "Removed", "replaced"))
 	}
-	fmt.Printf("\n%s is running (%s).\n  %s   open a shell in the sandbox\n  %s  stop it\n  %s\n", out.s("1;32", e.spec.Name), took(began),
-		out.s("1;34", "la-boiste ssh"), out.s("1;34", "la-boiste stop"), out.s("2", "ssh config: "+home(e.dir.F(state.SSHConfig))))
+	p := e.ui.Pen
+	e.ui.Info(fmt.Sprintf("\n%s is running (%s).\n  %s   open a shell in the sandbox\n  %s  stop it\n  %s", p.S("1;32", e.spec.Name), took(began),
+		p.S("1;34", "la-boiste ssh"), p.S("1;34", "la-boiste stop"), p.S("2", "ssh config: "+home(e.dir.F(state.SSHConfig)))))
 	return nil
 }
 
@@ -496,7 +499,7 @@ func (e *environment) stop() error {
 	if !alive {
 		err := daemon.Stop(context.Background(), e.spec.Name)
 		if k := daemon.Killed(); k != "" {
-			fmt.Fprintln(os.Stderr, "killed after TERM timeout:", k)
+			e.ui.Warn("killed after TERM timeout: " + k)
 		}
 		return err
 	}
@@ -507,7 +510,7 @@ func (e *environment) stop() error {
 	for start := time.Now(); time.Since(start) < 3*time.Minute; time.Sleep(200 * time.Millisecond) {
 		if alive, _ := e.dir.Alive(); !alive {
 			if b, err := os.ReadFile(e.dir.F(daemon.StopReportFile)); err == nil {
-				fmt.Fprintln(os.Stderr, "killed after TERM timeout:", strings.TrimSpace(string(b)))
+				e.ui.Warn("killed after TERM timeout: " + strings.TrimSpace(string(b)))
 				os.Remove(e.dir.F(daemon.StopReportFile))
 			}
 			if b, err := os.ReadFile(e.dir.F(daemon.StopErrorFile)); err == nil {
@@ -523,7 +526,7 @@ func (e *environment) stop() error {
 func (e *environment) stopCmd() error {
 	alive, _ := e.dir.Alive()
 	if !alive && daemon.Status(context.Background(), e.spec.Name) != "running" {
-		fmt.Println(out.line(step{'-', "Sandbox", e.spec.Name, "Stopped", "it was not running"}, 14))
+		e.ui.Step(step(ui.Skip, "Sandbox", e.spec.Name, "Stopped", "it was not running"))
 		return nil
 	}
 	return e.stopSteps()
@@ -535,8 +538,8 @@ func (e *environment) stopSteps() error {
 	if err := e.stop(); err != nil {
 		return err
 	}
-	e.say(step{'o', "Sandbox", e.spec.Name, "Stopped", took(began)})
-	e.say(step{'o', "Daemon", e.spec.Name, "Stopped", ""})
+	e.say(step(ui.Done, "Sandbox", e.spec.Name, "Stopped", took(began)))
+	e.say(step(ui.Done, "Daemon", e.spec.Name, "Stopped", ""))
 	return nil
 }
 
@@ -582,15 +585,15 @@ func (e *environment) connect() error {
 func (e *environment) remove() error {
 	ctx := context.Background()
 	if alive, _ := e.dir.Alive(); alive {
-		return &cliError{msg: fmt.Sprintf("%s is running", e.spec.Name), word: e.spec.Name, tip: fmt.Sprintf("run 'la-boiste stop %s' first", e.spec.Name), code: 1}
+		return &ui.Error{Msg: fmt.Sprintf("%s is running", e.spec.Name), Word: e.spec.Name, Tip: fmt.Sprintf("run 'la-boiste stop %s' first", e.spec.Name), Code: 1}
 	}
 	vols := keys(e.volumeSet(ctx))
-	var steps []step
+	var steps []ui.Step
 	if daemon.Status(ctx, e.spec.Name) != "absent" {
 		if err := daemon.Remove(ctx, e.spec.Name); err != nil {
 			return err
 		}
-		steps = append(steps, step{'o', "Sandbox", e.spec.Name, "Removed", ""})
+		steps = append(steps, step(ui.Done, "Sandbox", e.spec.Name, "Removed", ""))
 	}
 	mcp.RemoveServers(ctx, e.spec)
 	size := map[string]string{}
@@ -601,10 +604,10 @@ func (e *environment) remove() error {
 	}
 	refs, err := image.Remove(e.dir)
 	for _, r := range refs {
-		steps = append(steps, step{'o', "Image", r, "Removed", size[r]})
+		steps = append(steps, step(ui.Done, "Image", r, "Removed", size[r]))
 	}
 	if err != nil {
-		out.show(steps...)
+		e.ui.Steps(steps...)
 		return err
 	}
 	e.forgetLoginKey()
@@ -612,13 +615,13 @@ func (e *environment) remove() error {
 		return err
 	}
 	for _, r := range image.Prune(e.dir) {
-		steps = append(steps, step{'o', "Image", r, "Removed", "left by a rebuild"})
+		steps = append(steps, step(ui.Done, "Image", r, "Removed", "left by a rebuild"))
 	}
-	steps = append(steps, step{'o', "State", e.spec.Name, "Removed", ""})
+	steps = append(steps, step(ui.Done, "State", e.spec.Name, "Removed", ""))
 	if len(vols) > 0 {
-		steps = append(steps, step{'!', "Volume", strings.Join(vols, ", "), "Kept", "la-boiste volume ls"})
+		steps = append(steps, step(ui.Warn, "Volume", strings.Join(vols, ", "), "Kept", "la-boiste volume ls"))
 	}
-	out.show(steps...)
+	e.ui.Steps(steps...)
 	return nil
 }
 
@@ -643,14 +646,13 @@ func (e *environment) forgetLoginKey() {
 
 // discover finds the configuration of the current folder: Boistefile, then
 // Boistefile.cue. --config chooses any other file.
-func discover() string {
+func discover() (string, error) {
 	for _, n := range []string{"Boistefile", "Boistefile.cue"} {
 		if _, err := os.Stat(n); err == nil {
-			return n
+			return n, nil
 		}
 	}
-	fail(&cliError{msg: "no Boistefile or Boistefile.cue in this folder", tip: "go to the folder of the environment, use '--config <FILE>', or run 'la-boiste list' to see the environments already started on this Host", code: 1})
-	return ""
+	return "", &ui.Error{Msg: "no Boistefile or Boistefile.cue in this folder", Tip: "go to the folder of the environment, use '--config <FILE>', or run 'la-boiste list' to see the environments already started on this Host", Code: 1}
 }
 
 // isAgent reports an AI agent: LB_AGENT=1, or the variable of a known agent.

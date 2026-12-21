@@ -3,137 +3,17 @@ package main
 import (
 	"fmt"
 	"os"
-	"regexp"
 	"sort"
 	"strings"
 
-	"golang.org/x/term"
+	"la-boiste/internal/ui"
 )
 
-// The look of the output, in the style of msb (clap) and docker compose: a symbol
-// for each line (done, failed, warning, nothing to do), the kind in bold, the verb
-// in the past tense, the time in grey. Errors are "error:" in bold red, then a
-// "tip:" in bold green, then the usage. No colour when the output is not a terminal
-// or NO_COLOR is set (--color=always|never decides).
-
-// colorMode is --color: auto, always or never.
-var colorMode = "auto"
-
-// pen paints text for one output (it knows whether that output takes colours).
-type pen bool
-
-// out and errp are the pens of the standard output and of the standard error.
-var out, errp pen
-
-func penFor(f *os.File) pen {
-	return pen(colorMode == "always" || colorMode == "auto" && os.Getenv("NO_COLOR") == "" && term.IsTerminal(int(f.Fd())))
-}
-
-func initColors() { out, errp = penFor(os.Stdout), penFor(os.Stderr) }
-
-func (p pen) s(code, text string) string {
-	if !p || text == "" {
-		return text
-	}
-	return "\x1b[" + code + "m" + text + "\x1b[0m"
-}
-
-// step is one line of the feedback: "  ✓ Image    sandbox   Built   1m16s  9aab · 307 MiB".
-type step struct {
-	sym                     byte // 'o' done, 'x' failed, '!' warning, '-' nothing to do
-	kind, name, verb, extra string
-}
-
-func (p pen) symbol(sym byte) string {
-	switch sym {
-	case 'o':
-		return p.s("1;32", "✓")
-	case 'x':
-		return p.s("1;31", "✗")
-	case '!':
-		return p.s("1;33", "!")
-	}
-	return p.s("2", "–")
-}
-
-// line formats a step; nameW is the width of the name column.
-func (p pen) line(s step, nameW int) string {
-	verb := map[byte]string{'o': "1;32", 'x': "1;31", '!': "1;33", '-': "2"}[s.sym]
-	pad := func(code, t string, w int) string {
-		return p.s(code, t) + strings.Repeat(" ", max(0, w-len(t)))
-	}
-	return fmt.Sprintf("  %s %s %s %s %s", p.symbol(s.sym), pad("1", s.kind, 8), pad("", s.name, nameW), pad(verb, s.verb, 10), p.s("2", s.extra))
-}
-
-// show prints steps aligned on the longest name.
-func (p pen) show(steps ...step) {
-	w := 0
-	for _, s := range steps {
-		if len(s.name) > w {
-			w = len(s.name)
-		}
-	}
-	for _, s := range steps {
-		fmt.Println(strings.TrimRight(p.line(s, w), " "))
-	}
-}
-
-// header is the first line of a block of steps: "[+] Starting quickstart".
-func (p pen) header(verb, name string) string { return " " + p.s("1", "[+] "+verb+" "+name) }
-
-// --- errors --------------------------------------------------------------------
-
-// cliError is an error shown like clap does: the message, the tip, the usage.
-type cliError struct {
-	msg   string // the wrong word, quoted in it, is painted
-	word  string
-	extra string // a line under the message
-	tip   string // the quoted words of the tip are painted
-	usage string // the command that was typed ("" for no usage)
-	code  int
-}
-
-func (c *cliError) Error() string { return c.msg }
-
-var quotedRe = regexp.MustCompile(`'([^']*)'`)
-
-func (c *cliError) render(p pen) string {
-	var b strings.Builder
-	msg := c.msg
-	if c.word != "" {
-		msg = strings.Replace(msg, "'"+c.word+"'", "'"+p.s("1;31", c.word)+"'", 1)
-	}
-	fmt.Fprintf(&b, "%s %s\n", p.s("1;31", "error:"), msg)
-	if c.extra != "" {
-		fmt.Fprintf(&b, "  %s\n", p.s("2", c.extra))
-	}
-	if c.tip != "" {
-		tip := quotedRe.ReplaceAllStringFunc(c.tip, func(m string) string { return "'" + p.s("1;32", m[1:len(m)-1]) + "'" })
-		fmt.Fprintf(&b, "\n  %s %s\n", p.s("1;32", "tip:"), tip)
-	}
-	if c.usage != "" {
-		fmt.Fprintf(&b, "\n%s %s\n\nFor more information, try '%s'.\n", p.s("1;33", "Usage:"), usageLine(p, c.usage), p.s("1;34", "--help"))
-	}
-	return b.String()
-}
-
-// usageLine paints "la-boiste plan [OPTIONS] [NAME]": the command in bold blue, the
-// arguments in green.
-func usageLine(p pen, u string) string {
-	f := strings.Fields(u)
-	i := 0
-	for i < len(f) && !strings.HasPrefix(f[i], "[") && !strings.HasPrefix(f[i], "<") {
-		i++
-	}
-	rest := make([]string, len(f)-i)
-	for j := i; j < len(f); j++ {
-		rest[j-i] = p.s("32", f[j])
-	}
-	return strings.TrimSpace(p.s("1;34", strings.Join(f[:i], " ")) + " " + strings.Join(rest, " "))
-}
+// The look of the output is in internal/ui. Here: the commands, their help and
+// the "did you mean" of a wrong word.
 
 // tipError gives an error a tip, like clap.
-func tipError(msg, tip string) error { return &cliError{msg: msg, tip: tip, code: 1} }
+func tipError(msg, tip string) error { return &ui.Error{Msg: msg, Tip: tip, Code: 1} }
 
 // similarTip is "a similar X exists: 'a'" or "some similar Xs exist: 'a', 'b'", or "".
 func similarTip(kind, word string, cands []string) string {
@@ -268,11 +148,11 @@ func usageOf(name string) string {
 }
 
 // helpText is the help of la-boiste, in groups.
-func helpText(p pen) string {
+func helpText(p ui.Pen) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "la-boiste: run AI coding agents in a MicroVM sandbox\n\n%s %s\n", p.s("1;33", "Usage:"), usageLine(p, "la-boiste [OPTIONS] <COMMAND>"))
+	fmt.Fprintf(&b, "la-boiste: run AI coding agents in a MicroVM sandbox\n\n%s %s\n", p.S("1;33", "Usage:"), p.UsageLine("la-boiste [OPTIONS] <COMMAND>"))
 	for _, g := range []string{"Environment", "Inspect", "Use", "Host"} {
-		fmt.Fprintf(&b, "\n%s\n", p.s("1;33", g+":"))
+		fmt.Fprintf(&b, "\n%s\n", p.S("1;33", g+":"))
 		for _, c := range commands {
 			if c.group != g {
 				continue
@@ -281,12 +161,12 @@ func helpText(p pen) string {
 			if len(c.aliases) > 0 {
 				al = "  [aliases: " + strings.Join(c.aliases, ", ") + "]"
 			}
-			fmt.Fprintf(&b, "  %s %s%s\n", p.s("1;34", fmt.Sprintf("%-9s", c.name)), c.desc, al)
+			fmt.Fprintf(&b, "  %s %s%s\n", p.S("1;34", fmt.Sprintf("%-9s", c.name)), c.desc, al)
 		}
 	}
 	fmt.Fprintf(&b, "\n%s\n  %s, %s %s  Configuration file (default: Boistefile, then Boistefile.cue)\n      %s %s    auto, always or never (default: auto)\n  %s, %s            Print help\n",
-		p.s("1;33", "Options:"), p.s("32", "-c"), p.s("32", "--config"), p.s("32", "<FILE>"), p.s("32", "--color"), p.s("32", "<WHEN>"), p.s("32", "-h"), p.s("32", "--help"))
-	fmt.Fprintf(&b, "\nThe commands on one environment take its %s: la-boiste stop quickstart\n", p.s("32", "<NAME>"))
+		p.S("1;33", "Options:"), p.S("32", "-c"), p.S("32", "--config"), p.S("32", "<FILE>"), p.S("32", "--color"), p.S("32", "<WHEN>"), p.S("32", "-h"), p.S("32", "--help"))
+	fmt.Fprintf(&b, "\nThe commands on one environment take its %s: la-boiste stop quickstart\n", p.S("32", "<NAME>"))
 	return b.String()
 }
 
@@ -298,22 +178,7 @@ func home(p string) string {
 	return p
 }
 
-// table prints rows of cells (text, colour code), aligned on the longest cell.
-func table(rows [][][2]string) {
-	var w []int
-	for _, r := range rows {
-		for i, c := range r {
-			if i >= len(w) {
-				w = append(w, 0)
-			}
-			w[i] = max(w[i], len(c[0]))
-		}
-	}
-	for _, r := range rows {
-		var line []string
-		for i, c := range r {
-			line = append(line, out.s(c[1], c[0])+strings.Repeat(" ", w[i]-len(c[0])))
-		}
-		fmt.Println(strings.TrimRight(strings.Join(line, "  "), " "))
-	}
+// step is a line of feedback (see ui.Step).
+func step(sym ui.Symbol, kind, name, verb, extra string) ui.Step {
+	return ui.Step{Sym: sym, Kind: kind, Name: name, Verb: verb, Extra: extra}
 }

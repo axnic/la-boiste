@@ -23,6 +23,7 @@ import (
 	"la-boiste/internal/lock"
 	"la-boiste/internal/plan"
 	"la-boiste/internal/state"
+	"la-boiste/internal/ui"
 )
 
 // usageError is a wrong command line: exit code 2.
@@ -40,15 +41,15 @@ func parseFlags(name string, args []string, maxArgs int, def func(*flag.FlagSet)
 	if err := fs.Parse(args); err != nil {
 		bad, ok := strings.CutPrefix(err.Error(), "flag provided but not defined: ")
 		if !ok {
-			return nil, &cliError{msg: err.Error(), usage: usageOf(name), code: 2}
+			return nil, &ui.Error{Msg: err.Error(), Usage: usageOf(name), Code: 2}
 		}
 		var names []string
 		fs.VisitAll(func(f *flag.Flag) { names = append(names, "--"+f.Name) })
 		bad = "--" + strings.TrimLeft(bad, "-")
-		return nil, &cliError{msg: fmt.Sprintf("unexpected argument '%s' found", bad), word: bad, tip: similarTip("argument", bad, names), usage: usageOf(name), code: 2}
+		return nil, &ui.Error{Msg: fmt.Sprintf("unexpected argument '%s' found", bad), Word: bad, Tip: similarTip("argument", bad, names), Usage: usageOf(name), Code: 2}
 	}
 	if fs.NArg() > maxArgs {
-		return nil, &cliError{msg: fmt.Sprintf("unexpected argument '%s' found", fs.Arg(maxArgs)), word: fs.Arg(maxArgs), usage: usageOf(name), code: 2}
+		return nil, &ui.Error{Msg: fmt.Sprintf("unexpected argument '%s' found", fs.Arg(maxArgs)), Word: fs.Arg(maxArgs), Usage: usageOf(name), Code: 2}
 	}
 	return fs.Args(), nil
 }
@@ -60,8 +61,8 @@ func oneOf(name, flagName, v string, allowed ...string) error {
 			return nil
 		}
 	}
-	return &cliError{msg: fmt.Sprintf("invalid value '%s' for '--%s <%s>'", v, flagName, strings.ToUpper(flagName)), word: v,
-		extra: "[possible values: " + strings.Join(allowed, ", ") + "]", tip: similarTip("value", v, allowed), usage: usageOf(name), code: 2}
+	return &ui.Error{Msg: fmt.Sprintf("invalid value '%s' for '--%s <%s>'", v, flagName, strings.ToUpper(flagName)), Word: v,
+		Extra: "[possible values: " + strings.Join(allowed, ", ") + "]", Tip: similarTip("value", v, allowed), Usage: usageOf(name), Code: 2}
 }
 
 func isTerminal() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
@@ -106,7 +107,7 @@ func (e *environment) plan(args []string) error {
 		return e.visual(format, dark)
 	}
 	if dark || light {
-		return &cliError{msg: "'--dark' and '--light' draw a diagram", tip: "use them with '--format mermaid' or '--format svg'", usage: usageOf("plan"), code: 2}
+		return &ui.Error{Msg: "'--dark' and '--light' draw a diagram", Tip: "use them with '--format mermaid' or '--format svg'", Usage: usageOf("plan"), Code: 2}
 	}
 	return e.printPlan(all)
 }
@@ -122,7 +123,7 @@ func (e *environment) printPlan(all bool) error {
 	if err != nil {
 		return err
 	}
-	plan.Render(os.Stdout, e.spec, e.frozen(), lk, approved, e.planOptions(os.Stdout, all))
+	plan.Render(e.ui.Out, e.spec, e.frozen(), lk, approved, e.planOptions(e.ui.Pen, all))
 	return nil
 }
 
@@ -148,13 +149,13 @@ func (e *environment) resolveHostKeys(ctx context.Context, all bool) error {
 			return err
 		}
 		for _, k := range lk.KnownHosts[d] {
-			fmt.Printf("%s: %s %s\n", d, k.Type, k.Fingerprint)
+			e.ui.Info(fmt.Sprintf("%s: %s %s", d, k.Type, k.Fingerprint))
 		}
 	}
 	if len(todo) == 0 {
 		return nil
 	}
-	fmt.Println("recorded in", path, "- check the fingerprints")
+	e.ui.Info(fmt.Sprintf("recorded in %s - check the fingerprints", path))
 	return lk.Save(path)
 }
 
@@ -216,7 +217,7 @@ func (e *environment) sandboxStale(status string) bool {
 // warnStale tells, on stderr, that start keeps the old sandbox.
 func (e *environment) warnStale() {
 	if e.sandboxStale(daemon.Status(context.Background(), e.spec.Name)) {
-		fmt.Fprintln(os.Stderr, staleMsg)
+		e.ui.Warn(staleMsg)
 	}
 }
 
@@ -230,64 +231,62 @@ func (e *environment) status(args []string) error {
 	}
 	s := e.statusDoc()
 	if format == "json" {
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(s)
+		return e.ui.JSON(s)
 	}
 	up := s.Daemon.Running && s.Ready
-	verdict := out.s("2", "stopped")
+	verdict := e.ui.Pen.S("2", "stopped")
 	switch {
 	case up && len(s.Stale) == 0:
-		verdict = out.s("1;32", "running") + ", up " + e.uptime() + ", " + out.s("32", "up to date")
+		verdict = e.ui.Pen.S("1;32", "running") + ", up " + e.uptime() + ", " + e.ui.Pen.S("32", "up to date")
 	case up:
-		verdict = out.s("1;32", "running") + ", up " + e.uptime() + ", " + out.s("1;33", fmt.Sprintf("%d change(s) to apply", len(s.Stale)))
+		verdict = e.ui.Pen.S("1;32", "running") + ", up " + e.uptime() + ", " + e.ui.Pen.S("1;33", fmt.Sprintf("%d change(s) to apply", len(s.Stale)))
 	case s.Daemon.Running:
-		verdict = out.s("1;33", "starting")
+		verdict = e.ui.Pen.S("1;33", "starting")
 	}
-	fmt.Printf("%s  %s\n\n", out.s("1", s.Name), verdict)
-	var steps []step
+	fmt.Fprintf(e.ui.Out, "%s  %s\n\n", e.ui.Pen.S("1", s.Name), verdict)
+	var steps []ui.Step
 	if s.Daemon.Running {
-		steps = append(steps, step{'o', "Daemon", "", "running", fmt.Sprintf("pid %d", s.Daemon.PID)})
+		steps = append(steps, step(ui.Done, "Daemon", "", "running", fmt.Sprintf("pid %d", s.Daemon.PID)))
 	} else {
-		steps = append(steps, step{'-', "Daemon", "", "not running", ""})
+		steps = append(steps, step(ui.Skip, "Daemon", "", "not running", ""))
 	}
-	sym := map[string]byte{"running": 'o', "stopped": '-', "absent": '-'}[s.Sandbox]
-	if sym == 0 {
-		sym = '!'
+	sym, ok := map[string]ui.Symbol{"running": ui.Done, "stopped": ui.Skip, "absent": ui.Skip}[s.Sandbox]
+	if !ok {
+		sym = ui.Warn
 	}
-	sbx := step{sym, "Sandbox", "", s.Sandbox, ""}
+	sbx := step(sym, "Sandbox", "", s.Sandbox, "")
 	for _, st := range s.Stale {
 		if st.Item == "sandbox" {
-			sbx.sym, sbx.extra = '!', "its configuration changed: start recreates it"
+			sbx.Sym, sbx.Extra = ui.Warn, "its configuration changed: start recreates it"
 		}
 	}
 	steps = append(steps, sbx)
 	for _, n := range keys(s.Images) {
-		sy, v, d := byte('o'), "up to date", image.Built(e.dir, n)
+		sy, v, d := ui.Done, "up to date", image.Built(e.dir, n)
 		if len(d) > 12 {
 			d = d[:12]
 		}
 		switch s.Images[n] {
 		case "reference":
-			sy, v, d = '-', "existing", "nothing to build"
+			sy, v, d = ui.Skip, "existing", "nothing to build"
 		case "missing":
-			sy, v, d = '-', "not built", "start builds it"
+			sy, v, d = ui.Skip, "not built", "start builds it"
 		case "stale":
-			sy, v, d = '!', "stale", "its inputs changed"
+			sy, v, d = ui.Warn, "stale", "its inputs changed"
 		}
-		steps = append(steps, step{sy, "Image", n, v, d})
+		steps = append(steps, step(sy, "Image", n, v, d))
 	}
 	for _, st := range s.Stale {
 		if st.Item == "configuration" {
-			steps = append(steps, step{'!', "Config", "", "changed", "the file changed since the start"})
+			steps = append(steps, step(ui.Warn, "Config", "", "changed", "the file changed since the start"))
 		}
 	}
-	out.show(steps...)
+	e.ui.Steps(steps...)
 	switch {
 	case len(s.Stale) > 0:
-		fmt.Printf("\n  %s   show the changes\n  %s  apply them\n", out.s("1;34", "la-boiste plan "+s.Name), out.s("1;34", "la-boiste start "+s.Name))
+		fmt.Fprintf(e.ui.Out, "\n  %s   show the changes\n  %s  apply them\n", e.ui.Pen.S("1;34", "la-boiste plan "+s.Name), e.ui.Pen.S("1;34", "la-boiste start "+s.Name))
 	case !up:
-		fmt.Printf("\n  %s\n", out.s("1;34", "la-boiste start "+s.Name))
+		fmt.Fprintf(e.ui.Out, "\n  %s\n", e.ui.Pen.S("1;34", "la-boiste start "+s.Name))
 	}
 	return nil
 }
@@ -304,7 +303,7 @@ type listItem struct {
 	Changes int    `json:"changes"` // to apply at the next start (-1: the file is gone)
 }
 
-func list(args []string) error {
+func list(u *ui.UI, args []string) error {
 	var format string
 	var quiet bool
 	if _, err := parseFlags("list", args, 0, func(fs *flag.FlagSet) {
@@ -344,13 +343,11 @@ func list(args []string) error {
 	switch {
 	case quiet:
 		for _, it := range items {
-			fmt.Println(it.Name)
+			fmt.Fprintln(u.Out, it.Name)
 		}
 		return nil
 	case format == "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(items)
+		return u.JSON(items)
 	}
 	rows := [][][2]string{{{"NAME", "1"}, {"STATUS", "1"}, {"CHANGES", "1"}, {"FILE", "1"}}}
 	for _, it := range items {
@@ -372,7 +369,7 @@ func list(args []string) error {
 		}
 		rows = append(rows, [][2]string{{it.Name, ""}, {status, ""}, changes, {home(it.File), ""}})
 	}
-	table(rows)
+	u.Table(rows)
 	return nil
 }
 
@@ -432,7 +429,7 @@ func (e *environment) rebuildWith(only map[string]bool, newSandbox bool, why str
 			if err := daemon.Remove(ctx, e.spec.Name); err != nil {
 				return err
 			}
-			e.say(step{'o', "Sandbox", e.spec.Name, "Removed", why})
+			e.say(step(ui.Done, "Sandbox", e.spec.Name, "Removed", why))
 		}
 		os.Remove(e.dir.F("known_hosts")) //nolint:errcheck // a new sandbox has a new host key
 	}
@@ -484,7 +481,7 @@ func (e *environment) lock(args []string) error {
 		return err
 	}
 	if len(plan.KnownHosts(e.spec)) == 0 {
-		fmt.Println("no knownHosts in the file: nothing to resolve")
+		e.ui.Info("no knownHosts in the file: nothing to resolve")
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -492,7 +489,7 @@ func (e *environment) lock(args []string) error {
 	if err := e.resolveHostKeys(ctx, update); err != nil {
 		return err
 	}
-	fmt.Println("Boistefile.lock is up to date (la-boiste lock --update resolves again)")
+	e.ui.Info("Boistefile.lock is up to date (la-boiste lock --update resolves again)")
 	return nil
 }
 
@@ -522,8 +519,8 @@ func (e *environment) frozen() *config.Spec {
 
 // planOptions: colours on a terminal, unless NO_COLOR is set (--color decides
 // otherwise); the hashes of the images.
-func (e *environment) planOptions(f *os.File, all bool) plan.Options {
-	return plan.Options{Color: bool(penFor(f)), All: all, Images: e.imagesOnly, Dir: filepath.Dir(e.file), Hashes: e.imageHashes()}
+func (e *environment) planOptions(p ui.Pen, all bool) plan.Options {
+	return plan.Options{Color: bool(p), All: all, Images: e.imagesOnly, Dir: filepath.Dir(e.file), Hashes: e.imageHashes()}
 }
 
 // imageHashes gives, for each image built from a file, the hash of its inputs
@@ -554,14 +551,14 @@ func (e *environment) visual(format string, dark bool) error {
 	var buf strings.Builder
 	plan.Visual(&buf, e.spec, e.frozen(), e.staleImages(), dark)
 	if format == "mermaid" {
-		fmt.Print(buf.String())
+		fmt.Fprint(e.ui.Out, buf.String())
 		return nil
 	}
 	svg, err := pele(plan.ForPele(buf.String()), dark)
 	if err != nil {
 		return err
 	}
-	fmt.Print(plan.PeleTheme(svg, dark))
+	fmt.Fprint(e.ui.Out, plan.PeleTheme(svg, dark))
 	return nil
 }
 

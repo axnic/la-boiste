@@ -11,6 +11,7 @@ import (
 	"la-boiste/internal/image"
 	"la-boiste/internal/lock"
 	"la-boiste/internal/plan"
+	"la-boiste/internal/ui"
 )
 
 // Validation. What changes the environment must be validated by the user: a new
@@ -167,7 +168,7 @@ func (e *environment) validate(cmd string, builds func() map[string]string, chan
 // together. Anything but "y" cancels the run.
 func (e *environment) ask(todo []item) error {
 	yes := func(prompt string) bool {
-		fmt.Print(prompt)
+		fmt.Fprint(e.ui.Out, prompt)
 		a, _ := stdin.ReadString('\n')
 		a = strings.ToLower(strings.TrimSpace(a))
 		return a == "y" || a == "yes"
@@ -182,7 +183,7 @@ func (e *environment) ask(todo []item) error {
 		}
 	}
 	if len(cmds) > 0 {
-		fmt.Printf("%d command(s) run on the Host (sh -c): approve?\n", len(cmds))
+		fmt.Fprintf(e.ui.Out, "%d command(s) run on the Host (sh -c): approve?\n", len(cmds))
 		for i, c := range cmds {
 			if !yes(fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.what)) {
 				return cancel
@@ -197,7 +198,7 @@ func (e *environment) ask(todo []item) error {
 		var q []string
 		for _, it := range rest {
 			if it.kind == "build" {
-				fmt.Printf("  build %s\n", it.what)
+				fmt.Fprintf(e.ui.Out, "  build %s\n", it.what)
 			}
 		}
 		for _, k := range []string{"change", "build"} {
@@ -228,7 +229,7 @@ func (e *environment) printChanges() error {
 		return err
 	}
 	approved, _ := approve.Load(e.dir)
-	plan.Render(os.Stdout, e.spec, e.frozen(), lk, approved, e.planOptions(os.Stdout, false))
+	plan.Render(e.ui.Out, e.spec, e.frozen(), lk, approved, e.planOptions(e.ui.Pen, false))
 	return nil
 }
 
@@ -239,7 +240,7 @@ type needsUser struct {
 	items    []item
 	cmd      string
 	deferred bool // the builds are not listed yet: see validate
-	color    bool
+	color    ui.Pen
 }
 
 func (n *needsUser) Error() string {
@@ -250,18 +251,12 @@ func (e *environment) needsUser(cmd string, todo []item, deferred bool) error {
 	lk, _ := lock.Load(lock.Path(e.file))
 	approved, _ := approve.Load(e.dir)
 	var b strings.Builder
-	o := e.planOptions(os.Stderr, false)
-	plan.Render(&b, e.spec, e.frozen(), lk, approved, o)
-	return &needsUser{strings.TrimLeft(b.String(), "\n"), todo, cmd, deferred, o.Color}
+	plan.Render(&b, e.spec, e.frozen(), lk, approved, e.planOptions(e.ui.ErrPen, false))
+	return &needsUser{strings.TrimLeft(b.String(), "\n"), todo, cmd, deferred, e.ui.ErrPen}
 }
 
 func (n *needsUser) render(agent bool) string {
-	paint := func(code, text string) string {
-		if !n.color {
-			return text
-		}
-		return "\x1b[" + code + "m" + text + "\x1b[0m"
-	}
+	paint := n.color.S
 	var b strings.Builder
 	title := "Validation needed (no terminal): the user must validate these changes."
 	if agent {

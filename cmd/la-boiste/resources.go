@@ -2,12 +2,10 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -17,6 +15,7 @@ import (
 	"la-boiste/internal/config"
 	"la-boiste/internal/image"
 	"la-boiste/internal/state"
+	"la-boiste/internal/ui"
 )
 
 // volume and image work on the Host, not on one environment: remove keeps the
@@ -27,13 +26,13 @@ import (
 // subcommand finds the subcommand of volume or image, with its aliases.
 func subcommand(parent string, args []string, subs map[string]string) (string, []string, error) {
 	if len(args) == 0 {
-		return "", nil, &cliError{msg: "a subcommand is required: ls, rm or prune", usage: "la-boiste " + parent + " <COMMAND>", code: 2}
+		return "", nil, &ui.Error{Msg: "a subcommand is required: ls, rm or prune", Usage: "la-boiste " + parent + " <COMMAND>", Code: 2}
 	}
 	if c, ok := subs[args[0]]; ok {
 		return c, args[1:], nil
 	}
 	names := []string{"ls", "rm", "prune"}
-	return "", nil, &cliError{msg: fmt.Sprintf("unrecognized subcommand '%s'", args[0]), word: args[0], tip: similarTip("subcommand", args[0], names), usage: "la-boiste " + parent + " <COMMAND>", code: 2}
+	return "", nil, &ui.Error{Msg: fmt.Sprintf("unrecognized subcommand '%s'", args[0]), Word: args[0], Tip: similarTip("subcommand", args[0], names), Usage: "la-boiste " + parent + " <COMMAND>", Code: 2}
 }
 
 var subs = map[string]string{"ls": "ls", "list": "ls", "rm": "rm", "remove": "rm", "prune": "prune"}
@@ -62,19 +61,6 @@ type volItem struct {
 	Kind   string `json:"kind"`
 	Status string `json:"status"` // in use, undeclared (the file no longer declares it) or orphan (its environment is gone)
 	vol    *ms.Volume
-}
-
-// humanBytes is a size for the feedback: "485.4 MiB".
-func humanBytes(n int64) string {
-	switch {
-	case n >= 1<<30:
-		return fmt.Sprintf("%.1f GiB", float64(n)/(1<<30))
-	case n >= 1<<20:
-		return fmt.Sprintf("%.1f MiB", float64(n)/(1<<20))
-	case n >= 1<<10:
-		return fmt.Sprintf("%.1f KiB", float64(n)/(1<<10))
-	}
-	return fmt.Sprintf("%d B", n)
 }
 
 // volumeBytes is the space a volume takes on the Host: msb says it for a disk,
@@ -121,7 +107,7 @@ func volumeItems(ctx context.Context) ([]volItem, error) {
 	return out, nil
 }
 
-func volumeCmd(args []string) error {
+func volumeCmd(u *ui.UI, args []string) error {
 	sub, rest, err := subcommand("volume", args, subs)
 	if err != nil {
 		return err
@@ -147,22 +133,20 @@ func volumeCmd(args []string) error {
 		switch {
 		case quiet:
 			for _, it := range items {
-				fmt.Println(it.Name)
+				fmt.Fprintln(u.Out, it.Name)
 			}
 		case format == "json":
 			if items == nil {
 				items = []volItem{}
 			}
-			enc := json.NewEncoder(os.Stdout)
-			enc.SetIndent("", "  ")
-			return enc.Encode(items)
+			return u.JSON(items)
 		default:
 			rows := [][][2]string{{{"VOLUME", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"STATUS", "1"}}}
 			for _, it := range items {
 				code := map[string]string{"in use": "32", "undeclared": "33", "orphan": "33"}[it.Status]
 				rows = append(rows, [][2]string{{it.Name, ""}, {it.Env, ""}, {it.Kind, ""}, {it.Status, code}})
 			}
-			table(rows)
+			u.Table(rows)
 		}
 		return nil
 	case "rm", "prune":
@@ -179,12 +163,12 @@ func volumeCmd(args []string) error {
 				}
 			}
 			if len(todo) == 0 {
-				out.show(step{'-', "Volume", "", "Clean", "nothing to prune: every volume is declared by an environment"})
+				u.Steps(step(ui.Skip, "Volume", "", "Clean", "nothing to prune: every volume is declared by an environment"))
 				return nil
 			}
 		} else {
 			if len(names) == 0 {
-				return &cliError{msg: "a volume name is required", tip: "la-boiste volume ls shows them", usage: "la-boiste volume rm <NAME>... [OPTIONS]", code: 2}
+				return &ui.Error{Msg: "a volume name is required", Tip: "la-boiste volume ls shows them", Usage: "la-boiste volume rm <NAME>... [OPTIONS]", Code: 2}
 			}
 			for _, n := range names {
 				n = strings.Replace(n, "/", "_", 1)
@@ -203,14 +187,14 @@ func volumeCmd(args []string) error {
 					if tip == "" {
 						tip = "la-boiste volume ls shows them"
 					}
-					return &cliError{msg: fmt.Sprintf("no volume named '%s'", n), word: n, tip: tip, code: 1}
+					return &ui.Error{Msg: fmt.Sprintf("no volume named '%s'", n), Word: n, Tip: tip, Code: 1}
 				}
 			}
 		}
 		for _, it := range todo { // a running environment uses its volumes
 			if d, _ := state.Open(it.Env); d != "" {
 				if alive, _ := d.Alive(); alive {
-					return &cliError{msg: fmt.Sprintf("the volume '%s' belongs to %s, which is running", it.Name, it.Env), word: it.Name, tip: fmt.Sprintf("run 'la-boiste stop %s' first", it.Env), code: 1}
+					return &ui.Error{Msg: fmt.Sprintf("the volume '%s' belongs to %s, which is running", it.Name, it.Env), Word: it.Name, Tip: fmt.Sprintf("run 'la-boiste stop %s' first", it.Env), Code: 1}
 				}
 			}
 		}
@@ -222,7 +206,7 @@ func volumeCmd(args []string) error {
 			if !isTerminal() {
 				return tipError(fmt.Sprintf("this would remove %s and its data", strings.Join(l, ", ")), "run it in a terminal to confirm, or add '-y'")
 			}
-			fmt.Printf("Remove %s and the data in it? [y/N] ", strings.Join(l, ", "))
+			fmt.Fprintf(u.Out, "Remove %s and the data in it? [y/N] ", strings.Join(l, ", "))
 			a, _ := stdin.ReadString('\n')
 			if a = strings.ToLower(strings.TrimSpace(a)); a != "y" && a != "yes" {
 				return errors.New("not confirmed: nothing was removed")
@@ -232,13 +216,13 @@ func volumeCmd(args []string) error {
 		for _, it := range todo {
 			n := volumeBytes(ctx, it.vol) // before: a removed volume has no size
 			if err := it.vol.Destroy(ctx); err != nil {
-				out.show(step{'x', "Volume", it.Name, "Failed", err.Error()})
+				u.Steps(step(ui.Failed, "Volume", it.Name, "Failed", err.Error()))
 				return silentError{}
 			}
 			total += n
-			out.show(step{'o', "Volume", it.Name, "Removed", humanBytes(n)})
+			u.Steps(step(ui.Done, "Volume", it.Name, "Removed", ui.Bytes(n)))
 		}
-		fmt.Printf("\n%s %s\n", out.s("1", "Total reclaimed space:"), humanBytes(total))
+		fmt.Fprintf(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), ui.Bytes(total))
 	}
 	return nil
 }
@@ -272,7 +256,7 @@ func imageItems() ([]imgItem, error) {
 		if m == nil {
 			continue // not built by la-boiste
 		}
-		it := imgItem{Ref: i.Ref, Env: m[1], Kind: m[2], Hash: m[3], Size: humanBytes(i.Bytes), bytes: i.Bytes}
+		it := imgItem{Ref: i.Ref, Env: m[1], Kind: m[2], Hash: m[3], Size: ui.Bytes(i.Bytes), bytes: i.Bytes}
 		switch {
 		case !envs[m[1]]:
 			it.Status = "orphan"
@@ -292,7 +276,7 @@ func imageItems() ([]imgItem, error) {
 // imageState is the name an image has in the state folder: the sandbox is "sandbox".
 func imageState(kind string) string { return kind }
 
-func imageCmd(args []string) error {
+func imageCmd(u *ui.UI, args []string) error {
 	sub, rest, err := subcommand("image", args, subs)
 	if err != nil {
 		return err
@@ -317,22 +301,20 @@ func imageCmd(args []string) error {
 		switch {
 		case quiet:
 			for _, it := range items {
-				fmt.Println(it.Ref)
+				fmt.Fprintln(u.Out, it.Ref)
 			}
 		case format == "json":
 			if items == nil {
 				items = []imgItem{}
 			}
-			enc := json.NewEncoder(os.Stdout)
-			enc.SetIndent("", "  ")
-			return enc.Encode(items)
+			return u.JSON(items)
 		default:
 			rows := [][][2]string{{{"IMAGE", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"STATUS", "1"}}}
 			for _, it := range items {
 				code := map[string]string{"current": "32", "replaced": "33", "orphan": "33"}[it.Status]
 				rows = append(rows, [][2]string{{it.Ref, ""}, {it.Env, ""}, {it.Kind, ""}, {it.Size, ""}, {it.Status, code}})
 			}
-			table(rows)
+			u.Table(rows)
 		}
 		return nil
 	case "rm", "prune":
@@ -348,12 +330,12 @@ func imageCmd(args []string) error {
 				}
 			}
 			if len(todo) == 0 {
-				out.show(step{'-', "Image", "", "Clean", "nothing to prune: every image is the current one of an environment"})
+				u.Steps(step(ui.Skip, "Image", "", "Clean", "nothing to prune: every image is the current one of an environment"))
 				return nil
 			}
 		} else {
 			if len(names) == 0 {
-				return &cliError{msg: "an image or an environment name is required", tip: "la-boiste image ls shows them", usage: "la-boiste image rm <IMAGE|NAME>...", code: 2}
+				return &ui.Error{Msg: "an image or an environment name is required", Tip: "la-boiste image ls shows them", Usage: "la-boiste image rm <IMAGE|NAME>...", Code: 2}
 			}
 			for _, n := range names { // an image, or all the images of an environment
 				found := false
@@ -371,7 +353,7 @@ func imageCmd(args []string) error {
 					if tip == "" {
 						tip = "la-boiste image ls shows them"
 					}
-					return &cliError{msg: fmt.Sprintf("no image or environment named '%s'", n), word: n, tip: tip, code: 1}
+					return &ui.Error{Msg: fmt.Sprintf("no image or environment named '%s'", n), Word: n, Tip: tip, Code: 1}
 				}
 			}
 		}
@@ -379,7 +361,7 @@ func imageCmd(args []string) error {
 		var total int64
 		for _, it := range todo {
 			if err := image.RemoveRef(it.Ref); err != nil {
-				out.show(step{'x', "Image", it.Ref, "Failed", err.Error()})
+				u.Steps(step(ui.Failed, "Image", it.Ref, "Failed", err.Error()))
 				failed = true
 				continue
 			}
@@ -388,9 +370,9 @@ func imageCmd(args []string) error {
 				note += "   the next start builds it again"
 			}
 			total += it.bytes
-			out.show(step{'o', "Image", it.Ref, "Removed", note})
+			u.Steps(step(ui.Done, "Image", it.Ref, "Removed", note))
 		}
-		fmt.Printf("\n%s %s\n", out.s("1", "Total reclaimed space:"), humanBytes(total))
+		fmt.Fprintf(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), ui.Bytes(total))
 		if failed {
 			return silentError{}
 		}

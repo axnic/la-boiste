@@ -4,17 +4,14 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"io"
 	"os"
 	"strings"
-	"sync"
 	"time"
 
 	"la-boiste/internal/approve"
 	"la-boiste/internal/config"
 	"la-boiste/internal/image"
-
-	"golang.org/x/term"
+	"la-boiste/internal/ui"
 )
 
 func (e *environment) imageOptions() image.Options { return image.Options{ConfigFile: e.file} }
@@ -46,15 +43,16 @@ func (e *environment) buildOne(ctx context.Context, t imageTarget, reason string
 	defer f.Close()
 	e.head()
 	o := e.imageOptions()
-	sp := &spinner{w: f}
+	sp := e.ui.Spinner(f)
 	o.Log = sp
 	start := time.Now()
-	stop := sp.run(t.name, reason, start)
+	stop := sp.Run(t.name, start)
 	_, err = image.Rebuild(ctx, e.dir, t.name, t.img, o)
 	stop()
 	if err != nil {
-		e.say(step{'x', "Image", t.name, "Failed", took(start)})
-		fmt.Printf("%s\n        %s\n", out.s("2", strings.ReplaceAll(tail(logPath, 10), "\n    ", "\n        ")), out.s("2", "full log: "+home(logPath)))
+		e.say(step(ui.Failed, "Image", t.name, "Failed", took(start)))
+		p := e.ui.Pen
+		fmt.Fprintf(e.ui.Out, "%s\n        %s\n", p.S("2", strings.ReplaceAll(tail(logPath, 10), "\n    ", "\n        ")), p.S("2", "full log: "+home(logPath)))
 		first, _, _ := strings.Cut(err.Error(), "\n")
 		return fmt.Errorf("the image '%s' did not build (%s). Nothing was started.", t.name, first)
 	}
@@ -65,7 +63,7 @@ func (e *environment) buildOne(ctx context.Context, t imageTarget, reason string
 			detail += " · " + sz
 		}
 	}
-	e.say(step{'o', "Image", t.name, "Built", detail})
+	e.say(step(ui.Done, "Image", t.name, "Built", detail))
 	return nil
 }
 
@@ -100,12 +98,12 @@ func (e *environment) build(args []string) error {
 		reason := map[string]string{"missing": "not built yet", "stale": "its inputs changed"}[st]
 		switch {
 		case st == "reference":
-			e.say(step{'-', "Image", t.name, "Existing", "nothing to build: " + t.img.Ref})
+			e.say(step(ui.Skip, "Image", t.name, "Existing", "nothing to build: "+t.img.Ref))
 			skipped++
 			continue
 		case st == "current" && !all:
 			h := image.Built(e.dir, t.name)
-			e.say(step{'-', "Image", t.name, "Up to date", h[:min(12, len(h))]})
+			e.say(step(ui.Skip, "Image", t.name, "Up to date", h[:min(12, len(h))]))
 			skipped++
 			continue
 		case st == "current":
@@ -116,7 +114,7 @@ func (e *environment) build(args []string) error {
 		}
 		built++
 	}
-	fmt.Printf("\n%s built, %d up to date. la-boiste start uses %s.\n", out.s("1;32", fmt.Sprintf("%d", built)+" image(s)"), skipped, map[bool]string{true: "it", false: "them"}[built+skipped == 1])
+	fmt.Fprintf(e.ui.Out, "\n%s built, %d up to date. la-boiste start uses %s.\n", e.ui.Pen.S("1;32", fmt.Sprintf("%d", built)+" image(s)"), skipped, map[bool]string{true: "it", false: "them"}[built+skipped == 1])
 	return nil
 }
 
@@ -128,68 +126,6 @@ func tail(path string, n int) string {
 		l = l[len(l)-n:]
 	}
 	return "    " + strings.Join(l, "\n    ")
-}
-
-// spinner is the log of a build: it writes to the log file and keeps the last
-// step the builder reported ("[dev 4/5] RUN ..."). On a terminal, run draws that
-// step with a spinner and the time elapsed on one line.
-type spinner struct {
-	w    io.Writer
-	mu   sync.Mutex
-	step string
-	part string // the end of the last write, with no new line yet
-}
-
-func (s *spinner) Write(b []byte) (int, error) {
-	s.mu.Lock()
-	s.part += string(b)
-	for {
-		i := strings.IndexByte(s.part, '\n')
-		if i < 0 {
-			break
-		}
-		if _, rest, ok := strings.Cut(s.part[:i], "build: ["); ok {
-			s.step = "[" + rest
-		}
-		s.part = s.part[i+1:]
-	}
-	s.mu.Unlock()
-	return s.w.Write(b)
-}
-
-// run draws the spinner until the returned function is called. Off a terminal,
-// it draws nothing.
-func (s *spinner) run(name, reason string, start time.Time) (stop func()) {
-	if !term.IsTerminal(int(os.Stdout.Fd())) {
-		return func() {}
-	}
-	done, ended := make(chan struct{}), make(chan struct{})
-	go func() {
-		defer close(ended)
-		frames := []rune("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
-		width, _, _ := term.GetSize(int(os.Stdout.Fd()))
-		t := time.NewTicker(100 * time.Millisecond)
-		defer t.Stop()
-		for i := 0; ; i++ {
-			s.mu.Lock()
-			step := s.step
-			s.mu.Unlock()
-			head := fmt.Sprintf("  %c %-8s %-14s Building   %s  ", frames[i%len(frames)], "Image", name, time.Since(start).Round(time.Second))
-			if r := []rune(step); width > 4 && len([]rune(head))+len(r) > width-1 {
-				step = string(r[:max(0, width-2-len([]rune(head)))]) + "…"
-			}
-			l := fmt.Sprintf("  %s %s %-14s %s   %s  %s", out.s("36", string(frames[i%len(frames)])), out.s("1", fmt.Sprintf("%-8s", "Image")), name,
-				out.s("1;33", "Building"), time.Since(start).Round(time.Second), out.s("2", step))
-			fmt.Printf("\r\x1b[2K%s", l)
-			select {
-			case <-done:
-				fmt.Print("\r\x1b[2K")
-				return
-			case <-t.C:
-			}
-		}
-	}()
-	return func() { close(done); <-ended }
 }
 
 // pendingBuilds names the images that start or build must build, with why: the

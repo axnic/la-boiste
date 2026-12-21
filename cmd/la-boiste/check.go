@@ -17,6 +17,7 @@ import (
 	"la-boiste/internal/lock"
 	"la-boiste/internal/plan"
 	"la-boiste/internal/state"
+	"la-boiste/internal/ui"
 )
 
 // check: a list of checks, each with a symbol (✓ passed, ✗ failed, ! warning, –
@@ -38,7 +39,7 @@ type problem struct {
 type row struct {
 	name   string
 	detail string
-	sym    byte
+	sym    ui.Symbol
 	probs  []problem
 	notes  []string // warnings under the line
 	raw    []string // lines that are already formatted
@@ -57,10 +58,10 @@ var numRe = regexp.MustCompile(`^[0-9]+$`)
 
 // frame writes the objects of the problems: "sandbox {", "allow_outbound = [", the
 // wrong line in red with a ✗ in the margin, then the closers.
-func frame(p pen, probs []problem) []string {
+func frame(p ui.Pen, probs []problem) []string {
 	var lines []string
 	bad := func(depth int, text, msg string) string {
-		return "  " + p.s("1;31", "✗") + "   " + strings.Repeat("    ", depth) + p.s("31", text) + "   " + p.s("31", "# "+msg)
+		return "  " + p.S("1;31", "✗") + "   " + strings.Repeat("    ", depth) + p.S("31", text) + "   " + p.S("31", "# "+msg)
 	}
 	var open []string // the containers that are open: their label and closer
 	var close []string
@@ -71,7 +72,7 @@ func frame(p pen, probs []problem) []string {
 			n++
 		}
 		for len(open) > n {
-			lines = append(lines, "      "+strings.Repeat("    ", len(open)-1)+p.s("2", close[len(close)-1]))
+			lines = append(lines, "      "+strings.Repeat("    ", len(open)-1)+p.S("2", close[len(close)-1]))
 			open, close = open[:len(open)-1], close[:len(close)-1]
 		}
 		for i := n; i < len(pr.path); i++ {
@@ -86,13 +87,13 @@ func frame(p pen, probs []problem) []string {
 			case i > 0:
 				label = pr.path[i] + " = {"
 			}
-			lines = append(lines, "      "+strings.Repeat("    ", i)+p.s("2", label))
+			lines = append(lines, "      "+strings.Repeat("    ", i)+p.S("2", label))
 			open, close = append(open, pr.path[i]), append(close, closer)
 		}
 		lines = append(lines, bad(len(open), pr.line, pr.msg))
 	}
 	for len(open) > 0 {
-		lines = append(lines, "      "+strings.Repeat("    ", len(open)-1)+p.s("2", close[len(close)-1]))
+		lines = append(lines, "      "+strings.Repeat("    ", len(open)-1)+p.S("2", close[len(close)-1]))
 		open, close = open[:len(open)-1], close[:len(close)-1]
 	}
 	return lines
@@ -212,12 +213,16 @@ func tokenAt(line string, col int) string {
 }
 
 // checkCmd is la-boiste check.
-func checkCmd(file string, args []string) error {
+func checkCmd(u *ui.UI, file string, args []string) error {
 	if _, err := parseFlags("check", args, 0, nil); err != nil {
 		return err
 	}
 	if file == "" {
-		file = discover()
+		f, err := discover()
+		if err != nil {
+			return err
+		}
+		file = f
 	}
 	abs, err := filepath.Abs(file)
 	if err != nil {
@@ -230,22 +235,22 @@ func checkCmd(file string, args []string) error {
 			name = n
 		}
 	}
-	fmt.Printf("%s %s  %s\n\n", out.s("1", "Checking"), out.s("1", name), out.s("2", file))
+	fmt.Fprintf(u.Out, "%s %s  %s\n\n", u.Pen.S("1", "Checking"), u.Pen.S("1", name), u.Pen.S("2", file))
 
 	var rows []*row
 	skipped := func(why string, names ...string) {
 		for _, n := range names {
-			rows = append(rows, &row{name: n, detail: why, sym: '-'})
+			rows = append(rows, &row{name: n, detail: why, sym: ui.Skip})
 		}
 	}
 	switch {
 	case loadErr != nil && !v.Exists():
 		// The file does not parse: show the lines around the error.
-		r := &row{name: "Configuration", detail: "the file does not parse", sym: 'x'}
+		r := &row{name: "Configuration", detail: "the file does not parse", sym: ui.Failed}
 		_, lines := cueProblems(v, loadErr, abs)
-		r.raw = sourceLines(out, lines, loadErr)
+		r.raw = sourceLines(u.Pen, lines, loadErr)
 		if len(r.raw) == 0 {
-			r.raw = []string{"      " + out.s("31", loadErr.Error())}
+			r.raw = []string{"      " + u.Pen.S("31", loadErr.Error())}
 		}
 		rows = append(rows, r)
 		skipped("needs a valid configuration", "Other checks")
@@ -253,9 +258,9 @@ func checkCmd(file string, args []string) error {
 		by, _ := cueProblems(v, loadErr, abs)
 		total := 0
 		for _, sec := range sections {
-			r := &row{name: sec, sym: 'o', detail: "valid against the schema"}
+			r := &row{name: sec, sym: ui.Done, detail: "valid against the schema"}
 			if ps := by[sec]; len(ps) > 0 {
-				r.sym, r.probs = 'x', ps
+				r.sym, r.probs = ui.Failed, ps
 				total += len(ps)
 			}
 			rows = append(rows, r)
@@ -264,7 +269,7 @@ func checkCmd(file string, args []string) error {
 	default:
 		spec, _, derr := config.Decode(v, filepath.Dir(abs))
 		if derr != nil {
-			rows = append(rows, &row{name: "Configuration", sym: 'x', detail: derr.Error()})
+			rows = append(rows, &row{name: "Configuration", sym: ui.Failed, detail: derr.Error()})
 			skipped("needs a valid configuration", "Other checks")
 			break
 		}
@@ -275,39 +280,39 @@ func checkCmd(file string, args []string) error {
 	var pass, failed, warn, skip, errs int
 	w := 14
 	for _, r := range rows {
-		if r.sym == 'o' && len(r.notes) > 0 {
-			r.sym = '!'
+		if r.sym == ui.Done && len(r.notes) > 0 {
+			r.sym = ui.Warn
 		}
 		if len(r.probs) > 0 {
-			r.sym = 'x'
+			r.sym = ui.Failed
 			r.detail = fmt.Sprintf("%d error", len(r.probs))
 			if len(r.probs) > 1 {
 				r.detail += "s"
 			}
 		}
 		switch r.sym {
-		case 'o':
+		case ui.Done:
 			pass++
-		case 'x':
+		case ui.Failed:
 			failed++
 			errs += max(1, len(r.probs))
-		case '!':
+		case ui.Warn:
 			warn++
 		default:
 			skip++
 		}
-		fmt.Printf("  %s %s %s\n", out.symbol(r.sym), out.s("1", fmt.Sprintf("%-*s", w, r.name)), strings.TrimRight(r.detail, " "))
+		fmt.Fprintf(u.Out, "  %s %s %s\n", u.Pen.Symbol(r.sym), u.Pen.S("1", fmt.Sprintf("%-*s", w, r.name)), strings.TrimRight(r.detail, " "))
 		for _, n := range r.raw {
-			fmt.Println(n)
+			fmt.Fprintln(u.Out, n)
 		}
 		for _, n := range r.notes {
-			fmt.Println("      " + out.s("33", n))
+			fmt.Fprintln(u.Out, "      "+u.Pen.S("33", n))
 		}
 		if len(r.probs) > 0 {
-			for _, l := range frame(out, r.probs) {
-				fmt.Println(l)
+			for _, l := range frame(u.Pen, r.probs) {
+				fmt.Fprintln(u.Out, l)
 			}
-			fmt.Println()
+			fmt.Fprintln(u.Out)
 		}
 	}
 	count := func(n int, one, many string) string {
@@ -316,7 +321,7 @@ func checkCmd(file string, args []string) error {
 		}
 		return fmt.Sprintf("%d %s", n, many)
 	}
-	fmt.Println()
+	fmt.Fprintln(u.Out)
 	stats := []string{fmt.Sprintf("%d passed", pass)}
 	if failed > 0 {
 		stats = append(stats, fmt.Sprintf("%d failed", failed))
@@ -328,15 +333,15 @@ func checkCmd(file string, args []string) error {
 		stats = append(stats, fmt.Sprintf("%d skipped", skip))
 	}
 	if failed > 0 {
-		fmt.Printf("%s %s (%s). Nothing was started.\nFix the lines marked %s and run la-boiste check again.\n",
-			out.s("1;31", "Result:"), strings.Join(stats, ", "), count(errs, "error", "errors"), out.s("1;31", "✗"))
+		fmt.Fprintf(u.Out, "%s %s (%s). Nothing was started.\nFix the lines marked %s and run la-boiste check again.\n",
+			u.Pen.S("1;31", "Result:"), strings.Join(stats, ", "), count(errs, "error", "errors"), u.Pen.S("1;31", "✗"))
 		return silentError{}
 	}
-	tail := fmt.Sprintf("%s is ready: la-boiste start", out.s("1", name))
+	tail := fmt.Sprintf("%s is ready: la-boiste start", u.Pen.S("1", name))
 	if warn > 0 {
-		tail = fmt.Sprintf("%s can start.", out.s("1", name))
+		tail = fmt.Sprintf("%s can start.", u.Pen.S("1", name))
 	}
-	fmt.Printf("%s %s. %s\n", out.s("1;32", "Result:"), strings.Join(stats, ", "), tail)
+	fmt.Fprintf(u.Out, "%s %s. %s\n", u.Pen.S("1;32", "Result:"), strings.Join(stats, ", "), tail)
 	return nil
 }
 
@@ -346,7 +351,7 @@ type silentError struct{}
 func (silentError) Error() string { return "" }
 
 // sourceLines shows the lines around a syntax error, like a compiler.
-func sourceLines(p pen, lines []string, err error) []string {
+func sourceLines(p ui.Pen, lines []string, err error) []string {
 	for _, ce := range cueerrors.Errors(err) {
 		pos := ce.Position()
 		n := pos.Line()
@@ -356,12 +361,12 @@ func sourceLines(p pen, lines []string, err error) []string {
 		f, a := ce.Msg()
 		msg := nice(fmt.Sprintf(f, a...))
 		var l []string
-		l = append(l, "      "+p.s("2", fmt.Sprintf("%s:%d:%d", filepath.Base(pos.Filename()), n, pos.Column())))
+		l = append(l, "      "+p.S("2", fmt.Sprintf("%s:%d:%d", filepath.Base(pos.Filename()), n, pos.Column())))
 		for i := max(1, n-1); i <= min(len(lines), n+1); i++ {
 			if i == n {
-				l = append(l, "  "+p.s("1;31", "✗")+"   "+p.s("1;31", fmt.Sprintf("%d |", i))+"  "+p.s("31", lines[i-1])+"   "+p.s("31", "# "+msg))
+				l = append(l, "  "+p.S("1;31", "✗")+"   "+p.S("1;31", fmt.Sprintf("%d |", i))+"  "+p.S("31", lines[i-1])+"   "+p.S("31", "# "+msg))
 			} else {
-				l = append(l, "      "+p.s("2", fmt.Sprintf("%d |", i))+"  "+p.s("2", lines[i-1]))
+				l = append(l, "      "+p.S("2", fmt.Sprintf("%d |", i))+"  "+p.S("2", lines[i-1]))
 			}
 		}
 		return l
@@ -371,10 +376,10 @@ func sourceLines(p pen, lines []string, err error) []string {
 
 // hostRow checks the tools of the Host.
 func hostRow() *row {
-	r := &row{name: "Host", sym: 'o'}
+	r := &row{name: "Host", sym: ui.Done}
 	var ok []string
 	if b, err := exec.Command("msb", "--version").Output(); err != nil {
-		r.sym, r.detail = 'x', "msb is not installed (la-boiste needs it to run MicroVMs)"
+		r.sym, r.detail = ui.Failed, "msb is not installed (la-boiste needs it to run MicroVMs)"
 		return r
 	} else {
 		f := strings.Fields(string(b))
@@ -382,7 +387,7 @@ func hostRow() *row {
 	}
 	for _, t := range []string{"ssh", "git"} {
 		if _, err := exec.LookPath(t); err != nil {
-			r.sym, r.detail = '!', t+" is not installed"
+			r.sym, r.detail = ui.Warn, t+" is not installed"
 			return r
 		}
 		ok = append(ok, t)
@@ -406,10 +411,10 @@ func semantic(s *config.Spec, file string) []*row {
 		return err == nil
 	}
 	rel := func(p string) string { return relTo(filepath.Dir(file), p) }
-	rows = append(rows, &row{name: "Configuration", sym: 'o', detail: "parsed, valid against the schema"})
+	rows = append(rows, &row{name: "Configuration", sym: ui.Done, detail: "parsed, valid against the schema"})
 
 	// Volumes.
-	vr := &row{name: "Volumes", sym: 'o'}
+	vr := &row{name: "Volumes", sym: ui.Done}
 	mounted := map[string]bool{}
 	mounts := func(who string, w config.Workload) {
 		for _, p := range keys(w.Mounts) {
@@ -431,7 +436,7 @@ func semantic(s *config.Spec, file string) []*row {
 	rows = append(rows, vr)
 
 	// Network.
-	nr := &row{name: "Network", sym: 'o'}
+	nr := &row{name: "Network", sym: ui.Done}
 	rules, local := len(s.Allow()), 0
 	for _, r := range s.Allow() {
 		if plan.Local(r) {
@@ -448,7 +453,7 @@ func semantic(s *config.Spec, file string) []*row {
 	rows = append(rows, nr)
 
 	// Secrets, values, build secrets, registries.
-	sr := &row{name: "Secrets", sym: 'o'}
+	sr := &row{name: "Secrets", sym: ui.Done}
 	count := 0
 	src := func(path []string, label string, c config.Source) {
 		count++
@@ -493,12 +498,12 @@ func semantic(s *config.Spec, file string) []*row {
 	rows = append(rows, sr)
 
 	// Commands to approve.
-	cr := &row{name: "Commands", sym: 'o', detail: "none"}
+	cr := &row{name: "Commands", sym: ui.Done, detail: "none"}
 	if cmds := s.Commands(); len(cmds) > 0 {
 		cr.detail = fmt.Sprintf("%d, run on the Host once approved", len(cmds))
 		if d, err := state.Open(s.Name); err == nil {
 			if pending, _ := approve.Pending(d, cmds); len(pending) > 0 {
-				cr.sym, cr.detail = '!', fmt.Sprintf("%d will ask for your approval at the first start", len(pending))
+				cr.sym, cr.detail = ui.Warn, fmt.Sprintf("%d will ask for your approval at the first start", len(pending))
 				for _, c := range pending {
 					cr.notes = append(cr.notes, c)
 				}
@@ -508,7 +513,7 @@ func semantic(s *config.Spec, file string) []*row {
 	rows = append(rows, cr)
 
 	// Images.
-	ir := &row{name: "Image", sym: 'o'}
+	ir := &row{name: "Image", sym: ui.Done}
 	var desc []string
 	img := func(who string, i config.Image) {
 		switch {
@@ -546,14 +551,14 @@ func semantic(s *config.Spec, file string) []*row {
 	ir.detail = strings.Join(desc, ", ")
 	rows = append(rows, ir)
 
-	mr := &row{name: "MCP servers", sym: 'o', detail: "none"}
+	mr := &row{name: "MCP servers", sym: ui.Done, detail: "none"}
 	if n := len(s.Toolset.MCP.Servers); n > 0 {
 		mr.detail = fmt.Sprintf("%d declared", n)
 	}
 	rows = append(rows, mr)
 
 	// Host keys.
-	kr := &row{name: "Host keys", sym: '-', detail: `no "auto" host key`}
+	kr := &row{name: "Host keys", sym: ui.Skip, detail: `no "auto" host key`}
 	if lk, err := lock.Load(lock.Path(file)); err == nil {
 		auto, todo := 0, 0
 		for d, v := range plan.KnownHosts(s) {
@@ -566,9 +571,9 @@ func semantic(s *config.Spec, file string) []*row {
 		}
 		switch {
 		case todo > 0:
-			kr.sym, kr.detail = '!', fmt.Sprintf(`%d "auto" host key(s) not resolved: la-boiste lock`, todo)
+			kr.sym, kr.detail = ui.Warn, fmt.Sprintf(`%d "auto" host key(s) not resolved: la-boiste lock`, todo)
 		case auto > 0:
-			kr.sym, kr.detail = 'o', fmt.Sprintf(`%d "auto" host key(s) recorded in Boistefile.lock`, auto)
+			kr.sym, kr.detail = ui.Done, fmt.Sprintf(`%d "auto" host key(s) recorded in Boistefile.lock`, auto)
 		}
 	}
 	rows = append(rows, kr)

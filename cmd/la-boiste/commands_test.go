@@ -10,6 +10,7 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/state"
+	"la-boiste/internal/ui"
 )
 
 func loadEnv(t *testing.T, file string) *environment {
@@ -136,7 +137,7 @@ func TestCheckAllErrors(t *testing.T) {
 	if len(by["Network"]) != 2 {
 		t.Fatalf("both rules must be reported: %+v", by)
 	}
-	got := strings.Join(frame(pen(false), by["Network"]), "\n")
+	got := strings.Join(frame(ui.Pen(false), by["Network"]), "\n")
 	for _, want := range []string{"sandbox {", "allowOutbound = [", `✗           "a.example.com:99999",`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in\n%s", want, got)

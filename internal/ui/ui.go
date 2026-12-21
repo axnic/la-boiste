@@ -128,25 +128,22 @@ func (u *UI) Warn(s string) { fmt.Fprintln(u.Err, s) }
 
 // --- table, sizes, JSON --------------------------------------------------------
 
-// Cell is a cell of a table: its text and its colour.
-type Cell struct{ Text, Code string }
-
-// Table prints rows of cells aligned on the longest text (the colours do not
-// count).
-func (u *UI) Table(rows [][]Cell) {
+// Table prints rows of cells (text, colour code) aligned on the longest text
+// (the colours do not count).
+func (u *UI) Table(rows [][][2]string) {
 	var w []int
 	for _, r := range rows {
 		for i, c := range r {
 			if i >= len(w) {
 				w = append(w, 0)
 			}
-			w[i] = max(w[i], len(c.Text))
+			w[i] = max(w[i], len(c[0]))
 		}
 	}
 	for _, r := range rows {
 		var line []string
 		for i, c := range r {
-			line = append(line, u.Pen.pad(c.Code, c.Text, w[i]))
+			line = append(line, u.Pen.pad(c[1], c[0], w[i]))
 		}
 		fmt.Fprintln(u.Out, strings.TrimRight(strings.Join(line, "  "), " "))
 	}
