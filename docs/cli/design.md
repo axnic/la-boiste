@@ -78,6 +78,8 @@ A `command` source lets the registry proxy renew a credential that expires. The 
 
 The CLI computes a hash of all inputs of each image: the image and build configuration, the lock file, the Dockerfile and the context. When the inputs change, `status` reports a stale image, `plan` shows it as the change of the `hash` of the image (the first 12 hex digits), and `start` rebuilds it. A change of the network, the resources or the mounts makes the sandbox stale. msb applies these values when it creates the sandbox.
 
+The context is the folder less the files that its `.dockerignore` excludes, with the Docker syntax (`*`, `**`, a folder, `!` to keep a file again). The build sends this filtered context, and the hash reads the same files: a change of an excluded file does not make the image stale. With no `.dockerignore`, the context is the whole folder.
+
 The user does not need to remember `rebuild`: a stale image or a stale sandbox is a change that the user made in the file, so `start` applies it. The cost is that `start` can remove all that is not in a volume. The CLI asks the approval of the commands first, and it keeps the volumes. A change upstream, for example a new commit on the dotfiles branch, does not change the hash. For this case, `rebuild` is the explicit forced rebuild.
 
 ## Stop is strict
