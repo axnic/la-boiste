@@ -1,0 +1,70 @@
+# Product tasks, then the entry points for the experimentations in experimentations/.
+[tasks.build]
+description = "Cross-compile lbguest (linux/arm64, static) into internal/guestbin, then build bin/la-boiste"
+run = [
+  "CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o internal/guestbin/lbguest.bin ./cmd/lbguest",
+  "go build -o bin/la-boiste ./cmd/la-boiste",
+]
+
+[tasks.test]
+description = "Unit tests of the product (no VM)"
+run = "go test ./..."
+
+[tasks."test:mcp-vm"]
+description = "MCP aggregator on real MicroVMs: fake servers (HTTP, stdio), fake secret, upstream on the Host"
+run = "go test -tags vm -run 'TestVM$' -count=1 -v ./internal/mcp"
+
+[tasks."test:vm"]
+description = "Host services in a real MicroVM: signing and volumes (go test), then the engine and stop sequence (script)"
+run = [
+  "go test -count=1 -tags vm -run VM ./internal/provision",
+  "examples/host-engine/acceptance.sh",
+]
+
+[tasks.lint]
+description = "gofmt and go vet of the product"
+run = "test -z \"$(gofmt -l cmd internal)\" && go vet ./..."
+
+# Entry points for the experimentations in experimentations/.
+# Each series keeps its tasks in its own directory (mise.toml and .mise/tasks/), with its
+# Go version. The tasks here only call them.
+#
+#   mise run build                       lbguest (linux/arm64) then bin/la-boiste
+#   mise run test | lint                 the product: go test, gofmt and go vet (no VM)
+#   mise run                             experimentations:lint, then the three series
+#   mise run experimentations:lint       gofmt, go vet and unit tests of the experimentations
+#   mise run experimentations:<series>   one series, then its clean up
+# Clean up after a crash or Ctrl+C: `mise run cleanup` in the series directory.
+
+[tasks.default]
+description = "Lint, then run the three series one after the other (setup, run, clean up)"
+depends = ["experimentations:lint"]
+run = [
+  { task = "experimentations:sandbox-vm" },
+  { task = "experimentations:build-image" },
+  { task = "experimentations:registry-proxy" },
+]
+
+[tasks."experimentations:lint"]
+description = "gofmt, go vet and unit tests of the SDK and of the three series (no VM)"
+run = [
+  "mise -C experimentations/00-experimentations-sdk exec -- sh -c 'test -z \"$(gofmt -l .)\" && go vet ./... && go test ./...'",
+  "mise -C experimentations/01-sandbox-vm run lint",
+  "mise -C experimentations/02-build-image run lint",
+  "mise -C experimentations/03-registry-proxy run lint",
+]
+
+[tasks."experimentations:sandbox-vm"]
+description = "01: microsandbox, then smolvm, then clean up"
+run = "mise -C experimentations/01-sandbox-vm run default"
+
+[tasks."experimentations:build-image"]
+description = "02: docker, buildkit, buildah and registry, then clean up"
+run = "mise -C experimentations/02-build-image run default"
+
+[tasks."experimentations:registry-proxy"]
+description = "03: the proxy series, then clean up"
+run = "mise -C experimentations/03-registry-proxy run default"
+
+[tools]
+"npm:pele" = "latest"
