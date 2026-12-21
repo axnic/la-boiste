@@ -9,11 +9,6 @@ import (
 	"la-boiste/internal/ui"
 )
 
-// usageError is a wrong command line: exit code 2.
-type usageError struct{ msg string }
-
-func (u usageError) Error() string { return u.msg }
-
 // silentError ends the command with its exit code and no message: it was shown.
 type silentError struct{ code int }
 
@@ -35,9 +30,6 @@ func report(u *ui.UI, err error) int {
 	var ce *ui.Error
 	if errors.As(err, &ce) {
 		return ce.Code
-	}
-	if errors.As(err, new(usageError)) {
-		return 2
 	}
 	return 1
 }
@@ -105,7 +97,7 @@ func usageErr(usage, msg, word, tip string) *ui.Error {
 }
 
 // badUsage is a wrong command line with no usage line: exit code 2.
-func badUsage(msg string) error { return usageError{msg} }
+func badUsage(msg string) error { return &ui.Error{Msg: msg, Code: 2} }
 
 // silent ends the command with exit code 1 and no message: it was shown.
 func silent() error { return silentError{1} }
