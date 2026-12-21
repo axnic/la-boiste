@@ -141,6 +141,13 @@ func (r *renderer) line(depth int, mark, text, comment string) {
 	fmt.Fprintf(r.w, "%s%s %s\n", pad, m, text)
 }
 
+// hidden writes how many attributes or elements a block does not show, if any.
+func (r *renderer) hidden(depth, n int, what string) {
+	if n > 0 {
+		r.line(depth, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged %s(s) hidden)", n, what)), "")
+	}
+}
+
 func (r *renderer) close(depth int, text string) {
 	fmt.Fprintf(r.w, "%s%s\n", strings.Repeat(" ", 4+4*depth), text)
 }
@@ -226,8 +233,8 @@ func (r *renderer) resource(es []entry) {
 	for _, a := range shown {
 		r.attribute(1, a, by[a], width)
 	}
-	if hidden > 0 && m == "~" {
-		r.line(1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged attribute(s) hidden)", hidden)), "")
+	if m == "~" {
+		r.hidden(1, hidden, "attribute")
 	}
 	r.close(0, "}")
 }
@@ -258,9 +265,7 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 			}
 			r.line(depth+1, e.mark, r.listItem(e), r.remark(e))
 		}
-		if hidden > 0 {
-			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
-		}
+		r.hidden(depth+1, hidden, "element")
 		r.close(depth, "]")
 	case shMap:
 		r.line(depth, m, label+" = {", "")
@@ -278,9 +283,7 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 			}
 			r.line(depth+1, e.mark, fmt.Sprintf("%-*s", kw, fmt.Sprintf("%q", e.key))+" = "+r.scalar(e), r.remark(e))
 		}
-		if hidden > 0 {
-			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
-		}
+		r.hidden(depth+1, hidden, "element")
 		r.close(depth, "}")
 	case shBlock: // an attribute that holds attributes
 		r.line(depth, m, label+" = {", "")
@@ -310,9 +313,7 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 		for _, sb := range shown {
 			r.attribute(depth+1, sb, by[sb], sw)
 		}
-		if hidden > 0 {
-			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged attribute(s) hidden)", hidden)), "")
-		}
+		r.hidden(depth+1, hidden, "attribute")
 		r.close(depth, "}")
 	case shNested:
 		r.line(depth, m, label+" = {", "")
@@ -345,14 +346,10 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 				}
 				r.line(depth+2, e.mark, fmt.Sprintf("%-*s", sw, e.sub)+" = "+r.scalar(e), r.remark(e))
 			}
-			if h > 0 {
-				r.line(depth+2, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged attribute(s) hidden)", h)), "")
-			}
+			r.hidden(depth+2, h, "attribute")
 			r.close(depth+1, "}")
 		}
-		if hidden > 0 {
-			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
-		}
+		r.hidden(depth+1, hidden, "element")
 		r.close(depth, "}")
 	}
 }
