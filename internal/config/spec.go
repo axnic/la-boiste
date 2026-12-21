@@ -1,0 +1,364 @@
+package config
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"cuelang.org/go/cue"
+)
+
+// Spec is the validated configuration, as Go values. Its JSON form is the
+// frozen copy that `start` saves and the daemon reads. It holds no secret
+// value, only the names of the sources.
+type Spec struct {
+	Name          string            `json:"name"`
+	AllowOutbound []string          `json:"allowOutbound"`
+	Volumes       map[string]Volume `json:"volumes"`
+	Sandbox       Sandbox           `json:"sandbox"`
+	Toolset       Toolset           `json:"toolset"`
+}
+
+// Workload is what the sandbox and an MCP server have in common.
+type Workload struct {
+	Env           map[string]Value  `json:"env"`
+	Secrets       map[string]Secret `json:"secrets"`
+	Mounts        map[string]Volume `json:"mounts"` // by path in the MicroVM
+	AllowOutbound []string          `json:"allowOutbound"`
+	Resources     Resources         `json:"resources"`
+}
+
+type Sandbox struct {
+	Workload
+	Image Image `json:"image"`
+}
+
+type Resources struct {
+	CPUs   int    `json:"cpus"`
+	Memory string `json:"memory"`
+	Disk   string `json:"disk"`
+}
+
+// Toolset is what the agent uses from outside of its machine.
+type Toolset struct {
+	Registries map[string]Registry `json:"registries"` // key: registry host
+	MCP        struct {
+		AllowOutbound []string             `json:"allowOutbound"`
+		Servers       map[string]MCPServer `json:"servers"`
+	} `json:"mcp"`
+}
+
+type Registry struct {
+	Username string   `json:"username"`
+	Password Source   `json:"-"` // from password.from
+	Push     []string `json:"push"`
+	RawPass  struct {
+		From Source `json:"from"`
+	} `json:"password"`
+}
+
+type MCPServer struct {
+	Workload
+	Image    Image  `json:"image"`
+	Port     int    `json:"port"` // 0: stdio
+	Path     string `json:"path"`
+	Command  string `json:"command"`
+	Sessions string `json:"sessions"` // "perClient" or "shared"
+}
+
+// Image: a reference to an existing image (Ref), or a Dockerfile, or a managed
+// image (Mise, sandbox only). Build is set for the last two.
+type Image struct {
+	Ref        string
+	Dockerfile *Dockerfile
+	Mise       *Mise
+	Build      *Build
+}
+
+func (i *Image) UnmarshalJSON(b []byte) error {
+	var raw struct {
+		From  json.RawMessage `json:"from"`
+		Build *Build          `json:"build"`
+	}
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	i.Build = raw.Build
+	if err := json.Unmarshal(raw.From, &i.Ref); err == nil {
+		return nil
+	}
+	var f struct {
+		Dockerfile *Dockerfile `json:"dockerfile"`
+		Mise       *Mise       `json:"mise"`
+	}
+	if err := json.Unmarshal(raw.From, &f); err != nil {
+		return err
+	}
+	i.Dockerfile, i.Mise = f.Dockerfile, f.Mise
+	return nil
+}
+
+func (i Image) MarshalJSON() ([]byte, error) {
+	var from any = i.Ref
+	switch {
+	case i.Dockerfile != nil:
+		from = map[string]any{"dockerfile": i.Dockerfile}
+	case i.Mise != nil:
+		from = map[string]any{"mise": i.Mise}
+	}
+	return json.Marshal(map[string]any{"from": from, "build": i.Build})
+}
+
+// Dockerfile: Path or Inline. Paths are made absolute by Load (the folder of
+// the configuration file).
+type Dockerfile struct {
+	Path    string            `json:"path"`
+	Inline  string            `json:"inline"`
+	Context string            `json:"context"`
+	Target  string            `json:"target"`
+	Args    map[string]string `json:"args"`
+}
+
+type Build struct {
+	Resources     Resources `json:"resources"`
+	AllowOutbound []string  `json:"allowOutbound"`
+	Secrets       map[string]struct {
+		From Source `json:"from"`
+	} `json:"secrets"`
+}
+
+// Mise is the managed image.
+type Mise struct {
+	Harness         []string `json:"harness"`
+	Shell           string   `json:"shell"`
+	ContainerEngine *struct {
+		Docker *struct{} `json:"docker"`
+		Podman *struct {
+			Rootless bool `json:"rootless"`
+		} `json:"podman"`
+	} `json:"containerEngine"`
+	Tools    map[string]string `json:"tools"`
+	Packages []string          `json:"packages"`
+	Aliases  map[string]string `json:"aliases"`
+	Dotfiles *struct {
+		Repository string `json:"repository"`
+		Ref        string `json:"ref"`
+	} `json:"dotfiles"`
+	KnownHosts map[string]string `json:"knownHosts"` // domain -> "auto" or a public key
+	Git        *struct {
+		Name  string `json:"name"`
+		Email string `json:"email"`
+		Sign  *Value `json:"sign"`
+	} `json:"git"`
+}
+
+// Volume is a declared volume, or a mount: "dir", "disk", or "file" (Path).
+type Volume struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+	Size string `json:"size"`
+	Mode string `json:"mode"`
+	Path string `json:"path"` // file mounts: the Host file
+}
+
+// Source is where a value comes from on the Host. One field is set.
+type Source struct {
+	Env     string `json:"env,omitempty"`
+	Command string `json:"command,omitempty"`
+	File    string `json:"file,omitempty"`
+}
+
+// Value is a literal string, or a read from a Source.
+type Value struct {
+	Literal string
+	From    *Source
+}
+
+func (v *Value) UnmarshalJSON(b []byte) error {
+	if err := json.Unmarshal(b, &v.Literal); err == nil {
+		return nil
+	}
+	var f struct {
+		From Source `json:"from"`
+	}
+	if err := json.Unmarshal(b, &f); err != nil {
+		return err
+	}
+	v.From = &f.From
+	return nil
+}
+
+func (v Value) MarshalJSON() ([]byte, error) {
+	if v.From != nil {
+		return json.Marshal(map[string]any{"from": v.From})
+	}
+	return json.Marshal(v.Literal)
+}
+
+// Secret is a msb secret: the MicroVM holds a placeholder, and only the SendTo
+// hosts receive the value.
+type Secret struct {
+	From   Source   `json:"from"`
+	SendTo []string `json:"sendTo"`
+}
+
+// CommandRunner is the only place that runs a command of the configuration.
+// The CLI and the daemon set it (internal/approve): it runs a command only if
+// the user approved its exact string. Nil refuses every command.
+var CommandRunner func(cmd string) (string, error)
+
+// RunShell runs a command in /bin/sh on the Host. Only internal/approve calls it.
+func RunShell(cmd string) (string, error) {
+	out, err := exec.Command("/bin/sh", "-c", cmd).Output()
+	return strings.TrimRight(string(out), "\r\n"), err
+}
+
+// Read returns the value of a source. A command goes through CommandRunner.
+func (s Source) Read() (string, error) {
+	switch {
+	case s.Env != "":
+		v, ok := os.LookupEnv(s.Env)
+		if !ok {
+			return "", fmt.Errorf("environment variable %s is not set", s.Env)
+		}
+		return v, nil
+	case s.File != "":
+		p := s.File
+		if strings.HasPrefix(p, "~/") {
+			home, _ := os.UserHomeDir()
+			p = home + p[1:]
+		}
+		b, err := os.ReadFile(p)
+		return strings.TrimRight(string(b), "\r\n"), err
+	case s.Command != "":
+		if CommandRunner == nil {
+			return "", fmt.Errorf("command not approved: %s", s.Command)
+		}
+		return CommandRunner(s.Command)
+	}
+	return "", fmt.Errorf("empty source")
+}
+
+// Read returns the literal, or reads the source.
+func (v Value) Read() (string, error) {
+	if v.From != nil {
+		return v.From.Read()
+	}
+	return v.Literal, nil
+}
+
+// Decode turns a validated value into a Spec, and returns its JSON (the
+// frozen copy).
+func Decode(v cue.Value, dir string) (*Spec, []byte, error) {
+	s, err := decode(v, dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	b, err := json.Marshal(s)
+	return s, b, err
+}
+
+func decode(v cue.Value, dir string) (*Spec, error) {
+	b, err := v.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	s, err := parse(b)
+	if err != nil {
+		return nil, err
+	}
+	s.rebase(dir)
+	return s, nil
+}
+
+// rebase makes the paths of the file absolute: they start at its folder.
+// A "~/" path stays: Source.Read expands it.
+func (s *Spec) rebase(dir string) {
+	abs := func(p string) string {
+		if p == "" || strings.HasPrefix(p, "~/") || filepath.IsAbs(p) {
+			return p
+		}
+		return filepath.Join(dir, p)
+	}
+	fix := func(i *Image) {
+		if d := i.Dockerfile; d != nil {
+			d.Path, d.Context = abs(d.Path), abs(d.Context)
+			if d.Path != "" && d.Context == "" {
+				d.Context = filepath.Dir(d.Path)
+			}
+		}
+	}
+	fix(&s.Sandbox.Image)
+	for k, m := range s.Sandbox.Mounts {
+		m.Path = abs(m.Path)
+		s.Sandbox.Mounts[k] = m
+	}
+	for k, m := range s.Toolset.MCP.Servers {
+		fix(&m.Image)
+		for p, mt := range m.Mounts {
+			mt.Path = abs(mt.Path)
+			m.Mounts[p] = mt
+		}
+		s.Toolset.MCP.Servers[k] = m
+	}
+}
+
+// ReadFrozen reads the frozen copy of the last start.
+func ReadFrozen(path string) (*Spec, []byte, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	s, err := parse(b)
+	return s, b, err
+}
+
+func parse(b []byte) (*Spec, error) {
+	var s Spec
+	if err := json.Unmarshal(b, &s); err != nil {
+		return nil, err
+	}
+	for h, r := range s.Toolset.Registries {
+		r.Password = r.RawPass.From
+		s.Toolset.Registries[h] = r
+	}
+	return &s, nil
+}
+
+// Allow is the union of the root and sandbox outbound rules.
+func (s *Spec) Allow() []string {
+	return append(append([]string{}, s.AllowOutbound...), s.Sandbox.AllowOutbound...)
+}
+
+// SandboxHash identifies what msb applies when it creates the sandbox: image,
+// resources, mounts, env (sources, not values), network, secrets, volumes. The
+// daemon stores it at creation; status and start compare it.
+func (s *Spec) SandboxHash() string {
+	b, _ := json.Marshal(struct {
+		Image     Image
+		Resources Resources
+		Mounts    map[string]Volume
+		Env       map[string]Value
+		Secrets   map[string]Secret
+		Allow     []string
+		Volumes   map[string]Volume
+	}{s.Sandbox.Image, s.Sandbox.Resources, s.Sandbox.Mounts, s.Sandbox.Env, s.Sandbox.Secrets, s.Allow(), s.Volumes})
+	return fmt.Sprintf("%x", sha256.Sum256(b))
+}
+
+// MiB converts a size like "512M" or "3G".
+func MiB(size string) (uint32, error) {
+	n, err := strconv.ParseUint(strings.TrimRight(size, "MG"), 10, 32)
+	if err != nil || size == "" {
+		return 0, fmt.Errorf("bad size %q", size)
+	}
+	if strings.HasSuffix(size, "G") {
+		n *= 1024
+	}
+	return uint32(n), nil
+}

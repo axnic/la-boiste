@@ -1,0 +1,420 @@
+// Schema of a Boistefile.cue file. It is embedded in the CLI: this file is the
+// single source of truth.
+//
+//	cue vet -c internal/config/schema.cue <dir>/Boistefile.cue
+//
+// Layout, from the top down:
+//   - Top level: #Config and its cross-field rules.
+//   - Machines: #Sandbox, #MCPServer and what they share.
+//   - Images: how an image is chosen or built.
+//   - Values and secrets: where a value can come from.
+//   - Storage: volumes, files and mount paths.
+//   - Network: outbound rules.
+//   - Basic types: small regex and range types used everywhere.
+//
+// Conventions:
+//   - "#Name" is a closed definition: an unknown field is an error.
+//   - "field!" is required, "field?" is optional, "*x | T" has the default x.
+//   - Fields that start with "_" and end with "Error" are cross-field rules.
+//     A non-empty list is an error, and the list names the values that break
+//     the rule.
+//   - Other "_" fields are helpers. They are not part of the file format.
+package lb
+
+import (
+	"list"
+	"strings"
+)
+
+#Config
+
+// --- Top level ---------------------------------------------------------------
+
+// The whole file.
+#Config: {
+	// Name of the environment.
+	name!: #Name
+
+	// Outbound rules for every machine of the environment. Without any rule,
+	// nothing leaves.
+	allowOutbound?: #Outbound
+
+	// Volumes that machines can mount. The key is the volume name: it fills the
+	// "name" field of the volume.
+	volumes: {[#Name]~(N,_): #Volume & {name: N}}
+
+	// The machine where the agent runs.
+	sandbox!: #Sandbox
+
+	// What the agent can use from outside of its machine.
+	toolset: {
+		// Registries that the Host proxy authenticates to. The key is the registry
+		// host, with an optional port.
+		registries: {[#Registry]: #RegistryAccess}
+
+		// MCP servers that the agent reaches through one URL.
+		mcp: {
+			// Outbound rules for every MCP server.
+			allowOutbound?: #Outbound
+
+			// The key is the name of the server.
+			servers: {[#Name]: #MCPServer}
+		}
+	}
+
+	// --- Rules across fields -------------------------------------------------
+
+	_mounted: list.Concat([
+		[for _, m in sandbox.mounts {m}],
+		[for _, s in toolset.mcp.servers for _, m in s.mounts {m}],
+	])
+
+	// A mounted volume is declared in "volumes".
+	_undeclaredVolumeError: [for m in _mounted if m.kind != "file" if volumes[m.name] == _|_ {m.name}] & []
+
+	// Two mounts of one disk image corrupt it.
+	_diskMountedTwiceError: [
+		for i, a in _mounted if a.kind == "disk"
+		for j, b in _mounted if b.kind == "disk" if i < j if a.name == b.name {a.name},
+	] & []
+
+	// A "sendTo" host of a secret is also reachable. The rules add up, from the
+	// root to the machine.
+	_rootAllow: *allowOutbound | []
+	_sandboxSendToError: (#SendTo & {
+		secrets: sandbox.secrets
+		rules:   list.Concat([_rootAllow, *sandbox.allowOutbound | []])
+	}).missing & []
+	_mcpSendToError: list.Concat([
+		for _, s in toolset.mcp.servers {
+			(#SendTo & {
+				secrets: s.secrets
+				rules:   list.Concat([_rootAllow, *toolset.mcp.allowOutbound | [], *s.allowOutbound | []])
+			}).missing
+		},
+	]) & []
+}
+
+// Helper for the "sendTo" rule. Give it the secrets and the outbound rules of
+// one machine. "missing" lists the "sendTo" hosts that no rule opens.
+#SendTo: {
+	secrets: _
+	rules:   [...string]
+
+	// The host part of each rule: no port, no "/udp".
+	_hosts: [for r in rules {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
+
+	// A host is open if a rule has the same host, or a "*.domain" rule covers it.
+	missing: [
+		for _, s in secrets for h in s.sendTo
+		if len([for a in _hosts if a == h || (strings.HasPrefix(a, "*.") && strings.HasSuffix(h, strings.TrimPrefix(a, "*"))) {a}]) == 0 {h},
+	]
+}
+
+// --- Machines ----------------------------------------------------------------
+
+// What the sandbox and the MCP servers have in common.
+_workload: {
+	// Plain variables of the machine.
+	env: #Env
+
+	// Secrets of the machine. A name is in "env" or in "secrets", not in both.
+	secrets: #Secrets
+
+	// What is mounted in the machine, by path.
+	mounts: #Mounts
+
+	// Outbound rules for this machine only. They add to the rules above it.
+	allowOutbound?: #Outbound
+
+	_envAndSecretError: [for k, _ in env if secrets[k] != _|_ {k}] & []
+}
+
+// The machine where the agent runs.
+#Sandbox: {
+	_workload
+
+	// Image of the sandbox: an existing image, or one that the CLI builds.
+	image!: #SandboxImage
+
+	// Default: 2 CPUs and 2G of memory.
+	resources: #Caps & {#c: 2, #m: "2G"}
+}
+
+// What every MCP server has, whatever its transport.
+_mcpServer: {
+	_workload
+
+	// Image of the server: an existing image, or one that the CLI builds.
+	image!: #ServerImage
+
+	// Replaces the command of the image. The CLI splits it into arguments, with
+	// no shell.
+	command?: #NonEmpty
+
+	// "perClient": one session (and, for stdio, one process) for each client
+	// session. "shared": one session for all clients, for a server with no
+	// state. Default: "perClient".
+	sessions: *"perClient" | "shared"
+
+	// Default: 1 CPU and 512M of memory.
+	resources: #Caps & {#c: 1, #m: "512M"}
+}
+
+// An MCP server that runs in its own machine. "transport" selects the shape:
+// each transport has its own fields, and a field of the other one is an error.
+#MCPServer: #StdioServer | #StreamableHTTPServer
+
+// The server talks on its standard input and output. It has no port.
+#StdioServer: {
+	_mcpServer
+	transport!: "stdio"
+}
+
+// The server answers HTTP requests on a port of its machine.
+#StreamableHTTPServer: {
+	_mcpServer
+	transport!: "streamable-http"
+
+	// Port of the server in its machine.
+	port!: #Port
+
+	// URL path of the MCP endpoint. Default: "/mcp".
+	path: *"/mcp" | =~"^/[^ ]*$"
+}
+
+// Resources of a machine. The caller sets "#c" and "#m", the defaults of the
+// machine kind: "#Caps & {#c: 2, #m: "2G"}".
+#Caps: {
+	// Default number of CPUs.
+	#c: int
+
+	// Default memory.
+	#m: string
+
+	// Number of CPUs, from 1 to 8.
+	cpus: *#c | int & >=1 & <=8
+
+	// Memory, like "512M" or "3G".
+	memory: *#m | #Size
+
+	// Size of the root disk. Without it, the runtime default.
+	disk?: #Size
+}
+
+// --- Images ------------------------------------------------------------------
+
+// The sandbox image is an existing image ("from" is a string: there is nothing
+// to build), a Dockerfile, or a managed image made from "mise". Only a built
+// image can have a "build" block.
+#SandboxImage: {from!: #ImageRef} | {from!: {dockerfile!: #Dockerfile} | {mise!: #Mise}, build?: #Build}
+
+// A server image is an existing image or a Dockerfile. There is no managed
+// image for a server.
+#ServerImage: {from!: #ImageRef} | {from!: dockerfile!: #Dockerfile, build?: #Build}
+
+// Reference of an existing image, like "alpine:3" or "ghcr.io/org/app:1".
+// Only "no space" is checked here: the registry validates the rest.
+#ImageRef: =~"^[^ ]+$"
+
+// A Dockerfile to build, from a file ("path") or written here ("inline").
+#Dockerfile: {
+	{path!: #NonEmpty} | {inline!: #NonEmpty}
+
+	// Build context directory.
+	context?: #NonEmpty
+
+	// Stage of a multi-stage Dockerfile to build.
+	target?: #NonEmpty
+
+	// Build arguments, as plain strings.
+	args?: {[#EnvName]: string}
+}
+
+// How an image is built.
+#Build: {
+	// Default: 2 CPUs and 4G of memory.
+	resources: #Caps & {#c: 2, #m: "4G"}
+
+	// Outbound rules of the build. Without it, the build reaches the whole
+	// public Internet.
+	allowOutbound?: #Outbound
+
+	// Secrets of the build, by name. Only the "env" source was tested for a
+	// build.
+	secrets?: {[#EnvName]: {from!: env!: #EnvName}}
+}
+
+// Managed image. Sandbox only. The CLI builds it from these fields.
+#Mise: {
+	// Agents to install. Each one at most once.
+	harness?: [...#Harness] & list.UniqueItems()
+
+	// Login shell of the agent. Default: "zsh".
+	shell: *"zsh" | "bash" | "fish"
+
+	// Container engine in the sandbox. "podman" runs rootless by default.
+	containerEngine?: {docker!: {}} | {podman!: rootless: *true | bool}
+
+	// mise tools to install: name to version, like "node": "22".
+	tools?: {[#NonEmpty]: #NonEmpty}
+
+	// System packages to install.
+	packages?: [...#NonEmpty]
+
+	// Shell aliases: name to command.
+	aliases?: {[#NonEmpty]: #NonEmpty}
+
+	// Dotfiles repository to clone. "ref" is a branch or a tag. Default: "main".
+	// The URL starts with "https://", "git@" or "ssh://".
+	dotfiles?: {repository!: =~"^(https://|git@|ssh://)", ref: *"main" | #NonEmpty}
+
+	// SSH host keys to trust, by domain. "auto": the CLI reads the key once and
+	// records it in Boistefile.lock.
+	knownHosts?: {[#Domain]: "auto" | #PublicKey}
+
+	// Git identity of the agent.
+	git?: {
+		// Author name.
+		name!: #NonEmpty
+
+		// Author email: one "@", no space.
+		email!: =~"^[^@ ]+@[^@ ]+$"
+
+		// Public key that signs the commits: written here, or read from a source
+		// like "env". The private key stays on the Host. Without it, commits are
+		// not signed.
+		sign?: #PublicKey | #FromSource
+	}
+
+	// The dotfiles repository brings the mise configuration: with "dotfiles",
+	// "tools" and "aliases" are an error.
+	if dotfiles != _|_ {
+		tools?:   _|_
+		aliases?: _|_
+	}
+}
+
+// Agents that the managed image can install.
+#Harness: "claude" | "codex" | "gemini" | "opencode" | "copilot" | "qwen" | "auggie" | "goose"
+
+// --- Values and secrets ------------------------------------------------------
+
+// A value that comes from the Host, never written in the file.
+// "command" runs in a shell on the Host: the user approves it at each start.
+#Source: {env!: #EnvName} | {command!: #NonEmpty} | {file!: #HostPath}
+
+// A value: written in the file, or read from a source on the Host.
+#Value: string | #FromSource
+
+// A value read from a source on the Host.
+#FromSource: {from!: #Source}
+
+// Plain variables. A value from a source enters the MicroVM and the agent can
+// read it.
+#Env: {[#EnvName]: #Value}
+
+// msb secrets, by variable name. The MicroVM holds a placeholder. Only the
+// hosts in "sendTo" receive the real value, so each one must be open in the
+// outbound rules (see "_sandboxSendToError" and "_mcpSendToError").
+#Secrets: {[#EnvName]: {from!: #Source, sendTo!: [#Domain, ...#Domain]}}
+
+// Credentials of one registry.
+#RegistryAccess: {
+	// Login name.
+	username!: #NonEmpty
+
+	// Password or token, read from a source on the Host.
+	password!: from!: #Source
+	// Repositories that accept a push.
+	push?: [...#NonEmpty]
+}
+
+// --- Storage -----------------------------------------------------------------
+
+// A volume: a shared directory ("dir"), or a disk image ("disk") with a size.
+// "name" is filled from the key in "volumes".
+#Volume: {
+	name!: #Name
+	{kind!: "dir"} | {kind!: "disk", size!: #Size}
+
+	// Access mode of the mount.
+	mode?: "ro" | "rw"
+}
+
+// One file of the Host, mounted in a machine. Read only by default.
+#File: {
+	kind!: "file"
+	path!: #HostPath
+	mode:  *"ro" | "rw"
+}
+
+// What is mounted, by path in the MicroVM.
+#Mounts: {[#MountPath]: #Volume | #File}
+
+// Absolute, with no "..", and not a path that the runtime writes to.
+// Each pattern in plain words:
+//   - "^/[^ ]*[^/ ]$": starts with "/", no space, does not end with "/".
+//   - "(^|/)\.\.?(/|$)": a "." or ".." segment. Rejected.
+//   - "^(/etc|/home/agent(/\.config)?)$": these exact paths. Rejected.
+//   - the last one: these paths and everything under them. Rejected.
+#MountPath: =~"^/[^ ]*[^/ ]$" &
+	!~"(^|/)\\.\\.?(/|$)" &
+	!~"^(/etc|/home/agent(/\\.config)?)$" &
+	!~"^(/etc/docker|/etc/la-boiste|/home/agent/\\.config/containers|/usr/local/share/ca-certificates|/etc/ssl/certs)(/|$)"
+
+// A file of the Host: starts with "~/", "/" or "./", and does not end with "/".
+#HostPath: =~"^(~/|/|\\./).*[^/]$"
+
+// --- Network -----------------------------------------------------------------
+
+// List of rules that open the network. Each rule: target[:port][/udp]. Without
+// a port, all ports are open.
+#Outbound: [...#Rule]
+
+// A target is a domain (with an optional "*." wildcard), or an IPv4 address with
+// an optional prefix length (/0 to /32). The port and "/udp" are optional.
+#Rule: =~"^(\(_domain)|\(_ipv4)(/(3[0-2]|[12]?[0-9]))?)(:\(_port))?(/udp)?$"
+
+// Regex pieces for the types below. They are strings, not types.
+
+// One DNS label: lowercase letters, digits and "-", not at the ends.
+_label: "[a-z0-9]([a-z0-9-]*[a-z0-9])?"
+
+// A domain with at least two labels and a letter TLD. May start with "*.".
+_domain: "(\\*\\.)?(\(_label)\\.)+[a-z]{2,}"
+
+// A number from 0 to 255.
+_octet: "(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])"
+
+// Four octets with dots.
+_ipv4: "(\(_octet)\\.){3}\(_octet)"
+
+// A number from 1 to 65535.
+_port: "(6553[0-5]|655[0-2][0-9]|65[0-4][0-9]{2}|6[0-4][0-9]{3}|[1-5][0-9]{4}|[1-9][0-9]{0,3})"
+
+// --- Basic types -------------------------------------------------------------
+
+// Lowercase letters, digits and "-", not at the ends. Like a DNS label.
+#Name: =~"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+
+// A string with at least one character.
+#NonEmpty: string & !=""
+
+// A size with a unit: "M" (megabytes) or "G" (gigabytes), like "512M".
+#Size: =~"^[1-9][0-9]*[MG]$"
+
+// A TCP port, from 1 to 65535.
+#Port: int & >0 & <65536
+
+// Name of an environment variable: letters, digits and "_", no leading digit.
+#EnvName: =~"^[A-Za-z_][A-Za-z0-9_]*$"
+
+// A domain, like "example.org" or "*.example.org".
+#Domain: =~"^\(_domain)$"
+
+// A registry host, like "ghcr.io" or "registry.local:5000".
+#Registry: =~"^\(_domain)(:\(_port))?$"
+
+// A public SSH key in the "authorized_keys" format: type, then the key.
+#PublicKey: =~"^(ssh-|ecdsa-|sk-)[^ ]+ .+"
