@@ -379,3 +379,19 @@ func imageCmd(u *ui.UI, args []string) error {
 	}
 	return nil
 }
+
+// volumes returns the msb volumes of this environment: "<name>_<volume>"
+// (names hold no "_", so the prefix is exact), by their name in the file.
+func (e *environment) volumes(ctx context.Context) (map[string]*ms.Volume, error) {
+	all, err := ms.ListVolumes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]*ms.Volume{}
+	for _, v := range all {
+		if n, ok := strings.CutPrefix(v.Name(), e.spec.Name+"_"); ok && !strings.Contains(n, "_") {
+			out[n] = v
+		}
+	}
+	return out, nil
+}

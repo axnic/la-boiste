@@ -117,3 +117,12 @@ func discover() (string, error) {
 	}
 	return "", &ui.Error{Msg: "no Boistefile or Boistefile.cue in this folder", Tip: "go to the folder of the environment, use '--config <FILE>', or run 'la-boiste list' to see the environments already started on this Host", Code: 1}
 }
+
+// frozen is the configuration of the last start (nil: never started).
+func (e *environment) frozen() *config.Spec {
+	old, _, err := config.ReadFrozen(e.dir.F(state.Frozen))
+	if err != nil {
+		return nil
+	}
+	return old
+}
