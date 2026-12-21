@@ -36,8 +36,7 @@ func (s *Spec) Commands() []string {
 	work(s.Sandbox.Workload)
 	build(s.Sandbox.Image)
 	for _, r := range s.Toolset.Registries {
-		src(r.RawPass.From)
-		src(r.Password)
+		src(r.Password.From)
 	}
 	for _, m := range s.Toolset.MCP.Servers {
 		work(m.Workload)

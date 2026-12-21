@@ -489,7 +489,7 @@ func semantic(s *config.Spec, file string) []*row {
 		work("mcp "+n, s.Toolset.MCP.Servers[n].Workload, s.AllowMCP(n))
 	}
 	for _, h := range keys(s.Toolset.Registries) {
-		src([]string{"registries", fmt.Sprintf("%q = {", h)}, "password_from", s.Toolset.Registries[h].Password)
+		src([]string{"registries", fmt.Sprintf("%q = {", h)}, "password_from", s.Toolset.Registries[h].Password.From)
 	}
 	sr.detail = "none"
 	if count > 0 {

@@ -252,7 +252,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 		r := s.Toolset.Registries[h]
 		w := vm{"registry", h}
 		add("values", w, "username", "scalar", "", "", fmt.Sprintf("%q", r.Username))
-		from("values", w, "password_from", "scalar", "", "", r.Password)
+		from("values", w, "password_from", "scalar", "", "", r.Password.From)
 	}
 	buildSecrets := func(w vm, i config.Image) {
 		if i.Build != nil {

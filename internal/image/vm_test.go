@@ -125,9 +125,7 @@ func TestBuildSecret(t *testing.T) {
 	img := config.Image{
 		Dockerfile: &config.Dockerfile{Inline: "FROM cgr.dev/chainguard/wolfi-base:latest\n" +
 			"RUN --mount=type=secret,id=S,env=S test \"$(printf %s \"$S\" | sha256sum | cut -c1-16)\" = " + sum + " && echo seen > /seen\n"},
-		Build: &config.Build{Secrets: map[string]struct {
-			From config.Source `json:"from"`
-		}{"S": {From: config.Source{Env: "LB_IMG_TEST_SECRET"}}}},
+		Build: &config.Build{Secrets: map[string]config.FromSource{"S": {From: config.Source{Env: "LB_IMG_TEST_SECRET"}}}},
 	}
 	ref, err := Rebuild(context.Background(), dir, Sandbox, img, Options{ConfigFile: filepath.Join(t.TempDir(), "Boistefile.cue")})
 	if err != nil {

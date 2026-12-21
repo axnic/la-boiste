@@ -1,8 +1,11 @@
 package config
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -124,5 +127,91 @@ func TestLoadBoistefile(t *testing.T) {
 	}
 	if _, err := Load(p); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func decodeSrc(t *testing.T, src string) (*Spec, []byte, string) {
+	t.Helper()
+	dir := t.TempDir()
+	p := filepath.Join(dir, "Boistefile.cue")
+	if err := os.WriteFile(p, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	v, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, js, err := Decode(v, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s, js, dir
+}
+
+// Each form of the unions (Image, Value) decodes, and the frozen copy reads
+// back to the same Spec.
+func TestDecodeUnions(t *testing.T) {
+	s, js, dir := decodeSrc(t, `package lb
+name: "x"
+sandbox: {
+	image: {from: mise: git: {name: "a", email: "a@b.c", sign: from: env: "K"}, build: {}}
+	env: {LIT: "v", SRC: from: file: "~/f"}
+}
+toolset: {
+	registries: "ghcr.io": {username: "u", password: from: command: "pw"}
+	mcp: servers: {
+		ref: {transport: "stdio", image: from: "img:1"}
+		file: {transport: "stdio", image: from: dockerfile: path: "d/Dockerfile"}
+		inline: {transport: "streamable-http", port: 80, image: from: dockerfile: inline: "FROM x"}
+	}
+}
+`)
+	if m := s.Sandbox.Image.Mise; m == nil || m.Shell != "zsh" || m.Git.Sign.From.Env != "K" || s.Sandbox.Image.Build.Resources.Memory != "4G" {
+		t.Errorf("mise: %+v", s.Sandbox.Image)
+	}
+	if e := s.Sandbox.Env; e["LIT"].Literal != "v" || e["LIT"].From != nil || e["SRC"].From.File != "~/f" {
+		t.Errorf("env: %+v", e)
+	}
+	if r := s.Toolset.Registries["ghcr.io"]; r.Username != "u" || r.Password.From.Command != "pw" {
+		t.Errorf("registry: %+v", r)
+	}
+	sv := s.Toolset.MCP.Servers
+	if sv["ref"].Image.Ref != "img:1" || sv["ref"].Image.Build != nil || sv["ref"].Sessions != "perClient" {
+		t.Errorf("ref: %+v", sv["ref"])
+	}
+	if d := sv["file"].Image.Dockerfile; d == nil || d.Path != filepath.Join(dir, "d/Dockerfile") || d.Context != filepath.Join(dir, "d") {
+		t.Errorf("dockerfile path: %+v", d)
+	}
+	if d := sv["inline"].Image.Dockerfile; d == nil || d.Inline != "FROM x" || d.Context != "" || sv["inline"].Path != "/mcp" {
+		t.Errorf("dockerfile inline: %+v", sv["inline"])
+	}
+	back, js2, err := ReadFrozen(write(t, js))
+	if err != nil || !reflect.DeepEqual(back, s) {
+		t.Errorf("frozen copy: %v\n%+v\n%+v", err, back, s)
+	}
+	if b, _ := json.Marshal(back); !bytes.Equal(b, js2) {
+		t.Errorf("frozen copy is not stable:\n%s\n%s", b, js2)
+	}
+}
+
+func write(t *testing.T, b []byte) string {
+	p := filepath.Join(t.TempDir(), "frozen.json")
+	if err := os.WriteFile(p, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// The message of an invalid file is the one of CUE.
+func TestLoadErrorMessage(t *testing.T) {
+	p := write(t, nil)
+	p = filepath.Join(filepath.Dir(p), "Boistefile.cue")
+	src := "package lb\nname: \"x\"\nsandbox: {image: from: \"img:1\", typo: 1}\n"
+	if err := os.WriteFile(p, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Load(p)
+	if err == nil || err.Error() != "sandbox.typo: field not allowed (and 4 more errors)" {
+		t.Errorf("got %v", err)
 	}
 }

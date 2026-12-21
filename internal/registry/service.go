@@ -62,8 +62,8 @@ func Registries(spec *config.Spec) []proxy.Registry {
 			continue
 		}
 		reg := proxy.Registry{Host: host, URL: "https://" + host, Username: r.Username, Password: proxy.Secret(pass), Push: r.Push}
-		if r.Password.Command != "" { // a command renews the credential after a 401
-			src := r.Password
+		if r.Password.From.Command != "" { // a command renews the credential after a 401
+			src := r.Password.From
 			reg.Renew = func() (proxy.Secret, error) { v, err := src.Read(); return proxy.Secret(v), err }
 		}
 		regs = append(regs, reg)
@@ -72,11 +72,11 @@ func Registries(spec *config.Spec) []proxy.Registry {
 }
 
 func readPassword(r config.Registry) (string, error) {
-	if r.Password == (config.Source{}) {
+	if r.Password.From == (config.Source{}) {
 		return "", nil // anonymous
 	}
 	// A command runs only if approved: Source.Read goes through config.CommandRunner.
-	return r.Password.Read()
+	return r.Password.From.Read()
 }
 
 func (s *Service) Provision(ctx context.Context, g *daemon.Guest, restart bool) error {

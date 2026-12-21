@@ -54,12 +54,9 @@ type Toolset struct {
 }
 
 type Registry struct {
-	Username string   `json:"username"`
-	Password Source   `json:"-"` // from password.from
-	Push     []string `json:"push"`
-	RawPass  struct {
-		From Source `json:"from"`
-	} `json:"password"`
+	Username string     `json:"username"`
+	Push     []string   `json:"push"`
+	Password FromSource `json:"password"`
 }
 
 type MCPServer struct {
@@ -125,11 +122,9 @@ type Dockerfile struct {
 }
 
 type Build struct {
-	Resources     Resources `json:"resources"`
-	AllowOutbound []string  `json:"allowOutbound"`
-	Secrets       map[string]struct {
-		From Source `json:"from"`
-	} `json:"secrets"`
+	Resources     Resources             `json:"resources"`
+	AllowOutbound []string              `json:"allowOutbound"`
+	Secrets       map[string]FromSource `json:"secrets"`
 }
 
 // Mise is the managed image.
@@ -171,6 +166,11 @@ type Source struct {
 	Env     string `json:"env,omitempty"`
 	Command string `json:"command,omitempty"`
 	File    string `json:"file,omitempty"`
+}
+
+// FromSource is a value read from a Source.
+type FromSource struct {
+	From Source `json:"from"`
 }
 
 // Value is a literal string, or a read from a Source.
@@ -264,16 +264,12 @@ func Decode(v cue.Value, dir string) (*Spec, []byte, error) {
 }
 
 func decode(v cue.Value, dir string) (*Spec, error) {
-	b, err := v.MarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	s, err := parse(b)
-	if err != nil {
+	var s Spec
+	if err := v.Decode(&s); err != nil {
 		return nil, err
 	}
 	s.rebase(dir)
-	return s, nil
+	return &s, nil
 }
 
 // rebase makes the paths of the file absolute: they start at its folder.
@@ -322,10 +318,6 @@ func parse(b []byte) (*Spec, error) {
 	var s Spec
 	if err := json.Unmarshal(b, &s); err != nil {
 		return nil, err
-	}
-	for h, r := range s.Toolset.Registries {
-		r.Password = r.RawPass.From
-		s.Toolset.Registries[h] = r
 	}
 	return &s, nil
 }

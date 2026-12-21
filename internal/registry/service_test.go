@@ -13,9 +13,9 @@ func TestRegistries(t *testing.T) {
 	defer func() { config.CommandRunner = nil }()
 	spec := &config.Spec{}
 	spec.Toolset.Registries = map[string]config.Registry{
-		"ok.example":      {Username: "u", Password: config.Source{Env: "LB_TEST_PW"}, Push: []string{"team/*"}},
-		"missing.example": {Username: "u", Password: config.Source{Env: "LB_TEST_UNSET"}},
-		"cmd.example":     {Username: "u", Password: config.Source{Command: "echo cmdpw"}},
+		"ok.example":      {Username: "u", Password: config.FromSource{From: config.Source{Env: "LB_TEST_PW"}}, Push: []string{"team/*"}},
+		"missing.example": {Username: "u", Password: config.FromSource{From: config.Source{Env: "LB_TEST_UNSET"}}},
+		"cmd.example":     {Username: "u", Password: config.FromSource{From: config.Source{Command: "echo cmdpw"}}},
 	}
 	got := map[string]string{}
 	renew := map[string]bool{}
