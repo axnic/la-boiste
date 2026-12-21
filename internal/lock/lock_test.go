@@ -39,8 +39,8 @@ func TestRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lines := got.Lines("b.example.com"); len(lines) != 1 || lines[0] != "b.example.com ssh-ed25519 AAAA" {
-		t.Errorf("lines = %v", lines)
+	if ks := got.KnownHosts["b.example.com"]; len(ks) != 1 || ks[0] != l.KnownHosts["b.example.com"][0] {
+		t.Errorf("keys = %v", ks)
 	}
 }
 

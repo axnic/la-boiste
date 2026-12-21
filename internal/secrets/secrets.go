@@ -8,7 +8,8 @@ package secrets
 
 import (
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 
 	ms "github.com/superradcompany/microsandbox/sdk/go"
 
@@ -20,13 +21,8 @@ import (
 // The placeholder is "LB_PH_<NAME>": the default one holds a "$", and a client
 // that encodes it as %24 breaks the substitution (experiment 05).
 func Entries(m map[string]config.Secret, run config.Runner) ([]ms.SecretEntry, error) {
-	names := make([]string, 0, len(m))
-	for n := range m {
-		names = append(names, n)
-	}
-	sort.Strings(names)
 	var out []ms.SecretEntry
-	for _, n := range names {
+	for _, n := range slices.Sorted(maps.Keys(m)) {
 		s := m[n]
 		v, err := s.From.Read(run)
 		if err != nil {

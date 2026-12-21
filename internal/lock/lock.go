@@ -62,15 +62,6 @@ func (l *Lock) Save(path string) error {
 	return os.WriteFile(path, append(b, '\n'), 0o644)
 }
 
-// Lines returns the known_hosts lines of a domain.
-func (l *Lock) Lines(domain string) []string {
-	var out []string
-	for _, k := range l.KnownHosts[domain] {
-		out = append(out, domain+" "+k.Type+" "+k.Key)
-	}
-	return out
-}
-
 // Key returns the key that the image records for a domain, as "type key":
 // the ed25519 key, or else the first one.
 func (l *Lock) Key(domain string) (string, bool) {

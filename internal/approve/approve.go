@@ -8,9 +8,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 
@@ -42,11 +43,8 @@ func Load(d state.Dir) (map[string]bool, error) {
 }
 
 func save(d state.Dir, set map[string]bool) error {
-	list := make([]string, 0, len(set))
-	for c := range set {
-		list = append(list, c)
-	}
-	sort.Strings(list)
+	list := slices.AppendSeq([]string{}, maps.Keys(set)) // never nil: an empty set is "[]"
+	slices.Sort(list)
 	b, _ := json.MarshalIndent(list, "", "  ")
 	return d.WriteFile(File, b)
 }
@@ -110,17 +108,12 @@ func Runner(d state.Dir) config.Runner {
 		if !set[cmd] {
 			return "", fmt.Errorf("command not approved: %s", cmd)
 		}
-		out, err := runShell(cmd)
+		b, err := exec.Command("/bin/sh", "-c", cmd).Output()
+		out := strings.TrimRight(string(b), "\r\n")
 		if err != nil {
 			err = fmt.Errorf("command %q failed: %w", cmd, err) // never the output
 		}
 		done[cmd] = res{out, err}
 		return out, err
 	}
-}
-
-// runShell runs a command in /bin/sh on the Host.
-func runShell(cmd string) (string, error) {
-	out, err := exec.Command("/bin/sh", "-c", cmd).Output()
-	return strings.TrimRight(string(out), "\r\n"), err
 }
