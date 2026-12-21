@@ -1,0 +1,187 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/spf13/pflag"
+
+	"la-boiste/internal/ui"
+)
+
+// The commands, aliases, flags and positional arguments of the hand-written
+// parser that cobra replaced (commands, subs and the parseFlags calls), frozen.
+func TestCommandTree(t *testing.T) {
+	type fl struct {
+		name, short, def string
+		enum             []string // a choice: its values
+	}
+	format := func(vs ...string) fl { return fl{"format", "", "human", vs} }
+	name := 1 // [NAME]
+	for _, c := range []struct {
+		path    string
+		aliases []string
+		maxArgs int // -1: any number
+		flags   []fl
+	}{
+		{"", nil, -1, []fl{{"config", "c", "", nil}, {"color", "", "auto", []string{"auto", "always", "never"}}}},
+		{"start", nil, name, nil},
+		{"stop", nil, name, nil},
+		{"rebuild", nil, name, nil},
+		{"build", nil, name, []fl{{"all", "", "false", nil}}},
+		{"remove", []string{"rm"}, name, nil},
+		{"list", []string{"ls"}, 0, []fl{format("human", "json"), {"q", "q", "false", nil}}},
+		{"status", nil, name, []fl{format("human", "json")}},
+		{"plan", nil, name, []fl{format("human", "mermaid", "svg"), {"dark", "", "false", nil}, {"light", "", "false", nil}, {"all", "", "false", nil}}},
+		{"check", nil, 0, nil},
+		{"logs", nil, -1, nil},
+		{"ssh", nil, -1, nil},
+		{"lock", nil, 0, []fl{{"update", "", "false", nil}}},
+		{"volume", []string{"vol"}, -1, nil},
+		{"volume ls", []string{"list"}, 0, []fl{format("human", "json"), {"q", "q", "false", nil}}},
+		{"volume rm", []string{"remove"}, -1, []fl{{"y", "y", "false", nil}}},
+		{"volume prune", nil, -1, []fl{{"y", "y", "false", nil}}},
+		{"image", nil, -1, nil},
+		{"image ls", []string{"list"}, 0, []fl{format("human", "json"), {"q", "q", "false", nil}}},
+		{"image rm", []string{"remove"}, -1, nil},
+		{"image prune", nil, -1, nil},
+		{"connect", nil, -1, nil},
+		{"daemon", nil, -1, nil},
+	} {
+		root := newRoot(new(string), &choice{name: "color", v: "auto", allowed: []string{"auto", "always", "never"}}, nil)
+		cmd, rest, err := root.Find(strings.Fields(c.path))
+		if err != nil || len(rest) != 0 || cmd.CommandPath() != strings.TrimSpace("la-boiste "+c.path) {
+			t.Errorf("%q: found %q, rest %q, %v", c.path, cmd.CommandPath(), rest, err)
+			continue
+		}
+		if !slices.Equal(cmd.Aliases, c.aliases) {
+			t.Errorf("%q: aliases %q, want %q", c.path, cmd.Aliases, c.aliases)
+		}
+		var got []string
+		cmd.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) { got = append(got, f.Name) })
+		if c.path == "" {
+			root.PersistentFlags().VisitAll(func(f *pflag.Flag) { got = append(got, f.Name) })
+		}
+		got = slices.DeleteFunc(got, func(n string) bool { return n == "help" })
+		if len(got) != len(c.flags) {
+			t.Errorf("%q: flags %q, want %d", c.path, got, len(c.flags))
+		}
+		for _, w := range c.flags {
+			f := cmd.Flag(w.name)
+			if f == nil {
+				t.Errorf("%q: no --%s", c.path, w.name)
+				continue
+			}
+			if f.Shorthand != w.short || f.DefValue != w.def {
+				t.Errorf("%q --%s: short %q default %q, want %q %q", c.path, w.name, f.Shorthand, f.DefValue, w.short, w.def)
+			}
+			if ch, ok := f.Value.(*choice); ok != (w.enum != nil) || ok && !slices.Equal(ch.allowed, w.enum) {
+				t.Errorf("%q --%s: values %v, want %v", c.path, w.name, f.Value, w.enum)
+			}
+		}
+		if c.maxArgs >= 0 && !cmd.DisableFlagParsing {
+			if err := cmd.Args(cmd, make([]string, c.maxArgs)); err != nil {
+				t.Errorf("%q: %d arguments refused: %v", c.path, c.maxArgs, err)
+			}
+			if err := cmd.Args(cmd, make([]string, c.maxArgs+1)); err == nil {
+				t.Errorf("%q: %d arguments accepted", c.path, c.maxArgs+1)
+			}
+		}
+	}
+}
+
+// runIn runs the command line in an empty folder, with no environment on the Host.
+func runIn(t *testing.T, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	var out, errOut bytes.Buffer
+	code = run(args, &out, &errOut)
+	return code, out.String(), errOut.String()
+}
+
+// Each kind of error has its exit code, and the errors of the command line have
+// the layout of clap: error, tip, usage.
+func TestExitCodes(t *testing.T) {
+	u := ui.New(new(bytes.Buffer), new(bytes.Buffer), "never")
+	for _, c := range []struct {
+		err  error
+		code int
+	}{
+		{cliError("x", "", ""), 1},
+		{usageErr("la-boiste", "x", "", ""), 2},
+		{badUsage("x"), 2},
+		{silent(), 1},
+		{&needsUser{cmd: "start"}, 3},
+		{errors.New("x"), 1},
+	} {
+		if got := report(u, c.err); got != c.code {
+			t.Errorf("%T: exit code %d, want %d", c.err, got, c.code)
+		}
+	}
+
+	for _, c := range []struct {
+		args  []string
+		code  int
+		wants []string
+	}{
+		{nil, 2, []string{"Usage:"}},
+		{[]string{"satus"}, 2, []string{"error: unrecognized subcommand 'satus'", "tip: a similar subcommand exists: 'status'", "Usage: la-boiste [OPTIONS] <COMMAND>"}},
+		{[]string{"plan", "--bogus"}, 2, []string{"error: unexpected argument '--bogus' found", "Usage: la-boiste plan [NAME] [OPTIONS]", "For more information, try '--help'."}},
+		{[]string{"list", "--formt", "json"}, 2, []string{"tip: a similar argument exists: '--format'"}},
+		{[]string{"list", "--format", "jsn"}, 2, []string{"error: invalid value 'jsn' for '--format <FORMAT>'", "[possible values: human, json]", "tip: a similar value exists: 'json'"}},
+		{[]string{"--color", "bogus", "list"}, 2, []string{"error: invalid value for '--color <WHEN>'"}},
+		{[]string{"list", "--format"}, 2, []string{"error: flag needs an argument: -format"}},
+		{[]string{"check", "extra"}, 2, []string{"error: unexpected argument 'extra' found", "Usage: la-boiste check"}},
+		{[]string{"volume"}, 2, []string{"error: a subcommand is required: ls, rm or prune"}},
+		{[]string{"volume", "lss"}, 2, []string{"tip: a similar subcommand exists: 'ls'"}},
+		{[]string{"plan", "x", "-c", "f.cue"}, 2, []string{"error: a name and --config together: give one"}},
+		{[]string{"status"}, 1, []string{"error: no Boistefile or Boistefile.cue in this folder", "tip: go to the folder"}},
+		{[]string{"stop", "nosuch"}, 1, []string{"error: no environment named 'nosuch'"}},
+	} {
+		code, out, errOut := runIn(t, c.args...)
+		if code != c.code {
+			t.Errorf("%q: exit code %d, want %d\n%s", c.args, code, c.code, errOut)
+		}
+		if out != "" {
+			t.Errorf("%q: stdout %q", c.args, out)
+		}
+		for _, w := range c.wants {
+			if !strings.Contains(errOut, w) {
+				t.Errorf("%q: missing %q in\n%s", c.args, w, errOut)
+			}
+		}
+	}
+	// --help writes on the standard output, for every command.
+	for _, args := range [][]string{{"--help"}, {"help"}, {"plan", "-h"}, {"volume", "rm", "--help"}, {"ssh", "x", "--", "--help"}, {"logs", "-h"}} {
+		if code, out, errOut := runIn(t, args...); code != 0 || !strings.Contains(out, "Usage:") || errOut != "" {
+			t.Errorf("%q: exit code %d, stdout %q, stderr %q", args, code, out, errOut)
+		}
+	}
+}
+
+// --allow-<id> is taken by start, build and rebuild only; the other commands
+// refuse it as any unknown flag.
+func TestAllowFlags(t *testing.T) {
+	for _, cmd := range []string{"start", "build", "rebuild"} {
+		allowed = map[string]bool{}
+		code, _, errOut := runIn(t, cmd, "--allow-0123456789abcdef", "-allow-fedcba9876543210")
+		if code != 1 || !strings.Contains(errOut, "no Boistefile") {
+			t.Errorf("%s: exit code %d: the flags must pass, and the Boistefile be missing:\n%s", cmd, code, errOut)
+		}
+		if !allowed["0123456789abcdef"] || !allowed["fedcba9876543210"] || len(allowed) != 2 {
+			t.Errorf("%s: allowed = %v", cmd, allowed)
+		}
+		if code, _, errOut := runIn(t, cmd, "--allow-yes"); code != 2 || !strings.Contains(errOut, "'--allow-yes'") {
+			t.Errorf("%s --allow-yes: exit code %d\n%s", cmd, code, errOut)
+		}
+	}
+	allowed = map[string]bool{}
+	if code, _, _ := runIn(t, "plan", "--allow-0123456789abcdef"); code != 2 || len(allowed) != 0 {
+		t.Errorf("plan --allow-<id>: exit code %d, allowed %v", code, allowed)
+	}
+}
