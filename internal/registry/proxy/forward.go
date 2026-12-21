@@ -1,7 +1,6 @@
 package proxy
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -123,20 +122,14 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, host string, rt 
 		}
 		out.Set("Location", loc)
 		w.WriteHeader(res.StatusCode)
-		p.seen(r, host, res.StatusCode, out, nil)
+		p.seen(r, host, res.StatusCode)
 		return
 	}
 	w.WriteHeader(res.StatusCode)
-	var sent bytes.Buffer
 	if r.Method != http.MethodHead {
-		src := io.Reader(res.Body)
-		if p.observe != nil {
-			// ponytail: tests only, the whole body stays in memory.
-			src = io.TeeReader(src, &sent)
-		}
-		io.Copy(w, src) //nolint:errcheck // the VM sees a short body
+		io.Copy(w, res.Body) //nolint:errcheck // the VM sees a short body
 	}
-	p.seen(r, host, res.StatusCode, out, sent.Bytes())
+	p.seen(r, host, res.StatusCode)
 }
 
 // fail answers with a registry-style error.
@@ -148,15 +141,13 @@ func (p *Proxy) fail(w http.ResponseWriter, r *http.Request, host string, status
 	if r.Method != http.MethodHead {
 		w.Write(b) //nolint:errcheck
 	}
-	p.seen(r, host, status, w.Header(), b)
+	p.seen(r, host, status)
 }
 
-func (p *Proxy) seen(r *http.Request, host string, status int, h http.Header, body []byte) {
+// seen logs a request that was served.
+func (p *Proxy) seen(r *http.Request, host string, status int) {
 	if status < 300 {
 		p.log.Info("ok", "method", r.Method, "host", host, "path", r.URL.EscapedPath(), "status", status)
-	}
-	if p.observe != nil {
-		p.observe(Exchange{Method: r.Method, Host: host, Path: r.URL.EscapedPath(), Status: status, Header: h.Clone(), Body: body})
 	}
 }
 

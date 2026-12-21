@@ -43,31 +43,16 @@ type Registry struct {
 	Push     []string               // repository globs; empty: no push
 }
 
-// Exchange is one response of the proxy to the VM, for the tests.
-type Exchange struct {
-	Method, Host, Path string
-	Status             int
-	Header             http.Header
-	Body               []byte // what the VM got
-}
-
 // Config describes one proxy.
 type Config struct {
 	Registries []Registry
-	Addr       string         // default 127.0.0.1:0
-	Logger     *slog.Logger   // default: slog.Default()
-	OnResponse func(Exchange) // optional
-	// Anonymous is the transport of the unconfigured registries; nil: the
-	// public-only dialer. Tests only. Redirects and token servers of every
-	// registry always use the public-only dialer.
-	Anonymous http.RoundTripper
+	Addr       string       // default 127.0.0.1:0
+	Logger     *slog.Logger // default: slog.Default()
 	// Listener, when set, replaces Addr (the daemon of 04 gives a Unix socket).
 	Listener net.Listener
 	// StateDir, when set, keeps the CA and the token in files (mode 0600), so
 	// that a restarted proxy keeps what the VM already has.
 	StateDir string
-	// NoToken accepts every client: the socket identifies the VM (T3).
-	NoToken bool
 	// Pull are the unconfigured registries (folded host[:port]) that the VM
 	// may pull from anonymously. nil: any public registry (the default, as
 	// experiment 03). Not nil (opt-in): a CONNECT to any other host is
@@ -76,8 +61,8 @@ type Config struct {
 }
 
 // Timeouts of the two servers. No read or write timeout: a blob stream can
-// last long. Variables for the tests.
-var (
+// last long.
+const (
 	headerTimeout = 30 * time.Second // also bounds the TLS handshake of a tunnel
 	idleTimeout   = 2 * time.Minute  // between two requests on one connection
 )
@@ -86,37 +71,43 @@ const maxHeaderBytes = 64 << 10
 
 // Proxy is a running proxy.
 type Proxy struct {
-	ln       net.Listener
-	token    Secret
-	noToken  bool
-	ca       *ca
-	log      *slog.Logger
-	observe  func(Exchange)
-	anonRT   http.RoundTripper
-	otherRT  http.RoundTripper // every host that is not a registry itself
-	outer    *http.Server
-	inner    *http.Server
-	conns    *chanListener
-	push     map[string][]string // host -> globs, configured registries only
-	pull     map[string]bool     // anonymous registries; nil: any host
-	mu       sync.Mutex
-	ups      map[string]*upstream // configured registries
-	anon     map[string]*upstream // unconfigured registries, made on demand, at most maxAnonymous
-	sessions map[string]session   // upload id -> session, at most maxSessions
+	ln                         net.Listener
+	token                      Secret
+	ca                         *ca
+	log                        *slog.Logger
+	anonRT                     http.RoundTripper // unconfigured registries (the public-only dialer)
+	headerTimeout, idleTimeout time.Duration
+	otherRT                    http.RoundTripper // every host that is not a registry itself
+	outer                      *http.Server
+	inner                      *http.Server
+	conns                      *chanListener
+	push                       map[string][]string // host -> globs, configured registries only
+	pull                       map[string]bool     // anonymous registries; nil: any host
+	mu                         sync.Mutex
+	ups                        map[string]*upstream // configured registries
+	anon                       map[string]*upstream // unconfigured registries, made on demand, at most maxAnonymous
+	sessions                   map[string]session   // upload id -> session, at most maxSessions
 }
 
 // Start listens and serves.
-func Start(c Config) (*Proxy, error) {
+func Start(c Config) (*Proxy, error) { return start(c) }
+
+// option changes a proxy before it serves. Tests only: they reach what
+// production never changes.
+type option func(*Proxy)
+
+func start(c Config, opts ...option) (*Proxy, error) {
 	if c.Addr == "" {
 		c.Addr = "127.0.0.1:0"
 	}
 	if c.Logger == nil {
 		c.Logger = slog.Default()
 	}
-	p := &Proxy{log: c.Logger, observe: c.OnResponse, anonRT: c.Anonymous, otherRT: publicOnly(),
+	p := &Proxy{log: c.Logger, otherRT: publicOnly(), headerTimeout: headerTimeout, idleTimeout: idleTimeout,
 		push: map[string][]string{}, ups: map[string]*upstream{}, anon: map[string]*upstream{}, sessions: map[string]session{}}
-	if p.anonRT == nil {
-		p.anonRT = p.otherRT
+	p.anonRT = p.otherRT
+	for _, o := range opts {
+		o(p)
 	}
 	if c.Pull != nil {
 		p.pull = map[string]bool{}
@@ -147,7 +138,6 @@ func Start(c Config) (*Proxy, error) {
 	if p.token, err = loadOrNewToken(c.StateDir); err != nil {
 		return nil, err
 	}
-	p.noToken = c.NoToken
 	if p.ln = c.Listener; p.ln == nil {
 		if p.ln, err = net.Listen("tcp", c.Addr); err != nil {
 			return nil, err
@@ -155,12 +145,12 @@ func Start(c Config) (*Proxy, error) {
 	}
 	p.conns = newChanListener(p.ln.Addr())
 	p.inner = &http.Server{Handler: http.HandlerFunc(p.serveAPI),
-		ReadHeaderTimeout: headerTimeout, IdleTimeout: idleTimeout, MaxHeaderBytes: maxHeaderBytes,
+		ReadHeaderTimeout: p.headerTimeout, IdleTimeout: p.idleTimeout, MaxHeaderBytes: maxHeaderBytes,
 		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
 			return context.WithValue(ctx, hostKey{}, c.(*hostConn).host)
 		}, ErrorLog: log.New(io.Discard, "", 0)}
 	p.outer = &http.Server{Handler: http.HandlerFunc(p.serveProxy),
-		ReadHeaderTimeout: headerTimeout, IdleTimeout: idleTimeout, MaxHeaderBytes: maxHeaderBytes,
+		ReadHeaderTimeout: p.headerTimeout, IdleTimeout: p.idleTimeout, MaxHeaderBytes: maxHeaderBytes,
 		ErrorLog: log.New(io.Discard, "", 0)}
 	go p.inner.Serve(p.conns) //nolint:errcheck // ends at Close
 	go p.outer.Serve(p.ln)    //nolint:errcheck // ends at Close
@@ -221,7 +211,7 @@ func (p *Proxy) serveAPI(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
 			io.WriteString(w, "{}") //nolint:errcheck
 		}
-		p.seen(r, host, http.StatusOK, w.Header(), nil)
+		p.seen(r, host, http.StatusOK)
 		return
 	}
 	rt, err := parse(r.Method, esc)

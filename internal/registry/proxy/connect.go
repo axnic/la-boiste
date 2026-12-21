@@ -14,9 +14,6 @@ import (
 // --- The proxy side: CONNECT only ---
 
 func (p *Proxy) authorized(r *http.Request) bool {
-	if p.noToken {
-		return true
-	}
 	v, ok := strings.CutPrefix(r.Header.Get("Proxy-Authorization"), "Basic ")
 	if !ok {
 		return false
@@ -84,7 +81,7 @@ func (p *Proxy) serveProxy(w http.ResponseWriter, r *http.Request) {
 func (p *Proxy) plain(w http.ResponseWriter, r *http.Request, status int, msg string) {
 	p.log.Warn("refuse proxy", "method", r.Method, "target", r.Host, "status", status, "reason", msg)
 	http.Error(w, msg, status)
-	p.seen(r, r.Host, status, w.Header(), []byte(msg))
+	p.seen(r, r.Host, status)
 }
 
 // --- Plumbing: the tunnels become connections of the inner server ---

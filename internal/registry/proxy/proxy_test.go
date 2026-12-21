@@ -44,11 +44,10 @@ func setup(t *testing.T) *env {
 	e := &env{priv: fakeup.NewBearer("ci", "pw-lbunit"), anon: fakeup.New("", "")}
 	t.Cleanup(e.priv.Close)
 	t.Cleanup(e.anon.Close)
-	p, err := Start(Config{
+	p, err := start(Config{
 		Registries: []Registry{{Host: "registry.example.com", URL: e.priv.URL(), Username: "ci", Password: "pw-lbunit", Push: []string{"team/*", "x/sticky"}}},
-		Anonymous:  rewrite{e.anon.Host()},
 		Logger:     quiet,
-	})
+	}, func(p *Proxy) { p.anonRT = rewrite{e.anon.Host()} })
 	if err != nil {
 		t.Fatal(err)
 	}

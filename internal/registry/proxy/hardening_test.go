@@ -179,10 +179,9 @@ func TestCachesCapped(t *testing.T) {
 // A connection without the token is closed when it stays idle, before and
 // after a request.
 func TestIdleConnectionsClosed(t *testing.T) {
-	oldH, oldI := headerTimeout, idleTimeout
-	headerTimeout, idleTimeout = 300*time.Millisecond, 300*time.Millisecond
-	defer func() { headerTimeout, idleTimeout = oldH, oldI }()
-	p, err := Start(Config{Logger: quiet})
+	p, err := start(Config{Logger: quiet}, func(p *Proxy) {
+		p.headerTimeout, p.idleTimeout = 300*time.Millisecond, 300*time.Millisecond
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
