@@ -13,11 +13,11 @@ This guide shows how to connect an ADE, for example Orca, to the sandbox of an e
 
 - The environment runs. See [How to start and stop a sandbox](how-to-start-and-stop-a-sandbox.md).
 - The ADE can connect to a remote machine over SSH, and it can use an SSH configuration file.
-- The sandbox has enough memory for the server of the ADE. The Orca server does not start with the default memory of msb. The default of la boiste, 3G, is enough. The values are in the [Sandbox reference](reference.md#resources).
+- The sandbox has enough memory for the server of the ADE. The Orca server does not start with the default memory of msb. The tests used 3G and 4G, and the Orca server started. With 4G, the sandbox used 604 MB with 2 agents and the Orca server. The default of la boiste, 2G, is not tested with the Orca server. If the server stops with an out-of-memory error, set the memory to 3G. The values are in the [Sandbox reference](reference.md#resources).
 
 ## Find the SSH target
 
-The CLI writes an `ssh_config` file in the [state directory](../glossary.md#state-directory) of the environment. This file holds the host name of the sandbox, the user `agent` and the `ProxyCommand`. The `ProxyCommand` runs `la-boiste connect`, which opens the msb SSH stream into the sandbox. The CLI does not edit `~/.ssh`.
+The CLI writes an `ssh_config` file in the [state directory](../glossary.md#state-directory) of the environment. This file holds the host name of the sandbox, the user `agent` and the `ProxyCommand`. The `ProxyCommand` runs `la-boiste -c <file> connect` with the absolute path of the configuration file, so it works from any folder. `connect` opens the msb SSH stream into the sandbox. The CLI does not edit `~/.ssh`.
 
 1. Find the state directory. Its location is in the [Daemon reference](../daemon/reference.md#state-directory).
 2. Read the host name in the `ssh_config` file.
@@ -46,12 +46,14 @@ If the Daemon is dead, `la-boiste connect` starts it again before it opens the s
 
 Orca is the example ADE. It copies its Linux server into the remote machine, starts it, and reaches it through an SSH port forward.
 
-1. Declare a volume for the data of the Orca server and a volume for the worktrees. A rebuild then keeps them. See [Sandbox reference](reference.md#storage).
-2. In Orca, add a remote machine with the `ssh_config` of the state directory and the host name.
-3. Connect. Orca deploys its server in the sandbox and opens the port forward.
-4. Create the worktrees and the agent sessions in Orca.
+1. Declare a volume for the data of the Orca server and a volume for the worktrees. Orca puts its worktrees in `~/orca/workspaces`, so mount a volume on `/home/agent/orca`. A rebuild then keeps them. See [Sandbox reference](reference.md#storage).
+2. In the Orca application, open Settings, then Hosts, and add an SSH remote machine. Use the environment name as the host name, the file `<state directory>/ssh_config` as the SSH config file (not `~/.ssh/config`), and `agent` as the user.
+3. Connect. Orca deploys its server in the sandbox and opens the port forward. The install needs no `allowOutbound` entry: Orca copies the server over `scp`.
+4. Add a repository under `/home/agent/work`, then create the worktrees and the agent sessions in Orca.
 
-The tests did not use the Orca desktop application. They did the same SSH steps with the Orca server and the `orca` CLI. How the Orca application reads an SSH configuration file was not tested.
+No `orca` CLI command adds an SSH target. The tests started the real Orca server over `ssh -F <state directory>/ssh_config` and drove it with the real `orca` CLI as a stand-in. Not tested: adding the host in the Orca application itself, so the steps in the interface come from the Orca settings, not from a run.
+
+The Orca server in the sandbox ignores `TERM`. `la-boiste stop` waits the 30 s grace, then kills it. A stop takes about 34 s.
 
 ## Open a shell without the ADE
 

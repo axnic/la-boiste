@@ -15,7 +15,7 @@ This document lists what the CLI uses on the Host and what it writes there. It i
 |---|---|---|
 | `msb` (microsandbox) 0.8.5 | Makes the MicroVMs. It also opens the SSH stream to the sandbox. The CLI must find `msb` in `PATH`. | Yes |
 | SSH client | The ADE and `la-boiste ssh` use it. | Yes |
-| Host SSH agent | Holds the private keys. The SSH agent filter asks it for signatures. | If the configuration declares SSH keys |
+| Host SSH agent | Holds the private keys. The SSH agent filter asks it for signatures. | If the configuration declares a signing key (`git.sign`) |
 | `/bin/sh` and the commands of the configuration, for example `gh` or `fnox` | Give a value. See [Value sources](#value-sources). | If a value uses a `command` source |
 
 The CLI does not need a container engine on the Host. The Host needs no root access and no system service.
@@ -24,25 +24,25 @@ Version limits: the experiments used msb 0.8.5 only. They ran on one Mac with Ap
 
 ## Files that the CLI writes
 
-The CLI writes the state of an environment in its [state directory](../glossary.md#state-directory). The directory is private to the user. Outside it, the CLI writes only these files:
+The CLI writes the state of an environment in its [state directory](../glossary.md#state-directory). The directory is private to the user. Outside it, the CLI writes only these files (it never writes the configuration):
 
 | File | Written by | Role |
 |---|---|---|
-| The configuration, `./la-boiste.cue` by default | `init` | A small first configuration. `init` never overwrites a file. |
-| `la-boiste.lock`, next to the configuration | `start`, `lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints. The user commits it. |
+| `Boistefile.lock`, next to the configuration | `start`, `lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints. The user commits it. |
 | One entry in the `authorized_keys` file of msb | `start` | The login key. See [ADE login key](#ade-login-key). |
 
 The state directory holds these files:
 
 | Content | Role |
 |---|---|
-| `ssh_config` | The SSH configuration of the sandbox. It sets the `ProxyCommand` to `la-boiste connect`, and it names the login key. The ADE uses it. |
+| `ssh_config` | The SSH configuration of the sandbox. It sets the `ProxyCommand` to `la-boiste -c <file> connect`, with the absolute path of the configuration file, so it works from any folder. It names the login key. The ADE uses it. |
 | Login key | The private key that the SSH client uses to log in to the sandbox. One key for each environment. See [ADE login key](#ade-login-key). |
 | `known_hosts` | The host keys of the sandbox. The Daemon manages it. See [Daemon reference](../daemon/reference.md#state-directory). |
-| Lock files | Show that the Daemon is alive. They hold the process number for information only. |
+| Lock file | `daemon.lock`. Shows that the Daemon is alive. It holds the process number for information only. |
 | Ready marker | The Daemon writes it when the sandbox and the services are up. `start` waits for it. |
 | Frozen copy | The resolved configuration of the last `start`, with no secret value. The Daemon reads this copy only. `connect` compares its hash with the hash of the file. |
-| Approved commands | The exact command strings that the user approved. Never next to the configuration. |
+| Approved commands | `approved.json`: the exact command strings that the user approved. Never next to the configuration. |
+| `config_file` | The path of the configuration file of the last `start`. `list` reads it. |
 | Sockets | The Host sockets that the Daemon serves. They are private to the user. |
 | CA and token of the registry proxy | Kept in files that only the user can read. |
 | Daemon log | Output of the Daemon. `logs` shows it. |
@@ -62,7 +62,7 @@ msb keeps its own state on the Host, in `~/.microsandbox`. This state holds the 
 - msb keeps the snapshots, and a builder disk of 16 GiB. The builder disk is a sparse file and does not shrink.
 - The SSH access of msb uses the file `~/.microsandbox/ssh/authorized_keys`. The CLI adds one entry for each environment, and removes it with `remove`. See [ADE login key](#ade-login-key).
 - msb binds the SSH port of a sandbox on `127.0.0.1` of the Host. Any local process can reach this port. The authentication is by key.
-- `la-boiste remove` does not clean this state, except the login key entry. A full cleanup of the Host also needs msb. The product defines no purge command yet.
+- `la-boiste remove` does not clean this state, except the login key entry. To see and remove the volumes and the images that la-boiste created there, use `la-boiste volume ls|rm|prune` and `la-boiste image ls|rm|prune` (see [CLI commands](commands.md#volume)). A full cleanup of the Host also needs msb. The product defines no purge command yet.
 
 ## ADE login key
 
@@ -94,19 +94,20 @@ A value from the Host always uses `from`, with one source. The configuration nam
 | Source | How the CLI reads it | Renewal |
 |---|---|---|
 | `env` | A variable of the Host, read when the Daemon starts. | None. The value is gone after a reboot of the Host. |
-| `command` | The output of a string that `/bin/sh -c` runs on the Mac, in the folder of the configuration (proposal). The user approves each new or changed command. | The registry proxy runs the command again after a 401 answer. It runs it at most once each second. |
+| `command` | The output of a string that `/bin/sh -c` runs on the Mac. The user approves each new or changed command. See [When a command runs](commands.md#when-a-command-runs). | The registry proxy runs the command again after a 401 answer. It runs it at most once each second. |
 | `file` | The content of a file of the Host. | Not defined. |
 
 Notes:
 
 - The CLI removes the last newline of a file or of a command output.
 - The CLI runs identical command strings once and gives the output to each place that uses it.
-- The Daemon runs only the approved commands. See [CLI commands](commands.md#approval-of-commands).
+- The Daemon runs only the approved commands. See [Validation of changes](commands.md#validation-of-changes).
 - A source that gives no value: for a registry, the Daemon skips the registry and writes a warning. For all other values, `start` fails and names the source (proposal).
 - The registry proxy never prints the output of a failed command in an error or in the log. It logs the exit code.
 - A value of the environment is never read again. Only a 401 answer starts a renewal.
 - The image build supports the `env` source only.
-- The tests of the command source used test scripts. The real tools `gh`, `gcloud` and `fnox` were not tested.
+- The tests of the command source used test scripts and a fake `fnox`. The real tools `gh`, `gcloud` and `fnox` were not tested.
+- The approved commands run once for each process. The CLI and the Daemon are two processes, so each can run the same command once.
 - The `command` of an MCP server is a different field. The CLI splits it into arguments, with quotes and no shell. No variable expands.
 
 For the secrets that msb replaces in the sandbox, see [Secrets reference](../sandbox/secrets.md).
@@ -118,9 +119,10 @@ For the secrets that msb replaces in the sandbox, see [Secrets reference](../san
 | 0 | Success. |
 | 1 | The command failed. The error is on `stderr`. |
 | 2 | Usage error. |
+| 3 | Validation needed, and no terminal. The command printed the IDs to validate (`--allow-<id>`) and did nothing. See [CLI commands](commands.md#with-no-terminal). |
 
-- `ssh -- <cmd>` returns the exit code of the remote command (proposal).
-- A warning does not change the exit code (proposal).
+- `ssh -- <cmd>` returns the exit code of the remote command.
+- A warning does not change the exit code.
 - `stop` returns 1 when it reports a failed stop.
 - An exit code for each failure type (for example "Daemon not ready") is not in the design.
 

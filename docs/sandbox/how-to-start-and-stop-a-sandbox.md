@@ -12,7 +12,7 @@ This guide shows how to start the sandbox of an environment, check its state, an
 ## Before you start
 
 - You have an environment with a configuration. If not, follow [Your first sandbox with Claude Code](../getting-started.md).
-- You run the commands on the Host, in the folder of the environment. The CLI reads `./la-boiste.cue`. For a configuration in another place, add `-c <file>` to each command.
+- You run the commands on the Host, in the folder of the environment. The CLI finds the configuration in this folder. For a configuration in another place, add `-c <file>` to each command. See [Global option](../cli/commands.md#global-options).
 
 ## Start the sandbox
 
@@ -36,13 +36,17 @@ This guide shows how to start the sandbox of an environment, check its state, an
    la-boiste start
    ```
 
-   If the configuration holds a new or changed `from: command:` value, `start` shows it and asks you to approve it. Read the command before you approve it. If you refuse, `start` stops and runs nothing. With no terminal, add `--trust-commands`, only for a file that you trust.
+   `start` asks you to validate what changes: a new or changed `from: command:` value, an image to build and a change of the plan. Read each one before you answer `y`. Any other answer cancels, and nothing is started. With no terminal, `start` prints one ID for each thing and exits with code 3: run the `la-boiste start --allow-<id> ...` line that it prints. There is no flag that validates everything. See [Validation of changes](../cli/commands.md#validation-of-changes).
 
-The CLI builds a missing image, creates the sandbox and starts the Daemon. The first build takes the most time. `start` does not rebuild an image that changed. It reports a stale image or a stale sandbox: run `la-boiste rebuild` to apply the change. If the environment runs already, `start` does nothing more.
+After your validation, the CLI builds a missing image. It creates the sandbox and starts the Daemon. The first build takes the most time. `start` also follows a changed configuration: it rebuilds an image whose inputs changed, and it recreates a sandbox whose resources, network, mounts or environment variables changed. The declared volumes stay, and a file outside a volume is lost in a recreated sandbox. If the environment runs and nothing changed, `start` prints `Running already` and does nothing more. See [CLI commands](../cli/commands.md#change-of-the-configuration).
+
+## Work from another folder
+
+`start`, `stop`, `remove`, `status`, `build`, `rebuild`, `plan`, `logs` and `ssh` take the name of the environment, for example `la-boiste stop quickstart`. Run `la-boiste list` to find the names. See [Environment name](../cli/commands.md#environment-name).
 
 ## Check the state
 
-- To see the state of one environment, run `la-boiste status`. It shows the Daemon, the sandbox, each MCP server and each stale item.
+- To see the state of one environment, run `la-boiste status`. It shows a verdict line, the Daemon, the sandbox, each image, each stale item and the next command to run.
 - To see all the environments of the Host, run `la-boiste list`.
 - To read the log of the environment, run `la-boiste logs`.
 
@@ -55,7 +59,7 @@ The CLI builds a missing image, creates the sandbox and starts the Daemon. The f
    la-boiste stop
    ```
 
-The stop can take up to 30 seconds. `stop` keeps the approval of the commands. The next `start` asks nothing for them. The Daemon stops the agent processes and the container engines before it stops the MicroVM. The sequence is in the [Daemon reference](../daemon/reference.md#stop-sequence).
+The stop can take up to 30 seconds. `stop` keeps the approval of the commands. The next `start` asks nothing for them. The Daemon stops the agent processes and the container engines before it stops the MicroVM. A process that ignores `TERM` is killed after 30 s: `stop` prints its name on `stderr` and still succeeds. The sequence is in the [Daemon reference](../daemon/reference.md#stop-sequence).
 
 Do not stop the MicroVM with `msb` or another tool. A stop without the sequence can corrupt the cache of the container engine.
 

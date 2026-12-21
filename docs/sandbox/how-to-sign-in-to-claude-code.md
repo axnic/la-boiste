@@ -19,7 +19,7 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
 
 ## Allow the Claude domains and keep the sign-in
 
-1. In `la-boiste.cue`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste`:
+1. In `Boistefile`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste`:
 
    ```cue
    import (
@@ -39,7 +39,7 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
    }
    ```
 
-   `boiste.outbounds.Anthropic` holds the three domains `api.anthropic.com`, `claude.ai` and `platform.claude.com`. `boiste.#ClaudeCode` mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. The [quickstart example](../../examples/quickstart/la-boiste.cue) holds these lines.
+   `boiste.outbounds.Anthropic` holds the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. `boiste.#ClaudeCode` mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. The [quickstart example](../../examples/quickstart/Boistefile.cue) holds these lines.
 
 2. Check the configuration:
 

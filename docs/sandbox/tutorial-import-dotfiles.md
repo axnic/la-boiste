@@ -58,11 +58,11 @@ Create the file `git/config` with your git name:
 
 Commit the two files and push them to the branch `main`.
 
-Notice that the file `mise.toml` is at the root of the repository. The managed image reads the `mise` configuration at the root only.
+Notice that the file `mise.toml` is at the root of the repository. The managed image reads the `mise` configuration at the root only: `config.toml` or `mise.toml`. The repository is cloned into `~/.config/mise`, so it brings the whole `mise` configuration. For this reason, `dotfiles` cannot go with `tools` or `aliases` in the same managed image: `check` gives a schema error. Put the tools and the aliases in the repository. `harness`, `shell`, `packages`, `containerEngine`, `knownHosts` and `git` stay usable.
 
 ## Step 2: give the repository to the managed image
 
-In `la-boiste.cue`, give the URL of your repository to the managed image, in `image.from.mise.dotfiles`. Keep the branch `main`:
+In `Boistefile`, give the URL of your repository to the managed image, in `image.from.mise.dotfiles`. Keep the branch `main`:
 
 ```cue
 sandbox: image: from: mise: {
@@ -72,6 +72,8 @@ sandbox: image: from: mise: {
 ```
 
 Replace `<you>` with your GitHub account. The other fields of the managed image stay as they are.
+
+Notes from the validation runs. The default `ref` is `main`: a repository whose branch is `master` fails until you set `ref`. An `https` URL gets `.git` appended. The image build runs `mise dotfiles apply`. A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone of the repository in `~/.config/mise`. This is rare. The dotfiles path is proven only with a throwaway local repository. A URL with `ssh://` or `git@` is not tested.
 
 Now run:
 
@@ -135,7 +137,7 @@ In the repository on the Host, add one more alias to the `[shell_alias]` section
 gs = "git status"
 ```
 
-Commit and push the change. A new commit on the branch does not change `la-boiste.cue`, so `la-boiste status` does not report a stale image. Run the rebuild yourself:
+Commit and push the change. A new commit on the branch does not change `Boistefile`, so `la-boiste status` does not report a stale image, and `la-boiste start` does not rebuild. Force the rebuild yourself:
 
 ```text
 la-boiste rebuild
@@ -147,13 +149,13 @@ Open a shell with `la-boiste ssh` and run `alias gs`. The output is `gs='git sta
 
 ## Step 6: change one value for this environment only
 
-Sometimes one environment needs a different value than the repository. In `la-boiste.cue`, give the variable `EDITOR` the value `nano` in the `env` of the sandbox:
+Sometimes one environment needs a different value than the repository. In `Boistefile`, give the variable `EDITOR` the value `nano` in the `env` of the sandbox:
 
 ```cue
 sandbox: env: EDITOR: "nano"
 ```
 
-Run `la-boiste rebuild`, then `la-boiste ssh`, then:
+Run `la-boiste start`. It creates a new sandbox, because the variables of the sandbox changed, and it does not rebuild the image. Then run `la-boiste ssh`, then:
 
 ```text
 echo $EDITOR

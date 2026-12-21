@@ -36,8 +36,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 - Cause: the Daemon did not make the sandbox ready before the time limit. The sandbox can be slow to boot, or a step of the set-up failed.
 - Action: run `la-boiste logs`. Look for the line "vm not ready". It gives the reason of the last failed step. The Daemon retries the set-up every second while the MicroVM runs. If the log shows the same error again and again, fix that error. If the reason is the container engine, check that the registry credentials are available. The Daemon waits up to 90 seconds for the engine. Then run `la-boiste start` again.
 
-> [!NOTE]
-> Which log `la-boiste logs` shows is not defined for the product. The experiments wrote the Daemon log in the state directory.
+`la-boiste logs` shows the log of the Daemon (`daemon.log` in the state directory). `-f` follows it.
 
 ## `start` says that another process holds the lock
 
@@ -54,15 +53,20 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 - Cause: the Daemon stopped while the environment runs.
 - Action: connect again. The `ProxyCommand` restarts the Daemon while the configuration file equals the frozen copy of the last `start`. If the file changed, the connection fails and the message tells you to run `start`. Run `la-boiste start`. To restart the Daemon at once, see [How to check and restart the Daemon](../daemon/how-to-operate.md). If the connection still fails, run `la-boiste logs`.
 
-## `start` fails with a new or changed command
+## `start` exits with code 3: validation needed
 
-- Cause: the configuration holds a `from: command:` value that you did not approve, and `start` has no terminal to ask.
-- Action: read the command. Run `la-boiste start` in a terminal and approve the command. In a script, add `--trust-commands` only for a file that you trust. See [CLI commands](commands.md#approval-of-commands).
+- Cause: something must be validated (a new or changed command, an image to build, a change of the plan) and there is no terminal to ask. The command printed `Validation needed (no terminal)` (or `ASK THE USER` for an AI agent), the changes and one ID for each thing. It did nothing. If a command was not validated, the builds are not listed yet: validate the commands, then run `start` again to get the build IDs (see [the two rounds](commands.md#two-rounds-when-a-command-feeds-an-image)).
+- Action: read the changes. Run the `la-boiste start --allow-<id> ...` line that the command printed, or run `la-boiste start` in a terminal. There is no `--yes`: each ID must be named. If you pass only some IDs, the command lists the remaining ones. See [Validation of changes](commands.md#validation-of-changes).
+
+## `start` refuses: the name belongs to another file
+
+- Cause: another configuration file already owns an environment with this `name`. The error names that file.
+- Action: run `la-boiste remove` with that file, or rename the environment in the new file. See [CLI commands](commands.md#start).
 
 ## `status` reports a stale image or a stale sandbox
 
-- Cause: an input of an image changed, or the network, the resources or the mounts changed. The CLI does not rebuild on its own.
-- Action: run `la-boiste rebuild`. Until then, the old rules stay. See [How to change an environment](how-to-change-an-environment.md).
+- Cause: an input of an image changed, or the network, the resources, the mounts or the file changed. `status` shows each stale item and its reason, for example `! Sandbox ... its configuration changed: start recreates it` or `! Config the file changed since the start`.
+- Action: run `la-boiste start`. It rebuilds the images or recreates the sandbox. Until then, the old rules stay. See [How to change an environment](how-to-change-an-environment.md).
 
 ## The sandbox restarts after `msb stop`
 
@@ -86,7 +90,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 
 ## The agent process stops with an out-of-memory error
 
-- Cause: the sandbox has too little memory. The default of la boiste is 3G. In a test, the default memory of msb, 480 MiB, was too small for the ADE server, which uses about 520 MB. A short spike killed it.
+- Cause: the sandbox has too little memory. The default of la boiste is 2G. The default of 2G is not tested with an ADE server. In a test, the default memory of msb, 480 MiB, was too small for the ADE server, which uses about 520 MB. A short spike killed it.
 - Action: raise `sandbox.resources.memory` in the configuration of the environment. Then run `la-boiste rebuild`. See [How to change an environment](how-to-change-an-environment.md).
 
 ## An ADE server does not start after a rebuild
@@ -97,7 +101,32 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 ## `stop` fails
 
 - Cause: a process did not stop, or an engine did not stop cleanly. The Daemon stops the MicroVM anyway. `stop` fails by design, so that you can see the problem.
-- Action: read the names of the processes in the output of `stop`. If the Daemon is dead, `stop` starts it first, then runs the same sequence. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). For the sequence, see [Daemon reference](../daemon/reference.md#stop-sequence).
+- Action: read the names of the processes in the output of `stop`. If the Daemon is dead, `stop` runs the same sequence itself. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). For the sequence, see [Daemon reference](../daemon/reference.md#stop-sequence).
+
+## `import "la-boiste.dev/boiste"` fails
+
+- Cause: a `cue.mod` folder above the folder of the configuration, for example `/tmp/cue.mod`, could break the import of the helpers.
+- Action: the CLI embeds the helpers and does not read a `cue.mod` above the configuration. Update the CLI. If the error stays, move the stray `cue.mod` away.
+
+## An MCP server shows no tool
+
+- Cause 1: the server is an HTTP server that listens on `127.0.0.1` in its MicroVM. The aggregator cannot reach it, and shows no tool and no error.
+- Action 1: make the server listen on `0.0.0.0`. See the example [mcp-servers](../../examples/mcp-servers/README.md).
+- Cause 2: the server has `sessions: "perClient"` and the first `tools/list` came right after `initialize`. The server starts at the first session.
+- Action 2: ask for the list again.
+- A failing server is retried every 2 s, and the log shows each try.
+
+## A pull through the registry proxy fails with `407`, or fails for every image
+
+- Cause 1: a `registry:2` in the sandbox listens on `localhost:5000`. This is an expected constraint: the relay of the registry proxy uses this port in the sandbox.
+- Action 1: make your registry listen on another port.
+- Cause 2: a bad registry token. It breaks every pull through the proxy, public images included. The message "upstream registry did not answer" can hide a refusal of the registry.
+- Action 2: fix the token, then run `la-boiste stop` and `la-boiste start`.
+
+## A command with `la-boiste ssh -- <cmd>` does not find a tool or `SSH_AUTH_SOCK`
+
+- Cause: `ssh -- <cmd>` runs `sh -c`, with no login shell. There is no `SSH_AUTH_SOCK`, no alias, and the `PATH` has no mise shims.
+- Action: run `la-boiste ssh -- zsh -lic '<cmd>'`.
 
 ## A signed commit fails
 
@@ -108,6 +137,12 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 
 - Cause: two sandboxes used the same disk volume, or a crash corrupted the engine cache.
 - Action: use one disk volume for one sandbox only. For the recovery of an engine volume, see [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). For the volumes, see [Sandbox reference](../sandbox/reference.md).
+
+## A build exits with code 3
+
+- Symptom: `build` printed `Validation needed (no terminal)` with a line of kind `build`.
+- Cause: an image is to build and there is no terminal to validate it. This happens in a script or in CI.
+- Action: run the `la-boiste build --allow-<id> ...` line, or run the command in a terminal. See [Validation of changes](commands.md#validation-of-changes).
 
 ## A file in the sandbox disappeared after a rebuild
 

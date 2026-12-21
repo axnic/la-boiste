@@ -35,6 +35,9 @@ All facts come from tests on one Mac with Apple Silicon and msb 0.8.5. Each test
 | Default | Deny |
 | Unit of the allow list | A rule: `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. |
 | Rule with no port | All ports open |
+| Protocol | No `/udp` means TCP. `/udp` means UDP. |
+| Wildcard | `*.domain` is written `.domain` for msb. |
+| Change of the list | `la-boiste start` creates a new sandbox with the new rules. `stop` then `start` alone, with an unchanged file, keeps the old sandbox. |
 | Subdomains | A domain does not cover its subdomains. |
 | Allow list of the sandbox | The union of the root `allowOutbound` and `sandbox.allowOutbound` |
 | Private address or CIDR block | Opens the local network. `plan` marks it. The private ranges are RFC 1918, link-local, loopback and `100.64.0.0/10` (proposal). |
@@ -61,7 +64,7 @@ The table gives the result of `curl` in the sandbox. Each case had the same resu
 | DNS query for an undeclared name | No address |
 | DNS query to a public resolver, UDP 53 | No address |
 | HTTPS to an IP address | TLS reset (curl exit 35) |
-| Secret placeholder sent to a host that is not declared for that secret | HTTP 403 with the code `secret_policy_denied`. See the [Secrets reference](secrets.md#secret-placeholders). |
+| Secret placeholder sent to a host that is not declared for that secret | Connection reset with la boiste. In the experiments, msb answered HTTP 403 with the code `secret_policy_denied`. See the [Secrets reference](secrets.md#secret-placeholders). |
 | HTTPS from a tool that does not trust the CA of msb | Certificate error in the tool |
 
 ### Blocked paths
@@ -169,10 +172,10 @@ A git push to a real forge goes through the egress of the sandbox, over SSH or H
 
 | Item | Value |
 |---|---|
-| Sandbox side | One URL for all servers: `http://127.0.0.1:4483/mcp` (port and path are a proposal) |
+| Sandbox side | One URL for all servers: `http://127.0.0.1:4483/mcp` |
 | Daemon side | The MCP aggregator. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. |
 | Authentication of the URL | None. Each process in the sandbox can call each tool. |
-| Port of an HTTP MCP server | Published on `127.0.0.1` of the Host in the tests. Each local process can call the server with no authentication. A path with no Host port is not designed. |
+| Port of an HTTP MCP server | Published on `127.0.0.1` of the Host, on a free port that the Daemon chooses. Each local process can call the server with no authentication. The server must listen on `0.0.0.0` in its MicroVM, not on `127.0.0.1`. An HTTP server with no `port` is a configuration error. |
 | Direct connection from the sandbox to the MCP Toolset | Fails |
 | Egress of the MCP Toolset | The union of the root `allowOutbound`, `toolset.mcp.allowOutbound` and the list of the server, through msb, with the same DNS rules as the sandbox |
 | Access of the MCP Toolset to the Host | Refused for every address and port that the configuration does not declare |

@@ -38,10 +38,10 @@ The engine cache is on its `disk` volume. Recreate this volume. All images, cont
    ```
 
 2. Remove the declaration of the engine storage volume from the configuration of the environment.
-3. Remove the volumes of this environment that the file does not declare. `volume prune` asks before it removes a volume.
+3. Remove the volumes that no environment declares. `volume prune` asks before it removes a volume.
 
    ```text
-   la-boiste volume list
+   la-boiste volume ls
    la-boiste volume prune
    ```
 

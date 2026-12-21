@@ -13,13 +13,13 @@ The CLI is the part of la boiste that the user touches. It has one job: it makes
 
 ## One file, read strictly
 
-The configuration is one CUE file, `./la-boiste.cue` by default. The CLI is in Go, uses the CUE library and embeds the schema. So the user needs no CUE tool and no `cue.mod`. The format is in [About the configuration](../configuration.md).
+The configuration is one CUE file, `Boistefile` by default. The CLI is in Go, uses the CUE library and embeds the schema. So the user needs no CUE tool and no `cue.mod`. The format is in [About the configuration](../configuration.md).
 
 The CLI is strict. An unknown field is an error. CUE checks the shape of the file. `check` does the remaining work. It turns each rule of the schema into a readable message. It also makes sure that the Host files, the Dockerfiles and the build contexts exist.
 
 ## The CLI writes in one directory
 
-The CLI writes the state of an environment only in its state directory. It never edits `~/.ssh`. It writes no `launchd` or `systemd` file. Next to the configuration, it writes only two files: the configuration itself, with `init`, and `la-boiste.lock`. `init` never overwrites a file.
+The CLI writes the state of an environment only in its state directory. It never edits `~/.ssh`. It writes no `launchd` or `systemd` file. Next to the configuration, it writes only one file: `Boistefile.lock`. It never writes the configuration.
 
 The reason is trust. A tool that edits `~/.ssh/config` can break the SSH access of the user to every other machine. A tool that installs a system service stays on the Host after the user stops using it. With one directory, the user can read everything that the CLI did.
 
@@ -54,7 +54,7 @@ The Daemon exists only while the environment runs. There is one Daemon for each 
 `check` and `plan` start nothing. They exist because a start is slow and has effects: an image build, a sandbox, a Daemon.
 
 - `check` finds an error in the configuration. The CLI refuses an unknown field. This catches a typing error before it becomes a silent default.
-- `plan` shows what `start` will do. It shows each value by name and by source, and each command as written. It runs no command and never shows a secret value.
+- `plan` shows what `start` will do. It shows the changes since the last start as one block for each resource, in the style of `terraform plan` (`plan --all`: everything), each value by name and by source, and each command as written. It runs no command and never shows a secret value.
 
 A plan that shows no secret value is a security property. The user can paste a plan in a ticket or a chat. For this reason a test planted a random value in the environment and checked that the plan did not contain it.
 
@@ -62,7 +62,7 @@ A plan that shows no secret value is a security property. The user can paste a p
 
 A `from: command:` value runs on the Mac with the rights of the user. A file from a repository is enough to add one. So the CLI asks before it runs one.
 
-`start` compares the commands of the file with the approved set. If a command is new or changed, `start` shows it and asks the user to approve it. If all commands are in the approved set, `start` asks nothing, and it needs no terminal. `--trust-commands` skips the question. With a new command, no terminal and no flag, `start` fails and runs nothing. The rules are in [CLI commands](commands.md#approval-of-commands).
+`start`, `build` and `rebuild` ask the user to validate what changes: a new or changed command, an image to build, a change of the plan. In a terminal they ask. With no terminal they print one ID for each thing and exit with code 3; the builds are listed in the next run when a command is not validated yet. The user validates with `--allow-<id>`. There is no `--yes` and no flag that validates everything, on purpose: a script cannot start the sandbox with changes that nobody validated. The rules are in [CLI commands](commands.md#validation-of-changes). The rationale is in [About the security model](../security-model.md#validation-of-changes).
 
 The approved set depends on the configuration only. `stop` does not end it. The reason is the Daemon. The Daemon has no terminal and cannot ask a question. It runs an approved command again after its restart, or to renew a credential. It runs no command that is not in the approved set.
 
@@ -74,11 +74,11 @@ The configuration holds the name of a value and its source: `env`, `command` or 
 
 A `command` source lets the registry proxy renew a credential that expires. The `env` source cannot do this. A variable of the Host is gone after a reboot. For this reason, the `env` source is the weakest source. See [CLI and the Host](host-integration.md#value-sources).
 
-## The CLI reports, it does not rebuild
+## `start` follows the configuration
 
-The CLI computes a hash of all inputs of each image: the image and build configuration, the lock file, the Dockerfile and the context. When the inputs change, `status` and `start` report a stale image. A change of the network, the resources or the mounts makes the sandbox stale. msb applies these values when it creates the sandbox.
+The CLI computes a hash of all inputs of each image: the image and build configuration, the lock file, the Dockerfile and the context. When the inputs change, `status` reports a stale image, `plan` shows it as the change of the `hash` of the image (the first 12 hex digits), and `start` rebuilds it. A change of the network, the resources or the mounts makes the sandbox stale. msb applies these values when it creates the sandbox.
 
-The CLI does not rebuild on its own, because a rebuild removes all that is not in a volume. The user runs `rebuild`. Until then, the old rules stay. A rule that the user removed stays active. A change upstream, for example a new commit on the dotfiles branch, does not change the hash.
+The user does not need to remember `rebuild`: a stale image or a stale sandbox is a change that the user made in the file, so `start` applies it. The cost is that `start` can remove all that is not in a volume. The CLI asks the approval of the commands first, and it keeps the volumes. A change upstream, for example a new commit on the dotfiles branch, does not change the hash. For this case, `rebuild` is the explicit forced rebuild.
 
 ## Stop is strict
 
@@ -107,7 +107,7 @@ The build has its own network, separate from the sandbox network. With no build 
 
 ## Exit codes
 
-The CLI returns 0 for success, 1 for a failure and 2 for a usage error. The error text is on `stderr`. A code for each failure type is not in the design.
+The CLI returns 0 for success, 1 for a failure, 2 for a usage error and 3 when the user must validate changes and there is no terminal. The error text is on `stderr`. A code for each failure type is not in the design.
 
 ## Limits
 

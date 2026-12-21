@@ -7,7 +7,7 @@ auteur: Alexandre
 
 # How to sign commits from the sandbox
 
-This guide shows you how to sign git commits in the sandbox with an SSH key of the Host. The private key stays on the Host. The sandbox can only ask for a signature, and only with the keys that you declare.
+This guide shows you how to sign git commits in the sandbox with an SSH key of the Host. The private key stays on the Host. The sandbox can only ask for a signature, and only with the key that you declare.
 
 The mechanism is in [About the components and how they communicate](../architecture.md). The term "SSH agent filter" is in the [Glossary](../glossary.md).
 
@@ -16,46 +16,47 @@ The mechanism is in [About the components and how they communicate](../architect
 - An SSH agent runs on the Host and holds the signing key.
 - You know the public key of the signing key.
 - Git signs with SSH keys only. GPG and X.509 signing are not supported.
+- The sandbox uses the managed image (`image: from: mise`). The Git identity and the signing key are system configuration of this image.
 
 ## Declare the key
 
-In `la-boiste.cue`, declare these items in `sandbox`:
+In `Boistefile`, declare these items in `sandbox.image.from.mise`:
 
 ```cue
-sandbox: {
-	image: from: mise: {
-		packages: ["openssh-keygen"]
+sandbox: image: from: mise: {
+	packages: ["openssh-keygen"]
 
-		// The CLI reads the key once and records it in la-boiste.lock.
-		knownHosts: "github.com": "auto"
-	}
+	// The CLI reads the key once and records it in Boistefile.lock.
+	knownHosts: "github.com": "auto"
 
-	// Replace with your public key. The private key stays on the Host.
-	ssh: keys: personal: "ssh-ed25519 AAAA..."
-	git: {name: "Me", email: "me@example.org", sign: "personal"}
+	// The CLI reads the public key when it builds the image. The private key stays on the Host.
+	// Or write the key: sign: "ssh-ed25519 AAAA..."
+	git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
 }
 ```
 
-1. `ssh.keys` holds the public keys that the SSH agent filter shows to the sandbox. Each key has a name.
-2. `git.name` and `git.email` give the identity of the commits.
-3. `git.sign` names the key in `ssh.keys` that signs the commits. Without `git.sign`, the commits are not signed. `check` refuses a name that is not in `ssh.keys`.
-4. The package `openssh-keygen` goes in the image. Git calls `ssh-keygen` to sign. Without it, the commit fails with "cannot run ssh-keygen".
-5. `knownHosts` gives the SSH host key of the forge to the image. With `"auto"`, the CLI resolves the key once and records it and its fingerprint in `la-boiste.lock`. Commit this file. Check the fingerprint that `start` or `lock` shows.
+1. `git.name` and `git.email` give the identity of the commits.
+2. `git.sign` is the public key that signs the commits. The SSH agent filter shows only this key to the sandbox. Read it from the Host with `from`, as in `env`: `file`, `env` or `command`. The CLI reads a `from` source when it builds the image, and writes the key in the image. The key is public, so it can be in the image. As an alternative, write the key in the file. Without `git.sign`, the commits are not signed.
+3. The package `openssh-keygen` goes in the image. Git calls `ssh-keygen` to sign. Without it, the commit fails with "cannot run ssh-keygen".
+4. `knownHosts` gives the SSH host key of the forge to the image. With `"auto"`, the CLI resolves the key once and records it and its fingerprint in `Boistefile.lock`. Commit this file. Check the fingerprint that `start` or `lock` shows.
 
-If the image is a custom image, put `ssh-keygen` in your image. See [Building your own sandbox image](tutorial-custom-image.md). The [daily-driver example](../../examples/daily-driver/la-boiste.cue) holds a full file.
+The [daily-driver example](../../examples/daily-driver/Boistefile.cue) holds a full file.
+
+### If the sandbox uses a Dockerfile or an existing image
+
+A sandbox from a Dockerfile or from an existing image has no `git` setting. The configuration declares no signing key, so the SSH agent filter shows no key to the sandbox. To sign commits from the sandbox, use the managed image. See [Building your own sandbox image](tutorial-custom-image.md) for the parts of an image of your own.
 
 ## Apply the change
 
-- If you added the package or a host key, run `la-boiste rebuild`. `status` reports a stale image until then.
-- If you changed only the key or the identity, follow [How to change an environment](../cli/how-to-change-an-environment.md).
+Run `la-boiste start`. The identity, the signing key, the package and the host keys are in the image block. The CLI writes them in the image when it builds it. A change in the file makes the image stale, and `start` rebuilds it. A new value of a `from` source, for example a new key in the file of the Host, also needs `la-boiste rebuild`. See [How to change an environment](../cli/how-to-change-an-environment.md).
 
 ## Sign a commit
 
 1. Connect to the sandbox with `la-boiste ssh` or from the ADE.
-2. Run `ssh-add -L`. The output shows only the declared keys.
+2. Run `ssh-add -L`. The output shows only the declared key.
 3. Make a commit in a repository. Git signs it with the declared key.
 
-The SSH agent socket is in the SSH session. A shell that does not come from an SSH session, for example `su - agent`, has no agent socket. Git then cannot sign.
+The SSH agent socket is in the SSH session. `la-boiste ssh -- <cmd>` runs `sh -c` and has no `SSH_AUTH_SOCK`: use `la-boiste ssh -- zsh -lic '<cmd>'`. A shell that does not come from an SSH session, for example `su - agent`, has no agent socket. Git then cannot sign.
 
 ## Push the commit
 
@@ -66,6 +67,8 @@ A push to a real forge from the sandbox is not tested. The tests pushed to a for
 - A token in `secrets` does not work for a push over SSH. A placeholder works in HTTP headers only. See [Secrets reference](secrets.md#constraints).
 
 The SSH agent filter accepts only signing requests. It refuses all requests that add, remove or lock keys.
+
+The filter connects to the agent at `$SSH_AUTH_SOCK` of the environment of the Daemon. If `connect` or `ssh` restarts a dead Daemon, the new Daemon gets the environment of the SSH caller. If that caller has another `SSH_AUTH_SOCK`, the filter uses it (limit). A run on a real MicroVM showed that only the declared key is listed and usable, that the Host verifies the signature, and that no private key is in the MicroVM.
 
 ## Check the result
 

@@ -47,7 +47,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
 
    The build has its own list, `build.allowOutbound`. The root list does not apply to a build.
 
-2. Add the rule to the list, in `la-boiste.cue`. A rule is `target[:port][/udp]`. A domain with no port opens all ports. To open one port, add it:
+2. Add the rule to the list, in `Boistefile`. A rule is `target[:port][/udp]`. A domain with no port opens all ports. To open one port, add it:
 
    ```cue
    import (
@@ -81,13 +81,13 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    la-boiste plan
    ```
 
-5. Apply the change with a rebuild. la boiste gives the allow list to msb when it creates the sandbox. Until the rebuild, `status` reports a stale sandbox and the old rules stay:
+5. Apply the change with `start`. la boiste gives the allow list to msb when it creates the sandbox. `start` creates a new sandbox, with no rebuild of the images. Until then, `status` reports a stale sandbox and the old rules stay:
 
    ```text
-   la-boiste rebuild
+   la-boiste start
    ```
 
-   A rebuild keeps only the declared volumes. See [How to change an environment](../cli/how-to-change-an-environment.md) before you rebuild.
+   A recreated sandbox keeps only the declared volumes. See [How to change an environment](../cli/how-to-change-an-environment.md) before you apply the change.
 
 ## Check the result
 

@@ -32,6 +32,7 @@ The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daem
 | Final image user | `root` |
 | Harness self-update | Off. The image is immutable. |
 | Container engine | None, `docker`, or `podman`. One engine at most. |
+| Git identity and signing key | `git` of the managed image only. A Dockerfile image or an existing image has none. |
 
 ### Harness catalog
 
@@ -89,8 +90,8 @@ To build a custom image, see [Building your own sandbox image](tutorial-custom-i
 |---|---|
 | `/home/agent` | Home of `agent` |
 | `/run/lb/ssh-agent.sock` | Filtered SSH agent of the Host. Value of `SSH_AUTH_SOCK` in an SSH session. |
-| `http://127.0.0.1:4483/mcp` | The one URL of the MCP aggregator, for all MCP servers, relayed to the Daemon. The port and the path are a proposal. |
-| `/etc/gitconfig` | Git name, email and signing setup, written at start |
+| `http://127.0.0.1:4483/mcp` | The one URL of the MCP aggregator, for all MCP servers, relayed to the Daemon. Present when the file declares an MCP server. |
+| `/etc/gitconfig` | Git name, email and signing setup, written in the image at build |
 | `/run/podman/podman.sock` | Socket of the root `podman` service (root mode only) |
 
 The private SSH keys are never in the sandbox. The sandbox has no file of allowed signers, so `git log --format=%G?` in the sandbox gives `N`. The Host verifies the signatures. See [How to sign commits from the sandbox](how-to-sign-commits.md).
@@ -106,6 +107,8 @@ The private SSH keys are never in the sandbox. The sandbox has no file of allowe
 | `CONTAINER_HOST` | `unix:///run/podman/podman.sock` | `podman` in root mode |
 
 A session through `su - agent` has no `SSH_AUTH_SOCK`.
+
+`msb ssh` starts `/bin/sh` and sets no `SHELL`. The image sets `SHELL` and hands an interactive session over to the login shell of `agent`. A command that you pass, `la-boiste ssh -- <cmd>`, runs as `sh -c`: it has no `SSH_AUTH_SOCK`, no alias, and a `PATH` with no mise shims. Use `la-boiste ssh -- zsh -lic '<cmd>'` to get them.
 
 ### Per-instance files
 
@@ -145,7 +148,7 @@ The user declares each volume in `volumes`, then mounts it by reference. msb man
 |---|---|
 | Named volume | Lives after the sandbox. Survives a rebuild. |
 | Owned volume | Private to one sandbox. Removed with the sandbox. Does not survive a rebuild. |
-| Orphan volume | A named volume of this environment that the configuration no longer declares. La boiste does not remove it automatically. `la-boiste volume list` shows it, and `la-boiste volume prune` removes it. |
+| Orphan volume | A named volume that its environment no longer declares (`undeclared`), or whose environment was removed (`orphan`). La boiste does not remove it automatically. `la-boiste volume ls` shows it, and `la-boiste volume prune` removes it. |
 
 `start` fails if the kind or the size of an existing volume differs from the declaration (proposal).
 
@@ -234,17 +237,17 @@ This section is the single place for the measures of la boiste. Other pages link
 
 | MicroVM | Default CPUs | Default memory |
 |---|---:|---:|
-| Sandbox | 2 | 3G |
+| Sandbox | 2 | 2G |
 | MCP server | 1 | 512M |
 | Builder | 2 | 4G |
 
 | Resource | Range | Tested value |
 |---|---|---|
 | CPUs | 1 to 8 | 2 |
-| Memory | Size in `M` or `G` | 3G |
+| Memory | Size in `M` or `G` | 3G. The default, 2G, is not tested. |
 | Root disk | Size in `M` or `G`. Optional. | Not tested |
 
-The default memory of msb is 480 MiB. The Orca server does not start with it. The defaults of la boiste replace it.
+The default memory of msb is 480 MiB. The Orca server does not start with it. The defaults of la boiste replace it. The tests ran the Orca server in a sandbox with 3G. A later run with 4G used 604 MB with 2 agents and the Orca server (the server uses 520 MB resident). The default of 2G is not tested with the Orca server or with an agent CLI in a build.
 
 ### Measures
 
@@ -274,7 +277,7 @@ The default memory of msb is 480 MiB. The Orca server does not start with it. Th
 | Named `disk` volume | `~/.microsandbox/volumes/<name>/disk.raw` |
 | Owned volumes | `~/.microsandbox/sandboxes/<sandbox>/owned-volumes/` |
 
-msb gets each volume as `<name>_<volume>`, where `<name>` is the name of the environment (proposal). A name has no `_`, so the prefix is not ambiguous. The naming scheme of the MicroVMs is not defined. msb also keeps images, snapshots and the builder disk on the Host. The full list, and the files that the CLI writes, are in [CLI and the Host](../cli/host-integration.md).
+msb gets each volume as `<name>_<volume>`, where `<name>` is the name of the environment. A name has no `_`, so the prefix is not ambiguous. The naming scheme of the MicroVMs is not defined. msb also keeps images, snapshots and the builder disk on the Host. The full list, and the files that the CLI writes, are in [CLI and the Host](../cli/host-integration.md).
 
 ## See also
 

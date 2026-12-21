@@ -19,7 +19,7 @@ You do not need Docker on the Host. The CLI builds the image in a builder MicroV
 
 ## Step 1: make the build folder
 
-Go to the folder of the environment, where `la-boiste.cue` is. Create an empty folder `image` in it. Create a file `Dockerfile` in `image`, with this first line:
+Go to the folder of the environment, where `Boistefile` is. Create an empty folder `image` in it. Create a file `Dockerfile` in `image`, with this first line:
 
 ```dockerfile
 FROM cgr.dev/chainguard/wolfi-base:latest
@@ -78,7 +78,7 @@ Keep the last user of the image as `root`. Do not add a `USER` line at the end.
 
 ## Step 5: declare the image and its build network
 
-In `la-boiste.cue`, replace the `image` of the sandbox with the Dockerfile of the folder `image`. Relative paths start at the folder of `la-boiste.cue`:
+In `Boistefile`, replace the `image` of the sandbox with the Dockerfile of the folder `image`. Relative paths start at the folder of `Boistefile`:
 
 ```cue
 sandbox: image: {
@@ -98,7 +98,7 @@ sandbox: image: {
 }
 ```
 
-The builder MicroVM has its own network. With no `build.allowOutbound`, the build reaches the whole public Internet. With a list, the list is the whole list: la boiste adds no domain. So the list must hold the domains of the base image and of `apk`, not only the npm domains. The list comes from a test, and the wildcard rule is not tested. If the build fails on a name, add the name to the list.
+The builder MicroVM has its own network. With no `build.allowOutbound`, the build reaches the whole public Internet. With a list, the list is the whole list: la boiste adds no domain. So the list must hold the domains of the base image and of `apk`, not only the npm domains. The list comes from a test, and the wildcard rule is not tested. If the build fails on a name, add the name to the list. Notes from the validation runs: a Dockerfile that starts with `# syntax=docker/dockerfile:1` needs `registry-1.docker.io` and `auth.docker.io`. The pull of a base image follows the build list, and Docker Hub also needs `production.cloudfront.docker.com`. Packages go into the `apk` line of the image. An `npm` install under a closed list needs `NODE_EXTRA_CA_CERTS`, which the generated image sets. A tool that checks GitHub attestations needs `tuf-repo-cdn.sigstore.dev`.
 
 Run:
 
@@ -110,7 +110,7 @@ The plan shows the Dockerfile as the image source, and the build domains.
 
 ## Step 6: allow one domain for the sandbox
 
-The sandbox network is not the build network. The sandbox denies every domain that you do not declare. In `la-boiste.cue`, add the domain `example.com` to `sandbox.allowOutbound`:
+The sandbox network is not the build network. The sandbox denies every domain that you do not declare. In `Boistefile`, add the domain `example.com` to `sandbox.allowOutbound`:
 
 ```cue
 sandbox: allowOutbound: ["example.com"]
@@ -128,7 +128,7 @@ Run:
 la-boiste rebuild
 ```
 
-The CLI builds the image in the builder MicroVM, then creates a new sandbox. The first build takes a few minutes, because Claude Code is large. Later, when you change the Dockerfile, `status` and `start` report a stale image. Run `la-boiste rebuild` again.
+The CLI builds the image in the builder MicroVM, then creates a new sandbox. The first build takes a few minutes, because Claude Code is large. Later, when you change the Dockerfile, `status` reports a stale image, and `la-boiste start` rebuilds it. `la-boiste rebuild` forces the rebuild.
 
 ## Step 8: check the sandbox
 

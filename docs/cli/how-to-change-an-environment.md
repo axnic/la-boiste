@@ -13,11 +13,11 @@ This guide shows how to apply a change of the configuration to an environment th
 
 - You have an environment that runs. See [Your first sandbox with Claude Code](../getting-started.md).
 - You know which part of the configuration to change. See [About the configuration](../configuration.md).
-- Files outside the declared volumes are lost at a rebuild. Copy anything that you need.
+- Files outside the declared volumes are lost when `start` rebuilds an image or recreates the sandbox. Copy anything that you need.
 
 ## Steps
 
-1. Edit the configuration of the environment, `la-boiste.cue` by default.
+1. Edit the configuration of the environment, `Boistefile` by default.
 
 2. Check the configuration.
 
@@ -37,7 +37,7 @@ This guide shows how to apply a change of the configuration to an environment th
 
 4. Optional. Copy the data of your volumes that you cannot get back. The first version has no snapshot command.
 
-5. Apply the change. Use the table below to choose. `rebuild` stops a running environment first, so you do not need `stop` before it. If the change adds or changes a `from: command:` value, `start` and `rebuild` ask you to approve it.
+5. Apply the change with `la-boiste start`. It follows the change, as the table below shows. It stops a running environment first when it must, so you do not need `stop` before it. If the change adds or changes a `from: command:` value, `start` asks you to approve it.
 
 6. Check the state.
 
@@ -45,28 +45,53 @@ This guide shows how to apply a change of the configuration to an environment th
    la-boiste status
    ```
 
-   `status` reports a stale image or a stale sandbox until you run `rebuild`. The CLI does not rebuild on its own.
+   `status` shows no stale item when `start` applied the change.
+
+## See a change before start
+
+To see the effect of a change, run `plan`:
+
+```text
+la-boiste plan
+```
+
+`plan` shows only the changes since the last `start`, in one block for each resource, as `terraform plan` does (`+` add, `~` change, `-` remove), and ends with `Plan: N to add, N to change, N to remove, N to build.` With no change it prints `No changes: <name> is as at the last start.` `plan --all` shows everything. An image that is a Dockerfile or a managed image shows as a block with its `hash` (the first 12 hex digits of the hash of its inputs). A new hash shows as `~ hash = "<built>" -> "<new>"   # start rebuilds it`; a missing image as `+ hash = "<new>"   # to build`. When a command gives an input or an input is not resolved yet, the hash is `(known after start)`. An image with an existing reference shows as `image = "ghcr.io/x/y:1.2"`, with no hash. `NO_COLOR` and `--color auto|always|never` set the colours. To see it as a diagram, choose the format. The plan goes to the standard output, so redirect it to keep it:
+
+```text
+la-boiste plan --format svg > plan.svg
+la-boiste plan --format mermaid > plan.mmd
+```
+
+The forms are `human` (default), `mermaid` and `svg`. Use `--dark` or `--light` to match your terminal. Green is added, orange is changed, and red with a dashed line is removed. Check that each new network opening and each new secret destination is expected. The [`plan` reference](commands.md#plan) lists the forms, what they need and what the diagram shows. `svg` needs Node and Pele. The Pele path without `LB_PELE_ROOT` is not tested yet.
+
+To build the new images before the restart, run `la-boiste build`. It starts nothing.
+
+`start` and `rebuild` show the changes of the plan (the same blocks as `plan`) and the images to build, then ask `Validate N change(s) and N build(s)? [y/N]`. Answer `n` to cancel: nothing is built, stopped or started. With no terminal, the command prints one ID for each thing and exits with code 3: run the `la-boiste ... --allow-<id>` line that it prints. There is no `--yes`. See [Validation of changes](commands.md#validation-of-changes).
 
 ## Which command applies the change
 
-| What you changed | Command |
+| What you changed | What `start` does |
 |---|---|
-| A value source or a registry credential | `la-boiste stop`, then `la-boiste start` |
-| The image: tools, packages, agent CLIs, dotfiles, Dockerfile, build network | `la-boiste rebuild` |
-| The size of the memory, the number of CPUs | `la-boiste rebuild` |
-| The allow list | `la-boiste rebuild` |
-| A volume or a mount | `la-boiste rebuild` |
+| The image: tools, packages, agent CLIs, dotfiles, Git identity and signing key, Dockerfile, build network | Rebuilds the stale images and creates a new sandbox. |
+| The size of the memory, the number of CPUs, the allow list, a volume or a mount, an environment variable of the sandbox | Creates a new sandbox. It does not rebuild the images. |
+| A value that only the Daemon reads: a value source, a registry credential, an MCP server | Restarts the Daemon. |
+| Nothing | Prints `Running already`. |
+
+`la-boiste rebuild` is the explicit forced rebuild. Use it to rebuild the images when `start` sees no change.
 
 Notes on the table:
 
-- The Daemon reads the frozen copy of the last `start`. So each change needs a new `start` or a `rebuild`. Until then, the next SSH connection does not restart a dead Daemon. It tells you to run `start`.
-- msb applies the network, the resources and the mounts when it creates the sandbox. `status` and `start` report a stale sandbox. Until the rebuild, the old rules stay. A rule that you removed stays active.
+- The Daemon reads the frozen copy of the last `start`. So each change needs a new `start`. Until then, the next SSH connection does not restart a dead Daemon. It tells you to run `start`.
+- msb applies the network, the resources and the mounts when it creates the sandbox. So `start` creates a new sandbox for such a change. Until then, the old rules stay. A rule that you removed stays active. `status` reports `! Sandbox ... its configuration changed: start recreates it` or `! Config the file changed since the start`. Run `start` in both cases.
+- `git` and its signing key are in the image. A new value of the source of `git.sign`, for example a new key in the file of the Host, needs `la-boiste rebuild`.
 - A new commit on the dotfiles branch does not make the image stale. Run `la-boiste rebuild` to take it.
 - A rebuild builds again only the image steps that changed.
+- The staleness hash covers the generated files (or the Dockerfile text, the target, the arguments and the context tree) and the known hosts.
+- Builds run one after the other (a lock file). The builder MicroVM `lb-builder` (4G) stays between builds. The CLI creates it again when `build.resources` differ between two environments. This takes about 1 minute.
 
 ## After a rebuild
 
-- Only the declared volumes keep their files. The rest of the root file system is new.
+- Only the declared volumes keep their files. This holds for `rebuild` and for a `start` that rebuilds or recreates the sandbox. The rest of the root file system is new.
 - The sandbox has a new SSH host key. The Daemon handles the `known_hosts` file. See [Daemon reference](../daemon/reference.md#state-directory).
 - The ADE must use the `ssh_config` of the state directory. If it uses another SSH configuration, the client can refuse the new key.
 - The first connection accepts the new host key. See [About the design of the CLI](design.md#rebuild-gives-a-new-sandbox-identity).
@@ -77,7 +102,7 @@ The CLI is strict. An update can refuse a field that it removed, and a new build
 
 1. Run `la-boiste check`. It tells you which fields the new CLI refuses.
 2. Run `la-boiste plan`. It shows what the new CLI will do.
-3. Run `la-boiste rebuild` to apply the new version to the sandbox.
+3. Run `la-boiste rebuild` to apply the new version to the sandbox. `start` does it only if an input of an image changed.
 
 ## If something fails
 
