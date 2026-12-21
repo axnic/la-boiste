@@ -804,13 +804,6 @@ func source(s config.Source) string {
 	return "command " + fmt.Sprintf("%q", s.Command) // its approval is a remark on the line
 }
 
-func value(v config.Value) string {
-	if v.From != nil {
-		return source(*v.From)
-	}
-	return "literal"
-}
-
 func keys[V any](m map[string]V) []string {
 	out := make([]string, 0, len(m))
 	for k := range m {

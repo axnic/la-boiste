@@ -65,10 +65,6 @@ func Pending(d state.Dir, cmds []string) ([]string, error) {
 	return out, nil
 }
 
-// Ask approves the pending commands of a start. trust approves all with no
-// question. Without trust, each command needs a "y" from in, and in must be a
-// terminal (tty): otherwise Ask fails and approves nothing. One refusal fails the
-// whole call: nothing is saved, nothing runs.
 // ID names a thing that the user must validate: a command, a build, a change.
 // It is the first 8 bytes (16 hex digits) of a hash of the thing, so the same
 // thing always has the same ID, and a changed thing has a new one. The user

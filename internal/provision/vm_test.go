@@ -83,7 +83,7 @@ func TestVMSigning(t *testing.T) {
 	if err := g.InstallBinary(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range []daemon.Service{svc, New(sd, spec, nil, svc)} {
+	for _, s := range []daemon.Service{svc, New(spec, nil, svc)} {
 		if err := s.Provision(ctx, g, true); err != nil {
 			t.Fatal(err)
 		}
@@ -157,7 +157,7 @@ func TestVMVolumes(t *testing.T) {
 	if err := g.Sh(ctx, "adduser -D -u 1000 agent"); err != nil {
 		t.Fatal(err)
 	}
-	if err := New(state.Dir(t.TempDir()), spec, nil, nil).Provision(ctx, g, true); err != nil {
+	if err := New(spec, nil, nil).Provision(ctx, g, true); err != nil {
 		t.Fatal(err)
 	}
 	r, err := g.Exec(ctx, "stat -c '%n %U' /home/agent/data /home/agent/work", time.Minute)

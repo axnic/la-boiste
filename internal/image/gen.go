@@ -256,16 +256,3 @@ func keys[V any](m map[string]V) []string {
 	sort.Strings(k)
 	return k
 }
-
-// buildDomains is what the install steps of a managed image need on a closed
-// build network, on top of the user list. Not used to open anything: it is
-// for the error message when a closed build fails.
-func buildDomains(m *config.Mise) []string {
-	set := map[string]bool{}
-	for _, h := range m.Harness {
-		for _, d := range harnesses[h].Domains {
-			set[d] = true
-		}
-	}
-	return keys(set)
-}

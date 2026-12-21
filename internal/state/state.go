@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // Dir is the state directory: $XDG_RUNTIME_DIR/la-boiste/<name>, or
@@ -103,7 +104,7 @@ func (d Dir) WaitReady(wait int) error {
 		if alive, _ := d.Alive(); alive && d.Exists(Ready) {
 			return nil
 		}
-		sleep200ms()
+		time.Sleep(200 * time.Millisecond)
 	}
 	return fmt.Errorf("daemon not ready after %ds (see %s)", wait, d.F(DaemonLog))
 }

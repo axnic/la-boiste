@@ -11,23 +11,20 @@ import (
 // Each harness goes where its own install method puts it: the npm global
 // prefix (/usr/local on Wolfi, root owned) or ~/.local/bin of the agent.
 type harness struct {
-	Npm     string   // npm package, when the method is npm
-	Domains []string // build network the install needs
+	Npm string // npm package, when the method is npm
 }
-
-var npmDomains = []string{"registry.npmjs.org"}
 
 // harnesses is the catalog of the schema.
 var harnesses = map[string]harness{
-	"claude":   {Npm: "@anthropic-ai/claude-code", Domains: append([]string{"storage.googleapis.com"}, npmDomains...)},
-	"codex":    {Npm: "@openai/codex", Domains: npmDomains},
-	"gemini":   {Npm: "@google/gemini-cli", Domains: npmDomains},
-	"opencode": {Npm: "opencode-ai", Domains: npmDomains},
-	"copilot":  {Npm: "@github/copilot", Domains: npmDomains},
-	"qwen":     {Npm: "@qwen-code/qwen-code", Domains: npmDomains},
-	"auggie":   {Npm: "@augmentcode/auggie", Domains: npmDomains},
+	"claude":   {Npm: "@anthropic-ai/claude-code"},
+	"codex":    {Npm: "@openai/codex"},
+	"gemini":   {Npm: "@google/gemini-cli"},
+	"opencode": {Npm: "opencode-ai"},
+	"copilot":  {Npm: "@github/copilot"},
+	"qwen":     {Npm: "@qwen-code/qwen-code"},
+	"auggie":   {Npm: "@augmentcode/auggie"},
 	// Release binary of GitHub (glibc, arm64).
-	"goose": {Domains: []string{"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}},
+	"goose": {},
 }
 
 // harnessSteps writes one RUN as root for apk, npm and goose: each layer is a

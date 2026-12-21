@@ -228,16 +228,6 @@ func lockBuilder() (func(), error) {
 	return func() { f.Close() }, nil // closing releases the lock
 }
 
-// StopBuilder removes the builder VM and its cache. Not called by the build:
-// the VM stays for the next one.
-func StopBuilder(ctx context.Context) error {
-	err := ms.RemoveSandbox(ctx, BuilderName)
-	if err != nil && strings.Contains(strings.ToLower(err.Error()), "not found") {
-		return nil
-	}
-	return err
-}
-
 // request is one build.
 type request struct {
 	ContextDir    string // build context

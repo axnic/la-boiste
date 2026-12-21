@@ -10,10 +10,7 @@ import (
 	"la-boiste/internal/state"
 )
 
-// services lists the services of the environment. Each worker adds its own
-// line here, behind the condition that makes it needed:
-//
-//	if len(spec.Toolset.Registries) > 0 { svcs = append(svcs, registry.New(d, spec)) }
+// services lists the services of the environment, each behind the condition that makes it needed.
 func services(d state.Dir, spec *config.Spec) []daemon.Service {
 	var svcs []daemon.Service
 	// host: registry proxy, SSH agent filter, provisioning (engine, git, volumes)
@@ -26,7 +23,7 @@ func services(d state.Dir, spec *config.Spec) []daemon.Service {
 	if ag != nil {
 		svcs = append(svcs, ag)
 	}
-	svcs = append(svcs, provision.New(d, spec, reg, ag))
+	svcs = append(svcs, provision.New(spec, reg, ag))
 	if mcp.Needed(spec) { // mcp: aggregator + one MicroVM for each server
 		svcs = append(svcs, mcp.NewService(d, spec))
 	}

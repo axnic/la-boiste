@@ -14,7 +14,6 @@ import (
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/registry"
 	"la-boiste/internal/sshagent"
-	"la-boiste/internal/state"
 )
 
 type Service struct {
@@ -24,7 +23,7 @@ type Service struct {
 }
 
 // New returns the service. reg and agent may be nil.
-func New(_ state.Dir, spec *config.Spec, reg *registry.Service, agent *sshagent.Service) *Service {
+func New(spec *config.Spec, reg *registry.Service, agent *sshagent.Service) *Service {
 	return &Service{spec: spec, reg: reg, agent: agent}
 }
 

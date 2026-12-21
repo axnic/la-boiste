@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -86,16 +85,6 @@ func (l *Lock) Key(domain string) (string, bool) {
 		}
 	}
 	return k.Type + " " + k.Key, true
-}
-
-// Domains lists the domains of the lock, sorted.
-func (l *Lock) Domains() []string {
-	var d []string
-	for k := range l.KnownHosts {
-		d = append(d, k)
-	}
-	sort.Strings(d)
-	return d
 }
 
 // GitHubMeta is the GitHub endpoint of the host keys. A variable for the tests.
