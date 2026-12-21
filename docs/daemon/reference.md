@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
 
-The values come from experiments on one Mac with Apple Silicon and msb 0.8.5. They have no statistics. Names of internal files can change before the product exists.
+The values come from experiments and from validation runs on real MicroVMs, on one Mac with Apple Silicon and msb 0.8.5. They have no statistics.
 
 ## Process
 
@@ -37,18 +37,20 @@ The Daemon writes only in the state directory of the environment.
 | Default | `$XDG_RUNTIME_DIR/la-boiste/<name>/`, or `~/.local/state/la-boiste/<name>/` if the variable is not set. |
 | Mode | 0700 |
 
-The experiments used these files in the directory. The exact names can change.
+The directory holds these files.
 
 | File | Content |
 |---|---|
-| Daemon lock | The lock of the Daemon, and its process ID. |
+| `daemon.lock` | The lock of the Daemon, and its process ID. |
 | `ready` | Written when the provisioning succeeds. Removed when the sandbox does not run, and when the Daemon stops. |
 | Host sockets, `*.sock` | One Unix socket for each service. Mode 0600. |
 | Proxy state | The proxy token, the CA certificate and the CA key of the registry proxy. Mode 0600. The Daemon keeps them between restarts, so the sandbox keeps trusting the CA. |
-| Log | The log of the Daemon. |
-| `ssh_config` | The SSH settings for the environment. Written by the CLI. |
-| Frozen copy | The resolved configuration of the last `start`, with no secret value. Written by the CLI. |
-| Approved commands | The exact command strings that the user approved. Written by the CLI. |
+| `daemon.log` | The log of the Daemon. |
+| `ssh_config`, `login_key` | The SSH settings and the login key for the environment. Written by the CLI. |
+| `frozen.json` | The resolved configuration of the last `start`, with no secret value. Written by the CLI. |
+| `approved.json` | The exact command strings that the user approved. Written by the CLI. |
+| `config_file` | The path of the configuration file of the last `start`. Used by `list`. |
+| `stop-error` | Why the last stop sequence failed. The Daemon writes it before it exits, and `stop` reads it. |
 | `known_hosts` | The SSH host keys of the sandbox. The Daemon removes this file when it provisions a new sandbox. A new sandbox has a new SSH host key. The SSH client uses `accept-new`, so it accepts the new key at the first connection. This page owns this rule. |
 
 The CLI and the Daemon never edit `~/.ssh`. See [CLI and the Host](../cli/host-integration.md) for all files that the product writes.
@@ -61,7 +63,7 @@ Each service is a host socket in the state directory. A route links the host soc
 |---|---|---|
 | Registry proxy | Runs in the Daemon. HTTPS proxy with its own CA and one token for each sandbox. | A guest relay on a local TCP port. The container engine uses it as its HTTP and HTTPS proxy. |
 | SSH agent filter | Lists and signs with the declared keys only. | A guest relay on a Unix socket. The agent user gets `SSH_AUTH_SOCK` for it. |
-| MCP aggregator | One vMCP server for all the MCP servers. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. | A guest relay on one local URL: `http://127.0.0.1:4483/mcp` (port and path are a proposal). |
+| MCP aggregator | One MCP server for all the MCP servers. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. It exists only when `toolset.mcp.servers` is not empty. | A guest relay on one local URL: `http://127.0.0.1:4483/mcp`. |
 
 The sandbox has no network route to the Host. The vsock channel is the only path.
 
@@ -72,6 +74,10 @@ The sandbox has no network route to the Host. The vsock channel is the only path
 - It allows a push only to the repositories that match the declared globs.
 - It renews credentials that come from a command or a store after a 401 answer.
 - It installs its CA in the sandbox so that the container engine trusts it.
+- The relay of the proxy listens on the guest loopback port 5000. A `registry:2` that listens on `localhost:5000` in the sandbox collides with it: the sandbox gets `407` (proxy token required). This is an expected constraint, not a defect. Pick another port for your registry.
+- A bad registry token breaks every pull through the proxy, public images included.
+- The message "upstream registry did not answer" can hide a refusal of the upstream registry (`DENIED`).
+- Not tested: the push globs and real registry credentials. Unit tests and a stand-in `registry:2` with basic authentication cover them.
 - If a credential source has no value at start, the Daemon skips that registry and writes a warning in its log.
 
 See [Value sources](../cli/host-integration.md#value-sources) for the sources.
@@ -80,17 +86,20 @@ See [Value sources](../cli/host-integration.md#value-sources) for the sources.
 
 | Item | Value |
 |---|---|
-| URL in the sandbox | `http://127.0.0.1:4483/mcp` (proposal). It does not change when the user adds a server. It answers, with no tool, when there is no server (proposal). |
-| Tools | Tools only. Each tool has the name `<server>_<tool>`. |
-| stdio server | The aggregator runs the command in the MicroVM and uses its input and output through the msb SDK. Without `command`, the server runs the command of its image. |
-| HTTP server | The aggregator connects to `port` and `path` (default `/mcp`) of the MicroVM. |
-| Sessions | One server process serves all agent sessions of the environment (proposal). |
+| URL in the sandbox | `http://127.0.0.1:4483/mcp`. It does not change when the user adds a server. The service does not exist when the file declares no server. |
+| Features | Tools, prompts, resources, resource templates, completions, logging, progress, cancellation, and `list_changed`. `resources/subscribe` works. A request of a server (sampling, roots, elicitation) goes to the client that owns the call. |
+| Prefix | Tools `<server>_<tool>`, prompts `<server>_<name>`, resources with the URI `boiste://<server>/...`. |
+| `stdio` server (`transport: "stdio"`) | The aggregator runs the command in the MicroVM and uses its input and output through the msb SDK. Without `command`, the server runs the command of its image. |
+| `streamable-http` server (`transport: "streamable-http"`) | The aggregator connects to `port` (required) and `path` (optional, default `/mcp`) of the MicroVM. |
+| Sessions | `sessions` in the configuration: `perClient` (one backend session and, for stdio, one process for each client) or `shared` (one for all clients). A `perClient` server starts at the first session, so the first `tools/list` right after `initialize` can be empty. |
 | Dead server | Its tools leave the list. A call gives a tool error that names the server. The other servers keep working. |
-| Restart of a server | The Daemon starts it again with a growing delay (proposal). The tools come back in the same session. The aggregator sends `list_changed`. |
-| Server that does not start | A warning. `start` succeeds. |
-| Limits | The aggregator limits the time and the size of each answer. The values are not defined. |
+| Restart of a server | The Daemon starts it again after 1 s, with a delay that doubles up to 30 s. The tools come back in the same session. The aggregator sends `list_changed`. |
+| Server that does not start | A warning. `start` succeeds. The Daemon retries every 2 s, and the log shows each try. |
+| Limits | 2 minutes for each call and 1 MiB for each answer. A call over a limit gives a tool error that names the server. The values are not configurable. |
+| Daemon restart | The MicroVMs of the servers do not survive a restart of the Daemon. Their volumes do. |
+| HTTP server | It must listen on `0.0.0.0` in its MicroVM. A server on `127.0.0.1` is not reachable, and the aggregator shows no tool. |
 
-[Experiment 11](../../experimentations/11-mcp-aggregator/RESULT.md) tested a prototype on the Mac, not in the Daemon. `list_changed` came 44 ms and 47 ms after the kill of a server. The tools came back about 1 s after the release of the server, with a first delay of 1 s. A call over a limit of 5 s gave `server everything: context deadline exceeded`. The growth of the delay and the size limit are not tested.
+[Experiment 11](../../experimentations/11-mcp-aggregator/RESULT.md) tested a prototype on the Mac, not in the Daemon. `list_changed` came 44 ms and 47 ms after the kill of a server. The tools came back about 1 s after the release of the server, with a first delay of 1 s. A call over a limit of 5 s gave `server everything: context deadline exceeded`. The product was validated on real MicroVMs with the example [mcp-servers](../../examples/mcp-servers/README.md). `claude mcp list` shows the aggregator as connected. Not tested: a real agent session.
 
 ### SSH agent filter
 
@@ -118,10 +127,9 @@ After the MicroVM runs, the Daemon makes sure that the services work in the sand
 |---|---|
 | Guest relay program | The size of the file in the sandbox equals the size of the file on the Host. The Daemon writes a new file, runs `sync`, then renames it. |
 | Guest relays | A PID file and the command line of the process in `/proc`. |
-| Container engine | `docker info` answers. If not, the Daemon installs the proxy CA and the proxy settings, mounts `cgroup2`, and starts the engine. |
+| Container engine | `docker info` answers. If not, the Daemon installs the proxy CA and the proxy settings, mounts `cgroup2`, and starts the engine. The engine is `dockerd`, or else `podman` with the user `agent`. Rootless podman is not tested. Podman in root mode is not implemented. |
 | SSH agent socket | The socket belongs to the agent user. |
-| Disk volumes under `/home/agent` | The Daemon gives them to the agent user. |
-| Git identity | The Daemon writes the declared identity and signing settings. |
+| Volumes under `/home/agent` | Dir volumes belong to the agent user for every image, not only the managed one: msb sets the owner when it mounts them. The Daemon gives the disk volumes to the agent user. |
 
 When the Daemon takes a sandbox back after a restart, it first kills the guest relays of the previous Daemon and starts new ones. This closes the connections that were open when the previous Daemon died.
 
@@ -151,21 +159,22 @@ A new sandbox gets its network policy from the frozen copy: the union of the roo
 
 ## Stop sequence
 
-This page owns the stop sequence. `la-boiste stop` and `la-boiste rebuild` use it. `stop` asks the Daemon to stop. The Daemon runs the whole sequence in this order.
+This page owns the stop sequence. `la-boiste stop` and `la-boiste rebuild` use it. `stop` sends `SIGUSR1` to the Daemon. The Daemon runs the whole sequence in this order. One script runs steps 1 to 4 in the sandbox.
 
-1. It sends TERM to the agent processes and to the container engines in the sandbox.
-2. It waits up to 30 seconds for them to exit.
-3. It sends KILL only to the agent-user processes that remain. It never kills `dockerd` or `containerd`. It records the names of the processes that it killed.
-4. It stops the engines cleanly.
-5. It runs `sync`.
-6. It stops the MicroVM.
-7. The Daemon exits.
+1. It sends TERM to `dockerd` and to every process of the agent user (the ADE server, the agent CLIs).
+2. It waits up to 30 seconds for them and for `containerd` to exit.
+3. It sends KILL only to the agent-user processes that remain. It never kills `dockerd` or `containerd`. It prints the names of the processes that it killed.
+4. It runs `sync`.
+5. It stops the MicroVM.
+6. The Daemon exits.
 
-If an engine ignores TERM, the Daemon waits up to 30 seconds. It never sends KILL to an engine. If a process survives, or an engine does not stop cleanly, the Daemon stops the MicroVM anyway. `stop` then reports the failure: a non-zero exit code and the names of the processes. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). See [Sandbox reference](../sandbox/reference.md) for what survives a stop.
+The engines get TERM and a stop in the same wait, so there is no separate step that stops them. If an engine ignores TERM, the Daemon waits up to 30 seconds. It never sends KILL to an engine. If an engine or an agent-user process survives, the Daemon stops the MicroVM anyway. `stop` then reports the failure: a non-zero exit code and the names of the processes.
 
-If the Daemon is dead when you run `stop`, the CLI starts the Daemon first, as `connect` does. Then the Daemon runs the normal sequence.
+An agent-user process that ignores TERM is killed after the grace. `stop` prints its name on `stderr`. This is a report, not a failure: `stop` exits with 0. The Orca server in the sandbox ignores TERM, so a stop with Orca takes about 34 s. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). See [Sandbox reference](../sandbox/reference.md) for what survives a stop.
 
-On `rebuild` of a running environment, the Daemon runs this sequence first. Then the CLI creates the new sandbox. The user does not need `stop` before `rebuild`.
+If the Daemon is dead when you run `stop`, the CLI runs the stop sequence itself, in its own process.
+
+On `rebuild` of a running environment, the CLI runs `stop` first, which runs this sequence. Then the CLI removes the sandbox and creates the new one. The user does not need `stop` before `rebuild`.
 
 During the sequence, the supervision loop does not start the MicroVM again.
 

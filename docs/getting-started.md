@@ -19,7 +19,8 @@ We need these items:
 
 - A Mac with Apple Silicon. The other platforms are in [Platforms](platforms.md).
 - msb (microsandbox) 0.8.5. To install it, run `brew install superradcompany/tap/microsandbox` in a terminal.
-- The `la-boiste` command in the `PATH` of the terminal.
+- An SSH client (`ssh`) in the `PATH`.
+- The `la-boiste` command in the `PATH` of the terminal. To build it, run `mise run build` in the repository. The task cross-compiles the guest program `lbguest` into `internal/guestbin`, then builds `bin/la-boiste`. It needs Go, which mise installs. Copy `bin/la-boiste` to a folder of your `PATH`.
 - An Internet connection, and about 12 GB of free disk space on the Host.
 
 Open a terminal on the Host. We type all the commands of this tutorial in this terminal, except where the text says "in the sandbox".
@@ -35,19 +36,19 @@ cd ~/first-sandbox
 
 We stay in this folder until the end.
 
-## Step 2: Write the default configuration
+## Step 2: Write the configuration
 
-Run this command:
+Copy the [quickstart example](../examples/quickstart/Boistefile.cue) into the folder, with the name `Boistefile`:
 
 ```text
-la-boiste init
+cp <path to la-boiste>/examples/quickstart/Boistefile.cue Boistefile
 ```
 
-The CLI writes a small configuration for one environment in the file `la-boiste.cue`. The file is in CUE. Notice that nothing runs yet. `init` only writes the configuration, and it never overwrites a file.
+The file describes one environment. It is in CUE. Notice that nothing runs yet. To write your own file, see [About the configuration](configuration.md).
 
 ## Step 3: Add Claude Code to the image
 
-Open `la-boiste.cue` in your text editor. Find the managed image of the sandbox, in `sandbox: image: from: mise:`. Make sure that its `harness` list holds `"claude"`:
+Open `Boistefile` in your text editor. Find the managed image of the sandbox, in `sandbox: image: from: mise:`. Make sure that its `harness` list holds `"claude"`:
 
 ```cue
 sandbox: {
@@ -57,7 +58,7 @@ sandbox: {
 }
 ```
 
-The other lines of the file stay as `init` wrote them. Save the configuration.
+The other lines of the file stay as they are in the example. Save the configuration.
 
 ## Step 4: Check the configuration
 
@@ -67,7 +68,7 @@ Run this command:
 la-boiste check
 ```
 
-The command reports no error. If it reports an error, the error names the field and the reason. Correct the field, then run `la-boiste check` again.
+The command prints a checklist: a `✓` for each check that passes, and a recap `Result: ... quickstart is ready: la-boiste start`. If a check fails (`✗`), the command shows the faulty line and the reason, for all the errors at once. Correct the file, then run `la-boiste check` again.
 
 ## Step 5: Look at the plan
 
@@ -77,7 +78,7 @@ Run this command:
 la-boiste plan
 ```
 
-The plan shows what `start` will do: the image, the volumes, the sandbox and the egress allow list. It also shows each command that `start` will run on the Host. Notice Claude Code in the image. Notice also that `example.org` is not in the allow list. Nothing starts yet.
+The plan shows what `start` will do. The environment never started, so everything is new (`+`): the image (a managed image, with its structure and `hash = "..."   # to build`), the volumes, the sandbox and the egress allow list, in one block for each resource. A command that `start` will run on the Host shows as a `from = command` line, with `# needs approval` until you approve it. After a start, `plan` shows only what changed since then (`plan --all` shows everything). Notice Claude Code in the image. Notice also that `example.org` is not in the allow list. Nothing starts yet.
 
 ## Step 6: Start the environment
 
@@ -87,9 +88,9 @@ Run this command:
 la-boiste start
 ```
 
-If the configuration holds a command that runs on the Host, a `from: command:` value, `start` shows the command and asks you to approve it. A file from another person can hold such a command, so read it before you approve. Our file holds no command, so `start` asks nothing.
+If the configuration holds a command that runs on the Host, a `from: command:` value, `start` shows the command and asks you to approve it. A file from another person can hold such a command, so read it before you approve. Our file holds no command, so `start` asks nothing. A command runs only after you approved its exact string. See [When a command runs](cli/commands.md#when-a-command-runs).
 
-The first start builds the image, so it takes some minutes. The CLI then starts the Daemon, and the Daemon starts the sandbox. The command returns when the environment is ready.
+The first start builds the image, so it takes some minutes. Before it builds, `start` shows the changes and the image to build, then asks `Validate N change(s) and 1 build(s)? [y/N]`. Answer `y`. With no terminal, `start` prints one ID for each thing and exits with code 3: see [Validation of changes](cli/commands.md#validation-of-changes). The CLI then starts the Daemon, and the Daemon starts the sandbox. The command returns when the environment runs: it prints `<name> is running` with the time, and the way to connect.
 
 Now run this command:
 
@@ -97,7 +98,7 @@ Now run this command:
 la-boiste status
 ```
 
-The status shows that the Daemon and the sandbox run.
+The first line of the status says `running, up ..., up to date`. The status shows with a `✓` that the Daemon runs and that the sandbox is `running`. No line starts with `!`.
 
 ## Step 7: Open a session in the sandbox
 
@@ -163,7 +164,7 @@ The CLI asks the Daemon to stop the environment. The full stop sequence is in [D
 la-boiste status
 ```
 
-The status shows that the environment does not run.
+The status shows that the Daemon does not run and that the sandbox is not `running`.
 
 To do the tutorial again, run `la-boiste start` and continue from step 6. The second start does not build the image again.
 

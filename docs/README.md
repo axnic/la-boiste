@@ -9,7 +9,7 @@ auteur: Alexandre
 
 La boiste runs AI coding agents, for example Claude Code, in an isolated sandbox on your machine. An ADE, for example Orca, drives the agents over SSH.
 
-The product is not built yet. These documents describe the target design, which comes from experiments. The command set and the configuration format are in the [design spec](specs/2026-12-20-configuration-and-cli-design.md). See [CLI commands](cli/commands.md).
+The product is built: the CLI and the Daemon run on real MicroVMs. Build it with `mise run build`, which makes `bin/la-boiste`. It needs msb 0.8.5 and an SSH client in the `PATH`. These documents describe the product and what the validation runs proved. What was not tested is marked. The configuration format is in the [design spec](specs/2026-12-20-configuration-and-cli-design.md). See [CLI commands](cli/commands.md).
 
 ## Start here
 

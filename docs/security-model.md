@@ -57,7 +57,7 @@ A secret that enters the sandbox can leak. So la boiste keeps each credential ou
 
 With these ways, an attacker in the sandbox can use a secret while the environment runs. The attacker can ask for a signature, or send a request with the token to the declared host. But the attacker cannot take the secret away. When the environment stops, the access stops.
 
-A test on 2026-12-20 checked the placeholders for a simulated agent in the sandbox ([experiment 10](../experimentations/10-sandbox-secrets/RESULT.md)). The real value reached the allowed host in `Authorization: Bearer`, in a custom header and in `Authorization: Basic`, where msb replaced the placeholder inside the base64 text. Root found no real value in the MicroVM. An `msb ssh` session held the same placeholder. Another host got the HTTP 403 `secret_policy_denied` from msb and no request. A real agent session is not tested.
+A test on 2026-12-20 checked the placeholders for a simulated agent in the sandbox ([experiment 10](../experimentations/10-sandbox-secrets/RESULT.md)). The real value reached the allowed host in `Authorization: Bearer`, in a custom header and in `Authorization: Basic`, where msb replaced the placeholder inside the base64 text. Root found no real value in the MicroVM. An `msb ssh` session held the same placeholder. Another host got no request: msb answered HTTP 403 `secret_policy_denied` in the experiment, and the sandbox gets a connection reset with the network configuration of la boiste. A real agent session is not tested.
 
 The placeholder works in HTTP headers only. A use of the secret that is not HTTP, for example `git` over SSH or a signature, gets the placeholder and fails. The placeholder hides the value. It does not limit the requests: the agent can use the secret at the allowed host.
 
@@ -74,7 +74,7 @@ Give each token the fewest rights that the task needs. The detail of each source
 
 The configuration file is an input that la boiste does not trust fully. A file from a repository, or from another person, can ask for these actions:
 
-- **Run commands on the Mac.** A `from: command:` value runs on the Mac with the rights of the user. So `plan` shows each command and runs none. `start` asks the user to approve each new or changed command. With no terminal and no `--trust-commands`, `start` fails and runs nothing. The CLI records the approved commands in the state directory, never next to the file. The Daemon runs no command that is not in the approved set.
+- **Run commands on the Mac.** A `from: command:` value runs on the Mac with the rights of the user. So `plan` shows each command and runs none. `start` asks the user to validate each new or changed command, and no flag validates them all: see [Validation of changes](#validation-of-changes). The CLI records the approved commands in the state directory, never next to the file. The Daemon runs no command that is not in the approved set.
 - **Open the local network.** A private IP address or a CIDR block in an allow list opens the local network to a MicroVM. `plan` marks each such rule. A domain that resolves to a private address is not marked.
 - **Give a Host file to a MicroVM.** `plan` shows each Host file with its mode.
 
@@ -82,13 +82,27 @@ The Daemon reads a frozen copy of the configuration that `start` saved. A later 
 
 Read a file that you did not write before you start it. The rules are in [About the design of the CLI](cli/design.md#start-asks-before-it-runs-a-command).
 
+## Validation of changes
+
+**Design decision: there is no `--yes`, no `--trust-commands` and no flag that validates everything.**
+
+Before `start`, `build` or `rebuild` changes anything, the user validates what changes: a new or changed command, an image to build, a change of the plan (images, volumes, network, values). In a terminal, the user answers a question. With no terminal (a script, CI, an AI agent), the command prints the changes and one ID for each thing, and exits with code 3. The user validates with `start --allow-<id> --allow-<id>`.
+
+A flag that validates everything would let a script, or an agent, start the sandbox with changes that nobody read. Here, the script or the agent must name each ID, and each ID comes from a thing that the command showed in the diff. An ID is the first 8 bytes of a SHA-256 of the thing: the same thing has the same ID, and a changed thing has a new one. So an ID validates exactly what was shown.
+
+The limit, stated plainly: the tool derives the ID from the thing and prints it. An ID proves that the thing was named, not that a human read it. Whoever runs the command with the IDs takes the responsibility. The mechanism stops the blanket bypass and the silent change. For example, an agent that edits the Boistefile to open the network and runs `start` gets a diff and an ID that it must be given. It does not stop a hostile process that runs with the rights of the user.
+
+The validation has two steps: the commands first, then the builds, because the ID of a build comes from the hash of the inputs of the image, and an input can be the output of a command. With no terminal, this can take two runs.
+
+The rules, the output and the exit codes are in [CLI commands](cli/commands.md#validation-of-changes).
+
 ## The MCP aggregator
 
 The MCP aggregator runs in the Daemon. It parses the output of MCP servers that nobody trusts. The Daemon also holds the registry credentials. A defect in the parser can thus expose the Daemon. The aggregator can later move to a separate process. This is not decided.
 
 The aggregator carries all MCP features, not only tools. It does not judge the content of tool descriptions, results, prompts, resources or log messages. A hostile MCP server can put instructions for the agent in them. During a call, it can also ask the model for text through sampling, or ask the user for data through elicitation.
 
-By default, the aggregator opens one session to each server for each agent session (proposal). So a server keeps the state of each agent apart, and an agent cannot read through the server what another agent wrote. This is not true for a server that keeps its state in a file: its processes share that file. La boiste does not isolate the storage of a server. The user configures it. A server with `sessions: "shared"` has one session for all agents, and the agents share its state. These rules are not tested.
+By default, the aggregator opens one session to each server for each agent session. So a server keeps the state of each agent apart, and an agent cannot read through the server what another agent wrote. This is not true for a server that keeps its state in a file: its processes share that file. La boiste does not isolate the storage of a server. The user configures it. A server with `sessions: "shared"` has one session for all agents, and the agents share its state. These rules are not tested.
 
 The URL of the aggregator has no authentication. Each process in the sandbox can use each feature of each server. For tools, this is accepted, because the agent can be root in the sandbox. Authentication of the URL is an open point. The port of an HTTP MCP server on `127.0.0.1` of the Mac is another open point: each local process can call that server with no authentication.
 

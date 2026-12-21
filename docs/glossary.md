@@ -57,11 +57,15 @@ An AI coding CLI, such as Claude Code, that runs in the sandbox. Working term.
 
 ### Aggregator
 
-The MCP aggregator. A vMCP server in the Daemon. It is one MCP server that shows all the MCP servers of an environment, on one URL in the sandbox. It carries all MCP features, not only tools. A tool gets the name `<server>_<tool>`. By default, it opens one session to each server for each agent session (proposal).
+The MCP aggregator. A vMCP server in the Daemon. It is one MCP server that shows all the MCP servers of an environment, on one URL in the sandbox. It carries all MCP features, not only tools. A tool gets the name `<server>_<tool>`. By default, it opens one session to each server for each agent session, unless the server has `sessions: "shared"`.
 
 ### Approved commands
 
 The `from: command:` strings that the user approved at `start`. The CLI records them in the state directory. The Daemon runs no other command.
+
+### Configuration file
+
+The CUE file of an environment. The CLI looks for `Boistefile`, then `Boistefile.cue`, in the current folder. See [Global option](cli/commands.md#global-options).
 
 ### Egress allow list
 
@@ -93,7 +97,7 @@ The OCI image of the sandbox or of an MCP server. It is an existing image, or th
 
 ### Lock file
 
-The file `la-boiste.lock`, next to the configuration. It records the host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints. The user commits it.
+The file `Boistefile.lock`, next to the configuration file, whatever its name. It records the host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints. The user commits it.
 
 ### Rebuild
 
@@ -113,11 +117,11 @@ A copy that msb makes of the disk of a sandbox. With the full mode, the copy als
 
 ### SSH agent filter
 
-A part of the Daemon. It exposes to the sandbox only the declared keys of the Host SSH agent, and only the signing of SSH keys. The private keys never enter the sandbox.
+A part of the Daemon. It exposes to the sandbox only the declared key of the Host SSH agent (`git.sign` of the managed image), and only the signing of SSH keys. The private keys never enter the sandbox.
 
 ### State directory
 
-The Host folder where the CLI keeps the state of an environment, for example the `ssh_config` file, the frozen copy and the approved commands. Outside this folder, the CLI writes only the configuration (`init`), `la-boiste.lock` and one entry in the `authorized_keys` file of msb. The CLI never edits `~/.ssh`. msb keeps its own state in `~/.microsandbox`, out of this folder.
+The Host folder where the CLI keeps the state of an environment, for example the `ssh_config` file, the frozen copy and the approved commands. Outside this folder, the CLI writes only `Boistefile.lock` and one entry in the `authorized_keys` file of msb. The CLI never edits `~/.ssh`. msb keeps its own state in `~/.microsandbox`, out of this folder.
 
 ### Volume
 

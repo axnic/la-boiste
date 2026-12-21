@@ -88,7 +88,7 @@ The sandbox never reaches an MCP Toolset over the network. The values and the se
 
 ## Why one MCP aggregator
 
-The agent uses one URL in the sandbox for all MCP servers: `http://127.0.0.1:4483/mcp`. The port and the path are a proposal. The URL does not change when the user adds a server. So the user declares it once for each agent CLI, in the dotfiles. La boiste writes nothing in the configuration of an agent CLI.
+The agent uses one URL in the sandbox for all MCP servers: `http://127.0.0.1:4483/mcp`. The URL does not change when the user adds a server. So the user declares it once for each agent CLI, in the dotfiles. La boiste writes nothing in the configuration of an agent CLI.
 
 The aggregator is a vMCP server: one MCP server that shows all the MCP servers. It carries all MCP features, not only tools. It is in Go, with the official MCP Go SDK, and it runs in the Daemon. The path of a call is this:
 
@@ -100,15 +100,15 @@ flowchart LR
     V -->|"HTTP"| H["MCP server (MicroVM)"]
 ```
 
-- For a stdio server, the aggregator starts the command in the MicroVM through the msb SDK and uses its input and output. The image needs no `socat` and no shell relay.
-- For an HTTP server, the aggregator connects to the port of the MicroVM.
+- For a `stdio` server (`transport: "stdio"`), the aggregator starts the command in the MicroVM through the msb SDK and uses its input and output. The image needs no `socat` and no shell relay.
+- For a `streamable-http` server (`transport: "streamable-http"`), the aggregator connects to `port` and `path` (default `/mcp`) of the MicroVM.
 - A tool gets the name `<server>_<tool>`. A server name has no `_`, so the first `_` separates the two parts.
-- A prompt gets the name `<server>_<prompt>`. A resource gets the URI `boiste://<server>/` followed by its original URI (proposal).
-- The aggregator opens one backend session to each server for each agent session (proposal). It initializes that session with the capabilities of that agent. So each agent has its own state in a server, if the server does not keep its state in a file. The user configures the storage of a server: see the [example of MCP servers](../examples/mcp-servers/README.md#state-of-a-server-for-each-session). For a stdio server, each agent session starts one process in the MicroVM of the server. The process stops when the agent session ends.
-- A request of a server, for example sampling, roots or elicitation, goes to the agent session that owns the backend session (proposal).
-- The setting `sessions: "shared"` of a server gives one backend session for all agent sessions (proposal). The agents then share the state of the server. Use it for a server with no state, to start fewer processes.
+- A prompt gets the name `<server>_<prompt>`. A resource gets the URI `boiste://<server>/` followed by its original URI.
+- The aggregator opens one backend session to each server for each agent session when the server has `sessions: "perClient"`. It initializes that session with the capabilities of that agent. So each agent has its own state in a server, if the server does not keep its state in a file. The user configures the storage of a server: see the [example of MCP servers](../examples/mcp-servers/README.md#state-of-a-server-for-each-session). For a stdio server, each agent session starts one process in the MicroVM of the server. The process stops when the agent session ends.
+- A request of a server, for example sampling, roots or elicitation, goes to the agent session that owns the backend session.
+- The setting `sessions: "shared"` of a server gives one backend session for all agent sessions. The agents then share the state of the server. Use it for a server with no state, to start fewer processes.
 
-A dead server does not stop the aggregator or the other servers. Its tools leave the list, and a call to one of them gives a tool error that names the server. The Daemon starts the server again after a delay, and the tools come back in the same session of the agent. The aggregator sends `list_changed` at each change. It limits the time of each call. A test on 2026-12-20 showed this behavior with a prototype on the Mac, one stdio server and one HTTP server: see [experiment 11](../experimentations/11-mcp-aggregator/RESULT.md). The size limit of an answer, a real agent CLI and the features other than tools are not tested. The full rules are in the [design spec](specs/2026-12-20-configuration-and-cli-design.md#mcp-aggregator).
+A dead server does not stop the aggregator or the other servers. Its tools leave the list, and a call to one of them gives a tool error that names the server. The Daemon starts the server again after a delay, and the tools come back in the same session of the agent. The aggregator sends `list_changed` at each change. It limits the time of each call (2 minutes) and the size of each answer (1 MiB). A test on 2026-12-20 showed this behavior with a prototype on the Mac: see [experiment 11](../experimentations/11-mcp-aggregator/RESULT.md). The aggregator in the Daemon was then validated on real MicroVMs, with the example [mcp-servers](../examples/mcp-servers/README.md). A real agent session is not tested. The full rules are in the [design spec](specs/2026-12-20-configuration-and-cli-design.md#mcp-aggregator).
 
 An earlier design had one relay for each MCP server and one local port for each. The ToolHive gateway `thv vmcp` was also an option. The reasons for the aggregator are in [About the technical choices](technical-choices.md#the-mcp-aggregator).
 
