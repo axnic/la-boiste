@@ -78,11 +78,11 @@ The cost of the aggregator: it is code to write and to keep, and it reads the ou
 
 ### The file
 
-The default file is `./la-boiste.cue`. The option `-c` selects another file. Relative paths start at the folder of the file.
+Without `-c <file>` (or `--config <file>`), the CLI looks in the current folder for `Boistefile`, then for `Boistefile.cue`. The first file that exists wins. The CLI does not look in the parent folders. If it finds neither, it fails: `no Boistefile or Boistefile.cue in this folder: go to the folder of the environment, or use --config <file>`. With the option, the file can have any name, with a relative or absolute path, and the CLI does not search. A file with no `.cue` extension is read as CUE. `Boistefile.lock` is next to the configuration file, whatever its name. Relative paths start at the folder of the file.
 
-The top level holds `name`, `allowOutbound`, `volumes`, `sandbox` and `toolset`. [`examples/full-reference/`](../../examples/full-reference/la-boiste.cue) shows each option.
+The top level holds `name`, `allowOutbound`, `volumes`, `sandbox` and `toolset`. [`examples/full-reference/`](../../examples/full-reference/Boistefile.cue) shows each option.
 
-`name` identifies the environment on the Host: the state directory, the MicroVMs and the volumes. Two files with the same `name` are the same environment. The state directory records the path of the file. `start` refuses a second file while the environment runs **(proposal)**.
+`name` identifies the environment on the Host: the state directory, the MicroVMs and the volumes. Two files with the same `name` are the same environment. The state directory records the path of the file. `start` and `rebuild` refuse a second file with the same `name`, and name the file that owns the environment.
 
 ### Volumes
 
@@ -108,6 +108,8 @@ The owner of the file in the MicroVM has limits. See [Host files](../sandbox/sec
 | A string | An existing image. There is no build. | Sandbox and MCP server |
 | `dockerfile` | The CLI builds the Dockerfile. | Sandbox and MCP server |
 | `mise` | The CLI writes the Dockerfile of the [managed image](../technical-choices.md#the-managed-image-wolfi-and-mise). | Sandbox only |
+
+The Git identity (`git`) is system configuration. It is a field of `mise` only, not of `sandbox`. `git.sign` is the public key that signs the commits: `from` with a source, as in `env`, for example `sign: from: file: "~/.ssh/id_ed25519.pub"`, or a string. The CLI reads a `from` source when it builds the image. `git` is part of the image: a change to `git` or to the value of `git.sign` needs a rebuild, and `start` does not apply it. The private key stays on the Host. At runtime, the SSH agent filter shows only this key. A sandbox from a string or a `dockerfile` has no Git identity and no signing key.
 
 A sandbox image of your own must obey the rules of [the custom image tutorial](../sandbox/tutorial-custom-image.md).
 
@@ -147,7 +149,7 @@ A value from the Host always uses `from`, with one of these sources:
 | `command` | The output of a string that a shell runs on the Mac |
 | `file` | The content of a file of the Host |
 
-A registry password uses the same form. A build secret accepts `env` only. The CLI removes the last newline of a file or of a command output. A command runs with `/bin/sh -c` in the folder of the configuration **(proposal)**.
+A registry password uses the same form. A build secret accepts `env` only. `git.sign` is not a build secret: it is a public key, so it accepts all three sources and goes in the image. The CLI removes the last newline of a file or of a command output. A command runs with `/bin/sh -c` in the working directory of the process (where you ran `la-boiste`), not in the folder of the configuration.
 
 The `command` of an MCP server is a different field. It is a string that the CLI splits into arguments, with quotes and no shell. No variable expands.
 
@@ -169,7 +171,7 @@ Give each token the fewest rights that the task needs.
 
 ### Known host keys
 
-A `knownHosts` value is a public key or `"auto"`. The CLI resolves `"auto"` once and records the key and its fingerprint in `la-boiste.lock`, next to the configuration. The user commits this file. Only `lock --update` changes a recorded value.
+A `knownHosts` value is a public key or `"auto"`. The CLI resolves `"auto"` once and records the key and its fingerprint in `Boistefile.lock`, next to the configuration. The user commits this file. Only `lock --update` changes a recorded value.
 
 - The CLI can read the GitHub keys from `https://api.github.com/meta`.
 - For another forge, the CLI reads the key from the SSH server **(proposal)**. The user must check the fingerprint.
@@ -182,17 +184,17 @@ The CLI computes a hash of all inputs of each image: the image and build configu
 
 A change upstream does not change the hash, for example a new commit on the dotfiles branch.
 
-A change of the network, the resources or the mounts does not make the image stale. But msb applies these values when it creates the sandbox. So `status` and `start` also report a stale sandbox, and tell the user to run `rebuild`. Until then, the old rules stay. A rule that the user removed stays active.
+A change of the network, the resources or the mounts does not make the image stale. But msb applies these values when it creates the sandbox. So `status` also reports a stale sandbox, and `start` creates a new sandbox. Until then, the old rules stay. A rule that the user removed stays active.
 
 ### Resources
 
 | MicroVM | CPUs | Memory |
 |---|---:|---:|
-| Sandbox | 2 | 3G |
+| Sandbox | 2 | 2G |
 | MCP server | 1 | 512M |
 | Builder | 2 | 4G |
 
-Only 2 CPUs and 3G are tested. The root disk size is optional.
+Only 2 CPUs and 3G are tested. The default memory is 2G. The tests did not use 2G. Heavy uses, such as the server of an ADE (for example Orca) or an agent CLI in a build, are not tested with 2G. The root disk size is optional.
 
 ## CLI
 
@@ -202,15 +204,15 @@ la-boiste [-c <file>] <command>
 
 | Command | Behavior |
 |---|---|
-| `init` | Writes a small configuration, like [quickstart](../../examples/quickstart/la-boiste.cue). Never overwrites a file. |
+| `init` | Writes a small configuration in `Boistefile`, or in the file that `--config` names, like [quickstart](../../examples/quickstart/Boistefile.cue). Never overwrites a file. |
 | `check` | Finds errors. Starts nothing, runs no command, uses no network. |
 | `plan` | Shows what `start` will do. Runs no command and shows no secret value. |
-| `start [--trust-commands]` | Takes the frozen copy of the configuration, asks to approve each new or changed command, builds a missing image, starts the Daemon. Does nothing more if the environment runs. |
+| `start [--allow-<id>...]` | Takes the frozen copy of the configuration, asks to validate the new or changed commands, the builds and the changes of the plan, builds a missing image, starts the Daemon. Does nothing more if the environment runs. |
 | `stop` | Runs the [stop sequence](../daemon/reference.md#stop-sequence) and keeps the approval. |
 | `status [--json]` | Shows the Daemon, the sandbox, each MCP server and each stale item. |
 | `list [--json]` | Lists the environments of the Host. |
 | `ssh [-- <cmd>]` | Opens a shell, or runs one command in the sandbox. |
-| `rebuild` | Stops, builds, then starts with a new sandbox **(proposal)**. Accepts `--trust-commands` **(proposal)**. |
+| `rebuild` | Stops, builds, then starts with a new sandbox **(proposal)**. Accepts `--allow-<id>` **(proposal)**. |
 | `remove` | Removes the environment. Refuses if it runs. Keeps the volumes. |
 | `logs [-f]` | Shows the logs. `-f` follows them. |
 | `volume list` | Lists the volumes of the environment. |
@@ -227,7 +229,7 @@ CUE checks the shape of the file. `check` does the remaining work:
 
 - It turns each hidden `_…Error` field of the schema into a readable message. The message names the value and the rule.
 - It makes sure that the Host files, the Dockerfiles and the build contexts exist.
-- It reports an HTTP server that has no `port`. To find one, it looks for `http` in `command` and gives a warning **(proposal)**.
+- It reports an MCP server with no `transport`, a `stdio` server with a `port` or a `path`, and a `streamable-http` server with no `port`. CUE finds these errors, and `check` names the server.
 - It warns when the only rule for a `sendTo` host does not open HTTPS **(proposal)**.
 
 ### What `plan` shows
@@ -240,12 +242,12 @@ A `from: command:` value runs on the Mac with the rights of the user. A file fro
 
 The CLI records the approved set on the Host: the exact command strings. It keeps them in the state directory, never next to the configuration. `stop` does not end the approval. The set depends on the configuration only.
 
-1. `start` compares the commands of the file with the approved set. If a command is new or changed, `start` shows it and asks the user to approve it.
-2. If all commands are in the approved set, `start` asks nothing. It needs no terminal and no flag.
+1. `start`, `build` and `rebuild` ask the user to validate what changes: a new or changed command, an image to build and a change of the plan (`build` asks for the commands and the builds only). A command that is in the approved set is not asked again.
+2. If nothing is to validate, `start` asks nothing. It needs no terminal and no flag.
 3. The CLI runs identical command strings once and gives the output to each place that uses it.
-4. `--trust-commands` skips the question.
-5. With a new or changed command, no terminal and no flag, `start` fails and runs nothing.
-6. If the user refuses one command, `start` stops and runs nothing.
+4. `--allow-<id>` validates one thing. The ID is the first 8 bytes of a SHA-256 of the thing, as 16 hexadecimal digits. There is no `--yes` and no flag that validates everything, on purpose.
+5. With something to validate and no terminal, `start` prints the changes and one ID for each thing, and exits with code 3. It runs nothing. For an AI agent (`LB_AGENT`, `CLAUDECODE`, `AI_AGENT`, `GEMINI_CLI`, `CURSOR_AGENT` or `CODEX_SANDBOX` set), the title asks the user to validate. See [CLI commands](../cli/commands.md#validation-of-changes).
+6. If the user refuses, `start` stops and runs nothing.
 
 The Daemon has no terminal. It runs an approved command again after its restart, or to renew a credential.
 
@@ -279,10 +281,12 @@ The user declares this URL once for each agent CLI, in the dotfiles. The first v
 
 ### Servers
 
-| Kind | Declaration | How the aggregator reaches it |
+Each server must state its transport in the field `transport`. The CLI does not find the transport from the other fields.
+
+| `transport` | Fields | How the aggregator reaches it |
 |---|---|---|
-| stdio | No `port` | It runs the command in the MicroVM and uses its input and output, through the msb SDK. [Experiment 2](#experiment-2-the-aggregator) showed this path with `ExecStream` and no `socat`. |
-| HTTP | `port`, and `path` (default `/mcp`) | It connects to the port of the MicroVM. |
+| `"stdio"` | No `port` and no `path` | It runs the command in the MicroVM and uses its input and output, through the msb SDK. [Experiment 2](#experiment-2-the-aggregator) showed this path with `ExecStream` and no `socat`. |
+| `"streamable-http"` | `port` (required) and `path` (optional, default `/mcp`) | It connects to the port of the MicroVM. |
 
 Without `command`, the server runs the command of its image.
 
@@ -478,3 +482,31 @@ The tests of the product are in [Platforms](../platforms.md#not-tested). These p
 ## Updates of the existing pages
 
 On 2026-12-20, the pages of `docs/` changed to match this spec and the results of the two experiments.
+
+## Implementation notes
+
+The product was built after this spec and validated on real MicroVMs on 2026-12-21. The spec above is not changed. These points differ from it, or fix what it left open.
+
+| Subject | Implementation |
+|---|---|
+| HTTP MCP server with no `port` | A schema error, not a warning. `check` names the server. |
+| HTTP MCP server address | The server must listen on `0.0.0.0` in its MicroVM. A server on `127.0.0.1` is not reachable and gives no tool. The Host port is a free port on `127.0.0.1` that the Daemon chooses. |
+| Format of `Boistefile.lock` | JSON: `{"knownHosts": {"<domain>": [{"type", "key", "fingerprint"}]}}`. GitHub keys come from `https://api.github.com/meta`. Other forges: the keys that the SSH server shows in a handshake with no authentication. |
+| Fields of `status --json` | `name`, `file`, `daemon` (`running`, `pid`), `ready`, `sandbox`, `stale` (a list of `item` and `reason`). `status` does not list the MCP servers. |
+| `list` | Hides the builder environment `_builder`. It reads the path of the file from the state file `config_file`. |
+| Secret placeholder | `LB_PH_<NAME>`, not the default `$MSB_<NAME>` of msb. A host outside `sendTo` gets a connection reset, not an HTTP 403. The placeholder stays in a query string. |
+| Approval of commands | The approved commands are in `approved.json` in the state directory. A command string runs once for each process: the CLI and the Daemon can each run it once. |
+| `rebuild` | Accepts `--allow-<id>`. It asks for the validation before it stops the environment. |
+| Change of the configuration | `start` follows it. An image whose inputs changed is rebuilt (only the stale ones). A new image of the sandbox gives a new sandbox. A new image of an MCP server only keeps the sandbox. A stale sandbox (resources, network, mounts, environment variables) is recreated without a rebuild of the images. A change that only the Daemon reads restarts the Daemon. With no change and a running Daemon, `start` prints "already running". The volumes stay, and a file outside a volume is lost in a recreated sandbox. `rebuild` is the explicit forced rebuild. `status` prints the reason of each stale item. |
+| Same name, other file | `start` and `rebuild` fail with an error that names the file that owns the environment (state file `config_file`). Run `la-boiste remove` with that file, or rename the environment. |
+| `dotfiles` in a managed image | Exclusive with `tools` and `aliases` (schema error). The repository brings the `mise` configuration (`config.toml` or `mise.toml` at its root, cloned into `~/.config/mise`). A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone (rare). |
+| Run of a command | Only after the approval of the exact string. `check` and `plan` never run one. The CLI runs the commands for the build inputs at `start`. The Daemon runs the commands for the values, the SSH filter and the registries at its start, and a registry command again at each token renewal. The output stays in memory, once for each process. The command runs with `/bin/sh -c` in the working directory of the process (where the user ran `la-boiste`), not in the folder of the configuration. |
+| `Boistefile.lock` | Next to the configuration. `knownHosts: "auto"` is trust on first use. `stop` and `remove` never delete it. Delete it, or run `lock --update`, to resolve again. |
+| Stop sequence | One script in the MicroVM: TERM, a wait of up to 30 s, KILL of the agent-user processes only, `sync`. The engines are not a separate step. A killed agent-user process is printed on `stderr` and does not fail `stop`. A surviving engine or agent-user process fails `stop` and is named. |
+| MCP aggregator | Serves tools, prompts, resources, templates, completions, logging, progress, cancellation, `list_changed` and `resources/subscribe`. Limits: 2 minutes for each call, 1 MiB for each answer, not configurable. Restart delay: 1 s, doubling up to 30 s. The service exists only when `toolset.mcp.servers` is not empty. |
+| `perClient` servers | Start at the first session, so the first `tools/list` after `initialize` can be empty. The MicroVMs of the servers do not survive a restart of the Daemon. Their volumes do. |
+| Helpers `la-boiste.dev/boiste` | Always embedded in the CLI. A `cue.mod` above the folder of the file does not change this. |
+| Network rules | `target[:port][/udp]`. No `/udp` means TCP. `*.domain` is written `.domain` for msb. |
+| Registry proxy relay | Uses the guest loopback port 5000. |
+| `plan --output <file>` | Writes the plan as data or a diagram in place of the text plan (`internal/plan/visual.go`). The extension chooses the form: `.json` (nodes and edges with a status), `.html`, `.svg` (Pele, falls back to `mmdc`), `.png` and `.pdf` (`mmdc`), any other as Mermaid text, `-` for Mermaid on the standard output. `--dark` and `--light` choose the colours. It compares the configuration with the frozen copy of the last `start` (`frozen.json`): added, changed or removed, for nodes and edges. Secrets show the name only, never a value. Not tested: the `.html` page in a plain browser, `mmdc`, and Pele without `LB_PELE_ROOT`. See [`plan`](../cli/commands.md#plan). |
+| `build` | Builds the missing and stale images with no start (`--all`: every image). See [`build`](../cli/commands.md#build). |
