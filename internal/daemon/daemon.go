@@ -155,7 +155,7 @@ func ensure(ctx context.Context, d state.Dir, spec *config.Spec, routes []Route)
 		sb.Close() //nolint:errcheck // release only
 		slog.Info("start the stopped sandbox")
 		return ms.StartSandboxDetached(ctx, spec.Name)
-	} else if !strings.Contains(strings.ToLower(err.Error()), "not found") {
+	} else if !ms.IsKind(err, ms.ErrSandboxNotFound) {
 		return nil, err
 	}
 	opts, err := options(d, spec, routes)
@@ -264,7 +264,7 @@ func options(d state.Dir, spec *config.Spec, routes []Route) (opts, error) {
 func Stop(ctx context.Context, name string) error {
 	sb, err := ms.GetSandbox(ctx, name)
 	if err != nil {
-		if strings.Contains(strings.ToLower(err.Error()), "not found") {
+		if ms.IsKind(err, ms.ErrSandboxNotFound) {
 			return nil
 		}
 		return err
@@ -286,7 +286,7 @@ func Remove(ctx context.Context, name string) error {
 	if err := Stop(ctx, name); err != nil {
 		return err
 	}
-	if err := ms.RemoveSandbox(ctx, name); err != nil && !strings.Contains(strings.ToLower(err.Error()), "not found") {
+	if err := ms.RemoveSandbox(ctx, name); err != nil && !ms.IsKind(err, ms.ErrSandboxNotFound) {
 		return err
 	}
 	return nil
