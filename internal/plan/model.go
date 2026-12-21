@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"la-boiste/internal/config"
@@ -100,7 +101,6 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 			e.sshape = shape
 			return e
 		}
-		q := func(v string) string { return fmt.Sprintf("%q", v) }
 		switch {
 		case i.Ref != "": // an existing image is used as it is
 			add("images", w, "image", shScalar, "", "", q(i.Ref))
@@ -191,9 +191,9 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 
 	for _, n := range slices.Sorted(maps.Keys(s.Volumes)) {
 		v := s.Volumes[n]
-		add("volumes", vm{"volume", n}, "kind", shScalar, "", "", fmt.Sprintf("%q", v.Kind))
+		add("volumes", vm{"volume", n}, "kind", shScalar, "", "", q(v.Kind))
 		if v.Kind == "disk" {
-			add("volumes", vm{"volume", n}, "size", shScalar, "", "", fmt.Sprintf("%q", v.Size))
+			add("volumes", vm{"volume", n}, "size", shScalar, "", "", q(v.Size))
 		}
 	}
 	for _, w := range who {
@@ -261,7 +261,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 	for _, h := range slices.Sorted(maps.Keys(s.Toolset.Registries)) {
 		r := s.Toolset.Registries[h]
 		w := vm{"registry", h}
-		add("values", w, "username", shScalar, "", "", fmt.Sprintf("%q", r.Username))
+		add("values", w, "username", shScalar, "", "", q(r.Username))
 		from("values", w, "password_from", shScalar, "", "", r.Password.From)
 	}
 	buildSecrets := func(w vm, i config.Image) {
@@ -300,10 +300,13 @@ func relPath(dir, p string) string {
 	return p
 }
 
+// q is a value in double quotes, as the plan writes it.
+func q(v string) string { return strconv.Quote(v) }
+
 func quoted(l []string) []string {
 	out := make([]string, len(l))
 	for i, v := range l {
-		out[i] = fmt.Sprintf("%q", v)
+		out[i] = q(v)
 	}
 	return out
 }
@@ -331,9 +334,9 @@ func diff(s, old *config.Spec, lk *lock.Lock, approved map[string]bool, hashes m
 			case h.Built == "":
 				e.mark, e.note = "+", "to build"
 			case !h.Unknown && h.Built != h.Now:
-				e.mark, e.was, e.note = "~", fmt.Sprintf("%q", short(h.Built)), "start rebuilds it"
+				e.mark, e.was, e.note = "~", q(short(h.Built)), "start rebuilds it"
 			case h.Unknown:
-				e.val = fmt.Sprintf("%q", short(h.Built))
+				e.val = q(short(h.Built))
 			}
 			out = append(out, e)
 			continue
@@ -406,9 +409,9 @@ func Changes(s, old *config.Spec, lk *lock.Lock, approved map[string]bool) []Cha
 func source(s config.Source) string {
 	switch {
 	case s.Env != "":
-		return "env " + fmt.Sprintf("%q", s.Env)
+		return "env " + q(s.Env)
 	case s.File != "":
-		return "file " + fmt.Sprintf("%q", s.File)
+		return "file " + q(s.File)
 	}
-	return "command " + fmt.Sprintf("%q", s.Command) // its approval is a remark on the line
+	return "command " + q(s.Command) // its approval is a remark on the line
 }
