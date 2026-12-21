@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"fmt"
+	"log/slog"
 	"sync"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -16,6 +17,7 @@ type bsess struct {
 	spec  *Server
 	front *front // nil if shared
 	id    string
+	log   *slog.Logger
 
 	mu       sync.Mutex
 	st       string
@@ -35,9 +37,12 @@ func newBsess(a *Aggregator, spec *Server, f *front) *bsess {
 	a.mu.Unlock()
 	b := &bsess{a: a, spec: spec, front: f, id: id, st: "starting", fronts: map[*front]bool{},
 		regs: map[*front]*regNames{}, inflight: map[*front]int{}}
+	b.log = a.log.With("server", spec.Name, "backend", id)
 	if f != nil {
+		b.log = b.log.With("front", f.id)
 		b.fronts[f] = true
 	} else {
+		b.log = b.log.With("shared", true)
 		a.mu.Lock()
 		for ff := range a.fronts {
 			b.fronts[ff] = true
@@ -84,13 +89,6 @@ func (b *bsess) isStopped() bool {
 	return b.stopped
 }
 
-func (b *bsess) label() string {
-	if b.front != nil {
-		return fmt.Sprintf("server=%s backend=%s front=%s", b.spec.Name, b.id, b.front.id)
-	}
-	return fmt.Sprintf("server=%s backend=%s shared", b.spec.Name, b.id)
-}
-
 // shutdown ends the backend session and kills its process.
 func (b *bsess) shutdown() {
 	b.mu.Lock()
@@ -107,5 +105,5 @@ func (b *bsess) shutdown() {
 	if pr != nil {
 		pr.Kill()
 	}
-	b.a.logf("backend session end: %s", b.label())
+	b.log.Info("backend session end")
 }

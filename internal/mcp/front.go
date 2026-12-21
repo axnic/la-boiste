@@ -92,7 +92,7 @@ func (f *front) initialized(_ context.Context, req *mcp.InitializedRequest) {
 		f.caps = &mcp.ClientCapabilities{}
 	}
 	f.mu.Unlock()
-	a.logf("front %s: open protocol=%s caps=%s", f.id, req.Session.InitializeParams().ProtocolVersion, capNames(f.caps))
+	a.log.Info("front open", "front", f.id, "protocol", req.Session.InitializeParams().ProtocolVersion, "caps", capNames(f.caps))
 	a.mu.Lock()
 	a.fronts[f] = struct{}{}
 	var shared []*bsess
@@ -139,7 +139,7 @@ func (f *front) close(why string) {
 		list = append(list, b)
 	}
 	f.mu.Unlock()
-	f.a.logf("front %s: close (%s)", f.id, why)
+	f.a.log.Info("front close", "front", f.id, "why", why)
 	for _, b := range list {
 		b.shutdown()
 	}
@@ -266,7 +266,7 @@ func (f *front) complete(ctx context.Context, req *mcp.CompleteRequest) (*mcp.Co
 	if cs == nil {
 		return nil, fmt.Errorf("server %s is not available", server)
 	}
-	f.a.logf("front %s: completion server=%s ref=%s", f.id, server, nref.Name+nref.URI)
+	f.a.log.Info("front completion", "front", f.id, "server", server, "ref", nref.Name+nref.URI)
 	p := *req.Params
 	p.Ref = &nref
 	return cs.Complete(ctx, &p)
@@ -289,12 +289,12 @@ func (f *front) subscribe(ctx context.Context, req *mcp.SubscribeRequest) error 
 		first := f.a.subs[uri] == 0
 		f.a.subs[uri]++
 		f.a.mu.Unlock()
-		f.a.logf("resources/subscribe front=%s uri=%s shared", f.id, uri)
+		f.a.log.Info("resources/subscribe", "front", f.id, "uri", uri, "shared", true)
 		if !first {
 			return nil
 		}
 	} else {
-		f.a.logf("resources/subscribe front=%s uri=%s backend=%s", f.id, orig, b.id)
+		f.a.log.Info("resources/subscribe", "front", f.id, "uri", orig, "backend", b.id)
 	}
 	if err := cs.Subscribe(ctx, &mcp.SubscribeParams{URI: orig}); err != nil {
 		return fmt.Errorf("server %s: %w", server, err)
@@ -323,7 +323,7 @@ func (f *front) rootsChanged(ctx context.Context, _ *mcp.RootsListChangedRequest
 	f.mu.Unlock()
 	r, err := ss.ListRoots(ctx, nil)
 	if err != nil {
-		f.a.logf("front %s: roots/list failed: %v", f.id, err)
+		f.a.log.Info("front roots/list failed", "front", f.id, "err", err)
 		return
 	}
 	f.mu.Lock()
@@ -334,7 +334,7 @@ func (f *front) rootsChanged(ctx context.Context, _ *mcp.RootsListChangedRequest
 		list = append(list, b)
 	}
 	f.mu.Unlock()
-	f.a.logf("front %s: roots changed count=%d", f.id, len(r.Roots))
+	f.a.log.Info("front roots changed", "front", f.id, "count", len(r.Roots))
 	for _, b := range list {
 		b.setRoots(old, r.Roots)
 	}

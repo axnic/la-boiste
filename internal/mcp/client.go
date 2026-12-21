@@ -71,7 +71,7 @@ func (b *bsess) sharedRoots(next mcp.MethodHandler) mcp.MethodHandler {
 		if err != nil {
 			return nil, err
 		}
-		b.a.logf("request: server=%s kind=roots to front=%s", b.spec.Name, f.id)
+		b.log.Info("request", "kind", "roots", "to", f.id)
 		return f.ss.ListRoots(ctx, nil)
 	}
 }
@@ -105,19 +105,19 @@ func (b *bsess) target(kind string) (*front, error) {
 		b.mu.Unlock()
 		switch len(calling) {
 		case 0:
-			b.a.logf("refused: server=%s kind=%s reason=no call in progress", b.spec.Name, kind)
+			b.log.Info("refused", "kind", kind, "reason", "no call in progress")
 			return nil, fmt.Errorf("server %s: no call in progress, no client for the %s request", b.spec.Name, kind)
 		case 1:
 			f = calling[0]
 		default:
-			b.a.logf("refused: server=%s kind=%s reason=calls of %d clients in progress", b.spec.Name, kind, len(calling))
+			b.log.Info("refused", "kind", kind, "reason", "calls of several clients in progress", "clients", len(calling))
 			return nil, fmt.Errorf("server %s: calls of more than one client in progress", b.spec.Name)
 		}
 	}
 	c := f.caps
 	ok := map[string]bool{"sampling": c.Sampling != nil, "elicitation": c.Elicitation != nil, "roots": c.Roots.ListChanged || c.RootsV2 != nil}[kind]
 	if !ok {
-		b.a.logf("refused: server=%s kind=%s front=%s reason=missing capability %s", b.spec.Name, kind, f.id, kind)
+		b.log.Info("refused", "kind", kind, "front", f.id, "reason", "missing capability")
 		return nil, fmt.Errorf("server %s: the client has no %s capability", b.spec.Name, kind)
 	}
 	return f, nil
@@ -128,7 +128,7 @@ func (b *bsess) onSampling(ctx context.Context, req *mcp.CreateMessageRequest) (
 	if err != nil {
 		return nil, err
 	}
-	b.a.logf("request: server=%s kind=sampling to front=%s backend=%s", b.spec.Name, f.id, b.id)
+	b.log.Info("request", "kind", "sampling", "to", f.id)
 	return f.ss.CreateMessage(ctx, req.Params)
 }
 
@@ -137,7 +137,7 @@ func (b *bsess) onElicit(ctx context.Context, req *mcp.ElicitRequest) (*mcp.Elic
 	if err != nil {
 		return nil, err
 	}
-	b.a.logf("request: server=%s kind=elicitation to front=%s backend=%s", b.spec.Name, f.id, b.id)
+	b.log.Info("request", "kind", "elicitation", "to", f.id)
 	return f.ss.Elicit(ctx, req.Params)
 }
 
@@ -176,7 +176,7 @@ func (b *bsess) onProgress(ctx context.Context, req *mcp.ProgressNotificationCli
 	pt, ok := b.a.ptoks[key]
 	b.a.mu.Unlock()
 	if !ok {
-		b.a.logf("late progress: backend token %s", key)
+		b.log.Info("late progress", "token", key)
 		return
 	}
 	pt.ss.NotifyProgress(ctx, &mcp.ProgressNotificationParams{ProgressToken: pt.tok, Progress: req.Params.Progress, Total: req.Params.Total, Message: req.Params.Message}) //nolint:errcheck // client gone
@@ -184,7 +184,7 @@ func (b *bsess) onProgress(ctx context.Context, req *mcp.ProgressNotificationCli
 
 func (b *bsess) onUpdated(ctx context.Context, req *mcp.ResourceUpdatedNotificationRequest) {
 	p := prefixOf(b.spec.Name) + req.Params.URI
-	b.a.logf("backend %s: resources/updated %s", b.label(), req.Params.URI)
+	b.log.Info("resources/updated", "uri", req.Params.URI)
 	for _, f := range b.targets() {
 		f.srv.ResourceUpdated(ctx, &mcp.ResourceUpdatedNotificationParams{URI: p}) //nolint:errcheck // client gone
 	}
@@ -196,5 +196,5 @@ func (b *bsess) applyLevel(level mcp.LoggingLevel) {
 		return // a server without the logging capability answers "Method not found"
 	}
 	err := cs.SetLoggingLevel(b.a.ctx, &mcp.SetLoggingLevelParams{Level: level})
-	b.a.logf("setLevel: %s level=%s err=%v", b.label(), level, err)
+	b.log.Info("setLevel", "level", level, "err", err)
 }

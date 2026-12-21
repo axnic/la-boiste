@@ -40,7 +40,7 @@ func TestFilter(t *testing.T) {
 		}
 	}()
 
-	f, err := NewFilter(src, []string{string(ssh.MarshalAuthorizedKey(pubs[0]))}, t.Logf)
+	f, err := NewFilter(src, []string{string(ssh.MarshalAuthorizedKey(pubs[0]))}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

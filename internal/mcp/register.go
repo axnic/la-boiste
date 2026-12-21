@@ -50,7 +50,7 @@ func (b *bsess) unregisterAll() {
 }
 
 func (b *bsess) refresh(kind string) {
-	b.a.logf("list_changed from %s: %s", b.label(), kind)
+	b.log.Info("list_changed", "kind", kind)
 	go func() {
 		for _, f := range b.frontList() {
 			if b.State() != "up" || f.isClosed() {
@@ -110,7 +110,7 @@ func (b *bsess) registerInto(f *front) {
 		c, cancel := context.WithTimeout(ctx, 20*time.Second)
 		for t, err := range cs.Tools(c, nil) {
 			if err != nil {
-				b.a.logf("list tools %s: %v", b.label(), err)
+				b.log.Info("list tools", "err", err)
 				break
 			}
 			nt := *t
@@ -124,7 +124,7 @@ func (b *bsess) registerInto(f *front) {
 		c, cancel := context.WithTimeout(ctx, 20*time.Second)
 		for p, err := range cs.Prompts(c, nil) {
 			if err != nil {
-				b.a.logf("list prompts %s: %v", b.label(), err)
+				b.log.Info("list prompts", "err", err)
 				break
 			}
 			np := *p
@@ -137,7 +137,7 @@ func (b *bsess) registerInto(f *front) {
 	if init.Capabilities.Resources != nil {
 		for x, err := range cs.Resources(ctx, nil) {
 			if err != nil {
-				b.a.logf("list resources %s: %v", b.label(), err)
+				b.log.Info("list resources", "err", err)
 				break
 			}
 			nr := *x
@@ -147,7 +147,7 @@ func (b *bsess) registerInto(f *front) {
 		}
 		for x, err := range cs.ResourceTemplates(ctx, nil) {
 			if err != nil {
-				b.a.logf("list templates %s: %v", b.label(), err)
+				b.log.Info("list templates", "err", err)
 				break
 			}
 			nt := *x
@@ -159,7 +159,7 @@ func (b *bsess) registerInto(f *front) {
 	b.mu.Lock()
 	b.regs[f] = r
 	b.mu.Unlock()
-	b.a.logf("registered: %s front=%s tools=%d prompts=%d resources=%d templates=%d", b.label(), f.id, len(r.tools), len(r.prompts), len(r.resources), len(r.templates))
+	b.log.Info("registered", "front", f.id, "tools", len(r.tools), "prompts", len(r.prompts), "resources", len(r.resources), "templates", len(r.templates))
 }
 
 // enter marks a call of client f in progress. For a shared server, a request of the server goes to this client.

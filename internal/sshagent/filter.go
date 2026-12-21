@@ -8,6 +8,7 @@ package sshagent
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"strings"
 
@@ -23,12 +24,13 @@ var ErrRefused = errors.New("sshagent: refused")
 type Filter struct {
 	Source string          // Unix socket of the source agent
 	allow  map[string]bool // marshaled public keys
-	Logf   func(format string, args ...any)
+	log    *slog.Logger
 }
 
 // NewFilter returns a filter. allow holds public keys in authorized_keys format.
-func NewFilter(source string, allow []string, logf func(string, ...any)) (*Filter, error) {
-	f := &Filter{Source: source, allow: map[string]bool{}, Logf: logf}
+// A nil log means slog.Default().
+func NewFilter(source string, allow []string, log *slog.Logger) (*Filter, error) {
+	f := &Filter{Source: source, allow: map[string]bool{}, log: log}
 	for _, a := range allow {
 		k, _, _, _, err := ssh.ParseAuthorizedKey([]byte(a))
 		if err != nil {
@@ -36,8 +38,8 @@ func NewFilter(source string, allow []string, logf func(string, ...any)) (*Filte
 		}
 		f.allow[string(k.Marshal())] = true
 	}
-	if f.Logf == nil {
-		f.Logf = func(string, ...any) {}
+	if f.log == nil {
+		f.log = slog.Default()
 	}
 	return f, nil
 }
@@ -72,7 +74,7 @@ func (f *Filter) List() ([]*agent.Key, error) {
 			out = append(out, k)
 		}
 	}
-	f.Logf("agent list: %d of %d keys shown", len(out), len(all))
+	f.log.Info("agent list", "shown", len(out), "total", len(all))
 	return out, nil
 }
 
@@ -82,7 +84,7 @@ func (f *Filter) Sign(key ssh.PublicKey, data []byte) (*ssh.Signature, error) {
 
 func (f *Filter) SignWithFlags(key ssh.PublicKey, data []byte, flags agent.SignatureFlags) (*ssh.Signature, error) {
 	if !f.allow[string(key.Marshal())] {
-		f.Logf("agent sign refused: key %s not declared", ssh.FingerprintSHA256(key))
+		f.log.Info("agent sign refused: key not declared", "key", ssh.FingerprintSHA256(key))
 		return nil, ErrRefused
 	}
 	a, done, err := f.source()
@@ -90,15 +92,15 @@ func (f *Filter) SignWithFlags(key ssh.PublicKey, data []byte, flags agent.Signa
 		return nil, err
 	}
 	defer done()
-	f.Logf("agent sign: key %s", ssh.FingerprintSHA256(key))
+	f.log.Info("agent sign", "key", ssh.FingerprintSHA256(key))
 	return a.SignWithFlags(key, data, flags)
 }
 
-func (f *Filter) Add(agent.AddedKey) error                 { f.Logf("agent add refused"); return ErrRefused }
-func (f *Filter) Remove(ssh.PublicKey) error               { f.Logf("agent remove refused"); return ErrRefused }
-func (f *Filter) RemoveAll() error                         { f.Logf("agent remove-all refused"); return ErrRefused }
-func (f *Filter) Lock([]byte) error                        { f.Logf("agent lock refused"); return ErrRefused }
-func (f *Filter) Unlock([]byte) error                      { f.Logf("agent unlock refused"); return ErrRefused }
+func (f *Filter) Add(agent.AddedKey) error                 { f.log.Info("agent add refused"); return ErrRefused }
+func (f *Filter) Remove(ssh.PublicKey) error               { f.log.Info("agent remove refused"); return ErrRefused }
+func (f *Filter) RemoveAll() error                         { f.log.Info("agent remove-all refused"); return ErrRefused }
+func (f *Filter) Lock([]byte) error                        { f.log.Info("agent lock refused"); return ErrRefused }
+func (f *Filter) Unlock([]byte) error                      { f.log.Info("agent unlock refused"); return ErrRefused }
 func (f *Filter) Signers() ([]ssh.Signer, error)           { return nil, ErrRefused }
 func (f *Filter) Extension(string, []byte) ([]byte, error) { return nil, agent.ErrExtensionUnsupported }
 

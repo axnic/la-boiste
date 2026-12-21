@@ -88,6 +88,7 @@ func (o *Options) defaults() {
 // Aggregator is the aggregator.
 type Aggregator struct {
 	opt     Options
+	log     *slog.Logger
 	servers []*Server
 	by      map[string]*Server
 	ctx     context.Context
@@ -109,7 +110,7 @@ type Aggregator struct {
 // NewAggregator makes an aggregator.
 func NewAggregator(opt Options, servers ...*Server) *Aggregator {
 	opt.defaults()
-	a := &Aggregator{opt: opt, by: map[string]*Server{}, fronts: map[*front]struct{}{}, shared: map[string]*bsess{},
+	a := &Aggregator{opt: opt, log: opt.Log.With("service", "mcp"), by: map[string]*Server{}, fronts: map[*front]struct{}{}, shared: map[string]*bsess{},
 		procs: map[string]*httpProc{}, held: map[string]bool{}, ptoks: map[string]ptok{}, subs: map[string]int{}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	for _, s := range servers {
@@ -117,11 +118,6 @@ func NewAggregator(opt Options, servers ...*Server) *Aggregator {
 		a.by[s.Name] = s
 	}
 	return a
-}
-
-// logf logs a line. It never gets a secret: callers pass names and states.
-func (a *Aggregator) logf(format string, args ...any) {
-	a.opt.Log.Info(fmt.Sprintf(format, args...), "service", "mcp")
 }
 
 // Serve serves MCP on ln and starts the shared servers and the HTTP processes.

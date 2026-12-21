@@ -58,7 +58,7 @@ func (p *httpProc) run() {
 		p.mu.Lock()
 		p.st = "starting"
 		p.mu.Unlock()
-		a.logf("server %s: starting process", p.spec.Name)
+		a.log.Info("server: starting process", "server", p.spec.Name)
 		pr, _, err := p.spec.Runner.Start(a.ctx, false, nil)
 		up := time.Time{}
 		if err == nil {
@@ -68,7 +68,7 @@ func (p *httpProc) run() {
 				p.pr, p.st, p.dead = pr, "up", dead
 				p.mu.Unlock()
 				up = time.Now()
-				a.logf("server %s: up pid=%d", p.spec.Name, pr.PID())
+				a.log.Info("server: up", "server", p.spec.Name, "pid", pr.PID())
 				select {
 				case <-pr.Done():
 				case <-a.ctx.Done():
@@ -77,7 +77,7 @@ func (p *httpProc) run() {
 			}
 		}
 		if err != nil {
-			a.logf("server %s: start failed: %v", p.spec.Name, err)
+			a.log.Info("server: start failed", "server", p.spec.Name, "err", err)
 		}
 		if pr != nil {
 			pr.Kill()
@@ -85,7 +85,7 @@ func (p *httpProc) run() {
 		p.mu.Lock()
 		p.st = "dead"
 		p.mu.Unlock()
-		a.logf("server %s: dead", p.spec.Name)
+		a.log.Info("server: dead", "server", p.spec.Name)
 		if !up.IsZero() && time.Since(up) > 30*time.Second {
 			delay = a.opt.Backoff[0]
 		}

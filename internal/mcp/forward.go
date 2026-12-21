@@ -36,7 +36,7 @@ func (b *bsess) forwardTool(f *front, orig string) mcp.ToolHandler {
 		if tok := req.Params.GetProgressToken(); tok != nil {
 			bt := b.a.newPT(req.Session, tok)
 			params.SetProgressToken(bt)
-			b.a.logf("progress: front=%s token %v -> backend token %s", f.id, tok, bt)
+			b.log.Info("progress", "front", f.id, "token", tok, "backend_token", bt)
 			defer func() { time.AfterFunc(2*time.Second, func() { b.a.dropPT(bt) }) }() // the last progress can arrive after the result
 		}
 		ctx, cancel := context.WithTimeout(ctx, b.a.opt.Limits.Call)
@@ -44,7 +44,7 @@ func (b *bsess) forwardTool(f *front, orig string) mcp.ToolHandler {
 		res, err := cs.CallTool(ctx, params)
 		if err != nil {
 			if ctx.Err() == context.Canceled {
-				b.a.logf("backend call cancelled: server=%s tool=%s front=%s", name, orig, f.id)
+				b.log.Info("backend call cancelled", "tool", orig, "front", f.id)
 			}
 			return toolError("server %s: %v", name, err), nil
 		}

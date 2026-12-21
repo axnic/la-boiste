@@ -31,7 +31,7 @@ func (b *bsess) run() {
 			b.registerAll()
 			b.setState("up")
 			up = time.Now()
-			a.logf("backend session up: %s pid=%d protocol=%s", b.label(), b.pid(), cs.InitializeResult().ProtocolVersion)
+			b.log.Info("backend session up", "pid", b.pid(), "protocol", cs.InitializeResult().ProtocolVersion)
 			if b.front != nil {
 				b.front.mu.Lock()
 				lv := b.front.level
@@ -42,7 +42,7 @@ func (b *bsess) run() {
 			}
 			cs.Wait() //nolint:errcheck // the end of the session is the signal
 		} else {
-			a.logf("backend session start failed: %s: %v", b.label(), err)
+			b.log.Info("backend session start failed", "err", err)
 		}
 		if b.isStopped() || a.ctx.Err() != nil {
 			return
@@ -56,7 +56,7 @@ func (b *bsess) run() {
 		if pr != nil {
 			pr.Kill()
 		}
-		a.logf("backend session dead: %s", b.label())
+		b.log.Info("backend session dead")
 		if !up.IsZero() && time.Since(up) > 30*time.Second {
 			delay = a.opt.Backoff[0]
 		}
@@ -100,7 +100,7 @@ func (b *bsess) start() (*mcp.ClientSession, error) {
 		}
 		tr = &mcp.StreamableClientTransport{Endpoint: b.spec.Endpoint, HTTPClient: &http.Client{}}
 	}
-	a.logf("backend session open: %s caps=%s protocol=%s", b.label(), b.capsLabel(), BackendProtocol)
+	b.log.Info("backend session open", "caps", b.capsLabel(), "protocol", BackendProtocol)
 	ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
 	defer cancel()
 	cs, err := client.Connect(ctx, tr, &mcp.ClientSessionOptions{ProtocolVersion: BackendProtocol})

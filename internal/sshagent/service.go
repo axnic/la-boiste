@@ -70,7 +70,7 @@ func (s *Service) Start(context.Context) ([]daemon.Route, error) {
 	if src == "" {
 		slog.Warn("SSH_AUTH_SOCK is not set in the daemon: signing will fail")
 	}
-	f, err := NewFilter(src, []string{s.key}, func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) })
+	f, err := NewFilter(src, []string{s.key}, nil)
 	if err != nil {
 		return nil, err
 	}
