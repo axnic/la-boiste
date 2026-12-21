@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # La boiste expects: a user "agent" with uid 1000, a system CA store,
 # and "root" as the last user.
 ARG PYTHON=3.13

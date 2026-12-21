@@ -12,7 +12,7 @@ An MCP server reads a Kubernetes cluster on your local network.
 
 | File | Use |
 |---|---|
-| `la-boiste.cue` | The environment |
+| `Boistefile.cue` | The environment |
 | `rbac-readonly.yaml` | A read-only ServiceAccount |
 | `kubeconfig.example` | The shape of the credential file |
 
@@ -25,7 +25,7 @@ cp kubeconfig.example ~/.kube/mcp-readonly   # then fill it in
 chmod 600 ~/.kube/mcp-readonly
 ```
 
-Set the address of your cluster in `la-boiste.cue` and in the kubeconfig. Replace the image with your Kubernetes MCP server.
+Set the address of your cluster in `Boistefile.cue` and in the kubeconfig. Replace the image with your Kubernetes MCP server.
 
 ## Run
 
@@ -37,6 +37,8 @@ la-boiste start
 
 ## Not tested
 
-- A private address in `allowOutbound`. The network filter blocks private addresses by default.
+The example ran on a real MicroVM with a substitute: a fake API on the Host stood for the cluster. `plan` marks the rule as `[local]`, the MCP server reaches the fake API, the sandbox itself does not, the kubeconfig mount is readable by root, and a write to it fails with `EROFS` (read-only).
+
+- A real cluster and a real Kubernetes MCP server (the image is a placeholder).
 - TLS of the cluster API through the network filter, with a private CA.
-- The owner of the mounted file: a file with mode 0600 belongs to root in the MicroVM.
+- The owner of the mounted file: a file with mode 0600 belongs to root in the MicroVM (root read it in the run).

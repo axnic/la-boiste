@@ -1,11 +1,19 @@
 # Examples
 
-Each directory is one environment: a `la-boiste.cue` file, a README and the companion files.
+Each directory is one environment: a `Boistefile.cue` file, a README and the companion files.
 
-> [!IMPORTANT]
-> La boiste is not built yet. The `la-boiste` commands show the intended use and do not run today.
-> The only thing you can run now is the schema check with [CUE](https://cuelang.org) 0.18.
-> The schema is in [`internal/config/schema.cue`](../internal/config/schema.cue). It differs from [`docs/`](../docs/README.md) on some points.
+> [!NOTE]
+> La boiste is built. These examples ran on real MicroVMs. A credential that was not available was replaced in the run, and each README lists it in its "Not tested" section.
+> The commands that run: `check`, `plan`, `start`, `stop`, `status`, `list`, `ssh`, `logs`, `rebuild`, `remove`, `volume` and `lock`. `connect` and `daemon` are internal.
+> The schema is in [`internal/config/schema.cue`](../internal/config/schema.cue).
+
+## Build the CLI
+
+Requirements: msb 0.8.5 and an SSH client in the `PATH`, and Go, which `mise` installs.
+
+```sh
+mise run build    # cross-compiles lbguest into internal/guestbin, then builds bin/la-boiste
+```
 
 | Example | Scenario | What you learn |
 |---|---|---|
@@ -17,23 +25,30 @@ Each directory is one environment: a `la-boiste.cue` file, a README and the comp
 | [secrets](secrets) | Tokens for the agent, the registries and the MCP servers | `env`, msb secrets, file mounts |
 | [private-network](private-network) | A cluster on your local network | Private addresses, credential files |
 | [full-reference](full-reference) | Not a scenario | Every option in one file |
+| [rootless-podman](rootless-podman) | Podman as the container engine | Rootless Podman, the registry proxy, `acceptance.sh` |
+| [fish-shell](fish-shell) | A login shell other than zsh | `shell`, aliases, `la-boiste ssh` and `sh -c` |
+| [host-engine](host-engine) | Test fixture | The registry proxy, the relays and the stop sequence on a real MicroVM, with `acceptance.sh` |
+| [smoke](smoke) | Test fixture | A plain image, one volume and one open domain, for a smoke test of the CLI |
+
+`host-engine` and `smoke` are fixtures of the tests, not scenarios. They have no README.
 
 ## Check an example
 
 ```sh
 cd quickstart
-cue vet -c ../../internal/config/schema.cue la-boiste.cue
+la-boiste check     # the CLI: the schema and the Host files
+cue vet -c ../../internal/config/schema.cue Boistefile.cue
 ```
 
-No output means that the shape of the file is correct. It does not check that a file exists, that a domain resolves, or that an HTTP MCP server has its `port`.
+No output means that the shape of the file is correct. It does not check that a file exists or that a domain resolves.
 
 ## Approval of commands
 
-`from: command:` runs a command in a shell on your machine. `plan` shows each command and does not run it. `start` asks you to approve each one, and runs each identical command once. `--trust-commands` skips the question. Your approval is recorded on your machine, never next to the configuration. `stop` does not end it: `start` asks again only for a command that is new or changed. Read a file that you did not write before you start it.
+`from: command:` runs a command in a shell on your machine. `plan` shows each command and does not run it. `start` asks you to validate each one, and runs each identical command once for each process (the CLI and the Daemon are two processes). With no terminal, `start` prints an ID for each thing to validate and exits with code 3: you validate with `--allow-<id>`. There is no `--yes`. See [Validation of changes](../docs/cli/commands.md#validation-of-changes). Your approval is recorded on your machine, never next to the configuration. `stop` does not end it: `start` asks again only for a command that is new or changed. Read a file that you did not write before you start it.
 
 ## Run an example
 
-`la-boiste` reads `./la-boiste.cue` by default. Paths in the file are relative to the folder of the file.
+`la-boiste` finds the file `Boistefile.cue` of the current folder. Paths in the file are relative to the folder of the file.
 
 ```sh
 la-boiste check    # find errors
@@ -41,14 +56,14 @@ la-boiste plan     # show what start will do, with no secret value
 la-boiste start
 la-boiste ssh
 la-boiste stop
-la-boiste lock --update   # renew the values recorded in la-boiste.lock
+la-boiste lock --update   # renew the values recorded in Boistefile.lock
 ```
 
 ## Lock file and rebuild
 
-A value set to `"auto"` is resolved once and recorded in `la-boiste.lock`, next to the configuration. Commit this file.
+A value set to `"auto"` is resolved once and recorded in `Boistefile.lock`, next to the configuration. Commit this file. The file is JSON: `{"knownHosts": {"<domain>": [{"type", "key", "fingerprint"}]}}`.
 
-When an input of the image changes (configuration, lock file, Dockerfile or context), `status` and `start` report a stale image. Run `la-boiste rebuild`. The CLI does not rebuild alone, because a rebuild removes all that is not in a volume.
+When an input of the image changes (generated files or Dockerfile text, target, arguments, context tree, known hosts), `status` and `start` report a stale image. After a change of the mounts, the resources, the network or the environment variables, `start` recreates the sandbox (`status` reports `! Sandbox ... its configuration changed: start recreates it`). What is not in a volume is lost.
 
 ## Helpers
 

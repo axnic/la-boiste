@@ -12,7 +12,7 @@ A Python API with its own image.
 
 | File | Use |
 |---|---|
-| `la-boiste.cue` | The environment |
+| `Boistefile.cue` | The environment |
 | `image/Dockerfile` | The image, stage `dev` |
 | `image/requirements.txt` | Python dependencies of the image |
 | `image/.dockerignore` | Keeps the context small |
@@ -38,5 +38,7 @@ After a change of the Dockerfile, run `la-boiste rebuild`.
 
 ## Not tested
 
-- Whether the pull of the base image follows the build list.
 - The `from: "<image>"` form.
+- A `.dockerignore` file in the build context.
+
+Proven: the pull of the base image follows the build allow list. For Docker Hub, the list needs `registry-1.docker.io`, `auth.docker.io` and `production.cloudfront.docker.com`. The Dockerfile does not start with `# syntax=`: that line needs `registry-1.docker.io` and `auth.docker.io` in the build list.
