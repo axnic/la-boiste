@@ -13,9 +13,6 @@ import (
 // The look of the output is in internal/ui. Here: the commands, their help and
 // the "did you mean" of a wrong word.
 
-// tipError gives an error a tip, like clap.
-func tipError(msg, tip string) error { return &ui.Error{Msg: msg, Tip: tip, Code: 1} }
-
 // similarTip is "a similar X exists: 'a'" or "some similar Xs exist: 'a', 'b'", or "".
 func similarTip(kind, word string, cands []string) string {
 	s := similar(word, cands)

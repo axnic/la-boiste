@@ -112,14 +112,14 @@ var volumeRes = resource[volItem]{
 
 	normalize: func(n string) string { return strings.Replace(n, "/", "_", 1) },
 	match:     func(it volItem, n string) bool { return it.Name == n },
-	noName:    ui.Error{Msg: "a volume name is required", Tip: "la-boiste volume ls shows them", Usage: "la-boiste volume rm <NAME>... [OPTIONS]", Code: 2},
+	noName:    usageErr("la-boiste volume rm <NAME>... [OPTIONS]", "a volume name is required", "", "la-boiste volume ls shows them"),
 	unknown:   "no volume named '%s'",
 
 	guard: func(todo []volItem) error {
 		for _, it := range todo { // a running environment uses its volumes
 			if d, _ := state.Open(it.Env); d != "" {
 				if alive, _ := d.Alive(); alive {
-					return &ui.Error{Msg: fmt.Sprintf("the volume '%s' belongs to %s, which is running", it.Name, it.Env), Word: it.Name, Tip: fmt.Sprintf("run 'la-boiste stop %s' first", it.Env), Code: 1}
+					return cliError(fmt.Sprintf("the volume '%s' belongs to %s, which is running", it.Name, it.Env), it.Name, fmt.Sprintf("run 'la-boiste stop %s' first", it.Env))
 				}
 			}
 		}

@@ -66,7 +66,7 @@ var imageRes = resource[imgItem]{
 	nothing: "nothing to prune: every image is the current one of an environment",
 
 	match:   func(it imgItem, n string) bool { return it.Ref == n || it.Env == n }, // an image, or all the images of an environment
-	noName:  ui.Error{Msg: "an image or an environment name is required", Tip: "la-boiste image ls shows them", Usage: "la-boiste image rm <IMAGE|NAME>...", Code: 2},
+	noName:  usageErr("la-boiste image rm <IMAGE|NAME>...", "an image or an environment name is required", "", "la-boiste image ls shows them"),
 	unknown: "no image or environment named '%s'",
 
 	remove: func(_ context.Context, it imgItem) (int64, string, error) {

@@ -8,14 +8,7 @@ import (
 	"strings"
 
 	"golang.org/x/term"
-
-	"la-boiste/internal/ui"
 )
-
-// usageError is a wrong command line: exit code 2.
-type usageError struct{ msg string }
-
-func (u usageError) Error() string { return u.msg }
 
 // parseFlags parses the flags of a subcommand and rejects extra arguments.
 func parseFlags(name string, args []string, maxArgs int, def func(*flag.FlagSet)) ([]string, error) {
@@ -27,15 +20,15 @@ func parseFlags(name string, args []string, maxArgs int, def func(*flag.FlagSet)
 	if err := fs.Parse(args); err != nil {
 		bad, ok := strings.CutPrefix(err.Error(), "flag provided but not defined: ")
 		if !ok {
-			return nil, &ui.Error{Msg: err.Error(), Usage: usageOf(name), Code: 2}
+			return nil, usageErr(usageOf(name), err.Error(), "", "")
 		}
 		var names []string
 		fs.VisitAll(func(f *flag.Flag) { names = append(names, "--"+f.Name) })
 		bad = "--" + strings.TrimLeft(bad, "-")
-		return nil, &ui.Error{Msg: fmt.Sprintf("unexpected argument '%s' found", bad), Word: bad, Tip: similarTip("argument", bad, names), Usage: usageOf(name), Code: 2}
+		return nil, usageErr(usageOf(name), fmt.Sprintf("unexpected argument '%s' found", bad), bad, similarTip("argument", bad, names))
 	}
 	if fs.NArg() > maxArgs {
-		return nil, &ui.Error{Msg: fmt.Sprintf("unexpected argument '%s' found", fs.Arg(maxArgs)), Word: fs.Arg(maxArgs), Usage: usageOf(name), Code: 2}
+		return nil, usageErr(usageOf(name), fmt.Sprintf("unexpected argument '%s' found", fs.Arg(maxArgs)), fs.Arg(maxArgs), "")
 	}
 	return fs.Args(), nil
 }
@@ -47,8 +40,9 @@ func oneOf(name, flagName, v string, allowed ...string) error {
 			return nil
 		}
 	}
-	return &ui.Error{Msg: fmt.Sprintf("invalid value '%s' for '--%s <%s>'", v, flagName, strings.ToUpper(flagName)), Word: v,
-		Extra: "[possible values: " + strings.Join(allowed, ", ") + "]", Tip: similarTip("value", v, allowed), Usage: usageOf(name), Code: 2}
+	e := usageErr(usageOf(name), fmt.Sprintf("invalid value '%s' for '--%s <%s>'", v, flagName, strings.ToUpper(flagName)), v, similarTip("value", v, allowed))
+	e.Extra = "[possible values: " + strings.Join(allowed, ", ") + "]"
+	return e
 }
 
 func isTerminal() bool { return term.IsTerminal(int(os.Stdin.Fd())) }

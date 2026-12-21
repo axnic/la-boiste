@@ -17,13 +17,13 @@ import (
 // subcommand finds the subcommand of volume or image, with its aliases.
 func subcommand(parent string, args []string, subs map[string]string) (string, []string, error) {
 	if len(args) == 0 {
-		return "", nil, &ui.Error{Msg: "a subcommand is required: ls, rm or prune", Usage: "la-boiste " + parent + " <COMMAND>", Code: 2}
+		return "", nil, usageErr("la-boiste "+parent+" <COMMAND>", "a subcommand is required: ls, rm or prune", "", "")
 	}
 	if c, ok := subs[args[0]]; ok {
 		return c, args[1:], nil
 	}
 	names := []string{"ls", "rm", "prune"}
-	return "", nil, &ui.Error{Msg: fmt.Sprintf("unrecognized subcommand '%s'", args[0]), Word: args[0], Tip: similarTip("subcommand", args[0], names), Usage: "la-boiste " + parent + " <COMMAND>", Code: 2}
+	return "", nil, usageErr("la-boiste "+parent+" <COMMAND>", fmt.Sprintf("unrecognized subcommand '%s'", args[0]), args[0], similarTip("subcommand", args[0], names))
 }
 
 var subs = map[string]string{"ls": "ls", "list": "ls", "rm": "rm", "remove": "rm", "prune": "prune"}
@@ -42,8 +42,8 @@ type resource[T any] struct {
 	// rm: the names are normalized, matched against the items, and an unknown one is refused.
 	normalize func(string) string // nil: as given
 	match     func(it T, name string) bool
-	noName    ui.Error // refused when rm has no name
-	unknown   string   // the message of an unknown name, with %s for the name
+	noName    *ui.Error // refused when rm has no name
+	unknown   string    // the message of an unknown name, with %s for the name
 
 	guard   func(todo []T) error // refuses a removal that must not happen now; nil: none
 	confirm bool                 // -y, or a question in a terminal
@@ -124,8 +124,7 @@ func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, args []string
 		}
 	} else {
 		if len(names) == 0 {
-			e := r.noName
-			return &e
+			return r.noName
 		}
 		for _, n := range names {
 			if r.normalize != nil {
@@ -146,7 +145,7 @@ func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, args []string
 				if tip == "" {
 					tip = "la-boiste " + r.kind + " ls shows them"
 				}
-				return &ui.Error{Msg: fmt.Sprintf(r.unknown, n), Word: n, Tip: tip, Code: 1}
+				return cliError(fmt.Sprintf(r.unknown, n), n, tip)
 			}
 		}
 	}
@@ -161,7 +160,7 @@ func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, args []string
 			l = append(l, r.name(it))
 		}
 		if !isTerminal() {
-			return tipError(fmt.Sprintf("this would remove %s and its data", strings.Join(l, ", ")), "run it in a terminal to confirm, or add '-y'")
+			return cliError(fmt.Sprintf("this would remove %s and its data", strings.Join(l, ", ")), "", "run it in a terminal to confirm, or add '-y'")
 		}
 		fmt.Fprintf(u.Out, "Remove %s and the data in it? [y/N] ", strings.Join(l, ", "))
 		a, _ := stdin.ReadString('\n')
@@ -176,7 +175,7 @@ func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, args []string
 		if err != nil {
 			u.Steps(step(ui.Failed, kind, r.name(it), "Failed", err.Error()))
 			if r.stopOnFail {
-				return silentError{}
+				return silent()
 			}
 			failed = true
 			continue
@@ -186,7 +185,7 @@ func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, args []string
 	}
 	fmt.Fprintf(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), ui.Bytes(total))
 	if failed {
-		return silentError{}
+		return silent()
 	}
 	return nil
 }

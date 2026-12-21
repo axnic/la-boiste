@@ -11,7 +11,6 @@ import (
 	"la-boiste/internal/image"
 	"la-boiste/internal/lock"
 	"la-boiste/internal/plan"
-	"la-boiste/internal/ui"
 )
 
 // Validation. What changes the environment must be validated by the user: a new
@@ -233,48 +232,10 @@ func (e *environment) printChanges() error {
 	return nil
 }
 
-// needsUser is the error of a command that needs a validation and has no
-// terminal: it exits with code 3. It shows the changes and the IDs to give.
-type needsUser struct {
-	diff     string
-	items    []item
-	cmd      string
-	deferred bool // the builds are not listed yet: see validate
-	color    ui.Pen
-}
-
-func (n *needsUser) Error() string {
-	return fmt.Sprintf("%d thing(s) need the validation of the user", len(n.items))
-}
-
 func (e *environment) needsUser(cmd string, todo []item, deferred bool) error {
 	lk, _ := lock.Load(lock.Path(e.file))
 	approved, _ := approve.Load(e.dir)
 	var b strings.Builder
 	plan.Render(&b, e.spec, e.frozen(), lk, approved, e.planOptions(e.ui.ErrPen, false))
 	return &needsUser{strings.TrimLeft(b.String(), "\n"), todo, cmd, deferred, e.ui.ErrPen}
-}
-
-func (n *needsUser) render(agent bool) string {
-	paint := n.color.S
-	var b strings.Builder
-	title := "Validation needed (no terminal): the user must validate these changes."
-	if agent {
-		title = "ASK THE USER, do not continue on your own (no terminal): these changes need the validation of the user."
-	}
-	fmt.Fprintf(&b, "%s\n\n%s\n", paint("1;33", title), n.diff)
-	fmt.Fprintln(&b, paint("2", "Give each id to "+n.cmd+" with --allow-<id>:"))
-	var flags []string
-	for _, it := range n.items {
-		fmt.Fprintf(&b, "  %s  %s %s\n", paint("36", it.id), paint("2", fmt.Sprintf("%-7s", it.kind)), it.what)
-		flags = append(flags, "--allow-"+it.id)
-	}
-	fmt.Fprintf(&b, "%s %s\n", paint("1", "la-boiste "+n.cmd), strings.Join(flags, " "))
-	if n.deferred {
-		b.WriteString("Images to build are listed in the next run, once these commands are validated (a build can depend on a command).\n")
-	}
-	if agent {
-		b.WriteString("Show the changes to the user and run this only when the user has validated them. There is no flag that validates everything.\n")
-	}
-	return b.String()
 }

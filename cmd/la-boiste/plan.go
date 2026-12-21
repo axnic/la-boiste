@@ -30,13 +30,13 @@ func (e *environment) plan(args []string) error {
 		return err
 	}
 	if dark && light {
-		return usageError{"plan: --dark and --light exclude each other"}
+		return badUsage("plan: --dark and --light exclude each other")
 	}
 	if format != "human" { // a drawing, with the changes since the last start
 		return e.visual(format, dark)
 	}
 	if dark || light {
-		return &ui.Error{Msg: "'--dark' and '--light' draw a diagram", Tip: "use them with '--format mermaid' or '--format svg'", Usage: usageOf("plan"), Code: 2}
+		return usageErr(usageOf("plan"), "'--dark' and '--light' draw a diagram", "", "use them with '--format mermaid' or '--format svg'")
 	}
 	return e.printPlan(all)
 }
@@ -113,19 +113,19 @@ process.stdout.write(render(fs.readFileSync(0, "utf8")).svg);`
 func pele(diagram string, dark bool) (string, error) {
 	node, err := exec.LookPath("node")
 	if err != nil {
-		return "", tipError("svg needs Node (it draws with Pele)", "install Node, or use '--format mermaid'")
+		return "", cliError("svg needs Node (it draws with Pele)", "", "install Node, or use '--format mermaid'")
 	}
 	root := os.Getenv("LB_PELE_ROOT")
 	if root == "" {
 		out, err := exec.Command("npm", "root", "-g").Output()
 		if err != nil {
-			return "", tipError("svg needs the npm package pele", "run 'npm install -g pele', or use '--format mermaid'")
+			return "", cliError("svg needs the npm package pele", "", "run 'npm install -g pele', or use '--format mermaid'")
 		}
 		root = strings.TrimSpace(string(out))
 	}
 	js := filepath.Join(root, "pele", "dist", "pele.js")
 	if _, err := os.Stat(js); err != nil {
-		return "", tipError("svg needs the npm package pele", "run 'npm install -g pele', or use '--format mermaid'")
+		return "", cliError("svg needs the npm package pele", "", "run 'npm install -g pele', or use '--format mermaid'")
 	}
 	cmd := exec.Command(node, "--input-type=module", "-e", peleScript)
 	cmd.Env = append(os.Environ(), "PELE_JS="+js)

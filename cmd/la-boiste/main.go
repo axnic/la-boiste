@@ -32,10 +32,12 @@ func main() {
 			fmt.Fprint(u.Out, helpText(u.Pen))
 			return
 		}
-		fail(u, &ui.Error{Msg: strings.TrimPrefix(err.Error(), "flag provided but not defined: -") + " is not an option", Usage: usageOf(""), Code: 2})
+		fail(u, usageErr(usageOf(""), strings.TrimPrefix(err.Error(), "flag provided but not defined: -")+" is not an option", "", ""))
 	}
 	if *mode != "auto" && *mode != "always" && *mode != "never" {
-		fail(ui.New(os.Stdout, os.Stderr, "auto"), &ui.Error{Msg: "invalid value for '--color <WHEN>'", Extra: "[possible values: auto, always, never]", Usage: usageOf(""), Code: 2})
+		e := usageErr(usageOf(""), "invalid value for '--color <WHEN>'", "", "")
+		e.Extra = "[possible values: auto, always, never]"
+		fail(ui.New(os.Stdout, os.Stderr, "auto"), e)
 	}
 	u := ui.New(os.Stdout, os.Stderr, *mode)
 	if flag.NArg() == 0 {
@@ -55,7 +57,7 @@ func main() {
 	default:
 		c := canonical(cmd)
 		if c == "" {
-			fail(u, &ui.Error{Msg: fmt.Sprintf("unrecognized subcommand '%s'", cmd), Word: cmd, Tip: similarTip("subcommand", cmd, commandNames()), Usage: usageOf(""), Code: 2})
+			fail(u, usageErr(usageOf(""), fmt.Sprintf("unrecognized subcommand '%s'", cmd), cmd, similarTip("subcommand", cmd, commandNames())))
 		}
 		cmd = c
 	}
@@ -83,7 +85,7 @@ func main() {
 	var env *environment
 	if name != "" {
 		if *file != "" {
-			fail(u, usageError{"a name and --config together: give one"})
+			fail(u, badUsage("a name and --config together: give one"))
 		}
 		var err error
 		env, err = byName(name, cmd)
@@ -140,40 +142,4 @@ func takeName(cmd string, args []string) (string, []string) {
 		}
 	}
 	return "", args
-}
-
-// fail prints the error and exits: 3 when the user must validate, 2 for a usage
-// error, 1 for the others.
-func fail(u *ui.UI, err error) {
-	if err == nil {
-		return
-	}
-	var nu *needsUser
-	if errors.As(err, &nu) {
-		fmt.Fprint(u.Err, nu.render(isAgent()))
-		os.Exit(3)
-	}
-	if errors.As(err, new(silentError)) {
-		os.Exit(1)
-	}
-	fmt.Fprint(u.Err, ui.RenderError(u.ErrPen, err))
-	var ce *ui.Error
-	if errors.As(err, &ce) {
-		os.Exit(ce.Code)
-	}
-	var ue usageError
-	if errors.As(err, &ue) {
-		os.Exit(2)
-	}
-	os.Exit(1)
-}
-
-// isAgent reports an AI agent: LB_AGENT=1, or the variable of a known agent.
-func isAgent() bool {
-	for _, v := range []string{"LB_AGENT", "CLAUDECODE", "AI_AGENT", "GEMINI_CLI", "CURSOR_AGENT", "CODEX_SANDBOX"} {
-		if os.Getenv(v) != "" {
-			return true
-		}
-	}
-	return false
 }

@@ -26,7 +26,7 @@ func TestResourceRun(t *testing.T) {
 		prune:   func(it fakeItem) bool { return it.Status != "in use" },
 		nothing: "nothing",
 		match:   func(it fakeItem, n string) bool { return it.Name == n },
-		noName:  ui.Error{Msg: "a name is required", Code: 2},
+		noName:  usageErr("la-boiste thing rm <NAME>...", "a name is required", "", ""),
 		unknown: "no thing named '%s'",
 		remove: func(_ context.Context, it fakeItem) (int64, string, error) {
 			removed = append(removed, it.Name)

@@ -186,7 +186,7 @@ func (t tally) print(u *ui.UI, name string) error {
 	if t.failed > 0 {
 		fmt.Fprintf(u.Out, "%s %s (%s). Nothing was started.\nFix the lines marked %s and run la-boiste check again.\n",
 			u.Pen.S("1;31", "Result:"), strings.Join(stats, ", "), plural(t.errs, "error", "errors"), u.Pen.S("1;31", "✗"))
-		return silentError{}
+		return silent()
 	}
 	tail := fmt.Sprintf("%s is ready: la-boiste start", u.Pen.S("1", name))
 	if t.warn > 0 {
@@ -195,8 +195,3 @@ func (t tally) print(u *ui.UI, name string) error {
 	fmt.Fprintf(u.Out, "%s %s. %s\n", u.Pen.S("1;32", "Result:"), strings.Join(stats, ", "), tail)
 	return nil
 }
-
-// silentError ends the command with exit code 1 and no message: it was shown.
-type silentError struct{}
-
-func (silentError) Error() string { return "" }

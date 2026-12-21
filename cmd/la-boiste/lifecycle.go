@@ -212,7 +212,7 @@ func (e *environment) stopSteps() error {
 func (e *environment) remove() error {
 	ctx := context.Background()
 	if alive, _ := e.dir.Alive(); alive {
-		return &ui.Error{Msg: fmt.Sprintf("%s is running", e.spec.Name), Word: e.spec.Name, Tip: fmt.Sprintf("run 'la-boiste stop %s' first", e.spec.Name), Code: 1}
+		return cliError(fmt.Sprintf("%s is running", e.spec.Name), e.spec.Name, fmt.Sprintf("run 'la-boiste stop %s' first", e.spec.Name))
 	}
 	vols := slices.Sorted(maps.Keys(e.volumeSet(ctx)))
 	var steps []ui.Step

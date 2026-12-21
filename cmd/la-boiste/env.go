@@ -28,7 +28,7 @@ func byName(name, cmd string) (*environment, error) {
 		} else {
 			tip = "la-boiste list shows the environments of this Host"
 		}
-		return nil, &ui.Error{Msg: fmt.Sprintf("no environment named '%s'", name), Word: name, Tip: tip, Code: 1}
+		return nil, cliError(fmt.Sprintf("no environment named '%s'", name), name, tip)
 	}
 	file, _ := state.ReadTrim(dir.F(fileRecord))
 	if cmd == "stop" || cmd == "remove" || cmd == "logs" || cmd == "ssh" {
@@ -115,7 +115,7 @@ func discover() (string, error) {
 			return n, nil
 		}
 	}
-	return "", &ui.Error{Msg: "no Boistefile or Boistefile.cue in this folder", Tip: "go to the folder of the environment, use '--config <FILE>', or run 'la-boiste list' to see the environments already started on this Host", Code: 1}
+	return "", cliError("no Boistefile or Boistefile.cue in this folder", "", "go to the folder of the environment, use '--config <FILE>', or run 'la-boiste list' to see the environments already started on this Host")
 }
 
 // configChanged reports a file that changed since the last start (never: the
