@@ -335,8 +335,8 @@ func flagError(c *cobra.Command, err error) error {
 		return usageErr(usage, "flag needs an argument: -"+missing.GetSpecifiedName(), "", "")
 	case errors.As(err, &unknown):
 		bad := "--" + unknown.GetSpecifiedName()
-		var names []string
-		c.Flags().VisitAll(func(f *pflag.Flag) {
+		var names []string // the flags of the command only, as before cobra
+		c.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) {
 			if f.Name != "help" {
 				names = append(names, "--"+f.Name)
 			}
