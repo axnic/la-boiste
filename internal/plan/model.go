@@ -15,15 +15,26 @@ import (
 	"la-boiste/internal/netrule"
 )
 
+// attrShape is how the text plan writes an attribute.
+type attrShape int
+
+const (
+	shScalar attrShape = iota // one value on one line
+	shList                    // key: the element
+	shMap                     // key: the entry
+	shBlock                   // an attribute that holds attributes: sub, with the shape sshape
+	shNested                  // a map whose entries have sub-attributes
+)
+
 // An entry of the plan: one value of one attribute of a resource (the sandbox, an
 // MCP server, a volume, a registry, a known host). The plan is a list of them,
 // compared with the list of the last start.
 type entry struct {
-	kind   string // the section of the plan, for the change IDs: images, volumes, network, values, hostkeys
-	rtype  string // the resource: sandbox, mcp, volume, registry, known_host
-	rname  string // its name ("" for the sandbox)
-	attr   string // its attribute
-	shape  string // scalar, list (key: the element), map (key: the entry), nested (a map whose entries have sub-attributes)
+	kind   string    // the section of the plan, for the change IDs: images, volumes, network, values, hostkeys
+	rtype  string    // the resource: sandbox, mcp, volume, registry, known_host
+	rname  string    // its name ("" for the sandbox)
+	attr   string    // its attribute
+	shape  attrShape // see attrShape
 	key    string
 	mode   string // a mount: readonly or writable
 	sub    string // the sub-attribute of a nested entry
@@ -33,7 +44,7 @@ type entry struct {
 	note   string     // why an image is built
 	mark   string     // "+" new, "~" changed, "-" gone, "" the same
 	was    string     // the value of the last start, for "~"
-	sshape string     // for a block: the shape of its sub-attribute (scalar, list, map)
+	sshape attrShape  // for a block: the shape of its sub-attribute (scalar, list, map)
 	ih     *ImageHash // the hash entry of an image
 }
 
@@ -74,99 +85,99 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 		return s.Toolset.MCP.Servers[w.rname].Workload
 	}
 	var out []entry
-	add := func(kind string, w vm, attr, shape, key, sub, val string) *entry {
+	add := func(kind string, w vm, attr string, shape attrShape, key, sub, val string) *entry {
 		out = append(out, entry{kind: kind, rtype: w.rtype, rname: w.rname, attr: attr, shape: shape, key: key, sub: sub, val: val})
 		return &out[len(out)-1]
 	}
 	// from adds an entry whose value comes from a source on the Host.
-	from := func(kind string, w vm, attr, shape, key, sub string, src config.Source) {
+	from := func(kind string, w vm, attr string, shape attrShape, key, sub string, src config.Source) {
 		add(kind, w, attr, shape, key, sub, source(src)).cmd = src.Command
 	}
 
 	img := func(w vm, name string, i config.Image) {
-		blk := func(sub, shape, key, val string) *entry {
-			e := add("images", w, "image", "block", key, sub, val)
+		blk := func(sub string, shape attrShape, key, val string) *entry {
+			e := add("images", w, "image", shBlock, key, sub, val)
 			e.sshape = shape
 			return e
 		}
 		q := func(v string) string { return fmt.Sprintf("%q", v) }
 		switch {
 		case i.Ref != "": // an existing image is used as it is
-			add("images", w, "image", "scalar", "", "", q(i.Ref))
+			add("images", w, "image", shScalar, "", "", q(i.Ref))
 			return
 		case i.Dockerfile != nil:
 			d := i.Dockerfile
-			blk("source", "scalar", "", q("dockerfile"))
+			blk("source", shScalar, "", q("dockerfile"))
 			if d.Path != "" {
-				blk("dockerfile", "scalar", "", q(relPath(dir, d.Path)))
+				blk("dockerfile", shScalar, "", q(relPath(dir, d.Path)))
 			} else {
-				blk("dockerfile", "scalar", "", q("inline"))
+				blk("dockerfile", shScalar, "", q("inline"))
 			}
 			if d.Context != "" && d.Context != filepath.Dir(d.Path) {
-				blk("context", "scalar", "", q(relPath(dir, d.Context)))
+				blk("context", shScalar, "", q(relPath(dir, d.Context)))
 			}
 			if d.Target != "" {
-				blk("target", "scalar", "", q(d.Target))
+				blk("target", shScalar, "", q(d.Target))
 			}
 			for _, k := range slices.Sorted(maps.Keys(d.Args)) {
-				blk("args", "map", k, q(d.Args[k]))
+				blk("args", shMap, k, q(d.Args[k]))
 			}
 		case i.Mise != nil:
 			m := i.Mise
-			blk("source", "scalar", "", q("managed"))
+			blk("source", shScalar, "", q("managed"))
 			for _, h := range m.Harness {
-				blk("harness", "list", h, "")
+				blk("harness", shList, h, "")
 			}
 			if m.Shell != "" {
-				blk("shell", "scalar", "", q(m.Shell))
+				blk("shell", shScalar, "", q(m.Shell))
 			}
 			if ce := m.ContainerEngine; ce != nil {
 				switch {
 				case ce.Docker != nil:
-					blk("container_engine", "scalar", "", q("docker"))
+					blk("container_engine", shScalar, "", q("docker"))
 				case ce.Podman != nil && ce.Podman.Rootless:
-					blk("container_engine", "scalar", "", q("podman (rootless)"))
+					blk("container_engine", shScalar, "", q("podman (rootless)"))
 				case ce.Podman != nil:
-					blk("container_engine", "scalar", "", q("podman"))
+					blk("container_engine", shScalar, "", q("podman"))
 				}
 			}
 			for _, k := range slices.Sorted(maps.Keys(m.Tools)) {
-				blk("tools", "map", k, q(m.Tools[k]))
+				blk("tools", shMap, k, q(m.Tools[k]))
 			}
 			for _, p := range m.Packages {
-				blk("packages", "list", p, "")
+				blk("packages", shList, p, "")
 			}
 			for _, k := range slices.Sorted(maps.Keys(m.Aliases)) {
-				blk("aliases", "map", k, q(m.Aliases[k]))
+				blk("aliases", shMap, k, q(m.Aliases[k]))
 			}
 			if d := m.Dotfiles; d != nil {
 				t := d.Repository
 				if d.Ref != "" {
 					t += "@" + d.Ref
 				}
-				blk("dotfiles", "scalar", "", q(t))
+				blk("dotfiles", shScalar, "", q(t))
 			}
 			for _, k := range slices.Sorted(maps.Keys(m.KnownHosts)) {
 				v := "key given in the file"
 				if m.KnownHosts[k] == "auto" {
 					v = "auto"
 				}
-				blk("known_hosts", "map", k, q(v))
+				blk("known_hosts", shMap, k, q(v))
 			}
 			if g := m.Git; g != nil {
-				blk("git_name", "scalar", "", q(g.Name))
-				blk("git_email", "scalar", "", q(g.Email))
+				blk("git_name", shScalar, "", q(g.Name))
+				blk("git_email", shScalar, "", q(g.Email))
 				if g.Sign != nil {
 					if g.Sign.From != nil {
-						blk("git_sign", "scalar", "", source(*g.Sign.From)).cmd = g.Sign.From.Command
+						blk("git_sign", shScalar, "", source(*g.Sign.From)).cmd = g.Sign.From.Command
 					} else {
-						blk("git_sign", "scalar", "", "literal")
+						blk("git_sign", shScalar, "", "literal")
 					}
 				}
 			}
 		}
 		if h, ok := hashes[name]; ok {
-			e := blk("hash", "scalar", "", q(short(h.Now)))
+			e := blk("hash", shScalar, "", q(short(h.Now)))
 			if h.Unknown {
 				e.val = "(known after start)"
 			}
@@ -180,9 +191,9 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 
 	for _, n := range slices.Sorted(maps.Keys(s.Volumes)) {
 		v := s.Volumes[n]
-		add("volumes", vm{"volume", n}, "kind", "scalar", "", "", fmt.Sprintf("%q", v.Kind))
+		add("volumes", vm{"volume", n}, "kind", shScalar, "", "", fmt.Sprintf("%q", v.Kind))
 		if v.Kind == "disk" {
-			add("volumes", vm{"volume", n}, "size", "scalar", "", "", fmt.Sprintf("%q", v.Size))
+			add("volumes", vm{"volume", n}, "size", shScalar, "", "", fmt.Sprintf("%q", v.Size))
 		}
 	}
 	for _, w := range who {
@@ -197,7 +208,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 			if v.Kind == "file" {
 				src = "host file " + v.Path
 			}
-			add("volumes", w, "mounts", "map", p, "", src).mode = mode
+			add("volumes", w, "mounts", shMap, p, "", src).mode = mode
 		}
 	}
 
@@ -205,7 +216,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 	// lists are merged in); the build has its own list.
 	open := func(w vm, attr string, rs []string) {
 		for _, r := range rs {
-			e := add("network", w, attr, "list", r, "", "")
+			e := add("network", w, attr, shList, r, "", "")
 			if netrule.Local(r) {
 				e.tag = "opens the local network"
 			}
@@ -222,7 +233,7 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 		switch {
 		case i.Build == nil:
 		case len(i.Build.AllowOutbound) == 0:
-			add("network", w, "build_allow_outbound", "scalar", "", "", "the whole public Internet (no list)")
+			add("network", w, "build_allow_outbound", shScalar, "", "", "the whole public Internet (no list)")
 		default:
 			open(w, "build_allow_outbound", i.Build.AllowOutbound)
 		}
@@ -236,27 +247,27 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 		wl := workload(w)
 		for _, n := range slices.Sorted(maps.Keys(wl.Env)) {
 			if v := wl.Env[n]; v.From != nil {
-				from("values", w, "env", "map", n, "", *v.From)
+				from("values", w, "env", shMap, n, "", *v.From)
 			} else {
-				add("values", w, "env", "map", n, "", "literal")
+				add("values", w, "env", shMap, n, "", "literal")
 			}
 		}
 		for _, n := range slices.Sorted(maps.Keys(wl.Secrets)) {
 			sec := wl.Secrets[n]
-			from("values", w, "secrets", "nested", n, "from", sec.From)
-			add("values", w, "secrets", "nested", n, "send_to", fmt.Sprintf("[%s]", strings.Join(quoted(sec.SendTo), ", ")))
+			from("values", w, "secrets", shNested, n, "from", sec.From)
+			add("values", w, "secrets", shNested, n, "send_to", fmt.Sprintf("[%s]", strings.Join(quoted(sec.SendTo), ", ")))
 		}
 	}
 	for _, h := range slices.Sorted(maps.Keys(s.Toolset.Registries)) {
 		r := s.Toolset.Registries[h]
 		w := vm{"registry", h}
-		add("values", w, "username", "scalar", "", "", fmt.Sprintf("%q", r.Username))
-		from("values", w, "password_from", "scalar", "", "", r.Password.From)
+		add("values", w, "username", shScalar, "", "", fmt.Sprintf("%q", r.Username))
+		from("values", w, "password_from", shScalar, "", "", r.Password.From)
 	}
 	buildSecrets := func(w vm, i config.Image) {
 		if i.Build != nil {
 			for _, n := range slices.Sorted(maps.Keys(i.Build.Secrets)) {
-				from("values", w, "build_secrets", "map", n, "", i.Build.Secrets[n].From)
+				from("values", w, "build_secrets", shMap, n, "", i.Build.Secrets[n].From)
 			}
 		}
 	}
@@ -270,12 +281,12 @@ func sections(s *config.Spec, lk *lock.Lock, approved map[string]bool, hashes ma
 		w := vm{"known_host", d}
 		switch ks := lk.KnownHosts[d]; {
 		case kh[d] != "auto":
-			add("hostkeys", w, "key", "scalar", "", "", "given in the file")
+			add("hostkeys", w, "key", shScalar, "", "", "given in the file")
 		case len(ks) == 0:
-			add("hostkeys", w, "key", "scalar", "", "", "(known after start)").note = "la-boiste start or la-boiste lock resolves it"
+			add("hostkeys", w, "key", shScalar, "", "", "(known after start)").note = "la-boiste start or la-boiste lock resolves it"
 		default:
 			for _, k := range ks {
-				add("hostkeys", w, "key", "list", k.Type+" "+k.Fingerprint, "", "")
+				add("hostkeys", w, "key", shList, k.Type+" "+k.Fingerprint, "", "")
 			}
 		}
 	}

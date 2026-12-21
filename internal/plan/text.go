@@ -237,11 +237,11 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 	m := resMark(es)
 	label := fmt.Sprintf("%-*s", width, name)
 	switch es[0].shape {
-	case "scalar":
+	case shScalar:
 		for _, e := range es {
 			r.line(depth, e.mark, label+" = "+r.scalar(e), r.remark(e))
 		}
-	case "list":
+	case shList:
 		r.line(depth, m, label+" = [", "")
 		sort.SliceStable(es, func(i, j int) bool {
 			a, b := domain(es[i].key), domain(es[j].key)
@@ -262,7 +262,7 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
 		}
 		r.close(depth, "]")
-	case "map":
+	case shMap:
 		r.line(depth, m, label+" = {", "")
 		kw := 0
 		for _, e := range es {
@@ -282,7 +282,7 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged element(s) hidden)", hidden)), "")
 		}
 		r.close(depth, "}")
-	case "block": // an attribute that holds attributes
+	case shBlock: // an attribute that holds attributes
 		r.line(depth, m, label+" = {", "")
 		by := map[string][]entry{}
 		var subs []string
@@ -314,7 +314,7 @@ func (r *renderer) attribute(depth int, name string, es []entry, width int) {
 			r.line(depth+1, "", r.pen.S("2", fmt.Sprintf("# (%d unchanged attribute(s) hidden)", hidden)), "")
 		}
 		r.close(depth, "}")
-	case "nested":
+	case shNested:
 		r.line(depth, m, label+" = {", "")
 		var keys []string
 		sub := map[string][]entry{}
