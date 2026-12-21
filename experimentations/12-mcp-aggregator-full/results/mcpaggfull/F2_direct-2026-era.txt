@@ -1,0 +1,12 @@
+[+11.577s][I][direct][F2][-] experimentation start name=direct-2026-era description="Observation of server-everything in protocol 2026-07-28 for a client with no capability. No aggregator."
+[+11.577s][I][direct][F2][run] phase start
+[+11.593s][I][direct][F2][connect] protocol=2026-07-28
+[+11.593s][I][direct][F2][connect] step end status=PASS duration_ms=15
+[+11.598s][I][direct][F2][tools] tools=23 extra vs F1 none=[get-roots-list simulate-research-query trigger-elicitation-request trigger-elicitation-request-async trigger-event trigger-multi-step-elicitation trigger-sampling-request trigger-sampling-request-async trigger-url-elicitation] missing=[toggle-simulated-logging toggle-subscriber-updates]
+[+11.598s][I][direct][F2][tools] step end status=PASS duration_ms=4
+[+11.602s][I][direct][F2][call-sampling] trigger-sampling-request: protocol error: calling "tools/call": sending "tools/call": Cannot request input 'sampling' (sampling/createMessage): the request's client capabilities do not declare the required capability: rejected by transport: Bad Request
+[+11.602s][I][direct][F2][call-sampling] step end status=PASS duration_ms=4
+[+12.609s][I][direct][F2][run] phase end status=PASS duration_ms=1031
+[+12.609s][I][direct][F2][teardown] phase start
+[+12.609s][I][direct][F2][teardown] phase end status=PASS duration_ms=0
+[+12.609s][I][direct][F2][-] experimentation end status=PASS duration_ms=1032

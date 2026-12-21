@@ -1,0 +1,36 @@
+[+48.363s][I][session][F15][-] experimentation start name=end-of-session description="The end of a client session ends its backend sessions and kills its stdio processes. The other clients still work."
+[+48.363s][I][session][F15][run] phase start
+[+48.364s][I][session][F15][connect] front JOC3XQPJGAKEPMAOKWYI73BVTQ: open protocol=2025-11-25 caps=none
+[+48.364s][I][session][F15][connect] backend session open: server=everything backend=b9 front=JOC3XQPJGAKEPMAOKWYI73BVTQ caps=none protocol=2025-11-25
+[+48.365s][I][session][F15][connect] backend session open: server=memory backend=b11 front=JOC3XQPJGAKEPMAOKWYI73BVTQ caps=none protocol=2025-11-25
+[+48.367s][I][session][F15][connect] backend session open: server=evstdio backend=b10 front=JOC3XQPJGAKEPMAOKWYI73BVTQ caps=none protocol=2025-11-25
+[+48.382s][I][session][F15][connect] registered: server=everything backend=b9 front=JOC3XQPJGAKEPMAOKWYI73BVTQ front=JOC3XQPJGAKEPMAOKWYI73BVTQ tools=16 prompts=4 resources=8 templates=4
+[+48.382s][I][session][F15][connect] backend session up: server=everything backend=b9 front=JOC3XQPJGAKEPMAOKWYI73BVTQ pid=0 protocol=2025-11-25
+[+48.404s][I][session][F15][connect] registered: server=evshared backend=b1 shared front=JOC3XQPJGAKEPMAOKWYI73BVTQ tools=20 prompts=4 resources=8 templates=4
+[+48.418s][I][session][F15][connect] registered: server=memshared backend=b2 shared front=JOC3XQPJGAKEPMAOKWYI73BVTQ tools=9 prompts=0 resources=1 templates=0
+[+48.635s][I][session][F15][connect] process memory: stderr: Knowledge Graph MCP Server running on stdio
+[+48.679s][I][session][F15][connect] registered: server=memory backend=b11 front=JOC3XQPJGAKEPMAOKWYI73BVTQ front=JOC3XQPJGAKEPMAOKWYI73BVTQ tools=9 prompts=0 resources=1 templates=0
+[+48.679s][I][session][F15][connect] backend session up: server=memory backend=b11 front=JOC3XQPJGAKEPMAOKWYI73BVTQ pid=307 protocol=2025-11-25
+[+48.695s][I][session][F15][connect] process evstdio: stderr: Starting default (STDIO) server...
+[+48.734s][I][session][F15][connect] registered: server=evstdio backend=b10 front=JOC3XQPJGAKEPMAOKWYI73BVTQ front=JOC3XQPJGAKEPMAOKWYI73BVTQ tools=16 prompts=4 resources=8 templates=4
+[+48.734s][I][session][F15][connect] backend session up: server=evstdio backend=b10 front=JOC3XQPJGAKEPMAOKWYI73BVTQ pid=311 protocol=2025-11-25
+[+48.826s][I][session][F15][connect] pids of C: memory=307 evstdio=311
+[+48.861s][I][session][F15][connect] counts: memory=4 (was 3) everything-stdio=4 (was 3)
+[+48.861s][I][session][F15][connect] step end status=PASS duration_ms=498
+[+48.861s][I][session][F15][run] front JOC3XQPJGAKEPMAOKWYI73BVTQ: close (client session ended)
+[+48.863s][I][session][F15][processes-end] backend session end: server=everything backend=b9 front=JOC3XQPJGAKEPMAOKWYI73BVTQ pid=0
+[+48.864s][I][session][F15][processes-end] backend session end: server=evstdio backend=b10 front=JOC3XQPJGAKEPMAOKWYI73BVTQ pid=311
+[+48.864s][I][session][F15][processes-end] backend session end: server=memory backend=b11 front=JOC3XQPJGAKEPMAOKWYI73BVTQ pid=307
+[+48.866s][I][session][F15][processes-end] process memory: ended pid=307 code=-1
+[+48.866s][I][session][F15][processes-end] process evstdio: ended pid=311 code=-1
+[+49.100s][I][session][F15][processes-end] processes ended after 239 ms
+[+49.114s][I][session][F15][processes-end] step end status=PASS duration_ms=252
+[+49.114s][I][session][F15][backend-sessions-end] backend session end: server=everything backend=b9 front=JOC3XQPJGAKEPMAOKWYI73BVTQ pid=0
+[+49.114s][I][session][F15][backend-sessions-end] backend session end: server=evstdio backend=b10 front=JOC3XQPJGAKEPMAOKWYI73BVTQ pid=311
+[+49.114s][I][session][F15][backend-sessions-end] backend session end: server=memory backend=b11 front=JOC3XQPJGAKEPMAOKWYI73BVTQ pid=307
+[+49.114s][I][session][F15][backend-sessions-end] step end status=PASS duration_ms=0
+[+49.123s][I][session][F15][others-work] step end status=PASS duration_ms=9
+[+49.123s][I][session][F15][run] phase end status=PASS duration_ms=760
+[+49.123s][I][session][F15][teardown] phase start
+[+49.123s][I][session][F15][teardown] phase end status=PASS duration_ms=0
+[+49.123s][I][session][F15][-] experimentation end status=PASS duration_ms=760

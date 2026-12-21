@@ -1,0 +1,37 @@
+{
+  "id": "F12",
+  "name": "two-clients",
+  "domain": "session",
+  "description": "Two clients at the same time get only their own answers and updates.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:29.032883+01:00",
+  "duration_ms": 6035,
+  "steps": [
+    {
+      "name": "echo",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "read",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "subscribe",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "own-update",
+      "status": "PASS",
+      "duration_ms": 3008
+    },
+    {
+      "name": "other-trigger",
+      "status": "PASS",
+      "duration_ms": 3011
+    }
+  ],
+  "measures": []
+}

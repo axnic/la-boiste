@@ -1,0 +1,32 @@
+{
+  "id": "F15",
+  "name": "end-of-session",
+  "domain": "session",
+  "description": "The end of a client session ends its backend sessions and kills its stdio processes. The other clients still work.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:37.629563+01:00",
+  "duration_ms": 760,
+  "steps": [
+    {
+      "name": "connect",
+      "status": "PASS",
+      "duration_ms": 498
+    },
+    {
+      "name": "processes-end",
+      "status": "PASS",
+      "duration_ms": 252
+    },
+    {
+      "name": "backend-sessions-end",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "others-work",
+      "status": "PASS",
+      "duration_ms": 9
+    }
+  ],
+  "measures": []
+}

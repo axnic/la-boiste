@@ -1,0 +1,19 @@
+[+45.803s][I][session][F13][-] experimentation start name=server-list-changed description="A list_changed of a server reaches only the client of its backend session."
+[+45.803s][I][session][F13][run] phase start
+[+45.824s][I][session][F13][trigger] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+45.836s][I][session][F13][trigger] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: prompts
+[+45.846s][I][session][F13][trigger] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: resources
+[+45.851s][I][session][F13][trigger] registered: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ front=V5LF6SB5USN5KLRC3Y643T3HWQ tools=20 prompts=4 resources=8 templates=4
+[+45.859s][I][session][F13][trigger] registered: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ front=V5LF6SB5USN5KLRC3Y643T3HWQ tools=20 prompts=4 resources=8 templates=4
+[+45.861s][I][session][F13][trigger] registered: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ front=V5LF6SB5USN5KLRC3Y643T3HWQ tools=20 prompts=4 resources=8 templates=4
+[+47.850s][I][session][F13][trigger] step end status=PASS duration_ms=2032
+[+47.850s][I][session][F13][a-got] A got tools_changed: 2
+[+47.850s][I][session][F13][a-got] A got prompts_changed: 2
+[+47.850s][I][session][F13][a-got] A got resources_changed: 1
+[+47.850s][I][session][F13][a-got] step end status=PASS duration_ms=0
+[+47.850s][I][session][F13][b-not] step end status=PASS duration_ms=0
+[+47.861s][I][session][F13][lists-same] step end status=PASS duration_ms=10
+[+47.861s][I][session][F13][run] phase end status=PASS duration_ms=2058
+[+47.861s][I][session][F13][teardown] phase start
+[+47.861s][I][session][F13][teardown] phase end status=PASS duration_ms=0
+[+47.861s][I][session][F13][-] experimentation end status=PASS duration_ms=2058

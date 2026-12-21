@@ -1,0 +1,20 @@
+[+14.262s][I][completion][F5][-] experimentation start name=completions description="Completions are routed by the reference to the right server, with the prefix removed."
+[+14.262s][I][completion][F5][run] phase start
+[+14.262s][I][completion][F5][prompt-arg] front V5LF6SB5USN5KLRC3Y643T3HWQ: completion server=everything ref=completable-prompt
+[+14.264s][I][completion][F5][prompt-arg] step end status=PASS duration_ms=2
+[+14.265s][I][completion][F5][prompt-context] front V5LF6SB5USN5KLRC3Y643T3HWQ: completion server=everything ref=completable-prompt
+[+14.266s][I][completion][F5][prompt-context] step end status=PASS duration_ms=2
+[+14.267s][I][completion][F5][template-arg] front V5LF6SB5USN5KLRC3Y643T3HWQ: completion server=everything ref=demo://resource/dynamic/text/{resourceId}
+[+14.269s][I][completion][F5][template-arg] front V5LF6SB5USN5KLRC3Y643T3HWQ: completion server=everything ref=demo://resource/dynamic/text/{resourceId}
+[+14.270s][I][completion][F5][template-arg] step end status=PASS duration_ms=3
+[+14.270s][I][completion][F5][routing] front V5LF6SB5USN5KLRC3Y643T3HWQ: completion server=everything ref=completable-prompt
+[+14.270s][I][completion][F5][routing] front V5LF6SB5USN5KLRC3Y643T3HWQ: completion server=everything ref=completable-prompt
+[+14.270s][I][completion][F5][routing] front V5LF6SB5USN5KLRC3Y643T3HWQ: completion server=everything ref=demo://resource/dynamic/text/{resourceId}
+[+14.270s][I][completion][F5][routing] front V5LF6SB5USN5KLRC3Y643T3HWQ: completion server=everything ref=demo://resource/dynamic/text/{resourceId}
+[+14.270s][I][completion][F5][routing] step end status=PASS duration_ms=0
+[+14.270s][I][completion][F5][unknown] unknown reference: calling "completion/complete": no server for reference "lb-af-none_completable-prompt"
+[+14.270s][I][completion][F5][unknown] step end status=PASS duration_ms=0
+[+14.270s][I][completion][F5][run] phase end status=PASS duration_ms=8
+[+14.270s][I][completion][F5][teardown] phase start
+[+14.270s][I][completion][F5][teardown] phase end status=PASS duration_ms=0
+[+14.270s][I][completion][F5][-] experimentation end status=PASS duration_ms=8

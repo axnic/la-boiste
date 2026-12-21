@@ -1,0 +1,39 @@
+[+14.270s][I][logging][F6][-] experimentation start name=logging description="Log messages of a backend session reach its own client only, with the server name in the logger. setLevel goes to the backend sessions of the client."
+[+14.270s][I][logging][F6][run] phase start
+[+14.272s][I][logging][F6][set-level] setLevel: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ level=warning err=<nil>
+[+14.274s][I][logging][F6][set-level] setLevel: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ level=warning err=<nil>
+[+14.276s][I][logging][F6][set-level] setLevel: server=evshared backend=b1 shared level=warning err=<nil>
+[+14.278s][I][logging][F6][set-level] setLevel: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO level=error err=<nil>
+[+14.279s][I][logging][F6][set-level] setLevel: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO level=error err=<nil>
+[+14.280s][I][logging][F6][set-level] setLevel: server=evshared backend=b1 shared level=error err=<nil>
+[+14.782s][I][logging][F6][set-level] setLevel: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ level=warning err=<nil>
+[+14.782s][I][logging][F6][set-level] setLevel: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ level=warning err=<nil>
+[+14.782s][I][logging][F6][set-level] setLevel: server=evshared backend=b1 shared level=warning err=<nil>
+[+14.782s][I][logging][F6][set-level] setLevel: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO level=error err=<nil>
+[+14.782s][I][logging][F6][set-level] setLevel: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO level=error err=<nil>
+[+14.782s][I][logging][F6][set-level] setLevel: server=evshared backend=b1 shared level=error err=<nil>
+[+14.783s][I][logging][F6][set-level] step end status=PASS duration_ms=512
+[+15.794s][I][logging][F6][in-call-a] A got warning everything/everything|warning-level message
+[+15.794s][I][logging][F6][in-call-a] A got error everything/everything|error-level message
+[+15.794s][I][logging][F6][in-call-a] A got critical everything/everything|critical-level message
+[+15.794s][I][logging][F6][in-call-a] A got alert everything/everything|alert-level message
+[+15.794s][I][logging][F6][in-call-a] A got emergency everything/everything|emergency-level message
+[+15.794s][I][logging][F6][in-call-a] step end status=PASS duration_ms=1011
+[+16.815s][I][logging][F6][in-call-b] B got error evstdio/everything|error-level message
+[+16.815s][I][logging][F6][in-call-b] B got critical evstdio/everything|critical-level message
+[+16.815s][I][logging][F6][in-call-b] B got alert evstdio/everything|alert-level message
+[+16.815s][I][logging][F6][in-call-b] B got emergency evstdio/everything|emergency-level message
+[+16.815s][I][logging][F6][in-call-b] step end status=PASS duration_ms=1020
+[+16.821s][I][logging][F6][outside-call] setLevel: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ level=debug err=<nil>
+[+16.824s][I][logging][F6][outside-call] setLevel: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ level=debug err=<nil>
+[+16.826s][I][logging][F6][outside-call] setLevel: server=evshared backend=b1 shared level=debug err=<nil>
+[+27.847s][I][logging][F6][outside-call] A got outside a call: warning everything|Warning-level message
+[+27.847s][I][logging][F6][outside-call] A got outside a call: error everything|Error-level message
+[+27.847s][I][logging][F6][outside-call] A got outside a call: critical everything|Critical-level message
+[+27.847s][I][logging][F6][outside-call] step end status=PASS duration_ms=11031
+[+28.858s][I][logging][F6][shared] shared server: A got 8 messages, B got 4 (observation)
+[+28.858s][I][logging][F6][shared] step end status=PASS duration_ms=1011
+[+28.858s][I][logging][F6][run] phase end status=PASS duration_ms=14587
+[+28.858s][I][logging][F6][teardown] phase start
+[+28.859s][I][logging][F6][teardown] phase end status=PASS duration_ms=0
+[+28.859s][I][logging][F6][-] experimentation end status=PASS duration_ms=14588

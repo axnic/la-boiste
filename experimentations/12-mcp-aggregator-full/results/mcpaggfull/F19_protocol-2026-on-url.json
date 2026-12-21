@@ -1,0 +1,28 @@
+{
+  "id": "F19",
+  "name": "protocol-2026-on-url",
+  "domain": "protocol",
+  "description": "A client session that asks for protocol 2026-07-28 on the URL of the aggregator.",
+  "status": "PARTIAL",
+  "start": "2026-12-21T00:54:51.521685+01:00",
+  "duration_ms": 452,
+  "steps": [
+    {
+      "name": "connect",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "features",
+      "status": "PASS",
+      "duration_ms": 451
+    },
+    {
+      "name": "protocol",
+      "status": "PARTIAL",
+      "reason": "the session negotiated 2025-11-25, not 2026-07-28 (a stateful Go SDK server cannot serve it)",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

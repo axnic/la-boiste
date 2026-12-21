@@ -1,0 +1,32 @@
+{
+  "id": "F4",
+  "name": "prompts",
+  "domain": "prompt",
+  "description": "Prompts have the prefix \u003cserver\u003e_ and prompts/get goes to the backend session of the client.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:03.493991+01:00",
+  "duration_ms": 33,
+  "steps": [
+    {
+      "name": "list",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "get-args",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "get-resource",
+      "status": "PASS",
+      "duration_ms": 25
+    },
+    {
+      "name": "unknown",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

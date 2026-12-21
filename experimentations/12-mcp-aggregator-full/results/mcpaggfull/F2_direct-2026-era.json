@@ -1,0 +1,27 @@
+{
+  "id": "F2",
+  "name": "direct-2026-era",
+  "domain": "direct",
+  "description": "Observation of server-everything in protocol 2026-07-28 for a client with no capability. No aggregator.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:00.84401+01:00",
+  "duration_ms": 1032,
+  "steps": [
+    {
+      "name": "connect",
+      "status": "PASS",
+      "duration_ms": 15
+    },
+    {
+      "name": "tools",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "call-sampling",
+      "status": "PASS",
+      "duration_ms": 4
+    }
+  ],
+  "measures": []
+}

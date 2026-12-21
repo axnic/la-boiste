@@ -1,0 +1,27 @@
+{
+  "id": "F7",
+  "name": "progress",
+  "domain": "progress",
+  "description": "Two clients with the same progress token get only their own progress.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:18.126419+01:00",
+  "duration_ms": 4048,
+  "steps": [
+    {
+      "name": "two-calls",
+      "status": "PASS",
+      "duration_ms": 4048
+    },
+    {
+      "name": "own-progress",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "token-map",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

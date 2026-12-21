@@ -1,0 +1,38 @@
+[+51.873s][I][failure][F17][-] experimentation start name=kill-restart-http description="Kill and restart of the HTTP server: its items leave and come back in each client session, with list_changed."
+[+51.873s][I][failure][F17][run] phase start
+[+51.929s][I][failure][F17][kill] process everything: ended pid=234 code=-1
+[+51.929s][I][failure][F17][kill] server everything: dead
+[+51.929s][I][failure][F17][kill] backend session dead: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO
+[+51.929s][I][failure][F17][kill] backend session dead: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ
+[+52.268s][I][failure][F17][kill] step end status=PASS duration_ms=384
+[+54.270s][I][failure][F17][see-dead] list_changed after the death: A tools=1 prompts=1 resources=1; B tools=1 prompts=1 resources=1
+[+54.270s][I][failure][F17][see-dead] step end status=PASS duration_ms=2002
+[+54.287s][I][failure][F17][lists] step end status=PASS duration_ms=16
+[+54.287s][I][failure][F17][call-dead] tool: server everything is not available
+[+54.287s][I][failure][F17][call-dead] prompt: calling "prompts/get": server everything is not available
+[+54.287s][I][failure][F17][call-dead] completion: calling "completion/complete": server everything is not available
+[+54.287s][I][failure][F17][call-dead] step end status=PASS duration_ms=0
+[+54.291s][I][failure][F17][other-works] step end status=PASS duration_ms=3
+[+54.347s][I][failure][F17][back] server everything: starting process
+[+54.618s][I][failure][F17][back] process everything: stderr: MCP Streamable HTTP Server listening on 0.0.0.0:3001
+[+54.797s][I][failure][F17][back] server everything: up pid=249
+[+54.950s][I][failure][F17][back] backend session open: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ caps=sampling,roots,elicitation protocol=2025-11-25
+[+54.950s][I][failure][F17][back] backend session open: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO caps=none protocol=2025-11-25
+[+54.969s][I][failure][F17][back] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+54.969s][I][failure][F17][back] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+54.969s][I][failure][F17][back] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+54.969s][I][failure][F17][back] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+54.989s][I][failure][F17][back] registered: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ front=V5LF6SB5USN5KLRC3Y643T3HWQ tools=20 prompts=4 resources=8 templates=4
+[+54.989s][I][failure][F17][back] backend session up: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ pid=0 protocol=2025-11-25
+[+54.989s][I][failure][F17][back] registered: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO front=TFTHDHLDK77CUO24ELNEZOACQO tools=16 prompts=4 resources=8 templates=4
+[+54.989s][I][failure][F17][back] backend session up: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO pid=0 protocol=2025-11-25
+[+54.990s][I][failure][F17][back] setLevel: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ level=debug err=<nil>
+[+54.991s][I][failure][F17][back] setLevel: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO level=error err=<nil>
+[+55.142s][I][failure][F17][back] lists back after 850 ms
+[+57.144s][I][failure][F17][back] list_changed after the restart: A tools=1 prompts=1 resources=1; B tools=1 prompts=1 resources=1
+[+57.144s][I][failure][F17][back] step end status=PASS duration_ms=2853
+[+57.158s][I][failure][F17][same-sessions] step end status=PASS duration_ms=13
+[+57.158s][I][failure][F17][run] phase end status=PASS duration_ms=5285
+[+57.158s][I][failure][F17][teardown] phase start
+[+57.158s][I][failure][F17][teardown] phase end status=PASS duration_ms=0
+[+57.158s][I][failure][F17][-] experimentation end status=PASS duration_ms=5285

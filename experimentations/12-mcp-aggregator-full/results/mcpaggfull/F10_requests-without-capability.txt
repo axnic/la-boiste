@@ -1,0 +1,15 @@
+[+39.724s][I][request][F10][-] experimentation start name=requests-without-capability description="In perClient, a server cannot request what its client does not declare."
+[+39.724s][I][request][F10][run] phase start
+[+39.733s][I][request][F10][no-tools] step end status=PASS duration_ms=9
+[+39.733s][I][request][F10][call-anyway] B calls everything_trigger-sampling-request: protocol error: calling "tools/call": unknown tool "everything_trigger-sampling-request"
+[+39.734s][I][request][F10][call-anyway] B calls everything_get-roots-list: protocol error: calling "tools/call": unknown tool "everything_get-roots-list"
+[+39.734s][I][request][F10][call-anyway] B calls everything_trigger-elicitation-request: protocol error: calling "tools/call": unknown tool "everything_trigger-elicitation-request"
+[+39.734s][I][request][F10][call-anyway] B calls evstdio_trigger-sampling-request: protocol error: calling "tools/call": unknown tool "evstdio_trigger-sampling-request"
+[+39.735s][I][request][F10][call-anyway] B calls evstdio_get-roots-list: protocol error: calling "tools/call": unknown tool "evstdio_get-roots-list"
+[+39.735s][I][request][F10][call-anyway] B calls evstdio_trigger-elicitation-request: protocol error: calling "tools/call": unknown tool "evstdio_trigger-elicitation-request"
+[+39.735s][I][request][F10][call-anyway] step end status=PASS duration_ms=2
+[+39.735s][I][request][F10][no-request] step end status=PASS duration_ms=0
+[+39.735s][I][request][F10][run] phase end status=PASS duration_ms=11
+[+39.735s][I][request][F10][teardown] phase start
+[+39.735s][I][request][F10][teardown] phase end status=PASS duration_ms=0
+[+39.735s][I][request][F10][-] experimentation end status=PASS duration_ms=11

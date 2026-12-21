@@ -1,0 +1,37 @@
+[+57.159s][I][failure][F18][-] experimentation start name=kill-restart-stdio description="Kill and restart of the stdio processes of a server: each client session gets its own restart."
+[+57.159s][I][failure][F18][run] phase start
+[+57.220s][I][failure][F18][kill] process evstdio: ended pid=237 code=-1
+[+57.221s][I][failure][F18][kill] process evstdio: ended pid=236 code=-1
+[+57.221s][I][failure][F18][kill] backend session dead: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO
+[+57.221s][I][failure][F18][kill] backend session dead: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ
+[+57.557s][I][failure][F18][kill] step end status=PASS duration_ms=382
+[+59.559s][I][failure][F18][see-dead] list_changed after the death: A tools=1 prompts=1 resources=1; B tools=1 prompts=1 resources=1
+[+59.560s][I][failure][F18][see-dead] step end status=PASS duration_ms=2002
+[+59.571s][I][failure][F18][lists] step end status=PASS duration_ms=11
+[+59.571s][I][failure][F18][call-dead] tool: server evstdio is not available
+[+59.572s][I][failure][F18][call-dead] prompt: calling "prompts/get": server evstdio is not available
+[+59.572s][I][failure][F18][call-dead] completion: calling "completion/complete": server evstdio is not available
+[+59.572s][I][failure][F18][call-dead] step end status=PASS duration_ms=1
+[+59.579s][I][failure][F18][other-works] step end status=PASS duration_ms=6
+[+59.650s][I][failure][F18][back] backend session open: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ caps=sampling,roots,elicitation protocol=2025-11-25
+[+59.652s][I][failure][F18][back] backend session open: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO caps=none protocol=2025-11-25
+[+59.970s][I][failure][F18][back] process evstdio: stderr: Starting default (STDIO) server...
+[+59.971s][I][failure][F18][back] process evstdio: stderr: Starting default (STDIO) server...
+[+60.067s][I][failure][F18][back] list_changed from server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+60.069s][I][failure][F18][back] list_changed from server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+60.069s][I][failure][F18][back] list_changed from server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+60.070s][I][failure][F18][back] list_changed from server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+60.081s][I][failure][F18][back] registered: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO front=TFTHDHLDK77CUO24ELNEZOACQO tools=16 prompts=4 resources=8 templates=4
+[+60.081s][I][failure][F18][back] backend session up: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO pid=496 protocol=2025-11-25
+[+60.082s][I][failure][F18][back] setLevel: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO level=error err=<nil>
+[+60.089s][I][failure][F18][back] registered: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ front=V5LF6SB5USN5KLRC3Y643T3HWQ tools=20 prompts=4 resources=8 templates=4
+[+60.089s][I][failure][F18][back] backend session up: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ pid=495 protocol=2025-11-25
+[+60.090s][I][failure][F18][back] setLevel: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ level=debug err=<nil>
+[+60.215s][I][failure][F18][back] lists back after 635 ms
+[+62.216s][I][failure][F18][back] list_changed after the restart: A tools=1 prompts=1 resources=1; B tools=1 prompts=1 resources=1
+[+62.248s][I][failure][F18][back] step end status=PASS duration_ms=2669
+[+62.254s][I][failure][F18][same-sessions] step end status=PASS duration_ms=6
+[+62.254s][I][failure][F18][run] phase end status=PASS duration_ms=5095
+[+62.254s][I][failure][F18][teardown] phase start
+[+62.254s][I][failure][F18][teardown] phase end status=PASS duration_ms=0
+[+62.254s][I][failure][F18][-] experimentation end status=PASS duration_ms=5095

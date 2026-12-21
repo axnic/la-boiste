@@ -1,0 +1,32 @@
+{
+  "id": "F13",
+  "name": "server-list-changed",
+  "domain": "session",
+  "description": "A list_changed of a server reaches only the client of its backend session.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:35.069204+01:00",
+  "duration_ms": 2058,
+  "steps": [
+    {
+      "name": "trigger",
+      "status": "PASS",
+      "duration_ms": 2032
+    },
+    {
+      "name": "a-got",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "b-not",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "lists-same",
+      "status": "PASS",
+      "duration_ms": 10
+    }
+  ],
+  "measures": []
+}

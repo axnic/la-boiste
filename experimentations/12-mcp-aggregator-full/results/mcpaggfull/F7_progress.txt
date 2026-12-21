@@ -1,0 +1,15 @@
+[+28.860s][I][progress][F7][-] experimentation start name=progress description="Two clients with the same progress token get only their own progress."
+[+28.860s][I][progress][F7][run] phase start
+[+28.860s][I][progress][F7][two-calls] progress: front=TFTHDHLDK77CUO24ELNEZOACQO token lb-af-progress -> backend token lb-af-pt-1
+[+28.861s][I][progress][F7][two-calls] progress: front=V5LF6SB5USN5KLRC3Y643T3HWQ token lb-af-progress -> backend token lb-af-pt-2
+[+32.908s][I][progress][F7][two-calls] step end status=PASS duration_ms=4048
+[+32.908s][I][progress][F7][own-progress] A got 4 progress notifications
+[+32.908s][I][progress][F7][own-progress] B got 4 progress notifications
+[+32.908s][I][progress][F7][own-progress] step end status=PASS duration_ms=0
+[+32.908s][I][progress][F7][token-map] progress: front=TFTHDHLDK77CUO24ELNEZOACQO token lb-af-progress -> backend token lb-af-pt-1
+[+32.908s][I][progress][F7][token-map] progress: front=V5LF6SB5USN5KLRC3Y643T3HWQ token lb-af-progress -> backend token lb-af-pt-2
+[+32.908s][I][progress][F7][token-map] step end status=PASS duration_ms=0
+[+32.908s][I][progress][F7][run] phase end status=PASS duration_ms=4048
+[+32.908s][I][progress][F7][teardown] phase start
+[+32.908s][I][progress][F7][teardown] phase end status=PASS duration_ms=0
+[+32.908s][I][progress][F7][-] experimentation end status=PASS duration_ms=4048

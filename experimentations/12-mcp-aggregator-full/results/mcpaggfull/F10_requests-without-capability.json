@@ -1,0 +1,27 @@
+{
+  "id": "F10",
+  "name": "requests-without-capability",
+  "domain": "request",
+  "description": "In perClient, a server cannot request what its client does not declare.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:28.990279+01:00",
+  "duration_ms": 11,
+  "steps": [
+    {
+      "name": "no-tools",
+      "status": "PASS",
+      "duration_ms": 9
+    },
+    {
+      "name": "call-anyway",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "no-request",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

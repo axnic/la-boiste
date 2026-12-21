@@ -1,0 +1,32 @@
+{
+  "id": "F8",
+  "name": "cancellation",
+  "domain": "progress",
+  "description": "The cancel of a client reaches the server, and the server stops its work.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:22.1765+01:00",
+  "duration_ms": 5720,
+  "steps": [
+    {
+      "name": "cancel",
+      "status": "PASS",
+      "duration_ms": 1207
+    },
+    {
+      "name": "backend-cancelled",
+      "status": "PASS",
+      "duration_ms": 500
+    },
+    {
+      "name": "server-stopped",
+      "status": "PASS",
+      "duration_ms": 4002
+    },
+    {
+      "name": "session-alive",
+      "status": "PASS",
+      "duration_ms": 9
+    }
+  ],
+  "measures": []
+}

@@ -1,0 +1,14 @@
+[+32.910s][I][progress][F8][-] experimentation start name=cancellation description="The cancel of a client reaches the server, and the server stops its work."
+[+32.910s][I][progress][F8][run] phase start
+[+32.910s][I][progress][F8][cancel] progress: front=V5LF6SB5USN5KLRC3Y643T3HWQ token lb-af-cancel -> backend token lb-af-pt-3
+[+34.117s][I][progress][F8][cancel] the call ended 0 ms after the cancel: context canceled
+[+34.117s][I][progress][F8][cancel] step end status=PASS duration_ms=1207
+[+34.117s][I][progress][F8][backend-cancelled] backend call cancelled: server=everything tool=trigger-long-running-operation front=V5LF6SB5USN5KLRC3Y643T3HWQ
+[+34.618s][I][progress][F8][backend-cancelled] step end status=PASS duration_ms=500
+[+38.620s][I][progress][F8][server-stopped] progress notifications of the call: 1 (without the cancel: 4)
+[+38.620s][I][progress][F8][server-stopped] step end status=PASS duration_ms=4002
+[+38.630s][I][progress][F8][session-alive] step end status=PASS duration_ms=9
+[+38.630s][I][progress][F8][run] phase end status=PASS duration_ms=5720
+[+38.630s][I][progress][F8][teardown] phase start
+[+38.630s][I][progress][F8][teardown] phase end status=PASS duration_ms=0
+[+38.630s][I][progress][F8][-] experimentation end status=PASS duration_ms=5720
