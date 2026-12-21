@@ -131,7 +131,7 @@ func (v *vmServer) options(ctx context.Context) ([]ms.SandboxOption, error) {
 	if len(entries) > 0 {
 		o = append(o, ms.WithSecrets(entries...))
 	}
-	mounts, err := secrets.Mounts(v.env, v.cfg.Mounts)
+	mounts, err := v.cfg.MsbMounts(v.env, nil)
 	if err != nil {
 		return nil, err
 	}

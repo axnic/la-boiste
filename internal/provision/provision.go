@@ -65,15 +65,12 @@ func (s *Service) Provision(ctx context.Context, g *daemon.Guest, _ bool) error 
 func (s *Service) chowns() []string {
 	var out []string
 	for path, m := range s.spec.Sandbox.Mounts {
-		if m.Kind == "disk" && InAgentHome(path) {
+		if m.Kind == "disk" && config.InAgentHome(path) {
 			out = append(out, fmt.Sprintf("! id agent >/dev/null 2>&1 || chown agent:agent %s", daemon.Shq(path)))
 		}
 	}
 	return out
 }
-
-// InAgentHome tells if a mount path is a directory of the agent user.
-func InAgentHome(path string) bool { return strings.HasPrefix(path, "/home/agent/") }
 
 // gitConfig is /etc/gitconfig: the identity, and the SSH signing key when one
 // is declared. "" when there is nothing to write.

@@ -201,30 +201,10 @@ func options(d state.Dir, spec *config.Spec, run config.Runner, routes []Route) 
 		net.TLS = &ms.TLSConfig{}
 	}
 	net.Rules = netrule.Rules(allow)
-	mounts := map[string]ms.MountConfig{}
-	for path, m := range spec.Sandbox.Mounts {
-		if m.Kind == "file" { // mcp worker: ro bind of one Host file
-			fm, err := secrets.Mounts(spec.Name, map[string]config.Volume{path: m})
-			if err != nil {
-				return opts{}, err
-			}
-			mounts[path] = fm[path]
-			continue
-		}
-		kind, size := ms.VolumeKindDir, uint32(0)
-		if m.Kind == "disk" {
-			kind = ms.VolumeKindDisk
-			if size, err = config.MiB(m.Size); err != nil {
-				return opts{}, err
-			}
-		}
-		mo := ms.MountOptions{Readonly: m.Mode == "ro"}
-		if kind == ms.VolumeKindDir && strings.HasPrefix(path, "/home/agent/") {
-			// A dir volume under /home/agent belongs to agent (every image has it, uid 1000) (disk volumes: provision).
-			mo.Owner = &ms.MountOwner{UID: AgentUID, GID: AgentUID}
-		}
-		mounts[path] = ms.Mount.NamedWith(spec.Name+"_"+m.Name, mo,
-			ms.NamedVolumeOptions{Mode: ms.NamedVolumeEnsureExists, Kind: kind, SizeMiB: size})
+	// A dir volume under /home/agent belongs to agent (every image has it, uid 1000) (disk volumes: provision).
+	mounts, err := spec.Sandbox.MsbMounts(spec.Name, &ms.MountOwner{UID: AgentUID, GID: AgentUID})
+	if err != nil {
+		return opts{}, err
 	}
 	env := map[string]string{}
 	for k, val := range spec.Sandbox.Env {

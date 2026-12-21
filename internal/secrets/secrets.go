@@ -8,7 +8,6 @@ package secrets
 
 import (
 	"fmt"
-	"path/filepath"
 	"sort"
 
 	ms "github.com/superradcompany/microsandbox/sdk/go"
@@ -51,40 +50,6 @@ func Env(m map[string]config.Value, run config.Runner) (map[string]string, error
 			return nil, fmt.Errorf("env %s: %w", k, err)
 		}
 		out[k] = v
-	}
-	return out, nil
-}
-
-// Mounts maps the mounts of a machine, by path in the MicroVM. A dir or disk
-// mount is the volume "<env>_<volume>". A file mount binds one Host file.
-func Mounts(env string, m map[string]config.Volume) (map[string]ms.MountConfig, error) {
-	out := map[string]ms.MountConfig{}
-	for path, v := range m {
-		ro := ms.MountOptions{Readonly: v.Mode != "rw"}
-		switch v.Kind {
-		case "file":
-			p, err := config.HostPath(v.Path)
-			if err != nil {
-				return nil, fmt.Errorf("mount %s: %w", path, err)
-			}
-			// msb refuses a path through a symlink (/var on macOS).
-			real, err := filepath.EvalSymlinks(p)
-			if err != nil {
-				return nil, fmt.Errorf("mount %s: %w", path, err)
-			}
-			out[path] = ms.Mount.Bind(real, ro)
-		default:
-			kind, size := ms.VolumeKindDir, uint32(0)
-			if v.Kind == "disk" {
-				kind = ms.VolumeKindDisk
-				var err error
-				if size, err = config.MiB(v.Size); err != nil {
-					return nil, fmt.Errorf("mount %s: %w", path, err)
-				}
-			}
-			out[path] = ms.Mount.NamedWith(env+"_"+v.Name, ms.MountOptions{Readonly: v.Mode == "ro"},
-				ms.NamedVolumeOptions{Mode: ms.NamedVolumeEnsureExists, Kind: kind, SizeMiB: size})
-		}
 	}
 	return out, nil
 }
