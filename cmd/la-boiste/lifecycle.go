@@ -139,8 +139,10 @@ func (e *environment) volumeSet(ctx context.Context) map[string]bool {
 }
 
 // uptime is how long the daemon has run, in words: "12 minutes".
-func (e *environment) uptime() string {
-	st, err := os.Stat(e.dir.F(state.Ready))
+func (e *environment) uptime() string { return uptime(e.dir) }
+
+func uptime(d state.Dir) string {
+	st, err := os.Stat(d.F(state.Ready))
 	if err != nil {
 		return "a moment"
 	}

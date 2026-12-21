@@ -20,6 +20,7 @@ type listItem struct {
 	Ready   bool   `json:"ready"`
 	Sandbox string `json:"sandbox"`
 	Changes int    `json:"changes"` // to apply at the next start (-1: the file is gone)
+	dir     state.Dir
 }
 
 func list(u *ui.UI, args []string) error {
@@ -37,7 +38,7 @@ func list(u *ui.UI, args []string) error {
 	items := []listItem{}
 	for _, name := range environmentNames() {
 		d, _ := state.Open(name)
-		it := listItem{Name: name}
+		it := listItem{Name: name, dir: d}
 		b, _ := os.ReadFile(d.F(fileRecord))
 		it.File = strings.TrimSpace(string(b))
 		it.Running, _ = d.Alive()
@@ -72,9 +73,7 @@ func list(u *ui.UI, args []string) error {
 	for _, it := range items {
 		status := map[string]string{"running": "Up", "starting": "Starting", "stopped": "Stopped", "never-started": "Never started"}[it.Status]
 		if it.Status == "running" {
-			if env, err := byName(it.Name, "stop"); err == nil {
-				status = "Up " + env.uptime()
-			}
+			status = "Up " + uptime(it.dir)
 		}
 		changes := [2]string{"-", "2"}
 		switch {
