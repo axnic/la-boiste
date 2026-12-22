@@ -9,7 +9,7 @@ auteur: Alexandre
 
 La boiste runs AI coding agents, for example Claude Code, in an isolated sandbox on your machine. An ADE, for example Orca, drives the agents over SSH.
 
-Build the CLI with `mise run build`, which makes `bin/la-boiste`. It needs msb 0.8.5 and an SSH client in the `PATH`. These documents describe the product. What was not tested is marked. See [CLI commands](cli/commands.md).
+Build the CLI with `mise run build`, which makes `bin/la-boiste`. It needs msb 0.8.5 and an SSH client in the `PATH`. These documents describe the product. See [CLI commands](cli/commands.md).
 
 ## Start here
 
@@ -62,7 +62,8 @@ General:
 
 - [Glossary](glossary.md): the terms of la boiste.
 - [Reference of the boiste library](boiste-library.md): the CUE helpers that a Boistefile imports: hosts, host keys and harness volumes.
-- [Platforms](platforms.md): Host platforms, versions and what the tests did not cover.
+- [Platforms](platforms.md): Host platforms, versions and the known limits.
+- [Verification status](verification.md): the verification status of each statement about tests, and how to verify the open ones.
 - [Code layout](code-layout.md): the Go packages, their dependency direction, where to add a change, and the lint rules. For contributors.
 
 Sandbox:
