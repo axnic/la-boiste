@@ -247,8 +247,8 @@ _mcpServer: {
 
 // Managed image. Sandbox only. The CLI builds it from these fields.
 #Mise: {
-	// Agents to install. Each one at most once.
-	harness?: [...#Harness] & list.UniqueItems()
+	// Agents to install: a set, like {claude: true, codex: true}.
+	harness?: {[#Harness]: true}
 
 	// Login shell of the agent. Default: "zsh".
 	shell: *"zsh" | "bash" | "fish"

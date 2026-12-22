@@ -32,7 +32,7 @@ sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
 
 	image: from: mise: {
-		harness: ["claude"]
+		harness: {claude: true}
 		tools: gh: "2"
 	}
 

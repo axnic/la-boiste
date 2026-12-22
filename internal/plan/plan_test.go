@@ -36,6 +36,22 @@ func TestDiffMarks(t *testing.T) {
 	}
 }
 
+// A harness added to the set, or removed from it, is a change of the image.
+func TestDiffHarnessSet(t *testing.T) {
+	spec := func(set string) *config.Spec {
+		return specJSON(t, `{"name": "demo", "sandbox": {"image": {"from": {"mise": {"harness": `+set+`}}}}}`)
+	}
+
+	p := Diff(spec(`{"codex": true, "claude": true}`), spec(`{"claude": true, "qwen": true}`), &lockfile.Lock{}, nil, "")
+	sb := Owner{Type: ResourceSandbox}
+
+	for key, want := range map[string]Mark{"claude": Unchanged, "codex": Added, "qwen": Removed} {
+		if e := find(t, p.Entries, sb, "image", key, "harness"); e.Mark != want {
+			t.Errorf("%s: mark %v, want %v", key, e.Mark, want)
+		}
+	}
+}
+
 // A value that changed keeps the old one next to the new one.
 func TestDiffKeepsWas(t *testing.T) {
 	build := func(memory string) *config.Spec {

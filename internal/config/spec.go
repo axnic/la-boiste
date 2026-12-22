@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -142,8 +143,8 @@ type Build struct {
 
 // Mise is the managed image.
 type Mise struct {
-	Harness         []string `json:"harness"`
-	Shell           string   `json:"shell"`
+	Harness         Harnesses `json:"harness"`
+	Shell           string    `json:"shell"`
 	ContainerEngine *struct {
 		Docker *struct{} `json:"docker"`
 		Podman *struct{} `json:"podman"`
@@ -161,6 +162,30 @@ type Mise struct {
 		Email string `json:"email"`
 		Sign  *Value `json:"sign"`
 	} `json:"git"`
+}
+
+// Harnesses are the names of the harnesses to install, sorted. The Boistefile
+// writes a set ({claude: true}); the frozen copy keeps the sorted list.
+type Harnesses []string
+
+// UnmarshalJSON reads the set of the Boistefile or the list of the frozen copy.
+func (h *Harnesses) UnmarshalJSON(b []byte) error {
+	var set map[string]bool
+	if err := json.Unmarshal(b, &set); err != nil {
+		return json.Unmarshal(b, (*[]string)(h))
+	}
+
+	*h = nil
+
+	for n, on := range set {
+		if on {
+			*h = append(*h, n)
+		}
+	}
+
+	slices.Sort(*h)
+
+	return nil
 }
 
 // Volume is a declared volume, or a mount: "dir", "disk", or "file" (Path).

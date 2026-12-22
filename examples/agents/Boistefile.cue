@@ -32,7 +32,7 @@ sandbox: {
 	(boiste.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
 
 	image: from: mise: {
-		harness: ["claude", "codex", "gemini", "copilot", "opencode"]
+		harness: {claude: true, codex: true, gemini: true, copilot: true, opencode: true}
 	}
 
 	mounts: {

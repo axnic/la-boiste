@@ -1,6 +1,8 @@
 package image
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"os"
@@ -8,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"la-boiste/internal/config"
 )
 
 // TestHarnessCatalogMatchesSchema reads the #Harness enum of the schema.
@@ -59,5 +63,31 @@ func TestHarnessStepsGooseOnly(t *testing.T) {
 
 	if got := b.String(); strings.Contains(got, "npm") || !strings.HasPrefix(got, "RUN apk add --no-cache curl bzip2 && mkdir") {
 		t.Errorf("got:\n%s", got)
+	}
+}
+
+// TestHarnessSetDockerfile: the set of the 8 harnesses, in any key order,
+// generates the same Dockerfile as the list.
+func TestHarnessSetDockerfile(t *testing.T) {
+	var set, list config.Mise
+	if err := json.Unmarshal([]byte(`{"shell": "zsh", "harness": {"qwen": true, "goose": true, "opencode": true,
+		"gemini": true, "copilot": true, "codex": true, "claude": true, "auggie": true}}`), &set); err != nil {
+		t.Fatal(err)
+	}
+
+	list.Shell, list.Harness = "zsh", slices.Collect(maps.Keys(harnesses))
+
+	a, err := generate(&set, nil, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := generate(&list, nil, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !bytes.Equal(a["Dockerfile"], b["Dockerfile"]) {
+		t.Errorf("set:\n%s\nlist:\n%s", a["Dockerfile"], b["Dockerfile"])
 	}
 }

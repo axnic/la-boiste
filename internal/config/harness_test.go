@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"cuelang.org/go/cue"
@@ -150,5 +151,51 @@ func TestHarnessCatalog(t *testing.T) {
 		if !pkg.LookupPath(cue.ParsePath(name + ".#use")).Exists() {
 			t.Errorf("harness %q: no boiste.%s.#use", name, name)
 		}
+	}
+}
+
+// TestHarnessSet decodes the set of harnesses into a sorted list, and the
+// frozen copy reads back to the same list. A name out of the catalog is a
+// schema error on its key.
+func TestHarnessSet(t *testing.T) {
+	const head = "package lb\nname: \"x\"\nsandbox: image: from: mise: "
+
+	for name, tc := range map[string]struct {
+		src  string
+		want Harnesses
+	}{
+		"absent":  {src: "{}", want: nil},
+		"empty":   {src: "harness: {}", want: nil},
+		"one":     {src: "harness: {claude: true}", want: Harnesses{"claude"}},
+		"several": {src: "harness: {qwen: true, claude: true, codex: true}", want: Harnesses{"claude", "codex", "qwen"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, js, _ := decodeSrc(t, head+tc.src+"\n")
+			if got := s.Sandbox.Image.Mise.Harness; !slices.Equal(got, tc.want) {
+				t.Errorf("harness %v, want %v", got, tc.want)
+			}
+
+			back, _, err := ReadFrozen(write(t, js))
+			if err != nil || !slices.Equal(back.Sandbox.Image.Mise.Harness, tc.want) {
+				t.Errorf("frozen copy: %v, %v", err, back)
+			}
+		})
+	}
+
+	p := filepath.Join(t.TempDir(), "Boistefile.cue")
+	if err := os.WriteFile(p, []byte(head+"harness: {claude: true, nope: true}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := Load(p)
+	if err == nil {
+		t.Fatal("unknown harness accepted")
+	}
+
+	ds, _ := Diagnose(err, p)
+	if !slices.ContainsFunc(ds, func(d Diagnostic) bool {
+		return strings.Join(d.Path, ".") == "sandbox.image.from.mise.harness.nope" && d.Msg == "field not allowed"
+	}) {
+		t.Errorf("unknown harness: no diagnostic on its key: %+v", ds)
 	}
 }

@@ -49,7 +49,7 @@ sandbox: {
 		//	from: mise: {...}   managed image, used below
 		from: mise: {
 			// Also: opencode, copilot, qwen, auggie, goose.
-			harness: ["claude", "codex", "gemini"]
+			harness: {claude: true, codex: true, gemini: true}
 			shell:   "zsh" // zsh | bash | fish
 
 			// One engine at most. Or: containerEngine: podman: {} (rootless, as the agent)

@@ -78,7 +78,7 @@ func TestOnPorts(t *testing.T) {
 import "la-boiste.dev/boiste"
 
 name: "onports"
-sandbox: image: from: mise: harness: ["claude"]
+sandbox: image: from: mise: harness: {claude: true}
 `
 
 	s, _, _ := decodeSrc(t, head+`sandbox: allowOutbound: (boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.example.com", "pypi.org"]}).out

@@ -24,7 +24,7 @@ sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
 
 	image: from: mise: {
-		harness:  ["claude", "codex"]
+		harness:  {claude: true, codex: true}
 		shell:    "zsh"
 		packages: ["openssh-keygen", "jq", "ripgrep"] // openssh-keygen signs commits
 
