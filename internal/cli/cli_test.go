@@ -15,8 +15,8 @@ import (
 	"la-boiste/internal/render"
 )
 
-// The commands, aliases, flags and positional arguments of the hand-written
-// parser that cobra replaced (commands, subs and the parseFlags calls), frozen.
+// The commands, aliases, flags and positional arguments of the command line,
+// frozen: a change of one of them is a change of the interface.
 func TestCommandTree(t *testing.T) {
 	type fl struct {
 		name, short, def string
@@ -178,28 +178,36 @@ func TestExitCodes(t *testing.T) {
 		{[]string{"volume", "lss"}, 2, []string{"tip: a similar subcommand exists: 'ls'"}},
 		{[]string{"plan", "x", "-c", "f.cue"}, 2, []string{"error: a name and --config together: give one"}},
 		{[]string{"status"}, 1, []string{"error: no Boistefile or Boistefile.cue in this folder", "tip: go to the folder"}},
-		{[]string{"stop", "nosuch"}, 1, []string{"error: no environment named 'nosuch'"}},
+		{[]string{"stop", "nosuch"}, 1, []string{"error: no environment named 'nosuch'", "la-boiste list shows the environments"}},
+		{[]string{"start", "nosuch"}, 1, []string{"error: no environment named 'nosuch'"}},
+		{[]string{"remove", "nosuch"}, 1, []string{"error: no environment named 'nosuch'"}},
+		{[]string{"status", "nosuch"}, 1, []string{"error: no environment named 'nosuch'"}},
+		{[]string{"rebuild", "nosuch"}, 1, []string{"error: no environment named 'nosuch'"}},
 	} {
-		code, out, errOut := runIn(t, c.args...)
-		if code != c.code {
-			t.Errorf("%q: exit code %d, want %d\n%s", c.args, code, c.code, errOut)
-		}
-
-		if out != "" {
-			t.Errorf("%q: stdout %q", c.args, out)
-		}
-
-		for _, w := range c.wants {
-			if !strings.Contains(errOut, w) {
-				t.Errorf("%q: missing %q in\n%s", c.args, w, errOut)
+		t.Run(strings.Join(c.args, " "), func(t *testing.T) {
+			code, out, errOut := runIn(t, c.args...)
+			if code != c.code {
+				t.Errorf("exit code %d, want %d\n%s", code, c.code, errOut)
 			}
-		}
+
+			if out != "" {
+				t.Errorf("stdout %q", out)
+			}
+
+			for _, w := range c.wants {
+				if !strings.Contains(errOut, w) {
+					t.Errorf("missing %q in\n%s", w, errOut)
+				}
+			}
+		})
 	}
 	// --help writes on the standard output, for every command.
 	for _, args := range [][]string{{"--help"}, {"help"}, {"plan", "-h"}, {"volume", "rm", "--help"}, {"ssh", "x", "--", "--help"}, {"logs", "-h"}} {
-		if code, out, errOut := runIn(t, args...); code != 0 || !strings.Contains(out, "Usage:") || errOut != "" {
-			t.Errorf("%q: exit code %d, stdout %q, stderr %q", args, code, out, errOut)
-		}
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			if code, out, errOut := runIn(t, args...); code != 0 || !strings.Contains(out, "Usage:") || errOut != "" {
+				t.Errorf("exit code %d, stdout %q, stderr %q", code, out, errOut)
+			}
+		})
 	}
 }
 
@@ -242,12 +250,15 @@ func TestCommandsOnConfig(t *testing.T) {
 		{[]string{"plan", "--dark", "--light"}, 2, "", "--dark and --light exclude each other"},
 		{[]string{"status", "--format", "json"}, 0, `"name": "mvp"`, ""},
 		{[]string{"lock"}, 0, "no knownHosts in the file", ""},
+		{[]string{"list", "--format", "json"}, 0, "[]", ""},
 		{[]string{"start"}, 3, "", "need the validation of the user"},
 		{[]string{"rebuild", "--allow-0123456789abcdef"}, 3, "", "need the validation of the user"},
 	} {
-		code, out, errOut := runWith(t, cfg, c.args...)
-		if code != c.code || !strings.Contains(out, c.out) || !strings.Contains(errOut, c.inErr) {
-			t.Errorf("%q: exit code %d\nstdout:\n%s\nstderr:\n%s", c.args, code, out, errOut)
-		}
+		t.Run(strings.Join(c.args, " "), func(t *testing.T) {
+			code, out, errOut := runWith(t, cfg, c.args...)
+			if code != c.code || !strings.Contains(out, c.out) || !strings.Contains(errOut, c.inErr) {
+				t.Errorf("exit code %d\nstdout:\n%s\nstderr:\n%s", code, out, errOut)
+			}
+		})
 	}
 }

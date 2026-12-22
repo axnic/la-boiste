@@ -32,3 +32,25 @@ func TestEnvironmentError(t *testing.T) {
 		})
 	}
 }
+
+// A known variable of an AI agent, or LB_AGENT, tells that an agent runs.
+func TestIsAgent(t *testing.T) {
+	vars := []string{"LB_AGENT", "CLAUDECODE", "AI_AGENT", "GEMINI_CLI", "CURSOR_AGENT", "CODEX_SANDBOX"}
+	for _, v := range vars {
+		t.Setenv(v, "")
+	}
+
+	if isAgent() {
+		t.Fatal("isAgent with no variable set")
+	}
+
+	for _, v := range vars {
+		t.Run(v, func(t *testing.T) {
+			t.Setenv(v, "1")
+
+			if !isAgent() {
+				t.Errorf("isAgent with %s set: false", v)
+			}
+		})
+	}
+}
