@@ -2,7 +2,7 @@ package main
 
 import (
 	"la-boiste/internal/config"
-	"la-boiste/internal/daemon"
+	"la-boiste/internal/runtime/daemon"
 	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/sshagent"
 	"la-boiste/internal/runtime/state"
