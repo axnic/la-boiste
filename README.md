@@ -19,6 +19,18 @@
 <a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/docs-docs%2F-blue"></a>
 </p>
 
+<p align="center">
+<a href="#install">Install</a> ·
+<a href="#quick-start">Quick start</a> ·
+<a href="#compatibility">Compatibility</a> ·
+<a href="#what-it-protects">What it protects</a> ·
+<a href="#how-it-works">How it works</a> ·
+<a href="#features">Features</a> ·
+<a href="#why-la-boiste">Why</a> ·
+<a href="docs/README.md">Docs</a> ·
+<a href="#contributing">Contributing</a>
+</p>
+
 _La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM, a small virtual
 machine with its own kernel, on your UNIX machine (macOS or Linux), the Host. You describe the sandbox in one file,
 `Boistefile.cue`. You connect to it over SSH, from your terminal or from an ADE (an application that drives AI agents
@@ -120,47 +132,47 @@ another version passes the check.
 > La boiste is designed for UNIX Hosts (macOS and Linux), but it is tested on macOS with Apple Silicon only. It has
 > not been tested on Linux. An Intel Mac is not supported. See [Compatibility](#compatibility).
 
-You need:
+### Requirements
 
-- msb (microsandbox) 0.8.5, which makes the MicroVMs. La boiste is tested with this version only: see
-  [Compatibility](#compatibility). On Linux, msb needs KVM. On macOS, install it with Homebrew, then check the version with `msb --version`:
-
-  ```sh
-  brew install superradcompany/tap/microsandbox
-  ```
-
-  Homebrew installs the latest version of msb. For other ways, see the
-  [msb repository](https://github.com/superradcompany/microsandbox).
-
+- msb (microsandbox) 0.8.5 exactly. See [Compatibility](#compatibility). On Linux, msb needs KVM.
 - An SSH client (`ssh`) in the `PATH`.
-- About 12 GB of free disk space, and an Internet connection for the first build. A firewall or a proxy between the
-  Host and the Internet must let the builder MicroVM reach the build domains. The domains are in
-  [Build hosts](docs/boiste-library.md#build-hosts-mise).
+- About 12 GB of free disk space for the first build.
+- An Internet connection for the first build. A firewall or a proxy between the Host and the Internet must let the
+  builder MicroVM reach the build domains. The domains are in [Build hosts](docs/boiste-library.md#build-hosts-mise).
 
-Then choose one way to get `la-boiste`.
+### Procedure
 
-**Release archive.** Each release has three archives: `la-boiste-<tag>-darwin-arm64.tar.gz`,
-`la-boiste-<tag>-linux-arm64.tar.gz` and `la-boiste-<tag>-linux-amd64.tar.gz`. A Linux archive needs glibc 2.28 or
-later. Download the archive from the [releases page](https://github.com/axnic/la-boiste/releases). Verify it as
-[SECURITY.md](SECURITY.md#verify-a-release) describes. Extract it, and copy the `la-boiste` binary to a folder of your
-`PATH`.
+1. Install msb 0.8.5. Follow the install instructions in the
+   [msb repository](https://github.com/superradcompany/microsandbox). The version must be 0.8.5. A package manager
+   installs the latest version, which is not tested with la boiste. Check the version:
 
-**mise.** This uses the same release archives.
+   ```sh
+   msb --version
+   ```
 
-```sh
-mise use -g github:axnic/la-boiste@latest
-```
+2. Install `la-boiste`. Use one of these two ways:
 
-To contribute, build from source: see [CONTRIBUTING.md](CONTRIBUTING.md#development-environment).
+   - **Release archive.** Each release has three archives: `la-boiste-<tag>-darwin-arm64.tar.gz`,
+     `la-boiste-<tag>-linux-arm64.tar.gz` and `la-boiste-<tag>-linux-amd64.tar.gz`. A Linux archive needs glibc 2.28
+     or later. Download the archive from the [releases page](https://github.com/axnic/la-boiste/releases). Verify it
+     as [SECURITY.md](SECURITY.md#verify-a-release) describes. Extract it, and copy the `la-boiste` binary to a
+     folder of your `PATH`.
+   - **mise.** This uses the same release archives.
 
-Check the result:
+     ```sh
+     mise use -g github:axnic/la-boiste@latest
+     ```
 
-```sh
-la-boiste --version
-```
+   To contribute, build from source: see [CONTRIBUTING.md](CONTRIBUTING.md#development-environment).
 
-If the shell says `la-boiste: command not found`, see
-[How to troubleshoot la boiste](docs/cli/troubleshooting.md#the-shell-says-la-boiste-command-not-found).
+3. Check the result:
+
+   ```sh
+   la-boiste --version
+   ```
+
+   If the shell says `la-boiste: command not found`, see
+   [How to troubleshoot la boiste](docs/cli/troubleshooting.md#the-shell-says-la-boiste-command-not-found).
 
 ## Quick start
 
