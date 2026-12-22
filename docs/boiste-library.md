@@ -354,11 +354,11 @@ sandbox: {
 
 ## Build hosts (`mise`)
 
-Source file: `mise.cue`. Use these lists in `image.build.allowOutbound` of a `mise` image. They come from one test of the first build. Not all hosts are proved necessary. A wildcard is not tested. Use only the sources that your image needs.
+Source file: `mise.cue`. Use these lists in `image.build.allowOutbound` of a `mise` image. They come from one test of the first build. Not all hosts are proved necessary. Use only the sources that your image needs.
 
 | Name | Hosts | For |
 |---|---|---|
-| `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `*.r2.cloudflarestorage.com:443`, `mise.jdx.dev:443`, `mise-versions.jdx.dev:443`, `nodejs.org:443`, `cdn.alpinelinux.org:443`, `dl-cdn.alpinelinux.org:443`, `cdn.alpinelinux.org:80`, `dl-cdn.alpinelinux.org:80` | Wolfi packages, mise, Node and the builder. apk reads the Alpine mirrors over plain HTTP by default: hence port 80. |
+| `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`, `mise.jdx.dev:443`, `mise-versions.jdx.dev:443`, `nodejs.org:443`, `cdn.alpinelinux.org:443`, `dl-cdn.alpinelinux.org:443`, `cdn.alpinelinux.org:80`, `dl-cdn.alpinelinux.org:80` | Wolfi packages, mise, Node and the builder. Chainguard sends its image layers and apk files to one Cloudflare R2 host. The first label of the host is the Cloudflare account of Chainguard. apk reads the Alpine mirrors over plain HTTP by default: hence port 80. |
 | `mise.github` | `github.com:443`, `api.github.com:443`, `raw.githubusercontent.com:443`, `objects.githubusercontent.com:443`, `release-assets.githubusercontent.com:443`, `tuf-repo-cdn.sigstore.dev:443` | Tools that mise downloads from GitHub, and mise itself. The last host is for the attestations. |
 | `mise.npm` | `registry.npmjs.org:443`, `storage.googleapis.com:443` | Agent CLIs from npm. Claude Code also loads a native binary. |
 

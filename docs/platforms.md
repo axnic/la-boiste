@@ -76,7 +76,7 @@ With no `build.allowOutbound`, the build reaches the whole public Internet. With
 
 ```text
 cgr.dev
-.r2.cloudflarestorage.com
+9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com
 apk.cgr.dev
 github.com
 objects.githubusercontent.com
@@ -88,7 +88,7 @@ mise-versions.jdx.dev
 mise.jdx.dev
 ```
 
-The builder MicroVM also needs `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`. Each agent CLI adds its own build domains. The agent CLIs from npm need `registry.npmjs.org` and `storage.googleapis.com`. The test did not prove that each domain in the list is necessary. A wildcard rule such as `*.r2.cloudflarestorage.com` is not tested.
+The builder MicroVM also needs `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`. Each agent CLI adds its own build domains. The agent CLIs from npm need `registry.npmjs.org` and `storage.googleapis.com`. The test did not prove that each domain in the list is necessary. `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com` is the Cloudflare R2 host of Chainguard: `cgr.dev` and `apk.cgr.dev` redirect the image layers and the apk files to it. Do not use `*.r2.cloudflarestorage.com`: any R2 account matches it, so a build step can send data to the R2 bucket of an attacker.
 
 ## Tested on 2026-12-20
 

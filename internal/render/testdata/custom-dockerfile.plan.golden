@@ -39,7 +39,7 @@ Legend: + add  ~ change  - remove
       + build_allow_outbound = [
           + "apk.cgr.dev",
           + "cgr.dev",
-          + "*.r2.cloudflarestorage.com",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com",
           + "pypi.example.com",
           + "storage.googleapis.com",
           + "registry.npmjs.org",
@@ -93,7 +93,7 @@ Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
         build_allow_outbound = [
             "apk.cgr.dev",
             "cgr.dev",
-            "*.r2.cloudflarestorage.com",
+            "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com",
             "pypi.example.com",
             "storage.googleapis.com",
             "registry.npmjs.org",

@@ -37,7 +37,7 @@ sandbox: {
 			allowOutbound: [
 				"cgr.dev",                    // base image
 				"apk.cgr.dev",                // apk
-				"*.r2.cloudflarestorage.com", // apk files
+				"9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com", // layers and apk files of Chainguard
 				"registry.npmjs.org",         // Claude Code
 				"storage.googleapis.com",
 				"pypi.org",
