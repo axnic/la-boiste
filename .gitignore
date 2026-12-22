@@ -6,3 +6,8 @@ internal/runtime/sandbox/lbguest/lbguest.bin
 # refuses to release from a dirty tree.
 /coverage.txt
 /dist/
+
+# mise state is ignored, but .mise/locks/ holds the aube sidecars that mise.lock references and
+# `mise install --locked` needs.
+.mise/*
+!.mise/locks/

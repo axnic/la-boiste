@@ -1,0 +1,196 @@
+# =============================================================================
+# la-boiste Development Environment Configuration
+# =============================================================================
+# This mise configuration gives the toolchain to build, lint, test and release
+# la-boiste, and the tasks of local development and CI. CI does not call the
+# tools directly: the central workflows of axnic/.github, called from this
+# repository, run `mise run` tasks.
+#
+# Usage:
+#   mise install          # Install all tools
+#   mise trust            # Trust this configuration (if prompted)
+#   mise tasks            # List the available tasks
+#   mise run build        # lbguest (linux/arm64), then bin/la-boiste
+#   mise run lint         # rtunk on every file, then go vet
+#   mise run ci           # Local gate: go vet, build, tests, coverage floor
+#   mise run test:e2e     # The CLI against a real MicroVM (needs msb)
+#
+# Tool versions are resolved into mise.lock (`mise lock`); CI installs with
+# `--locked`, so a version only changes through a reviewed lockfile update.
+# =============================================================================
+
+# =============================================================================
+# Tool Installation Matrix
+# =============================================================================
+
+[tools]
+# -----------------------------------------------------------------------------
+# Go Toolchain
+# -----------------------------------------------------------------------------
+
+go = "latest"                                     # la-boiste is implemented in Go (go.mod gives the floor)
+"go:golang.org/x/vuln/cmd/govulncheck" = "latest" # Known-CVE scan of Go dependencies (`security:audit`)
+
+# -----------------------------------------------------------------------------
+# Lint and Convention Tools
+# -----------------------------------------------------------------------------
+
+"github:axnic/rtunk" = "latest"  # Lint stack of .rtunk/rtunk.yaml (`lint`)
+node = "lts"                     # Runtime for commitlint and pele
+"npm:@commitlint/cli" = "latest" # Commit convention check, drives .commitlintrc.js (`ci:commitlint`)
+"npm:pele" = "latest"            # SVG diagrams of `la-boiste plan --format svg`, and their tests
+
+# -----------------------------------------------------------------------------
+# Release Tools
+# -----------------------------------------------------------------------------
+# Tools used by the release workflow only (central `release` and `go.publish` workflows)
+
+goreleaser = "latest" # Release builds, drives .goreleaser.yml
+cosign = "latest"     # Keyless signing of release checksums (goreleaser `signs`)
+syft = "latest"       # SBOM generation for release archives (goreleaser `sboms`)
+
+# =============================================================================
+# Tasks
+# =============================================================================
+# `ci:*` tasks are the units the central CI workflows run. Each is also the
+# exact command to run locally; `ci` chains them as a local gate.
+# `lint` and `security:audit` live outside the `ci:` namespace.
+
+# -----------------------------------------------------------------------------
+# Product
+# -----------------------------------------------------------------------------
+
+[tasks.build]
+description = "Cross-compile lbguest (linux/arm64, static) into internal/runtime/sandbox/lbguest, then build bin/la-boiste"
+run = [
+  "CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o internal/runtime/sandbox/lbguest/lbguest.bin ./cmd/lbguest",
+  "go build -o bin/la-boiste ./cmd/la-boiste",
+]
+
+[tasks.test]
+description = "Unit tests of the product (no VM)"
+run = "go test ./..."
+
+[tasks."test:mcp-vm"]
+description = "MCP aggregator on real MicroVMs: fake servers (HTTP, stdio), fake secret, upstream on the Host"
+run = "go test -tags vm -run 'TestVM$' -count=1 -v ./internal/toolset/mcp"
+
+[tasks."test:vm"]
+description = "Host services in a real MicroVM: signing and volumes (go test), then the engine and stop sequence (script)"
+run = [
+  "go test -count=1 -tags vm -run VM ./internal/runtime/sandbox",
+  "examples/host-engine/acceptance.sh",
+]
+
+[tasks."test:e2e"]
+description = "The CLI against a real MicroVM, as a user: approval by id, start, ssh, rebuild, stop, remove, then the engine script"
+run = [
+  "go test -count=1 -tags e2e -v ./internal/e2e",
+  { task = "test:vm" },
+]
+
+# -----------------------------------------------------------------------------
+# Quality Gate
+# -----------------------------------------------------------------------------
+
+[tasks.lint]
+description = "Run the lint stack of .rtunk/rtunk.yaml on every file, then go vet (ci:lint)"
+run = ["rtunk check .", { task = "ci:lint" }]
+
+[tasks."lint:fix"]
+description = "Run the lint stack of .rtunk/rtunk.yaml on every file and apply the available fixes"
+run = "rtunk check --fix ."
+
+# .golangci.yml does not enable govet: go vet runs here, also on the files of the vm and e2e tags.
+[tasks."ci:lint"]
+description = "go vet of the product, with and without the vm and e2e build tags"
+run = ["go vet ./...", "go vet -tags vm,e2e ./..."]
+
+[tasks."ci:commitlint"]
+description = "Validate commit messages in a range (usage: mise run ci:commitlint -- --from <sha> --to <sha>)"
+run = "commitlint --verbose"
+
+[tasks."security:audit"]
+description = "Scan Go dependencies for known vulnerabilities"
+run = "govulncheck ./..."
+
+# -----------------------------------------------------------------------------
+# Build and Test
+# -----------------------------------------------------------------------------
+# The VM tests (test:vm, test:mcp-vm, test:e2e) need msb on the Host: CI runs the unit tests only.
+
+[tasks."ci:build"]
+description = "Build lbguest.bin, then bin/la-boiste (same as build)"
+run = [{ task = "build" }]
+
+# The tests do not need lbguest.bin: the embed pattern is a directory that git keeps.
+[tasks."ci:test"]
+description = "Run the unit tests with the race detector and a coverage profile"
+run = "go test -race -covermode=atomic -coverprofile=coverage.txt ./..."
+
+# A floor, not a target: it catches coverage regressions without pinning today's exact number.
+# Raise it as coverage improves; never lower it to make a failing PR pass.
+[tasks."ci:coverage"]
+description = "Fail if total statement coverage is below the floor (default 60%); runs the tests only if coverage.txt is absent"
+env = { COVERAGE_FLOOR = "60" }
+run = '''
+# The central go.test workflow runs ci:test then ci:coverage: evaluate the profile ci:test just wrote
+# rather than running the tests again. Run alone with no profile, produce it. An existing profile is
+# trusted as is, so rerun ci:test first after changing code (`ci` does).
+[ -f coverage.txt ] || go test -race -covermode=atomic -coverprofile=coverage.txt ./...
+total=$(go tool cover -func=coverage.txt | tail -1 | awk '{print $NF}' | tr -d '%')
+echo "Total statement coverage: ${total}%"
+awk -v total="$total" -v floor="$COVERAGE_FLOOR" 'BEGIN { if (total + 0 < floor + 0) { print "coverage " total "% is below the " floor "% floor"; exit 1 } }'
+'''
+
+# -----------------------------------------------------------------------------
+# Aggregate
+# -----------------------------------------------------------------------------
+
+[tasks.ci]
+description = "Local gate run before a release (rtunk, commit messages and dependency audit excluded)"
+# Explicit order, not `depends` (which would run the tasks in parallel): ci:test writes the profile
+# that ci:coverage reads.
+run = [{ task = "ci:lint" }, { task = "ci:build" }, { task = "ci:test" }, { task = "ci:coverage" }]
+
+# =============================================================================
+# Experimentations
+# =============================================================================
+# Entry points for the experimentations in docs/experimentations/.
+# Each series keeps its tasks in its own directory (mise.toml and .mise/tasks/), with its
+# Go version. The tasks here only call them.
+#
+#   mise run                             experimentations:lint, then the three series
+#   mise run experimentations:lint       gofmt, go vet and unit tests of the experimentations
+#   mise run experimentations:<series>   one series, then its clean up
+# Clean up after a crash or Ctrl+C: `mise run cleanup` in the series directory.
+
+[tasks.default]
+description = "Lint, then run the three series one after the other (setup, run, clean up)"
+depends = ["experimentations:lint"]
+run = [
+  { task = "experimentations:sandbox-vm" },
+  { task = "experimentations:build-image" },
+  { task = "experimentations:registry-proxy" },
+]
+
+[tasks."experimentations:lint"]
+description = "gofmt, go vet and unit tests of the SDK and of the three series (no VM)"
+run = [
+  "mise -C docs/experimentations/00-experimentations-sdk exec -- sh -c 'test -z \"$(gofmt -l .)\" && go vet ./... && go test ./...'",
+  "mise -C docs/experimentations/01-sandbox-vm run lint",
+  "mise -C docs/experimentations/02-build-image run lint",
+  "mise -C docs/experimentations/03-registry-proxy run lint",
+]
+
+[tasks."experimentations:sandbox-vm"]
+description = "01: microsandbox, then smolvm, then clean up"
+run = "mise -C docs/experimentations/01-sandbox-vm run default"
+
+[tasks."experimentations:build-image"]
+description = "02: docker, buildkit, buildah and registry, then clean up"
+run = "mise -C docs/experimentations/02-build-image run default"
+
+[tasks."experimentations:registry-proxy"]
+description = "03: the proxy series, then clean up"
+run = "mise -C docs/experimentations/03-registry-proxy run default"
