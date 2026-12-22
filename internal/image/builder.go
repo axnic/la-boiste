@@ -28,7 +28,6 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/runtime/msb"
-	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -167,7 +166,7 @@ func reuseBuilder(ctx context.Context, kv state.Dir, n network, isRunning bool) 
 }
 
 func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string, ...any)) (*builder, error) {
-	p, err := sandbox.FreePort()
+	p, err := msb.FreePort()
 	if err != nil {
 		return nil, err
 	}

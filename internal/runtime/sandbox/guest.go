@@ -143,9 +143,6 @@ func (g *Guest) relay(ctx context.Context, command, address string, port uint32,
 	return nil
 }
 
-// Shq quotes s for sh.
-func Shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
-
 // Trunc trims s and cuts it to n bytes, with "..." when cut. For logs and
 // error messages.
 func Trunc(s string, n int) string {

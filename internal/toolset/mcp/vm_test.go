@@ -65,7 +65,7 @@ func TestVM(t *testing.T) {
 		}
 	}
 	fh := mk("fh", 3001, fakeBin+" http 0.0.0.0:3001")
-	fh.hostPort, _ = sandbox.FreePort()
+	fh.hostPort, _ = msb.FreePort()
 	fs := mk("fs", 0, fakeBin+" stdio")
 	// The upstream is open in the network, but not in "sendTo" of this secret.
 	fx := mk("fx", 0, fakeBin+" stdio")

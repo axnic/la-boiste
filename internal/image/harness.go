@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/runtime/sandbox"
+	"la-boiste/internal/sh"
 )
 
 // Each harness goes where its own install method puts it: the npm global
@@ -95,7 +95,7 @@ func engineSteps(w func(string, ...any), m *config.Mise) {
 		// proxy token; the wrappers add --http-proxy=false.
 		w("COPY --chmod=755 %s/ /usr/local/bin/", wrapDir)
 
-		reg := fmt.Sprintf("mkdir -p /etc/containers && printf '%%s\\n' %s > /etc/containers/registries.conf", sandbox.Shq(registriesConf))
+		reg := fmt.Sprintf("mkdir -p /etc/containers && printf '%%s\\n' %s > /etc/containers/registries.conf", sh.Quote(registriesConf))
 		if e.Podman.Rootless {
 			// One subordinate id range. newuidmap and newgidmap get setuid
 			// root: their file capabilities do not reach the sandbox.

@@ -16,7 +16,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/runtime/sandbox"
+	"la-boiste/internal/sh"
 )
 
 // Base image and pinned mise release (glibc, arm64). Wolfi has no mise apk.
@@ -185,7 +185,7 @@ type stepWriter func(format string, a ...any)
 
 // dockerfile writes the Dockerfile of a managed image.
 func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets []string) string {
-	sh := shell(m)
+	login := shell(m)
 
 	var b strings.Builder
 
@@ -194,21 +194,21 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 	w("FROM %s", baseImage)
 	// libstdc++ and bash: the node prebuilt binary and npm need them.
 	pk := []string{"git", "bash", "libstdc++", "openssh-client", "curl", "ca-certificates"}
-	if sh != "bash" {
-		pk = append(pk, sh)
+	if login != "bash" {
+		pk = append(pk, login)
 	}
 
 	extra := slices.Sorted(slices.Values(m.Packages))
 	w("RUN apk add --no-cache %s", strings.Join(append(pk, extra...), " "))
 	w("ADD --checksum=sha256:%s --chmod=755 %s /usr/local/bin/mise", miseSHA256, miseURL)
-	w("RUN adduser -D -u 1000 -s /bin/%s agent && mkdir -p %s /etc/la-boiste && chown -R agent:agent %s/.config", sh, miseDir, home)
-	w("RUN %s", activation(sh))
+	w("RUN adduser -D -u 1000 -s /bin/%s agent && mkdir -p %s /etc/la-boiste && chown -R agent:agent %s/.config", login, miseDir, home)
+	w("RUN %s", activation(login))
 	w("ENV MISE_ENV=lb MISE_YES=1 PATH=%s/.local/bin:$PATH NPM_CONFIG_UPDATE_NOTIFIER=false DISABLE_AUTOUPDATER=1", home)
 	// msb ssh starts /bin/sh with no SHELL. SHELL says which shell the agent
 	// uses, and an interactive sh (it reads $ENV) hands over to it.
 	// ponytail: a command run by ssh is still `sh -c`, not the login shell.
-	w("RUN printf '%%s\\n' %s > /etc/la-boiste/shrc", sandbox.Shq(`case $- in *i*) [ -x /bin/`+sh+` ] && exec /bin/`+sh+` -l;; esac`))
-	w("ENV SHELL=/bin/%s ENV=/etc/la-boiste/shrc", sh)
+	w("RUN printf '%%s\\n' %s > /etc/la-boiste/shrc", sh.Quote(`case $- in *i*) [ -x /bin/`+login+` ] && exec /bin/`+login+` -l;; esac`))
+	w("ENV SHELL=/bin/%s ENV=/etc/la-boiste/shrc", login)
 
 	if d := m.Dotfiles; d != nil {
 		dotfilesSteps(w, d.Repository, d.Ref)
@@ -271,7 +271,7 @@ func dotfilesSteps(w stepWriter, repository, ref string) {
 func knownHostsStep(w stepWriter, hosts map[string]string) {
 	var lines []string
 	for _, d := range slices.Sorted(maps.Keys(hosts)) {
-		lines = append(lines, sandbox.Shq(d+" "+hosts[d]))
+		lines = append(lines, sh.Quote(d+" "+hosts[d]))
 	}
 
 	w("RUN mkdir -p /etc/ssh && printf '%%s\\n' %s > /etc/ssh/ssh_known_hosts", strings.Join(lines, " "))
@@ -292,7 +292,7 @@ func gitConfigStep(w stepWriter, name, email, signKey string) {
 
 	quoted := make([]string, len(lines))
 	for i, l := range lines {
-		quoted[i] = sandbox.Shq(l)
+		quoted[i] = sh.Quote(l)
 	}
 
 	w("RUN printf '%%s\\n' %s > /etc/gitconfig", strings.Join(quoted, " "))

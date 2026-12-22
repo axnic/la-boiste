@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/sh"
 )
 
 // RegistryProxy is the registry proxy of the environment, as the container
@@ -86,7 +87,7 @@ func (p *Provisioner) chowns() []string {
 
 	for path, m := range p.spec.Sandbox.Mounts {
 		if m.Kind == "disk" && config.InAgentHome(path) {
-			out = append(out, fmt.Sprintf("! id agent >/dev/null 2>&1 || chown agent:agent %s", Shq(path)))
+			out = append(out, fmt.Sprintf("! id agent >/dev/null 2>&1 || chown agent:agent %s", sh.Quote(path)))
 		}
 	}
 
