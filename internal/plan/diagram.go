@@ -70,6 +70,8 @@ func (k NodeKind) Group() Group {
 		return GroupSecrets
 	case NodeRegistry, NodePushRules:
 		return GroupRegistries
+	case NodeUnknown, NodeNetwork, NodeLocalNetwork, NodeInternet:
+		return GroupNetwork
 	}
 	return GroupNetwork
 }
@@ -245,63 +247,84 @@ func build(s *config.Spec) *graph {
 	g.edge(Edge{From: "ade", To: "sb", Kind: EdgeSSH})
 	g.edge(Edge{From: "supervisor", To: "sb", Kind: EdgeSupervises})
 
-	allow := func(who string, rules []string) {
-		for _, r := range rules {
-			g.use(who, EdgeAllow, "", r)
-		}
-	}
-	mounts := func(who string, m map[string]config.Volume) {
-		for path, v := range m {
-			id, kind, name := "vol_"+v.Name, NodeFolder, v.Name
-			switch v.Kind {
-			case "file":
-				id, kind, name = "file_"+path, NodeHostFile, v.Path
-			case "disk":
-				kind = NodeDisk
-			}
-			g.node(id, kind, name)
-			g.withSignature(id, volumeSignature(v))
-			g.edge(Edge{From: who, To: id, Kind: EdgeMount, Detail: path, ReadOnly: v.Mode == "ro"})
-		}
-	}
-	secrets := func(who string, m map[string]config.Secret) {
-		for name, secret := range m {
-			id := who + "_secret_" + name
-			g.node(id, NodeSecret, name)
-			g.withSignature(id, fmt.Sprintf("%+v", secret.From))
-			g.edge(Edge{From: who, To: id, Kind: EdgePlaceholder})
-			for _, to := range secret.SendTo {
-				g.use(id, EdgeSend, "", to)
-			}
-		}
-	}
-	allow("sb", s.Allow())
-	mounts("sb", s.Sandbox.Mounts)
-	secrets("sb", s.Sandbox.Secrets)
-
-	if len(s.Toolset.Registries) > 0 || s.Sandbox.Image.Mise != nil && s.Sandbox.Image.Mise.ContainerEngine != nil {
-		g.node("regproxy", NodeRegistryProxy, "")
-		g.edge(Edge{From: "regproxy", To: "sb", Kind: EdgeProxy, Both: true})
-		for host, r := range s.Toolset.Registries {
-			g.node("reg_"+host, NodeRegistry, host)
-			g.edge(Edge{From: "regproxy", To: "reg_" + host, Kind: EdgeLogin, Detail: r.Username})
-			if len(r.Push) > 0 { // the push rules, next to it
-				g.node("push_"+host, NodePushRules, "")
-				n := g.nodes["push_"+host]
-				n.Rules = r.Push
-				g.nodes[n.ID] = n
-				g.edge(Edge{From: "reg_" + host, To: "push_" + host, Kind: EdgePush})
-			}
-		}
-	}
+	g.allow("sb", s.Allow())
+	g.mounts("sb", s.Sandbox.Mounts)
+	g.secrets("sb", s.Sandbox.Secrets)
+	g.registryProxy(s)
 	if m := s.Sandbox.Image.Mise; m != nil && m.Git != nil && m.Git.Sign != nil {
 		g.node("agent", NodeSSHAgent, "")
 		g.edge(Edge{From: "agent", To: "sb", Kind: EdgeAgent, Both: true})
 	}
-	if len(s.Toolset.MCP.Servers) > 0 {
-		g.node("agg", NodeAggregator, "")
-		g.edge(Edge{From: "agg", To: "sb", Kind: EdgeAggregator, Both: true})
+	g.aggregator(s)
+	g.builder(s)
+	g.flush()
+	return g
+}
+
+// allow records that who may reach each of the rules.
+func (g *graph) allow(who string, rules []string) {
+	for _, r := range rules {
+		g.use(who, EdgeAllow, "", r)
 	}
+}
+
+// mounts draws the volumes that who mounts.
+func (g *graph) mounts(who string, mounts map[string]config.Volume) {
+	for path, v := range mounts {
+		id, kind, name := "vol_"+v.Name, NodeFolder, v.Name
+		switch v.Kind {
+		case "file":
+			id, kind, name = "file_"+path, NodeHostFile, v.Path
+		case "disk":
+			kind = NodeDisk
+		}
+		g.node(id, kind, name)
+		g.withSignature(id, volumeSignature(v))
+		g.edge(Edge{From: who, To: id, Kind: EdgeMount, Detail: path, ReadOnly: v.Mode == "ro"})
+	}
+}
+
+// secrets draws the secrets that who holds, and where each one may go.
+func (g *graph) secrets(who string, secrets map[string]config.Secret) {
+	for name, secret := range secrets {
+		id := who + "_secret_" + name
+		g.node(id, NodeSecret, name)
+		g.withSignature(id, fmt.Sprintf("%+v", secret.From))
+		g.edge(Edge{From: who, To: id, Kind: EdgePlaceholder})
+		for _, to := range secret.SendTo {
+			g.use(id, EdgeSend, "", to)
+		}
+	}
+}
+
+// registryProxy draws the registry proxy and its registries, when the
+// configuration has a registry or a container engine to serve.
+func (g *graph) registryProxy(s *config.Spec) {
+	if len(s.Toolset.Registries) == 0 && (s.Sandbox.Image.Mise == nil || s.Sandbox.Image.Mise.ContainerEngine == nil) {
+		return
+	}
+	g.node("regproxy", NodeRegistryProxy, "")
+	g.edge(Edge{From: "regproxy", To: "sb", Kind: EdgeProxy, Both: true})
+	for host, r := range s.Toolset.Registries {
+		g.node("reg_"+host, NodeRegistry, host)
+		g.edge(Edge{From: "regproxy", To: "reg_" + host, Kind: EdgeLogin, Detail: r.Username})
+		if len(r.Push) > 0 { // the push rules, next to it
+			g.node("push_"+host, NodePushRules, "")
+			n := g.nodes["push_"+host]
+			n.Rules = r.Push
+			g.nodes[n.ID] = n
+			g.edge(Edge{From: "reg_" + host, To: "push_" + host, Kind: EdgePush})
+		}
+	}
+}
+
+// aggregator draws the MCP aggregator and the MicroVM of each server.
+func (g *graph) aggregator(s *config.Spec) {
+	if len(s.Toolset.MCP.Servers) == 0 {
+		return
+	}
+	g.node("agg", NodeAggregator, "")
+	g.edge(Edge{From: "agg", To: "sb", Kind: EdgeAggregator, Both: true})
 	for name, srv := range s.Toolset.MCP.Servers {
 		id := "mcp_" + name
 		g.node(id, NodeMCPServer, name)
@@ -311,26 +334,28 @@ func build(s *config.Spec) *graph {
 			detail = strconv.Itoa(srv.Port)
 		}
 		g.edge(Edge{From: "agg", To: id, Kind: EdgeServer, Detail: detail, Both: true})
-		allow(id, s.AllowMCP(name))
-		mounts(id, srv.Mounts)
-		secrets(id, srv.Secrets)
+		g.allow(id, s.AllowMCP(name))
+		g.mounts(id, srv.Mounts)
+		g.secrets(id, srv.Secrets)
 	}
+}
+
+// builder draws the image builder, with what each build may download.
+func (g *graph) builder(s *config.Spec) {
 	for m := range s.Machines() {
-		i := m.Image
-		if i.Build == nil {
+		imageBuild := m.Image.Build
+		if imageBuild == nil {
 			continue
 		}
 		g.node("builder", NodeBuilder, "")
-		if len(i.Build.AllowOutbound) == 0 {
+		if len(imageBuild.AllowOutbound) == 0 {
 			g.node("net_*public", NodeInternet, "")
 			g.edge(Edge{From: "builder", To: "net_*public", Kind: EdgeBuild, Detail: m.Name})
 		}
-		for _, r := range i.Build.AllowOutbound {
+		for _, r := range imageBuild.AllowOutbound {
 			g.use("builder", EdgeBuild, m.Name, r)
 		}
 	}
-	g.flush()
-	return g
 }
 
 // NewDiagram draws s with the change of each node and edge since old (the

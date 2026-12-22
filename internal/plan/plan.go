@@ -10,7 +10,6 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"la-boiste/internal/config"
@@ -169,7 +168,7 @@ type Plan struct {
 }
 
 func (e Entry) id() string {
-	return strings.Join([]string{string(e.Section), string(e.Type), e.Owner.Name, e.Attr, e.Key, e.Sub}, "\x00")
+	return strings.Join([]string{string(e.Section), string(e.Type), e.Name, e.Attr, e.Key, e.Sub}, "\x00")
 }
 
 func ownerOf(m config.Machine) Owner {
@@ -226,90 +225,126 @@ func imageEntries(s *config.Spec, hashes map[string]ImageHash, dir string) []Ent
 	return out
 }
 
+// imageBlock collects the sub-attributes of the "image" block of one MicroVM.
+type imageBlock struct {
+	owner   Owner
+	entries []Entry
+}
+
+// add appends one sub-attribute and returns it, so the caller can complete it.
+func (b *imageBlock) add(sub string, shape Shape, key string, val Value) *Entry {
+	e := b.owner.entry(SectionImages, "image", ShapeBlock, key, sub, val)
+	e.SubShape = shape
+	b.entries = append(b.entries, e)
+	return &b.entries[len(b.entries)-1]
+}
+
+// scalar appends a sub-attribute that holds one text.
+func (b *imageBlock) scalar(sub, value string) {
+	b.add(sub, ShapeScalar, "", text(value))
+}
+
+// sortedMap appends one entry per key of values, in key order.
+func (b *imageBlock) sortedMap(sub string, values map[string]string) {
+	for _, k := range slices.Sorted(maps.Keys(values)) {
+		b.add(sub, ShapeMap, k, text(values[k]))
+	}
+}
+
+// list appends one entry per element of items.
+func (b *imageBlock) list(sub string, items []string) {
+	for _, item := range items {
+		b.add(sub, ShapeList, item, Value{})
+	}
+}
+
 // imageOf: what the image of one MicroVM is made of.
 func imageOf(owner Owner, i config.Image, dir string) []Entry {
-	var out []Entry
-	block := func(sub string, shape Shape, key string, val Value) *Entry {
-		e := owner.entry(SectionImages, "image", ShapeBlock, key, sub, val)
-		e.SubShape = shape
-		out = append(out, e)
-		return &out[len(out)-1]
-	}
+	block := &imageBlock{owner: owner}
 	switch {
 	case i.Ref != "": // an existing image is used as it is
 		return []Entry{owner.entry(SectionImages, "image", ShapeScalar, "", "", text(i.Ref))}
 	case i.Dockerfile != nil:
-		d := i.Dockerfile
-		block("source", ShapeScalar, "", text("dockerfile"))
-		if d.Path != "" {
-			block("dockerfile", ShapeScalar, "", text(relPath(dir, d.Path)))
-		} else {
-			block("dockerfile", ShapeScalar, "", text("inline"))
-		}
-		if d.Context != "" && d.Context != filepath.Dir(d.Path) {
-			block("context", ShapeScalar, "", text(relPath(dir, d.Context)))
-		}
-		if d.Target != "" {
-			block("target", ShapeScalar, "", text(d.Target))
-		}
-		for _, k := range slices.Sorted(maps.Keys(d.Args)) {
-			block("args", ShapeMap, k, text(d.Args[k]))
-		}
+		block.dockerfile(i.Dockerfile, dir)
 	case i.Mise != nil:
-		m := i.Mise
-		block("source", ShapeScalar, "", text("managed"))
-		for _, h := range m.Harness {
-			block("harness", ShapeList, h, Value{})
-		}
-		if m.Shell != "" {
-			block("shell", ShapeScalar, "", text(m.Shell))
-		}
-		if ce := m.ContainerEngine; ce != nil {
-			switch {
-			case ce.Docker != nil:
-				block("container_engine", ShapeScalar, "", text("docker"))
-			case ce.Podman != nil && ce.Podman.Rootless:
-				block("container_engine", ShapeScalar, "", text("podman (rootless)"))
-			case ce.Podman != nil:
-				block("container_engine", ShapeScalar, "", text("podman"))
-			}
-		}
-		for _, k := range slices.Sorted(maps.Keys(m.Tools)) {
-			block("tools", ShapeMap, k, text(m.Tools[k]))
-		}
-		for _, p := range m.Packages {
-			block("packages", ShapeList, p, Value{})
-		}
-		for _, k := range slices.Sorted(maps.Keys(m.Aliases)) {
-			block("aliases", ShapeMap, k, text(m.Aliases[k]))
-		}
-		if d := m.Dotfiles; d != nil {
-			t := d.Repository
-			if d.Ref != "" {
-				t += "@" + d.Ref
-			}
-			block("dotfiles", ShapeScalar, "", text(t))
-		}
-		for _, k := range slices.Sorted(maps.Keys(m.KnownHosts)) {
-			v := "key given in the file"
-			if m.KnownHosts[k] == "auto" {
-				v = "auto"
-			}
-			block("known_hosts", ShapeMap, k, text(v))
-		}
-		if g := m.Git; g != nil {
-			block("git_name", ShapeScalar, "", text(g.Name))
-			block("git_email", ShapeScalar, "", text(g.Email))
-			if g.Sign != nil {
-				if g.Sign.From != nil {
-					block("git_sign", ShapeScalar, "", fromSource(*g.Sign.From)).Command = g.Sign.From.Command
-				} else {
-					block("git_sign", ShapeScalar, "", Value{Kind: ValueLiteral})
-				}
-			}
-		}
+		block.mise(i.Mise)
 	}
-	return out
+	return block.entries
+}
+
+func (b *imageBlock) dockerfile(d *config.Dockerfile, dir string) {
+	b.scalar("source", "dockerfile")
+	if d.Path != "" {
+		b.scalar("dockerfile", relPath(dir, d.Path))
+	} else {
+		b.scalar("dockerfile", "inline")
+	}
+	if d.Context != "" && d.Context != filepath.Dir(d.Path) {
+		b.scalar("context", relPath(dir, d.Context))
+	}
+	if d.Target != "" {
+		b.scalar("target", d.Target)
+	}
+	b.sortedMap("args", d.Args)
+}
+
+func (b *imageBlock) mise(m *config.Mise) {
+	b.scalar("source", "managed")
+	b.list("harness", m.Harness)
+	if m.Shell != "" {
+		b.scalar("shell", m.Shell)
+	}
+	if label := containerEngineLabel(m); label != "" {
+		b.scalar("container_engine", label)
+	}
+	b.sortedMap("tools", m.Tools)
+	b.list("packages", m.Packages)
+	b.sortedMap("aliases", m.Aliases)
+	if d := m.Dotfiles; d != nil {
+		repository := d.Repository
+		if d.Ref != "" {
+			repository += "@" + d.Ref
+		}
+		b.scalar("dotfiles", repository)
+	}
+	for _, k := range slices.Sorted(maps.Keys(m.KnownHosts)) {
+		label := "key given in the file"
+		if m.KnownHosts[k] == "auto" {
+			label = "auto"
+		}
+		b.add("known_hosts", ShapeMap, k, text(label))
+	}
+	if g := m.Git; g != nil {
+		b.gitIdentity(g.Name, g.Email, g.Sign)
+	}
+}
+
+func (b *imageBlock) gitIdentity(name, email string, sign *config.Value) {
+	b.scalar("git_name", name)
+	b.scalar("git_email", email)
+	switch {
+	case sign == nil:
+	case sign.From != nil:
+		b.add("git_sign", ShapeScalar, "", fromSource(*sign.From)).Command = sign.From.Command
+	default:
+		b.add("git_sign", ShapeScalar, "", Value{Kind: ValueLiteral})
+	}
+}
+
+// containerEngineLabel names the container engine of an image, or "" for none.
+func containerEngineLabel(m *config.Mise) string {
+	engine := m.ContainerEngine
+	switch {
+	case engine == nil:
+		return ""
+	case engine.Docker != nil:
+		return "docker"
+	case engine.Podman != nil && engine.Podman.Rootless:
+		return "podman (rootless)"
+	case engine.Podman != nil:
+		return "podman"
+	}
+	return ""
 }
 
 // volumeEntries: the volumes, then the mounts of each MicroVM.
@@ -454,46 +489,60 @@ func diff(s, old *config.Spec, lk *lockfile.Lock, hashes map[string]ImageHash, d
 	var out []Entry
 	for _, e := range sections(s, lk, hashes, dir) {
 		seen[e.id()] = true
-		p, had := prev[e.id()]
-		if h := e.Image; h != nil { // an image is built when it is not, or its hash changed
-			switch {
-			case old == nil && h.Built != "" && (h.Unknown || h.Built == h.Now): // a first start with an image already built
-				e.Mark, e.Note = Added, NoteAlreadyBuilt
-			case old == nil && h.Built != "" && h.Built != h.Now:
-				e.Mark, e.Note = Added, NoteInputsChanged
-			case h.Built == "":
-				e.Mark, e.Note = Added, NoteToBuild
-			case !h.Unknown && h.Built != h.Now:
-				e.Mark, e.Was, e.Note = Changed, Value{Kind: ValueHash, Text: h.Built}, NoteRebuilds
-			case h.Unknown:
-				e.Value = Value{Kind: ValueHash, Text: h.Built}
-			}
-			out = append(out, e)
-			continue
+		if e.Image != nil {
+			out = append(out, markImage(e, old == nil))
+		} else {
+			out = append(out, markEntry(e, prev))
 		}
-		switch {
-		case !had:
-			e.Mark = Added
-		case !p.Value.equal(e.Value):
-			e.Mark, e.Was = Changed, p.Value
-		case p.Mount != e.Mount:
-			e.Mark, e.WasMount = Changed, p.Mount
-		}
-		out = append(out, e)
 	}
-	var gone []string
-	for id := range prev {
+	return append(out, removedEntries(prev, seen)...)
+}
+
+// markImage marks the hash entry of an image: an image is built when it is
+// not, or when its hash changed. firstStart is true when there is no last start.
+func markImage(e Entry, firstStart bool) Entry {
+	h := e.Image
+	switch {
+	case firstStart && h.Built != "" && (h.Unknown || h.Built == h.Now): // a first start with an image already built
+		e.Mark, e.Note = Added, NoteAlreadyBuilt
+	case firstStart && h.Built != "" && h.Built != h.Now:
+		e.Mark, e.Note = Added, NoteInputsChanged
+	case h.Built == "":
+		e.Mark, e.Note = Added, NoteToBuild
+	case !h.Unknown && h.Built != h.Now:
+		e.Mark, e.Was, e.Note = Changed, Value{Kind: ValueHash, Text: h.Built}, NoteRebuilds
+	case h.Unknown:
+		e.Value = Value{Kind: ValueHash, Text: h.Built}
+	}
+	return e
+}
+
+// markEntry marks an entry against the entry with the same ID at the last start.
+func markEntry(e Entry, prev map[string]Entry) Entry {
+	p, had := prev[e.id()]
+	switch {
+	case !had:
+		e.Mark = Added
+	case !p.Value.equal(e.Value):
+		e.Mark, e.Was = Changed, p.Value
+	case p.Mount != e.Mount:
+		e.Mark, e.WasMount = Changed, p.Mount
+	}
+	return e
+}
+
+// removedEntries returns the entries of the last start that the plan no longer
+// holds (their ID is not in seen), marked Removed, in ID order.
+func removedEntries(prev map[string]Entry, seen map[string]bool) []Entry {
+	var gone []Entry
+	for _, id := range slices.Sorted(maps.Keys(prev)) {
 		if !seen[id] {
-			gone = append(gone, id)
+			p := prev[id]
+			p.Mark = Removed
+			gone = append(gone, p)
 		}
 	}
-	sort.Strings(gone)
-	for _, id := range gone {
-		p := prev[id]
-		p.Mark = Removed
-		out = append(out, p)
-	}
-	return out
+	return gone
 }
 
 // A Change is what the user must validate in one section of the plan: its new,
