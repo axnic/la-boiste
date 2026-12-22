@@ -196,7 +196,7 @@ func (p *vmProc) Done() <-chan struct{} { return p.done }
 func (p *vmProc) pump(log *slog.Logger, out io.Writer) {
 	defer close(p.done)
 	if c, ok := out.(io.Closer); ok {
-		defer c.Close()
+		defer func() { _ = c.Close() }() // tells the reader that the stream ended
 	}
 	for {
 		ev, err := p.h.Recv(context.Background())
@@ -218,6 +218,8 @@ func (p *vmProc) pump(log *slog.Logger, out io.Writer) {
 		case msb.EventEnded:
 			log.Info("process: ended", "service", "mcp", "pid", p.PID(), "code", ev.ExitCode)
 			return
+		case msb.EventOther:
+			// Nothing to relay.
 		}
 	}
 }

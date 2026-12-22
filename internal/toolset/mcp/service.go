@@ -44,6 +44,7 @@ func NewService(d state.Dir, spec *config.Spec, run config.Runner) *Service {
 // Needed reports whether the environment has MCP servers.
 func Needed(spec *config.Spec) bool { return len(spec.Toolset.MCP.Servers) > 0 }
 
+// Name identifies the service in logs.
 func (s *Service) Name() string { return "mcp" }
 
 // Start opens the socket and starts the aggregator. The MicroVMs of the servers
@@ -83,7 +84,7 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	s.ln = ln
 	agg, err := NewAggregator(Options{Log: s.log}, servers...)
 	if err != nil {
-		ln.Close()
+		_ = ln.Close() // the start failed: the aggregator error is the one to report
 		return nil, err
 	}
 	s.agg = agg
@@ -111,8 +112,8 @@ func (s *Service) Close() {
 		s.agg.Close()
 	}
 	if s.ln != nil {
-		s.ln.Close()
-		os.Remove(s.dir.F(socketFile))
+		_ = s.ln.Close()                   // the aggregator closed it already
+		_ = os.Remove(s.dir.F(socketFile)) // a missing socket is fine
 	}
 	for _, v := range s.vms {
 		v.close(context.Background())

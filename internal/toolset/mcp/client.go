@@ -7,6 +7,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+// capsLabel lists the client capabilities of the backend session, for logs. A
+// shared session announces all of them: it serves every client.
 func (b *bsess) capsLabel() string {
 	if b.front == nil {
 		return "sampling,roots,elicitation"
@@ -14,6 +16,11 @@ func (b *bsess) capsLabel() string {
 	return capNames(b.front.caps)
 }
 
+// newClient makes the MCP client of the backend session. It announces the
+// capabilities of its client (all of them for a shared session) and relays
+// their requests.
+//
+//nolint:staticcheck // roots, sampling and logging still work; the aggregator relays them.
 func (b *bsess) newClient() *mcp.Client {
 	opts := &mcp.ClientOptions{
 		ToolListChangedHandler:      func(context.Context, *mcp.ToolListChangedRequest) { b.refresh("tools") },
@@ -62,6 +69,8 @@ func (b *bsess) newClient() *mcp.Client {
 
 // sharedRoots answers roots/list of a shared server from the client of the
 // call in progress.
+//
+//nolint:staticcheck // roots still work; the aggregator relays them.
 func (b *bsess) sharedRoots(next mcp.MethodHandler) mcp.MethodHandler {
 	return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 		if method != "roots/list" {
@@ -76,6 +85,9 @@ func (b *bsess) sharedRoots(next mcp.MethodHandler) mcp.MethodHandler {
 	}
 }
 
+// setRoots replaces the roots old of the backend client by now.
+//
+//nolint:staticcheck // roots still work; the aggregator relays them.
 func (b *bsess) setRoots(old, now []*mcp.Root) {
 	b.mu.Lock()
 	c := b.client
@@ -91,7 +103,10 @@ func (b *bsess) setRoots(old, now []*mcp.Root) {
 	c.AddRoots(now...)
 }
 
-// target is the client session that gets a request of the server.
+// target is the client session that gets a request of the server. kind is
+// "sampling", "elicitation" or "roots".
+//
+//nolint:staticcheck // roots and sampling still work; the aggregator relays them.
 func (b *bsess) target(kind string) (*front, error) {
 	f := b.front
 	if f == nil {
@@ -123,6 +138,9 @@ func (b *bsess) target(kind string) (*front, error) {
 	return f, nil
 }
 
+// onSampling relays a sampling request of the server to its client.
+//
+//nolint:staticcheck // sampling still works; the aggregator relays it.
 func (b *bsess) onSampling(ctx context.Context, req *mcp.CreateMessageRequest) (*mcp.CreateMessageResult, error) {
 	f, err := b.target("sampling")
 	if err != nil {
@@ -132,6 +150,7 @@ func (b *bsess) onSampling(ctx context.Context, req *mcp.CreateMessageRequest) (
 	return f.ss.CreateMessage(ctx, req.Params)
 }
 
+// onElicit relays an elicitation request of the server to its client.
 func (b *bsess) onElicit(ctx context.Context, req *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
 	f, err := b.target("elicitation")
 	if err != nil {
@@ -141,6 +160,7 @@ func (b *bsess) onElicit(ctx context.Context, req *mcp.ElicitRequest) (*mcp.Elic
 	return f.ss.Elicit(ctx, req.Params)
 }
 
+// targets are the fronts that get a notification of the server.
 func (b *bsess) targets() []*front {
 	if b.front != nil {
 		return []*front{b.front}
@@ -154,6 +174,10 @@ func (b *bsess) targets() []*front {
 	return out
 }
 
+// onLog relays a log message of the server to its clients, with the server
+// name in front of the logger name.
+//
+//nolint:staticcheck // logging still works; the aggregator relays it.
 func (b *bsess) onLog(ctx context.Context, req *mcp.LoggingMessageRequest) {
 	logger := b.spec.Name
 	if req.Params.Logger != "" {
@@ -170,6 +194,8 @@ func (b *bsess) onLog(ctx context.Context, req *mcp.LoggingMessageRequest) {
 	}
 }
 
+// onProgress relays a progress notification to the client that made the call,
+// with the token of that client.
 func (b *bsess) onProgress(ctx context.Context, req *mcp.ProgressNotificationClientRequest) {
 	key := fmt.Sprint(req.Params.ProgressToken)
 	b.a.mu.Lock()
@@ -182,6 +208,7 @@ func (b *bsess) onProgress(ctx context.Context, req *mcp.ProgressNotificationCli
 	pt.ss.NotifyProgress(ctx, &mcp.ProgressNotificationParams{ProgressToken: pt.tok, Progress: req.Params.Progress, Total: req.Params.Total, Message: req.Params.Message}) //nolint:errcheck // client gone
 }
 
+// onUpdated relays a resource update to the clients, with the aggregator URI.
 func (b *bsess) onUpdated(ctx context.Context, req *mcp.ResourceUpdatedNotificationRequest) {
 	p := prefixOf(b.spec.Name) + req.Params.URI
 	b.log.Info("resources/updated", "uri", req.Params.URI)
@@ -190,6 +217,9 @@ func (b *bsess) onUpdated(ctx context.Context, req *mcp.ResourceUpdatedNotificat
 	}
 }
 
+// applyLevel sets the log level of the server.
+//
+//nolint:staticcheck // logging still works; the aggregator relays it.
 func (b *bsess) applyLevel(level mcp.LoggingLevel) {
 	cs := b.session()
 	if cs == nil || cs.InitializeResult().Capabilities.Logging == nil {

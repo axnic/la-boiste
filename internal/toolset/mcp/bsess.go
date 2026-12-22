@@ -8,6 +8,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+// regNames are the names that a backend session registered on one front.
 type regNames struct{ tools, prompts, resources, templates []string }
 
 // bsess is one backend session: for a perClient server, the session of one
@@ -52,6 +53,7 @@ func newBsess(a *Aggregator, spec *Server, f *front) *bsess {
 	return b
 }
 
+// State is "starting", "up" or "dead".
 func (b *bsess) State() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -100,7 +102,7 @@ func (b *bsess) shutdown() {
 	cs, pr := b.cs, b.pr
 	b.mu.Unlock()
 	if cs != nil {
-		cs.Close()
+		_ = cs.Close() // the session is dropped: its close error says nothing
 	}
 	if pr != nil {
 		pr.Kill()

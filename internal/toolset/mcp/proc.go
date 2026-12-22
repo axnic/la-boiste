@@ -113,7 +113,7 @@ func (p *httpProc) waitPort(pr Proc) error {
 			&mcp.ClientSessionOptions{ProtocolVersion: BackendProtocol})
 		cancel()
 		if err == nil {
-			cs.Close()
+			_ = cs.Close() // a probe: only the connection mattered
 			return nil
 		}
 		time.Sleep(200 * time.Millisecond)

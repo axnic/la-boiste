@@ -3,6 +3,8 @@ package mcp
 import (
 	"context"
 	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // --- items on the front servers.
@@ -95,6 +97,8 @@ func (b *bsess) unregisterFrom(f *front) {
 	}
 }
 
+// registerInto adds the items of the backend session to front f, with the
+// server name in front of each name, and keeps their names.
 func (b *bsess) registerInto(f *front) {
 	b.mu.Lock()
 	cs := b.cs
@@ -102,59 +106,17 @@ func (b *bsess) registerInto(f *front) {
 	if cs == nil {
 		return
 	}
-	ctx := b.a.ctx
-	name := b.spec.Name
-	init := cs.InitializeResult()
+	caps := cs.InitializeResult().Capabilities
 	r := &regNames{}
-	if init.Capabilities.Tools != nil {
-		c, cancel := context.WithTimeout(ctx, 20*time.Second)
-		for t, err := range cs.Tools(c, nil) {
-			if err != nil {
-				b.log.Info("list tools", "err", err)
-				break
-			}
-			nt := *t
-			nt.Name = name + "_" + t.Name
-			f.srv.AddTool(&nt, b.forwardTool(f, t.Name))
-			r.tools = append(r.tools, nt.Name)
-		}
-		cancel()
+	if caps.Tools != nil {
+		r.tools = b.addTools(cs, f)
 	}
-	if init.Capabilities.Prompts != nil {
-		c, cancel := context.WithTimeout(ctx, 20*time.Second)
-		for p, err := range cs.Prompts(c, nil) {
-			if err != nil {
-				b.log.Info("list prompts", "err", err)
-				break
-			}
-			np := *p
-			np.Name = name + "_" + p.Name
-			f.srv.AddPrompt(&np, b.forwardPrompt(p.Name))
-			r.prompts = append(r.prompts, np.Name)
-		}
-		cancel()
+	if caps.Prompts != nil {
+		r.prompts = b.addPrompts(cs, f)
 	}
-	if init.Capabilities.Resources != nil {
-		for x, err := range cs.Resources(ctx, nil) {
-			if err != nil {
-				b.log.Info("list resources", "err", err)
-				break
-			}
-			nr := *x
-			nr.URI = prefixOf(name) + x.URI
-			f.srv.AddResource(&nr, b.read())
-			r.resources = append(r.resources, nr.URI)
-		}
-		for x, err := range cs.ResourceTemplates(ctx, nil) {
-			if err != nil {
-				b.log.Info("list templates", "err", err)
-				break
-			}
-			nt := *x
-			nt.URITemplate = prefixOf(name) + x.URITemplate
-			f.srv.AddResourceTemplate(&nt, b.read())
-			r.templates = append(r.templates, nt.URITemplate)
-		}
+	if caps.Resources != nil {
+		r.resources = b.addResources(cs, f)
+		r.templates = b.addTemplates(cs, f)
 	}
 	b.mu.Lock()
 	b.regs[f] = r
@@ -162,7 +124,79 @@ func (b *bsess) registerInto(f *front) {
 	b.log.Info("registered", "front", f.id, "tools", len(r.tools), "prompts", len(r.prompts), "resources", len(r.resources), "templates", len(r.templates))
 }
 
-// enter marks a call of client f in progress. For a shared server, a request of the server goes to this client.
+// listTimeout bounds the listing of the tools and of the prompts of a server.
+const listTimeout = 20 * time.Second
+
+// addTools adds the tools of cs to f as "<server>_<tool>" and returns their names.
+func (b *bsess) addTools(cs *mcp.ClientSession, f *front) []string {
+	ctx, cancel := context.WithTimeout(b.a.ctx, listTimeout)
+	defer cancel()
+	var names []string
+	for t, err := range cs.Tools(ctx, nil) {
+		if err != nil {
+			b.log.Info("list tools", "err", err)
+			break
+		}
+		nt := *t
+		nt.Name = b.spec.Name + "_" + t.Name
+		f.srv.AddTool(&nt, b.forwardTool(f, t.Name))
+		names = append(names, nt.Name)
+	}
+	return names
+}
+
+// addPrompts adds the prompts of cs to f as "<server>_<prompt>" and returns
+// their names.
+func (b *bsess) addPrompts(cs *mcp.ClientSession, f *front) []string {
+	ctx, cancel := context.WithTimeout(b.a.ctx, listTimeout)
+	defer cancel()
+	var names []string
+	for p, err := range cs.Prompts(ctx, nil) {
+		if err != nil {
+			b.log.Info("list prompts", "err", err)
+			break
+		}
+		np := *p
+		np.Name = b.spec.Name + "_" + p.Name
+		f.srv.AddPrompt(&np, b.forwardPrompt(p.Name))
+		names = append(names, np.Name)
+	}
+	return names
+}
+
+// addResources adds the resources of cs to f under the URI prefix of the
+// server and returns their URIs.
+func (b *bsess) addResources(cs *mcp.ClientSession, f *front) []string {
+	var uris []string
+	for x, err := range cs.Resources(b.a.ctx, nil) {
+		if err != nil {
+			b.log.Info("list resources", "err", err)
+			break
+		}
+		nr := *x
+		nr.URI = prefixOf(b.spec.Name) + x.URI
+		f.srv.AddResource(&nr, b.read())
+		uris = append(uris, nr.URI)
+	}
+	return uris
+}
+
+// addTemplates adds the resource templates of cs to f under the URI prefix of
+// the server and returns their URI templates.
+func (b *bsess) addTemplates(cs *mcp.ClientSession, f *front) []string {
+	var templates []string
+	for x, err := range cs.ResourceTemplates(b.a.ctx, nil) {
+		if err != nil {
+			b.log.Info("list templates", "err", err)
+			break
+		}
+		nt := *x
+		nt.URITemplate = prefixOf(b.spec.Name) + x.URITemplate
+		f.srv.AddResourceTemplate(&nt, b.read())
+		templates = append(templates, nt.URITemplate)
+	}
+	return templates
+}
 
 // missing returns the names of old that are not in cur.
 func missing(old, cur []string) []string {

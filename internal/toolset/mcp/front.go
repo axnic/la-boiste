@@ -12,8 +12,10 @@ import (
 // Scheme is the start of every resource URI of the aggregator.
 const Scheme = "boiste://"
 
+// prefixOf is the start of every resource URI of server.
 func prefixOf(server string) string { return Scheme + server + "/" }
 
+// serverOfURI is the server of an aggregator resource URI, or "".
 func serverOfURI(uri string) string {
 	rest, ok := strings.CutPrefix(uri, Scheme)
 	if !ok {
@@ -33,11 +35,14 @@ type front struct {
 	id     string
 	caps   *mcp.ClientCapabilities
 	bs     map[string]*bsess // perClient backend sessions
-	level  mcp.LoggingLevel
-	roots  []*mcp.Root
+	level  mcp.LoggingLevel  //nolint:staticcheck // logging still works; the aggregator relays it
+	roots  []*mcp.Root       //nolint:staticcheck // roots still work; the aggregator relays them
 	closed bool
 }
 
+// newFront makes the front server of a new client session.
+//
+//nolint:staticcheck // roots, sampling and logging still work; the aggregator relays them.
 func (a *Aggregator) newFront() *front {
 	f := &front{a: a, bs: map[string]*bsess{}}
 	f.srv = mcp.NewServer(&mcp.Implementation{Name: "lb-aggregator", Version: Version}, &mcp.ServerOptions{
@@ -58,6 +63,9 @@ func (a *Aggregator) newFront() *front {
 	return f
 }
 
+// capNames lists the capabilities of c that the aggregator relays, for logs.
+//
+//nolint:staticcheck // roots, sampling and logging still work; the aggregator relays them.
 func capNames(c *mcp.ClientCapabilities) string {
 	var n []string
 	if c == nil {
@@ -80,6 +88,8 @@ func capNames(c *mcp.ClientCapabilities) string {
 
 // initialized runs when a client session is ready: it opens the backend
 // sessions of this client.
+//
+//nolint:staticcheck // roots still work; the aggregator relays them.
 func (f *front) initialized(_ context.Context, req *mcp.InitializedRequest) {
 	a := f.a
 	f.mu.Lock()
@@ -193,51 +203,62 @@ func toolError(format string, args ...any) *mcp.CallToolResult {
 	return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf(format, args...)}}}
 }
 
-// middleware: set level, calls to a server that is not up.
+// middleware answers at once a request for a server that is not up, and
+// gives a new log level of the client to its backend sessions.
+//
+//nolint:staticcheck // logging still works; the aggregator relays it.
 func (f *front) middleware(next mcp.MethodHandler) mcp.MethodHandler {
 	return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
-		down := func(server string) bool {
-			b := f.session(server)
-			return b != nil && b.State() != "up"
-		}
-		switch r := req.(type) {
-		case *mcp.CallToolRequest:
-			if s := serverOfTool(r.Params.Name); f.a.by[s] != nil && down(s) {
-				return toolError("server %s is not available", s), nil
-			}
-		case *mcp.GetPromptRequest:
-			if s := serverOfTool(r.Params.Name); f.a.by[s] != nil && down(s) {
-				return nil, fmt.Errorf("server %s is not available", s)
-			}
-		case *mcp.ReadResourceRequest:
-			if s := serverOfURI(r.Params.URI); f.a.by[s] != nil && down(s) {
-				return nil, fmt.Errorf("server %s is not available", s)
-			}
-		case *mcp.CompleteRequest:
-			s := ""
-			if ref := r.Params.Ref; ref != nil {
-				if ref.Type == "ref/prompt" {
-					s = serverOfTool(ref.Name)
-				} else {
-					s = serverOfURI(ref.URI)
+		if s := serverOf(req); f.a.by[s] != nil {
+			if b := f.session(s); b != nil && b.State() != "up" {
+				if _, isCall := req.(*mcp.CallToolRequest); isCall {
+					return toolError("server %s is not available", s), nil
 				}
-			}
-			if f.a.by[s] != nil && down(s) {
 				return nil, fmt.Errorf("server %s is not available", s)
 			}
 		}
 		res, err := next(ctx, method, req)
 		if method == "logging/setLevel" && err == nil {
 			if r, ok := req.(*mcp.ServerRequest[*mcp.SetLoggingLevelParams]); ok {
-				f.mu.Lock()
-				f.level = r.Params.Level
-				f.mu.Unlock()
-				for _, b := range f.allSessions() {
-					b.applyLevel(f.level)
-				}
+				f.setLevel(r.Params.Level)
 			}
 		}
 		return res, err
+	}
+}
+
+// serverOf is the server that req names, or "" when req names none.
+func serverOf(req mcp.Request) string {
+	switch r := req.(type) {
+	case *mcp.CallToolRequest:
+		return serverOfTool(r.Params.Name)
+	case *mcp.GetPromptRequest:
+		return serverOfTool(r.Params.Name)
+	case *mcp.ReadResourceRequest:
+		return serverOfURI(r.Params.URI)
+	case *mcp.CompleteRequest:
+		switch ref := r.Params.Ref; {
+		case ref == nil:
+			return ""
+		case ref.Type == "ref/prompt":
+			return serverOfTool(ref.Name)
+		default:
+			return serverOfURI(ref.URI)
+		}
+	}
+	return ""
+}
+
+// setLevel keeps the log level of the client and applies it to every backend
+// session of the client.
+//
+//nolint:staticcheck // logging still works; the aggregator relays it.
+func (f *front) setLevel(level mcp.LoggingLevel) {
+	f.mu.Lock()
+	f.level = level
+	f.mu.Unlock()
+	for _, b := range f.allSessions() {
+		b.applyLevel(level)
 	}
 }
 
@@ -317,6 +338,8 @@ func (f *front) unsubscribe(ctx context.Context, req *mcp.UnsubscribeRequest) er
 
 // rootsChanged lists the roots of the client again and gives them to the
 // backend clients of this client.
+//
+//nolint:staticcheck // roots still work; the aggregator relays them.
 func (f *front) rootsChanged(ctx context.Context, _ *mcp.RootsListChangedRequest) {
 	f.mu.Lock()
 	ss := f.ss

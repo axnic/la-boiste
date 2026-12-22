@@ -2,7 +2,7 @@ package mcp
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -10,6 +10,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+// enter marks a call of client f in progress and returns the function that
+// ends it. For a shared server, a request of the server goes to the client
+// with a call in progress.
 func (b *bsess) enter(f *front) func() {
 	b.mu.Lock()
 	b.inflight[f]++
@@ -31,7 +34,7 @@ func (b *bsess) forwardTool(f *front, orig string) mcp.ToolHandler {
 		defer b.enter(f)()
 		params := &mcp.CallToolParams{Name: orig}
 		if len(req.Params.Arguments) > 0 {
-			params.Arguments = json.RawMessage(req.Params.Arguments)
+			params.Arguments = req.Params.Arguments
 		}
 		if tok := req.Params.GetProgressToken(); tok != nil {
 			bt := b.a.newPT(req.Session, tok)
@@ -43,7 +46,7 @@ func (b *bsess) forwardTool(f *front, orig string) mcp.ToolHandler {
 		defer cancel()
 		res, err := cs.CallTool(ctx, params)
 		if err != nil {
-			if ctx.Err() == context.Canceled {
+			if errors.Is(ctx.Err(), context.Canceled) {
 				b.log.Info("backend call cancelled", "tool", orig, "front", f.id)
 			}
 			return toolError("server %s: %v", name, err), nil

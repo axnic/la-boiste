@@ -4,6 +4,10 @@
 // own front server and, for a "perClient" server, its own backend session (and,
 // for stdio, its own process). A "shared" server has one backend session for
 // all clients.
+//
+// MCP protocol 2026-07-28 deprecates roots, sampling and logging. They still
+// work and the SDK has no replacement. The aggregator relays them, so the
+// functions that use them disable the staticcheck deprecation check.
 package mcp
 
 import (
@@ -96,10 +100,12 @@ type Aggregator struct {
 	log     *slog.Logger
 	servers []*Server
 	by      map[string]*Server
-	ctx     context.Context
-	stop    context.CancelFunc
-	wg      sync.WaitGroup
-	http    *http.Server
+	// ctx lives as long as the aggregator: Close cancels it, and it is the
+	// parent of every backend session and call.
+	ctx  context.Context //nolint:containedctx // the lifetime of the aggregator, see above
+	stop context.CancelFunc
+	wg   sync.WaitGroup
+	http *http.Server
 
 	mu     sync.Mutex
 	fronts map[*front]struct{}
@@ -153,6 +159,7 @@ func (a *Aggregator) Serve(ln net.Listener) {
 	}
 }
 
+// isHeld reports whether a test holds the restarts of server (see Hold).
 func (a *Aggregator) isHeld(server string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -181,7 +188,7 @@ func (a *Aggregator) next(d time.Duration) time.Duration {
 func (a *Aggregator) Close() {
 	a.stop()
 	if a.http != nil {
-		a.http.Close()
+		_ = a.http.Close() // closes the listener and the client connections; nothing to report on exit
 	}
 	a.mu.Lock()
 	var fs []*front
@@ -205,6 +212,7 @@ func (a *Aggregator) Close() {
 	a.wg.Wait()
 }
 
+// serverOfTool is the server of a tool or prompt name "<server>_<name>".
 func serverOfTool(name string) string {
 	s, _, _ := strings.Cut(name, "_")
 	return s

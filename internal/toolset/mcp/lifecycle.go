@@ -2,7 +2,7 @@ package mcp
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"io"
 	"net/http"
 	"time"
@@ -10,53 +10,29 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+// run keeps the backend session open until shutdown or the end of the
+// aggregator: after each end, it starts the session again with a growing
+// delay. A session that stayed up 30 s resets the delay.
 func (b *bsess) run() {
 	a := b.a
 	defer a.wg.Done()
 	delay := a.opt.Backoff[0]
-	for !b.isStopped() && a.ctx.Err() == nil {
-		for a.isHeld(b.spec.Name) && !b.isStopped() && a.ctx.Err() == nil {
+	for b.isLive() {
+		for a.isHeld(b.spec.Name) && b.isLive() {
 			time.Sleep(100 * time.Millisecond)
 		}
 		if b.isStopped() {
 			return
 		}
 		b.setState("starting")
-		cs, err := b.start()
-		var up time.Time
-		if err == nil {
-			b.mu.Lock()
-			b.cs = cs
-			b.mu.Unlock()
-			b.registerAll()
-			b.setState("up")
-			up = time.Now()
-			b.log.Info("backend session up", "pid", b.pid(), "protocol", cs.InitializeResult().ProtocolVersion)
-			if b.front != nil {
-				b.front.mu.Lock()
-				lv := b.front.level
-				b.front.mu.Unlock()
-				if lv != "" {
-					b.applyLevel(lv)
-				}
-			}
-			cs.Wait() //nolint:errcheck // the end of the session is the signal
-		} else {
+		up, err := b.serve()
+		if err != nil {
 			b.log.Info("backend session start failed", "err", err)
 		}
-		if b.isStopped() || a.ctx.Err() != nil {
+		if !b.isLive() {
 			return
 		}
-		b.unregisterAll()
-		b.setState("dead")
-		b.mu.Lock()
-		b.cs = nil
-		pr := b.pr
-		b.mu.Unlock()
-		if pr != nil {
-			pr.Kill()
-		}
-		b.log.Info("backend session dead")
+		b.markDead()
 		if !up.IsZero() && time.Since(up) > 30*time.Second {
 			delay = a.opt.Backoff[0]
 		}
@@ -65,6 +41,51 @@ func (b *bsess) run() {
 		}
 		delay = a.next(delay)
 	}
+}
+
+// isLive reports whether the session must still run: no shutdown, and the
+// aggregator still runs.
+func (b *bsess) isLive() bool { return !b.isStopped() && b.a.ctx.Err() == nil }
+
+// serve starts the backend session, registers its items on the fronts, and
+// waits for the end of the session. up is the time the session came up.
+func (b *bsess) serve() (up time.Time, err error) {
+	cs, err := b.start()
+	if err != nil {
+		return time.Time{}, err
+	}
+	b.mu.Lock()
+	b.cs = cs
+	b.mu.Unlock()
+	b.registerAll()
+	b.setState("up")
+	up = time.Now()
+	b.log.Info("backend session up", "pid", b.pid(), "protocol", cs.InitializeResult().ProtocolVersion)
+	if f := b.front; f != nil {
+		f.mu.Lock()
+		level := f.level
+		f.mu.Unlock()
+		if level != "" {
+			b.applyLevel(level)
+		}
+	}
+	_ = cs.Wait() // the end of the session is the signal, not its error
+	return up, nil
+}
+
+// markDead removes the items of the ended session from the fronts and kills
+// its process.
+func (b *bsess) markDead() {
+	b.unregisterAll()
+	b.setState("dead")
+	b.mu.Lock()
+	b.cs = nil
+	pr := b.pr
+	b.mu.Unlock()
+	if pr != nil {
+		pr.Kill()
+	}
+	b.log.Info("backend session dead")
 }
 
 // start opens the process (stdio) or the MCP session (HTTP) and connects.
@@ -94,7 +115,7 @@ func (b *bsess) start() (*mcp.ClientSession, error) {
 				break
 			}
 			if b.isStopped() || a.ctx.Err() != nil {
-				return nil, fmt.Errorf("stopped")
+				return nil, errors.New("stopped")
 			}
 			time.Sleep(100 * time.Millisecond)
 		}
@@ -117,7 +138,7 @@ func (b *bsess) start() (*mcp.ClientSession, error) {
 		go func() {
 			select {
 			case <-dead:
-				cs.Close()
+				_ = cs.Close() // the process is dead: the session ends anyway
 			case <-a.ctx.Done():
 			}
 		}()
