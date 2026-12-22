@@ -94,7 +94,7 @@ func (s *Service) Start(context.Context) ([]sandbox.Route, error) {
 // the image has one: the managed image). /run/lb is 0711: agent reaches the
 // socket, and cannot list the directory.
 func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool) error {
-	if err := g.Relay(ctx, fmt.Sprintf("relay-unix %s %d", GuestSock, port), port, restart); err != nil {
+	if err := g.RelayUnix(ctx, GuestSock, port, restart); err != nil {
 		return err
 	}
 	return g.Sh(ctx, "chmod 711 /run/lb; i=0; while [ ! -S "+GuestSock+" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; "+

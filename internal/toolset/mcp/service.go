@@ -101,7 +101,7 @@ func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool)
 	if err := g.WriteFile(ctx, ClientConfig, []byte(conf)); err != nil {
 		return err
 	}
-	return g.Relay(ctx, fmt.Sprintf("relay-tcp 127.0.0.1:4483 %d", VsockPort), VsockPort, restart)
+	return g.RelayTCP(ctx, "127.0.0.1:4483", VsockPort, restart)
 }
 
 // Close stops the aggregator and removes the MicroVMs of the servers. The

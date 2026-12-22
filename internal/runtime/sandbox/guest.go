@@ -8,17 +8,24 @@ import (
 	"strings"
 	"time"
 
+	"la-boiste/internal/runtime/guestproto"
 	"la-boiste/internal/runtime/msb"
 )
 
-// lbguest is the guest program (cmd/lbguest, linux/arm64) that InstallBinary
-// copies into the MicroVM. `mise run build` compiles it into lbguest.bin.
+// lbguestBinary is the guest program (cmd/lbguest, linux/arm64) that
+// InstallBinary copies into the MicroVM. `mise run build` compiles it into
+// lbguest.bin. The contract between the Host and lbguest is in the package
+// documentation of cmd/lbguest.
 //
 //go:embed lbguest.bin
-var lbguest []byte
+var lbguestBinary []byte
 
-// GuestBin is where lbguest lives in the MicroVM.
-const GuestBin = "/opt/lb/lbguest"
+const (
+	// lbguestPath is where lbguest lives in the MicroVM.
+	lbguestPath = "/opt/lb/lbguest"
+	// runDir holds the PID files of the relays and the sockets for the agent.
+	runDir = "/run/lb"
+)
 
 // errNoBinary says that lbguest.bin was empty at build time.
 var errNoBinary = errors.New("no lbguest binary (run: mise run build)")
@@ -68,39 +75,61 @@ func (g *Guest) WriteFile(ctx context.Context, path string, data []byte) error {
 // InstallBinary installs lbguest when its size differs. A MicroVM killed before
 // the page cache reached the disk comes back with an empty file.
 func (g *Guest) InstallBinary(ctx context.Context) error {
-	if len(lbguest) == 0 {
+	if len(lbguestBinary) == 0 {
 		return errNoBinary
 	}
-	r, err := g.Exec(ctx, fmt.Sprintf("test \"$(stat -c %%s %s 2>/dev/null)\" = %d", GuestBin, len(lbguest)), time.Minute)
-	if err != nil || r.Code == 0 {
-		return err
+	r, err := g.Exec(ctx, fmt.Sprintf("test \"$(stat -c %%s %s 2>/dev/null)\" = %d", lbguestPath, len(lbguestBinary)), time.Minute)
+	if err != nil {
+		return fmt.Errorf("check lbguest: %w", err)
 	}
-	if err := g.Sh(ctx, "mkdir -p /opt/lb /run/lb && chmod 711 /run/lb"); err != nil {
-		return err
+	if r.Code == 0 {
+		return nil
 	}
-	if err := g.WriteFile(ctx, GuestBin+".new", lbguest); err != nil {
-		return err
+	if err := g.Sh(ctx, "mkdir -p /opt/lb "+runDir+" && chmod 711 "+runDir); err != nil {
+		return fmt.Errorf("install lbguest: %w", err)
 	}
-	return g.Sh(ctx, "chmod 755 "+GuestBin+".new && sync "+GuestBin+".new && mv "+GuestBin+".new "+GuestBin+" && sync")
+	if err := g.WriteFile(ctx, lbguestPath+".new", lbguestBinary); err != nil {
+		return fmt.Errorf("install lbguest: %w", err)
+	}
+	if err := g.Sh(ctx, "chmod 755 "+lbguestPath+".new && sync "+lbguestPath+".new && mv "+lbguestPath+".new "+lbguestPath+" && sync"); err != nil {
+		return fmt.Errorf("install lbguest: %w", err)
+	}
+	return nil
 }
 
-// Relay makes sure `lbguest <args>` runs in the MicroVM, one process per vsock
-// port. restart kills the relay of a previous daemon first: msb does not tell
-// the guest that the host side of a connection died, and a killed relay closes
-// its guest connections.
-func (g *Guest) Relay(ctx context.Context, args string, port uint32, restart bool) error {
-	pid := fmt.Sprintf("/run/lb/relay-%d.pid", port)
+// RelayTCP makes sure that lbguest relays the TCP address (host:port) of the
+// MicroVM to the vsock port. See relay for restart.
+func (g *Guest) RelayTCP(ctx context.Context, address string, port uint32, restart bool) error {
+	return g.relay(ctx, guestproto.RelayTCP, address, port, restart)
+}
+
+// RelayUnix makes sure that lbguest relays the Unix socket path (mode 0600) of
+// the MicroVM to the vsock port. See relay for restart.
+func (g *Guest) RelayUnix(ctx context.Context, path string, port uint32, restart bool) error {
+	return g.relay(ctx, guestproto.RelayUnix, path, port, restart)
+}
+
+// relay makes sure that `lbguest command address port` runs in the MicroVM,
+// one process per vsock port. restart kills the relay of a previous daemon
+// first: msb does not tell the guest that the host side of a connection died,
+// and a killed relay closes its guest connections.
+func (g *Guest) relay(ctx context.Context, command, address string, port uint32, restart bool) error {
+	cmdline := fmt.Sprintf("%s %s %s %d", lbguestPath, command, address, port)
+	pid := fmt.Sprintf("%s/relay-%d.pid", runDir, port)
 	// The check reads /proc, not kill -0: a zombie has no command line, and
 	// after a restart of the MicroVM the PID can belong to another process.
 	// The command line must be exactly the relay's: the `sh -c` that runs this
 	// check has the same text inside, and can get the recorded PID after a reboot.
-	alive := fmt.Sprintf("test -s %s && [ \"$(tr '\\0' ' ' < /proc/$(cat %s)/cmdline 2>/dev/null)\" = %q ]", pid, pid, GuestBin+" "+args+" ")
+	alive := fmt.Sprintf("test -s %s && [ \"$(tr '\\0' ' ' < /proc/$(cat %s)/cmdline 2>/dev/null)\" = %q ]", pid, pid, cmdline+" ")
 	if restart {
-		if err := g.Sh(ctx, fmt.Sprintf("mkdir -p /run/lb; if %[1]s; then kill $(cat %[2]s); i=0; while %[1]s && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; fi; true", alive, pid)); err != nil {
-			return err
+		if err := g.Sh(ctx, fmt.Sprintf("mkdir -p %[3]s; if %[1]s; then kill $(cat %[2]s); i=0; while %[1]s && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; fi; true", alive, pid, runDir)); err != nil {
+			return fmt.Errorf("stop the old relay of vsock port %d: %w", port, err)
 		}
 	}
-	return g.Sh(ctx, fmt.Sprintf("mkdir -p /run/lb; { %s; } || { %s %s > /var/log/lb-relay-%d.log 2>&1 & echo $! > %s; }", alive, GuestBin, args, port, pid))
+	if err := g.Sh(ctx, fmt.Sprintf("mkdir -p %s; { %s; } || { %s > /var/log/lb-relay-%d.log 2>&1 & echo $! > %s; }", runDir, alive, cmdline, port, pid)); err != nil {
+		return fmt.Errorf("start the relay of vsock port %d: %w", port, err)
+	}
+	return nil
 }
 
 // Shq quotes s for sh.

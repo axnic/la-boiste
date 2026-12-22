@@ -7,7 +7,8 @@ import (
 )
 
 // Route links a Unix socket of the Host to a vsock port of the MicroVM. A
-// relay in the MicroVM (Guest.Relay) links the vsock port to a local address.
+// relay in the MicroVM (Guest.RelayTCP or Guest.RelayUnix) links the vsock
+// port to a local address.
 type Route struct {
 	HostSocket string
 	Port       uint32

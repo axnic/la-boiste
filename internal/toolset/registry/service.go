@@ -82,7 +82,7 @@ func readPassword(r config.Registry, run config.Runner) (string, error) {
 }
 
 func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool) error {
-	return g.Relay(ctx, fmt.Sprintf("relay-tcp 127.0.0.1:%d %d", port, port), port, restart)
+	return g.RelayTCP(ctx, fmt.Sprintf("127.0.0.1:%d", port), port, restart)
 }
 
 // CAPEM is the CA that the MicroVM must trust.
