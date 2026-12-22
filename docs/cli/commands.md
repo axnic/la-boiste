@@ -375,7 +375,7 @@ la-boiste start --allow-3fa91c0b5d7e2a84 --allow-0c5e7b21d9a4f386
 Images to build are listed in the next run, once these commands are validated (a build can depend on a command).
 ```
 
-The second run, with only the ID of the command, saves the command in the approved set, runs it, and lists what remains, now with the builds:
+The second run saves the validated command in the approved set, runs it, and lists the builds. It lists only the IDs that this run did not get. With only the ID of the command, it lists the change and the build:
 
 ```text
   0c5e7b21d9a4f386  change  network (+1 -0)
@@ -384,7 +384,23 @@ The second run, with only the ID of the command, saves the command in the approv
 la-boiste start --allow-0c5e7b21d9a4f386 --allow-a81d09e4c2b7f65d
 ```
 
-So a start with a command that feeds an image takes two rounds with no terminal: first `--allow-<command id>`, then the build ID. A start with no such command, or with its commands already approved, takes one.
+With every ID of the first run (the command and the change), it lists only the build, and its line holds only the build ID:
+
+```text
+  a81d09e4c2b7f65d  build   sandbox (not built yet)
+
+la-boiste start --allow-a81d09e4c2b7f65d
+```
+
+The CLI keeps only the commands between two runs. It does not keep a validated change or build (see [What the user validates](#what-the-user-validates)). So the run after the second one must give the change IDs of the first run again, with the build IDs of the second run:
+
+```text
+la-boiste start --allow-0c5e7b21d9a4f386 --allow-a81d09e4c2b7f65d
+```
+
+If it gives only the line that the second run printed, the change is pending again: the command exits with code 3 and lists it. A script or an agent that runs the printed line as it is runs in a loop. It must keep the IDs of the changes of the first run, and add them to the line of the second run.
+
+So a start with a command that feeds an image takes two rounds with no terminal: first `--allow-<command id>` and the change IDs, then the change IDs again with the build IDs. A start with no such command, or with its commands already approved, takes one.
 
 #### Agent mode
 

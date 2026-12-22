@@ -83,6 +83,7 @@ The sign-in of Claude Code in a sandbox is not verified. See [How to sign in to 
 ## `start` exits with code 3: validation needed
 
 - Cause: something must be validated (a new or changed command, an image to build, a change of the plan) and there is no terminal to ask. The command printed `Validation needed (no terminal)` (or `ASK THE USER` for an AI agent), the changes and one ID for each thing. It did nothing. If a command was not validated, the builds are not listed yet: validate the commands, then run `start` again to get the build IDs (see [the two rounds](commands.md#two-rounds-when-a-command-feeds-an-image)).
+- Symptom of a loop: the line that the second round printed exits with code 3 again and lists the `change` IDs of the first round. Give the `change` IDs of the first round again, with the IDs of the second round. See [the two rounds](commands.md#two-rounds-when-a-command-feeds-an-image).
 - Action: read the changes. Run the `la-boiste start --allow-<id> ...` line that the command printed, or run `la-boiste start` in a terminal. There is no `--yes`: each ID must be named. If you pass only some IDs, the command lists the remaining ones. See [Validation of changes](commands.md#validation-of-changes).
 
 ## `start` refuses: the name belongs to another file
