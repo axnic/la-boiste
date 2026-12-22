@@ -22,6 +22,7 @@ type httpProc struct {
 	dead chan struct{} // closed at the death of the current process
 }
 
+// State is "starting", "up" or "dead": the state of the shared process.
 func (p *httpProc) State() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()

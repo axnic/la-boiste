@@ -1,6 +1,6 @@
 //go:build vm
 
-// Real MicroVMs: `mise run test:mcp-vm` (go test -tags vm -run VM ./internal/mcp).
+// Real MicroVMs: `mise run test:mcp-vm` (go test -tags vm -run VM ./internal/toolset/mcp).
 // Two servers (HTTP and stdio) of the fake server, a fake secret, and an
 // upstream on the Host that records what it receives.
 

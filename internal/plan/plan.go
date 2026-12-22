@@ -1,9 +1,11 @@
 // Package plan computes what `start` will do: the entries of a configuration
 // (images, volumes, network, values, host keys), each compared with the last
 // start, and the diagram of the same configuration. It returns typed values
-// only; it never formats text, so it never holds a secret value in a printable
-// form: a value is its source (an environment variable, a file, a command) or
-// "literal". The package render turns these values into text and diagrams.
+// and short labels (such as "podman (rootless)"). The diff compares these
+// labels; plan never lays out text. It never holds a secret value in a
+// printable form: a value is its source (an environment variable, a file, a
+// command) or "literal". The package render turns these values into text and
+// diagrams.
 package plan
 
 import (

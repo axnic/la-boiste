@@ -210,8 +210,10 @@ func (u *Upstream) Stats() (auth []string, denied, requests int) {
 	return append([]string(nil), u.seenAuth...), u.denied, u.requests
 }
 
+// basic is a fixed user name and password.
 type basic struct{ u, p string }
 
+// Authorization implements authn.Authenticator.
 func (b basic) Authorization() (*authn.AuthConfig, error) {
 	return &authn.AuthConfig{Username: b.u, Password: b.p}, nil
 }

@@ -307,6 +307,7 @@ type split struct {
 	own, other http.RoundTripper
 }
 
+// RoundTrip implements http.RoundTripper.
 func (s split) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.URL.Host == s.host {
 		return s.own.RoundTrip(r)

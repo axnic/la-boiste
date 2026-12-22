@@ -210,6 +210,7 @@ type vmProc struct {
 	done chan struct{}
 }
 
+// PID implements Proc: the PID of the server process in the MicroVM.
 func (p *vmProc) PID() uint32 {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -217,7 +218,10 @@ func (p *vmProc) PID() uint32 {
 	return p.pid
 }
 
-func (p *vmProc) Kill()                 { p.h.Kill(context.Background()) } //nolint:errcheck // already dead is fine
+// Kill implements Proc.
+func (p *vmProc) Kill() { p.h.Kill(context.Background()) } //nolint:errcheck // already dead is fine
+
+// Done implements Proc.
 func (p *vmProc) Done() <-chan struct{} { return p.done }
 
 func (p *vmProc) pump(log *slog.Logger, out io.Writer) {

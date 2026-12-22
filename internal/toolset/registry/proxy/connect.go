@@ -135,6 +135,7 @@ type bufConn struct {
 	r *bufio.Reader
 }
 
+// Read implements io.Reader: it reads the buffer first, then the connection.
 func (c *bufConn) Read(b []byte) (int, error) { return c.r.Read(b) }
 
 // chanListener hands the tunnels to the inner server.
@@ -157,6 +158,7 @@ func (l *chanListener) push(c net.Conn) {
 	}
 }
 
+// Accept implements net.Listener: it returns the next tunnel.
 func (l *chanListener) Accept() (net.Conn, error) {
 	select {
 	case c := <-l.ch:
@@ -166,9 +168,12 @@ func (l *chanListener) Accept() (net.Conn, error) {
 	}
 }
 
+// Close implements net.Listener. The tunnels pushed after it are closed.
 func (l *chanListener) Close() error {
 	l.once.Do(func() { close(l.done) })
 
 	return nil
 }
+
+// Addr implements net.Listener.
 func (l *chanListener) Addr() net.Addr { return l.addr }

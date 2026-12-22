@@ -335,6 +335,7 @@ type countingBody struct {
 	n int64 // bytes read
 }
 
+// Read implements io.Reader and counts the bytes read.
 func (b *countingBody) Read(p []byte) (int, error) {
 	n, err := b.r.Read(p)
 	b.n += int64(n)
@@ -342,6 +343,7 @@ func (b *countingBody) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// Close implements io.Closer and does nothing (see countingBody).
 func (b *countingBody) Close() error { return nil }
 
 // failUpstream answers the VM when the upstream did not give a response.
