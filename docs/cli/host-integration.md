@@ -13,7 +13,7 @@ This document lists what the CLI uses on the Host and what it writes there. It i
 
 The CLI does not need a container engine on the Host. The Host needs no root access and no system service.
 
-The versions and the tested platforms are in [Platforms](../platforms.md).
+The versions and the tested platforms are in [Compatibility](../../README.md#compatibility).
 
 ## Files that the CLI writes
 
@@ -108,4 +108,4 @@ The exit codes are in [CLI commands](commands.md#exit-codes).
 
 ## Limits
 
-See [Platforms](../platforms.md#known-limits).
+See [Known limits](../security-model.md#known-limits).

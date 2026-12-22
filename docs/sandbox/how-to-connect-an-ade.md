@@ -2,6 +2,8 @@
 
 This guide shows how to connect an ADE, for example Orca, to the sandbox of an environment over SSH. La boiste gives the SSH target. The ADE does all the other work: worktrees, agent sessions and port forwarding.
 
+Orca is the only ADE that is verified, through its server and its `orca` CLI. The status of the other ADEs is not known. See [Verification status](../verification.md#platforms-and-resources).
+
 ## Before you start
 
 - The environment runs. See [How to start and stop a sandbox](how-to-start-and-stop-a-sandbox.md).

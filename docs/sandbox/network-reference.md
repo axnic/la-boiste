@@ -174,7 +174,7 @@ A git push to a real forge goes through the egress of the sandbox, over SSH or H
 
 ## Unknown
 
-This table gives only the network items. The global items are in [Platforms](../platforms.md#known-limits).
+This table gives only the network items. The global items are in [Known limits](../security-model.md#known-limits).
 
 | Item | State |
 |---|---|

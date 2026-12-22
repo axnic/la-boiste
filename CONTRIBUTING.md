@@ -9,7 +9,7 @@ All participation in this project is governed by [CODE_OF_CONDUCT.md](CODE_OF_CO
 ## Development environment
 
 La boiste is designed for a UNIX Host (macOS or Linux). It is tested on macOS on Apple Silicon
-only. Linux is not tested (see [Platforms](docs/platforms.md#host)). The build uses cgo, so it
+only. Linux is not tested (see [Compatibility](README.md#compatibility)). The build uses cgo, so it
 needs a C compiler. The VM tests also need msb 0.8.5 and an SSH client.
 
 ```bash

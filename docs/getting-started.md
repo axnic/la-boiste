@@ -10,7 +10,7 @@ Along the way, we meet the CLI, the configuration of an environment, the Daemon,
 
 We need these items:
 
-- A Host from [Platforms](platforms.md#host). This tutorial is tested on macOS with Apple Silicon only.
+- A Host from [Compatibility](../README.md#compatibility). This tutorial is tested on macOS with Apple Silicon only.
 - msb (microsandbox), an SSH client and the `la-boiste` command in the `PATH` of the terminal. The [README](../README.md#install) gives the install steps.
 - An Internet connection, and about 12 GB of free disk space on the Host.
 - A Claude account that can use Claude Code, and a web browser on the Host.

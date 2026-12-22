@@ -115,7 +115,7 @@ La boiste knows these limits and accepts them.
 - **The base image is not pinned.** A new Wolfi image can change the content of a rebuild.
 - **The `podman` build wrappers protect the build steps, not the agent.** The agent can call the real binary. See the [Secrets reference](secrets.md).
 
-The global list of limits is in [Platforms](../platforms.md#known-limits). The network limits are in [About the network of a sandbox](network.md). The threat model is in [About the security model](../security-model.md).
+The global list of limits is in [Known limits](../security-model.md#known-limits). The network limits are in [About the network of a sandbox](network.md). The threat model is in [About the security model](../security-model.md).
 
 ## See also
 

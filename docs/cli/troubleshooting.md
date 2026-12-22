@@ -35,7 +35,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 - Cause: the shell cannot run `msb --version`. msb is missing, or its folder is not in the `PATH`.
 - Action: install msb as the [README](../../README.md#install) says, then run `msb --version` and `la-boiste check` again.
 
-`check` shows the version of msb on the `Host` line, for example `msb 0.8.5, ssh, git`. It does not compare this version. If the version is not the one of [Platforms](../platforms.md#required-software-on-the-host), la boiste is not tested with it.
+`check` shows the version of msb on the `Host` line, for example `msb 0.8.5, ssh, git`. It does not compare this version. If the version is not the one of [Compatibility](../../README.md#compatibility), la boiste is not tested with it.
 
 ## The first `start` takes a long time
 

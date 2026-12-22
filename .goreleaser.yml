@@ -11,7 +11,7 @@ builds:
     binary: la-boiste
     # The microsandbox Go SDK loads its library through cgo, so the build needs a C compiler for
     # darwin/arm64. build/zcc is zig cc with text stubs of the macOS libraries: the build runs on
-    # any OS, with no Apple SDK. The release targets darwin/arm64 only (docs/platforms.md).
+    # any OS, with no Apple SDK. The release targets darwin/arm64 only (README.md, Compatibility).
     env:
       - CGO_ENABLED=1
       - CC={{ .Env.PWD }}/build/zcc

@@ -91,17 +91,33 @@ output is in the [quick start](#quick-start).
 > The project is pre-1.0. The configuration, the CLI and the files on disk can still change between versions. See
 > [Status](#status).
 
+## Compatibility
+
+| la boiste | msb   | Host                         | Status                                                                                   |
+| --------- | ----- | ---------------------------- | ---------------------------------------------------------------------------------------- |
+| v0.0.x    | 0.8.5 | macOS, Apple Silicon (arm64) | Tested, on one machine. The releases have an archive for this Host only.                 |
+| v0.0.x    | 0.8.5 | Linux, arm64                 | Designed for, not tested. msb needs KVM. No release archive: build from source.          |
+| v0.0.x    | 0.8.5 | Linux, x86_64                | Not supported. The guest files are for arm64 only: `lbguest`, the mise binary and goose. |
+| v0.0.x    | 0.8.5 | macOS, Intel (x86_64)        | Not supported. The msb Go SDK has no library for `darwin/amd64`.                         |
+| v0.0.x    | 0.8.5 | Windows                      | Not supported. The CLI uses UNIX process calls.                                          |
+
+La boiste uses the msb Go SDK 0.8.5. It is built and tested with msb 0.8.5 only. The behavior with another version of
+msb is not known. `la-boiste check` shows the version of `msb` on the Host, but it does not compare it with 0.8.5:
+another version passes the check.
+
+"Tested" means the unit tests in CI, and the VM tests, the end-to-end tests and the manual runs on one Mac.
+[Verification status](docs/verification.md#how-la-boiste-is-tested) gives each kind of test and its Host.
+
 ## Install
 
 > [!WARNING]
 > La boiste is designed for UNIX Hosts (macOS and Linux), but it is tested on macOS with Apple Silicon only. It has
-> not been tested on Linux. An x86_64 Host is not supported. See [Platforms](docs/platforms.md#host).
+> not been tested on Linux. An x86_64 Host is not supported. See [Compatibility](#compatibility).
 
 You need:
 
 - msb (microsandbox) 0.8.5, which makes the MicroVMs. La boiste is tested with this version only: see
-  [Platforms](docs/platforms.md#required-software-on-the-host). On macOS, install it with Homebrew, then check the
-  version with `msb --version`:
+  [Compatibility](#compatibility). On macOS, install it with Homebrew, then check the version with `msb --version`:
 
   ```sh
   brew install superradcompany/tap/microsandbox
@@ -111,7 +127,9 @@ You need:
   [msb repository](https://github.com/superradcompany/microsandbox).
 
 - An SSH client (`ssh`) in the `PATH`.
-- About 12 GB of free disk space, and an Internet connection for the first build.
+- About 12 GB of free disk space, and an Internet connection for the first build. A firewall or a proxy between the
+  Host and the Internet must let the builder MicroVM reach the build domains. The domains are in
+  [Build hosts](docs/boiste-library.md#build-hosts-mise).
 
 Then choose one way to get `la-boiste`.
 
@@ -260,8 +278,7 @@ says what to look for at each step.
 - **The CLI.** Download the new release archive and verify it, or run
   `mise use -g github:axnic/la-boiste@latest` again. Then follow
   [Apply a change after an update of the CLI](docs/cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
-- **msb.** Keep the version that [Platforms](docs/platforms.md#required-software-on-the-host) gives. La boiste is not
-  tested with another version.
+- **msb.** Keep the version that [Compatibility](#compatibility) gives. La boiste is not tested with another version.
 - **The image.** The agent CLIs and the base image are not pinned (see
   [Sandbox reference](docs/sandbox/reference.md#image)). Run `la-boiste rebuild` to build the image again.
 - **Security fixes.** A fix comes in a new release. [SECURITY.md](SECURITY.md#how-fixes-are-announced) says how a fix
@@ -430,7 +447,8 @@ The other reason is that I found no tool that manages the tools of an agent (MCP
 _La boiste_ is pre-1.0 and largely vibe-coded (see the note above). It is tested on one macOS Host with Apple Silicon.
 It is not tested on Linux. The documentation describes the product as it is, and
 [Verification status](docs/verification.md) says which statements are tested and which are not. The platforms are in
-[Platforms](docs/platforms.md#host), and the known limits in [Platforms](docs/platforms.md#known-limits). Two main
+[Compatibility](#compatibility), and the known limits in
+[About the security model](docs/security-model.md#known-limits). Two main
 uses are not verified yet: a real sign-in and session of Claude Code, and a clone and a push to a real forge (see
 [Verification status](docs/verification.md#agents-and-mcp)).
 
@@ -476,8 +494,7 @@ these pages:
   [Boiste library](docs/boiste-library.md),
   [Sandbox](docs/sandbox/reference.md),
   [Network](docs/sandbox/network-reference.md),
-  [Secrets](docs/sandbox/secrets.md),
-  [Platforms](docs/platforms.md)
+  [Secrets](docs/sandbox/secrets.md)
 - **Explanation:** [Components](docs/architecture.md),
   [Security model](docs/security-model.md),
   [Technical choices](docs/technical-choices.md),

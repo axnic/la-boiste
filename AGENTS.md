@@ -10,7 +10,7 @@ La boiste is a Go CLI (`la-boiste`) that runs AI coding agents in a sandbox Micr
 msb (microsandbox) makes the MicroVMs. The CLI uses its Go SDK, through cgo. A Daemon for each
 environment keeps the MicroVM and its services (SSH agent, MCP aggregator, registry proxy)
 running. The Host is a UNIX machine (macOS or Linux). Only macOS on Apple Silicon is tested.
-Linux is not tested, and an x86_64 Host is not supported: see [Platforms](docs/platforms.md#host).
+Linux is not tested, and an x86_64 Host is not supported: see [Compatibility](README.md#compatibility).
 
 ## Commands
 

@@ -215,4 +215,4 @@ For the exit codes of the CLI, see [CLI and the Host](../cli/host-integration.md
 - The sandbox has no services while no Daemon runs. This does not leak anything.
 - A client in the sandbox that opens vsock directly, not through a relay, sees nothing.
 - The network filter can block a `git push` over SSH to a forge.
-- The other limits are in [Platforms](../platforms.md#known-limits).
+- The other limits are in [Known limits](../security-model.md#known-limits).

@@ -58,7 +58,6 @@ General:
 
 - [Glossary](glossary.md): the terms of la boiste.
 - [Reference of the boiste library](boiste-library.md): the CUE helpers that a Boistefile imports: hosts, host keys and harness volumes.
-- [Platforms](platforms.md): Host platforms, versions and the known limits.
 - [Verification status](verification.md): the verification status of each statement about tests, and how to verify the open ones.
 - [Code layout](code-layout.md): the Go packages, their dependency direction, where to add a change, and the lint rules. For contributors.
 

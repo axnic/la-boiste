@@ -85,7 +85,7 @@ The behavior is in [About the components and how they communicate](architecture.
 ## Alternatives that stay open
 
 - **buildah** stays the alternative builder, for its smaller Host binary.
-- **smolvm** stays the alternative MicroVM manager. See [Platforms](platforms.md#host) for the Hosts of msb.
+- **smolvm** stays the alternative MicroVM manager. See [Compatibility](../README.md#compatibility) for the Hosts of msb.
 - **The aggregator in a separate process.** It can move out of the Daemon, so that the code that parses untrusted output holds no credential. This is not decided.
 - **A pinned base image and pinned agent CLIs.** The Wolfi base image is not pinned by digest, and the agent CLIs are not pinned. A new base image or a new agent CLI changes the build. See [Sandbox reference](sandbox/reference.md#image).
 
@@ -93,4 +93,3 @@ The behavior is in [About the components and how they communicate](architecture.
 
 - [About the security model](security-model.md)
 - [About the configuration](configuration.md)
-- [Platforms](platforms.md)

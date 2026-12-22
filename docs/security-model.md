@@ -152,7 +152,27 @@ Each limit below is a choice or a known gap. None is a defect that la boiste hid
 - **New host key at each sandbox.** Each new sandbox has a new SSH host key. The detail is in [Daemon reference](daemon/reference.md).
 - **OAuth of MCP servers.** This is out of the scope of la boiste. See [Secrets reference](sandbox/secrets.md#oauth-of-mcp-servers).
 - **State of msb on the Host.** The CLI writes only in the state directory. msb keeps its own state in `~/.microsandbox`: images, volumes, snapshots and the disk of the builder. A full clean-up of the Host also needs msb.
-- **Other limits.** The full list is in [Platforms](platforms.md#known-limits). The verification status of each item is in [Verification status](verification.md).
+- **Other limits.** See [Known limits](#known-limits).
+
+## Known limits
+
+This is the full list of the known limits. Other pages give only the limits of their topic. The verification status of each item is in [Verification status](verification.md).
+
+| Item | Limit |
+|---|---|
+| Git over SSH | Not verified. The egress filter works on HTTP and TLS. It can block SSH to a forge. |
+| Agent sign-in | Not verified. The Claude domains come from the documentation of Claude Code. The sign-in token is in the volume of the agent: see [Secrets reference](sandbox/secrets.md#sign-in-of-an-agent-cli). |
+| Linux state directory | `XDG_RUNTIME_DIR` is often a `tmpfs` that the system clears at logout. See [Daemon reference](daemon/reference.md#state-directory). |
+| Versions of the agent CLIs and of the base image | Not pinned. See [Sandbox reference](sandbox/reference.md#image). |
+| Secret placeholders | A placeholder works in HTTP headers only. A use that is not HTTP, for example `git` over SSH or a signature, cannot work with a placeholder. |
+| TLS interception | On port 443 only. The behavior of a domain rule with another TLS port is not known. |
+| Rules that are not domain names | The behavior of wildcard, CIDR, private address, UDP and SSH rules is not known. |
+| A domain that resolves to a private address | The behavior is not known. `plan` cannot mark it. |
+| A `sendTo` host that is a local HTTPS endpoint | Not possible. msb needs port 443 and the CLI has no option for an upstream CA. |
+| Change of the egress allow list | msb applies the list only when it creates the sandbox. `la-boiste start` creates a new sandbox, with no image build (see [Change of the configuration](cli/commands.md#change-of-the-configuration)). Verified by unit tests only, not on a MicroVM. |
+| Snapshots | La boiste has no snapshot command. |
+| A client that pins a certificate | The TLS interception of msb can break it. |
+| Two sandboxes on one `disk` volume | Not supported. This can corrupt the volume. |
 
 ## What la boiste does not do
 

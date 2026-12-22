@@ -140,7 +140,7 @@ The OAuth secrets of an MCP server live in the MCP Toolset MicroVM. This is a te
 
 ## Unknown
 
-This table gives only the secret items. The global items are in [Platforms](../platforms.md#known-limits).
+This table gives only the secret items. The global items are in [Known limits](../security-model.md#known-limits).
 
 | Item | State |
 |---|---|

@@ -76,4 +76,3 @@ To make an image more repeatable, fix the versions of the tools in `mise.tools`.
 
 - [About the design of the CLI](cli/design.md)
 - [CLI and the Host](cli/host-integration.md)
-- [Platforms](platforms.md)

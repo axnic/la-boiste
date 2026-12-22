@@ -84,4 +84,4 @@ While no Daemon runs, a connection from the sandbox stays blocked. Nothing leaks
 - The Daemon reads `env` values when it starts. A Daemon that an SSH connection starts after a Host reboot does not have the environment variables of the user. A registry is then skipped. Use a `command` or `file` source for a durable value. See [Value sources](../cli/host-integration.md#value-sources).
 - The aggregator parses the output of untrusted MCP servers in the Daemon, next to the registry credentials. See [About the security model](../security-model.md#the-mcp-aggregator).
 - A process of the same Host user can reach the host sockets of the Daemon. The state directory has mode 0700, so other Host users cannot.
-- The other limits are in [Platforms](../platforms.md#known-limits).
+- The other limits are in [Known limits](../security-model.md#known-limits).
