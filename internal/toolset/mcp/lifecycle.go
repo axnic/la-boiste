@@ -108,7 +108,6 @@ func (b *bsess) markDead() {
 
 // start opens the process (stdio) or the MCP session (HTTP) and connects.
 func (b *bsess) start() (*mcp.ClientSession, error) {
-	a := b.a
 	client := b.newClient()
 	b.mu.Lock()
 	b.client = client
@@ -117,67 +116,91 @@ func (b *bsess) start() (*mcp.ClientSession, error) {
 	var (
 		tr   mcp.Transport
 		dead chan struct{}
+		err  error
 	)
 
 	if b.spec.Endpoint == "" {
-		pr, pw := io.Pipe()
-
-		p, sink, err := b.spec.Runner.Start(a.ctx, true, pw)
-		if err != nil {
-			return nil, err
-		}
-
-		b.mu.Lock()
-		b.pr = p
-		b.mu.Unlock()
-
-		tr = &mcp.IOTransport{Reader: pr, Writer: sink}
+		tr, err = b.stdioTransport()
 	} else {
-		hp := a.procs[b.spec.Name]
+		tr, dead, err = b.httpTransport()
+	}
 
-		for {
-			var ok bool
-			if dead, ok = hp.current(); ok {
-				break
-			}
-
-			if b.isStopped() || a.ctx.Err() != nil {
-				return nil, errors.New("stopped")
-			}
-
-			time.Sleep(100 * time.Millisecond)
-		}
-
-		tr = &mcp.StreamableClientTransport{Endpoint: b.spec.Endpoint, HTTPClient: &http.Client{}}
+	if err != nil {
+		return nil, err
 	}
 
 	b.log.Info("backend session open", "caps", b.capsLabel(), "protocol", BackendProtocol)
 
-	ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
+	ctx, cancel := context.WithTimeout(b.a.ctx, 30*time.Second)
 	defer cancel()
 
 	cs, err := client.Connect(ctx, tr, &mcp.ClientSessionOptions{ProtocolVersion: BackendProtocol})
 	if err != nil {
-		b.mu.Lock()
-		p := b.pr
-		b.mu.Unlock()
-
-		if p != nil {
-			p.Kill()
-		}
+		b.killProcess()
 
 		return nil, err
 	}
 
 	if dead != nil {
-		go func() {
-			select {
-			case <-dead:
-				_ = cs.Close() // the process is dead: the session ends anyway
-			case <-a.ctx.Done():
-			}
-		}()
+		go b.closeWhenDead(cs, dead)
 	}
 
 	return cs, nil
+}
+
+// stdioTransport starts the process of a stdio server and returns a transport
+// on its stdin and stdout.
+func (b *bsess) stdioTransport() (mcp.Transport, error) {
+	pr, pw := io.Pipe()
+
+	p, sink, err := b.spec.Runner.Start(b.a.ctx, true, pw)
+	if err != nil {
+		return nil, err
+	}
+
+	b.mu.Lock()
+	b.pr = p
+	b.mu.Unlock()
+
+	return &mcp.IOTransport{Reader: pr, Writer: sink}, nil
+}
+
+// httpTransport waits until the process of an HTTP server runs, and returns
+// a transport to its endpoint. The returned channel closes when that process
+// dies.
+func (b *bsess) httpTransport() (mcp.Transport, chan struct{}, error) {
+	hp := b.a.procs[b.spec.Name]
+
+	for {
+		if dead, ok := hp.current(); ok {
+			return &mcp.StreamableClientTransport{Endpoint: b.spec.Endpoint, HTTPClient: &http.Client{}}, dead, nil
+		}
+
+		if b.isStopped() || b.a.ctx.Err() != nil {
+			return nil, nil, errors.New("stopped")
+		}
+
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// killProcess kills the stdio process of the session, if any.
+func (b *bsess) killProcess() {
+	b.mu.Lock()
+	p := b.pr
+	b.mu.Unlock()
+
+	if p != nil {
+		p.Kill()
+	}
+}
+
+// closeWhenDead closes cs when the HTTP process dies, or returns when the
+// aggregator stops.
+func (b *bsess) closeWhenDead(cs *mcp.ClientSession, dead chan struct{}) {
+	select {
+	case <-dead:
+		_ = cs.Close() // the process is dead: the session ends anyway
+	case <-b.a.ctx.Done():
+	}
 }
