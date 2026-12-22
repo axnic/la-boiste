@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -39,16 +40,7 @@ func envFor(file, name string, load byName) (*environment.Environment, error) {
 		return environment.ByName(name)
 	}
 
-	if file == "" {
-		f, err := discover()
-		if err != nil {
-			return nil, err
-		}
-
-		file = f
-	}
-
-	abs, err := filepath.Abs(file)
+	_, abs, err := configFile(file)
 	if err != nil {
 		return nil, err
 	}
@@ -56,8 +48,26 @@ func envFor(file, name string, load byName) (*environment.Environment, error) {
 	return environment.Load(abs)
 }
 
-// discover finds the configuration of the current folder: Boistefile, then
-// Boistefile.cue. --config chooses any other file.
+// configFile is the configuration file of a command without a name: file
+// (--config), or the one of the current folder, Boistefile then
+// Boistefile.cue. It returns the file as given and its absolute path.
+func configFile(file string) (given, abs string, err error) {
+	if file == "" {
+		file, err = discover()
+		if err != nil {
+			return "", "", err
+		}
+	}
+
+	abs, err = filepath.Abs(file)
+	if err != nil {
+		return "", "", fmt.Errorf("find %s: %w", file, err)
+	}
+
+	return file, abs, nil
+}
+
+// discover finds the configuration of the current folder.
 func discover() (string, error) {
 	for _, n := range []string{"Boistefile", "Boistefile.cue"} {
 		if _, err := os.Stat(n); err == nil {
