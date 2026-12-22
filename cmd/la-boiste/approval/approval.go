@@ -68,8 +68,8 @@ func Pending(d state.Dir, cmds []string) ([]string, error) {
 // It is the first 8 bytes (16 hex digits) of a hash of the thing, so the same
 // thing always has the same ID, and a changed thing has a new one. The user
 // validates it with start --allow-<id>.
-func ID(kind string, parts ...string) string {
-	h := sha256.Sum256([]byte(kind + "\x00" + strings.Join(parts, "\x00")))
+func ID(kind Kind, parts ...string) string {
+	h := sha256.Sum256([]byte(string(kind) + "\x00" + strings.Join(parts, "\x00")))
 	return hex.EncodeToString(h[:8])
 }
 

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/environment"
 )
 
@@ -63,7 +64,10 @@ func TestTakeAllows(t *testing.T) {
 // The message shows the changes, one ID per thing and the command to run; for an
 // agent it says to ask the user.
 func TestNeedsUserRender(t *testing.T) {
-	n := &needsUser{"network\n  + sandbox a.com:443\n", []item{{"command", "fnox get X", "aaaaaaaaaaaaaaaa"}, {"build", "sandbox (not built yet)", "bbbbbbbbbbbbbbbb"}}, "start", true, false}
+	n := &needsUserError{"network\n  + sandbox a.com:443\n", []approval.Item{
+		{Kind: approval.KindCommand, What: "fnox get X", ID: "aaaaaaaaaaaaaaaa"},
+		{Kind: approval.KindBuild, What: "sandbox (not built yet)", ID: "bbbbbbbbbbbbbbbb"},
+	}, "start", true, false}
 	for _, agent := range []bool{false, true} {
 		s := n.render(agent)
 		for _, want := range []string{"+ sandbox a.com:443", "aaaaaaaaaaaaaaaa  command", "la-boiste start --allow-aaaaaaaaaaaaaaaa --allow-bbbbbbbbbbbbbbbb"} {

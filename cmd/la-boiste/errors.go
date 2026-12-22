@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
 )
@@ -18,19 +19,16 @@ func (silentError) Error() string { return "" }
 // report prints the error and gives the exit code: 3 when the user must
 // validate, 2 for a usage error, 1 for the others.
 func report(u *render.Terminal, err error) int {
-	var nu *needsUser
-	if errors.As(err, &nu) {
-		fmt.Fprint(u.Err, nu.render(isAgent()))
+	if needsUser, ok := errors.AsType[*needsUserError](err); ok {
+		_, _ = fmt.Fprint(u.Err, needsUser.render(isAgent())) // the exit code tells it too
 		return 3
 	}
-	var se silentError
-	if errors.As(err, &se) {
-		return se.code
+	if silentErr, ok := errors.AsType[silentError](err); ok {
+		return silentErr.code
 	}
-	fmt.Fprint(u.Err, render.FormatError(u.ErrPen, err))
-	var ce *render.Error
-	if errors.As(err, &ce) {
-		return ce.Code
+	_, _ = fmt.Fprint(u.Err, render.FormatError(u.ErrPen, err)) // the exit code tells it too
+	if cliErr, ok := errors.AsType[*render.Error](err); ok {
+		return cliErr.Code
 	}
 	return 1
 }
@@ -45,21 +43,24 @@ func isAgent() bool {
 	return false
 }
 
-// needsUser is the error of a command that needs a validation and has no
+// needsUserError is the error of a command that needs a validation and has no
 // terminal: it exits with code 3. It shows the changes and the IDs to give.
-type needsUser struct {
-	diff     string
-	items    []item
-	cmd      string
-	deferred bool // the builds are not listed yet: see validate
+type needsUserError struct {
+	diff     string // the plan, as start shows it
+	items    []approval.Item
+	cmd      string // start, build or rebuild: the command to run again
+	deferred bool   // the builds are not listed yet: see approval.PendingError
 	color    render.Pen
 }
 
-func (n *needsUser) Error() string {
+func (n *needsUserError) Error() string {
 	return fmt.Sprintf("%d thing(s) need the validation of the user", len(n.items))
 }
 
-func (n *needsUser) render(agent bool) string {
+// render is the message: the changes, one line per item with its ID, and the
+// command line that validates them all. agent: the reader is an AI agent, told
+// to ask the user.
+func (n *needsUserError) render(agent bool) string {
 	paint := n.color.S
 	var b strings.Builder
 	title := "Validation needed (no terminal): the user must validate these changes."
@@ -70,8 +71,8 @@ func (n *needsUser) render(agent bool) string {
 	fmt.Fprintln(&b, paint("2", "Give each id to "+n.cmd+" with --allow-<id>:"))
 	var flags []string
 	for _, it := range n.items {
-		fmt.Fprintf(&b, "  %s  %s %s\n", paint("36", it.id), paint("2", fmt.Sprintf("%-7s", it.kind)), it.what)
-		flags = append(flags, "--allow-"+it.id)
+		fmt.Fprintf(&b, "  %s  %s %s\n", paint("36", it.ID), paint("2", fmt.Sprintf("%-7s", it.Kind)), it.What)
+		flags = append(flags, "--allow-"+it.ID)
 	}
 	fmt.Fprintf(&b, "%s %s\n", paint("1", "la-boiste "+n.cmd), strings.Join(flags, " "))
 	if n.deferred {

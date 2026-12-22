@@ -56,8 +56,7 @@ func startCmd(ctx context.Context, env *environment.Environment, u *render.Termi
 	if err := env.CheckOwner(); err != nil {
 		return err
 	}
-	v := validation{env: env, u: u, cmd: "start", withChanges: true}
-	if err := v.validate(func() []environment.Build { return env.PendingBuilds(false) }); err != nil {
+	if err := validate(env, u, "start", true, func() []environment.Build { return env.PendingBuilds(false) }); err != nil {
 		return err
 	}
 	return env.Start(ctx, feedback{u})
@@ -67,8 +66,7 @@ func rebuildCmd(ctx context.Context, env *environment.Environment, u *render.Ter
 	if err := env.CheckOwner(); err != nil {
 		return err
 	}
-	v := validation{env: env, u: u, cmd: "rebuild", withChanges: true}
-	if err := v.validate(env.RebuildTargets); err != nil {
+	if err := validate(env, u, "rebuild", true, env.RebuildTargets); err != nil {
 		return err
 	}
 	return env.Rebuild(ctx, feedback{u})
@@ -79,8 +77,7 @@ func buildCmd(ctx context.Context, env *environment.Environment, u *render.Termi
 	if err := env.CheckOwner(); err != nil {
 		return err
 	}
-	v := validation{env: env, u: u, cmd: "build"}
-	if err := v.validate(func() []environment.Build { return env.PendingBuilds(all) }); err != nil {
+	if err := validate(env, u, "build", false, func() []environment.Build { return env.PendingBuilds(all) }); err != nil {
 		return err
 	}
 	result, err := env.Build(ctx, feedback{u}, all)
