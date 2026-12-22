@@ -101,7 +101,7 @@ The private SSH keys are never in the sandbox. The sandbox has no file of allowe
 
 A session through `su - agent` has no `SSH_AUTH_SOCK`.
 
-`msb ssh` starts `/bin/sh` and sets no `SHELL`. The image sets `SHELL` and hands an interactive session over to the login shell of `agent`. A command that you pass, `la-boiste ssh -- <cmd>`, runs as `sh -c`: it has no `SSH_AUTH_SOCK`, no alias, and a `PATH` with no mise shims. Use `la-boiste ssh -- zsh -lic '<cmd>'` to get them.
+`msb ssh` starts `/bin/sh` and sets no `SHELL`. The image sets `SHELL` and hands an interactive session over to the login shell of `agent`. A command that you pass, `la-boiste ssh -- <cmd>`, runs as `sh -c`: it has no `SSH_AUTH_SOCK`, no alias, and a `PATH` with no mise shims. Use `la-boiste ssh -- zsh -lic '<command line>'` to get them (see [ssh](../cli/commands.md#ssh)).
 
 ### Per-instance files
 

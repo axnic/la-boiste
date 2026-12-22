@@ -18,12 +18,12 @@ start() {
 
 start || { echo "FAIL start"; exit 1; }
 
-$L ssh -- 'id -un' | grep -qx agent; ok $? "the shell is the agent user, not root"
-$L ssh -- "podman info 2>/dev/null" | grep -q 'rootless: true'; ok $? "podman info: rootless: true"
-$L ssh -- 'podman pull docker.io/library/alpine >/dev/null 2>&1 && podman run --rm alpine echo hello-from-podman' | grep -qx hello-from-podman; ok $? "pull through the proxy, run rootless"
-$L ssh -- 'podman pull quay.io/libpod/alpine:latest >/dev/null 2>&1'; ok $? "pull from another public registry (the proxy is open)"
+$L ssh -- sh -c 'id -un' | grep -qx agent; ok $? "the shell is the agent user, not root"
+$L ssh -- sh -c "podman info 2>/dev/null" | grep -q 'rootless: true'; ok $? "podman info: rootless: true"
+$L ssh -- sh -c 'podman pull docker.io/library/alpine >/dev/null 2>&1 && podman run --rm alpine echo hello-from-podman' | grep -qx hello-from-podman; ok $? "pull through the proxy, run rootless"
+$L ssh -- sh -c 'podman pull quay.io/libpod/alpine:latest >/dev/null 2>&1'; ok $? "pull from another public registry (the proxy is open)"
 # a push to a registry that is not declared must fail, and nothing is written
-$L ssh -- 'podman tag alpine docker.io/nobody/nothing:1 && podman push docker.io/nobody/nothing:1' >/dev/null 2>&1; [ $? != 0 ]; ok $? "push to an undeclared registry refused"
+$L ssh -- sh -c 'podman tag alpine docker.io/nobody/nothing:1 && podman push docker.io/nobody/nothing:1' >/dev/null 2>&1; [ $? != 0 ]; ok $? "push to an undeclared registry refused"
 # plain HTTP to a registry does not go through the proxy
-$L ssh -- 'podman pull 127.0.0.1:5000/x' 2>&1 | grep -q 'HTTP response to HTTPS client'; ok $? "no plain-HTTP registry"
+$L ssh -- sh -c 'podman pull 127.0.0.1:5000/x' 2>&1 | grep -q 'HTTP response to HTTPS client'; ok $? "no plain-HTTP registry"
 exit $fail

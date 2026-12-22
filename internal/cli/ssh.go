@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strings"
 	"syscall"
 
 	"github.com/spf13/cobra"
@@ -11,6 +12,7 @@ import (
 	"la-boiste/internal/environment"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
+	"la-boiste/internal/sh"
 )
 
 // logs, ssh and connect replace the CLI with another program: tail, ssh, or
@@ -39,7 +41,9 @@ func newSSHCmd(a *app) *cobra.Command {
 		Use:     "ssh [NAME] [-- CMD]",
 		GroupID: "use",
 		Short:   "Open a shell, or run one command, in the sandbox",
-		Example: "  la-boiste ssh\n  la-boiste ssh quickstart -- uname -a",
+		Long: "Open a shell, or run one command, in the sandbox. Each argument after -- reaches\n" +
+			"the command as one word. Run a command line with: la-boiste ssh -- sh -c '<command line>'.",
+		Example: "  la-boiste ssh\n  la-boiste ssh quickstart -- uname -a\n  la-boiste ssh quickstart -- zsh -lic 'git log -1'",
 		RunE: func(_ *cobra.Command, args []string) error {
 			env, rest, err := a.environment(args, fromFrozen)
 			if err != nil {
@@ -71,12 +75,17 @@ func newConnectCmd(a *app) *cobra.Command {
 }
 
 // passThrough makes cmd give its arguments to another program (tail, ssh): it
-// parses no flag, but -h and --help still show its help.
+// parses no flag, but -h and --help before "--" still show its help.
 func passThrough(cmd *cobra.Command) *cobra.Command {
 	cmd.Args, cmd.DisableFlagParsing = cobra.ArbitraryArgs, true
 	body := cmd.RunE
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		if slices.Contains(args, "-h") || slices.Contains(args, "--help") {
+		own := args
+		if i := slices.Index(args, "--"); i >= 0 {
+			own = args[:i]
+		}
+
+		if slices.Contains(own, "-h") || slices.Contains(own, "--help") {
 			return cmd.Help()
 		}
 
@@ -92,9 +101,28 @@ func runSSH(env *environment.Environment, args []string) error {
 		return err
 	}
 
-	argv := append([]string{"ssh", "-F", env.Dir.Path(state.SSHConfig), env.Spec.Name}, args...)
+	return syscall.Exec(ssh, sshArgv(env.Dir.Path(state.SSHConfig), env.Spec.Name, args), os.Environ())
+}
 
-	return syscall.Exec(ssh, argv, os.Environ())
+// sshArgv is the command line of ssh for the host name of the SSH
+// configuration file config. The arguments before "--" go to ssh as they are.
+// ssh joins the words of a remote command with spaces, and the sandbox runs
+// the result with sh -c: so each argument after "--" is quoted for sh, and
+// reaches the remote command as one word. Nothing after "--" opens a shell.
+func sshArgv(config, name string, args []string) []string {
+	argv := []string{"ssh", "-F", config, name}
+
+	i := slices.Index(args, "--")
+	if i < 0 || i == len(args)-1 {
+		return append(argv, args...)
+	}
+
+	words := make([]string, 0, len(args)-i-1)
+	for _, a := range args[i+1:] {
+		words = append(words, sh.Quote(a))
+	}
+
+	return append(append(argv, args[:i+1]...), strings.Join(words, " "))
 }
 
 func runLogs(env *environment.Environment, args []string) error {

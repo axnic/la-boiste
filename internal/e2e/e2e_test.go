@@ -154,16 +154,19 @@ func TestCLI(t *testing.T) {
 		{"start", func(*testing.T) { c.approve("start") }},
 		{"status", func(t *testing.T) { want(t, c.mustRun("status", "--format", "json"), `"running": true`) }},
 		{"list", func(t *testing.T) { want(t, c.mustRun("list"), envName) }},
-		{"ssh", func(*testing.T) { c.mustRun("ssh", "--", "touch /rootmark; echo kept > /work/m") }},
+		{"ssh", func(*testing.T) { c.mustRun("ssh", "--", "sh", "-c", "touch /rootmark; echo kept > /work/m") }},
+		{"ssh keeps each argument as one word", func(t *testing.T) {
+			want(t, c.mustRun("ssh", "--", "printf", "%s|", "a b", "it's", "$HOME"), "a b|it's|$HOME|")
+		}},
 		{"ssh exit code", func(t *testing.T) {
-			if _, code := c.run("ssh", "--", "exit 7"); code != 7 {
+			if _, code := c.run("ssh", "--", "sh", "-c", "exit 7"); code != 7 {
 				t.Fatalf("exit %d, want 7", code)
 			}
 		}},
 		{"volume list", func(t *testing.T) { want(t, c.mustRun("volume", "list"), "work") }},
 		{"rebuild has nothing to validate", func(*testing.T) { c.mustRun("rebuild") }},
 		{"rebuild keeps the volume, renews the root", func(t *testing.T) {
-			want(t, c.mustRun("ssh", "--", "test ! -e /rootmark && cat /work/m"), "kept")
+			want(t, c.mustRun("ssh", "--", "sh", "-c", "test ! -e /rootmark && cat /work/m"), "kept")
 		}},
 		{"start refuses a volume of another kind", func(t *testing.T) {
 			disk := strings.Replace(cue, `volumes: work: kind: "dir"`, `volumes: work: {kind: "disk", size: "512M"}`, 1)

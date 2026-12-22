@@ -202,7 +202,7 @@ func TestExitCodes(t *testing.T) {
 		})
 	}
 	// --help writes on the standard output, for every command.
-	for _, args := range [][]string{{"--help"}, {"help"}, {"plan", "-h"}, {"volume", "rm", "--help"}, {"ssh", "x", "--", "--help"}, {"logs", "-h"}} {
+	for _, args := range [][]string{{"--help"}, {"help"}, {"plan", "-h"}, {"volume", "rm", "--help"}, {"ssh", "x", "--help"}, {"logs", "-h"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			if code, out, errOut := runIn(t, args...); code != 0 || !strings.Contains(out, "Usage:") || errOut != "" {
 				t.Errorf("exit code %d, stdout %q, stderr %q", code, out, errOut)

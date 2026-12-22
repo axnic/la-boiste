@@ -466,7 +466,11 @@ demo        Never started  -
 
 Opens an SSH session in the sandbox. The command uses the SSH configuration of the state directory. It is the same path that the ADE uses.
 
-`la-boiste ssh <name>` works from any folder. `ssh -- <cmd>` runs one command in the sandbox. It returns the exit code of the remote command, because `ssh` replaces the CLI process. The command runs as `sh -c` with a non-login shell: there is no `SSH_AUTH_SOCK`, no alias and no `PATH` entry of the mise shims. To get them, run `la-boiste ssh -- zsh -lic '<cmd>'`.
+`la-boiste ssh <name>` works from any folder. With nothing after `--`, `ssh` opens a shell. The arguments before `--` go to `ssh`, for example `la-boiste ssh <name> -L 8080:localhost:8080`.
+
+`ssh -- <cmd> [<arg>...]` runs one command in the sandbox. Each argument after `--` reaches the remote command as one word: the CLI quotes each argument for the shell that runs the command in the sandbox. Thus `la-boiste ssh -- printf '%s\n' 'a b'` prints `a b` on one line. To run a command line (with `;`, `&&`, a pipe, a redirection or a variable of the sandbox), give it to a shell as one argument: `la-boiste ssh -- sh -c '<command line>'`.
+
+`ssh -- <cmd>` returns the exit code of the remote command, because `ssh` replaces the CLI process. The command runs as `sh -c` with a non-login shell: there is no `SSH_AUTH_SOCK`, no alias and no `PATH` entry of the mise shims. To get them, run the command line in a login shell of the `shell` of the image: `la-boiste ssh -- zsh -lic '<command line>'` (or `bash -lic`, `fish -lic`).
 
 ### build
 

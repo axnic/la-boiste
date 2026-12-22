@@ -159,7 +159,12 @@ The sign-in of Claude Code in a sandbox is not verified. See [How to sign in to 
 ## A command with `la-boiste ssh -- <cmd>` does not find a tool or `SSH_AUTH_SOCK`
 
 - Cause: `ssh -- <cmd>` runs `sh -c`, with no login shell. There is no `SSH_AUTH_SOCK`, no alias, and the `PATH` has no mise shims.
-- Action: run `la-boiste ssh -- zsh -lic '<cmd>'`.
+- Action: run `la-boiste ssh -- zsh -lic '<command line>'`. Use the `shell` of the image in place of `zsh`.
+
+## `la-boiste ssh -- '<command line>'` fails with `not found`
+
+- Cause: each argument after `--` reaches the sandbox as one word. A command line in one argument is the name of one command. See [ssh](commands.md#ssh).
+- Action: give the command line to a shell: `la-boiste ssh -- sh -c '<command line>'`.
 
 ## A signed commit fails
 

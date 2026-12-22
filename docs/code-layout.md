@@ -24,6 +24,7 @@ Each package has one role. The column "Must not" gives what the package never do
 | `internal/runtime/daemon` | The process that keeps the MicroVM of one environment running: holds the lock, starts the services, runs the stop sequence. | Own the MicroVM itself, or import a service. | `environment` |
 | `internal/runtime/sandbox` | The MicroVM of an environment (create, take back, stop, remove, status) and the `Guest` that the services use. | Keep the MicroVM alive, or handle a signal. | `environment`, `daemon`, `image`, `mcp`, `registry`, `sshagent` |
 | `internal/runtime/msb` | The only door to the microsandbox SDK. Maps the SDK to plain types. | Know the configuration of la boiste. | `cli`, `environment`, `image`, `sandbox`, `mcp` |
+| `internal/sh` | Quotes a value as one word for the POSIX shell. | Run a command. | `cli`, `image`, `sandbox` |
 | `internal/runtime/guestproto` | The names of the commands of `lbguest`, shared by the Host and the guest. | Hold logic. | `sandbox`, `cmd/lbguest` |
 | `internal/runtime/state` | The state directory of one environment and the lock of its Daemon. | Read the configuration. | `cli`, `approval`, `daemon`, `environment`, `image`, `sandbox`, `sshagent`, `mcp`, `registry` |
 | `internal/runtime/sshagent` | The SSH agent that shows only the declared keys, and its Daemon service. | Allow `Add`, `Remove`, `Lock` or `Unlock`. | `environment` |
@@ -37,14 +38,14 @@ Each package has one role. The column "Must not" gives what the package never do
 The list below comes from `go list -f '{{.ImportPath}}: {{join .Imports " "}}' ./...`. It covers non-test imports.
 
 - `cmd/la-boiste` imports only `cli`. It is the top of the tree: no package imports it.
-- `cli` imports `approval`, `environment`, `diagnostic`, `render`, `config`, `msb` and `state`. Only `cmd/la-boiste` imports it.
+- `cli` imports `approval`, `environment`, `diagnostic`, `render`, `config`, `msb`, `state` and `sh`. Only `cmd/la-boiste` imports it.
 - `environment` imports `config`, `lockfile`, `image`, `plan`, `daemon`, `msb`, `sandbox`, `sshagent`, `state`, `mcp` and `registry`. It does not import `diagnostic` or `render`: the CLI calls them.
 - `diagnostic` and `plan` import only `config` and `lockfile`.
 - `render` imports `config`, `diagnostic`, `environment` and `plan`. Only `cli` and `approval` import `render`.
 - `render` is the only package that formats output for the terminal. `cli` also tests if stdin is a terminal, to decide whether to ask the user.
 - `internal/runtime/msb` is the only package that imports the microsandbox SDK. It imports no package of la boiste.
 - The services (`mcp`, `registry`, `sshagent`, and the `Provisioner` of `sandbox`) do not import `internal/runtime/daemon`. They meet the Daemon through the `daemon.Service` interface. Only `environment` imports `daemon`.
-- `lockfile`, `state`, `guestproto`, `msb` and `proxy` import no other package of la boiste.
+- `lockfile`, `state`, `guestproto`, `msb`, `proxy` and `sh` import no other package of la boiste.
 
 If you add an import that breaks one of these rules, you change the design. Discuss it first.
 

@@ -39,7 +39,7 @@ ssh-add -L   # shows only the declared key
 
 After a change of the configuration, run `la-boiste start`: it rebuilds an image whose inputs changed, and it recreates a stale sandbox. A new commit in the dotfiles repository is not seen: run `la-boiste rebuild`.
 
-`la-boiste ssh -- <cmd>` runs `sh -c`: no `SSH_AUTH_SOCK`, no alias and no mise shims in `PATH`. Use `la-boiste ssh -- zsh -lic '<cmd>'` for them.
+`la-boiste ssh -- <cmd>` runs `sh -c`: no `SSH_AUTH_SOCK`, no alias and no mise shims in `PATH`. Use `la-boiste ssh -- zsh -lic '<command line>'` for them.
 
 ## Host keys
 

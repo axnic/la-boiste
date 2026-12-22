@@ -14,17 +14,17 @@ The login shell of the agent is `fish`, with an alias and a `mise` tool.
 la-boiste check
 la-boiste start
 la-boiste ssh                       # an interactive fish, as a login shell
-la-boiste ssh -- "fish -ic 'echo \$SHELL; greet; jq --version'"
-la-boiste ssh -- 'echo $SHELL; echo $0'
+la-boiste ssh -- fish -ic 'echo $SHELL; greet; jq --version'
+la-boiste ssh -- sh -c 'echo $SHELL; echo $0; greet'
 ```
 
 Stop with `la-boiste stop`, then `la-boiste remove`.
 
 ## What to check
 
-- `la-boiste ssh -- "fish -ic '...'"` prints `/bin/fish`, then `hello-from-alias` (the alias `greet`), then `jq-1.8.2` (the tool `jq`, from `mise`).
+- `la-boiste ssh -- fish -ic '...'` prints `/bin/fish`, then `hello-from-alias` (the alias `greet`), then `jq-1.8.2` (the tool `jq`, from `mise`).
 - `la-boiste ssh` opens fish as a login shell: `status is-login` is true, and `greet` works.
-- `la-boiste ssh -- cmd` runs `cmd` with `sh -c`, not with the login shell. `echo $0` prints `/bin/sh`, and `greet` fails with `greet: not found`, because an alias exists only in an interactive shell. Call the shell yourself: `fish -ic 'greet'`. Quote the whole command in one argument, or `sh` splits it.
+- `la-boiste ssh -- cmd` runs `cmd` with `sh -c`, not with the login shell. In the second command, `echo $0` prints `sh`, and `greet` fails with `greet: not found`, because an alias exists only in an interactive shell. Call the shell yourself: `fish -ic 'greet'`. Each argument after `--` reaches the sandbox as one word, so the command line of `fish -ic` or `sh -c` is one argument.
 - `$SHELL` is `/bin/fish` even in `sh -c`. It is the login shell of the user, not the shell that runs.
 - Tools of `mise` are also on the `PATH` through the shims. `jq` works in `sh -c` too.
 

@@ -50,7 +50,7 @@ Run `la-boiste start`. The identity, the signing key, the package and the host k
 2. Run `ssh-add -L`. The output shows only the declared key.
 3. Make a commit in a repository. Git signs it with the declared key.
 
-The SSH agent socket is in the SSH session. `la-boiste ssh -- <cmd>` runs `sh -c` and has no `SSH_AUTH_SOCK`: use `la-boiste ssh -- zsh -lic '<cmd>'`. A shell that does not come from an SSH session, for example `su - agent`, has no agent socket. Git then cannot sign.
+The SSH agent socket is in the SSH session. `la-boiste ssh -- <cmd>` runs `sh -c` and has no `SSH_AUTH_SOCK`: use `la-boiste ssh -- zsh -lic '<command line>'`, for example `la-boiste ssh -- zsh -lic 'ssh-add -L'`. A shell that does not come from an SSH session, for example `su - agent`, has no agent socket. Git then cannot sign.
 
 ## Push the commit
 
