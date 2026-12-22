@@ -39,6 +39,7 @@ The directory holds these files.
 | `daemon.lock` | The lock of the Daemon, and its process ID. |
 | `ready` | Written when the provisioning succeeds. Removed when the sandbox does not run, and when the Daemon stops. |
 | Host sockets, `*.sock` | One Unix socket for each service. Mode 0600. |
+| `daemon.sock` | The control socket. `status` asks the state of the services on it. Mode 0600. See [Control socket](#control-socket). |
 | Proxy state | The proxy token, the CA certificate and the CA key of the registry proxy. Mode 0600. The Daemon keeps them between restarts, so the sandbox keeps trusting the CA. |
 | `daemon.log` | The log of the Daemon. |
 | `ssh_config`, `login_key` | The SSH settings and the login key for the environment. Written by the CLI. |
@@ -113,6 +114,19 @@ See [Value sources](../cli/host-integration.md#value-sources) for the sources.
 | Extension | Not supported. |
 
 The filter connects to the Host SSH agent for each request. So it works after the Host agent restarts. Signing uses SSH keys only. GPG and X.509 signing are not supported. The Daemon log has one line for each list request, and one line with the fingerprint of the key for each sign request.
+
+### Control socket
+
+The Daemon opens the control socket `daemon.sock` in the state directory after the services start. It closes it when it exits. Only `la-boiste status` uses it.
+
+| Item | Value |
+|---|---|
+| Request | Open a connection. No request text. |
+| Answer | One JSON list, then the Daemon closes the connection. The list has one item for each service, in the order of start: `name`, `state`, `detail`, `error`, and `servers` for the MCP aggregator. |
+| Time bound | 2 seconds for the connection and the answer. After 2 seconds, `status` shows `no answer` for each service. `status` never waits longer. |
+| `state` of a service | `running`: its last provisioning succeeded. `starting`: it is not provisioned in the current MicroVM yet. `failed`: its last provisioning failed, and `error` tells why. When the MicroVM stops, each service goes back to `starting`. |
+| `detail` | Registry proxy: the address in the sandbox, and the number of registries skipped because their password has no value. SSH agent filter: the socket in the sandbox, or `SSH_AUTH_SOCK is not set in the daemon: signing fails`. MCP aggregator: its URL in the sandbox and the number of connected clients. |
+| `servers` | For each MCP server: `name`, `state` and `tools`. `state` is `up` (a session or the HTTP process of the server is up), `starting`, `dead` (the aggregator waits before it starts the server again), or `idle` (a `perClient` server with no client: it starts at the first client). `tools` is the number of tools of the server, or 0 when no client has listed them. |
 
 ### Limits of the channel
 

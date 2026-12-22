@@ -8,7 +8,8 @@
 // filter, MCP aggregator, provisioning) live in their own packages and meet
 // the daemon through the Service interface, which they satisfy without
 // importing this package. The CLI (internal/cli) starts Run in a detached
-// process and talks to it through the files of the state directory.
+// process and talks to it through the files of the state directory, and asks
+// the state of the services on its control socket (Ask).
 package daemon
 
 import (
@@ -60,6 +61,14 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 	}
 	defer closeServices(svcs)
 
+	h := newHealth(svcs)
+
+	ctl, err := serveControl(ctx, d, h)
+	if err != nil {
+		return err
+	}
+	defer closeControl(d, ctl)
+
 	restart := true // true until one provisioning succeeds
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGUSR1)
@@ -71,7 +80,7 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 	for {
 		g, err := sandbox.Ensure(ctx, d, spec, run, routes)
 		if err == nil {
-			err = provision(ctx, g, svcs, restart)
+			err = provision(ctx, g, svcs, restart, h)
 			restart = restart && err != nil
 		}
 
@@ -84,6 +93,10 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 		}
 
 		release(log, d, g, err)
+
+		if err == nil { // the MicroVM stopped by itself: provision again
+			h.reset()
+		}
 
 		select {
 		case s := <-sig:
@@ -173,10 +186,10 @@ func watch(ctx context.Context, name string, sig <-chan os.Signal) (os.Signal, b
 	return nil, false
 }
 
-// provision installs lbguest, then provisions each service in order. It stops
-// at the first error. restart is true until one provisioning succeeds (see
-// Service.Provision).
-func provision(ctx context.Context, g *sandbox.Guest, svcs []Service, restart bool) error {
+// provision installs lbguest, then provisions each service in order, and
+// records each outcome in h. It stops at the first error. restart is true until
+// one provisioning succeeds (see Service.Provision).
+func provision(ctx context.Context, g *sandbox.Guest, svcs []Service, restart bool, h *health) error {
 	if len(svcs) == 0 {
 		return nil
 	}
@@ -186,7 +199,10 @@ func provision(ctx context.Context, g *sandbox.Guest, svcs []Service, restart bo
 	}
 
 	for _, svc := range svcs {
-		if err := svc.Provision(ctx, g, restart); err != nil {
+		err := svc.Provision(ctx, g, restart)
+		h.set(svc, err)
+
+		if err != nil {
 			return fmt.Errorf("provision %s: %w", svc.Name(), err)
 		}
 	}

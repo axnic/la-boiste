@@ -125,3 +125,16 @@ func (b *bsess) shutdown() {
 
 	b.log.Info("backend session end")
 }
+
+// tools is the most tools that the session registered on one front.
+func (b *bsess) tools() int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	n := 0
+	for _, r := range b.regs {
+		n = max(n, len(r.tools))
+	}
+
+	return n
+}

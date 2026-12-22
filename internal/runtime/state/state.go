@@ -65,7 +65,32 @@ const (
 	lockFile    = "daemon.lock"
 	SSHConfig   = "ssh_config"
 	LoginKey    = "login_key"
+	Control     = "daemon.sock" // the daemon answers the state of its services here
 )
+
+// States of a Health.
+const (
+	ServiceRunning  = "running"  // the last provisioning of the service succeeded
+	ServiceStarting = "starting" // not provisioned in the current MicroVM yet
+	ServiceFailed   = "failed"   // its last provisioning failed: see Error
+)
+
+// Health is the state of one service of the daemon. The daemon writes a list
+// of them, as JSON, on each connection to Control.
+type Health struct {
+	Name    string         `json:"name"`
+	State   string         `json:"state"`            // ServiceRunning, ServiceStarting or ServiceFailed
+	Detail  string         `json:"detail,omitempty"` // what the service tells about itself, one line
+	Error   string         `json:"error,omitempty"`  // why the last provisioning failed
+	Servers []ServerHealth `json:"servers,omitempty"`
+}
+
+// ServerHealth is the state of one MCP server, as the aggregator sees it.
+type ServerHealth struct {
+	Name  string `json:"name"`
+	State string `json:"state"` // "up", "starting", "dead", or "idle": no session yet
+	Tools int    `json:"tools"` // the tools it gives, when up and listed
+}
 
 // held is never read and never unlocked: it keeps the lock file open while the
 // process lives. Without it, the GC could close the file and free the lock.

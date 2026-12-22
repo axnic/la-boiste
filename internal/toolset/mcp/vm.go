@@ -38,10 +38,10 @@ type vmServer struct {
 	sb *msb.Sandbox
 }
 
-// vmName is the name of the MicroVM of a server of an environment.
-func vmName(env, server string) string { return env + "-mcp-" + server }
+// VMName is the name of the MicroVM of a server of an environment.
+func VMName(env, server string) string { return env + "-mcp-" + server }
 
-func (v *vmServer) vmName() string { return vmName(v.env, v.name) }
+func (v *vmServer) vmName() string { return VMName(v.env, v.name) }
 
 // endpoint is the URL of the MCP endpoint of an HTTP server, seen from the Host.
 func (v *vmServer) endpoint() string {

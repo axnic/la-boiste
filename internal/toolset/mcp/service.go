@@ -91,7 +91,7 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 func (s *Service) newServer(ctx context.Context, n string, root []string) (*Server, error) {
 	cfg := s.spec.Toolset.MCP.Servers[n]
 	// A MicroVM left by a dead daemon may still run: start from a clean one.
-	remove(ctx, vmName(s.spec.Name, n))
+	remove(ctx, VMName(s.spec.Name, n))
 
 	v := &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, run: s.run, log: s.log}
 	if cfg.Port != 0 {
@@ -129,6 +129,18 @@ func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool)
 	return g.RelayTCP(ctx, "127.0.0.1:4483", VsockPort, restart)
 }
 
+// Report gives the URL of the aggregator in the sandbox, its clients, and the
+// state of each server.
+func (s *Service) Report() state.Health {
+	if s.agg == nil {
+		return state.Health{Detail: URL}
+	}
+
+	clients, servers := s.agg.Health()
+
+	return state.Health{Detail: fmt.Sprintf("%s, %d client(s)", URL, clients), Servers: servers}
+}
+
 // Close stops the aggregator and removes the MicroVMs of the servers. The
 // state of a server lives in its volumes.
 func (s *Service) Close() {
@@ -150,6 +162,6 @@ func (s *Service) Close() {
 // `la-boiste remove`. A volume stays.
 func RemoveServers(ctx context.Context, spec *config.Spec) {
 	for n := range spec.Toolset.MCP.Servers {
-		remove(ctx, vmName(spec.Name, n))
+		remove(ctx, VMName(spec.Name, n))
 	}
 }

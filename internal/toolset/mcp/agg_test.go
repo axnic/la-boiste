@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"la-boiste/internal/runtime/state"
 )
 
 // --- Fake backends: MCP servers in the test process, no VM.
@@ -448,4 +450,45 @@ func TestNewAggregatorRejectsUnderscore(t *testing.T) {
 	if _, err := NewAggregator(Options{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}, &Server{Name: "my-srv"}); err != nil {
 		t.Errorf("my-srv: %v", err)
 	}
+}
+
+// Health: a perClient server is idle until a client comes, a shared server is
+// up with its tools, and a dead server shows as dead.
+func TestHealth(t *testing.T) {
+	a, b := &fakeRunner{name: "a"}, &fakeRunner{name: "b"}
+	r := newRig(t, Options{},
+		&Server{Name: "a", Mode: PerClient, Runner: a},
+		&Server{Name: "b", Mode: Shared, Runner: b},
+	)
+
+	health := func() map[string]state.ServerHealth {
+		out := map[string]state.ServerHealth{}
+
+		_, servers := r.agg.Health()
+		for _, s := range servers {
+			out[s.Name] = s
+		}
+
+		return out
+	}
+
+	if h := health(); h["a"].State != "idle" || h["b"].State != "up" {
+		t.Fatalf("no client: %+v", h)
+	}
+
+	toolNames(t, r.client(t, nil))
+
+	if clients, _ := r.agg.Health(); clients != 1 {
+		t.Errorf("clients = %d, want 1", clients)
+	}
+
+	waitFor(t, "a up with its 3 tools", func() bool {
+		h := health()["a"]
+
+		return h.State == "up" && h.Tools == 3
+	})
+
+	r.agg.Hold("b")
+	b.killAll()
+	waitFor(t, "b dead", func() bool { return health()["b"].State == "dead" })
 }

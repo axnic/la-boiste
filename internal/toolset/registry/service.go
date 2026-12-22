@@ -27,6 +27,8 @@ type Service struct {
 	run  config.Runner
 	ln   net.Listener
 	px   *proxy.Proxy
+
+	skipped int // registries with no password, skipped at Start
 }
 
 // New returns the registry service of spec. run reads the passwords that come
@@ -44,6 +46,7 @@ func (s *Service) sock() string { return s.d.Path("registry.sock") }
 // available is skipped with a warning: the daemon still starts.
 func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	regs := registries(s.spec, s.run)
+	s.skipped = len(s.spec.Toolset.Registries) - len(regs)
 
 	ln, err := sandbox.ListenUnix(ctx, s.sock())
 	if err != nil {
@@ -104,6 +107,17 @@ func readPassword(r config.Registry, run config.Runner) (string, error) {
 // it first stops the relay of a previous daemon.
 func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool) error {
 	return g.RelayTCP(ctx, fmt.Sprintf("127.0.0.1:%d", port), port, restart)
+}
+
+// Report gives the address of the proxy in the sandbox, and the registries
+// skipped for want of a password.
+func (s *Service) Report() state.Health {
+	h := state.Health{Detail: fmt.Sprintf("127.0.0.1:%d", port)}
+	if s.skipped > 0 {
+		h.Detail += fmt.Sprintf(", %d registry(ies) skipped: no password", s.skipped)
+	}
+
+	return h
 }
 
 // CAPEM is the CA that the MicroVM must trust.

@@ -16,13 +16,17 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"la-boiste/internal/runtime/state"
 )
 
 // BackendProtocol is the protocol version of the backend sessions. The stateful
@@ -247,4 +251,51 @@ func (a *Aggregator) tooBig(v any) bool {
 	b, err := json.Marshal(v)
 
 	return err == nil && len(b) > a.opt.Limits.Result
+}
+
+// Health counts the client sessions and gives the state of each server: "up"
+// when one of its sessions (or its HTTP process) is up, else "starting", else
+// "dead"; "idle" when nothing runs for it yet (a perClient server with no
+// client). Tools is the most tools that one session listed.
+func (a *Aggregator) Health() (clients int, servers []state.ServerHealth) {
+	a.mu.Lock()
+	fronts := slices.Collect(maps.Keys(a.fronts))
+	shared, procs := maps.Clone(a.shared), maps.Clone(a.procs)
+	a.mu.Unlock()
+
+	for _, s := range a.servers {
+		var states []string
+		if p := procs[s.Name]; p != nil {
+			states = append(states, p.State())
+		}
+
+		bs := []*bsess{shared[s.Name]}
+
+		for _, f := range fronts {
+			f.mu.Lock()
+			bs = append(bs, f.bs[s.Name])
+			f.mu.Unlock()
+		}
+
+		h := state.ServerHealth{Name: s.Name, State: "idle"}
+
+		for _, b := range bs {
+			if b != nil {
+				states = append(states, b.State())
+				h.Tools = max(h.Tools, b.tools())
+			}
+		}
+
+		for _, st := range []string{"up", "starting", "dead"} {
+			if slices.Contains(states, st) {
+				h.State = st
+
+				break
+			}
+		}
+
+		servers = append(servers, h)
+	}
+
+	return len(fronts), servers
 }

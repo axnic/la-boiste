@@ -40,6 +40,8 @@ type Service struct {
 	d   state.Dir
 	key string
 	ln  net.Listener
+
+	noAgent bool // SSH_AUTH_SOCK was not set at Start
 }
 
 // NewService returns nil when no signing key is declared or readable (a warning says
@@ -72,7 +74,9 @@ func (s *Service) sock() string { return s.d.Path("ssh-agent.sock") }
 // daemon matters.
 func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	src := os.Getenv("SSH_AUTH_SOCK")
-	if src == "" {
+	s.noAgent = src == ""
+
+	if s.noAgent {
 		slog.Warn("SSH_AUTH_SOCK is not set in the daemon: signing will fail")
 	}
 
@@ -113,6 +117,16 @@ func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool)
 	return g.Sh(ctx, "chmod 711 /run/lb; i=0; while [ ! -S "+GuestSock+" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; "+
 		"[ -S "+GuestSock+" ] && { ! id agent >/dev/null 2>&1 || chown agent:agent "+GuestSock+"; } && "+
 		"echo 'export SSH_AUTH_SOCK="+GuestSock+"' > /etc/profile.d/lb-agent.sh")
+}
+
+// Report gives the socket of the filter in the sandbox, or tells that the
+// daemon has no Host agent.
+func (s *Service) Report() state.Health {
+	if s.noAgent {
+		return state.Health{Detail: "SSH_AUTH_SOCK is not set in the daemon: signing fails"}
+	}
+
+	return state.Health{Detail: GuestSock}
 }
 
 // Close stops the filter and removes its socket.
