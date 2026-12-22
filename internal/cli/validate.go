@@ -5,11 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
-	"regexp"
 	"strings"
-
-	"golang.org/x/term"
 
 	"la-boiste/internal/approval"
 	"la-boiste/internal/config"
@@ -24,49 +20,26 @@ import (
 // validates with start --allow-<id> (one flag per ID). There is no --yes and no
 // flag that validates everything: a script cannot start the sandbox with changes
 // that nobody validated. approval.Validation decides what to validate; this file
-// asks the user.
-
-var allowFlagRe = regexp.MustCompile(`^--?allow-([0-9a-f]{16})$`)
-
-// takeAllows removes the --allow-<id> flags from args and records their IDs in
-// allowed.
-func takeAllows(args []string, allowed approval.Allowed) []string {
-	var rest []string
-
-	for _, a := range args {
-		if m := allowFlagRe.FindStringSubmatch(a); m != nil {
-			allowed[m[1]] = true
-
-			continue
-		}
-
-		rest = append(rest, a)
-	}
-
-	return rest
-}
-
-// isTerminal reports a terminal on the standard input: a question can be asked.
-func isTerminal() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
+// asks the user. allow.go reads the --allow-<id> flags.
 
 // confirmed asks a question on w and reads the answer on in: only "y" or
 // "yes" is a yes.
 func confirmed(in *bufio.Reader, w io.Writer, prompt string) bool {
-	_, _ = fmt.Fprint(w, prompt) // a lost question gets no answer: a no
-	a, _ := in.ReadString('\n')  // no answer is a no
-	a = strings.ToLower(strings.TrimSpace(a))
+	_, _ = fmt.Fprint(w, prompt)     // a lost question gets no answer: a no
+	answer, _ := in.ReadString('\n') // no answer is a no
+	answer = strings.ToLower(strings.TrimSpace(answer))
 
-	return a == "y" || a == "yes"
+	return answer == "y" || answer == "yes"
 }
 
 // validate gets the validation of the user before cmd (start, build or
 // rebuild) changes env. withChanges: the changes of the plan are validated too.
 // builds gives the images to build. It returns the runner of the approved
 // commands (see approval.Validation.Run).
-func (b builder) validate(env *environment.Environment, u *render.Terminal, cmd string, withChanges bool, builds func(*environment.Environment) []environment.Build) (config.Runner, error) {
-	v := approval.Validation{Env: env, Allowed: b.allowed, WithChanges: withChanges}
-	if isTerminal() {
-		v.Ask = func(items []approval.Item) error { return b.ask(env, u, withChanges, items) }
+func (a *app) validate(env *environment.Environment, u *render.Terminal, cmd string, withChanges bool, builds func(*environment.Environment) []environment.Build) (config.Runner, error) {
+	v := approval.Validation{Env: env, Allowed: a.allowed, WithChanges: withChanges}
+	if a.isTerminal() {
+		v.Ask = func(items []approval.Item) error { return a.ask(env, u, withChanges, items) }
 	}
 
 	run, err := v.Run(builds)
@@ -79,7 +52,7 @@ func (b builder) validate(env *environment.Environment, u *render.Terminal, cmd 
 		}
 
 		return nil, &needsUserError{render.Validation{
-			Plan: env.Plan(lock), Options: planOptions(env, !withChanges),
+			Plan: env.Plan(lock), Options: planView(env, !withChanges),
 			Items: items, Command: cmd, Deferred: pending.Deferred,
 		}}
 	}
@@ -89,7 +62,7 @@ func (b builder) validate(env *environment.Environment, u *render.Terminal, cmd 
 
 // ask validates in the terminal: each command, then the changes and the builds
 // together. Anything but "y" cancels the run.
-func (b builder) ask(env *environment.Environment, u *render.Terminal, withChanges bool, items []approval.Item) error {
+func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges bool, items []approval.Item) error {
 	cancel := errors.New("cancelled: nothing was started")
 
 	var cmds, rest []approval.Item
@@ -106,7 +79,7 @@ func (b builder) ask(env *environment.Environment, u *render.Terminal, withChang
 		u.Info(fmt.Sprintf("%d command(s) run on the Host (sh -c): approve?", len(cmds)))
 
 		for i, c := range cmds {
-			if !confirmed(b.in, u.Out, fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.What)) {
+			if !confirmed(a.in, u.Out, fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.What)) {
 				return cancel
 			}
 		}
@@ -121,7 +94,7 @@ func (b builder) ask(env *environment.Environment, u *render.Terminal, withChang
 		return err
 	}
 
-	render.PlanText(u.Out, env.Plan(lock), u.Pen, planOptions(env, !withChanges))
+	render.PlanText(u.Out, env.Plan(lock), u.Pen, planView(env, !withChanges))
 
 	count := map[approval.Kind]int{}
 	for _, it := range rest {
@@ -139,16 +112,16 @@ func (b builder) ask(env *environment.Environment, u *render.Terminal, withChang
 		}
 	}
 
-	if !confirmed(b.in, u.Out, fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(counts, " and "))) {
+	if !confirmed(a.in, u.Out, fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(counts, " and "))) {
 		return cancel
 	}
 
 	return nil
 }
 
-// planOptions shows the changes of the plan since the last start, with the
+// planView shows the changes of the plan since the last start, with the
 // approved commands of env. imagesOnly: only what a build would build.
-func planOptions(env *environment.Environment, imagesOnly bool) render.PlanOptions {
+func planView(env *environment.Environment, imagesOnly bool) render.PlanOptions {
 	approved, _ := approval.Load(env.Dir) // unreadable approvals: every command shows as new
 
 	return render.PlanOptions{Images: imagesOnly, Approved: approved}

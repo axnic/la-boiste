@@ -3,6 +3,9 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -53,7 +56,7 @@ func TestCommandTree(t *testing.T) {
 		{"connect", nil, -1, nil},
 		{"daemon", nil, -1, nil},
 	} {
-		root := newRoot(builder{file: new(string)}, &choice{name: "color", v: "auto", allowed: []string{"auto", "always", "never"}})
+		root := newRoot(newApp(strings.NewReader(""), io.Discard, io.Discard))
 
 		cmd, rest, err := root.Find(strings.Fields(c.path))
 		if err != nil || len(rest) != 0 || cmd.CommandPath() != strings.TrimSpace("la-boiste "+c.path) {
@@ -111,7 +114,23 @@ func TestCommandTree(t *testing.T) {
 // runIn runs the command line in an empty folder, with no environment on the Host.
 func runIn(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
-	t.Chdir(t.TempDir())
+
+	return runWith(t, nil, args...)
+}
+
+// runWith runs the command line in a folder with the Boistefile.cue cfg (none
+// if nil), with no environment on the Host.
+func runWith(t *testing.T, cfg []byte, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+
+	dir := t.TempDir()
+	if cfg != nil {
+		if err := os.WriteFile(filepath.Join(dir, "Boistefile.cue"), cfg, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	t.Chdir(dir)
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
 
@@ -200,5 +219,35 @@ func TestAllowFlags(t *testing.T) {
 
 	if code, _, _ := runIn(t, "plan", "--allow-0123456789abcdef"); code != 2 {
 		t.Errorf("plan --allow-<id>: exit code %d", code)
+	}
+}
+
+// The commands that need no MicroVM, on a real configuration. start has no
+// terminal: it lists the changes to validate and exits with code 3.
+func TestCommandsOnConfig(t *testing.T) {
+	cfg, err := os.ReadFile("../../examples/smoke/Boistefile.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, c := range []struct {
+		args       []string
+		code       int
+		out, inErr string // in the standard output, in the standard error
+	}{
+		{[]string{"plan"}, 0, `+ volume "work"`, ""},
+		{[]string{"plan", "--all"}, 0, `+ volume "work"`, ""},
+		{[]string{"plan", "--format", "mermaid"}, 0, "flowchart", ""},
+		{[]string{"plan", "--dark"}, 2, "", "'--dark' and '--light' draw a diagram"},
+		{[]string{"plan", "--dark", "--light"}, 2, "", "--dark and --light exclude each other"},
+		{[]string{"status", "--format", "json"}, 0, `"name": "mvp"`, ""},
+		{[]string{"lock"}, 0, "no knownHosts in the file", ""},
+		{[]string{"start"}, 3, "", "need the validation of the user"},
+		{[]string{"rebuild", "--allow-0123456789abcdef"}, 3, "", "need the validation of the user"},
+	} {
+		code, out, errOut := runWith(t, cfg, c.args...)
+		if code != c.code || !strings.Contains(out, c.out) || !strings.Contains(errOut, c.inErr) {
+			t.Errorf("%q: exit code %d\nstdout:\n%s\nstderr:\n%s", c.args, code, out, errOut)
+		}
 	}
 }

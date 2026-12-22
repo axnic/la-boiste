@@ -4,7 +4,8 @@
 //
 // The commands are start, stop, rebuild, build, remove, list, status, plan,
 // check, logs, ssh, lock, volume and image. Two are internal: connect (the SSH
-// ProxyCommand) and daemon (the process that start spawns).
+// ProxyCommand) and daemon (the process that start spawns). Each command has
+// its file.
 //
 // This package parses the command line, asks the user, and shows the results
 // with internal/render. It has no logic of its own: internal/environment,
@@ -12,56 +13,41 @@
 package cli
 
 import (
-	"bufio"
-	"cmp"
 	"context"
-	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/signal"
-	"slices"
-	"strings"
 	"syscall"
 
 	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
-
-	"la-boiste/internal/approval"
-	"la-boiste/internal/render"
 )
 
 // Main runs the command line args and returns the exit code. stdin gives the
 // answers of the user.
 func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	var file string
-
-	color := &choice{name: "color", meta: "WHEN", v: "auto", allowed: []string{"auto", "always", "never"}}
-	newUI := func() *render.Terminal { return render.New(stdout, stderr, color.v) }
 	cobra.EnableCommandSorting = false // the order of the help is the one of newRoot
-	b := builder{file: &file, newUI: newUI, allowed: approval.Allowed{}, in: bufio.NewReader(stdin)}
-	root := newRoot(b, color)
+
+	a := newApp(stdin, stdout, stderr)
+	root := newRoot(a)
 	root.SetOut(stdout)
 	root.SetErr(stderr)
-	// --allow-<id> takes an ID that only the plan knows: the flags are taken out
-	// before cobra sees them, for the commands that validate.
-	if c, _, err := root.Find(args); err == nil && slices.Contains([]string{"start", "build", "rebuild"}, c.Name()) {
-		args = takeAllows(args, b.allowed)
-	}
-
-	root.SetArgs(args)
+	root.SetArgs(a.stripAllows(root, args))
 
 	cmd, err := root.ExecuteC()
 	if err == nil {
 		return 0
 	}
 
-	return report(newUI(), flagError(cmd, err))
+	if a.envName != "" {
+		err = environmentError(err, a.envName)
+	}
+
+	return report(a.ui(), flagError(cmd, err))
 }
 
 // newRoot is the command line: the root command, its global flags and its
-// groups of commands. b.file receives --config, color --color.
-func newRoot(b builder, color *choice) *cobra.Command {
+// groups of commands. The flags go to a.
+func newRoot(a *app) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "la-boiste [OPTIONS] <COMMAND>",
 		Short: "Run AI coding agents in a MicroVM sandbox",
@@ -78,123 +64,56 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 		CompletionOptions:          cobra.CompletionOptions{DisableDefaultCmd: true},
 		// Ctrl-C and TERM cancel the calls to the daemon. The first one gives the
 		// signals back, so that a second one stops what does not look at the context.
-		PersistentPreRun: func(c *cobra.Command, _ []string) {
-			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
+		PersistentPreRun: func(cmd *cobra.Command, _ []string) {
+			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			context.AfterFunc(ctx, stop)
-			c.SetContext(ctx)
+			cmd.SetContext(ctx)
 		},
-		RunE: func(c *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
-				c.SetOut(c.ErrOrStderr())
-				c.Help() //nolint:errcheck // the help goes to the terminal
+				cmd.SetOut(cmd.ErrOrStderr())
+				cmd.Help() //nolint:errcheck // the help goes to the terminal
 
 				return silentError{2}
 			}
 
-			return unknownSub(c, args[0])
+			return unknownSub(cmd, args[0])
 		},
 	}
 	pf := root.PersistentFlags()
-	pf.StringVarP(b.file, "config", "c", "", "Configuration `FILE` (default: Boistefile, then Boistefile.cue)")
-	pf.Var(color, "color", "When to use colours: auto, always or never")
+	pf.StringVarP(&a.file, "config", "c", "", "Configuration `FILE` (default: Boistefile, then Boistefile.cue)")
+	pf.Var(&a.color, "color", "When to use colours: auto, always or never")
+
+	// The order of the groups and of the commands is the order of the help
+	// and of the suggestions.
 	root.AddGroup(
 		&cobra.Group{ID: "env", Title: "Environment:"},
 		&cobra.Group{ID: "inspect", Title: "Inspect:"},
 		&cobra.Group{ID: "use", Title: "Use:"},
 		&cobra.Group{ID: "host", Title: "Host:"},
 	)
+	root.AddCommand(
+		newStartCmd(a),
+		newStopCmd(a),
+		newRebuildCmd(a),
+		newBuildCmd(a),
+		newRemoveCmd(a),
+		newListCmd(a),
+		newStatusCmd(a),
+		newPlanCmd(a),
+		newCheckCmd(a),
+		newLogsCmd(a),
+		newSSHCmd(a),
+		newLockCmd(a),
+		newVolumeCmd(a),
+		newImageCmd(a),
+		newConnectCmd(a),
+		newDaemonCmd(),
+	)
 
-	root.AddCommand(slices.Concat(b.environmentCommands(), b.inspectCommands(), b.useCommands(), b.hostCommands(), b.internalCommands())...)
-
-	for _, c := range root.Commands() {
-		c.DisableFlagsInUseLine = true
+	for _, cmd := range root.Commands() {
+		cmd.DisableFlagsInUseLine = true
 	}
 
 	return root
-}
-
-// maxArgs refuses more than n positional arguments.
-func maxArgs(n int) cobra.PositionalArgs {
-	return func(c *cobra.Command, args []string) error {
-		if len(args) > n {
-			return usageErr(c.UseLine(), fmt.Sprintf("unexpected argument '%s' found", args[n]), args[n], "")
-		}
-
-		return nil
-	}
-}
-
-// unknownSub refuses an unknown subcommand of c, with the similar ones.
-func unknownSub(c *cobra.Command, name string) error {
-	return usageErr(c.UseLine(), fmt.Sprintf("unrecognized subcommand '%s'", name), name, render.Tip("subcommand", c.SuggestionsFor(name)))
-}
-
-// choice is the value of a flag from a fixed list: --format, --color.
-type choice struct {
-	name, meta, v string // meta: the word of the value in the help; "" for FORMAT
-	allowed       []string
-}
-
-// choiceError is the error of a value that is not in the list.
-type choiceError struct {
-	c *choice
-	v string
-}
-
-func (e choiceError) Error() string { return "invalid value " + e.v }
-
-// String is the value: pflag.Value.
-func (c *choice) String() string { return c.v }
-
-// Type is the word of the value in the help: pflag.Value.
-func (c *choice) Type() string { return cmp.Or(c.meta, "FORMAT") }
-
-// Set takes a value of the list, and refuses the others: pflag.Value.
-func (c *choice) Set(v string) error {
-	if !slices.Contains(c.allowed, v) {
-		return choiceError{c, v}
-	}
-
-	c.v = v
-
-	return nil
-}
-
-// flagError gives the errors of the flags of cobra the look of the others: a
-// usage error, exit code 2.
-func flagError(c *cobra.Command, err error) error {
-	usage := c.UseLine()
-	if bc, ok := errors.AsType[choiceError](err); ok {
-		if bc.c.name == "color" {
-			e := usageErr(usage, "invalid value for '--color <WHEN>'", "", "")
-			e.Extra = "[possible values: auto, always, never]"
-
-			return e
-		}
-
-		e := usageErr(usage, fmt.Sprintf("invalid value '%s' for '--%s <%s>'", bc.v, bc.c.name, bc.c.Type()), bc.v, render.SimilarTip("value", bc.v, bc.c.allowed))
-		e.Extra = "[possible values: " + strings.Join(bc.c.allowed, ", ") + "]"
-
-		return e
-	}
-
-	if missing, ok := errors.AsType[*pflag.ValueRequiredError](err); ok {
-		return usageErr(usage, "flag needs an argument: -"+missing.GetSpecifiedName(), "", "")
-	}
-
-	if unknown, ok := errors.AsType[*pflag.NotExistError](err); ok {
-		bad := "--" + unknown.GetSpecifiedName()
-
-		var names []string // the flags of the command only, as before cobra
-
-		c.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) {
-			if f.Name != "help" {
-				names = append(names, "--"+f.Name)
-			}
-		})
-
-		return usageErr(usage, fmt.Sprintf("unexpected argument '%s' found", bad), bad, render.SimilarTip("argument", bad, names))
-	}
-
-	return err
 }
