@@ -16,9 +16,9 @@ import (
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/guestbin"
 	"la-boiste/internal/image"
+	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/toolset/mcp"
-	"la-boiste/internal/ui"
 )
 
 const readyWait = 180 // seconds
@@ -77,7 +77,7 @@ func (e *environment) checkOwner() error {
 func (e *environment) startWith(ctx context.Context) error {
 	e.warnStale(ctx)
 	if alive, _ := e.dir.Alive(); alive {
-		e.say(step(ui.Skip, "Sandbox", e.spec.Name, "Running", "already, up "+uptime(e.dir)))
+		e.say(step(render.Skip, "Sandbox", e.spec.Name, "Running", "already, up "+uptime(e.dir)))
 		return nil
 	}
 	began := time.Now()
@@ -107,17 +107,17 @@ func (e *environment) startWith(ctx context.Context) error {
 	}
 	for _, v := range slices.Sorted(maps.Keys(e.volumeSet(ctx))) {
 		if !before[v] {
-			e.say(step(ui.Done, "Volume", v, "Created", ""))
+			e.say(step(render.Done, "Volume", v, "Created", ""))
 		}
 	}
 	verb := "Created"
 	if had {
 		verb = "Started"
 	}
-	e.say(step(ui.Done, "Sandbox", e.spec.Name, verb, ""))
-	e.say(step(ui.Done, "Daemon", e.spec.Name, "Ready", took(spawned)))
+	e.say(step(render.Done, "Sandbox", e.spec.Name, verb, ""))
+	e.say(step(render.Done, "Daemon", e.spec.Name, "Ready", took(spawned)))
 	for _, o := range image.Prune(e.dir) { // the sandbox runs the new image: the one it replaced can go
-		e.say(step(ui.Done, "Image", o, "Removed", "replaced"))
+		e.say(step(render.Done, "Image", o, "Removed", "replaced"))
 	}
 	p := e.ui.Pen
 	e.rep.Info(fmt.Sprintf("\n%s is running (%s).\n  %s   open a shell in the sandbox\n  %s  stop it\n  %s", p.S("1;32", e.spec.Name), took(began),
@@ -186,7 +186,7 @@ func (e *environment) stop(ctx context.Context) error {
 func (e *environment) stopCmd(ctx context.Context) error {
 	alive, _ := e.dir.Alive()
 	if !alive && daemon.Status(ctx, e.spec.Name) != "running" {
-		e.rep.Step(step(ui.Skip, "Sandbox", e.spec.Name, "Stopped", "it was not running"))
+		e.rep.Step(step(render.Skip, "Sandbox", e.spec.Name, "Stopped", "it was not running"))
 		return nil
 	}
 	return e.stopSteps(ctx)
@@ -198,8 +198,8 @@ func (e *environment) stopSteps(ctx context.Context) error {
 	if err := e.stop(ctx); err != nil {
 		return err
 	}
-	e.say(step(ui.Done, "Sandbox", e.spec.Name, "Stopped", took(began)))
-	e.say(step(ui.Done, "Daemon", e.spec.Name, "Stopped", ""))
+	e.say(step(render.Done, "Sandbox", e.spec.Name, "Stopped", took(began)))
+	e.say(step(render.Done, "Daemon", e.spec.Name, "Stopped", ""))
 	return nil
 }
 
@@ -208,12 +208,12 @@ func (e *environment) remove(ctx context.Context) error {
 		return cliError(fmt.Sprintf("%s is running", e.spec.Name), e.spec.Name, fmt.Sprintf("run 'la-boiste stop %s' first", e.spec.Name))
 	}
 	vols := slices.Sorted(maps.Keys(e.volumeSet(ctx)))
-	var steps []ui.Step
+	var steps []render.Step
 	if daemon.Status(ctx, e.spec.Name) != "absent" {
 		if err := daemon.Remove(ctx, e.spec.Name); err != nil {
 			return err
 		}
-		steps = append(steps, step(ui.Done, "Sandbox", e.spec.Name, "Removed", ""))
+		steps = append(steps, step(render.Done, "Sandbox", e.spec.Name, "Removed", ""))
 	}
 	mcp.RemoveServers(ctx, e.spec)
 	size := map[string]string{}
@@ -222,7 +222,7 @@ func (e *environment) remove(ctx context.Context) error {
 	}
 	refs, err := image.Remove(e.dir)
 	for _, r := range refs {
-		steps = append(steps, step(ui.Done, "Image", r, "Removed", size[r]))
+		steps = append(steps, step(render.Done, "Image", r, "Removed", size[r]))
 	}
 	if err != nil {
 		e.rep.Steps(steps...)
@@ -233,11 +233,11 @@ func (e *environment) remove(ctx context.Context) error {
 		return err
 	}
 	for _, r := range image.Prune(e.dir) {
-		steps = append(steps, step(ui.Done, "Image", r, "Removed", "left by a rebuild"))
+		steps = append(steps, step(render.Done, "Image", r, "Removed", "left by a rebuild"))
 	}
-	steps = append(steps, step(ui.Done, "State", e.spec.Name, "Removed", ""))
+	steps = append(steps, step(render.Done, "State", e.spec.Name, "Removed", ""))
 	if len(vols) > 0 {
-		steps = append(steps, step(ui.Warn, "Volume", strings.Join(vols, ", "), "Kept", "la-boiste volume ls"))
+		steps = append(steps, step(render.Warn, "Volume", strings.Join(vols, ", "), "Kept", "la-boiste volume ls"))
 	}
 	e.rep.Steps(steps...)
 	return nil

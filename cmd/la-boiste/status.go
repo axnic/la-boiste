@@ -8,8 +8,8 @@ import (
 
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/image"
+	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/ui"
 )
 
 type staleItem struct {
@@ -87,41 +87,41 @@ func (e *environment) status(ctx context.Context, format string) error {
 		verdict = e.ui.Pen.S("1;33", "starting")
 	}
 	fmt.Fprintf(e.ui.Out, "%s  %s\n\n", e.ui.Pen.S("1", s.Name), verdict)
-	var steps []ui.Step
+	var steps []render.Step
 	if s.Daemon.Running {
-		steps = append(steps, step(ui.Done, "Daemon", "", "running", fmt.Sprintf("pid %d", s.Daemon.PID)))
+		steps = append(steps, step(render.Done, "Daemon", "", "running", fmt.Sprintf("pid %d", s.Daemon.PID)))
 	} else {
-		steps = append(steps, step(ui.Skip, "Daemon", "", "not running", ""))
+		steps = append(steps, step(render.Skip, "Daemon", "", "not running", ""))
 	}
-	sym, ok := map[string]ui.Symbol{"running": ui.Done, "stopped": ui.Skip, "absent": ui.Skip}[s.Sandbox]
+	sym, ok := map[string]render.Symbol{"running": render.Done, "stopped": render.Skip, "absent": render.Skip}[s.Sandbox]
 	if !ok {
-		sym = ui.Warn
+		sym = render.Warn
 	}
 	sbx := step(sym, "Sandbox", "", s.Sandbox, "")
 	for _, st := range s.Stale {
 		if st.Item == "sandbox" {
-			sbx.Sym, sbx.Extra = ui.Warn, "its configuration changed: start recreates it"
+			sbx.Sym, sbx.Extra = render.Warn, "its configuration changed: start recreates it"
 		}
 	}
 	steps = append(steps, sbx)
 	for _, n := range slices.Sorted(maps.Keys(s.Images)) {
-		sy, v, d := ui.Done, "up to date", image.Built(e.dir, n)
+		sy, v, d := render.Done, "up to date", image.Built(e.dir, n)
 		if len(d) > 12 {
 			d = d[:12]
 		}
 		switch s.Images[n] {
 		case imgReference:
-			sy, v, d = ui.Skip, "existing", "nothing to build"
+			sy, v, d = render.Skip, "existing", "nothing to build"
 		case imgMissing:
-			sy, v, d = ui.Skip, "not built", "start builds it"
+			sy, v, d = render.Skip, "not built", "start builds it"
 		case imgStale:
-			sy, v, d = ui.Warn, "stale", "its inputs changed"
+			sy, v, d = render.Warn, "stale", "its inputs changed"
 		}
 		steps = append(steps, step(sy, "Image", n, v, d))
 	}
 	for _, st := range s.Stale {
 		if st.Item == "configuration" {
-			steps = append(steps, step(ui.Warn, "Config", "", "changed", "the file changed since the start"))
+			steps = append(steps, step(render.Warn, "Config", "", "changed", "the file changed since the start"))
 		}
 	}
 	e.ui.Steps(steps...)

@@ -5,8 +5,8 @@ import (
 	"regexp"
 
 	"la-boiste/internal/image"
+	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/ui"
 )
 
 var imageRe = regexp.MustCompile(`^lb-(.+)-(sandbox|mcp-.+):([0-9a-f]+)$`)
@@ -36,7 +36,7 @@ func imageItems() ([]imgItem, error) {
 		if m == nil {
 			continue // not built by la-boiste
 		}
-		it := imgItem{Ref: i.Ref, Env: m[1], Kind: m[2], Hash: m[3], Size: ui.Bytes(i.Bytes), bytes: i.Bytes}
+		it := imgItem{Ref: i.Ref, Env: m[1], Kind: m[2], Hash: m[3], Size: render.Bytes(i.Bytes), bytes: i.Bytes}
 		switch {
 		case !envs[m[1]]:
 			it.Status = "orphan"

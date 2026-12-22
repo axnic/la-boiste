@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
 // The commands, aliases, flags and positional arguments of the hand-written
@@ -107,7 +107,7 @@ func runIn(t *testing.T, args ...string) (code int, stdout, stderr string) {
 // Each kind of error has its exit code, and the errors of the command line have
 // the layout of clap: error, tip, usage.
 func TestExitCodes(t *testing.T) {
-	u := ui.New(new(bytes.Buffer), new(bytes.Buffer), "never")
+	u := render.New(new(bytes.Buffer), new(bytes.Buffer), "never")
 	for _, c := range []struct {
 		err  error
 		code int

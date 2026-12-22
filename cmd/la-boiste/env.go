@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/ui"
 )
 
 // byName finds an environment that was started before, from its state
@@ -68,9 +68,9 @@ type environment struct {
 	spec *config.Spec
 	json []byte
 	dir  state.Dir
-	ui   *ui.UI        // the output (set by main; nil in tests that do not print)
-	rep  ui.Reporter   // where the actions tell what they do: ui, or a fake in tests
-	run  config.Runner // runs the approved commands: nil until the user approved them
+	ui   *render.Terminal // the output (set by main; nil in tests that do not print)
+	rep  render.Reporter  // where the actions tell what they do: ui, or a fake in tests
+	run  config.Runner    // runs the approved commands: nil until the user approved them
 
 	imagesOnly bool   // the plan shown to validate is the images only (build)
 	verb       string // the header of the feedback: Starting, Updating, Rebuilding, Building
@@ -89,7 +89,7 @@ func (e *environment) head() {
 }
 
 // say prints one line of the feedback under the header.
-func (e *environment) say(s ui.Step) {
+func (e *environment) say(s render.Step) {
 	e.head()
 	e.rep.Step(s)
 }

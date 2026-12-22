@@ -8,7 +8,7 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
 // Options of Render.
@@ -25,7 +25,7 @@ type Options struct {
 // resource, "+" new, "~" changed (old -> new), "-" gone. A stale image is a
 // change: start rebuilds it.
 func Render(w io.Writer, s, old *config.Spec, lk *lockfile.Lock, approved map[string]bool, o Options) {
-	r := &renderer{w: w, o: o, pen: ui.Pen(o.Color), approved: approved}
+	r := &renderer{w: w, o: o, pen: render.Pen(o.Color), approved: approved}
 	all := diff(s, old, lk, o.Hashes, o.Dir)
 	if o.Images {
 		var keep []entry
@@ -120,7 +120,7 @@ func resMark(es []entry) string {
 type renderer struct {
 	w        io.Writer
 	o        Options
-	pen      ui.Pen
+	pen      render.Pen
 	approved map[string]bool
 }
 

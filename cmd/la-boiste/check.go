@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
 // check: a list of checks, each with a symbol (✓ passed, ✗ failed, ! warning, –
@@ -28,7 +28,7 @@ type problem struct {
 type row struct {
 	name   string
 	detail string
-	sym    ui.Symbol
+	sym    render.Symbol
 	probs  []problem
 	notes  []string // warnings under the line
 	raw    []string // lines that are already formatted
@@ -43,7 +43,7 @@ func (r *row) fail(path []string, line, msg string, what ...string) {
 }
 
 // checkCmd is la-boiste check.
-func checkCmd(u *ui.UI, file string) error {
+func checkCmd(u *render.Terminal, file string) error {
 	if file == "" {
 		f, err := discover()
 		if err != nil {
@@ -70,17 +70,17 @@ func checkCmd(u *ui.UI, file string) error {
 
 // configRows is the checks of the configuration: the syntax, then the schema,
 // then the semantic checks, as far as the file allows.
-func configRows(p ui.Pen, v config.Doc, loadErr error, abs string) []*row {
+func configRows(p render.Pen, v config.Doc, loadErr error, abs string) []*row {
 	var rows []*row
 	skipped := func(why string, names ...string) {
 		for _, n := range names {
-			rows = append(rows, &row{name: n, detail: why, sym: ui.Skip})
+			rows = append(rows, &row{name: n, detail: why, sym: render.Skip})
 		}
 	}
 	switch {
 	case loadErr != nil && !v.Exists():
 		// The file does not parse: show the lines around the error.
-		r := &row{name: "Configuration", detail: "the file does not parse", sym: ui.Failed}
+		r := &row{name: "Configuration", detail: "the file does not parse", sym: render.Failed}
 		_, lines := cueProblems(loadErr, abs)
 		r.raw = sourceLines(p, lines, loadErr)
 		if len(r.raw) == 0 {
@@ -91,9 +91,9 @@ func configRows(p ui.Pen, v config.Doc, loadErr error, abs string) []*row {
 	case loadErr != nil:
 		by, _ := cueProblems(loadErr, abs)
 		for _, sec := range sections {
-			r := &row{name: sec, sym: ui.Done, detail: "valid against the schema"}
+			r := &row{name: sec, sym: render.Done, detail: "valid against the schema"}
 			if ps := by[sec]; len(ps) > 0 {
-				r.sym, r.probs = ui.Failed, ps
+				r.sym, r.probs = render.Failed, ps
 			}
 			rows = append(rows, r)
 		}
@@ -101,7 +101,7 @@ func configRows(p ui.Pen, v config.Doc, loadErr error, abs string) []*row {
 	default:
 		spec, _, derr := config.Decode(v, filepath.Dir(abs))
 		if derr != nil {
-			rows = append(rows, &row{name: "Configuration", sym: ui.Failed, detail: derr.Error()})
+			rows = append(rows, &row{name: "Configuration", sym: render.Failed, detail: derr.Error()})
 			skipped("needs a valid configuration", "Other checks")
 			break
 		}
@@ -115,27 +115,27 @@ type tally struct{ pass, failed, warn, skip, errs int }
 
 // printRows writes the rows, with the notes and the faulty lines under each,
 // and counts them.
-func printRows(u *ui.UI, rows []*row) tally {
+func printRows(u *render.Terminal, rows []*row) tally {
 	var t tally
 	w := 14
 	for _, r := range rows {
-		if r.sym == ui.Done && len(r.notes) > 0 {
-			r.sym = ui.Warn
+		if r.sym == render.Done && len(r.notes) > 0 {
+			r.sym = render.Warn
 		}
 		if len(r.probs) > 0 {
-			r.sym = ui.Failed
+			r.sym = render.Failed
 			r.detail = fmt.Sprintf("%d error", len(r.probs))
 			if len(r.probs) > 1 {
 				r.detail += "s"
 			}
 		}
 		switch r.sym {
-		case ui.Done:
+		case render.Done:
 			t.pass++
-		case ui.Failed:
+		case render.Failed:
 			t.failed++
 			t.errs += max(1, len(r.probs))
-		case ui.Warn:
+		case render.Warn:
 			t.warn++
 		default:
 			t.skip++
@@ -165,7 +165,7 @@ func plural(n int, one, many string) string {
 }
 
 // print writes the result line; a failed check ends with exit code 1.
-func (t tally) print(u *ui.UI, name string) error {
+func (t tally) print(u *render.Terminal, name string) error {
 	stats := []string{fmt.Sprintf("%d passed", t.pass)}
 	if t.failed > 0 {
 		stats = append(stats, fmt.Sprintf("%d failed", t.failed))

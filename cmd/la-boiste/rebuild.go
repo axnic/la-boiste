@@ -7,7 +7,7 @@ import (
 	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/image"
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
 // fileRecord is the file of the state directory that remembers the path of the
@@ -60,7 +60,7 @@ func (e *environment) rebuildWith(ctx context.Context, only map[string]bool, new
 			if err := daemon.Remove(ctx, e.spec.Name); err != nil {
 				return err
 			}
-			e.say(step(ui.Done, "Sandbox", e.spec.Name, "Removed", why))
+			e.say(step(render.Done, "Sandbox", e.spec.Name, "Removed", why))
 		}
 		os.Remove(e.dir.F("known_hosts")) //nolint:errcheck // a new sandbox has a new host key
 	}

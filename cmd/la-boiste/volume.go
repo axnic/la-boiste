@@ -10,8 +10,8 @@ import (
 	ms "github.com/superradcompany/microsandbox/sdk/go"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/ui"
 )
 
 // envDeclares gives, by environment, the volumes of its last start.
@@ -131,7 +131,7 @@ var volumeRes = resource[volItem]{
 		if err := it.vol.Destroy(ctx); err != nil {
 			return 0, "", err
 		}
-		return n, ui.Bytes(n), nil
+		return n, render.Bytes(n), nil
 	},
 	stopOnFail: true,
 }

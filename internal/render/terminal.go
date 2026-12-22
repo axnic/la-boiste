@@ -1,10 +1,13 @@
-// Package ui is the look of the output of la-boiste, in the style of msb (clap)
-// and docker compose: a symbol for each line (done, failed, warning, nothing to
-// do), the kind in bold, the verb in the past tense, the time in grey. Errors are
-// "error:" in bold red, then a "tip:" in bold green, then the usage. No colour
-// when the output is not a terminal or NO_COLOR is set (--color=always|never
-// decides).
-package ui
+// Package render is the only package that knows the terminal: colours, width,
+// TTY detection, JSON output. The other packages return typed data and never
+// print; the commands hand that data to render.
+//
+// The look follows msb (clap) and docker compose: a symbol for each line (done,
+// failed, warning, nothing to do), the kind in bold, the verb in the past tense,
+// the time in grey. Errors are "error:" in bold red, then a "tip:" in bold
+// green, then the usage. There is no colour when the output is not a terminal
+// or NO_COLOR is set (--color=always|never decides).
+package render
 
 import (
 	"encoding/json"
@@ -18,17 +21,17 @@ import (
 	"golang.org/x/term"
 )
 
-// UI is where the output goes: the standard output and error, with the colours
+// Terminal is where the output goes: the standard output and error, with the colours
 // of each.
-type UI struct {
+type Terminal struct {
 	Out, Err    io.Writer
 	Pen, ErrPen Pen  // the colours of Out and Err
 	tty         bool // Out is a terminal: the spinner draws
 }
 
-// New makes the UI of two outputs; mode is --color: auto, always or never.
-func New(out, err io.Writer, mode string) *UI {
-	return &UI{Out: out, Err: err, Pen: PenFor(out, mode), ErrPen: PenFor(err, mode), tty: isTerminal(out)}
+// New makes the Terminal of two outputs; mode is --color: auto, always or never.
+func New(out, err io.Writer, mode string) *Terminal {
+	return &Terminal{Out: out, Err: err, Pen: PenFor(out, mode), ErrPen: PenFor(err, mode), tty: isTerminal(out)}
 }
 
 func isTerminal(w io.Writer) bool {
@@ -98,7 +101,7 @@ func (p Pen) layout(sym, kind, name string, nameW int, verbCode, verb, rest stri
 func (p Pen) Header(verb, name string) string { return " " + p.S("1", "[+] "+verb+" "+name) }
 
 // Steps prints steps aligned on the longest name.
-func (u *UI) Steps(steps ...Step) {
+func (u *Terminal) Steps(steps ...Step) {
 	w := 0
 	for _, s := range steps {
 		w = max(w, len(s.Name))
@@ -109,7 +112,7 @@ func (u *UI) Steps(steps ...Step) {
 }
 
 // Reporter receives the events of an action, so that the code that acts does not
-// print: the UI prints them, a test records them.
+// print: the Terminal prints them, a test records them.
 type Reporter interface {
 	Step(Step)     // one line of feedback, the name in a column of 14
 	Steps(...Step) // a block of lines, aligned on the longest name
@@ -118,19 +121,19 @@ type Reporter interface {
 }
 
 // Step prints one line of the feedback, the name in a column of 14.
-func (u *UI) Step(s Step) { fmt.Fprintln(u.Out, strings.TrimRight(u.Pen.Line(s, 14), " ")) }
+func (u *Terminal) Step(s Step) { fmt.Fprintln(u.Out, strings.TrimRight(u.Pen.Line(s, 14), " ")) }
 
 // Info prints a line on the standard output.
-func (u *UI) Info(s string) { fmt.Fprintln(u.Out, s) }
+func (u *Terminal) Info(s string) { fmt.Fprintln(u.Out, s) }
 
 // Warn prints a line on the standard error.
-func (u *UI) Warn(s string) { fmt.Fprintln(u.Err, s) }
+func (u *Terminal) Warn(s string) { fmt.Fprintln(u.Err, s) }
 
 // --- table, sizes, JSON --------------------------------------------------------
 
 // Table prints rows of cells (text, colour code) aligned on the longest text
 // (the colours do not count).
-func (u *UI) Table(rows [][][2]string) {
+func (u *Terminal) Table(rows [][][2]string) {
 	var w []int
 	for _, r := range rows {
 		for i, c := range r {
@@ -163,7 +166,7 @@ func Bytes(n int64) string {
 }
 
 // JSON writes v on the standard output, indented by two spaces.
-func (u *UI) JSON(v any) error {
+func (u *Terminal) JSON(v any) error {
 	enc := json.NewEncoder(u.Out)
 	enc.SetIndent("", "  ")
 	return enc.Encode(v)

@@ -11,20 +11,20 @@ import (
 	"testing"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/ui"
 )
 
 // fakeReporter records what an action reports.
 type fakeReporter struct {
-	steps       []ui.Step
+	steps       []render.Step
 	infos, warn []string
 }
 
-func (f *fakeReporter) Step(s ui.Step)     { f.steps = append(f.steps, s) }
-func (f *fakeReporter) Steps(s ...ui.Step) { f.steps = append(f.steps, s...) }
-func (f *fakeReporter) Info(s string)      { f.infos = append(f.infos, s) }
-func (f *fakeReporter) Warn(s string)      { f.warn = append(f.warn, s) }
+func (f *fakeReporter) Step(s render.Step)     { f.steps = append(f.steps, s) }
+func (f *fakeReporter) Steps(s ...render.Step) { f.steps = append(f.steps, s...) }
+func (f *fakeReporter) Info(s string)          { f.infos = append(f.infos, s) }
+func (f *fakeReporter) Warn(s string)          { f.warn = append(f.warn, s) }
 
 // With LB_TEST_DAEMON set, the test binary plays a daemon: it holds the lock of
 // the state directory until SIGUSR1, as the real one does.
@@ -67,7 +67,7 @@ func TestStopStepsReports(t *testing.T) {
 	if err := e.stopSteps(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if len(rep.steps) != 2 || rep.steps[0].Kind != "Sandbox" || rep.steps[0].Verb != "Stopped" || rep.steps[1].Kind != "Daemon" || rep.steps[1].Sym != ui.Done {
+	if len(rep.steps) != 2 || rep.steps[0].Kind != "Sandbox" || rep.steps[0].Verb != "Stopped" || rep.steps[1].Kind != "Daemon" || rep.steps[1].Sym != render.Done {
 		t.Errorf("steps = %+v", rep.steps)
 	}
 	if len(rep.infos)+len(rep.warn) != 0 {

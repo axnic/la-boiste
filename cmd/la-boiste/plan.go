@@ -11,7 +11,7 @@ import (
 	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/image"
 	"la-boiste/internal/plan"
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
 func (e *environment) plan(format string, dark, light, all bool) error {
@@ -44,7 +44,7 @@ func (e *environment) printPlan(all bool) error {
 
 // planOptions: colours on a terminal, unless NO_COLOR is set (--color decides
 // otherwise); the hashes of the images.
-func (e *environment) planOptions(p ui.Pen, all bool) plan.Options {
+func (e *environment) planOptions(p render.Pen, all bool) plan.Options {
 	return plan.Options{Color: bool(p), All: all, Images: e.imagesOnly, Dir: filepath.Dir(e.file), Hashes: e.imageHashes()}
 }
 

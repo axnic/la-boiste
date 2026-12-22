@@ -1,4 +1,4 @@
-package ui
+package render
 
 import (
 	"fmt"
@@ -14,7 +14,7 @@ import (
 // the builder reported ("[dev 4/5] RUN ..."). On a terminal, Run draws that step
 // with a spinner and the time elapsed on one line.
 type Spinner struct {
-	u    *UI
+	u    *Terminal
 	w    io.Writer
 	mu   sync.Mutex
 	step string
@@ -22,7 +22,7 @@ type Spinner struct {
 }
 
 // Spinner makes the spinner of a build that logs to w.
-func (u *UI) Spinner(w io.Writer) *Spinner { return &Spinner{u: u, w: w} }
+func (u *Terminal) Spinner(w io.Writer) *Spinner { return &Spinner{u: u, w: w} }
 
 func (s *Spinner) Write(b []byte) (int, error) {
 	s.mu.Lock()

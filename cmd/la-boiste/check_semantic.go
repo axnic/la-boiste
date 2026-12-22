@@ -13,8 +13,8 @@ import (
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/netrule"
+	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/ui"
 )
 
 // who names a machine in the checks.
@@ -27,10 +27,10 @@ func who(m config.Machine) string {
 
 // hostRow checks the tools of the Host.
 func hostRow() *row {
-	r := &row{name: "Host", sym: ui.Done}
+	r := &row{name: "Host", sym: render.Done}
 	var ok []string
 	if b, err := exec.Command("msb", "--version").Output(); err != nil {
-		r.sym, r.detail = ui.Failed, "msb is not installed (la-boiste needs it to run MicroVMs)"
+		r.sym, r.detail = render.Failed, "msb is not installed (la-boiste needs it to run MicroVMs)"
 		return r
 	} else {
 		f := strings.Fields(string(b))
@@ -38,7 +38,7 @@ func hostRow() *row {
 	}
 	for _, t := range []string{"ssh", "git"} {
 		if _, err := exec.LookPath(t); err != nil {
-			r.sym, r.detail = ui.Warn, t+" is not installed"
+			r.sym, r.detail = render.Warn, t+" is not installed"
 			return r
 		}
 		ok = append(ok, t)
@@ -72,7 +72,7 @@ func (h hostPaths) rel(p string) string { return relTo(h.dir, p) }
 func semantic(s *config.Spec, file string) []*row {
 	h := hostPaths{dir: filepath.Dir(file)}
 	return []*row{
-		{name: "Configuration", sym: ui.Done, detail: "parsed, valid against the schema"},
+		{name: "Configuration", sym: render.Done, detail: "parsed, valid against the schema"},
 		checkVolumes(s, h),
 		checkNetwork(s),
 		checkSecrets(s, h),
@@ -84,7 +84,7 @@ func semantic(s *config.Spec, file string) []*row {
 }
 
 func checkVolumes(s *config.Spec, h hostPaths) *row {
-	vr := &row{name: "Volumes", sym: ui.Done}
+	vr := &row{name: "Volumes", sym: render.Done}
 	mounted := map[string]bool{}
 	mounts := func(who string, w config.Workload) {
 		for _, p := range slices.Sorted(maps.Keys(w.Mounts)) {
@@ -106,7 +106,7 @@ func checkVolumes(s *config.Spec, h hostPaths) *row {
 }
 
 func checkNetwork(s *config.Spec) *row {
-	nr := &row{name: "Network", sym: ui.Done}
+	nr := &row{name: "Network", sym: render.Done}
 	rules, local := 0, 0
 	for _, r := range s.Allow() {
 		if netrule.Local(r) {
@@ -125,7 +125,7 @@ func checkNetwork(s *config.Spec) *row {
 
 // checkSecrets covers the values, the secrets, the build secrets and the registries.
 func checkSecrets(s *config.Spec, h hostPaths) *row {
-	sr := &row{name: "Secrets", sym: ui.Done}
+	sr := &row{name: "Secrets", sym: render.Done}
 	count := 0
 	src := func(path []string, label string, c config.Source) {
 		count++
@@ -171,12 +171,12 @@ func checkSecrets(s *config.Spec, h hostPaths) *row {
 
 // checkCommands lists the commands that wait for the approval of the user.
 func checkCommands(s *config.Spec) *row {
-	cr := &row{name: "Commands", sym: ui.Done, detail: "none"}
+	cr := &row{name: "Commands", sym: render.Done, detail: "none"}
 	if cmds := s.Commands(); len(cmds) > 0 {
 		cr.detail = fmt.Sprintf("%d, run on the Host once approved", len(cmds))
 		if d, err := state.Open(s.Name); err == nil {
 			if pending, _ := approval.Pending(d, cmds); len(pending) > 0 {
-				cr.sym, cr.detail = ui.Warn, fmt.Sprintf("%d will ask for your approval at the first start", len(pending))
+				cr.sym, cr.detail = render.Warn, fmt.Sprintf("%d will ask for your approval at the first start", len(pending))
 				cr.notes = append(cr.notes, pending...)
 			}
 		}
@@ -185,7 +185,7 @@ func checkCommands(s *config.Spec) *row {
 }
 
 func checkImages(s *config.Spec, h hostPaths) *row {
-	ir := &row{name: "Image", sym: ui.Done}
+	ir := &row{name: "Image", sym: render.Done}
 	var desc []string
 	img := func(who string, i config.Image) {
 		switch {
@@ -224,7 +224,7 @@ func checkImages(s *config.Spec, h hostPaths) *row {
 }
 
 func checkMCP(s *config.Spec) *row {
-	mr := &row{name: "MCP servers", sym: ui.Done, detail: "none"}
+	mr := &row{name: "MCP servers", sym: render.Done, detail: "none"}
 	if n := len(s.Toolset.MCP.Servers); n > 0 {
 		mr.detail = fmt.Sprintf("%d declared", n)
 	}
@@ -232,7 +232,7 @@ func checkMCP(s *config.Spec) *row {
 }
 
 func checkHostKeys(s *config.Spec, file string) *row {
-	kr := &row{name: "Host keys", sym: ui.Skip, detail: `no "auto" host key`}
+	kr := &row{name: "Host keys", sym: render.Skip, detail: `no "auto" host key`}
 	if lk, err := lockfile.Load(lockfile.Path(file)); err == nil {
 		auto, todo := 0, 0
 		for d, v := range s.KnownHosts() {
@@ -245,9 +245,9 @@ func checkHostKeys(s *config.Spec, file string) *row {
 		}
 		switch {
 		case todo > 0:
-			kr.sym, kr.detail = ui.Warn, fmt.Sprintf(`%d "auto" host key(s) not resolved: la-boiste lock`, todo)
+			kr.sym, kr.detail = render.Warn, fmt.Sprintf(`%d "auto" host key(s) not resolved: la-boiste lock`, todo)
 		case auto > 0:
-			kr.sym, kr.detail = ui.Done, fmt.Sprintf(`%d "auto" host key(s) recorded in Boistefile.lock`, auto)
+			kr.sym, kr.detail = render.Done, fmt.Sprintf(`%d "auto" host key(s) recorded in Boistefile.lock`, auto)
 		}
 	}
 	return kr

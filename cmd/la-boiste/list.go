@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"la-boiste/internal/daemon"
+	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/ui"
 )
 
 type listItem struct {
@@ -20,7 +20,7 @@ type listItem struct {
 	dir     state.Dir
 }
 
-func list(ctx context.Context, u *ui.UI, format string, quiet bool) error {
+func list(ctx context.Context, u *render.Terminal, format string, quiet bool) error {
 	items := []listItem{}
 	for _, name := range environmentNames() {
 		d, _ := state.Open(name)

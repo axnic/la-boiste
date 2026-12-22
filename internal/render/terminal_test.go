@@ -1,4 +1,4 @@
-package ui
+package render
 
 import (
 	"bytes"
@@ -16,7 +16,7 @@ func TestBytes(t *testing.T) {
 
 func TestSteps(t *testing.T) {
 	var b bytes.Buffer
-	u := &UI{Out: &b}
+	u := &Terminal{Out: &b}
 	u.Steps(Step{Done, "Image", "sandbox", "Built", "1.2s"}, Step{Skip, "Volume", "work", "Kept", ""})
 	want := "  ✓ Image    sandbox Built      1.2s\n  – Volume   work    Kept\n"
 	if b.String() != want {
@@ -52,7 +52,7 @@ func TestColour(t *testing.T) {
 func TestTable(t *testing.T) {
 	for _, on := range []bool{false, true} {
 		var b bytes.Buffer
-		u := &UI{Out: &b, Pen: Pen(on)}
+		u := &Terminal{Out: &b, Pen: Pen(on)}
 		u.Table([][][2]string{{{"NAME", "1"}, {"STATUS", "1"}}, {{"a-long-name", ""}, {"up", "32"}}})
 		want := "NAME         STATUS\na-long-name  up\n"
 		if on {

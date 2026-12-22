@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
 // volume and image work on the Host, not on one environment: remove keeps the
@@ -27,8 +27,8 @@ type resource[T any] struct {
 	// rm: the names are normalized, matched against the items, and an unknown one is refused.
 	normalize func(string) string // nil: as given
 	match     func(it T, name string) bool
-	noName    *ui.Error // refused when rm has no name
-	unknown   string    // the message of an unknown name, with %s for the name
+	noName    *render.Error // refused when rm has no name
+	unknown   string        // the message of an unknown name, with %s for the name
 
 	guard   func(todo []T) error // refuses a removal that must not happen now; nil: none
 	confirm bool                 // -y, or a question in a terminal
@@ -39,7 +39,7 @@ type resource[T any] struct {
 }
 
 // ls lists the items.
-func (r resource[T]) ls(ctx context.Context, u *ui.UI, format string, quiet bool) error {
+func (r resource[T]) ls(ctx context.Context, u *render.Terminal, format string, quiet bool) error {
 	items, err := r.items(ctx)
 	if err != nil {
 		return err
@@ -65,7 +65,7 @@ func (r resource[T]) ls(ctx context.Context, u *ui.UI, format string, quiet bool
 }
 
 // rm removes the named items (sub is "rm"), or the ones nothing uses ("prune").
-func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, names []string, yes bool) error {
+func (r resource[T]) rm(ctx context.Context, u *render.Terminal, sub string, names []string, yes bool) error {
 	items, err := r.items(ctx)
 	if err != nil {
 		return err
@@ -79,7 +79,7 @@ func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, names []strin
 			}
 		}
 		if len(todo) == 0 {
-			u.Steps(step(ui.Skip, kind, "", "Clean", r.nothing))
+			u.Steps(step(render.Skip, kind, "", "Clean", r.nothing))
 			return nil
 		}
 	} else {
@@ -131,7 +131,7 @@ func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, names []strin
 	for _, it := range todo {
 		size, note, err := r.remove(ctx, it)
 		if err != nil {
-			u.Steps(step(ui.Failed, kind, r.name(it), "Failed", err.Error()))
+			u.Steps(step(render.Failed, kind, r.name(it), "Failed", err.Error()))
 			if r.stopOnFail {
 				return silent()
 			}
@@ -139,9 +139,9 @@ func (r resource[T]) rm(ctx context.Context, u *ui.UI, sub string, names []strin
 			continue
 		}
 		total += size
-		u.Steps(step(ui.Done, kind, r.name(it), "Removed", note))
+		u.Steps(step(render.Done, kind, r.name(it), "Removed", note))
 	}
-	fmt.Fprintf(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), ui.Bytes(total))
+	fmt.Fprintf(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), render.Bytes(total))
 	if failed {
 		return silent()
 	}

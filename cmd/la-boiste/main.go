@@ -22,8 +22,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/ui"
 )
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -32,7 +32,7 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 func run(args []string, stdout, stderr io.Writer) int {
 	var file string
 	color := &choice{name: "color", meta: "WHEN", v: "auto", allowed: []string{"auto", "always", "never"}}
-	newUI := func() *ui.UI { return ui.New(stdout, stderr, color.v) }
+	newUI := func() *render.Terminal { return render.New(stdout, stderr, color.v) }
 	cobra.EnableCommandSorting = false // the order of the help is the one of newRoot
 	root := newRoot(&file, color, newUI)
 	root.SetOut(stdout)
@@ -50,7 +50,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return report(newUI(), flagError(cmd, err))
 }
 
-func newRoot(file *string, color *choice, newUI func() *ui.UI) *cobra.Command {
+func newRoot(file *string, color *choice, newUI func() *render.Terminal) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "la-boiste [OPTIONS] <COMMAND>",
 		Short: "Run AI coding agents in a MicroVM sandbox",
@@ -215,7 +215,7 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 }
 
 // resourceCmd is volume or image, with ls, rm and prune.
-func resourceCmd[T any](kind, short, rmUse string, r resource[T], newUI func() *ui.UI) *cobra.Command {
+func resourceCmd[T any](kind, short, rmUse string, r resource[T], newUI func() *render.Terminal) *cobra.Command {
 	parent := &cobra.Command{
 		Use: kind + " <COMMAND>", GroupID: "host", Short: short, Args: cobra.ArbitraryArgs,
 		SuggestionsMinimumDistance: 2, DisableFlagsInUseLine: true,

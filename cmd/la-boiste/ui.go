@@ -10,10 +10,10 @@ import (
 
 	"golang.org/x/term"
 
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
-// The look of the output is in internal/ui. Here: the "did you mean" of a wrong
+// The look of the output is in internal/render. Here: the "did you mean" of a wrong
 // word, and the small formats of the feedback.
 
 // similarTip is the tip of the candidates that look like word (see tipFor).
@@ -102,9 +102,9 @@ func home(p string) string {
 	return p
 }
 
-// step is a line of feedback (see ui.Step).
-func step(sym ui.Symbol, kind, name, verb, extra string) ui.Step {
-	return ui.Step{Sym: sym, Kind: kind, Name: name, Verb: verb, Extra: extra}
+// step is a line of feedback (see render.Step).
+func step(sym render.Symbol, kind, name, verb, extra string) render.Step {
+	return render.Step{Sym: sym, Kind: kind, Name: name, Verb: verb, Extra: extra}
 }
 
 // took is a duration for the feedback: "0.3s", "1m16s".

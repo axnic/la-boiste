@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
 // silentError ends the command with its exit code and no message: it was shown.
@@ -16,7 +16,7 @@ func (silentError) Error() string { return "" }
 
 // report prints the error and gives the exit code: 3 when the user must
 // validate, 2 for a usage error, 1 for the others.
-func report(u *ui.UI, err error) int {
+func report(u *render.Terminal, err error) int {
 	var nu *needsUser
 	if errors.As(err, &nu) {
 		fmt.Fprint(u.Err, nu.render(isAgent()))
@@ -26,8 +26,8 @@ func report(u *ui.UI, err error) int {
 	if errors.As(err, &se) {
 		return se.code
 	}
-	fmt.Fprint(u.Err, ui.RenderError(u.ErrPen, err))
-	var ce *ui.Error
+	fmt.Fprint(u.Err, render.RenderError(u.ErrPen, err))
+	var ce *render.Error
 	if errors.As(err, &ce) {
 		return ce.Code
 	}
@@ -51,7 +51,7 @@ type needsUser struct {
 	items    []item
 	cmd      string
 	deferred bool // the builds are not listed yet: see validate
-	color    ui.Pen
+	color    render.Pen
 }
 
 func (n *needsUser) Error() string {
@@ -87,17 +87,17 @@ func (n *needsUser) render(agent bool) string {
 
 // cliError is a failure shown like clap does, with the word at fault and a tip
 // (either can be empty): exit code 1.
-func cliError(msg, word, tip string) *ui.Error {
-	return &ui.Error{Msg: msg, Word: word, Tip: tip, Code: 1}
+func cliError(msg, word, tip string) *render.Error {
+	return &render.Error{Msg: msg, Word: word, Tip: tip, Code: 1}
 }
 
 // usageErr is a wrong command line, shown with the usage line: exit code 2.
-func usageErr(usage, msg, word, tip string) *ui.Error {
-	return &ui.Error{Msg: msg, Word: word, Tip: tip, Usage: usage, Code: 2}
+func usageErr(usage, msg, word, tip string) *render.Error {
+	return &render.Error{Msg: msg, Word: word, Tip: tip, Usage: usage, Code: 2}
 }
 
 // badUsage is a wrong command line with no usage line: exit code 2.
-func badUsage(msg string) error { return &ui.Error{Msg: msg, Code: 2} }
+func badUsage(msg string) error { return &render.Error{Msg: msg, Code: 2} }
 
 // silent ends the command with exit code 1 and no message: it was shown.
 func silent() error { return silentError{1} }

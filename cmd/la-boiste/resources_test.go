@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
 type fakeItem struct {
@@ -35,7 +35,7 @@ func TestResourceRun(t *testing.T) {
 	}
 	run := func(args ...string) (string, error) {
 		var out bytes.Buffer
-		c := resourceCmd("thing", "", "la-boiste thing rm <NAME>...", r, func() *ui.UI { return ui.New(&out, &out, "never") })
+		c := resourceCmd("thing", "", "la-boiste thing rm <NAME>...", r, func() *render.Terminal { return render.New(&out, &out, "never") })
 		c.SetArgs(args)
 		c.SilenceErrors, c.SilenceUsage = true, true
 		err := c.ExecuteContext(context.Background())

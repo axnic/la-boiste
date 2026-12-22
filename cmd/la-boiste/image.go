@@ -10,7 +10,7 @@ import (
 	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/config"
 	"la-boiste/internal/image"
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
 func (e *environment) imageOptions() image.Options {
@@ -67,7 +67,7 @@ func (e *environment) buildOne(ctx context.Context, t imageTarget, reason string
 	_, err = image.Rebuild(ctx, e.dir, t.name, t.img, o)
 	stop()
 	if err != nil {
-		e.say(step(ui.Failed, "Image", t.name, "Failed", took(start)))
+		e.say(step(render.Failed, "Image", t.name, "Failed", took(start)))
 		p := e.ui.Pen
 		e.rep.Info(fmt.Sprintf("%s\n        %s", p.S("2", strings.ReplaceAll(tail(logPath, 10), "\n    ", "\n        ")), p.S("2", "full log: "+home(logPath))))
 		first, _, _ := strings.Cut(err.Error(), "\n")
@@ -80,7 +80,7 @@ func (e *environment) buildOne(ctx context.Context, t imageTarget, reason string
 			detail += " · " + sz
 		}
 	}
-	e.say(step(ui.Done, "Image", t.name, "Built", detail))
+	e.say(step(render.Done, "Image", t.name, "Built", detail))
 	return nil
 }
 
@@ -110,12 +110,12 @@ func (e *environment) build(ctx context.Context, all bool) error {
 		reason := map[imgState]string{imgMissing: "not built yet", imgStale: "its inputs changed"}[st]
 		switch {
 		case st == imgReference:
-			e.say(step(ui.Skip, "Image", t.name, "Existing", "nothing to build: "+t.img.Ref))
+			e.say(step(render.Skip, "Image", t.name, "Existing", "nothing to build: "+t.img.Ref))
 			skipped++
 			continue
 		case st == imgCurrent && !all:
 			h := image.Built(e.dir, t.name)
-			e.say(step(ui.Skip, "Image", t.name, "Up to date", h[:min(12, len(h))]))
+			e.say(step(render.Skip, "Image", t.name, "Up to date", h[:min(12, len(h))]))
 			skipped++
 			continue
 		case st == imgCurrent:

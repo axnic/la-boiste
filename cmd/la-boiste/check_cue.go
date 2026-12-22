@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/ui"
+	"la-boiste/internal/render"
 )
 
 // numRe tells a list index from a field.
@@ -14,7 +14,7 @@ var numRe = regexp.MustCompile(`^[0-9]+$`)
 
 // frame writes the objects of the problems: "sandbox {", "allow_outbound = [", the
 // wrong line in red with a ✗ in the margin, then the closers.
-func frame(p ui.Pen, probs []problem) []string {
+func frame(p render.Pen, probs []problem) []string {
 	var lines []string
 	bad := func(depth int, text, msg string) string {
 		return "  " + p.S("1;31", "✗") + "   " + strings.Repeat("    ", depth) + p.S("31", text) + "   " + p.S("31", "# "+msg)
@@ -133,7 +133,7 @@ func cueProblems(err error, file string) (map[string][]problem, []string) {
 }
 
 // sourceLines shows the lines around a syntax error, like a compiler.
-func sourceLines(p ui.Pen, lines []string, err error) []string {
+func sourceLines(p render.Pen, lines []string, err error) []string {
 	ds, _ := config.Diagnose(err, "")
 	for _, d := range ds {
 		n := d.Line
