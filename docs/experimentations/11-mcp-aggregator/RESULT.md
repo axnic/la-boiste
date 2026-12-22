@@ -1,8 +1,8 @@
 ---
-titre: POC - Results of the MCP aggregator
-statut: run 3 done, 15 PASS, 0 FAIL
+title: POC - Results of the MCP aggregator
+status: run 3 done, 15 PASS, 0 FAIL
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Results of the MCP aggregator

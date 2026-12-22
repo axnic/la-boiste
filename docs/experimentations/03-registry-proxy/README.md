@@ -1,8 +1,8 @@
 ---
-titre: POC - Registry proxy in Go, no registry credential in the VM
-statut: one run done, 13 PASS, 0 FAIL
+title: POC - Registry proxy in Go, no registry credential in the VM
+status: one run done, 13 PASS, 0 FAIL
 date: 2026-12-18
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Registry proxy in Go, no registry credential in the VM

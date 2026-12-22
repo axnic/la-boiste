@@ -1,8 +1,8 @@
 ---
-titre: POC - Results of the MCP secrets
-statut: one run done after two fix rounds, 18 PASS, 0 FAIL
+title: POC - Results of the MCP secrets
+status: one run done after two fix rounds, 18 PASS, 0 FAIL
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Results of the MCP secrets

@@ -1,8 +1,8 @@
 ---
-titre: POC - Design and test protocols of the end-to-end series
-statut: final run done after two fix rounds, 9 PASS
+title: POC - Design and test protocols of the end-to-end series
+status: final run done after two fix rounds, 9 PASS
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Design and test protocols of the end-to-end series

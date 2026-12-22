@@ -1,8 +1,8 @@
 ---
-titre: POC - Full MCP aggregator, with one backend session for each client
-statut: final run done, 19 PASS, 1 PARTIAL, 0 FAIL
+title: POC - Full MCP aggregator, with one backend session for each client
+status: final run done, 19 PASS, 1 PARTIAL, 0 FAIL
 date: 2026-12-21
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Full MCP aggregator, with one backend session for each client

@@ -1,8 +1,8 @@
 ---
-titre: POC - Comparison of microsandbox and smolvm
-statut: one run of each tool done, decision `microsandbox` (choice of the author), mandatory network tests T8, T10 and T13 not fully met
+title: POC - Comparison of microsandbox and smolvm
+status: one run of each tool done, decision `microsandbox` (choice of the author), mandatory network tests T8, T10 and T13 not fully met
 date: 2026-12-17
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Comparison of microsandbox and smolvm

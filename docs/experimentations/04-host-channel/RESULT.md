@@ -1,8 +1,8 @@
 ---
-titre: POC - Results of the vsock host channel
-statut: one run done, 16 PASS, 1 FAIL
+title: POC - Results of the vsock host channel
+status: one run done, 16 PASS, 1 FAIL
 date: 2026-12-18
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Results of the vsock host channel

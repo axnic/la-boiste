@@ -1,8 +1,8 @@
 ---
-titre: POC - Container engines in the managed image, behind the registry proxy
-statut: one run done after the fix round, 12 PASS, 0 FAIL
+title: POC - Container engines in the managed image, behind the registry proxy
+status: one run done after the fix round, 12 PASS, 0 FAIL
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Container engines in the managed image, behind the registry proxy

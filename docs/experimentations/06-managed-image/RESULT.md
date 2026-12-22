@@ -1,8 +1,8 @@
 ---
-titre: POC - Results of the managed image
-statut: fix round done, last run 12 PASS, 0 FAIL
+title: POC - Results of the managed image
+status: fix round done, last run 12 PASS, 0 FAIL
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Results of the managed image

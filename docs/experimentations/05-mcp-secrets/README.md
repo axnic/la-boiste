@@ -1,8 +1,8 @@
 ---
-titre: POC - Secrets and files of an MCP server in its own micro-VM
-statut: one run done after two fix rounds, 18 PASS, 0 FAIL
+title: POC - Secrets and files of an MCP server in its own micro-VM
+status: one run done after two fix rounds, 18 PASS, 0 FAIL
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Secrets and files of an MCP server in its own micro-VM

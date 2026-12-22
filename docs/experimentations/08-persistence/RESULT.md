@@ -1,8 +1,8 @@
 ---
-titre: POC - Results of the persistent volumes
-statut: one run done after the fix round, 11 PASS
+title: POC - Results of the persistent volumes
+status: one run done after the fix round, 11 PASS
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Results of the persistent volumes

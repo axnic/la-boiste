@@ -1,8 +1,8 @@
 ---
-titre: POC - Results of the comparison of microsandbox and smolvm
-statut: one run of each tool done, decision `microsandbox` (choice of the author)
+title: POC - Results of the comparison of microsandbox and smolvm
+status: one run of each tool done, decision `microsandbox` (choice of the author)
 date: 2026-12-17
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Results of the comparison of microsandbox and smolvm

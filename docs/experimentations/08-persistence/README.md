@@ -1,8 +1,8 @@
 ---
-titre: POC - Persistent volumes across a rebuild of the managed image
-statut: one run done after the fix round, 11 PASS
+title: POC - Persistent volumes across a rebuild of the managed image
+status: one run done after the fix round, 11 PASS
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Persistent volumes across a rebuild of the managed image

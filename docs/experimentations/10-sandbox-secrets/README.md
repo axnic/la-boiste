@@ -1,8 +1,8 @@
 ---
-titre: POC - Secrets of a coding agent in the sandbox
-statut: one run done, 8 PASS, 0 FAIL
+title: POC - Secrets of a coding agent in the sandbox
+status: one run done, 8 PASS, 0 FAIL
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Secrets of a coding agent in the sandbox

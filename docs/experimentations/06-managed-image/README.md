@@ -1,8 +1,8 @@
 ---
-titre: POC - Managed image generated from one CUE file
-statut: fix round done, last run 12 PASS, 0 FAIL
+title: POC - Managed image generated from one CUE file
+status: fix round done, last run 12 PASS, 0 FAIL
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Managed image generated from one CUE file

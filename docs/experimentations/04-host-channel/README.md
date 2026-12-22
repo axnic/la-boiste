@@ -1,8 +1,8 @@
 ---
-titre: POC - One vsock channel for all host services of the VM
-statut: one run done, 16 PASS, 1 FAIL
+title: POC - One vsock channel for all host services of the VM
+status: one run done, 16 PASS, 1 FAIL
 date: 2026-12-18
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - One vsock channel for all host services of the VM

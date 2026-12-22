@@ -1,8 +1,8 @@
 ---
-titre: POC - The six steps of the validation plan, end to end, from one template
-statut: final run done after two fix rounds, 9 PASS
+title: POC - The six steps of the validation plan, end to end, from one template
+status: final run done after two fix rounds, 9 PASS
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - The six steps of the validation plan, end to end, from one template

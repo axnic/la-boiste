@@ -1,8 +1,8 @@
 ---
-titre: POC - Results of the build of OCI images from a Dockerfile
-statut: one run of each approach done, decision `buildkit` (choice of the author, review of 2026-12-18)
+title: POC - Results of the build of OCI images from a Dockerfile
+status: one run of each approach done, decision `buildkit` (choice of the author, review of 2026-12-18)
 date: 2026-12-17
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Results of the build of OCI images from a Dockerfile

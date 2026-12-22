@@ -1,8 +1,8 @@
 ---
-titre: POC - Results of the registry proxy in Go
-statut: one run done, 13 PASS, 0 FAIL
+title: POC - Results of the registry proxy in Go
+status: one run done, 13 PASS, 0 FAIL
 date: 2026-12-18
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Results of the registry proxy in Go

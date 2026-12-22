@@ -1,8 +1,8 @@
 ---
-titre: POC - Design and test protocols of the image features
-statut: one run done after the fix round, 12 PASS, 0 FAIL
+title: POC - Design and test protocols of the image features
+status: one run done after the fix round, 12 PASS, 0 FAIL
 date: 2026-12-20
-auteur: Alexandre
+author: Alexandre
 ---
 
 # POC - Design and test protocols of the image features
