@@ -610,6 +610,14 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
   | `git.sr.ht` | The `known_hosts` lines of `https://man.sr.ht/git.sr.ht/` |
   | `codeberg.org` | A scan of the SSH server. The CLI keeps only the keys whose fingerprint is on `https://docs.codeberg.org/security/ssh-fingerprint/` |
 
+- If the source of a forge fails, or its page has changed its format, the CLI scans the SSH server of the forge. This is trust on first use. The CLI tells it on stderr:
+
+  ```text
+  warning: could not read the keys of gitlab.com from https://docs.gitlab.com/user/gitlab_com/ (<error>); used a scan of the server (trust on first use)
+  ```
+
+  Compare the fingerprints with the documentation of the forge.
+- For `codeberg.org`, if the page shows fingerprints and no key of the SSH server has one of them, `lock` fails. It does not scan.
 - For another domain, the CLI reads the keys from the SSH server (one handshake per key type, with no authentication). This is trust on first use. Check the fingerprint.
 - The CLI keeps only the key types `ssh-ed25519`, `ecdsa-sha2-nistp256` and `ssh-rsa`.
 - The format of the lock file is JSON: `{"knownHosts": {"<domain>": [{"type", "key", "fingerprint"}]}}`.
