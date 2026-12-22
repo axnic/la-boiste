@@ -41,15 +41,6 @@ func Semantic(spec *config.Spec, in Inputs) []Check {
 	}
 }
 
-// machineLabel names a machine as the path of a problem shows it.
-func machineLabel(m config.Machine) string {
-	if m.Name == "" {
-		return "sandbox"
-	}
-
-	return "mcp " + m.Name
-}
-
 // missing returns the problem of a path of the configuration that does not
 // exist on the Host, or false when it exists. what is "file" or "folder".
 func (in Inputs) missing(path []string, line, what, configPath string) (Problem, bool) {
@@ -85,7 +76,7 @@ func volumes(spec *config.Spec, in Inputs) Check {
 			}
 
 			line := fmt.Sprintf("%q = host file %s", target, in.relative(mount.Path))
-			if p, ok := in.missing([]string{machineLabel(m), "mounts"}, line, "file", mount.Path); ok {
+			if p, ok := in.missing([]string{m.Label(), "mounts"}, line, "file", mount.Path); ok {
 				c.Problems = append(c.Problems, p)
 			}
 		}
@@ -124,10 +115,25 @@ func secrets(spec *config.Spec, in Inputs) Check {
 	c := Check{Name: "Secrets", Status: Passed}
 	count := 0
 
-	source := func(path []string, label string, from config.Source) {
+	for h := range spec.Sources() {
+		var path []string
+
+		var label string
+
+		switch h.Field {
+		case config.FieldEnv:
+			path, label = []string{h.Owner, "env"}, fmt.Sprintf("%q = { from", h.Key)
+		case config.FieldSecrets:
+			path, label = []string{h.Owner, "secrets", fmt.Sprintf("%q = {", h.Key)}, "from"
+		case config.FieldPassword:
+			path, label = []string{h.Owner, fmt.Sprintf("%q = {", h.Key)}, "password_from"
+		default:
+			continue // the build secrets and the git sign: images checks their files
+		}
+
 		count++
 
-		switch {
+		switch from := h.From; {
 		case from.File != "":
 			line := fmt.Sprintf("%s = file %q", label, from.File)
 			if p, ok := in.missing(path, line, "file", from.File); ok {
@@ -139,28 +145,15 @@ func secrets(spec *config.Spec, in Inputs) Check {
 			}
 		}
 	}
+
 	for m := range spec.Machines() {
-		label, w := machineLabel(m), m.Workload
-		for _, n := range slices.Sorted(maps.Keys(w.Env)) {
-			if from := w.Env[n].From; from != nil {
-				source([]string{label, "env"}, fmt.Sprintf("%q = { from", n), *from)
-			}
-		}
-
-		for _, n := range slices.Sorted(maps.Keys(w.Secrets)) {
-			secret := w.Secrets[n]
-			source([]string{label, "secrets", fmt.Sprintf("%q = {", n)}, "from", secret.From)
-
-			for _, host := range secret.SendTo {
+		for _, n := range slices.Sorted(maps.Keys(m.Workload.Secrets)) {
+			for _, host := range m.Workload.Secrets[n].SendTo {
 				if !opensHTTPS(m.Allow, host) {
-					c.Warnings = append(c.Warnings, fmt.Sprintf("%s secret %s is sent to %s, but no rule opens HTTPS (port 443, tcp) to it", label, n, host))
+					c.Warnings = append(c.Warnings, fmt.Sprintf("%s secret %s is sent to %s, but no rule opens HTTPS (port 443, tcp) to it", m.Label(), n, host))
 				}
 			}
 		}
-	}
-
-	for _, host := range slices.Sorted(maps.Keys(spec.Toolset.Registries)) {
-		source([]string{"registries", fmt.Sprintf("%q = {", host)}, "password_from", spec.Toolset.Registries[host].Password.From)
 	}
 
 	c.Detail = "none"
@@ -222,7 +215,7 @@ func images(spec *config.Spec, in Inputs) Check {
 	}
 
 	for m := range spec.Machines() {
-		label, image := machineLabel(m), m.Image
+		label, image := m.Label(), m.Image
 		switch {
 		case image.Ref != "":
 			kinds = append(kinds, label+": reference")

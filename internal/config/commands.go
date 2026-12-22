@@ -4,49 +4,102 @@ import (
 	"iter"
 	"maps"
 	"slices"
+	"strconv"
 )
+
+// The fields of the configuration that name a Source.
+const (
+	FieldEnv          = "env"
+	FieldSecrets      = "secrets"
+	FieldBuildSecrets = "build secrets"
+	FieldGitSign      = "git sign"
+	FieldPassword     = "password"
+)
+
+// HostSource is a Source and the place of the configuration that names it.
+type HostSource struct {
+	Owner string // "sandbox", "mcp <server>" or "registries"
+	Field string // a Field constant
+	Key   string // the variable, the secret or the registry host; "" for FieldGitSign
+	From  Source
+}
+
+// String is the place, as `sandbox env "X"`.
+func (h HostSource) String() string {
+	switch h.Field {
+	case FieldGitSign:
+		return h.Owner + " " + h.Field
+	case FieldPassword:
+		return h.Owner + " " + strconv.Quote(h.Key) + " " + h.Field
+	}
+
+	return h.Owner + " " + h.Field + " " + strconv.Quote(h.Key)
+}
+
+// Sources yields the sources of each machine (env, secrets, build secrets,
+// git sign), then the registry passwords. Keys are in name order.
+func (s *Spec) Sources() iter.Seq[HostSource] {
+	return func(yield func(HostSource) bool) {
+		for m := range s.Machines() {
+			if !m.Workload.sources(m.Label(), yield) || !m.Image.sources(m.Label(), yield) {
+				return
+			}
+		}
+
+		for _, host := range slices.Sorted(maps.Keys(s.Toolset.Registries)) {
+			h := HostSource{Owner: "registries", Field: FieldPassword, Key: host, From: s.Toolset.Registries[host].Password.From}
+			if !yield(h) {
+				return
+			}
+		}
+	}
+}
+
+// sources yields the env and the secrets that come from the Host. It returns
+// false when yield stops.
+func (w Workload) sources(owner string, yield func(HostSource) bool) bool {
+	for _, k := range slices.Sorted(maps.Keys(w.Env)) {
+		f := w.Env[k].From
+		if f != nil && !yield(HostSource{Owner: owner, Field: FieldEnv, Key: k, From: *f}) {
+			return false
+		}
+	}
+
+	for _, k := range slices.Sorted(maps.Keys(w.Secrets)) {
+		if !yield(HostSource{Owner: owner, Field: FieldSecrets, Key: k, From: w.Secrets[k].From}) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// sources yields the build secrets and the git signing key. It returns false
+// when yield stops.
+func (i Image) sources(owner string, yield func(HostSource) bool) bool {
+	if i.Build != nil {
+		for _, k := range slices.Sorted(maps.Keys(i.Build.Secrets)) {
+			if !yield(HostSource{Owner: owner, Field: FieldBuildSecrets, Key: k, From: i.Build.Secrets[k].From}) {
+				return false
+			}
+		}
+	}
+
+	if m := i.Mise; m != nil && m.Git != nil && m.Git.Sign != nil && m.Git.Sign.From != nil {
+		return yield(HostSource{Owner: owner, Field: FieldGitSign, From: *m.Git.Sign.From})
+	}
+
+	return true
+}
 
 // Commands lists the distinct command strings of the configuration, sorted.
 func (s *Spec) Commands() []string {
 	set := map[string]bool{}
-	src := func(f Source) {
-		if f.Command != "" {
-			set[f.Command] = true
-		}
-	}
-	val := func(v *Value) {
-		if v != nil && v.From != nil {
-			src(*v.From)
-		}
-	}
-	work := func(w Workload) {
-		for _, v := range w.Env {
-			val(&v)
-		}
 
-		for _, sec := range w.Secrets {
-			src(sec.From)
+	for h := range s.Sources() {
+		if h.From.Command != "" {
+			set[h.From.Command] = true
 		}
-	}
-	build := func(i Image) {
-		if i.Build != nil {
-			for _, sec := range i.Build.Secrets {
-				src(sec.From)
-			}
-		}
-
-		if i.Mise != nil && i.Mise.Git != nil {
-			val(i.Mise.Git.Sign)
-		}
-	}
-
-	for m := range s.Machines() {
-		work(m.Workload)
-		build(m.Image)
-	}
-
-	for _, r := range s.Toolset.Registries {
-		src(r.Password.From)
 	}
 
 	return slices.Sorted(maps.Keys(set))
@@ -59,6 +112,16 @@ type Machine struct {
 	Workload Workload
 	Image    Image
 	Allow    []string // the effective outbound rules
+}
+
+// Label names the machine in a path of the configuration: "sandbox" or
+// "mcp <server>".
+func (m Machine) Label() string {
+	if m.Name == "" {
+		return "sandbox"
+	}
+
+	return "mcp " + m.Name
 }
 
 // Machines yields the sandbox, then each MCP server in name order.

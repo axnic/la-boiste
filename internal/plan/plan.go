@@ -449,7 +449,9 @@ func networkEntries(s *config.Spec) []Entry {
 }
 
 // valueEntries: the values that come from the Host (the environment, the
-// secrets, the registries logins, the build secrets).
+// secrets, the registries logins, the build secrets). It does not use
+// Spec.Sources: it also shows the literal env values, the send_to lists and the
+// registry usernames, and each entry needs its own shape.
 func valueEntries(s *config.Spec) []Entry {
 	var out []Entry
 

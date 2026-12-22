@@ -43,6 +43,64 @@ func TestCommands(t *testing.T) {
 	}
 }
 
+// Sources yields each source with its place: the machines in order (env,
+// secrets, build secrets, git sign), then the registries.
+func TestSources(t *testing.T) {
+	t.Parallel()
+
+	var s Spec
+
+	err := json.Unmarshal([]byte(`{
+		"sandbox": {
+			"image": {
+				"from": {"mise": {"git": {"name": "A", "email": "a@example.com", "sign": {"from": {"file": "~/.ssh/k"}}}}},
+				"build": {"secrets": {"NPM": {"from": {"command": "npm-token"}}}}
+			},
+			"env": {"B": {"from": {"env": "B"}}, "A": {"from": {"command": "env-a"}}, "C": "literal"},
+			"secrets": {"S": {"from": {"command": "secret-s"}}}
+		},
+		"toolset": {
+			"registries": {"ghcr.io": {"password": {"from": {"env": "PW"}}}},
+			"mcp": {"servers": {"git": {"image": {"from": "alpine"}, "secrets": {"T": {"from": {"file": "t"}}}}}}
+		}
+	}`), &s)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []struct {
+		place string
+		from  Source
+	}{
+		{`sandbox env "A"`, Source{Command: "env-a"}},
+		{`sandbox env "B"`, Source{Env: "B"}},
+		{`sandbox secrets "S"`, Source{Command: "secret-s"}},
+		{`sandbox build secrets "NPM"`, Source{Command: "npm-token"}},
+		{`sandbox git sign`, Source{File: "~/.ssh/k"}},
+		{`mcp git secrets "T"`, Source{File: "t"}},
+		{`registries "ghcr.io" password`, Source{Env: "PW"}},
+	}
+
+	var got []HostSource
+	for h := range s.Sources() {
+		got = append(got, h)
+	}
+
+	if len(got) != len(want) {
+		t.Fatalf("Sources = %v, want %d sources", got, len(want))
+	}
+
+	for i, w := range want {
+		if got[i].String() != w.place || got[i].From != w.from {
+			t.Errorf("source %d = %s %+v, want %s %+v", i, got[i], got[i].From, w.place, w.from)
+		}
+	}
+
+	for range s.Sources() {
+		break // a stop must not panic
+	}
+}
+
 func TestMachines(t *testing.T) {
 	s := &Spec{}
 	s.Sandbox.Image.Ref = "sb"
