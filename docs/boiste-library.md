@@ -65,7 +65,7 @@ sandbox: {
 }
 ```
 
-A helper opens network access: read `la-boiste plan` to see the final list of rules.
+A helper opens network access: read `la-boiste plan` to see the final list of rules. Many hosts of the helpers let any third party keep data with an account of its own. See [Hosts of the helpers that any third party can use](security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
 
 ## Forges
 
