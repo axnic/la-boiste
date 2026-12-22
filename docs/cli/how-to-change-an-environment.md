@@ -74,6 +74,7 @@ To build the new images before the restart, run `la-boiste build`. It starts not
 |---|---|
 | The image: tools, packages, agent CLIs, dotfiles, Git identity and signing key, Dockerfile, build network | Rebuilds the stale images and creates a new sandbox. |
 | The size of the memory, the number of CPUs, the allow list, a volume or a mount, an environment variable of the sandbox | Creates a new sandbox. It does not rebuild the images. |
+| The kind or the size of a volume that exists on the Host | Refuses and changes nothing. Copy the data, then run `la-boiste stop` and `la-boiste volume rm <env>_<volume>`, then `start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime). |
 | A value that only the Daemon reads: a value source, a registry credential, an MCP server | Restarts the Daemon. |
 | Nothing | Prints `Running already`. |
 

@@ -165,7 +165,14 @@ The user declares each volume in `volumes`, then mounts it by reference. msb man
 | Owned volume | Private to one sandbox. Removed with the sandbox. Does not survive a rebuild. |
 | Orphan volume | A named volume that its environment no longer declares (`undeclared`), or whose environment was removed (`orphan`). La boiste does not remove it automatically. `la-boiste volume ls` shows it, and `la-boiste volume prune` removes it. |
 
-`start` fails if the kind or the size of an existing volume differs from the declaration (proposal).
+A named volume keeps the kind and the size that it had when msb created it. `start` and `rebuild` compare each declared volume with the volume on the Host (the kind, and the capacity of a `disk` in msb). If the kind or the size is different, they fail before they stop, build or start anything. The error names the volume, the kind and size on the Host, and the declared kind and size. `rebuild` keeps the volumes, so it cannot apply the change. To apply it:
+
+1. Copy the data of the volume that you must keep.
+2. Run `la-boiste stop`.
+3. Run `la-boiste volume rm <env>_<volume>`. This removes the data of the volume.
+4. Run `la-boiste start`. It creates the volume again with the declared kind and size.
+
+`la-boiste status` shows the volume as `! Volume <env>_<volume> changed`, with the two values and the command to run.
 
 ### Host files
 

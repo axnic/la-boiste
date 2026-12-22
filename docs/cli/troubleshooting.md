@@ -63,6 +63,12 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 - Cause: another configuration file already owns an environment with this `name`. The error names that file.
 - Action: run `la-boiste remove` with that file, or rename the environment in the new file. See [CLI commands](commands.md#start).
 
+## `start` refuses: a volume cannot change its kind or its size
+
+- Symptom: `start` or `rebuild` fails with `a volume cannot change its kind or its size: '<env>_<volume>' is dir on the Host, the file declares disk 512 MiB`. `status` shows `! Volume <env>_<volume> changed`.
+- Cause: the Boistefile changed the kind or the size of a volume that exists on the Host. msb keeps a volume as it created it, and `rebuild` keeps the volumes. Nothing was changed.
+- Action: copy the data of the volume that you must keep. Then run `la-boiste stop`, `la-boiste volume rm <env>_<volume>` and `la-boiste start`. `start` creates the volume again with the declared kind and size. To keep the old volume, put back its kind and size in the Boistefile. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
+
 ## `status` reports a stale image or a stale sandbox
 
 - Cause: an input of an image changed, or the network, the resources, the mounts or the file changed. `status` shows each stale item and its reason, for example `! Sandbox ... its configuration changed: start recreates it` or `! Config the file changed since the start`.

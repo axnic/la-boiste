@@ -293,6 +293,8 @@ quickstart is running (1m17s).
 
 `start` and `rebuild` refuse a second file with the same `name` as an environment that another file owns. The error names the file that owns the environment (the file `config_file` of the state directory). Run `la-boiste remove` with that file, or rename the environment in the new file.
 
+`start` and `rebuild` refuse a declared volume that exists on the Host with a different kind or size. They refuse it before the validation, and change nothing. The error names each volume, what the Host has and what the file declares, for example `'quickstart_cache' is disk 1024 MiB on the Host, the file declares disk 2048 MiB`. The tip is to copy the data, then run `la-boiste stop`, `la-boiste volume rm <env>_<volume>` and `la-boiste start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
+
 `start` returns when the Daemon is ready. The wait is 180 seconds. If the Daemon is not ready in time, `start` fails.
 
 #### Change of the configuration
@@ -439,7 +441,7 @@ quickstart  running, up 12 minutes, up to date
   ✓ Image    sandbox  up to date  9aab8b856538
 ```
 
-(The example is illustrative, shaped by the format above.) A line says what is stale: `! Sandbox ... its configuration changed: start recreates it`, an `Image` that is `stale`, `not built` or `existing`, and `! Config  the file changed since the start`. The last lines are the next commands to run. `start` applies each of these changes, so `start` is enough. `rebuild` also works.
+(The example is illustrative, shaped by the format above.) A line says what is stale: `! Sandbox ... its configuration changed: start recreates it`, an `Image` that is `stale`, `not built` or `existing`, and `! Config  the file changed since the start`. A line `! Volume <env>_<volume> changed` tells that the kind or the size of a volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). The last lines are the next commands to run. `start` applies each of these changes, so `start` is enough. `rebuild` also works.
 
 | Option | Meaning |
 |---|---|
@@ -455,7 +457,7 @@ The fields of the JSON are fixed:
 | `ready` | `true` when the Daemon wrote its ready file. |
 | `sandbox` | The state of the MicroVM in msb (`running`, `stopped`, `absent`, `unknown`). |
 | `images` | The state of each image, by name: a reference (an existing image), `missing`, `stale` or `current`. |
-| `stale` | A list of `{item, reason}`. The list is empty when nothing is stale. |
+| `stale` | A list of `{item, reason}`. `item` is `configuration`, `sandbox`, `image <name>` or `volume <env>_<volume>`. The list is empty when nothing is stale. |
 
 `status` does not list the MCP servers.
 
@@ -506,7 +508,7 @@ Builds the missing and the stale images and starts nothing: the next `start` use
 
 ### rebuild
 
-The explicit forced rebuild. It asks the [validation of the changes](#validation-of-changes) (the commands, the builds and the changes of the plan), stops the environment, removes the sandbox, builds all the images again, then starts with a new sandbox. `start` does the same when an input of an image changed. Use `rebuild` to force it, for example to take a new commit of the dotfiles branch, which `start` does not see. You do not need `stop` before `rebuild`. The root file system is new. Only the declared volumes stay. A rebuild gives the sandbox a new SSH host key. See [How to change an environment](how-to-change-an-environment.md).
+The explicit forced rebuild. It asks the [validation of the changes](#validation-of-changes) (the commands, the builds and the changes of the plan), stops the environment, removes the sandbox, builds all the images again, then starts with a new sandbox. `start` does the same when an input of an image changed. Use `rebuild` to force it, for example to take a new commit of the dotfiles branch, which `start` does not see. You do not need `stop` before `rebuild`. The root file system is new. Only the declared volumes stay. They keep their kind and size: `rebuild` refuses a volume whose declared kind or size changed (see [start](#start)). A rebuild gives the sandbox a new SSH host key. See [How to change an environment](how-to-change-an-environment.md).
 
 `rebuild` applies the network, the resources, the mounts and the environment variables. msb applies these values when it creates the sandbox. `rebuild` prints the header ` [+] Rebuilding <name>` and ends as `start` does. It accepts `--allow-<id>`. It asks the validation first, so that a refusal does not leave the environment stopped.
 
