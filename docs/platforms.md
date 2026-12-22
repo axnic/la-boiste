@@ -11,14 +11,21 @@ This document lists the Host platforms, the versions and the resources of la boi
 
 ## Host
 
+La boiste is designed for a UNIX Host: macOS or Linux. Only one platform is tested: macOS on Apple Silicon, with msb 0.8.5, on one machine. Linux is not tested.
+
+| Platform | Designed for | Tested | Known gaps |
+|---|---|---|---|
+| macOS, Apple Silicon (arm64) | Yes | Yes. One machine, msb 0.8.5. | None known. |
+| Linux, arm64 | Yes. msb needs KVM. | No | No release archive: build from source. |
+| Linux, x86_64 | No | No | The guest files are for arm64 only: `lbguest`, the mise binary of the managed image and the goose harness. No release archive. |
+| macOS, Intel (x86_64) | No | No | The msb Go SDK has no library for `darwin/amd64`, so the CLI cannot start msb. |
+| Windows | No | No | The CLI uses UNIX process calls. |
+
 | Item | Value |
 |---|---|
-| Operating system | macOS |
-| Processor | Apple Silicon (arm64) |
-| Linux Host | Not supported |
-| Intel Mac | Not supported |
 | Root access on the Host | Not necessary |
-| System service | None. The Daemon is not a `launchd` service. |
+| System service | None. The Daemon is not a `launchd` or `systemd` service. |
+| Release archive | `darwin/arm64` only. On another Host, build from source (see [CONTRIBUTING](../CONTRIBUTING.md)). |
 
 ## Required software on the Host
 
@@ -27,7 +34,7 @@ This document lists the Host platforms, the versions and the resources of la boi
 | msb (microsandbox) | 0.8.5 | Makes the MicroVMs. The CLI uses its Go SDK. |
 | SSH client | An SSH client | Connects to the sandbox. |
 
-Install msb with this command:
+To install msb, follow the [msb install guide](https://github.com/superradcompany/microsandbox). On macOS, Homebrew can install it:
 
 ```text
 brew install superradcompany/tap/microsandbox
@@ -37,7 +44,7 @@ brew install superradcompany/tap/microsandbox
 
 | Item | Value |
 |---|---|
-| Architecture of the guest | arm64 |
+| Architecture of the guest | arm64. A custom image must be for `arm64` too. |
 | Base image | Wolfi (`cgr.dev/chainguard/wolfi-base`), not pinned by digest |
 | Agent user | `agent` |
 | Final user of the image | `root` |

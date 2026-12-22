@@ -13,7 +13,7 @@ In this tutorial, we will build a sandbox from our own Dockerfile and not from t
 
 - You completed [Your first sandbox with Claude Code](../getting-started.md).
 - You know how to write a Dockerfile.
-- The Host is a Mac with Apple Silicon. The image must be for `arm64`.
+- The image must be for `arm64`, the architecture of the guest. See [Platforms](../platforms.md#sandbox).
 
 You do not need Docker on the Host. The CLI builds the image in a builder MicroVM.
 

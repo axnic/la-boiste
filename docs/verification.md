@@ -29,7 +29,8 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 
 | Page | Statement | Status | To verify |
 |---|---|---|---|
-| [Platforms](platforms.md) | A Linux Host and an Intel Mac work. | Not verified | Run `mise run test:e2e` on a Linux Host and on an Intel Mac. |
+| [Platforms](platforms.md) | A Linux arm64 Host works. | Not verified | Build from source and run `mise run test:e2e` on a Linux arm64 Host with KVM. |
+| [Platforms](platforms.md) | An x86_64 Host works (Linux or Intel Mac). | Not verified. Known gaps are in [Platforms](platforms.md#host). | Fix the known gaps, then run `mise run test:e2e` on an x86_64 Host. |
 | [Platforms](platforms.md) | A Windows Host works. | Not verified | Run `mise run test:e2e` on a Windows Host. |
 | [Platforms](platforms.md) | The eight agent CLIs install in the image and answer `--version`. | Verified: [experiment 06](experimentations/06-managed-image/RESULT.md) | |
 | [Platforms](platforms.md), [How to connect an ADE](sandbox/how-to-connect-an-ade.md) | The Orca server starts over `ssh -F <state directory>/ssh_config` and the `orca` CLI drives it. | Verified: [experiment 09](experimentations/09-end-to-end/RESULT.md) | |
@@ -39,7 +40,7 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 | [Platforms](platforms.md) | More than 2 CPUs, and a memory other than 2G and 4G. | Not verified | Start the quickstart with `resources: {cpus: 4, memory: "8G"}` and run an agent. |
 | [Platforms](platforms.md) | Heavy uses: the server of an ADE, an agent CLI in a build. | Not verified | Start Orca with two agents and measure the memory. |
 | [Sandbox reference](sandbox/reference.md) | The root disk size works. | Not verified | Start a sandbox with `resources: disk: "20G"` and check `df /`. |
-| [Platforms](platforms.md), [Sandbox reference](sandbox/reference.md), [Daemon reference](daemon/reference.md) | The measures come from one run on one Host, with no statistics. | Verified once: manual runs and [experiments](experimentations/) | Run the measures several times on several Macs. |
+| [Platforms](platforms.md), [Sandbox reference](sandbox/reference.md), [Daemon reference](daemon/reference.md) | The measures come from one run on one Host, with no statistics. | Verified once: manual runs and [experiments](experimentations/) | Run the measures several times on several Hosts. |
 | [Platforms](platforms.md) | A full Host disk caused false build failures. | Verified: [experiment 06](experimentations/06-managed-image/RESULT.md) | |
 | [Platforms](platforms.md) | More than one Host. | Not verified | Run `mise run test:e2e` on a second Host. |
 | [Host integration](cli/host-integration.md), [CLI design](cli/design.md) | Only msb 0.8.5 is used. | Verified for 0.8.5 only | Run `mise run test:e2e` with each new msb release. |

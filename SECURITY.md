@@ -10,7 +10,8 @@ coordinated.
 
 Give this data:
 
-- The version (`la-boiste --version`) or the commit, the macOS version and the msb version.
+- The version (`la-boiste --version`) or the commit, the operating system and the processor
+  of the Host, and the msb version.
 - The steps to reproduce, with the exact command and the `Boistefile.cue`.
 - The effect: access to the Host, to a secret, to a service of the Host or of the local network,
   or a path around the network filter.

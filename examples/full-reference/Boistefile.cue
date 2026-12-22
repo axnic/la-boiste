@@ -26,7 +26,7 @@ allowOutbound: ["otel.example.com"]
 
 // --- Volumes -----------------------------------------------------------------
 
-// No folder of the Mac is mounted: clone the code in the sandbox.
+// No folder of the Host is mounted: clone the code in the sandbox.
 //
 // kind "dir":  a folder that msb manages. It cannot hold the storage of a
 //              container engine.

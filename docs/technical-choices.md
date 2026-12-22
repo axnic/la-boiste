@@ -13,7 +13,7 @@ Each choice comes from an [experimentation](experimentations/). In two cases, th
 
 ## The MicroVM manager: msb
 
-La boiste needs a manager of micro virtual machines on macOS. The author compared two tools: msb (microsandbox) and smolvm. The comparison had 27 tests: memory, performance, storage, network, lifecycle, integration and guest.
+La boiste needs a manager of micro virtual machines on the Host. The author compared two tools: msb (microsandbox) and smolvm. The comparison had 27 tests: memory, performance, storage, network, lifecycle, integration and guest.
 
 Network isolation was mandatory. Neither tool met it fully. Neither tool can declare a rule between two MicroVMs. Both had gaps on the egress filter and on the isolation checks.
 
@@ -92,7 +92,7 @@ The behavior is in [About the components and how they communicate](architecture.
 ## Alternatives that stay open
 
 - **buildah** stays the alternative builder, for its smaller Host binary.
-- **smolvm** stays the alternative for a Linux Host. La boiste does not support a Linux Host. See [Platforms](platforms.md).
+- **smolvm** stays the alternative MicroVM manager. See [Platforms](platforms.md#host) for the Hosts of msb.
 - **The aggregator in a separate process.** It can move out of the Daemon, so that the code that parses untrusted output holds no credential. This is not decided.
 - **A pinned base image.** The Wolfi base image is not pinned by digest. A new base image changes the build.
 

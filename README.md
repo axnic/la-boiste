@@ -17,7 +17,7 @@
 <a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/docs-docs%2F-blue"></a>
 </p>
 
-_La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM on your machine. You
+_La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM on your UNIX machine (macOS or Linux). You
 describe the sandbox in one file, `Boistefile.cue`. You connect to it over SSH from your terminal or from an ADE such as
 Orca. The agent works in the sandbox, and your credentials stay on your machine.
 
@@ -79,7 +79,8 @@ is in the [quick start](#quick-start).
 ## Install
 
 > [!WARNING]
-> La boiste is tested on macOS with Apple Silicon only. It has not been tested on Linux.
+> La boiste is designed for UNIX Hosts (macOS and Linux), but it is tested on macOS with Apple Silicon only. It has
+> not been tested on Linux. An x86_64 Host is not supported. See [Platforms](docs/platforms.md#host).
 
 The requirements are in [Platforms](docs/platforms.md):
 
@@ -89,17 +90,17 @@ The requirements are in [Platforms](docs/platforms.md):
 
 Then choose one way to get `la-boiste`.
 
-**Release archive.** Download the archive for macOS arm64 from the
+**Release archive.** The releases have one archive, for macOS arm64. Download it from the
 [releases page](https://github.com/axnic/la-boiste/releases), verify it as [SECURITY.md](SECURITY.md) describes, and
 copy the `la-boiste` binary to a folder of your `PATH`.
 
-**mise.**
+**mise.** This uses the same release archive, so it works on macOS arm64 only.
 
 ```sh
 mise use -g github:axnic/la-boiste@latest
 ```
 
-To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
+On Linux, build from source: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Check the result:
 
@@ -222,16 +223,16 @@ says what to look for at each step.
 The agent is a program that runs commands nobody reads before they run. A file, a web page or a dependency can give it
 hostile instructions. _La boiste_ does not make the agent safe. It limits what the agent can reach.
 
-| Risk                                          | What la boiste does                                                                                                                                |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reaching your files                           | The sandbox runs in a MicroVM with its own kernel. It sees only the volumes and the files you declare.                                             |
-| Sending data to any server                    | The network is deny by default. msb filters it outside the sandbox, so root in the sandbox cannot change the filter.                               |
+| Risk                                              | What la boiste does                                                                                                                                |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reaching your files                               | The sandbox runs in a MicroVM with its own kernel. It sees only the volumes and the files you declare.                                             |
+| Sending data to any server                        | The network is deny by default. msb filters it outside the sandbox, so root in the sandbox cannot change the filter.                               |
 | Reaching services on your machine or your network | The sandbox has no network route to the Host. It has one vsock channel to the Daemon, which relays only the services it chooses.                   |
-| Stealing a token                              | A secret in `secrets` enters as a placeholder. msb adds the real value to the HTTP headers of requests to the hosts in `sendTo` only.              |
-| Stealing a registry credential                | The registry proxy holds it on the Host. The sandbox gets a token of the proxy.                                                                    |
-| Stealing a signing key                        | The SSH agent filter lets the sandbox ask for signatures with the declared keys. The private key never enters.                                     |
-| Running a hostile configuration               | `start` shows each command, build and network change, and asks you to approve them. The Daemon reads a frozen copy of the file that `start` saved. |
-| MCP servers that spy on each other            | Each MCP server runs in its own MicroVM. The sandbox never reaches it over the network. A secret reaches it as a placeholder too.                  |
+| Stealing a token                                  | A secret in `secrets` enters as a placeholder. msb adds the real value to the HTTP headers of requests to the hosts in `sendTo` only.              |
+| Stealing a registry credential                    | The registry proxy holds it on the Host. The sandbox gets a token of the proxy.                                                                    |
+| Stealing a signing key                            | The SSH agent filter lets the sandbox ask for signatures with the declared keys. The private key never enters.                                     |
+| Running a hostile configuration                   | `start` shows each command, build and network change, and asks you to approve them. The Daemon reads a frozen copy of the file that `start` saved. |
+| MCP servers that spy on each other                | Each MCP server runs in its own MicroVM. The sandbox never reaches it over the network. A secret reaches it as a placeholder too.                  |
 
 What stays open:
 
@@ -290,7 +291,7 @@ flowchart LR
 
 - The **CLI** reads `Boistefile.cue`, builds the images (BuildKit in a builder MicroVM) and starts the Daemon.
 - The **Daemon** runs only while the environment runs. It starts the sandbox through msb and carries the one vsock
-  channel between the Host and the sandbox. It is not a `launchd` service.
+  channel between the Host and the sandbox. It is not a system service.
 - The **sandbox** is a MicroVM with the agent, its tools and, if you want, a container engine. Its network goes through
   msb, which filters it outside.
 - The **registry proxy** and the **MCP aggregator** run in the Daemon. The aggregator shows all your MCP servers on one
@@ -347,7 +348,7 @@ Two projects do a similar job. They do not aim at the same need. The facts below
 | --------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Licence         | MIT                                                                             | Apache-2.0                                                                                    | MIT                                                              |
 | Isolation       | MicroVM (msb), network closed by default                                        | One VM for each project (Lima on macOS, Firecracker on Linux)                                 | One container for each user, `cap_drop: ALL`, no direct Internet |
-| Where it runs   | Your machine (macOS, Apple Silicon)                                                        | Your machine (macOS or Linux)                                                                 | A server, used from a browser                                    |
+| Where it runs   | Your UNIX machine (macOS or Linux). Tested on macOS with Apple Silicon only.    | Your machine (macOS or Linux)                                                                 | A server, used from a browser                                    |
 | How you connect | SSH from any client, `la-boiste ssh`                                            | `coop claude`, `coop codex`, `coop grok`                                                      | Web UI with password and 2FA                                     |
 | Credentials     | Placeholders for secrets, registry proxy, SSH agent filter                      | Optional proxy that keeps Anthropic and OpenAI keys on the host. Otherwise, direct forwarding | One harness token for each user, egress through a proxy chain    |
 | Several people  | No                                                                              | Several VMs, one for each project                                                             | Yes                                                              |
@@ -356,21 +357,21 @@ Two projects do a similar job. They do not aim at the same need. The facts below
 
 What they do better:
 
-- **coop** runs on Linux too (Firecracker), and its VMs are disposable. Its credential proxy is optional and covers the
+- **coop** supports Linux with Firecracker, and its VMs are disposable. Its credential proxy is optional and covers the
   Anthropic and OpenAI keys.
 - **paddock** serves several people from one server, with a browser UI, 2FA and a proxy chain for networks where AI
   APIs are blocked.
 
 _La boiste_ adds a closed network with a domain list, secrets of any HTTP service as placeholders, approval of each
-change by ID, and MCP servers in their own MicroVM. In return, it supports only macOS on Apple Silicon, and it relies on
-msb, which is a 0.8 version.
+change by ID, and MCP servers in their own MicroVM. In return, it is tested only on macOS with Apple Silicon, and it
+relies on msb, which is a 0.8 version.
 
 ## Why la boiste
 
 I use Orca, which connects to its remote machines over SSH. _La boiste_ keeps this model: the agent runs in a sandbox,
 and you connect to it like a remote. The first version used a Docker container. A container shares the kernel of the
 Host, so a kernel flaw reaches your machine. This version uses MicroVMs through msb, so the sandbox has its own kernel.
-The price is the platform: Apple Silicon only, for now.
+msb runs on macOS with Apple Silicon and on Linux with KVM. La boiste is tested on the first only.
 
 The other reason is that I found no tool that manages the tools of an agent (MCP servers, proxies, and so on) as code.
 
@@ -381,9 +382,10 @@ The other reason is that I found no tool that manages the tools of an agent (MCP
 
 ## Status
 
-_La boiste_ is pre-1.0. The documentation describes the product as it is, and
-[Verification status](docs/verification.md) says which statements are tested and which are not. The known limits are in
-[Platforms](docs/platforms.md#known-limits).
+_La boiste_ is pre-1.0 and largely vibe-coded (see the note above). It is tested on one macOS Host with Apple Silicon.
+It is not tested on Linux. The documentation describes the product as it is, and
+[Verification status](docs/verification.md) says which statements are tested and which are not. The platforms are in
+[Platforms](docs/platforms.md#host), and the known limits in [Platforms](docs/platforms.md#known-limits).
 
 ## Documentation
 
