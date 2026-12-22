@@ -88,7 +88,7 @@ func buildCmd(ctx context.Context, env *environment.Environment, u *render.Termi
 	if result.Built+result.Skipped == 1 {
 		pronoun = "it"
 	}
-	fmt.Fprintf(u.Out, "\n%s built, %d up to date. la-boiste start uses %s.\n", u.Pen.S("1;32", fmt.Sprintf("%d image(s)", result.Built)), result.Skipped, pronoun)
+	u.Info(fmt.Sprintf("\n%s built, %d up to date. la-boiste start uses %s.", u.Pen.S("1;32", fmt.Sprintf("%d image(s)", result.Built)), result.Skipped, pronoun))
 	return nil
 }
 
@@ -116,7 +116,7 @@ func listCmd(ctx context.Context, u *render.Terminal, format string, quiet bool)
 	switch {
 	case quiet:
 		for _, s := range summaries {
-			fmt.Fprintln(u.Out, s.Name)
+			u.Info(s.Name)
 		}
 		return nil
 	case format == "json":

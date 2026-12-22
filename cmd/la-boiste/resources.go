@@ -49,7 +49,7 @@ func (r resource[T]) ls(ctx context.Context, u *render.Terminal, format string, 
 	switch {
 	case quiet:
 		for _, it := range items {
-			fmt.Fprintln(u.Out, r.name(it))
+			u.Info(r.name(it))
 		}
 	case format == "json":
 		if items == nil {
@@ -171,7 +171,7 @@ func (r resource[T]) removeAll(ctx context.Context, u *render.Terminal, todo []T
 		total += size
 		u.Steps(render.Step{Sym: render.Done, Kind: kind, Name: r.name(it), Verb: "Removed", Extra: note})
 	}
-	_, _ = fmt.Fprintf(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), render.Bytes(total))
+	u.Info(fmt.Sprintf("\n%s %s", u.Pen.S("1", "Total reclaimed space:"), render.Bytes(total)))
 	if failed {
 		return silent()
 	}

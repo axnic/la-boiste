@@ -9,8 +9,10 @@ import (
 	"golang.org/x/term"
 )
 
-// The look of the output is in internal/render. Here: the "did you mean" of a
-// wrong word.
+// The "did you mean" tip of a wrong word: a subcommand, a flag, a value or a
+// name. It follows the rule of clap, so that the errors read like the ones of
+// clap. Only the error messages of the CLI use it; the look of the output is in
+// internal/render.
 
 // similarTip is the tip of the candidates that look like word (see tipFor).
 func similarTip(kind, word string, cands []string) string { return tipFor(kind, similar(word, cands)) }
@@ -51,15 +53,14 @@ func similar(word string, cands []string) []string {
 	return out
 }
 
+// jaro is the Jaro similarity of a and b: 1 for the same word, 0 for nothing in
+// common.
 func jaro(a, b string) float64 {
 	ra, rb := []rune(a), []rune(b)
 	if len(ra) == 0 || len(rb) == 0 {
 		return 0
 	}
-	win := max(len(ra), len(rb))/2 - 1
-	if win < 0 {
-		win = 0
-	}
+	win := max(max(len(ra), len(rb))/2-1, 0)
 	ma, mb := make([]bool, len(ra)), make([]bool, len(rb))
 	m := 0
 	for i := range ra {

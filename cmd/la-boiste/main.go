@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"os"
 	"os/signal"
 	"slices"
@@ -21,10 +20,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"la-boiste/cmd/la-boiste/approval"
-	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
-	"la-boiste/internal/runtime/state"
 )
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -51,6 +47,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return report(newUI(), flagError(cmd, err))
 }
 
+// newRoot is the command line: the root command, its global flags and its
+// groups of commands. file receives --config, color --color; newUI makes the
+// terminal once the flags are parsed.
 func newRoot(file *string, color *choice, newUI func() *render.Terminal) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "la-boiste [OPTIONS] <COMMAND>",
@@ -91,143 +90,8 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 		&cobra.Group{ID: "use", Title: "Use:"},
 		&cobra.Group{ID: "host", Title: "Host:"},
 	)
-
-	// onEnv is a command on one environment: the one named by its first argument,
-	// or the one of --config, or the Boistefile of the folder.
-	onEnv := func(use, group, short string, body func(ctx context.Context, env *environment.Environment, u *render.Terminal, rest []string) error) *cobra.Command {
-		return &cobra.Command{
-			Use: use, GroupID: group, Short: short, Args: maxArgs(1),
-			RunE: func(c *cobra.Command, args []string) error {
-				var name string
-				if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
-					name, args = args[0], args[1:]
-				}
-				env, err := envFor(*file, name, c.Name())
-				if err != nil {
-					return environmentError(err, name)
-				}
-				return environmentError(body(c.Context(), env, newUI(), args), env.Spec.Name)
-			},
-		}
-	}
-
-	var allowAll bool
-	start := onEnv("start [NAME] [OPTIONS]", "env", "Start the environment (builds, validates, creates the sandbox)",
-		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return startCmd(ctx, env, u)
-		})
-	stop := onEnv("stop [NAME]", "env", "Stop the environment",
-		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return env.Stop(ctx, feedback{u})
-		})
-	rebuild := onEnv("rebuild [NAME] [OPTIONS]", "env", "Create a new sandbox from rebuilt images",
-		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return rebuildCmd(ctx, env, u)
-		})
-	build := onEnv("build [NAME] [OPTIONS]", "env", "Build the missing and stale images, without starting",
-		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return buildCmd(ctx, env, u, allowAll)
-		})
-	build.Flags().BoolVar(&allowAll, "all", false, "Build every image, not only the missing and stale ones")
-	remove := onEnv("remove [NAME]", "env", "Remove the sandbox, its images and the state",
-		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return removeCmd(ctx, env, u)
-		})
-	remove.Aliases = []string{"rm"}
-	for _, c := range []*cobra.Command{start, rebuild, build} {
-		c.Long = c.Short + ".\n\nWithout a terminal, the changes to validate are listed with an ID each: give\nthem back with --allow-<id>."
-		c.Example = "  la-boiste " + c.Name() + " quickstart --allow-0123456789abcdef"
-	}
-
-	format := &choice{name: "format", v: "human", allowed: []string{"human", "json"}}
-	var quiet bool
-	list := &cobra.Command{
-		Use: "list [OPTIONS]", Aliases: []string{"ls"}, GroupID: "inspect", Short: "List the environments of the Host", Args: maxArgs(0),
-		RunE: func(c *cobra.Command, _ []string) error { return listCmd(c.Context(), newUI(), format.v, quiet) },
-	}
-	list.Flags().Var(format, "format", "Output format: human or json")
-	list.Flags().BoolVarP(&quiet, "q", "q", false, "Print the names only")
-
-	statusFormat := &choice{name: "format", v: "human", allowed: []string{"human", "json"}}
-	status := onEnv("status [NAME] [OPTIONS]", "inspect", "Show the daemon, the sandbox and what is stale",
-		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return statusCmd(ctx, env, u, statusFormat.v)
-		})
-	status.Flags().Var(statusFormat, "format", "Output format: human or json")
-
-	planFormat := &choice{name: "format", v: "human", allowed: []string{"human", "mermaid", "svg"}}
-	var dark, light, planAll bool
-	plan := onEnv("plan [NAME] [OPTIONS]", "inspect", "Show what start would change",
-		func(_ context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return planCmd(env, u, planFormat.v, dark, light, planAll)
-		})
-	plan.Long = "Show what start would change: the changes since the last start, or all of it\nwith --all. --format mermaid or svg draws them as a diagram."
-	plan.Example = "  la-boiste plan --all\n  la-boiste plan --format svg --dark > plan.svg"
-	plan.Flags().Var(planFormat, "format", "Output format: human, mermaid or svg")
-	plan.Flags().BoolVar(&dark, "dark", false, "Draw the diagram for a dark background")
-	plan.Flags().BoolVar(&light, "light", false, "Draw the diagram for a light background")
-	plan.Flags().BoolVar(&planAll, "all", false, "Show all of the plan, not only the changes")
-
-	check := &cobra.Command{
-		Use: "check", GroupID: "inspect", Short: "Check the configuration and the Host", Args: maxArgs(0),
-		RunE: func(c *cobra.Command, _ []string) error { return checkCmd(c.Context(), newUI(), *file) },
-	}
-
-	// logs and ssh give their arguments to tail and ssh: they parse no flag.
-	passThrough := func(c *cobra.Command) *cobra.Command {
-		c.Args, c.DisableFlagParsing = cobra.ArbitraryArgs, true
-		body := c.RunE
-		c.RunE = func(c *cobra.Command, args []string) error {
-			if slices.Contains(args, "-h") || slices.Contains(args, "--help") {
-				return c.Help()
-			}
-			return body(c, args)
-		}
-		return c
-	}
-	logs := passThrough(onEnv("logs [NAME] [OPTIONS]", "inspect", "Show the log of the daemon",
-		func(_ context.Context, env *environment.Environment, _ *render.Terminal, rest []string) error {
-			return logsCmd(env, rest)
-		}))
-	logs.Long = "Show the log of the daemon. The options go to tail."
-	logs.Example = "  la-boiste logs quickstart -f"
-	ssh := passThrough(onEnv("ssh [NAME] [-- CMD]", "use", "Open a shell, or run one command, in the sandbox",
-		func(_ context.Context, env *environment.Environment, _ *render.Terminal, rest []string) error {
-			return sshCmd(env, rest)
-		}))
-	ssh.Example = "  la-boiste ssh\n  la-boiste ssh quickstart -- uname -a"
-
-	var update bool
-	lock := onEnv("lock [OPTIONS]", "use", `Resolve the "auto" host keys of Boistefile.lock`,
-		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return lockCmd(ctx, env, u, update)
-		})
-	lock.Args = maxArgs(0)
-	lock.Flags().BoolVar(&update, "update", false, "Resolve the keys already in Boistefile.lock again")
-
-	volume := resourceCmd("volume", "List or remove the volumes (ls, rm, prune)", "la-boiste volume rm <NAME>... [OPTIONS]", volumeRes, newUI)
-	volume.Aliases = []string{"vol"}
-	image := resourceCmd("image", "List or remove the images built by la-boiste (ls, rm, prune)", "la-boiste image rm <IMAGE|NAME>...", imageRes, newUI)
-
-	// Internal commands.
-	connect := onEnv("connect", "", "The SSH ProxyCommand of an environment",
-		func(_ context.Context, env *environment.Environment, _ *render.Terminal, _ []string) error {
-			return connectCmd(env)
-		})
-	connect.Hidden, connect.Args = true, cobra.ArbitraryArgs
-	connectBody := connect.RunE // its arguments are ignored: it takes no name
-	connect.RunE = func(c *cobra.Command, _ []string) error { return connectBody(c, nil) }
-	daemon := &cobra.Command{
-		Use: "daemon <STATE_DIR>", Hidden: true, DisableFlagParsing: true, Short: "The process of start",
-		PersistentPreRun: func(*cobra.Command, []string) {}, // the daemon handles its signals
-		RunE: func(_ *cobra.Command, args []string) error {
-			slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
-			dir := state.Dir(args[0])
-			return environment.RunDaemon(dir, approval.Runner(dir))
-		},
-	}
-
-	root.AddCommand(start, stop, rebuild, build, remove, list, status, plan, check, logs, ssh, volume, image, lock, connect, daemon)
+	b := builder{file: file, newUI: newUI}
+	root.AddCommand(slices.Concat(b.environmentCommands(), b.inspectCommands(), b.useCommands(), b.hostCommands(), b.internalCommands())...)
 	for _, c := range root.Commands() {
 		c.DisableFlagsInUseLine = true
 	}
@@ -295,19 +159,24 @@ type choice struct {
 	allowed       []string
 }
 
-// badChoice is the error of a value that is not in the list.
-type badChoice struct {
+// choiceError is the error of a value that is not in the list.
+type choiceError struct {
 	c *choice
 	v string
 }
 
-func (b badChoice) Error() string { return "invalid value " + b.v }
+func (e choiceError) Error() string { return "invalid value " + e.v }
 
+// String is the value: pflag.Value.
 func (c *choice) String() string { return c.v }
-func (c *choice) Type() string   { return cmp.Or(c.meta, "FORMAT") }
+
+// Type is the word of the value in the help: pflag.Value.
+func (c *choice) Type() string { return cmp.Or(c.meta, "FORMAT") }
+
+// Set takes a value of the list, and refuses the others: pflag.Value.
 func (c *choice) Set(v string) error {
 	if !slices.Contains(c.allowed, v) {
-		return badChoice{c, v}
+		return choiceError{c, v}
 	}
 	c.v = v
 	return nil
@@ -317,11 +186,7 @@ func (c *choice) Set(v string) error {
 // usage error, exit code 2.
 func flagError(c *cobra.Command, err error) error {
 	usage := c.UseLine()
-	var bc badChoice
-	var missing *pflag.ValueRequiredError
-	var unknown *pflag.NotExistError
-	switch {
-	case errors.As(err, &bc):
+	if bc, ok := errors.AsType[choiceError](err); ok {
 		if bc.c.name == "color" {
 			e := usageErr(usage, "invalid value for '--color <WHEN>'", "", "")
 			e.Extra = "[possible values: auto, always, never]"
@@ -330,9 +195,11 @@ func flagError(c *cobra.Command, err error) error {
 		e := usageErr(usage, fmt.Sprintf("invalid value '%s' for '--%s <%s>'", bc.v, bc.c.name, bc.c.Type()), bc.v, similarTip("value", bc.v, bc.c.allowed))
 		e.Extra = "[possible values: " + strings.Join(bc.c.allowed, ", ") + "]"
 		return e
-	case errors.As(err, &missing):
+	}
+	if missing, ok := errors.AsType[*pflag.ValueRequiredError](err); ok {
 		return usageErr(usage, "flag needs an argument: -"+missing.GetSpecifiedName(), "", "")
-	case errors.As(err, &unknown):
+	}
+	if unknown, ok := errors.AsType[*pflag.NotExistError](err); ok {
 		bad := "--" + unknown.GetSpecifiedName()
 		var names []string // the flags of the command only, as before cobra
 		c.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) {
