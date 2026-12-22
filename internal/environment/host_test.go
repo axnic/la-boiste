@@ -36,8 +36,12 @@ func TestDeclaredVolumes(t *testing.T) {
 	freeze(t, &config.Spec{Name: "started", Volumes: map[string]config.Volume{"data": {Kind: "dir"}, "cache": {Kind: "disk"}}})
 	mkState(t, "fresh", "")
 
+	if err := mkState(t, "broken", "").WriteFile(state.Frozen, []byte("{")); err != nil {
+		t.Fatal(err)
+	}
+
 	got := declaredVolumes()
-	want := map[string]map[string]bool{"started": {"data": true, "cache": true}, "fresh": {}}
+	want := map[string]map[string]bool{"started": {"data": true, "cache": true}, "fresh": {}, "broken": nil}
 
 	if !maps.EqualFunc(got, want, maps.Equal) {
 		t.Errorf("declaredVolumes() = %v, want %v", got, want)
@@ -45,7 +49,7 @@ func TestDeclaredVolumes(t *testing.T) {
 }
 
 func TestVolumeStatus(t *testing.T) {
-	declared := map[string]map[string]bool{"demo": {"data": true}}
+	declared := map[string]map[string]bool{"demo": {"data": true}, "broken": nil}
 
 	tests := []struct {
 		name     string
@@ -56,6 +60,7 @@ func TestVolumeStatus(t *testing.T) {
 		{"declared", "demo", "data", VolumeInUse},
 		{"no longer declared", "demo", "cache", VolumeUndeclared},
 		{"environment gone", "gone", "data", VolumeOrphan},
+		{"unreadable frozen copy", "broken", "data", VolumeInUse},
 	}
 
 	for _, tt := range tests {

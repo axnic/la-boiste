@@ -2,6 +2,7 @@ package environment
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -74,6 +75,8 @@ func volumeStatus(declared map[string]map[string]bool, env, name string) VolumeS
 	switch names, exists := declared[env]; {
 	case !exists:
 		return VolumeOrphan
+	case names == nil: // unreadable frozen copy: keep every volume
+		return VolumeInUse
 	case !names[name]:
 		return VolumeUndeclared
 	}
@@ -82,17 +85,26 @@ func volumeStatus(declared map[string]map[string]bool, env, name string) VolumeS
 }
 
 // declaredVolumes gives, by environment, the volumes of its last start. An
-// environment that never started declares none.
+// environment that never started declares none. An environment with a frozen
+// copy that does not read has a nil set: its volumes stay in use.
 func declaredVolumes() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	for _, name := range Names() {
 		out[name] = map[string]bool{}
 
 		dir, _ := state.Open(name) // the name comes from the state: it is valid
-		if spec, _, err := config.ReadFrozen(dir.Path(state.Frozen)); err == nil {
-			for v := range spec.Volumes {
-				out[name][v] = true
+
+		spec, _, err := config.ReadFrozen(dir.Path(state.Frozen))
+		if err != nil {
+			if !errors.Is(err, fs.ErrNotExist) {
+				out[name] = nil
 			}
+
+			continue
+		}
+
+		for v := range spec.Volumes {
+			out[name][v] = true
 		}
 	}
 
