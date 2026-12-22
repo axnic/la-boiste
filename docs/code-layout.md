@@ -17,21 +17,22 @@ Each package has one role. The column "Must not" gives what the package never do
 
 | Path | Role | Must not | Imported by |
 |------|------|----------|-------------|
-| `cmd/la-boiste` | The CLI: parses the command line, asks the user, shows the results. | Hold logic. `environment`, `diagnostic` and `approval` do the work. | none |
-| `cmd/la-boiste/approval` | Decides what the user must validate before a command changes an environment, and keeps the approved commands. | Print or ask: the caller asks the user. It is the only code that runs a command of the configuration. | `cmd/la-boiste` |
+| `cmd/la-boiste` | The `main` of the CLI: calls `cli.Main` with the arguments and the standard streams. | Hold anything else. | none |
+| `internal/cli` | The CLI: parses the command line, asks the user, shows the results. One file for each command. | Hold logic. `environment`, `diagnostic` and `approval` do the work. | `cmd/la-boiste` |
+| `internal/approval` | Decides what the user must validate before a command changes an environment, and keeps the approved commands. | Print or ask: the caller asks the user. It is the only code that runs a command of the configuration. | `cli` |
 | `cmd/lbguest` | The guest program: relays connections of the MicroVM to a vsock port of the Host. | Serve a protocol. It copies bytes. | none (copied into the MicroVM) |
-| `internal/config` | Loads and validates `Boistefile.cue`, reads the values of its sources. | Start anything, or run a command of the configuration by itself. The caller gives a `Runner`. | `cmd/la-boiste`, `approval`, `diagnostic`, `environment`, `image`, `plan`, `render`, `daemon`, `sandbox`, `sshagent`, `mcp`, `registry` |
+| `internal/config` | Loads and validates `Boistefile.cue`, reads the values of its sources. | Start anything, or run a command of the configuration by itself. The caller gives a `Runner`. | `cli`, `approval`, `diagnostic`, `environment`, `image`, `plan`, `render`, `daemon`, `sandbox`, `sshagent`, `mcp`, `registry` |
 | `internal/config/lockfile` | Reads and writes `Boistefile.lock` (the resolved host keys). | Do more than read and write the file. | `diagnostic`, `environment`, `image`, `plan` |
-| `internal/diagnostic` | Finds what is wrong in a configuration and on the Host, before anything starts. Returns typed checks. | Show the checks, run a command in a MicroVM, or use the network. | `cmd/la-boiste`, `render` |
-| `internal/plan` | Computes what `start` will do: the entries of the configuration, compared with the last start, and the diagram. Returns typed values. | Format text, or hold a secret value in a printable form. | `environment`, `render` |
-| `internal/render` | Turns typed data into text, colour, JSON and diagrams. | Be imported by the logic packages. Data goes in, text comes out. | `cmd/la-boiste`, `approval` |
-| `internal/environment` | The use cases of one environment: load, start, stop, rebuild, build, remove, status, host keys, plan, daemon. Also finds the volumes and images left on the Host. | Print. | `cmd/la-boiste`, `render`, `approval` |
+| `internal/diagnostic` | Finds what is wrong in a configuration and on the Host, before anything starts. Returns typed checks. | Show the checks, run a command in a MicroVM, or use the network. | `cli`, `render` |
+| `internal/plan` | Computes what `start` will do: the entries of the configuration, compared with the last start, and the diagram. Returns typed values. | Format text, or hold a secret value in a printable form. | `approval`, `environment`, `render` |
+| `internal/render` | Turns typed data into text, colour, JSON and diagrams. | Be imported by the logic packages. Data goes in, text comes out. | `cli`, `approval` |
+| `internal/environment` | The use cases of one environment: load, start, stop, rebuild, build, remove, status, host keys, plan, daemon. Also finds the volumes and images left on the Host. | Print. | `cli`, `render`, `approval` |
 | `internal/image` | Builds the images of an environment and hands them to `msb`. | Import the microsandbox SDK. | `environment`, `mcp` |
 | `internal/runtime/daemon` | The process that keeps the MicroVM of one environment running: holds the lock, starts the services, runs the stop sequence. | Own the MicroVM itself, or import a service. | `environment` |
 | `internal/runtime/sandbox` | The MicroVM of an environment (create, take back, stop, remove, status) and the `Guest` that the services use. | Keep the MicroVM alive, or handle a signal. | `environment`, `daemon`, `image`, `mcp`, `registry`, `sshagent` |
-| `internal/runtime/msb` | The only door to the microsandbox SDK. Maps the SDK to plain types. | Know the configuration of la boiste. | `environment`, `image`, `sandbox`, `mcp` |
+| `internal/runtime/msb` | The only door to the microsandbox SDK. Maps the SDK to plain types. | Know the configuration of la boiste. | `cli`, `environment`, `image`, `sandbox`, `mcp` |
 | `internal/runtime/guestproto` | The names of the commands of `lbguest`, shared by the Host and the guest. | Hold logic. | `sandbox`, `cmd/lbguest` |
-| `internal/runtime/state` | The state directory of one environment and the lock of its Daemon. | Read the configuration. | `cmd/la-boiste`, `approval`, `daemon`, `environment`, `image`, `sandbox`, `sshagent`, `mcp`, `registry` |
+| `internal/runtime/state` | The state directory of one environment and the lock of its Daemon. | Read the configuration. | `cli`, `approval`, `daemon`, `environment`, `image`, `sandbox`, `sshagent`, `mcp`, `registry` |
 | `internal/runtime/sshagent` | The SSH agent that shows only the declared keys, and its Daemon service. | Allow `Add`, `Remove`, `Lock` or `Unlock`. | `environment` |
 | `internal/toolset/mcp` | The MCP aggregator and the MicroVMs of the MCP servers. | Import `daemon`. | `environment` |
 | `internal/toolset/registry` | The registry proxy service of the Daemon. | Import `daemon`. | `environment` |
@@ -42,11 +43,12 @@ Each package has one role. The column "Must not" gives what the package never do
 
 The list below comes from `go list -f '{{.ImportPath}}: {{join .Imports " "}}' ./...`. It covers non-test imports.
 
-- `cmd/la-boiste` imports `approval`, `environment`, `diagnostic`, `render`, `config` and `state`. It is the top of the tree: no package imports it.
+- `cmd/la-boiste` imports only `cli`. It is the top of the tree: no package imports it.
+- `cli` imports `approval`, `environment`, `diagnostic`, `render`, `config`, `msb` and `state`. Only `cmd/la-boiste` imports it.
 - `environment` imports `config`, `lockfile`, `image`, `plan`, `daemon`, `msb`, `sandbox`, `sshagent`, `state`, `mcp` and `registry`. It does not import `diagnostic` or `render`: the CLI calls them.
 - `diagnostic` and `plan` import only `config` and `lockfile`.
-- `render` imports `config`, `diagnostic`, `environment` and `plan`. Only `cmd/la-boiste` and `approval` import `render`.
-- `render` is the only package that formats output for the terminal. `cmd/la-boiste` also tests if stdin is a terminal, to decide whether to ask the user.
+- `render` imports `config`, `diagnostic`, `environment` and `plan`. Only `cli` and `approval` import `render`.
+- `render` is the only package that formats output for the terminal. `cli` also tests if stdin is a terminal, to decide whether to ask the user.
 - `internal/runtime/msb` is the only package that imports the microsandbox SDK. It imports no package of la boiste.
 - The services (`mcp`, `registry`, `sshagent`, and the `Provisioner` of `sandbox`) do not import `internal/runtime/daemon`. They meet the Daemon through the `daemon.Service` interface. Only `environment` imports `daemon`.
 - `lockfile`, `state`, `guestproto`, `msb` and `proxy` import no other package of la boiste.
@@ -57,7 +59,13 @@ If you add an import that breaks one of these rules, you change the design. Disc
 
 ### A CLI command
 
-Add it in `cmd/la-boiste/tree.go`. Each group of the help has one method of `builder`: `environmentCommands`, `inspectCommands`, `useCommands`, `hostCommands`, `internalCommands`. A command on one environment uses `b.onEnv`, which finds the environment from the name, `--config` or the folder; its `byName` argument says if a name loads the recorded file (`fromFile`) or the frozen copy of the last start (`fromFrozen`). Write the body in a separate file of the package. Put the logic in `internal/environment`, not in the command. Show the result with `internal/render`.
+Add a file in `internal/cli`, named after the command (`stop.go`, `plan.go`). The file holds:
+
+- `newXxxCmd(a *app) *cobra.Command`, which declares the command. Add it to `newRoot` in `root.go`: the order of `newRoot` is the order of the help. Set `GroupID` to the group of the help (`env`, `inspect`, `use` or `host`).
+- If the command has flags, a struct `xxxOptions` that holds them. Bind each flag to a field. A flag with a fixed list of values is a `choice` (`flags.go`).
+- The function that does the work: a `run` method of the options, or a function `runXxx`.
+
+A command on one environment calls `a.environment(args, load)` at the start of its `RunE`. It finds the environment from the name (the first argument, unless it starts with `-`), `--config` or the folder, and returns the other arguments. `load` says if a name loads the recorded file (`fromFile`) or the frozen copy of the last start (`fromFrozen`). A command that validates changes also goes into `validating` in `allow.go`, so that it takes `--allow-<id>`. Put the logic in `internal/environment`, not in the command. Show the result with `internal/render`.
 
 ### A diagnostic check
 
