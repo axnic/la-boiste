@@ -1,24 +1,14 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"io"
-	"path/filepath"
 	"strings"
 	"testing"
 
-	"la-boiste/internal/config"
-	"la-boiste/internal/runtime/state"
+	"la-boiste/internal/environment"
 )
-
-func loadEnv(t *testing.T, file string) *environment {
-	t.Helper()
-	abs, _ := filepath.Abs(file)
-	e, err := load(abs)
-	if err != nil {
-		t.Fatalf("%s: %v", file, err)
-	}
-	return e
-}
 
 func TestSimilar(t *testing.T) {
 	if got := similar("satus", []string{"start", "stop", "status"}); len(got) == 0 || got[0] != "status" {
@@ -32,44 +22,26 @@ func TestSimilar(t *testing.T) {
 	}
 }
 
-func TestSandboxStale(t *testing.T) {
-	dir := state.Dir(t.TempDir())
-	e := &environment{spec: &config.Spec{}, dir: dir}
-	if e.sandboxStale("running") {
-		t.Error("no hash file: not stale")
-	}
-	dir.WriteFile(state.SandboxHash, []byte(e.spec.SandboxHash())) //nolint:errcheck
-	if e.sandboxStale("running") {
-		t.Error("same configuration: not stale")
-	}
-	for name, mod := range map[string]func(*config.Spec){
-		"network":   func(s *config.Spec) { s.AllowOutbound = []string{"a.example.com"} },
-		"resources": func(s *config.Spec) { s.Sandbox.Resources.CPUs = 4 },
-		"mounts":    func(s *config.Spec) { s.Sandbox.Mounts = map[string]config.Volume{"/x": {Name: "x"}} },
-		"env":       func(s *config.Spec) { s.Sandbox.Env = map[string]config.Value{"A": {Literal: "1"}} },
-	} {
-		e.spec = &config.Spec{}
-		mod(e.spec)
-		if !e.sandboxStale("running") {
-			t.Errorf("%s change not detected", name)
-		}
-		if e.sandboxStale("absent") {
-			t.Errorf("%s: no sandbox, nothing to be stale", name)
-		}
-	}
-}
-
-// A second file with the name of an environment is refused, with the owner named.
-func TestCheckOwner(t *testing.T) {
+// The errors of internal/environment keep the words of the CLI.
+func TestEnvironmentError(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
-	e := loadEnv(t, "../../examples/smoke/Boistefile.cue")
-	if err := e.checkOwner(); err != nil {
-		t.Fatal(err)
-	}
-	e.dir.Create()                                                   //nolint:errcheck // test
-	e.dir.WriteFile(fileRecord, []byte("/elsewhere/Boistefile.cue")) //nolint:errcheck // test
-	if err := e.checkOwner(); err == nil || !strings.Contains(err.Error(), "/elsewhere/Boistefile.cue") {
-		t.Fatalf("checkOwner = %v; want an error that names the owner", err)
+	for _, c := range []struct {
+		name     string
+		err      error
+		expected string
+	}{
+		{"not found", fmt.Errorf("find x: %w", environment.ErrNotFound), "no environment named 'x'"},
+		{"never started", fmt.Errorf("load x: %w", environment.ErrNeverStarted), "x was never started: go to its folder, or use --config <file>"},
+		{"file gone", &environment.FileGoneError{File: "/a/Boistefile"}, "the file of x is gone (/a/Boistefile): use --config <file>, or la-boiste remove x"},
+		{"running", fmt.Errorf("remove x: %w", environment.ErrRunning), "x is running"},
+		{"owner", &environment.OwnerError{Name: "x", Owner: "/b/Boistefile"}, `the name "x" belongs to /b/Boistefile: run la-boiste remove there, or rename this environment`},
+		{"other", errors.New("boom"), "boom"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := environmentError(c.err, "x").Error(); got != c.expected {
+				t.Errorf("got %q, want %q", got, c.expected)
+			}
+		})
 	}
 }
 

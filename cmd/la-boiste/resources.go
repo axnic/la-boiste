@@ -79,7 +79,7 @@ func (r resource[T]) rm(ctx context.Context, u *render.Terminal, sub string, nam
 			}
 		}
 		if len(todo) == 0 {
-			u.Steps(step(render.Skip, kind, "", "Clean", r.nothing))
+			u.Steps(render.Step{Sym: render.Skip, Kind: kind, Verb: "Clean", Extra: r.nothing})
 			return nil
 		}
 	} else {
@@ -131,7 +131,7 @@ func (r resource[T]) rm(ctx context.Context, u *render.Terminal, sub string, nam
 	for _, it := range todo {
 		size, note, err := r.remove(ctx, it)
 		if err != nil {
-			u.Steps(step(render.Failed, kind, r.name(it), "Failed", err.Error()))
+			u.Steps(render.Step{Sym: render.Failed, Kind: kind, Name: r.name(it), Verb: "Failed", Extra: err.Error()})
 			if r.stopOnFail {
 				return silent()
 			}
@@ -139,7 +139,7 @@ func (r resource[T]) rm(ctx context.Context, u *render.Terminal, sub string, nam
 			continue
 		}
 		total += size
-		u.Steps(step(render.Done, kind, r.name(it), "Removed", note))
+		u.Steps(render.Step{Sym: render.Done, Kind: kind, Name: r.name(it), Verb: "Removed", Extra: note})
 	}
 	fmt.Fprintf(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), render.Bytes(total))
 	if failed {

@@ -6,12 +6,12 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 
 	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/config/lockfile"
-	"la-boiste/internal/image"
-	"la-boiste/internal/plan"
+	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
 )
 
@@ -50,14 +50,29 @@ var stdin = bufio.NewReader(os.Stdin)
 // confirmed asks a question on w and reads the answer: only "y" or "yes" is a yes.
 func confirmed(w io.Writer, prompt string) bool {
 	fmt.Fprint(w, prompt)
-	a, _ := stdin.ReadString('\n')
+	a, _ := stdin.ReadString('\n') // no answer is a no
 	a = strings.ToLower(strings.TrimSpace(a))
 	return a == "y" || a == "yes"
 }
 
-// commandItems lists the new or changed commands.
-func (e *environment) commandItems() ([]item, []string, error) {
-	pending, err := approval.Pending(e.dir, e.spec.Commands())
+// unvalidated keeps the items that the user has not validated yet.
+func unvalidated(items []item) []item {
+	return slices.DeleteFunc(slices.Clone(items), func(it item) bool { return allowed[it.id] })
+}
+
+// validation asks the user to validate what a command changes.
+type validation struct {
+	env *environment.Environment
+	u   *render.Terminal
+	cmd string // the command, for the messages: start, build or rebuild
+	// withChanges: the changes of the plan are validated too (start, rebuild).
+	// Without them (build), the plan shows the images only.
+	withChanges bool
+}
+
+// commandItems lists the new or changed commands, and the commands themselves.
+func (v validation) commandItems() ([]item, []string, error) {
+	pending, err := approval.Pending(v.env.Dir, v.env.Spec.Commands())
 	if err != nil {
 		return nil, nil, err
 	}
@@ -70,72 +85,60 @@ func (e *environment) commandItems() ([]item, []string, error) {
 
 // changeItems lists the changes of the plan since the last start. A plan never
 // runs a command, so this needs no approval.
-func (e *environment) changeItems() ([]item, error) {
-	lk, err := lockfile.Load(lockfile.Path(e.file))
+func (v validation) changeItems() ([]item, error) {
+	changes, err := v.env.Changes()
 	if err != nil {
 		return nil, err
 	}
 	var out []item
-	for _, c := range plan.Changes(e.spec, e.frozen(), lk) {
+	for _, c := range changes {
 		out = append(out, item{"change", render.ChangeSummary(c), approval.ID("change", string(c.Section), strings.Join(render.ChangeLines(c), "\n"))})
 	}
 	return out, nil
 }
 
-// buildItems lists the builds (name -> why). The ID of a build comes from the
-// hash of the inputs of the image, and an input can be the output of a command
-// (the git signing key): call it only when every command is approved.
-func (e *environment) buildItems(builds map[string]string) ([]item, error) {
+// buildItems lists the builds. The ID of a build comes from the hash of the
+// inputs of the image, and an input can be the output of a command (the git
+// signing key): call it only when every command is approved.
+func (v validation) buildItems(builds []environment.Build) ([]item, error) {
 	var out []item
-	for _, t := range e.imageTargets() {
-		if why, ok := builds[t.name]; ok {
-			h, err := image.Hash(t.img, e.imageOptions())
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, item{"build", fmt.Sprintf("%s (%s)", t.name, why), approval.ID("build", t.name, h)})
+	for _, b := range builds {
+		hash, err := v.env.InputHash(b.Image)
+		if err != nil {
+			return nil, err
 		}
+		out = append(out, item{"build", fmt.Sprintf("%s (%s)", b.Image, b.Reason), approval.ID("build", b.Image, hash)})
 	}
 	return out, nil
-}
-
-func (e *environment) unvalidated(items []item) []item {
-	var out []item
-	for _, it := range items {
-		if !allowed[it.id] {
-			out = append(out, it)
-		}
-	}
-	return out
 }
 
 // validate asks for the validation of what changes (see the top of this file)
 // before anything is stopped, built or started, in two steps: the commands (and
 // the changes of the plan), then the builds. A build depends on the output of a
 // command, so what to build is known only when every command is approved; with
-// no terminal, the builds come in the next run. cmd names the command for the
-// message. builds gives the images to build, with why (it is called late, for
-// the same reason).
-func (e *environment) validate(cmd string, builds func() map[string]string, changes bool) error {
-	if err := e.dir.Create(); err != nil {
+// no terminal, the builds come in the next run. builds gives the images to
+// build (it is called late, for the same reason). On success, the runner of
+// the environment runs the approved commands.
+func (v validation) validate(builds func() []environment.Build) error {
+	if err := v.env.Dir.Create(); err != nil {
 		return err
 	}
 	tty := isTerminal()
-	cmds, pending, err := e.commandItems()
+	cmds, pending, err := v.commandItems()
 	if err != nil {
 		return err
 	}
-	var chg []item
-	if changes {
-		if chg, err = e.changeItems(); err != nil {
+	var changes []item
+	if v.withChanges {
+		if changes, err = v.changeItems(); err != nil {
 			return err
 		}
 	}
-	if todo := e.unvalidated(cmds); len(todo) > 0 {
+	if todo := unvalidated(cmds); len(todo) > 0 {
 		if !tty {
-			return e.needsUser(cmd, append(todo, e.unvalidated(chg)...), true)
+			return v.needsUser(slices.Concat(todo, unvalidated(changes)), true)
 		}
-		if err := e.ask(todo); err != nil {
+		if err := v.ask(todo); err != nil {
 			return err
 		}
 	}
@@ -145,27 +148,28 @@ func (e *environment) validate(cmd string, builds func() map[string]string, chan
 			ok = append(ok, c)
 		}
 	}
-	if err := approval.Add(e.dir, ok); err != nil {
+	if err := approval.Add(v.env.Dir, ok); err != nil {
 		return err
 	}
-	e.run = approval.Runner(e.dir)
-	bld, err := e.buildItems(builds())
+	v.env.Run = approval.Runner(v.env.Dir)
+	bld, err := v.buildItems(builds())
 	if err != nil {
 		return err
 	}
-	if todo := e.unvalidated(append(chg, bld...)); len(todo) > 0 {
+	if todo := unvalidated(slices.Concat(changes, bld)); len(todo) > 0 {
 		if !tty {
-			return e.needsUser(cmd, todo, false)
+			return v.needsUser(todo, false)
 		}
-		return e.ask(todo)
+		return v.ask(todo)
 	}
 	return nil
 }
 
 // ask validates in the terminal: each command, then the changes and the builds
 // together. Anything but "y" cancels the run.
-func (e *environment) ask(todo []item) error {
+func (v validation) ask(todo []item) error {
 	cancel := fmt.Errorf("cancelled: nothing was started")
+	out := v.u.Out
 	var cmds, rest []item
 	for _, it := range todo {
 		if it.kind == "command" {
@@ -175,60 +179,64 @@ func (e *environment) ask(todo []item) error {
 		}
 	}
 	if len(cmds) > 0 {
-		fmt.Fprintf(e.ui.Out, "%d command(s) run on the Host (sh -c): approve?\n", len(cmds))
+		fmt.Fprintf(out, "%d command(s) run on the Host (sh -c): approve?\n", len(cmds))
 		for i, c := range cmds {
-			if !confirmed(e.ui.Out, fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.what)) {
+			if !confirmed(out, fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.what)) {
 				return cancel
 			}
 			allowed[c.id] = true
 		}
 	}
-	if len(rest) > 0 {
-		if err := e.printChanges(); err != nil {
-			return err
-		}
-		var q []string
-		for _, it := range rest {
-			if it.kind == "build" {
-				fmt.Fprintf(e.ui.Out, "  build %s\n", it.what)
-			}
-		}
-		for _, k := range []string{"change", "build"} {
-			n := 0
-			for _, it := range rest {
-				if it.kind == k {
-					n++
-				}
-			}
-			if n > 0 {
-				q = append(q, fmt.Sprintf("%d %s(s)", n, k))
-			}
-		}
-		if !confirmed(e.ui.Out, fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(q, " and "))) {
-			return cancel
-		}
-		for _, it := range rest {
-			allowed[it.id] = true
-		}
+	if len(rest) == 0 {
+		return nil
 	}
-	return nil
-}
-
-// printChanges writes the changes of the plan since the last start.
-func (e *environment) printChanges() error {
-	lk, err := lockfile.Load(lockfile.Path(e.file))
+	lock, err := v.env.LockFile()
 	if err != nil {
 		return err
 	}
-	approved, _ := approval.Load(e.dir)
-	e.renderPlan(e.ui.Out, e.ui.Pen, lk, approved, false)
+	v.writePlan(out, v.u.Pen, lock)
+	var counts []string
+	for _, it := range rest {
+		if it.kind == "build" {
+			fmt.Fprintf(out, "  build %s\n", it.what)
+		}
+	}
+	for _, kind := range []string{"change", "build"} {
+		if n := countKind(rest, kind); n > 0 {
+			counts = append(counts, fmt.Sprintf("%d %s(s)", n, kind))
+		}
+	}
+	if !confirmed(out, fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(counts, " and "))) {
+		return cancel
+	}
+	for _, it := range rest {
+		allowed[it.id] = true
+	}
 	return nil
 }
 
-func (e *environment) needsUser(cmd string, todo []item, deferred bool) error {
-	lk, _ := lockfile.Load(lockfile.Path(e.file))
-	approved, _ := approval.Load(e.dir)
+// countKind counts the items of one kind.
+func countKind(items []item, kind string) int {
+	n := 0
+	for _, it := range items {
+		if it.kind == kind {
+			n++
+		}
+	}
+	return n
+}
+
+// writePlan writes the changes of the plan since the last start on w.
+func (v validation) writePlan(w io.Writer, pen render.Pen, lock *lockfile.Lock) {
+	approved, _ := approval.Load(v.env.Dir) // unreadable approvals: every command shows as new
+	render.PlanText(w, v.env.Plan(lock), pen, render.PlanOptions{Images: !v.withChanges, Approved: approved})
+}
+
+// needsUser is the error that lists the items to validate, with no terminal.
+// deferred: the builds are not listed yet (see validate).
+func (v validation) needsUser(todo []item, deferred bool) error {
+	lock, _ := v.env.LockFile() // an unreadable lock file shows no host key
 	var b strings.Builder
-	e.renderPlan(&b, e.ui.ErrPen, lk, approved, false)
-	return &needsUser{strings.TrimLeft(b.String(), "\n"), todo, cmd, deferred, e.ui.ErrPen}
+	v.writePlan(&b, v.u.ErrPen, lock)
+	return &needsUser{strings.TrimLeft(b.String(), "\n"), todo, v.cmd, deferred, v.u.ErrPen}
 }

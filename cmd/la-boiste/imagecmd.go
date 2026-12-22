@@ -4,6 +4,7 @@ import (
 	"context"
 	"regexp"
 
+	"la-boiste/internal/environment"
 	"la-boiste/internal/image"
 	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
@@ -27,7 +28,7 @@ func imageItems() ([]imgItem, error) {
 		return nil, err
 	}
 	envs := map[string]bool{}
-	for _, n := range environmentNames() {
+	for _, n := range environment.Names() {
 		envs[n] = true
 	}
 	var out []imgItem

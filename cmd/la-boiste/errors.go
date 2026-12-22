@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
 )
 
@@ -80,6 +81,32 @@ func (n *needsUser) render(agent bool) string {
 		b.WriteString("Show the changes to the user and run this only when the user has validated them. There is no flag that validates everything.\n")
 	}
 	return b.String()
+}
+
+// environmentError gives the errors of internal/environment the words of the
+// CLI: the flags and the commands that solve them. name is the environment.
+func environmentError(err error, name string) error {
+	var gone *environment.FileGoneError
+	var owner *environment.OwnerError
+	switch {
+	case errors.Is(err, environment.ErrNotFound):
+		tip := similarTip("environment", name, environment.Names())
+		if tip != "" {
+			tip += "  (la-boiste list shows all of them)"
+		} else {
+			tip = "la-boiste list shows the environments of this Host"
+		}
+		return cliError(fmt.Sprintf("no environment named '%s'", name), name, tip)
+	case errors.Is(err, environment.ErrNeverStarted):
+		return fmt.Errorf("%s was never started: go to its folder, or use --config <file>", name)
+	case errors.As(err, &gone):
+		return fmt.Errorf("the file of %s is gone (%s): use --config <file>, or la-boiste remove %s", name, gone.File, name)
+	case errors.Is(err, environment.ErrRunning):
+		return cliError(fmt.Sprintf("%s is running", name), name, fmt.Sprintf("run 'la-boiste stop %s' first", name))
+	case errors.As(err, &owner):
+		return fmt.Errorf("%w: run la-boiste remove there, or rename this environment", owner)
+	}
+	return err
 }
 
 // The four kinds of error, each with its exit code. Build them with these

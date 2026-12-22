@@ -14,7 +14,6 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
@@ -22,6 +21,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"la-boiste/cmd/la-boiste/approval"
+	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
 )
@@ -93,7 +94,7 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 
 	// onEnv is a command on one environment: the one named by its first argument,
 	// or the one of --config, or the Boistefile of the folder.
-	onEnv := func(use, group, short string, body func(ctx context.Context, e *environment, rest []string) error) *cobra.Command {
+	onEnv := func(use, group, short string, body func(ctx context.Context, env *environment.Environment, u *render.Terminal, rest []string) error) *cobra.Command {
 		return &cobra.Command{
 			Use: use, GroupID: group, Short: short, Args: maxArgs(1),
 			RunE: func(c *cobra.Command, args []string) error {
@@ -101,29 +102,37 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 				if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 					name, args = args[0], args[1:]
 				}
-				u := newUI()
-				e, err := envFor(*file, name, c.Name())
+				env, err := envFor(*file, name, c.Name())
 				if err != nil {
-					return err
+					return environmentError(err, name)
 				}
-				e.ui, e.rep = u, u
-				return body(c.Context(), e, args)
+				return environmentError(body(c.Context(), env, newUI(), args), env.Spec.Name)
 			},
 		}
 	}
 
 	var allowAll bool
 	start := onEnv("start [NAME] [OPTIONS]", "env", "Start the environment (builds, validates, creates the sandbox)",
-		func(ctx context.Context, e *environment, _ []string) error { return e.start(ctx) })
+		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
+			return startCmd(ctx, env, u)
+		})
 	stop := onEnv("stop [NAME]", "env", "Stop the environment",
-		func(ctx context.Context, e *environment, _ []string) error { return e.stopCmd(ctx) })
+		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
+			return env.Stop(ctx, feedback{u})
+		})
 	rebuild := onEnv("rebuild [NAME] [OPTIONS]", "env", "Create a new sandbox from rebuilt images",
-		func(ctx context.Context, e *environment, _ []string) error { return e.rebuild(ctx) })
+		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
+			return rebuildCmd(ctx, env, u)
+		})
 	build := onEnv("build [NAME] [OPTIONS]", "env", "Build the missing and stale images, without starting",
-		func(ctx context.Context, e *environment, _ []string) error { return e.build(ctx, allowAll) })
+		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
+			return buildCmd(ctx, env, u, allowAll)
+		})
 	build.Flags().BoolVar(&allowAll, "all", false, "Build every image, not only the missing and stale ones")
 	remove := onEnv("remove [NAME]", "env", "Remove the sandbox, its images and the state",
-		func(ctx context.Context, e *environment, _ []string) error { return e.remove(ctx) })
+		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
+			return removeCmd(ctx, env, u)
+		})
 	remove.Aliases = []string{"rm"}
 	for _, c := range []*cobra.Command{start, rebuild, build} {
 		c.Long = c.Short + ".\n\nWithout a terminal, the changes to validate are listed with an ID each: give\nthem back with --allow-<id>."
@@ -134,21 +143,23 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 	var quiet bool
 	list := &cobra.Command{
 		Use: "list [OPTIONS]", Aliases: []string{"ls"}, GroupID: "inspect", Short: "List the environments of the Host", Args: maxArgs(0),
-		RunE: func(c *cobra.Command, _ []string) error { return list(c.Context(), newUI(), format.v, quiet) },
+		RunE: func(c *cobra.Command, _ []string) error { return listCmd(c.Context(), newUI(), format.v, quiet) },
 	}
 	list.Flags().Var(format, "format", "Output format: human or json")
 	list.Flags().BoolVarP(&quiet, "q", "q", false, "Print the names only")
 
 	statusFormat := &choice{name: "format", v: "human", allowed: []string{"human", "json"}}
 	status := onEnv("status [NAME] [OPTIONS]", "inspect", "Show the daemon, the sandbox and what is stale",
-		func(ctx context.Context, e *environment, _ []string) error { return e.status(ctx, statusFormat.v) })
+		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
+			return statusCmd(ctx, env, u, statusFormat.v)
+		})
 	status.Flags().Var(statusFormat, "format", "Output format: human or json")
 
 	planFormat := &choice{name: "format", v: "human", allowed: []string{"human", "mermaid", "svg"}}
 	var dark, light, planAll bool
 	plan := onEnv("plan [NAME] [OPTIONS]", "inspect", "Show what start would change",
-		func(_ context.Context, e *environment, _ []string) error {
-			return e.plan(planFormat.v, dark, light, planAll)
+		func(_ context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
+			return planCmd(env, u, planFormat.v, dark, light, planAll)
 		})
 	plan.Long = "Show what start would change: the changes since the last start, or all of it\nwith --all. --format mermaid or svg draws them as a diagram."
 	plan.Example = "  la-boiste plan --all\n  la-boiste plan --format svg --dark > plan.svg"
@@ -175,16 +186,22 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 		return c
 	}
 	logs := passThrough(onEnv("logs [NAME] [OPTIONS]", "inspect", "Show the log of the daemon",
-		func(_ context.Context, e *environment, rest []string) error { return e.logs(rest) }))
+		func(_ context.Context, env *environment.Environment, _ *render.Terminal, rest []string) error {
+			return logsCmd(env, rest)
+		}))
 	logs.Long = "Show the log of the daemon. The options go to tail."
 	logs.Example = "  la-boiste logs quickstart -f"
 	ssh := passThrough(onEnv("ssh [NAME] [-- CMD]", "use", "Open a shell, or run one command, in the sandbox",
-		func(_ context.Context, e *environment, rest []string) error { return e.ssh(rest) }))
+		func(_ context.Context, env *environment.Environment, _ *render.Terminal, rest []string) error {
+			return sshCmd(env, rest)
+		}))
 	ssh.Example = "  la-boiste ssh\n  la-boiste ssh quickstart -- uname -a"
 
 	var update bool
 	lock := onEnv("lock [OPTIONS]", "use", `Resolve the "auto" host keys of Boistefile.lock`,
-		func(ctx context.Context, e *environment, _ []string) error { return e.lock(ctx, update) })
+		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
+			return lockCmd(ctx, env, u, update)
+		})
 	lock.Args = maxArgs(0)
 	lock.Flags().BoolVar(&update, "update", false, "Resolve the keys already in Boistefile.lock again")
 
@@ -194,7 +211,9 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 
 	// Internal commands.
 	connect := onEnv("connect", "", "The SSH ProxyCommand of an environment",
-		func(_ context.Context, e *environment, _ []string) error { return e.connect() })
+		func(_ context.Context, env *environment.Environment, _ *render.Terminal, _ []string) error {
+			return connectCmd(env)
+		})
 	connect.Hidden, connect.Args = true, cobra.ArbitraryArgs
 	connectBody := connect.RunE // its arguments are ignored: it takes no name
 	connect.RunE = func(c *cobra.Command, _ []string) error { return connectBody(c, nil) }
@@ -203,7 +222,8 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 		PersistentPreRun: func(*cobra.Command, []string) {}, // the daemon handles its signals
 		RunE: func(_ *cobra.Command, args []string) error {
 			slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
-			return runDaemon(state.Dir(args[0]))
+			dir := state.Dir(args[0])
+			return environment.RunDaemon(dir, approval.Runner(dir))
 		},
 	}
 
@@ -252,29 +272,6 @@ func resourceCmd[T any](kind, short, rmUse string, r resource[T], newUI func() *
 		parent.AddCommand(c)
 	}
 	return parent
-}
-
-// envFor loads the environment of a command: by its name, or from --config, or
-// from the Boistefile of the folder.
-func envFor(file, name, cmd string) (*environment, error) {
-	if name != "" {
-		if file != "" {
-			return nil, badUsage("a name and --config together: give one")
-		}
-		return byName(name, cmd)
-	}
-	if file == "" {
-		f, err := discover()
-		if err != nil {
-			return nil, err
-		}
-		file = f
-	}
-	abs, err := filepath.Abs(file)
-	if err != nil {
-		return nil, err
-	}
-	return load(abs)
 }
 
 // maxArgs refuses more than n positional arguments.

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
@@ -16,7 +17,7 @@ import (
 // envDeclares gives, by environment, the volumes of its last start.
 func envDeclares() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
-	for _, n := range environmentNames() {
+	for _, n := range environment.Names() {
 		d, _ := state.Open(n)
 		out[n] = map[string]bool{}
 		if spec, _, err := config.ReadFrozen(d.F(state.Frozen)); err == nil {
@@ -77,22 +78,6 @@ func volumeItems(ctx context.Context) ([]volItem, error) {
 			it.Status = "in use"
 		}
 		out = append(out, it)
-	}
-	return out, nil
-}
-
-// volumes returns the msb volumes of this environment: "<name>_<volume>"
-// (names hold no "_", so the prefix is exact), by their name in the file.
-func (e *environment) volumes(ctx context.Context) (map[string]*msb.Volume, error) {
-	all, err := msb.Volumes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]*msb.Volume{}
-	for _, v := range all {
-		if n, ok := strings.CutPrefix(v.Name(), e.spec.Name+"_"); ok && !strings.Contains(n, "_") {
-			out[n] = v
-		}
 	}
 	return out, nil
 }
