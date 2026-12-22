@@ -280,7 +280,7 @@ func (p *Proxy) answerWrite(w http.ResponseWriter, r *http.Request, host string,
 
 // fail answers with a registry-style error.
 func (p *Proxy) fail(w http.ResponseWriter, r *http.Request, host string, status int, code, msg string) {
-	p.log.Warn("error", "method", r.Method, "host", host, "path", r.URL.EscapedPath(), "status", status, "reason", msg)
+	p.log.Warn("error", "method", clean(r.Method), "host", clean(host), "path", clean(r.URL.EscapedPath()), "status", status, "reason", msg)
 	b, _ := json.Marshal(map[string]any{"errors": []map[string]string{{"code": code, "message": msg}}})
 
 	w.Header().Set("Content-Type", "application/json")
@@ -296,7 +296,7 @@ func (p *Proxy) fail(w http.ResponseWriter, r *http.Request, host string, status
 // seen logs a request that was served.
 func (p *Proxy) seen(r *http.Request, host string, status int) {
 	if status < 300 {
-		p.log.Info("ok", "method", r.Method, "host", host, "path", r.URL.EscapedPath(), "status", status)
+		p.log.Info("ok", "method", clean(r.Method), "host", clean(host), "path", clean(r.URL.EscapedPath()), "status", status)
 	}
 }
 
@@ -312,6 +312,12 @@ func errorCode(s string) bool {
 	}
 
 	return true
+}
+
+// clean removes the line breaks of a value that the VM controls, so that it
+// cannot forge a log line.
+func clean(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(s, "\n", ""), "\r", "")
 }
 
 // redactErr drops the query of the URLs that an error quotes (a signed URL).
@@ -354,7 +360,7 @@ func (p *Proxy) failUpstream(w http.ResponseWriter, r *http.Request, host string
 	case unauthorized(err):
 		p.fail(w, r, host, http.StatusForbidden, "DENIED", "the upstream registry refused the credential")
 	default:
-		p.log.Error("upstream error", "host", host, "err", redactErr(err))
+		p.log.Error("upstream error", "host", clean(host), "err", clean(redactErr(err)))
 		p.fail(w, r, host, http.StatusBadGateway, "UNKNOWN", "the upstream registry did not answer")
 	}
 }
