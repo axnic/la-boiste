@@ -1,0 +1,20 @@
+package boiste
+
+// Codex (codex).
+codex: {
+	// The API, the sign-in with ChatGPT, and the model stream of a ChatGPT
+	// plan (wss://chatgpt.com).
+	// https://help.openai.com/en/articles/9247338
+	outbounds: ["api.openai.com:443", "auth.openai.com:443", "chatgpt.com:443"]
+
+	// auth.json, config.toml and history.jsonl in CODEX_HOME.
+	// https://learn.chatgpt.com/docs/config-file/config-advanced
+	#use: {
+		#state: _
+		out: {
+			env:    {CODEX_HOME: "/home/agent/.codex", ...}
+			mounts: {"/home/agent/.codex": #state, ...}
+			...
+		}
+	}
+}

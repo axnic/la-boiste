@@ -21,7 +21,7 @@ volumes: {
 
 sandbox: {
 	// Sign-in and history of Claude Code survive a rebuild.
-	(boiste.#ClaudeCode & {#state: volumes.claude}).out
+	(boiste.claude.#use & {#state: volumes.claude}).out
 
 	image: from: mise: {
 		harness: ["claude"]
@@ -32,7 +32,7 @@ sandbox: {
 	}
 
 	// Everything that is not listed is denied.
-	allowOutbound: list.Concat([boiste.outbounds.Anthropic, [
+	allowOutbound: list.Concat([boiste.claude.outbounds, [
 		"github.com",
 	]])
 }

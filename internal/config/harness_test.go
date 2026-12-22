@@ -4,11 +4,16 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+
+	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 )
 
-// TestHarnessHelpers embeds the output of every harness helper in one sandbox:
-// each helper is a function with its own "#state", so they do not conflict.
+// TestHarnessHelpers embeds the output of every harness product in one
+// sandbox: each #use is a function with its own "#state", so they do not
+// conflict.
 func TestHarnessHelpers(t *testing.T) {
 	const src = `package lb
 
@@ -31,17 +36,17 @@ volumes: {
 	goosec: kind: "dir"
 }
 sandbox: {
-	(boiste.#ClaudeCode & {#state: volumes.claude}).out
-	(boiste.#Codex & {#state: volumes.codex}).out
-	(boiste.#GeminiCLI & {#state: volumes.gemini}).out
-	(boiste.#CopilotCLI & {#state: volumes.copilot}).out
-	(boiste.#QwenCode & {#state: volumes.qwen}).out
-	(boiste.#Auggie & {#state: volumes.auggie}).out
-	(boiste.#OpenCode & {#state: volumes.oc, #config: volumes.occ}).out
-	(boiste.#Goose & {#state: volumes.goose, #config: volumes.goosec}).out
+	(boiste.claude.#use & {#state: volumes.claude}).out
+	(boiste.codex.#use & {#state: volumes.codex}).out
+	(boiste.gemini.#use & {#state: volumes.gemini}).out
+	(boiste.copilot.#use & {#state: volumes.copilot}).out
+	(boiste.qwen.#use & {#state: volumes.qwen}).out
+	(boiste.auggie.#use & {#state: volumes.auggie}).out
+	(boiste.opencode.#use & {#state: volumes.oc, #config: volumes.occ}).out
+	(boiste.goose.#use & {#state: volumes.goose, #config: volumes.goosec}).out
 	image: from: "img:1"
-	allowOutbound: list.Concat([boiste.outbounds.OpenAI, boiste.outbounds.Google, boiste.outbounds.GitHubCopilot,
-		boiste.outbounds.Qwen, boiste.outbounds.OpenCode, boiste.outbounds.Anthropic])
+	allowOutbound: list.Concat([boiste.codex.outbounds, boiste.gemini.outbounds, boiste.copilot.outbounds,
+		boiste.qwen.outbounds, boiste.opencode.outbounds, boiste.claude.outbounds])
 }
 `
 
@@ -97,5 +102,51 @@ sandbox: {
 
 	if !maps.Equal(mounts, wantMounts) {
 		t.Errorf("mounts %v, want %v", mounts, wantMounts)
+	}
+
+	wantRules := []string{
+		"api.openai.com:443", "auth.openai.com:443", "chatgpt.com:443",
+		"generativelanguage.googleapis.com:443", "cloudcode-pa.googleapis.com:443", "oauth2.googleapis.com:443",
+		"*.githubcopilot.com:443", "github.com:443", "api.github.com:443",
+		"chat.qwen.ai:443", "dashscope.aliyuncs.com:443",
+		"opencode.ai:443",
+		"api.anthropic.com:443", "claude.ai:443", "platform.claude.com:443",
+	}
+	if got := s.Sandbox.AllowOutbound; !slices.Equal(got, wantRules) {
+		t.Errorf("allowOutbound %v, want %v", got, wantRules)
+	}
+}
+
+// TestHarnessCatalog checks that each harness of the schema (#Harness) has a
+// product boiste.<harness> with a #use function.
+func TestHarnessCatalog(t *testing.T) {
+	ctx := cuecontext.New()
+
+	pkg := ctx.CompileString("")
+	files, _ := boiste.ReadDir("boiste")
+
+	for _, f := range files {
+		b, _ := boiste.ReadFile("boiste/" + f.Name())
+		pkg = pkg.Unify(ctx.CompileBytes(b, cue.Filename(f.Name())))
+	}
+
+	if err := pkg.Err(); err != nil {
+		t.Fatal(err)
+	}
+
+	op, harnesses := ctx.CompileString(schema).LookupPath(cue.ParsePath("#Harness")).Expr()
+	if op != cue.OrOp || len(harnesses) == 0 {
+		t.Fatalf("#Harness is not a disjunction: %v", op)
+	}
+
+	for _, h := range harnesses {
+		name, err := h.String()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !pkg.LookupPath(cue.ParsePath(name + ".#use")).Exists() {
+			t.Errorf("harness %q: no boiste.%s.#use", name, name)
+		}
 	}
 }

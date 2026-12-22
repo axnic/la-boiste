@@ -25,11 +25,11 @@ volumes: {
 // --- Sandbox -----------------------------------------------------------------
 
 sandbox: {
-	(boiste.#ClaudeCode & {#state: volumes.claude}).out
-	(boiste.#Codex & {#state: volumes.codex}).out
-	(boiste.#GeminiCLI & {#state: volumes.gemini}).out
-	(boiste.#CopilotCLI & {#state: volumes.copilot}).out
-	(boiste.#OpenCode & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
+	(boiste.claude.#use & {#state: volumes.claude}).out
+	(boiste.codex.#use & {#state: volumes.codex}).out
+	(boiste.gemini.#use & {#state: volumes.gemini}).out
+	(boiste.copilot.#use & {#state: volumes.copilot}).out
+	(boiste.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
 
 	image: from: mise: {
 		harness: ["claude", "codex", "gemini", "copilot", "opencode"]
@@ -41,10 +41,10 @@ sandbox: {
 
 	// Each harness needs the hosts of its provider.
 	allowOutbound: list.Concat([
-		boiste.outbounds.Anthropic,
-		boiste.outbounds.OpenAI,
-		boiste.outbounds.Google,
-		boiste.outbounds.GitHubCopilot,
-		boiste.outbounds.OpenCode,
+		boiste.claude.outbounds,
+		boiste.codex.outbounds,
+		boiste.gemini.outbounds,
+		boiste.copilot.outbounds,
+		boiste.opencode.outbounds,
 	])
 }

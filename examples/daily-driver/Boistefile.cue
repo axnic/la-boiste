@@ -21,7 +21,7 @@ volumes: {
 
 sandbox: {
 	// Sign-in and history of Claude Code survive a rebuild.
-	(boiste.#ClaudeCode & {#state: volumes.claude}).out
+	(boiste.claude.#use & {#state: volumes.claude}).out
 
 	image: from: mise: {
 		harness:  ["claude", "codex"]
@@ -42,9 +42,9 @@ sandbox: {
 
 	// A closed build: this list is the whole list. Each helper is a source.
 	image: build: allowOutbound: list.Concat([
-		boiste.outbounds.mise.base,
-		boiste.outbounds.mise.github,
-		boiste.outbounds.mise.npm,
+		boiste.mise.base,
+		boiste.mise.github,
+		boiste.mise.npm,
 	])
 
 	resources: {cpus: 4, memory: "8G"}
@@ -56,7 +56,7 @@ sandbox: {
 
 	// --- Sandbox: network ----------------------------------------------------
 
-	allowOutbound: list.Concat([boiste.outbounds.Anthropic, [
+	allowOutbound: list.Concat([boiste.claude.outbounds, [
 		"api.openai.com",
 		"github.com", // all ports: clone and push over SSH
 		"registry.npmjs.org",

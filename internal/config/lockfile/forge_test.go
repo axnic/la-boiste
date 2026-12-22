@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 
+	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -177,6 +179,58 @@ func TestForgeRegistry(t *testing.T) {
 
 	if got := l.KnownHosts["forge.example.com"]; !slices.Equal(got, want) {
 		t.Errorf("keys = %v, want the keys of the registered function", got)
+	}
+}
+
+// TestForgeLibrary checks that the knownHosts of the products of the boiste
+// library and the forges map name the same domains: "auto" on a domain
+// without a source falls back to a scan of its SSH server.
+func TestForgeLibrary(t *testing.T) {
+	ctx := cuecontext.New()
+	pkg := ctx.CompileString("")
+
+	files, err := filepath.Glob(filepath.Join("..", "boiste", "*.cue"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no file in ../boiste: %v", err)
+	}
+
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		pkg = pkg.Unify(ctx.CompileBytes(b, cue.Filename(f)))
+	}
+
+	products, err := pkg.Fields()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	helpers := map[string]string{} // domain -> product
+
+	for products.Next() {
+		hosts, err := products.Value().LookupPath(cue.ParsePath("knownHosts")).Fields()
+		if err != nil {
+			continue // no knownHosts in this product
+		}
+
+		for hosts.Next() {
+			helpers[hosts.Selector().Unquoted()] = products.Selector().String()
+		}
+	}
+
+	for domain := range forges {
+		if _, ok := helpers[domain]; !ok {
+			t.Errorf("forge %q: no boiste.<product>.knownHosts with this domain", domain)
+		}
+	}
+
+	for domain, product := range helpers {
+		if _, ok := forges[domain]; !ok {
+			t.Errorf("boiste.%s.knownHosts: %q is not in the forges map", product, domain)
+		}
 	}
 }
 

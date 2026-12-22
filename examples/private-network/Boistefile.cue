@@ -21,7 +21,7 @@ volumes: {
 // The sandbox has no access to the cluster. Only the MCP server has it.
 sandbox: {
 	// Sign-in and history of Claude Code survive a rebuild.
-	(boiste.#ClaudeCode & {#state: volumes.claude}).out
+	(boiste.claude.#use & {#state: volumes.claude}).out
 
 	image: from: mise: {
 		harness: ["claude"]
@@ -31,7 +31,7 @@ sandbox: {
 		"/home/agent/work": volumes.work
 	}
 
-	allowOutbound: list.Concat([boiste.outbounds.Anthropic, [
+	allowOutbound: list.Concat([boiste.claude.outbounds, [
 		"github.com",
 	]])
 }

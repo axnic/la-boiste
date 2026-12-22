@@ -24,7 +24,7 @@ mise run build    # cross-compiles lbguest into internal/runtime/sandbox, then b
 | [mcp-servers](mcp-servers) | GitHub, Grafana and memory MCP servers | MCP isolation, the aggregator, sessions, secrets, network levels |
 | [secrets](secrets) | Tokens for the agent, the registries and the MCP servers | `env`, msb secrets, file mounts |
 | [private-network](private-network) | A cluster on your local network | Private addresses, credential files |
-| [agents](agents) | Five agent CLIs in one sandbox | One helper per harness, the hosts of each provider |
+| [agents](agents) | Five agent CLIs in one sandbox | One `boiste` product per harness, the hosts of each provider |
 | [full-reference](full-reference) | Not a scenario | Every option in one file |
 | [rootless-podman](rootless-podman) | Podman as the container engine | Podman as `agent`, the registry proxy, `acceptance.sh` |
 | [fish-shell](fish-shell) | A login shell other than zsh | `shell`, aliases, `la-boiste ssh` and `sh -c` |

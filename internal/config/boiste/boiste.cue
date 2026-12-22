@@ -1,39 +1,29 @@
 // Helpers for Boistefile.cue files. Plain CUE: no network, no access to the Host.
 //
 //	import "la-boiste.dev/boiste"
+//
+// One file for each product. A product is a field with its name: a forge
+// (github, gitlab, ...), a harness (claude, codex, ...) or the build of a
+// "mise" image (mise). A product can hold:
+//
+//   - outbounds: the "host:port" rules of the product, for "allowOutbound".
+//   - knownHosts: the host keys that the CLI can read from a source of a forge,
+//     for "knownHosts" of a "mise" image.
+//   - #use: a function that keeps the state of a harness in a volume. Give the
+//     volumes in "#state" (and "#config"), and embed "out" in "sandbox".
+//
+//	sandbox: {
+//		(boiste.claude.#use & {#state: volumes.claude}).out
+//		image: from: mise: knownHosts: boiste.github.knownHosts
+//		allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
+//	}
+//
+// The hosts and the paths come from the documentation of each product. They
+// are not tested in a sandbox. For a forge, port 22 is for git over SSH: the
+// egress filter works on HTTP and TLS, so it can block SSH. A forge without
+// knownHosts (azuredevops) gets its keys from a scan of its SSH server (trust
+// on first use).
 package boiste
-
-// --- Known destinations ------------------------------------------------------
-
-// Domains that a known service needs, to use in "allowOutbound".
-outbounds: {
-	// GitHub: git over HTTPS, the API, and git over SSH.
-	GitHub: ["github.com:443", "api.github.com:443", "github.com:22"]
-
-	// Hosts of the build of a "mise" image, for "build.allowOutbound". They come
-	// from one test of the first build: not all of them are proved necessary,
-	// and a wildcard is not tested. A helper lists a source. Use only the sources
-	// that your image needs.
-	mise: {
-		// Wolfi packages, mise, Node and the builder itself.
-		base: [
-			"cgr.dev:443", "apk.cgr.dev:443", "*.r2.cloudflarestorage.com:443",
-			"mise.jdx.dev:443", "mise-versions.jdx.dev:443", "nodejs.org:443",
-			"cdn.alpinelinux.org:443", "dl-cdn.alpinelinux.org:443",
-			"cdn.alpinelinux.org:80", "dl-cdn.alpinelinux.org:80", // apk reads these mirrors over plain HTTP by default
-		]
-
-		// Tools that mise downloads from GitHub, and mise itself.
-		github: [
-			"github.com:443", "api.github.com:443", "raw.githubusercontent.com:443",
-			"objects.githubusercontent.com:443", "release-assets.githubusercontent.com:443",
-			"tuf-repo-cdn.sigstore.dev:443", // attestations of the tools
-		]
-
-		// Agent CLIs from npm. Claude Code also loads a native binary.
-		npm: ["registry.npmjs.org:443", "storage.googleapis.com:443"]
-	}
-}
 
 // --- Functions ---------------------------------------------------------------
 

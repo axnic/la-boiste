@@ -20,7 +20,7 @@ volumes: {
 
 sandbox: {
 	// Sign-in and history of Claude Code survive a rebuild.
-	(boiste.#ClaudeCode & {#state: volumes.claude}).out
+	(boiste.claude.#use & {#state: volumes.claude}).out
 
 	image: {
 		from: dockerfile: {
@@ -58,7 +58,7 @@ sandbox: {
 	// --- Sandbox: network ----------------------------------------------------
 
 	// Separate from the build network.
-	allowOutbound: list.Concat([boiste.outbounds.Anthropic, [
+	allowOutbound: list.Concat([boiste.claude.outbounds, [
 		"github.com",
 		"pypi.org",
 		"files.pythonhosted.org",

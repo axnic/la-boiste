@@ -21,14 +21,14 @@ import (
 name: "forges"
 sandbox: {
 	image: from: mise: knownHosts: {
-		boiste.knownHosts.GitHub
-		boiste.knownHosts.GitLab
-		boiste.knownHosts.Bitbucket
-		boiste.knownHosts.Codeberg
-		boiste.knownHosts.SourceHut
+		boiste.github.knownHosts
+		boiste.gitlab.knownHosts
+		boiste.bitbucket.knownHosts
+		boiste.codeberg.knownHosts
+		boiste.sourcehut.knownHosts
 	}
-	allowOutbound: list.Concat([boiste.outbounds.GitHub, boiste.outbounds.GitLab, boiste.outbounds.Bitbucket,
-		boiste.outbounds.Codeberg, boiste.outbounds.AzureDevOps, boiste.outbounds.SourceHut])
+	allowOutbound: list.Concat([boiste.github.outbounds, boiste.gitlab.outbounds, boiste.bitbucket.outbounds,
+		boiste.codeberg.outbounds, boiste.azuredevops.outbounds, boiste.sourcehut.outbounds])
 }
 `
 
