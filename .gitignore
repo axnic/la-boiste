@@ -1,3 +1,8 @@
 internal/runtime/sandbox/lbguest/lbguest.bin
 /la-boiste
 /bin/
+
+# Outputs of the mise tasks (`ci:test`) and of goreleaser. They must stay ignored: goreleaser
+# refuses to release from a dirty tree.
+/coverage.txt
+/dist/
