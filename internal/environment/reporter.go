@@ -1,9 +1,11 @@
 package environment
 
 import (
-	"fmt"
 	"io"
+	"os"
 	"time"
+
+	"la-boiste/internal/runtime/state"
 )
 
 // Outcome is how a step ended.
@@ -18,14 +20,22 @@ const (
 	OutcomeWarned // done, or not done, with a problem to tell
 )
 
+// UptimeUnknown is the uptime of a daemon that runs but is not ready yet: the
+// time it became ready is not known.
+const UptimeUnknown time.Duration = -1
+
 // Step is one thing that an operation did or skipped, for example
-// {OutcomeDone, "Image", "sandbox", "Built", "1m16s"}.
+// {OutcomeDone, "Image", "sandbox", "Built", 76 * time.Second, 0, "9aab · 307 MiB"}.
 type Step struct {
 	Outcome Outcome
-	Kind    string // what the thing is: "Sandbox", "Daemon", "Image", "Volume", "State"
-	Name    string // which one; "" when the kind is enough
-	Action  string // what happened, in the past tense: "Created", "Stopped"
-	Detail  string // plain text: a duration, a size, a reason; "" for none
+	Kind    string        // what the thing is: "Sandbox", "Daemon", "Image", "Volume", "State"
+	Name    string        // which one; "" when the kind is enough
+	Action  string        // what happened, in the past tense: "Created", "Stopped"
+	Took    time.Duration // how long the step took; 0 for none
+	// Uptime is set on a step about a daemon that already runs: how long it
+	// has been ready, or UptimeUnknown. 0 for none.
+	Uptime time.Duration
+	Detail string // plain text: a size, a hash, a reason; "" for none
 }
 
 // Reporter receives the progress of an operation. The package never prints:
@@ -53,7 +63,7 @@ type Reporter interface {
 	BuildFailed(logFile string, tail []string)
 	// Started tells that the environment runs. took is the time that start
 	// took; sshConfig is the SSH configuration file of the environment.
-	Started(name, took, sshConfig string)
+	Started(name string, took time.Duration, sshConfig string)
 }
 
 // operation is one call of Start, Stop, Rebuild or Build. It sends the
@@ -77,39 +87,23 @@ func (o *operation) head() {
 	}
 }
 
-// say sends one step, after the header.
+// say sends one step with a plain detail, after the header.
 func (o *operation) say(outcome Outcome, kind, name, action, detail string) {
+	o.send(Step{Outcome: outcome, Kind: kind, Name: name, Action: action, Detail: detail})
+}
+
+// send sends one step, after the header.
+func (o *operation) send(s Step) {
 	o.head()
-	o.rep.Step(Step{Outcome: outcome, Kind: kind, Name: name, Action: action, Detail: detail})
+	o.rep.Step(s)
 }
 
-// took is the time since a moment, for a step: "0.3s", "1m16s".
-func took(since time.Time) string {
-	d := time.Since(since)
-	if d < 10*time.Second {
-		return fmt.Sprintf("%.1fs", d.Seconds())
+// uptime is how long the daemon of d has been ready, or UptimeUnknown.
+func uptime(d state.Dir) time.Duration {
+	info, err := os.Stat(d.F(state.Ready))
+	if err != nil {
+		return UptimeUnknown
 	}
 
-	return d.Round(time.Second).String()
-}
-
-// words is a duration in words, in its largest unit: "12 minutes".
-func words(d time.Duration) string {
-	n, unit := int(d.Seconds()), "second"
-	switch {
-	case d < time.Second:
-		return "less than a second"
-	case d >= 24*time.Hour:
-		n, unit = int(d.Hours()/24), "day"
-	case d >= time.Hour:
-		n, unit = int(d.Hours()), "hour"
-	case d >= time.Minute:
-		n, unit = int(d.Minutes()), "minute"
-	}
-
-	if n != 1 {
-		unit += "s"
-	}
-
-	return fmt.Sprintf("%d %s", n, unit)
+	return time.Since(info.ModTime())
 }

@@ -33,8 +33,6 @@ func (f feedback) BuildFailed(logFile string, tail []string) {
 }
 
 // Started shows the commands to use the environment.
-func (f feedback) Started(name, took, sshConfig string) {
-	p := f.u.Pen
-	f.u.Info(fmt.Sprintf("\n%s is running (%s).\n  %s   open a shell in the sandbox\n  %s  stop it\n  %s",
-		p.S("1;32", name), took, p.S("1;34", "la-boiste ssh"), p.S("1;34", "la-boiste stop"), p.S("2", "ssh config: "+render.Home(sshConfig))))
+func (f feedback) Started(name string, took time.Duration, sshConfig string) {
+	render.Started(f.u, name, took, sshConfig)
 }

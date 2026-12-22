@@ -3,6 +3,7 @@ package render
 import (
 	"bytes"
 	"testing"
+	"time"
 
 	"la-boiste/internal/environment"
 )
@@ -41,7 +42,7 @@ func TestStatus(t *testing.T) {
 func TestList(t *testing.T) {
 	var out bytes.Buffer
 	List(New(&out, &out, "never"), []environment.Summary{
-		{Name: "a", Status: "running", Uptime: "2 hours", File: "/x/Boistefile"},
+		{Name: "a", Status: "running", Uptime: 2 * time.Hour, File: "/x/Boistefile"},
 		{Name: "bb", Status: "stopped", Changes: 3},
 		{Name: "c", Status: "stopped", Changes: -1},
 		{Name: "d", Status: "never-started", Changes: -1},
@@ -55,5 +56,44 @@ d     Never started  -
 `
 	if got := out.String(); got != expected {
 		t.Errorf("got:\n%s\nwant:\n%s", got, expected)
+	}
+}
+
+// A step shows the time it took or the uptime, then its detail.
+func TestEnvironmentStepExtra(t *testing.T) {
+	tests := []struct {
+		name     string
+		step     environment.Step
+		expected string
+	}{
+		{"detail only", environment.Step{Detail: "replaced"}, "replaced"},
+		{"short time", environment.Step{Took: 300 * time.Millisecond}, "0.3s"},
+		{"long time and detail", environment.Step{Took: 76*time.Second + 400*time.Millisecond, Detail: "9aab · 307 MiB"}, "1m16s   9aab · 307 MiB"},
+		{"uptime", environment.Step{Uptime: 12*time.Minute + 5*time.Second}, "already, up 12 minutes"},
+		{"one hour", environment.Step{Uptime: time.Hour}, "already, up 1 hour"},
+		{"days", environment.Step{Uptime: 50 * time.Hour}, "already, up 2 days"},
+		{"under a second", environment.Step{Uptime: time.Millisecond}, "already, up less than a second"},
+		{"unknown uptime", environment.Step{Uptime: environment.UptimeUnknown}, "already, up a moment"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := EnvironmentStep(tt.step).Extra; got != tt.expected {
+				t.Errorf("Extra = %q, want %q", got, tt.expected)
+			}
+		})
+	}
+}
+
+func TestBuildReason(t *testing.T) {
+	for reason, expected := range map[environment.BuildReason]string{
+		environment.ReasonMissing: "not built yet",
+		environment.ReasonStale:   "its inputs changed",
+		environment.ReasonRebuild: "rebuild",
+		environment.ReasonAll:     "--all",
+	} {
+		if got := BuildReason(reason); got != expected {
+			t.Errorf("BuildReason(%d) = %q, want %q", reason, got, expected)
+		}
 	}
 }

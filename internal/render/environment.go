@@ -6,6 +6,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"la-boiste/internal/environment"
 )
@@ -18,9 +19,74 @@ var outcomeSymbols = map[environment.Outcome]Symbol{
 	environment.OutcomeWarned:  Warn,
 }
 
-// EnvironmentStep is the line of feedback of a step of an environment.
+// EnvironmentStep is the line of feedback of a step of an environment: the
+// time it took, or the uptime of a daemon that already runs, then the detail.
 func EnvironmentStep(s environment.Step) Step {
-	return Step{Sym: outcomeSymbols[s.Outcome], Kind: s.Kind, Name: s.Name, Verb: s.Action, Extra: s.Detail}
+	var extra []string
+	if s.Took != 0 {
+		extra = append(extra, took(s.Took))
+	}
+
+	if s.Uptime != 0 {
+		extra = append(extra, "already, up "+words(s.Uptime))
+	}
+
+	if s.Detail != "" {
+		extra = append(extra, s.Detail)
+	}
+
+	return Step{Sym: outcomeSymbols[s.Outcome], Kind: s.Kind, Name: s.Name, Verb: s.Action, Extra: strings.Join(extra, "   ")}
+}
+
+// took is the time that a step took: "0.3s", "1m16s".
+func took(d time.Duration) string {
+	if d < 10*time.Second {
+		return fmt.Sprintf("%.1fs", d.Seconds())
+	}
+
+	return d.Round(time.Second).String()
+}
+
+// words is a duration in words, in its largest unit: "12 minutes".
+// environment.UptimeUnknown is "a moment".
+func words(d time.Duration) string {
+	n, unit := int(d.Seconds()), "second"
+	switch {
+	case d == environment.UptimeUnknown:
+		return "a moment"
+	case d < time.Second:
+		return "less than a second"
+	case d >= 24*time.Hour:
+		n, unit = int(d.Hours()/24), "day"
+	case d >= time.Hour:
+		n, unit = int(d.Hours()), "hour"
+	case d >= time.Minute:
+		n, unit = int(d.Minutes()), "minute"
+	}
+
+	if n != 1 {
+		unit += "s"
+	}
+
+	return fmt.Sprintf("%d %s", n, unit)
+}
+
+// buildReasons gives the words of each reason of a build.
+var buildReasons = map[environment.BuildReason]string{
+	environment.ReasonMissing: "not built yet",
+	environment.ReasonStale:   "its inputs changed",
+	environment.ReasonRebuild: "rebuild",
+	environment.ReasonAll:     "--all",
+}
+
+// BuildReason is why an image is built, in words: "not built yet".
+func BuildReason(r environment.BuildReason) string { return buildReasons[r] }
+
+// Started tells that an environment runs, and gives the commands to use it.
+func Started(u *Terminal, name string, d time.Duration, sshConfig string) {
+	p := u.Pen
+	writef(u.Out, "\n%s is running (%s).\n  %s   open a shell in the sandbox\n  %s  stop it\n  %s\n",
+		p.S("1;32", name), took(d), p.S("1;34", "la-boiste ssh"), p.S("1;34", "la-boiste stop"), p.S("2", "ssh config: "+Home(sshConfig)))
 }
 
 // Home shows a path under the home folder with "~".
@@ -45,9 +111,9 @@ func Status(u *Terminal, s environment.Status) {
 
 	switch {
 	case s.IsUp() && len(s.Stale) == 0:
-		verdict = p.S("1;32", "running") + ", up " + s.Uptime + ", " + p.S("32", "up to date")
+		verdict = p.S("1;32", "running") + ", up " + words(s.Uptime) + ", " + p.S("32", "up to date")
 	case s.IsUp():
-		verdict = p.S("1;32", "running") + ", up " + s.Uptime + ", " + p.S("1;33", fmt.Sprintf("%d change(s) to apply", len(s.Stale)))
+		verdict = p.S("1;32", "running") + ", up " + words(s.Uptime) + ", " + p.S("1;33", fmt.Sprintf("%d change(s) to apply", len(s.Stale)))
 	case s.Daemon.Running:
 		verdict = p.S("1;33", "starting")
 	}
@@ -122,7 +188,7 @@ func List(u *Terminal, summaries []environment.Summary) {
 	for _, s := range summaries {
 		status := listStatuses[s.Status]
 		if s.Status == "running" {
-			status = "Up " + s.Uptime
+			status = "Up " + words(s.Uptime)
 		}
 
 		changes := [2]string{"-", "2"}

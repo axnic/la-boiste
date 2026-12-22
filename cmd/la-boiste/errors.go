@@ -104,6 +104,7 @@ func environmentError(err error, name string) error {
 	var (
 		gone  *environment.FileGoneError
 		owner *environment.OwnerError
+		build *environment.BuildError
 	)
 	switch {
 	case errors.Is(err, environment.ErrNotFound):
@@ -123,6 +124,10 @@ func environmentError(err error, name string) error {
 		return cliError(fmt.Sprintf("%s is running", name), name, fmt.Sprintf("run 'la-boiste stop %s' first", name))
 	case errors.As(err, &owner):
 		return fmt.Errorf("%w: run la-boiste remove there, or rename this environment", owner)
+	case errors.As(err, &build):
+		first, _, _ := strings.Cut(build.Err.Error(), "\n")
+
+		return fmt.Errorf("the image '%s' did not build (%s). Nothing was started.", build.Image, first)
 	}
 
 	return err

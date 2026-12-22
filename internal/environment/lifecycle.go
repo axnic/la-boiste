@@ -127,7 +127,7 @@ func (o *operation) start(ctx context.Context) error {
 	}
 
 	if alive, _ := o.Dir.Alive(); alive {
-		o.say(OutcomeSkipped, "Sandbox", o.Spec.Name, "Running", "already, up "+uptime(o.Dir))
+		o.send(Step{Outcome: OutcomeSkipped, Kind: "Sandbox", Name: o.Spec.Name, Action: "Running", Uptime: uptime(o.Dir)})
 
 		return nil
 	}
@@ -178,13 +178,13 @@ func (o *operation) start(ctx context.Context) error {
 	}
 
 	o.say(OutcomeDone, "Sandbox", o.Spec.Name, action, "")
-	o.say(OutcomeDone, "Daemon", o.Spec.Name, "Ready", took(spawned))
+	o.send(Step{Outcome: OutcomeDone, Kind: "Daemon", Name: o.Spec.Name, Action: "Ready", Took: time.Since(spawned)})
 
 	for _, old := range image.Prune(o.Dir) { // the sandbox runs the new image: the one it replaced can go
 		o.say(OutcomeDone, "Image", old, "Removed", "replaced")
 	}
 
-	o.rep.Started(o.Spec.Name, took(began), o.Dir.F(state.SSHConfig))
+	o.rep.Started(o.Spec.Name, time.Since(began), o.Dir.F(state.SSHConfig))
 
 	return nil
 }
@@ -209,7 +209,7 @@ func (o *operation) stopSteps(ctx context.Context) error {
 		return err
 	}
 
-	o.say(OutcomeDone, "Sandbox", o.Spec.Name, "Stopped", took(began))
+	o.send(Step{Outcome: OutcomeDone, Kind: "Sandbox", Name: o.Spec.Name, Action: "Stopped", Took: time.Since(began)})
 	o.say(OutcomeDone, "Daemon", o.Spec.Name, "Stopped", "")
 
 	return nil
@@ -437,14 +437,4 @@ func (e *Environment) volumes(ctx context.Context) map[string]bool {
 	}
 
 	return out
-}
-
-// uptime is how long the daemon of d has been ready, in words: "12 minutes".
-func uptime(d state.Dir) string {
-	info, err := os.Stat(d.F(state.Ready))
-	if err != nil {
-		return "a moment"
-	}
-
-	return words(time.Since(info.ModTime()))
 }

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"syscall"
 	"testing"
+	"time"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/runtime/state"
@@ -28,8 +29,8 @@ func (f *fakeReporter) Warn(text string)         { f.warn = append(f.warn, text)
 func (f *fakeReporter) Build(_ string, log io.Writer) (io.Writer, func()) {
 	return log, func() {}
 }
-func (f *fakeReporter) BuildFailed(string, []string)   {}
-func (f *fakeReporter) Started(string, string, string) {}
+func (f *fakeReporter) BuildFailed(string, []string)          {}
+func (f *fakeReporter) Started(string, time.Duration, string) {}
 
 // With LB_TEST_DAEMON set, the test binary plays a daemon: it holds the lock of
 // the state directory until SIGUSR1, as the real one does.

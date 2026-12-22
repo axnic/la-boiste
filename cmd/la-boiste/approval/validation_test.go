@@ -79,7 +79,7 @@ func TestValidationRunRefused(t *testing.T) {
 func TestValidationRunBuilds(t *testing.T) {
 	env := loadExample(t, "smoke")
 	builds := func(*environment.Environment) []environment.Build {
-		return []environment.Build{{Image: "sandbox", Reason: "not built yet"}}
+		return []environment.Build{{Image: "sandbox", Reason: environment.ReasonMissing}}
 	}
 	v := Validation{Env: env, Allowed: Allowed{}}
 

@@ -188,7 +188,7 @@ func buildItems(env *environment.Environment, builds []environment.Build) ([]Ite
 			return nil, err
 		}
 
-		what := fmt.Sprintf("%s (%s)", b.Image, b.Reason)
+		what := fmt.Sprintf("%s (%s)", b.Image, render.BuildReason(b.Reason))
 		out = append(out, Item{Kind: KindBuild, What: what, ID: ID(KindBuild, b.Image, hash)})
 	}
 

@@ -23,25 +23,36 @@ const (
 	ImageCurrent   ImageState = "current"   // built from the current inputs
 )
 
+// BuildReason is why an operation builds an image. The zero value is
+// ReasonUnknown; the presentation gives each reason its words.
+type BuildReason int
+
+// The reasons of a build.
+const (
+	ReasonUnknown BuildReason = iota
+	ReasonMissing             // the image is not built yet
+	ReasonStale               // its inputs changed since the build
+	ReasonRebuild             // rebuild builds every image built from a file
+	ReasonAll                 // build --all builds the current images too
+)
+
 // Build is an image that an operation will build, and why.
 type Build struct {
 	Image  string // "sandbox" or "mcp-<server>"
-	Reason string // plain text: "not built yet", "its inputs changed", "rebuild", "--all"
+	Reason BuildReason
 }
 
-// BuildError tells that an image did not build. Its message is a sentence
-// that the CLI shows as is.
+// BuildError tells that an image did not build. When it comes from Start or
+// Rebuild, nothing was started.
 type BuildError struct {
 	Image string // "sandbox" or "mcp-<server>"
 	Err   error  // the error of the build
 }
 
-func (e *BuildError) Error() string {
-	first, _, _ := strings.Cut(e.Err.Error(), "\n")
+// Error names the image and the error of the build.
+func (e *BuildError) Error() string { return fmt.Sprintf("build image %s: %v", e.Image, e.Err) }
 
-	return fmt.Sprintf("the image '%s' did not build (%s). Nothing was started.", e.Image, first)
-}
-
+// Unwrap returns the error of the build.
 func (e *BuildError) Unwrap() error { return e.Err }
 
 // BuildResult counts the images of Environment.Build.
@@ -93,11 +104,11 @@ func (e *Environment) PendingBuilds(all bool) []Build {
 		st, _ := e.imageState(t) // an image whose state is unknown is not listed
 		switch {
 		case st == ImageMissing:
-			out = append(out, Build{Image: t.name, Reason: "not built yet"})
+			out = append(out, Build{Image: t.name, Reason: ReasonMissing})
 		case st == ImageStale:
-			out = append(out, Build{Image: t.name, Reason: "its inputs changed"})
+			out = append(out, Build{Image: t.name, Reason: ReasonStale})
 		case st == ImageCurrent && all:
-			out = append(out, Build{Image: t.name, Reason: "--all"})
+			out = append(out, Build{Image: t.name, Reason: ReasonAll})
 		}
 	}
 
@@ -114,9 +125,9 @@ func (e *Environment) RebuildTargets() []Build {
 			continue
 		}
 
-		reason := "rebuild"
+		reason := ReasonRebuild
 		if st, _ := e.imageState(t); st == ImageStale {
-			reason = "its inputs changed"
+			reason = ReasonStale
 		}
 
 		out = append(out, Build{Image: t.name, Reason: reason})
@@ -253,21 +264,23 @@ func (o *operation) buildOne(ctx context.Context, t target) error {
 	finish()
 
 	if err != nil {
-		o.say(OutcomeFailed, "Image", t.name, "Failed", took(start))
+		o.send(Step{Outcome: OutcomeFailed, Kind: "Image", Name: t.name, Action: "Failed", Took: time.Since(start)})
 		o.rep.BuildFailed(logPath, lastLines(logPath, 10))
 
 		return &BuildError{Image: t.name, Err: err}
 	}
 
-	detail := took(start)
+	took := time.Since(start)
+
+	var detail string
 	if hash := image.Built(o.Dir, t.name); len(hash) >= 12 {
-		detail += "   " + hash[:12]
+		detail = hash[:12]
 		if size := image.Size(image.Ref(o.Dir, t.name)); size != "" {
 			detail += " · " + size
 		}
 	}
 
-	o.say(OutcomeDone, "Image", t.name, "Built", detail)
+	o.send(Step{Outcome: OutcomeDone, Kind: "Image", Name: t.name, Action: "Built", Took: took, Detail: detail})
 
 	return nil
 }

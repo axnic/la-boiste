@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"time"
 
 	"la-boiste/internal/image"
 	"la-boiste/internal/runtime/sandbox"
@@ -39,7 +40,7 @@ type Status struct {
 	Sandbox string                `json:"sandbox"` // the status of the MicroVM, see sandbox.Status
 	Stale   []StaleItem           `json:"stale"`   // never nil: an empty list is "[]"
 
-	Uptime string            `json:"-"` // how long the daemon has been ready, in words
+	Uptime time.Duration     `json:"-"` // how long the daemon has been ready, or UptimeUnknown
 	Built  map[string]string `json:"-"` // the input hash of each built image
 }
 
@@ -96,7 +97,7 @@ type Summary struct {
 	Sandbox string `json:"sandbox"`
 	Changes int    `json:"changes"` // to apply at the next start; -1 when the file cannot be loaded
 
-	Uptime string `json:"-"` // how long the daemon has been ready, in words
+	Uptime time.Duration `json:"-"` // how long a running daemon has been ready, or UptimeUnknown
 }
 
 // List gives a summary of each environment of the Host, by name. It is never
