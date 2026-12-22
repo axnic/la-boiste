@@ -26,10 +26,10 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
+	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
 
 	"github.com/moby/patternmatcher/ignorefile"
-	ms "github.com/superradcompany/microsandbox/sdk/go"
 	"github.com/tonistiigi/fsutil"
 	"github.com/tonistiigi/fsutil/types"
 )
@@ -74,7 +74,7 @@ func Ensure(ctx context.Context, dir state.Dir, name string, img config.Image, o
 		return ref, nil
 	}
 	// The record is gone (la-boiste remove) but msb still has this exact image.
-	if ref := j.ref(dir, name); msb.exists(ctx, ref) {
+	if ref := j.ref(dir, name); images.exists(ctx, ref) {
 		return ref, j.record(dir, name, ref)
 	}
 	return j.build(ctx, dir, name, o)
@@ -160,7 +160,7 @@ func hashFile(name string) string { return refFile(name) + ".hash" }
 // recorded returns the reference of the built image, when msb still has it.
 func recorded(dir state.Dir, name string) (string, bool) {
 	ref, err := state.ReadTrim(dir.F(refFile(name)))
-	if err != nil || ref == "" || !msb.exists(context.Background(), ref) {
+	if err != nil || ref == "" || !images.exists(context.Background(), ref) {
 		return "", false
 	}
 	return ref, true
@@ -327,7 +327,7 @@ func (j *job) record(dir state.Dir, name, ref string) error {
 	}
 	// The image this one replaces is no use any more: do not leave it in msb.
 	if old != ref && strings.HasPrefix(old, "lb-") {
-		msb.remove(context.Background(), old) //nolint:errcheck // best effort: it may still be in use
+		images.remove(context.Background(), old) //nolint:errcheck // best effort: it may still be in use
 	}
 	return dir.WriteFile(hashFile(name), []byte(j.hash+"\n"))
 }
@@ -370,7 +370,7 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 		}
 		return "", fmt.Errorf("image %s: %w", name, err)
 	}
-	if err := msb.load(ctx, tar, ref); err != nil {
+	if err := images.load(ctx, tar, ref); err != nil {
 		return "", fmt.Errorf("msb load: %w", err)
 	}
 	return ref, j.record(dir, name, ref) // record removes the image it replaces
@@ -434,7 +434,7 @@ func Remove(dir state.Dir) ([]string, error) {
 		if !strings.HasPrefix(ref, "lb-") {
 			continue
 		}
-		if err := msb.remove(ctx, ref); err != nil && msb.exists(ctx, ref) {
+		if err := images.remove(ctx, ref); err != nil && images.exists(ctx, ref) {
 			errs = append(errs, fmt.Errorf("remove image %s: %w", ref, err))
 		} else {
 			gone = append(gone, ref)
@@ -448,7 +448,7 @@ func Remove(dir state.Dir) ([]string, error) {
 // a sandbox still uses stays (msb refuses), and the next call tries again.
 func Prune(dir state.Dir) (gone []string) {
 	ctx := context.Background()
-	all, err := msb.list(ctx)
+	all, err := images.list(ctx)
 	if err != nil {
 		return nil
 	}
@@ -463,7 +463,7 @@ func Prune(dir state.Dir) (gone []string) {
 	}
 	for _, i := range all {
 		if mine.MatchString(i.Ref) && !keep[i.Ref] {
-			if msb.remove(ctx, i.Ref) == nil {
+			if images.remove(ctx, i.Ref) == nil {
 				gone = append(gone, i.Ref)
 			}
 		}
@@ -479,7 +479,7 @@ func Ref(dir state.Dir, name string) string {
 
 // Size is the size of an image of msb, as "307.8 MiB" ("" when unknown).
 func Size(ref string) string {
-	l, _ := msb.list(context.Background())
+	l, _ := images.list(context.Background())
 	for _, i := range l {
 		if i.Ref == ref {
 			return fmt.Sprintf("%.1f MiB", float64(i.Bytes)/(1<<20))
@@ -496,7 +496,7 @@ type Info struct {
 
 // List gives the images of msb.
 func List() ([]Info, error) {
-	l, err := msb.list(context.Background())
+	l, err := images.list(context.Background())
 	if err != nil {
 		return nil, fmt.Errorf("msb image ls: %w", err)
 	}
@@ -505,35 +505,26 @@ func List() ([]Info, error) {
 
 // RemoveRef removes one image of msb.
 func RemoveRef(ref string) error {
-	return msb.remove(context.Background(), ref)
+	return images.remove(context.Background(), ref)
 }
 
-// msb is the image store of microsandbox. A test replaces it: the SDK needs the runtime.
-var msb = struct {
+// images is the image store of msb. A test replaces it: the real store needs
+// the runtime of msb.
+var images = struct {
 	exists func(ctx context.Context, ref string) bool
 	list   func(ctx context.Context) ([]Info, error)
 	remove func(ctx context.Context, ref string) error
 	load   func(ctx context.Context, tar, ref string) error
 }{
-	exists: func(ctx context.Context, ref string) bool {
-		_, err := ms.Image.Get(ctx, ref)
-		return err == nil
-	},
+	exists: msb.ImageExists,
 	list: func(ctx context.Context) ([]Info, error) {
-		l, err := ms.Image.List(ctx)
+		l, err := msb.Images(ctx)
 		var out []Info
-		for _, h := range l {
-			i := Info{Ref: h.Reference()}
-			if b := h.SizeBytes(); b != nil {
-				i.Bytes = *b
-			}
-			out = append(out, i)
+		for _, img := range l {
+			out = append(out, Info(img))
 		}
 		return out, err
 	},
-	remove: func(ctx context.Context, ref string) error { return ms.Image.Remove(ctx, ref, false) },
-	load: func(ctx context.Context, tar, ref string) error {
-		_, err := ms.Image.Load(ctx, tar, ref)
-		return err
-	},
+	remove: msb.RemoveImage,
+	load:   msb.LoadImage,
 }

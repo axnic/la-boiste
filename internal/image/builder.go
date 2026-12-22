@@ -1,6 +1,6 @@
 package image
 
-// BuildKit in a MicroVM, driven by the Go client (experiments 02 and 09).
+// BuildKit in a MicroVM, driven by the Go client.
 // buildkitd runs in the VM "lb-builder". The VM is kept between builds (the
 // layer cache lives in it) and recreated when the network or the resources
 // of the build change.
@@ -22,13 +22,12 @@ import (
 	"github.com/moby/buildkit/client"
 	"github.com/moby/buildkit/session"
 	"github.com/moby/buildkit/session/secrets/secretsprovider"
-	ms "github.com/superradcompany/microsandbox/sdk/go"
 	"github.com/tonistiigi/fsutil"
 	"golang.org/x/sync/errgroup"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
-	"la-boiste/internal/netrule"
+	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -63,21 +62,12 @@ func (n network) key() string {
 	return fmt.Sprint(n.Open, r, n.CPUs, n.Mem, n.Disk, w[:4])
 }
 
-func (n network) policy() *ms.NetworkConfig {
+// policy is the network policy of the builder VM.
+func (n network) policy() *msb.Network {
 	if n.Open {
-		return &ms.NetworkConfig{DefaultEgress: ms.PolicyActionAllow}
+		return &msb.Network{IsOpen: true}
 	}
-	var rules []ms.PolicyRule
-	for _, h := range slices.Concat(n.Rules, alpineHosts) {
-		rules = append(rules, netrule.Rule(h))
-	}
-	return &ms.NetworkConfig{
-		DefaultEgress:  ms.PolicyActionDeny,
-		DefaultIngress: ms.PolicyActionAllow,
-		Rules:          rules,
-		TLS:            &ms.TLSConfig{},
-		HTTP:           &ms.HTTPConfig{DenyResponse: false},
-	}
+	return &msb.Network{Allow: slices.Concat(n.Rules, alpineHosts), TLS: &msb.TLS{}}
 }
 
 // netOf maps the build block of an image to the builder VM configuration.
@@ -121,12 +111,12 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (*
 	if err := kv.Create(); err != nil {
 		return nil, err
 	}
-	if b, err := ms.GetSandbox(ctx, BuilderName); err == nil {
-		st, _ := b.Status(ctx)
-		b.Close() //nolint:errcheck // release only
+	if vm, err := msb.Get(ctx, BuilderName); err == nil {
+		isRunning := vm.IsRunning(ctx)
+		vm.Close() //nolint:errcheck // release only
 		var info vmInfo
 		raw, _ := os.ReadFile(kv.F(builderKV))
-		if json.Unmarshal(raw, &info) == nil && info.Key == n.key() && strings.EqualFold(string(st), "running") {
+		if json.Unmarshal(raw, &info) == nil && info.Key == n.key() && isRunning {
 			if cl, err := client.New(ctx, "tcp://127.0.0.1:"+strconv.Itoa(int(info.Port))); err == nil {
 				if ws, err := cl.ListWorkers(ctx); err == nil && len(ws) > 0 {
 					logf("builder: reuse %s", BuilderName)
@@ -154,18 +144,21 @@ func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string,
 	if err != nil {
 		return nil, err
 	}
-	opts := []ms.SandboxOption{
-		ms.WithImage("alpine:3.21"), ms.WithRegistryAnonymous(), ms.WithReplace(), ms.WithDetached(),
-		ms.WithMemory(mem), ms.WithCPUs(uint8(n.CPUs)), ms.WithRootDisk(ms.RootDisk.Managed(disk)),
-		ms.WithPorts(map[uint16]uint16{port: guestPort}),
-		ms.WithNetwork(n.policy()),
-		ms.WithMaxDuration(183 * 24 * time.Hour),
+	cfg := msb.Config{
+		Image:       "alpine:3.21",
+		MemoryMiB:   mem,
+		CPUs:        uint8(n.CPUs), //nolint:gosec // the schema bounds the CPUs
+		RootDiskMiB: disk,
+		Network:     n.policy(),
+		Ports:       map[uint16]uint16{port: guestPort},
+		Replace:     true,
+		Detached:    true,
 	}
 	bctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
-	var sb *ms.Sandbox
+	var vm *msb.Sandbox
 	for attempt := 1; attempt <= 3; attempt++ { // the SDK sometimes fails once on the registry
-		if sb, err = ms.CreateSandbox(bctx, BuilderName, opts...); err == nil {
+		if vm, err = msb.Create(bctx, BuilderName, cfg); err == nil {
 			break
 		}
 		logf("builder: create attempt %d: %v", attempt, err)
@@ -174,7 +167,7 @@ func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string,
 	if err != nil {
 		return nil, fmt.Errorf("create %s: %w", BuilderName, err)
 	}
-	defer sb.Close() //nolint:errcheck // release only
+	defer vm.Close() //nolint:errcheck // release only
 	setup := `set -e
 apk add --no-cache buildkit runc jq git >/tmp/apk.log 2>&1 || { cat /tmp/apk.log; exit 1; }
 mkdir -p /var/lib/buildkit
@@ -184,8 +177,8 @@ chmod +x /usr/local/bin/runc-ca
 setsid nohup buildkitd --oci-worker-binary /usr/local/bin/runc-ca --addr tcp://0.0.0.0:1234 --root /var/lib/buildkit --oci-worker-snapshotter native >/var/log/buildkitd.log 2>&1 </dev/null &
 `
 	logf("builder: install buildkit (first start, a minute)")
-	if out, err := sb.Exec(bctx, "sh", []string{"-c", setup}, ms.WithExecTimeout(5*time.Minute)); err != nil || out.ExitCode() != 0 {
-		return nil, fmt.Errorf("install buildkit: %v: %s", err, out.Stdout()+out.Stderr())
+	if out, err := vm.Exec(bctx, "sh", []string{"-c", setup}, 5*time.Minute); err != nil || out.Code != 0 {
+		return nil, fmt.Errorf("install buildkit: %v: %s", err, out.Stdout+out.Stderr) //nolint:errorlint // %v: err may be nil
 	}
 	cl, err := client.New(bctx, "tcp://127.0.0.1:"+strconv.Itoa(int(port)))
 	if err != nil {
@@ -196,8 +189,8 @@ setsid nohup buildkitd --oci-worker-binary /usr/local/bin/runc-ca --addr tcp://0
 			break
 		}
 		if bctx.Err() != nil {
-			out, _ := sb.Exec(context.Background(), "tail", []string{"-20", "/var/log/buildkitd.log"})
-			return nil, fmt.Errorf("buildkitd not ready: %s", out.Stdout())
+			out, _ := vm.Exec(context.Background(), "tail", []string{"-20", "/var/log/buildkitd.log"}, 0) //nolint:errcheck // the log is a hint
+			return nil, fmt.Errorf("buildkitd not ready: %s", out.Stdout)
 		}
 		time.Sleep(500 * time.Millisecond)
 	}

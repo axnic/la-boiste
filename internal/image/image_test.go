@@ -174,18 +174,18 @@ func TestBuildNetwork(t *testing.T) {
 // Prune removes the images of this environment that no record names, and
 // nothing else; Remove removes the recorded ones.
 func TestPruneAndRemove(t *testing.T) {
-	saved := msb
-	t.Cleanup(func() { msb = saved })
+	saved := images
+	t.Cleanup(func() { images = saved })
 	store := map[string]bool{"lb-e-sandbox:aaa": true, "lb-e-sandbox:bbb": true, "lb-e-mcp-x:ccc": true, "lb-e-b-sandbox:ddd": true, "alpine:3": true}
-	msb.list = func(context.Context) ([]Info, error) {
+	images.list = func(context.Context) ([]Info, error) {
 		var l []Info
 		for r := range store {
 			l = append(l, Info{Ref: r})
 		}
 		return l, nil
 	}
-	msb.remove = func(_ context.Context, r string) error { delete(store, r); return nil }
-	msb.exists = func(_ context.Context, r string) bool { return store[r] }
+	images.remove = func(_ context.Context, r string) error { delete(store, r); return nil }
+	images.exists = func(_ context.Context, r string) bool { return store[r] }
 	dir := state.Dir(filepath.Join(t.TempDir(), "e"))
 	dir.Create()
 	dir.WriteFile(refFile(Sandbox), []byte("lb-e-sandbox:bbb\n"))

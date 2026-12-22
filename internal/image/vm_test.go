@@ -22,9 +22,8 @@ import (
 	"strings"
 	"testing"
 
-	ms "github.com/superradcompany/microsandbox/sdk/go"
-
 	"la-boiste/internal/config"
+	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -101,16 +100,16 @@ func TestDotfilesLocal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ms.Image.Remove(context.Background(), ref, false)
-	sb, err := ms.CreateSandbox(context.Background(), "img-dots-check", ms.WithImage(ref), ms.WithRegistryAnonymous(), ms.WithReplace())
+	defer msb.RemoveImage(context.Background(), ref) //nolint:errcheck // cleanup
+	vm, err := msb.Create(context.Background(), "img-dots-check", msb.Config{Image: ref, Replace: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ms.RemoveSandbox(context.Background(), "img-dots-check")
-	out, err := sb.Exec(context.Background(), "su", []string{"agent", "-c", "cat ~/.lbdots; ls -l ~/.lbdots"})
-	t.Log(out.Stdout(), err)
-	if err != nil || !strings.Contains(out.Stdout(), "hello from dotfiles") {
-		t.Fatalf("dotfile not linked: %v %s%s", err, out.Stdout(), out.Stderr())
+	defer msb.Remove(context.Background(), "img-dots-check") //nolint:errcheck // cleanup
+	out, err := vm.Exec(context.Background(), "su", []string{"agent", "-c", "cat ~/.lbdots; ls -l ~/.lbdots"}, 0)
+	t.Log(out.Stdout, err)
+	if err != nil || !strings.Contains(out.Stdout, "hello from dotfiles") {
+		t.Fatalf("dotfile not linked: %v %s%s", err, out.Stdout, out.Stderr)
 	}
 }
 
@@ -131,9 +130,9 @@ func TestBuildSecret(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ms.Image.Remove(context.Background(), ref, false)
+	defer msb.RemoveImage(context.Background(), ref) //nolint:errcheck // cleanup
 	tar := filepath.Join(t.TempDir(), "i.tar")
-	if err := ms.Image.Save(context.Background(), []string{ref}, tar, ms.ImageArchiveDocker); err != nil {
+	if err := msb.SaveImage(context.Background(), ref, tar); err != nil {
 		t.Fatalf("save: %v", err)
 	}
 	if out, _ := exec.Command("grep", "-rac", secret, tar).Output(); strings.TrimSpace(string(out)) != "0" {
