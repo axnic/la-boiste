@@ -137,3 +137,39 @@ func TestConfigurationImageTip(t *testing.T) {
 		})
 	}
 }
+
+// An error in an MCP server is reported once, on the field at fault: never as
+// a conflict of "transport" with the other transport.
+func TestConfigurationMCPServer(t *testing.T) {
+	const head = "package lb\nname: \"x\"\nsandbox: image: from: \"i\"\ntoolset: mcp: servers: fake: {\n\timage: from: \"a\"\n"
+
+	for _, tt := range []struct {
+		name, body, check string
+		want              Problem
+	}{
+		{"bad rule, stdio", "\ttransport: \"stdio\"\n\tallowOutbound: [\"a.example.com:99999\"]\n}\n", "Network",
+			Problem{Leaf: "0", Line: `"a.example.com:99999",`, Message: invalidRule}},
+		{"bad rule, http", "\ttransport: \"streamable-http\"\n\tport: 80\n\tallowOutbound: [\"a.example.com:99999\"]\n}\n", "Network",
+			Problem{Leaf: "0", Line: `"a.example.com:99999",`, Message: invalidRule}},
+		{"port of stdio", "\ttransport: \"stdio\"\n\tport: 80\n}\n", "MCP servers",
+			Problem{Leaf: "port", Line: "port: 80", Message: "field not allowed"}},
+		{"no port", "\ttransport: \"streamable-http\"\n}\n", "MCP servers",
+			Problem{Leaf: "port", Line: "port: {", Message: "field is required but not present"}},
+		{"unknown transport", "\ttransport: \"http\"\n}\n", "MCP servers",
+			Problem{Leaf: "transport", Line: `transport: "http"`, Message: `invalid value "http" (out of bound =~"^(stdio|streamable-http)$")`}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			_, checks := configuration(t, head+tt.body)
+
+			var all []Problem
+			for _, c := range checks {
+				all = append(all, c.Problems...)
+			}
+
+			p := checkNamed(t, checks, tt.check).Problems
+			if len(all) != 1 || len(p) != 1 || p[0].Leaf != tt.want.Leaf || p[0].Line != tt.want.Line || p[0].Message != tt.want.Message {
+				t.Errorf("problems %+v; want only %+v in %s", all, tt.want, tt.check)
+			}
+		})
+	}
+}

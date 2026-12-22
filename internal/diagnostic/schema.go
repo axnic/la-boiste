@@ -96,9 +96,12 @@ func schemaProblems(err error, file string) (map[string][]Problem, []string) {
 		}
 
 		if d.Tok != "" {
-			if IsListIndex(leaf) {
+			switch {
+			case d.Tok == leaf+":": // CUE points at the label: show the whole field
+				line = d.Src
+			case IsListIndex(leaf):
 				line = d.Tok + ","
-			} else {
+			default:
 				line = leaf + ": " + d.Tok
 			}
 		}

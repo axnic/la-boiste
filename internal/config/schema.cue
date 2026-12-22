@@ -163,24 +163,23 @@ _mcpServer: {
 
 // An MCP server that runs in its own machine. "transport" selects the shape:
 // each transport has its own fields, and a field of the other one is an error.
-#MCPServer: #StdioServer | #StreamableHTTPServer
-
-// The server talks on its standard input and output. It has no port.
-#StdioServer: {
+// The fields of a transport come from a condition, not from a disjunction: an
+// error in a server is then reported once, on its field.
+#MCPServer: {
 	_mcpServer
-	transport!: "stdio"
-}
 
-// The server answers HTTP requests on a port of its machine.
-#StreamableHTTPServer: {
-	_mcpServer
-	transport!: "streamable-http"
+	// "stdio": the server talks on its standard input and output. It has no
+	// port. "streamable-http": the server answers HTTP requests on a port of
+	// its machine.
+	transport!: =~"^(stdio|streamable-http)$"
 
-	// Port of the server in its machine.
-	port!: #Port
+	if transport == "streamable-http" {
+		// Port of the server in its machine.
+		port!: #Port
 
-	// URL path of the MCP endpoint. Default: "/mcp".
-	path: *"/mcp" | =~"^/[^ ]*$"
+		// URL path of the MCP endpoint. Default: "/mcp".
+		path: *"/mcp" | =~"^/[^ ]*$"
+	}
 }
 
 // Resources of a machine. The caller sets "#c" and "#m", the defaults of the
