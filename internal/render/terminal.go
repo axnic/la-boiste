@@ -122,15 +122,6 @@ func (u *Terminal) Steps(steps ...Step) {
 	}
 }
 
-// Reporter receives the events of an action, so that the code that acts does not
-// print: the Terminal prints them, a test records them.
-type Reporter interface {
-	Step(Step)     // one line of feedback, the name in a column of 14
-	Steps(...Step) // a block of lines, aligned on the longest name
-	Info(string)   // a line of text on the standard output
-	Warn(string)   // a line of text on the standard error
-}
-
 // Step prints one line of the feedback, the name in a column of 14.
 func (u *Terminal) Step(s Step) { writeln(u.Out, strings.TrimRight(u.Pen.Line(s, 14), " ")) }
 
