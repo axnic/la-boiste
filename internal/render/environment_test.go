@@ -19,17 +19,19 @@ func TestStatus(t *testing.T) {
 		Stale: []environment.StaleItem{
 			{Item: environment.StaleSandbox},
 			{Item: environment.StaleConfiguration},
+			{Item: environment.StaleVolume + "demo_cache", Reason: "dir on the Host, the file declares disk 512 MiB"},
 		},
 	}
 	Status(New(&out, &out, "never"), s)
 
 	expected := `demo  stopped
 
-  – Daemon           not running
-  ! Sandbox          stopped    its configuration changed: start recreates it
-  ✓ Image    mcp-git up to date 0123456789ab
-  ! Image    sandbox stale      its inputs changed
-  ! Config           changed    the file changed since the start
+  – Daemon              not running
+  ! Sandbox             stopped    its configuration changed: start recreates it
+  ✓ Image    mcp-git    up to date 0123456789ab
+  ! Image    sandbox    stale      its inputs changed
+  ! Volume   demo_cache changed    dir on the Host, the file declares disk 512 MiB
+  ! Config              changed    the file changed since the start
 
   la-boiste plan demo   show the changes
   la-boiste start demo  apply them

@@ -30,6 +30,10 @@ func runStart(ctx context.Context, a *app, env *environment.Environment) error {
 		return err
 	}
 
+	if err := env.CheckVolumes(ctx); err != nil { // before the validation: a change that cannot apply needs no approval
+		return err
+	}
+
 	u := a.ui()
 
 	run, err := a.validate(env, u, "start", true, func(env *environment.Environment) []environment.Build { return env.PendingBuilds(false) })

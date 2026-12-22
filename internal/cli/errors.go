@@ -62,9 +62,10 @@ func (n *needsUserError) Error() string {
 // CLI: the flags and the commands that solve them. name is the environment.
 func environmentError(err error, name string) error {
 	var (
-		gone  *environment.FileGoneError
-		owner *environment.OwnerError
-		build *environment.BuildError
+		gone   *environment.FileGoneError
+		owner  *environment.OwnerError
+		build  *environment.BuildError
+		volume *environment.VolumeMismatchError
 	)
 	switch {
 	case errors.Is(err, environment.ErrNotFound):
@@ -84,6 +85,8 @@ func environmentError(err error, name string) error {
 		return cliError(fmt.Sprintf("%s is running", name), name, fmt.Sprintf("run 'la-boiste stop %s' first", name))
 	case errors.As(err, &owner):
 		return fmt.Errorf("%w: run la-boiste remove there, or rename this environment", owner)
+	case errors.As(err, &volume):
+		return volumeError(volume)
 	case errors.As(err, &build):
 		first, _, _ := strings.Cut(build.Err.Error(), "\n")
 
@@ -91,6 +94,25 @@ func environmentError(err error, name string) error {
 	}
 
 	return err
+}
+
+// volumeError tells which volumes have another kind or size on the Host, and
+// how to apply the change. msb keeps a volume as it was created, and rebuild
+// keeps the volumes: the user must remove them, with their data.
+func volumeError(err *environment.VolumeMismatchError) error {
+	var lines, names []string
+	for _, v := range err.Volumes {
+		lines = append(lines, fmt.Sprintf("'%s' is %s on the Host, the file declares %s", v.Name, v.Have, v.Want))
+		names = append(names, v.Name)
+	}
+
+	return &render.Error{
+		Msg:   "a volume cannot change its kind or its size: " + strings.Join(lines, "; "),
+		Word:  names[0],
+		Extra: "Nothing was changed. rebuild keeps the volumes, so it cannot apply this change.",
+		Tip:   fmt.Sprintf("save the data, then run 'la-boiste stop', 'la-boiste volume rm %s' and 'la-boiste start'", strings.Join(names, " ")),
+		Code:  1,
+	}
 }
 
 // The four kinds of error, each with its exit code. Build them with these

@@ -30,6 +30,10 @@ func runRebuild(ctx context.Context, a *app, env *environment.Environment) error
 		return err
 	}
 
+	if err := env.CheckVolumes(ctx); err != nil { // before the validation: a change that cannot apply needs no approval
+		return err
+	}
+
 	u := a.ui()
 
 	run, err := a.validate(env, u, "rebuild", true, (*environment.Environment).RebuildTargets)

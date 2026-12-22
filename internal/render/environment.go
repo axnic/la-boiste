@@ -184,6 +184,12 @@ func statusSteps(s environment.Status) []Step {
 		steps = append(steps, img)
 	}
 
+	for _, st := range s.Stale {
+		if name, ok := strings.CutPrefix(st.Item, environment.StaleVolume); ok {
+			steps = append(steps, Step{Sym: Warn, Kind: "Volume", Name: name, Verb: "changed", Extra: st.Reason})
+		}
+	}
+
 	if hasStale(s, environment.StaleConfiguration) {
 		steps = append(steps, Step{Sym: Warn, Kind: "Config", Verb: "changed", Extra: "the file changed since the start"})
 	}

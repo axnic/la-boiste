@@ -3,9 +3,11 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"la-boiste/internal/environment"
+	"la-boiste/internal/render"
 )
 
 // The errors of internal/environment keep the words of the CLI.
@@ -52,5 +54,25 @@ func TestIsAgent(t *testing.T) {
 				t.Errorf("isAgent with %s set: false", v)
 			}
 		})
+	}
+}
+
+// A volume with another kind or size names the volume and the way out: its
+// removal, as rebuild keeps the volumes.
+func TestVolumeMismatchError(t *testing.T) {
+	err := environmentError(&environment.VolumeMismatchError{Volumes: []environment.VolumeMismatch{
+		{Name: "x_cache", Have: "disk 512 MiB", Want: "disk 1024 MiB"},
+		{Name: "x_data", Have: "dir", Want: "disk 512 MiB"},
+	}}, "x")
+
+	rendered := render.FormatError(false, err)
+	for _, want := range []string{
+		"a volume cannot change its kind or its size: 'x_cache' is disk 512 MiB on the Host, the file declares disk 1024 MiB; 'x_data' is dir",
+		"Nothing was changed.",
+		"'la-boiste volume rm x_cache x_data'",
+	} {
+		if !strings.Contains(rendered, want) {
+			t.Errorf("no %q in:\n%s", want, rendered)
+		}
 	}
 }
