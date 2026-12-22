@@ -44,39 +44,49 @@ Relative paths in the configuration start at the folder of the file. The format 
 
 ## Help and usage errors
 
-`la-boiste` with no command, `la-boiste help` and `la-boiste --help` print the commands in four groups. `la-boiste <command> --help` prints the description and the usage line of the command.
+`la-boiste` with no command, `la-boiste help` and `la-boiste --help` print the commands in four groups. Aliases: `rm` for `remove`, `ls` for `list`, `vol` for `volume`. `la-boiste <command> --help` prints the description, the usage line, the aliases, an example and the flags of the command.
 
 ```text
-la-boiste: run AI coding agents in a MicroVM sandbox
+la-boiste: run AI coding agents in a MicroVM sandbox.
 
-Usage: la-boiste [OPTIONS] <COMMAND>
+The commands on one environment take its <NAME>: la-boiste stop quickstart.
+Without a name, they use --config, or the Boistefile of the folder.
+
+Usage:
+  la-boiste [OPTIONS] <COMMAND>
+  la-boiste [command]
 
 Environment:
-  start     Start the environment (builds, validates, creates the sandbox)
-  stop      Stop the environment
-  rebuild   Create a new sandbox from rebuilt images
-  build     Build the missing and stale images, without starting
-  remove    Remove the sandbox, its images and the state  [aliases: rm]
+  start       Start the environment (builds, validates, creates the sandbox)
+  stop        Stop the environment
+  rebuild     Create a new sandbox from rebuilt images
+  build       Build the missing and stale images, without starting
+  remove      Remove the sandbox, its images and the state
 
 Inspect:
-  list      List the environments of the Host  [aliases: ls]
-  status    Show the daemon, the sandbox and what is stale
-  plan      Show what start would change
-  check     Check the configuration and the Host
-  logs      Show the log of the daemon
+  list        List the environments of the Host
+  status      Show the daemon, the sandbox and what is stale
+  plan        Show what start would change
+  check       Check the configuration and the Host
+  logs        Show the log of the daemon
 
 Use:
-  ssh       Open a shell, or run one command, in the sandbox
-  lock      Resolve the "auto" host keys of Boistefile.lock
+  ssh         Open a shell, or run one command, in the sandbox
+  lock        Resolve the "auto" host keys of Boistefile.lock
 
 Host:
-  volume    List or remove the volumes (ls, rm, prune)  [aliases: vol]
-  image     List or remove the images built by la-boiste (ls, rm, prune)
+  volume      List or remove the volumes (ls, rm, prune)
+  image       List or remove the images built by la-boiste (ls, rm, prune)
 
-Options:
-  -c, --config <FILE>  Configuration file (default: Boistefile, then Boistefile.cue)
-      --color <WHEN>    auto, always or never (default: auto)
-  -h, --help            Print help
+Additional Commands:
+  help        Help about any command
+
+Flags:
+      --color WHEN          When to use colours: auto, always or never (default auto)
+  -c, --config FILE         Configuration FILE (default: Boistefile, then Boistefile.cue)
+  -h, --help[=true|false]   help for la-boiste
+
+Use "la-boiste [command] --help" for more information about a command.
 ```
 
 An unknown command, flag, subcommand, value of `--format` or environment name is a usage error, in the style of `clap` and `msb`. The error, a tip with the similar names (Jaro similarity above 0.7, three at most), the usage line and the pointer to the help:

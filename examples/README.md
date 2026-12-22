@@ -4,12 +4,12 @@ Each directory is one environment: a `Boistefile.cue` file, a README and the com
 
 > [!NOTE]
 > La boiste is built. These examples ran on real MicroVMs. A credential that was not available was replaced in the run, and each README lists it in its "Not tested" section.
-> The commands that run: `check`, `plan`, `start`, `stop`, `status`, `list`, `ssh`, `logs`, `rebuild`, `remove`, `volume` and `lock`. `connect` and `daemon` are internal.
+> The commands that run: `check`, `plan`, `start`, `stop`, `status`, `list`, `ssh`, `logs`, `build`, `rebuild`, `remove`, `volume`, `image` and `lock`. `connect` and `daemon` are internal.
 > The schema is in [`internal/config/schema.cue`](../internal/config/schema.cue).
 
 ## Build the CLI
 
-Requirements: msb 0.8.5 and an SSH client in the `PATH`, and Go, which `mise` installs.
+Requirements: msb 0.8.5 and an SSH client in the `PATH`, and Go, which `mise` installs. Run the commands from the root of the repository.
 
 ```sh
 mise run build    # cross-compiles lbguest into internal/runtime/sandbox, then builds bin/la-boiste
@@ -28,7 +28,7 @@ mise run build    # cross-compiles lbguest into internal/runtime/sandbox, then b
 | [rootless-podman](rootless-podman) | Podman as the container engine | Rootless Podman, the registry proxy, `acceptance.sh` |
 | [fish-shell](fish-shell) | A login shell other than zsh | `shell`, aliases, `la-boiste ssh` and `sh -c` |
 | [host-engine](host-engine) | Test fixture | The registry proxy, the relays and the stop sequence on a real MicroVM, with `acceptance.sh` |
-| [smoke](smoke) | Test fixture | A plain image, one volume and one open domain, for a smoke test of the CLI |
+| [smoke](smoke) | Test fixture | A plain image, one volume and one open domain, for the tests of the CLI (`mise run test`, `mise run test:e2e`) |
 
 `host-engine` and `smoke` are fixtures of the tests, not scenarios. They have no README.
 
