@@ -1,4 +1,6 @@
-// Package config loads and validates a Boistefile.cue file.
+// Package config loads and validates a Boistefile.cue file, and reads the
+// values of its sources. It does not start anything and does not run a command
+// of the configuration by itself: the caller gives a Runner.
 package config
 
 import (

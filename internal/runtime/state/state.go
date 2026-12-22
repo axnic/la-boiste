@@ -1,4 +1,6 @@
-// Package state is the state directory of one environment and its lock.
+// Package state is the state directory of one environment and the lock of its
+// daemon. It names the files of the directory; it does not read the
+// configuration.
 package state
 
 import (

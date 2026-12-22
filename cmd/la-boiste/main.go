@@ -1,8 +1,14 @@
 // Command la-boiste is the CLI of la boiste, and the host of its daemon.
 //
-//	la-boiste [-c file] check|start|stop|status|ssh|logs|remove
+//	la-boiste [-c FILE] <COMMAND> [NAME] [OPTIONS]
 //
-// Internal: connect (the SSH ProxyCommand) and daemon (the process of start).
+// The commands are start, stop, rebuild, build, remove, list, status, plan,
+// check, logs, ssh, lock, volume and image. Two are internal: connect (the SSH
+// ProxyCommand) and daemon (the process that start spawns).
+//
+// This package parses the command line, asks the user, and shows the results
+// with internal/render. It has no logic of its own: internal/environment,
+// internal/diagnostic and the package approval do the work.
 package main
 
 import (

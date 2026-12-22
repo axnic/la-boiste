@@ -1,6 +1,7 @@
 // Package environment runs the use cases of one environment of the Host: load
 // it, start, stop, rebuild, build, remove, report its status, resolve its host
-// keys, compute its plan, and run its daemon.
+// keys, compute its plan, and run its daemon. It also finds the volumes and the
+// images that the environments leave on the Host.
 //
 // Start runs in this order:
 //
