@@ -32,9 +32,10 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 
 | Page | Statement | Status | To verify |
 |---|---|---|---|
-| [Compatibility](../README.md#compatibility) | A Linux arm64 Host works. | Not verified | Build from source and run `mise run test:e2e` on a Linux arm64 Host with KVM. |
-| [Compatibility](../README.md#compatibility) | An x86_64 Host works (Linux or Intel Mac). | Not verified. Known gaps are in [Compatibility](../README.md#compatibility). | Fix the known gaps, then run `mise run test:e2e` on an x86_64 Host. |
-| [Compatibility](../README.md#compatibility) | A Windows Host works. | Not supported: the CLI uses UNIX process calls. | |
+| [Compatibility](../README.md#compatibility) | A Linux arm64 Host works. | Not verified. The `linux-arm64` archive runs `--version`, `--help`, `list` and `check` in containers (glibc 2.28 to 2.39), with no msb and no KVM. No MicroVM ran on Linux. | Run `mise run test:e2e` on a Linux arm64 Host with KVM. |
+| [Compatibility](../README.md#compatibility) | A Linux x64 Host works. | Not verified. The `linux-amd64` archive runs `--version`, `--help`, `list` and `check` in emulated containers (glibc 2.28 to 2.39), with no msb and no KVM. No MicroVM ran on Linux. | Run `mise run test:e2e` on a Linux x64 Host with KVM. |
+| [Compatibility](../README.md#compatibility) | An Intel Mac (macOS x64) works. | Not supported: the msb Go SDK has no library for `darwin/amd64`. | |
+| [Compatibility](../README.md#compatibility) | A Windows Host (arm64 or x64) works. | Not supported: the CLI uses UNIX process calls. | |
 | [Sandbox reference](sandbox/reference.md#harness-catalog) | The eight agent CLIs install in the image and answer `--version`. | Verified: [experiment 06](experimentations/06-managed-image/RESULT.md) | |
 | [How to connect an ADE](sandbox/how-to-connect-an-ade.md) | The Orca server starts over `ssh -F <state directory>/ssh_config` and the `orca` CLI drives it. | Verified: [experiment 09](experimentations/09-end-to-end/RESULT.md) | |
 | [How to connect an ADE](sandbox/how-to-connect-an-ade.md) | The Orca desktop application adds the host in its interface. | Not verified | Add the host in the Orca application and open a workspace. |

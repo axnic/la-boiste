@@ -6,7 +6,7 @@ In this tutorial, we will build a sandbox from our own Dockerfile and not from t
 
 - You completed [Your first sandbox with Claude Code](../getting-started.md).
 - You know how to write a Dockerfile.
-- The image must be for `arm64`, the architecture of the guest. See [Sandbox reference](reference.md#image).
+- The image must be for the architecture of the guest, which is the architecture of the Host (`arm64` or `amd64`). See [Sandbox reference](reference.md#image).
 
 You do not need Docker on the Host. The CLI builds the image in a builder MicroVM.
 

@@ -18,7 +18,7 @@ The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daem
 
 | Item | Value |
 |---|---|
-| Architecture | arm64. A custom image must be for `arm64` too. |
+| Architecture | The architecture of the Host: `arm64` or `amd64` (x64). A custom image must be for this architecture too. |
 | Base | Wolfi (`cgr.dev/chainguard/wolfi-base:latest`), glibc, `apk`. Not pinned: each build uses the image of the tag `latest` at that time. |
 | Base packages | `git`, `bash`, `libstdc++` and the shell of the user |
 | `mise` | Release binary, version pinned by SHA-256 in the CLI |

@@ -93,13 +93,16 @@ output is in the [quick start](#quick-start).
 
 ## Compatibility
 
-| la boiste | msb   | Host                         | Status                                                                                   |
-| --------- | ----- | ---------------------------- | ---------------------------------------------------------------------------------------- |
-| v0.0.x    | 0.8.5 | macOS, Apple Silicon (arm64) | Tested, on one machine. The releases have an archive for this Host only.                 |
-| v0.0.x    | 0.8.5 | Linux, arm64                 | Designed for, not tested. msb needs KVM. No release archive: build from source.          |
-| v0.0.x    | 0.8.5 | Linux, x86_64                | Not supported. The guest files are for arm64 only: `lbguest`, the mise binary and goose. |
-| v0.0.x    | 0.8.5 | macOS, Intel (x86_64)        | Not supported. The msb Go SDK has no library for `darwin/amd64`.                         |
-| v0.0.x    | 0.8.5 | Windows                      | Not supported. The CLI uses UNIX process calls.                                          |
+| la boiste | msb 0.8.5        |
+| --------- | ---------------- |
+| v0.0.x    | Built and tested |
+
+| la boiste | macOS arm64 | macOS x64     | Linux arm64              | Linux x64                | Windows arm64 | Windows x64   |
+| --------- | ----------- | ------------- | ------------------------ | ------------------------ | ------------- | ------------- |
+| v0.0.x    | Tested      | Not supported | Designed for, not tested | Designed for, not tested | Not supported | Not supported |
+
+Designed for, not tested: the release has an archive, but no MicroVM ran on this Host.
+Not supported: it does not work. [Verification status](docs/verification.md#platforms-and-resources) gives the reasons.
 
 La boiste uses the msb Go SDK 0.8.5. It is built and tested with msb 0.8.5 only. The behavior with another version of
 msb is not known. `la-boiste check` shows the version of `msb` on the Host, but it does not compare it with 0.8.5:
@@ -112,12 +115,12 @@ another version passes the check.
 
 > [!WARNING]
 > La boiste is designed for UNIX Hosts (macOS and Linux), but it is tested on macOS with Apple Silicon only. It has
-> not been tested on Linux. An x86_64 Host is not supported. See [Compatibility](#compatibility).
+> not been tested on Linux. An Intel Mac is not supported. See [Compatibility](#compatibility).
 
 You need:
 
 - msb (microsandbox) 0.8.5, which makes the MicroVMs. La boiste is tested with this version only: see
-  [Compatibility](#compatibility). On macOS, install it with Homebrew, then check the version with `msb --version`:
+  [Compatibility](#compatibility). On Linux, msb needs KVM. On macOS, install it with Homebrew, then check the version with `msb --version`:
 
   ```sh
   brew install superradcompany/tap/microsandbox
@@ -133,18 +136,19 @@ You need:
 
 Then choose one way to get `la-boiste`.
 
-**Release archive.** The releases have one archive, for macOS arm64. Download it from the
-[releases page](https://github.com/axnic/la-boiste/releases). Verify it as
+**Release archive.** Each release has three archives: `la-boiste-<tag>-darwin-arm64.tar.gz`,
+`la-boiste-<tag>-linux-arm64.tar.gz` and `la-boiste-<tag>-linux-amd64.tar.gz`. A Linux archive needs glibc 2.28 or
+later. Download the archive from the [releases page](https://github.com/axnic/la-boiste/releases). Verify it as
 [SECURITY.md](SECURITY.md#verify-a-release) describes. Extract it, and copy the `la-boiste` binary to a folder of your
 `PATH`.
 
-**mise.** This uses the same release archive, so it works on macOS arm64 only.
+**mise.** This uses the same release archives.
 
 ```sh
 mise use -g github:axnic/la-boiste@latest
 ```
 
-On Linux, or to contribute, build from source: see [CONTRIBUTING.md](CONTRIBUTING.md#development-environment).
+To contribute, build from source: see [CONTRIBUTING.md](CONTRIBUTING.md#development-environment).
 
 Check the result:
 

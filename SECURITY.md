@@ -71,8 +71,8 @@ cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
 # 2. The archive agrees with the signed checksums
 shasum -a 256 --ignore-missing -c checksums.txt
 
-# 3. That workflow built the archive from this repository
-gh attestation verify la-boiste-<tag>-darwin-arm64.tar.gz -R axnic/la-boiste \
+# 3. That workflow built the archive from this repository (<os>-<arch>: darwin-arm64, linux-arm64 or linux-amd64)
+gh attestation verify la-boiste-<tag>-<os>-<arch>.tar.gz -R axnic/la-boiste \
   --signer-workflow axnic/la-boiste/.github/workflows/workflow_dispatch.release.yaml
 ```
 
