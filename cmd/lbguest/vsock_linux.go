@@ -19,12 +19,15 @@ func dialHost(port uint32) (io.ReadWriteCloser, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open vsock socket: %w", err)
 	}
+
 	if err := unix.Connect(fd, &unix.SockaddrVM{CID: unix.VMADDR_CID_HOST, Port: port}); err != nil {
 		return nil, errors.Join(fmt.Errorf("connect to vsock port %d: %w", port, err), unix.Close(fd))
 	}
+
 	if err := unix.SetNonblock(fd, true); err != nil {
 		return nil, errors.Join(fmt.Errorf("set vsock socket non-blocking: %w", err), unix.Close(fd))
 	}
+
 	return &vsockConn{File: os.NewFile(uintptr(fd), "vsock"), fd: fd}, nil
 }
 
