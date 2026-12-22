@@ -351,8 +351,8 @@ func TestHashDockerignore(t *testing.T) {
 	}
 }
 
-// With no .dockerignore, the hash is the one of the whole tree, as before
-// .dockerignore was read (the value was computed by the old hashTree).
+// With no .dockerignore, the hash is the one of the whole tree. It does not
+// depend on the permissions of a symlink, which differ between Linux and macOS.
 func TestHashNoDockerignore(t *testing.T) {
 	dir := t.TempDir()
 	os.MkdirAll(filepath.Join(dir, "sub"), 0o755)
@@ -365,7 +365,7 @@ func TestHashNoDockerignore(t *testing.T) {
 	}
 
 	j, err := prepare(config.Image{Dockerfile: &config.Dockerfile{Inline: "FROM alpine\n", Context: dir}}, Options{})
-	if err != nil || j.hash != "84c43ab989cbbc537810a29c37726db45b1464eea80f6da1959833bcb9a545cf" {
+	if err != nil || j.hash != "b88131e603054a373e09883b98efed7c54eec702cfa8d90acdc5d09a5c00d9c0" {
 		t.Errorf("hash = %v, %v", j.hash, err)
 	}
 }

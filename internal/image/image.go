@@ -332,7 +332,12 @@ func hashContext(h io.Writer, dir string) error {
 			return err
 		}
 
-		hashf(h, "tree %s %o\n", p, info.Mode())
+		mode := info.Mode()
+		if mode&fs.ModeSymlink != 0 {
+			mode = fs.ModeSymlink // the permissions of a link depend on the OS: Linux 777, macOS the umask
+		}
+
+		hashf(h, "tree %s %o\n", p, mode)
 
 		switch {
 		case info.Mode()&fs.ModeSymlink != 0:
