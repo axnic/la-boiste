@@ -202,56 +202,76 @@ func prepare(img config.Image, o Options) (*job, error) {
 	j := &job{img: img}
 	h := sha256.New()
 
+	var err error
+
 	switch {
 	case img.Mise != nil:
-		hosts, err := knownHosts(img.Mise.KnownHosts, lockfile.Path(o.ConfigFile))
-		if err != nil {
-			return nil, err
-		}
-
-		var signKey string
-		if g := img.Mise.Git; g != nil && g.Sign != nil {
-			if signKey, err = g.Sign.Read(o.Run); err != nil {
-				return nil, fmt.Errorf("git.sign: %w", err)
-			}
-		}
-
-		if j.managed, err = generate(img.Mise, hosts, signKey, secretIDs(img.Build)); err != nil {
-			return nil, err
-		}
-
-		for _, n := range slices.Sorted(maps.Keys(j.managed)) {
-			hashf(h, "file %s %d\n%s\n", n, len(j.managed[n]), j.managed[n])
-		}
+		err = j.prepareManaged(h, o)
 	case img.Dockerfile != nil:
-		d := img.Dockerfile
-
-		var err error
-		if d.Path != "" {
-			j.dockerfile, err = os.ReadFile(d.Path)
-		} else {
-			j.dockerfile = []byte(d.Inline)
-		}
-
-		if err != nil {
-			return nil, err
-		}
-
-		args, _ := json.Marshal(d.Args) // sorted keys
-		hashf(h, "dockerfile %d\n%s\ntarget %s\nargs %s\n", len(j.dockerfile), j.dockerfile, d.Target, args)
-
-		if d.Context != "" {
-			if err := hashContext(h, d.Context); err != nil {
-				return nil, err
-			}
-		}
+		err = j.prepareDockerfile(h)
 	default:
-		return nil, errors.New("image: nothing to build")
+		err = errors.New("image: nothing to build")
+	}
+
+	if err != nil {
+		return nil, err
 	}
 
 	j.hash = hex.EncodeToString(h.Sum(nil))
 
 	return j, nil
+}
+
+// prepareManaged generates the build context of a managed image and hashes it.
+func (j *job) prepareManaged(h io.Writer, o Options) error {
+	m := j.img.Mise
+
+	hosts, err := knownHosts(m.KnownHosts, lockfile.Path(o.ConfigFile))
+	if err != nil {
+		return err
+	}
+
+	var signKey string
+	if g := m.Git; g != nil && g.Sign != nil {
+		if signKey, err = g.Sign.Read(o.Run); err != nil {
+			return fmt.Errorf("git.sign: %w", err)
+		}
+	}
+
+	if j.managed, err = generate(m, hosts, signKey, secretIDs(j.img.Build)); err != nil {
+		return err
+	}
+
+	for _, n := range slices.Sorted(maps.Keys(j.managed)) {
+		hashf(h, "file %s %d\n%s\n", n, len(j.managed[n]), j.managed[n])
+	}
+
+	return nil
+}
+
+// prepareDockerfile reads the Dockerfile of a user image and hashes its inputs.
+func (j *job) prepareDockerfile(h io.Writer) error {
+	d := j.img.Dockerfile
+
+	if d.Path != "" {
+		b, err := os.ReadFile(d.Path)
+		if err != nil {
+			return err
+		}
+
+		j.dockerfile = b
+	} else {
+		j.dockerfile = []byte(d.Inline)
+	}
+
+	args, _ := json.Marshal(d.Args) // sorted keys
+	hashf(h, "dockerfile %d\n%s\ntarget %s\nargs %s\n", len(j.dockerfile), j.dockerfile, d.Target, args)
+
+	if d.Context != "" {
+		return hashContext(h, d.Context)
+	}
+
+	return nil
 }
 
 func secretIDs(b *config.Build) []string {
@@ -425,14 +445,7 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 
 	tar := filepath.Join(tmp, "image.tar")
 	if err := b.build(ctx, r, tar, o.logf); err != nil {
-		if j.img.Build != nil && j.img.Build.AllowOutbound != nil {
-			err = fmt.Errorf("%w\n(the build network is closed: its list is build.allowOutbound)", err)
-			if strings.Contains(err.Error(), "docker/dockerfile") {
-				err = fmt.Errorf("%w\n(a \"# syntax=\" line in the Dockerfile fetches its frontend from Docker Hub: remove the line, or allow registry-1.docker.io and auth.docker.io)", err)
-			}
-		}
-
-		return "", fmt.Errorf("image %s: %w", name, err)
+		return "", fmt.Errorf("image %s: %w", name, j.withBuildHint(err))
 	}
 
 	if err := images.load(ctx, tar, ref); err != nil {
@@ -440,6 +453,20 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 	}
 
 	return ref, j.record(dir, name, ref) // record removes the image it replaces
+}
+
+// withBuildHint tells why a build may fail when its network is closed.
+func (j *job) withBuildHint(err error) error {
+	if j.img.Build == nil || j.img.Build.AllowOutbound == nil {
+		return err
+	}
+
+	err = fmt.Errorf("%w\n(the build network is closed: its list is build.allowOutbound)", err)
+	if strings.Contains(err.Error(), "docker/dockerfile") {
+		err = fmt.Errorf("%w\n(a \"# syntax=\" line in the Dockerfile fetches its frontend from Docker Hub: remove the line, or allow registry-1.docker.io and auth.docker.io)", err)
+	}
+
+	return err
 }
 
 // request materializes the build inputs under tmp.
