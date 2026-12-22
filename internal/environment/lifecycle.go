@@ -42,8 +42,13 @@ const (
 // An image whose inputs changed is rebuilt. A sandbox created with another
 // configuration is created again: msb applies the network, the resources, the
 // mounts and the environment variables only at creation. A daemon that runs an
-// older configuration is restarted.
+// older configuration is restarted. A volume of the Host with another kind or
+// size stops Start before it changes anything (see CheckVolumes).
 func (e *Environment) Start(ctx context.Context, rep Reporter) error {
+	if err := e.CheckVolumes(ctx); err != nil {
+		return err
+	}
+
 	o := &operation{Environment: e, rep: rep, verb: "Starting"}
 
 	stale := e.staleImages()
@@ -77,9 +82,14 @@ func (e *Environment) Start(ctx context.Context, rep Reporter) error {
 }
 
 // Rebuild stops the environment, removes the sandbox, builds every image
-// again and starts with a new sandbox. The volumes stay. The caller checks the
-// owner and validates first (see RebuildTargets).
+// again and starts with a new sandbox. The volumes stay, so a volume of the
+// Host with another kind or size stops Rebuild first (see CheckVolumes). The
+// caller checks the owner and validates first (see RebuildTargets).
 func (e *Environment) Rebuild(ctx context.Context, rep Reporter) error {
+	if err := e.CheckVolumes(ctx); err != nil {
+		return err
+	}
+
 	o := &operation{Environment: e, rep: rep, verb: "Rebuilding"}
 
 	return o.rebuild(ctx, nil, true, "")
@@ -425,21 +435,14 @@ func (e *Environment) forgetLoginKey() {
 }
 
 // volumes is the set of the msb volumes of the environment, by their name in
-// the configuration. An msb volume is "<environment>_<volume>", and a name
-// holds no "_", so the prefix is exact. When msb cannot list them, the set is
+// the configuration (see hostVolumes). When msb cannot list them, the set is
 // empty.
 func (e *Environment) volumes(ctx context.Context) map[string]bool {
 	out := map[string]bool{}
 
-	all, err := msb.Volumes(ctx)
-	if err != nil {
-		return out
-	}
-
-	for _, volume := range all {
-		if name, ok := strings.CutPrefix(volume.Name(), e.Spec.Name+"_"); ok && !strings.Contains(name, "_") {
-			out[name] = true
-		}
+	all, _ := hostVolumes(ctx, e.Spec.Name) // see above
+	for name := range all {
+		out[name] = true
 	}
 
 	return out

@@ -154,3 +154,21 @@ func TestUptime(t *testing.T) {
 		t.Errorf("uptime %v, want a moment", got)
 	}
 }
+
+// Status shows a volume of the Host with another size, and the way out.
+func TestStatusVolumeMismatch(t *testing.T) {
+	fakeSandbox(t, "stopped")
+	fakeImages(t, map[string]ImageState{"sandbox": ImageCurrent, "mcp-git": ImageCurrent})
+	fakeVolumes(t, map[string]hostVolume{"cache": {kind: "disk", sizeMiB: 512}})
+
+	env := demo(t)
+	env.Spec.Volumes = map[string]config.Volume{"cache": {Kind: "disk", Size: "1G"}}
+
+	want := []StaleItem{{
+		Item:   StaleVolume + "demo_cache",
+		Reason: "disk 512 MiB on the Host, the file declares disk 1024 MiB: save its data, then la-boiste volume rm demo_cache",
+	}}
+	if got := env.Status(t.Context()).Stale; !slices.Equal(got, want) {
+		t.Errorf("Stale = %+v, want %+v", got, want)
+	}
+}

@@ -1,7 +1,9 @@
 package environment
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -135,5 +137,95 @@ func TestHostImages(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("HostImages() =\n%+v\nwant\n%+v", got, want)
+	}
+}
+
+// fakeVolumes makes hostVolumes give have for one test.
+func fakeVolumes(t *testing.T, have map[string]hostVolume) {
+	t.Helper()
+
+	saved := hostVolumes
+
+	t.Cleanup(func() { hostVolumes = saved })
+
+	hostVolumes = func(context.Context, string) (map[string]hostVolume, error) { return have, nil }
+}
+
+// CheckVolumes refuses a declared volume that exists on the Host with another
+// kind or size. A new volume, or a disk of unknown size, is no change.
+func TestCheckVolumes(t *testing.T) {
+	declared := map[string]config.Volume{"data": {Kind: "dir"}, "cache": {Kind: "disk", Size: "1G"}}
+
+	tests := []struct {
+		name string
+		have map[string]hostVolume
+		want []VolumeMismatch
+	}{
+		{name: "none on the Host", have: nil},
+		{name: "same kind and size", have: map[string]hostVolume{"data": {kind: "dir"}, "cache": {kind: "disk", sizeMiB: 1024}}},
+		{name: "unknown size", have: map[string]hostVolume{"cache": {kind: "disk"}}},
+		{
+			name: "other size",
+			have: map[string]hostVolume{"cache": {kind: "disk", sizeMiB: 512}},
+			want: []VolumeMismatch{{Name: "demo_cache", Have: "disk 512 MiB", Want: "disk 1024 MiB"}},
+		},
+		{
+			name: "other kinds",
+			have: map[string]hostVolume{"data": {kind: "disk", sizeMiB: 512}, "cache": {kind: "dir"}},
+			want: []VolumeMismatch{
+				{Name: "demo_cache", Have: "dir", Want: "disk 1024 MiB"},
+				{Name: "demo_data", Have: "disk 512 MiB", Want: "dir"},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fakeVolumes(t, tt.have)
+
+			env := &Environment{Spec: &config.Spec{Name: "demo", Volumes: declared}}
+
+			err := env.CheckVolumes(t.Context())
+			if tt.want == nil {
+				if err != nil {
+					t.Fatalf("CheckVolumes = %v, want nil", err)
+				}
+
+				return
+			}
+
+			mismatch, ok := errors.AsType[*VolumeMismatchError](err)
+			if !ok || !slices.Equal(mismatch.Volumes, tt.want) {
+				t.Fatalf("CheckVolumes = %v, want %+v", err, tt.want)
+			}
+		})
+	}
+}
+
+// Start and Rebuild refuse a volume of another kind before they change
+// anything: the daemon still runs, and no configuration is frozen.
+func TestStartVolumeMismatch(t *testing.T) {
+	for name, run := range map[string]func(*Environment, Reporter) error{
+		"start":   func(e *Environment, rep Reporter) error { return e.Start(t.Context(), rep) },
+		"rebuild": func(e *Environment, rep Reporter) error { return e.Rebuild(t.Context(), rep) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			fakeSandbox(t, "running")
+			fakeImages(t, map[string]ImageState{"sandbox": ImageCurrent, "mcp-git": ImageCurrent})
+			fakeVolumes(t, map[string]hostVolume{"data": {kind: "dir"}})
+
+			env := demo(t)
+			env.Spec.Volumes = map[string]config.Volume{"data": {Kind: "disk", Size: "512M"}}
+			startDaemon(t, env.Dir)
+
+			rep := &fakeReporter{}
+			if _, ok := errors.AsType[*VolumeMismatchError](run(env, rep)); !ok {
+				t.Fatal("want a VolumeMismatchError")
+			}
+
+			if alive, _ := env.Dir.Alive(); !alive || env.Dir.Exists(state.Frozen) || len(rep.steps)+len(rep.headers) != 0 {
+				t.Errorf("alive %v, frozen %v, steps %+v, headers %q", alive, env.Dir.Exists(state.Frozen), rep.steps, rep.headers)
+			}
+		})
 	}
 }

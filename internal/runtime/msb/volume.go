@@ -49,5 +49,16 @@ func (v *Volume) UsedBytes(ctx context.Context) (n int64, ok bool) {
 	return int64(*info.UsedBytes), true //nolint:gosec // a volume holds less than 8 EiB
 }
 
+// CapacityMiB is the size of a disk volume, in MiB. ok is false when msb does
+// not know it (a directory volume).
+func (v *Volume) CapacityMiB(ctx context.Context) (n uint32, ok bool) {
+	info, err := v.v.Info(ctx)
+	if err != nil || info.CapacityBytes == nil {
+		return 0, false
+	}
+
+	return uint32(*info.CapacityBytes >> 20), true //nolint:gosec // a volume holds less than 4 PiB
+}
+
 // Destroy removes the volume and its data.
 func (v *Volume) Destroy(ctx context.Context) error { return v.v.Destroy(ctx) }

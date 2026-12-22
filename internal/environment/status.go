@@ -2,6 +2,7 @@ package environment
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"slices"
 	"time"
@@ -16,11 +17,13 @@ const staleSandbox = "sandbox is stale: la-boiste start recreates it"
 const (
 	StaleConfiguration = "configuration"
 	StaleSandbox       = "sandbox"
+	StaleVolume        = "volume " // the prefix of a volume with another kind or size: "volume <msb name>"
 )
 
-// StaleItem is a thing that the next start changes.
+// StaleItem is a thing that the next start changes, or, for a volume, that
+// start refuses until the user removes the volume.
 type StaleItem struct {
-	Item   string `json:"item"`   // StaleConfiguration, StaleSandbox or "image <name>"
+	Item   string `json:"item"`   // StaleConfiguration, StaleSandbox, "image <name>" or "volume <name>"
 	Reason string `json:"reason"` // plain text
 }
 
@@ -70,6 +73,13 @@ func (e *Environment) Status(ctx context.Context) Status {
 
 	for _, name := range slices.Sorted(maps.Keys(e.staleImages())) {
 		s.Stale = append(s.Stale, StaleItem{Item: "image " + name, Reason: "its inputs changed: la-boiste start rebuilds it"})
+	}
+
+	for _, v := range e.volumeMismatches(ctx) {
+		s.Stale = append(s.Stale, StaleItem{
+			Item:   StaleVolume + v.Name,
+			Reason: fmt.Sprintf("%s on the Host, the file declares %s: save its data, then la-boiste volume rm %s", v.Have, v.Want, v.Name),
+		})
 	}
 
 	return s

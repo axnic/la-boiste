@@ -2,9 +2,12 @@ package environment
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
+	"maps"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"la-boiste/internal/config"
@@ -133,6 +136,123 @@ func (v Volume) Size(ctx context.Context) int64 {
 
 // Remove destroys the volume and its data.
 func (v Volume) Remove(ctx context.Context) error { return v.handle.Destroy(ctx) }
+
+// hostVolume is what msb records of a volume: its kind, and the size of a
+// disk.
+type hostVolume struct {
+	kind    string // "dir" or "disk"
+	sizeMiB uint32 // 0 when msb does not know it
+}
+
+// String is "dir", or "disk <size> MiB".
+func (v hostVolume) String() string {
+	if v.kind == "disk" && v.sizeMiB > 0 {
+		return fmt.Sprintf("disk %d MiB", v.sizeMiB)
+	}
+
+	return v.kind
+}
+
+// hostVolumes gives the msb volumes of the environment env, by their name in
+// the configuration. An msb volume is "<environment>_<volume>", and a name
+// holds no "_", so the prefix is exact. A test replaces it.
+var hostVolumes = func(ctx context.Context, env string) (map[string]hostVolume, error) {
+	all, err := msb.Volumes(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	out := map[string]hostVolume{}
+
+	for _, handle := range all {
+		name, ok := strings.CutPrefix(handle.Name(), env+"_")
+		if !ok || strings.Contains(name, "_") {
+			continue
+		}
+
+		v := hostVolume{kind: handle.Kind()}
+		if v.kind == "disk" {
+			v.sizeMiB, _ = handle.CapacityMiB(ctx) // an unknown size is not compared
+		}
+
+		out[name] = v
+	}
+
+	return out, nil
+}
+
+// VolumeMismatch is a volume of the Host whose kind or size is not the one of
+// the configuration.
+type VolumeMismatch struct {
+	Name string // the name in msb: "<environment>_<volume>"
+	Have string // what the Host holds: "dir" or "disk 512 MiB"
+	Want string // what the configuration declares, in the same form
+}
+
+// VolumeMismatchError tells that volumes of the Host have another kind or size
+// than the configuration. msb keeps a volume as it was created, and rebuild
+// keeps the volumes: only the removal of the volume, with its data, applies the
+// change.
+type VolumeMismatchError struct {
+	Volumes []VolumeMismatch
+}
+
+// Error names each volume, what the Host holds and what the configuration
+// declares.
+func (e *VolumeMismatchError) Error() string {
+	parts := make([]string, 0, len(e.Volumes))
+	for _, v := range e.Volumes {
+		parts = append(parts, fmt.Sprintf("volume %s is %s on the Host, the configuration declares %s", v.Name, v.Have, v.Want))
+	}
+
+	return "environment: " + strings.Join(parts, "; ")
+}
+
+// CheckVolumes refuses a configuration that changes the kind or the size of a
+// volume that exists on the Host. It returns a *VolumeMismatchError, and
+// changes nothing. When msb cannot list the volumes, it returns nil.
+func (e *Environment) CheckVolumes(ctx context.Context) error {
+	if m := e.volumeMismatches(ctx); len(m) > 0 {
+		return &VolumeMismatchError{Volumes: m}
+	}
+
+	return nil
+}
+
+// volumeMismatches lists the declared volumes that exist on the Host with
+// another kind or size, by name.
+func (e *Environment) volumeMismatches(ctx context.Context) []VolumeMismatch {
+	if len(e.Spec.Volumes) == 0 {
+		return nil
+	}
+
+	have, err := hostVolumes(ctx, e.Spec.Name)
+	if err != nil {
+		return nil // start reports the error of msb
+	}
+
+	var out []VolumeMismatch
+
+	for _, name := range slices.Sorted(maps.Keys(e.Spec.Volumes)) {
+		h, exists := have[name]
+		if !exists {
+			continue
+		}
+
+		v := e.Spec.Volumes[name]
+
+		want := hostVolume{kind: v.Kind}
+		if v.Kind == "disk" {
+			want.sizeMiB, _ = config.MiB(v.Size) // the schema checked the size
+		}
+
+		if h.kind != want.kind || h.sizeMiB != 0 && h.sizeMiB != want.sizeMiB {
+			out = append(out, VolumeMismatch{Name: e.Spec.Name + "_" + name, Have: h.String(), Want: want.String()})
+		}
+	}
+
+	return out
+}
 
 // HostImageStatus tells whether an environment still uses an image.
 type HostImageStatus string

@@ -69,6 +69,10 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 
+	// No test reads the volumes of the real msb: a test that needs volumes
+	// gives them with fakeVolumes.
+	hostVolumes = func(context.Context, string) (map[string]hostVolume, error) { return nil, nil }
+
 	os.Exit(m.Run())
 }
 
