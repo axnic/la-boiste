@@ -5,6 +5,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
 	"time"
 
@@ -12,20 +13,27 @@ import (
 	"la-boiste/internal/runtime/msb"
 )
 
-// lbguestDir holds lbguest/lbguest.bin, the guest program (cmd/lbguest,
-// linux/arm64) that InstallBinary copies into the MicroVM. `mise run build`
-// compiles it there. The contract between the Host and lbguest is in the
+// lbguestDir holds lbguest/lbguest-<GOARCH>.bin, the guest program
+// (cmd/lbguest, linux, static) that InstallBinary copies into the MicroVM. The
+// guest has the architecture of the Host, so the CLI picks the file of its own
+// GOARCH. `mise run build` compiles one file for each architecture there. The contract between the Host and lbguest is in the
 // package documentation of cmd/lbguest.
 //
 // The pattern is the directory, not the file: git keeps lbguest/.gitkeep, so
-// go build, go vet and the linters work on a clone where lbguest.bin is not
-// built. A binary without lbguest.bin gets errNoBinary at the first start.
+// go build, go vet and the linters work on a clone where the files are not
+// built. A binary without its file gets errNoBinary at the first start.
+// ponytail: each CLI embeds the files of all the architectures (about 2 MB
+// each); a file per GOARCH with a build tag saves it if the size matters.
 //
 //go:embed all:lbguest
 var lbguestDir embed.FS
 
-// lbguestBinary is the content of lbguest.bin, empty when it is not built.
-var lbguestBinary, _ = lbguestDir.ReadFile("lbguest/lbguest.bin")
+// lbguestBinary is the content of the file of the Host architecture, empty
+// when it is not built.
+var lbguestBinary, _ = lbguestDir.ReadFile(lbguestFile(runtime.GOARCH))
+
+// lbguestFile is the name of the lbguest file for the architecture goarch.
+func lbguestFile(goarch string) string { return "lbguest/lbguest-" + goarch + ".bin" }
 
 const (
 	// lbguestPath is where lbguest lives in the MicroVM.
@@ -34,7 +42,7 @@ const (
 	runDir = "/run/lb"
 )
 
-// errNoBinary says that lbguest.bin was not built, or was empty, at build time.
+// errNoBinary says that the lbguest file was not built, or was empty, at build time.
 var errNoBinary = errors.New("no lbguest binary (run: mise run build)")
 
 // Guest is the MicroVM, as the services of the daemon see it.

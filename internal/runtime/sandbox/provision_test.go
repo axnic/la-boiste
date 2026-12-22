@@ -95,3 +95,11 @@ func TestNetwork(t *testing.T) {
 		t.Errorf("network with no rule = %+v, want nothing", n)
 	}
 }
+
+func TestLbguestFile(t *testing.T) {
+	for goarch, want := range map[string]string{"arm64": "lbguest/lbguest-arm64.bin", "amd64": "lbguest/lbguest-amd64.bin"} {
+		if got := lbguestFile(goarch); got != want {
+			t.Errorf("%s: %s, want %s", goarch, got, want)
+		}
+	}
+}

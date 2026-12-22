@@ -1,5 +1,5 @@
 // Command fakeserver is a small MCP server for the VM tests of internal/toolset/mcp. It
-// runs in a MicroVM (linux/arm64): `fakeserver stdio` or `fakeserver http ADDR`.
+// runs in a MicroVM (linux, the architecture of the Host): `fakeserver stdio` or `fakeserver http ADDR`.
 // Its tool "fetch" does a GET with the header "Authorization: Bearer
 // $FAKE_TOKEN" and shows what the process holds in FAKE_TOKEN. `fakeserver
 // probe URL` does the same once, for the sandbox.
