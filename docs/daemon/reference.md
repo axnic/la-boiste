@@ -95,12 +95,12 @@ See [Value sources](../cli/host-integration.md#value-sources) for the sources.
 | Sessions | `sessions` in the configuration: `perClient` (one backend session and, for stdio, one process for each client) or `shared` (one for all clients). A `perClient` server starts at the first session, so the first `tools/list` right after `initialize` can be empty. |
 | Dead server | Its tools leave the list. A call gives a tool error that names the server. The other servers keep working. |
 | Restart of a server | The Daemon starts it again after 1 s, with a delay that doubles up to 30 s. The tools come back in the same session. The aggregator sends `list_changed`. |
-| Server that does not start | A warning. `start` succeeds. The Daemon retries every 2 s, and the log shows each try. |
+| Server that does not start | A warning. `start` succeeds. The Daemon tries again with the same growing delay, and the log shows each try. |
 | Limits | 2 minutes for each call and 1 MiB for each answer. A call over a limit gives a tool error that names the server. The values are not configurable. |
 | Daemon restart | The MicroVMs of the servers do not survive a restart of the Daemon. Their volumes do. |
 | HTTP server | It must listen on `0.0.0.0` in its MicroVM. A server on `127.0.0.1` is not reachable, and the aggregator shows no tool. |
+| Protocol | The aggregator speaks `2025-11-25` to the servers. The stateful HTTP handler of the Go SDK does not serve `2026-07-28`. |
 
-A test of a prototype on the Mac, not in the Daemon, gave these values. `list_changed` came 44 ms and 47 ms after the kill of a server. The tools came back about 1 s after the release of the server, with a first delay of 1 s. A call over a limit of 5 s gave `server everything: context deadline exceeded`. The product was validated on real MicroVMs with the example [mcp-servers](../../examples/mcp-servers/README.md). `claude mcp list` shows the aggregator as connected. Not tested: a real agent session.
 
 ### SSH agent filter
 
@@ -128,7 +128,7 @@ After the MicroVM runs, the Daemon makes sure that the services work in the sand
 |---|---|
 | Guest relay program | The size of the file in the sandbox equals the size of the file on the Host. The Daemon writes a new file, runs `sync`, then renames it. |
 | Guest relays | A PID file and the command line of the process in `/proc`. |
-| Container engine | `docker info` answers. If not, the Daemon installs the proxy CA and the proxy settings, mounts `cgroup2`, and starts the engine. The engine is `dockerd`, or else `podman` with the user `agent`. Rootless podman is not tested. Podman in root mode is not implemented. |
+| Container engine | `docker info` answers. If not, the Daemon installs the proxy CA and the proxy settings, mounts `cgroup2`, and starts the engine. The engine is `dockerd`, or else `podman` with the user `agent`. The Daemon does the rootless steps for every `podman` image. It does not start `podman system service`, so podman in root mode has no working engine. |
 | SSH agent socket | The socket belongs to the agent user. |
 | Volumes under `/home/agent` | Dir volumes belong to the agent user for every image, not only the managed one: msb sets the owner when it mounts them. The Daemon gives the disk volumes to the agent user. |
 
