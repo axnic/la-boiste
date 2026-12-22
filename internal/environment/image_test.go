@@ -231,7 +231,7 @@ func TestBuildStale(t *testing.T) {
 		t.Errorf("steps = %+v", rep.steps)
 	}
 
-	if !slices.Equal(rep.failedTail, []string{"step 1", "step 2"}) || rep.failedLog != env.Dir.F("build-mcp-git.log") {
+	if !slices.Equal(rep.failedTail, []string{"step 1", "step 2"}) || rep.failedLog != env.Dir.Path("build-mcp-git.log") {
 		t.Errorf("BuildFailed(%q, %q)", rep.failedLog, rep.failedTail)
 	}
 }

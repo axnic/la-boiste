@@ -86,7 +86,7 @@ func declaredVolumes() map[string]map[string]bool {
 		out[name] = map[string]bool{}
 
 		dir, _ := state.Open(name) // the name comes from the state: it is valid
-		if spec, _, err := config.ReadFrozen(dir.F(state.Frozen)); err == nil {
+		if spec, _, err := config.ReadFrozen(dir.Path(state.Frozen)); err == nil {
 			for v := range spec.Volumes {
 				out[name][v] = true
 			}

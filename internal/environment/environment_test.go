@@ -114,7 +114,7 @@ func TestConfigChanged(t *testing.T) {
 		t.Error("no frozen copy: the answer is the one given")
 	}
 
-	if err := os.WriteFile(env.Dir.F(state.Frozen), env.json, 0o600); err != nil {
+	if err := os.WriteFile(env.Dir.Path(state.Frozen), env.json, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -122,7 +122,7 @@ func TestConfigChanged(t *testing.T) {
 		t.Error("same configuration: not changed")
 	}
 
-	if err := os.WriteFile(env.Dir.F(state.Frozen), []byte(`{"name":"x"}`), 0o600); err != nil {
+	if err := os.WriteFile(env.Dir.Path(state.Frozen), []byte(`{"name":"x"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

@@ -263,7 +263,7 @@ func (o *operation) rebuildImages(ctx context.Context, only map[string]bool) err
 // buildOne builds one image. Its log goes to a file of the state directory;
 // the end of the log goes to the Reporter when the build fails.
 func (o *operation) buildOne(ctx context.Context, t target) error {
-	logPath := o.Dir.F("build-" + t.name + ".log")
+	logPath := o.Dir.Path("build-" + t.name + ".log")
 
 	logFile, err := os.Create(logPath)
 	if err != nil {

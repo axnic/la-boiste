@@ -137,7 +137,7 @@ func FrozenByName(name string) (*Environment, error) {
 		return nil, err
 	}
 
-	spec, js, err := config.ReadFrozen(dir.F(state.Frozen))
+	spec, js, err := config.ReadFrozen(dir.Path(state.Frozen))
 	if err != nil {
 		spec, js = &config.Spec{Name: name}, nil // never started: only the state to remove
 	}
@@ -157,7 +157,7 @@ func open(name string) (state.Dir, string, error) {
 		return "", "", fmt.Errorf("find %s: %w", name, ErrNotFound)
 	}
 
-	file, _ := state.ReadTrim(dir.F(fileRecord)) // no record: never started
+	file, _ := dir.Read(fileRecord) // no record: never started
 
 	return dir, file, nil
 }
@@ -186,7 +186,7 @@ func Names() []string {
 // CheckOwner refuses a configuration file that uses the name of an environment
 // that another configuration file started. It returns an *OwnerError.
 func (e *Environment) CheckOwner() error {
-	if owner, _ := state.ReadTrim(e.Dir.F(fileRecord)); owner != "" && owner != e.File {
+	if owner, _ := e.Dir.Read(fileRecord); owner != "" && owner != e.File {
 		return &OwnerError{Name: e.Spec.Name, Owner: owner}
 	}
 
@@ -196,7 +196,7 @@ func (e *Environment) CheckOwner() error {
 // configChanged reports a configuration that differs from the frozen copy of
 // the last start. never is the answer when there is no frozen copy.
 func (e *Environment) configChanged(never bool) bool {
-	frozen, _ := os.ReadFile(e.Dir.F(state.Frozen))
+	frozen, _ := os.ReadFile(e.Dir.Path(state.Frozen))
 	if len(frozen) == 0 {
 		return never
 	}
@@ -206,7 +206,7 @@ func (e *Environment) configChanged(never bool) bool {
 
 // frozen is the configuration of the last start; nil when it never started.
 func (e *Environment) frozen() *config.Spec {
-	old, _, err := config.ReadFrozen(e.Dir.F(state.Frozen))
+	old, _, err := config.ReadFrozen(e.Dir.Path(state.Frozen))
 	if err != nil {
 		return nil
 	}

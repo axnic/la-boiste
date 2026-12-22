@@ -38,7 +38,7 @@ func New(d state.Dir, spec *config.Spec, run config.Runner) *Service {
 // Name identifies the service in logs.
 func (s *Service) Name() string { return "registry" }
 
-func (s *Service) sock() string { return s.d.F("registry.sock") }
+func (s *Service) sock() string { return s.d.Path("registry.sock") }
 
 // Start opens the socket and the proxy. A registry whose password is not
 // available is skipped with a warning: the daemon still starts.

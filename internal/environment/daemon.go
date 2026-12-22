@@ -14,7 +14,7 @@ import (
 // reads the frozen copy of the last start only, never the configuration file:
 // the file can change while the daemon runs. run runs the approved commands.
 func RunDaemon(d state.Dir, run config.Runner) error {
-	spec, _, err := config.ReadFrozen(d.F(state.Frozen))
+	spec, _, err := config.ReadFrozen(d.Path(state.Frozen))
 	if err != nil {
 		return err
 	}

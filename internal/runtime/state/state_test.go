@@ -26,7 +26,7 @@ func TestWaitReady(t *testing.T) {
 	d := Dir(t.TempDir())
 
 	err := d.WaitReady(t.Context(), time.Second)
-	if want := "daemon not ready after 1s (see " + d.F(DaemonLog) + ")"; err == nil || err.Error() != want {
+	if want := "daemon not ready after 1s (see " + d.Path(DaemonLog) + ")"; err == nil || err.Error() != want {
 		t.Fatalf("no daemon: got %v, want %q", err, want)
 	}
 

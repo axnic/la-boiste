@@ -146,7 +146,7 @@ func reuseBuilder(ctx context.Context, kv state.Dir, n network, isRunning bool) 
 
 	var info vmInfo
 
-	raw, _ := os.ReadFile(kv.F(builderKV))
+	raw, _ := os.ReadFile(kv.Path(builderKV))
 	if json.Unmarshal(raw, &info) != nil || info.Key != n.key() {
 		return nil
 	}
@@ -294,7 +294,7 @@ func lockBuilder() (func(), error) {
 		return nil, err
 	}
 
-	fl := flock.New(kv.F("build.lock"))
+	fl := flock.New(kv.Path("build.lock"))
 	if err := fl.Lock(); err != nil {
 		return nil, err
 	}

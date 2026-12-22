@@ -19,7 +19,7 @@ func sshCmd(env *environment.Environment, args []string) error {
 		return err
 	}
 
-	argv := append([]string{"ssh", "-F", env.Dir.F(state.SSHConfig), env.Spec.Name}, args...)
+	argv := append([]string{"ssh", "-F", env.Dir.Path(state.SSHConfig), env.Spec.Name}, args...)
 
 	return syscall.Exec(ssh, argv, os.Environ())
 }
@@ -30,7 +30,7 @@ func logsCmd(env *environment.Environment, args []string) error {
 		return err
 	}
 
-	return syscall.Exec(tail, append([]string{"tail"}, append(args, env.Dir.F(state.DaemonLog))...), os.Environ())
+	return syscall.Exec(tail, append([]string{"tail"}, append(args, env.Dir.Path(state.DaemonLog))...), os.Environ())
 }
 
 // connectCmd is the SSH ProxyCommand: it makes sure that the daemon runs, then

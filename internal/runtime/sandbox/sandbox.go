@@ -44,7 +44,7 @@ func Ensure(ctx context.Context, d state.Dir, spec *config.Spec, run config.Runn
 
 	slog.Info("create the sandbox", "image", cfg.Image)
 	// A new sandbox has a new SSH host key: forget the old one.
-	os.Remove(d.F("known_hosts")) //nolint:errcheck // absent is fine
+	os.Remove(d.Path("known_hosts")) //nolint:errcheck // absent is fine
 
 	vm, err := msb.Create(ctx, spec.Name, cfg)
 	if err != nil {
@@ -63,7 +63,7 @@ func Ensure(ctx context.Context, d state.Dir, spec *config.Spec, run config.Runn
 func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route) (msb.Config, error) {
 	img := spec.Sandbox.Image.Ref
 	if img == "" { // a built image: the CLI wrote its msb reference
-		ref, err := state.ReadTrim(d.F(state.ImageRef))
+		ref, err := d.Read(state.ImageRef)
 		if err != nil {
 			return msb.Config{}, fmt.Errorf("no image: run la-boiste start (%w)", err)
 		}

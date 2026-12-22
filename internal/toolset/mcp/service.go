@@ -88,7 +88,7 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 		servers = append(servers, &Server{Name: n, Mode: mode, Runner: v, Endpoint: v.endpoint()})
 	}
 
-	ln, err := sandbox.ListenUnix(ctx, s.dir.F(socketFile))
+	ln, err := sandbox.ListenUnix(ctx, s.dir.Path(socketFile))
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +105,7 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	s.agg = agg
 	s.agg.Serve(ln)
 
-	return []sandbox.Route{{HostSocket: s.dir.F(socketFile), Port: VsockPort}}, nil
+	return []sandbox.Route{{HostSocket: s.dir.Path(socketFile), Port: VsockPort}}, nil
 }
 
 // Provision makes the aggregator reachable in the sandbox: the relay of the URL
@@ -132,8 +132,8 @@ func (s *Service) Close() {
 	}
 
 	if s.ln != nil {
-		_ = s.ln.Close()                   // the aggregator closed it already
-		_ = os.Remove(s.dir.F(socketFile)) // a missing socket is fine
+		_ = s.ln.Close()                      // the aggregator closed it already
+		_ = os.Remove(s.dir.Path(socketFile)) // a missing socket is fine
 	}
 
 	for _, v := range s.vms {

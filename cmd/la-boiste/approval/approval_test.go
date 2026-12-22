@@ -43,7 +43,7 @@ func TestPendingExactString(t *testing.T) {
 
 func TestRunner(t *testing.T) {
 	d := dir(t)
-	count := d.F("count")
+	count := d.Path("count")
 	cmd := "echo x >> " + count + "; echo secret-out"
 	run := Runner(d)
 

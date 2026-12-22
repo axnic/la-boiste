@@ -30,7 +30,7 @@ const File = "approved.json"
 func Load(d state.Dir) (map[string]bool, error) {
 	set := map[string]bool{}
 
-	b, err := os.ReadFile(d.F(File))
+	b, err := os.ReadFile(d.Path(File))
 	if errors.Is(err, os.ErrNotExist) {
 		return set, nil
 	}
@@ -41,7 +41,7 @@ func Load(d state.Dir) (map[string]bool, error) {
 
 	var list []string
 	if err := json.Unmarshal(b, &list); err != nil {
-		return nil, fmt.Errorf("%s: %w", d.F(File), err)
+		return nil, fmt.Errorf("%s: %w", d.Path(File), err)
 	}
 
 	for _, c := range list {

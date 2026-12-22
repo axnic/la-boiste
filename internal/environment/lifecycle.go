@@ -107,7 +107,7 @@ func (o *operation) rebuild(ctx context.Context, only map[string]bool, newSandbo
 			o.say(OutcomeDone, "Sandbox", o.Spec.Name, "Removed", why)
 		}
 
-		os.Remove(o.Dir.F("known_hosts")) //nolint:errcheck // a new sandbox has a new host key; an absent file is fine
+		os.Remove(o.Dir.Path("known_hosts")) //nolint:errcheck // a new sandbox has a new host key; an absent file is fine
 	}
 
 	if err := o.resolveHostKeys(ctx, false); err != nil {
@@ -186,7 +186,7 @@ func (o *operation) start(ctx context.Context) error {
 		o.say(OutcomeDone, "Image", old, "Removed", "replaced")
 	}
 
-	o.rep.Started(o.Spec.Name, time.Since(began), o.Dir.F(state.SSHConfig))
+	o.rep.Started(o.Spec.Name, time.Since(began), o.Dir.Path(state.SSHConfig))
 
 	return nil
 }
@@ -230,7 +230,7 @@ func (o *operation) stop(ctx context.Context) error {
 		return err
 	}
 
-	os.Remove(o.Dir.F(daemon.StopReportFile)) //nolint:errcheck // a report of an older stop must not show
+	os.Remove(o.Dir.Path(daemon.StopReportFile)) //nolint:errcheck // a report of an older stop must not show
 
 	if err := syscall.Kill(pid, syscall.SIGUSR1); err != nil {
 		return err
@@ -241,19 +241,19 @@ func (o *operation) stop(ctx context.Context) error {
 			continue
 		}
 
-		if killed, err := state.ReadTrim(o.Dir.F(daemon.StopReportFile)); err == nil {
+		if killed, err := o.Dir.Read(daemon.StopReportFile); err == nil {
 			o.rep.Warn("killed after TERM timeout: " + killed)
-			os.Remove(o.Dir.F(daemon.StopReportFile)) //nolint:errcheck // shown once; a left file shows again at the next stop
+			os.Remove(o.Dir.Path(daemon.StopReportFile)) //nolint:errcheck // shown once; a left file shows again at the next stop
 		}
 
-		if message, err := state.ReadTrim(o.Dir.F(daemon.StopErrorFile)); err == nil {
+		if message, err := o.Dir.Read(daemon.StopErrorFile); err == nil {
 			return errors.New(message)
 		}
 
 		return nil
 	}
 
-	return fmt.Errorf("the daemon does not stop (see %s)", o.Dir.F(state.DaemonLog))
+	return fmt.Errorf("the daemon does not stop (see %s)", o.Dir.Path(state.DaemonLog))
 }
 
 // Remove removes the sandbox, the MCP servers, the images and the state of a
@@ -345,7 +345,7 @@ func (e *Environment) spawn() error {
 		return err
 	}
 
-	log, err := os.OpenFile(e.Dir.F(state.DaemonLog), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	log, err := os.OpenFile(e.Dir.Path(state.DaemonLog), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return err
 	}
@@ -366,7 +366,7 @@ func (e *Environment) spawn() error {
 // loginKey makes the login key of the environment, authorizes it in msb, and
 // writes the SSH configuration. It never edits ~/.ssh.
 func (e *Environment) loginKey(ctx context.Context) error {
-	key := e.Dir.F(state.LoginKey)
+	key := e.Dir.Path(state.LoginKey)
 	if !e.Dir.Exists(state.LoginKey) {
 		keygen := exec.CommandContext(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "la-boiste:"+e.Spec.Name, "-f", key)
 		if out, err := keygen.CombinedOutput(); err != nil {
@@ -390,7 +390,7 @@ func (e *Environment) loginKey(ctx context.Context) error {
 
 	conf := fmt.Sprintf("Host %s\n  User %s\n  ProxyCommand %q -c %q connect\n  UserKnownHostsFile %q\n"+
 		"  StrictHostKeyChecking accept-new\n  LogLevel ERROR\n  IdentityFile %q\n  IdentitiesOnly yes\n",
-		e.Spec.Name, user, exe, e.File, e.Dir.F("known_hosts"), key)
+		e.Spec.Name, user, exe, e.File, e.Dir.Path("known_hosts"), key)
 
 	return e.Dir.WriteFile(state.SSHConfig, []byte(conf))
 }
@@ -399,7 +399,7 @@ func (e *Environment) loginKey(ctx context.Context) error {
 // authorized keys of msb. It does its best: a missing key or file is no error,
 // and the state directory goes anyway.
 func (e *Environment) forgetLoginKey() {
-	pub, err := os.ReadFile(e.Dir.F(state.LoginKey) + ".pub")
+	pub, err := os.ReadFile(e.Dir.Path(state.LoginKey) + ".pub")
 	if err != nil {
 		return
 	}

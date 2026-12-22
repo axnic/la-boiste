@@ -44,15 +44,16 @@ func (d Dir) Create() error {
 	return os.Chmod(string(d), 0o700)
 }
 
-// ReadTrim reads a file as text without its surrounding white space.
-func ReadTrim(path string) (string, error) {
-	b, err := os.ReadFile(path)
+// Path is the path of a file of the directory.
+func (d Dir) Path(name string) string { return filepath.Join(string(d), name) }
+
+// Read returns the text of a file of the directory without its surrounding
+// white space. An error from the file system comes with whatever text was read.
+func (d Dir) Read(name string) (string, error) {
+	b, err := os.ReadFile(d.Path(name))
 
 	return strings.TrimSpace(string(b)), err
 }
-
-// F is the path of a file of the directory.
-func (d Dir) F(name string) string { return filepath.Join(string(d), name) }
 
 // Files of the directory.
 const (
@@ -72,12 +73,12 @@ var held *flock.Flock //nolint:unused // see above
 
 // Lock takes the lock of the daemon, or fails when another process holds it.
 func (d Dir) Lock() error {
-	fl := flock.New(d.F(lockFile))
+	fl := flock.New(d.Path(lockFile))
 	if ok, err := fl.TryLock(); err != nil || !ok {
 		return errors.New("another daemon runs for this environment")
 	}
 
-	os.WriteFile(d.F(lockFile), []byte(strconv.Itoa(os.Getpid())), 0o600) //nolint:errcheck // the PID is information only
+	os.WriteFile(d.Path(lockFile), []byte(strconv.Itoa(os.Getpid())), 0o600) //nolint:errcheck // the PID is information only
 
 	held = fl
 
@@ -86,17 +87,17 @@ func (d Dir) Lock() error {
 
 // Alive reports whether a daemon holds the lock, and its PID.
 func (d Dir) Alive() (bool, int) {
-	if _, err := os.Stat(d.F(lockFile)); err != nil {
+	if _, err := os.Stat(d.Path(lockFile)); err != nil {
 		return false, 0
 	}
 
-	fl := flock.New(d.F(lockFile))
+	fl := flock.New(d.Path(lockFile))
 	if ok, _ := fl.TryLock(); ok {
 		fl.Unlock() //nolint:errcheck // probe only
 
 		return false, 0
 	}
-	s, _ := ReadTrim(d.F(lockFile))
+	s, _ := d.Read(lockFile)
 	pid, _ := strconv.Atoi(s)
 
 	return true, pid
@@ -104,17 +105,17 @@ func (d Dir) Alive() (bool, int) {
 
 // WriteFile writes a file of the directory, atomically.
 func (d Dir) WriteFile(name string, data []byte) error {
-	tmp := d.F(name + ".tmp")
+	tmp := d.Path(name + ".tmp")
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return err
 	}
 
-	return os.Rename(tmp, d.F(name))
+	return os.Rename(tmp, d.Path(name))
 }
 
 // Exists reports whether a file of the directory exists.
 func (d Dir) Exists(name string) bool {
-	_, err := os.Stat(d.F(name))
+	_, err := os.Stat(d.Path(name))
 
 	return err == nil
 }
@@ -140,7 +141,7 @@ func (d Dir) WaitReady(ctx context.Context, timeout time.Duration) error {
 		case <-ctx.Done():
 			return fmt.Errorf("wait for the daemon: %w", ctx.Err())
 		case <-deadline.C:
-			return fmt.Errorf("daemon not ready after %ds (see %s)", int(timeout/time.Second), d.F(DaemonLog))
+			return fmt.Errorf("daemon not ready after %ds (see %s)", int(timeout/time.Second), d.Path(DaemonLog))
 		case <-ticker.C:
 		}
 	}

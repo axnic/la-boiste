@@ -50,7 +50,7 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 		return err
 	}
 
-	os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
+	os.Remove(d.Path(state.Ready)) //nolint:errcheck // absent is fine
 
 	ctx := context.Background()
 
@@ -89,7 +89,7 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 
 		if err == nil {
 			log.Warn("sandbox stopped: start it again")
-			os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
+			os.Remove(d.Path(state.Ready)) //nolint:errcheck // absent is fine
 		}
 
 		select {
@@ -141,13 +141,13 @@ func logSigningKey(log *slog.Logger, spec *config.Spec) {
 func publishReady(log *slog.Logger, d state.Dir, err error) {
 	if err != nil {
 		log.Warn("sandbox not ready", "err", err)
-		os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
+		os.Remove(d.Path(state.Ready)) //nolint:errcheck // absent is fine
 
 		return
 	}
 
 	if !d.Exists(state.Ready) {
-		os.WriteFile(d.F(state.Ready), []byte(strconv.Itoa(os.Getpid())), 0o600) //nolint:errcheck,gosec // the CLI polls it
+		os.WriteFile(d.Path(state.Ready), []byte(strconv.Itoa(os.Getpid())), 0o600) //nolint:errcheck,gosec // the CLI polls it
 		log.Info("ready")
 	}
 }
@@ -191,7 +191,7 @@ func provision(ctx context.Context, g *sandbox.Guest, svcs []Service, restart bo
 // its outcome in StopErrorFile and StopReportFile; g, the handle on the
 // running MicroVM, may be nil.
 func exit(ctx context.Context, d state.Dir, spec *config.Spec, s os.Signal, g *sandbox.Guest) error {
-	os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
+	os.Remove(d.Path(state.Ready)) //nolint:errcheck // absent is fine
 
 	if g != nil {
 		g.Close() //nolint:errcheck // release only
@@ -203,17 +203,17 @@ func exit(ctx context.Context, d state.Dir, spec *config.Spec, s os.Signal, g *s
 		return nil
 	}
 	// The CLI waits for the exit of the daemon: it reads the outcome here.
-	os.Remove(d.F(StopErrorFile))  //nolint:errcheck // absent is fine
-	os.Remove(d.F(StopReportFile)) //nolint:errcheck // absent is fine
+	os.Remove(d.Path(StopErrorFile))  //nolint:errcheck // absent is fine
+	os.Remove(d.Path(StopReportFile)) //nolint:errcheck // absent is fine
 
 	killed, err := sandbox.Stop(ctx, spec.Name)
 	if killed != "" {
-		os.WriteFile(d.F(StopReportFile), []byte(killed+"\n"), 0o600) //nolint:errcheck,gosec // best effort
+		os.WriteFile(d.Path(StopReportFile), []byte(killed+"\n"), 0o600) //nolint:errcheck,gosec // best effort
 	}
 
 	if err != nil {
 		slog.Error("stop failed", "err", err)
-		os.WriteFile(d.F(StopErrorFile), []byte(err.Error()+"\n"), 0o600) //nolint:errcheck,gosec // best effort
+		os.WriteFile(d.Path(StopErrorFile), []byte(err.Error()+"\n"), 0o600) //nolint:errcheck,gosec // best effort
 	}
 
 	return err

@@ -65,7 +65,7 @@ func (s *Service) Key() string { return s.key }
 // Name identifies the service in logs.
 func (s *Service) Name() string { return "ssh-agent" }
 
-func (s *Service) sock() string { return s.d.F("ssh-agent.sock") }
+func (s *Service) sock() string { return s.d.Path("ssh-agent.sock") }
 
 // Start serves the filter on a socket. The Host agent is $SSH_AUTH_SOCK of the
 // daemon: the filter dials it for each request, so only the environment of the

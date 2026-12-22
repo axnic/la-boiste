@@ -100,7 +100,7 @@ func (o *operation) send(s Step) {
 
 // uptime is how long the daemon of d has been ready, or UptimeUnknown.
 func uptime(d state.Dir) time.Duration {
-	info, err := os.Stat(d.F(state.Ready))
+	info, err := os.Stat(d.Path(state.Ready))
 	if err != nil {
 		return UptimeUnknown
 	}

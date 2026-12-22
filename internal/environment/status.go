@@ -79,7 +79,7 @@ func (e *Environment) Status(ctx context.Context) Status {
 // applies the network, the resources, the mounts and the environment variables
 // only at creation. status is the one of sandbox.Status.
 func (e *Environment) sandboxStale(status string) bool {
-	hash, err := state.ReadTrim(e.Dir.F(state.SandboxHash))
+	hash, err := e.Dir.Read(state.SandboxHash)
 
 	return err == nil && status != sandboxAbsent && hash != e.Spec.SandboxHash()
 }
@@ -106,7 +106,7 @@ func List(ctx context.Context) []Summary {
 	for _, name := range Names() {
 		dir, _ := state.Open(name) // Names opened the same base without error
 		s := Summary{Name: name, Changes: -1}
-		s.File, _ = state.ReadTrim(dir.F(fileRecord)) // no record: never started
+		s.File, _ = dir.Read(fileRecord) // no record: never started
 		s.Running, _ = dir.Alive()
 		s.Ready = dir.Exists(state.Ready)
 

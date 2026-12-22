@@ -74,7 +74,7 @@ func Ensure(ctx context.Context, dir state.Dir, name string, img config.Image, o
 	}
 
 	if ref, built := recorded(dir, name); built {
-		if h, _ := state.ReadTrim(dir.F(hashFile(name))); h != j.hash {
+		if h, _ := dir.Read(hashFile(name)); h != j.hash {
 			o.logf("warning: image %s is stale: run la-boiste rebuild", name)
 		}
 
@@ -119,7 +119,7 @@ func Stale(dir state.Dir, name string, img config.Image, o Options) (bool, error
 		return false, err
 	}
 
-	h, _ := state.ReadTrim(dir.F(hashFile(name)))
+	h, _ := dir.Read(hashFile(name))
 
 	return h != j.hash, nil
 }
@@ -164,7 +164,7 @@ func Built(dir state.Dir, name string) string {
 		return ""
 	}
 
-	h, _ := state.ReadTrim(dir.F(hashFile(name)))
+	h, _ := dir.Read(hashFile(name))
 
 	return h
 }
@@ -181,7 +181,7 @@ func hashFile(name string) string { return refFile(name) + ".hash" }
 
 // recorded returns the reference of the built image, when msb still has it.
 func recorded(dir state.Dir, name string) (string, bool) {
-	ref, err := state.ReadTrim(dir.F(refFile(name)))
+	ref, err := dir.Read(refFile(name))
 	if err != nil || ref == "" || !images.exists(context.Background(), ref) {
 		return "", false
 	}
@@ -375,7 +375,7 @@ func (j *job) record(dir state.Dir, name, ref string) error {
 		return err
 	}
 
-	old, _ := state.ReadTrim(dir.F(refFile(name)))
+	old, _ := dir.Read(refFile(name))
 	if err := dir.WriteFile(refFile(name), []byte(ref+"\n")); err != nil {
 		return err
 	}
@@ -510,7 +510,7 @@ func Remove(dir state.Dir) ([]string, error) {
 			continue
 		}
 
-		ref, _ := state.ReadTrim(f)
+		ref, _ := dir.Read(filepath.Base(f))
 		if !strings.HasPrefix(ref, "lb-") {
 			continue
 		}
@@ -542,7 +542,7 @@ func Prune(dir state.Dir) (gone []string) {
 	files, _ := filepath.Glob(filepath.Join(string(dir), "image*"))
 	for _, f := range files {
 		if !strings.HasSuffix(f, ".hash") {
-			ref, _ := state.ReadTrim(f)
+			ref, _ := dir.Read(filepath.Base(f))
 			keep[ref] = true
 		}
 	}
