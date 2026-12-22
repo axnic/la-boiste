@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,12 +20,15 @@ import (
 	"la-boiste/internal/sh"
 )
 
-// Base image and pinned mise release (glibc, arm64). Wolfi has no mise apk.
-const (
-	baseImage  = "cgr.dev/chainguard/wolfi-base:latest"
-	miseURL    = "https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64"
-	miseSHA256 = "1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395"
-)
+// Base image (multi-architecture). Wolfi has no mise apk.
+const baseImage = "cgr.dev/chainguard/wolfi-base:latest"
+
+// miseRelease is the pinned mise release (glibc) for each guest architecture,
+// by GOARCH: URL and SHA-256. The guest has the architecture of the Host.
+var miseRelease = map[string][2]string{
+	"arm64": {"https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64", "1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395"},
+	"amd64": {"https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-x64", "78c52668fc94bc7e4b82a902f9a192f80296edd7a04990c4ff4da47d174ccdef"},
+}
 
 const (
 	home    = "/home/agent"
@@ -92,6 +96,10 @@ func generate(m *config.Mise, hosts map[string]string, signKey string, secrets [
 
 // check refuses the values that are not safe in a Dockerfile.
 func check(m *config.Mise, hosts map[string]string, signKey string) error {
+	if _, ok := miseRelease[runtime.GOARCH]; !ok {
+		return fmt.Errorf("no managed image for the %s architecture", runtime.GOARCH)
+	}
+
 	if err := checkCatalogAndPackages(m); err != nil {
 		return err
 	}
@@ -233,7 +241,9 @@ func systemSteps(w stepWriter, m *config.Mise) {
 
 	extra := slices.Sorted(slices.Values(m.Packages))
 	w("RUN apk add --no-cache %s", strings.Join(append(pk, extra...), " "))
-	w("ADD --checksum=sha256:%s --chmod=755 %s /usr/local/bin/mise", miseSHA256, miseURL)
+
+	rel := miseRelease[runtime.GOARCH]
+	w("ADD --checksum=sha256:%s --chmod=755 %s /usr/local/bin/mise", rel[1], rel[0])
 	w("RUN adduser -D -u 1000 -s /bin/%s agent && mkdir -p %s /etc/la-boiste && chown -R agent:agent %s/.config", login, miseDir, home)
 	w("RUN %s", activation(login))
 	w("ENV MISE_ENV=lb MISE_YES=1 PATH=%s/.local/bin:$PATH NPM_CONFIG_UPDATE_NOTIFIER=false DISABLE_AUTOUPDATER=1", home)

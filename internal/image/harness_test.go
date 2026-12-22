@@ -49,7 +49,7 @@ func TestHarnessStepsGolden(t *testing.T) {
 		" @augmentcode/auggie @anthropic-ai/claude-code @openai/codex @github/copilot @google/gemini-cli opencode-ai @qwen-code/qwen-code" +
 		" && rm -rf /tmp/lb-npm" +
 		" && mkdir -p /home/agent/.local/bin" +
-		" && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-aarch64-unknown-linux-gnu.tar.bz2" +
+		" && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2" +
 		" | tar -xj -C /home/agent/.local/bin && chown -R agent:agent /home/agent/.local\n"
 	if got := b.String(); got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)

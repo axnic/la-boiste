@@ -369,3 +369,18 @@ func TestHashNoDockerignore(t *testing.T) {
 		t.Errorf("hash = %v, %v", j.hash, err)
 	}
 }
+
+// TestMiseRelease checks the mise binary of each guest architecture: the
+// guest has the architecture of the Host.
+func TestMiseRelease(t *testing.T) {
+	for goarch, suffix := range map[string]string{"arm64": "-linux-arm64", "amd64": "-linux-x64"} {
+		rel, ok := miseRelease[goarch]
+		if !ok || !strings.HasSuffix(rel[0], suffix) || len(rel[1]) != 64 {
+			t.Errorf("%s: %v", goarch, rel)
+		}
+	}
+
+	if len(miseRelease) != 2 {
+		t.Errorf("architectures: %v", miseRelease)
+	}
+}
