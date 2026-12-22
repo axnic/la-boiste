@@ -19,7 +19,7 @@ type Service interface {
 	// Provision makes the service work inside the MicroVM. It is idempotent:
 	// the daemon calls it again after each failure and each restart of the
 	// MicroVM. restart is true until one provisioning of this daemon succeeds:
-	// the connections of the previous daemon are dead (see Guest.Relay).
+	// the connections of the previous daemon are dead (see Guest.RelayTCP).
 	Provision(ctx context.Context, g *sandbox.Guest, restart bool) error
 	// Close closes the sockets. It never stops the MicroVM.
 	Close()

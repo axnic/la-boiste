@@ -19,6 +19,8 @@ import (
 // port is the vsock port, and the TCP port of the guest relay (127.0.0.1).
 const port = 5000
 
+// Service runs the registry proxy on a Unix socket of the state directory and
+// relays it into the MicroVM.
 type Service struct {
 	d    state.Dir
 	spec *config.Spec
@@ -27,17 +29,20 @@ type Service struct {
 	px   *proxy.Proxy
 }
 
+// New returns the registry service of spec. run reads the passwords that come
+// from a command.
 func New(d state.Dir, spec *config.Spec, run config.Runner) *Service {
 	return &Service{d: d, spec: spec, run: run}
 }
 
+// Name identifies the service in logs.
 func (s *Service) Name() string { return "registry" }
 
 func (s *Service) sock() string { return s.d.F("registry.sock") }
 
 // Start opens the socket and the proxy. A registry whose password is not
 // available is skipped with a warning: the daemon still starts.
-func (s *Service) Start(context.Context) ([]sandbox.Route, error) {
+func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	regs := registries(s.spec, s.run)
 	ln, err := sandbox.ListenUnix(s.sock())
 	if err != nil {
@@ -46,9 +51,9 @@ func (s *Service) Start(context.Context) ([]sandbox.Route, error) {
 	// The CA and the token live in the state directory: a restarted daemon
 	// keeps what the MicroVM already trusts. No Pull list: open to every public
 	// registry (product choice).
-	s.px, err = proxy.Start(proxy.Config{Registries: regs, Listener: ln, StateDir: string(s.d), Logger: slog.Default().With("service", "registry")})
+	s.px, err = proxy.Start(ctx, proxy.Config{Registries: regs, Listener: ln, StateDir: string(s.d), Logger: slog.Default().With("service", "registry")})
 	if err != nil {
-		ln.Close()
+		_ = ln.Close() // the start failed: the proxy error is the one to report
 		return nil, err
 	}
 	s.ln = ln
@@ -81,6 +86,8 @@ func readPassword(r config.Registry, run config.Runner) (string, error) {
 	return r.Password.From.Read(run)
 }
 
+// Provision relays the proxy port of the MicroVM to the service. With restart,
+// it first stops the relay of a previous daemon.
 func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool) error {
 	return g.RelayTCP(ctx, fmt.Sprintf("127.0.0.1:%d", port), port, restart)
 }
@@ -104,9 +111,10 @@ func (s *Service) ProxyURL() proxy.Secret {
 	return proxy.Secret(fmt.Sprintf("http://%s:%s@127.0.0.1:%d", proxy.ProxyUser, s.px.Token().Reveal(), port))
 }
 
+// Close stops the proxy and removes its socket.
 func (s *Service) Close() {
 	if s.px != nil {
 		s.px.Close()
 	}
-	os.Remove(s.sock())
+	_ = os.Remove(s.sock()) // the socket may never have been made
 }

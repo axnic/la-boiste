@@ -63,7 +63,7 @@ func (p *Proxy) serveProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := conn.Write([]byte("HTTP/1.1 200 Connection established\r\n\r\n")); err != nil {
-		conn.Close()
+		_ = conn.Close() // the tunnel failed already
 		return
 	}
 	p.log.Info("connect", "host", client)
@@ -116,7 +116,7 @@ func (l *chanListener) push(c net.Conn) {
 	select {
 	case l.ch <- c:
 	case <-l.done:
-		c.Close()
+		_ = c.Close() // the inner server is closed: drop the tunnel
 	}
 }
 

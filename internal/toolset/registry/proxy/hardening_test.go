@@ -69,7 +69,7 @@ func TestRedirectToOtherHostIsPublicOnly(t *testing.T) {
 		}
 	}))
 	defer reg.Close()
-	p, err := Start(Config{Registries: []Registry{{Host: "registry.example.com", URL: reg.URL}}, Logger: quiet})
+	p, err := Start(t.Context(), Config{Registries: []Registry{{Host: "registry.example.com", URL: reg.URL}}, Logger: quiet})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestPublicAddresses(t *testing.T) {
 func TestCachesCapped(t *testing.T) {
 	up := fakeup.New("", "")
 	defer up.Close()
-	p, err := Start(Config{Registries: []Registry{{Host: "registry.example.com", URL: up.URL()}}, Logger: quiet})
+	p, err := Start(t.Context(), Config{Registries: []Registry{{Host: "registry.example.com", URL: up.URL()}}, Logger: quiet})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestCachesCapped(t *testing.T) {
 // A connection without the token is closed when it stays idle, before and
 // after a request.
 func TestIdleConnectionsClosed(t *testing.T) {
-	p, err := start(Config{Logger: quiet}, func(p *Proxy) {
+	p, err := start(t.Context(), Config{Logger: quiet}, func(p *Proxy) {
 		p.headerTimeout, p.idleTimeout = 300*time.Millisecond, 300*time.Millisecond
 	})
 	if err != nil {
@@ -224,7 +224,7 @@ func TestUploadBodyAfterExpiry(t *testing.T) {
 	up := fakeup.NewRotating("ci", pass)
 	defer up.Close()
 	renews := 0
-	p, err := Start(Config{Logger: quiet, Registries: []Registry{{Host: "registry.example.com", URL: up.URL(), Username: "ci", Password: "pw-1",
+	p, err := Start(t.Context(), Config{Logger: quiet, Registries: []Registry{{Host: "registry.example.com", URL: up.URL(), Username: "ci", Password: "pw-1",
 		Renew: func() (Secret, error) { renews++; return Secret(pass()), nil }, Push: []string{"team/*"}}}})
 	if err != nil {
 		t.Fatal(err)
@@ -291,7 +291,7 @@ func TestUploadBodyAfterExpiry(t *testing.T) {
 // A full session table must not drop an upload that is in progress: the push
 // that owns it would fail with BLOB_UPLOAD_UNKNOWN.
 func TestLiveUploadSessionsSurviveAFullTable(t *testing.T) {
-	p, err := start(Config{Logger: quiet})
+	p, err := start(t.Context(), Config{Logger: quiet})
 	if err != nil {
 		t.Fatal(err)
 	}

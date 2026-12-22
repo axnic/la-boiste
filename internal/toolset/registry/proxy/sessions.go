@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"time"
@@ -38,38 +39,57 @@ func (p *Proxy) location(host string, sent *url.URL, res *http.Response, rt rout
 		}
 		return prefix + "blobs/" + digest, nil
 	}
-	next := sent
-	if l := res.Header.Get("Location"); l != "" {
-		lu, err := url.Parse(l)
-		if err != nil {
-			return "", err
-		}
-		next = sent.ResolveReference(lu)
-	} else if rt.ref == "" {
-		return "", http.ErrNoLocation
-	}
-	if next.Scheme != "https" && next.Scheme != sent.Scheme {
-		return "", http.ErrNoLocation // never downgrade to clear text
+	next, err := nextUploadURL(sent, res, rt)
+	if err != nil {
+		return "", err
 	}
 	id := rt.ref
 	if id == "" {
 		b := make([]byte, 16)
-		rand.Read(b) //nolint:errcheck // never fails
+		_, _ = rand.Read(b) // crypto/rand.Read never fails
 		id = hex.EncodeToString(b)
 	}
+	if err := p.keepSession(id, session{host, rt.repo, next, time.Now()}); err != nil {
+		return "", err
+	}
+	return prefix + "blobs/uploads/" + id, nil
+}
+
+// nextUploadURL is the upstream URL of the next request of an upload: the
+// Location of res, or the URL that was sent when res has none.
+func nextUploadURL(sent *url.URL, res *http.Response, rt route) (*url.URL, error) {
+	next := sent
+	if l := res.Header.Get("Location"); l != "" {
+		lu, err := url.Parse(l)
+		if err != nil {
+			return nil, fmt.Errorf("parse upstream location: %w", err)
+		}
+		next = sent.ResolveReference(lu)
+	} else if rt.ref == "" {
+		return nil, http.ErrNoLocation
+	}
+	if next.Scheme != "https" && next.Scheme != sent.Scheme {
+		return nil, http.ErrNoLocation // never downgrade to clear text
+	}
+	return next, nil
+}
+
+// keepSession stores the upload session id. A full table first drops its idle
+// sessions; it returns errTooManyUploads when none is idle.
+func (p *Proxy) keepSession(id string, s session) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if _, ok := p.sessions[id]; !ok && len(p.sessions) >= maxSessions {
 		// Only an idle upload makes room: a live one is never dropped.
-		for k, s := range p.sessions {
-			if time.Since(s.used) > sessionIdle {
+		for k, old := range p.sessions {
+			if time.Since(old.used) > sessionIdle {
 				delete(p.sessions, k)
 			}
 		}
 		if len(p.sessions) >= maxSessions {
-			return "", errTooManyUploads
+			return errTooManyUploads
 		}
 	}
-	p.sessions[id] = session{host, rt.repo, next, time.Now()}
-	return prefix + "blobs/uploads/" + id, nil
+	p.sessions[id] = s
+	return nil
 }

@@ -63,8 +63,8 @@ const (
 )
 
 // evictOne makes room for one entry in m.
-func evictOne[K comparable, V any](m map[K]V, max int) {
-	if len(m) < max {
+func evictOne[K comparable, V any](m map[K]V, limit int) {
+	if len(m) < limit {
 		return
 	}
 	for k := range m { // random order
@@ -102,7 +102,7 @@ func (u *upstream) transport(ctx context.Context, scopes []string) (http.RoundTr
 		return a.rt, pass, nil
 	}
 	u.mu.Unlock()
-	var auth authn.Authenticator = authn.Anonymous
+	auth := authn.Anonymous
 	if pass != "" {
 		auth = &authn.Basic{Username: u.user, Password: pass.Reveal()}
 	}
@@ -144,7 +144,7 @@ func (u *upstream) do(ctx context.Context, scopes []string, build func() (*http.
 			return res, err
 		}
 		if res != nil {
-			res.Body.Close()
+			_ = res.Body.Close() // the 401 is dropped: the request goes again
 		}
 		if sent && !again() {
 			return nil, errors.New("the credential was renewed; send the request again")
@@ -193,7 +193,7 @@ func (u *upstream) renew(old Secret) bool {
 // after name resolution, so a name that resolves to such an address is refused
 // too.
 func publicOnly() http.RoundTripper {
-	d := &net.Dialer{Timeout: 15 * time.Second, Control: func(network, address string, _ syscall.RawConn) error {
+	d := &net.Dialer{Timeout: 15 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
 		ap, err := netip.ParseAddrPort(address)
 		if err != nil {
 			return err
@@ -277,7 +277,7 @@ func (s split) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	if r.URL.Scheme != "https" {
 		if r.Body != nil {
-			r.Body.Close()
+			_ = r.Body.Close() // a RoundTripper must close the body, even on error
 		}
 		return nil, fmt.Errorf("%w: %s is not https", errPrivate, r.URL.Host)
 	}

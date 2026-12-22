@@ -44,7 +44,7 @@ func setup(t *testing.T) *env {
 	e := &env{priv: fakeup.NewBearer("ci", "pw-lbunit"), anon: fakeup.New("", "")}
 	t.Cleanup(e.priv.Close)
 	t.Cleanup(e.anon.Close)
-	p, err := start(Config{
+	p, err := start(t.Context(), Config{
 		Registries: []Registry{{Host: "registry.example.com", URL: e.priv.URL(), Username: "ci", Password: "pw-lbunit", Push: []string{"team/*", "x/sticky"}}},
 		Logger:     quiet,
 	}, func(p *Proxy) { p.anonRT = rewrite{e.anon.Host()} })
@@ -200,7 +200,7 @@ func TestRefusals(t *testing.T) {
 func TestPrivateAddressRefused(t *testing.T) {
 	up := fakeup.New("", "")
 	defer up.Close()
-	p, err := Start(Config{Logger: quiet})
+	p, err := Start(t.Context(), Config{Logger: quiet})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,7 +247,7 @@ func rawConnect(t *testing.T, p *Proxy, target string) string {
 // With Pull set, the proxy serves the declared registries only: a CONNECT to
 // any other host is refused before a tunnel exists.
 func TestPullListRefusesOtherHosts(t *testing.T) {
-	p, err := Start(Config{Logger: quiet, Pull: []string{"docker.io"},
+	p, err := Start(t.Context(), Config{Logger: quiet, Pull: []string{"docker.io"},
 		Registries: []Registry{{Host: "registry.example.com", URL: "https://registry.example.com"}}})
 	if err != nil {
 		t.Fatal(err)
@@ -267,7 +267,7 @@ func TestPullListRefusesOtherHosts(t *testing.T) {
 // Without Pull (the default), the proxy stays open to every public registry:
 // a CONNECT to any host on 443 gets a tunnel.
 func TestNoPullListIsOpen(t *testing.T) {
-	p, err := Start(Config{Logger: quiet})
+	p, err := Start(t.Context(), Config{Logger: quiet})
 	if err != nil {
 		t.Fatal(err)
 	}

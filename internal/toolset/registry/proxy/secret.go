@@ -10,8 +10,13 @@ import (
 // Secret is a string that never prints: %v, %+v, %#v and JSON show a placeholder.
 type Secret string
 
-func (Secret) String() string               { return "[REDACTED]" }
-func (Secret) GoString() string             { return "[REDACTED]" }
+// String returns the placeholder, for %v and %s.
+func (Secret) String() string { return "[REDACTED]" }
+
+// GoString returns the placeholder, for %#v.
+func (Secret) GoString() string { return "[REDACTED]" }
+
+// MarshalText returns the placeholder, for JSON and every text encoding.
 func (Secret) MarshalText() ([]byte, error) { return []byte("[REDACTED]"), nil }
 
 // Reveal returns the secret. Call it only where the secret must be written.

@@ -7,6 +7,7 @@ package proxy
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -88,14 +89,15 @@ type Proxy struct {
 	sessions                   map[string]session   // upload id -> session, at most maxSessions
 }
 
-// Start listens and serves.
-func Start(c Config) (*Proxy, error) { return start(c) }
+// Start listens and serves. ctx bounds the start only: the proxy serves until
+// Close.
+func Start(ctx context.Context, c Config) (*Proxy, error) { return start(ctx, c) }
 
 // option changes a proxy before it serves. Tests only: they reach what
 // production never changes.
 type option func(*Proxy)
 
-func start(c Config, opts ...option) (*Proxy, error) {
+func start(ctx context.Context, c Config, opts ...option) (*Proxy, error) {
 	if c.Logger == nil {
 		c.Logger = slog.Default()
 	}
@@ -135,7 +137,7 @@ func start(c Config, opts ...option) (*Proxy, error) {
 		return nil, err
 	}
 	if p.ln = c.Listener; p.ln == nil {
-		if p.ln, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+		if p.ln, err = new(net.ListenConfig).Listen(ctx, "tcp", "127.0.0.1:0"); err != nil {
 			return nil, err
 		}
 	}
@@ -206,7 +208,7 @@ func (p *Proxy) serveAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		status := http.StatusForbidden
-		if err == errPath {
+		if errors.Is(err, errPath) {
 			status = http.StatusNotFound
 		}
 		p.fail(w, r, host, status, "DENIED", err.Error())

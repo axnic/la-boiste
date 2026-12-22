@@ -46,23 +46,36 @@ func parse(method, escapedPath string) (route, error) {
 	if method == http.MethodDelete {
 		return r, errDelete
 	}
-	validRef := digestRe.MatchString(r.ref) || (r.kind == "manifests" && tagRe.MatchString(r.ref))
-	read := method == http.MethodGet || method == http.MethodHead
-	switch {
-	case read && (r.kind == "manifests" || r.kind == "blobs") && validRef:
-	case read && (r.kind == "tags/list" && r.ref == "" || r.kind == "referrers" && digestRe.MatchString(r.ref)):
-	case method == http.MethodGet && r.kind == "blobs/uploads" && r.ref != "":
-		r.write = true // status of an upload: part of a push
-	case method == http.MethodPost && r.kind == "blobs/uploads" && r.ref == "":
-		r.write = true
-	case (method == http.MethodPatch || method == http.MethodPut) && r.kind == "blobs/uploads" && r.ref != "":
-		r.write = true
-	case method == http.MethodPut && r.kind == "manifests" && validRef:
-		r.write = true
-	default:
+	permitted, write := methodPermitted(method, r)
+	if !permitted {
 		return r, errMethod
 	}
+	r.write = write
 	return r, nil
+}
+
+// methodPermitted says if method may act on r, and if the request is part of
+// a push.
+func methodPermitted(method string, r route) (permitted, write bool) {
+	read := method == http.MethodGet || method == http.MethodHead
+	switch r.kind {
+	case "manifests":
+		validRef := digestRe.MatchString(r.ref) || tagRe.MatchString(r.ref)
+		return validRef && (read || method == http.MethodPut), method == http.MethodPut
+	case "blobs", "referrers":
+		return read && digestRe.MatchString(r.ref), false
+	case "tags/list":
+		return read && r.ref == "", false
+	case "blobs/uploads":
+		// GET with a session reads the status of an upload: part of a push.
+		switch method {
+		case http.MethodPost:
+			return r.ref == "", true
+		case http.MethodGet, http.MethodPatch, http.MethodPut:
+			return r.ref != "", true
+		}
+	}
+	return false, false
 }
 
 // allow says if r may go out. configured: the registry has a credential set;
