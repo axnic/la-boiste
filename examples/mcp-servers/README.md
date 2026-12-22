@@ -15,7 +15,7 @@ Three MCP servers: GitHub, Grafana and a memory server.
 
 ## What an MCP client gets
 
-The agent connects to one URL: the aggregator of the Daemon. [Experiment 11](../../experimentations/11-mcp-aggregator/RESULT.md) and [experiment 12](../../experimentations/12-mcp-aggregator-full/RESULT.md) tested these rules with a prototype of the aggregator and test clients:
+The agent connects to one URL: the aggregator of the Daemon. Tests with a prototype of the aggregator and test clients showed these rules:
 
 - Each tool gets the name `<server>_<tool>`, for example `memory_read_graph`. Each prompt gets the name `<server>_<prompt>`.
 - Each resource gets the URI `boiste://<server>/` followed by its original URI, for example `boiste://memory/<original URI>`. A read through this URI returns the original resource.
@@ -30,7 +30,7 @@ An allowed domain over HTTPS needs TLS interception in msb 0.8.5. Without it, ms
 
 ## State of a server for each session
 
-`perClient` isolates the processes of a server, not its storage. All processes of a server run in the same MicroVM. They get the same `env`, the same `command` and the same mounts. So two processes that write the same file share one state. Experiment 12 showed this with `server-memory` and its default file ([results](../../experimentations/12-mcp-aggregator-full/RESULT.md)).
+`perClient` isolates the processes of a server, not its storage. All processes of a server run in the same MicroVM. They get the same `env`, the same `command` and the same mounts. So two processes that write the same file share one state. A test with `server-memory` and its default file showed this.
 
 La boiste does not isolate the storage of a server. You configure the server. Select one of these choices:
 

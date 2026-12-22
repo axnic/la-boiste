@@ -34,11 +34,11 @@ echo "$SENTRY_DSN"          # the real value
 
 ## What the agent sees
 
-[Experiment 10](../../experimentations/10-sandbox-secrets/RESULT.md) tested `secrets` with a simulated agent in the sandbox:
+A test with a simulated agent in the sandbox showed this:
 
 - The variable holds a placeholder. Root found no real value in the environment, the command lines or the files of the MicroVM. An SSH session holds the same placeholder.
 - A request to a host in `sendTo` gets the real value in an HTTP header: `Authorization: Bearer`, a custom header such as `x-api-key`, or `Authorization: Basic`. In a Basic header, msb replaces the placeholder inside the base64 text. Git over HTTPS builds this header.
-- A request with the placeholder to another host fails. In experiment 10, msb answered HTTP 403 `secret_policy_denied`. With la boiste, the sandbox gets a connection reset and no 403, and the other host gets no request.
+- A request with the placeholder to another host fails. msb refuses the request with HTTP 403 `secret_policy_denied` when it runs alone. With la boiste, the sandbox gets a connection reset and no 403, and the other host gets no request.
 
 ## Limits of `secrets`
 
