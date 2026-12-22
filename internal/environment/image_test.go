@@ -37,6 +37,7 @@ func fakeImages(t *testing.T, states map[string]ImageState) {
 	t.Helper()
 
 	saved := images
+
 	t.Cleanup(func() { images = saved })
 
 	images.state = func(_ state.Dir, name string, img config.Image, _ image.Options) (string, error) {
@@ -174,6 +175,7 @@ func TestBuildNothingToDo(t *testing.T) {
 	}
 
 	want := []string{"Image sandbox Up to date 0123456789ab", "Image mcp-git Up to date 0123456789ab", "Image mcp-ref Existing nothing to build: alpine:3"}
+
 	var got []string
 	for _, s := range rep.steps {
 		got = append(got, strings.Join([]string{s.Kind, s.Name, s.Action, s.Detail}, " "))

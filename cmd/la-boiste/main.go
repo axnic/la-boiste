@@ -28,7 +28,6 @@ import (
 	"github.com/spf13/pflag"
 
 	"la-boiste/cmd/la-boiste/approval"
-
 	"la-boiste/internal/render"
 )
 

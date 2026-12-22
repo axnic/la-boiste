@@ -52,6 +52,7 @@ func fakeSandbox(t *testing.T, status string) {
 	t.Helper()
 
 	saved := sandboxStatus
+
 	t.Cleanup(func() { sandboxStatus = saved })
 
 	sandboxStatus = func(context.Context, string) string { return status }

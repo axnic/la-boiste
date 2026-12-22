@@ -41,18 +41,18 @@ func similar(word string, candidates []string) []string {
 		score     float64
 	}
 
-	var close []scored
+	var closest []scored
 
 	for _, c := range candidates {
 		if score := jaro(word, c); score > 0.7 && c != word {
-			close = append(close, scored{c, score})
+			closest = append(closest, scored{c, score})
 		}
 	}
 
-	slices.SortStableFunc(close, func(a, b scored) int { return cmp.Compare(b.score, a.score) })
+	slices.SortStableFunc(closest, func(a, b scored) int { return cmp.Compare(b.score, a.score) })
 
-	out := make([]string, 0, min(len(close), 3))
-	for _, s := range close[:min(len(close), 3)] {
+	out := make([]string, 0, min(len(closest), 3))
+	for _, s := range closest[:min(len(closest), 3)] {
 		out = append(out, s.candidate)
 	}
 

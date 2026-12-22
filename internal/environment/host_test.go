@@ -106,6 +106,7 @@ func TestHostImages(t *testing.T) {
 	mkState(t, "demo", "")
 
 	saved := images
+
 	t.Cleanup(func() { images = saved })
 
 	images.list = func() ([]image.Info, error) {

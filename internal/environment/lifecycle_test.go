@@ -79,6 +79,7 @@ func startDaemon(t *testing.T, dir state.Dir) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
+
 	t.Cleanup(func() { _ = cmd.Process.Kill() }) // the helper may be gone already
 
 	if line, _ := bufio.NewReader(out).ReadString('\n'); line != "ready\n" {
