@@ -36,7 +36,7 @@ A later `la-boiste start` with the same configuration creates a new sandbox and 
    ```
 
 2. Read the list. A volume can hold data that you cannot get back.
-3. Remove one volume, or every volume that no environment declares (`undeclared` and `orphan`). The commands ask first. `-y` does not ask.
+3. Remove one volume, or every volume that no environment declares (`undeclared` and `orphan`). The commands ask first. `-y` (`--yes`) does not ask.
 
    ```text
    la-boiste volume rm quickstart_work

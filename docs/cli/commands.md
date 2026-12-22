@@ -475,7 +475,7 @@ demo        Never started  -
 
 | Option | Meaning |
 |---|---|
-| `-q` | Prints only the names. |
+| `-q`, `--quiet` | Prints only the names. |
 | `--format human\|json` | `json` gives the same data as JSON: `name`, `file`, `running`, `ready`, `sandbox`, `status` (`running`, `starting`, `stopped` or `never-started`) and `changes` (a number, `-1` when the file is gone). |
 
 ### ssh
@@ -546,9 +546,9 @@ Works on the Host, not on one environment: it needs no Boistefile and no name. A
 
 | Subcommand | Purpose |
 |---|---|
-| `volume ls [-q] [--format human\|json]` (alias `list`) | Lists every la-boiste volume of msb. `-q` prints the names only. |
-| `volume rm <NAME>... [-y]` (alias `remove`) | Removes volumes and the data in them. |
-| `volume prune [-y]` | Removes every volume that is not `in use`. |
+| `volume ls [-q] [--format human\|json]` (alias `list`) | Lists every la-boiste volume of msb. `-q` (`--quiet`) prints the names only. |
+| `volume rm <NAME>... [-y]` (alias `remove`) | Removes volumes and the data in them. `-y` (`--yes`) does not ask. |
+| `volume prune [-y]` | Removes every volume that is not `in use`. `-y` (`--yes`) does not ask. |
 
 `volume ls` prints the columns VOLUME, ENVIRONMENT, KIND and STATUS. The JSON items have the fields `name`, `environment`, `volume`, `kind` and `status`. STATUS is:
 
@@ -576,7 +576,7 @@ Works on the Host, like `volume`. It manages the images that la-boiste built in 
 
 | Subcommand | Purpose |
 |---|---|
-| `image ls [-q] [--format human\|json]` (alias `list`) | Lists the built images. `-q` prints the references only. |
+| `image ls [-q] [--format human\|json]` (alias `list`) | Lists the built images. `-q` (`--quiet`) prints the references only. |
 | `image rm <IMAGE\|NAME>...` (alias `remove`) | Removes images by reference, or all the images of an environment by its name. |
 | `image prune` | Removes every image that is not `current`. |
 
