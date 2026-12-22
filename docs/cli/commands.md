@@ -27,7 +27,7 @@ la-boiste [-c <file>] [--color <when>] <command> [arguments]
 | `--color auto\|always\|never` | Colours of the output. `auto` (default) colours a terminal. There is no colour when the output is not a terminal or when `NO_COLOR` is set. `always` and `never` decide otherwise. |
 | `-h`, `--help` | Prints the help. |
 
-Without `--config`, the CLI looks in the current folder for `Boistefile`, then for `Boistefile.cue`. The first file that exists wins. The CLI does not look in the parent folders. If it finds neither file, it fails with this message: `no Boistefile or Boistefile.cue in this folder: go to the folder of the environment, or use --config <file>`. With the option, the CLI does not search. It reads a file with no `.cue` extension as CUE.
+Without `--config`, the CLI looks in the current folder for `Boistefile`, then for `Boistefile.cue`. The first file that exists wins. The CLI does not look in the parent folders. If it finds neither file, it fails with `error: no Boistefile or Boistefile.cue in this folder` and a tip: go to the folder of the environment, use `--config <FILE>`, or run `la-boiste list`. With the option, the CLI does not search. It reads a file with no `.cue` extension as CUE.
 
 The lock file is `Boistefile.lock`, next to the configuration file, whatever the name of this file.
 
@@ -117,7 +117,7 @@ Colours: the error in bold red, the wrong word in bold red, the tip in bold gree
 | `build [<name>] [--all] [--allow-<id>...]` | Builds the missing and stale images, with no start. |
 | `rebuild [<name>] [--allow-<id>...]` | Creates a new sandbox from rebuilt images. |
 | `remove [<name>]` (alias `rm`) | Removes the environment. |
-| `logs [<name>] [-f]` | Shows the logs of the environment. |
+| `logs [<name>] [<tail options>]` | Shows the log of the Daemon. |
 | `volume ls\|rm\|prune` (alias `vol`) | Lists and removes the volumes of the Host. |
 | `image ls\|rm\|prune` | Lists and removes the images that la-boiste built. |
 | `lock [--update]` | Resolves the `"auto"` values of the lock file. |
@@ -126,7 +126,7 @@ There is no `init` command. Start from an [example](../../examples/README.md), o
 
 ### check
 
-Checks the configuration as a checklist. `check` starts nothing, runs no command and uses no network. It needs `msb`, `ssh` and `git` on the Host. It never prints a secret value.
+Checks the configuration as a checklist. `check` starts nothing, runs no command and uses no network. It needs `msb` on the Host (an error when it is missing). A missing `ssh` or `git` is a warning. It never prints a secret value.
 
 One line for each check, with a symbol: `✓` passed, `✗` failed, `!` warning, `–` skipped. The checks are Configuration, Volumes, Network, Secrets, Commands, Image, MCP servers, Host keys and Host. `check` reports all the errors at once, not only the first. For a failing check, it shows the faulty object in the style of `plan` (`sandbox {`, `allow_outbound = [`), with the invalid line in red, a `✗` in the margin and the reason after `#`. For a parse error, it shows the lines around the error, with the line number. It ends with a recap.
 
@@ -287,7 +287,7 @@ quickstart is running (1m17s).
   ssh config: ~/.local/state/la-boiste/quickstart/ssh_config
 ```
 
-(The example is illustrative, shaped by the format above.) A start that changes things also prints `Sandbox` and `Daemon` `Stopped`, `Sandbox` `Removed` with the reason, and `Image` `Removed` for an image that a rebuild replaced. At the end, `start` removes from msb the old images that the rebuild replaced.
+(The example is illustrative, shaped by the format above.) The `Sandbox` line says `Started` when the sandbox existed already. A start that changes things also prints `Sandbox` and `Daemon` `Stopped`, `Sandbox` `Removed` with the reason, and `Image` `Removed` for an image that a rebuild replaced. At the end, `start` removes from msb the old images that the rebuild replaced.
 
 `start` is idempotent. If the environment runs and the configuration did not change, `start` prints `– Sandbox <name> Running already, up N minutes` and does nothing more. It does not start a second Daemon and does not create a second sandbox. The Daemon holds a lock for as long as it lives. `start` reads the lock to know if the Daemon is alive.
 
@@ -535,7 +535,7 @@ msb keeps its own state on the Host (the pulled images, volumes, the builder dis
 
 ### logs
 
-Shows the logs of the environment. `-f` follows them. With a name, it uses the frozen copy of the last `start`. The logs of the Daemon are the first source. The other sources are not defined yet.
+Shows the log of the Daemon (the file `daemon.log` of the [state directory](../glossary.md#state-directory)). `logs` runs `tail` on this file, so the options after the name go to `tail`: `la-boiste logs quickstart -f` follows the log. With a name, it uses the frozen copy of the last `start`. The other log sources are not defined yet.
 
 There is no option to list the denied network requests. msb keeps no Host record of them. See [How to allow a domain](../sandbox/how-to-allow-a-domain.md).
 

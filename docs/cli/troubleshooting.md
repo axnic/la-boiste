@@ -33,12 +33,12 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 
 ## `start` fails: the Daemon is not ready
 
-- Cause: the Daemon did not make the sandbox ready before the time limit. The sandbox can be slow to boot, or a step of the set-up failed.
-- Action: run `la-boiste logs`. Look for the line "vm not ready". It gives the reason of the last failed step. The Daemon retries the set-up every second while the MicroVM runs. If the log shows the same error again and again, fix that error. If the reason is the container engine, check that the registry credentials are available. The Daemon waits up to 90 seconds for the engine. Then run `la-boiste start` again.
+- Cause: the Daemon did not make the sandbox ready in 180 seconds. The error is `daemon not ready after 180s (see <path of daemon.log>)`. The sandbox can be slow to boot, or a step of the set-up failed.
+- Action: run `la-boiste logs`. Look for the line `sandbox not ready`. It gives the reason of the last failed step. The Daemon retries the set-up every second while the MicroVM runs. If the log shows the same error again and again, fix that error. If the reason is the container engine, check that the registry credentials are available. The Daemon waits up to 90 seconds for the engine. Then run `la-boiste start` again.
 
-`la-boiste logs` shows the log of the Daemon (`daemon.log` in the state directory). `-f` follows it.
+`la-boiste logs` shows the log of the Daemon (`daemon.log` in the state directory). `la-boiste logs -f` follows it: the options go to `tail`.
 
-## `start` says that another process holds the lock
+## The log says `another daemon runs for this environment`
 
 - Cause: another process holds the lock file of the state directory. It can be a second user who runs the same environment, or a process that is not the Daemon.
 - Action: find the process that holds the lock file of the state directory (for example with `lsof` on the file). If it is the Daemon of this environment, nothing is wrong: `start` is idempotent and does not start a second Daemon. If it is another process, stop it, then run `la-boiste start` again.

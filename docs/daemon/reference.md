@@ -51,6 +51,7 @@ The directory holds these files.
 | `approved.json` | The exact command strings that the user approved. Written by the CLI. |
 | `config_file` | The path of the configuration file of the last `start`. Used by `list`. |
 | `stop-error` | Why the last stop sequence failed. The Daemon writes it before it exits, and `stop` reads it. |
+| `stop-report` | The names of the processes that the stop sequence killed after the TERM grace. The Daemon writes it, and `stop` prints it on `stderr` and removes it. |
 | `known_hosts` | The SSH host keys of the sandbox. The Daemon removes this file when it provisions a new sandbox. A new sandbox has a new SSH host key. The SSH client uses `accept-new`, so it accepts the new key at the first connection. This page owns this rule. |
 
 The CLI and the Daemon never edit `~/.ssh`. See [CLI and the Host](../cli/host-integration.md) for all files that the product writes.
