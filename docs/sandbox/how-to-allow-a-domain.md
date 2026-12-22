@@ -61,7 +61,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    ]])
    ```
 
-   The helper `boiste.#OnPort` limits a list of hosts to one port:
+   The helper `boiste.#OnPort` limits a list of hosts to one port (see the [reference of the boiste library](../boiste-library.md#onport)):
 
    ```cue
    (boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org"]}).out

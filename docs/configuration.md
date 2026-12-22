@@ -40,7 +40,7 @@ The base of the managed image is Wolfi. The CLI installs `mise` in the image, an
 
 An earlier design had three levels: user, project and environment. The levels needed merge rules. With them, a file in a repository could widen the network or run a command on the Mac. So la boiste has one file for each environment, and no merge.
 
-CUE does the reuse. A file can join lists with `list.Concat`, and it can keep shared values in variables that start with `_` or `#`. A user who shares lists between files writes a CUE package. The helper package `la-boiste.dev/boiste` covers the frequent cases: `boiste.outbounds.Anthropic`, `boiste.outbounds.GitHub`, `boiste.outbounds.mise`, `boiste.#ClaudeCode` and `boiste.#OnPort`. The CLI always embeds this package, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. The module name is a placeholder.
+CUE does the reuse. A file can join lists with `list.Concat`, and it can keep shared values in variables that start with `_` or `#`. A user who shares lists between files writes a CUE package. The helper package `la-boiste.dev/boiste` covers the frequent cases: `boiste.outbounds.Anthropic`, `boiste.outbounds.GitHub`, `boiste.outbounds.mise`, `boiste.#ClaudeCode` and `boiste.#OnPort`. The CLI always embeds this package, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. The module name is a placeholder. See the [reference of the boiste library](boiste-library.md).
 
 The network has levels inside the file. A level adds rules. No level can remove a rule of another level.
 
