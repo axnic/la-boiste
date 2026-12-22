@@ -37,9 +37,10 @@ type builder struct {
 // arguments after the name.
 type envAction func(ctx context.Context, env *environment.Environment, u *render.Terminal, rest []string) error
 
-// onEnv is a command on one environment: the one named by its first argument,
-// or the one of --config, or the Boistefile of the folder.
-func (b builder) onEnv(use, group, short string, action envAction) *cobra.Command {
+// onEnv is a command on one environment: the one named by its first argument
+// (loaded as load says), or the one of --config, or the Boistefile of the
+// folder.
+func (b builder) onEnv(use, group, short string, load byName, action envAction) *cobra.Command {
 	return &cobra.Command{
 		Use: use, GroupID: group, Short: short, Args: maxArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -48,7 +49,7 @@ func (b builder) onEnv(use, group, short string, action envAction) *cobra.Comman
 				name, args = args[0], args[1:]
 			}
 
-			env, err := envFor(*b.file, name, c.Name())
+			env, err := envFor(*b.file, name, load)
 			if err != nil {
 				return environmentError(err, name)
 			}
@@ -60,28 +61,28 @@ func (b builder) onEnv(use, group, short string, action envAction) *cobra.Comman
 
 // environmentCommands change one environment: start, stop, rebuild, build, remove.
 func (b builder) environmentCommands() []*cobra.Command {
-	start := b.onEnv("start [NAME] [OPTIONS]", "env", "Start the environment (builds, validates, creates the sandbox)",
+	start := b.onEnv("start [NAME] [OPTIONS]", "env", "Start the environment (builds, validates, creates the sandbox)", fromFile,
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return b.startCmd(ctx, env, u)
 		})
-	stop := b.onEnv("stop [NAME]", "env", "Stop the environment",
+	stop := b.onEnv("stop [NAME]", "env", "Stop the environment", fromFrozen,
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return env.Stop(ctx, feedback{u})
 		})
-	rebuild := b.onEnv("rebuild [NAME] [OPTIONS]", "env", "Create a new sandbox from rebuilt images",
+	rebuild := b.onEnv("rebuild [NAME] [OPTIONS]", "env", "Create a new sandbox from rebuilt images", fromFile,
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return b.rebuildCmd(ctx, env, u)
 		})
 
 	var all bool
 
-	build := b.onEnv("build [NAME] [OPTIONS]", "env", "Build the missing and stale images, without starting",
+	build := b.onEnv("build [NAME] [OPTIONS]", "env", "Build the missing and stale images, without starting", fromFile,
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return b.buildCmd(ctx, env, u, all)
 		})
 	build.Flags().BoolVar(&all, "all", false, "Build every image, not only the missing and stale ones")
 
-	remove := b.onEnv("remove [NAME]", "env", "Remove the sandbox, its images and the state",
+	remove := b.onEnv("remove [NAME]", "env", "Remove the sandbox, its images and the state", fromFrozen,
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return removeCmd(ctx, env, u)
 		})
@@ -109,7 +110,7 @@ func (b builder) inspectCommands() []*cobra.Command {
 	list.Flags().BoolVarP(&quiet, "q", "q", false, "Print the names only")
 
 	statusFormat := &choice{name: "format", v: "human", allowed: []string{"human", "json"}}
-	status := b.onEnv("status [NAME] [OPTIONS]", "inspect", "Show the daemon, the sandbox and what is stale",
+	status := b.onEnv("status [NAME] [OPTIONS]", "inspect", "Show the daemon, the sandbox and what is stale", fromFile,
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return statusCmd(ctx, env, u, statusFormat.v)
 		})
@@ -119,7 +120,7 @@ func (b builder) inspectCommands() []*cobra.Command {
 		Use: "check", GroupID: "inspect", Short: "Check the configuration and the Host", Args: maxArgs(0),
 		RunE: func(c *cobra.Command, _ []string) error { return checkCmd(c.Context(), b.newUI(), *b.file) },
 	}
-	logs := passThrough(b.onEnv("logs [NAME] [OPTIONS]", "inspect", "Show the log of the daemon",
+	logs := passThrough(b.onEnv("logs [NAME] [OPTIONS]", "inspect", "Show the log of the daemon", fromFrozen,
 		func(_ context.Context, env *environment.Environment, _ *render.Terminal, rest []string) error {
 			return logsCmd(env, rest)
 		}))
@@ -135,7 +136,7 @@ func (b builder) planCommand() *cobra.Command {
 
 	var dark, light, all bool
 
-	plan := b.onEnv("plan [NAME] [OPTIONS]", "inspect", "Show what start would change",
+	plan := b.onEnv("plan [NAME] [OPTIONS]", "inspect", "Show what start would change", fromFile,
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return planCmd(ctx, env, u, format.v, dark, light, all)
 		})
@@ -151,7 +152,7 @@ func (b builder) planCommand() *cobra.Command {
 
 // useCommands work in a running environment: ssh, lock.
 func (b builder) useCommands() []*cobra.Command {
-	ssh := passThrough(b.onEnv("ssh [NAME] [-- CMD]", "use", "Open a shell, or run one command, in the sandbox",
+	ssh := passThrough(b.onEnv("ssh [NAME] [-- CMD]", "use", "Open a shell, or run one command, in the sandbox", fromFrozen,
 		func(_ context.Context, env *environment.Environment, _ *render.Terminal, rest []string) error {
 			return sshCmd(env, rest)
 		}))
@@ -159,7 +160,7 @@ func (b builder) useCommands() []*cobra.Command {
 
 	var update bool
 
-	lock := b.onEnv("lock [OPTIONS]", "use", `Resolve the "auto" host keys of Boistefile.lock`,
+	lock := b.onEnv("lock [OPTIONS]", "use", `Resolve the "auto" host keys of Boistefile.lock`, fromFile,
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return lockCmd(ctx, env, u, update)
 		})
@@ -181,7 +182,7 @@ func (b builder) hostCommands() []*cobra.Command {
 // internalCommands are hidden: connect is the SSH ProxyCommand, daemon the
 // process that start spawns.
 func (b builder) internalCommands() []*cobra.Command {
-	connect := b.onEnv("connect", "", "The SSH ProxyCommand of an environment",
+	connect := b.onEnv("connect", "", "The SSH ProxyCommand of an environment", fromFile,
 		func(_ context.Context, env *environment.Environment, _ *render.Terminal, _ []string) error {
 			return connectCmd(env)
 		})

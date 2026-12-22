@@ -13,17 +13,27 @@ import (
 // The commands on one environment. Each one validates with the user when it
 // must, calls internal/environment, and shows the result.
 
-// envFor loads the environment of a command: by its name, or from --config, or
-// from the Boistefile of the folder. stop, remove, logs and ssh read the frozen
-// copy of the last start: they work when the file moved or is gone.
-func envFor(file, name, cmd string) (*environment.Environment, error) {
+// byName says how a command loads an environment that it gets by its name.
+type byName int
+
+const (
+	// fromFile loads the configuration file recorded at the last start: the
+	// command works with the current configuration.
+	fromFile byName = iota
+	// fromFrozen loads the frozen copy of the last start: the command works
+	// when the file moved or is gone (stop, remove, logs, ssh).
+	fromFrozen
+)
+
+// envFor loads the environment of a command: by its name (as load says), or
+// from --config, or from the Boistefile of the folder.
+func envFor(file, name string, load byName) (*environment.Environment, error) {
 	if name != "" {
 		if file != "" {
 			return nil, badUsage("a name and --config together: give one")
 		}
 
-		switch cmd {
-		case "stop", "remove", "logs", "ssh":
+		if load == fromFrozen {
 			return environment.FrozenByName(name)
 		}
 
