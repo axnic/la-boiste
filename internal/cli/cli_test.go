@@ -38,7 +38,7 @@ func TestCommandTree(t *testing.T) {
 		{"rebuild", nil, name, nil},
 		{"build", nil, name, []fl{{"all", "", "false", nil}}},
 		{"remove", []string{"rm"}, name, nil},
-		{"list", []string{"ls"}, 0, []fl{format("human", "json"), {"q", "q", "false", nil}}},
+		{"list", []string{"ls"}, 0, []fl{format("human", "json"), {"quiet", "q", "false", nil}}},
 		{"status", nil, name, []fl{format("human", "json")}},
 		{"plan", nil, name, []fl{format("human", "mermaid", "svg"), {"dark", "", "false", nil}, {"light", "", "false", nil}, {"all", "", "false", nil}}},
 		{"check", nil, 0, nil},
@@ -46,11 +46,11 @@ func TestCommandTree(t *testing.T) {
 		{"ssh", nil, -1, nil},
 		{"lock", nil, 0, []fl{{"update", "", "false", nil}}},
 		{"volume", []string{"vol"}, -1, nil},
-		{"volume ls", []string{"list"}, 0, []fl{format("human", "json"), {"q", "q", "false", nil}}},
-		{"volume rm", []string{"remove"}, -1, []fl{{"y", "y", "false", nil}}},
-		{"volume prune", nil, -1, []fl{{"y", "y", "false", nil}}},
+		{"volume ls", []string{"list"}, 0, []fl{format("human", "json"), {"quiet", "q", "false", nil}}},
+		{"volume rm", []string{"remove"}, -1, []fl{{"yes", "y", "false", nil}}},
+		{"volume prune", nil, -1, []fl{{"yes", "y", "false", nil}}},
 		{"image", nil, -1, nil},
-		{"image ls", []string{"list"}, 0, []fl{format("human", "json"), {"q", "q", "false", nil}}},
+		{"image ls", []string{"list"}, 0, []fl{format("human", "json"), {"quiet", "q", "false", nil}}},
 		{"image rm", []string{"remove"}, -1, nil},
 		{"image prune", nil, -1, nil},
 		{"connect", nil, -1, nil},
@@ -211,6 +211,26 @@ func TestExitCodes(t *testing.T) {
 	}
 }
 
+// The help of a flag with a short form shows the long name too.
+func TestFlagHelp(t *testing.T) {
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"list", "--help"}, "-q, --quiet"},
+		{[]string{"volume", "ls", "--help"}, "-q, --quiet"},
+		{[]string{"image", "ls", "--help"}, "-q, --quiet"},
+		{[]string{"volume", "rm", "--help"}, "-y, --yes"},
+		{[]string{"volume", "prune", "--help"}, "-y, --yes"},
+	} {
+		t.Run(strings.Join(c.args, " "), func(t *testing.T) {
+			if code, out, _ := runIn(t, c.args...); code != 0 || !strings.Contains(out, c.want) {
+				t.Errorf("exit code %d, %q not in\n%s", code, c.want, out)
+			}
+		})
+	}
+}
+
 // --allow-<id> is taken by start, build and rebuild only; the other commands
 // refuse it as any unknown flag.
 func TestAllowFlags(t *testing.T) {
@@ -251,6 +271,8 @@ func TestCommandsOnConfig(t *testing.T) {
 		{[]string{"status", "--format", "json"}, 0, `"name": "mvp"`, ""},
 		{[]string{"lock"}, 0, "no knownHosts in the file", ""},
 		{[]string{"list", "--format", "json"}, 0, "[]", ""},
+		{[]string{"list", "-q"}, 0, "", ""},
+		{[]string{"list", "--quiet"}, 0, "", ""},
 		{[]string{"start"}, 3, "", "need the validation of the user"},
 		{[]string{"rebuild", "--allow-0123456789abcdef"}, 3, "", "need the validation of the user"},
 	} {

@@ -28,7 +28,7 @@ func newListCmd(a *app) *cobra.Command {
 		},
 	}
 	cmd.Flags().Var(&o.format, "format", "Output format: human or json")
-	cmd.Flags().BoolVarP(&o.quiet, "q", "q", false, "Print the names only")
+	cmd.Flags().BoolVarP(&o.quiet, "quiet", "q", false, "Print the names only")
 
 	return cmd
 }

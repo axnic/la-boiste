@@ -62,7 +62,7 @@ func newResourceCmd(a *app, k resourceKind) *cobra.Command {
 		},
 	}
 	ls.Flags().Var(&o.format, "format", "Output format: human or json")
-	ls.Flags().BoolVarP(&o.quiet, "q", "q", false, "Print the names only")
+	ls.Flags().BoolVarP(&o.quiet, "quiet", "q", false, "Print the names only")
 
 	rm := &cobra.Command{
 		Use:     strings.TrimPrefix(k.rmUse, "la-boiste "+k.name+" "),
@@ -84,7 +84,7 @@ func newResourceCmd(a *app, k resourceKind) *cobra.Command {
 	}
 	if k.asks {
 		for _, cmd := range []*cobra.Command{rm, prune} {
-			cmd.Flags().BoolVarP(&o.yes, "y", "y", false, "Remove without asking")
+			cmd.Flags().BoolVarP(&o.yes, "yes", "y", false, "Remove without asking")
 		}
 	}
 
