@@ -7,7 +7,7 @@ auteur: Alexandre
 
 # La boiste documentation
 
-La boiste runs AI coding agents, for example Claude Code, in an isolated sandbox on your machine. An ADE, for example Orca, drives the agents over SSH.
+La boiste runs AI coding agents, for example Claude Code, in an isolated sandbox on your machine. An ADE, for example Orca, drives the agents over SSH. The overview of the project, with the install steps, is in the [README](../README.md) ([en français](../README.fr.md)).
 
 Build the CLI with `mise run build`, which makes `bin/la-boiste`. It needs msb 0.8.5 and an SSH client in the `PATH`. These documents describe the product. See [CLI commands](cli/commands.md).
 
@@ -102,3 +102,8 @@ CLI:
 Daemon:
 
 - [About the Daemon](daemon/about.md): what the Daemon does and why.
+
+## Examples and experiments
+
+- [Examples](../examples/README.md): complete Boistefiles, from the [quickstart](../examples/quickstart/README.md) to the [full reference](../examples/full-reference/README.md).
+- [Experimentations](experimentations/): the experiments behind the [technical choices](technical-choices.md).
