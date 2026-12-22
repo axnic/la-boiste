@@ -115,53 +115,6 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 	return root
 }
 
-// resourceCmd is volume or image, with ls, rm and prune.
-func resourceCmd[T any](kind, short, rmUse string, r resource[T], newUI func() *render.Terminal, in *bufio.Reader) *cobra.Command {
-	parent := &cobra.Command{
-		Use: kind + " <COMMAND>", GroupID: "host", Short: short, Args: cobra.ArbitraryArgs,
-		SuggestionsMinimumDistance: 2, DisableFlagsInUseLine: true,
-		RunE: func(c *cobra.Command, args []string) error {
-			if len(args) == 0 {
-				return usageErr(c.UseLine(), "a subcommand is required: ls, rm or prune", "", "")
-			}
-
-			return unknownSub(c, args[0])
-		},
-	}
-	format := &choice{name: "format", v: "human", allowed: []string{"human", "json"}}
-
-	var quiet, yes bool
-
-	ls := &cobra.Command{
-		Use: "ls [OPTIONS]", Aliases: []string{"list"}, Short: "List the " + kind + "s", Args: maxArgs(0),
-		RunE: func(c *cobra.Command, _ []string) error { return r.ls(c.Context(), newUI(), format.v, quiet) },
-	}
-	ls.Flags().Var(format, "format", "Output format: human or json")
-	ls.Flags().BoolVarP(&quiet, "q", "q", false, "Print the names only")
-
-	rm := &cobra.Command{
-		Use: strings.TrimPrefix(rmUse, "la-boiste "+kind+" "), Aliases: []string{"remove"}, Short: "Remove " + kind + "s", Args: cobra.ArbitraryArgs,
-		RunE: func(c *cobra.Command, args []string) error { return r.rm(c.Context(), newUI(), in, "rm", args, yes) },
-	}
-
-	prune := &cobra.Command{
-		Use: "prune [OPTIONS]", Short: "Remove the " + kind + "s that no environment uses", Args: cobra.ArbitraryArgs,
-		RunE: func(c *cobra.Command, args []string) error { return r.rm(c.Context(), newUI(), in, "prune", args, yes) },
-	}
-	if r.confirm {
-		for _, c := range []*cobra.Command{rm, prune} {
-			c.Flags().BoolVarP(&yes, "y", "y", false, "Remove without asking")
-		}
-	}
-
-	for _, c := range []*cobra.Command{ls, rm, prune} {
-		c.DisableFlagsInUseLine = true
-		parent.AddCommand(c)
-	}
-
-	return parent
-}
-
 // maxArgs refuses more than n positional arguments.
 func maxArgs(n int) cobra.PositionalArgs {
 	return func(c *cobra.Command, args []string) error {

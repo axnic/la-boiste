@@ -133,9 +133,9 @@ func (u *Terminal) Warn(s string) { writeln(u.Err, s) }
 
 // --- table, sizes, JSON --------------------------------------------------------
 
-// Table prints rows of cells (text, colour code) aligned on the longest text
+// table prints rows of cells (text, colour code) aligned on the longest text
 // (the colours do not count).
-func (u *Terminal) Table(rows [][][2]string) {
+func (u *Terminal) table(rows [][][2]string) {
 	var w []int
 
 	for _, r := range rows {

@@ -172,9 +172,15 @@ func (b builder) useCommands() []*cobra.Command {
 
 // hostCommands work on what the environments leave on the Host: volume, image.
 func (b builder) hostCommands() []*cobra.Command {
-	volume := resourceCmd("volume", "List or remove the volumes (ls, rm, prune)", "la-boiste volume rm <NAME>... [OPTIONS]", volumeRes, b.newUI, b.in)
+	volume := b.hostCmd(hostKind{
+		name: "volume", short: "List or remove the volumes (ls, rm, prune)", rmUse: "la-boiste volume rm <NAME>... [OPTIONS]",
+		ls: volumeLs, remove: b.removeVolumes, asks: true,
+	})
 	volume.Aliases = []string{"vol"}
-	image := resourceCmd("image", "List or remove the images built by la-boiste (ls, rm, prune)", "la-boiste image rm <IMAGE|NAME>...", imageRes, b.newUI, b.in)
+	image := b.hostCmd(hostKind{
+		name: "image", short: "List or remove the images built by la-boiste (ls, rm, prune)", rmUse: "la-boiste image rm <IMAGE|NAME>...",
+		ls: imageLs, remove: removeImages,
+	})
 
 	return []*cobra.Command{volume, image}
 }

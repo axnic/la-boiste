@@ -206,5 +206,5 @@ func List(u *Terminal, summaries []environment.Summary) {
 		rows = append(rows, [][2]string{{s.Name, ""}, {status, ""}, changes, {Home(s.File), ""}})
 	}
 
-	u.Table(rows)
+	u.table(rows)
 }

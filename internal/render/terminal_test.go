@@ -62,7 +62,7 @@ func TestTable(t *testing.T) {
 		var b bytes.Buffer
 
 		u := &Terminal{Out: &b, Pen: Pen(on)}
-		u.Table([][][2]string{{{"NAME", "1"}, {"STATUS", "1"}}, {{"a-long-name", ""}, {"up", "32"}}})
+		u.table([][][2]string{{{"NAME", "1"}, {"STATUS", "1"}}, {{"a-long-name", ""}, {"up", "32"}}})
 
 		want := "NAME         STATUS\na-long-name  up\n"
 		if on {
