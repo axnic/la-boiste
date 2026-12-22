@@ -1,10 +1,3 @@
----
-titre: About the sandbox and its ecosystem
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # About the sandbox and its ecosystem
 
 This document answers one question: what makes a sandbox, and why is it built this way? It discusses the parts of the sandbox, the parts around it, its lifecycle and its accepted limits. The terms are in the [Glossary](../glossary.md). The facts (paths, users, sizes, measures) are in the [Sandbox reference](reference.md).
@@ -110,7 +103,7 @@ So the stop is a procedure, not a signal. The Daemon asks the agent processes an
 
 If a process survives or an engine does not stop cleanly, the Daemon stops the MicroVM anyway and `stop` reports the failure. The user then knows that the state is not clean. The next start can find a stale lock in a volume. The sequence is in the [Daemon reference](../daemon/reference.md#stop-sequence). The recorded effects of a kill are in the [Sandbox reference](reference.md#effects-of-a-kill). The recovery is in [How to recover after a crash](how-to-recover-after-a-crash.md).
 
-The same reason applies before a disk snapshot: stop the sandbox first. Snapshots are deferred. See [How to use snapshots](how-to-use-snapshots.md).
+La boiste has no snapshot command. See [CLI commands](../cli/commands.md#deferred).
 
 ## Accepted limits
 

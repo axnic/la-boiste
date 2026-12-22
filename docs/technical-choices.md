@@ -1,10 +1,3 @@
----
-titre: About the technical choices
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # About the technical choices
 
 This document explains why la boiste uses its main technologies, and which alternatives the author did not keep. The terms are in the [Glossary](glossary.md). The way the parts communicate is in [About the components and how they communicate](architecture.md).
@@ -94,7 +87,7 @@ The behavior is in [About the components and how they communicate](architecture.
 - **buildah** stays the alternative builder, for its smaller Host binary.
 - **smolvm** stays the alternative MicroVM manager. See [Platforms](platforms.md#host) for the Hosts of msb.
 - **The aggregator in a separate process.** It can move out of the Daemon, so that the code that parses untrusted output holds no credential. This is not decided.
-- **A pinned base image.** The Wolfi base image is not pinned by digest. A new base image changes the build.
+- **A pinned base image and pinned agent CLIs.** The Wolfi base image is not pinned by digest, and the agent CLIs are not pinned. A new base image or a new agent CLI changes the build. See [Sandbox reference](sandbox/reference.md#image).
 
 ## See also
 

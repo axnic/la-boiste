@@ -1,10 +1,3 @@
----
-titre: How to troubleshoot la boiste
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # How to troubleshoot la boiste
 
 This guide helps you find the cause of a problem and fix it. Find your symptom in the list. Each entry gives the cause and the action.
@@ -31,6 +24,40 @@ This guide helps you find the cause of a problem and fix it. Find your symptom i
 
 If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md).
 
+## The shell says `la-boiste: command not found`
+
+- Cause: the folder of the `la-boiste` binary is not in the `PATH` of the shell.
+- Action: run `ls -l <folder>/la-boiste` to check that the file is there and can run. Add its folder to the `PATH` in the configuration file of your shell, then open a new terminal. With mise, check that the shell activates mise (`mise doctor`). The install steps are in the [README](../../README.md#install).
+
+## `check` says that msb is not installed
+
+- Symptom: the last line of `check` is `✗ Host  msb is not installed (la-boiste needs it to run MicroVMs)`.
+- Cause: the shell cannot run `msb --version`. msb is missing, or its folder is not in the `PATH`.
+- Action: install msb as the [README](../../README.md#install) says, then run `msb --version` and `la-boiste check` again.
+
+`check` shows the version of msb on the `Host` line, for example `msb 0.8.5, ssh, git`. It does not compare this version. If the version is not the one of [Platforms](../platforms.md#required-software-on-the-host), la boiste is not tested with it.
+
+## The first `start` takes a long time
+
+- Cause: the first `start` builds the image. It also creates the builder MicroVM, which downloads BuildKit. The next starts use the built image.
+- Action: wait. `start` shows a spinner with the step and the time in a terminal. The measured build times are in [Sandbox reference](../sandbox/reference.md#measures). If the build stops, read the log: `start` prints its path.
+
+## A build fails with an error that does not name the disk
+
+- Cause: the disk of the Host is full. A full disk makes builds fail with errors that do not name the disk. The builder MicroVM has a sparse disk of 16 GiB that grows and does not shrink.
+- Action: free disk space on the Host. La boiste needs about 12 GB. `la-boiste image prune` and `la-boiste volume prune` remove the images and the volumes that no environment uses. Then run `start` again.
+
+## The sign-in of Claude Code fails
+
+- Cause 1: the URL does not open. The sandbox has no web browser, so Claude Code cannot open the URL itself.
+- Action 1: copy the whole URL from the terminal and open it in the web browser of the Host. A long URL can wrap on several lines: copy all of it.
+- Cause 2: the code is refused. The code can be incomplete or too old.
+- Action 2: copy the code again, with no space. If it is still refused, exit Claude Code, run `claude` again and use the new URL.
+- Cause 3: Claude Code shows a connection error. A domain that Claude Code needs is not in the allow list.
+- Action 3: see [How to allow a domain](../sandbox/how-to-allow-a-domain.md#diagnose-a-denied-request).
+
+The sign-in of Claude Code in a sandbox is not verified. See [How to sign in to Claude Code in a sandbox](../sandbox/how-to-sign-in-to-claude-code.md).
+
 ## `start` fails: the Daemon is not ready
 
 - Cause: the Daemon did not make the sandbox ready in 180 seconds. The error is `daemon not ready after 180s (see <path of daemon.log>)`. The sandbox can be slow to boot, or a step of the set-up failed.
@@ -51,7 +78,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 ## SSH cannot connect and the Daemon is dead
 
 - Cause: the Daemon stopped while the environment runs.
-- Action: connect again. The `ProxyCommand` restarts the Daemon while the configuration file equals the frozen copy of the last `start`. If the file changed, the connection fails and the message tells you to run `start`. Run `la-boiste start`. To restart the Daemon at once, see [How to check and restart the Daemon](../daemon/how-to-operate.md). If the connection still fails, run `la-boiste logs`.
+- Action: connect again. The `ProxyCommand` restarts the Daemon if the file did not change since the last `start` (see [Daemon reference](../daemon/reference.md#process)). If the message tells you to run `start`, run `la-boiste start`. To restart the Daemon at once, see [How to check and restart the Daemon](../daemon/how-to-operate.md). If the connection still fails, run `la-boiste logs`.
 
 ## `start` exits with code 3: validation needed
 
@@ -97,7 +124,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 ## The agent process stops with an out-of-memory error
 
 - Cause: the sandbox has too little memory. The default of la boiste is 2G. An ADE server or an agent CLI in a build can need more than 2G.
-- Action: raise `sandbox.resources.memory` in the configuration of the environment. Then run `la-boiste rebuild`. See [How to change an environment](how-to-change-an-environment.md).
+- Action: raise `sandbox.resources.memory` in the configuration of the environment, for example `sandbox: resources: memory: "3G"`. Then run `la-boiste start`: it creates a new sandbox with the new memory. See [How to change an environment](how-to-change-an-environment.md).
 
 ## An ADE server does not start after a rebuild
 
@@ -147,7 +174,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 ## `check` reports an error on `image.from` of a sandbox that uses `#use`
 
 - Symptom: the `Image` line of `check` shows `invalid value` on `from`, and the tip `#use installs the harness in the managed image`.
-- Cause: `#use` sets `image.from` to a `mise` image. The sandbox also sets `image.from` to a reference or a Dockerfile. The two values conflict.
+- Cause: `#use` sets `image.from` to a managed image. The sandbox also sets `image.from` to a reference or a Dockerfile. The two values conflict.
 - Action: add `#install: false` to `#use`. Then install the harness in your image yourself. See [Reference of the boiste library](../boiste-library.md#harnesses).
 
 ## A build exits with code 3

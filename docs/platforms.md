@@ -1,10 +1,3 @@
----
-titre: Platforms
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # Platforms
 
 This document lists the Host platforms, the versions and the resources of la boiste. It also lists the known limits. The verification status of each item is in [Verification status](verification.md). The terms are in the [Glossary](glossary.md).
@@ -31,21 +24,17 @@ La boiste is designed for a UNIX Host: macOS or Linux. Only one platform is test
 
 | Software | Version | Use |
 |---|---|---|
-| msb (microsandbox) | 0.8.5 | Makes the MicroVMs. The CLI uses its Go SDK. |
+| msb (microsandbox) | 0.8.5 | Makes the MicroVMs. The CLI uses its Go SDK 0.8.5. |
 | SSH client | An SSH client | Connects to the sandbox. |
 
-To install msb, follow the [msb install guide](https://github.com/superradcompany/microsandbox). On macOS, Homebrew can install it:
-
-```text
-brew install superradcompany/tap/microsandbox
-```
+This page owns the version of msb. La boiste is built and tested with msb 0.8.5 only. `la-boiste check` shows the version of `msb` on the Host, but it does not compare it with 0.8.5: another version passes the check. The behavior with another version is not known. The install steps are in the [README](../README.md#install).
 
 ## Sandbox
 
 | Item | Value |
 |---|---|
 | Architecture of the guest | arm64. A custom image must be for `arm64` too. |
-| Base image | Wolfi (`cgr.dev/chainguard/wolfi-base`), not pinned by digest |
+| Base image | Wolfi (`cgr.dev/chainguard/wolfi-base`), not pinned. See [Sandbox reference](sandbox/reference.md#image). |
 | Agent user | `agent` |
 | Final user of the image | `root` |
 | Tools manager in the image | mise |
@@ -79,7 +68,7 @@ The measures (memory, disk, image sizes and durations) are in [Sandbox reference
 
 This section is a requirement on the network of the Host. A firewall or a proxy between the Host and the Internet must let the builder MicroVM reach the build domains.
 
-With no `build.allowOutbound`, the build reaches the whole public Internet. With a list, the list is the whole list. La boiste adds no base list: the user writes each build domain. For a closed build of a `mise` image, the helper `boiste.mise` gives the domains in groups (see [Build hosts](boiste-library.md#build-hosts-mise)). These are the domains of a `mise` image with a harness from npm and the tools of `mise.tools`:
+With no `build.allowOutbound`, the build reaches the whole public Internet. With a list, the list is the whole list. La boiste adds no base list: the user writes each build domain. For a closed build of a managed image, the helper `boiste.mise` gives the domains in groups (see [Build hosts](boiste-library.md#build-hosts-mise)). These are the domains of a managed image with a harness from npm and the tools of `mise.tools`:
 
 ```text
 cgr.dev
@@ -101,15 +90,17 @@ This is the full list of the known limits. Other pages give only the limits of t
 
 | Item | Limit |
 |---|---|
-| Git over SSH | The egress filter works on HTTP and TLS. It can block SSH to a forge. |
-| Agent sign-in | The Claude domains come from the documentation of Claude Code. See [How to sign in to Claude Code in a sandbox](sandbox/how-to-sign-in-to-claude-code.md). |
+| Git over SSH | Not verified. The egress filter works on HTTP and TLS. It can block SSH to a forge. |
+| Agent sign-in | Not verified. The Claude domains come from the documentation of Claude Code. The sign-in token is in the volume of the agent: see [Secrets reference](sandbox/secrets.md#sign-in-of-an-agent-cli). |
+| Linux state directory | `XDG_RUNTIME_DIR` is often a `tmpfs` that the system clears at logout. See [Daemon reference](daemon/reference.md#state-directory). |
+| Versions of the agent CLIs and of the base image | Not pinned. See [Sandbox reference](sandbox/reference.md#image). |
 | Secret placeholders | A placeholder works in HTTP headers only. A use that is not HTTP, for example `git` over SSH or a signature, cannot work with a placeholder. |
 | TLS interception | On port 443 only. The behavior of a domain rule with another TLS port is not known. |
 | Rules that are not domain names | The behavior of wildcard, CIDR, private address, UDP and SSH rules is not known. |
 | A domain that resolves to a private address | The behavior is not known. `plan` cannot mark it. |
 | A `sendTo` host that is a local HTTPS endpoint | Not possible. msb needs port 443 and the CLI has no option for an upstream CA. |
-| Change of the egress allow list | A change needs a rebuild. |
-| Snapshots | La boiste has no snapshot command. The guide comes from the documentation of msb. |
+| Change of the egress allow list | msb applies the list only when it creates the sandbox. `la-boiste start` creates a new sandbox, with no image build (see [Change of the configuration](cli/commands.md#change-of-the-configuration)). Verified by unit tests only, not on a MicroVM. |
+| Snapshots | La boiste has no snapshot command. |
 | A client that pins a certificate | The TLS interception of msb can break it. |
 | Two sandboxes on one `disk` volume | Not supported. This can corrupt the volume. |
 

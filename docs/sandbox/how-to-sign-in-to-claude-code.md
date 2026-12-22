@@ -1,13 +1,6 @@
----
-titre: How to sign in to Claude Code in a sandbox
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # How to sign in to Claude Code in a sandbox
 
-> **Note:** The three Claude domains come from the documentation of Claude Code. If a step fails, the cause can be a missing domain.
+> **Note:** Not verified: a real sign-in of Claude Code in a sandbox. The three Claude domains come from the documentation of Claude Code. If a step fails, the cause can be a missing domain.
 
 This guide shows how to connect Claude Code in the sandbox to your Claude account, and how to check it with a first task.
 
@@ -19,27 +12,27 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
 
 ## Allow the Claude domains and keep the sign-in
 
-1. In `Boistefile`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste`:
+If your `Boistefile.cue` comes from the [quickstart example](../../examples/quickstart/Boistefile.cue), it already holds these lines. Go to [Sign in](#sign-in).
+
+1. In `Boistefile.cue`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste`:
 
    ```cue
    import (
-   	"list"
-   	"la-boiste.dev/boiste"
+       "list"
+       "la-boiste.dev/boiste"
    )
 
    volumes: claude: {kind: "dir"}
 
    sandbox: {
-   	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-   	(boiste.claude.#use & {#state: volumes.claude}).out
+       // Claude Code in the managed image. Its sign-in and history survive a rebuild.
+       (boiste.claude.#use & {#state: volumes.claude}).out
 
-   	allowOutbound: list.Concat([boiste.claude.outbounds, [
-   		"github.com",
-   	]])
+       allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
    }
    ```
 
-   `boiste.claude.outbounds` holds the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. `boiste.claude.#use` takes the volume in `#state`. Its `out` installs Claude Code in the managed image, mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. If the image of the sandbox is a Dockerfile image or a reference image, add `#install: false` to the parameters, and install Claude Code in that image. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses. The [quickstart example](../../examples/quickstart/Boistefile.cue) holds these lines.
+   `boiste.claude.outbounds` holds the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. `boiste.claude.#use` takes the volume in `#state`. Its `out` installs Claude Code in the managed image, mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. If the image of the sandbox is a Dockerfile image or a reference image, add `#install: false` to the parameters, and install Claude Code in that image. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses.
 
 2. Check the configuration:
 
@@ -56,10 +49,10 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
 4. Apply the change:
 
    ```text
-   la-boiste rebuild
+   la-boiste start
    ```
 
-   A rebuild keeps only the declared volumes. See [How to change an environment](../cli/how-to-change-an-environment.md) before you rebuild.
+   `start` builds the image again and creates a new sandbox. Only the declared volumes keep their files. See [How to change an environment](../cli/how-to-change-an-environment.md).
 
 ## Sign in
 
@@ -79,6 +72,8 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
 4. If the page shows a code, copy it and paste it in the sandbox terminal.
 
 Claude Code shows its prompt. Exit it with `/exit`. The sign-in is in the volume, so a rebuild keeps it.
+
+The sign-in token is in the files of the volume `claude`. The agent and each process in the sandbox can read it. See [Sign-in of an agent CLI](secrets.md#sign-in-of-an-agent-cli) for the risk and for an alternative with an API key.
 
 ## Check the result
 
@@ -110,7 +105,7 @@ Claude Code shows its prompt. Exit it with `/exit`. The sign-in is in the volume
 ## If the sign-in fails
 
 - If Claude Code shows a connection error, read [How to allow a domain](how-to-allow-a-domain.md#diagnose-a-denied-request). Claude Code can use more domains than these three.
-- For other problems, read [How to troubleshoot la boiste](../cli/troubleshooting.md).
+- If the URL does not open or the code is refused, read [How to troubleshoot la boiste](../cli/troubleshooting.md#the-sign-in-of-claude-code-fails).
 
 ## Related
 

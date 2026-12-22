@@ -1,10 +1,3 @@
----
-titre: How to remove a sandbox
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # How to remove a sandbox
 
 This guide shows how to remove the sandbox of an environment, and how to remove the volumes that you do not need.
@@ -76,7 +69,7 @@ Total reclaimed space: 307.8 MiB
 
 ## Clean the Host fully
 
-The CLI writes the state of an environment only in the state directory. `remove` deletes the images built for the environment, but does not touch the files next to the configuration, `Boistefile` and `Boistefile.lock`. msb keeps its own state under `~/.microsandbox`: the pulled images, volumes, snapshots and the builder disk. `remove` does not clean all of it. A full cleanup also needs msb, and the product does not define a purge command yet. See [CLI and the Host](../cli/host-integration.md#files-of-msb).
+The CLI writes the state of an environment only in the state directory. `remove` deletes the images built for the environment, but does not touch the files next to the configuration, `Boistefile.cue` and `Boistefile.lock`. msb keeps its own state under `~/.microsandbox`: the pulled images, volumes, snapshots and the builder disk. `remove` does not clean all of it. A full cleanup also needs msb, and the product does not define a purge command yet. See [CLI and the Host](../cli/host-integration.md#files-of-msb).
 
 ## Check the result
 

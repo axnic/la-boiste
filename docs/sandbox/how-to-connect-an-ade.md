@@ -1,10 +1,3 @@
----
-titre: How to connect an ADE to a sandbox
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # How to connect an ADE to a sandbox
 
 This guide shows how to connect an ADE, for example Orca, to the sandbox of an environment over SSH. La boiste gives the SSH target. The ADE does all the other work: worktrees, agent sessions and port forwarding.
@@ -13,14 +6,24 @@ This guide shows how to connect an ADE, for example Orca, to the sandbox of an e
 
 - The environment runs. See [How to start and stop a sandbox](how-to-start-and-stop-a-sandbox.md).
 - The ADE can connect to a remote machine over SSH, and it can use an SSH configuration file.
-- The sandbox has enough memory for the server of the ADE. The Orca server does not start with the default memory of msb. It starts with 3G and with 4G. With 4G, the sandbox uses about 604 MB with 2 agents and the Orca server. If the server stops with an out-of-memory error, set the memory to 3G. The values are in the [Sandbox reference](reference.md#resources).
+- The sandbox has enough memory for the server of the ADE. See [Give the sandbox enough memory](#give-the-sandbox-enough-memory).
+
+## Give the sandbox enough memory
+
+The Orca server uses about 520 MB of memory. It ran with 3G and with 4G. The default of la boiste, 2G, is not verified with Orca. Set 3G or more in `Boistefile.cue`:
+
+```cue
+sandbox: resources: memory: "3G"
+```
+
+Then run `la-boiste start`. It creates a new sandbox with the new memory. The volumes stay. The other values are in the [Sandbox reference](reference.md#resources).
 
 ## Find the SSH target
 
 The CLI writes an `ssh_config` file in the [state directory](../glossary.md#state-directory) of the environment. This file holds the host name of the sandbox, the user `agent` and the `ProxyCommand`. The `ProxyCommand` runs `la-boiste -c <file> connect` with the absolute path of the configuration file, so it works from any folder. `connect` opens the msb SSH stream into the sandbox. The CLI does not edit `~/.ssh`.
 
-1. Find the state directory. Its location is in the [Daemon reference](../daemon/reference.md#state-directory).
-2. Read the host name in the `ssh_config` file.
+1. Find the `ssh_config` file. `start` prints its path on its last line, for example `ssh config: ~/.local/state/la-boiste/quickstart/ssh_config`. On macOS, the path is `~/.local/state/la-boiste/<name>/ssh_config`. The rule is in the [Daemon reference](../daemon/reference.md#state-directory).
+2. Read the host name in the `ssh_config` file. It is the name of the environment.
 3. Test the target from a terminal of the Host:
 
    ```text
@@ -40,7 +43,7 @@ You do not give a key to the ADE. At `start`, the CLI makes one login key for th
 3. Connect. The ADE opens a session as `agent`.
 4. To reach a server in the sandbox, for example a web application, use the port forwarding of the ADE. La boiste has no port forwarding feature.
 
-If the Daemon is dead, `la-boiste connect` starts it again before it opens the stream. It does this only while the configuration file equals the frozen copy of the last `start`. If you edited the file since that `start`, the connection fails and the message tells you to run `start`. Run `la-boiste start` on the Host, then connect again.
+If the connection fails and the message tells you to run `start`, you edited the file since the last `start`. Run `la-boiste start` on the Host, then connect again. The rule is in [Daemon reference](../daemon/reference.md#process).
 
 ## Connect Orca
 

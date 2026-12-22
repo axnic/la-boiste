@@ -1,10 +1,3 @@
----
-titre: How to check and restart the Daemon
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # How to check and restart the Daemon
 
 Use this guide to check that the Daemon of an environment runs, and to restart it if it is dead. The CLI starts the Daemon. For what the Daemon does, see [About the Daemon](about.md). For its facts, see the [Daemon reference](reference.md). For other problems, see [How to troubleshoot la boiste](../cli/troubleshooting.md).
@@ -32,7 +25,7 @@ The commands are in [CLI commands](../cli/commands.md).
 
 ## Restart a dead Daemon
 
-You can do nothing and wait for the next SSH connection. The `ProxyCommand` of your ADE or SSH client restarts the Daemon, but only while the configuration file equals the frozen copy of the last `start`. If you edited the file since that `start`, the connection fails and the message tells you to run `start`.
+You can do nothing and wait for the next SSH connection. The `ProxyCommand` of your ADE or SSH client restarts the Daemon (see [Daemon reference](reference.md#process)). If you edited the file since the last `start`, the connection fails and the message tells you to run `start`.
 
 To restart it at once, run:
 

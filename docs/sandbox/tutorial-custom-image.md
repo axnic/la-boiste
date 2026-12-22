@@ -1,10 +1,3 @@
----
-titre: Building your own sandbox image
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # Building your own sandbox image
 
 In this tutorial, we will build a sandbox from our own Dockerfile and not from the managed image. The image will have the user `agent`, Claude Code, and `git` with `openssh-keygen` installed. To sign commits later, see [How to sign commits from the sandbox](how-to-sign-commits.md). Along the way, we will meet the parts of an image that la boiste expects. They are the agent user, the trust of the CAs, the harness, the order of the layers and the two networks. It takes about 30 minutes.
@@ -19,7 +12,7 @@ You do not need Docker on the Host. The CLI builds the image in a builder MicroV
 
 ## Step 1: make the build folder
 
-Go to the folder of the environment, where `Boistefile` is. Create an empty folder `image` in it. Create a file `Dockerfile` in `image`, with this first line:
+Go to the folder of the environment, where `Boistefile.cue` is. Create an empty folder `image` in it. Create a file `Dockerfile` in `image`, with this first line:
 
 ```dockerfile
 FROM cgr.dev/chainguard/wolfi-base:latest
@@ -78,7 +71,7 @@ Keep the last user of the image as `root`. Do not add a `USER` line at the end.
 
 ## Step 5: declare the image and its build network
 
-In `Boistefile`, replace the `image` of the sandbox with the Dockerfile of the folder `image`. Relative paths start at the folder of `Boistefile`:
+In `Boistefile.cue`, replace the `image` of the sandbox with the Dockerfile of the folder `image`. Relative paths start at the folder of `Boistefile.cue`:
 
 ```cue
 sandbox: image: {
@@ -109,7 +102,7 @@ The plan shows the Dockerfile as the image source, and the build domains.
 
 ## Step 6: allow one domain for the sandbox
 
-The sandbox network is not the build network. The sandbox denies every domain that you do not declare. In `Boistefile`, add the domain `example.com` to `sandbox.allowOutbound`:
+The sandbox network is not the build network. The sandbox denies every domain that you do not declare. In `Boistefile.cue`, add the domain `example.com` to `sandbox.allowOutbound`:
 
 ```cue
 sandbox: allowOutbound: ["example.com"]

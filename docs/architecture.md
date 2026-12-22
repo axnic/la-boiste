@@ -1,10 +1,3 @@
----
-titre: About the components and how they communicate
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # About the components and how they communicate
 
 This document explains how the parts of la boiste fit together and why. The terms are in the [Glossary](glossary.md).
@@ -56,7 +49,7 @@ flowchart LR
 
 The user writes one configuration file. `start` saves a frozen copy of the resolved configuration, with no secret value, in the state directory. The Daemon reads this copy only.
 
-The ADE connects with SSH. The `ProxyCommand` of the SSH client calls the CLI. The CLI opens the msb SSH stream to the sandbox. If the Daemon is dead, the CLI restarts it, but only while the file equals the frozen copy of the last `start`. If the file differs, the connection fails and the user runs `start`.
+The ADE connects with SSH. The `ProxyCommand` of the SSH client calls the CLI. The CLI opens the msb SSH stream to the sandbox. If the Daemon is dead, the CLI can restart it. The rule is in [Daemon reference](daemon/reference.md#process).
 
 Inside the sandbox, the guest relays connect the tools to the vsock channel. The container engine uses the channel for registry traffic. The SSH client uses it to ask for signatures. The agents use it to call the MCP aggregator on one URL.
 
@@ -78,7 +71,7 @@ msb applies the filter outside the sandbox. The agent cannot reach it. The agent
 
 The Daemon exists only while the environment runs. It starts with the environment and stops with it. It is not a `launchd` or `systemd` service.
 
-Thus no process of la boiste stays on the Host when the user stops the environment. The MicroVMs of the MCP Toolsets stop with the environment. msb keeps its state on the Host as files. An msb removal command of an MCP Toolset MicroVM can fail to return, although the MicroVM stopped. The Host needs no root access and no change to a system file. A sandbox without its Daemon has no use, because the services of the Host are not available to it. If the Daemon dies while the environment runs, the next SSH connection restarts it, while the file equals the frozen copy of the last `start`.
+Thus no process of la boiste stays on the Host when the user stops the environment. The MicroVMs of the MCP Toolsets stop with the environment. msb keeps its state on the Host as files. An msb removal command of an MCP Toolset MicroVM can fail to return, although the MicroVM stopped. The Host needs no root access and no change to a system file. A sandbox without its Daemon has no use, because the services of the Host are not available to it. If the Daemon dies while the environment runs, the next SSH connection can restart it (see [Daemon reference](daemon/reference.md#process)).
 
 ## Why MCP servers get their own MicroVM
 
@@ -116,15 +109,16 @@ The aggregator reads the output of servers that nobody trusts, in the Daemon, wh
 
 ## Why credentials and keys stay on the Host
 
-The sandbox runs code that can be wrong or hostile. A secret in the sandbox can leak. So the credentials of la boiste stay on the Host.
+The sandbox runs code that can be wrong or hostile. A secret in the sandbox can leak. So the credentials that la boiste manages stay on the Host: the values in `secrets`, the registry credentials and the SSH private keys.
 
 The user can still put a value in a MicroVM, on purpose:
 
 - A value in `env` enters the MicroVM. Each process in it can read the value, the agent included.
 - A Host file that a mount gives to a MicroVM is in that MicroVM.
 - A value in `secrets` enters the MicroVM as a placeholder only. msb holds the real value on the Host.
+- The sign-in of an agent CLI is in the files of its volume, in the sandbox. See [Secrets reference](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
-The registry proxy adds the registry credentials on the Host. The SSH agent filter lets the sandbox ask for a signature, but it never gives the private key. The filter accepts only the declared keys and only signing requests. If an attacker compromises the sandbox, the attacker can ask for signatures while the environment runs. The attacker cannot take the key away.
+The registry proxy adds the registry credentials on the Host. The SSH agent filter lets the sandbox ask for a signature, but it never gives the private key. The filter accepts only the declared keys. It signs any data with them, so a declared key can also authenticate an SSH connection. If an attacker compromises the sandbox, the attacker can ask for signatures while the environment runs. The attacker cannot take the key away.
 
 ## Limits
 

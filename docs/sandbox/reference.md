@@ -1,10 +1,3 @@
----
-titre: Sandbox reference
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # Sandbox reference
 
 This document describes the sandbox: its image, its users and rights, its paths, its storage, its resources and what an agent sees in it. The terms are in the [Glossary](../glossary.md). For the reasons behind this design, see [About the sandbox and its ecosystem](composition.md).
@@ -25,9 +18,11 @@ The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daem
 
 | Item | Value |
 |---|---|
-| Base | Wolfi (`cgr.dev/chainguard/wolfi-base`), glibc, `apk`. The tag is not pinned. |
+| Base | Wolfi (`cgr.dev/chainguard/wolfi-base:latest`), glibc, `apk`. Not pinned: each build uses the image of the tag `latest` at that time. |
 | Base packages | `git`, `bash`, `libstdc++` and the shell of the user |
-| `mise` | Release binary, version pinned by SHA-256 |
+| `mise` | Release binary, version pinned by SHA-256 in the CLI |
+| Agent CLI versions | Not pinned. A build installs the latest version from npm (`goose`: the latest GitHub release). The schema has no version field for a harness. To pin a version, use a Dockerfile image. |
+| Build cache | The builder MicroVM keeps a layer cache. A step whose text did not change can come from the cache. So a `rebuild` can keep an older version of an agent CLI. La boiste has no option to build with no cache. Not verified: when the cache gives a new version. |
 | Default shell of `agent` | `zsh`. The other values of `shell` are `bash` and `fish`. |
 | Final image user | `root` |
 | Harness self-update | Off. The image is immutable. |
@@ -218,7 +213,7 @@ As a result, these paths are also refused as volumes: `/`, `/etc`, `/home/agent/
 
 - Running processes do not survive a stop.
 - `la-boiste remove` keeps the named volumes. See [CLI commands](../cli/commands.md#remove).
-- Snapshots are deferred. See [How to use snapshots](how-to-use-snapshots.md).
+- La boiste has no snapshot command. See [CLI commands](../cli/commands.md#deferred).
 
 ## Effects of a kill
 

@@ -1,10 +1,3 @@
----
-titre: Daemon reference
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # Daemon reference
 
 This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
@@ -17,7 +10,7 @@ The times are approximate. They come from an Apple Silicon Host and msb 0.8.5.
 |---|---|
 | Count | One Daemon for each running environment. |
 | Start | `la-boiste start`. The CLI starts the Daemon as a detached process in its own session (`setsid`). It has no terminal. |
-| Restart | The `ProxyCommand` of the SSH client runs the internal command `la-boiste connect`. If the Daemon is dead, this command starts it again. It does this only while the hash of the file equals the hash of the frozen copy of the last `start`. Then it waits until the Daemon is ready. If the file differs, the connection fails and the message tells the user to run `start`. |
+| Restart | The `ProxyCommand` of the SSH client runs the internal command `la-boiste connect`. If the Daemon is dead, this command starts it again. It does this only while the hash of the file equals the hash of the frozen copy of the last `start`. Then it waits until the Daemon is ready. If the file differs, the connection fails and the message tells the user to run `start`. This page owns this rule. |
 | Input | The frozen copy of the resolved configuration, with no secret value. `start` saves it in the state directory. |
 | Commands | The Daemon runs only the approved commands, after its restart or to renew a credential. |
 | Stop | `la-boiste stop`. See [Stop sequence](#stop-sequence). |
@@ -34,8 +27,10 @@ The Daemon writes only in the state directory of the environment.
 
 | Location | Value |
 |---|---|
-| Default | `$XDG_RUNTIME_DIR/la-boiste/<name>/`, or `~/.local/state/la-boiste/<name>/` if the variable is not set. |
+| Default | `$XDG_RUNTIME_DIR/la-boiste/<name>/`, or `~/.local/state/la-boiste/<name>/` if the variable is not set. macOS does not set `XDG_RUNTIME_DIR` by default, so the path is then `~/.local/state/la-boiste/<name>/`. `start` prints the path of the `ssh_config` file in it. |
 | Mode | 0700 |
+
+On Linux, `XDG_RUNTIME_DIR` is often a `tmpfs` folder that the system removes at the last logout and at a reboot. Then the state directory is lost: the frozen copy, the approved commands, the login key and the `ssh_config`. Not verified: Linux is not tested. Run `la-boiste start` again after such a loss.
 
 The directory holds these files.
 
@@ -108,17 +103,16 @@ See [Value sources](../cli/host-integration.md#value-sources) for the sources.
 | HTTP server | It must listen on `0.0.0.0` in its MicroVM. A server on `127.0.0.1` is not reachable, and the aggregator shows no tool. |
 | Protocol | The aggregator speaks `2025-11-25` to the servers. The stateful HTTP handler of the Go SDK does not serve `2026-07-28`. |
 
-
 ### SSH agent filter
 
 | Request | Answer |
 |---|---|
 | List keys | Only the declared keys. |
-| Sign | Allowed with a declared key. Refused with any other key. |
+| Sign | Allowed with a declared key, for any data. Refused with any other key. The filter does not check what it signs, so a declared key can also authenticate an SSH connection. |
 | Add, remove, lock, unlock | Refused. |
 | Extension | Not supported. |
 
-The filter connects to the Host SSH agent for each request. So it works after the Host agent restarts. Signing uses SSH keys only. GPG and X.509 signing are not supported.
+The filter connects to the Host SSH agent for each request. So it works after the Host agent restarts. Signing uses SSH keys only. GPG and X.509 signing are not supported. The Daemon log has one line for each list request, and one line with the fingerprint of the key for each sign request.
 
 ### Limits of the channel
 

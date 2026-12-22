@@ -1,10 +1,3 @@
----
-titre: About the configuration
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # About the configuration
 
 This document explains what the user can configure in la boiste and why one file holds all of it. It also explains how the configuration changes with the versions of the CLI. It does not list the fields. The schema [`internal/config/schema.cue`](../internal/config/schema.cue) gives each field, type and default. The file [`examples/full-reference/Boistefile.cue`](../examples/full-reference/Boistefile.cue) shows each option.
@@ -60,7 +53,7 @@ A file can also open the local network with a private IP address or a CIDR block
 
 | File | Content | Who writes it |
 |---|---|---|
-| The configuration (`Boistefile`) | The configuration | The user. Start from an [example](../examples/README.md). |
+| The configuration (`Boistefile.cue`) | The configuration | The user. Start from an [example](../examples/README.md). |
 | `Boistefile.lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints | The CLI. The user commits this file, so that builds stay reproducible and a changed host key is noticed. For GitHub, GitLab.com, Bitbucket Cloud, SourceHut and Codeberg, the CLI reads the keys from a source of the forge over HTTPS. If that source fails, the CLI scans the server and gives a warning. For another domain, the first resolution is trust on first use (see [`lock`](cli/commands.md#lock)). `stop` and `remove` never delete it. Delete it, or run `la-boiste lock --update`, to resolve the keys again. |
 
 Relative paths in the file start at the folder of the file.
@@ -77,7 +70,7 @@ The configuration and the CLI have versions that change over time. These facts h
 
 For the steps after an update of the CLI, see [How to change an environment](cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
 
-To make an image repeatable, fix the versions of the agent CLIs and of the tools in the configuration.
+To make an image more repeatable, fix the versions of the tools in `mise.tools`. The managed image has no version field for an agent CLI: to pin one, use a Dockerfile image. See [Sandbox reference](sandbox/reference.md#image).
 
 ## See also
 

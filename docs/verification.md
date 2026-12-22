@@ -1,10 +1,3 @@
----
-titre: Verification status
-statut: draft
-date: 2026-12-22
-auteur: Alexandre
----
-
 # Verification status
 
 This document gives the verification status of the statements about tests that the other pages do not keep. Each row is one statement. The other pages give only the behavior and the limits.
@@ -31,7 +24,7 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 |---|---|---|---|
 | [Platforms](platforms.md) | A Linux arm64 Host works. | Not verified | Build from source and run `mise run test:e2e` on a Linux arm64 Host with KVM. |
 | [Platforms](platforms.md) | An x86_64 Host works (Linux or Intel Mac). | Not verified. Known gaps are in [Platforms](platforms.md#host). | Fix the known gaps, then run `mise run test:e2e` on an x86_64 Host. |
-| [Platforms](platforms.md) | A Windows Host works. | Not verified | Run `mise run test:e2e` on a Windows Host. |
+| [Platforms](platforms.md) | A Windows Host works. | Not supported: the CLI uses UNIX process calls. | |
 | [Platforms](platforms.md) | The eight agent CLIs install in the image and answer `--version`. | Verified: [experiment 06](experimentations/06-managed-image/RESULT.md) | |
 | [Platforms](platforms.md), [How to connect an ADE](sandbox/how-to-connect-an-ade.md) | The Orca server starts over `ssh -F <state directory>/ssh_config` and the `orca` CLI drives it. | Verified: [experiment 09](experimentations/09-end-to-end/RESULT.md) | |
 | [Platforms](platforms.md), [How to connect an ADE](sandbox/how-to-connect-an-ade.md) | The Orca desktop application adds the host in its interface. | Not verified | Add the host in the Orca application and open a workspace. |
@@ -43,7 +36,7 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 | [Platforms](platforms.md), [Sandbox reference](sandbox/reference.md), [Daemon reference](daemon/reference.md) | The measures come from one run on one Host, with no statistics. | Verified once: manual runs and [experiments](experimentations/) | Run the measures several times on several Hosts. |
 | [Platforms](platforms.md) | A full Host disk caused false build failures. | Verified: [experiment 06](experimentations/06-managed-image/RESULT.md) | |
 | [Platforms](platforms.md) | More than one Host. | Not verified | Run `mise run test:e2e` on a second Host. |
-| [Host integration](cli/host-integration.md), [CLI design](cli/design.md) | Only msb 0.8.5 is used. | Verified for 0.8.5 only | Run `mise run test:e2e` with each new msb release. |
+| [Platforms](platforms.md) | La boiste works with msb 0.8.5. `check` does not compare the version. | Verified for 0.8.5 only. Another version is not verified. | Run `mise run test:e2e` with each new msb release. |
 | [About the technical choices](technical-choices.md) | Each choice comes from one run on one Host. | Verified once: [experiments](experimentations/) | |
 | [About the technical choices](technical-choices.md) | smolvm on Linux. | Not verified | Run [experiment 01](experimentations/01-sandbox-vm/README.md) on a Linux Host. |
 
@@ -89,11 +82,11 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 | [About the security model](security-model.md) | The sandbox does not reach the gateway, the Host name of msb, private addresses, the cloud metadata address, or a Toolset MicroVM. | Verified: [experiment 09](experimentations/09-end-to-end/RESULT.md), [experiment 05](experimentations/05-mcp-secrets/RESULT.md) | |
 | [Platforms](platforms.md), [Network reference](sandbox/network-reference.md) | IPv6. | Not verified, by choice | Check `ip -6 addr` and an IPv6 connection in the sandbox. |
 | [Platforms](platforms.md), [Network reference](sandbox/network-reference.md), [How to sign commits](sandbox/how-to-sign-commits.md) | TCP that is not HTTP. | Not verified | Allow a host on a TCP port that is not HTTP and connect with `nc`. |
-| [Platforms](platforms.md), [Architecture](architecture.md), [Network reference](sandbox/network-reference.md), [How to sign commits](sandbox/how-to-sign-commits.md), [Daemon](daemon/about.md), [daily-driver](../examples/daily-driver/README.md) | A clone and a push to a real forge over SSH or HTTPS. The runs used a forge on the Host through the vsock channel. | Not verified | Allow `github.com` on all ports and run `git push` over SSH to a throwaway repository. |
+| [Platforms](platforms.md), [README](../README.md#status), [How to work on a project](sandbox/how-to-work-on-a-project.md), [Architecture](architecture.md), [Network reference](sandbox/network-reference.md), [How to sign commits](sandbox/how-to-sign-commits.md), [Daemon](daemon/about.md), [daily-driver](../examples/daily-driver/README.md) | A clone and a push to a real forge over SSH or HTTPS. The runs used a forge on the Host through the vsock channel. | Not verified | Allow `github.com` on all ports and run `git push` over SSH to a throwaway repository. |
 | [Platforms](platforms.md), [Network reference](sandbox/network-reference.md), [mcp-servers](../examples/mcp-servers/README.md) | A domain rule with a port other than 443, over TLS. | Not verified | Allow `host:8443` on a TLS server and connect. |
 | [Platforms](platforms.md), [About the network](sandbox/network.md), [How to allow a domain](sandbox/how-to-allow-a-domain.md), [Network reference](sandbox/network-reference.md), `full-reference` | Wildcard, CIDR, private address, UDP and SSH rules. Only domain names are verified. | Not verified | Start a sandbox with each kind of rule and connect to an allowed and a refused destination. |
 | [How to allow a domain](sandbox/how-to-allow-a-domain.md) | The DNS proxy did not answer a random subdomain of a declared domain. | Verified: [experiment 05](experimentations/05-mcp-secrets/RESULT.md) | |
-| [Platforms](platforms.md), [How to allow a domain](sandbox/how-to-allow-a-domain.md) | A change of the allow list while the sandbox runs. | Not verified | Change the list, run `start`, and check if the sandbox is recreated or changed in place. |
+| [Platforms](platforms.md), [How to allow a domain](sandbox/how-to-allow-a-domain.md) | A change of the allow list makes `start` create a new sandbox. | Verified by unit tests only (`TestSandboxStale` in `internal/environment`), not on a MicroVM | Change the list, run `start`, and check that the new rule works and a removed rule is refused. |
 | [Platforms](platforms.md), [About the security model](security-model.md) | A client that pins a certificate, with the TLS interception. | Not verified | Run a client with a pinned certificate in the sandbox. |
 | [Network reference](sandbox/network-reference.md) | Changes as root to `/etc/resolv.conf` and `/etc/hosts` have no effect on the filter. | Verified: [experiment 09](experimentations/09-end-to-end/RESULT.md) | |
 | [Network reference](sandbox/network-reference.md) | One SSH forward, from the Host to the Orca server in the sandbox. | Verified: [experiment 09](experimentations/09-end-to-end/RESULT.md) | |
@@ -112,7 +105,8 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 | [Secrets reference](sandbox/secrets.md) | A stdio server process that the msb SDK starts gets the placeholder. | Verified: [experiment 10](experimentations/10-sandbox-secrets/RESULT.md) | |
 | [Platforms](platforms.md), [About the security model](security-model.md), [Secrets reference](sandbox/secrets.md), [secrets](../examples/secrets/README.md) | Secret placeholders in a real agent session, with a real GitHub token. | Not verified | Start the secrets example with a real token and let an agent call the API. |
 | [Secrets reference](sandbox/secrets.md) | A real tool that checks the format of a key, with a shaped placeholder. | Not verified | Run the tool with a shaped placeholder. |
-| [Secrets reference](sandbox/secrets.md) | `git` over HTTPS with a placeholder in `Authorization: Basic`. | Not verified: the header was built by hand | Run `git clone` over HTTPS with a token in `secrets`. |
+| [Secrets reference](sandbox/secrets.md), [How to work on a project](sandbox/how-to-work-on-a-project.md) | `git` over HTTPS with a placeholder in `Authorization: Basic`, through a credential helper. | Not verified: the header was built by hand | Follow [How to work on one of your projects](sandbox/how-to-work-on-a-project.md) with a real token. |
+| [Secrets reference](sandbox/secrets.md) | An agent CLI that accepts an API key placeholder in `secrets`, for example `ANTHROPIC_API_KEY` for Claude Code. | Not verified | Start Claude Code with `ANTHROPIC_API_KEY` in `secrets` and run one prompt. |
 | [Secrets reference](sandbox/secrets.md) | The reflection of the real value by an echo host. | Verified: [experiment 05](experimentations/05-mcp-secrets/RESULT.md) | |
 | [Platforms](platforms.md), [Secrets reference](sandbox/secrets.md), [secrets](../examples/secrets/README.md) | A wildcard in `sendTo`, and HTTP/2. | Not verified | Declare `*.example.com` in `sendTo`; send a request over HTTP/2. |
 | [Platforms](platforms.md), [Secrets reference](sandbox/secrets.md), [secrets](../examples/secrets/README.md) | A `sendTo` host that is a local HTTPS endpoint. | Not possible: msb needs port 443 and the CLI has no option for an upstream CA | |
@@ -127,7 +121,7 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 | Page | Statement | Status | To verify |
 |---|---|---|---|
 | [Architecture](architecture.md) | The sandbox MicroVM stops at each stop. One msb removal command of a Toolset MicroVM did not return, but the MicroVM stopped. | Verified: `mise run test:e2e`, [experiment 09](experimentations/09-end-to-end/RESULT.md) | |
-| [About the Daemon](daemon/about.md) | A second process restarts the Daemon after each exit. | Verified in [experiment 04](experimentations/04-host-channel/RESULT.md); the product has no such process | |
+| [About the Daemon](daemon/about.md) | A second process (a supervisor) restarts the Daemon after each exit. | Verified for the experiment only ([experiment 04](experimentations/04-host-channel/RESULT.md)). The product has no such process: an SSH connection restarts the Daemon. | |
 | [About the Daemon](daemon/about.md), [How to check and restart the Daemon](daemon/how-to-operate.md), [Platforms](platforms.md) | The time to restart the Daemon after a crash, through the `ProxyCommand`. | Not verified | Kill the Daemon and time the next `ssh`. |
 | [Sandbox reference](sandbox/reference.md) | An owned volume and the SSH host key of the sandbox after a stop and start. | Not verified | Stop and start a sandbox, and check the volume and the host key. |
 | [Sandbox reference](sandbox/reference.md) | The root file system is kept after a stop and a start. | Verified: run of msb ([experiment 08](experimentations/08-persistence/RESULT.md)) | |
@@ -136,7 +130,6 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 | [How to connect an ADE](sandbox/how-to-connect-an-ade.md) | The Orca server starts with 3G and 4G. With 4G, 604 MB with two agents. With 2G, unknown. | Verified for 3G and 4G: [experiment 09](experimentations/09-end-to-end/RESULT.md) | Start Orca in a sandbox with 2G. |
 | [How to sign commits](sandbox/how-to-sign-commits.md) | Signing with an in-memory SSH agent on the Host. | Verified: `mise run test:vm` (`TestVMSigning`) | |
 | [How to sign commits](sandbox/how-to-sign-commits.md) | Secretive and Touch ID. | Not verified | Sign a commit from the sandbox with a Secretive key. |
-| [Platforms](platforms.md), [How to use snapshots](sandbox/how-to-use-snapshots.md) | Snapshots. The guide comes from the documentation of msb. | Not verified | Follow the guide on a stopped sandbox. |
 | [Platforms](platforms.md), [How to run parallel agents](sandbox/how-to-run-parallel-agents.md) | Several agents at the same time in one sandbox. | Not verified: the runs used one worktree and one compose project | Follow the guide with two worktrees and two agents. |
 | [Platforms](platforms.md) | The characters and the length of a volume name that msb accepts. | Not verified | Create volumes with long names and special characters. |
 | [Sandbox composition](sandbox/composition.md) | The agent has no other path to root with `podman`. | Not verified | Audit the setuid files and the groups of the `podman` image. |
@@ -149,7 +142,7 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 
 | Page | Statement | Status | To verify |
 |---|---|---|---|
-| [Platforms](platforms.md), [How to sign in to Claude Code](sandbox/how-to-sign-in-to-claude-code.md), [Sandbox composition](sandbox/composition.md), [quickstart](../examples/quickstart/README.md), [daily-driver](../examples/daily-driver/README.md) | The sign-in of an agent CLI and a real agent session, also for Claude Code. The Claude domains come from the documentation of Claude Code. | Not verified | Sign in to Claude Code in the quickstart and run one prompt. |
+| [Platforms](platforms.md), [README](../README.md#status), [How to sign in to Claude Code](sandbox/how-to-sign-in-to-claude-code.md), [Sandbox composition](sandbox/composition.md), [quickstart](../examples/quickstart/README.md), [daily-driver](../examples/daily-driver/README.md) | The sign-in of an agent CLI and a real agent session, also for Claude Code. The Claude domains come from the documentation of Claude Code. | Not verified | Sign in to Claude Code in the quickstart and run one prompt. |
 | [Platforms](platforms.md) | The agent CLI `goose` in a session. | Not verified: it installs and answers `--version` ([experiment 06](experimentations/06-managed-image/RESULT.md)) | Run a goose session in a sandbox. |
 | [agents](../examples/agents/README.md) | The agents example starts on a MicroVM. | Not verified: `la-boiste check` only | Run `la-boiste start` on the example. |
 | [Platforms](platforms.md), [mcp-servers](../examples/mcp-servers/README.md) | A real agent CLI on the URL of the MCP aggregator, the URL in each of the eight CLIs, the limit on the length of a tool name. | Partly verified: `claude mcp list` shows the aggregator as connected (manual run) | Ask an agent to call a tool of the aggregator. |

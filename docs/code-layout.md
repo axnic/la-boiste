@@ -1,10 +1,3 @@
----
-titre: Code layout
-statut: draft
-date: 2026-12-22
-auteur: Alexandre
----
-
 # Code layout
 
 This document explains how the Go code is split into packages, and where to put a change. It is for contributors. The source of truth for the role of each package is its `// Package` comment: run `go doc ./internal/<package>`.

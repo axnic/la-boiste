@@ -1,10 +1,3 @@
----
-titre: CLI and the Host
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # CLI and the Host
 
 This document lists what the CLI uses on the Host and what it writes there. It is a reference. For the commands, see [CLI commands](commands.md).
@@ -13,14 +6,14 @@ This document lists what the CLI uses on the Host and what it writes there. It i
 
 | Program | Use | Required |
 |---|---|---|
-| `msb` (microsandbox) 0.8.5 | Makes the MicroVMs. It also opens the SSH stream to the sandbox. The CLI must find `msb` in `PATH`. | Yes |
+| `msb` (microsandbox) | Makes the MicroVMs. It also opens the SSH stream to the sandbox. The CLI must find `msb` in `PATH`. | Yes |
 | SSH client | The ADE and `la-boiste ssh` use it. | Yes |
 | Host SSH agent | Holds the private keys. The SSH agent filter asks it for signatures. | If the configuration declares a signing key (`git.sign`) |
 | `/bin/sh` and the commands of the configuration, for example `gh` or `fnox` | Give a value. See [Value sources](#value-sources). | If a value uses a `command` source |
 
 The CLI does not need a container engine on the Host. The Host needs no root access and no system service.
 
-Version limits: la boiste uses msb 0.8.5 only. It is tested on one macOS Host with Apple Silicon only. See [Platforms](../platforms.md#host).
+The versions and the tested platforms are in [Platforms](../platforms.md).
 
 ## Files that the CLI writes
 
@@ -31,7 +24,7 @@ The CLI writes the state of an environment in its [state directory](../glossary.
 | `Boistefile.lock`, next to the configuration | `start`, `lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints. The user commits it. |
 | One entry in the `authorized_keys` file of msb | `start` | The login key. See [ADE login key](#ade-login-key). |
 
-The state directory holds these files:
+The state directory holds these files. Their names and their location are in [Daemon reference](../daemon/reference.md#state-directory).
 
 | Content | Role |
 |---|---|
@@ -46,8 +39,6 @@ The state directory holds these files:
 | Sockets | The Host sockets that the Daemon serves. They are private to the user. |
 | CA and token of the registry proxy | Kept in files that only the user can read. |
 | Daemon log | Output of the Daemon. `logs` shows it. |
-
-The names of the files other than `ssh_config` and `known_hosts` are not defined yet.
 
 ## Files that the CLI does not write
 
@@ -113,10 +104,7 @@ For the secrets that msb replaces in the sandbox, see [Secrets reference](../san
 
 ## Exit codes
 
-The codes are in [CLI commands](commands.md#exit-codes). Two more facts:
-
-- `stop` returns 1 when it reports a failed stop.
-- An exit code for each failure type (for example "Daemon not ready") is not in the design.
+The exit codes are in [CLI commands](commands.md#exit-codes).
 
 ## Limits
 

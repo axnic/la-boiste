@@ -1,10 +1,3 @@
----
-titre: Building a sandbox with your own dotfiles
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # Building a sandbox with your own dotfiles
 
 In this tutorial, we will put our own tools, aliases, tasks and dotfiles in the sandbox from a git repository. We will make a small dotfiles repository for `mise`, give it to the managed image, and see the result in the sandbox. Then we will change the repository and rebuild. It takes about 20 minutes.
@@ -62,7 +55,7 @@ Notice that the file `mise.toml` is at the root of the repository. The managed i
 
 ## Step 2: give the repository to the managed image
 
-In `Boistefile`, give the URL of your repository to the managed image, in `image.from.mise.dotfiles`. Keep the branch `main`:
+In `Boistefile.cue`, give the URL of your repository to the managed image, in `image.from.mise.dotfiles`. Keep the branch `main`:
 
 ```cue
 sandbox: image: from: mise: {
@@ -137,7 +130,7 @@ In the repository on the Host, add one more alias to the `[shell_alias]` section
 gs = "git status"
 ```
 
-Commit and push the change. A new commit on the branch does not change `Boistefile`, so `la-boiste status` does not report a stale image, and `la-boiste start` does not rebuild. Force the rebuild yourself:
+Commit and push the change. A new commit on the branch does not change `Boistefile.cue`, so `la-boiste status` does not report a stale image, and `la-boiste start` does not rebuild. Force the rebuild yourself:
 
 ```text
 la-boiste rebuild
@@ -149,7 +142,7 @@ Open a shell with `la-boiste ssh` and run `alias gs`. The output is `gs='git sta
 
 ## Step 6: change one value for this environment only
 
-Sometimes one environment needs a different value than the repository. In `Boistefile`, give the variable `EDITOR` the value `nano` in the `env` of the sandbox:
+Sometimes one environment needs a different value than the repository. In `Boistefile.cue`, give the variable `EDITOR` the value `nano` in the `env` of the sandbox:
 
 ```cue
 sandbox: env: EDITOR: "nano"

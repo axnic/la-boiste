@@ -1,10 +1,3 @@
----
-titre: Reference of the boiste library
-statut: draft
-date: 2026-12-22
-auteur: Alexandre
----
-
 # Reference of the boiste library
 
 This document lists every name of the CUE package `la-boiste.dev/boiste`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each product has one file: `<product>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`.
@@ -24,13 +17,13 @@ import "la-boiste.dev/boiste"
 
 ## Patterns
 
-The package has one field for each product: `boiste.<product>`. A product is a Git forge, a harness, or the build of a `mise` image. A product holds some of these names:
+The package has one field for each product: `boiste.<product>`. A product is a Git forge, a harness, or the build of a managed image. A product holds some of these names:
 
 | Name | Kind | Use |
 |---|---|---|
 | `boiste.<product>.outbounds` | List of `host:port` rules | Join lists with `list.Concat` in `allowOutbound`. |
 | `boiste.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `image.from.mise.knownHosts`. |
-| `boiste.<harness>.#use` | Function | Installs the harness in the `mise` image and keeps its state in volumes. |
+| `boiste.<harness>.#use` | Function | Installs the harness in the managed image and keeps its state in volumes. |
 | `boiste.mise.<list>` | List of `host:port` rules | Join lists with `list.Concat` in `image.build.allowOutbound`. |
 
 ### Functions
@@ -102,7 +95,7 @@ sandbox: {
 Each harness of `#Harness` has one product with the same name, except `auggie`. The name is also a key of the set `image.from.mise.harness`.
 
 - `outbounds` holds the hosts of the service of the harness. Add it to `allowOutbound`.
-- `#use` configures the harness in the sandbox. It installs the harness in the `mise` image: it adds the name to the set `image.from.mise.harness`. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild.
+- `#use` configures the harness in the sandbox. It installs the harness in the managed image: it adds the name to the set `image.from.mise.harness`. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild.
 - `#use` adds no host. Add the `outbounds` to `allowOutbound` yourself.
 
 `auggie` has no product. Add it to the set yourself: `image: from: mise: harness: {auggie: true}`. To keep its state, add the mount yourself: `mounts: "/home/agent/.augment": volumes.auggie`.
@@ -117,7 +110,7 @@ Parameters of `#use`:
 
 Result: `out` holds `mounts`, `env` where the product gives a variable, and `image` when `#install` is `true`. The fields are open: other fields can be added in the future.
 
-With `#install: true`, the sandbox image is a `mise` image. A sandbox with a Dockerfile image or a reference image needs `#install: false`. Install the harness in that image yourself. Without `#install: false`, CUE reports a conflict on `image.from`. Then `la-boiste check` shows a tip under the `Image` line.
+With `#install: true`, the sandbox image is a managed image. A sandbox with a Dockerfile image or a reference image needs `#install: false`. Install the harness in that image yourself. Without `#install: false`, CUE reports a conflict on `image.from`. Then `la-boiste check` shows a tip under the `Image` line.
 
 ```cue
 import "la-boiste.dev/boiste"
@@ -368,11 +361,11 @@ sandbox: {
 
 ## Build hosts (`mise`)
 
-Source file: `mise.cue`. Use these lists in `image.build.allowOutbound` of a `mise` image. Join the lists that the image needs. A harness-only image needs `mise.base` and `mise.npm`.
+Source file: `mise.cue`. Use these lists in `image.build.allowOutbound` of a managed image. Join the lists that the image needs. A harness-only image needs `mise.base` and `mise.npm`.
 
 | Name | Hosts | For |
 |---|---|---|
-| `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`, `github.com:443`, `release-assets.githubusercontent.com:443` | Each `mise` image: the Wolfi base image, the `apk` packages and the mise release from GitHub. This list is sufficient for `packages`, and for `dotfiles` from a public `https` repository. Chainguard sends its image layers and apk files to one Cloudflare R2 host. The first label of the host is the Cloudflare account of Chainguard. |
+| `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`, `github.com:443`, `release-assets.githubusercontent.com:443` | Each managed image: the Wolfi base image, the `apk` packages and the mise release from GitHub. This list is sufficient for `packages`, and for `dotfiles` from a public `https` repository. Chainguard sends its image layers and apk files to one Cloudflare R2 host. The first label of the host is the Cloudflare account of Chainguard. |
 | `mise.tools` | `mise-versions.jdx.dev:443`, `nodejs.org:443`, `tuf-repo-cdn.sigstore.dev:443` | The tools that mise installs: `tools`, or a mise configuration in the `dotfiles`. mise reads the version lists from `mise-versions.jdx.dev`, Node from `nodejs.org`, and the trust root of the GitHub attestations from `tuf-repo-cdn.sigstore.dev`. A tool from a different source needs its own hosts. |
 | `mise.npm` | `registry.npmjs.org:443` | The harnesses from npm. The native binaries of Claude Code and OpenCode are npm packages too. |
 

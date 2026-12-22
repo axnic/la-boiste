@@ -1,10 +1,3 @@
----
-titre: CLI commands
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # CLI commands
 
 This document lists the commands of the `la-boiste` CLI. It is a reference.
@@ -89,7 +82,7 @@ Flags:
 Use "la-boiste [command] --help" for more information about a command.
 ```
 
-An unknown command, flag, subcommand, value of `--format` or environment name is a usage error, in the style of `clap` and `msb`. The error, a tip with the similar names (Jaro similarity above 0.7, three at most), the usage line and the pointer to the help:
+An unknown command, flag, subcommand, value of `--format` or environment name is a usage error (exit code 2). The CLI prints the error, a tip with the similar names (three at most), the usage line and the pointer to the help:
 
 ```text
 error: unrecognized subcommand 'satus'
@@ -100,8 +93,6 @@ Usage: la-boiste [OPTIONS] <COMMAND>
 
 For more information, try '--help'.
 ```
-
-Colours: the error in bold red, the wrong word in bold red, the tip in bold green, `Usage:` in bold yellow and the command in bold blue.
 
 ## Commands for the user
 
@@ -224,27 +215,24 @@ An image of the sandbox, built from a Dockerfile, after an edit of the Dockerfil
 
 On a first start, a managed image shows `+ hash = "9aab8b856538"   # to build` as its last attribute.
 
-Colours use the 16 ANSI colours, so the terminal theme applies: green `+`, yellow `~`, red `-`, bold titles, dim comments and legends. There is no colour when the output is not a terminal or when `NO_COLOR` is set (the global option `--color` decides otherwise). There is no tree glyph and no emoji. The CLI does not wrap or truncate long lines.
+Colours: green `+`, yellow `~`, red `-`. There is no colour when the output is not a terminal or when `NO_COLOR` is set (the global option `--color` decides otherwise). The CLI does not wrap or truncate long lines. The reasons for the output style are in [About the design of the CLI](design.md#output-style).
 
 | Option | Meaning |
 |---|---|
-| `--format human\|mermaid\|svg` | The form of the plan. `human` (default) is the text above. `mermaid` is the text of a diagram. `svg` is the picture, drawn by Pele. The result is always on the standard output: to keep it, redirect it, for example `la-boiste plan --format svg > plan.svg`. |
+| `--format human\|mermaid\|svg` | The form of the plan. `human` (default) is the text above. `mermaid` is the text of a diagram. `svg` is the picture, drawn by Pele, an npm package that renders Mermaid diagrams. The result is always on the standard output: to keep it, redirect it, for example `la-boiste plan --format svg > plan.svg`. |
 | `--all` | Shows everything, the unchanged entries too, not only the changes since the last start. |
 | `--dark`, `--light` | Colours for a dark or a light terminal or page, with no background. They need `--format mermaid` or `--format svg`, and exclude each other. With `human`, the command fails and gives a tip. |
 
-`--format svg` needs Node and Pele (`npm install -g pele`), or the variable `LB_PELE_ROOT` set to a `node_modules` folder. Without them, the command fails and gives a tip. There is no other output form.
+`--format svg` needs Node and the npm package `pele` (`npm install -g pele`), or the variable `LB_PELE_ROOT` set to a `node_modules` folder. Without them, the command fails and gives a tip. There is no other output form.
 
-See [See a change before start](how-to-change-an-environment.md#see-a-change-before-start). The diagram is a [Mermaid](https://mermaid.js.org/) flowchart (left to right). It shows:
+See [See a change before start](how-to-change-an-environment.md#see-a-change-before-start). The diagram is a [Mermaid](https://mermaid.js.org/) flowchart (left to right). Its syntax needs Mermaid 11.3 or later. It shows:
 
 - On the left, the Host: the ADE or ssh client and the image builder (run by the CLI). Inside it, the Daemon with its processes: the supervisor, the registry proxy, the SSH agent filter and the MCP aggregator. Arrows with two heads are flows in both directions.
 - In the middle, the sandbox and the MCP servers (one MicroVM each, linked to the aggregator with their transport, in bold for the MCP protocol), by name only: no image, harness or size.
 - On the right, what they use: the volumes and Host file mounts, the secrets (by name only, never a value, with the one destination that receives it), the registries and the network targets.
-- Shapes: ADE (stadium), Daemon process (shaded rectangle), sandbox (framed rectangle), MCP server (horizontal cylinder), folder volume (stack of documents), disk volume (disk cylinder), Host file mount (document), registry (database cylinder, with its push rules in a node next to it, shaped like a network target), secret (parallelogram), network target (curved trapezoid, small font; one node by domain (it holds its subdomains and ports), and one node "local network" for every address, range or local domain that opens the local network; a node lists its rules, and an edge names its rules when the source uses only a part of them), the whole public Internet of an open build (cloud). The labels are Mermaid markdown strings (bold type word, italic note). A mount shows its mode in bold before its path, "(RW)" or "(RO)", and the sandbox name is not bold. An edge of the image builder says which image it downloads for. The syntax needs Mermaid 11.3 or later.
 - Each network opening ("Network out"), with the items that use it. A rule that opens the local network has a mark.
 
-Green is added. Orange is changed (the node or what it holds differs: a stale image turns its node orange). Red with a dashed line is removed. Edges follow the same colours. The line shows what an edge carries: a thick line for a volume, a dotted line for a secret, a plain line for the rest. With no previous `start`, everything is new, so everything is green. `plan --format` runs no command, like `plan`.
-
-
+Green is added, orange is changed, and red with a dashed line is removed. `plan --format` runs no command, like `plan`. The shapes and the line styles of the diagram are in [About the design of the CLI](design.md#output-style).
 
 ### Feedback
 
@@ -620,7 +608,7 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 
 ## Deferred
 
-There is no `snapshot` command. It is not known if a snapshot holds the volumes. See [How to use snapshots](../sandbox/how-to-use-snapshots.md).
+There is no `snapshot` command. msb can make snapshots, but la boiste does not use them, and it is not known if a snapshot holds the volumes. Before a risky change, copy the data of your volumes that you cannot get back.
 
 ## Internal commands
 
@@ -628,7 +616,7 @@ Two commands exist, but the user does not type them.
 
 | Command | Purpose |
 |---|---|
-| `connect` | The SSH `ProxyCommand`. It restarts a dead Daemon only while the hash of the file equals the hash of the frozen copy of the last `start`. Then it opens the msb SSH stream to the sandbox. If the file differs, the connection fails and the message tells the user to run `start`. |
+| `connect` | The SSH `ProxyCommand`. It restarts a dead Daemon (see [Daemon reference](../daemon/reference.md#process)), then opens the msb SSH stream to the sandbox. |
 | `daemon` | The Daemon process. `start` runs it. |
 
 ## Exit codes
@@ -640,7 +628,7 @@ Two commands exist, but the user does not type them.
 | 2 | Usage error (unknown command, flag, value or name). |
 | 3 | Validation needed, and there is no terminal. The command printed the IDs to validate and did nothing. See [With no terminal](#with-no-terminal). |
 
-A warning does not change the exit code. `ssh -- <cmd>` returns the exit code of the remote command. See [CLI and the Host](host-integration.md#exit-codes).
+This page owns the exit codes. A warning does not change the exit code. `stop` returns 1 when it reports a failed stop. `ssh -- <cmd>` returns the exit code of the remote command. There is no exit code for each failure type (for example "Daemon not ready"): the error text on `stderr` gives the cause.
 
 ## See also
 

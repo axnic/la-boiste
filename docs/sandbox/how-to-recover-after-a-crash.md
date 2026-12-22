@@ -1,10 +1,3 @@
----
-titre: How to recover after a crash
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # How to recover after a crash
 
 This guide shows how to bring an environment back to a working state. Use it after a crash of the Daemon, of the MicroVM or of the Host, or after a failed `stop`.
@@ -15,7 +8,7 @@ Run `la-boiste status`. Find your case below.
 
 ## The Daemon is dead and the sandbox runs
 
-Connect again with `la-boiste ssh` or from the ADE. The SSH connection starts the Daemon again, while the configuration file equals the frozen copy of the last `start`. If you edited the file since that `start`, the connection fails. Run `la-boiste start`, then connect again.
+Connect again with `la-boiste ssh` or from the ADE. The SSH connection starts the Daemon again (see [Daemon reference](../daemon/reference.md#process)). If the connection fails and tells you to run `start`, run `la-boiste start`, then connect again.
 
 The tools that use the Host services, such as the container engine or an MCP client, lose their open connections. They must connect again. To check the Daemon, follow [How to check and restart the Daemon](../daemon/how-to-operate.md).
 
@@ -78,7 +71,7 @@ Make sure that the ADE uses the `ssh_config` of the state directory, and not an 
 ## Prevent the next damage
 
 - Always stop with `la-boiste stop`.
-- Keep a copy of the data that you cannot get back. La boiste has no snapshot command. See [How to use snapshots](how-to-use-snapshots.md).
+- Keep a copy of the data that you cannot get back. La boiste has no snapshot command.
 
 ## Check the result
 

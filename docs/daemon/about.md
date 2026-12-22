@@ -1,10 +1,3 @@
----
-titre: About the Daemon
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # About the Daemon
 
 This document explains what the Daemon does and why it exists. The terms are in the [Glossary](../glossary.md). The place of the Daemon among the other components is in [About the components and how they communicate](../architecture.md). The facts and values are in the [Daemon reference](reference.md). The steps are in [How to check and restart the Daemon](how-to-operate.md).
@@ -58,7 +51,7 @@ The Daemon is not a `launchd` or `systemd` service. The CLI starts it with `la-b
 
 A process that nobody supervises can die. The design handles this in two ways:
 
-- The next SSH connection starts the Daemon again if it is dead, while the file equals the frozen copy of the last `start`. The `ProxyCommand` of the SSH client calls the CLI, and the CLI does this check. If the file changed, the connection fails, and the user runs `start`.
+- The next SSH connection starts the Daemon again if it is dead. The `ProxyCommand` of the SSH client calls the CLI, and the CLI does this. The rule is in [Daemon reference](reference.md#process).
 - Locks show if a process is alive. A held lock means the process lives. A process ID can be reused by another process, so the Daemon does not use it.
 
 ## Why the Daemon runs only approved commands

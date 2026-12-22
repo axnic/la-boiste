@@ -1,10 +1,3 @@
----
-titre: About the design of the CLI
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # About the design of the CLI
 
 This document explains why the CLI works as it does. The terms are in the [Glossary](../glossary.md). The commands are in [CLI commands](commands.md). The Host facts are in [CLI and the Host](host-integration.md).
@@ -13,7 +6,7 @@ The CLI is the part of la boiste that the user touches. It has one job: it makes
 
 ## One file, read strictly
 
-The configuration is one CUE file, `Boistefile` by default. The CLI is in Go, uses the CUE library and embeds the schema. So the user needs no CUE tool and no `cue.mod`. The format is in [About the configuration](../configuration.md).
+The configuration is one CUE file, `Boistefile.cue`. The CLI is in Go, uses the CUE library and embeds the schema. So the user needs no CUE tool and no `cue.mod`. The format is in [About the configuration](../configuration.md).
 
 The CLI is strict. An unknown field is an error. CUE checks the shape of the file. `check` does the remaining work. It turns each rule of the schema into a readable message. It also makes sure that the Host files, the Dockerfiles and the build contexts exist.
 
@@ -33,7 +26,7 @@ The `ssh_config` of the state directory sets a `ProxyCommand`. The command is `l
 
 The sandbox has no network route to the Host, and the CLI opens no port. The `ProxyCommand` gives the SSH client a stream through msb. msb binds the SSH port of the sandbox on `127.0.0.1` of the Host. No port is open outside the Host. Any local process can reach the loopback port, and the authentication is by key. The CLI generates one login key for each environment. See [ADE login key](host-integration.md#ade-login-key).
 
-The path has one more use. Before it opens the stream, `connect` checks the Daemon. If the Daemon is dead, `connect` restarts it, but only while the hash of the file equals the hash of the frozen copy of the last `start`. A dead Daemon does not stop the ADE for long. If the file changed, the connection fails, and the message tells the user to run `start`. Thus an edit of the file never reaches the Daemon without `start` and its approval.
+The path has one more use. Before it opens the stream, `connect` checks the Daemon, and restarts a dead Daemon (the rule is in [Daemon reference](../daemon/reference.md#process)). A dead Daemon does not stop the ADE for long. `connect` does not restart a Daemon when the file changed since the last `start`. Thus an edit of the file never reaches the Daemon without `start` and its approval.
 
 ## Start is idempotent and uses locks
 
@@ -107,9 +100,19 @@ The Host needs no `mise` and no container engine. For a managed image, the CLI w
 
 The build has its own network, separate from the sandbox network. With no build list, the build reaches the public Internet. With a list, the list is the whole list: the CLI adds no domain. A build secret exists only in the one step that needs it. It is not in the image. A rebuild runs again only the steps that changed.
 
+## Output style
+
+The output follows the style of `msb`, `docker compose`, `clap` and `terraform plan`, so that a user of these tools reads it at once.
+
+- Colours use the 16 ANSI colours, so the theme of the terminal applies. Titles are bold, comments and legends are dim. There is no tree glyph and no emoji.
+- A usage error shows the error and the wrong word in bold red, the tip in bold green, `Usage:` in bold yellow and the command in bold blue. A tip names the similar names whose Jaro similarity is above 0.7, three at most.
+- The diagram of `plan --format mermaid|svg` uses one shape for each kind of item: ADE (stadium), Daemon process (shaded rectangle), sandbox (framed rectangle), MCP server (horizontal cylinder), folder volume (stack of documents), disk volume (disk cylinder), Host file mount (document), registry (database cylinder, with its push rules in a node next to it, shaped like a network target), secret (parallelogram), network target (curved trapezoid, small font) and the whole public Internet of an open build (cloud). A network target has one node for each domain, which holds its subdomains and ports, and one node "local network" for every address, range or local domain that opens the local network. A node lists its rules, and an edge names its rules when the source uses only a part of them.
+- The labels of the diagram are Mermaid markdown strings (bold type word, italic note). A mount shows its mode in bold before its path, "(RW)" or "(RO)". The sandbox name is not bold. An edge of the image builder says which image it downloads for.
+- In the diagram, green is added, orange is changed (the node or what it holds differs: a stale image turns its node orange) and red with a dashed line is removed. Edges follow the same colours. A thick line is a volume, a dotted line is a secret, and a plain line is the rest. With no previous `start`, everything is green.
+
 ## Exit codes
 
-The CLI returns 0 for success, 1 for a failure, 2 for a usage error and 3 when the user must validate changes and there is no terminal. The error text is on `stderr`. A code for each failure type is not in the design.
+The CLI has four exit codes, listed in [CLI commands](commands.md#exit-codes). A code for each failure type is not in the design: the error text on `stderr` gives the cause.
 
 ## Limits
 

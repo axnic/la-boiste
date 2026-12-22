@@ -1,10 +1,3 @@
----
-titre: How to change an environment
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # How to change an environment
 
 This guide shows how to apply a change of the configuration to an environment that already exists.
@@ -17,7 +10,7 @@ This guide shows how to apply a change of the configuration to an environment th
 
 ## Steps
 
-1. Edit the configuration of the environment, `Boistefile` by default.
+1. Edit the configuration of the environment, `Boistefile.cue`.
 
 2. Check the configuration.
 
@@ -62,7 +55,7 @@ la-boiste plan --format svg > plan.svg
 la-boiste plan --format mermaid > plan.mmd
 ```
 
-The forms are `human` (default), `mermaid` and `svg`. Use `--dark` or `--light` to match your terminal. Green is added, orange is changed, and red with a dashed line is removed. Check that each new network opening and each new secret destination is expected. The [`plan` reference](commands.md#plan) lists the forms, what they need and what the diagram shows. `svg` needs Node and Pele.
+The forms are `human` (default), `mermaid` and `svg`. Use `--dark` or `--light` to match your terminal. Green is added, orange is changed, and red with a dashed line is removed. Check that each new network opening and each new secret destination is expected. The [`plan` reference](commands.md#plan) lists the forms, what they need and what the diagram shows. `svg` needs Node and the npm package `pele`.
 
 To build the new images before the restart, run `la-boiste build`. It starts nothing.
 

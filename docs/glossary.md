@@ -1,15 +1,6 @@
----
-titre: Glossary
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # Glossary
 
-This document defines the terms of la boiste. It gives one definition for each term. The terms are in two groups: core terms and supporting terms. Each group is in alphabetical order.
-
-The product fixes the core terms. The supporting terms marked "working term" are not yet fixed by the product. Their meaning can change.
+This document defines the terms of la boiste. It gives one definition for each term. The terms are in two groups: core terms and supporting terms. Each group is in alphabetical order. The product fixes all these terms.
 
 For the way the components work together, see [About the components and how they communicate](architecture.md).
 
@@ -17,7 +8,7 @@ For the way the components work together, see [About the components and how they
 
 ### ADE
 
-AI development environment, for example Orca. The ADE connects to the sandbox over SSH. It creates the git worktrees and runs the agent sessions. La boiste supplies the SSH target and nothing more.
+AI development environment: an application that drives AI coding agents on a remote machine, for example Orca. The ADE connects to the sandbox over SSH. It creates the git worktrees and runs the agent sessions. La boiste supplies the SSH target and nothing more.
 
 ### CLI
 
@@ -41,7 +32,7 @@ Not to confuse with: the sandbox. The MicroVM is the technology. The sandbox is 
 
 ### Sandbox
 
-The isolated place where the agents of one environment run. The product name "la boiste" comes from its alias, "boiste". A sandbox runs in a MicroVM. Its network is deny-by-default. msb filters the network outside the sandbox.
+The isolated place where the agents of one environment run. A sandbox runs in a MicroVM. Its network is deny-by-default. msb filters the network outside the sandbox.
 
 Not to confuse with: a Toolset. A Toolset can also run in its own MicroVM, but it holds no agent.
 
@@ -53,7 +44,7 @@ A side tool that the agents use but that is not the sandbox. Examples are the re
 
 ### Agent
 
-An AI coding CLI, such as Claude Code, that runs in the sandbox. Working term.
+An AI coding CLI, such as Claude Code, that runs in the sandbox. The managed image installs the agents of the [harness](#harness).
 
 ### Aggregator
 
@@ -65,7 +56,7 @@ The `from: command:` strings that the user approved at `start`. The CLI records 
 
 ### Configuration file
 
-The CUE file of an environment. The CLI looks for `Boistefile`, then `Boistefile.cue`, in the current folder. See [Global option](cli/commands.md#global-options).
+The CUE file of an environment, `Boistefile.cue`. The search rules are in [Global options](cli/commands.md#global-options).
 
 ### Egress allow list
 
@@ -73,7 +64,7 @@ The rules that a MicroVM can reach. Each rule is `target[:port][/udp]`. The targ
 
 ### Environment
 
-One sandbox, plus its Toolsets and its Daemon, made from one configuration. Working term.
+One sandbox, plus its Toolsets and its Daemon, made from one configuration file. The `name` of the file identifies the environment on the Host.
 
 ### Frozen copy
 
@@ -85,7 +76,7 @@ A small program in the sandbox. It maps a local socket or a local port to one vs
 
 ### Harness
 
-The agent CLIs that the image contains. Working term.
+The agent CLIs that the managed image contains, from a closed catalog of eight (field `harness`). The catalog is in [Sandbox reference](sandbox/reference.md#harness-catalog).
 
 ### Host file
 
@@ -93,11 +84,15 @@ One file of the Host that a mount of kind `file` gives to one MicroVM. It is rea
 
 ### Image
 
-The OCI image of the sandbox or of an MCP server. It is an existing image, or the CLI builds it from a Dockerfile or from the managed image (`mise`).
+The OCI image of the sandbox or of an MCP server. It is an existing image, or the CLI builds it from a Dockerfile, or it is the managed image.
 
 ### Lock file
 
 The file `Boistefile.lock`, next to the configuration file, whatever its name. It records the host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints. The user commits it.
+
+### Managed image
+
+The sandbox image that the CLI builds from the field `image.from.mise`: Wolfi, mise, the harness, the tools and the packages. The CLI writes its Dockerfile. Do not call it "the mise image".
 
 ### Rebuild
 
@@ -117,7 +112,7 @@ A copy that msb makes of the disk of a sandbox. With the full mode, the copy als
 
 ### SSH agent filter
 
-A part of the Daemon. It exposes to the sandbox only the declared key of the Host SSH agent (`git.sign` of the managed image), and only the signing of SSH keys. The private keys never enter the sandbox.
+A part of the Daemon. It exposes to the sandbox only the declared key of the Host SSH agent (`git.sign` of the managed image). It signs any data with this key, so the key can also authenticate an SSH connection. The private keys never enter the sandbox. The rules are in [Daemon reference](daemon/reference.md#ssh-agent-filter).
 
 ### State directory
 
@@ -136,4 +131,4 @@ Engine storage, such as `/var/lib/docker`, needs the kind `disk`.
 
 ### Vsock channel
 
-The only path from the sandbox to the Host. The sandbox has no network route to the Host.
+The path from the sandbox to the services of the Daemon: the registry proxy, the SSH agent filter and the MCP aggregator. The sandbox has no network route to the Host. Two other paths go through msb: the SSH stream of `la-boiste connect`, and the control path of msb that the Daemon uses to run commands and write files in the sandbox. See [Network reference](sandbox/network-reference.md#flows).

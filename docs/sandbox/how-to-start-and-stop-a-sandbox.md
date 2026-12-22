@@ -1,10 +1,3 @@
----
-titre: How to start and stop a sandbox
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # How to start and stop a sandbox
 
 This guide shows how to start the sandbox of an environment, check its state, and stop it cleanly.
