@@ -122,3 +122,99 @@ func TestUnapproved(t *testing.T) {
 		t.Errorf("Unapproved = %q after Add", got)
 	}
 }
+
+func TestAllowedMissing(t *testing.T) {
+	t.Parallel()
+
+	a, b, c := Item{ID: "a"}, Item{ID: "b"}, Item{ID: "c"}
+	items := []Item{a, b, c}
+
+	tests := []struct {
+		name    string
+		allowed Allowed
+		want    []Item
+	}{
+		{"none allowed", Allowed{}, items},
+		{"keeps the order", Allowed{"b": true}, []Item{a, c}},
+		{"all allowed", Allowed{"a": true, "b": true, "c": true}, []Item{}},
+		{"nil set", nil, items},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tt.allowed.Missing(items); !slices.Equal(got, tt.want) {
+				t.Errorf("Missing = %v, want %v", got, tt.want)
+			}
+		})
+	}
+
+	if len(items) != 3 || items[1] != b {
+		t.Errorf("Missing changed its argument: %v", items)
+	}
+}
+
+func TestPendingErrorMessage(t *testing.T) {
+	t.Parallel()
+
+	err := &PendingError{Items: make([]Item, 2)}
+	if got := err.Error(); got != "2 thing(s) need the validation of the user" {
+		t.Errorf("Error() = %q", got)
+	}
+}
+
+// With no terminal, the IDs of --allow-<id> validate: the commands are
+// approved and saved, and the runner runs them.
+func TestValidationRunAllowedByID(t *testing.T) {
+	env := loadExample(t, "secrets")
+
+	first := Validation{Env: env, Allowed: Allowed{}, WithChanges: true}
+	_, err := first.Run(func(*environment.Environment) []environment.Build { return nil })
+
+	pending, ok := errors.AsType[*PendingError](err)
+	if !ok {
+		t.Fatalf("Run = %v, want a *PendingError", err)
+	}
+
+	allowed := Allowed{}
+	for _, it := range pending.Items {
+		allowed[it.ID] = true
+	}
+
+	again := Validation{Env: env, Allowed: allowed, WithChanges: true}
+	if run, err := again.Run(func(*environment.Environment) []environment.Build { return nil }); err != nil || run == nil {
+		t.Fatalf("Run with every ID = %v, runner given %v", err, run != nil)
+	}
+
+	if left, err := Pending(env.Dir, env.Spec.Commands()); err != nil || len(left) != 0 {
+		t.Errorf("pending commands %q (%v), want none: the approvals are saved", left, err)
+	}
+}
+
+// What the user accepts in the terminal is recorded in Allowed, and the
+// commands are saved.
+func TestValidationRunAsk(t *testing.T) {
+	env := loadExample(t, "secrets")
+
+	var asked [][]Kind
+
+	v := Validation{Env: env, Allowed: Allowed{}, WithChanges: true, Ask: func(items []Item) error {
+		asked = append(asked, kinds(items))
+
+		return nil
+	}}
+	// No build: the hash of an image could run a command of the example on the Host.
+	if _, err := v.Run(func(*environment.Environment) []environment.Build { return nil }); err != nil {
+		t.Fatal(err)
+	}
+
+	want := [][]Kind{{KindCommand}, {KindChange}}
+	if !slices.EqualFunc(asked, want, slices.Equal) {
+		t.Errorf("asked %v, want the commands first, then the changes", asked)
+	}
+
+	if left, _ := Pending(env.Dir, env.Spec.Commands()); len(left) != 0 || len(v.Allowed) == 0 {
+		t.Errorf("pending %q, allowed %v", left, v.Allowed)
+	}
+}

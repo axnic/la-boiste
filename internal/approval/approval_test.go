@@ -11,9 +11,9 @@ import (
 )
 
 func dir(t *testing.T) state.Dir {
-	d := state.Dir(t.TempDir())
+	t.Helper()
 
-	return d
+	return state.Dir(t.TempDir())
 }
 
 func TestID(t *testing.T) {
@@ -26,6 +26,42 @@ func TestID(t *testing.T) {
 		if other == a {
 			t.Error("another thing has the same id")
 		}
+	}
+}
+
+// Load reads a missing file as an empty set, and refuses a file that is not
+// a JSON list.
+func TestLoad(t *testing.T) {
+	d := dir(t)
+	if set, err := Load(d); err != nil || len(set) != 0 {
+		t.Fatalf("Load of no file = %v, %v; want an empty set", set, err)
+	}
+
+	if err := d.WriteFile(File, []byte("{")); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := Load(d); err == nil || !strings.Contains(err.Error(), File) {
+		t.Errorf("Load of a bad file = %v; want an error that names the file", err)
+	}
+
+	if _, err := Pending(d, []string{"echo a"}); err == nil {
+		t.Error("Pending with a bad file: no error")
+	}
+}
+
+// Add keeps the approved set sorted and with no duplicates.
+func TestAddSaves(t *testing.T) {
+	d := dir(t)
+	for _, cmds := range [][]string{{"echo b", "echo a"}, {"echo a"}} {
+		if err := Add(d, cmds); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	b, err := os.ReadFile(d.Path(File))
+	if err != nil || string(b) != "[\n  \"echo a\",\n  \"echo b\"\n]" {
+		t.Errorf("file = %q, %v", b, err)
 	}
 }
 
@@ -56,7 +92,7 @@ func TestRunner(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		if v, err := src.Read(run); err != nil || v != "secret-out" {
 			t.Fatalf("read = %q, %v", v, err)
 		}
