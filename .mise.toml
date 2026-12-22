@@ -47,6 +47,7 @@ node = "lts"                     # Runtime for commitlint and pele
 # Tools used by the release workflow only (central `release` and `go.publish` workflows)
 
 goreleaser = "latest" # Release builds, drives .goreleaser.yml
+zig = "0.17.1"        # C compiler of the darwin/arm64 build (build/zcc)
 cosign = "latest"     # Keyless signing of release checksums (goreleaser `signs`)
 syft = "latest"       # SBOM generation for release archives (goreleaser `sboms`)
 

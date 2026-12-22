@@ -126,10 +126,8 @@ The contribution steps are in [CONTRIBUTING](../CONTRIBUTING.md). This section g
 - `.rtunk/rtunk.yaml` configures rtunk (`mise run lint`). `.golangci.yml` configures `golangci-lint`, which `ci:lint` runs.
 - `.github/workflows/` holds the callers of the reusable workflows of [axnic/.github](https://github.com/axnic/.github). Terraform in that repository generates them. Do not edit them by hand.
 - The CI runs the unit tests only. The CI runners have no msb, so the tests with the tags `vm` and `e2e` do not run there. Run them on a Host with msb before a release.
-- `.goreleaser.yml` builds the release. A `before` hook builds `lbguest.bin`. The build uses cgo, so it is a native `darwin/arm64` build. Each release has the archive, `checksums.txt` signed by cosign (keyless), an SBOM made by syft, and a SLSA build provenance. [SECURITY](../SECURITY.md#verify-a-release) shows how to verify them.
+- `.goreleaser.yml` builds the release. A `before` hook builds `lbguest.bin`. The build uses cgo, and `build/zcc` (zig cc with the text stubs of `build/macos-stubs`) cross-builds it for `darwin/arm64` on any OS, with no Apple SDK. `build/gen-macos-stubs.py` makes the stubs again after a Go update. Each release has the archive, `checksums.txt` signed by cosign (keyless), an SBOM made by syft, and a SLSA build provenance. [SECURITY](../SECURITY.md#verify-a-release) shows how to verify them.
 
 To make a release, run the Release workflow on `main` (Actions, Release, Run workflow). It runs `mise run ci`, pushes the tag, makes a draft release with the notes, and then builds the archive with GoReleaser. Review the draft release, then publish it.
 
-Known limit: the cgo build needs a macOS runner. The central workflow `go.publish.yaml` runs on `ubuntu-latest`, so its build step fails until axnic/.github lets it run on macOS.
-
-To test the release build on a macOS Host, run `goreleaser release --snapshot --clean --skip=sign` (through `mise exec --`). The archive goes into `dist/`, which git ignores.
+To test the release build on any Host, run `goreleaser release --snapshot --clean --skip=sign` (through `mise exec --`). The archive goes into `dist/`, which git ignores.

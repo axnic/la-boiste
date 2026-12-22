@@ -1,0 +1,5 @@
+#!/bin/sh
+# C compiler of the darwin/arm64 release build: zig cc, with the stubs of build/macos-stubs
+# instead of an Apple SDK. See build/gen-macos-stubs.py.
+d=$(cd "$(dirname "$0")" && pwd)/macos-stubs
+exec zig cc -target aarch64-macos -F "$d/System/Library/Frameworks" -L "$d/usr/lib" "$@"

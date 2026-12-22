@@ -154,8 +154,8 @@ To make a release, run Actions, Release, Run workflow on `main`. Give `bump` (`a
 The workflow runs `mise run ci`, pushes the tag and makes a draft release with its notes. Then
 GoReleaser builds the `darwin/arm64` archive from
 [`.goreleaser.yml`](.goreleaser.yml), with the checksums signed by cosign, an SBOM and a SLSA
-build provenance. The maintainer reviews the draft and publishes it. The publish step needs a
-macOS runner: see the known limit in [Code layout](docs/code-layout.md#tooling-and-release).
+build provenance. The maintainer reviews the draft and publishes it. The build runs on Linux: zig
+cross-builds the cgo part (see [Code layout](docs/code-layout.md#tooling-and-release)).
 [SECURITY.md](SECURITY.md#verify-a-release) shows how to verify a release.
 
 ## Submit a change

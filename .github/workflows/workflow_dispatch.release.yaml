@@ -5,16 +5,15 @@
 # =============================================================================
 # Triggered manually (Actions → Release → Run workflow). Set either `bump` or `version`,
 # not both. prepare runs `mise run ci`, computes the version, writes the notes and pushes
-# the tag; publish builds the artifacts of the draft GitHub Release on a macOS runner (cgo) and leaves it in draft for review.
+# the tag; publish builds the artifacts of the draft GitHub Release (cgo cross-build with zig) and leaves it in draft for review.
 # Requires the mise task: ci.
 #
 # Jobs:
 #   prepare — run `mise run ci`, compute the version, write the notes, push the tag
-#   publish — build the artifacts on macOS with goreleaser, attach them to the draft release, attest them
+#   publish — build the artifacts with goreleaser, attach them to the draft release, attest them
 #
 # Not managed by Terraform yet: la-boiste is not registered in axnic/.github, and `publish` is written
-# here because go.publish runs on Linux and the build needs macOS (cgo). Back to the central go.publish
-# once it can run on macOS.
+# here to give goreleaser the zig compiler of the darwin/arm64 build (mise installs it).
 # Reusable workflow: https://github.com/axnic/.github/blob/main/.github/workflows/release.prepare.yaml
 # =============================================================================
 
@@ -70,13 +69,13 @@ jobs:
       commit-format: gitsym
 
   # ---------------------------------------------------------------------------
-  # publish — macOS build with goreleaser, artifacts on the draft release, provenance
+  # publish — goreleaser build, artifacts on the draft release, provenance
   # ---------------------------------------------------------------------------
   publish:
     name: 🚀 Publish (${{ needs.prepare.outputs.tag }})
     needs: prepare
-    # The build uses cgo for the microsandbox SDK: it needs a native macOS runner (arm64).
-    runs-on: macos-latest
+    # The darwin/arm64 build uses cgo, cross-built with zig (build/zcc): no macOS runner needed.
+    runs-on: ubuntu-latest
     permissions:
       attestations: write # stores the build provenance attestation
       contents: write # uploads to the release
