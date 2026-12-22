@@ -28,7 +28,7 @@ The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daem
 | Base | Wolfi (`cgr.dev/chainguard/wolfi-base`), glibc, `apk`. The tag is not pinned. |
 | Base packages | `git`, `bash`, `libstdc++` and the shell of the user |
 | `mise` | Release binary, version pinned by SHA-256 |
-| Default shell of `agent` | `zsh`. The design also lists `bash` and `fish`. They are not tested. |
+| Default shell of `agent` | `zsh`. The other values of `shell` are `bash` and `fish`. |
 | Final image user | `root` |
 | Harness self-update | Off. The image is immutable. |
 | Container engine | None, `docker`, or `podman`. One engine at most. |
@@ -64,10 +64,10 @@ All the hosts are on port 443. Each helper has its own parameter name, so one `s
 
 | Image | Archive size |
 |---|---:|
-| Full spec with `claude` and `node` | about 432 MiB |
-| With the 8 agent CLIs | about 0.92 GiB |
-| With `docker` and no agent CLI | about 234 MB |
-| With `podman` and no agent CLI | about 177 MB |
+| With `claude` and `node` | 418.8 MiB |
+| With the 8 agent CLIs | 958.0 MiB |
+| With `docker` and no agent CLI | 225.5 MiB |
+| With `podman` and no agent CLI | 173.0 MiB |
 
 To build a custom image, see [Building your own sandbox image](tutorial-custom-image.md).
 
@@ -244,10 +244,8 @@ As a result, these paths are also refused as volumes: `/`, `/etc`, `/home/agent/
 
 | Effect | Observation |
 |---|---|
-| Engine cache | After a pull and a kill with no `sync`, `docker run` failed with `exec format error`. One observation. |
-| Recent writes | 3 s of writes with no `sync` were all lost, also the file creation. |
+| Recent writes | 3 s of writes with no `sync` were all lost, also the file creation, in a `disk` volume and in the root file system. |
 | ext4 journal | `disk` volumes mounted again after the kill. The kernel log showed `EXT4-fs: recovery complete`. |
-| Locks in volumes | The Orca server lock stayed in its volume. The new server refused to start. |
 
 ## Resources
 
@@ -264,31 +262,33 @@ This section is the single place for the measures of la boiste. Other pages link
 | Resource | Range | Tested value |
 |---|---|---|
 | CPUs | 1 to 8 | 2 |
-| Memory | Size in `M` or `G` | 3G. The default, 2G, is not tested. |
+| Memory | Size in `M` or `G` | 2G (default) and 4G |
 | Root disk | Size in `M` or `G`. Optional. | Not tested |
 
-The default memory of msb is 480 MiB. The Orca server does not start with it. The defaults of la boiste replace it. The tests ran the Orca server in a sandbox with 3G. A later run with 4G used 604 MB with 2 agents and the Orca server (the server uses 520 MB resident). The default of 2G is not tested with the Orca server or with an agent CLI in a build.
+The defaults of la boiste replace the defaults of msb. The default of 2G is not checked with a heavy use, such as the server of an ADE or an agent CLI in a build.
 
 ### Measures
 
+One run on the Host used for the check, with msb 0.8.5 and the default resources (2 CPUs, 2G). No statistics.
+
 | Measure | Value |
 |---|---:|
-| Sandbox start, from the command to ready | 2.6 s |
-| Sandbox start after a rebuild | 2.0 s |
-| First SSH command | 189 ms |
-| Memory used in the sandbox at idle | about 103 MiB |
-| Memory of the Orca server (2 processes) | about 512 MiB |
-| Memory used in the sandbox with the Orca server | about 613 MiB |
-| Resident memory of the MicroVM process on the Host, at idle | about 792 MiB |
-| Graceful stop, with `docker` and the Orca server | 12.8 s |
-| Image build, cold, full spec | 85 s |
-| Image build, cold, 8 agent CLIs | 167 s |
-| Image rebuild, no change | 4.9 s |
-| `disk` volume of 4 GiB on the Host, empty | 3.8 MB allocated |
-| `disk` volume of 4 GiB on the Host, after the pull of `alpine` | about 21 MB allocated |
+| Start, no engine, from the command to `ready` | 0.5 s |
+| Start, with `docker` | 1.7 s |
+| First SSH command | about 0.2 s |
+| Stop, no engine | 0.4 s |
+| Stop, with `docker`, no agent process | 1.4 s |
+| Memory used in the sandbox at idle, no engine | 35 MiB |
+| Memory used in the sandbox at idle, with `docker` | 116 MiB |
+| Resident memory of the MicroVM process on the Host at idle, no engine | about 180 MiB |
+| Resident memory of the MicroVM process on the Host at idle, with `docker` | about 670 MiB |
+| Image build, `claude` only | 67 s |
+| Image build, 8 agent CLIs | 129 s |
+| Rebuild of a stale image, with the layers in cache | 14 s |
+| `disk` volume of 4 GiB on the Host, after the pull of `alpine` | about 12 MB allocated |
 
-- The cause of the high Host memory of the MicroVM process is not known.
-- The builder has a sparse disk of 16 GiB that grows on the Host. A build series needed about 12 GB of free Host disk.
+- The build times depend on the layers that the builder already holds.
+- The builder has a sparse disk of 16 GiB that grows on the Host.
 
 ## msb data on the Host
 

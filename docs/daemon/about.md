@@ -88,7 +88,7 @@ While no Daemon runs, a connection from the sandbox stays blocked. Nothing leaks
 ## Limits
 
 - The Daemon holds one channel for all services. Each route of the channel accepts at most 256 connections. The clients of one route share this limit.
-- The sandbox has no services between the death of the Daemon and the start of the new one. The tests measured 0.65 s with a restarter process that runs the Daemon again, and about 3.5 seconds after a MicroVM crash. The product may not keep the restarter. The time of the `ProxyCommand` path is not measured.
+- The sandbox has no services between the death of the Daemon and the start of the new one. The time after a crash of the Daemon is not measured. The times after a stop of the MicroVM are in the [Daemon reference](reference.md#measured-times).
 - If nothing restarts a dead Daemon, the sandbox has no services until the next SSH connection. If the file changed since the last `start`, the SSH connection does not restart it.
 - The Daemon reads `env` values when it starts. A Daemon that an SSH connection starts after a Host reboot does not have the environment variables of the user. A registry is then skipped. Use a `command` or `file` source for a durable value. See [Value sources](../cli/host-integration.md#value-sources).
 - The aggregator parses the output of untrusted MCP servers in the Daemon, next to the registry credentials. See [About the security model](../security-model.md#the-mcp-aggregator).

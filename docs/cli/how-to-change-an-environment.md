@@ -62,7 +62,7 @@ la-boiste plan --format svg > plan.svg
 la-boiste plan --format mermaid > plan.mmd
 ```
 
-The forms are `human` (default), `mermaid` and `svg`. Use `--dark` or `--light` to match your terminal. Green is added, orange is changed, and red with a dashed line is removed. Check that each new network opening and each new secret destination is expected. The [`plan` reference](commands.md#plan) lists the forms, what they need and what the diagram shows. `svg` needs Node and Pele. The Pele path without `LB_PELE_ROOT` is not tested yet.
+The forms are `human` (default), `mermaid` and `svg`. Use `--dark` or `--light` to match your terminal. Green is added, orange is changed, and red with a dashed line is removed. Check that each new network opening and each new secret destination is expected. The [`plan` reference](commands.md#plan) lists the forms, what they need and what the diagram shows. `svg` needs Node and Pele.
 
 To build the new images before the restart, run `la-boiste build`. It starts nothing.
 

@@ -106,7 +106,6 @@ Notes:
 - The registry proxy never prints the output of a failed command in an error or in the log. It logs the exit code.
 - A value of the environment is never read again. Only a 401 answer starts a renewal.
 - The image build supports the `env` source only.
-- The tests of the command source used test scripts and a fake `fnox`. The real tools `gh`, `gcloud` and `fnox` were not tested.
 - The approved commands run once for each process. The CLI and the Daemon are two processes, so each can run the same command once.
 - The `command` of an MCP server is a different field. The CLI splits it into arguments, with quotes and no shell. No variable expands.
 

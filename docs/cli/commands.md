@@ -246,7 +246,6 @@ See [See a change before start](how-to-change-an-environment.md#see-a-change-bef
 
 Green is added. Orange is changed (the node or what it holds differs: a stale image turns its node orange). Red with a dashed line is removed. Edges follow the same colours. The line shows what an edge carries: a thick line for a volume, a dotted line for a secret, a plain line for the rest. With no previous `start`, everything is new, so everything is green. `plan --format` runs no command, like `plan`.
 
-Not tested yet: the Pele path on a machine without `LB_PELE_ROOT`.
 
 
 ### Feedback

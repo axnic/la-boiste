@@ -78,7 +78,7 @@ The sandbox has no network route to the Host. The vsock channel is the only path
 - The relay of the proxy listens on the guest loopback port 5000. A `registry:2` that listens on `localhost:5000` in the sandbox collides with it: the sandbox gets `407` (proxy token required). This is an expected constraint, not a defect. Pick another port for your registry.
 - A bad registry token breaks every pull through the proxy, public images included.
 - The message "upstream registry did not answer" can hide a refusal of the upstream registry (`DENIED`).
-- Not tested: the push globs and real registry credentials. Unit tests and a stand-in `registry:2` with basic authentication cover them.
+- Not tested: real registry credentials. The push globs are checked with a stand-in registry.
 - If a credential source has no value at start, the Daemon skips that registry and writes a warning in its log.
 
 See [Value sources](../cli/host-integration.md#value-sources) for the sources.
@@ -171,7 +171,7 @@ This page owns the stop sequence. `la-boiste stop` and `la-boiste rebuild` use i
 
 The engines get TERM and a stop in the same wait, so there is no separate step that stops them. If an engine ignores TERM, the Daemon waits up to 30 seconds. It never sends KILL to an engine. If an engine or an agent-user process survives, the Daemon stops the MicroVM anyway. `stop` then reports the failure: a non-zero exit code and the names of the processes.
 
-An agent-user process that ignores TERM is killed after the grace. `stop` prints its name on `stderr`. This is a report, not a failure: `stop` exits with 0. The Orca server in the sandbox ignores TERM, so a stop with Orca takes about 34 s. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). See [Sandbox reference](../sandbox/reference.md) for what survives a stop.
+An agent-user process that ignores TERM is killed after the grace. `stop` prints its name on `stderr`. This is a report, not a failure: `stop` exits with 0. A process that ignores TERM makes `stop` last about 34 s. An ADE server can ignore TERM. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). See [Sandbox reference](../sandbox/reference.md) for what survives a stop.
 
 If the Daemon is dead when you run `stop`, the CLI runs the stop sequence itself, in its own process.
 
@@ -183,19 +183,17 @@ A signal to the Daemon alone closes the host sockets and leaves the MicroVM runn
 
 ## Measured times
 
-One run on one Mac mini with Apple M4. No statistics. The rows "New Daemon" and "SSH connection" ran with a restarter process that the product may not keep. Do not use them as the time of the `ProxyCommand` path in the product.
+One run on the Host used for the check, with msb 0.8.5 and the default resources. No statistics.
 
 | Event | Time |
 |---|---:|
-| New Daemon after a kill of the Daemon, registry route answers again | 0.65 s |
-| Daemon sees that the MicroVM ended | 0.8 s |
-| `ready` again after a kill of the MicroVM | 3.5 s |
-| `ready` again after a manual `msb stop` | 3.6 s |
-| SSH connection with the Daemon and its restarter dead | 0.64 s |
-| Start with a registry service (starts the engine) | 1.8 s to 2.6 s |
-| Start without a registry service | 0.6 s to 1.2 s |
-| Stop, no agent process running | 0.3 s |
-| Stop, with an ADE server and agents running | 12.8 s |
+| Start with `docker` (the Daemon starts the engine) | 1.6 s |
+| Start with no engine | 0.4 s to 0.6 s |
+| `ready` again after a manual `msb stop`, with `docker` | 3.8 s |
+| `ready` again after a manual `msb stop`, with no engine | 0.6 s |
+| Stop, no engine | 0.4 s |
+| Stop with `docker`, no agent process running | 1.4 s |
+| Stop with a process that ignores TERM | about 34 s |
 
 ## Exit and error behavior
 
@@ -212,7 +210,6 @@ For the exit codes of the CLI, see [CLI and the Host](../cli/host-integration.md
 
 ## Known limits
 
-- The tests used a second process, a restarter, that ran the Daemon as a child and restarted it with a delay. The delay started at 0.5 s, doubled after each quick exit, and stopped at 10 s. A Daemon that ran 30 s reset the delay. The product has not decided if it keeps this process.
 - A connection from the sandbox stays blocked between the death of the Daemon and the start of the new one.
 - The sandbox has no services while no Daemon runs. This does not leak anything.
 - A client in the sandbox that opens vsock directly, not through a relay, sees nothing.

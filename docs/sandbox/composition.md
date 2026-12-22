@@ -101,13 +101,12 @@ stateDiagram-v2
 
 ### Why the stop is a procedure
 
-A MicroVM can stop in one instant, like a power cut. The tests show the cost:
+A MicroVM can stop in one instant, like a power cut. A kill has this cost:
 
-- The engine cache broke after a kill with no engine stop and no `sync`.
-- The writes of the last seconds were lost.
-- The lock of an ADE server stayed in a volume, and the new server refused to start.
+- The writes of the last seconds are lost.
+- A process cannot remove its lock file or close its cache. An ADE server can leave a lock in a volume.
 
-So the stop is a procedure, not a signal. The Daemon asks the agent processes and the engines to stop, and waits. Then it kills only the agent processes that remain. It never kills an engine, because a killed engine is the cause of the corrupt cache. Then it writes the data to the disk and stops the MicroVM.
+So the stop is a procedure, not a signal. The Daemon asks the agent processes and the engines to stop, and waits. Then it kills only the agent processes that remain. It never kills an engine, so that the engine cache stays whole. Then it writes the data to the disk and stops the MicroVM.
 
 If a process survives or an engine does not stop cleanly, the Daemon stops the MicroVM anyway and `stop` reports the failure. The user then knows that the state is not clean. The next start can find a stale lock in a volume. The sequence is in the [Daemon reference](../daemon/reference.md#stop-sequence). The recorded effects of a kill are in the [Sandbox reference](reference.md#effects-of-a-kill). The recovery is in [How to recover after a crash](how-to-recover-after-a-crash.md).
 
