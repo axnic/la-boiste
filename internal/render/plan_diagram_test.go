@@ -1,13 +1,19 @@
-package plan
+package render
 
 import (
 	"strings"
 	"testing"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/plan"
 )
 
-// Visual marks an addition, a change and a removal against the old configuration.
+// mermaid draws the diagram of s against old, as the command does.
+func mermaid(w *strings.Builder, s, old *config.Spec, stale map[string]bool, dark bool) {
+	Mermaid(w, plan.NewDiagram(s, old, stale), dark)
+}
+
+// Mermaid marks an addition, a change and a removal against the old configuration.
 func TestVisualDiff(t *testing.T) {
 	spec := func(rules ...string) *config.Spec {
 		s := &config.Spec{Name: "x"}
@@ -16,7 +22,7 @@ func TestVisualDiff(t *testing.T) {
 		return s
 	}
 	var b strings.Builder
-	Visual(&b, spec("new.one.com"), spec("old.two.org"), nil, false)
+	mermaid(&b, spec("new.one.com"), spec("old.two.org"), nil, false)
 	out := b.String()
 	for _, want := range []string{"flowchart LR", "class n_net_one_com added", "class n_net_two_org removed", "stroke:#cf222e,stroke-width:3px,stroke-dasharray:5 3", "linkStyle"} {
 		if !strings.Contains(out, want) {
@@ -26,22 +32,22 @@ func TestVisualDiff(t *testing.T) {
 	b.Reset()
 	changedEnv, base := spec("a.example.com"), spec("a.example.com")
 	changedEnv.Sandbox.Env = map[string]config.Value{"X": {Literal: "1"}}
-	Visual(&b, changedEnv, base, nil, false)
+	mermaid(&b, changedEnv, base, nil, false)
 	if !strings.Contains(b.String(), "class n_sb changed") {
 		t.Errorf("a change of the sandbox turns it orange:\n%s", b.String())
 	}
 	b.Reset()
-	Visual(&b, spec("a.example.com"), spec("a.example.com"), map[string]bool{"sandbox": true}, false)
+	mermaid(&b, spec("a.example.com"), spec("a.example.com"), map[string]bool{"sandbox": true}, false)
 	if !strings.Contains(b.String(), "class n_sb changed") {
 		t.Errorf("a stale image turns the sandbox orange:\n%s", b.String())
 	}
 	b.Reset()
-	Visual(&b, spec("a.example.com", "example.com:443", "b.example.com"), nil, nil, false)
+	mermaid(&b, spec("a.example.com", "example.com:443", "b.example.com"), nil, nil, false)
 	if out := b.String(); strings.Count(out, "curv-trap") != 1 {
 		t.Errorf("a domain, its subdomains and its ports share one node:\n%s", out)
 	}
 	b.Reset()
-	Visual(&b, spec("a.example.com"), nil, nil, false)
+	mermaid(&b, spec("a.example.com"), nil, nil, false)
 	if out := b.String(); !strings.Contains(out, "class n_net_example_com added") || !strings.Contains(out, "linkStyle 0 stroke:#2da44e") {
 		t.Errorf("no baseline: everything is added:\n%s", out)
 	}
@@ -51,7 +57,7 @@ func TestVisualDiff(t *testing.T) {
 func TestVisualDark(t *testing.T) {
 	var b strings.Builder
 	s := &config.Spec{Name: "x"}
-	Visual(&b, s, nil, nil, true)
+	mermaid(&b, s, nil, nil, true)
 	if out := b.String(); !strings.Contains(out, "theme: dark") || strings.Contains(out, "#dafbe1") {
 		t.Errorf("dark diagram:\n%s", out)
 	}

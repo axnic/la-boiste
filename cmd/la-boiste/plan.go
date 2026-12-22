@@ -76,16 +76,16 @@ func (e *environment) imageHashes() map[string]plan.ImageHash {
 // that Pele draws from it (Pele needs Node). dark: for a dark background.
 func (e *environment) visual(format string, dark bool) error {
 	var buf strings.Builder
-	plan.Visual(&buf, e.spec, e.frozen(), e.staleImages(), dark)
+	render.Mermaid(&buf, plan.NewDiagram(e.spec, e.frozen(), e.staleImages()), dark)
 	if format == "mermaid" {
 		fmt.Fprint(e.ui.Out, buf.String())
 		return nil
 	}
-	svg, err := pele(plan.ForPele(buf.String()), dark)
+	svg, err := pele(render.ForPele(buf.String()), dark)
 	if err != nil {
 		return err
 	}
-	fmt.Fprint(e.ui.Out, plan.PeleTheme(svg, dark))
+	fmt.Fprint(e.ui.Out, render.PeleTheme(svg, dark))
 	return nil
 }
 
