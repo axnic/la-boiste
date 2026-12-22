@@ -2,7 +2,7 @@ package sandbox
 
 import (
 	"context"
-	_ "embed" // lbguest.bin
+	"embed"
 	"errors"
 	"fmt"
 	"strings"
@@ -12,13 +12,20 @@ import (
 	"la-boiste/internal/runtime/msb"
 )
 
-// lbguestBinary is the guest program (cmd/lbguest, linux/arm64) that
-// InstallBinary copies into the MicroVM. `mise run build` compiles it into
-// lbguest.bin. The contract between the Host and lbguest is in the package
-// documentation of cmd/lbguest.
+// lbguestDir holds lbguest/lbguest.bin, the guest program (cmd/lbguest,
+// linux/arm64) that InstallBinary copies into the MicroVM. `mise run build`
+// compiles it there. The contract between the Host and lbguest is in the
+// package documentation of cmd/lbguest.
 //
-//go:embed lbguest.bin
-var lbguestBinary []byte
+// The pattern is the directory, not the file: git keeps lbguest/.gitkeep, so
+// go build, go vet and the linters work on a clone where lbguest.bin is not
+// built. A binary without lbguest.bin gets errNoBinary at the first start.
+//
+//go:embed all:lbguest
+var lbguestDir embed.FS
+
+// lbguestBinary is the content of lbguest.bin, empty when it is not built.
+var lbguestBinary, _ = lbguestDir.ReadFile("lbguest/lbguest.bin")
 
 const (
 	// lbguestPath is where lbguest lives in the MicroVM.
@@ -27,7 +34,7 @@ const (
 	runDir = "/run/lb"
 )
 
-// errNoBinary says that lbguest.bin was empty at build time.
+// errNoBinary says that lbguest.bin was not built, or was empty, at build time.
 var errNoBinary = errors.New("no lbguest binary (run: mise run build)")
 
 // Guest is the MicroVM, as the services of the daemon see it.

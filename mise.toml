@@ -2,7 +2,7 @@
 [tasks.build]
 description = "Cross-compile lbguest (linux/arm64, static) into internal/runtime/sandbox, then build bin/la-boiste"
 run = [
-  "CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o internal/runtime/sandbox/lbguest.bin ./cmd/lbguest",
+  "CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o internal/runtime/sandbox/lbguest/lbguest.bin ./cmd/lbguest",
   "go build -o bin/la-boiste ./cmd/la-boiste",
 ]
 
