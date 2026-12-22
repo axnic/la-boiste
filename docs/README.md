@@ -66,6 +66,7 @@ General:
 
 - [Glossary](glossary.md): the terms of la boiste.
 - [Platforms](platforms.md): Host platforms, versions and what the tests did not cover.
+- [Code layout](code-layout.md): the Go packages, their dependency direction, where to add a change, and the lint rules. For contributors.
 
 Sandbox:
 

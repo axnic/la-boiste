@@ -136,3 +136,5 @@ The limits of this design are in [About the security model](security-model.md#ac
 - The Daemon parses the output of untrusted MCP servers.
 - The registry proxy is open to every public registry by default. See [The open registry proxy](security-model.md#the-open-registry-proxy).
 - msb keeps its own state on the Host, out of the state directory.
+
+For the split of the Go code into packages, see [Code layout](code-layout.md).

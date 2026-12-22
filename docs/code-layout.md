@@ -1,0 +1,115 @@
+---
+titre: Code layout
+statut: draft
+date: 2026-12-22
+auteur: Alexandre
+---
+
+# Code layout
+
+This document explains how the Go code is split into packages, and where to put a change. It is for contributors. The source of truth for the role of each package is its `// Package` comment: run `go doc ./internal/<package>`.
+
+For the runtime components (CLI, Daemon, MicroVM), see [About the components and how they communicate](architecture.md).
+
+## Packages
+
+Each package has one role. The column "Must not" gives what the package never does. The column "Imported by" lists the packages that import it in non-test code.
+
+| Path | Role | Must not | Imported by |
+|------|------|----------|-------------|
+| `cmd/la-boiste` | The CLI: parses the command line, asks the user, shows the results. | Hold logic. `environment`, `diagnostic` and `approval` do the work. | none |
+| `cmd/la-boiste/approval` | Decides what the user must validate before a command changes an environment, and keeps the approved commands. | Print or ask: the caller asks the user. It is the only code that runs a command of the configuration. | `cmd/la-boiste` |
+| `cmd/lbguest` | The guest program: relays connections of the MicroVM to a vsock port of the Host. | Serve a protocol. It copies bytes. | none (copied into the MicroVM) |
+| `internal/config` | Loads and validates `Boistefile.cue`, reads the values of its sources. | Start anything, or run a command of the configuration by itself. The caller gives a `Runner`. | `approval`, `diagnostic`, `environment`, `image`, `plan`, `render`, `daemon`, `sandbox`, `sshagent`, `mcp`, `registry` |
+| `internal/config/lockfile` | Reads and writes `Boistefile.lock` (the resolved host keys). | Do more than read and write the file. | `cmd/la-boiste`, `diagnostic`, `environment`, `image`, `plan` |
+| `internal/diagnostic` | Finds what is wrong in a configuration and on the Host, before anything starts. Returns typed checks. | Show the checks, run a command in a MicroVM, or use the network. | `cmd/la-boiste`, `render` |
+| `internal/plan` | Computes what `start` will do: the entries of the configuration, compared with the last start, and the diagram. Returns typed values. | Format text, or hold a secret value in a printable form. | `environment`, `render` |
+| `internal/render` | Turns typed data into text, colour, JSON and diagrams. | Be imported by the logic packages. Data goes in, text comes out. | `cmd/la-boiste`, `approval` |
+| `internal/environment` | The use cases of one environment: load, start, stop, rebuild, build, remove, status, host keys, plan, daemon. Also finds the volumes and images left on the Host. | Print. | `cmd/la-boiste`, `render`, `approval` |
+| `internal/image` | Builds the images of an environment and hands them to `msb`. | Import the microsandbox SDK. | `environment`, `mcp` |
+| `internal/runtime/daemon` | The process that keeps the MicroVM of one environment running: holds the lock, starts the services, runs the stop sequence. | Own the MicroVM itself, or import a service. | `environment` |
+| `internal/runtime/sandbox` | The MicroVM of an environment (create, take back, stop, remove, status) and the `Guest` that the services use. | Keep the MicroVM alive, or handle a signal. | `environment`, `daemon`, `image`, `mcp`, `registry`, `sshagent` |
+| `internal/runtime/msb` | The only door to the microsandbox SDK. Maps the SDK to plain types. | Know the configuration of la boiste. | `environment`, `image`, `sandbox`, `mcp` |
+| `internal/runtime/guestproto` | The names of the commands of `lbguest`, shared by the Host and the guest. | Hold logic. | `sandbox`, `cmd/lbguest` |
+| `internal/runtime/state` | The state directory of one environment and the lock of its Daemon. | Read the configuration. | `cmd/la-boiste`, `approval`, `daemon`, `environment`, `image`, `sandbox`, `sshagent`, `mcp`, `registry` |
+| `internal/runtime/sshagent` | The SSH agent that shows only the declared keys, and its Daemon service. | Allow `Add`, `Remove`, `Lock` or `Unlock`. | `environment` |
+| `internal/toolset/mcp` | The MCP aggregator and the MicroVMs of the MCP servers. | Import `daemon`. | `environment` |
+| `internal/toolset/registry` | The registry proxy service of the Daemon. | Import `daemon`. | `environment` |
+| `internal/toolset/registry/proxy` | The HTTPS forward proxy of one MicroVM that serves only the registry API. | Let the MicroVM hold a registry credential. | `registry` |
+| `internal/testutil/fakeserver`, `fakeup`, `testup` | Fakes for the tests: an MCP server, an OCI registry, an upstream that records requests. | Be used by product code. | tests only |
+
+## Dependency direction
+
+The list below comes from `go list -f '{{.ImportPath}}: {{join .Imports " "}}' ./...`. It covers non-test imports.
+
+- `cmd/la-boiste` imports `approval`, `environment`, `diagnostic`, `render`, `lockfile` and `state`. It is the top of the tree: no package imports it.
+- `environment` imports `config`, `lockfile`, `image`, `plan`, `daemon`, `msb`, `sandbox`, `sshagent`, `state`, `mcp` and `registry`. It does not import `diagnostic` or `render`: the CLI calls them.
+- `diagnostic` and `plan` import only `config` and `lockfile`.
+- `render` imports `config`, `diagnostic`, `environment` and `plan`. Only `cmd/la-boiste` and `approval` import `render`.
+- `render` is the only package that formats output for the terminal. `cmd/la-boiste` also tests if stdin is a terminal, to decide whether to ask the user.
+- `internal/runtime/msb` is the only package that imports the microsandbox SDK. It imports no package of la boiste.
+- The services (`mcp`, `registry`, `sshagent`, and the `Provisioner` of `sandbox`) do not import `internal/runtime/daemon`. They meet the Daemon through the `daemon.Service` interface. Only `environment` imports `daemon`.
+- `lockfile`, `state`, `guestproto`, `msb` and `proxy` import no other package of la boiste.
+
+If you add an import that breaks one of these rules, you change the design. Discuss it first.
+
+## Where do I add...?
+
+### A CLI command
+
+Add it in `cmd/la-boiste/tree.go`. Each group of the help has one method of `builder`: `environmentCommands`, `inspectCommands`, `useCommands`, `hostCommands`, `internalCommands`. A command on one environment uses `b.onEnv`, which finds the environment from the name, `--config` or the folder. Write the body in a separate file of the package. Put the logic in `internal/environment`, not in the command. Show the result with `internal/render`.
+
+### A diagnostic check
+
+Add a function that returns a `diagnostic.Check` in `internal/diagnostic/semantic.go`, then add it to the list in `Semantic`. The order of that list is the order of the report. A check returns typed data. It does not print. Add the view in `internal/render/check.go` only if the check needs a new kind of line.
+
+### A kind of change in the plan
+
+The plan is built in `internal/plan/plan.go`. A `Change` groups the new, changed and gone `Entry` values of one `Section`. To add a section, add a `Section` constant and produce its entries where the other sections are produced. Then add the text in `internal/render/plan_text.go` (`ChangeLines`, `ChangeSummary`) and, if the diagram shows it, in `internal/plan/diagram.go`. Keep `plan` free of formatted text. A secret is a source or `literal`, never its value.
+
+### A service run by the Daemon
+
+Implement the `daemon.Service` interface (`internal/runtime/daemon/service.go`) in a package under `internal/toolset/` or `internal/runtime/`. Do not import `daemon`. The interface has four methods:
+
+- `Name()` names the service in logs and errors.
+- `Start(ctx)` opens the Host sockets in the state directory (mode 0600) and returns their routes.
+- `Provision(ctx, guest, restart)` makes the service work in the MicroVM. It must be idempotent: the Daemon calls it again after each failure and each restart of the MicroVM.
+- `Close()` closes the sockets. It never stops the MicroVM.
+
+Then add the service to the list in `services` in `internal/environment/daemon.go`, under the condition that needs it.
+
+### A rendered view
+
+Add a function in `internal/render` that takes typed data (from `plan`, `diagnostic` or `environment`) and writes to a `Terminal` or an `io.Writer`. Existing examples: `Check` in `check.go`, `Status` and `List` in `environment.go`, `PlanText` in `plan_text.go`. A view does not compute: if you need a new value, compute it in the package that owns the data and return it typed.
+
+## Host and guest contract
+
+The Host talks to the MicroVM with one guest program, `lbguest`, a static binary. The contract is in the package documentation of `cmd/lbguest` (run `go doc ./cmd/lbguest`). The names of its commands are in `internal/runtime/guestproto`. In short:
+
+- The Host side is `internal/runtime/sandbox`. `Guest.InstallBinary` copies the binary to `/opt/lb/lbguest`.
+- `lbguest relay-tcp ADDRESS PORT` and `lbguest relay-unix ADDRESS PORT` listen on `ADDRESS` in the MicroVM. For each connection, they open a connection to vsock `PORT` of the Host and copy the bytes in both directions.
+- `Guest.RelayTCP` and `Guest.RelayUnix` start one `lbguest` process for each vsock port.
+- The Host finds a running relay by its exact command line. Do not change the format of the arguments.
+- To change a command name, change `guestproto`. Both sides then use the same name.
+
+## Lint and layout rules
+
+Run these before you commit:
+
+```sh
+mise run lint
+go build ./... && go vet ./... && go vet -tags vm ./... && go test ./...
+```
+
+`mise run lint` runs `gofmt`, `go vet` and `golangci-lint` 2.16.0 with the file `.golangci.yml`:
+
+- Defect linters (for example `errcheck`, `staticcheck`, `noctx`, `funlen`, `gocyclo`) apply to product code. Test files and `internal/testutil` have only the layout linters, and a few more exclusions for `testutil`.
+- The layout linters `wsl_v5` and `nlreturn` apply everywhere, tests included. They require blank lines between logical blocks. Fix them with `golangci-lint run --fix ./...`.
+- `gci` keeps the imports in three groups: standard library, third party, then this module (`la-boiste/...`).
+- `gofumpt` is off. It reads the module path `la-boiste` (no dot) as standard library and merges the import groups.
+- A function has at most 80 lines and 50 statements, and a complexity of at most 15.
+
+Tests tagged `vm` need real MicroVMs. `go test ./...` does not run them. Run them on a Host with `msb`:
+
+- `mise run test:vm`: the Host services in a MicroVM (signing, volumes, engine, stop sequence).
+- `mise run test:mcp-vm`: the MCP aggregator on real MicroVMs.
