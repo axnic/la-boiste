@@ -21,6 +21,13 @@ run = [
   "examples/host-engine/acceptance.sh",
 ]
 
+[tasks."test:e2e"]
+description = "The CLI against a real MicroVM, as a user: approval by id, start, ssh, rebuild, stop, remove, then the engine script"
+run = [
+  "go test -count=1 -tags e2e -v ./internal/e2e",
+  "mise run test:vm",
+]
+
 [tasks.lint]
 description = "gofmt, go vet and golangci-lint (defects and code layout) of the product"
 run = [
