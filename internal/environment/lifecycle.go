@@ -1,0 +1,370 @@
+package environment
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"syscall"
+	"time"
+
+	"la-boiste/internal/image"
+	"la-boiste/internal/runtime/daemon"
+	"la-boiste/internal/runtime/msb"
+	"la-boiste/internal/runtime/sandbox"
+	"la-boiste/internal/runtime/state"
+	"la-boiste/internal/toolset/mcp"
+)
+
+// readyWait is how long, in seconds, start waits for the daemon to be ready.
+// The first start can pull images and provision the sandbox.
+const readyWait = 180
+
+// stopWait is how long Stop waits for the daemon to end its stop sequence.
+const stopWait = 3 * time.Minute
+
+// sandbox statuses of sandbox.Status that this package tests.
+const (
+	sandboxAbsent  = "absent"
+	sandboxRunning = "running"
+)
+
+// Start makes the environment run with the current configuration. The caller
+// checks the owner and validates first (see the package documentation).
+//
+// An image whose inputs changed is rebuilt. A sandbox created with another
+// configuration is created again: msb applies the network, the resources, the
+// mounts and the environment variables only at creation. A daemon that runs an
+// older configuration is restarted.
+func (e *Environment) Start(ctx context.Context, rep Reporter) error {
+	o := &operation{Environment: e, rep: rep, verb: "Starting"}
+	stale := e.staleImages()
+	switch {
+	case stale[image.Sandbox]: // a new image of the sandbox needs a new sandbox
+		o.verb = "Updating"
+		return o.rebuild(ctx, stale, true, "its image changed")
+	case len(stale) > 0: // only MCP servers: the sandbox stays
+		o.verb = "Updating"
+		return o.rebuild(ctx, stale, false, "")
+	case e.sandboxStale(sandbox.Status(ctx, e.Spec.Name)):
+		o.verb = "Updating"
+		return o.rebuild(ctx, map[string]bool{}, true, "its configuration changed")
+	}
+	if e.configChanged(false) {
+		if alive, _ := e.Dir.Alive(); alive {
+			o.verb = "Updating"
+			o.head()
+			if err := o.stopSteps(ctx); err != nil {
+				return err
+			}
+		}
+	}
+	return o.start(ctx)
+}
+
+// Rebuild stops the environment, removes the sandbox, builds every image
+// again and starts with a new sandbox. The volumes stay. The caller checks the
+// owner and validates first (see RebuildTargets).
+func (e *Environment) Rebuild(ctx context.Context, rep Reporter) error {
+	o := &operation{Environment: e, rep: rep, verb: "Rebuilding"}
+	return o.rebuild(ctx, nil, true, "")
+}
+
+// rebuild stops, removes the sandbox when newSandbox is true, builds again the
+// images named in only (nil: all of them) and starts. A MicroVM of an MCP
+// server is made again at each start, so a new image of a server needs no new
+// sandbox. why is the detail of the removal of the sandbox.
+func (o *operation) rebuild(ctx context.Context, only map[string]bool, newSandbox bool, why string) error {
+	o.head()
+	if alive, _ := o.Dir.Alive(); alive || sandbox.Status(ctx, o.Spec.Name) == sandboxRunning {
+		if err := o.stopSteps(ctx); err != nil {
+			return err
+		}
+	}
+	if newSandbox {
+		if sandbox.Status(ctx, o.Spec.Name) != sandboxAbsent {
+			if err := sandbox.Remove(ctx, o.Spec.Name); err != nil {
+				return err
+			}
+			o.say(OutcomeDone, "Sandbox", o.Spec.Name, "Removed", why)
+		}
+		os.Remove(o.Dir.F("known_hosts")) //nolint:errcheck // a new sandbox has a new host key; an absent file is fine
+	}
+	if err := o.resolveHostKeys(ctx, false); err != nil {
+		return err
+	}
+	if err := o.rebuildImages(ctx, only); err != nil {
+		return err
+	}
+	return o.start(ctx)
+}
+
+// start builds the missing images, freezes the configuration, makes the login
+// key, spawns the daemon and waits until it is ready.
+func (o *operation) start(ctx context.Context) error {
+	if o.sandboxStale(sandbox.Status(ctx, o.Spec.Name)) {
+		o.rep.Warn(staleSandbox)
+	}
+	if alive, _ := o.Dir.Alive(); alive {
+		o.say(OutcomeSkipped, "Sandbox", o.Spec.Name, "Running", "already, up "+uptime(o.Dir))
+		return nil
+	}
+	began := time.Now()
+	if err := o.resolveHostKeys(ctx, false); err != nil {
+		return err
+	}
+	if err := o.buildMissing(ctx); err != nil {
+		return err
+	}
+	if err := o.Dir.WriteFile(state.Frozen, o.json); err != nil {
+		return err
+	}
+	if err := o.Dir.WriteFile(fileRecord, []byte(o.File)); err != nil {
+		return err
+	}
+	if err := o.loginKey(); err != nil {
+		return err
+	}
+	before := o.volumes(ctx)
+	hadSandbox := sandbox.Status(ctx, o.Spec.Name) != sandboxAbsent
+	spawned := time.Now()
+	if err := o.spawn(); err != nil {
+		return err
+	}
+	if err := o.Dir.WaitReady(readyWait); err != nil {
+		return err
+	}
+	for _, volume := range slices.Sorted(maps.Keys(o.volumes(ctx))) {
+		if !before[volume] {
+			o.say(OutcomeDone, "Volume", volume, "Created", "")
+		}
+	}
+	action := "Created"
+	if hadSandbox {
+		action = "Started"
+	}
+	o.say(OutcomeDone, "Sandbox", o.Spec.Name, action, "")
+	o.say(OutcomeDone, "Daemon", o.Spec.Name, "Ready", took(spawned))
+	for _, old := range image.Prune(o.Dir) { // the sandbox runs the new image: the one it replaced can go
+		o.say(OutcomeDone, "Image", old, "Removed", "replaced")
+	}
+	o.rep.Started(o.Spec.Name, took(began), o.Dir.F(state.SSHConfig))
+	return nil
+}
+
+// Stop stops the daemon and the sandbox. The sandbox and the volumes stay.
+func (e *Environment) Stop(ctx context.Context, rep Reporter) error {
+	o := &operation{Environment: e, rep: rep}
+	if alive, _ := e.Dir.Alive(); !alive && sandbox.Status(ctx, e.Spec.Name) != sandboxRunning {
+		o.say(OutcomeSkipped, "Sandbox", e.Spec.Name, "Stopped", "it was not running")
+		return nil
+	}
+	return o.stopSteps(ctx)
+}
+
+// stopSteps stops the daemon and the sandbox, and tells it.
+func (o *operation) stopSteps(ctx context.Context) error {
+	began := time.Now()
+	if err := o.stop(ctx); err != nil {
+		return err
+	}
+	o.say(OutcomeDone, "Sandbox", o.Spec.Name, "Stopped", took(began))
+	o.say(OutcomeDone, "Daemon", o.Spec.Name, "Stopped", "")
+	return nil
+}
+
+// stop asks the daemon to run its stop sequence (SIGUSR1) and waits for its
+// end. With no daemon, it stops the sandbox itself.
+func (o *operation) stop(ctx context.Context) error {
+	alive, pid := o.Dir.Alive()
+	if !alive {
+		killed, err := sandbox.Stop(ctx, o.Spec.Name)
+		if killed != "" {
+			o.rep.Warn("killed after TERM timeout: " + killed)
+		}
+		return err
+	}
+	os.Remove(o.Dir.F(daemon.StopReportFile)) //nolint:errcheck // a report of an older stop must not show
+	if err := syscall.Kill(pid, syscall.SIGUSR1); err != nil {
+		return err
+	}
+	for began := time.Now(); time.Since(began) < stopWait; time.Sleep(200 * time.Millisecond) {
+		if alive, _ := o.Dir.Alive(); alive {
+			continue
+		}
+		if killed, err := state.ReadTrim(o.Dir.F(daemon.StopReportFile)); err == nil {
+			o.rep.Warn("killed after TERM timeout: " + killed)
+			os.Remove(o.Dir.F(daemon.StopReportFile)) //nolint:errcheck // shown once; a left file shows again at the next stop
+		}
+		if message, err := state.ReadTrim(o.Dir.F(daemon.StopErrorFile)); err == nil {
+			return errors.New(message)
+		}
+		return nil
+	}
+	return fmt.Errorf("the daemon does not stop (see %s)", o.Dir.F(state.DaemonLog))
+}
+
+// Remove removes the sandbox, the MCP servers, the images and the state of a
+// stopped environment. The volumes stay: they hold the data of the user. It
+// returns the steps done, or ErrRunning when the daemon runs.
+//
+// When the removal of the images fails, the steps done before come with the
+// error. Other errors come alone.
+func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
+	if alive, _ := e.Dir.Alive(); alive {
+		return nil, fmt.Errorf("remove %s: %w", e.Spec.Name, ErrRunning)
+	}
+	volumes := slices.Sorted(maps.Keys(e.volumes(ctx)))
+	var steps []Step
+	done := func(kind, name, action, detail string) {
+		steps = append(steps, Step{Outcome: OutcomeDone, Kind: kind, Name: name, Action: action, Detail: detail})
+	}
+	if sandbox.Status(ctx, e.Spec.Name) != sandboxAbsent {
+		if err := sandbox.Remove(ctx, e.Spec.Name); err != nil {
+			return nil, err
+		}
+		done("Sandbox", e.Spec.Name, "Removed", "")
+	}
+	mcp.RemoveServers(ctx, e.Spec)
+	size := map[string]string{} // before the removal: a removed image has no size
+	if ref := image.Ref(e.Dir, image.Sandbox); ref != "" {
+		size[ref] = image.Size(ref)
+	}
+	refs, err := image.Remove(e.Dir)
+	for _, ref := range refs {
+		done("Image", ref, "Removed", size[ref])
+	}
+	if err != nil {
+		return steps, err
+	}
+	e.forgetLoginKey()
+	if err := os.RemoveAll(string(e.Dir)); err != nil {
+		return nil, err
+	}
+	for _, ref := range image.Prune(e.Dir) {
+		done("Image", ref, "Removed", "left by a rebuild")
+	}
+	done("State", e.Spec.Name, "Removed", "")
+	if len(volumes) > 0 {
+		steps = append(steps, Step{Outcome: OutcomeWarned, Kind: "Volume", Name: strings.Join(volumes, ", "), Action: "Kept", Detail: "la-boiste volume ls"})
+	}
+	return steps, nil
+}
+
+// Revive makes sure that the daemon runs, for the SSH ProxyCommand. It
+// restarts a dead daemon only while the configuration file is the one of the
+// last start, then waits until the daemon is ready.
+func (e *Environment) Revive() error {
+	if alive, _ := e.Dir.Alive(); !alive {
+		if e.configChanged(true) {
+			return fmt.Errorf("%s changed since the last start: run la-boiste start", e.File)
+		}
+		if err := e.spawn(); err != nil {
+			return err
+		}
+	}
+	return e.Dir.WaitReady(readyWait)
+}
+
+// spawn runs the daemon in its own session, with no terminal: the current
+// executable with the arguments "daemon <state directory>". The command line
+// must route them to RunDaemon. The daemon keeps the environment variables of
+// the caller (SSH_AUTH_SOCK, the variables of "from: env" sources).
+func (e *Environment) spawn() error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	log, err := os.OpenFile(e.Dir.F(state.DaemonLog), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return err
+	}
+	defer log.Close()
+	cmd := exec.Command(exe, "daemon", string(e.Dir))
+	cmd.Stdout, cmd.Stderr = log, log
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
+}
+
+// loginKey makes the login key of the environment, authorizes it in msb, and
+// writes the SSH configuration. It never edits ~/.ssh.
+func (e *Environment) loginKey() error {
+	key := e.Dir.F(state.LoginKey)
+	if !e.Dir.Exists(state.LoginKey) {
+		keygen := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "la-boiste:"+e.Spec.Name, "-f", key)
+		if out, err := keygen.CombinedOutput(); err != nil {
+			return fmt.Errorf("ssh-keygen: %v: %s", err, out)
+		}
+	}
+	if out, err := exec.Command("msb", "ssh", "authorize", "--file", key+".pub").CombinedOutput(); err != nil {
+		return fmt.Errorf("msb ssh authorize: %v: %s", err, out)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	user := "root" // a plain image has no "agent" user
+	if e.Spec.Sandbox.Image.Ref == "" {
+		user = "agent" // a built image has
+	}
+	conf := fmt.Sprintf("Host %s\n  User %s\n  ProxyCommand %q -c %q connect\n  UserKnownHostsFile %q\n"+
+		"  StrictHostKeyChecking accept-new\n  LogLevel ERROR\n  IdentityFile %q\n  IdentitiesOnly yes\n",
+		e.Spec.Name, user, exe, e.File, e.Dir.F("known_hosts"), key)
+	return e.Dir.WriteFile(state.SSHConfig, []byte(conf))
+}
+
+// forgetLoginKey removes the public key of the environment from the
+// authorized keys of msb. It does its best: a missing key or file is no error,
+// and the state directory goes anyway.
+func (e *Environment) forgetLoginKey() {
+	pub, err := os.ReadFile(e.Dir.F(state.LoginKey) + ".pub")
+	fields := strings.Fields(string(pub))
+	home, _ := os.UserHomeDir() // no home: the read below fails
+	path := filepath.Join(home, ".microsandbox", "ssh", "authorized_keys")
+	authorized, readErr := os.ReadFile(path)
+	if err != nil || len(fields) < 2 || readErr != nil {
+		return
+	}
+	var keep []string
+	for _, line := range strings.Split(string(authorized), "\n") {
+		if !strings.Contains(line, fields[1]) {
+			keep = append(keep, line)
+		}
+	}
+	os.WriteFile(path, []byte(strings.Join(keep, "\n")), 0o600) //nolint:errcheck // best effort, see above
+}
+
+// volumes is the set of the msb volumes of the environment, by their name in
+// the configuration. An msb volume is "<environment>_<volume>", and a name
+// holds no "_", so the prefix is exact. When msb cannot list them, the set is
+// empty.
+func (e *Environment) volumes(ctx context.Context) map[string]bool {
+	out := map[string]bool{}
+	all, err := msb.Volumes(ctx)
+	if err != nil {
+		return out
+	}
+	for _, volume := range all {
+		if name, ok := strings.CutPrefix(volume.Name(), e.Spec.Name+"_"); ok && !strings.Contains(name, "_") {
+			out[name] = true
+		}
+	}
+	return out
+}
+
+// uptime is how long the daemon of d has been ready, in words: "12 minutes".
+func uptime(d state.Dir) string {
+	info, err := os.Stat(d.F(state.Ready))
+	if err != nil {
+		return "a moment"
+	}
+	return words(time.Since(info.ModTime()))
+}

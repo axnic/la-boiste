@@ -1,0 +1,234 @@
+package environment
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"la-boiste/internal/config"
+	"la-boiste/internal/image"
+)
+
+// ImageState is what a build must do for an image. The values are the ones of
+// image.State.
+type ImageState string
+
+// States of an image.
+const (
+	ImageReference ImageState = "reference" // an existing reference: nothing to build
+	ImageMissing   ImageState = "missing"   // not built yet
+	ImageStale     ImageState = "stale"     // its inputs changed since the build
+	ImageCurrent   ImageState = "current"   // built from the current inputs
+)
+
+// Build is an image that an operation will build, and why.
+type Build struct {
+	Image  string // "sandbox" or "mcp-<server>"
+	Reason string // plain text: "not built yet", "its inputs changed", "rebuild", "--all"
+}
+
+// BuildResult counts the images of Environment.Build.
+type BuildResult struct {
+	Built   int // images built
+	Skipped int // images already up to date, or existing references
+}
+
+// target is one image of the environment: the sandbox or an MCP server.
+type target struct {
+	name string // "sandbox" or "mcp-<server>"
+	img  config.Image
+}
+
+// targets lists the images of the environment, the sandbox first.
+func (e *Environment) targets() []target {
+	var out []target
+	for machine := range e.Spec.Machines() {
+		name := image.Sandbox
+		if machine.Name != "" {
+			name = "mcp-" + machine.Name
+		}
+		out = append(out, target{name: name, img: machine.Image})
+	}
+	return out
+}
+
+func (e *Environment) imageOptions() image.Options {
+	return image.Options{ConfigFile: e.File, Run: e.Run}
+}
+
+// imageState is the state of one image of the environment.
+func (e *Environment) imageState(t target) (ImageState, error) {
+	st, err := image.State(e.Dir, t.name, t.img, e.imageOptions())
+	return ImageState(st), err
+}
+
+// PendingBuilds lists the images that Start or Build must build, in the order
+// of the build: the missing ones, the stale ones, and the current ones too
+// when all is true.
+func (e *Environment) PendingBuilds(all bool) []Build {
+	var out []Build
+	for _, t := range e.targets() {
+		st, _ := e.imageState(t) // an image whose state is unknown is not listed
+		switch {
+		case st == ImageMissing:
+			out = append(out, Build{Image: t.name, Reason: "not built yet"})
+		case st == ImageStale:
+			out = append(out, Build{Image: t.name, Reason: "its inputs changed"})
+		case st == ImageCurrent && all:
+			out = append(out, Build{Image: t.name, Reason: "--all"})
+		}
+	}
+	return out
+}
+
+// RebuildTargets lists the images that Rebuild builds: every image built from a
+// file.
+func (e *Environment) RebuildTargets() []Build {
+	var out []Build
+	for _, t := range e.targets() {
+		if t.img.Ref != "" {
+			continue
+		}
+		reason := "rebuild"
+		if st, _ := e.imageState(t); st == ImageStale {
+			reason = "its inputs changed"
+		}
+		out = append(out, Build{Image: t.name, Reason: reason})
+	}
+	return out
+}
+
+// InputHash is the hash of the current inputs of an image. An input can be the
+// output of a command (the git signing key), so the caller must set Run first.
+func (e *Environment) InputHash(name string) (string, error) {
+	for _, t := range e.targets() {
+		if t.name == name {
+			return image.Hash(t.img, e.imageOptions())
+		}
+	}
+	return "", fmt.Errorf("hash image %s: no such image", name)
+}
+
+// staleImages names the images whose inputs changed since their build:
+// "sandbox" and "mcp-<server>". A Dockerfile or its context can change with
+// no change of the configuration file.
+func (e *Environment) staleImages() map[string]bool {
+	out := map[string]bool{}
+	for _, t := range e.targets() {
+		if stale, err := image.Stale(e.Dir, t.name, t.img, e.imageOptions()); err == nil && stale {
+			out[t.name] = true
+		}
+	}
+	return out
+}
+
+// Build builds the missing and the stale images (all of them when all is
+// true) and starts nothing: the next start uses them. The caller validates the
+// builds first (see PendingBuilds) and sets Run.
+func (e *Environment) Build(ctx context.Context, rep Reporter, all bool) (BuildResult, error) {
+	o := &operation{Environment: e, rep: rep, verb: "Building"}
+	var result BuildResult
+	if err := o.resolveHostKeys(ctx, false); err != nil {
+		return result, err
+	}
+	for _, t := range e.targets() {
+		st, err := e.imageState(t)
+		if err != nil {
+			return result, err
+		}
+		switch {
+		case st == ImageReference:
+			o.say(OutcomeSkipped, "Image", t.name, "Existing", "nothing to build: "+t.img.Ref)
+			result.Skipped++
+			continue
+		case st == ImageCurrent && !all:
+			o.say(OutcomeSkipped, "Image", t.name, "Up to date", shortHash(image.Built(e.Dir, t.name)))
+			result.Skipped++
+			continue
+		}
+		if err := o.buildOne(ctx, t); err != nil {
+			return result, err
+		}
+		result.Built++
+	}
+	return result, nil
+}
+
+// buildMissing builds the images that are not built yet. It never rebuilds a
+// stale image: Rebuild does.
+func (o *operation) buildMissing(ctx context.Context) error {
+	for _, t := range o.targets() {
+		st, err := o.imageState(t)
+		if err != nil {
+			return err
+		}
+		if st != ImageMissing {
+			continue
+		}
+		if err := o.buildOne(ctx, t); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// rebuildImages builds again the images built from a file: the ones named in
+// only, or all of them when only is nil.
+func (o *operation) rebuildImages(ctx context.Context, only map[string]bool) error {
+	for _, t := range o.targets() {
+		if t.img.Ref != "" || only != nil && !only[t.name] {
+			continue
+		}
+		if err := o.buildOne(ctx, t); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// buildOne builds one image. Its log goes to a file of the state directory;
+// the end of the log goes to the Reporter when the build fails.
+func (o *operation) buildOne(ctx context.Context, t target) error {
+	logPath := o.Dir.F("build-" + t.name + ".log")
+	logFile, err := os.Create(logPath)
+	if err != nil {
+		return err
+	}
+	defer logFile.Close()
+	o.head()
+	opts := o.imageOptions()
+	progress, finish := o.rep.Build(t.name, logFile)
+	opts.Log = progress
+	start := time.Now()
+	_, err = image.Rebuild(ctx, o.Dir, t.name, t.img, opts)
+	finish()
+	if err != nil {
+		o.say(OutcomeFailed, "Image", t.name, "Failed", took(start))
+		o.rep.BuildFailed(logPath, lastLines(logPath, 10))
+		first, _, _ := strings.Cut(err.Error(), "\n")
+		// The CLI shows this message as is: it is a sentence.
+		return fmt.Errorf("the image '%s' did not build (%s). Nothing was started.", t.name, first)
+	}
+	detail := took(start)
+	if hash := image.Built(o.Dir, t.name); len(hash) >= 12 {
+		detail += "   " + hash[:12]
+		if size := image.Size(image.Ref(o.Dir, t.name)); size != "" {
+			detail += " · " + size
+		}
+	}
+	o.say(OutcomeDone, "Image", t.name, "Built", detail)
+	return nil
+}
+
+// shortHash is the first 12 characters of a hash, as docker shows an ID.
+func shortHash(hash string) string { return hash[:min(12, len(hash))] }
+
+// lastLines gives the last n lines of a file. A file that cannot be read
+// gives one empty line.
+func lastLines(path string, n int) []string {
+	b, _ := os.ReadFile(path) // a missing log shows as empty
+	lines := strings.Split(strings.TrimRight(string(b), "\n"), "\n")
+	return lines[max(0, len(lines)-n):]
+}
