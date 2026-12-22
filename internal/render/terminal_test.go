@@ -64,13 +64,13 @@ func TestTable(t *testing.T) {
 	}
 }
 
-func TestRenderError(t *testing.T) {
+func TestFormatError(t *testing.T) {
 	e := &Error{Msg: "unrecognized subcommand 'satus'", Word: "satus", Tip: "a similar subcommand exists: 'status'", Usage: "la-boiste [OPTIONS] <COMMAND>"}
 	want := "error: unrecognized subcommand 'satus'\n\n  tip: a similar subcommand exists: 'status'\n\nUsage: la-boiste [OPTIONS] <COMMAND>\n\nFor more information, try '--help'.\n"
-	if got := RenderError(false, e); got != want {
+	if got := FormatError(false, e); got != want {
 		t.Errorf("got\n%q\nwant\n%q", got, want)
 	}
-	if got := RenderError(false, errors.New("boom")); got != "error: boom\n" {
+	if got := FormatError(false, errors.New("boom")); got != "error: boom\n" {
 		t.Errorf("plain: %q", got)
 	}
 }

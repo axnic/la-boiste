@@ -49,13 +49,13 @@ func Status(u *Terminal, s environment.Status) {
 	case s.Daemon.Running:
 		verdict = p.S("1;33", "starting")
 	}
-	fmt.Fprintf(u.Out, "%s  %s\n\n", p.S("1", s.Name), verdict)
+	writef(u.Out, "%s  %s\n\n", p.S("1", s.Name), verdict)
 	u.Steps(statusSteps(s)...)
 	switch {
 	case len(s.Stale) > 0:
-		fmt.Fprintf(u.Out, "\n  %s   show the changes\n  %s  apply them\n", p.S("1;34", "la-boiste plan "+s.Name), p.S("1;34", "la-boiste start "+s.Name))
+		writef(u.Out, "\n  %s   show the changes\n  %s  apply them\n", p.S("1;34", "la-boiste plan "+s.Name), p.S("1;34", "la-boiste start "+s.Name))
 	case !s.IsUp():
-		fmt.Fprintf(u.Out, "\n  %s\n", p.S("1;34", "la-boiste start "+s.Name))
+		writef(u.Out, "\n  %s\n", p.S("1;34", "la-boiste start "+s.Name))
 	}
 }
 
@@ -79,6 +79,8 @@ func statusSteps(s environment.Status) []Step {
 	for _, name := range slices.Sorted(maps.Keys(s.Images)) {
 		img := Step{Sym: Done, Kind: "Image", Name: name, Verb: "up to date", Extra: s.Built[name][:min(12, len(s.Built[name]))]}
 		switch s.Images[name] {
+		case environment.ImageCurrent:
+			// keep the "up to date" step
 		case environment.ImageReference:
 			img.Sym, img.Verb, img.Extra = Skip, "existing", "nothing to build"
 		case environment.ImageMissing:

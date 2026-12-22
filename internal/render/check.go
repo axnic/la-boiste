@@ -16,11 +16,11 @@ const checkNameWidth = 14
 // the environment and file the configuration file as the user gave it.
 func Check(u *Terminal, name, file string, r diagnostic.Report) {
 	p := u.Pen
-	fmt.Fprintf(u.Out, "%s %s  %s\n\n", p.S("1", "Checking"), p.S("1", name), p.S("2", file))
+	writef(u.Out, "%s %s  %s\n\n", p.S("1", "Checking"), p.S("1", name), p.S("2", file))
 	for _, c := range r.Checks {
 		writeCheck(u.Out, p, c)
 	}
-	fmt.Fprintln(u.Out)
+	writeln(u.Out)
 	writeResult(u.Out, p, name, r.Counts())
 }
 
@@ -33,6 +33,8 @@ func statusSymbol(s diagnostic.Status) Symbol {
 		return Failed
 	case diagnostic.Warning:
 		return Warn
+	case diagnostic.Skipped:
+		return Skip
 	}
 	return Skip
 }
@@ -42,20 +44,20 @@ func writeCheck(w io.Writer, p Pen, c diagnostic.Check) {
 	if n := len(c.Problems); n > 0 {
 		detail = plural(n, "error", "errors")
 	}
-	fmt.Fprintf(w, "  %s %s %s\n", p.Symbol(statusSymbol(c.Result())), p.S("1", fmt.Sprintf("%-*s", checkNameWidth, c.Name)), strings.TrimRight(detail, " "))
+	writef(w, "  %s %s %s\n", p.Symbol(statusSymbol(c.Result())), p.S("1", fmt.Sprintf("%-*s", checkNameWidth, c.Name)), strings.TrimRight(detail, " "))
 	if c.Excerpt != nil {
 		for _, l := range excerptLines(p, *c.Excerpt) {
-			fmt.Fprintln(w, l)
+			writeln(w, l)
 		}
 	}
 	for _, warning := range c.Warnings {
-		fmt.Fprintln(w, "      "+p.S("33", warning))
+		writeln(w, "      "+p.S("33", warning))
 	}
 	if len(c.Problems) > 0 {
 		for _, l := range problemLines(p, c.Problems) {
-			fmt.Fprintln(w, l)
+			writeln(w, l)
 		}
-		fmt.Fprintln(w)
+		writeln(w)
 	}
 }
 
@@ -72,7 +74,7 @@ func writeResult(w io.Writer, p Pen, name string, n diagnostic.Counts) {
 		stats = append(stats, fmt.Sprintf("%d skipped", n.Skipped))
 	}
 	if n.Failed > 0 {
-		fmt.Fprintf(w, "%s %s (%s). Nothing was started.\nFix the lines marked %s and run la-boiste check again.\n",
+		writef(w, "%s %s (%s). Nothing was started.\nFix the lines marked %s and run la-boiste check again.\n",
 			p.S("1;31", "Result:"), strings.Join(stats, ", "), plural(n.Errors, "error", "errors"), p.S("1;31", "✗"))
 		return
 	}
@@ -80,7 +82,7 @@ func writeResult(w io.Writer, p Pen, name string, n diagnostic.Counts) {
 	if n.Warnings > 0 {
 		tail = fmt.Sprintf("%s can start.", p.S("1", name))
 	}
-	fmt.Fprintf(w, "%s %s. %s\n", p.S("1;32", "Result:"), strings.Join(stats, ", "), tail)
+	writef(w, "%s %s. %s\n", p.S("1;32", "Result:"), strings.Join(stats, ", "), tail)
 }
 
 func plural(n int, one, many string) string {

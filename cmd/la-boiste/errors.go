@@ -27,7 +27,7 @@ func report(u *render.Terminal, err error) int {
 	if errors.As(err, &se) {
 		return se.code
 	}
-	fmt.Fprint(u.Err, render.RenderError(u.ErrPen, err))
+	fmt.Fprint(u.Err, render.FormatError(u.ErrPen, err))
 	var ce *render.Error
 	if errors.As(err, &ce) {
 		return ce.Code

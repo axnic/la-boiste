@@ -43,41 +43,47 @@ var nodeShapes = map[plan.NodeKind]string{
 	plan.NodeInternet:      "cloud",
 }
 
-// nodeLabel is the text of a node, in the markdown of Mermaid: **bold** and new lines.
+// fixedLabel is the label of a node that always reads the same.
+func fixedLabel(label string) func(plan.Node) string {
+	return func(plan.Node) string { return label }
+}
+
+// boldPrefixLabel is the label of a node: a bold word, then its name.
+func boldPrefixLabel(prefix string) func(plan.Node) string {
+	return func(n plan.Node) string { return "**" + prefix + "** " + n.Name }
+}
+
+// nodeLabels is the text of each kind of node, in the markdown of Mermaid:
+// **bold** and new lines. A kind that is not here is a network target.
+var nodeLabels = map[plan.NodeKind]func(plan.Node) string{
+	plan.NodeHost:          fixedLabel("**ADE** / ssh client"),
+	plan.NodeSupervisor:    fixedLabel("**Supervisor**"),
+	plan.NodeSandbox:       func(n plan.Node) string { return "**Sandbox**\n" + n.Name },
+	plan.NodeRegistryProxy: fixedLabel("**Registry proxy**"),
+	plan.NodeRegistry:      boldPrefixLabel("registry"),
+	plan.NodePushRules:     func(n plan.Node) string { return strings.Join(n.Rules, "\n") },
+	plan.NodeSSHAgent:      fixedLabel("**SSH agent filter**"),
+	plan.NodeAggregator:    fixedLabel("**MCP aggregator**"),
+	plan.NodeMCPServer:     boldPrefixLabel("MCP"),
+	plan.NodeFolder:        boldPrefixLabel("folder"),
+	plan.NodeDisk:          boldPrefixLabel("disk"),
+	plan.NodeHostFile:      func(n plan.Node) string { return "**file** " + n.Name + " (Host)" },
+	plan.NodeSecret:        func(n plan.Node) string { return "**" + n.Name + "**" },
+	plan.NodeBuilder:       fixedLabel("**Image builder**"),
+	plan.NodeInternet:      fixedLabel("**Internet**"),
+}
+
+// nodeLabel is the text of a node, in the markdown of Mermaid.
 func nodeLabel(n plan.Node) string {
-	switch n.Kind {
-	case plan.NodeHost:
-		return "**ADE** / ssh client"
-	case plan.NodeSupervisor:
-		return "**Supervisor**"
-	case plan.NodeSandbox:
-		return "**Sandbox**\n" + n.Name
-	case plan.NodeRegistryProxy:
-		return "**Registry proxy**"
-	case plan.NodeRegistry:
-		return "**registry** " + n.Name
-	case plan.NodePushRules:
-		return strings.Join(n.Rules, "\n")
-	case plan.NodeSSHAgent:
-		return "**SSH agent filter**"
-	case plan.NodeAggregator:
-		return "**MCP aggregator**"
-	case plan.NodeMCPServer:
-		return "**MCP** " + n.Name
-	case plan.NodeFolder:
-		return "**folder** " + n.Name
-	case plan.NodeDisk:
-		return "**disk** " + n.Name
-	case plan.NodeHostFile:
-		return "**file** " + n.Name + " (Host)"
-	case plan.NodeSecret:
-		return "**" + n.Name + "**"
-	case plan.NodeBuilder:
-		return "**Image builder**"
-	case plan.NodeInternet:
-		return "**Internet**"
+	if label, ok := nodeLabels[n.Kind]; ok {
+		return label(n)
 	}
-	// A network target: its domain, then its rules when they say more.
+	return networkLabel(n)
+}
+
+// networkLabel is the text of a network target: its domain, then its rules when
+// they say more.
+func networkLabel(n plan.Node) string {
 	label := "**" + n.Name + "**"
 	if len(n.Rules) > 1 || len(n.Rules) == 1 && n.Rules[0] != n.Name {
 		label += "\n" + strings.Join(n.Rules, "\n")
@@ -88,46 +94,60 @@ func nodeLabel(n plan.Node) string {
 // edgeBold is the bold word of an edge: it gets parentheses when rules follow.
 var edgeBold = regexp.MustCompile(`^\*\*(\w+)\*\*`)
 
+// fixedEdge is the label of an edge that always reads the same.
+func fixedEdge(label string) func(plan.Edge) string {
+	return func(plan.Edge) string { return label }
+}
+
+// edgeLabels is the text of each kind of edge, in the markdown of Mermaid. A
+// kind that is not here has no text.
+var edgeLabels = map[plan.EdgeKind]func(plan.Edge) string{
+	plan.EdgeSSH:         fixedEdge("ssh through connect"),
+	plan.EdgeSupervises:  fixedEdge("supervises"),
+	plan.EdgeAllow:       fixedEdge("**allow**"),
+	plan.EdgeSend:        fixedEdge("value sent only on"),
+	plan.EdgeBuild:       buildEdgeLabel,
+	plan.EdgeMount:       mountEdgeLabel,
+	plan.EdgePlaceholder: fixedEdge("placeholder"),
+	plan.EdgeProxy:       fixedEdge("localhost:5000"),
+	plan.EdgeLogin:       func(e plan.Edge) string { return "login as " + e.Detail },
+	plan.EdgePush:        fixedEdge("push"),
+	plan.EdgeAgent:       fixedEdge("vsock 6000: one declared key"),
+	plan.EdgeAggregator:  fixedEdge("**http** 127.0.0.1:4483/mcp"),
+	plan.EdgeServer:      serverEdgeLabel,
+}
+
+// buildEdgeLabel names the MicroVM that a build is for: Detail is the MCP
+// server, empty for the sandbox.
+func buildEdgeLabel(e plan.Edge) string {
+	if e.Detail != "" {
+		return "**build** MCP " + e.Detail
+	}
+	return "**build** sandbox"
+}
+
+// mountEdgeLabel gives the mode of a mount, then its path.
+func mountEdgeLabel(e plan.Edge) string {
+	if e.ReadOnly {
+		return "**(RO)** " + e.Detail
+	}
+	return "**(RW)** " + e.Detail
+}
+
+// serverEdgeLabel gives the channel of an MCP server: Detail is its port,
+// empty for stdio.
+func serverEdgeLabel(e plan.Edge) string {
+	if e.Detail != "" {
+		return "**http** :" + e.Detail
+	}
+	return "**stdio**"
+}
+
 // edgeLabel is the text of an edge, in the markdown of Mermaid.
 func edgeLabel(e plan.Edge) string {
 	var label string
-	switch e.Kind {
-	case plan.EdgeSSH:
-		label = "ssh through connect"
-	case plan.EdgeSupervises:
-		label = "supervises"
-	case plan.EdgeAllow:
-		label = "**allow**"
-	case plan.EdgeSend:
-		label = "value sent only on"
-	case plan.EdgeBuild:
-		label = "**build** sandbox"
-		if e.Detail != "" {
-			label = "**build** MCP " + e.Detail
-		}
-	case plan.EdgeMount:
-		mode := "**(RW)**"
-		if e.ReadOnly {
-			mode = "**(RO)**"
-		}
-		label = mode + " " + e.Detail
-	case plan.EdgePlaceholder:
-		label = "placeholder"
-	case plan.EdgeProxy:
-		label = "localhost:5000"
-	case plan.EdgeLogin:
-		label = "login as " + e.Detail
-	case plan.EdgePush:
-		label = "push"
-	case plan.EdgeAgent:
-		label = "vsock 6000: one declared key"
-	case plan.EdgeAggregator:
-		label = "**http** 127.0.0.1:4483/mcp"
-	case plan.EdgeServer:
-		label = "**stdio**"
-		if e.Detail != "" {
-			label = "**http** :" + e.Detail
-		}
+	if f, ok := edgeLabels[e.Kind]; ok {
+		label = f(e)
 	}
 	if len(e.Rules) > 0 { // a partial use names its rules
 		label = edgeBold.ReplaceAllString(label, "**($1)**") + " " + strings.Join(e.Rules, ", ")
@@ -153,71 +173,117 @@ func arrow(e plan.Edge, kinds map[string]plan.NodeKind) string {
 
 var nonID = regexp.MustCompile(`[^A-Za-z0-9]`)
 
+// mermaidID is the identifier of a node in the Mermaid text.
+func mermaidID(id string) string { return "n_" + nonID.ReplaceAllString(id, "_") }
+
+// quote makes a markdown string of Mermaid: **bold**, _italic_ and real new lines.
+func quote(s string) string {
+	return "\"`" + strings.ReplaceAll(strings.ReplaceAll(s, "`", "'"), `"`, "'") + "`\""
+}
+
+// palette is the fill colour of a node by change, for a light or a dark background.
+type palette struct{ theme, added, changed, removed string }
+
+var (
+	lightPalette = palette{"default", "#dafbe1", "#fff1d6", "#ffebe9"}
+	darkPalette  = palette{"dark", "#0f3d24", "#4a3412", "#4a1a1d"}
+)
+
+// linkStyles is the line style of an edge by change. A kept edge has none.
+var linkStyles = map[plan.Mark]string{
+	plan.Added:   "stroke:#2da44e,stroke-width:3px",
+	plan.Removed: "stroke:#cf222e,stroke-width:3px,stroke-dasharray:5 3",
+}
+
+// nodeClasses is the Mermaid class of a node by change. A kept node has none.
+var nodeClasses = map[plan.Mark]string{
+	plan.Added:   "added",
+	plan.Changed: "changed",
+	plan.Removed: "removed",
+}
+
+// mermaidWriter writes one diagram.
+type mermaidWriter struct {
+	w     io.Writer
+	d     plan.Diagram
+	kinds map[string]plan.NodeKind // the kind of each node, by ID
+}
+
+func (m mermaidWriter) line(format string, a ...any) { writef(m.w, format+"\n", a...) }
+
 // Mermaid writes the diagram as a Mermaid flowchart. An addition is green, a
 // change orange and a removal red. dark: the colours and the theme for a dark background.
 func Mermaid(w io.Writer, d plan.Diagram, dark bool) {
-	nodes := map[string]plan.Node{}
-	kinds := map[string]plan.NodeKind{}
+	m := mermaidWriter{w: w, d: d, kinds: map[string]plan.NodeKind{}}
 	for _, n := range d.Nodes {
-		nodes[n.ID] = n
-		kinds[n.ID] = n.Kind
+		m.kinds[n.ID] = n.Kind
 	}
-	mermaidID := func(id string) string { return "n_" + nonID.ReplaceAllString(id, "_") }
-	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
-	// A markdown string of Mermaid: **bold**, _italic_ and real new lines.
-	quote := func(s string) string {
-		return "\"`" + strings.ReplaceAll(strings.ReplaceAll(s, "`", "'"), `"`, "'") + "`\""
-	}
-	// group writes the nodes of a group, in a subgraph when it has a title; nested
-	// writes the group that sits inside.
-	group := func(g plan.Group, indent string, nested func()) {
-		var in []plan.Node
-		for _, n := range d.Nodes {
-			if n.Kind.Group() == g {
-				in = append(in, n)
-			}
-		}
-		if len(in) == 0 && nested == nil {
-			return
-		}
-		title := groupTitles[g]
-		if title != "" {
-			p("%ssubgraph %s[%s]", indent, mermaidID("g_"+title), quote(title))
-			indent += "  "
-		}
-		for _, n := range in {
-			p("%s%s@{ shape: %s, label: %s }", indent, mermaidID(n.ID), nodeShapes[n.Kind], quote(nodeLabel(n)))
-		}
-		if nested != nil {
-			nested()
-		}
-		if title != "" {
-			p("%send", indent[:len(indent)-2])
-		}
-	}
-
-	theme := "default"
-	added, changed, removed := "#dafbe1", "#fff1d6", "#ffebe9"
+	colors := lightPalette
 	if dark {
-		theme, added, changed, removed = "dark", "#0f3d24", "#4a3412", "#4a1a1d"
+		colors = darkPalette
 	}
-	p("---\nconfig:\n  theme: %s\n  flowchart:\n    nodeSpacing: 12\n    padding: 6\n---\nflowchart LR", theme) // tight columns
-	// Left to right: the Host (with the Daemon in it), the MicroVMs, then what
-	// they use (volumes, secrets, registries, network).
-	group(plan.GroupHost, "  ", func() { group(plan.GroupDaemon, "    ", nil) })
-	group(plan.GroupSandbox, "  ", nil)
-	for _, g := range []plan.Group{plan.GroupMCPServers, plan.GroupVolumes, plan.GroupSecrets, plan.GroupRegistries, plan.GroupNetwork} {
-		group(g, "  ", nil)
+	m.header(colors.theme)
+	m.groups()
+	linkColors := m.links()
+	m.classes(colors)
+	for _, c := range linkColors {
+		m.line("%s", c)
 	}
+}
 
-	// The links come in the order of their text: their number in linkStyle
-	// must not depend on how the diagram holds them.
+// header opens the flowchart, with tight columns.
+func (m mermaidWriter) header(theme string) {
+	m.line("---\nconfig:\n  theme: %s\n  flowchart:\n    nodeSpacing: 12\n    padding: 6\n---\nflowchart LR", theme)
+}
+
+// groups writes the nodes. From left to right: the Host (with the Daemon in
+// it), the MicroVMs, then what they use (volumes, secrets, registries, network).
+func (m mermaidWriter) groups() {
+	m.group(plan.GroupHost, "  ", func() { m.group(plan.GroupDaemon, "    ", nil) })
+	m.group(plan.GroupSandbox, "  ", nil)
+	for _, g := range []plan.Group{plan.GroupMCPServers, plan.GroupVolumes, plan.GroupSecrets, plan.GroupRegistries, plan.GroupNetwork} {
+		m.group(g, "  ", nil)
+	}
+}
+
+// group writes the nodes of a group, in a subgraph when it has a title; nested
+// writes the group that sits inside.
+func (m mermaidWriter) group(g plan.Group, indent string, nested func()) {
+	var in []plan.Node
+	for _, n := range m.d.Nodes {
+		if n.Kind.Group() == g {
+			in = append(in, n)
+		}
+	}
+	if len(in) == 0 && nested == nil {
+		return
+	}
+	title := groupTitles[g]
+	if title != "" {
+		m.line("%ssubgraph %s[%s]", indent, mermaidID("g_"+title), quote(title))
+		indent += "  "
+	}
+	for _, n := range in {
+		m.line("%s%s@{ shape: %s, label: %s }", indent, mermaidID(n.ID), nodeShapes[n.Kind], quote(nodeLabel(n)))
+	}
+	if nested != nil {
+		nested()
+	}
+	if title != "" {
+		m.line("%send", indent[:len(indent)-2])
+	}
+}
+
+// links writes the edges and returns the linkStyle lines that colour the added
+// and the removed ones. The edges come in the order of their text: their number
+// in linkStyle must not depend on how the diagram holds them.
+func (m mermaidWriter) links() []string {
 	type link struct {
 		edge  plan.Edge
 		label string
 	}
-	links := make([]link, len(d.Edges))
-	for i, e := range d.Edges {
+	links := make([]link, len(m.d.Edges))
+	for i, e := range m.d.Edges {
 		links[i] = link{e, edgeLabel(e)}
 	}
 	sortKey := func(l link) string { return l.edge.From + ">" + l.edge.To + ">" + l.label }
@@ -225,43 +291,38 @@ func Mermaid(w io.Writer, d plan.Diagram, dark bool) {
 
 	var colors []string
 	for i, l := range links {
-		p("  %s %s|%s| %s", mermaidID(l.edge.From), arrow(l.edge, kinds), quote(l.label), mermaidID(l.edge.To))
-		switch l.edge.Mark {
-		case plan.Added:
-			colors = append(colors, fmt.Sprintf("  linkStyle %d stroke:#2da44e,stroke-width:3px", i))
-		case plan.Removed:
-			colors = append(colors, fmt.Sprintf("  linkStyle %d stroke:#cf222e,stroke-width:3px,stroke-dasharray:5 3", i))
+		m.line("  %s %s|%s| %s", mermaidID(l.edge.From), arrow(l.edge, m.kinds), quote(l.label), mermaidID(l.edge.To))
+		if style, ok := linkStyles[l.edge.Mark]; ok {
+			colors = append(colors, fmt.Sprintf("  linkStyle %d %s", i, style))
 		}
 	}
-	p("  classDef net font-size:12px") // compact targets
-	p("  classDef added fill:%s,stroke:#2da44e,stroke-width:2px", added)
-	p("  classDef changed fill:%s,stroke:#d97706,stroke-width:2px", changed)
-	p("  classDef removed fill:%s,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3", removed)
-	for _, n := range d.Nodes {
-		switch n.Mark {
-		case plan.Added:
-			p("  class %s added", mermaidID(n.ID))
-		case plan.Changed:
-			p("  class %s changed", mermaidID(n.ID))
-		case plan.Removed:
-			p("  class %s removed", mermaidID(n.ID))
+	return colors
+}
+
+// classes writes the classes of the nodes: the change of each one, the compact
+// size of the network targets, and the large sandbox at the centre.
+func (m mermaidWriter) classes(colors palette) {
+	m.line("  classDef net font-size:12px") // compact targets
+	m.line("  classDef added fill:%s,stroke:#2da44e,stroke-width:2px", colors.added)
+	m.line("  classDef changed fill:%s,stroke:#d97706,stroke-width:2px", colors.changed)
+	m.line("  classDef removed fill:%s,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3", colors.removed)
+	for _, n := range m.d.Nodes {
+		if class, ok := nodeClasses[n.Mark]; ok {
+			m.line("  class %s %s", mermaidID(n.ID), class)
 		}
 	}
 	var targets []string
-	for _, n := range d.Nodes {
+	for _, n := range m.d.Nodes {
 		if n.Kind.Group() == plan.GroupNetwork {
 			targets = append(targets, mermaidID(n.ID))
 		}
 	}
 	if len(targets) > 0 {
-		p("  class %s net", strings.Join(targets, ","))
+		m.line("  class %s net", strings.Join(targets, ","))
 	}
-	for _, n := range d.Nodes {
+	for _, n := range m.d.Nodes {
 		if n.Kind == plan.NodeSandbox { // the sandbox is the centre of the diagram
-			p("  style %s font-size:28px,stroke-width:4px", mermaidID(n.ID))
+			m.line("  style %s font-size:28px,stroke-width:4px", mermaidID(n.ID))
 		}
-	}
-	for _, c := range colors {
-		p("%s", c)
 	}
 }

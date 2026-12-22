@@ -21,6 +21,13 @@ import (
 	"golang.org/x/term"
 )
 
+// writef and writeln print on a terminal. A failed write has no remedy here (the
+// reader is gone or the pipe is closed) and the commands do not check it, so the
+// error is dropped in these two places only.
+func writef(w io.Writer, format string, a ...any) { _, _ = fmt.Fprintf(w, format, a...) }
+
+func writeln(w io.Writer, a ...any) { _, _ = fmt.Fprintln(w, a...) }
+
 // Terminal is where the output goes: the standard output and error, with the colours
 // of each.
 type Terminal struct {
@@ -65,6 +72,7 @@ func (p Pen) pad(code, t string, w int) string {
 // Symbol is the mark at the start of a step.
 type Symbol int
 
+// The symbols of a step.
 const (
 	Skip   Symbol = iota // – nothing to do
 	Done                 // ✓
@@ -107,7 +115,7 @@ func (u *Terminal) Steps(steps ...Step) {
 		w = max(w, len(s.Name))
 	}
 	for _, s := range steps {
-		fmt.Fprintln(u.Out, strings.TrimRight(u.Pen.Line(s, w), " "))
+		writeln(u.Out, strings.TrimRight(u.Pen.Line(s, w), " "))
 	}
 }
 
@@ -121,13 +129,13 @@ type Reporter interface {
 }
 
 // Step prints one line of the feedback, the name in a column of 14.
-func (u *Terminal) Step(s Step) { fmt.Fprintln(u.Out, strings.TrimRight(u.Pen.Line(s, 14), " ")) }
+func (u *Terminal) Step(s Step) { writeln(u.Out, strings.TrimRight(u.Pen.Line(s, 14), " ")) }
 
 // Info prints a line on the standard output.
-func (u *Terminal) Info(s string) { fmt.Fprintln(u.Out, s) }
+func (u *Terminal) Info(s string) { writeln(u.Out, s) }
 
 // Warn prints a line on the standard error.
-func (u *Terminal) Warn(s string) { fmt.Fprintln(u.Err, s) }
+func (u *Terminal) Warn(s string) { writeln(u.Err, s) }
 
 // --- table, sizes, JSON --------------------------------------------------------
 
@@ -148,7 +156,7 @@ func (u *Terminal) Table(rows [][][2]string) {
 		for i, c := range r {
 			line = append(line, u.Pen.pad(c[1], c[0], w[i]))
 		}
-		fmt.Fprintln(u.Out, strings.TrimRight(strings.Join(line, "  "), " "))
+		writeln(u.Out, strings.TrimRight(strings.Join(line, "  "), " "))
 	}
 }
 
@@ -210,11 +218,10 @@ func (e *Error) Render(p Pen) string {
 	return b.String()
 }
 
-// RenderError formats any error: an *Error with its tip and usage, another one
+// FormatError formats any error: an *Error with its tip and usage, another one
 // as "error: msg".
-func RenderError(p Pen, err error) string {
-	var e *Error
-	if errors.As(err, &e) {
+func FormatError(p Pen, err error) string {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e.Render(p)
 	}
 	return fmt.Sprintf("%s %v\n", p.S("1;31", "error:"), err)

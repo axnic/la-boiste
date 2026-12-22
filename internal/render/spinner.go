@@ -69,10 +69,10 @@ func (s *Spinner) Run(name string, start time.Time) (stop func()) {
 			if r := []rune(step); width > 4 && len([]rune(head))+len(r) > width-1 {
 				step = string(r[:max(0, width-2-len([]rune(head)))]) + "…"
 			}
-			fmt.Fprintf(s.u.Out, "\r\x1b[2K%s", p.layout(p.S("36", frame), "Image", name, 14, "1;33", "Building", fmt.Sprintf("%s  %s", elapsed, p.S("2", step))))
+			writef(s.u.Out, "\r\x1b[2K%s", p.layout(p.S("36", frame), "Image", name, 14, "1;33", "Building", fmt.Sprintf("%s  %s", elapsed, p.S("2", step))))
 			select {
 			case <-done:
-				fmt.Fprint(s.u.Out, "\r\x1b[2K")
+				writef(s.u.Out, "\r\x1b[2K")
 				return
 			case <-t.C:
 			}
