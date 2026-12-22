@@ -184,6 +184,7 @@ type Error struct {
 	Code  int    // the exit code
 }
 
+// Error returns the message, so that an *Error is an error.
 func (e *Error) Error() string { return e.Msg }
 
 var quotedRe = regexp.MustCompile(`'([^']*)'`)

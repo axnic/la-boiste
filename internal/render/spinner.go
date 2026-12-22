@@ -24,6 +24,7 @@ type Spinner struct {
 // Spinner makes the spinner of a build that logs to w.
 func (u *Terminal) Spinner(w io.Writer) *Spinner { return &Spinner{u: u, w: w} }
 
+// Write passes b to the log, and keeps the last build step that b holds.
 func (s *Spinner) Write(b []byte) (int, error) {
 	s.mu.Lock()
 	s.part += string(b)

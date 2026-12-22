@@ -69,7 +69,7 @@ type environment struct {
 	json []byte
 	dir  state.Dir
 	ui   *render.Terminal // the output (set by main; nil in tests that do not print)
-	rep  render.Reporter  // where the actions tell what they do: ui, or a fake in tests
+	rep  render.Reporter  // where the actions tell what they do: the terminal, or a fake in tests
 	run  config.Runner    // runs the approved commands: nil until the user approved them
 
 	imagesOnly bool   // the plan shown to validate is the images only (build)
