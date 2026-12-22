@@ -227,7 +227,7 @@ type Secret struct {
 }
 
 // Runner runs a command of the configuration on the Host and returns its
-// output. cmd/la-boiste/approval makes the only one: it runs a command only if the
+// output. internal/approval makes the only one: it runs a command only if the
 // user approved its exact string. Nil refuses every command.
 type Runner func(cmd string) (string, error)
 

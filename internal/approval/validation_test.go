@@ -14,7 +14,7 @@ func loadExample(t *testing.T, name string) *environment.Environment {
 	t.Helper()
 	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
 
-	file, err := filepath.Abs(filepath.Join("../../../examples", name, "Boistefile.cue"))
+	file, err := filepath.Abs(filepath.Join("../../examples", name, "Boistefile.cue"))
 	if err != nil {
 		t.Fatal(err)
 	}

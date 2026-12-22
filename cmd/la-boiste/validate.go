@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/term"
 
-	"la-boiste/cmd/la-boiste/approval"
+	"la-boiste/internal/approval"
 	"la-boiste/internal/config"
 	"la-boiste/internal/environment"
 	"la-boiste/internal/render"

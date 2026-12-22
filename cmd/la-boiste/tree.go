@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"la-boiste/cmd/la-boiste/approval"
+	"la-boiste/internal/approval"
 	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"

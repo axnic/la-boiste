@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"la-boiste/cmd/la-boiste/approval"
+	"la-boiste/internal/approval"
 	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
 )

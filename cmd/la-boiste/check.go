@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 
-	"la-boiste/cmd/la-boiste/approval"
+	"la-boiste/internal/approval"
 	"la-boiste/internal/diagnostic"
 	"la-boiste/internal/render"
 )
