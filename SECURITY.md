@@ -65,7 +65,7 @@ to the archives:
 # 1. A Release workflow of this repository signed the checksums
 cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github\.com/axnic/\.github/\.github/workflows/go\.publish\.yaml@(refs/heads/main|[0-9a-f]{40})$' \
+  --certificate-identity 'https://github.com/axnic/la-boiste/.github/workflows/workflow_dispatch.release.yaml@refs/heads/main' \
   --certificate-github-workflow-repository axnic/la-boiste
 
 # 2. The archive agrees with the signed checksums
@@ -73,10 +73,7 @@ shasum -a 256 --ignore-missing -c checksums.txt
 
 # 3. That workflow built the archive from this repository
 gh attestation verify la-boiste-<tag>-darwin-arm64.tar.gz -R axnic/la-boiste \
-  --signer-workflow axnic/.github/.github/workflows/go.publish.yaml
+  --signer-workflow axnic/la-boiste/.github/workflows/workflow_dispatch.release.yaml
 ```
-
-The caller of the Release workflow pins `go.publish.yaml` by its commit SHA. The regular
-expression accepts that SHA, or `main`.
 
 Do not use a release that fails one of these steps. Report it as a vulnerability.
