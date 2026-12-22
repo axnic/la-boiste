@@ -16,8 +16,21 @@ Give this data:
 - The effect: access to the Host, to a secret, to a service of the Host or of the local network,
   or a path around the network filter.
 
-La boiste has one maintainer. There is no response time guarantee. The maintainer reads each
-report when it arrives.
+La boiste has one maintainer. There is no response time guarantee. On a best-effort basis, the
+maintainer:
+
+- acknowledges a report within 7 days,
+- gives a first assessment (accepted or not, and the severity) within 30 days,
+- tells the reporter when a fix is ready, before the disclosure.
+
+## How fixes are announced
+
+A fix comes in a new release. The release notes on the
+[Releases page](https://github.com/axnic/la-boiste/releases) name the fix. For a vulnerability,
+the maintainer publishes a
+[GitHub Security Advisory](https://github.com/axnic/la-boiste/security/advisories) when the
+release is out. To get the announcements, watch the releases or the security advisories of the
+repository on GitHub.
 
 ## Scope
 

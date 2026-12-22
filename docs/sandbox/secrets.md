@@ -1,10 +1,3 @@
----
-titre: Secrets reference
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # Secrets reference
 
 This document lists the secrets of an environment, the place where each secret lives, and the limits of each mechanism. The terms are in the [Glossary](../glossary.md). The sources of a value (`env`, `command`, `file`) are in [CLI and the Host](../cli/host-integration.md#value-sources).
@@ -23,6 +16,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5. No real value is in the f
 | Value in `env` | The Host, then the MicroVM | The value | Each process in the MicroVM, the agent included |
 | Host file | A Host file | A mount of the file, `ro` by default or `rw` | Each process in the MicroVM |
 | OAuth secret of an MCP server | The MCP Toolset MicroVM | The secret | Out of scope |
+| Sign-in of an agent CLI (OAuth token of Claude Code, Codex and others) | The files of the volume of the agent, in the sandbox, and in the folder of that volume on the Host | The token, readable | The agent CLI, and each process in the sandbox |
 
 ## Registry credentials
 
@@ -55,8 +49,8 @@ The proxy token does not stop a process in the sandbox. Any process that can use
 |---|---|
 | Place | The Host SSH agent |
 | In the sandbox | Never |
-| Access from the sandbox | Signing requests with the declared keys, through the SSH agent filter |
-| Effect of a compromised sandbox | The attacker can ask for signatures while the environment runs. The attacker cannot copy the key. |
+| Access from the sandbox | Signing requests with the declared keys, through the SSH agent filter. The filter signs any data, so a declared key can also authenticate an SSH connection. |
+| Effect of a compromised sandbox | The attacker can ask for signatures while the environment runs, and log in where the key is registered. The attacker cannot copy the key. |
 
 The rules of the filter are in the [Daemon reference](../daemon/reference.md#ssh-agent-filter).
 
@@ -126,6 +120,19 @@ A MicroVM can need a credential file, for example a kubeconfig token for an MCP 
 | Absolute symlink in a mounted directory | Shows its target, a Host path, in the MicroVM |
 
 Mount each credential file alone. A directory mount can miss a file after a rename.
+
+## Sign-in of an agent CLI
+
+An agent CLI signs in with an OAuth flow: you open a URL in the browser of the Host, and the CLI keeps a token. `boiste.<harness>.#use` keeps this token in the volume of the harness, for example `/home/agent/.claude`, so that it survives a rebuild. La boiste does not hide this token.
+
+| Item | Value |
+|---|---|
+| Place | The files of the volume of the agent. A `dir` volume is also a folder of the Host, in the state of msb. |
+| Who can read it | The agent and each process in the sandbox |
+| Risk | An agent that follows hostile instructions can send the token to an allowed host. The hosts of the harness accept data for any account (class A in [About the security model](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use)). |
+| Revocation | In the account of the provider. A new sign-in replaces the token. |
+
+An alternative is an API key in `secrets`, if the agent CLI reads its key from a variable. For example, Claude Code reads `ANTHROPIC_API_KEY`: declare it in `secrets` with `sendTo: ["api.anthropic.com"]`. The sandbox then holds a placeholder only. Not verified: la boiste did not test an agent CLI with a placeholder, and an agent CLI can refuse a key that does not look like a real key.
 
 ## OAuth of MCP servers
 

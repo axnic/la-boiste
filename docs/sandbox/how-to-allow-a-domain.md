@@ -1,15 +1,6 @@
----
-titre: How to allow a domain
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # How to allow a domain
 
 This guide shows how to let the sandbox reach a new domain, and how to find the cause when a request fails. At the end, the tool in the sandbox reaches the domain, and every other domain stays blocked.
-
-> **Limit:** A new domain needs a rebuild. la boiste gives the allow list to msb when it creates the sandbox. See [Platforms](../platforms.md#known-limits).
 
 The reasons for the network design are in [About the network of a sandbox](network.md). The full list of rules and errors is in the [Network reference](network-reference.md).
 
@@ -47,17 +38,17 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
 
    The build has its own list, `build.allowOutbound`. The root list does not apply to a build.
 
-2. Add the rule to the list, in `Boistefile`. A rule is `target[:port][/udp]`. A domain with no port opens all ports. To open one port, add it:
+2. Add the rule to the list, in `Boistefile.cue`. A rule is `target[:port][/udp]`. A domain with no port opens all ports. To open one port, add it:
 
    ```cue
    import (
-   	"list"
-   	"la-boiste.dev/boiste"
+       "list"
+       "la-boiste.dev/boiste"
    )
 
    sandbox: allowOutbound: list.Concat([boiste.claude.outbounds, [
-   	"github.com",
-   	"pypi.org:443",
+       "pypi.org:443",
+       "files.pythonhosted.org:443",
    ]])
    ```
 
@@ -81,7 +72,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    la-boiste plan
    ```
 
-5. Apply the change with `start`. la boiste gives the allow list to msb when it creates the sandbox. `start` creates a new sandbox, with no rebuild of the images. Until then, `status` reports a stale sandbox and the old rules stay:
+5. Apply the change with `start`. msb applies the allow list when it creates the sandbox, so `start` creates a new sandbox. It does not build the images again. Until then, `status` reports a stale sandbox and the old rules stay:
 
    ```text
    la-boiste start
@@ -111,8 +102,8 @@ The first request returns an HTTP status from the real server. The second reques
 msb keeps no record of denied requests on the Host, and `la-boiste logs` does not show them. A denied request is a connection error in the tool, not an HTTP status. Read the error in the sandbox:
 
 1. Run the request again with `curl -v` in the sandbox. Read each host in the output, for example a redirect to a CDN.
-2. Find the error in the [Network reference](network-reference.md#errors-that-a-client-sees). `Could not resolve host` means that the name is not declared: declare it, then rebuild. If the name is declared with a port, make sure that the port is the one that the tool uses.
-3. If the name is in the plan and the request still fails, make sure that you did the rebuild. A change without a rebuild does not apply.
+2. Find the error in the [Network reference](network-reference.md#errors-that-a-client-sees). `Could not resolve host` means that the name is not declared: declare it, then run `la-boiste start`. If the name is declared with a port, make sure that the port is the one that the tool uses.
+3. If the name is in the plan and the request still fails, run `la-boiste status`. If it reports a stale sandbox, run `la-boiste start`: a change applies only when `start` creates the new sandbox.
 
 ## Related
 

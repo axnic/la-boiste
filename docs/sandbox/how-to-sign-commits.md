@@ -1,10 +1,3 @@
----
-titre: How to sign commits from the sandbox
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # How to sign commits from the sandbox
 
 This guide shows you how to sign git commits in the sandbox with an SSH key of the Host. The private key stays on the Host. The sandbox can only ask for a signature, and only with the key that you declare.
@@ -14,13 +7,14 @@ The mechanism is in [About the components and how they communicate](../architect
 ## What you need
 
 - An SSH agent runs on the Host and holds the signing key.
+- The signing key is a key for signatures only. Make a new key for it. Do not register it as an access key (an authentication key) on a forge or a server. The SSH agent filter signs any data with this key, so the sandbox can also use it to log in where it is registered.
 - You know the public key of the signing key.
 - Git signs with SSH keys only. GPG and X.509 signing are not supported.
 - The sandbox uses the managed image (`image: from: mise`). The Git identity and the signing key are system configuration of this image.
 
 ## Declare the key
 
-In `Boistefile`, declare these items in `sandbox.image.from.mise`:
+In `Boistefile.cue`, declare these items in `sandbox.image.from.mise`:
 
 ```cue
 sandbox: image: from: mise: {
@@ -60,11 +54,11 @@ The SSH agent socket is in the SSH session. `la-boiste ssh -- <cmd>` runs `sh -c
 
 ## Push the commit
 
-- A push over SSH can fail. The egress filter checks HTTP and TLS, and it can block SSH to the forge.
-- A push over HTTPS needs the domain of the forge in the egress allow list. See [How to allow a domain](how-to-allow-a-domain.md).
+- A push over SSH is not verified. The egress filter checks HTTP and TLS, and it can block SSH to the forge.
+- A push over HTTPS needs the domain of the forge in the egress allow list and a token. See [How to work on one of your projects](how-to-work-on-a-project.md).
 - A token in `secrets` does not work for a push over SSH. A placeholder works in HTTP headers only. See [Secrets reference](secrets.md#constraints).
 
-The SSH agent filter accepts only signing requests. It refuses all requests that add, remove or lock keys.
+The SSH agent filter accepts only list and signing requests. It refuses all requests that add, remove or lock keys. It does not check what it signs.
 
 The filter connects to the agent at `$SSH_AUTH_SOCK` of the environment of the Daemon. If `connect` or `ssh` restarts a dead Daemon, the new Daemon gets the environment of the SSH caller. If that caller has another `SSH_AUTH_SOCK`, the filter uses it (limit). Only the declared key is listed and usable. The Host verifies the signature. No private key is in the MicroVM.
 
@@ -79,8 +73,8 @@ In the sandbox, `git log --format=%G?` shows `N`. This is normal: the sandbox ha
 
 ## Limits
 
-- Each signature uses the key on the Host. A compromised sandbox can ask for signatures while the environment runs. It cannot copy the key.
-- A push over SSH can fail. See [Push the commit](#push-the-commit).
+- Each signature uses the key on the Host. A compromised sandbox can ask for signatures of any data while the environment runs. It cannot copy the key. Use a key that signs only.
+- A push over SSH is not verified. See [Push the commit](#push-the-commit).
 
 ## Related
 

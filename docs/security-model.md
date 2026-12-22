@@ -1,10 +1,3 @@
----
-titre: About the security model
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # About the security model
 
 This document explains what la boiste protects, against which threat, and where the protection stops. The parts and their communication are in [About the components and how they communicate](architecture.md). The terms are in the [Glossary](glossary.md).
@@ -12,6 +5,8 @@ This document explains what la boiste protects, against which threat, and where 
 ## The threat
 
 An AI coding agent runs commands that nobody reads before they run. The agent can make a mistake. A file, a web page or a dependency can also give it hostile instructions. So la boiste treats the code in the sandbox as untrusted.
+
+The attacker of this model is the code in the sandbox: a prompt injection, a hostile dependency, an untrusted repository or a hostile MCP server. It is not a person or a process on the Host.
 
 La boiste does not try to make the agent safe. It limits what the agent can reach. The agent does its work with all the rights of the sandbox. The damage that it can do stays in the sandbox, and in the access that the user declared.
 
@@ -21,6 +16,16 @@ The assets on the Host are these:
 - The services that listen on the Host or on the local network.
 - The secrets: API tokens, registry credentials and SSH private keys.
 
+## Out of scope and assumptions
+
+La boiste assumes these facts. It gives no protection when one of them is false.
+
+- **The Host is trusted.** The user account, its processes and its files are trusted. A process of the same user can read the state directory, use the sockets of the Daemon, read the volumes and change the configuration file.
+- **msb is trusted.** msb runs the MicroVMs, filters the network, decrypts HTTPS and holds the real values of the secrets. A defect or a compromise of msb is out of scope. Report it to msb.
+- **The hypervisor holds.** An escape from the MicroVM through a defect of the hypervisor or of msb is out of scope. See [The MicroVM boundary](#the-microvm-boundary).
+- **A local attacker is out of scope.** La boiste does not protect against a person or a malware that already runs on the Host.
+- **The allowed hosts are trusted** for what the sandbox sends to them. See [What la boiste does not do](#what-la-boiste-does-not-do).
+
 ## Three boundaries
 
 ### The MicroVM
@@ -29,9 +34,15 @@ The sandbox runs in a MicroVM with its own kernel. A container shares the kernel
 
 This choice is important because the agent can be root. The agent user is in the group `docker`, and in the sandbox this group gives root access. La boiste accepts this. The agent needs a container engine for real work. The MicroVM is the boundary, not the user rights in the sandbox. The rights are in [Sandbox reference](sandbox/reference.md).
 
+#### The MicroVM boundary
+
+msb runs each MicroVM as a process on the Host, with the rights of the user: the Host needs no root access. The MicroVM reaches the Host through virtual devices and channels of msb: virtiofs for the volumes and the Host files, vsock for the channel of the Daemon, the network path of msb, and the SSH stream and the control path of msb. A defect in msb, in the hypervisor or in one of these devices can give code in the sandbox the rights of the user on the Host.
+
+Not verified: la boiste did not audit the code of msb or of the hypervisor, and no test tries an escape. The [security advisories of msb](https://github.com/superradcompany/microsandbox/security) are the source for its defects.
+
 ### The network filter outside the sandbox
 
-A filter in the sandbox has no value against a root user. So msb filters the network outside the sandbox. The network is deny by default. The sandbox reaches only the rules in the egress allow list. A rule is a domain or an IP address, with an optional port.
+A filter in the sandbox has no value against a root user. So msb filters the network outside the sandbox. The network is deny by default. The sandbox reaches only the rules in the egress allow list. A rule is a domain or an IP address, with an optional port. Only domain rules are verified. The behavior of IP, CIDR, UDP and SSH rules is not known.
 
 msb checks the name of the domain in the TLS connection and in the HTTP request. Its DNS proxy answers only for the declared names. For this check, msb decrypts the HTTPS traffic of the sandbox. A CA of msb is in the sandbox. This is a cost: msb sees the HTTPS traffic in clear text.
 
@@ -53,9 +64,11 @@ A secret that enters the sandbox can leak. So la boiste keeps each credential ou
 |---|---|---|
 | API token in `secrets` | Host, in msb | A secret placeholder. msb puts the real value in the HTTP headers to the hosts in `sendTo` only. |
 | Registry credentials | Host, in the registry proxy | A token of the registry proxy, for this sandbox only. |
-| SSH private key | Host SSH agent | Signatures, through the SSH agent filter, for the declared keys only. |
+| SSH private key | Host SSH agent | Signatures of any data, through the SSH agent filter, for the declared keys only. |
 
 With these ways, an attacker in the sandbox can use a secret while the environment runs. The attacker can ask for a signature, or send a request with the token to the declared host. But the attacker cannot take the secret away. When the environment stops, the access stops.
+
+The SSH agent filter signs any data with a declared key. It does not check that the data is a commit. So the key can also authenticate an SSH connection, for example to a forge where the key is registered. Use a key that signs only: do not register it as an access key on a forge. See [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md).
 
 msb puts the real value in `Authorization: Bearer`, in a custom header and in `Authorization: Basic`, where it replaces the placeholder inside the base64 text. Root finds no real value in the MicroVM. An `msb ssh` session holds the same placeholder. Another host gets no request: msb alone answers HTTP 403 `secret_policy_denied`, and the sandbox gets a connection reset with the network configuration of la boiste.
 
@@ -67,8 +80,15 @@ The user can also put a value in a MicroVM. These values are not protected:
 
 - A value in `env` enters the MicroVM. Each process in it can read the value, the agent included. A value in `env` can be a secret or not. The user decides.
 - A Host file that a mount gives to a MicroVM is in that MicroVM. With `rw`, the MicroVM can change the file on the Host.
+- The sign-in of an agent CLI, for example the OAuth token of Claude Code or of Codex, is in the files of its volume. The agent can read it, and send it to an allowed host. See [Secrets reference](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
 Give each token the fewest rights that the task needs. The detail of each source is in [Secrets reference](sandbox/secrets.md).
+
+### Volumes and Host files
+
+La boiste cannot mount a folder of the Host that the user chooses. But a `dir` volume is a folder that msb keeps on the Host, under `~/.microsandbox`. A Host file with `rw` is a file of the Host. The agent can write any content in them.
+
+A file that the agent wrote can run code on the Host when a tool of the Host opens it. Examples: `.git/hooks` and `.git/config` for `git`, `.envrc` for direnv, `.vscode/tasks.json` for an editor, a task or a configuration of mise. Do not run `git`, an editor or another tool of the Host in the folder of a volume. Get the work out through a forge, and read it before you run it. See [How to work on one of your projects](sandbox/how-to-work-on-a-project.md).
 
 ## The configuration file
 
@@ -78,7 +98,7 @@ The configuration file is an input that la boiste does not trust fully. A file f
 - **Open the local network.** A private IP address or a CIDR block in an allow list opens the local network to a MicroVM. `plan` marks each such rule. A domain that resolves to a private address is not marked.
 - **Give a Host file to a MicroVM.** `plan` shows each Host file with its mode.
 
-The Daemon reads a frozen copy of the configuration that `start` saved. A later edit of the file has no effect until the next `start`. `connect` restarts a dead Daemon only while the file equals this copy. So an edit cannot reach the Daemon without a new `start` and its approval.
+The Daemon reads a frozen copy of the configuration that `start` saved. A later edit of the file has no effect until the next `start`. A dead Daemon restarts from an SSH connection only while the file equals this copy (see [Daemon reference](daemon/reference.md#process)). So an edit cannot reach the Daemon without a new `start` and its approval.
 
 Read a file that you did not write before you start it. The rules are in [About the design of the CLI](cli/design.md#start-asks-before-it-runs-a-command).
 
@@ -98,7 +118,7 @@ The rules, the output and the exit codes are in [CLI commands](cli/commands.md#v
 
 ## The MCP aggregator
 
-The MCP aggregator runs in the Daemon. It parses the output of MCP servers that nobody trusts. The Daemon also holds the registry credentials. A defect in the parser can thus expose the Daemon. The aggregator can later move to a separate process. This is not decided.
+The MCP aggregator runs in the Daemon. It parses the output of MCP servers that nobody trusts. The Daemon also holds the registry credentials. A defect in the parser can thus expose the Daemon and these credentials. This is a known limit. A move of the aggregator to a separate process is not decided.
 
 The aggregator carries all MCP features, not only tools. It does not judge the content of tool descriptions, results, prompts, resources or log messages. A hostile MCP server can put instructions for the agent in them. During a call, it can also ask the model for text through sampling, or ask the user for data through elicitation.
 
@@ -112,7 +132,7 @@ By default, the registry proxy serves every public registry. This is a product c
 
 A container engine pulls images from many registries. A closed proxy makes the user declare each registry before each new image. This friction is high, and the risk of a pull is low.
 
-The cost is a second channel out of the sandbox, outside the egress allow list. This channel accepts only the registry API paths. Push goes only to the declared repositories. But an attacker in the sandbox can pull from a public registry that the attacker controls, and the requests can carry data. The rules of the proxy are in [Network reference](sandbox/network-reference.md#registry-proxy).
+The cost is a second channel out of the sandbox, outside the egress allow list. This channel accepts only the registry API paths. Push goes only to the declared repositories, but each process that can use the container engine can push to them. But an attacker in the sandbox can pull from a public registry that the attacker controls, and the requests can carry data. The rules of the proxy are in [Network reference](sandbox/network-reference.md#registry-proxy).
 
 ## Accepted choices and limits
 
@@ -120,10 +140,15 @@ Each limit below is a choice or a known gap. None is a defect that la boiste hid
 
 - **Root in the sandbox.** The agent can be root through the group `docker`. It can read the token of the registry proxy. The MicroVM is the boundary.
 - **TLS interception.** msb decrypts the HTTPS of the sandbox. A client that pins a certificate can fail.
-- **Secret placeholders.** A tool that URL-encodes the `$` of the default placeholder breaks the substitution. An allowed host that sends the header back gives the real value to the MicroVM.
+- **Secret placeholders.** An allowed host that sends the header back gives the real value to the MicroVM. The action of msb on a refused secret is not decided, and HTTP/2 is not known. See [Secrets reference](sandbox/secrets.md#limits).
+- **Sign-in of an agent CLI.** The token is in the volume of the agent, readable by the agent.
 - **Values in `env` and Host files.** They are readable in their MicroVM.
-- **Signatures while the environment runs.** A compromised sandbox can ask the SSH agent filter for signatures with a declared key. It cannot get the private key.
-- **Git push over SSH.** The egress filter is for HTTP and TLS, so it can block SSH to the forge.
+- **Signatures while the environment runs.** A compromised sandbox can ask the SSH agent filter to sign any data with a declared key, also to authenticate an SSH connection. It cannot get the private key.
+- **Git over SSH.** Not verified. The egress filter is for HTTP and TLS, so it can block SSH to the forge.
+- **Open build network.** With no `build.allowOutbound`, the build reaches the whole public Internet. It is not known if it can reach the Host and the local network. Set the list.
+- **No audit log.** No record of the network requests exists, allowed or denied. The Daemon log has one line for each signature request.
+- **Volumes are Host folders.** See [Volumes and Host files](#volumes-and-host-files).
+- **MCP aggregator in the Daemon.** See [The MCP aggregator](#the-mcp-aggregator).
 - **New host key at each sandbox.** Each new sandbox has a new SSH host key. The detail is in [Daemon reference](daemon/reference.md).
 - **OAuth of MCP servers.** This is out of the scope of la boiste. See [Secrets reference](sandbox/secrets.md#oauth-of-mcp-servers).
 - **State of msb on the Host.** The CLI writes only in the state directory. msb keeps its own state in `~/.microsandbox`: images, volumes, snapshots and the disk of the builder. A full clean-up of the Host also needs msb.

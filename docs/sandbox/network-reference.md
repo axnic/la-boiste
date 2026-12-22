@@ -1,10 +1,3 @@
----
-titre: Network reference
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # Network reference
 
 This document lists the network flows of a sandbox, the rules that apply to each flow, and the errors that a client sees. The reasons for this design are in [About the network of a sandbox](network.md). The terms are in the [Glossary](../glossary.md).
@@ -21,7 +14,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Port forwarding | Host | Sandbox | SSH port forwarding of the ADE | SSH authentication |
 | Provisioning and stop | Daemon | Sandbox | Control path of msb: command execution and file write | Daemon only |
 | Registry | Container engine of the sandbox | Registries | Guest relay, vsock channel, registry proxy | Proxy rules, push globs |
-| SSH agent signing | SSH and git clients of the sandbox | Host SSH agent | Guest relay, vsock channel, SSH agent filter | Declared keys, signing only |
+| SSH agent signing | SSH and git clients of the sandbox | Host SSH agent | Guest relay, vsock channel, SSH agent filter | Declared keys only, signature of any data |
 | MCP | Agent | MCP Toolset | One URL, guest relay, vsock channel, MCP aggregator of the Daemon | The declared MCP servers only |
 | Sandbox to Host network | Sandbox | Host | None | No route |
 | Sandbox to MicroVM | Sandbox | Other MicroVM | None | No route |
@@ -37,7 +30,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Rule with no port | All ports open |
 | Protocol | No `/udp` means TCP. `/udp` means UDP. |
 | Wildcard | `*.domain` is written `.domain` for msb. |
-| Change of the list | `la-boiste start` creates a new sandbox with the new rules. `stop` then `start` alone, with an unchanged file, keeps the old sandbox. |
+| Change of the list | msb applies the list when it creates the sandbox. `la-boiste start` creates a new sandbox with the new rules (see [Change of the configuration](../cli/commands.md#change-of-the-configuration)). `stop` then `start` with an unchanged file keeps the old sandbox. |
 | Subdomains | A domain does not cover its subdomains. |
 | Allow list of the sandbox | The union of the root `allowOutbound` and `sandbox.allowOutbound` |
 | Private address or CIDR block | Opens the local network. `plan` marks it. The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost` or `.localdomain` has the same mark. |
@@ -160,12 +153,12 @@ The credentials of the proxy are in the [Secrets reference](secrets.md#registry-
 |---|---|
 | Sandbox side | A Unix socket. `SSH_AUTH_SOCK` of the agent user points to it. |
 | Keys listed | The declared keys only |
-| Operations | Signing with a declared key. The filter refuses other requests. |
+| Operations | Signing of any data with a declared key. The filter does not check the data, so a declared key can also authenticate an SSH connection. The filter refuses the other requests. |
 | Private key | Stays in the Host SSH agent |
 
 The rules of the filter are in the [Daemon reference](../daemon/reference.md#ssh-agent-filter).
 
-A git push to a real forge goes through the egress of the sandbox, over SSH or HTTPS. The egress filter works on HTTP and TLS, so it can block SSH to the forge.
+A git push to a real forge goes through the egress of the sandbox, over SSH or HTTPS. Git over SSH is not verified: the egress filter works on HTTP and TLS, so it can block SSH to the forge.
 
 ### MCP
 

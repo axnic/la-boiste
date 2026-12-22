@@ -1,10 +1,3 @@
----
-titre: About the network of a sandbox
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # About the network of a sandbox
 
 This document explains why the network of a sandbox has its current shape. It answers one question: how can an agent do real work, but reach only what the user declared?
@@ -102,7 +95,7 @@ The ADE connects with a normal SSH client. The SSH configuration in the state di
 This design has three effects:
 
 - msb binds one SSH port for each sandbox, on `127.0.0.1` of the Host. No port is open outside the Host. But any local process can reach this loopback port. msb authenticates the client with a key in its own `authorized_keys` file.
-- Each SSH connection is also a health check. If the Daemon is dead, `la-boiste connect` starts it again before it opens the stream, while the file equals the frozen copy of the last `start`.
+- Each SSH connection is also a health check. If the Daemon is dead, `la-boiste connect` can start it again before it opens the stream (see [Daemon reference](../daemon/reference.md#process)).
 - The ADE needs only standard SSH. It does not need a plugin for la boiste.
 
 Each new sandbox gets a new SSH host key. The [Daemon reference](../daemon/reference.md#state-directory) describes how the Daemon handles the `known_hosts` file.
