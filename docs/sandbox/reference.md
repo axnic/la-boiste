@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document describes the sandbox: its image, its users and rights, its paths, its storage, its resources and what an agent sees in it. The terms are in the [Glossary](../glossary.md). For the reasons behind this design, see [About the sandbox and its ecosystem](composition.md).
 
-The values come from a Mac with Apple Silicon, with msb 0.8.5. The measures are approximate.
+The values come from an Apple Silicon Host, with msb 0.8.5. The measures are approximate.
 
 ## MicroVMs of an environment
 

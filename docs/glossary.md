@@ -31,7 +31,7 @@ A Host process that exists only while an environment runs. Each environment has 
 
 ### Host
 
-The machine where the sandboxes run. The Host is a Mac with Apple Silicon (macOS).
+The machine where the sandboxes run. The Host is an Apple Silicon machine that runs macOS.
 
 ### MicroVM
 

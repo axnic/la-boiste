@@ -347,7 +347,7 @@ Two projects do a similar job. They do not aim at the same need. The facts below
 | --------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Licence         | MIT                                                                             | Apache-2.0                                                                                    | MIT                                                              |
 | Isolation       | MicroVM (msb), network closed by default                                        | One VM for each project (Lima on macOS, Firecracker on Linux)                                 | One container for each user, `cap_drop: ALL`, no direct Internet |
-| Where it runs   | Your Mac (Apple Silicon)                                                        | Your machine (macOS or Linux)                                                                 | A server, used from a browser                                    |
+| Where it runs   | Your machine (macOS, Apple Silicon)                                                        | Your machine (macOS or Linux)                                                                 | A server, used from a browser                                    |
 | How you connect | SSH from any client, `la-boiste ssh`                                            | `coop claude`, `coop codex`, `coop grok`                                                      | Web UI with password and 2FA                                     |
 | Credentials     | Placeholders for secrets, registry proxy, SSH agent filter                      | Optional proxy that keeps Anthropic and OpenAI keys on the host. Otherwise, direct forwarding | One harness token for each user, egress through a proxy chain    |
 | Several people  | No                                                                              | Several VMs, one for each project                                                             | Yes                                                              |
@@ -369,7 +369,7 @@ msb, which is a 0.8 version.
 
 I use Orca, which connects to its remote machines over SSH. _La boiste_ keeps this model: the agent runs in a sandbox,
 and you connect to it like a remote. The first version used a Docker container. A container shares the kernel of the
-Mac, so a kernel flaw reaches your machine. This version uses MicroVMs through msb, so the sandbox has its own kernel.
+Host, so a kernel flaw reaches your machine. This version uses MicroVMs through msb, so the sandbox has its own kernel.
 The price is the platform: Apple Silicon only, for now.
 
 The other reason is that I found no tool that manages the tools of an agent (MCP servers, proxies, and so on) as code.

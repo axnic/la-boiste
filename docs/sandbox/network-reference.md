@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document lists the network flows of a sandbox, the rules that apply to each flow, and the errors that a client sees. The reasons for this design are in [About the network of a sandbox](network.md). The terms are in the [Glossary](../glossary.md).
 
-All facts are for a Mac with Apple Silicon and msb 0.8.5.
+All facts are for an Apple Silicon Host and msb 0.8.5.
 
 ## Flows
 

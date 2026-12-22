@@ -20,7 +20,7 @@ This document lists what the CLI uses on the Host and what it writes there. It i
 
 The CLI does not need a container engine on the Host. The Host needs no root access and no system service.
 
-Version limits: la boiste uses msb 0.8.5 only, on a Mac with Apple Silicon.
+Version limits: la boiste uses msb 0.8.5 only, on an Apple Silicon Host.
 
 ## Files that the CLI writes
 

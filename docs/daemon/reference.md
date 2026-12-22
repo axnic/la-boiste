@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
 
-The times are approximate. They come from a Mac with Apple Silicon and msb 0.8.5.
+The times are approximate. They come from an Apple Silicon Host and msb 0.8.5.
 
 ## Process
 

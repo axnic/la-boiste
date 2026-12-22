@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document lists the secrets of an environment, the place where each secret lives, and the limits of each mechanism. The terms are in the [Glossary](../glossary.md). The sources of a value (`env`, `command`, `file`) are in [CLI and the Host](../cli/host-integration.md#value-sources).
 
-All facts are for a Mac with Apple Silicon and msb 0.8.5. No real value is in the frozen copy, the Daemon log, the state of msb, the `/proc` of the MicroVM or its files.
+All facts are for an Apple Silicon Host and msb 0.8.5. No real value is in the frozen copy, the Daemon log, the state of msb, the `/proc` of the MicroVM or its files.
 
 ## Summary
 

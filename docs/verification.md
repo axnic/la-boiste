@@ -23,7 +23,7 @@ Commands:
 - `mise run test:mcp-vm`: the MCP aggregator on real MicroVMs (`internal/toolset/mcp`).
 - `go test -tags vm ./internal/image`: rebuild, local dotfiles and build secret (`internal/image/vm_test.go`).
 
-A "manual run" is a run on a real MicroVM with no script in the repository. All runs used one Mac with Apple Silicon and msb 0.8.5. Each ran once. The results have no statistics.
+A "manual run" is a run on a real MicroVM with no script in the repository. All runs used one Apple Silicon Host and msb 0.8.5. Each ran once. The results have no statistics.
 
 ## Platforms and resources
 
@@ -39,11 +39,11 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 | [Platforms](platforms.md) | More than 2 CPUs, and a memory other than 2G and 4G. | Not verified | Start the quickstart with `resources: {cpus: 4, memory: "8G"}` and run an agent. |
 | [Platforms](platforms.md) | Heavy uses: the server of an ADE, an agent CLI in a build. | Not verified | Start Orca with two agents and measure the memory. |
 | [Sandbox reference](sandbox/reference.md) | The root disk size works. | Not verified | Start a sandbox with `resources: disk: "20G"` and check `df /`. |
-| [Platforms](platforms.md), [Sandbox reference](sandbox/reference.md), [Daemon reference](daemon/reference.md) | The measures come from one run on one Mac, with no statistics. | Verified once: manual runs and [experiments](experimentations/) | Run the measures several times on several Macs. |
+| [Platforms](platforms.md), [Sandbox reference](sandbox/reference.md), [Daemon reference](daemon/reference.md) | The measures come from one run on one Host, with no statistics. | Verified once: manual runs and [experiments](experimentations/) | Run the measures several times on several Macs. |
 | [Platforms](platforms.md) | A full Host disk caused false build failures. | Verified: [experiment 06](experimentations/06-managed-image/RESULT.md) | |
-| [Platforms](platforms.md) | More than one Mac. | Not verified | Run `mise run test:e2e` on a second Mac. |
+| [Platforms](platforms.md) | More than one Host. | Not verified | Run `mise run test:e2e` on a second Host. |
 | [Host integration](cli/host-integration.md), [CLI design](cli/design.md) | Only msb 0.8.5 is used. | Verified for 0.8.5 only | Run `mise run test:e2e` with each new msb release. |
-| [About the technical choices](technical-choices.md) | Each choice comes from one run on one Mac. | Verified once: [experiments](experimentations/) | |
+| [About the technical choices](technical-choices.md) | Each choice comes from one run on one Host. | Verified once: [experiments](experimentations/) | |
 | [About the technical choices](technical-choices.md) | smolvm on Linux. | Not verified | Run [experiment 01](experimentations/01-sandbox-vm/README.md) on a Linux Host. |
 
 ## Build and image

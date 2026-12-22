@@ -62,7 +62,7 @@ mise run lint
 ```
 
 The VM tests need real MicroVMs. `go test ./...` and CI do not run them: the CI runners have no
-msb. Run them on a Mac with msb when the change touches a MicroVM, the Daemon, a service of the
+msb. Run them on a Host with msb when the change touches a MicroVM, the Daemon, a service of the
 Daemon or the CLI flow:
 
 ```bash
