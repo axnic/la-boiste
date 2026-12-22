@@ -4,6 +4,7 @@
 package state
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -118,15 +119,29 @@ func (d Dir) Exists(name string) bool {
 	return err == nil
 }
 
-// WaitReady waits for the daemon to write "ready".
-func (d Dir) WaitReady(wait int) error {
-	for range wait * 5 {
+// readyPoll is how often WaitReady looks for the ready file.
+const readyPoll = 200 * time.Millisecond
+
+// WaitReady waits until the daemon holds its lock and has written the ready
+// file. It stops when ctx is done or after timeout.
+func (d Dir) WaitReady(ctx context.Context, timeout time.Duration) error {
+	ticker := time.NewTicker(readyPoll)
+	defer ticker.Stop()
+
+	deadline := time.NewTimer(timeout)
+	defer deadline.Stop()
+
+	for {
 		if alive, _ := d.Alive(); alive && d.Exists(Ready) {
 			return nil
 		}
 
-		time.Sleep(200 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("wait for the daemon: %w", ctx.Err())
+		case <-deadline.C:
+			return fmt.Errorf("daemon not ready after %ds (see %s)", int(timeout/time.Second), d.F(DaemonLog))
+		case <-ticker.C:
+		}
 	}
-
-	return fmt.Errorf("daemon not ready after %ds (see %s)", wait, d.F(DaemonLog))
 }

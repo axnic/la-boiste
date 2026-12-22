@@ -164,7 +164,7 @@ func (o *operation) start(ctx context.Context) error {
 		return err
 	}
 
-	if err := o.Dir.WaitReady(readyWait); err != nil {
+	if err := o.Dir.WaitReady(ctx, readyWait); err != nil {
 		return err
 	}
 
@@ -332,7 +332,7 @@ func (e *Environment) Revive() error {
 		}
 	}
 
-	return e.Dir.WaitReady(readyWait)
+	return e.Dir.WaitReady(context.Background(), readyWait)
 }
 
 // spawn runs the daemon in its own session, with no terminal: the current
