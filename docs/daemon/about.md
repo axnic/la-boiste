@@ -50,7 +50,7 @@ The Daemon does five jobs. It reads only the frozen copy of the configuration th
 
 **It keeps the sandbox running.** Every second, the Daemon checks that the MicroVM runs and that its services work. If the MicroVM stops, the Daemon starts it again. If the MicroVM does not exist, the Daemon creates it. If a service in the sandbox is missing, the Daemon installs or restarts it. This is the provisioning.
 
-**It stops the sandbox in a safe order.** A stop without a clean shutdown corrupted the cache of the container engine in the experiments. So `la-boiste stop` asks the Daemon to stop the agents and the engines first, then the MicroVM. The sequence and the failure case are in [Daemon reference](reference.md#stop-sequence).
+**It stops the sandbox in a safe order.** A stop without a clean shutdown corrupted the cache of the container engine in tests. So `la-boiste stop` asks the Daemon to stop the agents and the engines first, then the MicroVM. The sequence and the failure case are in [Daemon reference](reference.md#stop-sequence).
 
 ## Why the Daemon has no system service
 
@@ -61,7 +61,7 @@ A process that nobody supervises can die. The design handles this in two ways:
 - The next SSH connection starts the Daemon again if it is dead, while the file equals the frozen copy of the last `start`. The `ProxyCommand` of the SSH client calls the CLI, and the CLI does this check. If the file changed, the connection fails, and the user runs `start`.
 - Locks show if a process is alive. A held lock means the process lives. A process ID can be reused by another process, so the Daemon does not use it.
 
-The experiments also used a second small process that restarts the Daemon after each exit. The product has not yet decided if it keeps this process. See the limits below.
+The tests also used a second small process that restarts the Daemon after each exit. The product has not yet decided if it keeps this process. See the limits below.
 
 ## Why the Daemon runs only approved commands
 
@@ -88,7 +88,7 @@ While no Daemon runs, a connection from the sandbox stays blocked. Nothing leaks
 ## Limits
 
 - The Daemon holds one channel for all services. Each route of the channel accepts at most 256 connections. The clients of one route share this limit.
-- The sandbox has no services between the death of the Daemon and the start of the new one. The experiments measured 0.65 s with a restarter process that runs the Daemon again, and about 3.5 seconds after a MicroVM crash. The product may not keep the restarter. The time of the `ProxyCommand` path is not measured.
+- The sandbox has no services between the death of the Daemon and the start of the new one. The tests measured 0.65 s with a restarter process that runs the Daemon again, and about 3.5 seconds after a MicroVM crash. The product may not keep the restarter. The time of the `ProxyCommand` path is not measured.
 - If nothing restarts a dead Daemon, the sandbox has no services until the next SSH connection. If the file changed since the last `start`, the SSH connection does not restart it.
 - The Daemon reads `env` values when it starts. A Daemon that an SSH connection starts after a Host reboot does not have the environment variables of the user. A registry is then skipped. Use a `command` or `file` source for a durable value. See [Value sources](../cli/host-integration.md#value-sources).
 - The aggregator parses the output of untrusted MCP servers in the Daemon, next to the registry credentials. See [About the security model](../security-model.md#the-mcp-aggregator).

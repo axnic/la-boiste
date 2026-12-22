@@ -71,7 +71,7 @@ A value in `env` can be a secret or not. The user decides. A name cannot be in `
 
 ## Secret placeholders
 
-msb replaces a secret placeholder with the real value on the way out of a MicroVM. The tests used this mechanism for the API token of an MCP server, in an MCP Toolset. [Experiment 10](../../experimentations/10-sandbox-secrets/RESULT.md) tested it for a simulated agent in the sandbox. [Experiment 11](../../experimentations/11-mcp-aggregator/RESULT.md) checked that a stdio server process that the msb SDK starts gets the placeholder, not the real value. A real agent session is not tested.
+msb replaces a secret placeholder with the real value on the way out of a MicroVM. The tests used this mechanism for the API token of an MCP server, in an MCP Toolset. A test also used it for a simulated agent in the sandbox, and checked that a stdio server process that the msb SDK starts gets the placeholder, not the real value. A real agent session is not tested.
 
 ### Behavior
 
@@ -85,8 +85,8 @@ msb replaces a secret placeholder with the real value on the way out of a MicroV
 | Shaped placeholder | A placeholder with the prefix and the length of a real key worked, for example `sk-ant-api03-` and 40 `X`. |
 | Placeholder in a query string or a body | Sent unchanged. The real value does not leave. |
 | Requirement | TLS interception, so that msb can read the headers |
-| Placeholder sent to an undeclared host | In the experiments, msb refused the request with HTTP 403 and the code `secret_policy_denied`. With the network configuration of la boiste (`HTTPConfig{}`), the sandbox gets a connection reset and no 403. The other host gets nothing. |
-| Redirect to another host | Refused (403 in the experiments, a reset with la boiste). |
+| Placeholder sent to an undeclared host | In tests of msb alone, msb refused the request with HTTP 403 and the code `secret_policy_denied`. With the network configuration of la boiste (`HTTPConfig{}`), the sandbox gets a connection reset and no 403. The other host gets nothing. |
+| Redirect to another host | Refused (403 with msb alone, a reset with la boiste). |
 | Plain HTTP with the placeholder | Refused in the same way |
 | HTTPS with a certificate that msb does not trust | Connection reset. No real value leaves. |
 | Real value in the state of msb on the Host | Not found. The scan covered the database, the run files, the sandboxes, the TLS files and the volumes of msb. It did not cover the binaries, the libraries, the cache and the SSH files. |

@@ -70,7 +70,7 @@ The Daemon lives only while its environment runs. It is not a `launchd` or `syst
 
 With domain rules and no TLS interception, msb reset HTTPS to an allowed domain. HTTP passed. So la boiste enables the TLS interception of msb when the allow list of a MicroVM contains domains. msb can then read the domain name of each HTTPS request. The cost is in [About the security model](security-model.md).
 
-[Experiment 11](../experimentations/11-mcp-aggregator/RESULT.md) found the same reset in an MCP server MicroVM with no secret. A domain rule alone, and a domain rule with a published port, both failed. A domain rule with TLS interception on port 443 worked. A secret also turns on the interception. The cause in msb 0.8.5 is not known.
+A test found the same reset in an MCP server MicroVM with no secret. A domain rule alone, and a domain rule with a published port, both failed. A domain rule with TLS interception on port 443 worked. A secret also turns on the interception. The cause in msb 0.8.5 is not known.
 
 ## The MCP aggregator
 
@@ -83,7 +83,7 @@ The agent reaches all the MCP servers through one aggregator, on one URL. The ag
 
 The author also did not keep an adapter for each agent CLI in the CLI. It conflicts with the dotfiles of the user. The user declares the URL once, in the dotfiles.
 
-[Experiment 11](../experimentations/11-mcp-aggregator/RESULT.md) tested a prototype on the Mac, with one stdio server and one HTTP server, each in its own MicroVM. The stdio path used `ExecStream` of the msb SDK, and the image had no `socat`. One URL gave the 32 tools of both servers with their prefixes. A dead server left the others working, and its tools came back in the same session. A real agent CLI did not connect. The experiment tested tools only. The prototype used one backend session for all clients. The design now opens one backend session for each agent session by default (proposal), so these results apply to the mode `shared` only. The behavior is in [About the components and how they communicate](architecture.md#why-one-mcp-aggregator).
+A test of a prototype on the Mac used one stdio server and one HTTP server, each in its own MicroVM. The stdio path used `ExecStream` of the msb SDK, and the image had no `socat`. One URL gave the 32 tools of both servers with their prefixes. A dead server left the others working, and its tools came back in the same session. A real agent CLI did not connect. The test covered tools only. The prototype used one backend session for all clients. The design now opens one backend session for each agent session by default (proposal), so these results apply to the mode `shared` only. The behavior is in [About the components and how they communicate](architecture.md#why-one-mcp-aggregator).
 
 ## Alternatives that stay open
 

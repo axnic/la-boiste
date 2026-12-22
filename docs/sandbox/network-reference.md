@@ -46,7 +46,7 @@ All facts come from tests on one Mac with Apple Silicon and msb 0.8.5. Each test
 | Undeclared name | Not forwarded to the upstream resolver. |
 | Random subdomain of a declared name | Not forwarded to the upstream resolver. |
 | TLS interception | On when the configuration declares at least one domain. The sandbox trusts a CA of msb. |
-| HTTPS to an allowed domain without TLS interception | Reset by msb 0.8.5. Seen again in an MCP server MicroVM with no secret ([experiment 11](../../experimentations/11-mcp-aggregator/RESULT.md#2-findings-before-the-series)). TLS interception on port 443 fixed it. |
+| HTTPS to an allowed domain without TLS interception | Reset by msb 0.8.5. Seen again in an MCP server MicroVM with no secret. TLS interception on port 443 fixed it. |
 | Denied connection | Reset. msb sends no HTTP 403 page. |
 | Record of denied requests on the Host | None. msb exposes no such record. |
 | Changes made as root in the sandbox | No effect on the filter. Tested: `/etc/resolv.conf`, `/etc/hosts`. |
@@ -64,7 +64,7 @@ The table gives the result of `curl` in the sandbox. Each case had the same resu
 | DNS query for an undeclared name | No address |
 | DNS query to a public resolver, UDP 53 | No address |
 | HTTPS to an IP address | TLS reset (curl exit 35) |
-| Secret placeholder sent to a host that is not declared for that secret | Connection reset with la boiste. In the experiments, msb answered HTTP 403 with the code `secret_policy_denied`. See the [Secrets reference](secrets.md#secret-placeholders). |
+| Secret placeholder sent to a host that is not declared for that secret | Connection reset with la boiste. With msb alone, msb answers HTTP 403 with the code `secret_policy_denied`. See the [Secrets reference](secrets.md#secret-placeholders). |
 | HTTPS from a tool that does not trust the CA of msb | Certificate error in the tool |
 
 ### Blocked paths

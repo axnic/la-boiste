@@ -20,7 +20,7 @@ This document lists what the CLI uses on the Host and what it writes there. It i
 
 The CLI does not need a container engine on the Host. The Host needs no root access and no system service.
 
-Version limits: the experiments used msb 0.8.5 only. They ran on one Mac with Apple Silicon.
+Version limits: the tests used msb 0.8.5 only. They ran on one Mac with Apple Silicon.
 
 ## Files that the CLI writes
 

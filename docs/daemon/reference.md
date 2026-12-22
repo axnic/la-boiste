@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
 
-The values come from experiments and from validation runs on real MicroVMs, on one Mac with Apple Silicon and msb 0.8.5. They have no statistics.
+The values come from tests and from validation runs on real MicroVMs, on one Mac with Apple Silicon and msb 0.8.5. They have no statistics.
 
 ## Process
 
@@ -99,7 +99,7 @@ See [Value sources](../cli/host-integration.md#value-sources) for the sources.
 | Daemon restart | The MicroVMs of the servers do not survive a restart of the Daemon. Their volumes do. |
 | HTTP server | It must listen on `0.0.0.0` in its MicroVM. A server on `127.0.0.1` is not reachable, and the aggregator shows no tool. |
 
-[Experiment 11](../../experimentations/11-mcp-aggregator/RESULT.md) tested a prototype on the Mac, not in the Daemon. `list_changed` came 44 ms and 47 ms after the kill of a server. The tools came back about 1 s after the release of the server, with a first delay of 1 s. A call over a limit of 5 s gave `server everything: context deadline exceeded`. The product was validated on real MicroVMs with the example [mcp-servers](../../examples/mcp-servers/README.md). `claude mcp list` shows the aggregator as connected. Not tested: a real agent session.
+A test of a prototype on the Mac, not in the Daemon, gave these values. `list_changed` came 44 ms and 47 ms after the kill of a server. The tools came back about 1 s after the release of the server, with a first delay of 1 s. A call over a limit of 5 s gave `server everything: context deadline exceeded`. The product was validated on real MicroVMs with the example [mcp-servers](../../examples/mcp-servers/README.md). `claude mcp list` shows the aggregator as connected. Not tested: a real agent session.
 
 ### SSH agent filter
 
@@ -211,7 +211,7 @@ For the exit codes of the CLI, see [CLI and the Host](../cli/host-integration.md
 
 ## Known limits
 
-- The experiments used a second process, a restarter, that ran the Daemon as a child and restarted it with a delay. The delay started at 0.5 s, doubled after each quick exit, and stopped at 10 s. A Daemon that ran 30 s reset the delay. The product has not decided if it keeps this process.
+- The tests used a second process, a restarter, that ran the Daemon as a child and restarted it with a delay. The delay started at 0.5 s, doubled after each quick exit, and stopped at 10 s. A Daemon that ran 30 s reset the delay. The product has not decided if it keeps this process.
 - A connection from the sandbox stays blocked between the death of the Daemon and the start of the new one.
 - The sandbox has no services while no Daemon runs. This does not leak anything.
 - A client in the sandbox that opens vsock directly, not through a relay, sees nothing.
