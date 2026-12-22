@@ -7,6 +7,7 @@
 package plan
 
 import (
+	"fmt"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -21,6 +22,7 @@ import (
 type Mark int
 
 // The marks, in the order of terraform's plan: nothing, "+", "~", "-".
+// Their numbers are a part of the approval IDs (see Change.Canonical).
 const (
 	Unchanged Mark = iota // the same as at the last start
 	Added                 // new
@@ -75,7 +77,8 @@ const (
 // ValueKind says what a Value holds. The zero value is ValueNone.
 type ValueKind int
 
-// The kinds of value.
+// The kinds of value. Their numbers are a part of the approval IDs (see
+// Change.Canonical).
 const (
 	ValueNone          ValueKind = iota // no value: the key says it all (an element of a list)
 	ValueText                           // a string of the file: Text
@@ -604,6 +607,29 @@ func removedEntries(prev map[string]Entry, seen map[string]bool) []Entry {
 type Change struct {
 	Section Section
 	Entries []Entry
+}
+
+// Canonical is the change in a stable text form, for the ID of its approval:
+// one line per entry with its mark, its place (section, owner, attribute, key,
+// sub-attribute), its mounts and its last and new values, sorted so that the
+// order of the entries does not count. It does not depend on how the change is
+// shown, so a new look of the plan keeps the approvals. The numbers of Mark and
+// ValueKind are a part of it: add new constants at the end only.
+func (c Change) Canonical() string {
+	lines := make([]string, 0, len(c.Entries))
+	for _, e := range c.Entries {
+		lines = append(lines, fmt.Sprintf("%d %q %q %q %q %q %q %q %q %s %s",
+			e.Mark, e.Section, e.Type, e.Name, e.Attr, e.Key, e.Sub, e.Mount, e.WasMount, e.Was.canonical(), e.Value.canonical()))
+	}
+
+	slices.Sort(lines)
+
+	return strings.Join(lines, "\n")
+}
+
+// canonical is the value in the stable form of Change.Canonical.
+func (v Value) canonical() string {
+	return fmt.Sprintf("%d %q %q %q %q %q", v.Kind, v.Text, v.Source.Env, v.Source.File, v.Source.Command, v.Items)
 }
 
 // Changes lists the changes of the plan since the last start (old; nil: none, so

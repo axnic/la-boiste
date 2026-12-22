@@ -3,9 +3,9 @@ package approval
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"la-boiste/internal/environment"
+	"la-boiste/internal/plan"
 	"la-boiste/internal/render"
 )
 
@@ -148,8 +148,7 @@ func commandItems(pending []string) []Item {
 }
 
 // changeItems is one item per change of the plan since the last start. A plan
-// never runs a command, so this needs no approval. The ID hashes the lines that
-// the user reads: a change that reads the same keeps its ID.
+// never runs a command, so this needs no approval.
 func changeItems(env *environment.Environment) ([]Item, error) {
 	changes, err := env.Changes()
 	if err != nil {
@@ -158,11 +157,17 @@ func changeItems(env *environment.Environment) ([]Item, error) {
 
 	out := make([]Item, 0, len(changes))
 	for _, c := range changes {
-		id := ID(KindChange, string(c.Section), strings.Join(render.ChangeLines(c), "\n"))
-		out = append(out, Item{Kind: KindChange, What: render.ChangeSummary(c), ID: id})
+		out = append(out, changeItem(c))
 	}
 
 	return out, nil
+}
+
+// changeItem is the item of one change. The ID hashes the canonical form of
+// the change (plan.Change.Canonical), not the text that the user reads: a new
+// look of the plan keeps the approvals, and a change of a value asks again.
+func changeItem(c plan.Change) Item {
+	return Item{Kind: KindChange, What: render.ChangeSummary(c), ID: ID(KindChange, string(c.Section), c.Canonical())}
 }
 
 // buildItems is one item per image to build. The ID hashes the inputs of the

@@ -138,3 +138,21 @@ func TestDomain(t *testing.T) {
 		}
 	}
 }
+
+// Canonical holds every part of an entry, in a fixed form, and ignores the
+// order of the entries.
+func TestChangeCanonical(t *testing.T) {
+	volume := Entry{Owner: Owner{ResourceVolume, "data"}, Section: SectionVolumes, Attr: "kind", Value: text("dir"), Mark: Added}
+	size := Entry{
+		Owner: Owner{ResourceVolume, "data"}, Section: SectionVolumes, Attr: "size",
+		Value: text("2G"), Was: text("1G"), Mark: Changed,
+	}
+	want := `1 "volumes" "volume" "data" "kind" "" "" "" "" 0 "" "" "" "" [] 1 "dir" "" "" "" []` + "\n" +
+		`2 "volumes" "volume" "data" "size" "" "" "" "" 1 "1G" "" "" "" [] 1 "2G" "" "" "" []`
+
+	for _, entries := range [][]Entry{{volume, size}, {size, volume}} {
+		if got := (Change{Section: SectionVolumes, Entries: entries}).Canonical(); got != want {
+			t.Errorf("Canonical =\n%s\nwant\n%s", got, want)
+		}
+	}
+}

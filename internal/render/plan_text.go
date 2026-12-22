@@ -120,31 +120,6 @@ func groupByOwner(entries []plan.Entry) ([]plan.Owner, map[plan.Owner][]plan.Ent
 	return owners, byOwner
 }
 
-// ChangeLines writes the entries of a change as the lines the user validates:
-// "+ volume data kind "dir"", sorted so that the approval of a change does not
-// depend on the order of the entries.
-func ChangeLines(c plan.Change) []string {
-	lines := make([]string, 0, len(c.Entries))
-	for _, e := range c.Entries {
-		text := strings.TrimSpace(strings.Join([]string{string(e.Type), e.Name, e.Attr, e.Key, e.Sub}, " "))
-		if e.Mount != "" {
-			text += " (" + string(e.Mount) + ")"
-		}
-
-		if e.Mark == plan.Changed {
-			text += ": " + formatValue(e.Was) + " -> " + formatValue(e.Value)
-		} else if e.Value.Kind != plan.ValueNone {
-			text += " " + formatValue(e.Value)
-		}
-
-		lines = append(lines, markSymbol(e.Mark)+" "+text)
-	}
-
-	slices.Sort(lines)
-
-	return lines
-}
-
 // ChangeSummary is the title of a change with the number of its entries by
 // mark: "volumes (+1 ~2)".
 func ChangeSummary(c plan.Change) string {
