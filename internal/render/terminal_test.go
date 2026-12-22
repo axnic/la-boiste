@@ -3,6 +3,8 @@ package render
 import (
 	"bytes"
 	"errors"
+	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -56,21 +58,24 @@ func TestColour(t *testing.T) {
 	}
 }
 
-// The padding counts the text, not the colours.
+// The padding counts the text, not the colours: with colours, the table has
+// the same layout once the escape codes are gone.
 func TestTable(t *testing.T) {
+	escape := regexp.MustCompile("\x1b\\[[0-9;]*m")
+	want := "NAME         STATUS\na-long-name  up\n"
+
 	for _, on := range []bool{false, true} {
 		var b bytes.Buffer
 
 		u := &Terminal{Out: &b, Pen: Pen(on)}
 		u.table([][][2]string{{{"NAME", "1"}, {"STATUS", "1"}}, {{"a-long-name", ""}, {"up", "32"}}})
 
-		want := "NAME         STATUS\na-long-name  up\n"
-		if on {
-			want = "\x1b[1mNAME\x1b[0m         \x1b[1mSTATUS\x1b[0m\n\x1b[ma-long-name\x1b[0m  \x1b[32mup\x1b[0m\n"
+		if got := escape.ReplaceAllString(b.String(), ""); got != want {
+			t.Errorf("colour %v: got %q, want %q", on, got, want)
 		}
 
-		if b.String() != want {
-			t.Errorf("colour %v: got %q, want %q", on, b.String(), want)
+		if on && !strings.Contains(b.String(), Pen(true).paint("32", "up")) {
+			t.Errorf("colour on: %q has no green cell", b.String())
 		}
 	}
 }

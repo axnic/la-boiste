@@ -113,3 +113,36 @@ func TestRenderDiff(t *testing.T) {
 		t.Errorf("a first start creates; an approved command has no remark:\n%s", b.String())
 	}
 }
+
+// ChangeSummary counts the entries of a change by mark, in the order + ~ -.
+func TestChangeSummary(t *testing.T) {
+	t.Parallel()
+
+	entries := func(marks ...plan.Mark) []plan.Entry {
+		out := make([]plan.Entry, 0, len(marks))
+		for _, m := range marks {
+			out = append(out, plan.Entry{Mark: m})
+		}
+
+		return out
+	}
+
+	tests := []struct {
+		name   string
+		change plan.Change
+		want   string
+	}{
+		{"one mark", plan.Change{Section: plan.SectionNetwork, Entries: entries(plan.Added)}, "network (+1)"},
+		{"every mark", plan.Change{Section: plan.SectionVolumes, Entries: entries(plan.Removed, plan.Changed, plan.Added, plan.Changed)}, "volumes (+1 ~2 -1)"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := ChangeSummary(tt.change); got != tt.want {
+				t.Errorf("ChangeSummary = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

@@ -117,3 +117,41 @@ func TestBuilt(t *testing.T) {
 		})
 	}
 }
+
+// Started gives the commands to use the environment; BuildFailed gives the
+// end of the log and its path.
+func TestStartedAndBuildFailed(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		print func(*Terminal)
+		want  string
+	}{
+		{
+			name:  "started",
+			print: func(u *Terminal) { Started(u, "demo", 1500*time.Millisecond, "/state/demo/ssh_config") },
+			want: "\ndemo is running (1.5s).\n  la-boiste ssh   open a shell in the sandbox\n" +
+				"  la-boiste stop  stop it\n  ssh config: /state/demo/ssh_config\n",
+		},
+		{
+			name:  "build failed",
+			print: func(u *Terminal) { BuildFailed(u, "/state/demo/build.log", []string{"step 1", "exit 1"}) },
+			want:  "    step 1\n        exit 1\n        full log: /state/demo/build.log\n",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var out bytes.Buffer
+
+			tt.print(New(&out, &out, "never"))
+
+			if got := out.String(); got != tt.want {
+				t.Errorf("got:\n%q\nwant:\n%q", got, tt.want)
+			}
+		})
+	}
+}
