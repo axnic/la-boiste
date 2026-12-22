@@ -17,6 +17,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"syscall"
 	"time"
@@ -26,8 +27,9 @@ import (
 	"la-boiste/internal/runtime/state"
 )
 
-// StopErrorFile, in the state directory, holds why the last stop sequence failed
-// (a process remained). The daemon writes it before it exits; `stop` reads it.
+// StopErrorFile is the file of the state directory that holds why the last
+// stop sequence failed (a process remained). The daemon writes it before it
+// exits; `stop` reads it.
 const StopErrorFile = "stop-error"
 
 // StopReportFile holds the names of the processes that the stop sequence
@@ -49,25 +51,17 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 	}
 	os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
 	ctx := context.Background()
-	var routes []sandbox.Route
-	for _, svc := range svcs {
-		r, err := svc.Start(ctx)
-		if err != nil {
-			return fmt.Errorf("service %s: %w", svc.Name(), err)
-		}
-		routes = append(routes, r...)
-		defer svc.Close()
+	routes, err := startServices(ctx, svcs)
+	if err != nil {
+		return err
 	}
+	defer closeServices(svcs)
 	restart := true // true until one provisioning succeeds
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGUSR1)
 	log := slog.Default()
 	log.Info("daemon starts", "env", spec.Name)
-	if m := spec.Sandbox.Image.Mise; m != nil && m.Git != nil && m.Git.Sign != nil {
-		// The daemon keeps the environment of the CLI that started it (ssh/connect: the caller's).
-		_, isSet := os.LookupEnv("SSH_AUTH_SOCK")
-		log.Info("signing key declared", "SSH_AUTH_SOCK set", isSet)
-	}
+	logSigningKey(log, spec)
 
 	for {
 		g, err := sandbox.Ensure(ctx, d, spec, run, routes)
@@ -75,19 +69,10 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 			err = provision(ctx, g, svcs, restart)
 			restart = restart && err != nil
 		}
-		if err != nil {
-			log.Warn("sandbox not ready", "err", err)
-			os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
-		} else if !d.Exists(state.Ready) {
-			os.WriteFile(d.F(state.Ready), []byte(strconv.Itoa(os.Getpid())), 0o600) //nolint:errcheck,gosec // the CLI polls it
-			log.Info("ready")
-		}
-		// Watch the MicroVM while it runs.
-		for err == nil && sandbox.Status(ctx, spec.Name) == "running" {
-			select {
-			case s := <-sig:
+		publishReady(log, d, err)
+		if err == nil {
+			if s, signaled := watch(ctx, spec.Name, sig); signaled {
 				return exit(ctx, d, spec, s, g)
-			case <-time.After(time.Second):
 			}
 		}
 		if g != nil {
@@ -103,6 +88,65 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 		case <-time.After(time.Second):
 		}
 	}
+}
+
+// startServices starts svcs in order and returns their routes. On error, it
+// closes the services that started.
+func startServices(ctx context.Context, svcs []Service) ([]sandbox.Route, error) {
+	var routes []sandbox.Route
+	for i, svc := range svcs {
+		r, err := svc.Start(ctx)
+		if err != nil {
+			closeServices(svcs[:i])
+			return nil, fmt.Errorf("service %s: %w", svc.Name(), err)
+		}
+		routes = append(routes, r...)
+	}
+	return routes, nil
+}
+
+// closeServices closes svcs in reverse order of start.
+func closeServices(svcs []Service) {
+	for _, svc := range slices.Backward(svcs) {
+		svc.Close()
+	}
+}
+
+// logSigningKey tells if the SSH agent of the signing key is reachable. The
+// daemon keeps the environment of the CLI that started it (ssh/connect: the
+// caller's).
+func logSigningKey(log *slog.Logger, spec *config.Spec) {
+	if m := spec.Sandbox.Image.Mise; m != nil && m.Git != nil && m.Git.Sign != nil {
+		_, isSet := os.LookupEnv("SSH_AUTH_SOCK")
+		log.Info("signing key declared", "SSH_AUTH_SOCK set", isSet)
+	}
+}
+
+// publishReady writes the ready file once the sandbox is ready (err is nil),
+// and removes it when it is not.
+func publishReady(log *slog.Logger, d state.Dir, err error) {
+	if err != nil {
+		log.Warn("sandbox not ready", "err", err)
+		os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
+		return
+	}
+	if !d.Exists(state.Ready) {
+		os.WriteFile(d.F(state.Ready), []byte(strconv.Itoa(os.Getpid())), 0o600) //nolint:errcheck,gosec // the CLI polls it
+		log.Info("ready")
+	}
+}
+
+// watch checks the MicroVM every second while it runs. It returns the signal
+// that came first, if any.
+func watch(ctx context.Context, name string, sig <-chan os.Signal) (os.Signal, bool) {
+	for sandbox.Status(ctx, name) == "running" {
+		select {
+		case s := <-sig:
+			return s, true
+		case <-time.After(time.Second):
+		}
+	}
+	return nil, false
 }
 
 // provision installs lbguest, then provisions each service in order. It stops
