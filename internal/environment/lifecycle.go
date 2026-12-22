@@ -136,6 +136,32 @@ func (o *operation) start(ctx context.Context) error {
 
 	began := time.Now()
 
+	if err := o.prepare(ctx); err != nil {
+		return err
+	}
+
+	before := o.volumes(ctx)
+	hadSandbox := sandboxStatus(ctx, o.Spec.Name) != sandboxAbsent
+	spawned := time.Now()
+
+	if err := o.spawn(); err != nil {
+		return err
+	}
+
+	if err := o.Dir.WaitReady(ctx, readyWait); err != nil {
+		return err
+	}
+
+	o.reportStart(ctx, before, hadSandbox, spawned)
+
+	o.rep.Started(o.Spec.Name, time.Since(began), o.Dir.Path(state.SSHConfig))
+
+	return nil
+}
+
+// prepare does what the daemon needs before it spawns: the host keys, the
+// images, the frozen configuration and the login key.
+func (o *operation) prepare(ctx context.Context) error {
 	if err := o.resolveHostKeys(ctx, false); err != nil {
 		return err
 	}
@@ -156,18 +182,13 @@ func (o *operation) start(ctx context.Context) error {
 		return err
 	}
 
-	before := o.volumes(ctx)
-	hadSandbox := sandboxStatus(ctx, o.Spec.Name) != sandboxAbsent
-	spawned := time.Now()
+	return nil
+}
 
-	if err := o.spawn(); err != nil {
-		return err
-	}
-
-	if err := o.Dir.WaitReady(ctx, readyWait); err != nil {
-		return err
-	}
-
+// reportStart tells what the start made: the new volumes, the sandbox, the
+// daemon, and the images that the new one replaced. before is the set of
+// volumes that existed before the spawn.
+func (o *operation) reportStart(ctx context.Context, before map[string]bool, hadSandbox bool, spawned time.Time) {
 	for _, volume := range slices.Sorted(maps.Keys(o.volumes(ctx))) {
 		if !before[volume] {
 			o.say(OutcomeDone, "Volume", volume, "Created", "")
@@ -185,10 +206,6 @@ func (o *operation) start(ctx context.Context) error {
 	for _, old := range images.prune(o.Dir) { // the sandbox runs the new image: the one it replaced can go
 		o.say(OutcomeDone, "Image", old, "Removed", "replaced")
 	}
-
-	o.rep.Started(o.Spec.Name, time.Since(began), o.Dir.Path(state.SSHConfig))
-
-	return nil
 }
 
 // Stop stops the daemon and the sandbox. The sandbox and the volumes stay.
