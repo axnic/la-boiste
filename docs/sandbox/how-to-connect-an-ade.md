@@ -41,7 +41,7 @@ You do not give a key to the ADE. At `start`, the CLI makes one login key for th
 1. In the ADE, add a remote machine over SSH.
 2. Give the ADE the `ssh_config` file of the state directory and the host name. Do not copy the entry into `~/.ssh/config`.
 3. Connect. The ADE opens a session as `agent`.
-4. To reach a server in the sandbox, for example a web application, use the port forwarding of the ADE. La boiste has no port forwarding feature.
+4. To reach a server in the sandbox, for example a web application, use the port forwarding of the ADE. La boiste has no port forwarding feature. Without an ADE, see [Reach a server in the sandbox without an ADE](#reach-a-server-in-the-sandbox-without-an-ade).
 
 If the connection fails and the message tells you to run `start`, you edited the file since the last `start`. Run `la-boiste start` on the Host, then connect again. The rule is in [Daemon reference](../daemon/reference.md#process).
 
@@ -63,6 +63,20 @@ The Orca server in the sandbox ignores `TERM`. `la-boiste stop` waits the 30 s g
 Run `la-boiste ssh`. It uses the same `ssh_config` as the ADE. You are the user `agent`.
 
 The CLI has no root login. When the image has `docker`, the user `agent` is equal to `root` through the group `docker`. See [Sandbox reference](reference.md#users-and-rights).
+
+## Reach a server in the sandbox without an ADE
+
+Use the local port forwarding of SSH. For example, a web server listens on port 80 in the sandbox. Run this command in a terminal of the Host:
+
+```text
+ssh -F <state directory>/ssh_config -L 8080:localhost:80 <host name>
+```
+
+Then open `http://localhost:8080` on the Host. The forward stays open while the SSH session stays open.
+
+- By default, the SSH client listens on `127.0.0.1` of the Host only. Other machines cannot reach port 8080.
+- The forward is an inbound flow. It needs no `allowOutbound` rule.
+- A forward from the sandbox to the Host (`ssh -R`) is not verified.
 
 ## After a rebuild
 

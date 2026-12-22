@@ -102,7 +102,7 @@ Each new sandbox gets a new SSH host key. The [Daemon reference](../daemon/refer
 
 ### Port forwarding
 
-la boiste does not forward ports itself. The ADE does it, with the port forwarding of SSH. SSH already knows how to forward ports, with authentication, and the ADE already uses SSH. A second mechanism would add a second listener and a second set of rules.
+la boiste does not forward ports itself. The ADE does it, with the port forwarding of SSH. SSH already knows how to forward ports, with authentication, and the ADE already uses SSH. A second mechanism would add a second listener and a second set of rules. Without an ADE, use SSH directly: see [How to connect an ADE](how-to-connect-an-ade.md#reach-a-server-in-the-sandbox-without-an-ade).
 
 ### Actions of the Daemon
 
