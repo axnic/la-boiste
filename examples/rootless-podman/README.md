@@ -1,10 +1,10 @@
-# Rootless Podman
+# Podman
 
-A managed image with Podman as the container engine, run by the `agent` user and not by root.
+A managed image with Podman as the container engine. Podman runs rootless: the `agent` user runs it, not root.
 
 ## What it shows
 
-- `containerEngine: podman: rootless: true` (the default for Podman).
+- `containerEngine: podman: {}`. Podman always runs rootless.
 - A `disk` volume for the image storage of Podman.
 - Pulls through the registry proxy, from Docker Hub and from another public registry.
 - A push to a registry that is not declared in `toolset.registries` fails.
@@ -40,5 +40,4 @@ podman push docker.io/nobody/nothing:1    # fails
 ## Not tested
 
 - A push that the proxy lets through: no registry with a credential was available. The declared-registry case with a push glob is tested in `host-engine` with Docker.
-- `rootless: false` (root Podman with a socket and the `podman` group).
 - A container that listens on a port, and container networking (`slirp4netns`).

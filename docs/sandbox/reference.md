@@ -83,19 +83,16 @@ To build a custom image, see [Building your own sandbox image](tutorial-custom-i
 | Group | Member | Effect |
 |---|---|---|
 | `docker` | `agent`, when the image has `docker` | Equal to `root` in the sandbox |
-| `podman` | `agent`, when the image has `podman` in root mode | Equal to `root` in the sandbox, once a service listens on the socket |
 
 ### Container engines
 
 | Engine | Mode | Runs as | Agent access | Builder |
 |---|---|---|---|---|
 | `docker` | Root only | `root` | Through the group `docker` | BuildKit, through `docker buildx` |
-| `podman` | Rootless (default) | `agent` | Direct | `buildah`, as `agent` |
-| `podman` | Root | Not started | Remote client, through the group `podman` | Not available |
+| `podman` | Rootless only | `agent` | Direct | `buildah`, as `agent` |
 
 - `docker` containers use a bridge network.
-- `podman` containers use the network of the sandbox in rootless mode.
-- In root mode, the image holds the packages, the group `podman` and `CONTAINER_HOST`. The Daemon does not start `podman system service`, and does not write the registry proxy settings for root. A root `podman` has no working engine.
+- `podman` containers use the network of the sandbox.
 - The `podman` images hold two wrappers, `podman` and `buildah`, first in `PATH`. They add `--http-proxy=false` to build commands. See [Secrets reference](secrets.md).
 
 ## What an agent sees
@@ -119,7 +116,6 @@ The private SSH keys are never in the sandbox. The sandbox has no file of allowe
 | `PATH` | Includes `/home/agent/.local/bin` | Always |
 | `MISE_ENV` | `lb` | Always |
 | `MISE_YES` | `1` | Always |
-| `CONTAINER_HOST` | `unix:///run/podman/podman.sock` | `podman` in root mode, set in the image. No socket exists at this path. |
 
 A session through `su - agent` has no `SSH_AUTH_SOCK`.
 
@@ -132,7 +128,7 @@ The runtime writes these files at each start. Each instance gets a new registry 
 | Path | Content | Engine | Owner and mode |
 |---|---|---|---|
 | `/etc/docker/daemon.json` | Registry proxy token | `docker` | `root`, not readable by `agent` |
-| `/home/agent/.config/containers/containers.conf.d/90-la-boiste.conf` | Registry proxy token | `podman` rootless | `agent`, 600 |
+| `/home/agent/.config/containers/containers.conf.d/90-la-boiste.conf` | Registry proxy token | `podman` | `agent`, 600 |
 | `/usr/local/share/ca-certificates`, `/etc/ssl/certs` | CA of the registry proxy | All | `root` |
 
 The CA of msb for TLS interception is also in the sandbox. See [Network reference](network-reference.md).
@@ -212,8 +208,8 @@ As a result, these paths are also refused as volumes: `/`, `/etc`, `/home/agent/
 | Engine | Path | Default backing | Default size |
 |---|---|---|---|
 | `docker` | `/var/lib/docker` | `tmpfs` | 2 GiB |
-| `podman` rootless | `/home/agent/.local/share/containers` | `tmpfs`, owner `agent` | 2 GiB |
-| `podman` rootless | `/var/tmp` | `tmpfs`, mode 1777 | 1 GiB |
+| `podman` | `/home/agent/.local/share/containers` | `tmpfs`, owner `agent` | 2 GiB |
+| `podman` | `/var/tmp` | `tmpfs`, mode 1777 | 1 GiB |
 
 - A `tmpfs` path uses the memory of the sandbox. Its content is lost at each stop.
 - A declared `disk` volume on the path replaces the `tmpfs`.

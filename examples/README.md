@@ -26,7 +26,7 @@ mise run build    # cross-compiles lbguest into internal/runtime/sandbox, then b
 | [private-network](private-network) | A cluster on your local network | Private addresses, credential files |
 | [agents](agents) | Five agent CLIs in one sandbox | One helper per harness, the hosts of each provider |
 | [full-reference](full-reference) | Not a scenario | Every option in one file |
-| [rootless-podman](rootless-podman) | Podman as the container engine | Rootless Podman, the registry proxy, `acceptance.sh` |
+| [rootless-podman](rootless-podman) | Podman as the container engine | Podman as `agent`, the registry proxy, `acceptance.sh` |
 | [fish-shell](fish-shell) | A login shell other than zsh | `shell`, aliases, `la-boiste ssh` and `sh -c` |
 | [host-engine](host-engine) | Test fixture | The registry proxy, the relays and the stop sequence on a real MicroVM, with `acceptance.sh` |
 | [smoke](smoke) | Test fixture | A plain image, one volume and one open domain, for the tests of the CLI (`mise run test`, `mise run test:e2e`) |

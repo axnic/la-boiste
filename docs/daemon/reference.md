@@ -128,7 +128,7 @@ After the MicroVM runs, the Daemon makes sure that the services work in the sand
 |---|---|
 | Guest relay program | The size of the file in the sandbox equals the size of the file on the Host. The Daemon writes a new file, runs `sync`, then renames it. |
 | Guest relays | A PID file and the command line of the process in `/proc`. |
-| Container engine | `docker info` answers. If not, the Daemon installs the proxy CA and the proxy settings, mounts `cgroup2`, and starts the engine. The engine is `dockerd`, or else `podman` with the user `agent`. The Daemon does the rootless steps for every `podman` image. It does not start `podman system service`, so podman in root mode has no working engine. |
+| Container engine | `docker info` answers. If not, the Daemon installs the proxy CA and the proxy settings, mounts `cgroup2`, and starts the engine. The engine is `dockerd`, or else `podman` with the user `agent`. For `podman`, the Daemon prepares the user namespace of `agent`: runtime directory, storage and proxy settings. |
 | SSH agent socket | The socket belongs to the agent user. |
 | Volumes under `/home/agent` | Dir volumes belong to the agent user for every image, not only the managed one: msb sets the owner when it mounts them. The Daemon gives the disk volumes to the agent user. |
 

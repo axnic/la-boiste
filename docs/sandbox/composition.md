@@ -76,7 +76,7 @@ The agents run as a separate user, `agent`. This looks like a security wall. Wit
 
 La boiste accepts this. The security boundary is the MicroVM and the controls on the Host: the network filter of msb, the Daemon and the secrets on the Host. A root user in the sandbox cannot change any of them. This is why the [network filter is outside the sandbox](../architecture.md#why-the-network-filter-is-outside-the-sandbox).
 
-A user who wants an agent that is not root can choose `podman` in rootless mode. The tests did not check that the agent has no other path to root. The users and groups are in the [Sandbox reference](reference.md#users-and-rights).
+A user who wants an agent that is not root can choose `podman`, which runs rootless as `agent`. The tests did not check that the agent has no other path to root. The users and groups are in the [Sandbox reference](reference.md#users-and-rights).
 
 ## Why a rebuild is normal
 
