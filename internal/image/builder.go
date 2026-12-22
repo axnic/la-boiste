@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -59,7 +60,7 @@ func (n network) key() string {
 	r := slices.Clone(n.Rules)
 	sort.Strings(r)
 	w := sha256.Sum256([]byte(runcWrapper)) // a new wrapper recreates the VM
-	return fmt.Sprint(n.Open, r, n.CPUs, n.Mem, n.Disk, w[:4])
+	return fmt.Sprint(n.Open, r, n.CPUs, n.Mem, n.Disk, [4]byte(w[:4]))
 }
 
 // policy is the network policy of the builder VM.
@@ -114,20 +115,35 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (*
 	if vm, err := msb.Get(ctx, BuilderName); err == nil {
 		isRunning := vm.IsRunning(ctx)
 		vm.Close() //nolint:errcheck // release only
-		var info vmInfo
-		raw, _ := os.ReadFile(kv.F(builderKV))
-		if json.Unmarshal(raw, &info) == nil && info.Key == n.key() && isRunning {
-			if cl, err := client.New(ctx, "tcp://127.0.0.1:"+strconv.Itoa(int(info.Port))); err == nil {
-				if ws, err := cl.ListWorkers(ctx); err == nil && len(ws) > 0 {
-					logf("builder: reuse %s", BuilderName)
-					return &builder{cl}, nil
-				}
-				cl.Close()
-			}
+		if existing := reuseBuilder(ctx, kv, n, isRunning); existing != nil {
+			logf("builder: reuse %s", BuilderName)
+			return existing, nil
 		}
 		logf("builder: recreate %s", BuilderName)
 	}
 	return bootBuilder(ctx, kv, n, logf)
+}
+
+// reuseBuilder connects to the running builder VM when it has the wanted
+// configuration and buildkitd answers. It returns nil otherwise.
+func reuseBuilder(ctx context.Context, kv state.Dir, n network, isRunning bool) *builder {
+	if !isRunning {
+		return nil
+	}
+	var info vmInfo
+	raw, _ := os.ReadFile(kv.F(builderKV))
+	if json.Unmarshal(raw, &info) != nil || info.Key != n.key() {
+		return nil
+	}
+	cl, err := client.New(ctx, "tcp://127.0.0.1:"+strconv.Itoa(int(info.Port)))
+	if err != nil {
+		return nil
+	}
+	if workers, err := cl.ListWorkers(ctx); err != nil || len(workers) == 0 {
+		_ = cl.Close() // the builder is recreated: this connection is useless
+		return nil
+	}
+	return &builder{cl}
 }
 
 func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string, ...any)) (*builder, error) {
@@ -229,7 +245,7 @@ type request struct {
 
 // build builds the request and writes a docker archive. Secrets reach a
 // "RUN --mount=type=secret" step through the BuildKit session only.
-func (b *builder) build(ctx context.Context, r request, tar string, logf func(string, ...any)) error {
+func (b *builder) build(ctx context.Context, r request, tar string, logf func(string, ...any)) (err error) {
 	ctxFS, err := contextFS(r.ContextDir)
 	if err != nil {
 		return err
@@ -249,7 +265,12 @@ func (b *builder) build(ctx context.Context, r request, tar string, logf func(st
 	if err != nil {
 		return err
 	}
-	defer out.Close()
+	defer func() {
+		// BuildKit closes the archive when the export ends: a second close is not an error.
+		if closeErr := out.Close(); !errors.Is(closeErr, os.ErrClosed) {
+			err = errors.Join(err, closeErr)
+		}
+	}()
 	var attach []session.Attachable
 	if len(r.Secrets) > 0 {
 		attach = append(attach, secretsprovider.FromMap(r.Secrets))
@@ -285,7 +306,8 @@ func (b *builder) build(ctx context.Context, r request, tar string, logf func(st
 	return nil
 }
 
-func (b *builder) close() { b.cl.Close() }
+// close drops the connection. A failed close changes nothing: the build is over.
+func (b *builder) close() { _ = b.cl.Close() }
 
 // status keeps the tail of the build output. The progress goes to logf.
 type status struct {

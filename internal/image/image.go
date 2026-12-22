@@ -50,8 +50,11 @@ func (o Options) logf(f string, a ...any) {
 	if w == nil {
 		w = os.Stderr
 	}
-	fmt.Fprintf(w, f+"\n", a...)
+	_, _ = fmt.Fprintf(w, f+"\n", a...) // a failed log write has no remedy
 }
+
+// hashf writes to a hash. A hash never fails to write, so the error is dropped.
+func hashf(h io.Writer, format string, a ...any) { _, _ = fmt.Fprintf(h, format, a...) }
 
 // buildMu: one build at a time in the process (one builder VM).
 var buildMu sync.Mutex
@@ -194,7 +197,7 @@ func prepare(img config.Image, o Options) (*job, error) {
 			return nil, err
 		}
 		for _, n := range slices.Sorted(maps.Keys(j.managed)) {
-			fmt.Fprintf(h, "file %s %d\n%s\n", n, len(j.managed[n]), j.managed[n])
+			hashf(h, "file %s %d\n%s\n", n, len(j.managed[n]), j.managed[n])
 		}
 	case img.Dockerfile != nil:
 		d := img.Dockerfile
@@ -208,7 +211,7 @@ func prepare(img config.Image, o Options) (*job, error) {
 			return nil, err
 		}
 		args, _ := json.Marshal(d.Args) // sorted keys
-		fmt.Fprintf(h, "dockerfile %d\n%s\ntarget %s\nargs %s\n", len(j.dockerfile), j.dockerfile, d.Target, args)
+		hashf(h, "dockerfile %d\n%s\ntarget %s\nargs %s\n", len(j.dockerfile), j.dockerfile, d.Target, args)
 		if d.Context != "" {
 			if err := hashContext(h, d.Context); err != nil {
 				return nil, err
@@ -241,7 +244,7 @@ func contextFS(dir string) (fsutil.FS, error) {
 	} else if err != nil {
 		return nil, err
 	}
-	defer ig.Close()
+	defer func() { _ = ig.Close() }() // read only
 	patterns, err := ignorefile.ReadAll(ig)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", ig.Name(), err)
@@ -256,7 +259,7 @@ func hashContext(h io.Writer, dir string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(h, "tree . %o\n", root.Mode()) // the walk skips the root
+	hashf(h, "tree . %o\n", root.Mode()) // the walk skips the root
 	f, err := contextFS(dir)
 	if err != nil {
 		return err
@@ -269,16 +272,16 @@ func hashContext(h io.Writer, dir string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(h, "tree %s %o\n", p, info.Mode())
+		hashf(h, "tree %s %o\n", p, info.Mode())
 		switch {
 		case info.Mode()&fs.ModeSymlink != 0:
-			fmt.Fprintf(h, "link %s\n", info.Sys().(*types.Stat).Linkname)
+			hashf(h, "link %s\n", info.Sys().(*types.Stat).Linkname)
 		case info.Mode().IsRegular():
 			r, err := f.Open(p)
 			if err != nil {
 				return err
 			}
-			defer r.Close()
+			defer func() { _ = r.Close() }() // read only
 			_, err = io.Copy(h, r)
 			return err
 		}
@@ -349,7 +352,7 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 	if err != nil {
 		return "", err
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }() // best effort: a temporary folder
 	r, err := j.request(tmp, ref, o.Run)
 	if err != nil {
 		return "", err

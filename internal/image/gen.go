@@ -5,13 +5,13 @@ package image
 // same bytes.
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -58,7 +58,6 @@ var (
 	reRef     = regexp.MustCompile(`^[A-Za-z0-9._/-]+$`)
 	rePackage = regexp.MustCompile(`^[a-z0-9][a-z0-9._+-]*$`)
 	reDomain  = regexp.MustCompile(`^[A-Za-z0-9.*-]+$`)
-	reSecret  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 )
 
 func noControl(s string) bool {
@@ -84,28 +83,18 @@ func generate(m *config.Mise, hosts map[string]string, signKey string, secrets [
 	return ctx, nil
 }
 
+// check refuses the values that are not safe in a Dockerfile.
 func check(m *config.Mise, hosts map[string]string, signKey string) error {
-	for _, h := range m.Harness {
-		if _, ok := harnesses[h]; !ok {
-			return fmt.Errorf("harness %s: not in the catalog", h)
+	if err := checkCatalogAndPackages(m); err != nil {
+		return err
+	}
+	for _, values := range []map[string]string{m.Tools, m.Aliases} {
+		if err := checkNoControl(values); err != nil {
+			return err
 		}
 	}
-	for _, p := range m.Packages {
-		if !rePackage.MatchString(p) {
-			return fmt.Errorf("package %q: not a package name", p)
-		}
-	}
-	for _, m := range []map[string]string{m.Tools, m.Aliases} {
-		for k, v := range m {
-			if !noControl(k) || !noControl(v) {
-				return fmt.Errorf("%q: no control character allowed", k)
-			}
-		}
-	}
-	if d := m.Dotfiles; d != nil {
-		if !reURL.MatchString(d.Repository) || !reRef.MatchString(d.Ref) {
-			return fmt.Errorf("dotfiles %q at %q: unsafe characters", d.Repository, d.Ref)
-		}
+	if d := m.Dotfiles; d != nil && (!reURL.MatchString(d.Repository) || !reRef.MatchString(d.Ref)) {
+		return fmt.Errorf("dotfiles %q at %q: unsafe characters", d.Repository, d.Ref)
 	}
 	for d, k := range hosts {
 		if !reDomain.MatchString(d) || !noControl(k) {
@@ -115,8 +104,33 @@ func check(m *config.Mise, hosts map[string]string, signKey string) error {
 	if g := m.Git; g != nil {
 		for _, v := range []string{g.Name, g.Email, signKey} {
 			if strings.ContainsAny(v, "\"\\") || !noControl(v) {
-				return fmt.Errorf("git: no control character, \" or \\ in the name, the email or the key")
+				return errors.New("git: no control character, \" or \\ in the name, the email or the key")
 			}
+		}
+	}
+	return nil
+}
+
+// checkNoControl refuses a key or a value with a control character.
+func checkNoControl(values map[string]string) error {
+	for k, v := range values {
+		if !noControl(k) || !noControl(v) {
+			return fmt.Errorf("%q: no control character allowed", k)
+		}
+	}
+	return nil
+}
+
+// checkCatalogAndPackages checks the harness names and the package names.
+func checkCatalogAndPackages(m *config.Mise) error {
+	for _, h := range m.Harness {
+		if _, ok := harnesses[h]; !ok {
+			return fmt.Errorf("harness %s: not in the catalog", h)
+		}
+	}
+	for _, p := range m.Packages {
+		if !rePackage.MatchString(p) {
+			return fmt.Errorf("package %q: not a package name", p)
 		}
 	}
 	return nil
@@ -147,6 +161,10 @@ func shell(m *config.Mise) string {
 	return m.Shell
 }
 
+// stepWriter writes one line of the Dockerfile.
+type stepWriter func(format string, a ...any)
+
+// dockerfile writes the Dockerfile of a managed image.
 func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets []string) string {
 	sh := shell(m)
 	var b strings.Builder
@@ -158,8 +176,7 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 	if sh != "bash" {
 		pk = append(pk, sh)
 	}
-	extra := append([]string{}, m.Packages...)
-	sort.Strings(extra)
+	extra := slices.Sorted(slices.Values(m.Packages))
 	w("RUN apk add --no-cache %s", strings.Join(append(pk, extra...), " "))
 	w("ADD --checksum=sha256:%s --chmod=755 %s /usr/local/bin/mise", miseSHA256, miseURL)
 	w("RUN adduser -D -u 1000 -s /bin/%s agent && mkdir -p %s /etc/la-boiste && chown -R agent:agent %s/.config", sh, miseDir, home)
@@ -171,17 +188,7 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 	w("RUN printf '%%s\\n' %s > /etc/la-boiste/shrc", sandbox.Shq(`case $- in *i*) [ -x /bin/`+sh+` ] && exec /bin/`+sh+` -l;; esac`))
 	w("ENV SHELL=/bin/%s ENV=/etc/la-boiste/shrc", sh)
 	if d := m.Dotfiles; d != nil {
-		// BuildKit takes an https URL as a git source when it ends with ".git".
-		url := d.Repository
-		if strings.HasPrefix(url, "https://") && !strings.HasSuffix(url, ".git") {
-			url += ".git"
-		}
-		ref := d.Ref
-		if ref == "" {
-			ref = "main"
-		}
-		w("ADD --chown=agent:agent %s#%s %s", url, ref, miseDir)
-		w("RUN cd %s && if [ ! -f config.toml ] && [ -f mise.toml ]; then mv mise.toml config.toml; fi", miseDir)
+		dotfilesSteps(w, d.Repository, d.Ref)
 	}
 	w("COPY --chown=agent:agent lb.toml %s/config.lb.toml", miseDir)
 	w("USER agent")
@@ -198,26 +205,10 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 	}
 	w("USER root")
 	if len(hosts) > 0 {
-		var lines []string
-		for _, d := range slices.Sorted(maps.Keys(hosts)) {
-			lines = append(lines, sandbox.Shq(d+" "+hosts[d]))
-		}
-		w("RUN mkdir -p /etc/ssh && printf '%%s\\n' %s > /etc/ssh/ssh_known_hosts", strings.Join(lines, " "))
+		knownHostsStep(w, hosts)
 	}
 	if g := m.Git; g != nil {
-		lines := []string{"[user]", "\tname = " + `"` + g.Name + `"`, "\temail = " + `"` + g.Email + `"`}
-		if signKey != "" {
-			f := strings.Fields(signKey)
-			if len(f) >= 2 {
-				signKey = f[0] + " " + f[1]
-			}
-			lines = append(lines, "\tsigningkey = \"key::"+signKey+"\"", "[gpg]", "\tformat = ssh", "[commit]", "\tgpgsign = true")
-		}
-		var q []string
-		for _, l := range lines {
-			q = append(q, sandbox.Shq(l))
-		}
-		w("RUN printf '%%s\\n' %s > /etc/gitconfig", strings.Join(q, " "))
+		gitConfigStep(w, g.Name, g.Email, signKey)
 	}
 	// Harnesses last: they are the largest layers, and the native snapshotter
 	// of BuildKit copies the full parent for each later step.
@@ -227,6 +218,46 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 	// npm of apk, not the node of mise.
 	w("ENV PATH=%s/.local/share/mise/shims:$PATH", home)
 	return b.String()
+}
+
+// dotfilesSteps fetches the dotfiles into the mise folder.
+func dotfilesSteps(w stepWriter, repository, ref string) {
+	// BuildKit takes an https URL as a git source when it ends with ".git".
+	url := repository
+	if strings.HasPrefix(url, "https://") && !strings.HasSuffix(url, ".git") {
+		url += ".git"
+	}
+	if ref == "" {
+		ref = "main"
+	}
+	w("ADD --chown=agent:agent %s#%s %s", url, ref, miseDir)
+	w("RUN cd %s && if [ ! -f config.toml ] && [ -f mise.toml ]; then mv mise.toml config.toml; fi", miseDir)
+}
+
+// knownHostsStep writes the known hosts of the ssh client.
+func knownHostsStep(w stepWriter, hosts map[string]string) {
+	var lines []string
+	for _, d := range slices.Sorted(maps.Keys(hosts)) {
+		lines = append(lines, sandbox.Shq(d+" "+hosts[d]))
+	}
+	w("RUN mkdir -p /etc/ssh && printf '%%s\\n' %s > /etc/ssh/ssh_known_hosts", strings.Join(lines, " "))
+}
+
+// gitConfigStep writes the system git configuration: the identity, and the
+// commit signature when there is a signing key.
+func gitConfigStep(w stepWriter, name, email, signKey string) {
+	lines := []string{"[user]", "\tname = " + `"` + name + `"`, "\temail = " + `"` + email + `"`}
+	if signKey != "" {
+		if f := strings.Fields(signKey); len(f) >= 2 {
+			signKey = f[0] + " " + f[1]
+		}
+		lines = append(lines, "\tsigningkey = \"key::"+signKey+"\"", "[gpg]", "\tformat = ssh", "[commit]", "\tgpgsign = true")
+	}
+	quoted := make([]string, len(lines))
+	for i, l := range lines {
+		quoted[i] = sandbox.Shq(l)
+	}
+	w("RUN printf '%%s\\n' %s > /etc/gitconfig", strings.Join(quoted, " "))
 }
 
 // activation writes a system-wide mise activation for the shell, so that a
