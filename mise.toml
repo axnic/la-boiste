@@ -22,8 +22,11 @@ run = [
 ]
 
 [tasks.lint]
-description = "gofmt and go vet of the product"
-run = "test -z \"$(gofmt -l cmd internal)\" && go vet ./..."
+description = "gofmt, go vet and golangci-lint (defects and code layout) of the product"
+run = [
+  "test -z \"$(gofmt -l cmd internal)\" && go vet ./...",
+  "mise exec golangci-lint@2.16.0 -- golangci-lint run ./...",
+]
 
 # Entry points for the experimentations in experimentations/.
 # Each series keeps its tasks in its own directory (mise.toml and .mise/tasks/), with its
