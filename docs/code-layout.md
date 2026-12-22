@@ -20,8 +20,8 @@ Each package has one role. The column "Must not" gives what the package never do
 | `cmd/la-boiste` | The CLI: parses the command line, asks the user, shows the results. | Hold logic. `environment`, `diagnostic` and `approval` do the work. | none |
 | `cmd/la-boiste/approval` | Decides what the user must validate before a command changes an environment, and keeps the approved commands. | Print or ask: the caller asks the user. It is the only code that runs a command of the configuration. | `cmd/la-boiste` |
 | `cmd/lbguest` | The guest program: relays connections of the MicroVM to a vsock port of the Host. | Serve a protocol. It copies bytes. | none (copied into the MicroVM) |
-| `internal/config` | Loads and validates `Boistefile.cue`, reads the values of its sources. | Start anything, or run a command of the configuration by itself. The caller gives a `Runner`. | `approval`, `diagnostic`, `environment`, `image`, `plan`, `render`, `daemon`, `sandbox`, `sshagent`, `mcp`, `registry` |
-| `internal/config/lockfile` | Reads and writes `Boistefile.lock` (the resolved host keys). | Do more than read and write the file. | `cmd/la-boiste`, `diagnostic`, `environment`, `image`, `plan` |
+| `internal/config` | Loads and validates `Boistefile.cue`, reads the values of its sources. | Start anything, or run a command of the configuration by itself. The caller gives a `Runner`. | `cmd/la-boiste`, `approval`, `diagnostic`, `environment`, `image`, `plan`, `render`, `daemon`, `sandbox`, `sshagent`, `mcp`, `registry` |
+| `internal/config/lockfile` | Reads and writes `Boistefile.lock` (the resolved host keys). | Do more than read and write the file. | `diagnostic`, `environment`, `image`, `plan` |
 | `internal/diagnostic` | Finds what is wrong in a configuration and on the Host, before anything starts. Returns typed checks. | Show the checks, run a command in a MicroVM, or use the network. | `cmd/la-boiste`, `render` |
 | `internal/plan` | Computes what `start` will do: the entries of the configuration, compared with the last start, and the diagram. Returns typed values. | Format text, or hold a secret value in a printable form. | `environment`, `render` |
 | `internal/render` | Turns typed data into text, colour, JSON and diagrams. | Be imported by the logic packages. Data goes in, text comes out. | `cmd/la-boiste`, `approval` |
@@ -42,7 +42,7 @@ Each package has one role. The column "Must not" gives what the package never do
 
 The list below comes from `go list -f '{{.ImportPath}}: {{join .Imports " "}}' ./...`. It covers non-test imports.
 
-- `cmd/la-boiste` imports `approval`, `environment`, `diagnostic`, `render`, `lockfile` and `state`. It is the top of the tree: no package imports it.
+- `cmd/la-boiste` imports `approval`, `environment`, `diagnostic`, `render`, `config` and `state`. It is the top of the tree: no package imports it.
 - `environment` imports `config`, `lockfile`, `image`, `plan`, `daemon`, `msb`, `sandbox`, `sshagent`, `state`, `mcp` and `registry`. It does not import `diagnostic` or `render`: the CLI calls them.
 - `diagnostic` and `plan` import only `config` and `lockfile`.
 - `render` imports `config`, `diagnostic`, `environment` and `plan`. Only `cmd/la-boiste` and `approval` import `render`.
@@ -57,7 +57,7 @@ If you add an import that breaks one of these rules, you change the design. Disc
 
 ### A CLI command
 
-Add it in `cmd/la-boiste/tree.go`. Each group of the help has one method of `builder`: `environmentCommands`, `inspectCommands`, `useCommands`, `hostCommands`, `internalCommands`. A command on one environment uses `b.onEnv`, which finds the environment from the name, `--config` or the folder. Write the body in a separate file of the package. Put the logic in `internal/environment`, not in the command. Show the result with `internal/render`.
+Add it in `cmd/la-boiste/tree.go`. Each group of the help has one method of `builder`: `environmentCommands`, `inspectCommands`, `useCommands`, `hostCommands`, `internalCommands`. A command on one environment uses `b.onEnv`, which finds the environment from the name, `--config` or the folder; its `byName` argument says if a name loads the recorded file (`fromFile`) or the frozen copy of the last start (`fromFrozen`). Write the body in a separate file of the package. Put the logic in `internal/environment`, not in the command. Show the result with `internal/render`.
 
 ### A diagnostic check
 
@@ -65,7 +65,7 @@ Add a function that returns a `diagnostic.Check` in `internal/diagnostic/semanti
 
 ### A kind of change in the plan
 
-The plan is built in `internal/plan/plan.go`. A `Change` groups the new, changed and gone `Entry` values of one `Section`. To add a section, add a `Section` constant and produce its entries where the other sections are produced. Then add the text in `internal/render/plan_text.go` (`ChangeLines`, `ChangeSummary`) and, if the diagram shows it, in `internal/plan/diagram.go`. Keep `plan` free of formatted text. A secret is a source or `literal`, never its value.
+The plan is built in `internal/plan/plan.go`. A `Change` groups the new, changed and gone `Entry` values of one `Section`. To add a section, add a `Section` constant and produce its entries where the other sections are produced. Then add the text in `internal/render/plan_text.go` (`ChangeSummary`) and, if the diagram shows it, in `internal/plan/diagram.go`. The approval ID of a change hashes `Change.Canonical`: a new field of `Entry` or `Value` must go into it, and a change of that form asks the user again for every change already approved. Keep `plan` free of formatted text. A secret is a source or `literal`, never its value.
 
 ### A service run by the Daemon
 

@@ -174,6 +174,8 @@ func changeItems(env *environment.Environment) ([]Item, error) {
 // changeItem is the item of one change. The ID hashes the canonical form of
 // the change (plan.Change.Canonical), not the text that the user reads: a new
 // look of the plan keeps the approvals, and a change of a value asks again.
+// The IDs given before this form hashed the text of the plan: these approvals
+// were asked once again.
 func changeItem(c plan.Change) Item {
 	return Item{Kind: KindChange, What: render.ChangeSummary(c), ID: ID(KindChange, string(c.Section), c.Canonical())}
 }
