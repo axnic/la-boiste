@@ -10,8 +10,15 @@ fail=0
 ok() { if [ "$1" = 0 ]; then echo "PASS $2"; else echo "FAIL $2"; fail=1; fi; }
 cleanup() { $L remove >/dev/null 2>&1; msb volume rm host-eng_docker >/dev/null 2>&1; }
 trap cleanup EXIT
+# start refuses to run without the ids of the items to validate. It prints
+# them as --allow-<id> flags: run it again with them, as a user who validated.
+start() {
+	ids=$($L start </dev/null 2>&1 | grep -o -- '--allow-[0-9a-f]\{8,\}' | sort -u | tr '\n' ' ')
+	# shellcheck disable=SC2086
+	$L start $ids </dev/null >/dev/null
+}
 
-$L start >/dev/null || { echo "FAIL start"; exit 1; }
+start || { echo "FAIL start"; exit 1; }
 
 # 1. the engine pulls through the proxy; a push outside the globs is refused
 $L ssh -- 'docker pull alpine >/dev/null 2>&1 && docker run --rm alpine true'; ok $? "pull through the proxy"
@@ -26,8 +33,8 @@ $L ssh -- 'docker pull busybox >/dev/null 2>&1'; ok $? "pull after kill -9 of th
 # 4. stop: a process of uid 1000 that ignores TERM is killed and named; the disk volume survives
 $L ssh -- 'adduser -D -u 1000 agent; touch /var/lib/docker/SURVIVES; printf "trap \"\" TERM\nwhile :; do sleep 1; done\n" > /tmp/ign.sh; setsid su agent -s /bin/sh -c "/bin/sh /tmp/ign.sh" >/dev/null 2>&1 </dev/null &'
 $L stop 2>&1 | tee /tmp/host-stop.log; ok $? "stop with a TERM-ignoring agent process"
-grep -q "killed after 30s: sh" $D/daemon.log; ok $? "the killed process is named in the log"
-$L start >/dev/null; $L ssh -- 'test -f /var/lib/docker/SURVIVES && docker images -q alpine | grep -q .'; ok $? "start again: disk volume survives"
+grep -q "killed after TERM timeout: sh" $D/daemon.log; ok $? "the killed process is named in the log"
+start; $L ssh -- 'test -f /var/lib/docker/SURVIVES && docker images -q alpine | grep -q .'; ok $? "start again: disk volume survives"
 # 4b. a process that survives: dockerd stopped (never killed) -> non-zero, names it
 $L ssh -- 'kill -STOP $(pidof dockerd)'
 out=$($L stop 2>&1); rc=$?
