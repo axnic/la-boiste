@@ -380,8 +380,8 @@ func frontendAttrs(r request) map[string]string {
 	return attrs
 }
 
-// solve runs opt, for 30 minutes at most. The progress goes to logf; an error
-// ends with the tail of the build output.
+// solve runs opt, for 30 minutes at most. The progress goes to logf; after a
+// failure, the build output also goes to logf, and the error ends with its tail.
 func (b *builder) solve(ctx context.Context, opt client.SolveOpt, logf func(string, ...any)) error {
 	ch := make(chan *client.SolveStatus)
 
@@ -405,7 +405,7 @@ func (b *builder) solve(ctx context.Context, opt client.SolveOpt, logf func(stri
 	})
 
 	if err := eg.Wait(); err != nil {
-		return fmt.Errorf("%w\n%s", err, st.tail())
+		return st.fail(err, logf)
 	}
 
 	return nil
@@ -414,7 +414,7 @@ func (b *builder) solve(ctx context.Context, opt client.SolveOpt, logf func(stri
 // close drops the connection. A failed close changes nothing: the build is over.
 func (b *builder) close() { _ = b.cl.Close() }
 
-// status keeps the tail of the build output. The progress goes to logf.
+// status keeps the build output. The progress goes to logf.
 type status struct {
 	seen map[string]bool
 	log  strings.Builder
@@ -439,6 +439,14 @@ func (s *status) add(ss *client.SolveStatus, logf func(string, ...any)) {
 	for _, l := range ss.Logs {
 		s.log.Write(l.Data)
 	}
+}
+
+// fail writes all the build output to logf, so the log of the build shows why
+// it failed, and adds the tail of the output to err.
+func (s *status) fail(err error, logf func(string, ...any)) error {
+	logf("%s", strings.TrimRight(s.log.String(), "\n"))
+
+	return fmt.Errorf("%w\n%s", err, s.tail())
 }
 
 func (s *status) tail() string {
