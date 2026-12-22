@@ -105,3 +105,32 @@ sandbox: image: from: mise: harness: {claude: true}
 		}
 	}
 }
+
+// TestMiseHelpers joins the build lists of a "mise" image. The Alpine mirrors
+// are not in a list: the builder adds them.
+func TestMiseHelpers(t *testing.T) {
+	s, _, _ := decodeSrc(t, `package lb
+
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
+
+name: "mise"
+sandbox: image: {
+	from: mise: harness: {claude: true}
+	build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.tools, boiste.mise.npm])
+}
+`)
+
+	want := []string{
+		"cgr.dev:443", "apk.cgr.dev:443",
+		"9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+		"github.com:443", "release-assets.githubusercontent.com:443",
+		"mise-versions.jdx.dev:443", "nodejs.org:443", "tuf-repo-cdn.sigstore.dev:443",
+		"registry.npmjs.org:443",
+	}
+	if got := s.Sandbox.Image.Build.AllowOutbound; !slices.Equal(got, want) {
+		t.Errorf("build allowOutbound %v, want %v", got, want)
+	}
+}

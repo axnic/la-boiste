@@ -40,10 +40,11 @@ sandbox: {
 		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
 	}
 
-	// A closed build: this list is the whole list. Each helper is a source.
+	// A closed build: this list is the whole list. base: every image. tools:
+	// the tools of the dotfiles. npm: the harnesses.
 	image: build: allowOutbound: list.Concat([
 		boiste.mise.base,
-		boiste.mise.github,
+		boiste.mise.tools,
 		boiste.mise.npm,
 	])
 

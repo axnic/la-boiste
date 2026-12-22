@@ -83,7 +83,7 @@ sandbox: {
 			// the helpers of the build domains. See the "daily-driver" example.
 			//
 			//	allowOutbound: list.Concat([
-			//		boiste.mise.base, boiste.mise.github,
+			//		boiste.mise.base, boiste.mise.tools,
 			//		boiste.mise.npm,
 			//	])
 			resources: {cpus: 4, memory: "6G"}

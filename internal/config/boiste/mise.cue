@@ -1,10 +1,12 @@
 package boiste
 
-// Hosts of the build of a "mise" image, for "build.allowOutbound". They come
-// from one test of the first build: not all of them are proved necessary.
-// A helper lists a source. Use only the sources that your image needs.
+// Hosts of the build of a "mise" image, for "build.allowOutbound". Join the
+// lists that the image needs. A harness-only image needs base and npm. The
+// builder adds the Alpine mirrors itself: they are not in a list.
 mise: {
-	// Wolfi packages, mise, Node and the builder itself.
+	// Every "mise" image: the Wolfi base image and packages, and the mise
+	// release from GitHub. Enough for "packages" and for "dotfiles" from a
+	// public https repository.
 	base: [
 		"cgr.dev:443", "apk.cgr.dev:443",
 		// cgr.dev and apk.cgr.dev redirect the layers and the apk files to the
@@ -12,19 +14,18 @@ mise: {
 		// account matches it, so a build step could send data to an R2 bucket
 		// of an attacker.
 		"9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
-		"mise.jdx.dev:443", "mise-versions.jdx.dev:443", "nodejs.org:443",
-		"cdn.alpinelinux.org:443", "dl-cdn.alpinelinux.org:443",
-		"cdn.alpinelinux.org:80", "dl-cdn.alpinelinux.org:80", // apk reads these mirrors over plain HTTP by default
+		"github.com:443", "release-assets.githubusercontent.com:443",
 	]
 
-	// Tools that mise downloads from GitHub, and mise itself.
-	github: [
-		"github.com:443", "api.github.com:443", "raw.githubusercontent.com:443",
-		"objects.githubusercontent.com:443", "release-assets.githubusercontent.com:443",
-		"tuf-repo-cdn.sigstore.dev:443", // attestations of the tools
+	// The tools that mise installs ("tools", or a mise configuration in the
+	// dotfiles): the version lists, Node, and the trust root of the GitHub
+	// attestations. A tool from another source needs its own hosts.
+	tools: [
+		"mise-versions.jdx.dev:443", "nodejs.org:443",
+		"tuf-repo-cdn.sigstore.dev:443",
 	]
 
-	// Agent CLIs from npm. The native binaries of Claude Code and OpenCode
+	// The harnesses from npm. The native binaries of Claude Code and OpenCode
 	// are npm packages too.
 	npm: ["registry.npmjs.org:443"]
 }
