@@ -215,6 +215,7 @@ func exit(ctx context.Context, d state.Dir, spec *config.Spec, s os.Signal, g *s
 
 	killed, err := sandbox.Stop(ctx, spec.Name)
 	if killed != "" {
+		slog.Warn("stop: killed after TERM timeout: " + killed)
 		os.WriteFile(d.Path(StopReportFile), []byte(killed+"\n"), 0o600) //nolint:errcheck,gosec // best effort
 	}
 
