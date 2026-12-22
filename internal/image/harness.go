@@ -9,59 +9,53 @@ import (
 	"la-boiste/internal/sh"
 )
 
-// Each harness goes where its own install method puts it: the npm global
-// prefix (/usr/local on Wolfi, root owned) or ~/.local/bin of the agent.
-type harness struct {
-	Npm string // npm package, when the method is npm
+// install is the shared RUN of the harnesses. Each harness goes where its
+// own install method puts it: the npm global prefix (/usr/local on Wolfi, root
+// owned) or ~/.local/bin of the agent.
+type install struct {
+	npm  []string // npm packages, installed in one command
+	cmds []string // other shell commands, run after npm
 }
 
-// harnesses is the catalog of the schema.
-var harnesses = map[string]harness{
-	"claude":   {Npm: "@anthropic-ai/claude-code"},
-	"codex":    {Npm: "@openai/codex"},
-	"gemini":   {Npm: "@google/gemini-cli"},
-	"opencode": {Npm: "opencode-ai"},
-	"copilot":  {Npm: "@github/copilot"},
-	"qwen":     {Npm: "@qwen-code/qwen-code"},
-	"auggie":   {Npm: "@augmentcode/auggie"},
-	// Release binary of GitHub (glibc, arm64).
-	"goose": {},
+// installer adds one harness to the shared RUN. Each harness_<name>.go file
+// declares one installer.
+type installer func(r *install)
+
+// harnesses is the catalog of the schema (#Harness in config/schema.cue).
+var harnesses = map[string]installer{
+	"auggie":   installAuggie,
+	"claude":   installClaude,
+	"codex":    installCodex,
+	"copilot":  installCopilot,
+	"gemini":   installGemini,
+	"goose":    installGoose,
+	"opencode": installOpencode,
+	"qwen":     installQwen,
 }
 
-// harnessSteps writes one RUN as root for apk, npm and goose: each layer is a
-// full copy of its parent in the native snapshotter of BuildKit.
+// harnessSteps writes one RUN as root for apk, npm and the other commands:
+// each layer is a full copy of its parent in the native snapshotter of
+// BuildKit.
 func harnessSteps(w func(string, ...any), names []string) {
 	if len(names) == 0 {
 		return
 	}
 
-	var npm []string
-
-	goose := false
-
+	var r install
 	for _, n := range slices.Sorted(slices.Values(names)) {
-		if n == "goose" {
-			goose = true
-
-			continue
-		}
-
-		npm = append(npm, harnesses[n].Npm)
+		harnesses[n](&r)
 	}
 
 	run := []string{"apk add --no-cache curl bzip2"}
-	if len(npm) > 0 {
+	if len(r.npm) > 0 {
 		run[0] += " nodejs-24 npm"
 		// npm 12 blocks install scripts by default; allow only the harness
 		// packages (claude and opencode fetch their native binary there).
 		run = append(run, fmt.Sprintf("npm install -g --no-fund --no-audit --cache /tmp/lb-npm --allow-scripts=%s %s",
-			strings.Join(npm, ","), strings.Join(npm, " ")), "rm -rf /tmp/lb-npm")
+			strings.Join(r.npm, ","), strings.Join(r.npm, " ")), "rm -rf /tmp/lb-npm")
 	}
 
-	if goose {
-		run = append(run, fmt.Sprintf("mkdir -p %[1]s/.local/bin && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-aarch64-unknown-linux-gnu.tar.bz2 | tar -xj -C %[1]s/.local/bin && chown -R agent:agent %[1]s/.local", home))
-	}
-
+	run = append(run, r.cmds...)
 	w("RUN %s", strings.Join(run, " && "))
 }
 
