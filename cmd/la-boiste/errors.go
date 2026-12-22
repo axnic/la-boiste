@@ -6,7 +6,6 @@ import (
 	"os"
 	"strings"
 
-	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
 )
@@ -20,7 +19,7 @@ func (silentError) Error() string { return "" }
 // validate, 2 for a usage error, 1 for the others.
 func report(u *render.Terminal, err error) int {
 	if needsUser, ok := errors.AsType[*needsUserError](err); ok {
-		_, _ = fmt.Fprint(u.Err, needsUser.render(isAgent())) // the exit code tells it too
+		render.NeedsValidation(u.Err, u.ErrPen, needsUser.validation, isAgent())
 
 		return 3
 	}
@@ -49,53 +48,14 @@ func isAgent() bool {
 }
 
 // needsUserError is the error of a command that needs a validation and has no
-// terminal: it exits with code 3. It shows the changes and the IDs to give.
+// terminal: it exits with code 3. render.NeedsValidation shows it.
 type needsUserError struct {
-	diff     string // the plan, as start shows it
-	items    []approval.Item
-	cmd      string // start, build or rebuild: the command to run again
-	deferred bool   // the builds are not listed yet: see approval.PendingError
-	color    render.Pen
+	validation render.Validation
 }
 
+// Error counts the things to validate.
 func (n *needsUserError) Error() string {
-	return fmt.Sprintf("%d thing(s) need the validation of the user", len(n.items))
-}
-
-// render is the message: the changes, one line per item with its ID, and the
-// command line that validates them all. agent: the reader is an AI agent, told
-// to ask the user.
-func (n *needsUserError) render(agent bool) string {
-	paint := n.color.S
-
-	var b strings.Builder
-
-	title := "Validation needed (no terminal): the user must validate these changes."
-	if agent {
-		title = "ASK THE USER, do not continue on your own (no terminal): these changes need the validation of the user."
-	}
-
-	fmt.Fprintf(&b, "%s\n\n%s\n", paint("1;33", title), n.diff)
-	fmt.Fprintln(&b, paint("2", "Give each id to "+n.cmd+" with --allow-<id>:"))
-
-	var flags []string
-
-	for _, it := range n.items {
-		fmt.Fprintf(&b, "  %s  %s %s\n", paint("36", it.ID), paint("2", fmt.Sprintf("%-7s", it.Kind)), it.What)
-		flags = append(flags, "--allow-"+it.ID)
-	}
-
-	fmt.Fprintf(&b, "%s %s\n", paint("1", "la-boiste "+n.cmd), strings.Join(flags, " "))
-
-	if n.deferred {
-		b.WriteString("Images to build are listed in the next run, once these commands are validated (a build can depend on a command).\n")
-	}
-
-	if agent {
-		b.WriteString("Show the changes to the user and run this only when the user has validated them. There is no flag that validates everything.\n")
-	}
-
-	return b.String()
+	return fmt.Sprintf("%d thing(s) need the validation of the user", len(n.validation.Items))
 }
 
 // environmentError gives the errors of internal/environment the words of the

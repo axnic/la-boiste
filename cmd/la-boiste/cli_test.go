@@ -134,7 +134,7 @@ func TestExitCodes(t *testing.T) {
 		{usageErr("la-boiste", "x", "", ""), 2},
 		{badUsage("x"), 2},
 		{silent(), 1},
-		{&needsUserError{cmd: "start"}, 3},
+		{&needsUserError{render.Validation{Command: "start"}}, 3},
 		{errors.New("x"), 1},
 	} {
 		if got := report(u, c.err); got != c.code {

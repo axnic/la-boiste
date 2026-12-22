@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strings"
 	"testing"
 
 	"la-boiste/cmd/la-boiste/approval"
@@ -65,30 +64,5 @@ func TestTakeAllows(t *testing.T) {
 
 	if code := run([]string{"start", "--yes"}, io.Discard, io.Discard); code != 2 {
 		t.Errorf("start --yes: exit code %d; --yes must not exist", code)
-	}
-}
-
-// The message shows the changes, one ID per thing and the command to run; for an
-// agent it says to ask the user.
-func TestNeedsUserRender(t *testing.T) {
-	n := &needsUserError{"network\n  + sandbox a.com:443\n", []approval.Item{
-		{Kind: approval.KindCommand, What: "fnox get X", ID: "aaaaaaaaaaaaaaaa"},
-		{Kind: approval.KindBuild, What: "sandbox (not built yet)", ID: "bbbbbbbbbbbbbbbb"},
-	}, "start", true, false}
-	for _, agent := range []bool{false, true} {
-		s := n.render(agent)
-		for _, want := range []string{"+ sandbox a.com:443", "aaaaaaaaaaaaaaaa  command", "la-boiste start --allow-aaaaaaaaaaaaaaaa --allow-bbbbbbbbbbbbbbbb"} {
-			if !strings.Contains(s, want) {
-				t.Errorf("agent=%v: missing %q in:\n%s", agent, want, s)
-			}
-		}
-
-		if !strings.Contains(s, "next run, once these commands are validated") {
-			t.Errorf("agent=%v: the builds come in the next run:\n%s", agent, s)
-		}
-
-		if agent != strings.Contains(s, "ASK THE USER") {
-			t.Errorf("agent=%v: title:\n%s", agent, s)
-		}
 	}
 }

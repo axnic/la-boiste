@@ -10,7 +10,6 @@ import (
 
 	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/config"
-	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
 )
@@ -68,10 +67,15 @@ func (b builder) validate(env *environment.Environment, u *render.Terminal, cmd 
 	if pending, ok := errors.AsType[*approval.PendingError](err); ok {
 		lock, _ := env.LockFile() // an unreadable lock file shows no host key
 
-		var b strings.Builder
-		writePlan(&b, env, u.ErrPen, lock, !withChanges)
+		items := make([]render.Pending, 0, len(pending.Items))
+		for _, it := range pending.Items {
+			items = append(items, render.Pending{ID: it.ID, Kind: string(it.Kind), What: it.What})
+		}
 
-		return nil, &needsUserError{strings.TrimLeft(b.String(), "\n"), pending.Items, cmd, pending.Deferred, u.ErrPen}
+		return nil, &needsUserError{render.Validation{
+			Plan: env.Plan(lock), Options: planOptions(env, !withChanges),
+			Items: items, Command: cmd, Deferred: pending.Deferred,
+		}}
 	}
 
 	return run, err
@@ -111,7 +115,7 @@ func (b builder) ask(env *environment.Environment, u *render.Terminal, withChang
 		return err
 	}
 
-	writePlan(u.Out, env, u.Pen, lock, !withChanges)
+	render.PlanText(u.Out, env.Plan(lock), u.Pen, planOptions(env, !withChanges))
 
 	count := map[approval.Kind]int{}
 	for _, it := range rest {
@@ -136,9 +140,10 @@ func (b builder) ask(env *environment.Environment, u *render.Terminal, withChang
 	return nil
 }
 
-// writePlan writes the changes of the plan since the last start on w.
-// imagesOnly: only what a build would build.
-func writePlan(w io.Writer, env *environment.Environment, pen render.Pen, lock *lockfile.Lock, imagesOnly bool) {
+// planOptions shows the changes of the plan since the last start, with the
+// approved commands of env. imagesOnly: only what a build would build.
+func planOptions(env *environment.Environment, imagesOnly bool) render.PlanOptions {
 	approved, _ := approval.Load(env.Dir) // unreadable approvals: every command shows as new
-	render.PlanText(w, env.Plan(lock), pen, render.PlanOptions{Images: imagesOnly, Approved: approved})
+
+	return render.PlanOptions{Images: imagesOnly, Approved: approved}
 }
