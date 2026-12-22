@@ -15,18 +15,18 @@ auteur: Alexandre
 
 ## 1. Context and goal
 
-In la boiste, each MCP server runs in its own MicroVM. The agent must see all the tools of all the servers through one URL. The [configuration spec](../../specs/2026-12-20-configuration-and-cli-design.md#mcp-aggregator) gives this job to an aggregator: one MCP server, in Go, with the official MCP Go SDK. It shows the tools of each server with the name `<server>_<tool>`.
+In la boiste, each MCP server runs in its own MicroVM. The agent must see all the tools of all the servers through one URL. The configuration spec gives this job to an aggregator: one MCP server, in Go, with the official MCP Go SDK. It shows the tools of each server with the name `<server>_<tool>`.
 
-The aggregator must reach two kinds of servers ([spec, Servers](../../specs/2026-12-20-configuration-and-cli-design.md#servers)):
+The aggregator must reach two kinds of servers (spec, Servers):
 
 - stdio: the aggregator runs the command in the MicroVM and uses its input and output through the msb SDK.
 - HTTP: the aggregator connects to the port of the MicroVM.
 
 [Experiment 04](../04-host-channel/RESULT.md) (T6) carried stdio through `socat` in the MCP image. An image of another person can have no `socat`. The spec asks to prove the path through the msb SDK, with no relay in the image.
 
-The spec gives rules for the [failure of a server](../../specs/2026-12-20-configuration-and-cli-design.md#failure-of-a-server). They are a proposal. Its [Experiment 2](../../specs/2026-12-20-configuration-and-cli-design.md#experiment-2-the-aggregator) asks for a test before the code of the aggregator. This experiment does it.
+The spec gives rules for the failure of a server. They are a proposal. Its Experiment 2 asks for a test before the code of the aggregator. This experiment does it.
 
-The spec also gives rules for the [features of the servers](../../specs/2026-12-20-configuration-and-cli-design.md#features-of-the-servers) other than tools. They are a proposal too. Its [Experiment 3](../../specs/2026-12-20-configuration-and-cli-design.md#experiment-3-the-full-aggregator) tests all of them, in `docs/experimentations/12-mcp-aggregator-full`. This experiment tests the rules for resources, resource templates and subscriptions before it, with the same rig.
+The spec also gives rules for the features of the servers other than tools. They are a proposal too. Its Experiment 3 tests all of them, in `docs/experimentations/12-mcp-aggregator-full`. This experiment tests the rules for resources, resource templates and subscriptions before it, with the same rig.
 
 The question: can one Go process serve the tools and the resources of a stdio server and of an HTTP server on one URL? Each server is in its own MicroVM. Can the session of the agent stay alive when a server dies and comes back?
 
@@ -94,7 +94,7 @@ All tests must pass. A5 to A8 have a third outcome: PARTIAL if the client gets n
 ## 3. Scope and limits of the tests
 
 - No real agent runs in the series: no Claude Code, no other agent CLI. A client of the MCP Go SDK stands for the agent. [Section 4.5](#45-manual-check-with-a-real-agent-not-done) gives the manual step. It is not done.
-- Tools and resources only. Prompts, completions, logging, sampling, roots and elicitation are not tested. The aggregator does not pass them. [Experiment 3](../../specs/2026-12-20-configuration-and-cli-design.md#experiment-3-the-full-aggregator) of the spec tests them, in `docs/experimentations/12-mcp-aggregator-full`.
+- Tools and resources only. Prompts, completions, logging, sampling, roots and elicitation are not tested. The aggregator does not pass them. Experiment 3 of the spec tests them, in `docs/experimentations/12-mcp-aggregator-full`.
 - `memory` gives one resource and no template. The reads, the subscription and the restart use the resources of `everything` only. A read through the stdio path is not tested.
 - Open point for the spec: the aggregator must support the two eras of the MCP protocol, on the front and on each backend. Before `2026-07-28`, a client subscribes with `resources/subscribe`. From `2026-07-28`, it uses a `subscriptions/listen` stream. The spec does not say it. The facts are in [DESIGN.md](DESIGN.md#6-technical-constraints-and-known-limits). In run 3, the aggregator joined the two eras: `2026-07-28` with the backends and `2025-11-25` with the clients. The tests do not cover a client session in `2026-07-28` on the URL.
 - One aggregator process on the Mac, in the test program. It is not in the Daemon. The path of the spec from the agent in the sandbox (guest relay, `vsock`) is not tested here. [Experiment 04](../04-host-channel/RESULT.md) tested the `vsock` channel.
@@ -103,7 +103,7 @@ All tests must pass. A5 to A8 have a third outcome: PARTIAL if the client gets n
 - The aggregator does not subscribe again after a restart. The spec does not design it. A14 records what the subscribed client gets.
 - The port of the URL is a free port that the test picks. Only the manual step uses the port `4483` of the spec.
 - The URL has no authentication. The spec does not decide on it. It is not tested.
-- The size limit on each answer ([spec](../../specs/2026-12-20-configuration-and-cli-design.md#failure-of-a-server)) is not tested. A10 tests only the time limit.
+- The size limit on each answer (spec) is not tested. A10 tests only the time limit.
 - The aggregator does not pass a `list_changed` from a backend server to the client, for tools or for resources. The tests cover only a change that the aggregator makes.
 - A server that does not start at `start` (the warning of the spec) is not tested.
 - The real value of the secret at the declared host is not tested again. [Experiment 10](../10-sandbox-secrets/RESULT.md) (S1) proved it for the same mechanism. A9 tests only what the stdio process sees.
@@ -214,7 +214,7 @@ PASS if the agent lists the tools of both servers and both calls work.
 - [RESULT.md](RESULT.md): run, results and conclusion.
 - [DESIGN.md](DESIGN.md): requirements, architecture, tests and protocols.
 - [Experiment SDK](../00-experimentations-sdk/README.md): flags, result files, statuses and exit codes.
-- [Configuration spec](../../specs/2026-12-20-configuration-and-cli-design.md): MCP aggregator, features of the servers, Experiments 2 and 3.
+- Configuration spec: MCP aggregator, features of the servers, Experiments 2 and 3.
 - [Experiment 04](../04-host-channel/RESULT.md): stdio through `socat`, the `vsock` channel.
 - [Experiment 05](../05-mcp-secrets/README.md): the placeholder mechanism for an MCP server.
 - [Experiment 10](../10-sandbox-secrets/RESULT.md): the real value of a secret at the allowed host (S1).

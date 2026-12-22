@@ -281,7 +281,7 @@ In the final run, 19 of 20 experimentations passed, and F19 was PARTIAL. The req
 - The end of a session stops its stdio processes, also for 5 sessions (F15, F16).
 - A dead server loses its items in each session and gets them back, with `list_changed`, in the same sessions (F17, F18).
 
-For the spec ([Sessions](../../specs/2026-12-20-configuration-and-cli-design.md#sessions), [Features of the servers](../../specs/2026-12-20-configuration-and-cli-design.md#features-of-the-servers) and [Requests of a server](../../specs/2026-12-20-configuration-and-cli-design.md#requests-of-a-server)):
+For the spec (Sessions, Features of the servers and Requests of a server):
 
 - The rules for `perClient` and `shared` hold in the tested parts, with clients and backend sessions in `2025-11-25`.
 - The rules for prompts, completions, logging, progress, cancellation, ping and `list_changed` hold.

@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document explains what the user can configure in la boiste and why one file holds all of it. It also explains how the configuration changes with the versions of the CLI. It does not list the fields. The schema [`internal/config/schema.cue`](../internal/config/schema.cue) gives each field, type and default. The file [`examples/full-reference/Boistefile.cue`](../examples/full-reference/Boistefile.cue) shows each option.
 
-The terms are in the [Glossary](glossary.md). The commands that read the configuration are in [CLI commands](cli/commands.md). The full design is in [Design of the configuration format and the CLI](specs/2026-12-20-configuration-and-cli-design.md).
+The terms are in the [Glossary](glossary.md). The commands that read the configuration are in [CLI commands](cli/commands.md).
 
 ## What the configuration is for
 
@@ -38,7 +38,7 @@ The base of the managed image is Wolfi. The CLI installs `mise` in the image, an
 
 ## One file and no levels
 
-An earlier design had three levels: user, project and environment. The levels needed merge rules. With them, a file in a repository could widen the network or run a command on the Mac. So la boiste has one file for each environment, and no merge.
+La boiste has one file for each environment, and no merge. Levels (user, project and environment) would need merge rules. With them, a file in a repository could widen the network or run a command on the Mac.
 
 CUE does the reuse. A file can join lists with `list.Concat`, and it can keep shared values in variables that start with `_` or `#`. A user who shares lists between files writes a CUE package. The helper package `la-boiste.dev/boiste` covers the frequent cases. It has one field for each product: `boiste.claude.outbounds`, `boiste.claude.#use`, `boiste.github.outbounds`, `boiste.github.knownHosts`, `boiste.mise.base` and the functions `boiste.#OnPort` and `boiste.#OnPorts`. The CLI always embeds this package, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. The module name is a placeholder. See the [reference of the boiste library](boiste-library.md).
 
@@ -67,9 +67,9 @@ Relative paths in the file start at the folder of the file.
 
 ## How the configuration changes with the CLI
 
-The configuration and the CLI have versions that change over time. The author did not fix a policy for this. These facts hold now:
+The configuration and the CLI have versions that change over time. These facts hold:
 
-- The CLI embeds the schema. It is strict and refuses a field that it does not know. An old CLI refuses a configuration that uses a new field. A new CLI refuses a field that it removed.
+- The CLI embeds the schema. It is strict and refuses a field that it does not know. A CLI refuses a configuration that uses a field that it does not have.
 - The CLI pins the version of `mise` that goes in the image. A new CLI can build a different image from the same configuration.
 - The CLI does not pin the base image, the system packages and the `latest` version of an agent CLI. A new build can give a different image from the same configuration and the same CLI.
 - The program that the Daemon installs in the sandbox for the guest relays comes with the CLI. A new CLI installs its own version.
@@ -79,15 +79,8 @@ For the steps after an update of the CLI, see [How to change an environment](cli
 
 To make an image repeatable, fix the versions of the agent CLIs and of the tools in the configuration.
 
-Not decided:
-
-- A version number for the configuration.
-- A tool that migrates an old configuration.
-- A rule of compatibility between a CLI and a configuration of another version.
-
 ## See also
 
-- [Design of the configuration format and the CLI](specs/2026-12-20-configuration-and-cli-design.md)
 - [About the design of the CLI](cli/design.md)
 - [CLI and the Host](cli/host-integration.md)
 - [Platforms](platforms.md)

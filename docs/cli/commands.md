@@ -9,8 +9,6 @@ auteur: Alexandre
 
 This document lists the commands of the `la-boiste` CLI. It is a reference.
 
-The command set comes from the [design spec](../specs/2026-12-20-configuration-and-cli-design.md#cli). The CLI implements it and was validated on real MicroVMs. Items marked "proposal" are not implemented or not tested.
-
 For the terms, see the [Glossary](../glossary.md). For the way the commands work together, see [About the design of the CLI](design.md).
 
 ## Synopsis
@@ -624,7 +622,7 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 
 ## Deferred
 
-`snapshot` is not in the first version. It is not known if a snapshot holds the volumes. See [How to use snapshots](../sandbox/how-to-use-snapshots.md).
+There is no `snapshot` command. It is not known if a snapshot holds the volumes. See [How to use snapshots](../sandbox/how-to-use-snapshots.md).
 
 ## Internal commands
 

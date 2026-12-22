@@ -135,7 +135,7 @@ In this run, 8 of 8 experimentations passed. All 8 requirements of the [README](
 - Another host gets no real value. `msb` stops the request with the 403 `secret_policy_denied` (S3).
 - A placeholder with the shape of a real key works (S7).
 
-For the spec ([Experiment 1](../../specs/2026-12-20-configuration-and-cli-design.md#experiment-1-secret-placeholders-for-an-agent)):
+For the spec (Experiment 1):
 
 - Steps 1 and 3 passed with a simulated agent. So `secrets` for the sandbox can keep its meaning: an `msb` placeholder, with the real value for the hosts in `sendTo`, in HTTP headers. This includes Bearer, a custom header and Basic.
 - `env` stays for the other needs. Examples: a non-HTTP protocol, a key that a tool checks, a key that a tool signs with.

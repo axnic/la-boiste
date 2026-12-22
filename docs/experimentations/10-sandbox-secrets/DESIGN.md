@@ -99,7 +99,7 @@ The real value goes to the SDK as an argument. The program does not set it in it
 
 ## 5. Sandbox configuration
 
-The experiment uses no CUE template. The rig gives the SDK options directly. The table maps them to the fields of the [spec](../../specs/2026-12-20-configuration-and-cli-design.md#env-and-secrets).
+The experiment uses no CUE template. The rig gives the SDK options directly. The table maps them to the fields of the spec.
 
 | Field of the spec | SDK option of the experiment |
 |---|---|

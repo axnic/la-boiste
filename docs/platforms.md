@@ -90,16 +90,6 @@ mise.jdx.dev
 
 The builder MicroVM also needs `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`. Each agent CLI adds its own build domains. The agent CLIs from npm need `registry.npmjs.org` and `storage.googleapis.com`. The test did not prove that each domain in the list is necessary. `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com` is the Cloudflare R2 host of Chainguard: `cgr.dev` and `apk.cgr.dev` redirect the image layers and the apk files to it. Do not use `*.r2.cloudflarestorage.com`: any R2 account matches it, so a build step can send data to the R2 bucket of an attacker.
 
-## Tested on 2026-12-20
-
-These features have a test from 2026-12-20. Each test ran once, on one Mac, with msb 0.8.5.
-
-| Feature | Result | Source |
-|---|---|---|
-| Host file mount, `ro` and `rw` | Both modes work. | [Design spec](specs/2026-12-20-configuration-and-cli-design.md#host-files) |
-| Secret placeholders for a simulated agent in the sandbox | The real value reached the allowed host in `Authorization: Bearer`, in a custom header and in `Authorization: Basic` (base64). The agent saw the placeholder only, also in an `msb ssh` session. Root found no real value in the MicroVM. Another host got the HTTP 403 `secret_policy_denied` and no request. | Test of 2026-12-20 |
-| Allowed domain over HTTPS in an MCP server MicroVM with no secret | Reset without TLS interception. Worked with TLS interception on port 443. The cause in msb is not known. | Test of 2026-12-20 |
-
 ## Not tested
 
 This is the full list of the items that the tests did not cover. Other pages give only the limits of their topic. The tables above also show the Host platforms and the ADEs that are not tested.
@@ -131,7 +121,7 @@ This is the full list of the items that the tests did not cover. Other pages giv
 | More than 2 CPUs | Not tested. |
 | Several agents at the same time in one sandbox | Not tested. The tests used one worktree. |
 | Change of the egress allow list while the sandbox runs | Not tested. A change needs a rebuild. |
-| Snapshots | Not tested. The behavior comes from the documentation of msb. The first version has no snapshot command. |
+| Snapshots | Not tested. The behavior comes from the documentation of msb. La boiste has no snapshot command. |
 | Reconnection time of the Daemon through the `ProxyCommand` | Not measured. The measured time used a restart process that the product may not keep. |
 | A client that pins a certificate | Not tested with the TLS interception of msb. |
 | A private dotfiles repository | Not tested. |

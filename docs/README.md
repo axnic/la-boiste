@@ -9,7 +9,7 @@ auteur: Alexandre
 
 La boiste runs AI coding agents, for example Claude Code, in an isolated sandbox on your machine. An ADE, for example Orca, drives the agents over SSH.
 
-The product is built: the CLI and the Daemon run on real MicroVMs. Build it with `mise run build`, which makes `bin/la-boiste`. It needs msb 0.8.5 and an SSH client in the `PATH`. These documents describe the product and what the validation runs proved. What was not tested is marked. The configuration format is in the [design spec](specs/2026-12-20-configuration-and-cli-design.md). See [CLI commands](cli/commands.md).
+Build the CLI with `mise run build`, which makes `bin/la-boiste`. It needs msb 0.8.5 and an SSH client in the `PATH`. These documents describe the product. What was not tested is marked. See [CLI commands](cli/commands.md).
 
 ## Start here
 
@@ -21,10 +21,6 @@ The product is built: the CLI and the Daemon run on real MicroVMs. Build it with
 If something does not work: [How to troubleshoot la boiste](cli/troubleshooting.md).
 
 Keep the [Glossary](glossary.md) and [About the components and how they communicate](architecture.md) open while you read.
-
-## Design specs
-
-- [Design of the configuration format and the CLI](specs/2026-12-20-configuration-and-cli-design.md): what to build. It replaces the pages below where they disagree.
 
 ## Tutorials
 
@@ -49,7 +45,7 @@ Sandbox:
 - [How to sign in to Claude Code in a sandbox](sandbox/how-to-sign-in-to-claude-code.md): connect Claude Code to your Claude account.
 - [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md): sign git commits with a key of the Host.
 - [How to start and stop a sandbox](sandbox/how-to-start-and-stop-a-sandbox.md): start, check and stop a sandbox.
-- [How to use snapshots](sandbox/how-to-use-snapshots.md): save a sandbox state and restore it. Deferred: the first version has no snapshot command.
+- [How to use snapshots](sandbox/how-to-use-snapshots.md): save a sandbox state and restore it. Deferred: la boiste has no snapshot command.
 
 CLI:
 

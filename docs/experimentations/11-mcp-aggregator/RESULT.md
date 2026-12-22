@@ -257,12 +257,12 @@ In run 3, 15 of 15 experimentations passed. All 15 requirements of the [README](
 - A subscription through the aggregator works from a client in the `2025-11-25` era to a server in the `2026-07-28` era. The update reaches only the subscribed session, with the prefixed URI (A13).
 - The resources of a dead server leave the list, with `list_changed`, and a read gives an error that names the server. They come back after the restart (A14).
 
-For the spec ([MCP aggregator](../../specs/2026-12-20-configuration-and-cli-design.md#mcp-aggregator), [Features of the servers](../../specs/2026-12-20-configuration-and-cli-design.md#features-of-the-servers) and [Failure of a server](../../specs/2026-12-20-configuration-and-cli-design.md#failure-of-a-server)):
+For the spec (MCP aggregator, Features of the servers and Failure of a server):
 
 - The proposal holds for the tested parts. These parts are the names `<server>_<tool>`, the removal of the tools at the death and the restart with a delay. They also include the time limit, the tool error that names the server and the same session of the agent.
 - The rules for resources, resource templates and subscriptions hold in the tested parts. These parts are the prefix, the read, the subscription from a `2025-11-25` client to a `2026-07-28` server, and the removal and return at a restart.
 - The aggregator must support the two eras of subscriptions: `resources/subscribe` before `2026-07-28` and `subscriptions/listen` from `2026-07-28`. The tests cover a `2025-11-25` client with a `2026-07-28` server. They do not cover a `2026-07-28` client on the URL.
-- The stdio row of the table [Servers](../../specs/2026-12-20-configuration-and-cli-design.md#servers) ("through the msb SDK") works. This experiment answers the open point "Aggregator, stdio through the msb SDK".
+- The stdio row of the table Servers ("through the msb SDK") works. This experiment answers the open point "Aggregator, stdio through the msb SDK".
 - The step "Give a secret to the stdio server" passed for the placeholder. The real value at the declared host comes from [experiment 10](../10-sandbox-secrets/RESULT.md) (S1).
 - The finding of [section 2](#2-findings-before-the-series) is a point to check in the network design of the spec. An allowed domain over HTTPS can need TLS interception.
 
@@ -275,4 +275,4 @@ Next steps (not decisions):
 - Find the cause of the TLS reset with a domain rule and no interception, and test it with a host other than `registry.npmjs.org`.
 - Test a stop of the VM, a long outage and two clients at the same time.
 - Add and test a size limit for each answer.
-- Test the other features of the servers in [Experiment 3](../../specs/2026-12-20-configuration-and-cli-design.md#experiment-3-the-full-aggregator) of the spec.
+- Test the other features of the servers in Experiment 3 of the spec.
