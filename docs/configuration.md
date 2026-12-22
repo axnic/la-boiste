@@ -61,7 +61,7 @@ A file can also open the local network with a private IP address or a CIDR block
 | File | Content | Who writes it |
 |---|---|---|
 | The configuration (`Boistefile`) | The configuration | The user. Start from an [example](../examples/README.md). |
-| `Boistefile.lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints | The CLI. The user commits this file, so that builds stay reproducible and a changed host key is noticed. The first resolution is trust on first use. `stop` and `remove` never delete it. Delete it, or run `la-boiste lock --update`, to resolve the keys again. |
+| `Boistefile.lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints | The CLI. The user commits this file, so that builds stay reproducible and a changed host key is noticed. For GitHub, GitLab.com, Bitbucket Cloud, SourceHut and Codeberg, the CLI reads the keys from a source of the forge over HTTPS. For another domain, the first resolution is trust on first use (see [`lock`](cli/commands.md#lock)). `stop` and `remove` never delete it. Delete it, or run `la-boiste lock --update`, to resolve the keys again. |
 
 Relative paths in the file start at the folder of the file.
 

@@ -599,8 +599,18 @@ Total reclaimed space: 307.8 MiB
 
 Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not record. With `--update`, it resolves all of them again. Only `lock --update` changes a recorded value.
 
-- The CLI can read the GitHub keys from `https://api.github.com/meta`.
-- For another forge, the CLI reads the keys from the SSH server (one handshake per key type, with no authentication). Check the fingerprint.
+- For some forges, the CLI reads the keys from a source of the forge, over HTTPS. Thus the keys are not trust on first use:
+
+  | Domain | Source |
+  |---|---|
+  | `github.com` | `https://api.github.com/meta` (field `ssh_keys`) |
+  | `gitlab.com` | The `known_hosts` lines of `https://docs.gitlab.com/user/gitlab_com/` |
+  | `bitbucket.org` | `https://bitbucket.org/site/ssh` |
+  | `git.sr.ht` | The `known_hosts` lines of `https://man.sr.ht/git.sr.ht/` |
+  | `codeberg.org` | A scan of the SSH server. The CLI keeps only the keys whose fingerprint is on `https://docs.codeberg.org/security/ssh-fingerprint/` |
+
+- For another domain, the CLI reads the keys from the SSH server (one handshake per key type, with no authentication). This is trust on first use. Check the fingerprint.
+- The CLI keeps only the key types `ssh-ed25519`, `ecdsa-sha2-nistp256` and `ssh-rsa`.
 - The format of the lock file is JSON: `{"knownHosts": {"<domain>": [{"type", "key", "fingerprint"}]}}`.
 
 ## Deferred
