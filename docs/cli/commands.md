@@ -30,7 +30,7 @@ The lock file is `Boistefile.lock`, next to the configuration file, whatever the
 - `stop`, `remove`, `logs` and `ssh` use the frozen copy of the last `start`. They work when the Boistefile moved or is gone.
 - `start`, `build`, `rebuild`, `status` and `plan` read the path of the Boistefile that the last `start` recorded (the file `config_file` of the [state directory](../glossary.md#state-directory)). So the environment must have been started once. If the file is gone, the command fails: use `--config` with the new file, or `remove`.
 - A name together with `--config` is a usage error.
-- An unknown name fails with `error: no environment named '<name>'` and a `tip:` that names a similar environment, or says that `la-boiste list` shows the ones of this Host.
+- An unknown name is a [usage error](#help-and-usage-errors) (exit code 2): `error: no environment named '<name>'`, a `tip:` that names a similar environment, or says that `la-boiste list` shows the ones of this Host, then the usage line of the command.
 
 Relative paths in the configuration start at the folder of the file. The format is in [About the configuration](../configuration.md).
 

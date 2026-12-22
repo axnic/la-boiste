@@ -178,11 +178,16 @@ func TestExitCodes(t *testing.T) {
 		{[]string{"volume", "lss"}, 2, []string{"tip: a similar subcommand exists: 'ls'"}},
 		{[]string{"plan", "x", "-c", "f.cue"}, 2, []string{"error: a name and --config together: give one"}},
 		{[]string{"status"}, 1, []string{"error: no Boistefile or Boistefile.cue in this folder", "tip: go to the folder"}},
-		{[]string{"stop", "nosuch"}, 1, []string{"error: no environment named 'nosuch'", "la-boiste list shows the environments"}},
-		{[]string{"start", "nosuch"}, 1, []string{"error: no environment named 'nosuch'"}},
-		{[]string{"remove", "nosuch"}, 1, []string{"error: no environment named 'nosuch'"}},
-		{[]string{"status", "nosuch"}, 1, []string{"error: no environment named 'nosuch'"}},
-		{[]string{"rebuild", "nosuch"}, 1, []string{"error: no environment named 'nosuch'"}},
+		{[]string{"stop", "nosuch"}, 2, []string{"error: no environment named 'nosuch'", "la-boiste list shows the environments", "Usage: la-boiste stop [NAME]"}},
+		{[]string{"start", "nosuch"}, 2, []string{"error: no environment named 'nosuch'", "Usage: la-boiste start"}},
+		{[]string{"remove", "nosuch"}, 2, []string{"error: no environment named 'nosuch'", "Usage: la-boiste remove"}},
+		{[]string{"status", "nosuch"}, 2, []string{"error: no environment named 'nosuch'", "Usage: la-boiste status"}},
+		{[]string{"rebuild", "nosuch"}, 2, []string{"error: no environment named 'nosuch'", "Usage: la-boiste rebuild"}},
+		{[]string{"build", "nosuch"}, 2, []string{"error: no environment named 'nosuch'", "Usage: la-boiste build"}},
+		{[]string{"plan", "nosuch"}, 2, []string{"error: no environment named 'nosuch'", "Usage: la-boiste plan"}},
+		{[]string{"logs", "nosuch"}, 2, []string{"error: no environment named 'nosuch'", "Usage: la-boiste logs"}},
+		{[]string{"ssh", "nosuch"}, 2, []string{"error: no environment named 'nosuch'", "Usage: la-boiste ssh"}},
+		{[]string{"lock", "nosuch"}, 2, []string{"error: unexpected argument 'nosuch' found"}}, // lock takes no name
 	} {
 		t.Run(strings.Join(c.args, " "), func(t *testing.T) {
 			code, out, errOut := runIn(t, c.args...)

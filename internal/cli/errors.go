@@ -76,7 +76,7 @@ func environmentError(err error, name string) error {
 			tip = "la-boiste list shows the environments of this Host"
 		}
 
-		return cliError(fmt.Sprintf("no environment named '%s'", name), name, tip)
+		return usageErr("", fmt.Sprintf("no environment named '%s'", name), name, tip) // flagError adds the usage line
 	case errors.Is(err, environment.ErrNeverStarted):
 		return fmt.Errorf("%s was never started: go to its folder, or use --config <file>", name)
 	case errors.As(err, &gone):
@@ -125,11 +125,13 @@ func cliError(msg, word, tip string) *render.Error {
 }
 
 // usageErr is a wrong command line, shown with the usage line: exit code 2.
+// An empty usage is the one of the command: flagError adds it.
 func usageErr(usage, msg, word, tip string) *render.Error {
 	return &render.Error{Msg: msg, Word: word, Tip: tip, Usage: usage, Code: 2}
 }
 
-// badUsage is a wrong command line with no usage line: exit code 2.
+// badUsage is a wrong command line, shown with the usage line of the
+// command: exit code 2.
 func badUsage(msg string) error { return &render.Error{Msg: msg, Code: 2} }
 
 // silent ends the command with exit code 1 and no message: it was shown.

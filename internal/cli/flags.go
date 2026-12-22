@@ -103,5 +103,11 @@ func flagError(cmd *cobra.Command, err error) error {
 		return usageErr(usage, fmt.Sprintf("unexpected argument '%s' found", bad), bad, render.SimilarTip("argument", bad, names))
 	}
 
+	// A usage error found in the command (an unknown environment name) gets
+	// the usage line of the command.
+	if e, ok := errors.AsType[*render.Error](err); ok && e.Code == 2 && e.Usage == "" {
+		e.Usage = usage
+	}
+
 	return err
 }
