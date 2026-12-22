@@ -206,6 +206,9 @@ func (p *Process) Recv(ctx context.Context) (Event, error) {
 		out.Kind = EventStderr
 	case ms.ExecEventExited, ms.ExecEventFailed, ms.ExecEventDone:
 		out.Kind = EventEnded
+	case ms.ExecEventStdinError:
+		// Not the end: the process may still exit normally.
+		out.Kind = EventOther
 	default:
 		out.Kind = EventOther
 	}

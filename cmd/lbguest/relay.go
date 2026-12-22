@@ -12,8 +12,8 @@ import (
 )
 
 // listenTCP listens on a TCP address (host:port).
-func listenTCP(address string) (net.Listener, error) {
-	ln, err := net.Listen("tcp", address)
+func listenTCP(ctx context.Context, address string) (net.Listener, error) {
+	ln, err := new(net.ListenConfig).Listen(ctx, "tcp", address)
 	if err != nil {
 		return nil, fmt.Errorf("listen on tcp %s: %w", address, err)
 	}
@@ -24,11 +24,11 @@ func listenTCP(address string) (net.Listener, error) {
 // relay can connect. The Host can give the socket to another user later. It
 // removes the socket file of a relay that died without clean up. Close removes
 // the socket file.
-func listenUnix(path string) (net.Listener, error) {
+func listenUnix(ctx context.Context, path string) (net.Listener, error) {
 	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("remove stale socket: %w", err)
 	}
-	ln, err := net.Listen("unix", path)
+	ln, err := new(net.ListenConfig).Listen(ctx, "unix", path)
 	if err != nil {
 		return nil, fmt.Errorf("listen on unix %s: %w", path, err)
 	}
@@ -60,13 +60,13 @@ func serve(ctx context.Context, ln net.Listener, dial func() (io.ReadWriteCloser
 // relay connects local to a new connection from dial, and copies until the
 // two directions end.
 func relay(local net.Conn, dial func() (io.ReadWriteCloser, error)) {
-	defer local.Close()
+	defer func() { _ = local.Close() }() // the relay of this connection is over
 	remote, err := dial()
 	if err != nil {
 		log.Printf("dial the host, connection closed: %v", err)
 		return
 	}
-	defer remote.Close()
+	defer func() { _ = remote.Close() }() // the relay of this connection is over
 	pipe(local, remote)
 }
 

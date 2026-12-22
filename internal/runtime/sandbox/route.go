@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"context"
 	"errors"
 	"net"
 	"os"
@@ -18,12 +19,13 @@ type Route struct {
 var errNotTCP = errors.New("listener without a tcp address")
 
 // FreePort returns a TCP port free on 127.0.0.1 at the time of the call.
+// A listen on the loopback does not block, so it takes no context.
 func FreePort() (int, error) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	l, err := new(net.ListenConfig).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		return 0, err
 	}
-	defer l.Close()
+	defer func() { _ = l.Close() }() // only the port number was needed
 	addr, ok := l.Addr().(*net.TCPAddr)
 	if !ok {
 		return 0, errNotTCP
@@ -33,9 +35,9 @@ func FreePort() (int, error) {
 
 // ListenUnix opens a Unix socket (mode 0600), for a Route. The caller removes
 // the socket file on close.
-func ListenUnix(path string) (net.Listener, error) {
+func ListenUnix(ctx context.Context, path string) (net.Listener, error) {
 	os.Remove(path) //nolint:errcheck // a stale socket of a dead daemon, or none
-	ln, err := net.Listen("unix", path)
+	ln, err := new(net.ListenConfig).Listen(ctx, "unix", path)
 	if err != nil {
 		return nil, err
 	}

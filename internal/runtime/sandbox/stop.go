@@ -34,7 +34,7 @@ echo "engines and agent processes stopped after ${i}s"`, AgentUID)
 
 // killedNames extracts the names from the "killed after Ns: a b" line.
 func killedNames(stdout string) string {
-	for _, l := range strings.Split(stdout, "\n") {
+	for l := range strings.SplitSeq(stdout, "\n") {
 		if strings.HasPrefix(l, "killed after ") {
 			_, names, _ := strings.Cut(l, ":")
 			return strings.TrimSpace(names)

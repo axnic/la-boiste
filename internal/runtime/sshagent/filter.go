@@ -6,6 +6,7 @@
 package sshagent
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -43,18 +44,21 @@ func NewFilter(source string, allow []string) (*Filter, error) {
 
 // Serve answers the agent protocol on one connection of the VM.
 func (f *Filter) Serve(c net.Conn) error {
-	defer c.Close()
+	defer func() { _ = c.Close() }() // ServeAgent returns when the VM closed it
 	return agent.ServeAgent(f, c)
 }
 
-func (f *Filter) source() (agent.ExtendedAgent, func(), error) {
-	c, err := net.Dial("unix", f.Source)
+// source connects to the source agent. The caller calls done at the end of
+// the operation. The agent interface carries no context, so the dial has none.
+func (f *Filter) source() (a agent.ExtendedAgent, done func(), err error) {
+	c, err := new(net.Dialer).DialContext(context.Background(), "unix", f.Source)
 	if err != nil {
 		return nil, nil, fmt.Errorf("source agent: %w", err)
 	}
-	return agent.NewClient(c), func() { c.Close() }, nil
+	return agent.NewClient(c), func() { _ = c.Close() }, nil
 }
 
+// List returns the keys of the source agent that are declared.
 func (f *Filter) List() ([]*agent.Key, error) {
 	a, done, err := f.source()
 	if err != nil {
@@ -75,10 +79,12 @@ func (f *Filter) List() ([]*agent.Key, error) {
 	return out, nil
 }
 
+// Sign signs data with key, when key is declared.
 func (f *Filter) Sign(key ssh.PublicKey, data []byte) (*ssh.Signature, error) {
 	return f.SignWithFlags(key, data, 0)
 }
 
+// SignWithFlags signs data with key and flags, when key is declared.
 func (f *Filter) SignWithFlags(key ssh.PublicKey, data []byte, flags agent.SignatureFlags) (*ssh.Signature, error) {
 	if !f.allow[string(key.Marshal())] {
 		f.log.Info("agent sign refused: key not declared", "key", ssh.FingerprintSHA256(key))
@@ -93,10 +99,24 @@ func (f *Filter) SignWithFlags(key ssh.PublicKey, data []byte, flags agent.Signa
 	return a.SignWithFlags(key, data, flags)
 }
 
-func (f *Filter) Add(agent.AddedKey) error                 { f.log.Info("agent add refused"); return ErrRefused }
-func (f *Filter) Remove(ssh.PublicKey) error               { f.log.Info("agent remove refused"); return ErrRefused }
-func (f *Filter) RemoveAll() error                         { f.log.Info("agent remove-all refused"); return ErrRefused }
-func (f *Filter) Lock([]byte) error                        { f.log.Info("agent lock refused"); return ErrRefused }
-func (f *Filter) Unlock([]byte) error                      { f.log.Info("agent unlock refused"); return ErrRefused }
-func (f *Filter) Signers() ([]ssh.Signer, error)           { return nil, ErrRefused }
+// Add is refused: the VM cannot change the source agent.
+func (f *Filter) Add(agent.AddedKey) error { f.log.Info("agent add refused"); return ErrRefused }
+
+// Remove is refused: the VM cannot change the source agent.
+func (f *Filter) Remove(ssh.PublicKey) error { f.log.Info("agent remove refused"); return ErrRefused }
+
+// RemoveAll is refused: the VM cannot change the source agent.
+func (f *Filter) RemoveAll() error { f.log.Info("agent remove-all refused"); return ErrRefused }
+
+// Lock is refused: the VM cannot change the source agent.
+func (f *Filter) Lock([]byte) error { f.log.Info("agent lock refused"); return ErrRefused }
+
+// Unlock is refused: the VM cannot change the source agent.
+func (f *Filter) Unlock([]byte) error { f.log.Info("agent unlock refused"); return ErrRefused }
+
+// Signers is refused: a signer would expose every key of the source agent.
+func (f *Filter) Signers() ([]ssh.Signer, error) { return nil, ErrRefused }
+
+// Extension is not supported: an extension could reach the source agent
+// around the filter.
 func (f *Filter) Extension(string, []byte) ([]byte, error) { return nil, agent.ErrExtensionUnsupported }

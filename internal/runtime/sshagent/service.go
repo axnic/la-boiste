@@ -57,6 +57,7 @@ func NewService(d state.Dir, spec *config.Spec, run config.Runner) *Service {
 // Key is the declared signing key.
 func (s *Service) Key() string { return s.key }
 
+// Name identifies the service in logs.
 func (s *Service) Name() string { return "ssh-agent" }
 
 func (s *Service) sock() string { return s.d.F("ssh-agent.sock") }
@@ -64,7 +65,7 @@ func (s *Service) sock() string { return s.d.F("ssh-agent.sock") }
 // Start serves the filter on a socket. The Host agent is $SSH_AUTH_SOCK of the
 // daemon: the filter dials it for each request, so only the environment of the
 // daemon matters.
-func (s *Service) Start(context.Context) ([]sandbox.Route, error) {
+func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	src := os.Getenv("SSH_AUTH_SOCK")
 	if src == "" {
 		slog.Warn("SSH_AUTH_SOCK is not set in the daemon: signing will fail")
@@ -73,7 +74,7 @@ func (s *Service) Start(context.Context) ([]sandbox.Route, error) {
 	if err != nil {
 		return nil, err
 	}
-	ln, err := sandbox.ListenUnix(s.sock())
+	ln, err := sandbox.ListenUnix(ctx, s.sock())
 	if err != nil {
 		return nil, err
 	}
@@ -102,9 +103,10 @@ func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool)
 		"echo 'export SSH_AUTH_SOCK="+GuestSock+"' > /etc/profile.d/lb-agent.sh")
 }
 
+// Close stops the filter and removes its socket.
 func (s *Service) Close() {
 	if s.ln != nil {
-		s.ln.Close()
+		_ = s.ln.Close() // ends the accept loop; nothing to report on exit
 	}
-	os.Remove(s.sock())
+	_ = os.Remove(s.sock()) // the socket may never have been made
 }

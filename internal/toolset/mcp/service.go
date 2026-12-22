@@ -77,7 +77,7 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 		}
 		servers = append(servers, &Server{Name: n, Mode: mode, Runner: v, Endpoint: v.endpoint()})
 	}
-	ln, err := sandbox.ListenUnix(s.dir.F(socketFile))
+	ln, err := sandbox.ListenUnix(ctx, s.dir.F(socketFile))
 	if err != nil {
 		return nil, err
 	}

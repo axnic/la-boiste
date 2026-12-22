@@ -95,9 +95,9 @@ func run(ctx context.Context, args []string, dial dialFunc) error {
 	var ln net.Listener
 	switch command {
 	case guestproto.RelayTCP:
-		ln, err = listenTCP(address)
+		ln, err = listenTCP(ctx, address)
 	case guestproto.RelayUnix:
-		ln, err = listenUnix(address)
+		ln, err = listenUnix(ctx, address)
 	default:
 		return fmt.Errorf("unknown command %q: %w", command, errUsage)
 	}

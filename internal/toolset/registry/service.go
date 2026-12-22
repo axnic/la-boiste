@@ -44,7 +44,7 @@ func (s *Service) sock() string { return s.d.F("registry.sock") }
 // available is skipped with a warning: the daemon still starts.
 func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	regs := registries(s.spec, s.run)
-	ln, err := sandbox.ListenUnix(s.sock())
+	ln, err := sandbox.ListenUnix(ctx, s.sock())
 	if err != nil {
 		return nil, err
 	}
