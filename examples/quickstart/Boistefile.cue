@@ -21,7 +21,7 @@ volumes: {
 
 sandbox: {
 	// Sign-in and history of Claude Code survive a rebuild.
-	boiste.#ClaudeCode & {#volume: volumes.claude}
+	(boiste.#ClaudeCode & {#volume: volumes.claude}).out
 
 	image: from: mise: {
 		harness: ["claude"]
