@@ -7,7 +7,7 @@
 // script) is internal/runtime/sandbox; the services (registry proxy, SSH agent
 // filter, MCP aggregator, provisioning) live in their own packages and meet
 // the daemon through the Service interface, which they satisfy without
-// importing this package. The CLI (cmd/la-boiste) starts Run in a detached
+// importing this package. The CLI (internal/cli) starts Run in a detached
 // process and talks to it through the files of the state directory.
 package daemon
 

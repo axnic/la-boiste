@@ -1,9 +1,10 @@
-package main
+package cli
 
 import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"testing"
 
 	"la-boiste/internal/approval"
@@ -48,7 +49,7 @@ func TestTakeAllows(t *testing.T) {
 		t.Errorf("allowed = %v", allowed)
 	}
 
-	if code := run([]string{"start", "--yes"}, io.Discard, io.Discard); code != 2 {
+	if code := Main([]string{"start", "--yes"}, strings.NewReader(""), io.Discard, io.Discard); code != 2 {
 		t.Errorf("start --yes: exit code %d; --yes must not exist", code)
 	}
 }

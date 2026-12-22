@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -117,7 +117,7 @@ func runIn(t *testing.T, args ...string) (code int, stdout, stderr string) {
 
 	var out, errOut bytes.Buffer
 
-	code = run(args, &out, &errOut)
+	code = Main(args, strings.NewReader(""), &out, &errOut)
 
 	return code, out.String(), errOut.String()
 }
