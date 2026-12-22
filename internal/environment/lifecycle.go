@@ -7,7 +7,6 @@ import (
 	"maps"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
@@ -375,8 +374,8 @@ func (e *Environment) loginKey(ctx context.Context) error {
 		}
 	}
 
-	if out, err := exec.CommandContext(ctx, "msb", "ssh", "authorize", "--file", key+".pub").CombinedOutput(); err != nil {
-		return fmt.Errorf("msb ssh authorize: %w: %s", err, out)
+	if err := msb.AuthorizeKey(ctx, key+".pub"); err != nil {
+		return err
 	}
 
 	exe, err := os.Executable()
@@ -401,24 +400,11 @@ func (e *Environment) loginKey(ctx context.Context) error {
 // and the state directory goes anyway.
 func (e *Environment) forgetLoginKey() {
 	pub, err := os.ReadFile(e.Dir.F(state.LoginKey) + ".pub")
-	fields := strings.Fields(string(pub))
-	home, _ := os.UserHomeDir() // no home: the read below fails
-	path := filepath.Join(home, ".microsandbox", "ssh", "authorized_keys")
-
-	authorized, readErr := os.ReadFile(path)
-	if err != nil || len(fields) < 2 || readErr != nil {
+	if err != nil {
 		return
 	}
 
-	var keep []string
-
-	for line := range strings.SplitSeq(string(authorized), "\n") {
-		if !strings.Contains(line, fields[1]) {
-			keep = append(keep, line)
-		}
-	}
-
-	os.WriteFile(path, []byte(strings.Join(keep, "\n")), 0o600) //nolint:errcheck // best effort, see above
+	_ = msb.ForgetKey(pub) // best effort, see above
 }
 
 // volumes is the set of the msb volumes of the environment, by their name in

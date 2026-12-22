@@ -1,6 +1,7 @@
 // Package msb is the only door to the microsandbox SDK: it creates, takes back,
 // stops and removes MicroVMs, runs commands in them, and manages the images and
-// the volumes that microsandbox stores on the Host.
+// the volumes that microsandbox stores on the Host. It also drives the msb
+// command for SSH, which the SDK does not cover.
 //
 // It maps the SDK to plain types (Config, Network, Mount, Secret...) so that no
 // other package imports the SDK. It knows nothing of the configuration of

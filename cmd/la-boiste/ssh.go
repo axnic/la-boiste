@@ -6,6 +6,7 @@ import (
 	"syscall"
 
 	"la-boiste/internal/environment"
+	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -39,10 +40,12 @@ func connectCmd(env *environment.Environment) error {
 		return err
 	}
 
-	msb, err := exec.LookPath("msb")
+	argv := msb.SSHServeArgv(env.Spec.Name)
+
+	bin, err := exec.LookPath(argv[0])
 	if err != nil {
 		return err
 	}
 
-	return syscall.Exec(msb, []string{"msb", "ssh", "serve", "--stdio", env.Spec.Name}, os.Environ())
+	return syscall.Exec(bin, argv, os.Environ())
 }
