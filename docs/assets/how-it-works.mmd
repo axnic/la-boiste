@@ -1,0 +1,28 @@
+flowchart TB
+    User["You"] -->|"la-boiste commands"| CLI
+    ADE -->|"SSH, ProxyCommand"| CLI
+
+    subgraph Host["Your machine (Host)"]
+        ADE["ADE or terminal"]
+        CLI["CLI"]
+        subgraph D["Daemon (one per environment)"]
+            RP["Registry proxy"]
+            AGG["MCP aggregator"]
+            AF["SSH agent filter"]
+        end
+        MSB["msb<br/>network filter, secret substitution"]
+        SSHA["Host SSH agent"]
+        MCPVM["MCP servers<br/>(one MicroVM each)"]
+        SB["Sandbox (MicroVM)<br/>agents, container engine"]
+    end
+
+    CLI -->|"starts"| D
+    CLI -->|"SSH stream through msb"| SB
+    D -->|"creates, stops"| MSB
+    MSB --- SB
+    SB <-->|"one vsock channel"| D
+    AF --> SSHA
+    AGG --> MCPVM
+    SB -->|"declared domains only"| MSB
+    MSB --> Net["Internet"]
+    RP -->|"registry credentials<br/>added on the Host"| Net

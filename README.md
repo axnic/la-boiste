@@ -367,35 +367,12 @@ verification status of each statement is in [Verification status](docs/verificat
 
 ## How it works
 
-```mermaid
-flowchart LR
-    User["You"] -->|"la-boiste commands"| CLI
-    ADE["ADE or terminal"] -->|"SSH, ProxyCommand"| CLI
-
-    subgraph Host["Your machine (Host)"]
-        CLI["CLI"]
-        subgraph D["Daemon (one per environment)"]
-            RP["Registry proxy"]
-            AGG["MCP aggregator"]
-            AF["SSH agent filter"]
-        end
-        MSB["msb<br/>network filter, secret substitution"]
-        SSHA["Host SSH agent"]
-        MCPVM["MCP servers<br/>(one MicroVM each)"]
-        SB["Sandbox (MicroVM)<br/>agents, container engine"]
-    end
-
-    CLI -->|"starts"| D
-    CLI -->|"SSH stream through msb"| SB
-    D -->|"creates, stops"| MSB
-    MSB --- SB
-    SB <-->|"one vsock channel"| D
-    AF --> SSHA
-    AGG --> MCPVM
-    SB -->|"declared domains only"| MSB
-    MSB --> Net["Internet"]
-    RP -->|"registry credentials<br/>added on the Host"| Net
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/how-it-works.dark.svg">
+  <img src="docs/assets/how-it-works.svg" alt="You and an ADE reach the CLI. The CLI starts the Daemon, which holds the registry proxy, the MCP aggregator and the SSH agent filter, and opens an SSH stream to the sandbox through msb. The sandbox reaches the Internet only through msb." width="760">
+</picture>
+</p>
 
 - The **CLI** reads `Boistefile.cue`, builds the images (BuildKit in a builder MicroVM) and starts the Daemon.
 - The **Daemon** runs only while the environment runs. It starts the sandbox through msb and carries the one vsock
