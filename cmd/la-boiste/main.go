@@ -12,6 +12,7 @@
 package main
 
 import (
+	"bufio"
 	"cmp"
 	"context"
 	"errors"
@@ -26,6 +27,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"la-boiste/cmd/la-boiste/approval"
+
 	"la-boiste/internal/render"
 )
 
@@ -38,13 +41,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	color := &choice{name: "color", meta: "WHEN", v: "auto", allowed: []string{"auto", "always", "never"}}
 	newUI := func() *render.Terminal { return render.New(stdout, stderr, color.v) }
 	cobra.EnableCommandSorting = false // the order of the help is the one of newRoot
-	root := newRoot(&file, color, newUI)
+	b := builder{file: &file, newUI: newUI, allowed: approval.Allowed{}, in: bufio.NewReader(os.Stdin)}
+	root := newRoot(b, color)
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	// --allow-<id> takes an ID that only the plan knows: the flags are taken out
 	// before cobra sees them, for the commands that validate.
 	if c, _, err := root.Find(args); err == nil && slices.Contains([]string{"start", "build", "rebuild"}, c.Name()) {
-		args = takeAllows(args)
+		args = takeAllows(args, b.allowed)
 	}
 
 	root.SetArgs(args)
@@ -58,9 +62,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 // newRoot is the command line: the root command, its global flags and its
-// groups of commands. file receives --config, color --color; newUI makes the
-// terminal once the flags are parsed.
-func newRoot(file *string, color *choice, newUI func() *render.Terminal) *cobra.Command {
+// groups of commands. b.file receives --config, color --color.
+func newRoot(b builder, color *choice) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "la-boiste [OPTIONS] <COMMAND>",
 		Short: "Run AI coding agents in a MicroVM sandbox",
@@ -94,7 +97,7 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 		},
 	}
 	pf := root.PersistentFlags()
-	pf.StringVarP(file, "config", "c", "", "Configuration `FILE` (default: Boistefile, then Boistefile.cue)")
+	pf.StringVarP(b.file, "config", "c", "", "Configuration `FILE` (default: Boistefile, then Boistefile.cue)")
 	pf.Var(color, "color", "When to use colours: auto, always or never")
 	root.AddGroup(
 		&cobra.Group{ID: "env", Title: "Environment:"},
@@ -103,7 +106,6 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 		&cobra.Group{ID: "host", Title: "Host:"},
 	)
 
-	b := builder{file: file, newUI: newUI}
 	root.AddCommand(slices.Concat(b.environmentCommands(), b.inspectCommands(), b.useCommands(), b.hostCommands(), b.internalCommands())...)
 
 	for _, c := range root.Commands() {
@@ -114,7 +116,7 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 }
 
 // resourceCmd is volume or image, with ls, rm and prune.
-func resourceCmd[T any](kind, short, rmUse string, r resource[T], newUI func() *render.Terminal) *cobra.Command {
+func resourceCmd[T any](kind, short, rmUse string, r resource[T], newUI func() *render.Terminal, in *bufio.Reader) *cobra.Command {
 	parent := &cobra.Command{
 		Use: kind + " <COMMAND>", GroupID: "host", Short: short, Args: cobra.ArbitraryArgs,
 		SuggestionsMinimumDistance: 2, DisableFlagsInUseLine: true,
@@ -139,12 +141,12 @@ func resourceCmd[T any](kind, short, rmUse string, r resource[T], newUI func() *
 
 	rm := &cobra.Command{
 		Use: strings.TrimPrefix(rmUse, "la-boiste "+kind+" "), Aliases: []string{"remove"}, Short: "Remove " + kind + "s", Args: cobra.ArbitraryArgs,
-		RunE: func(c *cobra.Command, args []string) error { return r.rm(c.Context(), newUI(), "rm", args, yes) },
+		RunE: func(c *cobra.Command, args []string) error { return r.rm(c.Context(), newUI(), in, "rm", args, yes) },
 	}
 
 	prune := &cobra.Command{
 		Use: "prune [OPTIONS]", Short: "Remove the " + kind + "s that no environment uses", Args: cobra.ArbitraryArgs,
-		RunE: func(c *cobra.Command, args []string) error { return r.rm(c.Context(), newUI(), "prune", args, yes) },
+		RunE: func(c *cobra.Command, args []string) error { return r.rm(c.Context(), newUI(), in, "prune", args, yes) },
 	}
 	if r.confirm {
 		for _, c := range []*cobra.Command{rm, prune} {

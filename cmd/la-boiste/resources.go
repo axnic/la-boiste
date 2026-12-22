@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -71,7 +72,7 @@ func (r resource[T]) ls(ctx context.Context, u *render.Terminal, format string, 
 }
 
 // rm removes the named items (sub is "rm"), or the ones nothing uses ("prune").
-func (r resource[T]) rm(ctx context.Context, u *render.Terminal, sub string, names []string, yes bool) error {
+func (r resource[T]) rm(ctx context.Context, u *render.Terminal, in *bufio.Reader, sub string, names []string, yes bool) error {
 	items, err := r.items(ctx)
 	if err != nil {
 		return err
@@ -96,7 +97,7 @@ func (r resource[T]) rm(ctx context.Context, u *render.Terminal, sub string, nam
 	}
 
 	if r.confirm && !yes {
-		if err := r.confirmRemoval(u, todo); err != nil {
+		if err := r.confirmRemoval(u, in, todo); err != nil {
 			return err
 		}
 	}
@@ -154,7 +155,7 @@ func (r resource[T]) unknownName(items []T, name string) error {
 
 // confirmRemoval asks the user before the removal. Without a terminal, it
 // refuses: -y is then the only way to remove.
-func (r resource[T]) confirmRemoval(u *render.Terminal, todo []T) error {
+func (r resource[T]) confirmRemoval(u *render.Terminal, in *bufio.Reader, todo []T) error {
 	names := make([]string, 0, len(todo))
 	for _, it := range todo {
 		names = append(names, r.name(it))
@@ -165,7 +166,7 @@ func (r resource[T]) confirmRemoval(u *render.Terminal, todo []T) error {
 		return cliError(fmt.Sprintf("this would remove %s and its data", list), "", "run it in a terminal to confirm, or add '-y'")
 	}
 
-	if !confirmed(u.Out, fmt.Sprintf("Remove %s and the data in it? [y/N] ", list)) {
+	if !confirmed(in, u.Out, fmt.Sprintf("Remove %s and the data in it? [y/N] ", list)) {
 		return errors.New("not confirmed: nothing was removed")
 	}
 

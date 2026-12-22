@@ -53,7 +53,7 @@ func TestCommandTree(t *testing.T) {
 		{"connect", nil, -1, nil},
 		{"daemon", nil, -1, nil},
 	} {
-		root := newRoot(new(string), &choice{name: "color", v: "auto", allowed: []string{"auto", "always", "never"}}, nil)
+		root := newRoot(builder{file: new(string)}, &choice{name: "color", v: "auto", allowed: []string{"auto", "always", "never"}})
 
 		cmd, rest, err := root.Find(strings.Fields(c.path))
 		if err != nil || len(rest) != 0 || cmd.CommandPath() != strings.TrimSpace("la-boiste "+c.path) {
@@ -188,15 +188,9 @@ func TestExitCodes(t *testing.T) {
 // refuse it as any unknown flag.
 func TestAllowFlags(t *testing.T) {
 	for _, cmd := range []string{"start", "build", "rebuild"} {
-		allowed = map[string]bool{}
-
 		code, _, errOut := runIn(t, cmd, "--allow-0123456789abcdef", "-allow-fedcba9876543210")
 		if code != 1 || !strings.Contains(errOut, "no Boistefile") {
 			t.Errorf("%s: exit code %d: the flags must pass, and the Boistefile be missing:\n%s", cmd, code, errOut)
-		}
-
-		if !allowed["0123456789abcdef"] || !allowed["fedcba9876543210"] || len(allowed) != 2 {
-			t.Errorf("%s: allowed = %v", cmd, allowed)
 		}
 
 		if code, _, errOut := runIn(t, cmd, "--allow-yes"); code != 2 || !strings.Contains(errOut, "'--allow-yes'") {
@@ -204,8 +198,7 @@ func TestAllowFlags(t *testing.T) {
 		}
 	}
 
-	allowed = map[string]bool{}
-	if code, _, _ := runIn(t, "plan", "--allow-0123456789abcdef"); code != 2 || len(allowed) != 0 {
-		t.Errorf("plan --allow-<id>: exit code %d, allowed %v", code, allowed)
+	if code, _, _ := runIn(t, "plan", "--allow-0123456789abcdef"); code != 2 {
+		t.Errorf("plan --allow-<id>: exit code %d", code)
 	}
 }

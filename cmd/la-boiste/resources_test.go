@@ -39,7 +39,7 @@ func TestResourceRun(t *testing.T) {
 	run := func(args ...string) (string, error) {
 		var out bytes.Buffer
 
-		c := resourceCmd("thing", "", "la-boiste thing rm <NAME>...", r, func() *render.Terminal { return render.New(&out, &out, "never") })
+		c := resourceCmd("thing", "", "la-boiste thing rm <NAME>...", r, func() *render.Terminal { return render.New(&out, &out, "never") }, nil)
 		c.SetArgs(args)
 		c.SilenceErrors, c.SilenceUsage = true, true
 		err := c.ExecuteContext(context.Background())

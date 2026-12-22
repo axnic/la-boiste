@@ -59,12 +59,12 @@ func discover() (string, error) {
 	return "", cliError("no Boistefile or Boistefile.cue in this folder", "", "go to the folder of the environment, use '--config <FILE>', or run 'la-boiste list' to see the environments already started on this Host")
 }
 
-func startCmd(ctx context.Context, env *environment.Environment, u *render.Terminal) error {
+func (b builder) startCmd(ctx context.Context, env *environment.Environment, u *render.Terminal) error {
 	if err := env.CheckOwner(); err != nil {
 		return err
 	}
 
-	run, err := validate(env, u, "start", true, func(env *environment.Environment) []environment.Build { return env.PendingBuilds(false) })
+	run, err := b.validate(env, u, "start", true, func(env *environment.Environment) []environment.Build { return env.PendingBuilds(false) })
 	if err != nil {
 		return err
 	}
@@ -72,12 +72,12 @@ func startCmd(ctx context.Context, env *environment.Environment, u *render.Termi
 	return env.WithRunner(run).Start(ctx, feedback{u})
 }
 
-func rebuildCmd(ctx context.Context, env *environment.Environment, u *render.Terminal) error {
+func (b builder) rebuildCmd(ctx context.Context, env *environment.Environment, u *render.Terminal) error {
 	if err := env.CheckOwner(); err != nil {
 		return err
 	}
 
-	run, err := validate(env, u, "rebuild", true, (*environment.Environment).RebuildTargets)
+	run, err := b.validate(env, u, "rebuild", true, (*environment.Environment).RebuildTargets)
 	if err != nil {
 		return err
 	}
@@ -86,12 +86,12 @@ func rebuildCmd(ctx context.Context, env *environment.Environment, u *render.Ter
 }
 
 // buildCmd builds the images and starts nothing: the next start uses them.
-func buildCmd(ctx context.Context, env *environment.Environment, u *render.Terminal, all bool) error {
+func (b builder) buildCmd(ctx context.Context, env *environment.Environment, u *render.Terminal, all bool) error {
 	if err := env.CheckOwner(); err != nil {
 		return err
 	}
 
-	run, err := validate(env, u, "build", false, func(env *environment.Environment) []environment.Build { return env.PendingBuilds(all) })
+	run, err := b.validate(env, u, "build", false, func(env *environment.Environment) []environment.Build { return env.PendingBuilds(all) })
 	if err != nil {
 		return err
 	}

@@ -51,9 +51,9 @@ func TestEnvironmentError(t *testing.T) {
 
 // --allow-<id> takes the IDs out of the arguments; nothing else validates.
 func TestTakeAllows(t *testing.T) {
-	allowed = map[string]bool{}
+	allowed := approval.Allowed{}
 
-	rest := takeAllows([]string{"--allow-0123456789abcdef", "--all", "--allow-yes", "-allow-fedcba9876543210"})
+	rest := takeAllows([]string{"--allow-0123456789abcdef", "--all", "--allow-yes", "-allow-fedcba9876543210"}, allowed)
 	if len(rest) != 2 || rest[0] != "--all" || rest[1] != "--allow-yes" {
 		t.Errorf("rest = %q: only --allow-<16 hex digits> is taken", rest)
 	}

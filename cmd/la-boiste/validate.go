@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"regexp"
 	"strings"
 
@@ -25,14 +24,11 @@ import (
 // that nobody validated. approval.Validation decides what to validate; this file
 // asks the user.
 
-// allowed holds the IDs validated by --allow-<id> or by a "y" in the terminal.
-// run fills it from the command line before cobra parses the flags.
-var allowed = approval.Allowed{}
-
 var allowFlagRe = regexp.MustCompile(`^--?allow-([0-9a-f]{16})$`)
 
-// takeAllows removes the --allow-<id> flags from args and records their IDs.
-func takeAllows(args []string) []string {
+// takeAllows removes the --allow-<id> flags from args and records their IDs in
+// allowed.
+func takeAllows(args []string, allowed approval.Allowed) []string {
 	var rest []string
 
 	for _, a := range args {
@@ -48,14 +44,11 @@ func takeAllows(args []string) []string {
 	return rest
 }
 
-// stdin reads the answers of the user. It is shared: a second reader would
-// lose what the first one buffered.
-var stdin = bufio.NewReader(os.Stdin)
-
-// confirmed asks a question on w and reads the answer: only "y" or "yes" is a yes.
-func confirmed(w io.Writer, prompt string) bool {
-	_, _ = fmt.Fprint(w, prompt)   // a lost question gets no answer: a no
-	a, _ := stdin.ReadString('\n') // no answer is a no
+// confirmed asks a question on w and reads the answer on in: only "y" or
+// "yes" is a yes.
+func confirmed(in *bufio.Reader, w io.Writer, prompt string) bool {
+	_, _ = fmt.Fprint(w, prompt) // a lost question gets no answer: a no
+	a, _ := in.ReadString('\n')  // no answer is a no
 	a = strings.ToLower(strings.TrimSpace(a))
 
 	return a == "y" || a == "yes"
@@ -65,10 +58,10 @@ func confirmed(w io.Writer, prompt string) bool {
 // rebuild) changes env. withChanges: the changes of the plan are validated too.
 // builds gives the images to build. It returns the runner of the approved
 // commands (see approval.Validation.Run).
-func validate(env *environment.Environment, u *render.Terminal, cmd string, withChanges bool, builds func(*environment.Environment) []environment.Build) (config.Runner, error) {
-	v := approval.Validation{Env: env, Allowed: allowed, WithChanges: withChanges}
+func (b builder) validate(env *environment.Environment, u *render.Terminal, cmd string, withChanges bool, builds func(*environment.Environment) []environment.Build) (config.Runner, error) {
+	v := approval.Validation{Env: env, Allowed: b.allowed, WithChanges: withChanges}
 	if isTerminal() {
-		v.Ask = func(items []approval.Item) error { return ask(env, u, withChanges, items) }
+		v.Ask = func(items []approval.Item) error { return b.ask(env, u, withChanges, items) }
 	}
 
 	run, err := v.Run(builds)
@@ -86,7 +79,7 @@ func validate(env *environment.Environment, u *render.Terminal, cmd string, with
 
 // ask validates in the terminal: each command, then the changes and the builds
 // together. Anything but "y" cancels the run.
-func ask(env *environment.Environment, u *render.Terminal, withChanges bool, items []approval.Item) error {
+func (b builder) ask(env *environment.Environment, u *render.Terminal, withChanges bool, items []approval.Item) error {
 	cancel := errors.New("cancelled: nothing was started")
 
 	var cmds, rest []approval.Item
@@ -103,7 +96,7 @@ func ask(env *environment.Environment, u *render.Terminal, withChanges bool, ite
 		u.Info(fmt.Sprintf("%d command(s) run on the Host (sh -c): approve?", len(cmds)))
 
 		for i, c := range cmds {
-			if !confirmed(u.Out, fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.What)) {
+			if !confirmed(b.in, u.Out, fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.What)) {
 				return cancel
 			}
 		}
@@ -136,7 +129,7 @@ func ask(env *environment.Environment, u *render.Terminal, withChanges bool, ite
 		}
 	}
 
-	if !confirmed(u.Out, fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(counts, " and "))) {
+	if !confirmed(b.in, u.Out, fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(counts, " and "))) {
 		return cancel
 	}
 

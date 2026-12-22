@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"log/slog"
 	"os"
@@ -18,10 +19,18 @@ import (
 // The tree of commands, one method per group of the help. newRoot adds them in
 // this order, which is the order of the help and of the suggestions.
 
-// builder makes the commands. They share --config and the terminal.
+// builder makes the commands. They share --config, the terminal and the
+// answers of the user.
 type builder struct {
 	file  *string                 // the value of --config
 	newUI func() *render.Terminal // the terminal, made after the flags are parsed (--color)
+	// allowed holds the IDs validated by --allow-<id> or by a "y" in the
+	// terminal. run fills it from the command line before cobra parses the
+	// flags.
+	allowed approval.Allowed
+	// in reads the answers of the user. It is shared: a second reader would
+	// lose what the first one buffered.
+	in *bufio.Reader
 }
 
 // envAction is the body of a command on one environment. rest holds the
@@ -53,7 +62,7 @@ func (b builder) onEnv(use, group, short string, action envAction) *cobra.Comman
 func (b builder) environmentCommands() []*cobra.Command {
 	start := b.onEnv("start [NAME] [OPTIONS]", "env", "Start the environment (builds, validates, creates the sandbox)",
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return startCmd(ctx, env, u)
+			return b.startCmd(ctx, env, u)
 		})
 	stop := b.onEnv("stop [NAME]", "env", "Stop the environment",
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
@@ -61,14 +70,14 @@ func (b builder) environmentCommands() []*cobra.Command {
 		})
 	rebuild := b.onEnv("rebuild [NAME] [OPTIONS]", "env", "Create a new sandbox from rebuilt images",
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return rebuildCmd(ctx, env, u)
+			return b.rebuildCmd(ctx, env, u)
 		})
 
 	var all bool
 
 	build := b.onEnv("build [NAME] [OPTIONS]", "env", "Build the missing and stale images, without starting",
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
-			return buildCmd(ctx, env, u, all)
+			return b.buildCmd(ctx, env, u, all)
 		})
 	build.Flags().BoolVar(&all, "all", false, "Build every image, not only the missing and stale ones")
 
@@ -162,9 +171,9 @@ func (b builder) useCommands() []*cobra.Command {
 
 // hostCommands work on what the environments leave on the Host: volume, image.
 func (b builder) hostCommands() []*cobra.Command {
-	volume := resourceCmd("volume", "List or remove the volumes (ls, rm, prune)", "la-boiste volume rm <NAME>... [OPTIONS]", volumeRes, b.newUI)
+	volume := resourceCmd("volume", "List or remove the volumes (ls, rm, prune)", "la-boiste volume rm <NAME>... [OPTIONS]", volumeRes, b.newUI, b.in)
 	volume.Aliases = []string{"vol"}
-	image := resourceCmd("image", "List or remove the images built by la-boiste (ls, rm, prune)", "la-boiste image rm <IMAGE|NAME>...", imageRes, b.newUI)
+	image := resourceCmd("image", "List or remove the images built by la-boiste (ls, rm, prune)", "la-boiste image rm <IMAGE|NAME>...", imageRes, b.newUI, b.in)
 
 	return []*cobra.Command{volume, image}
 }
