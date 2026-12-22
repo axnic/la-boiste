@@ -1,4 +1,4 @@
-package daemon
+package sandbox
 
 import (
 	"context"
@@ -10,15 +10,13 @@ import (
 	"la-boiste/internal/runtime/msb"
 )
 
-// AgentUID is the uid of the user agent of the managed image.
-const AgentUID = 1000
-
 // stopScript is the stop sequence inside the MicroVM: TERM to dockerd and to
 // every process of the agent user (the server of the ADE, the agent CLIs),
 // wait up to 30 s for them and for containerd, KILL to the agent processes that
 // remain (their names are printed after "killed after"), sync. dockerd and
-// containerd are never killed: they must stop cleanly (experiment 08). Exit 1
-// when dockerd, containerd or a live agent process remains.
+// containerd are never killed: they must stop cleanly, as a kill can leave
+// their state on disk corrupt. Exit 1 when dockerd, containerd or a live agent
+// process remains.
 var stopScript = fmt.Sprintf(`comm() { cat "$1/comm" 2>/dev/null; }
 mine() { [ "$(stat -c %%u "$1" 2>/dev/null)" = %d ]; }
 eng() { case "$(comm $1)" in dockerd|containerd) return 0;; esac; return 1; }
@@ -34,11 +32,6 @@ left=$(live | tr '\n' ' ')
 if [ -n "$left" ]; then echo "a process remains after ${i}s: $left"; exit 1; fi
 echo "engines and agent processes stopped after ${i}s"`, AgentUID)
 
-var killed string // names killed by the last stopSequence of this process
-
-// Killed returns the names of the processes the last stop sequence killed.
-func Killed() string { return killed }
-
 // killedNames extracts the names from the "killed after Ns: a b" line.
 func killedNames(stdout string) string {
 	for _, l := range strings.Split(stdout, "\n") {
@@ -50,21 +43,22 @@ func killedNames(stdout string) string {
 	return ""
 }
 
-// stopSequence runs the script. A killed process is a warning; a surviving
-// process is an error that names it.
-func stopSequence(ctx context.Context, sb *msb.Sandbox) error {
-	o, err := sb.Exec(ctx, "sh", []string{"-c", stopScript}, 2*time.Minute)
+// stopSequence runs the script and returns the names of the processes it
+// killed. A killed process is a warning; a surviving process is an error that
+// names it.
+func stopSequence(ctx context.Context, vm *msb.Sandbox) (killed string, err error) {
+	o, err := vm.Exec(ctx, "sh", []string{"-c", stopScript}, 2*time.Minute)
 	if err != nil {
-		return fmt.Errorf("stop sequence: %w", err)
+		return "", fmt.Errorf("stop sequence: %w", err)
 	}
 	killed = killedNames(o.Stdout)
 	if killed != "" {
 		slog.Warn("stop: killed after TERM timeout: " + killed)
 	}
 	if o.Code != 0 {
-		return fmt.Errorf("stop sequence: %s", trunc(strings.TrimSpace(o.Stdout+o.Stderr)))
+		return killed, fmt.Errorf("stop sequence: %s", Trunc(o.Stdout+o.Stderr, 300))
 	}
 	out := strings.Split(strings.TrimSpace(o.Stdout), "\n")
 	slog.Info("stop: " + out[len(out)-1])
-	return nil
+	return killed, nil
 }

@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/daemon"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -64,7 +64,7 @@ func (s *Service) sock() string { return s.d.F("ssh-agent.sock") }
 // Start serves the filter on a socket. The Host agent is $SSH_AUTH_SOCK of the
 // daemon: the filter dials it for each request, so only the environment of the
 // daemon matters.
-func (s *Service) Start(context.Context) ([]daemon.Route, error) {
+func (s *Service) Start(context.Context) ([]sandbox.Route, error) {
 	src := os.Getenv("SSH_AUTH_SOCK")
 	if src == "" {
 		slog.Warn("SSH_AUTH_SOCK is not set in the daemon: signing will fail")
@@ -73,7 +73,7 @@ func (s *Service) Start(context.Context) ([]daemon.Route, error) {
 	if err != nil {
 		return nil, err
 	}
-	ln, err := daemon.ListenUnix(s.sock())
+	ln, err := sandbox.ListenUnix(s.sock())
 	if err != nil {
 		return nil, err
 	}
@@ -87,13 +87,13 @@ func (s *Service) Start(context.Context) ([]daemon.Route, error) {
 			go f.Serve(c) //nolint:errcheck // one client
 		}
 	}()
-	return []daemon.Route{{HostSocket: s.sock(), Port: port}}, nil
+	return []sandbox.Route{{HostSocket: s.sock(), Port: port}}, nil
 }
 
 // Provision starts the guest relay and gives the socket to the agent user (when
 // the image has one: the managed image). /run/lb is 0711: agent reaches the
 // socket, and cannot list the directory.
-func (s *Service) Provision(ctx context.Context, g *daemon.Guest, restart bool) error {
+func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool) error {
 	if err := g.Relay(ctx, fmt.Sprintf("relay-unix %s %d", GuestSock, port), port, restart); err != nil {
 		return err
 	}

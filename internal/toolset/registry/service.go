@@ -11,7 +11,7 @@ import (
 	"os"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/daemon"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/toolset/registry/proxy"
 )
@@ -37,9 +37,9 @@ func (s *Service) sock() string { return s.d.F("registry.sock") }
 
 // Start opens the socket and the proxy. A registry whose password is not
 // available is skipped with a warning: the daemon still starts.
-func (s *Service) Start(context.Context) ([]daemon.Route, error) {
+func (s *Service) Start(context.Context) ([]sandbox.Route, error) {
 	regs := registries(s.spec, s.run)
-	ln, err := daemon.ListenUnix(s.sock())
+	ln, err := sandbox.ListenUnix(s.sock())
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ func (s *Service) Start(context.Context) ([]daemon.Route, error) {
 		return nil, err
 	}
 	s.ln = ln
-	return []daemon.Route{{HostSocket: s.sock(), Port: port}}, nil
+	return []sandbox.Route{{HostSocket: s.sock(), Port: port}}, nil
 }
 
 // registries reads the credentials of the configured registries.
@@ -81,7 +81,7 @@ func readPassword(r config.Registry, run config.Runner) (string, error) {
 	return r.Password.From.Read(run)
 }
 
-func (s *Service) Provision(ctx context.Context, g *daemon.Guest, restart bool) error {
+func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool) error {
 	return g.Relay(ctx, fmt.Sprintf("relay-tcp 127.0.0.1:%d %d", port, port), port, restart)
 }
 

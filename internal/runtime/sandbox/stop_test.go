@@ -1,4 +1,4 @@
-package daemon
+package sandbox
 
 import (
 	"os/exec"
@@ -26,11 +26,5 @@ func TestKilledNames(t *testing.T) {
 	}
 	if got := killedNames("engines and agent processes stopped after 2s"); got != "" {
 		t.Errorf("got %q", got)
-	}
-}
-
-func TestShq(t *testing.T) {
-	if Shq("a'b") != `'a'\''b'` {
-		t.Fatal(Shq("a'b"))
 	}
 }

@@ -1,6 +1,6 @@
 //go:build vm
 
-package provision
+package sandbox_test
 
 import (
 	"context"
@@ -13,8 +13,8 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
-	"la-boiste/internal/guestbin"
 	"la-boiste/internal/runtime/msb"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/sshagent"
 	"la-boiste/internal/runtime/state"
 )
@@ -22,7 +22,7 @@ import (
 // TestVMSigning runs the SSH agent filter and the git provisioning in a real
 // MicroVM. The Host agent holds a declared and an other key.
 //
-//	go test -tags vm -run VM ./internal/provision
+//	go test -tags vm -run VM ./internal/runtime/sandbox
 //
 // The image is a plain one with git and ssh-keygen (alpine/git): no agent user.
 func TestVMSigning(t *testing.T) {
@@ -77,16 +77,16 @@ func TestVMSigning(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { sb.Stop(ctx); msb.Remove(ctx, spec.Name) }() //nolint:errcheck // cleanup
-	g := &daemon.Guest{SB: sb, Binary: guestbin.Binary}
+	g := &sandbox.Guest{VM: sb}
 	if err := g.InstallBinary(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range []daemon.Service{svc, New(spec, nil, svc)} {
+	for _, s := range []daemon.Service{svc, sandbox.NewProvisioner(spec, nil, svc.Key())} {
 		if err := s.Provision(ctx, g, true); err != nil {
 			t.Fatal(err)
 		}
 	}
-	sh := func(cmd string) daemon.Result {
+	sh := func(cmd string) sandbox.Result {
 		r, err := g.Exec(ctx, "export SSH_AUTH_SOCK="+sshagent.GuestSock+"; "+cmd, time.Minute)
 		if err != nil {
 			t.Fatal(err)
@@ -125,8 +125,8 @@ func TestVMSigning(t *testing.T) {
 }
 
 // TestVMVolumes: a disk volume under /home/agent is given to agent at
-// provision; a dir volume with MountOwner (as internal/daemon.options sets it
-// for the managed image) belongs to agent from the start.
+// provision; a dir volume with an owner (as Ensure sets it for the managed
+// image) belongs to agent from the start.
 func TestVMVolumes(t *testing.T) {
 	ctx := context.Background()
 	name := "host-vmvol"
@@ -142,7 +142,7 @@ func TestVMVolumes(t *testing.T) {
 		Entrypoint: []string{"sleep", "3600"},
 		Mounts: map[string]msb.Mount{
 			"/home/agent/data": {Volume: name + "_data", IsDisk: true, SizeMiB: 256},
-			"/home/agent/work": {Volume: name + "_work", Owner: &msb.Owner{UID: daemon.AgentUID, GID: daemon.AgentUID}},
+			"/home/agent/work": {Volume: name + "_work", Owner: &msb.Owner{UID: sandbox.AgentUID, GID: sandbox.AgentUID}},
 		},
 	})
 	if err != nil {
@@ -154,11 +154,11 @@ func TestVMVolumes(t *testing.T) {
 		msb.RemoveVolume(ctx, name+"_data") //nolint:errcheck // cleanup
 		msb.RemoveVolume(ctx, name+"_work") //nolint:errcheck // cleanup
 	}()
-	g := &daemon.Guest{SB: sb}
+	g := &sandbox.Guest{VM: sb}
 	if err := g.Sh(ctx, "adduser -D -u 1000 agent"); err != nil {
 		t.Fatal(err)
 	}
-	if err := New(spec, nil, nil).Provision(ctx, g, true); err != nil {
+	if err := sandbox.NewProvisioner(spec, nil, "").Provision(ctx, g, true); err != nil {
 		t.Fatal(err)
 	}
 	r, err := g.Exec(ctx, "stat -c '%n %U' /home/agent/data /home/agent/work", time.Minute)

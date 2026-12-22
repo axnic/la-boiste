@@ -1,8 +1,8 @@
 # Product tasks, then the entry points for the experimentations in experimentations/.
 [tasks.build]
-description = "Cross-compile lbguest (linux/arm64, static) into internal/guestbin, then build bin/la-boiste"
+description = "Cross-compile lbguest (linux/arm64, static) into internal/runtime/sandbox, then build bin/la-boiste"
 run = [
-  "CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o internal/guestbin/lbguest.bin ./cmd/lbguest",
+  "CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o internal/runtime/sandbox/lbguest.bin ./cmd/lbguest",
   "go build -o bin/la-boiste ./cmd/la-boiste",
 ]
 
@@ -17,7 +17,7 @@ run = "go test -tags vm -run 'TestVM$' -count=1 -v ./internal/toolset/mcp"
 [tasks."test:vm"]
 description = "Host services in a real MicroVM: signing and volumes (go test), then the engine and stop sequence (script)"
 run = [
-  "go test -count=1 -tags vm -run VM ./internal/provision",
+  "go test -count=1 -tags vm -run VM ./internal/runtime/sandbox",
   "examples/host-engine/acceptance.sh",
 ]
 

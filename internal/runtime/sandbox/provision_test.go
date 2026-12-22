@@ -1,4 +1,4 @@
-package provision
+package sandbox
 
 import (
 	"strings"
@@ -29,13 +29,13 @@ func TestGitConfig(t *testing.T) {
 }
 
 func TestChowns(t *testing.T) {
-	s := &Service{spec: &config.Spec{}}
-	s.spec.Sandbox.Mounts = map[string]config.Volume{
+	p := &Provisioner{spec: &config.Spec{}}
+	p.spec.Sandbox.Mounts = map[string]config.Volume{
 		"/home/agent/docker": {Kind: "disk"},
 		"/home/agent/work":   {Kind: "dir"},
 		"/var/lib/docker":    {Kind: "disk"},
 	}
-	got := s.chowns()
+	got := p.chowns()
 	if len(got) != 1 || !strings.Contains(got[0], "chown agent:agent '/home/agent/docker'") {
 		t.Fatalf("got %q", got)
 	}

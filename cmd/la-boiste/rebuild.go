@@ -5,9 +5,9 @@ import (
 	"os"
 
 	"la-boiste/cmd/la-boiste/approval"
-	"la-boiste/internal/daemon"
 	"la-boiste/internal/image"
 	"la-boiste/internal/render"
+	"la-boiste/internal/runtime/sandbox"
 )
 
 // fileRecord is the file of the state directory that remembers the path of the
@@ -50,14 +50,14 @@ func (e *environment) staleImages() map[string]bool {
 func (e *environment) rebuildWith(ctx context.Context, only map[string]bool, newSandbox bool, why string) error {
 	e.head()
 	// The caller validated: a refusal must not leave the environment stopped.
-	if alive, _ := e.dir.Alive(); alive || daemon.Status(ctx, e.spec.Name) == "running" {
+	if alive, _ := e.dir.Alive(); alive || sandbox.Status(ctx, e.spec.Name) == "running" {
 		if err := e.stopSteps(ctx); err != nil {
 			return err
 		}
 	}
 	if newSandbox {
-		if daemon.Status(ctx, e.spec.Name) != "absent" {
-			if err := daemon.Remove(ctx, e.spec.Name); err != nil {
+		if sandbox.Status(ctx, e.spec.Name) != "absent" {
+			if err := sandbox.Remove(ctx, e.spec.Name); err != nil {
 				return err
 			}
 			e.say(step(render.Done, "Sandbox", e.spec.Name, "Removed", why))

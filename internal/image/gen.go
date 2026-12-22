@@ -16,7 +16,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/daemon"
+	"la-boiste/internal/runtime/sandbox"
 )
 
 // Base image and pinned mise release (glibc, arm64). Wolfi has no mise apk.
@@ -168,7 +168,7 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 	// msb ssh starts /bin/sh with no SHELL. SHELL says which shell the agent
 	// uses, and an interactive sh (it reads $ENV) hands over to it.
 	// ponytail: a command run by ssh is still `sh -c`, not the login shell.
-	w("RUN printf '%%s\\n' %s > /etc/la-boiste/shrc", daemon.Shq(`case $- in *i*) [ -x /bin/`+sh+` ] && exec /bin/`+sh+` -l;; esac`))
+	w("RUN printf '%%s\\n' %s > /etc/la-boiste/shrc", sandbox.Shq(`case $- in *i*) [ -x /bin/`+sh+` ] && exec /bin/`+sh+` -l;; esac`))
 	w("ENV SHELL=/bin/%s ENV=/etc/la-boiste/shrc", sh)
 	if d := m.Dotfiles; d != nil {
 		// BuildKit takes an https URL as a git source when it ends with ".git".
@@ -200,7 +200,7 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 	if len(hosts) > 0 {
 		var lines []string
 		for _, d := range slices.Sorted(maps.Keys(hosts)) {
-			lines = append(lines, daemon.Shq(d+" "+hosts[d]))
+			lines = append(lines, sandbox.Shq(d+" "+hosts[d]))
 		}
 		w("RUN mkdir -p /etc/ssh && printf '%%s\\n' %s > /etc/ssh/ssh_known_hosts", strings.Join(lines, " "))
 	}
@@ -215,7 +215,7 @@ func dockerfile(m *config.Mise, hosts map[string]string, signKey string, secrets
 		}
 		var q []string
 		for _, l := range lines {
-			q = append(q, daemon.Shq(l))
+			q = append(q, sandbox.Shq(l))
 		}
 		w("RUN printf '%%s\\n' %s > /etc/gitconfig", strings.Join(q, " "))
 	}

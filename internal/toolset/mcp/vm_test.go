@@ -22,7 +22,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/daemon"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
@@ -63,7 +62,7 @@ func TestVM(t *testing.T) {
 				}}}
 	}
 	fh := mk("fh", 3001, fakeBin+" http 0.0.0.0:3001")
-	fh.hostPort, _ = daemon.FreePort()
+	fh.hostPort, _ = sandbox.FreePort()
 	fs := mk("fs", 0, fakeBin+" stdio")
 	// The upstream is open in the network, but not in "sendTo" of this secret.
 	fx := mk("fx", 0, fakeBin+" stdio")

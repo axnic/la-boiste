@@ -9,7 +9,7 @@ import (
 	"sort"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/daemon"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -49,7 +49,7 @@ func (s *Service) Name() string { return "mcp" }
 // Start opens the socket and starts the aggregator. The MicroVMs of the servers
 // start in the background: a server that does not start gives a warning in the
 // log and `start` succeeds (the aggregator tries again with a growing delay).
-func (s *Service) Start(ctx context.Context) ([]daemon.Route, error) {
+func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	names := make([]string, 0, len(s.spec.Toolset.MCP.Servers))
 	for n := range s.spec.Toolset.MCP.Servers {
 		names = append(names, n)
@@ -63,7 +63,7 @@ func (s *Service) Start(ctx context.Context) ([]daemon.Route, error) {
 		remove(ctx, vmName(s.spec.Name, n))
 		v := &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, run: s.run, log: s.log}
 		if cfg.Port != 0 {
-			p, err := daemon.FreePort()
+			p, err := sandbox.FreePort()
 			if err != nil {
 				return nil, err
 			}
@@ -76,7 +76,7 @@ func (s *Service) Start(ctx context.Context) ([]daemon.Route, error) {
 		}
 		servers = append(servers, &Server{Name: n, Mode: mode, Runner: v, Endpoint: v.endpoint()})
 	}
-	ln, err := daemon.ListenUnix(s.dir.F(socketFile))
+	ln, err := sandbox.ListenUnix(s.dir.F(socketFile))
 	if err != nil {
 		return nil, err
 	}
@@ -88,12 +88,12 @@ func (s *Service) Start(ctx context.Context) ([]daemon.Route, error) {
 	}
 	s.agg = agg
 	s.agg.Serve(ln)
-	return []daemon.Route{{HostSocket: s.dir.F(socketFile), Port: VsockPort}}, nil
+	return []sandbox.Route{{HostSocket: s.dir.F(socketFile), Port: VsockPort}}, nil
 }
 
 // Provision makes the aggregator reachable in the sandbox: the relay of the URL
 // and the client configuration for the agent.
-func (s *Service) Provision(ctx context.Context, g *daemon.Guest, restart bool) error {
+func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool) error {
 	conf := fmt.Sprintf("{\n  \"mcpServers\": {\n    \"la-boiste\": {\"type\": \"http\", \"url\": %q}\n  }\n}\n", URL)
 	if err := g.Sh(ctx, "mkdir -p /etc/la-boiste"); err != nil {
 		return err

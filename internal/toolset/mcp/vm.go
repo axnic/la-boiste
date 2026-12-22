@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/daemon"
 	"la-boiste/internal/image"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/sandbox"
@@ -215,7 +214,7 @@ func (p *vmProc) pump(log *slog.Logger, out io.Writer) {
 				out.Write(ev.Data) //nolint:errcheck // reader gone
 			}
 		case msb.EventStderr:
-			log.Info("process: stderr", "service", "mcp", "line", daemon.Trunc(string(ev.Data), 160))
+			log.Info("process: stderr", "service", "mcp", "line", sandbox.Trunc(string(ev.Data), 160))
 		case msb.EventEnded:
 			log.Info("process: ended", "service", "mcp", "pid", p.PID(), "code", ev.ExitCode)
 			return

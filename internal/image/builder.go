@@ -26,8 +26,8 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/daemon"
 	"la-boiste/internal/runtime/msb"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -131,7 +131,7 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (*
 }
 
 func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string, ...any)) (*builder, error) {
-	p, err := daemon.FreePort()
+	p, err := sandbox.FreePort()
 	if err != nil {
 		return nil, err
 	}

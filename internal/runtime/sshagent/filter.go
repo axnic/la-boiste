@@ -14,7 +14,7 @@ import (
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
 
-	"la-boiste/internal/daemon"
+	"la-boiste/internal/runtime/sandbox"
 )
 
 // ErrRefused is the answer to every operation the filter does not permit.
@@ -34,7 +34,7 @@ func NewFilter(source string, allow []string) (*Filter, error) {
 	for _, a := range allow {
 		k, _, _, _, err := ssh.ParseAuthorizedKey([]byte(a))
 		if err != nil {
-			return nil, fmt.Errorf("allowed key %q: %w", daemon.Trunc(a, 40), err)
+			return nil, fmt.Errorf("allowed key %q: %w", sandbox.Trunc(a, 40), err)
 		}
 		f.allow[string(k.Marshal())] = true
 	}

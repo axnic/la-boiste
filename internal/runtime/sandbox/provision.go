@@ -1,7 +1,4 @@
-// Package provision makes the MicroVM usable for the agent: the container
-// engine behind the registry proxy, the git identity, and the owner of the
-// volumes. It is a daemon Service without a host socket.
-package provision
+package sandbox
 
 import (
 	"context"
@@ -11,37 +8,53 @@ import (
 	"time"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/daemon"
-	"la-boiste/internal/runtime/sshagent"
-	"la-boiste/internal/toolset/registry"
 )
 
-type Service struct {
-	spec  *config.Spec
-	reg   *registry.Service // nil: no engine setup
-	agent *sshagent.Service // nil: no signing key
+// RegistryProxy is the registry proxy of the environment, as the container
+// engine of the MicroVM reaches it. The proxy is a service of the daemon that
+// starts before the first provisioning: Provisioner calls these functions at
+// provisioning time, never before.
+type RegistryProxy struct {
+	// CAPEM is the CA that the engine must trust.
+	CAPEM func() []byte
+	// URL is the proxy URL of the engine. It holds the token: write it to a
+	// 0600 file, never to a log.
+	URL func() string
 }
 
-// New returns the service. reg and agent may be nil.
-func New(spec *config.Spec, reg *registry.Service, agent *sshagent.Service) *Service {
-	return &Service{spec: spec, reg: reg, agent: agent}
+// Provisioner makes the MicroVM usable for the agent: the container engine
+// behind the registry proxy, the git identity, and the owner of the volumes.
+// It is a service of the daemon without a Host socket.
+type Provisioner struct {
+	spec       *config.Spec
+	proxy      *RegistryProxy // nil: no engine setup
+	signingKey string         // "": no signed commits
 }
 
-func (s *Service) Name() string { return "provision" }
+// NewProvisioner returns the provisioner. proxy may be nil; signingKey is the
+// public key that signs the commits (authorized_keys format), or "".
+func NewProvisioner(spec *config.Spec, proxy *RegistryProxy, signingKey string) *Provisioner {
+	return &Provisioner{spec: spec, proxy: proxy, signingKey: signingKey}
+}
 
-func (s *Service) Start(context.Context) ([]daemon.Route, error) { return nil, nil }
+// Name names the service in the logs.
+func (p *Provisioner) Name() string { return "provision" }
 
-func (s *Service) Close() {}
+// Start does nothing: the provisioner has no Host socket.
+func (p *Provisioner) Start(context.Context) ([]Route, error) { return nil, nil }
+
+// Close does nothing.
+func (p *Provisioner) Close() {}
 
 // Provision runs the steps in order. Each step checks first: it also repairs a
 // MicroVM that the daemon takes back.
-func (s *Service) Provision(ctx context.Context, g *daemon.Guest, _ bool) error {
-	for _, cmd := range s.chowns() {
+func (p *Provisioner) Provision(ctx context.Context, g *Guest, _ bool) error {
+	for _, cmd := range p.chowns() {
 		if err := g.Sh(ctx, cmd); err != nil {
 			return err
 		}
 	}
-	conf, err := s.gitConfig()
+	conf, err := p.gitConfig()
 	if err != nil {
 		return err
 	}
@@ -53,20 +66,21 @@ func (s *Service) Provision(ctx context.Context, g *daemon.Guest, _ bool) error 
 			return err
 		}
 	}
-	if s.reg != nil {
-		return s.engine(ctx, g)
+	if p.proxy != nil {
+		return p.engine(ctx, g)
 	}
 	return nil
 }
 
 // chowns gives the disk volumes under /home/agent to the agent user: an ext4
-// volume is root-owned, and MountOwner covers dir volumes only (experiment 08).
-// The guest check keeps an image without that user untouched.
-func (s *Service) chowns() []string {
+// volume is root-owned, and msb sets the owner of dir volumes only
+// (msb.Mount.Owner). The guest check keeps an image without that user
+// untouched.
+func (p *Provisioner) chowns() []string {
 	var out []string
-	for path, m := range s.spec.Sandbox.Mounts {
+	for path, m := range p.spec.Sandbox.Mounts {
 		if m.Kind == "disk" && config.InAgentHome(path) {
-			out = append(out, fmt.Sprintf("! id agent >/dev/null 2>&1 || chown agent:agent %s", daemon.Shq(path)))
+			out = append(out, fmt.Sprintf("! id agent >/dev/null 2>&1 || chown agent:agent %s", Shq(path)))
 		}
 	}
 	return out
@@ -74,16 +88,12 @@ func (s *Service) chowns() []string {
 
 // gitConfig is /etc/gitconfig: the identity, and the SSH signing key when one
 // is declared. "" when there is nothing to write.
-func (s *Service) gitConfig() (string, error) {
-	var g = s.spec.Sandbox.Image.Mise
-	if g == nil || g.Git == nil {
+func (p *Provisioner) gitConfig() (string, error) {
+	m := p.spec.Sandbox.Image.Mise
+	if m == nil || m.Git == nil {
 		return "", nil
 	}
-	key := ""
-	if s.agent != nil {
-		key = s.agent.Key()
-	}
-	return GitConfig(g.Git.Name, g.Git.Email, key)
+	return GitConfig(m.Git.Name, m.Git.Email, p.signingKey)
 }
 
 // GitConfig renders /etc/gitconfig. Values are quoted on one line each: a
@@ -107,7 +117,7 @@ func GitConfig(name, email, key string) (string, error) {
 
 // engine detects the container engine of the image and starts it behind the
 // proxy. An image without engine is left alone.
-func (s *Service) engine(ctx context.Context, g *daemon.Guest) error {
+func (p *Provisioner) engine(ctx context.Context, g *Guest) error {
 	r, err := g.Exec(ctx, "command -v dockerd >/dev/null 2>&1 && echo docker || { command -v podman >/dev/null 2>&1 && id agent >/dev/null 2>&1 && echo podman; }", time.Minute)
 	if err != nil {
 		return err
@@ -120,7 +130,7 @@ func (s *Service) engine(ctx context.Context, g *daemon.Guest) error {
 	if err := g.Sh(ctx, "mkdir -p /usr/local/share/ca-certificates"); err != nil {
 		return err
 	}
-	if err := g.WriteFile(ctx, "/usr/local/share/ca-certificates/la-boiste.crt", s.reg.CAPEM()); err != nil {
+	if err := g.WriteFile(ctx, "/usr/local/share/ca-certificates/la-boiste.crt", p.proxy.CAPEM()); err != nil {
 		return err
 	}
 	if err := g.Sh(ctx, CAInstall); err != nil {
@@ -128,9 +138,9 @@ func (s *Service) engine(ctx context.Context, g *daemon.Guest) error {
 	}
 	switch kind {
 	case "docker":
-		return s.docker(ctx, g)
+		return p.docker(ctx, g)
 	default:
-		return s.podman(ctx, g)
+		return p.podman(ctx, g)
 	}
 }
 
@@ -148,7 +158,7 @@ var dockerSteps = []string{
 	"alive=; for p in /proc/[0-9]*/comm; do [ \"$(cat $p 2>/dev/null)\" = dockerd ] && alive=1; done; [ -n \"$alive\" ] || { rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid; (dockerd > /var/log/dockerd.log 2>&1 &); }",
 }
 
-func (s *Service) docker(ctx context.Context, g *daemon.Guest) error {
+func (p *Provisioner) docker(ctx context.Context, g *Guest) error {
 	if r, err := g.Exec(ctx, "docker info >/dev/null 2>&1", 30*time.Second); err == nil && r.Code == 0 {
 		return nil
 	}
@@ -157,7 +167,7 @@ func (s *Service) docker(ctx context.Context, g *daemon.Guest) error {
 		return err
 	}
 	// The URL holds the token: written, never logged.
-	if err := g.WriteFile(ctx, "/etc/docker/daemon.json", DockerDaemonJSON(s.reg.ProxyURL().Reveal())); err != nil {
+	if err := g.WriteFile(ctx, "/etc/docker/daemon.json", DockerDaemonJSON(p.proxy.URL())); err != nil {
 		return err
 	}
 	for _, c := range dockerSteps {
@@ -195,11 +205,11 @@ const podmanSteps = "{ grep -q ' /var/tmp ' /proc/mounts || mount -t tmpfs -o si
 	"{ grep -q ' /home/agent/.local/share/containers ' /proc/mounts || mount -t tmpfs -o size=2g,mode=700,uid=$u,gid=$(id -g agent) tmpfs /home/agent/.local/share/containers; } && " +
 	"chown -R agent:agent /home/agent/.local /home/agent/.config && install -m 600 -o agent -g agent /dev/null " + podmanConf
 
-func (s *Service) podman(ctx context.Context, g *daemon.Guest) error {
+func (p *Provisioner) podman(ctx context.Context, g *Guest) error {
 	if err := g.Sh(ctx, podmanSteps); err != nil {
 		return err
 	}
-	return g.WriteFile(ctx, podmanConf, PodmanDropIn(s.reg.ProxyURL().Reveal()))
+	return g.WriteFile(ctx, podmanConf, PodmanDropIn(p.proxy.URL()))
 }
 
 // PodmanDropIn is the containers.conf drop-in: the proxy for podman and

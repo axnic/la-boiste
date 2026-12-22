@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"la-boiste/internal/daemon"
 	"la-boiste/internal/render"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -28,7 +28,7 @@ func list(ctx context.Context, u *render.Terminal, format string, quiet bool) er
 		it.File, _ = state.ReadTrim(d.F(fileRecord))
 		it.Running, _ = d.Alive()
 		it.Ready = d.Exists(state.Ready)
-		it.Sandbox = daemon.Status(ctx, name)
+		it.Sandbox = sandbox.Status(ctx, name)
 		switch {
 		case it.Running && it.Ready:
 			it.Status = "running"

@@ -6,9 +6,9 @@ import (
 	"maps"
 	"slices"
 
-	"la-boiste/internal/daemon"
 	"la-boiste/internal/image"
 	"la-boiste/internal/render"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -35,7 +35,7 @@ func (e *environment) statusDoc(ctx context.Context) statusDoc {
 	s.Name, s.File = e.spec.Name, e.file
 	s.Daemon.Running, s.Daemon.PID = e.dir.Alive()
 	s.Ready = e.dir.Exists(state.Ready)
-	s.Sandbox = daemon.Status(ctx, e.spec.Name)
+	s.Sandbox = sandbox.Status(ctx, e.spec.Name)
 	s.Stale = []staleItem{}
 	if e.configChanged(false) {
 		s.Stale = append(s.Stale, staleItem{"configuration", "the file changed since start: run la-boiste start"})
@@ -66,7 +66,7 @@ func (e *environment) sandboxStale(status string) bool {
 
 // warnStale tells, on stderr, that start keeps the old sandbox.
 func (e *environment) warnStale(ctx context.Context) {
-	if e.sandboxStale(daemon.Status(ctx, e.spec.Name)) {
+	if e.sandboxStale(sandbox.Status(ctx, e.spec.Name)) {
 		e.rep.Warn(staleMsg)
 	}
 }

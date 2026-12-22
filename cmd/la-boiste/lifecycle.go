@@ -14,9 +14,9 @@ import (
 	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
-	"la-boiste/internal/guestbin"
 	"la-boiste/internal/image"
 	"la-boiste/internal/render"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/toolset/mcp"
 )
@@ -49,7 +49,7 @@ func (e *environment) apply(ctx context.Context) error {
 	case len(stale) > 0: // only MCP servers: the sandbox stays
 		e.verb = "Updating"
 		return e.rebuildWith(ctx, stale, false, "")
-	case e.sandboxStale(daemon.Status(ctx, e.spec.Name)):
+	case e.sandboxStale(sandbox.Status(ctx, e.spec.Name)):
 		e.verb = "Updating"
 		return e.rebuildWith(ctx, map[string]bool{}, true, "its configuration changed")
 	}
@@ -97,7 +97,7 @@ func (e *environment) startWith(ctx context.Context) error {
 	if err := e.loginKey(); err != nil {
 		return err
 	}
-	before, had := e.volumeSet(ctx), daemon.Status(ctx, e.spec.Name) != "absent"
+	before, had := e.volumeSet(ctx), sandbox.Status(ctx, e.spec.Name) != "absent"
 	spawned := time.Now()
 	if err := e.spawn(); err != nil {
 		return err
@@ -151,14 +151,14 @@ func runDaemon(d state.Dir) error {
 		return err
 	}
 	run := approval.Runner(d)
-	return daemon.Run(d, spec, run, services(d, spec, run), guestbin.Binary)
+	return daemon.Run(d, spec, run, services(d, spec, run))
 }
 
 func (e *environment) stop(ctx context.Context) error {
 	alive, pid := e.dir.Alive()
 	if !alive {
-		err := daemon.Stop(ctx, e.spec.Name)
-		if k := daemon.Killed(); k != "" {
+		k, err := sandbox.Stop(ctx, e.spec.Name)
+		if k != "" {
 			e.rep.Warn("killed after TERM timeout: " + k)
 		}
 		return err
@@ -185,7 +185,7 @@ func (e *environment) stop(ctx context.Context) error {
 // stopCmd is stop with its feedback.
 func (e *environment) stopCmd(ctx context.Context) error {
 	alive, _ := e.dir.Alive()
-	if !alive && daemon.Status(ctx, e.spec.Name) != "running" {
+	if !alive && sandbox.Status(ctx, e.spec.Name) != "running" {
 		e.rep.Step(step(render.Skip, "Sandbox", e.spec.Name, "Stopped", "it was not running"))
 		return nil
 	}
@@ -209,8 +209,8 @@ func (e *environment) remove(ctx context.Context) error {
 	}
 	vols := slices.Sorted(maps.Keys(e.volumeSet(ctx)))
 	var steps []render.Step
-	if daemon.Status(ctx, e.spec.Name) != "absent" {
-		if err := daemon.Remove(ctx, e.spec.Name); err != nil {
+	if sandbox.Status(ctx, e.spec.Name) != "absent" {
+		if err := sandbox.Remove(ctx, e.spec.Name); err != nil {
 			return err
 		}
 		steps = append(steps, step(render.Done, "Sandbox", e.spec.Name, "Removed", ""))
