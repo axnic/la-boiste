@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -86,23 +85,17 @@ func (l *Lock) Key(domain string) (string, bool) {
 	return k.Type + " " + k.Key, true
 }
 
-// GitHubMeta is the GitHub endpoint of the host keys. A variable for the tests.
-var GitHubMeta = "https://api.github.com/meta"
-
-// Resolve reads the host keys of a domain and records them. GitHub: the meta
-// endpoint. Another forge: the keys that its SSH server presents. The user
-// checks the fingerprints.
+// Resolve reads the host keys of a domain and records them. A forge of the
+// forges map: its function reads the keys from a source that the forge gives
+// over HTTPS. Another domain: the keys that its SSH server presents (trust on
+// first use). The user checks the fingerprints.
 func (l *Lock) Resolve(ctx context.Context, domain string) error {
-	var (
-		keys []Key
-		err  error
-	)
-	if domain == "github.com" {
-		keys, err = githubKeys(ctx)
-	} else {
-		keys, err = scan(ctx, domain+":22")
+	fetch, ok := forges[domain]
+	if !ok {
+		fetch = func(ctx context.Context) ([]Key, error) { return scan(ctx, domain+":22") }
 	}
 
+	keys, err := fetch(ctx)
 	if err != nil {
 		return fmt.Errorf("host keys of %s: %w", domain, err)
 	}
@@ -110,56 +103,6 @@ func (l *Lock) Resolve(ctx context.Context, domain string) error {
 	l.KnownHosts[domain] = keys
 
 	return nil
-}
-
-func parse(line string) (Key, error) {
-	pub, _, _, _, err := ssh.ParseAuthorizedKey([]byte(line))
-	if err != nil {
-		return Key{}, err
-	}
-
-	f := strings.Fields(line)
-
-	return Key{Type: pub.Type(), Key: f[1], Fingerprint: ssh.FingerprintSHA256(pub)}, nil
-}
-
-func githubKeys(ctx context.Context) ([]Key, error) {
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, GitHubMeta, nil)
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer func() { _ = resp.Body.Close() }() // a read body has nothing left to lose
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %s", GitHubMeta, resp.Status)
-	}
-
-	var meta struct {
-		SSHKeys []string `json:"ssh_keys"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&meta); err != nil {
-		return nil, err
-	}
-
-	var keys []Key
-
-	for _, line := range meta.SSHKeys {
-		k, err := parse(line)
-		if err != nil {
-			return nil, err
-		}
-
-		keys = append(keys, k)
-	}
-
-	if len(keys) == 0 {
-		return nil, errors.New("no ssh_keys in the answer")
-	}
-
-	return keys, nil
 }
 
 // scan reads the host keys of an SSH server: one handshake per key algorithm,
