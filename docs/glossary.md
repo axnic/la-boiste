@@ -125,7 +125,7 @@ The Host folder where the CLI keeps the state of an environment, for example the
 
 ### Volume
 
-Storage that stays after a rebuild. The user declares it in `volumes`, then mounts it by reference. msb manages the volume on the Host, with the name `<name>_<volume>` (proposal). There are two kinds:
+Storage that stays after a rebuild. The user declares it in `volumes`, then mounts it by reference. msb manages the volume on the Host, with the name `<name>_<volume>`. There are two kinds:
 
 | Kind | Meaning |
 |---|---|

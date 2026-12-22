@@ -118,7 +118,7 @@ The same reason applies before a disk snapshot: stop the sandbox first. Snapshot
 La boiste knows these limits. It accepts them, or the tests do not cover them.
 
 - **The agent can be root in its sandbox** when the image has `docker`. The boundary is the MicroVM and the Host controls.
-- **Two mounts of one `disk` volume can corrupt it.** The schema refuses two mounts of one `disk` volume in one file. msb gets each volume as `<name>_<volume>` (proposal), so two environments with different names do not share a volume. Two files with the same `name` are the same environment.
+- **Two mounts of one `disk` volume can corrupt it.** The schema refuses two mounts of one `disk` volume in one file. msb gets each volume as `<name>_<volume>`, so two environments with different names do not share a volume. Two files with the same `name` are the same environment.
 - **The data after a crash is not guaranteed.** Writes of the last seconds can be lost, and the engine cache can break.
 - **The base image is not pinned.** A new Wolfi image can change the content of a rebuild.
 - **The `podman` build wrappers protect the build steps, not the agent.** The agent can call the real binary. See the [Secrets reference](secrets.md).

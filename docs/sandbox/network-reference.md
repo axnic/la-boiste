@@ -40,7 +40,7 @@ All facts come from tests on one Mac with Apple Silicon and msb 0.8.5. Each test
 | Change of the list | `la-boiste start` creates a new sandbox with the new rules. `stop` then `start` alone, with an unchanged file, keeps the old sandbox. |
 | Subdomains | A domain does not cover its subdomains. |
 | Allow list of the sandbox | The union of the root `allowOutbound` and `sandbox.allowOutbound` |
-| Private address or CIDR block | Opens the local network. `plan` marks it. The private ranges are RFC 1918, link-local, loopback and `100.64.0.0/10` (proposal). |
+| Private address or CIDR block | Opens the local network. `plan` marks it. The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost` or `.localdomain` has the same mark. |
 | Place of the filter | msb, on the Host side of the MicroVM |
 | DNS | The DNS proxy of msb answers only the declared names. |
 | Undeclared name | Not forwarded to the upstream resolver. |

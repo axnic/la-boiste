@@ -102,7 +102,7 @@ Notes:
 - The CLI removes the last newline of a file or of a command output.
 - The CLI runs identical command strings once and gives the output to each place that uses it.
 - The Daemon runs only the approved commands. See [Validation of changes](commands.md#validation-of-changes).
-- A source that gives no value: for a registry, the Daemon skips the registry and writes a warning. For all other values, `start` fails and names the source (proposal).
+- A source that gives no value: for a registry, the Daemon skips the registry and writes a warning. For all other values, `start` fails and names the source, for example `environment variable X is not set`.
 - The registry proxy never prints the output of a failed command in an error or in the log. It logs the exit code.
 - A value of the environment is never read again. Only a 401 answer starts a renewal.
 - The image build supports the `env` source only.
@@ -114,15 +114,8 @@ For the secrets that msb replaces in the sandbox, see [Secrets reference](../san
 
 ## Exit codes
 
-| Code | Meaning |
-|---|---|
-| 0 | Success. |
-| 1 | The command failed. The error is on `stderr`. |
-| 2 | Usage error. |
-| 3 | Validation needed, and no terminal. The command printed the IDs to validate (`--allow-<id>`) and did nothing. See [CLI commands](commands.md#with-no-terminal). |
+The codes are in [CLI commands](commands.md#exit-codes). Two more facts:
 
-- `ssh -- <cmd>` returns the exit code of the remote command.
-- A warning does not change the exit code.
 - `stop` returns 1 when it reports a failed stop.
 - An exit code for each failure type (for example "Daemon not ready") is not in the design.
 
