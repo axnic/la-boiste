@@ -50,15 +50,24 @@ The helpers of `la-boiste.dev/boiste` keep the state of each harness in a volume
 | CLI | Helper and parameters | Variable | Mounts | `boiste.outbounds` entry |
 |---|---|---|---|---|
 | `claude` | `#ClaudeCode`, `#volume` | `CLAUDE_CONFIG_DIR` | `/home/agent/.claude` | `Anthropic`: `api.anthropic.com`, `claude.ai`, `platform.claude.com` |
-| `codex` | `#Codex`, `#codex` | `CODEX_HOME` | `/home/agent/.codex` | `OpenAI`: `api.openai.com`, `auth.openai.com`, `chatgpt.com` |
-| `gemini` | `#GeminiCLI`, `#gemini` | None | `/home/agent/.gemini` | `Google`: `generativelanguage.googleapis.com`, `cloudcode-pa.googleapis.com`, `oauth2.googleapis.com` |
-| `copilot` | `#CopilotCLI`, `#copilot` | `COPILOT_HOME` | `/home/agent/.copilot` | `GitHubCopilot`: `*.githubcopilot.com`, `github.com`, `api.github.com` |
-| `qwen` | `#QwenCode`, `#qwen` | None | `/home/agent/.qwen` | `Qwen`: `chat.qwen.ai`, `dashscope.aliyuncs.com` |
-| `auggie` | `#Auggie`, `#auggie` | None | `/home/agent/.augment` | None. The Augment host is not in its documentation. |
-| `opencode` | `#OpenCode`, `#opencode` and `#opencodeConfig` | None | `/home/agent/.local/share/opencode` and `/home/agent/.config/opencode` | `OpenCode`: `opencode.ai` |
-| `goose` | `#Goose`, `#goose` and `#gooseConfig` | None | `/home/agent/.local/share/goose` and `/home/agent/.config/goose` | None. Add the entry of the provider that you select. |
+| `codex` | `#Codex`, `#volume` | `CODEX_HOME` | `/home/agent/.codex` | `OpenAI`: `api.openai.com`, `auth.openai.com`, `chatgpt.com` |
+| `gemini` | `#GeminiCLI`, `#volume` | None | `/home/agent/.gemini` | `Google`: `generativelanguage.googleapis.com`, `cloudcode-pa.googleapis.com`, `oauth2.googleapis.com` |
+| `copilot` | `#CopilotCLI`, `#volume` | `COPILOT_HOME` | `/home/agent/.copilot` | `GitHubCopilot`: `*.githubcopilot.com`, `github.com`, `api.github.com` |
+| `qwen` | `#QwenCode`, `#volume` | None | `/home/agent/.qwen` | `Qwen`: `chat.qwen.ai`, `dashscope.aliyuncs.com` |
+| `auggie` | `#Auggie`, `#volume` | None | `/home/agent/.augment` | None. The Augment host is not in its documentation. |
+| `opencode` | `#OpenCode`, `#volume` (data) and `#configVolume` (settings) | None | `/home/agent/.local/share/opencode` and `/home/agent/.config/opencode` | `OpenCode`: `opencode.ai` |
+| `goose` | `#Goose`, `#volume` (data) and `#configVolume` (settings) | None | `/home/agent/.local/share/goose` and `/home/agent/.config/goose` | None. Add the entry of the provider that you select. |
 
-All the hosts are on port 443. Each helper has its own parameter name, so one `sandbox` can embed several helpers. The [agents example](../../examples/agents/Boistefile.cue) embeds five.
+All the hosts are on port 443. A helper is a function: give the volume in `#volume`, and embed `out` (the variables and the mounts) in `sandbox`. The outputs of several helpers merge, so one `sandbox` can embed several helpers:
+
+```cue
+sandbox: {
+	(boiste.#ClaudeCode & {#volume: volumes.claude}).out
+	(boiste.#Codex & {#volume: volumes.codex}).out
+}
+```
+
+The [agents example](../../examples/agents/Boistefile.cue) embeds five.
 
 ### Image sizes
 

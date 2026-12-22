@@ -21,13 +21,13 @@ Helpers that a `Boistefile.cue` file can import. The draft plan is that the CLI 
 | `boiste.outbounds.mise.github` | Build hosts (port 443): tools that mise downloads from GitHub |
 | `boiste.outbounds.mise.npm` | Build hosts (port 443): agent CLIs from npm |
 | `boiste.#ClaudeCode` | `#volume`: the variable and the mount that keep the sign-in of Claude Code |
-| `boiste.#Codex` | `#codex`: `CODEX_HOME` and its mount |
-| `boiste.#GeminiCLI` | `#gemini`: the mount of `~/.gemini` |
-| `boiste.#CopilotCLI` | `#copilot`: `COPILOT_HOME` and its mount |
-| `boiste.#QwenCode` | `#qwen`: the mount of `~/.qwen` |
-| `boiste.#Auggie` | `#auggie`: the mount of `~/.augment` |
-| `boiste.#OpenCode` | `#opencode` and `#opencodeConfig`: the mounts of `~/.local/share/opencode` and `~/.config/opencode` |
-| `boiste.#Goose` | `#goose` and `#gooseConfig`: the mounts of `~/.local/share/goose` and `~/.config/goose` |
+| `boiste.#Codex` | `#volume`: `CODEX_HOME` and its mount |
+| `boiste.#GeminiCLI` | `#volume`: the mount of `~/.gemini` |
+| `boiste.#CopilotCLI` | `#volume`: `COPILOT_HOME` and its mount |
+| `boiste.#QwenCode` | `#volume`: the mount of `~/.qwen` |
+| `boiste.#Auggie` | `#volume`: the mount of `~/.augment` |
+| `boiste.#OpenCode` | `#volume` and `#configVolume`: the mounts of `~/.local/share/opencode` and `~/.config/opencode` |
+| `boiste.#Goose` | `#volume` and `#configVolume`: the mounts of `~/.local/share/goose` and `~/.config/goose` |
 | `boiste.#OnPort` | A list of hosts, each one limited to one port |
 
 ```cue
@@ -41,7 +41,16 @@ sandbox: allowOutbound: list.Concat([boiste.outbounds.Anthropic, boiste.outbound
 
 The `mise` helpers come from one test of a first build. Not all of their domains are proved necessary. A helper lists a source: take only the ones that your image needs.
 
-Each agent helper has its own parameter name, so one `sandbox` can embed several of them. The paths and the hosts of the agent helpers come from the documentation of each harness, with the source in `harness.cue`. They are not tested in a sandbox. Auggie and goose have no `outbounds` entry: the Augment host is not in its documentation, and goose uses the provider that you select.
+An agent helper is a function, as `#OnPort`: give the volume in `#volume` and embed `out` in `sandbox`. `out` holds `env` and `mounts`. The outputs of several helpers merge, so one `sandbox` can embed several of them:
+
+```cue
+sandbox: {
+	(boiste.#ClaudeCode & {#volume: volumes.claude}).out
+	(boiste.#OpenCode & {#volume: volumes.opencode, #configVolume: volumes["opencode-conf"]}).out
+}
+```
+
+OpenCode and goose take two volumes: `#volume` keeps the data and `#configVolume` keeps the settings, in different folders. The paths and the hosts of the agent helpers come from the documentation of each harness, with the source in `harness.cue`. They are not tested in a sandbox. Auggie and goose have no `outbounds` entry: the Augment host is not in its documentation, and goose uses the provider that you select.
 
 The forge helpers are in `forges.cue`, with the source of each host. They are not tested in a sandbox. Port 22 is for git over SSH, and the egress filter can block SSH. The `knownHosts` helpers unify: `knownHosts: boiste.knownHosts.GitHub & boiste.knownHosts.GitLab`. For these forges, the CLI reads the host keys from a source of the forge over HTTPS. Azure DevOps has no `knownHosts` helper: its keys come from a scan of its SSH server (trust on first use).
 
