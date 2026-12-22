@@ -35,19 +35,9 @@ func (v *Volume) Name() string { return v.v.Name() }
 // Kind is "dir" or "disk".
 func (v *Volume) Kind() string { return string(v.v.Kind()) }
 
-// Path is where the volume lives on the Host.
+// Path is where the volume lives on the Host: a folder, or the image file of
+// a disk.
 func (v *Volume) Path() string { return v.v.Path() }
-
-// UsedBytes is the space msb counts for the volume. ok is false when msb does
-// not know it (a directory volume).
-func (v *Volume) UsedBytes(ctx context.Context) (n int64, ok bool) {
-	info, err := v.v.Info(ctx)
-	if err != nil || info.UsedBytes == nil {
-		return 0, false
-	}
-
-	return int64(*info.UsedBytes), true //nolint:gosec // a volume holds less than 8 EiB
-}
 
 // CapacityMiB is the size of a disk volume, in MiB. ok is false when msb does
 // not know it (a directory volume).

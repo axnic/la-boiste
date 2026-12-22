@@ -21,13 +21,13 @@ func TestHostTables(t *testing.T) {
 			name: "volumes",
 			print: func(u *Terminal) {
 				Volumes(u, []environment.Volume{
-					{Name: "demo_work", Environment: "demo", Kind: "dir", Status: environment.VolumeInUse},
-					{Name: "old_data", Environment: "old", Kind: "disk", Status: environment.VolumeOrphan},
+					{Name: "demo_work", Environment: "demo", Kind: "dir", Bytes: 4096, Status: environment.VolumeInUse},
+					{Name: "old_data", Environment: "old", Kind: "disk", Bytes: 27 << 20, Status: environment.VolumeOrphan},
 				})
 			},
-			want: "VOLUME     ENVIRONMENT  KIND  STATUS\n" +
-				"demo_work  demo         dir   " + string(environment.VolumeInUse) + "\n" +
-				"old_data   old          disk  " + string(environment.VolumeOrphan) + "\n",
+			want: "VOLUME     ENVIRONMENT  KIND  SIZE      STATUS\n" +
+				"demo_work  demo         dir   4.0 KiB   " + string(environment.VolumeInUse) + "\n" +
+				"old_data   old          disk  27.0 MiB  " + string(environment.VolumeOrphan) + "\n",
 		},
 		{
 			name: "images",
@@ -97,5 +97,36 @@ func TestImagesJSON(t *testing.T) {
 				t.Errorf("ImagesJSON = %v, output:\n%s\nwant:\n%s", err, out.String(), tt.want)
 			}
 		})
+	}
+}
+
+// The JSON of volume ls gives the size in words, and a list even when empty.
+func TestVolumesJSON(t *testing.T) {
+	t.Parallel()
+
+	var out bytes.Buffer
+
+	u := New(&out, &out, "never")
+	if err := VolumesJSON(u, nil); err != nil || out.String() != "[]\n" {
+		t.Fatalf("no volume: %v, %q", err, out.String())
+	}
+
+	out.Reset()
+
+	v := environment.Volume{Name: "demo_work", Environment: "demo", ConfigName: "work", Kind: "disk", Bytes: 2048, Status: environment.VolumeInUse}
+	want := `[
+  {
+    "name": "demo_work",
+    "environment": "demo",
+    "volume": "work",
+    "kind": "disk",
+    "size": "2.0 KiB",
+    "status": "in use"
+  }
+]
+`
+
+	if err := VolumesJSON(u, []environment.Volume{v}); err != nil || out.String() != want {
+		t.Errorf("VolumesJSON = %v, output:\n%s\nwant:\n%s", err, out.String(), want)
 	}
 }

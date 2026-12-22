@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/image"
@@ -39,6 +40,7 @@ type Volume struct {
 	ConfigName  string       `json:"volume"` // its name in the configuration
 	Kind        string       `json:"kind"`
 	Status      VolumeStatus `json:"status"`
+	Bytes       int64        `json:"-"` // the space it uses on the Host: see DiskUsage
 	handle      *msb.Volume
 }
 
@@ -62,7 +64,7 @@ func Volumes(ctx context.Context) ([]Volume, error) {
 
 		out = append(out, Volume{
 			Name: handle.Name(), Environment: env, ConfigName: name, Kind: handle.Kind(),
-			Status: volumeStatus(declared, env, name), handle: handle,
+			Status: volumeStatus(declared, env, name), Bytes: DiskUsage(handle.Path()), handle: handle,
 		})
 	}
 
@@ -124,19 +126,21 @@ func (v Volume) IsBusy() bool {
 	return alive
 }
 
-// Size is the space the volume takes on the Host: msb gives it for a disk,
-// and for a folder it is the sum of its files.
-func (v Volume) Size(ctx context.Context) int64 {
-	if n, ok := v.handle.UsedBytes(ctx); ok {
-		return n
-	}
-
+// DiskUsage is the space that path uses on the disk of the Host, as du counts
+// it: the blocks of its files, not their length. A disk volume is a sparse
+// file: a nearly empty 1 GiB disk uses a few MiB. A file that vanishes counts
+// for nothing.
+func DiskUsage(path string) int64 {
 	var n int64
 
-	_ = filepath.WalkDir(v.handle.Path(), func(_ string, d fs.DirEntry, err error) error { // a file that vanishes counts for nothing
-		if err == nil && !d.IsDir() {
-			if fi, err := d.Info(); err == nil {
-				n += fi.Size()
+	_ = filepath.WalkDir(path, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+
+		if fi, err := d.Info(); err == nil {
+			if st, ok := fi.Sys().(*syscall.Stat_t); ok {
+				n += st.Blocks * 512 // st_blocks counts 512-byte units on Linux and macOS
 			}
 		}
 

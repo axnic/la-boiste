@@ -10,14 +10,36 @@ var volumeColors = map[environment.VolumeStatus]string{
 }
 
 // Volumes prints the volumes of the Host as a table: name, environment, kind,
-// status.
+// size, status.
 func Volumes(u *Terminal, volumes []environment.Volume) {
-	rows := [][][2]string{{{"VOLUME", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"STATUS", "1"}}}
+	rows := [][][2]string{{{"VOLUME", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"STATUS", "1"}}}
 	for _, v := range volumes {
-		rows = append(rows, [][2]string{{v.Name, ""}, {v.Environment, ""}, {v.Kind, ""}, {string(v.Status), volumeColors[v.Status]}})
+		rows = append(rows, [][2]string{{v.Name, ""}, {v.Environment, ""}, {v.Kind, ""}, {Bytes(v.Bytes), ""}, {string(v.Status), volumeColors[v.Status]}})
 	}
 
 	u.table(rows)
+}
+
+// volumeJSON is a volume in the JSON output of volume ls: its size is in
+// words, as for an image. The fields and their order are the output.
+type volumeJSON struct {
+	Name        string `json:"name"`
+	Environment string `json:"environment"`
+	Volume      string `json:"volume"` // its name in the configuration
+	Kind        string `json:"kind"`
+	Size        string `json:"size"`
+	Status      string `json:"status"`
+}
+
+// VolumesJSON writes the volumes of the environments as JSON, on the
+// standard output.
+func VolumesJSON(u *Terminal, volumes []environment.Volume) error {
+	out := make([]volumeJSON, 0, len(volumes))
+	for _, v := range volumes {
+		out = append(out, volumeJSON{Name: v.Name, Environment: v.Environment, Volume: v.ConfigName, Kind: v.Kind, Size: Bytes(v.Bytes), Status: string(v.Status)})
+	}
+
+	return u.JSON(out)
 }
 
 // imageColors is the colour of each status in the table of the images.

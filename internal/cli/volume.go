@@ -41,7 +41,7 @@ func volumeLs(ctx context.Context, u *render.Terminal, o *resourceOptions) error
 		return err
 	}
 
-	l := listing[environment.Volume]{name: volumeName, json: jsonOf[environment.Volume], table: render.Volumes}
+	l := listing[environment.Volume]{name: volumeName, json: render.VolumesJSON, table: render.Volumes}
 
 	return l.ls(u, volumes, o.format.v, o.quiet)
 }
@@ -93,11 +93,10 @@ func removeVolumes(ctx context.Context, a *app, u *render.Terminal, prune bool, 
 	}
 
 	return removeAll(u, "Volume", todo, volumeName, true, func(v environment.Volume) (int64, string, error) {
-		size := v.Size(ctx) // before: a removed volume has no size
 		if err := v.Remove(ctx); err != nil {
 			return 0, "", err
 		}
 
-		return size, render.Bytes(size), nil
+		return v.Bytes, render.Bytes(v.Bytes), nil
 	})
 }

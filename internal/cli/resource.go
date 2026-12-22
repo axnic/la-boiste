@@ -123,9 +123,6 @@ func (l listing[T]) ls(u *render.Terminal, items []T, format string, quiet bool)
 	return nil
 }
 
-// jsonOf writes items as they are: their JSON form is the output.
-func jsonOf[T any](u *render.Terminal, items []T) error { return u.JSON(items) }
-
 // named gives the items that names designate (match), in the order of names.
 // An unknown name is refused with unknown (a message with %s for the name)
 // and the similar names of the kind.

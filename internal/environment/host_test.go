@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -232,5 +233,45 @@ func TestStartVolumeMismatch(t *testing.T) {
 				t.Errorf("alive %v, frozen %v, steps %+v, headers %q", alive, env.Dir.Exists(state.Frozen), rep.steps, rep.headers)
 			}
 		})
+	}
+}
+
+// DiskUsage counts the blocks that the files use, not their length: a sparse
+// disk of 1 GiB with little data uses little space.
+func TestDiskUsage(t *testing.T) {
+	dir := t.TempDir()
+
+	sparse, err := os.Create(filepath.Join(dir, "disk.raw"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := sparse.Truncate(1 << 30); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sparse.WriteAt(make([]byte, 64<<10), 0); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := sparse.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "small"), []byte("abc"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got := DiskUsage(dir)
+	if got < 64<<10 || got > 16<<20 {
+		t.Errorf("DiskUsage = %d; want the blocks used (64 KiB and more), not the length (1 GiB)", got)
+	}
+
+	if file := DiskUsage(filepath.Join(dir, "disk.raw")); file < 64<<10 || file > got {
+		t.Errorf("DiskUsage of the file = %d; want at most %d", file, got)
+	}
+
+	if DiskUsage(filepath.Join(dir, "gone")) != 0 {
+		t.Error("a missing path uses no space")
 	}
 }

@@ -298,8 +298,8 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 
 	var steps []Step
 
-	done := func(kind, name, action, detail string) {
-		steps = append(steps, Step{Outcome: OutcomeDone, Kind: kind, Name: name, Action: action, Detail: detail})
+	done := func(kind, name, action, detail string, size int64) {
+		steps = append(steps, Step{Outcome: OutcomeDone, Kind: kind, Name: name, Action: action, Detail: detail, Bytes: size})
 	}
 
 	if sandboxStatus(ctx, e.Spec.Name) != sandboxAbsent {
@@ -307,19 +307,16 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 			return nil, err
 		}
 
-		done("Sandbox", e.Spec.Name, "Removed", "")
+		done("Sandbox", e.Spec.Name, "Removed", "", 0)
 	}
 
 	mcp.RemoveServers(ctx, e.Spec)
 
-	size := map[string]string{} // before the removal: a removed image has no size
-	if ref := images.ref(e.Dir, image.Sandbox); ref != "" {
-		size[ref] = images.size(ref)
-	}
+	size := imageBytes() // before the removal: a removed image has no size
 
 	refs, err := images.remove(e.Dir)
 	for _, ref := range refs {
-		done("Image", ref, "Removed", size[ref])
+		done("Image", ref, "Removed", "", size[ref])
 	}
 
 	if err != nil {
@@ -333,10 +330,10 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 	}
 
 	for _, ref := range images.prune(e.Dir) {
-		done("Image", ref, "Removed", "left by a rebuild")
+		done("Image", ref, "Removed", "left by a rebuild", size[ref])
 	}
 
-	done("State", e.Spec.Name, "Removed", "")
+	done("State", e.Spec.Name, "Removed", "", 0)
 
 	if len(volumes) > 0 {
 		steps = append(steps, Step{Outcome: OutcomeWarned, Kind: "Volume", Name: strings.Join(volumes, ", "), Action: "Kept", Detail: "la-boiste volume ls"})

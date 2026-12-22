@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -335,5 +336,40 @@ func TestWaitsAreInSeconds(t *testing.T) {
 		if d < time.Second {
 			t.Errorf("%s = %v, want at least one second", name, d)
 		}
+	}
+}
+
+// Remove gives the size of each image that it removes: the sandbox, an MCP
+// server, an image left by a rebuild.
+func TestRemoveImageSizes(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	fakeSandbox(t, sandboxAbsent)
+	fakeImages(t, map[string]ImageState{})
+	fakeVolumes(t, nil)
+
+	images.list = func() ([]image.Info, error) {
+		return []image.Info{{Ref: "lb-x-sandbox:1", Bytes: 300 << 20}, {Ref: "lb-x-mcp-git:2", Bytes: 10 << 20}, {Ref: "lb-x-sandbox:0", Bytes: 5 << 20}}, nil
+	}
+	images.remove = func(state.Dir) ([]string, error) { return []string{"lb-x-sandbox:1", "lb-x-mcp-git:2"}, nil }
+	images.prune = func(state.Dir) []string { return []string{"lb-x-sandbox:0"} }
+
+	env := &Environment{Spec: &config.Spec{Name: "x"}, Dir: mkState(t, "x", "")}
+
+	steps, err := env.Remove(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]int64{}
+
+	for _, s := range steps {
+		if s.Kind == "Image" {
+			got[s.Name] = s.Bytes
+		}
+	}
+
+	want := map[string]int64{"lb-x-sandbox:1": 300 << 20, "lb-x-mcp-git:2": 10 << 20, "lb-x-sandbox:0": 5 << 20}
+	if !maps.Equal(got, want) {
+		t.Errorf("image sizes %v; want %v", got, want)
 	}
 }

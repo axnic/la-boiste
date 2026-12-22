@@ -597,18 +597,6 @@ func Ref(dir state.Dir, name string) string {
 	return ref
 }
 
-// Size is the size of an image of msb, as "307.8 MiB" ("" when unknown).
-func Size(ref string) string {
-	l, _ := images.list(context.Background())
-	for _, i := range l {
-		if i.Ref == ref {
-			return fmt.Sprintf("%.1f MiB", float64(i.Bytes)/(1<<20))
-		}
-	}
-
-	return ""
-}
-
 // Info is an image of msb.
 type Info struct {
 	Ref   string

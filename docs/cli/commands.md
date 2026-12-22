@@ -506,6 +506,7 @@ Removes the sandbox, the images that la-boiste built for it (the sandbox and the
 ```text
   ✓ Sandbox  quickstart  Removed
   ✓ Image    lb-quickstart-sandbox:9aab8b856538  Removed  307.8 MiB
+  ✓ Image    lb-quickstart-mcp-fs:3f2a91c0d4e7   Removed  10.3 MiB
   ✓ State    quickstart  Removed
   ! Volume   claude, work  Kept  la-boiste volume ls
 ```
@@ -538,7 +539,7 @@ Works on the Host, not on one environment: it needs no Boistefile and no name. A
 | `volume rm <NAME>... [-y]` (alias `remove`) | Removes volumes and the data in them. `-y` (`--yes`) does not ask. |
 | `volume prune [-y]` | Removes every volume that is not `in use`. `-y` (`--yes`) does not ask. |
 
-`volume ls` prints the columns VOLUME, ENVIRONMENT, KIND and STATUS. The JSON items have the fields `name`, `environment`, `volume`, `kind` and `status`. STATUS is:
+`volume ls` prints the columns VOLUME, ENVIRONMENT, KIND, SIZE and STATUS. The JSON items have the fields `name`, `environment`, `volume`, `kind`, `size` (in words, for example `27.5 KiB`) and `status`. STATUS is:
 
 | Status | Meaning |
 |---|---|
@@ -554,7 +555,7 @@ Works on the Host, not on one environment: it needs no Boistefile and no name. A
 Total reclaimed space: 12.4 MiB
 ```
 
-A volume that is a folder is measured as the sum of its files. A disk volume uses the usage that msb reports.
+The size of a volume, in SIZE and in `volume rm`, is the space that it uses on the disk of the Host, as `du` counts it. A disk volume is a sparse file: a disk of `1G` that holds little data uses a few MiB, not 1.0 GiB. Its capacity is the `size` of the volume in the configuration.
 
 `volume prune` removes the `undeclared` and `orphan` volumes, with the same confirmation and the same lines (one for each volume, then `Total reclaimed space`). When there is none, it prints `– Volume Clean nothing to prune: every volume is declared by an environment`.
 
@@ -568,7 +569,7 @@ Works on the Host, like `volume`. It manages the images that la-boiste built in 
 | `image rm <IMAGE\|NAME>...` (alias `remove`) | Removes images by reference, or all the images of an environment by its name. |
 | `image prune` | Removes every image that is not `current`. |
 
-`image ls` prints the columns IMAGE, ENVIRONMENT, KIND, SIZE and STATUS. The JSON items have the fields `image`, `environment`, `kind`, `hash`, `size` and `status`. STATUS is:
+`image ls` prints the columns IMAGE, ENVIRONMENT, KIND, SIZE and STATUS. SIZE is the size of the image that msb gives. `remove`, `image rm` and the `Built` line of a build give the same number. The JSON items have the fields `image`, `environment`, `kind`, `hash`, `size` and `status`. STATUS is:
 
 | Status | Meaning |
 |---|---|

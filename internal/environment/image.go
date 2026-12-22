@@ -69,13 +69,12 @@ var images = struct {
 	stale   func(dir state.Dir, name string, img config.Image, o image.Options) (bool, error)
 	built   func(dir state.Dir, name string) string
 	ref     func(dir state.Dir, name string) string
-	size    func(ref string) string
 	list    func() ([]image.Info, error)
 	rebuild func(ctx context.Context, dir state.Dir, name string, img config.Image, o image.Options) (string, error)
 	remove  func(dir state.Dir) ([]string, error)
 	prune   func(dir state.Dir) []string
 }{
-	state: image.State, stale: image.Stale, built: image.Built, ref: image.Ref, size: image.Size,
+	state: image.State, stale: image.Stale, built: image.Built, ref: image.Ref,
 	list: image.List, rebuild: image.Rebuild, remove: image.Remove, prune: image.Prune,
 }
 
@@ -285,17 +284,27 @@ func (o *operation) buildOne(ctx context.Context, t target) error {
 
 	took := time.Since(start)
 
-	var detail string
+	step := Step{Outcome: OutcomeDone, Kind: "Image", Name: t.name, Action: "Built", Took: took}
 	if hash := images.built(o.Dir, t.name); len(hash) >= 12 {
-		detail = hash[:12]
-		if size := images.size(images.ref(o.Dir, t.name)); size != "" {
-			detail += " · " + size
-		}
+		step.Detail, step.Bytes = hash[:12], imageBytes()[images.ref(o.Dir, t.name)]
 	}
 
-	o.send(Step{Outcome: OutcomeDone, Kind: "Image", Name: t.name, Action: "Built", Took: took, Detail: detail})
+	o.send(step)
 
 	return nil
+}
+
+// imageBytes gives the size of each image of msb, by reference. An image of
+// unknown size is absent.
+func imageBytes() map[string]int64 {
+	out := map[string]int64{}
+
+	l, _ := images.list() // no list: no size
+	for _, i := range l {
+		out[i.Ref] = i.Bytes
+	}
+
+	return out
 }
 
 // shortHash is the first 12 characters of a hash, as docker shows an ID.

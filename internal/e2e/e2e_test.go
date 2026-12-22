@@ -191,8 +191,14 @@ func TestCLI(t *testing.T) {
 			c.mustRun("stop")
 			c.mustRun("volume", "rm", envName+"_work", "-y")
 			c.approve("start")
-			want(t, c.mustRun("volume", "ls"), "disk")
-			c.mustRun("ssh", "--", "test ! -e /work/m && touch /work/new")
+			ls := c.mustRun("volume", "ls")
+			want(t, ls, "disk")
+
+			if strings.Contains(ls, "512.0 MiB") { // the SIZE is the space used, not the capacity
+				t.Fatalf("volume ls shows the capacity of the disk:\n%s", ls)
+			}
+
+			c.mustRun("ssh", "--", "sh", "-c", "test ! -e /work/m && touch /work/new")
 		}},
 		{"stop", func(*testing.T) { c.mustRun("stop") }},
 		{"remove", func(*testing.T) { c.mustRun("remove") }},

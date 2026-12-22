@@ -31,8 +31,13 @@ func EnvironmentStep(s environment.Step) Step {
 		extra = append(extra, "already, up "+words(s.Uptime))
 	}
 
-	if s.Detail != "" {
-		extra = append(extra, s.Detail)
+	detail := s.Detail
+	if s.Bytes > 0 {
+		detail = strings.TrimPrefix(detail+" · "+Bytes(s.Bytes), " · ")
+	}
+
+	if detail != "" {
+		extra = append(extra, detail)
 	}
 
 	return Step{Sym: outcomeSymbols[s.Outcome], Kind: s.Kind, Name: s.Name, Verb: s.Action, Extra: strings.Join(extra, "   ")}

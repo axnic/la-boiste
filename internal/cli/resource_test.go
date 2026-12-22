@@ -19,7 +19,7 @@ func fakeName(it fakeItem) string { return it.Name }
 func TestListingLs(t *testing.T) {
 	l := listing[fakeItem]{
 		name:  fakeName,
-		json:  jsonOf[fakeItem],
+		json:  func(u *render.Terminal, items []fakeItem) error { return u.JSON(items) },
 		table: func(u *render.Terminal, items []fakeItem) { u.Info("table of " + items[0].Name) },
 	}
 	items := []fakeItem{{"a", "in use"}, {"b", "orphan"}}

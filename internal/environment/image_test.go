@@ -214,7 +214,9 @@ func TestBuildError(t *testing.T) {
 func TestBuildStale(t *testing.T) {
 	fakeImages(t, map[string]ImageState{"sandbox": ImageStale, "mcp-git": ImageStale})
 
-	images.size = func(string) string { return "307.0 MiB" }
+	images.list = func() ([]image.Info, error) {
+		return []image.Info{{Ref: "lb-demo-sandbox:0123", Bytes: 307 << 20}}, nil
+	}
 	images.ref = func(_ state.Dir, name string) string { return "lb-demo-" + name + ":0123" }
 	images.rebuild = func(_ context.Context, _ state.Dir, name string, _ config.Image, o image.Options) (string, error) {
 		o.Log.Write([]byte("step 1\nstep 2\n")) //nolint:errcheck // a fake build log
@@ -237,7 +239,7 @@ func TestBuildStale(t *testing.T) {
 	}
 
 	built, failed := rep.steps[0], rep.steps[1]
-	if built.Action != "Built" || built.Detail != "0123456789ab · 307.0 MiB" || failed.Action != "Failed" || failed.Outcome != OutcomeFailed {
+	if built.Action != "Built" || built.Detail != "0123456789ab" || built.Bytes != 307<<20 || failed.Action != "Failed" || failed.Outcome != OutcomeFailed {
 		t.Errorf("steps = %+v", rep.steps)
 	}
 

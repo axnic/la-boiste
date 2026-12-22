@@ -25,7 +25,7 @@ const (
 const UptimeUnknown time.Duration = -1
 
 // Step is one thing that an operation did or skipped, for example
-// {OutcomeDone, "Image", "sandbox", "Built", 76 * time.Second, 0, "9aab · 307 MiB"}.
+// {OutcomeDone, "Image", "sandbox", "Built", 76 * time.Second, 0, "9aab", 322961408}.
 type Step struct {
 	Outcome Outcome
 	Kind    string        // what the thing is: "Sandbox", "Daemon", "Image", "Volume", "State"
@@ -35,7 +35,8 @@ type Step struct {
 	// Uptime is set on a step about a daemon that already runs: how long it
 	// has been ready, or UptimeUnknown. 0 for none.
 	Uptime time.Duration
-	Detail string // plain text: a size, a hash, a reason; "" for none
+	Detail string // plain text: a hash, a reason; "" for none
+	Bytes  int64  // the size of an image; 0 for none
 }
 
 // Reporter receives the progress of an operation. The package never prints:

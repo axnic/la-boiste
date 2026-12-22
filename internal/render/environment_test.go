@@ -70,7 +70,8 @@ func TestEnvironmentStepExtra(t *testing.T) {
 	}{
 		{"detail only", environment.Step{Detail: "replaced"}, "replaced"},
 		{"short time", environment.Step{Took: 300 * time.Millisecond}, "0.3s"},
-		{"long time and detail", environment.Step{Took: 76*time.Second + 400*time.Millisecond, Detail: "9aab · 307 MiB"}, "1m16s   9aab · 307 MiB"},
+		{"long time and detail", environment.Step{Took: 76*time.Second + 400*time.Millisecond, Detail: "9aab", Bytes: 307 << 20}, "1m16s   9aab · 307.0 MiB"},
+		{"size only", environment.Step{Bytes: 10 << 20}, "10.0 MiB"},
 		{"uptime", environment.Step{Uptime: 12*time.Minute + 5*time.Second}, "already, up 12 minutes"},
 		{"one hour", environment.Step{Uptime: time.Hour}, "already, up 1 hour"},
 		{"days", environment.Step{Uptime: 50 * time.Hour}, "already, up 2 days"},
