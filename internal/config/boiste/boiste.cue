@@ -7,9 +7,6 @@ package boiste
 
 // Domains that a known service needs, to use in "allowOutbound".
 outbounds: {
-	// From the documentation of Claude Code. Not tested in a sandbox.
-	Anthropic: ["api.anthropic.com:443", "claude.ai:443", "platform.claude.com:443"]
-
 	GitHub: ["github.com:443", "api.github.com:443"]
 
 	// Hosts of the build of a "mise" image, for "build.allowOutbound". They come
@@ -46,20 +43,4 @@ outbounds: {
 	#port:  int & >0 & <65536
 	#hosts: [...string]
 	out:    [for h in #hosts {"\(h):\(#port)"}]
-}
-
-// --- Agents ------------------------------------------------------------------
-
-// Keeps the sign-in and the history of Claude Code in a volume. Embed it in
-// "sandbox", and add boiste.outbounds.Anthropic to "allowOutbound".
-//
-//	sandbox: {
-//		boiste.#ClaudeCode & {#volume: volumes.claude}
-//		...
-//	}
-#ClaudeCode: {
-	#volume: _
-	env:     {CLAUDE_CONFIG_DIR: "/home/agent/.claude", ...}
-	mounts:  {"/home/agent/.claude": #volume, ...}
-	...
 }

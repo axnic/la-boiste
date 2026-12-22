@@ -1,0 +1,166 @@
+la-boiste will make these changes to agents:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.codex will be created
+  + volume "codex" {
+      + kind = "dir"
+    }
+
+  # volume.copilot will be created
+  + volume "copilot" {
+      + kind = "dir"
+    }
+
+  # volume.gemini will be created
+  + volume "gemini" {
+      + kind = "dir"
+    }
+
+  # volume.opencode will be created
+  + volume "opencode" {
+      + kind = "dir"
+    }
+
+  # volume.opencode-conf will be created
+  + volume "opencode-conf" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image          = {
+          + source  = "managed"
+          + harness = [
+              + "claude",
+              + "codex",
+              + "copilot",
+              + "gemini",
+              + "opencode",
+            ]
+          + shell   = "zsh"
+        }
+      + env            = {
+          + "CLAUDE_CONFIG_DIR" = literal
+          + "CODEX_HOME"        = literal
+          + "COPILOT_HOME"      = literal
+        }
+      + mounts         = {
+          + "/home/agent/.claude"               = volume.claude   # writable
+          + "/home/agent/.codex"                = volume.codex   # writable
+          + "/home/agent/.config/opencode"      = volume.opencode-conf   # writable
+          + "/home/agent/.copilot"              = volume.copilot   # writable
+          + "/home/agent/.gemini"               = volume.gemini   # writable
+          + "/home/agent/.local/share/opencode" = volume.opencode   # writable
+          + "/home/agent/work"                  = volume.work   # writable
+        }
+      + allow_outbound = [
+          + "api.anthropic.com:443",
+          + "chatgpt.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "api.github.com:443",
+          + "github.com:443",
+          + "*.githubcopilot.com:443",
+          + "cloudcode-pa.googleapis.com:443",
+          + "generativelanguage.googleapis.com:443",
+          + "oauth2.googleapis.com:443",
+          + "api.openai.com:443",
+          + "auth.openai.com:443",
+          + "opencode.ai:443",
+        ]
+    }
+
+Plan: 8 to add, 0 to change, 0 to remove, 0 to build.
+[1mla-boiste will make these changes to agents:[0m
+[2mLegend:[0m [32m+ add[0m  [33m~ change[0m  [31m- remove[0m
+
+  [1m# volume.claude is unchanged[0m
+    volume [1m"claude"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.codex is unchanged[0m
+    volume [1m"codex"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.copilot is unchanged[0m
+    volume [1m"copilot"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.gemini is unchanged[0m
+    volume [1m"gemini"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.opencode is unchanged[0m
+    volume [1m"opencode"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.opencode-conf is unchanged[0m
+    volume [1m"opencode-conf"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.work is unchanged[0m
+    volume [1m"work"[0m {
+        kind = "dir"
+    }
+
+  [1m# sandbox is unchanged[0m
+    sandbox {
+        image          = {
+            source  = "managed"
+            harness = [
+                "claude",
+                "codex",
+                "copilot",
+                "gemini",
+                "opencode",
+            ]
+            shell   = "zsh"
+        }
+        env            = {
+            "CLAUDE_CONFIG_DIR" = literal
+            "CODEX_HOME"        = literal
+            "COPILOT_HOME"      = literal
+        }
+        mounts         = {
+            "/home/agent/.claude"               = volume.claude   [2m# writable[0m
+            "/home/agent/.codex"                = volume.codex   [2m# writable[0m
+            "/home/agent/.config/opencode"      = volume.opencode-conf   [2m# writable[0m
+            "/home/agent/.copilot"              = volume.copilot   [2m# writable[0m
+            "/home/agent/.gemini"               = volume.gemini   [2m# writable[0m
+            "/home/agent/.local/share/opencode" = volume.opencode   [2m# writable[0m
+            "/home/agent/work"                  = volume.work   [2m# writable[0m
+        }
+        allow_outbound = [
+            "api.anthropic.com:443",
+            "chatgpt.com:443",
+            "claude.ai:443",
+            "platform.claude.com:443",
+            "api.github.com:443",
+            "github.com:443",
+            "*.githubcopilot.com:443",
+            "cloudcode-pa.googleapis.com:443",
+            "generativelanguage.googleapis.com:443",
+            "oauth2.googleapis.com:443",
+            "api.openai.com:443",
+            "auth.openai.com:443",
+            "opencode.ai:443",
+        ]
+    }
+
+[1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.
