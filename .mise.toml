@@ -10,7 +10,7 @@
 #   mise install          # Install all tools
 #   mise trust            # Trust this configuration (if prompted)
 #   mise tasks            # List the available tasks
-#   mise run build        # lbguest (linux/arm64), then bin/la-boiste
+#   mise run build        # lbguest (linux/arm64, linux/amd64), then bin/la-boiste
 #   mise run lint         # rtunk on every file, then golangci-lint and go vet
 #   mise run ci           # Local gate: go vet, build, tests, coverage floor
 #   mise run test:e2e     # The CLI against a real MicroVM (needs msb)
@@ -47,7 +47,7 @@ node = "lts"                     # Runtime for commitlint and pele
 # Tools used by the release workflow only (central `release` and `go.publish` workflows)
 
 goreleaser = "latest" # Release builds, drives .goreleaser.yml
-zig = "0.17.1"        # C compiler of the darwin/arm64 build (build/zcc)
+zig = "0.17.1"        # C compiler of the cgo release builds (build/zcc for darwin/arm64)
 cosign = "latest"     # Keyless signing of release checksums (goreleaser `signs`)
 syft = "latest"       # SBOM generation for release archives (goreleaser `sboms`)
 
@@ -63,9 +63,10 @@ syft = "latest"       # SBOM generation for release archives (goreleaser `sboms`
 # -----------------------------------------------------------------------------
 
 [tasks.build]
-description = "Cross-compile lbguest (linux/arm64, static) into internal/runtime/sandbox/lbguest, then build bin/la-boiste"
+description = "Cross-compile lbguest (linux, static) for arm64 and amd64 into internal/runtime/sandbox/lbguest, then build bin/la-boiste"
 run = [
-  "CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o internal/runtime/sandbox/lbguest/lbguest.bin ./cmd/lbguest",
+  "CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o internal/runtime/sandbox/lbguest/lbguest-arm64.bin ./cmd/lbguest",
+  "CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o internal/runtime/sandbox/lbguest/lbguest-amd64.bin ./cmd/lbguest",
   "go build -o bin/la-boiste ./cmd/la-boiste",
 ]
 
@@ -120,10 +121,10 @@ run = "govulncheck ./..."
 # The VM tests (test:vm, test:mcp-vm, test:e2e) need msb on the Host: CI runs the unit tests only.
 
 [tasks."ci:build"]
-description = "Build lbguest.bin, then bin/la-boiste (same as build)"
+description = "Build the lbguest files, then bin/la-boiste (same as build)"
 run = [{ task = "build" }]
 
-# The tests do not need lbguest.bin: the embed pattern is a directory that git keeps.
+# The tests do not need the lbguest files: the embed pattern is a directory that git keeps.
 [tasks."ci:test"]
 description = "Run the unit tests with the race detector and a coverage profile"
 run = "go test -race -covermode=atomic -coverprofile=coverage.txt ./..."

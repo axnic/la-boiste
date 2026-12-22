@@ -1,4 +1,4 @@
-internal/runtime/sandbox/lbguest/lbguest.bin
+internal/runtime/sandbox/lbguest/*.bin
 /la-boiste
 /bin/
 

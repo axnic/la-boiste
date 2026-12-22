@@ -13,7 +13,7 @@
 #   publish — build the artifacts with goreleaser, attach them to the draft release, attest them
 #
 # Not managed by Terraform yet: la-boiste is not registered in axnic/.github, and `publish` is written
-# here to give goreleaser the zig compiler of the darwin/arm64 build (mise installs it).
+# here to give goreleaser the zig compiler of the cgo builds (mise installs it).
 # Reusable workflow: https://github.com/axnic/.github/blob/main/.github/workflows/release.prepare.yaml
 # =============================================================================
 
@@ -74,7 +74,7 @@ jobs:
   publish:
     name: 🚀 Publish (${{ needs.prepare.outputs.tag }})
     needs: prepare
-    # The darwin/arm64 build uses cgo, cross-built with zig (build/zcc): no macOS runner needed.
+    # The darwin/arm64 and linux builds use cgo, cross-built with zig: no macOS runner needed.
     runs-on: ubuntu-latest
     permissions:
       attestations: write # stores the build provenance attestation
