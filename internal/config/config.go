@@ -16,7 +16,7 @@ import (
 
 // boiste is the "la-boiste.dev/boiste" helper package, single-sourced here:
 // every .cue file of the folder is one file of the package.
-// examples/boiste/helpers is a symlink to the folder.
+// examples/boiste is a symlink to the folder.
 //
 //go:embed boiste/*.cue
 var boiste embed.FS
