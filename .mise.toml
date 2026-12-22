@@ -11,7 +11,7 @@
 #   mise trust            # Trust this configuration (if prompted)
 #   mise tasks            # List the available tasks
 #   mise run build        # lbguest (linux/arm64), then bin/la-boiste
-#   mise run lint         # rtunk on every file, then go vet
+#   mise run lint         # rtunk on every file, then golangci-lint and go vet
 #   mise run ci           # Local gate: go vet, build, tests, coverage floor
 #   mise run test:e2e     # The CLI against a real MicroVM (needs msb)
 #
@@ -36,6 +36,7 @@ go = "latest"                                     # la-boiste is implemented in 
 # -----------------------------------------------------------------------------
 
 "github:axnic/rtunk" = "latest"  # Lint stack of .rtunk/rtunk.yaml (`lint`)
+golangci-lint = "2.16.0"         # Go lint with .golangci.yml (`ci:lint`): rtunk cannot type-check cgo
 node = "lts"                     # Runtime for commitlint and pele
 "npm:@commitlint/cli" = "latest" # Commit convention check, drives .commitlintrc.js (`ci:commitlint`)
 "npm:pele" = "latest"            # SVG diagrams of `la-boiste plan --format svg`, and their tests
@@ -84,27 +85,25 @@ run = [
 
 [tasks."test:e2e"]
 description = "The CLI against a real MicroVM, as a user: approval by id, start, ssh, rebuild, stop, remove, then the engine script"
-run = [
-  "go test -count=1 -tags e2e -v ./internal/e2e",
-  { task = "test:vm" },
-]
+run = ["go test -count=1 -tags e2e -v ./internal/e2e", { task = "test:vm" }]
 
 # -----------------------------------------------------------------------------
 # Quality Gate
 # -----------------------------------------------------------------------------
 
 [tasks.lint]
-description = "Run the lint stack of .rtunk/rtunk.yaml on every file, then go vet (ci:lint)"
+description = "Run the lint stack of .rtunk/rtunk.yaml on every file, then golangci-lint and go vet (ci:lint)"
 run = ["rtunk check .", { task = "ci:lint" }]
 
 [tasks."lint:fix"]
 description = "Run the lint stack of .rtunk/rtunk.yaml on every file and apply the available fixes"
 run = "rtunk check --fix ."
 
+# Go lint outside rtunk: its go runtime disables cgo, which the microsandbox SDK needs to type-check.
 # .golangci.yml does not enable govet: go vet runs here, also on the files of the vm and e2e tags.
 [tasks."ci:lint"]
-description = "go vet of the product, with and without the vm and e2e build tags"
-run = ["go vet ./...", "go vet -tags vm,e2e ./..."]
+description = "golangci-lint (.golangci.yml), then go vet with and without the vm and e2e build tags"
+run = ["golangci-lint run ./...", "go vet ./...", "go vet -tags vm,e2e ./..."]
 
 [tasks."ci:commitlint"]
 description = "Validate commit messages in a range (usage: mise run ci:commitlint -- --from <sha> --to <sha>)"
@@ -151,7 +150,12 @@ awk -v total="$total" -v floor="$COVERAGE_FLOOR" 'BEGIN { if (total + 0 < floor 
 description = "Local gate run before a release (rtunk, commit messages and dependency audit excluded)"
 # Explicit order, not `depends` (which would run the tasks in parallel): ci:test writes the profile
 # that ci:coverage reads.
-run = [{ task = "ci:lint" }, { task = "ci:build" }, { task = "ci:test" }, { task = "ci:coverage" }]
+run = [
+  { task = "ci:lint" },
+  { task = "ci:build" },
+  { task = "ci:test" },
+  { task = "ci:coverage" },
+]
 
 # =============================================================================
 # Experimentations

@@ -175,4 +175,4 @@ The same repository can feed all our environments.
 - [How to change an environment](../cli/how-to-change-an-environment.md): the rebuild and what it keeps.
 - [Building your own sandbox image](tutorial-custom-image.md): when the managed image is not enough.
 - [About the configuration](../configuration.md): all the parts of an environment.
-- The `mise` documentation at https://mise.jdx.dev for the format of `mise.toml`.
+- The `mise` documentation at <https://mise.jdx.dev> for the format of `mise.toml`.

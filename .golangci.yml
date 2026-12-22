@@ -40,7 +40,25 @@ linters:
     rules:
       # Test files and helpers: only the layout linters apply.
       - path: _test\.go
-        linters: [bodyclose, containedctx, errcheck, errname, errorlint, exhaustive, funlen, gocyclo, intrange, modernize, nestif, noctx, revive, sloglint, staticcheck, unconvert, unused, usestdlibvars]
+        linters:
+          - bodyclose
+          - containedctx
+          - errcheck
+          - errname
+          - errorlint
+          - exhaustive
+          - funlen
+          - gocyclo
+          - intrange
+          - modernize
+          - nestif
+          - noctx
+          - revive
+          - sloglint
+          - staticcheck
+          - unconvert
+          - unused
+          - usestdlibvars
       - path: internal/testutil/
         linters: [bodyclose, errcheck, funlen, gocyclo, noctx, revive]
 formatters:

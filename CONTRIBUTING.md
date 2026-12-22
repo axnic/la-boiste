@@ -32,22 +32,22 @@ cannot start a sandbox: it stops with `no lbguest binary (run: mise run build)`.
 CI does not call a tool directly: the central workflows run the tasks of [`.mise.toml`](.mise.toml).
 A green local run is what a pull request goes through. `mise tasks` lists all the tasks.
 
-| Task                      | What it does                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------ |
-| `mise run build`          | Builds `lbguest.bin`, then `bin/la-boiste`                                                       |
-| `mise run test`           | Unit tests (`go test ./...`), no MicroVM                                                         |
-| `mise run test:vm`        | The Host services in a real MicroVM, then `examples/host-engine/acceptance.sh`                   |
-| `mise run test:mcp-vm`    | The MCP aggregator on real MicroVMs                                                              |
-| `mise run test:e2e`       | The CLI against a real MicroVM, as a user runs it, then `test:vm`                                |
-| `mise run lint`           | `rtunk check .` on every file, then `ci:lint`                                                    |
-| `mise run lint:fix`       | `rtunk check --fix .`                                                                            |
-| `mise run ci:lint`        | `go vet`, with and without the tags `vm` and `e2e`                                               |
-| `mise run ci:build`       | Same as `build`                                                                                  |
-| `mise run ci:test`        | `go test -race` with a coverage profile (`coverage.txt`)                                         |
-| `mise run ci:coverage`    | Fails under the coverage floor, from the `coverage.txt` of `ci:test`                             |
-| `mise run ci:commitlint`  | Checks the commit messages (`-- --from <sha> --to <sha>`)                                        |
-| `mise run security:audit` | `govulncheck ./...`                                                                              |
-| `mise run ci`             | `ci:lint`, `ci:build`, `ci:test`, `ci:coverage`: the gate before a release                       |
+| Task                      | What it does                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `mise run build`          | Builds `lbguest.bin`, then `bin/la-boiste`                                     |
+| `mise run test`           | Unit tests (`go test ./...`), no MicroVM                                       |
+| `mise run test:vm`        | The Host services in a real MicroVM, then `examples/host-engine/acceptance.sh` |
+| `mise run test:mcp-vm`    | The MCP aggregator on real MicroVMs                                            |
+| `mise run test:e2e`       | The CLI against a real MicroVM, as a user runs it, then `test:vm`              |
+| `mise run lint`           | `rtunk check .` on every file, then `ci:lint`                                  |
+| `mise run lint:fix`       | `rtunk check --fix .`                                                          |
+| `mise run ci:lint`        | `golangci-lint`, then `go vet` with and without the tags `vm` and `e2e`        |
+| `mise run ci:build`       | Same as `build`                                                                |
+| `mise run ci:test`        | `go test -race` with a coverage profile (`coverage.txt`)                       |
+| `mise run ci:coverage`    | Fails under the coverage floor, from the `coverage.txt` of `ci:test`           |
+| `mise run ci:commitlint`  | Checks the commit messages (`-- --from <sha> --to <sha>`)                      |
+| `mise run security:audit` | `govulncheck ./...`                                                            |
+| `mise run ci`             | `ci:lint`, `ci:build`, `ci:test`, `ci:coverage`: the gate before a release     |
 
 The `experimentations:*` tasks and the default task (`mise run`) run the experiments of
 [docs/experimentations](docs/experimentations). Each series has its own `mise.toml`.
@@ -76,12 +76,19 @@ golden files in `testdata/`: read the test to know how to update them.
 
 ## Lint
 
-`mise run lint` runs [rtunk](https://github.com/axnic/rtunk) with
-[`.rtunk/rtunk.yaml`](.rtunk/rtunk.yaml): `gofmt`, `golangci-lint` (with
-[`.golangci.yml`](.golangci.yml)), `markdownlint`, `prettier`, `yamllint`, `taplo`, and the
-security scanners (`osv-scanner`, `grype`, `checkov`, `trufflehog`). Then it runs `go vet`. The
-first run downloads the linters. The rules of `.golangci.yml` are in
-[Code layout](docs/code-layout.md#lint-and-layout-rules).
+`mise run lint` runs two steps:
+
+1. `rtunk check .`: [rtunk](https://github.com/axnic/rtunk) with
+   [`.rtunk/rtunk.yaml`](.rtunk/rtunk.yaml). It runs `markdownlint`, `yamllint`, `taplo`,
+   `git-diff-check` and the security scanners (`osv-scanner`, `grype`, `checkov`, `trufflehog`).
+   The first run downloads them.
+2. `ci:lint`: `golangci-lint` 2.16.0 with [`.golangci.yml`](.golangci.yml), then `go vet`. rtunk
+   does not run `golangci-lint`: its Go runtime turns off cgo, and the microsandbox SDK needs cgo
+   to type-check. The rules of `.golangci.yml` are in
+   [Code layout](docs/code-layout.md#lint-and-layout-rules).
+
+`rtunk fmt <path>` runs the formatters (`gofmt`, `prettier`). `prettier` does not format the
+Markdown of `docs/` and `examples/`: their tables stay compact.
 
 ## Where to add a change
 
@@ -129,17 +136,17 @@ The CI workflows are reusable workflows of [axnic/.github](https://github.com/ax
 callers in [`.github/workflows/`](.github/workflows) are generated by Terraform and are named
 `<triggers>.<action>.yaml`. Do not edit them here.
 
-| Action      | Runs                                                                         |
-| ----------- | ---------------------------------------------------------------------------- |
-| `qa`        | `ci:lint`, rtunk and the commit messages                                     |
-| `test`      | `ci:build`, `ci:test` and `ci:coverage` when Go files change                 |
-| `osv`       | OSV-Scanner on the lockfiles                                                 |
-| `scan`      | CodeQL                                                                       |
-| `audit`     | `security:audit`, every day                                                  |
-| `scorecard` | OpenSSF Scorecard, every week                                                |
-| `review`    | AI review of a pull request (PR-Agent). Its answers do not block a merge.    |
-| `welcome`   | A comment on the first pull request of an external contributor               |
-| `release`   | The release, run manually                                                    |
+| Action      | Runs                                                                      |
+| ----------- | ------------------------------------------------------------------------- |
+| `qa`        | `ci:lint`, rtunk and the commit messages                                  |
+| `test`      | `ci:build`, `ci:test` and `ci:coverage` when Go files change              |
+| `osv`       | OSV-Scanner on the lockfiles                                              |
+| `scan`      | CodeQL                                                                    |
+| `audit`     | `security:audit`, every day                                               |
+| `scorecard` | OpenSSF Scorecard, every week                                             |
+| `review`    | AI review of a pull request (PR-Agent). Its answers do not block a merge. |
+| `welcome`   | A comment on the first pull request of an external contributor            |
+| `release`   | The release, run manually                                                 |
 
 To make a release, run Actions, Release, Run workflow on `main`. Give `bump` (`auto`, `patch`,
 `minor` or `major`), or `manual` with an exact `version` (for example `0.1.0` or `0.1.0-rc.1`).

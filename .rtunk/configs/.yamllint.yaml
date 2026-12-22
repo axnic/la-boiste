@@ -1,0 +1,10 @@
+# Generated mise lock files (mise.lock points at them), not hand-written YAML.
+ignore: |
+  /.mise/
+rules:
+  quoted-strings:
+    required: only-when-needed
+    extra-allowed: ["{|}"]
+  key-duplicates: {}
+  octal-values:
+    forbid-implicit-octal: true

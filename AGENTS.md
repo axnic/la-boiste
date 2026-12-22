@@ -13,13 +13,13 @@ running. The Host is macOS on Apple Silicon only.
 
 ## Commands
 
-| Command                                 | Use                                                              |
-| --------------------------------------- | ---------------------------------------------------------------- |
-| `mise install`                          | Installs the tools of `.mise.toml`, pinned by `mise.lock`         |
-| `mise run build`                        | Builds `lbguest.bin` (linux/arm64), then `bin/la-boiste`          |
-| `mise run ci`                           | `go vet`, build, unit tests with `-race`, coverage floor          |
-| `mise run lint`                         | rtunk (`.rtunk/rtunk.yaml`) on every file, then `go vet`          |
-| `go test ./...`                         | Unit tests. No MicroVM.                                           |
+| Command                                     | Use                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------ |
+| `mise install`                              | Installs the tools of `.mise.toml`, pinned by `mise.lock`                |
+| `mise run build`                            | Builds `lbguest.bin` (linux/arm64), then `bin/la-boiste`                 |
+| `mise run ci`                               | golangci-lint, `go vet`, build, unit tests with `-race`, coverage floor  |
+| `mise run lint`                             | rtunk (`.rtunk/rtunk.yaml`) on every file, then `ci:lint`                |
+| `go test ./...`                             | Unit tests. No MicroVM.                                                  |
 | `mise run test:e2e`, `mise run test:mcp-vm` | Tests on real MicroVMs. They need msb on the Host. CI does not run them. |
 
 `go vet -tags vm,e2e ./...` type-checks the VM tests without a MicroVM.

@@ -1,0 +1,7 @@
+# Prettier friendly markdownlint config (all formatting rules disabled)
+extends: markdownlint/style/prettier
+# The docs write compact tables (`|---|---|`), not aligned ones: no column style.
+MD060: false
+# The HTML that the README uses for its logo and its badges.
+MD033:
+  allowed_elements: [a, br, code, details, img, p, picture, source, strong, sub, summary, sup]

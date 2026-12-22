@@ -268,7 +268,7 @@ Starts the environment. `start` does these actions:
 6. It starts the [Daemon](../glossary.md#daemon) in its own session, with no terminal. The Daemon keeps the environment variables of the CLI.
 7. The Daemon creates the sandbox, or takes back a sandbox that already runs.
 
-While it works, `start` prints one line for each thing, in the style of `docker compose` (see [Feedback](#feedback)). A header ` [+] Starting <name>` comes first (`Updating` when the configuration changed). Then come the lines `Image`, `Volume`, `Sandbox` and `Daemon`:
+While it works, `start` prints one line for each thing, in the style of `docker compose` (see [Feedback](#feedback)). A header `[+] Starting <name>`, after one space, comes first (`Updating` when the configuration changed). Then come the lines `Image`, `Volume`, `Sandbox` and `Daemon`:
 
 ```text
  [+] Starting quickstart
@@ -505,7 +505,7 @@ Builds the missing and the stale images and starts nothing: the next `start` use
 
 The explicit forced rebuild. It asks the [validation of the changes](#validation-of-changes) (the commands, the builds and the changes of the plan), stops the environment, removes the sandbox, builds all the images again, then starts with a new sandbox. `start` does the same when an input of an image changed. Use `rebuild` to force it, for example to take a new commit of the dotfiles branch, which `start` does not see. You do not need `stop` before `rebuild`. The root file system is new. Only the declared volumes stay. They keep their kind and size: `rebuild` refuses a volume whose declared kind or size changed (see [start](#start)). A rebuild gives the sandbox a new SSH host key. See [How to change an environment](how-to-change-an-environment.md).
 
-`rebuild` applies the network, the resources, the mounts and the environment variables. msb applies these values when it creates the sandbox. `rebuild` prints the header ` [+] Rebuilding <name>` and ends as `start` does. It accepts `--allow-<id>`. It asks the validation first, so that a refusal does not leave the environment stopped.
+`rebuild` applies the network, the resources, the mounts and the environment variables. msb applies these values when it creates the sandbox. `rebuild` prints the header `[+] Rebuilding <name>`, after one space, and ends as `start` does. It accepts `--allow-<id>`. It asks the validation first, so that a refusal does not leave the environment stopped.
 
 ### remove
 

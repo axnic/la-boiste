@@ -106,13 +106,13 @@ Run these before you commit:
 
 ```sh
 mise run lint
-go build ./... && go vet ./... && go vet -tags vm ./... && go test ./...
+mise run ci
 ```
 
-`mise run lint` runs `gofmt`, `go vet` and `golangci-lint` 2.16.0 with the file `.golangci.yml`:
+`mise run lint` runs `rtunk check .` (see [CONTRIBUTING](../CONTRIBUTING.md#lint)), then `golangci-lint` 2.16.0 with the file `.golangci.yml`, then `go vet` with and without the tags `vm` and `e2e`. `mise run ci` builds, runs the unit tests and checks the coverage floor. The rules of `.golangci.yml`:
 
 - Defect linters (for example `errcheck`, `staticcheck`, `noctx`, `funlen`, `gocyclo`) apply to product code. Test files and `internal/testutil` have only the layout linters, and a few more exclusions for `testutil`.
-- The layout linters `wsl_v5` and `nlreturn` apply everywhere, tests included. They require blank lines between logical blocks. Fix them with `golangci-lint run --fix ./...`.
+- The layout linters `wsl_v5` and `nlreturn` apply everywhere, tests included. They require blank lines between logical blocks. Fix them with `mise exec -- golangci-lint run --fix ./...`.
 - `gci` keeps the imports in three groups: standard library, third party, then this module (`la-boiste/...`).
 - `gofumpt` is off. It reads the module path `la-boiste` (no dot) as standard library and merges the import groups.
 - A function has at most 80 lines and 50 statements, and a complexity of at most 15.
