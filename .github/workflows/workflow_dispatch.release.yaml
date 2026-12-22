@@ -5,14 +5,16 @@
 # =============================================================================
 # Triggered manually (Actions → Release → Run workflow). Set either `bump` or `version`,
 # not both. prepare runs `mise run ci`, computes the version, writes the notes and pushes
-# the tag; publish (go.publish) builds the artifacts of the draft GitHub Release and leaves it in draft for review.
+# the tag; publish builds the artifacts of the draft GitHub Release on a macOS runner (cgo) and leaves it in draft for review.
 # Requires the mise task: ci.
 #
 # Jobs:
 #   prepare — run `mise run ci`, compute the version, write the notes, push the tag
-#   publish — build the artifacts of the draft GitHub Release, from go.publish
+#   publish — build the artifacts on macOS with goreleaser, attach them to the draft release, attest them
 #
-# MANAGED BY TERRAFORM (axnic/.github, terraform/modules/workflows) — do not edit by hand.
+# Not managed by Terraform yet: la-boiste is not registered in axnic/.github, and `publish` is written
+# here because go.publish runs on Linux and the build needs macOS (cgo). Back to the central go.publish
+# once it can run on macOS.
 # Reusable workflow: https://github.com/axnic/.github/blob/main/.github/workflows/release.prepare.yaml
 # =============================================================================
 
@@ -68,19 +70,60 @@ jobs:
       commit-format: gitsym
 
   # ---------------------------------------------------------------------------
-  # publish — build the artifacts of the draft GitHub Release, from go.publish
+  # publish — macOS build with goreleaser, artifacts on the draft release, provenance
   # ---------------------------------------------------------------------------
   publish:
-    name: 🚀 Publish
+    name: 🚀 Publish (${{ needs.prepare.outputs.tag }})
     needs: prepare
-    # Pinned to the axnic/.github commit that last changed this workflow; Terraform keeps it up to date.
-    uses: axnic/.github/.github/workflows/go.publish.yaml@f03ed7e19c7e3e1887d14fdd29d891a903f69392 # main
-    secrets: inherit
+    # The build uses cgo for the microsandbox SDK: it needs a native macOS runner (arm64).
+    runs-on: macos-latest
     permissions:
-      attestations: write
-      contents: write
-      id-token: write
-    with:
-      tag: "${{ needs.prepare.outputs.tag }}"
-      version: "${{ needs.prepare.outputs.version }}"
-      prerelease: "${{ needs.prepare.outputs.prerelease == 'true' }}"
+      attestations: write # stores the build provenance attestation
+      contents: write # uploads to the release
+      id-token: write # OIDC token for the cosign signature and the provenance
+
+    steps:
+      - name: ⬇️ Checkout tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: 🔧 Install tools via mise
+        uses: jdx/mise-action@9149ea85001c7435d5a66bb127d6a1b6227cb0a5 # v5.0.0
+        with:
+          cache: true
+          cache_key: "mise-v1-{{platform}}-{{file_hash}}"
+
+      # The notes are already on the draft release: an empty notes file only stops goreleaser
+      # from building a changelog it would not use.
+      - name: 📄 Prepare goreleaser
+        run: ': > "$RUNNER_TEMP/notes.md"'
+
+      # mise gives goreleaser, cosign and syft (pinned in .mise.toml).
+      - name: 🏗️ Build with goreleaser
+        run: mise exec -- goreleaser release --clean --skip=publish --release-notes="$RUNNER_TEMP/notes.md"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: ⬆️ Attach the artifacts to the draft release
+        id: assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          files=()
+          while IFS= read -r f; do files+=("$f"); done < <(jq -r '.[] | select(.type | IN("Archive","Checksum","Signature","Certificate","SBOM")) | .path' dist/artifacts.json)
+          CHECKSUMS=$(jq -r 'first(.[] | select(.type == "Checksum") | .path) // empty' dist/artifacts.json)
+          if [[ -z "$CHECKSUMS" ]]; then
+            echo "::error::.goreleaser.yml produced no checksums file."
+            exit 1
+          fi
+          gh release upload "$TAG" "${files[@]}" --clobber
+          echo "checksums=$CHECKSUMS" >> "$GITHUB_OUTPUT"
+
+      - name: 🛡️ Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: ${{ steps.assets.outputs.checksums }}
