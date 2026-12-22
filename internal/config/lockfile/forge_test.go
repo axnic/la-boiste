@@ -2,12 +2,15 @@ package lockfile
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"golang.org/x/crypto/ssh"
@@ -88,8 +91,14 @@ func TestForges(t *testing.T) {
 			serve(t, c.url, testdata(t, c.file))
 
 			l := &Lock{KnownHosts: map[string][]Key{}}
-			if err := l.Resolve(context.Background(), c.domain); err != nil {
+
+			warning, err := l.Resolve(context.Background(), c.domain)
+			if err != nil {
 				t.Fatal(err)
+			}
+
+			if warning != "" {
+				t.Errorf("warning = %q, want none: the source answered", warning)
 			}
 
 			if got := fingerprints(l.KnownHosts[c.domain]); !slices.Equal(got, c.want) {
@@ -149,23 +158,99 @@ func TestCodeberg(t *testing.T) {
 }
 
 func TestForgeRegistry(t *testing.T) {
-	for domain, fetch := range forges {
-		if domain == "" || fetch == nil {
-			t.Errorf("forge %q: empty domain or no function", domain)
+	for domain, f := range forges {
+		if domain == "" || f.source == nil || *f.source == "" || f.keys == nil {
+			t.Errorf("forge %q: empty domain, no source or no function", domain)
 		}
 	}
 
 	want := []Key{{Type: ssh.KeyAlgoED25519, Key: "AAAA", Fingerprint: "SHA256:x"}}
-	forges["forge.example.com"] = func(context.Context) ([]Key, error) { return want, nil }
+	source := "https://forge.example.com/keys"
+	forges["forge.example.com"] = forge{&source, func(context.Context) ([]Key, error) { return want, nil }}
 
 	t.Cleanup(func() { delete(forges, "forge.example.com") })
 
 	l := &Lock{KnownHosts: map[string][]Key{}}
-	if err := l.Resolve(context.Background(), "forge.example.com"); err != nil {
+	if _, err := l.Resolve(context.Background(), "forge.example.com"); err != nil {
 		t.Fatal(err)
 	}
 
 	if got := l.KnownHosts["forge.example.com"]; !slices.Equal(got, want) {
 		t.Errorf("keys = %v, want the keys of the registered function", got)
+	}
+}
+
+// When the source of a forge fails or has changed its format, Resolve scans
+// the SSH server and says so. A key that the source contradicts is an error.
+// The forge is gitlab.com, moved to 127.0.0.1 and to a test SSH server.
+func TestResolveFallback(t *testing.T) {
+	sg := hostKey(t)
+	fp := ssh.FingerprintSHA256(sg.PublicKey())
+
+	_, port, _ := net.SplitHostPort(sshServer(t, sg))
+
+	old := sshPort
+	sshPort = port
+
+	t.Cleanup(func() { sshPort = old })
+
+	forges["127.0.0.1"] = forges["gitlab.com"]
+
+	t.Cleanup(func() { delete(forges, "127.0.0.1") })
+
+	tests := []struct {
+		name    string
+		status  int
+		body    string
+		warning string // a part of the warning, or "" for none
+	}{
+		{name: "source fails", status: http.StatusInternalServerError, warning: "500 Internal Server Error"},
+		{name: "page has changed", status: http.StatusOK, body: "<html>no key</html>", warning: "no key of gitlab.com in the answer"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tt.status)
+				w.Write([]byte(tt.body))
+			}))
+			t.Cleanup(srv.Close)
+
+			oldURL := gitlabDocs
+			gitlabDocs = srv.URL
+
+			t.Cleanup(func() { gitlabDocs = oldURL })
+
+			l := &Lock{KnownHosts: map[string][]Key{}}
+
+			warning, err := l.Resolve(context.Background(), "127.0.0.1")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			for _, want := range []string{"could not read the keys of 127.0.0.1 from " + srv.URL, tt.warning, "trust on first use"} {
+				if !strings.Contains(warning, want) {
+					t.Errorf("warning = %q, want it to hold %q", warning, want)
+				}
+			}
+
+			if got := l.KnownHosts["127.0.0.1"]; len(got) != 1 || got[0].Fingerprint != fp {
+				t.Errorf("keys = %v, want the scanned key %s", got, fp)
+			}
+		})
+	}
+
+	// The page shows fingerprints, and the key of the server has none of them.
+	forges["127.0.0.1"] = forges["codeberg.org"]
+	oldSSH := codebergSSH
+	codebergSSH = net.JoinHostPort("127.0.0.1", port)
+
+	t.Cleanup(func() { codebergSSH = oldSSH })
+
+	serve(t, &codebergDocs, testdata(t, "codeberg-docs.html"))
+
+	l := &Lock{KnownHosts: map[string][]Key{}}
+	if _, err := l.Resolve(context.Background(), "127.0.0.1"); !errors.Is(err, errMismatch) {
+		t.Errorf("err = %v, want errMismatch and no scan", err)
 	}
 }

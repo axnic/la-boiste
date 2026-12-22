@@ -57,8 +57,13 @@ func (o *operation) resolveHostKeys(ctx context.Context, all bool) error {
 	slices.Sort(todo)
 
 	for _, domain := range todo {
-		if err := lock.Resolve(ctx, domain); err != nil {
+		warning, err := lock.Resolve(ctx, domain)
+		if err != nil {
 			return err
+		}
+
+		if warning != "" {
+			o.rep.Warn("warning: " + warning)
 		}
 
 		for _, key := range lock.KnownHosts[domain] {

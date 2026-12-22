@@ -85,24 +85,54 @@ func (l *Lock) Key(domain string) (string, bool) {
 	return k.Type + " " + k.Key, true
 }
 
+// sshPort is the port that Resolve scans. Tests change it.
+var sshPort = "22"
+
 // Resolve reads the host keys of a domain and records them. A forge of the
 // forges map: its function reads the keys from a source that the forge gives
 // over HTTPS. Another domain: the keys that its SSH server presents (trust on
 // first use). The user checks the fingerprints.
-func (l *Lock) Resolve(ctx context.Context, domain string) error {
-	fetch, ok := forges[domain]
+//
+// When the source of a forge fails, Resolve scans the SSH server of the forge
+// and returns a warning that tells it. A key that does not agree with the
+// source (errMismatch) is an error, with no scan. The warning is "" when the keys come
+// from the source of the forge, or when the domain is not a forge.
+func (l *Lock) Resolve(ctx context.Context, domain string) (string, error) {
+	addr := net.JoinHostPort(domain, sshPort)
+
+	var warning string
+
+	f, ok := forges[domain]
 	if !ok {
-		fetch = func(ctx context.Context) ([]Key, error) { return scan(ctx, domain+":22") }
+		keys, err := scan(ctx, addr)
+		if err != nil {
+			return "", fmt.Errorf("host keys of %s: %w", domain, err)
+		}
+
+		l.KnownHosts[domain] = keys
+
+		return "", nil
 	}
 
-	keys, err := fetch(ctx)
+	keys, err := f.keys(ctx)
+	if errors.Is(err, errMismatch) {
+		return "", fmt.Errorf("host keys of %s: %w", domain, err)
+	}
+
 	if err != nil {
-		return fmt.Errorf("host keys of %s: %w", domain, err)
+		warning = fmt.Sprintf("could not read the keys of %s from %s (%v); used a scan of the server (trust on first use)", domain, *f.source, err)
+
+		var scanErr error
+
+		keys, scanErr = scan(ctx, addr)
+		if scanErr != nil {
+			return "", fmt.Errorf("host keys of %s: %w", domain, errors.Join(err, scanErr))
+		}
 	}
 
 	l.KnownHosts[domain] = keys
 
-	return nil
+	return warning, nil
 }
 
 // scan reads the host keys of an SSH server: one handshake per key algorithm,

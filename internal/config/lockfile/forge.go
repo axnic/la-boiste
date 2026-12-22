@@ -16,15 +16,23 @@ import (
 // gives over HTTPS. Thus the keys are not trust on first use.
 type fetchKeys func(ctx context.Context) ([]Key, error)
 
-// forges maps a domain to the function that reads its keys. Resolve scans the
-// SSH server of a domain that is not in this map. Each forge has its file:
+// forge is the source of the keys of one forge: its URL, for the messages,
+// and the function that reads it. source points to the variable of the URL,
+// which the tests change.
+type forge struct {
+	source *string
+	keys   fetchKeys
+}
+
+// forges maps a domain to the source of its keys. Resolve scans the SSH
+// server of a domain that is not in this map. Each forge has its file:
 // forge_<name>.go.
-var forges = map[string]fetchKeys{
-	"github.com":    githubKeys,
-	"gitlab.com":    gitlabKeys,
-	"bitbucket.org": bitbucketKeys,
-	"git.sr.ht":     sourcehutKeys,
-	"codeberg.org":  codebergKeys,
+var forges = map[string]forge{
+	"github.com":    {&githubMeta, githubKeys},
+	"gitlab.com":    {&gitlabDocs, gitlabKeys},
+	"bitbucket.org": {&bitbucketSSH, bitbucketKeys},
+	"git.sr.ht":     {&sourcehutDocs, sourcehutKeys},
+	"codeberg.org":  {&codebergDocs, codebergKeys},
 }
 
 // maxBody is the largest answer that get reads.
@@ -87,8 +95,14 @@ func knownHostsKeys(body []byte, host string) ([]Key, error) {
 	return keys, nil
 }
 
+// errMismatch tells that the page shows fingerprints, and that no key of the
+// SSH server has one of them. Resolve does not replace these keys with a scan:
+// the server can be an impostor.
+var errMismatch = errors.New("no key of the SSH server has a fingerprint that the forge gives")
+
 // verified keeps the scanned keys whose fingerprint the page shows. It is for
-// a forge that gives only the fingerprints over HTTPS.
+// a forge that gives only the fingerprints over HTTPS. A page with no
+// fingerprint at all has changed its format: that is not errMismatch.
 func verified(scanned []Key, page []byte) ([]Key, error) {
 	var keys []Key
 
@@ -98,8 +112,12 @@ func verified(scanned []Key, page []byte) ([]Key, error) {
 		}
 	}
 
+	if len(keys) == 0 && !strings.Contains(string(page), "SHA256:") {
+		return nil, errors.New("no fingerprint in the page")
+	}
+
 	if len(keys) == 0 {
-		return nil, errors.New("no key of the SSH server has a fingerprint that the forge gives")
+		return nil, errMismatch
 	}
 
 	return keys, nil
