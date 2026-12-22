@@ -154,20 +154,3 @@ func TestUptime(t *testing.T) {
 		t.Errorf("uptime %v, want a moment", got)
 	}
 }
-
-// Stop of an environment that does not run says so, and stops nothing.
-func TestStopNotRunning(t *testing.T) {
-	fakeSandbox(t, "stopped")
-
-	rep := &fakeReporter{}
-	env := &Environment{Spec: &config.Spec{Name: "demo"}, Dir: state.Dir(t.TempDir())}
-
-	if err := env.Stop(t.Context(), rep); err != nil {
-		t.Fatal(err)
-	}
-
-	want := []Step{{Outcome: OutcomeSkipped, Kind: "Sandbox", Name: "demo", Action: "Stopped", Detail: "it was not running"}}
-	if !slices.Equal(rep.steps, want) || len(rep.headers) != 0 {
-		t.Errorf("steps %+v, headers %q", rep.steps, rep.headers)
-	}
-}

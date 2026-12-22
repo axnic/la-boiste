@@ -17,6 +17,7 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/image"
+	"la-boiste/internal/runtime/daemon"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -42,7 +43,9 @@ func (f *fakeReporter) BuildFailed(logFile string, tail []string) {
 func (f *fakeReporter) Started(string, time.Duration, string) {}
 
 // With LB_TEST_DAEMON set, the test binary plays a daemon: it holds the lock of
-// the state directory until SIGUSR1, as the real one does.
+// the state directory until SIGUSR1, as the real one does. At SIGUSR1, it
+// writes the stop files named in LB_TEST_STOP_FILES ("file=content,..."), as a
+// stop sequence that failed does.
 func TestMain(m *testing.M) {
 	if d := os.Getenv("LB_TEST_DAEMON"); d != "" {
 		f, err := os.OpenFile(d+"/daemon.lock", os.O_CREATE|os.O_RDWR, 0o600)
@@ -56,6 +59,13 @@ func TestMain(m *testing.M) {
 		signal.Notify(sig, syscall.SIGUSR1)
 		os.Stdout.WriteString("ready\n") //nolint:errcheck // test
 		<-sig
+
+		for file := range strings.SplitSeq(os.Getenv("LB_TEST_STOP_FILES"), ",") {
+			if name, content, ok := strings.Cut(file, "="); ok {
+				os.WriteFile(d+"/"+name, []byte(content), 0o600) //nolint:errcheck // test
+			}
+		}
+
 		os.Exit(0)
 	}
 
@@ -63,13 +73,13 @@ func TestMain(m *testing.M) {
 }
 
 // startDaemon runs a helper daemon (see TestMain) that holds the lock of dir
-// until SIGUSR1 or the end of the test.
-func startDaemon(t *testing.T, dir state.Dir) {
+// until SIGUSR1 or the end of the test. env adds variables to the helper.
+func startDaemon(t *testing.T, dir state.Dir, env ...string) {
 	t.Helper()
 
 	cmd := exec.Command(os.Args[0])
 
-	cmd.Env = append(os.Environ(), "LB_TEST_DAEMON="+string(dir))
+	cmd.Env = append(append(os.Environ(), "LB_TEST_DAEMON="+string(dir)), env...)
 
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -112,6 +122,71 @@ func TestStop(t *testing.T) {
 
 	if len(rep.headers)+len(rep.infos)+len(rep.warn) != 0 {
 		t.Errorf("unexpected output: %q %q %q", rep.headers, rep.infos, rep.warn)
+	}
+}
+
+// Stop gives the outcome of the stop sequence of the daemon: the processes
+// it killed as a warning, its failure as the error.
+func TestStopOutcome(t *testing.T) {
+	tests := []struct {
+		name  string
+		files string
+		err   string
+		warn  []string
+	}{
+		{name: "killed processes", files: daemon.StopReportFile + "=msb", warn: []string{"killed after TERM timeout: msb"}},
+		{name: "failed stop", files: daemon.StopErrorFile + "=sandbox did not stop", err: "sandbox did not stop"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := state.Dir(t.TempDir())
+			startDaemon(t, dir, "LB_TEST_STOP_FILES="+tt.files)
+
+			rep := &fakeReporter{}
+			env := &Environment{Spec: &config.Spec{Name: "x"}, Dir: dir}
+
+			err := env.Stop(t.Context(), rep)
+			if tt.err == "" && err != nil || tt.err != "" && (err == nil || err.Error() != tt.err) {
+				t.Errorf("Stop = %v, want %q", err, tt.err)
+			}
+
+			if !slices.Equal(rep.warn, tt.warn) || dir.Exists(daemon.StopReportFile) {
+				t.Errorf("warnings %q, want %q; the report must be shown once", rep.warn, tt.warn)
+			}
+		})
+	}
+}
+
+// Stop of an environment that does not run says so, and stops nothing.
+func TestStopNotRunning(t *testing.T) {
+	fakeSandbox(t, "stopped")
+
+	rep := &fakeReporter{}
+	env := &Environment{Spec: &config.Spec{Name: "demo"}, Dir: state.Dir(t.TempDir())}
+
+	if err := env.Stop(t.Context(), rep); err != nil {
+		t.Fatal(err)
+	}
+
+	want := []Step{{Outcome: OutcomeSkipped, Kind: "Sandbox", Name: "demo", Action: "Stopped", Detail: "it was not running"}}
+	if !slices.Equal(rep.steps, want) || len(rep.headers) != 0 {
+		t.Errorf("steps %+v, headers %q", rep.steps, rep.headers)
+	}
+}
+
+// Remove refuses an environment whose daemon runs, and keeps its state.
+func TestRemoveRunning(t *testing.T) {
+	dir := state.Dir(t.TempDir())
+	startDaemon(t, dir)
+
+	env := &Environment{Spec: &config.Spec{Name: "x"}, Dir: dir}
+	if steps, err := env.Remove(t.Context()); !errors.Is(err, ErrRunning) || len(steps) != 0 {
+		t.Errorf("Remove = %+v, %v; want ErrRunning", steps, err)
+	}
+
+	if _, err := os.Stat(string(dir)); err != nil {
+		t.Errorf("the state is gone: %v", err)
 	}
 }
 
