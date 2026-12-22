@@ -83,7 +83,7 @@ The agent reaches all the MCP servers through one aggregator, on one URL. The ag
 
 The author also did not keep an adapter for each agent CLI in the CLI. It conflicts with the dotfiles of the user. The user declares the URL once, in the dotfiles.
 
-A test of a prototype on the Mac used one stdio server and one HTTP server, each in its own MicroVM. The stdio path used `ExecStream` of the msb SDK, and the image had no `socat`. One URL gave the 32 tools of both servers with their prefixes. A dead server left the others working, and its tools came back in the same session. A real agent CLI did not connect. The test covered tools only. The prototype used one backend session for all clients. The design now opens one backend session for each agent session by default (proposal), so these results apply to the mode `shared` only. The behavior is in [About the components and how they communicate](architecture.md#why-one-mcp-aggregator).
+The behavior is in [About the components and how they communicate](architecture.md#why-one-mcp-aggregator).
 
 ## Alternatives that stay open
 

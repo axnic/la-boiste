@@ -15,7 +15,7 @@ Three MCP servers: GitHub, Grafana and a memory server.
 
 ## What an MCP client gets
 
-The agent connects to one URL: the aggregator of the Daemon. Tests with a prototype of the aggregator and test clients showed these rules:
+The agent connects to one URL: the aggregator of the Daemon. These rules apply:
 
 - Each tool gets the name `<server>_<tool>`, for example `memory_read_graph`. Each prompt gets the name `<server>_<prompt>`.
 - Each resource gets the URI `boiste://<server>/` followed by its original URI, for example `boiste://memory/<original URI>`. A read through this URI returns the original resource.
@@ -70,5 +70,5 @@ A variable is lost after a reboot of the Host. A `command` source is better for 
 - The default command of the GitHub image and the command of the Grafana image. Check the documentation of each image.
 - A real agent session on the URL. The example ran on real MicroVMs: `claude mcp list` shows the aggregator as connected, and `curl` and `mcpdo` clients listed the prefixed tools, prompts and resources. The `memory` server is the real one. The GitHub and Grafana servers were replaced by the `server-everything` image, so the real GitHub and Grafana servers are not tested. The flag `-address` of `mcp-grafana` is not verified.
 - A perClient server starts at the first session: the first `tools/list` right after `initialize` can be empty.
-- A failing server is retried every 2 s, and the log shows each try.
+- A failing server is retried with a growing delay (1 s, doubling up to 30 s), and the log shows each try.
 - OAuth sign-in of an MCP server is out of scope.
