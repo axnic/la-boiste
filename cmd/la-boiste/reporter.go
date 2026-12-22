@@ -1,9 +1,7 @@
 package main
 
 import (
-	"fmt"
 	"io"
-	"strings"
 	"time"
 
 	"la-boiste/internal/environment"
@@ -14,10 +12,17 @@ import (
 // terminal: it is the environment.Reporter of the commands.
 type feedback struct{ u *render.Terminal }
 
+// Header shows the first line of the feedback: "[+] Starting quickstart".
 func (f feedback) Header(verb, name string) { f.u.Info(f.u.Pen.Header(verb, name)) }
-func (f feedback) Step(s environment.Step)  { f.u.Step(render.EnvironmentStep(s)) }
-func (f feedback) Info(text string)         { f.u.Info(text) }
-func (f feedback) Warn(text string)         { f.u.Warn(text) }
+
+// Step shows one step, the name in a column of 14.
+func (f feedback) Step(s environment.Step) { f.u.Step(render.EnvironmentStep(s)) }
+
+// Info shows a line on the standard output.
+func (f feedback) Info(text string) { f.u.Info(text) }
+
+// Warn shows a line on the standard error.
+func (f feedback) Warn(text string) { f.u.Warn(text) }
 
 // Build draws a spinner with the current step of the build, on a terminal.
 func (f feedback) Build(image string, log io.Writer) (io.Writer, func()) {
@@ -26,11 +31,8 @@ func (f feedback) Build(image string, log io.Writer) (io.Writer, func()) {
 	return spinner, spinner.Run(image, time.Now())
 }
 
-// BuildFailed shows the end of the log, in grey, and the path of the full log.
-func (f feedback) BuildFailed(logFile string, tail []string) {
-	p := f.u.Pen
-	f.u.Info(fmt.Sprintf("%s\n        %s", p.S("2", "    "+strings.Join(tail, "\n        ")), p.S("2", "full log: "+render.Home(logFile))))
-}
+// BuildFailed shows the end of the log and the path of the full log.
+func (f feedback) BuildFailed(logFile string, tail []string) { render.BuildFailed(f.u, logFile, tail) }
 
 // Started shows the commands to use the environment.
 func (f feedback) Started(name string, took time.Duration, sshConfig string) {

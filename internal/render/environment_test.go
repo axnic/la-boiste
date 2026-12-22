@@ -97,3 +97,23 @@ func TestBuildReason(t *testing.T) {
 		}
 	}
 }
+
+func TestBuilt(t *testing.T) {
+	tests := []struct {
+		name     string
+		result   environment.BuildResult
+		expected string
+	}{
+		{"one image", environment.BuildResult{Skipped: 1}, "\n0 image(s) built, 1 up to date. la-boiste start uses it.\n"},
+		{"several images", environment.BuildResult{Built: 2, Skipped: 1}, "\n2 image(s) built, 1 up to date. la-boiste start uses them.\n"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var out bytes.Buffer
+			if Built(New(&out, &out, "never"), tt.result); out.String() != tt.expected {
+				t.Errorf("Built = %q, want %q", out.String(), tt.expected)
+			}
+		})
+	}
+}

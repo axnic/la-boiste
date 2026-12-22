@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 
@@ -111,12 +110,7 @@ func (b builder) buildCmd(ctx context.Context, env *environment.Environment, u *
 		return err
 	}
 
-	pronoun := "them"
-	if result.Built+result.Skipped == 1 {
-		pronoun = "it"
-	}
-
-	u.Info(fmt.Sprintf("\n%s built, %d up to date. la-boiste start uses %s.", u.Pen.S("1;32", fmt.Sprintf("%d image(s)", result.Built)), result.Skipped, pronoun))
+	render.Built(u, result)
 
 	return nil
 }

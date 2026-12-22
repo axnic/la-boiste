@@ -82,6 +82,24 @@ var buildReasons = map[environment.BuildReason]string{
 // BuildReason is why an image is built, in words: "not built yet".
 func BuildReason(r environment.BuildReason) string { return buildReasons[r] }
 
+// BuildFailed shows the end of the log of a failed build, in grey, and the
+// path of the full log.
+func BuildFailed(u *Terminal, logFile string, tail []string) {
+	p := u.Pen
+	writef(u.Out, "%s\n        %s\n", p.S("2", "    "+strings.Join(tail, "\n        ")), p.S("2", "full log: "+Home(logFile)))
+}
+
+// Built sums up la-boiste build: the images built, the ones up to date, and
+// that the next start uses them.
+func Built(u *Terminal, r environment.BuildResult) {
+	pronoun := "them"
+	if r.Built+r.Skipped == 1 {
+		pronoun = "it"
+	}
+
+	writef(u.Out, "\n%s built, %d up to date. la-boiste start uses %s.\n", u.Pen.S("1;32", fmt.Sprintf("%d image(s)", r.Built)), r.Skipped, pronoun)
+}
+
 // Started tells that an environment runs, and gives the commands to use it.
 func Started(u *Terminal, name string, d time.Duration, sshConfig string) {
 	p := u.Pen
