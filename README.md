@@ -78,10 +78,10 @@ is in the [quick start](#quick-start).
 
 ## Install
 
-You need a Mac with Apple Silicon. Linux and Intel Macs are not supported. The other requirements are in
-[Platforms](docs/platforms.md).
+> [!WARNING]
+> La boiste is tested on macOS with Apple Silicon only. It has not been tested on Linux.
 
-Requirements on the Mac:
+The requirements are in [Platforms](docs/platforms.md). On the Mac:
 
 - [msb (microsandbox)](https://github.com/superradcompany/microsandbox) 0.8.5. Install it with
   `brew install superradcompany/tap/microsandbox`.
