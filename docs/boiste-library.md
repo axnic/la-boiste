@@ -31,6 +31,7 @@ The package has one field for each product: `boiste.<product>`. A product is a G
 | `boiste.<product>.outbounds` | List of `host:port` rules | Join lists with `list.Concat` in `allowOutbound`. |
 | `boiste.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `image.from.mise.knownHosts`. |
 | `boiste.<harness>.#use` | Function | Installs the harness in the `mise` image and keeps its state in volumes. |
+| `boiste.mise.<list>` | List of `host:port` rules | Join lists with `list.Concat` in `image.build.allowOutbound`. |
 
 ### Functions
 
@@ -367,13 +368,15 @@ sandbox: {
 
 ## Build hosts (`mise`)
 
-Source file: `mise.cue`. Use these lists in `image.build.allowOutbound` of a `mise` image. They come from one test of the first build. Not all hosts are proved necessary. Use only the sources that your image needs.
+Source file: `mise.cue`. Use these lists in `image.build.allowOutbound` of a `mise` image. Join the lists that the image needs. A harness-only image needs `mise.base` and `mise.npm`.
 
 | Name | Hosts | For |
 |---|---|---|
-| `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`, `mise.jdx.dev:443`, `mise-versions.jdx.dev:443`, `nodejs.org:443`, `cdn.alpinelinux.org:443`, `dl-cdn.alpinelinux.org:443`, `cdn.alpinelinux.org:80`, `dl-cdn.alpinelinux.org:80` | Wolfi packages, mise, Node and the builder. Chainguard sends its image layers and apk files to one Cloudflare R2 host. The first label of the host is the Cloudflare account of Chainguard. apk reads the Alpine mirrors over plain HTTP by default: hence port 80. |
-| `mise.github` | `github.com:443`, `api.github.com:443`, `raw.githubusercontent.com:443`, `objects.githubusercontent.com:443`, `release-assets.githubusercontent.com:443`, `tuf-repo-cdn.sigstore.dev:443` | Tools that mise downloads from GitHub, and mise itself. The last host is for the attestations. |
-| `mise.npm` | `registry.npmjs.org:443` | Agent CLIs from npm. The native binaries of Claude Code and OpenCode are npm packages too. |
+| `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`, `github.com:443`, `release-assets.githubusercontent.com:443` | Each `mise` image: the Wolfi base image, the `apk` packages and the mise release from GitHub. This list is sufficient for `packages`, and for `dotfiles` from a public `https` repository. Chainguard sends its image layers and apk files to one Cloudflare R2 host. The first label of the host is the Cloudflare account of Chainguard. |
+| `mise.tools` | `mise-versions.jdx.dev:443`, `nodejs.org:443`, `tuf-repo-cdn.sigstore.dev:443` | The tools that mise installs: `tools`, or a mise configuration in the `dotfiles`. mise reads the version lists from `mise-versions.jdx.dev`, Node from `nodejs.org`, and the trust root of the GitHub attestations from `tuf-repo-cdn.sigstore.dev`. A tool from a different source needs its own hosts. |
+| `mise.npm` | `registry.npmjs.org:443` | The harnesses from npm. The native binaries of Claude Code and OpenCode are npm packages too. |
+
+The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself. They are not in a list.
 
 ```cue
 import (
@@ -383,10 +386,13 @@ import (
 
 name: "build"
 sandbox: image: {
-	from: mise: harness: {claude: true}
+	from: mise: {
+		harness: {claude: true}
+		tools: {node: "22"}
+	}
 	build: allowOutbound: list.Concat([
 		boiste.mise.base,
-		boiste.mise.github,
+		boiste.mise.tools,
 		boiste.mise.npm,
 	])
 }

@@ -72,23 +72,21 @@ The measures (memory, disk, image sizes and durations) are in [Sandbox reference
 
 This section is a requirement on the network of the Host. A firewall or a proxy between the Host and the Internet must let the builder MicroVM reach the build domains.
 
-With no `build.allowOutbound`, the build reaches the whole public Internet. With a list, the list is the whole list. La boiste adds no base list: the user writes each build domain. For a closed build of a `mise` image, the helper `boiste.mise` gives the domains of the test, in groups. These are the domains of the managed image in the test:
+With no `build.allowOutbound`, the build reaches the whole public Internet. With a list, the list is the whole list. La boiste adds no base list: the user writes each build domain. For a closed build of a `mise` image, the helper `boiste.mise` gives the domains in groups (see [Build hosts](boiste-library.md#build-hosts-mise)). These are the domains of a `mise` image with a harness from npm and the tools of `mise.tools`:
 
 ```text
 cgr.dev
-9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com
 apk.cgr.dev
+9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com
 github.com
-objects.githubusercontent.com
 release-assets.githubusercontent.com
-api.github.com
-raw.githubusercontent.com
-nodejs.org
+registry.npmjs.org
 mise-versions.jdx.dev
-mise.jdx.dev
+nodejs.org
+tuf-repo-cdn.sigstore.dev
 ```
 
-The builder MicroVM also needs `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`. Each agent CLI adds its own build domains. The agent CLIs from npm need `registry.npmjs.org`. The native binaries of Claude Code and OpenCode are npm packages too. The test did not prove that each domain in the list is necessary. `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com` is the Cloudflare R2 host of Chainguard: `cgr.dev` and `apk.cgr.dev` redirect the image layers and the apk files to it. Do not use `*.r2.cloudflarestorage.com`: any R2 account matches it, so a build step can send data to the R2 bucket of an attacker.
+The builder MicroVM also needs `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`: it adds them to each closed build network itself. `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com` is the Cloudflare R2 host of Chainguard: `cgr.dev` and `apk.cgr.dev` redirect the image layers and the apk files to it. Do not use `*.r2.cloudflarestorage.com`: any R2 account matches it, so a build step can send data to the R2 bucket of an attacker.
 
 ## Not tested
 

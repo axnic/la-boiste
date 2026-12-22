@@ -141,13 +141,12 @@ This table classifies each host of the helpers of `la-boiste.dev/boiste`. Classe
 
 - **A**: any third party can keep data on the host, with an account of its own. An attacker in the sandbox can send data to the account of the attacker.
 - **B**: only the vendor keeps data on the host, or the host is read only.
-- **C**: the host is in a list, but no test proves that it is necessary.
 
 A rule of `allowOutbound` has a host and a port only. It cannot select a path or an account. So a class A host cannot be narrowed by a rule. The filter does not read the requests, so it does not see whose key a request uses.
 
 | Hosts | Helpers | Class | Evidence |
 |---|---|---|---|
-| `github.com:443`, `github.com:22`, `api.github.com:443` | `github`, `copilot`, `mise.github` | A | Git push, gists, issues and releases to any account. |
+| `github.com:443`, `github.com:22`, `api.github.com:443` | `github`, `copilot`, `mise.base` | A | Git push, gists, issues and releases to any account. |
 | `gitlab.com`, `bitbucket.org`, `api.bitbucket.org`, `codeberg.org`, `git.sr.ht`, `dev.azure.com`, `ssh.dev.azure.com` | Forges | A | Git push and the API of the forge, to any account. |
 | `registry.npmjs.org:443` | `mise.npm` | A | `npm publish` with the token of any account. |
 | `api.anthropic.com`, `claude.ai`, `platform.claude.com` | `claude` | A | Any account: Files API (`/v1/files`), conversations. |
@@ -158,11 +157,10 @@ A rule of `allowOutbound` has a host and a port only. It cannot select a path or
 | `opencode.ai:443` | `opencode` | A | Any key of OpenCode Zen. |
 | `auth.openai.com`, `oauth2.googleapis.com` | `codex`, `gemini` | B | Sign-in and tokens only. |
 | `cgr.dev`, `apk.cgr.dev`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com` | `mise.base` | B | Read only for users: a user pushes to `cgruser.dev`, a different host. The R2 host is the bucket of Chainguard. |
-| `raw.githubusercontent.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | `mise.github` | B | Downloads only. Uploads go to `uploads.github.com`, which is not in a list. |
-| `mise.jdx.dev`, `mise-versions.jdx.dev`, `nodejs.org`, `tuf-repo-cdn.sigstore.dev` | `mise.base`, `mise.github` | B, C | Vendor downloads. |
-| `cdn.alpinelinux.org`, `dl-cdn.alpinelinux.org` (80, 443) | `mise.base` | B, C | Alpine mirrors. The builder adds these two hosts itself, on all ports. |
+| `release-assets.githubusercontent.com` | `mise.base` | B | Downloads only. Uploads go to `uploads.github.com`, which is not in a list. |
+| `mise-versions.jdx.dev`, `nodejs.org`, `tuf-repo-cdn.sigstore.dev` | `mise.tools` | B | Vendor downloads. |
 
-A build of a `mise` image with `harness: {claude: true}` and one package passed with six hosts only: `cgr.dev`, `apk.cgr.dev`, the R2 host of Chainguard, `github.com`, `release-assets.githubusercontent.com` and `registry.npmjs.org`. The other hosts of `mise.base`, `mise.github` and `mise.npm` are for tools that mise installs. That build did not need them.
+The builder adds `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`, on all ports, to each closed build network. It installs BuildKit from these Alpine mirrors when it starts. They are not in a helper. A harness-only image needs `mise.base` and `mise.npm`. `mise.tools` is necessary only when mise installs tools.
 
 What the user can do:
 
