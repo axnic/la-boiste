@@ -15,17 +15,17 @@ auteur: Alexandre
 
 ## 1. Context and goal
 
-In la boiste, each MCP server runs in its own MicroVM. The agent sees all the servers through one URL. The [configuration spec](../../docs/specs/2026-12-20-configuration-and-cli-design.md#mcp-aggregator) gives this job to an aggregator in Go, with the official MCP Go SDK. The aggregator carries all MCP features, not only tools.
+In la boiste, each MCP server runs in its own MicroVM. The agent sees all the servers through one URL. The [configuration spec](../../specs/2026-12-20-configuration-and-cli-design.md#mcp-aggregator) gives this job to an aggregator in Go, with the official MCP Go SDK. The aggregator carries all MCP features, not only tools.
 
 [Experiment 11](../11-mcp-aggregator/RESULT.md) tested a prototype of the aggregator. It tested the tools, the resources, the resource templates and the subscriptions. It tested the death and the restart of a server and the time limit of a call. All clients shared one backend session for each server. So its results apply only to the mode `shared` of the spec.
 
 The spec has rules that no test covers yet. They are a proposal:
 
-- [Sessions](../../docs/specs/2026-12-20-configuration-and-cli-design.md#sessions): the default mode `perClient` opens one backend session to each server for each client session. The backend session gets the capabilities of its client.
-- [Features of the servers](../../docs/specs/2026-12-20-configuration-and-cli-design.md#features-of-the-servers): prompts, completions, logging, progress, cancellation, ping and `list_changed`.
-- [Requests of a server](../../docs/specs/2026-12-20-configuration-and-cli-design.md#requests-of-a-server): sampling, roots and elicitation, in `perClient` and in `shared`.
+- [Sessions](../../specs/2026-12-20-configuration-and-cli-design.md#sessions): the default mode `perClient` opens one backend session to each server for each client session. The backend session gets the capabilities of its client.
+- [Features of the servers](../../specs/2026-12-20-configuration-and-cli-design.md#features-of-the-servers): prompts, completions, logging, progress, cancellation, ping and `list_changed`.
+- [Requests of a server](../../specs/2026-12-20-configuration-and-cli-design.md#requests-of-a-server): sampling, roots and elicitation, in `perClient` and in `shared`.
 
-Its [Experiment 3](../../docs/specs/2026-12-20-configuration-and-cli-design.md#experiment-3-the-full-aggregator) asks for a test of these rules before the code of the features other than tools. This experiment does it. It copies the aggregator of experiment 11 and adds the missing parts.
+Its [Experiment 3](../../specs/2026-12-20-configuration-and-cli-design.md#experiment-3-the-full-aggregator) asks for a test of these rules before the code of the features other than tools. This experiment does it. It copies the aggregator of experiment 11 and adds the missing parts.
 
 The question: can one Go process give each client its own sessions to the servers, with all the MCP features? Can it send each request of a server to the correct client, and stop the processes of a client when its session ends?
 
@@ -237,7 +237,7 @@ PASS if both agents list the tools of all servers and the calls work. The second
 - [RESULT.md](RESULT.md): run, results and conclusion.
 - [DESIGN.md](DESIGN.md): requirements, architecture, tests and protocols.
 - [Experiment SDK](../00-experimentations-sdk/README.md): flags, result files, statuses and exit codes.
-- [Configuration spec](../../docs/specs/2026-12-20-configuration-and-cli-design.md): MCP aggregator, sessions, features and requests of the servers, Experiment 3.
+- [Configuration spec](../../specs/2026-12-20-configuration-and-cli-design.md): MCP aggregator, sessions, features and requests of the servers, Experiment 3.
 - [Experiment 11](../11-mcp-aggregator/README.md): the first prototype of the aggregator, with tools, resources and one shared backend session.
 - MCP Go SDK: https://github.com/modelcontextprotocol/go-sdk
 - MCP reference servers: https://github.com/modelcontextprotocol/servers

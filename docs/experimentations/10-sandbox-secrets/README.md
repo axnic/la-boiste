@@ -16,12 +16,12 @@ auteur: Alexandre
 
 In la boiste, a coding agent runs in the sandbox as root. An ADE starts it over SSH. The agent needs API tokens, for example a key for the Anthropic API or a GitHub token. The agent is not fully trusted. It can leak what it can read.
 
-The [configuration spec](../../docs/specs/2026-12-20-configuration-and-cli-design.md#env-and-secrets) gives two fields for the sandbox:
+The [configuration spec](../../specs/2026-12-20-configuration-and-cli-design.md#env-and-secrets) gives two fields for the sandbox:
 
 - `env`: the sandbox holds the value. Each process, the agent included, can read it.
 - `secrets: {from, sendTo}`: the sandbox holds an `msb` placeholder. Only the hosts in `sendTo` get the real value, in HTTP headers.
 
-The spec says that placeholders are not tested for an agent in the sandbox. Its [Experiment 1](../../docs/specs/2026-12-20-configuration-and-cli-design.md#experiment-1-secret-placeholders-for-an-agent) asks for this test first. This experiment does it.
+The spec says that placeholders are not tested for an agent in the sandbox. Its [Experiment 1](../../specs/2026-12-20-configuration-and-cli-design.md#experiment-1-secret-placeholders-for-an-agent) asks for this test first. This experiment does it.
 
 The question: when a secret is an `msb` placeholder, what can the agent see, and what reaches the network?
 
@@ -174,7 +174,7 @@ PASS if the call works and the shell shows only the placeholder.
 - [RESULT.md](RESULT.md): run, results and conclusion.
 - [DESIGN.md](DESIGN.md): requirements, architecture, tests and protocols.
 - [Experiment SDK](../00-experimentations-sdk/README.md): flags, result files, statuses and exit codes.
-- [Configuration spec](../../docs/specs/2026-12-20-configuration-and-cli-design.md): `env` and `secrets`, Experiment 1.
+- [Configuration spec](../../specs/2026-12-20-configuration-and-cli-design.md): `env` and `secrets`, Experiment 1.
 - [Experiment 01](../01-sandbox-vm/RESULT.md): isolation tests of the micro-VM tools (T11, root bypass).
 - [Experiment 04](../04-host-channel/DESIGN.md): the limit of a value from the environment.
 - [Experiment 05](../05-mcp-secrets/README.md): the placeholder mechanism for an MCP server.

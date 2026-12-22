@@ -57,7 +57,7 @@ Risks to check:
 
 ## 4. Rerun
 
-Follow the steps in order. Run every command from the `experimentations/01-sandbox-vm/` directory, unless the text says otherwise.
+Follow the steps in order. Run every command from the `docs/experimentations/01-sandbox-vm/` directory, unless the text says otherwise.
 
 Warning: the tests start real micro-VMs. T1 and T5 use VMs with up to 16 GiB of declared memory. Close other heavy programs before a run.
 

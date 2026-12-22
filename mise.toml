@@ -1,4 +1,4 @@
-# Product tasks, then the entry points for the experimentations in experimentations/.
+# Product tasks, then the entry points for the experimentations in docs/experimentations/.
 [tasks.build]
 description = "Cross-compile lbguest (linux/arm64, static) into internal/runtime/sandbox, then build bin/la-boiste"
 run = [
@@ -28,7 +28,7 @@ run = [
   "mise exec golangci-lint@2.16.0 -- golangci-lint run ./...",
 ]
 
-# Entry points for the experimentations in experimentations/.
+# Entry points for the experimentations in docs/experimentations/.
 # Each series keeps its tasks in its own directory (mise.toml and .mise/tasks/), with its
 # Go version. The tasks here only call them.
 #
@@ -51,23 +51,23 @@ run = [
 [tasks."experimentations:lint"]
 description = "gofmt, go vet and unit tests of the SDK and of the three series (no VM)"
 run = [
-  "mise -C experimentations/00-experimentations-sdk exec -- sh -c 'test -z \"$(gofmt -l .)\" && go vet ./... && go test ./...'",
-  "mise -C experimentations/01-sandbox-vm run lint",
-  "mise -C experimentations/02-build-image run lint",
-  "mise -C experimentations/03-registry-proxy run lint",
+  "mise -C docs/experimentations/00-experimentations-sdk exec -- sh -c 'test -z \"$(gofmt -l .)\" && go vet ./... && go test ./...'",
+  "mise -C docs/experimentations/01-sandbox-vm run lint",
+  "mise -C docs/experimentations/02-build-image run lint",
+  "mise -C docs/experimentations/03-registry-proxy run lint",
 ]
 
 [tasks."experimentations:sandbox-vm"]
 description = "01: microsandbox, then smolvm, then clean up"
-run = "mise -C experimentations/01-sandbox-vm run default"
+run = "mise -C docs/experimentations/01-sandbox-vm run default"
 
 [tasks."experimentations:build-image"]
 description = "02: docker, buildkit, buildah and registry, then clean up"
-run = "mise -C experimentations/02-build-image run default"
+run = "mise -C docs/experimentations/02-build-image run default"
 
 [tasks."experimentations:registry-proxy"]
 description = "03: the proxy series, then clean up"
-run = "mise -C experimentations/03-registry-proxy run default"
+run = "mise -C docs/experimentations/03-registry-proxy run default"
 
 [tools]
 "npm:pele" = "latest"
