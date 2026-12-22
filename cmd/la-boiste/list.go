@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"la-boiste/internal/daemon"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/ui"
 )
 

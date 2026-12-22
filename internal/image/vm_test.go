@@ -25,7 +25,7 @@ import (
 	ms "github.com/superradcompany/microsandbox/sdk/go"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 )
 
 func TestRebuild(t *testing.T) {

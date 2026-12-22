@@ -12,8 +12,8 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
-	"la-boiste/internal/registry/proxy"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
+	"la-boiste/internal/toolset/registry/proxy"
 )
 
 // port is the vsock port, and the TCP port of the guest relay (127.0.0.1).

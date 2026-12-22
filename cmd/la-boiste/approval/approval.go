@@ -1,6 +1,6 @@
 // Package approve keeps the set of approved commands and is the only code that
 // runs a command of the configuration (docs/cli/commands.md#approval-of-commands).
-package approve
+package approval
 
 import (
 	"crypto/sha256"
@@ -16,7 +16,7 @@ import (
 	"sync"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 )
 
 // File is the approved set, in the state directory: exact command strings.

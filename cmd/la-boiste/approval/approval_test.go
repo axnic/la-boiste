@@ -1,4 +1,4 @@
-package approve
+package approval
 
 import (
 	"os"
@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 )
 
 func dir(t *testing.T) state.Dir {

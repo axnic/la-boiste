@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"la-boiste/internal/approve"
+	"la-boiste/cmd/la-boiste/approval"
+	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/image"
-	"la-boiste/internal/lock"
 	"la-boiste/internal/plan"
 	"la-boiste/internal/ui"
 )
@@ -30,11 +30,11 @@ func (e *environment) plan(format string, dark, light, all bool) error {
 // printPlan writes the plan on the standard output: the changes since the last
 // start, or all of it.
 func (e *environment) printPlan(all bool) error {
-	lk, err := lock.Load(lock.Path(e.file))
+	lk, err := lockfile.Load(lockfile.Path(e.file))
 	if err != nil {
 		return err
 	}
-	approved, err := approve.Load(e.dir)
+	approved, err := approval.Load(e.dir)
 	if err != nil {
 		return err
 	}

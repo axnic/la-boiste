@@ -29,7 +29,7 @@ import (
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/netrule"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 )
 
 // BuilderName is the name of the builder VM.

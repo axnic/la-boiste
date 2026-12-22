@@ -25,8 +25,8 @@ import (
 	"sync"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/lock"
-	"la-boiste/internal/state"
+	"la-boiste/internal/config/lockfile"
+	"la-boiste/internal/runtime/state"
 
 	"github.com/moby/patternmatcher/ignorefile"
 	ms "github.com/superradcompany/microsandbox/sdk/go"
@@ -180,7 +180,7 @@ func prepare(img config.Image, o Options) (*job, error) {
 	h := sha256.New()
 	switch {
 	case img.Mise != nil:
-		hosts, err := knownHosts(img.Mise.KnownHosts, lock.Path(o.ConfigFile))
+		hosts, err := knownHosts(img.Mise.KnownHosts, lockfile.Path(o.ConfigFile))
 		if err != nil {
 			return nil, err
 		}
@@ -290,7 +290,7 @@ func hashContext(h io.Writer, dir string) error {
 // domain, "type key". A value that is not "auto" is the key itself.
 func knownHosts(in map[string]string, path string) (map[string]string, error) {
 	out := map[string]string{}
-	var locked *lock.Lock
+	var locked *lockfile.Lock
 	for d, v := range in {
 		if v != "auto" {
 			out[d] = v
@@ -298,7 +298,7 @@ func knownHosts(in map[string]string, path string) (map[string]string, error) {
 		}
 		if locked == nil {
 			var err error
-			if locked, err = lock.Load(path); err != nil {
+			if locked, err = lockfile.Load(path); err != nil {
 				return nil, err
 			}
 		}

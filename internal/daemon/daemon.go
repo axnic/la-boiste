@@ -16,8 +16,8 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/netrule"
+	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/secrets"
-	"la-boiste/internal/state"
 )
 
 // StopErrorFile, in the state directory, holds why the last stop sequence failed

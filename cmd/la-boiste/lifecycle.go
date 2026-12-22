@@ -11,13 +11,13 @@ import (
 	"syscall"
 	"time"
 
-	"la-boiste/internal/approve"
+	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/guestbin"
 	"la-boiste/internal/image"
-	"la-boiste/internal/mcp"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
+	"la-boiste/internal/toolset/mcp"
 	"la-boiste/internal/ui"
 )
 
@@ -84,7 +84,7 @@ func (e *environment) startWith(ctx context.Context) error {
 	if err := e.resolveHostKeys(ctx, false); err != nil {
 		return err
 	}
-	e.run = approve.Runner(e.dir) // the CLI reads values too (build secrets)
+	e.run = approval.Runner(e.dir) // the CLI reads values too (build secrets)
 	if err := e.buildImages(ctx); err != nil {
 		return err
 	}
@@ -150,7 +150,7 @@ func runDaemon(d state.Dir) error {
 	if err != nil {
 		return err
 	}
-	run := approve.Runner(d)
+	run := approval.Runner(d)
 	return daemon.Run(d, spec, run, services(d, spec, run), guestbin.Binary)
 }
 

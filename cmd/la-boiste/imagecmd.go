@@ -5,7 +5,7 @@ import (
 	"regexp"
 
 	"la-boiste/internal/image"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/ui"
 )
 

@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/lock"
+	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/ui"
 )
 
@@ -24,7 +24,7 @@ type Options struct {
 // started, so everything is new), in the style of terraform plan: one block per
 // resource, "+" new, "~" changed (old -> new), "-" gone. A stale image is a
 // change: start rebuilds it.
-func Render(w io.Writer, s, old *config.Spec, lk *lock.Lock, approved map[string]bool, o Options) {
+func Render(w io.Writer, s, old *config.Spec, lk *lockfile.Lock, approved map[string]bool, o Options) {
 	r := &renderer{w: w, o: o, pen: ui.Pen(o.Color), approved: approved}
 	all := diff(s, old, lk, o.Hashes, o.Dir)
 	if o.Images {

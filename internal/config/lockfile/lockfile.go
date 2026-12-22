@@ -1,6 +1,6 @@
 // Package lock reads and writes Boistefile.lock: the host keys that the "auto"
 // values of knownHosts resolved to. The file is JSON, next to Boistefile.cue.
-package lock
+package lockfile
 
 import (
 	"context"

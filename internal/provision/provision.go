@@ -12,8 +12,8 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
-	"la-boiste/internal/registry"
-	"la-boiste/internal/sshagent"
+	"la-boiste/internal/runtime/sshagent"
+	"la-boiste/internal/toolset/registry"
 )
 
 type Service struct {

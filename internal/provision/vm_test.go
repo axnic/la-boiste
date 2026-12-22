@@ -16,8 +16,8 @@ import (
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/guestbin"
-	"la-boiste/internal/sshagent"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/sshagent"
+	"la-boiste/internal/runtime/state"
 )
 
 // TestVMSigning runs the SSH agent filter and the git provisioning in a real

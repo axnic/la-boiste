@@ -22,7 +22,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/ui"
 )
 

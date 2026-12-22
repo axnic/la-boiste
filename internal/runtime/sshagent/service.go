@@ -10,7 +10,7 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 )
 
 // port is the vsock port of the filter.

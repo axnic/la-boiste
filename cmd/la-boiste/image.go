@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"la-boiste/internal/approve"
+	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/config"
 	"la-boiste/internal/image"
 	"la-boiste/internal/ui"
@@ -99,7 +99,7 @@ func (e *environment) build(ctx context.Context, all bool) error {
 	if err := e.resolveHostKeys(ctx, false); err != nil {
 		return err
 	}
-	e.run = approve.Runner(e.dir)
+	e.run = approval.Runner(e.dir)
 
 	var built, skipped int
 	for _, t := range e.imageTargets() {

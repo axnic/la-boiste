@@ -12,7 +12,7 @@ run = "go test ./..."
 
 [tasks."test:mcp-vm"]
 description = "MCP aggregator on real MicroVMs: fake servers (HTTP, stdio), fake secret, upstream on the Host"
-run = "go test -tags vm -run 'TestVM$' -count=1 -v ./internal/mcp"
+run = "go test -tags vm -run 'TestVM$' -count=1 -v ./internal/toolset/mcp"
 
 [tasks."test:vm"]
 description = "Host services in a real MicroVM: signing and volumes (go test), then the engine and stop sequence (script)"

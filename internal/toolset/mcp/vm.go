@@ -18,8 +18,8 @@ import (
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/image"
 	"la-boiste/internal/netrule"
+	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/secrets"
-	"la-boiste/internal/state"
 )
 
 // maxLifetime is the longest life of a MicroVM that the runtime accepts.

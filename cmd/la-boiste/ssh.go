@@ -8,7 +8,7 @@ import (
 	"strings"
 	"syscall"
 
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 )
 
 // loginKey makes the login key of the environment, registers it in msb, and

@@ -4,7 +4,7 @@ import (
 	"context"
 	"os"
 
-	"la-boiste/internal/approve"
+	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/image"
 	"la-boiste/internal/ui"
@@ -67,7 +67,7 @@ func (e *environment) rebuildWith(ctx context.Context, only map[string]bool, new
 	if err := e.resolveHostKeys(ctx, false); err != nil {
 		return err
 	}
-	e.run = approve.Runner(e.dir)
+	e.run = approval.Runner(e.dir)
 	if err := e.rebuildImages(ctx, only); err != nil {
 		return err
 	}

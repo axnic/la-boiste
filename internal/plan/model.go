@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/lock"
+	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/netrule"
 )
 
@@ -94,7 +94,7 @@ func (w vm) fromSource(kind, attr string, shape attrShape, key, sub string, src 
 
 // sections lists the entries of s, section after section. hashes: the hash of
 // each built image ("sandbox", "mcp-<server>"), nil when it is not known.
-func sections(s *config.Spec, lk *lock.Lock, hashes map[string]ImageHash, dir string) []entry {
+func sections(s *config.Spec, lk *lockfile.Lock, hashes map[string]ImageHash, dir string) []entry {
 	var out []entry
 	out = append(out, imageEntries(s, hashes, dir)...)
 	out = append(out, volumeEntries(s)...)
@@ -309,7 +309,7 @@ func valueEntries(s *config.Spec) []entry {
 }
 
 // hostKeyEntries: the known hosts, with their keys from the lock.
-func hostKeyEntries(s *config.Spec, lk *lock.Lock) []entry {
+func hostKeyEntries(s *config.Spec, lk *lockfile.Lock) []entry {
 	var out []entry
 	kh := s.KnownHosts()
 	for _, d := range slices.Sorted(maps.Keys(kh)) {
@@ -350,7 +350,7 @@ func quoted(l []string) []string {
 
 // diff marks the entries of s against old (the configuration of the last start;
 // nil: none, so all are new). It adds the entries that are gone, marked "-".
-func diff(s, old *config.Spec, lk *lock.Lock, hashes map[string]ImageHash, dir string) []entry {
+func diff(s, old *config.Spec, lk *lockfile.Lock, hashes map[string]ImageHash, dir string) []entry {
 	prev := map[string]entry{}
 	if old != nil {
 		for _, e := range sections(old, lk, nil, dir) {
@@ -412,7 +412,7 @@ type Change struct {
 
 // Changes lists the changes of the plan since the last start (old; nil: none, so
 // everything is new). Commands and host keys are validated apart.
-func Changes(s, old *config.Spec, lk *lock.Lock) []Change {
+func Changes(s, old *config.Spec, lk *lockfile.Lock) []Change {
 	by := map[string]*Change{}
 	var order []string
 	for _, e := range diff(s, old, lk, nil, "") {

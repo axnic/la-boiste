@@ -8,9 +8,9 @@ import (
 	"regexp"
 	"strings"
 
-	"la-boiste/internal/approve"
+	"la-boiste/cmd/la-boiste/approval"
+	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/image"
-	"la-boiste/internal/lock"
 	"la-boiste/internal/plan"
 )
 
@@ -20,7 +20,7 @@ import (
 // changes with an ID for each thing to validate and exits with code 3; the user
 // validates with start --allow-<id> (one flag per ID). There is no --yes and no
 // flag that validates everything: a script cannot start the sandbox with changes
-// that nobody validated. An ID comes from the thing itself (approve.ID): it is
+// that nobody validated. An ID comes from the thing itself (approval.ID): it is
 // the same each time, and a changed thing has a new one.
 
 // allowed holds the IDs validated by --allow-<id> or by a "y" in the terminal.
@@ -56,13 +56,13 @@ func confirmed(w io.Writer, prompt string) bool {
 
 // commandItems lists the new or changed commands.
 func (e *environment) commandItems() ([]item, []string, error) {
-	pending, err := approve.Pending(e.dir, e.spec.Commands())
+	pending, err := approval.Pending(e.dir, e.spec.Commands())
 	if err != nil {
 		return nil, nil, err
 	}
 	var out []item
 	for _, c := range pending {
-		out = append(out, item{"command", c, approve.ID("command", c)})
+		out = append(out, item{"command", c, approval.ID("command", c)})
 	}
 	return out, pending, nil
 }
@@ -70,7 +70,7 @@ func (e *environment) commandItems() ([]item, []string, error) {
 // changeItems lists the changes of the plan since the last start. A plan never
 // runs a command, so this needs no approval.
 func (e *environment) changeItems() ([]item, error) {
-	lk, err := lock.Load(lock.Path(e.file))
+	lk, err := lockfile.Load(lockfile.Path(e.file))
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +86,7 @@ func (e *environment) changeItems() ([]item, error) {
 				cnt = append(cnt, fmt.Sprintf("%c%d", m, n[m]))
 			}
 		}
-		out = append(out, item{"change", fmt.Sprintf("%s (%s)", c.Title, strings.Join(cnt, " ")), approve.ID("change", c.Key, strings.Join(c.Lines, "\n"))})
+		out = append(out, item{"change", fmt.Sprintf("%s (%s)", c.Title, strings.Join(cnt, " ")), approval.ID("change", c.Key, strings.Join(c.Lines, "\n"))})
 	}
 	return out, nil
 }
@@ -102,7 +102,7 @@ func (e *environment) buildItems(builds map[string]string) ([]item, error) {
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, item{"build", fmt.Sprintf("%s (%s)", t.name, why), approve.ID("build", t.name, h)})
+			out = append(out, item{"build", fmt.Sprintf("%s (%s)", t.name, why), approval.ID("build", t.name, h)})
 		}
 	}
 	return out, nil
@@ -150,14 +150,14 @@ func (e *environment) validate(cmd string, builds func() map[string]string, chan
 	}
 	var ok []string // the commands validated are saved: they may run now
 	for _, c := range pending {
-		if allowed[approve.ID("command", c)] {
+		if allowed[approval.ID("command", c)] {
 			ok = append(ok, c)
 		}
 	}
-	if err := approve.Add(e.dir, ok); err != nil {
+	if err := approval.Add(e.dir, ok); err != nil {
 		return err
 	}
-	e.run = approve.Runner(e.dir)
+	e.run = approval.Runner(e.dir)
 	bld, err := e.buildItems(builds())
 	if err != nil {
 		return err
@@ -225,18 +225,18 @@ func (e *environment) ask(todo []item) error {
 
 // printChanges writes the changes of the plan since the last start.
 func (e *environment) printChanges() error {
-	lk, err := lock.Load(lock.Path(e.file))
+	lk, err := lockfile.Load(lockfile.Path(e.file))
 	if err != nil {
 		return err
 	}
-	approved, _ := approve.Load(e.dir)
+	approved, _ := approval.Load(e.dir)
 	plan.Render(e.ui.Out, e.spec, e.frozen(), lk, approved, e.planOptions(e.ui.Pen, false))
 	return nil
 }
 
 func (e *environment) needsUser(cmd string, todo []item, deferred bool) error {
-	lk, _ := lock.Load(lock.Path(e.file))
-	approved, _ := approve.Load(e.dir)
+	lk, _ := lockfile.Load(lockfile.Path(e.file))
+	approved, _ := approval.Load(e.dir)
 	var b strings.Builder
 	plan.Render(&b, e.spec, e.frozen(), lk, approved, e.planOptions(e.ui.ErrPen, false))
 	return &needsUser{strings.TrimLeft(b.String(), "\n"), todo, cmd, deferred, e.ui.ErrPen}

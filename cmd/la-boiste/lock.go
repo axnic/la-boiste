@@ -6,14 +6,14 @@ import (
 	"slices"
 	"time"
 
-	"la-boiste/internal/lock"
+	"la-boiste/internal/config/lockfile"
 )
 
 // resolveHostKeys resolves the "auto" host keys that the lock file lacks (all
 // of them with all) and shows their fingerprints.
 func (e *environment) resolveHostKeys(ctx context.Context, all bool) error {
-	path := lock.Path(e.file)
-	lk, err := lock.Load(path)
+	path := lockfile.Path(e.file)
+	lk, err := lockfile.Load(path)
 	if err != nil {
 		return err
 	}

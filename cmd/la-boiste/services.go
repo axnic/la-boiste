@@ -3,11 +3,11 @@ package main
 import (
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
-	"la-boiste/internal/mcp"
 	"la-boiste/internal/provision"
-	"la-boiste/internal/registry"
-	"la-boiste/internal/sshagent"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/sshagent"
+	"la-boiste/internal/runtime/state"
+	"la-boiste/internal/toolset/mcp"
+	"la-boiste/internal/toolset/registry"
 )
 
 // services lists the services of the environment, each behind the condition that makes it needed.

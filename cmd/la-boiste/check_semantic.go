@@ -9,11 +9,11 @@ import (
 	"slices"
 	"strings"
 
-	"la-boiste/internal/approve"
+	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/config"
-	"la-boiste/internal/lock"
+	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/netrule"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/ui"
 )
 
@@ -175,7 +175,7 @@ func checkCommands(s *config.Spec) *row {
 	if cmds := s.Commands(); len(cmds) > 0 {
 		cr.detail = fmt.Sprintf("%d, run on the Host once approved", len(cmds))
 		if d, err := state.Open(s.Name); err == nil {
-			if pending, _ := approve.Pending(d, cmds); len(pending) > 0 {
+			if pending, _ := approval.Pending(d, cmds); len(pending) > 0 {
 				cr.sym, cr.detail = ui.Warn, fmt.Sprintf("%d will ask for your approval at the first start", len(pending))
 				cr.notes = append(cr.notes, pending...)
 			}
@@ -233,7 +233,7 @@ func checkMCP(s *config.Spec) *row {
 
 func checkHostKeys(s *config.Spec, file string) *row {
 	kr := &row{name: "Host keys", sym: ui.Skip, detail: `no "auto" host key`}
-	if lk, err := lock.Load(lock.Path(file)); err == nil {
+	if lk, err := lockfile.Load(lockfile.Path(file)); err == nil {
 		auto, todo := 0, 0
 		for d, v := range s.KnownHosts() {
 			if v == "auto" {

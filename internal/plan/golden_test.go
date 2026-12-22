@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/lock"
+	"la-boiste/internal/config/lockfile"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")
@@ -30,7 +30,7 @@ func TestGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			lk := &lock.Lock{KnownHosts: map[string][]lock.Key{}}
+			lk := &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}
 			var text, graph bytes.Buffer
 			Render(&text, spec, nil, lk, nil, Options{All: true})
 			Render(&text, spec, spec, lk, nil, Options{All: true, Color: true})

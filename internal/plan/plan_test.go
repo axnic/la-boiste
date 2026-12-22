@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/lock"
+	"la-boiste/internal/config/lockfile"
 )
 
 const canary = "CANARY-SECRET-VALUE-9f3a"
@@ -34,7 +34,7 @@ func TestNoSecretInPlan(t *testing.T) {
 			t.Setenv(string(m[1]), canary)
 		}
 		var buf bytes.Buffer
-		Render(&buf, spec, nil, &lock.Lock{KnownHosts: map[string][]lock.Key{}}, nil, Options{All: true})
+		Render(&buf, spec, nil, &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}, nil, Options{All: true})
 		if strings.Contains(buf.String(), canary) {
 			t.Errorf("%s: the plan shows a secret value", f)
 		}
@@ -53,7 +53,7 @@ func TestLiteralAndCommands(t *testing.T) {
 	spec.Sandbox.Secrets = map[string]config.Secret{"TOK": {From: config.Source{Env: "TOK"}, SendTo: []string{"a.example.com"}}}
 	spec.Sandbox.AllowOutbound = []string{"192.168.0.0/16", "a.example.com"}
 	var buf bytes.Buffer
-	Render(&buf, spec, nil, &lock.Lock{KnownHosts: map[string][]lock.Key{}}, map[string]bool{}, Options{})
+	Render(&buf, spec, nil, &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}, map[string]bool{}, Options{})
 	out := buf.String()
 	for _, want := range []string{`command "pass show x"`, "# needs approval", `"192.168.0.0/16",`, "# opens the local network", `"TOK" = {`, `env "TOK"`, `send_to = ["a.example.com"]`} {
 		if !strings.Contains(out, want) {
@@ -136,7 +136,7 @@ func TestRenderDiff(t *testing.T) {
 		return s
 	}
 	var b strings.Builder
-	Render(&b, spec("a.new.com:443", "pass show v2"), spec("b.old.org:443", "pass show v1"), &lock.Lock{}, map[string]bool{"pass show v1": true}, Options{Hashes: map[string]ImageHash{"sandbox": {Now: "bbbbbbbbbbbbbbbbbb", Built: "aaaaaaaaaaaaaaaaaa"}}})
+	Render(&b, spec("a.new.com:443", "pass show v2"), spec("b.old.org:443", "pass show v1"), &lockfile.Lock{}, map[string]bool{"pass show v1": true}, Options{Hashes: map[string]ImageHash{"sandbox": {Now: "bbbbbbbbbbbbbbbbbb", Built: "aaaaaaaaaaaaaaaaaa"}}})
 	for _, want := range []string{
 		"# sandbox will be updated in-place", "  ~ sandbox {",
 		`~ hash = "aaaaaaaaaaaa" -> "bbbbbbbbbbbb"   # start rebuilds it`,
@@ -149,12 +149,12 @@ func TestRenderDiff(t *testing.T) {
 		}
 	}
 	b.Reset()
-	Render(&b, spec("a.com", "x"), spec("a.com", "x"), &lock.Lock{}, nil, Options{})
+	Render(&b, spec("a.com", "x"), spec("a.com", "x"), &lockfile.Lock{}, nil, Options{})
 	if !strings.Contains(b.String(), "No changes") {
 		t.Errorf("no change must say so:\n%s", b.String())
 	}
 	b.Reset()
-	Render(&b, spec("a.com", "x"), nil, &lock.Lock{}, map[string]bool{"x": true}, Options{})
+	Render(&b, spec("a.com", "x"), nil, &lockfile.Lock{}, map[string]bool{"x": true}, Options{})
 	if !strings.Contains(b.String(), "# sandbox will be created") || strings.Contains(b.String(), "needs approval") {
 		t.Errorf("a first start creates; an approved command has no remark:\n%s", b.String())
 	}

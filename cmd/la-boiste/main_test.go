@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/state"
+	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/ui"
 )
 
