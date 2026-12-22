@@ -2,16 +2,21 @@ package environment
 
 import (
 	"bufio"
+	"context"
+	"errors"
 	"io"
 	"os"
 	"os/exec"
 	"os/signal"
+	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/image"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -20,6 +25,8 @@ type fakeReporter struct {
 	headers     []string
 	steps       []Step
 	infos, warn []string
+	failedLog   string   // the log file of BuildFailed
+	failedTail  []string // the end of the log of BuildFailed
 }
 
 func (f *fakeReporter) Header(verb, name string) { f.headers = append(f.headers, verb+" "+name) }
@@ -29,7 +36,9 @@ func (f *fakeReporter) Warn(text string)         { f.warn = append(f.warn, text)
 func (f *fakeReporter) Build(_ string, log io.Writer) (io.Writer, func()) {
 	return log, func() {}
 }
-func (f *fakeReporter) BuildFailed(string, []string)          {}
+func (f *fakeReporter) BuildFailed(logFile string, tail []string) {
+	f.failedLog, f.failedTail = logFile, tail
+}
 func (f *fakeReporter) Started(string, time.Duration, string) {}
 
 // With LB_TEST_DAEMON set, the test binary plays a daemon: it holds the lock of
@@ -53,9 +62,11 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// Stop stops a running daemon and reports two steps, with no header.
-func TestStop(t *testing.T) {
-	dir := state.Dir(t.TempDir())
+// startDaemon runs a helper daemon (see TestMain) that holds the lock of dir
+// until SIGUSR1 or the end of the test.
+func startDaemon(t *testing.T, dir state.Dir) {
+	t.Helper()
+
 	cmd := exec.Command(os.Args[0])
 
 	cmd.Env = append(os.Environ(), "LB_TEST_DAEMON="+string(dir))
@@ -68,7 +79,7 @@ func TestStop(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer cmd.Process.Kill() //nolint:errcheck // test
+	t.Cleanup(func() { _ = cmd.Process.Kill() }) // the helper may be gone already
 
 	if line, _ := bufio.NewReader(out).ReadString('\n'); line != "ready\n" {
 		t.Fatalf("helper: %q", line)
@@ -79,6 +90,12 @@ func TestStop(t *testing.T) {
 	if alive, _ := dir.Alive(); !alive {
 		t.Fatal("the helper daemon is not alive")
 	}
+}
+
+// Stop stops a running daemon and reports two steps, with no header.
+func TestStop(t *testing.T) {
+	dir := state.Dir(t.TempDir())
+	startDaemon(t, dir)
 
 	rep := &fakeReporter{}
 
@@ -94,5 +111,140 @@ func TestStop(t *testing.T) {
 
 	if len(rep.headers)+len(rep.infos)+len(rep.warn) != 0 {
 		t.Errorf("unexpected output: %q %q %q", rep.headers, rep.infos, rep.warn)
+	}
+}
+
+// Start of an environment that runs its current configuration changes
+// nothing: it tells how long the daemon has been up.
+func TestStartAlreadyRunning(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	fakeSandbox(t, "running")
+	fakeImages(t, map[string]ImageState{})
+
+	env := load(t)
+
+	dir := mkState(t, env.Spec.Name, env.File)
+	for name, content := range map[string][]byte{state.Frozen: env.json, state.Ready: nil} {
+		if err := dir.WriteFile(name, content); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	startDaemon(t, dir)
+
+	rep := &fakeReporter{}
+	if err := env.Start(t.Context(), rep); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(rep.steps) != 1 || rep.steps[0].Action != "Running" || rep.steps[0].Uptime < 0 || len(rep.headers) != 1 {
+		t.Errorf("steps %+v, headers %q", rep.steps, rep.headers)
+	}
+}
+
+// Revive does not restart a daemon for a configuration that changed since
+// the last start: start must apply it first.
+func TestReviveChangedConfiguration(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+
+	env := load(t)
+	if err := mkState(t, env.Spec.Name, env.File).WriteFile(state.Frozen, []byte(`{"name":"old"}`)); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := env.Revive(); err == nil || !strings.Contains(err.Error(), "run la-boiste start") {
+		t.Errorf("Revive = %v, want a refusal", err)
+	}
+}
+
+// failBuilds makes every build fail, and records the images built.
+func failBuilds(t *testing.T, built *[]string) {
+	t.Helper()
+
+	images.rebuild = func(_ context.Context, _ state.Dir, name string, _ config.Image, _ image.Options) (string, error) {
+		*built = append(*built, name)
+
+		return "", errors.New("exit status 1")
+	}
+}
+
+// Start and Rebuild build before they start anything: a failed build leaves
+// no frozen copy, so no daemon can start with it.
+func TestStartFailedBuild(t *testing.T) {
+	tests := []struct {
+		name    string
+		states  map[string]ImageState
+		run     func(*Environment, Reporter) error
+		header  string
+		builds  []string
+		running bool // a daemon runs before: it is stopped first
+	}{
+		{
+			name:   "start builds a missing image",
+			states: map[string]ImageState{"sandbox": ImageMissing, "mcp-git": ImageCurrent},
+			run:    func(e *Environment, rep Reporter) error { return e.Start(t.Context(), rep) },
+			header: "Starting demo",
+			builds: []string{"sandbox"},
+		},
+		{
+			name:   "start rebuilds a stale image",
+			states: map[string]ImageState{"sandbox": ImageCurrent, "mcp-git": ImageStale},
+			run:    func(e *Environment, rep Reporter) error { return e.Start(t.Context(), rep) },
+			header: "Updating demo",
+			builds: []string{"mcp-git"},
+		},
+		{
+			name:    "rebuild stops the daemon, then builds every image",
+			states:  map[string]ImageState{"sandbox": ImageCurrent, "mcp-git": ImageCurrent},
+			run:     func(e *Environment, rep Reporter) error { return e.Rebuild(t.Context(), rep) },
+			header:  "Rebuilding demo",
+			builds:  []string{"sandbox"},
+			running: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fakeSandbox(t, "absent")
+			fakeImages(t, tt.states)
+
+			var built []string
+			failBuilds(t, &built)
+
+			env := demo(t)
+			if tt.running {
+				startDaemon(t, env.Dir)
+			}
+
+			rep := &fakeReporter{}
+
+			var buildErr *BuildError
+			if err := tt.run(env, rep); !errors.As(err, &buildErr) {
+				t.Fatalf("err = %v, want a BuildError", err)
+			}
+
+			if !slices.Equal(built, tt.builds) || !slices.Equal(rep.headers, []string{tt.header}) || env.Dir.Exists(state.Frozen) {
+				t.Errorf("built %q, headers %q, frozen %v", built, rep.headers, env.Dir.Exists(state.Frozen))
+			}
+
+			if alive, _ := env.Dir.Alive(); alive {
+				t.Error("the daemon still runs")
+			}
+		})
+	}
+}
+
+// Revive waits for a daemon that runs and is ready.
+func TestReviveRunning(t *testing.T) {
+	dir := state.Dir(t.TempDir())
+	if err := dir.WriteFile(state.Ready, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	startDaemon(t, dir)
+
+	env := &Environment{Spec: &config.Spec{Name: "demo"}, Dir: dir}
+	if err := env.Revive(); err != nil {
+		t.Errorf("Revive = %v", err)
 	}
 }

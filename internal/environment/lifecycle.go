@@ -28,6 +28,9 @@ const readyWait = 180
 // stopWait is how long Stop waits for the daemon to end its stop sequence.
 const stopWait = 3 * time.Minute
 
+// sandboxStatus is sandbox.Status. It asks msb, so a test replaces it.
+var sandboxStatus = sandbox.Status
+
 // sandbox statuses of sandbox.Status that this package tests.
 const (
 	sandboxAbsent  = "absent"
@@ -54,7 +57,7 @@ func (e *Environment) Start(ctx context.Context, rep Reporter) error {
 		o.verb = "Updating"
 
 		return o.rebuild(ctx, stale, false, "")
-	case e.sandboxStale(sandbox.Status(ctx, e.Spec.Name)):
+	case e.sandboxStale(sandboxStatus(ctx, e.Spec.Name)):
 		o.verb = "Updating"
 
 		return o.rebuild(ctx, map[string]bool{}, true, "its configuration changed")
@@ -90,14 +93,14 @@ func (e *Environment) Rebuild(ctx context.Context, rep Reporter) error {
 func (o *operation) rebuild(ctx context.Context, only map[string]bool, newSandbox bool, why string) error {
 	o.head()
 
-	if alive, _ := o.Dir.Alive(); alive || sandbox.Status(ctx, o.Spec.Name) == sandboxRunning {
+	if alive, _ := o.Dir.Alive(); alive || sandboxStatus(ctx, o.Spec.Name) == sandboxRunning {
 		if err := o.stopSteps(ctx); err != nil {
 			return err
 		}
 	}
 
 	if newSandbox {
-		if sandbox.Status(ctx, o.Spec.Name) != sandboxAbsent {
+		if sandboxStatus(ctx, o.Spec.Name) != sandboxAbsent {
 			if err := sandbox.Remove(ctx, o.Spec.Name); err != nil {
 				return err
 			}
@@ -122,7 +125,7 @@ func (o *operation) rebuild(ctx context.Context, only map[string]bool, newSandbo
 // start builds the missing images, freezes the configuration, makes the login
 // key, spawns the daemon and waits until it is ready.
 func (o *operation) start(ctx context.Context) error {
-	if o.sandboxStale(sandbox.Status(ctx, o.Spec.Name)) {
+	if o.sandboxStale(sandboxStatus(ctx, o.Spec.Name)) {
 		o.rep.Warn(staleSandbox)
 	}
 
@@ -155,7 +158,7 @@ func (o *operation) start(ctx context.Context) error {
 	}
 
 	before := o.volumes(ctx)
-	hadSandbox := sandbox.Status(ctx, o.Spec.Name) != sandboxAbsent
+	hadSandbox := sandboxStatus(ctx, o.Spec.Name) != sandboxAbsent
 	spawned := time.Now()
 
 	if err := o.spawn(); err != nil {
@@ -180,7 +183,7 @@ func (o *operation) start(ctx context.Context) error {
 	o.say(OutcomeDone, "Sandbox", o.Spec.Name, action, "")
 	o.send(Step{Outcome: OutcomeDone, Kind: "Daemon", Name: o.Spec.Name, Action: "Ready", Took: time.Since(spawned)})
 
-	for _, old := range image.Prune(o.Dir) { // the sandbox runs the new image: the one it replaced can go
+	for _, old := range images.prune(o.Dir) { // the sandbox runs the new image: the one it replaced can go
 		o.say(OutcomeDone, "Image", old, "Removed", "replaced")
 	}
 
@@ -192,7 +195,7 @@ func (o *operation) start(ctx context.Context) error {
 // Stop stops the daemon and the sandbox. The sandbox and the volumes stay.
 func (e *Environment) Stop(ctx context.Context, rep Reporter) error {
 	o := &operation{Environment: e, rep: rep}
-	if alive, _ := e.Dir.Alive(); !alive && sandbox.Status(ctx, e.Spec.Name) != sandboxRunning {
+	if alive, _ := e.Dir.Alive(); !alive && sandboxStatus(ctx, e.Spec.Name) != sandboxRunning {
 		o.say(OutcomeSkipped, "Sandbox", e.Spec.Name, "Stopped", "it was not running")
 
 		return nil
@@ -273,7 +276,7 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 		steps = append(steps, Step{Outcome: OutcomeDone, Kind: kind, Name: name, Action: action, Detail: detail})
 	}
 
-	if sandbox.Status(ctx, e.Spec.Name) != sandboxAbsent {
+	if sandboxStatus(ctx, e.Spec.Name) != sandboxAbsent {
 		if err := sandbox.Remove(ctx, e.Spec.Name); err != nil {
 			return nil, err
 		}
@@ -284,11 +287,11 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 	mcp.RemoveServers(ctx, e.Spec)
 
 	size := map[string]string{} // before the removal: a removed image has no size
-	if ref := image.Ref(e.Dir, image.Sandbox); ref != "" {
-		size[ref] = image.Size(ref)
+	if ref := images.ref(e.Dir, image.Sandbox); ref != "" {
+		size[ref] = images.size(ref)
 	}
 
-	refs, err := image.Remove(e.Dir)
+	refs, err := images.remove(e.Dir)
 	for _, ref := range refs {
 		done("Image", ref, "Removed", size[ref])
 	}
@@ -303,7 +306,7 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 		return nil, err
 	}
 
-	for _, ref := range image.Prune(e.Dir) {
+	for _, ref := range images.prune(e.Dir) {
 		done("Image", ref, "Removed", "left by a rebuild")
 	}
 

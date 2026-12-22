@@ -9,6 +9,7 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/image"
+	"la-boiste/internal/runtime/state"
 )
 
 // ImageState is what a build must do for an image. The values are the ones of
@@ -61,6 +62,23 @@ type BuildResult struct {
 	Skipped int // images already up to date, or existing references
 }
 
+// images is what this package asks package image about the built images. Its
+// answers need the image store of msb, so a test replaces it.
+var images = struct {
+	state   func(dir state.Dir, name string, img config.Image, o image.Options) (string, error)
+	stale   func(dir state.Dir, name string, img config.Image, o image.Options) (bool, error)
+	built   func(dir state.Dir, name string) string
+	ref     func(dir state.Dir, name string) string
+	size    func(ref string) string
+	list    func() ([]image.Info, error)
+	rebuild func(ctx context.Context, dir state.Dir, name string, img config.Image, o image.Options) (string, error)
+	remove  func(dir state.Dir) ([]string, error)
+	prune   func(dir state.Dir) []string
+}{
+	state: image.State, stale: image.Stale, built: image.Built, ref: image.Ref, size: image.Size,
+	list: image.List, rebuild: image.Rebuild, remove: image.Remove, prune: image.Prune,
+}
+
 // target is one image of the environment: the sandbox or an MCP server.
 type target struct {
 	name string // "sandbox" or "mcp-<server>"
@@ -89,7 +107,7 @@ func (e *Environment) imageOptions() image.Options {
 
 // imageState is the state of one image of the environment.
 func (e *Environment) imageState(t target) (ImageState, error) {
-	st, err := image.State(e.Dir, t.name, t.img, e.imageOptions())
+	st, err := images.state(e.Dir, t.name, t.img, e.imageOptions())
 
 	return ImageState(st), err
 }
@@ -155,7 +173,7 @@ func (e *Environment) staleImages() map[string]bool {
 	out := map[string]bool{}
 
 	for _, t := range e.targets() {
-		if stale, err := image.Stale(e.Dir, t.name, t.img, e.imageOptions()); err == nil && stale {
+		if stale, err := images.stale(e.Dir, t.name, t.img, e.imageOptions()); err == nil && stale {
 			out[t.name] = true
 		}
 	}
@@ -188,7 +206,7 @@ func (e *Environment) Build(ctx context.Context, rep Reporter, all bool) (BuildR
 
 			continue
 		case st == ImageCurrent && !all:
-			o.say(OutcomeSkipped, "Image", t.name, "Up to date", shortHash(image.Built(e.Dir, t.name)))
+			o.say(OutcomeSkipped, "Image", t.name, "Up to date", shortHash(images.built(e.Dir, t.name)))
 
 			result.Skipped++
 
@@ -259,7 +277,7 @@ func (o *operation) buildOne(ctx context.Context, t target) error {
 	progress, finish := o.rep.Build(t.name, logFile)
 	opts.Log = progress
 	start := time.Now()
-	_, err = image.Rebuild(ctx, o.Dir, t.name, t.img, opts)
+	_, err = images.rebuild(ctx, o.Dir, t.name, t.img, opts)
 
 	finish()
 
@@ -273,9 +291,9 @@ func (o *operation) buildOne(ctx context.Context, t target) error {
 	took := time.Since(start)
 
 	var detail string
-	if hash := image.Built(o.Dir, t.name); len(hash) >= 12 {
+	if hash := images.built(o.Dir, t.name); len(hash) >= 12 {
 		detail = hash[:12]
-		if size := image.Size(image.Ref(o.Dir, t.name)); size != "" {
+		if size := images.size(images.ref(o.Dir, t.name)); size != "" {
 			detail += " · " + size
 		}
 	}

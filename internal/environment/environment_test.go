@@ -130,3 +130,32 @@ func TestConfigChanged(t *testing.T) {
 		t.Error("other frozen copy: changed")
 	}
 }
+
+func TestErrorMessages(t *testing.T) {
+	tests := []struct {
+		name     string
+		err      error
+		expected string
+	}{
+		{"file gone", &FileGoneError{File: "/a/Boistefile"}, "environment: configuration file gone: /a/Boistefile"},
+		{"owner", &OwnerError{Name: "demo", Owner: "/b/Boistefile"}, `the name "demo" belongs to /b/Boistefile`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.err.Error(); got != tt.expected {
+				t.Errorf("Error() = %q, want %q", got, tt.expected)
+			}
+		})
+	}
+}
+
+// Lock with no "auto" host key resolves nothing and reports nothing.
+func TestLockNothingToResolve(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+
+	rep := &fakeReporter{}
+	if err := load(t).Lock(t.Context(), rep, true); err != nil || len(rep.infos)+len(rep.steps) != 0 {
+		t.Errorf("Lock = %v, infos %q, steps %+v", err, rep.infos, rep.steps)
+	}
+}

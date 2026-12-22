@@ -56,20 +56,26 @@ func Volumes(ctx context.Context) ([]Volume, error) {
 			continue
 		}
 
-		v := Volume{Name: handle.Name(), Environment: env, ConfigName: name, Kind: handle.Kind(), handle: handle}
-		switch names, exists := declared[env]; {
-		case !exists:
-			v.Status = VolumeOrphan
-		case !names[name]:
-			v.Status = VolumeUndeclared
-		default:
-			v.Status = VolumeInUse
-		}
-
-		out = append(out, v)
+		out = append(out, Volume{
+			Name: handle.Name(), Environment: env, ConfigName: name, Kind: handle.Kind(),
+			Status: volumeStatus(declared, env, name), handle: handle,
+		})
 	}
 
 	return out, nil
+}
+
+// volumeStatus is the status of the volume name of the environment env, from
+// the volumes that each environment declares (see declaredVolumes).
+func volumeStatus(declared map[string]map[string]bool, env, name string) VolumeStatus {
+	switch names, exists := declared[env]; {
+	case !exists:
+		return VolumeOrphan
+	case !names[name]:
+		return VolumeUndeclared
+	}
+
+	return VolumeInUse
 }
 
 // declaredVolumes gives, by environment, the volumes of its last start. An
@@ -155,7 +161,7 @@ type HostImage struct {
 // HostImages lists the images that la-boiste built. The other images of msb are
 // not listed.
 func HostImages() ([]HostImage, error) {
-	all, err := image.List()
+	all, err := images.list()
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +182,7 @@ func HostImages() ([]HostImage, error) {
 		img := HostImage{Ref: info.Ref, Environment: m[1], Kind: m[2], Hash: m[3], Bytes: info.Bytes, Status: HostImageReplaced}
 		if !envs[img.Environment] {
 			img.Status = HostImageOrphan
-		} else if dir, _ := state.Open(img.Environment); image.Ref(dir, img.Kind) == img.Ref {
+		} else if dir, _ := state.Open(img.Environment); images.ref(dir, img.Kind) == img.Ref {
 			img.Status = HostImageCurrent
 		}
 

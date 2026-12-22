@@ -43,7 +43,7 @@ func (e *Environment) imageHashes() map[string]plan.ImageHash {
 			continue
 		}
 
-		hash := plan.ImageHash{Built: image.Built(e.Dir, t.name)}
+		hash := plan.ImageHash{Built: images.built(e.Dir, t.name)}
 		if m := t.img.Mise; m != nil && m.Git != nil && m.Git.Sign != nil && m.Git.Sign.From != nil && m.Git.Sign.From.Command != "" {
 			hash.Unknown = true
 		} else if now, err := image.Hash(t.img, e.imageOptions()); err == nil {

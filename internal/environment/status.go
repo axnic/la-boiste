@@ -6,8 +6,6 @@ import (
 	"slices"
 	"time"
 
-	"la-boiste/internal/image"
-	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -55,7 +53,7 @@ func (e *Environment) Status(ctx context.Context) Status {
 	s.Ready = e.Dir.Exists(state.Ready)
 	s.Uptime = uptime(e.Dir)
 
-	s.Sandbox = sandbox.Status(ctx, e.Spec.Name)
+	s.Sandbox = sandboxStatus(ctx, e.Spec.Name)
 	if e.configChanged(false) {
 		s.Stale = append(s.Stale, StaleItem{Item: StaleConfiguration, Reason: "the file changed since start: run la-boiste start"})
 	}
@@ -67,7 +65,7 @@ func (e *Environment) Status(ctx context.Context) Status {
 	s.Images, s.Built = map[string]ImageState{}, map[string]string{}
 	for _, t := range e.targets() {
 		s.Images[t.name], _ = e.imageState(t) // a state that cannot be known shows as ""
-		s.Built[t.name] = image.Built(e.Dir, t.name)
+		s.Built[t.name] = images.built(e.Dir, t.name)
 	}
 
 	for _, name := range slices.Sorted(maps.Keys(e.staleImages())) {
@@ -112,7 +110,7 @@ func List(ctx context.Context) []Summary {
 		s.Running, _ = dir.Alive()
 		s.Ready = dir.Exists(state.Ready)
 
-		s.Sandbox = sandbox.Status(ctx, name)
+		s.Sandbox = sandboxStatus(ctx, name)
 		switch {
 		case s.Running && s.Ready:
 			s.Status = "running"

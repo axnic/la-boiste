@@ -1,7 +1,12 @@
 package environment
 
 import (
+	"context"
+	"maps"
+	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/runtime/state"
@@ -39,5 +44,129 @@ func TestSandboxStale(t *testing.T) {
 		if env.sandboxStale("absent") {
 			t.Errorf("%s: no sandbox, nothing to be stale", name)
 		}
+	}
+}
+
+// fakeSandbox makes sandboxStatus give status for one test.
+func fakeSandbox(t *testing.T, status string) {
+	t.Helper()
+
+	saved := sandboxStatus
+	t.Cleanup(func() { sandboxStatus = saved })
+
+	sandboxStatus = func(context.Context, string) string { return status }
+}
+
+// Status tells what the next start changes: the stale images and the
+// configuration of the last start.
+func TestStatus(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	fakeSandbox(t, "stopped")
+	fakeImages(t, map[string]ImageState{"sandbox": ImageStale, "mcp-git": ImageCurrent})
+
+	env := demo(t)
+	if err := env.Dir.WriteFile(state.Frozen, []byte(`{"name":"other"}`)); err != nil {
+		t.Fatal(err)
+	}
+
+	s := env.Status(t.Context())
+
+	wantStale := []StaleItem{
+		{Item: StaleConfiguration, Reason: "the file changed since start: run la-boiste start"},
+		{Item: "image sandbox", Reason: "its inputs changed: la-boiste start rebuilds it"},
+	}
+	if !slices.Equal(s.Stale, wantStale) || s.IsUp() || s.Sandbox != "stopped" {
+		t.Errorf("Status = %+v", s)
+	}
+
+	wantImages := map[string]ImageState{"sandbox": ImageStale, "mcp-git": ImageCurrent, "mcp-ref": ImageReference}
+	if !maps.Equal(s.Images, wantImages) || s.Built["mcp-git"] != "0123456789abcdef" || s.Built["mcp-ref"] != "" {
+		t.Errorf("images %v, built %v", s.Images, s.Built)
+	}
+}
+
+func TestStatusIsUp(t *testing.T) {
+	tests := []struct {
+		name     string
+		running  bool
+		ready    bool
+		expected bool
+	}{
+		{"ready daemon", true, true, true},
+		{"starting daemon", true, false, false},
+		{"no daemon", false, true, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := Status{Ready: tt.ready}
+			s.Daemon.Running = tt.running
+
+			if got := s.IsUp(); got != tt.expected {
+				t.Errorf("IsUp() = %v, want %v", got, tt.expected)
+			}
+		})
+	}
+}
+
+// List gives one summary per environment, by name, with its status.
+func TestList(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	fakeSandbox(t, "absent")
+	fakeImages(t, map[string]ImageState{})
+
+	env := load(t)
+	mkState(t, "fresh", "")
+	freeze(t, &config.Spec{Name: "stopped"})
+
+	started := mkState(t, env.Spec.Name, env.File)
+	if err := started.WriteFile(state.Frozen, env.json); err != nil {
+		t.Fatal(err)
+	}
+
+	got := List(t.Context())
+
+	want := []Summary{
+		{Name: "fresh", Status: "never-started", Sandbox: "absent", Changes: -1},
+		{Name: env.Spec.Name, File: env.File, Status: "stopped", Sandbox: "absent", Changes: 0},
+		{Name: "stopped", Status: "stopped", Sandbox: "absent", Changes: -1},
+	}
+	slices.SortFunc(want, func(a, b Summary) int { return strings.Compare(a.Name, b.Name) })
+
+	if !slices.Equal(got, want) {
+		t.Errorf("List() =\n%+v\nwant\n%+v", got, want)
+	}
+}
+
+// The uptime is the age of the ready file, or unknown without it.
+func TestUptime(t *testing.T) {
+	dir := state.Dir(t.TempDir())
+	if got := uptime(dir); got != UptimeUnknown {
+		t.Errorf("no ready file: uptime %v, want UptimeUnknown", got)
+	}
+
+	if err := dir.WriteFile(state.Ready, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := uptime(dir); got < 0 || got > time.Minute {
+		t.Errorf("uptime %v, want a moment", got)
+	}
+}
+
+// Stop of an environment that does not run says so, and stops nothing.
+func TestStopNotRunning(t *testing.T) {
+	fakeSandbox(t, "stopped")
+
+	rep := &fakeReporter{}
+	env := &Environment{Spec: &config.Spec{Name: "demo"}, Dir: state.Dir(t.TempDir())}
+
+	if err := env.Stop(t.Context(), rep); err != nil {
+		t.Fatal(err)
+	}
+
+	want := []Step{{Outcome: OutcomeSkipped, Kind: "Sandbox", Name: "demo", Action: "Stopped", Detail: "it was not running"}}
+	if !slices.Equal(rep.steps, want) || len(rep.headers) != 0 {
+		t.Errorf("steps %+v, headers %q", rep.steps, rep.headers)
 	}
 }
