@@ -3,10 +3,12 @@ package daemon
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"testing"
 
 	"la-boiste/internal/runtime/sandbox"
+	"la-boiste/internal/runtime/state"
 )
 
 // fakeService records its calls in a shared journal.
@@ -75,5 +77,25 @@ func TestStartServicesReturnsRoutesInOrder(t *testing.T) {
 	expected := []string{"start a", "start b", "close b", "close a"}
 	if !slices.Equal(journal, expected) {
 		t.Errorf("journal = %v, expected %v", journal, expected)
+	}
+}
+
+// The ready file exists while the sandbox is ready, and goes when it is not.
+func TestPublishReady(t *testing.T) {
+	t.Parallel()
+
+	d := state.Dir(t.TempDir())
+	log := slog.New(slog.DiscardHandler)
+
+	publishReady(log, d, nil)
+
+	if !d.Exists(state.Ready) {
+		t.Fatal("no ready file once the sandbox is ready")
+	}
+
+	publishReady(log, d, errors.New("provision failed"))
+
+	if d.Exists(state.Ready) {
+		t.Error("the ready file stays after a failure")
 	}
 }

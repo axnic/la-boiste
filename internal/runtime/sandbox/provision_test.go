@@ -56,3 +56,42 @@ func TestConfigsKeepTokenOutOfCommands(t *testing.T) {
 		t.Error("drop-in must hide the proxy from containers")
 	}
 }
+
+func TestTrunc(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, in string
+		n        int
+		want     string
+	}{
+		{"short", " ok \n", 5, "ok"},
+		{"exact", "abcde", 5, "abcde"},
+		{"cut", "abcdef", 5, "abcde..."},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := Trunc(tt.in, tt.n); got != tt.want {
+				t.Errorf("Trunc(%q, %d) = %q, want %q", tt.in, tt.n, got, tt.want)
+			}
+		})
+	}
+}
+
+// The network of the sandbox is its rules; a rule turns on the TLS
+// interception, which msb needs to let HTTPS through.
+func TestNetwork(t *testing.T) {
+	t.Parallel()
+
+	open := &config.Spec{AllowOutbound: []string{"a.example.com"}}
+	if n := network(open); len(n.Allow) != 1 || n.TLS == nil {
+		t.Errorf("network with a rule = %+v, want the rule and TLS", n)
+	}
+
+	if n := network(&config.Spec{}); len(n.Allow) != 0 || n.TLS != nil {
+		t.Errorf("network with no rule = %+v, want nothing", n)
+	}
+}
