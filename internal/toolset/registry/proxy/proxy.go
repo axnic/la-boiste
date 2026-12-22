@@ -160,7 +160,11 @@ func start(ctx context.Context, c Config, opts ...option) (*Proxy, error) {
 		Handler:           http.HandlerFunc(p.serveAPI),
 		ReadHeaderTimeout: p.headerTimeout, IdleTimeout: p.idleTimeout, MaxHeaderBytes: maxHeaderBytes,
 		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
-			return context.WithValue(ctx, hostKey{}, c.(*hostConn).host)
+			if hc, ok := c.(*hostConn); ok {
+				return withHost(ctx, hc.host)
+			}
+
+			return ctx
 		}, ErrorLog: log.New(io.Discard, "", 0),
 	}
 
@@ -201,10 +205,31 @@ func (p *Proxy) Close() {
 
 // --- The registry side: the requests inside the TLS tunnel ---
 
+// hostKey is the context key of the host named by the CONNECT of a tunnel. Its
+// value is a string. The ConnContext of the inner server writes it (withHost),
+// and serveAPI reads it (hostFrom).
 type hostKey struct{}
 
+// withHost returns ctx with the CONNECT host of the tunnel.
+func withHost(ctx context.Context, host string) context.Context {
+	return context.WithValue(ctx, hostKey{}, host)
+}
+
+// hostFrom returns the CONNECT host that withHost put in ctx.
+func hostFrom(ctx context.Context) (string, bool) {
+	host, ok := ctx.Value(hostKey{}).(string)
+
+	return host, ok
+}
+
 func (p *Proxy) serveAPI(w http.ResponseWriter, r *http.Request) {
-	host := r.Context().Value(hostKey{}).(string) // the CONNECT host; the Host header is ignored
+	host, ok := hostFrom(r.Context()) // the CONNECT host; the Host header is ignored
+	if !ok {
+		// The inner server serves only tunnels: this does not occur.
+		p.fail(w, r, "", http.StatusInternalServerError, "UNKNOWN", "request outside a tunnel")
+
+		return
+	}
 
 	esc := r.URL.EscapedPath()
 	if esc == "/v2/" || esc == "/v2" {
