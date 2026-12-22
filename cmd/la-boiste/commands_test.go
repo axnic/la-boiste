@@ -1,16 +1,12 @@
 package main
 
 import (
-	"errors"
 	"io"
-	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/render"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -24,96 +20,6 @@ func loadEnv(t *testing.T, file string) *environment {
 	return e
 }
 
-// check lists the problems of the Host files and build contexts, as errors.
-func (e *environment) check() error {
-	var ms []string
-	for _, r := range semantic(e.spec, e.file) {
-		for _, pr := range r.probs {
-			ms = append(ms, "x: "+pr.what+" does not exist")
-		}
-	}
-	if len(ms) == 0 {
-		return nil
-	}
-	return errors.New(strings.Join(ms, "\n"))
-}
-
-// Every example passes check, once the Host files it names exist.
-func TestCheckExamples(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
-	files, _ := filepath.Glob("../../examples/*/Boistefile.cue")
-	if len(files) == 0 {
-		t.Fatal("no example")
-	}
-	missing := regexp.MustCompile(`: (\S+) does not exist`)
-	for _, f := range files {
-		e := loadEnv(t, f)
-		err := e.check()
-		if err == nil {
-			continue
-		}
-		// First pass: the files of the Host are missing, as they must be reported.
-		ms := missing.FindAllStringSubmatch(err.Error(), -1)
-		if len(ms) == 0 {
-			t.Errorf("%s: %v", f, err)
-			continue
-		}
-		for _, m := range ms {
-			if !strings.HasPrefix(m[1], home) {
-				t.Errorf("%s: unexpected path %s", f, m[1])
-			}
-			os.MkdirAll(filepath.Dir(m[1]), 0o755) //nolint:errcheck
-			os.WriteFile(m[1], nil, 0o600)         //nolint:errcheck
-		}
-		if err := e.check(); err != nil {
-			t.Errorf("%s: after creating the files: %v", f, err)
-		}
-	}
-}
-
-func TestCheckErrors(t *testing.T) {
-	dir := t.TempDir()
-	write := func(s string) *environment {
-		p := filepath.Join(dir, "Boistefile.cue")
-		os.WriteFile(p, []byte("package lb\nname: \"x\"\n"+s), 0o600) //nolint:errcheck
-		return loadEnv(t, p)
-	}
-	for name, c := range map[string]struct{ cue, want string }{
-		"dockerfile": {`sandbox: image: from: dockerfile: path: "nope/Dockerfile"`, "nope/Dockerfile does not exist"},
-		"file mount": {`sandbox: {image: from: "i", mounts: "/etc/k": {kind: "file", path: "./nokey"}}`, "nokey does not exist"},
-		"file value": {`sandbox: {image: from: "i", env: T: from: file: "~/nope"}`, "nope does not exist"},
-	} {
-		err := write(c.cue).check()
-		if err == nil || !strings.Contains(err.Error(), c.want) {
-			t.Errorf("%s: err = %v, want %q", name, err, c.want)
-		}
-	}
-	if err := write(`sandbox: image: from: "i"`).check(); err != nil {
-		t.Errorf("valid file: %v", err)
-	}
-}
-
-func TestOpensHTTPS(t *testing.T) {
-	for _, c := range []struct {
-		rules []string
-		host  string
-		want  bool
-	}{
-		{[]string{"a.example.com"}, "a.example.com", true},
-		{[]string{"a.example.com:443"}, "a.example.com", true},
-		{[]string{"a.example.com:80"}, "a.example.com", false},
-		{[]string{"a.example.com:443/udp"}, "a.example.com", false},
-		{[]string{"*.example.com"}, "a.example.com", true},
-		{[]string{"b.example.com"}, "a.example.com", false},
-	} {
-		if got := opensHTTPS(c.rules, c.host); got != c.want {
-			t.Errorf("%v %s: %v", c.rules, c.host, got)
-		}
-	}
-}
-
 func TestSimilar(t *testing.T) {
 	if got := similar("satus", []string{"start", "stop", "status"}); len(got) == 0 || got[0] != "status" {
 		t.Errorf("satus: %v", got)
@@ -123,26 +29,6 @@ func TestSimilar(t *testing.T) {
 	}
 	if tip := similarTip("subcommand", "lst", []string{"list", "prune"}); tip != "a similar subcommand exists: 'list'" {
 		t.Errorf("tip: %q", tip)
-	}
-}
-
-// check shows every error of the configuration, with the line that is wrong.
-func TestCheckAllErrors(t *testing.T) {
-	file := filepath.Join(t.TempDir(), "Boistefile.cue")
-	os.WriteFile(file, []byte("package lb\nname: \"x\"\nsandbox: {image: from: \"i\", allowOutbound: [\"a.example.com:99999\", 3]}\n"), 0o600) //nolint:errcheck
-	_, err := config.Load(file)
-	if err == nil {
-		t.Fatal("no error")
-	}
-	by, _ := cueProblems(err, file)
-	if len(by["Network"]) != 2 {
-		t.Fatalf("both rules must be reported: %+v", by)
-	}
-	got := strings.Join(frame(render.Pen(false), by["Network"]), "\n")
-	for _, want := range []string{"sandbox {", "allowOutbound = [", `✗           "a.example.com:99999",`} {
-		if !strings.Contains(got, want) {
-			t.Errorf("missing %q in\n%s", want, got)
-		}
 	}
 }
 

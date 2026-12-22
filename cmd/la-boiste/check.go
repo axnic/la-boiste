@@ -1,48 +1,18 @@
 package main
 
 import (
-	"fmt"
 	"path/filepath"
-	"strings"
 
+	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/config"
+	"la-boiste/internal/config/lockfile"
+	"la-boiste/internal/diagnostic"
 	"la-boiste/internal/render"
+	"la-boiste/internal/runtime/state"
 )
 
-// check: a list of checks, each with a symbol (✓ passed, ✗ failed, ! warning, –
-// skipped) and, for a failure, the faulty object in the style of the plan with the
-// invalid line in red. All the errors are shown, not the first one. A check runs no
-// command and uses no network.
-
-// problem is one error: the object that holds it (container labels, outermost
-// first), the line that is wrong and why.
-type problem struct {
-	path []string
-	line string
-	msg  string
-	what string // the Host path that does not exist (tests read it)
-	leaf string // the last element of the path of an error of CUE: a list index tells a list from an object
-}
-
-// row is one check.
-type row struct {
-	name   string
-	detail string
-	sym    render.Symbol
-	probs  []problem
-	notes  []string // warnings under the line
-	raw    []string // lines that are already formatted
-}
-
-func (r *row) fail(path []string, line, msg string, what ...string) {
-	p := problem{path: path, line: line, msg: msg}
-	if len(what) > 0 {
-		p.what = what[0]
-	}
-	r.probs = append(r.probs, p)
-}
-
-// checkCmd is la-boiste check.
+// checkCmd is la-boiste check: it reports every problem of the configuration
+// and of the Host, and runs nothing. A failed check ends with exit code 1.
 func checkCmd(u *render.Terminal, file string) error {
 	if file == "" {
 		f, err := discover()
@@ -55,136 +25,55 @@ func checkCmd(u *render.Terminal, file string) error {
 	if err != nil {
 		return err
 	}
-	v, loadErr := config.Load(abs)
+	doc, loadErr := config.Load(abs)
 	name := filepath.Base(filepath.Dir(abs))
-	if n := config.Name(v); n != "" {
+	if n := config.Name(doc); n != "" {
 		name = n
 	}
-	fmt.Fprintf(u.Out, "%s %s  %s\n\n", u.Pen.S("1", "Checking"), u.Pen.S("1", name), u.Pen.S("2", file))
 
-	rows := append(configRows(u.Pen, v, loadErr, abs), hostRow())
-	t := printRows(u, rows)
-	fmt.Fprintln(u.Out)
-	return t.print(u, name)
-}
-
-// configRows is the checks of the configuration: the syntax, then the schema,
-// then the semantic checks, as far as the file allows.
-func configRows(p render.Pen, v config.Doc, loadErr error, abs string) []*row {
-	var rows []*row
-	skipped := func(why string, names ...string) {
-		for _, n := range names {
-			rows = append(rows, &row{name: n, detail: why, sym: render.Skip})
-		}
+	spec, checks := diagnostic.Configuration(doc, loadErr, abs)
+	host := diagnostic.Local{}
+	if spec != nil {
+		checks = diagnostic.Semantic(spec, diagnostic.Inputs{
+			Dir:     filepath.Dir(abs),
+			Host:    host,
+			Pending: pendingCommands(spec),
+			Lock:    readableLock(abs),
+		})
 	}
-	switch {
-	case loadErr != nil && !v.Exists():
-		// The file does not parse: show the lines around the error.
-		r := &row{name: "Configuration", detail: "the file does not parse", sym: render.Failed}
-		_, lines := cueProblems(loadErr, abs)
-		r.raw = sourceLines(p, lines, loadErr)
-		if len(r.raw) == 0 {
-			r.raw = []string{"      " + p.S("31", loadErr.Error())}
-		}
-		rows = append(rows, r)
-		skipped("needs a valid configuration", "Other checks")
-	case loadErr != nil:
-		by, _ := cueProblems(loadErr, abs)
-		for _, sec := range sections {
-			r := &row{name: sec, sym: render.Done, detail: "valid against the schema"}
-			if ps := by[sec]; len(ps) > 0 {
-				r.sym, r.probs = render.Failed, ps
-			}
-			rows = append(rows, r)
-		}
-		skipped("needs a valid configuration", "Commands", "Host keys")
-	default:
-		spec, _, derr := config.Decode(v, filepath.Dir(abs))
-		if derr != nil {
-			rows = append(rows, &row{name: "Configuration", sym: render.Failed, detail: derr.Error()})
-			skipped("needs a valid configuration", "Other checks")
-			break
-		}
-		rows = append(rows, semantic(spec, abs)...)
-	}
-	return rows
-}
-
-// tally counts the rows by result.
-type tally struct{ pass, failed, warn, skip, errs int }
-
-// printRows writes the rows, with the notes and the faulty lines under each,
-// and counts them.
-func printRows(u *render.Terminal, rows []*row) tally {
-	var t tally
-	w := 14
-	for _, r := range rows {
-		if r.sym == render.Done && len(r.notes) > 0 {
-			r.sym = render.Warn
-		}
-		if len(r.probs) > 0 {
-			r.sym = render.Failed
-			r.detail = fmt.Sprintf("%d error", len(r.probs))
-			if len(r.probs) > 1 {
-				r.detail += "s"
-			}
-		}
-		switch r.sym {
-		case render.Done:
-			t.pass++
-		case render.Failed:
-			t.failed++
-			t.errs += max(1, len(r.probs))
-		case render.Warn:
-			t.warn++
-		default:
-			t.skip++
-		}
-		fmt.Fprintf(u.Out, "  %s %s %s\n", u.Pen.Symbol(r.sym), u.Pen.S("1", fmt.Sprintf("%-*s", w, r.name)), strings.TrimRight(r.detail, " "))
-		for _, n := range r.raw {
-			fmt.Fprintln(u.Out, n)
-		}
-		for _, n := range r.notes {
-			fmt.Fprintln(u.Out, "      "+u.Pen.S("33", n))
-		}
-		if len(r.probs) > 0 {
-			for _, l := range frame(u.Pen, r.probs) {
-				fmt.Fprintln(u.Out, l)
-			}
-			fmt.Fprintln(u.Out)
-		}
-	}
-	return t
-}
-
-func plural(n int, one, many string) string {
-	if n == 1 {
-		return fmt.Sprintf("%d %s", n, one)
-	}
-	return fmt.Sprintf("%d %s", n, many)
-}
-
-// print writes the result line; a failed check ends with exit code 1.
-func (t tally) print(u *render.Terminal, name string) error {
-	stats := []string{fmt.Sprintf("%d passed", t.pass)}
-	if t.failed > 0 {
-		stats = append(stats, fmt.Sprintf("%d failed", t.failed))
-	}
-	if t.warn > 0 {
-		stats = append(stats, plural(t.warn, "warning", "warnings"))
-	}
-	if t.skip > 0 {
-		stats = append(stats, fmt.Sprintf("%d skipped", t.skip))
-	}
-	if t.failed > 0 {
-		fmt.Fprintf(u.Out, "%s %s (%s). Nothing was started.\nFix the lines marked %s and run la-boiste check again.\n",
-			u.Pen.S("1;31", "Result:"), strings.Join(stats, ", "), plural(t.errs, "error", "errors"), u.Pen.S("1;31", "✗"))
+	report := diagnostic.Report{Checks: append(checks, diagnostic.Tools(host))}
+	render.Check(u, name, file, report)
+	if report.Failed() {
 		return silent()
 	}
-	tail := fmt.Sprintf("%s is ready: la-boiste start", u.Pen.S("1", name))
-	if t.warn > 0 {
-		tail = fmt.Sprintf("%s can start.", u.Pen.S("1", name))
-	}
-	fmt.Fprintf(u.Out, "%s %s. %s\n", u.Pen.S("1;32", "Result:"), strings.Join(stats, ", "), tail)
 	return nil
+}
+
+// pendingCommands is the commands of spec that the user has not approved yet.
+// check only advises: when the approvals cannot be read, it shows no pending
+// command, and start reports the error.
+func pendingCommands(spec *config.Spec) []string {
+	cmds := spec.Commands()
+	if len(cmds) == 0 {
+		return nil
+	}
+	dir, err := state.Open(spec.Name)
+	if err != nil {
+		return nil
+	}
+	pending, err := approval.Pending(dir, cmds)
+	if err != nil {
+		return nil
+	}
+	return pending
+}
+
+// readableLock is the lock file of the configuration file, or nil when it
+// cannot be read: the host keys check is then skipped.
+func readableLock(configFile string) *lockfile.Lock {
+	lock, err := lockfile.Load(lockfile.Path(configFile))
+	if err != nil {
+		return nil
+	}
+	return lock
 }
