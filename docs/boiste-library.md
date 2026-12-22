@@ -428,20 +428,6 @@ sandbox: {
 
 `out` is `["git.example.com:22", "git.example.com:443"]`.
 
-## Old names
-
-The old names are removed. CUE reports a reference to an old name as an error.
-
-| Old name | New name |
-|---|---|
-| `boiste.outbounds.<Forge>`, for example `GitHub` | `boiste.<forge>.outbounds`, for example `boiste.github.outbounds` |
-| `boiste.knownHosts.<Forge>` | `boiste.<forge>.knownHosts` |
-| `boiste.outbounds.Anthropic`, `OpenAI`, `Google`, `GitHubCopilot`, `Qwen`, `OpenCode` | `boiste.claude.outbounds`, `codex`, `gemini`, `copilot`, `qwen`, `opencode` |
-| `boiste.#ClaudeCode`, `#Codex`, `#GeminiCLI`, `#CopilotCLI` | `boiste.claude.#use`, `codex.#use`, `gemini.#use`, `copilot.#use` |
-| `boiste.#QwenCode`, `#OpenCode`, `#Goose` | `boiste.qwen.#use`, `opencode.#use`, `goose.#use` |
-| `boiste.#Auggie`, `boiste.auggie.#use` | None. Add `mounts: "/home/agent/.augment": volumes.<name>`. |
-| `boiste.outbounds.mise.<source>` | `boiste.mise.<source>` |
-
 ## Schema rules that affect helpers
 
 - A rule of `allowOutbound` has the form `domain[:port][/udp]`. A domain can start with `*.`. Without a port, all ports are open.

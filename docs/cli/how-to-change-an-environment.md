@@ -35,7 +35,7 @@ This guide shows how to apply a change of the configuration to an environment th
 
    Make sure that the plan shows the change that you want. The plan shows each value by name and source, not by value, and each command as written.
 
-4. Optional. Copy the data of your volumes that you cannot get back. The first version has no snapshot command.
+4. Optional. Copy the data of your volumes that you cannot get back. La boiste has no snapshot command.
 
 5. Apply the change with `la-boiste start`. It follows the change, as the table below shows. It stops a running environment first when it must, so you do not need `stop` before it. If the change adds or changes a `from: command:` value, `start` asks you to approve it.
 

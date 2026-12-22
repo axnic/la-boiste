@@ -164,7 +164,6 @@ A mount of kind `file` gives one file of the Host to one MicroVM. It is not a vo
 |---|---|
 | Default mode | `ro`, read-only |
 | `rw` | The MicroVM can change the file on the Host. |
-| Test | Both modes work on msb 0.8.5 (test of 2026-12-20). |
 | Special paths | None. The CLI has no special rule for any path, `.ssh` included. |
 | Owner in the MicroVM | Root. The schema has no owner field. See [Secrets reference](secrets.md#host-files). |
 

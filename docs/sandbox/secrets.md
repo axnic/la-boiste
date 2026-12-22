@@ -117,7 +117,7 @@ A MicroVM can need a credential file, for example a kubeconfig token for an MCP 
 
 | Item | Value |
 |---|---|
-| Mode | `ro` by default, read-only also for root. With `rw`, the MicroVM can change the file on the Host. A test on 2026-12-20 showed that both modes work. |
+| Mode | `ro` by default, read-only also for root. With `rw`, the MicroVM can change the file on the Host. Both modes work on msb 0.8.5. |
 | Change on the Host, same file | Visible at once, with no restart |
 | Change on the Host by rename, single-file mount | Visible at once |
 | Change on the Host by rename, directory mount | The file is missing for about 5 s, until a directory listing |

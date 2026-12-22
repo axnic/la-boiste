@@ -31,7 +31,7 @@ A Host process that exists only while an environment runs. Each environment has 
 
 ### Host
 
-The machine where the sandboxes run. For now, the Host is a Mac with Apple Silicon (macOS).
+The machine where the sandboxes run. The Host is a Mac with Apple Silicon (macOS).
 
 ### MicroVM
 
@@ -113,7 +113,7 @@ A fake value in a MicroVM, for a value in `secrets`. msb replaces it with the re
 
 ### Snapshot
 
-A copy that msb makes of the disk of a sandbox. With the full mode, the copy also holds the memory and the processes. The Host files that the sandbox mounts are not in the copy. The first version of la boiste has no snapshot command.
+A copy that msb makes of the disk of a sandbox. With the full mode, the copy also holds the memory and the processes. The Host files that the sandbox mounts are not in the copy. La boiste has no snapshot command.
 
 ### SSH agent filter
 

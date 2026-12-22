@@ -78,7 +78,7 @@ Make sure that the ADE uses the `ssh_config` of the state directory, and not an 
 ## Prevent the next damage
 
 - Always stop with `la-boiste stop`.
-- Keep a copy of the data that you cannot get back. The first version has no snapshot command. See [How to use snapshots](how-to-use-snapshots.md).
+- Keep a copy of the data that you cannot get back. La boiste has no snapshot command. See [How to use snapshots](how-to-use-snapshots.md).
 
 ## Check the result
 

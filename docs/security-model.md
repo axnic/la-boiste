@@ -57,7 +57,7 @@ A secret that enters the sandbox can leak. So la boiste keeps each credential ou
 
 With these ways, an attacker in the sandbox can use a secret while the environment runs. The attacker can ask for a signature, or send a request with the token to the declared host. But the attacker cannot take the secret away. When the environment stops, the access stops.
 
-A test on 2026-12-20 checked the placeholders for a simulated agent in the sandbox. The real value reached the allowed host in `Authorization: Bearer`, in a custom header and in `Authorization: Basic`, where msb replaced the placeholder inside the base64 text. Root found no real value in the MicroVM. An `msb ssh` session held the same placeholder. Another host got no request: msb alone answers HTTP 403 `secret_policy_denied`, and the sandbox gets a connection reset with the network configuration of la boiste. A real agent session is not tested.
+With a simulated agent in the sandbox, the real value reached the allowed host in `Authorization: Bearer`, in a custom header and in `Authorization: Basic`, where msb replaced the placeholder inside the base64 text. Root found no real value in the MicroVM. An `msb ssh` session held the same placeholder. Another host got no request: msb alone answers HTTP 403 `secret_policy_denied`, and the sandbox gets a connection reset with the network configuration of la boiste. A real agent session is not tested.
 
 The placeholder works in HTTP headers only. A use of the secret that is not HTTP, for example `git` over SSH or a signature, gets the placeholder and fails. The placeholder hides the value. It does not limit the requests: the agent can use the secret at the allowed host.
 
@@ -137,7 +137,7 @@ So the allow list is the main decision of the user. Each rule in the list is a p
 
 ## Hosts of the helpers that any third party can use
 
-This table classifies each host of the helpers of `la-boiste.dev/boiste` (review of 2026-12-22). Classes:
+This table classifies each host of the helpers of `la-boiste.dev/boiste`. Classes:
 
 - **A**: any third party can keep data on the host, with an account of its own. An attacker in the sandbox can send data to the account of the attacker.
 - **B**: only the vendor keeps data on the host, or the host is read only.

@@ -113,6 +113,5 @@ The CLI returns 0 for success, 1 for a failure, 2 for a usage error and 3 when t
 
 ## Limits
 
-- Some items of the command set are a proposal. See [CLI commands](commands.md).
 - The first connection to a new sandbox accepts its host key without a check.
 - The tests ran on one Mac with msb 0.8.5. They have no statistics.
