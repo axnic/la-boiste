@@ -2,6 +2,7 @@ package image
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -28,7 +29,7 @@ func TestGenerateIsDeterministic(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for i := 0; i < 20; i++ { // map order must not leak
+	for range 20 { // map order must not leak
 		b, _ := generate(mise(), map[string]string{"github.com": "ssh-ed25519 AAAA"}, "", []string{"B", "A"})
 		for n := range a {
 			if string(a[n]) != string(b[n]) {
@@ -80,6 +81,74 @@ func TestGenerateGitAndEngine(t *testing.T) {
 	c, _ = generate(m, nil, "", nil)
 	if !strings.Contains(string(c["Dockerfile"]), "docker-29") {
 		t.Error("no docker")
+	}
+}
+
+// The shell, the dotfiles and the container engine each add their steps to
+// the Dockerfile.
+func TestGenerateOptions(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		mise  string // the managed image, as JSON
+		wants []string
+		not   []string
+	}{
+		{name: "bash", mise: `{"shell": "bash"}`, wants: []string{"-s /bin/bash agent", "mise activate bash"}},
+		{name: "fish", mise: `{"shell": "fish"}`, wants: []string{"/etc/fish/conf.d/mise.fish"}},
+		{name: "zsh by default", mise: `{}`, wants: []string{"mise activate zsh"}},
+		{
+			name:  "dotfiles over https get .git",
+			mise:  `{"dotfiles": {"repository": "https://example.com/dots", "ref": "main"}}`,
+			wants: []string{"ADD --chown=agent:agent https://example.com/dots.git#main ", "mise dotfiles apply --yes"},
+		},
+		{
+			name:  "dotfiles at a ref",
+			mise:  `{"dotfiles": {"repository": "git@example.com:me/dots.git", "ref": "v1"}}`,
+			wants: []string{"git@example.com:me/dots.git#v1 "},
+		},
+		{
+			name:  "podman as root",
+			mise:  `{"containerEngine": {"podman": {}}}`,
+			wants: []string{"addgroup agent podman", "ENV CONTAINER_HOST=unix://" + podmanSocket, "/etc/containers/registries.conf"},
+			not:   []string{"newuidmap"},
+		},
+		{
+			name:  "rootless podman",
+			mise:  `{"containerEngine": {"podman": {"rootless": true}}}`,
+			wants: []string{"chmod u+s /usr/bin/newuidmap", "agent:100000:65536"},
+			not:   []string{"CONTAINER_HOST"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var m config.Mise
+			if err := json.Unmarshal([]byte(tt.mise), &m); err != nil {
+				t.Fatal(err)
+			}
+
+			files, err := generate(&m, nil, "", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			df := string(files["Dockerfile"])
+			for _, want := range tt.wants {
+				if !strings.Contains(df, want) {
+					t.Errorf("Dockerfile lacks %q:\n%s", want, df)
+				}
+			}
+
+			for _, not := range tt.not {
+				if strings.Contains(df, not) {
+					t.Errorf("Dockerfile has %q:\n%s", not, df)
+				}
+			}
+		})
 	}
 }
 
