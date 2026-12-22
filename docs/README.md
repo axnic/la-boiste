@@ -11,6 +11,8 @@ La boiste runs AI coding agents, for example Claude Code, in an isolated sandbox
 
 Build the CLI with `mise run build`, which makes `bin/la-boiste`. It needs msb 0.8.5 and an SSH client in the `PATH`. These documents describe the product. See [CLI commands](cli/commands.md).
 
+To contribute (tests, lint, commit conventions, release), see [CONTRIBUTING](../CONTRIBUTING.md) and [Code layout](code-layout.md).
+
 ## Start here
 
 1. [Your first sandbox with Claude Code](getting-started.md)

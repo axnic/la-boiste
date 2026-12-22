@@ -17,7 +17,7 @@
 <a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/docs-docs%2F-blue"></a>
 </p>
 
-*La boiste* runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM on your Mac. You
+_La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM on your Mac. You
 describe the sandbox in one file, `Boistefile.cue`. You connect to it over SSH from your terminal or from an ADE such as
 Orca. The agent works in the sandbox, and your credentials stay on your Mac.
 
@@ -220,7 +220,7 @@ says what to look for at each step.
 ## What it protects
 
 The agent is a program that runs commands nobody reads before they run. A file, a web page or a dependency can give it
-hostile instructions. *La boiste* does not make the agent safe. It limits what the agent can reach.
+hostile instructions. _La boiste_ does not make the agent safe. It limits what the agent can reach.
 
 | Risk                                          | What la boiste does                                                                                                                                |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -303,17 +303,17 @@ More in [About the components and how they communicate](docs/architecture.md), w
 
 ## Features
 
-| Feature                 | What it does                                                                                                                                                                       |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Custom images           | Besides the managed image (Wolfi and mise), build your own Dockerfile or use an existing image.                                                                                    |
-| Closed network          | Deny by default, with a domain or IP rule and an optional port. The build has its own list, apart from the sandbox.                                                                |
-| Secret placeholders     | `secrets` and `sendTo`: the real value is added outside the sandbox.                                                                                                               |
-| Approval by ID          | `start`, `build` and `rebuild` ask before they run a command or build. Scripts pass `--allow-<id>`.                                                                                |
-| `check`, `plan`, `lock` | Check the file and the Host, preview the changes, and record the SSH host keys of forges (`"auto"`) in `Boistefile.lock`.                                                          |
-| Volumes                 | Only declared volumes survive a rebuild. `la-boiste volume` lists and removes them.                                                                                                |
-| MCP Toolsets            | Each MCP server in its own MicroVM, behind one aggregator that carries all MCP features.                                                                                           |
-| Registry proxy          | The container engine pulls images through the Host, which adds the credentials.                                                                                                    |
-| Helper library          | `la-boiste.dev/boiste`: hosts of forges and harnesses, and `#use` functions. See below.                                                                                            |
+| Feature                 | What it does                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Custom images           | Besides the managed image (Wolfi and mise), build your own Dockerfile or use an existing image.                           |
+| Closed network          | Deny by default, with a domain or IP rule and an optional port. The build has its own list, apart from the sandbox.       |
+| Secret placeholders     | `secrets` and `sendTo`: the real value is added outside the sandbox.                                                      |
+| Approval by ID          | `start`, `build` and `rebuild` ask before they run a command or build. Scripts pass `--allow-<id>`.                       |
+| `check`, `plan`, `lock` | Check the file and the Host, preview the changes, and record the SSH host keys of forges (`"auto"`) in `Boistefile.lock`. |
+| Volumes                 | Only declared volumes survive a rebuild. `la-boiste volume` lists and removes them.                                       |
+| MCP Toolsets            | Each MCP server in its own MicroVM, behind one aggregator that carries all MCP features.                                  |
+| Registry proxy          | The container engine pulls images through the Host, which adds the credentials.                                           |
+| Helper library          | `la-boiste.dev/boiste`: hosts of forges and harnesses, and `#use` functions. See below.                                   |
 
 ### The helper library
 
@@ -361,13 +361,13 @@ What they do better:
 - **paddock** serves several people from one server, with a browser UI, 2FA and a proxy chain for networks where AI
   APIs are blocked.
 
-*La boiste* adds a closed network with a domain list, secrets of any HTTP service as placeholders, approval of each
+_La boiste_ adds a closed network with a domain list, secrets of any HTTP service as placeholders, approval of each
 change by ID, and MCP servers in their own MicroVM. In return, it supports only macOS on Apple Silicon, and it relies on
 msb, which is a 0.8 version.
 
 ## Why la boiste
 
-I use Orca, which connects to its remote machines over SSH. *La boiste* keeps this model: the agent runs in a sandbox,
+I use Orca, which connects to its remote machines over SSH. _La boiste_ keeps this model: the agent runs in a sandbox,
 and you connect to it like a remote. The first version used a Docker container. A container shares the kernel of the
 Mac, so a kernel flaw reaches your machine. This version uses MicroVMs through msb, so the sandbox has its own kernel.
 The price is the platform: Apple Silicon only, for now.
@@ -381,7 +381,7 @@ The other reason is that I found no tool that manages the tools of an agent (MCP
 
 ## Status
 
-*La boiste* is pre-1.0. The documentation describes the product as it is, and
+_La boiste_ is pre-1.0. The documentation describes the product as it is, and
 [Verification status](docs/verification.md) says which statements are tested and which are not. The known limits are in
 [Platforms](docs/platforms.md#known-limits).
 
@@ -418,4 +418,3 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the development environment, the test
 ## License
 
 [MIT](LICENSE).
-
