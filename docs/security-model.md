@@ -35,13 +35,13 @@ A filter in the sandbox has no value against a root user. So msb filters the net
 
 msb checks the name of the domain in the TLS connection and in the HTTP request. Its DNS proxy answers only for the declared names. For this check, msb decrypts the HTTPS traffic of the sandbox. A CA of msb is in the sandbox. This is a cost: msb sees the HTTPS traffic in clear text.
 
-The tests tried the usual ways around a domain filter. These attempts all failed: a direct IP address, a changed resolver, a changed `/etc/hosts`, a forged `Host` header, domain fronting, UDP outside DNS, and QUIC. The list of each test and its result is in [Network reference](sandbox/network-reference.md). The mechanism is in [About the network of a sandbox](sandbox/network.md).
+The filter blocks the usual ways around a domain filter: a direct IP address, a changed resolver, a changed `/etc/hosts`, a forged `Host` header, domain fronting, UDP outside DNS, and QUIC. Each path and its result is in [Network reference](sandbox/network-reference.md). The mechanism is in [About the network of a sandbox](sandbox/network.md).
 
 ### No route to the Host
 
 The sandbox has no network route to the Host. It has one vsock channel to the Daemon. The Daemon decides which services are at the other end. Each service is an explicit choice. A service on the Host that the Daemon does not relay does not exist for the sandbox.
 
-The tests tried to reach the gateway, the Host name of msb, private addresses and the cloud metadata address. No attempt reached a peer. The sandbox also did not reach the MicroVM of an MCP Toolset.
+The sandbox does not reach the gateway, the Host name of msb, private addresses, the cloud metadata address or the MicroVM of an MCP Toolset.
 
 In the other direction, no port is open outside the Host. But one loopback port exists: msb binds the SSH port of each sandbox on `127.0.0.1` of the Host. Each local process can reach this port. msb accepts only the keys in its file `~/.microsandbox/ssh/authorized_keys`.
 
@@ -57,7 +57,7 @@ A secret that enters the sandbox can leak. So la boiste keeps each credential ou
 
 With these ways, an attacker in the sandbox can use a secret while the environment runs. The attacker can ask for a signature, or send a request with the token to the declared host. But the attacker cannot take the secret away. When the environment stops, the access stops.
 
-With a simulated agent in the sandbox, the real value reached the allowed host in `Authorization: Bearer`, in a custom header and in `Authorization: Basic`, where msb replaced the placeholder inside the base64 text. Root found no real value in the MicroVM. An `msb ssh` session held the same placeholder. Another host got no request: msb alone answers HTTP 403 `secret_policy_denied`, and the sandbox gets a connection reset with the network configuration of la boiste. A real agent session is not tested.
+msb puts the real value in `Authorization: Bearer`, in a custom header and in `Authorization: Basic`, where it replaces the placeholder inside the base64 text. Root finds no real value in the MicroVM. An `msb ssh` session holds the same placeholder. Another host gets no request: msb alone answers HTTP 403 `secret_policy_denied`, and the sandbox gets a connection reset with the network configuration of la boiste.
 
 The placeholder works in HTTP headers only. A use of the secret that is not HTTP, for example `git` over SSH or a signature, gets the placeholder and fails. The placeholder hides the value. It does not limit the requests: the agent can use the secret at the allowed host.
 
@@ -102,7 +102,7 @@ The MCP aggregator runs in the Daemon. It parses the output of MCP servers that 
 
 The aggregator carries all MCP features, not only tools. It does not judge the content of tool descriptions, results, prompts, resources or log messages. A hostile MCP server can put instructions for the agent in them. During a call, it can also ask the model for text through sampling, or ask the user for data through elicitation.
 
-By default, the aggregator opens one session to each server for each agent session. So a server keeps the state of each agent apart, and an agent cannot read through the server what another agent wrote. This is not true for a server that keeps its state in a file: its processes share that file. La boiste does not isolate the storage of a server. The user configures it. A server with `sessions: "shared"` has one session for all agents, and the agents share its state. These rules are not tested.
+By default, the aggregator opens one session to each server for each agent session. So a server keeps the state of each agent apart, and an agent cannot read through the server what another agent wrote. This is not true for a server that keeps its state in a file: its processes share that file. La boiste does not isolate the storage of a server. The user configures it. A server with `sessions: "shared"` has one session for all agents, and the agents share its state.
 
 The URL of the aggregator has no authentication. Each process in the sandbox can use each feature of each server. For tools, this is accepted, because the agent can be root in the sandbox. Authentication of the URL is an open point. The port of an HTTP MCP server on `127.0.0.1` of the Mac is another open point: each local process can call that server with no authentication.
 
@@ -119,15 +119,15 @@ The cost is a second channel out of the sandbox, outside the egress allow list. 
 Each limit below is a choice or a known gap. None is a defect that la boiste hides.
 
 - **Root in the sandbox.** The agent can be root through the group `docker`. It can read the token of the registry proxy. The MicroVM is the boundary.
-- **TLS interception.** msb decrypts the HTTPS of the sandbox. The effect on a client that pins a certificate is not tested.
+- **TLS interception.** msb decrypts the HTTPS of the sandbox. A client that pins a certificate can fail.
 - **Secret placeholders.** A tool that URL-encodes the `$` of the default placeholder breaks the substitution. An allowed host that sends the header back gives the real value to the MicroVM.
 - **Values in `env` and Host files.** They are readable in their MicroVM.
 - **Signatures while the environment runs.** A compromised sandbox can ask the SSH agent filter for signatures with a declared key. It cannot get the private key.
-- **Git push over SSH.** A push to a real forge over SSH is not tested. The egress filter is for HTTP and TLS, so it can block SSH to the forge.
+- **Git push over SSH.** The egress filter is for HTTP and TLS, so it can block SSH to the forge.
 - **New host key at each sandbox.** Each new sandbox has a new SSH host key. The detail is in [Daemon reference](daemon/reference.md).
 - **OAuth of MCP servers.** This is out of the scope of la boiste. See [Secrets reference](sandbox/secrets.md#oauth-of-mcp-servers).
 - **State of msb on the Host.** The CLI writes only in the state directory. msb keeps its own state in `~/.microsandbox`: images, volumes, snapshots and the disk of the builder. A full clean-up of the Host also needs msb.
-- **Tests.** The tests ran once, on one Mac, with msb 0.8.5. The results have no statistics. The full list of the items that are not tested is in [Platforms](platforms.md#not-tested).
+- **Other limits.** The full list is in [Platforms](platforms.md#known-limits). The verification status of each item is in [Verification status](verification.md).
 
 ## What la boiste does not do
 

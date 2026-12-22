@@ -73,7 +73,7 @@ sandbox: image: from: mise: {
 
 Replace `<you>` with your GitHub account. The other fields of the managed image stay as they are.
 
-Notes. The default `ref` is `main`: a repository whose branch is `master` fails until you set `ref`. An `https` URL gets `.git` appended. The image build runs `mise dotfiles apply`. A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone of the repository in `~/.config/mise`. This is rare. The dotfiles path is proven only with a throwaway local repository. A URL with `ssh://` or `git@` is not tested.
+Notes. The default `ref` is `main`: a repository whose branch is `master` fails until you set `ref`. An `https` URL gets `.git` appended. The image build runs `mise dotfiles apply`. A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone of the repository in `~/.config/mise`. This is rare.
 
 Now run:
 

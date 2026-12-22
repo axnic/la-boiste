@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document lists the network flows of a sandbox, the rules that apply to each flow, and the errors that a client sees. The reasons for this design are in [About the network of a sandbox](network.md). The terms are in the [Glossary](../glossary.md).
 
-All facts come from tests on one Mac with Apple Silicon and msb 0.8.5. Each test ran once. The results have no statistics.
+All facts are for a Mac with Apple Silicon and msb 0.8.5.
 
 ## Flows
 
@@ -49,9 +49,9 @@ All facts come from tests on one Mac with Apple Silicon and msb 0.8.5. Each test
 | HTTPS to an allowed domain without TLS interception | Reset by msb 0.8.5. Seen again in an MCP server MicroVM with no secret. TLS interception on port 443 fixed it. |
 | Denied connection | Reset. msb sends no HTTP 403 page. |
 | Record of denied requests on the Host | None. msb exposes no such record. |
-| Changes made as root in the sandbox | No effect on the filter. Tested: `/etc/resolv.conf`, `/etc/hosts`. |
-| IPv6 | Not tested, by choice. |
-| TCP that is not HTTP | Not tested. |
+| Changes made as root in the sandbox | No effect on the filter, for example a change of `/etc/resolv.conf` or `/etc/hosts`. |
+| IPv6 | Unknown |
+| TCP that is not HTTP | Unknown |
 
 ### Errors that a client sees
 
@@ -69,7 +69,7 @@ The table gives the result of `curl` in the sandbox. Each case had the same resu
 
 ### Blocked paths
 
-| Path | Tested as | Result |
+| Path | User | Result |
 |---|---|---|
 | Plain HTTP to an IP address | root | `Empty reply from server` (curl exit 52) |
 | IP address of a declared domain, with `Host` of an undeclared domain | root | `Empty reply from server` (curl exit 52) |
@@ -105,8 +105,7 @@ The table gives the result of `curl` in the sandbox. Each case had the same resu
 | Owner | The ADE |
 | Mechanism | SSH local port forwarding, from the Host to a port of the sandbox |
 | Feature of la boiste | None |
-| Tested | One forward, from the Host to the server of Orca in the sandbox |
-| Not tested | Remote forwarding, from the sandbox to the Host |
+| Remote forwarding, from the sandbox to the Host | Unknown |
 
 ### Actions of the Daemon
 
@@ -151,7 +150,7 @@ Other rules:
 - The proxy takes the host from the `CONNECT` request. It ignores the `Host` header.
 - The proxy sends to the registry only the headers `Accept`, `Content-Type`, `Content-Range` and `Range`. The `Authorization` header of the sandbox never goes to the registry.
 - The sandbox does not get the upload URL or the token of the registry. It gets an opaque upload ID.
-- The proxy is a channel outside the egress allow list. The proxy limits it to the paths of the registry API. In a test, a registry API path to an undeclared domain got a tunnel and an inner answer 502. [About the security model](../security-model.md) explains this choice and its cost.
+- The proxy is a channel outside the egress allow list. The proxy limits it to the paths of the registry API. A registry API path to an undeclared domain gets a tunnel and an inner answer 502. [About the security model](../security-model.md) explains this choice and its cost.
 
 The credentials of the proxy are in the [Secrets reference](secrets.md#registry-credentials).
 
@@ -166,7 +165,7 @@ The credentials of the proxy are in the [Secrets reference](secrets.md#registry-
 
 The rules of the filter are in the [Daemon reference](../daemon/reference.md#ssh-agent-filter).
 
-A git push to a real forge goes through the egress of the sandbox, over SSH or HTTPS. This path is not tested: the tests used a forge on the Host, reached over a vsock route. The egress filter works on HTTP and TLS, so it can block SSH to the forge.
+A git push to a real forge goes through the egress of the sandbox, over SSH or HTTPS. The egress filter works on HTTP and TLS, so it can block SSH to the forge.
 
 ### MCP
 
@@ -180,18 +179,18 @@ A git push to a real forge goes through the egress of the sandbox, over SSH or H
 | Egress of the MCP Toolset | The union of the root `allowOutbound`, `toolset.mcp.allowOutbound` and the list of the server, through msb, with the same DNS rules as the sandbox |
 | Access of the MCP Toolset to the Host | Refused for every address and port that the configuration does not declare |
 
-## Unknown and untested
+## Unknown
 
-This table gives only the network items. IPv6, TCP that is not HTTP, git over SSH and the other global items are in [Platforms](../platforms.md#not-tested).
+This table gives only the network items. The global items are in [Platforms](../platforms.md#known-limits).
 
 | Item | State |
 |---|---|
-| CA of msb in the containers of the sandbox | Not tested |
-| Remote SSH port forwarding | Not tested |
-| Wildcard domains in the allow list | Not tested |
-| IP, CIDR, UDP and SSH rules | Not tested |
-| A domain that resolves to a private address | Behavior not known. `plan` cannot mark it. |
-| A domain rule with a port other than 443, over TLS | Not tested |
+| CA of msb in the containers of the sandbox | Unknown |
+| Remote SSH port forwarding | Unknown |
+| Wildcard domains in the allow list | Unknown |
+| IP, CIDR, UDP and SSH rules | Unknown |
+| A domain that resolves to a private address | Unknown. `plan` cannot mark it. |
+| A domain rule with a port other than 443, over TLS | Unknown |
 
 ## See also
 

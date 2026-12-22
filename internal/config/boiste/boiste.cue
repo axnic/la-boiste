@@ -20,9 +20,9 @@
 //		allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
 //	}
 //
-// The hosts and the paths come from the documentation of each product. They
-// are not tested in a sandbox. For a forge, port 22 is for git over SSH: the
-// egress filter works on HTTP and TLS, so it can block SSH. A forge without
+// The hosts and the paths come from the documentation of each product. For a
+// forge, port 22 is for git over SSH: the egress filter works on HTTP and TLS,
+// so it can block SSH. A forge without
 // knownHosts (azuredevops) gets its keys from a scan of its SSH server (trust
 // on first use).
 package boiste

@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
 
-The values come from tests and from validation runs on real MicroVMs, on one Mac with Apple Silicon and msb 0.8.5. They have no statistics.
+The times are approximate. They come from a Mac with Apple Silicon and msb 0.8.5.
 
 ## Process
 
@@ -78,7 +78,6 @@ The sandbox has no network route to the Host. The vsock channel is the only path
 - The relay of the proxy listens on the guest loopback port 5000. A `registry:2` that listens on `localhost:5000` in the sandbox collides with it: the sandbox gets `407` (proxy token required). This is an expected constraint, not a defect. Pick another port for your registry.
 - A bad registry token breaks every pull through the proxy, public images included.
 - The message "upstream registry did not answer" can hide a refusal of the upstream registry (`DENIED`).
-- Not tested: real registry credentials. The push globs are checked with a stand-in registry.
 - If a credential source has no value at start, the Daemon skips that registry and writes a warning in its log.
 
 See [Value sources](../cli/host-integration.md#value-sources) for the sources.
@@ -125,7 +124,7 @@ The filter connects to the Host SSH agent for each request. So it works after th
 
 | Limit | Value |
 |---|---|
-| Connections for each route | 256. The route refused connection 226 and the next ones in a test where other clients also held about 30 connections. |
+| Connections for each route | 256 for all the clients of the route. A client can get fewer when other clients hold connections. |
 | Transport | One vsock connection for each connection of the sandbox. No multiplexing. |
 
 ## Provisioning
@@ -191,7 +190,7 @@ A signal to the Daemon alone closes the host sockets and leaves the MicroVM runn
 
 ## Measured times
 
-One run on the Host used for the check, with msb 0.8.5 and the default resources. No statistics.
+With msb 0.8.5 and the default resources.
 
 | Event | Time |
 |---|---:|
@@ -221,4 +220,5 @@ For the exit codes of the CLI, see [CLI and the Host](../cli/host-integration.md
 - A connection from the sandbox stays blocked between the death of the Daemon and the start of the new one.
 - The sandbox has no services while no Daemon runs. This does not leak anything.
 - A client in the sandbox that opens vsock directly, not through a relay, sees nothing.
-- For what was not tested, see [Platforms](../platforms.md). A `git push` over SSH to a real forge was not tested.
+- The network filter can block a `git push` over SSH to a forge.
+- The other limits are in [Platforms](../platforms.md#known-limits).

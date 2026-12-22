@@ -34,11 +34,3 @@ la-boiste check
 la-boiste plan    # read the private network warning
 la-boiste start
 ```
-
-## Not tested
-
-The example ran on a real MicroVM with a substitute: a fake API on the Host stood for the cluster. `plan` marks the rule as `[local]`, the MCP server reaches the fake API, the sandbox itself does not, the kubeconfig mount is readable by root, and a write to it fails with `EROFS` (read-only).
-
-- A real cluster and a real Kubernetes MCP server (the image is a placeholder).
-- TLS of the cluster API through the network filter, with a private CA.
-- The owner of the mounted file: a file with mode 0600 belongs to root in the MicroVM (root read it in the run).

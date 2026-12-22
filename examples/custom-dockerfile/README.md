@@ -36,9 +36,6 @@ After a change of the Dockerfile, run `la-boiste rebuild`.
 - `from: dockerfile: {inline: "FROM ...", context: "./image"}` puts the Dockerfile in the configuration.
 - `from: "ghcr.io/me/agent:1"` uses an image that already exists, with no build. Remove `build`. The same rules apply to the image.
 
-## Not tested
+## Build list for Docker Hub
 
-- The `from: "<image>"` form.
-- A `.dockerignore` file in the build context.
-
-Proven: the pull of the base image follows the build allow list. For Docker Hub, the list needs `registry-1.docker.io`, `auth.docker.io` and `production.cloudfront.docker.com`. The Dockerfile does not start with `# syntax=`: that line needs `registry-1.docker.io` and `auth.docker.io` in the build list.
+The pull of the base image follows the build allow list. For Docker Hub, the list needs `registry-1.docker.io`, `auth.docker.io` and `production.cloudfront.docker.com`. A Dockerfile that starts with `# syntax=` needs `registry-1.docker.io` and `auth.docker.io` in the build list.

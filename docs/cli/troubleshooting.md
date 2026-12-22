@@ -136,7 +136,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 
 ## A signed commit fails
 
-- Cause: the signing tool is missing in the image. In a test, `git` failed with "cannot run ssh-keygen".
+- Cause: the signing tool is missing in the image. `git` fails with "cannot run ssh-keygen".
 - Action: add the package that holds `ssh-keygen` to the image. Then run `la-boiste rebuild`. See [How to sign commits from the sandbox](../sandbox/how-to-sign-commits.md).
 
 ## A volume is corrupt

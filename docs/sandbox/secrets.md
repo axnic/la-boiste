@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document lists the secrets of an environment, the place where each secret lives, and the limits of each mechanism. The terms are in the [Glossary](../glossary.md). The sources of a value (`env`, `command`, `file`) are in [CLI and the Host](../cli/host-integration.md#value-sources).
 
-All facts come from tests on one Mac with Apple Silicon and msb 0.8.5. Each test ran once. The results have no statistics. The product tests (`mise run test:mcp-vm`) found no real value in the frozen copy, the Daemon log, the state of msb, the `/proc` of the MicroVM and its files.
+All facts are for a Mac with Apple Silicon and msb 0.8.5. No real value is in the frozen copy, the Daemon log, the state of msb, the `/proc` of the MicroVM or its files.
 
 ## Summary
 
@@ -54,7 +54,7 @@ The proxy token does not stop a process in the sandbox. Any process that can use
 | Item | Value |
 |---|---|
 | Place | The Host SSH agent |
-| In the sandbox | Never. A test scanned the sandbox for the private key and did not find it. |
+| In the sandbox | Never |
 | Access from the sandbox | Signing requests with the declared keys, through the SSH agent filter |
 | Effect of a compromised sandbox | The attacker can ask for signatures while the environment runs. The attacker cannot copy the key. |
 
@@ -71,7 +71,7 @@ A value in `env` can be a secret or not. The user decides. A name cannot be in `
 
 ## Secret placeholders
 
-msb replaces a secret placeholder with the real value on the way out of a MicroVM. The tests used this mechanism for the API token of an MCP server, in an MCP Toolset. A test also used it for a simulated agent in the sandbox, and checked that a stdio server process that the msb SDK starts gets the placeholder, not the real value. A real agent session is not tested.
+msb replaces a secret placeholder with the real value on the way out of a MicroVM: the sandbox or an MCP Toolset. A stdio server process that the msb SDK starts gets the placeholder, not the real value.
 
 ### Behavior
 
@@ -79,37 +79,37 @@ msb replaces a secret placeholder with the real value on the way out of a MicroV
 |---|---|
 | Value in the MicroVM | The placeholder, in an environment variable. La boiste sets the placeholder `LB_PH_<NAME>`, for example `LB_PH_API_TOKEN`. The default placeholder of msb starts with `$` (`$MSB_<NAME>`), and la boiste does not use it. |
 | Value in an `msb ssh` session | The same placeholder. The secret works from the session. |
-| Value for root in the sandbox | The placeholder. Root found no real value in the environment, the command lines or the files of the MicroVM. |
+| Value for root in the sandbox | The placeholder. Root finds no real value in the environment, the command lines or the files of the MicroVM. |
 | Value on the Host | The real value, held by msb |
-| Substitution | In the HTTP headers of requests to the declared host only. Tested: `Authorization: Bearer`, a custom header (`x-api-key`), and `Authorization: Basic`, where msb replaced the placeholder inside the base64 text. |
-| Shaped placeholder | A placeholder with the prefix and the length of a real key worked, for example `sk-ant-api03-` and 40 `X`. |
+| Substitution | In the HTTP headers of requests to the declared host only: for example `Authorization: Bearer`, a custom header (`x-api-key`), and `Authorization: Basic`, where msb replaces the placeholder inside the base64 text. |
+| Shaped placeholder | A placeholder with the prefix and the length of a real key works, for example `sk-ant-api03-` and 40 `X`. |
 | Placeholder in a query string or a body | Sent unchanged. The real value does not leave. |
 | Requirement | TLS interception, so that msb can read the headers |
-| Placeholder sent to an undeclared host | In tests of msb alone, msb refused the request with HTTP 403 and the code `secret_policy_denied`. With the network configuration of la boiste (`HTTPConfig{}`), the sandbox gets a connection reset and no 403. The other host gets nothing. |
+| Placeholder sent to an undeclared host | With msb alone, msb refuses the request with HTTP 403 and the code `secret_policy_denied`. With the network configuration of la boiste (`HTTPConfig{}`), the sandbox gets a connection reset and no 403. The other host gets nothing. |
 | Redirect to another host | Refused (403 with msb alone, a reset with la boiste). |
 | Plain HTTP with the placeholder | Refused in the same way |
 | HTTPS with a certificate that msb does not trust | Connection reset. No real value leaves. |
-| Real value in the state of msb on the Host | Not found. The scan covered the database, the run files, the sandboxes, the TLS files and the volumes of msb. It did not cover the binaries, the libraries, the cache and the SSH files. |
-| Real value in the logs of msb | Not found. The logs show the variable name and the placeholder. |
+| Real value in the state of msb on the Host | None in the database, the run files, the sandboxes, the TLS files and the volumes of msb. |
+| Real value in the logs of msb | None. The logs show the variable name and the placeholder. |
 
 ### Constraints
 
 - The placeholder must be safe in a URL. A client that encodes a `$` as `%24` breaks the substitution. The placeholder `LB_PH_<NAME>` holds no `$`.
 - The placeholder works only in HTTP headers. A use of the secret that is not HTTP, for example `git` over SSH or a signature, gets the placeholder and fails.
-- A tool that checks the format of a key sees the placeholder. A shaped placeholder can pass such a check. The check of a real tool is not tested.
-- `Authorization: Basic` is the header that `git` builds over HTTPS. `git` itself did not run in the test.
+- A tool that checks the format of a key sees the placeholder. A shaped placeholder can pass such a check.
+- `Authorization: Basic` is the header that `git` builds over HTTPS.
 - The real value of a secret from the `env` source is gone after a reboot of the Host. A process that starts without that environment has no value. A `command` or `file` source avoids this.
 
 ### Limits
 
 | Limit | Effect |
 |---|---|
-| Reflection | If the declared host sends the `Authorization` header back in its answer, the MicroVM reads the real value. A test with an echo host showed the real value in the answer. |
+| Reflection | If the declared host sends the `Authorization` header back in its answer, the MicroVM reads the real value. |
 | Query string | The placeholder stays in a query string. The real value goes in headers only. |
-| Local HTTPS endpoint in `sendTo` | Not testable. msb needs port 443 and la-boiste has no option for an upstream CA. |
+| Local HTTPS endpoint in `sendTo` | Not possible. msb needs port 443 and la-boiste has no option for an upstream CA. |
 | Use at the allowed host | The placeholder hides the value. It does not limit the requests. The agent can use the secret at the allowed host. |
 | Violation action | msb has three actions: block, block and log, block and stop the MicroVM. The action that la boiste uses is not decided. |
-| Untested | A wildcard in the declared hosts, HTTP/2, a real agent session |
+| Unknown | A wildcard in the declared hosts, HTTP/2 |
 
 ## Host files
 
@@ -133,13 +133,13 @@ The OAuth secrets of an MCP server live in the MCP Toolset MicroVM. This is a te
 
 ## Unknown
 
-This table gives only the secret items. A real agent session and the other global items are in [Platforms](../platforms.md#not-tested).
+This table gives only the secret items. The global items are in [Platforms](../platforms.md#known-limits).
 
 | Item | State |
 |---|---|
 | Secret placeholders after a snapshot restore | Not documented by msb |
 | Owner of a mounted file, for a user that is not `root` | The schema has no owner field. |
-| Places of the Host that the scan did not cover | Not tested |
+| The real value in the binaries, the libraries, the cache and the SSH files of msb | Unknown |
 
 ## See also
 

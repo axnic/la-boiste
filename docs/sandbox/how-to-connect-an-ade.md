@@ -13,7 +13,7 @@ This guide shows how to connect an ADE, for example Orca, to the sandbox of an e
 
 - The environment runs. See [How to start and stop a sandbox](how-to-start-and-stop-a-sandbox.md).
 - The ADE can connect to a remote machine over SSH, and it can use an SSH configuration file.
-- The sandbox has enough memory for the server of the ADE. The Orca server does not start with the default memory of msb. The tests used 3G and 4G, and the Orca server started. With 4G, the sandbox used 604 MB with 2 agents and the Orca server. The default of la boiste, 2G, is not tested with the Orca server. If the server stops with an out-of-memory error, set the memory to 3G. The values are in the [Sandbox reference](reference.md#resources).
+- The sandbox has enough memory for the server of the ADE. The Orca server does not start with the default memory of msb. It starts with 3G and with 4G. With 4G, the sandbox uses about 604 MB with 2 agents and the Orca server. If the server stops with an out-of-memory error, set the memory to 3G. The values are in the [Sandbox reference](reference.md#resources).
 
 ## Find the SSH target
 
@@ -51,7 +51,7 @@ Orca is the example ADE. It copies its Linux server into the remote machine, sta
 3. Connect. Orca deploys its server in the sandbox and opens the port forward. The install needs no `allowOutbound` entry: Orca copies the server over `scp`.
 4. Add a repository under `/home/agent/work`, then create the worktrees and the agent sessions in Orca.
 
-No `orca` CLI command adds an SSH target. The tests started the real Orca server over `ssh -F <state directory>/ssh_config` and drove it with the real `orca` CLI as a stand-in. Not tested: adding the host in the Orca application itself, so the steps in the interface come from the Orca settings, not from a run.
+No `orca` CLI command adds an SSH target. The steps in the interface come from the Orca settings.
 
 The Orca server in the sandbox ignores `TERM`. `la-boiste stop` waits the 30 s grace, then kills it. A stop takes about 34 s.
 

@@ -24,7 +24,7 @@ The tools that use the Host services, such as the container engine or an MCP cli
 This case occurs after a kill of the MicroVM, a crash of msb or a crash of the Host.
 
 1. Run `la-boiste start`. The `disk` volumes mount again. The kernel repairs the file system from its journal.
-2. Expect to lose the last writes. In a test, the writes of the last 3 seconds before the kill were all lost.
+2. Expect to lose the last writes: the writes of the last seconds before the kill are lost.
 3. Check the container engine. Run a container from an image of the cache. If it fails with `exec format error`, the engine cache is corrupt. Follow [The engine cache is corrupt](#the-engine-cache-is-corrupt).
 
 ## The engine cache is corrupt
@@ -62,7 +62,7 @@ Do not remove the declaration for good. Without a `disk` volume, the engine stor
 
 Some ADE servers keep a lock file in their data folder. After a crash or a failed `stop`, the lock of the old process can stay in the volume. The new server then refuses to start. For example, the Orca server reported `OrcadInstanceLockError`.
 
-La boiste has no tested procedure to remove a stale lock. Read the documentation of the ADE. Make sure that no old server process runs before you remove a lock.
+La boiste has no procedure to remove a stale lock. Read the documentation of the ADE. Make sure that no old server process runs before you remove a lock.
 
 ## The Host restarted
 

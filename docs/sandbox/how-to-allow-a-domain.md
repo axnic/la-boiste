@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This guide shows how to let the sandbox reach a new domain, and how to find the cause when a request fails. At the end, the tool in the sandbox reaches the domain, and every other domain stays blocked.
 
-> **Limit:** A new domain needs a rebuild. la boiste gives the allow list to msb when it creates the sandbox. A change of the allow list while the sandbox runs is not tested. See [Platforms](../platforms.md#not-tested).
+> **Limit:** A new domain needs a rebuild. la boiste gives the allow list to msb when it creates the sandbox. See [Platforms](../platforms.md#known-limits).
 
 The reasons for the network design are in [About the network of a sandbox](network.md). The full list of rules and errors is in the [Network reference](network-reference.md).
 
@@ -33,7 +33,7 @@ A tool often uses more names than its main domain. For example, a package manage
 1. Read the documentation of the tool for the list of its domains.
 2. Run the tool in the sandbox and read its errors. Each `Could not resolve host` error gives one missing name.
 
-Declare each name. A declared domain does not cover its subdomains: the DNS proxy did not answer a random subdomain of a declared domain in the tests. The support of wildcard names is not tested.
+Declare each name. A declared domain does not cover its subdomains: the DNS proxy does not answer a subdomain that is not declared. The behavior of wildcard names is not known.
 
 ## Declare the domain
 
@@ -67,7 +67,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    (boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org"]}).out
    ```
 
-   A private IP address or a CIDR block opens the local network. `plan` marks it. IP, CIDR, UDP and SSH rules are not tested.
+   A private IP address or a CIDR block opens the local network. `plan` marks it. The behavior of IP, CIDR, UDP and SSH rules is not known.
 
 3. Check the configuration:
 

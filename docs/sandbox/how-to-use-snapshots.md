@@ -12,7 +12,7 @@ This guide shows how to save the state of a sandbox in a snapshot, and how to cr
 > [!WARNING]
 > Deferred. La boiste has no `snapshot` command, so the steps below do not run. It is not known if a snapshot holds the volumes. Until a `snapshot` command exists, keep a copy of the data in your volumes before a risky change.
 
-msb makes the snapshots. The tests did not cover them. This guide comes from the documentation of msb 0.8.5. See [CLI commands](../cli/commands.md#deferred).
+msb makes the snapshots. This guide comes from the documentation of msb 0.8.5. See [CLI commands](../cli/commands.md#deferred).
 
 ## Before you start
 

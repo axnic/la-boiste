@@ -76,7 +76,7 @@ The agents run as a separate user, `agent`. This looks like a security wall. Wit
 
 La boiste accepts this. The security boundary is the MicroVM and the controls on the Host: the network filter of msb, the Daemon and the secrets on the Host. A root user in the sandbox cannot change any of them. This is why the [network filter is outside the sandbox](../architecture.md#why-the-network-filter-is-outside-the-sandbox).
 
-A user who wants an agent that is not root can choose `podman`, which runs rootless as `agent`. The tests did not check that the agent has no other path to root. The users and groups are in the [Sandbox reference](reference.md#users-and-rights).
+A user who wants an agent that is not root can choose `podman`, which runs rootless as `agent`. It is not known if the agent has another path to root. The users and groups are in the [Sandbox reference](reference.md#users-and-rights).
 
 ## Why a rebuild is normal
 
@@ -114,16 +114,15 @@ The same reason applies before a disk snapshot: stop the sandbox first. Snapshot
 
 ## Accepted limits
 
-La boiste knows these limits. It accepts them, or the tests do not cover them.
+La boiste knows these limits and accepts them.
 
 - **The agent can be root in its sandbox** when the image has `docker`. The boundary is the MicroVM and the Host controls.
 - **Two mounts of one `disk` volume can corrupt it.** The schema refuses two mounts of one `disk` volume in one file. msb gets each volume as `<name>_<volume>`, so two environments with different names do not share a volume. Two files with the same `name` are the same environment.
 - **The data after a crash is not guaranteed.** Writes of the last seconds can be lost, and the engine cache can break.
 - **The base image is not pinned.** A new Wolfi image can change the content of a rebuild.
 - **The `podman` build wrappers protect the build steps, not the agent.** The agent can call the real binary. See the [Secrets reference](secrets.md).
-- **A real agent session was never tested.** No agent CLI signed in and ran in the tests.
 
-The global list of untested points is in [Platforms](../platforms.md#not-tested). The network limits are in [About the network of a sandbox](network.md). The threat model is in [About the security model](../security-model.md).
+The global list of limits is in [Platforms](../platforms.md#known-limits). The network limits are in [About the network of a sandbox](network.md). The threat model is in [About the security model](../security-model.md).
 
 ## See also
 

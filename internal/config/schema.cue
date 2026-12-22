@@ -240,8 +240,7 @@ _mcpServer: {
 	// public Internet.
 	allowOutbound?: #Outbound
 
-	// Secrets of the build, by name. Only the "env" source was tested for a
-	// build.
+	// Secrets of the build, by name. The source is "env" only.
 	secrets?: {[#EnvName]: {from!: env!: #EnvName}}
 }
 

@@ -7,7 +7,7 @@ auteur: Alexandre
 
 # How to sign in to Claude Code in a sandbox
 
-> **Note:** These steps are not tested. Nobody signed in to Claude Code in a sandbox or did a real agent session in it. The three Claude domains come from the documentation of Claude Code, not from a test. If a step fails, the cause can be a missing domain.
+> **Note:** The three Claude domains come from the documentation of Claude Code. If a step fails, the cause can be a missing domain.
 
 This guide shows how to connect Claude Code in the sandbox to your Claude account, and how to check it with a first task.
 

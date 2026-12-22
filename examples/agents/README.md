@@ -20,7 +20,6 @@ Sign in to each harness in the sandbox. Stop with `la-boiste stop`, run `la-bois
 
 Stop with `la-boiste stop`, then `la-boiste remove`.
 
-## Not tested
+## Limits
 
-- This example passes `la-boiste check` only. It did not start on a MicroVM.
-- The paths and the hosts of the helpers come from the documentation of each harness. They are not tested in a sandbox.
+The paths and the hosts of the helpers come from the documentation of each harness.

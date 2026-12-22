@@ -26,11 +26,11 @@ The agent connects to one URL: the aggregator of the Daemon. These rules apply:
 
 ## Network of a server
 
-An allowed domain over HTTPS needs TLS interception in msb 0.8.5. Without it, msb resets the connection. La boiste turns it on, on port 443, for each MicroVM with a domain rule, the MCP servers included. You do not configure it. A domain rule with another port is not tested.
+An allowed domain over HTTPS needs TLS interception in msb 0.8.5. Without it, msb resets the connection. La boiste turns it on, on port 443, for each MicroVM with a domain rule, the MCP servers included. You do not configure it. The behavior of a domain rule with another port is not known.
 
 ## State of a server for each session
 
-`perClient` isolates the processes of a server, not its storage. All processes of a server run in the same MicroVM. They get the same `env`, the same `command` and the same mounts. So two processes that write the same file share one state. A test with `server-memory` and its default file showed this.
+`perClient` isolates the processes of a server, not its storage. All processes of a server run in the same MicroVM. They get the same `env`, the same `command` and the same mounts. So two processes that write the same file share one state, for example `server-memory` with its default file.
 
 La boiste does not isolate the storage of a server. You configure the server. Select one of these choices:
 
@@ -65,10 +65,9 @@ The agent reaches each server through the Daemon.
 
 A variable is lost after a reboot of the Host. A `command` source is better for daily use.
 
-## Not tested
+## Limits
 
-- The default command of the GitHub image and the command of the Grafana image. Check the documentation of each image.
-- A real agent session on the URL. The example ran on real MicroVMs: `claude mcp list` shows the aggregator as connected, and `curl` and `mcpdo` clients listed the prefixed tools, prompts and resources. The `memory` server is the real one. The GitHub and Grafana servers were replaced by the `server-everything` image, so the real GitHub and Grafana servers are not tested. The flag `-address` of `mcp-grafana` is not verified.
+- Check the default command of the GitHub image and the command of the Grafana image in the documentation of each image.
 - A perClient server starts at the first session: the first `tools/list` right after `initialize` can be empty.
 - A failing server is retried with a growing delay (1 s, doubling up to 30 s), and the log shows each try.
 - OAuth sign-in of an MCP server is out of scope.

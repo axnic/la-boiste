@@ -44,7 +44,7 @@ The Daemon does five jobs. It reads only the frozen copy of the configuration th
 
 **It serves the registry proxy.** The container engine in the sandbox pulls and pushes images through the proxy. The proxy runs inside the Daemon. It adds the registry credentials on the Host, so the sandbox never holds them. It allows a push only to the declared repositories. The sandbox does not use the network allow list for this traffic. The proxy is open to every public registry by default. See [The open registry proxy](../security-model.md#the-open-registry-proxy).
 
-**It filters the SSH agent.** The sandbox asks the Daemon to sign with an SSH key. The filter lists and signs with the declared keys only. It refuses all other requests. The private key stays in the SSH agent of the Host. Commit signing uses this path. A `git push` over SSH to a real forge was not tested, and the network filter can block SSH to the forge. See [How to sign commits from the sandbox](../sandbox/how-to-sign-commits.md).
+**It filters the SSH agent.** The sandbox asks the Daemon to sign with an SSH key. The filter lists and signs with the declared keys only. It refuses all other requests. The private key stays in the SSH agent of the Host. Commit signing uses this path. The network filter can block a `git push` over SSH to a forge. See [How to sign commits from the sandbox](../sandbox/how-to-sign-commits.md).
 
 **It runs the MCP aggregator.** Each MCP server runs in its own MicroVM. The sandbox cannot reach it over the network. The agent calls one URL in the sandbox, and a guest relay carries the call to the aggregator in the Daemon. The aggregator shows the tools of all the servers, with the prefix `<server>_`. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. If a server dies, the Daemon starts it again after a delay. See [About the components and how they communicate](../architecture.md#why-one-mcp-aggregator).
 
@@ -60,8 +60,6 @@ A process that nobody supervises can die. The design handles this in two ways:
 
 - The next SSH connection starts the Daemon again if it is dead, while the file equals the frozen copy of the last `start`. The `ProxyCommand` of the SSH client calls the CLI, and the CLI does this check. If the file changed, the connection fails, and the user runs `start`.
 - Locks show if a process is alive. A held lock means the process lives. A process ID can be reused by another process, so the Daemon does not use it.
-
-The tests also used a second small process that restarts the Daemon after each exit. The product has not yet decided if it keeps this process. See the limits below.
 
 ## Why the Daemon runs only approved commands
 
@@ -88,9 +86,9 @@ While no Daemon runs, a connection from the sandbox stays blocked. Nothing leaks
 ## Limits
 
 - The Daemon holds one channel for all services. Each route of the channel accepts at most 256 connections. The clients of one route share this limit.
-- The sandbox has no services between the death of the Daemon and the start of the new one. The time after a crash of the Daemon is not measured. The times after a stop of the MicroVM are in the [Daemon reference](reference.md#measured-times).
+- The sandbox has no services between the death of the Daemon and the start of the new one. The times after a stop of the MicroVM are in the [Daemon reference](reference.md#measured-times).
 - If nothing restarts a dead Daemon, the sandbox has no services until the next SSH connection. If the file changed since the last `start`, the SSH connection does not restart it.
 - The Daemon reads `env` values when it starts. A Daemon that an SSH connection starts after a Host reboot does not have the environment variables of the user. A registry is then skipped. Use a `command` or `file` source for a durable value. See [Value sources](../cli/host-integration.md#value-sources).
 - The aggregator parses the output of untrusted MCP servers in the Daemon, next to the registry credentials. See [About the security model](../security-model.md#the-mcp-aggregator).
 - A process of the same Host user can reach the host sockets of the Daemon. The state directory has mode 0700, so other Host users cannot.
-- For what was not tested, see [Platforms](../platforms.md). One run on one Mac gave all the results, with no statistics.
+- The other limits are in [Platforms](../platforms.md#known-limits).

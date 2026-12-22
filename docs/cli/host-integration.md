@@ -20,7 +20,7 @@ This document lists what the CLI uses on the Host and what it writes there. It i
 
 The CLI does not need a container engine on the Host. The Host needs no root access and no system service.
 
-Version limits: the tests used msb 0.8.5 only. They ran on one Mac with Apple Silicon.
+Version limits: la boiste uses msb 0.8.5 only, on a Mac with Apple Silicon.
 
 ## Files that the CLI writes
 
@@ -58,7 +58,7 @@ The names of the files other than `ssh_config` and `known_hosts` are not defined
 
 msb keeps its own state on the Host, in `~/.microsandbox`. This state holds the images, the volumes (sparse files), the snapshots, the builder disk and the sandboxes. The CLI does not write there, but its commands drive msb, which does.
 
-- msb does not write a secret in this state. A test checked it for an MCP secret.
+- msb does not write the value of an MCP secret in this state.
 - msb keeps the snapshots, and a builder disk of 16 GiB. The builder disk is a sparse file and does not shrink.
 - The SSH access of msb uses the file `~/.microsandbox/ssh/authorized_keys`. The CLI adds one entry for each environment, and removes it with `remove`. See [ADE login key](#ade-login-key).
 - msb binds the SSH port of a sandbox on `127.0.0.1` of the Host. Any local process can reach this port. The authentication is by key.
@@ -118,6 +118,6 @@ The codes are in [CLI commands](commands.md#exit-codes). Two more facts:
 - `stop` returns 1 when it reports a failed stop.
 - An exit code for each failure type (for example "Daemon not ready") is not in the design.
 
-## What is not tested
+## Limits
 
-See [Platforms](../platforms.md).
+See [Platforms](../platforms.md#known-limits).

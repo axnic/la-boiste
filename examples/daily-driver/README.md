@@ -45,10 +45,6 @@ After a change of the configuration, run `la-boiste start`: it rebuilds an image
 
 `knownHosts: "github.com": "auto"`: at the first `start`, the CLI reads the key, shows its fingerprint and records it in `Boistefile.lock`. Check the fingerprint and commit the file. It keeps builds reproducible, and a changed key is noticed. `stop` and `remove` never delete it. Delete it, or run `la-boiste lock --update`, to resolve the keys again.
 
-## Not tested
+## Limits
 
-- A clone and a push over SSH to a real forge. The network filter can block SSH.
-- A sign-in of an agent CLI in the sandbox.
-- A dotfiles URL with `ssh://` or `git@`.
-- The example ran on a real MicroVM. The dotfiles path is proven only with a throwaway local repository, not with a real one.
-- A tool that uses GitHub attestations needs `tuf-repo-cdn.sigstore.dev` in the build list.
+- The network filter can block a clone and a push over SSH to a forge.

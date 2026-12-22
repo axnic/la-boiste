@@ -36,8 +36,3 @@ podman push docker.io/nobody/nothing:1    # fails
 - The push exits with an error. Podman first checks whether the blob exists in the target repository, and that check already fails (HTTP 403 or 502). The `push refused: ... not configured` message of the proxy shows only for a client that goes on to upload, like Docker (see [host-engine](../host-engine)).
 - A registry in plain HTTP (`127.0.0.1:5000`) does not work: Podman reaches the registries in HTTPS only.
 - After `la-boiste stop` and `la-boiste start`, `podman info` still works. The runtime directory `/run/user/1000` is a tmpfs that `start` mounts again each time.
-
-## Not tested
-
-- A push that the proxy lets through: no registry with a credential was available. The declared-registry case with a push glob is tested in `host-engine` with Docker.
-- A container that listens on a port, and container networking (`slirp4netns`).

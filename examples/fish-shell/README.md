@@ -31,7 +31,3 @@ Stop with `la-boiste stop`, then `la-boiste remove`.
 ## Try bash
 
 Change `shell` to `"bash"`. The same checks pass with `bash -ic 'greet; jq --version'` and `$SHELL` is `/bin/bash`. Bash in a non-interactive `-ic` over `ssh` prints `cannot set terminal process group`: it is harmless.
-
-## Not tested
-
-- Dotfiles that replace the fish configuration (see [daily-driver](../daily-driver)).

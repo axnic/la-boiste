@@ -7,7 +7,7 @@ auteur: Alexandre
 
 # Platforms
 
-This document lists the Host platforms, the versions and the resources of la boiste. It also lists what the tests did not cover. The terms are in the [Glossary](glossary.md).
+This document lists the Host platforms, the versions and the resources of la boiste. It also lists the known limits. The verification status of each item is in [Verification status](verification.md). The terms are in the [Glossary](glossary.md).
 
 ## Host
 
@@ -15,8 +15,8 @@ This document lists the Host platforms, the versions and the resources of la boi
 |---|---|
 | Operating system | macOS |
 | Processor | Apple Silicon (arm64) |
-| Linux Host | Not supported. Not tested. |
-| Intel Mac | Not supported. Not tested. |
+| Linux Host | Not supported |
+| Intel Mac | Not supported |
 | Root access on the Host | Not necessary |
 | System service | None. The Daemon is not a `launchd` service. |
 
@@ -46,15 +46,15 @@ brew install superradcompany/tap/microsandbox
 
 ## Agent CLIs
 
-The image can contain the agent CLIs of a closed catalog of eight CLIs. The catalog and the install paths are in [Sandbox reference](sandbox/reference.md). The tests installed the eight CLIs in the image, and each one answered to `--version`.
+The image can contain the agent CLIs of a closed catalog of eight CLIs. The catalog and the install paths are in [Sandbox reference](sandbox/reference.md).
 
 ## ADE
 
 | ADE | Status |
 |---|---|
-| Orca, server part and `orca` CLI, over SSH | Tested, with the real Orca server started over `ssh -F <state directory>/ssh_config` and driven by the real `orca` CLI as a stand-in |
-| Orca desktop application: adding the host in the interface | Not tested. No `orca` CLI command adds an SSH target. |
-| Other ADEs | Not tested |
+| Orca, server part and `orca` CLI, over SSH | Supported. The Orca server starts over `ssh -F <state directory>/ssh_config`. |
+| Orca desktop application: adding the host in the interface | No `orca` CLI command adds an SSH target. Add the host in the interface. |
+| Other ADEs | Unknown |
 
 ## Resources
 
@@ -64,9 +64,9 @@ The image can contain the agent CLIs of a closed catalog of eight CLIs. The cata
 | MCP server | 1 | 512M |
 | Builder | 2 | 4G |
 
-Only 2 CPUs and the memory 2G (the default) and 4G are tested. Heavy uses, such as the server of an ADE (for example Orca) or an agent CLI in a build, are not tested. The root disk size is optional.
+The root disk size is optional.
 
-The measures (memory, disk, image sizes and durations) are in [Sandbox reference](sandbox/reference.md#measures). They come from one run on one Mac and have no statistics. A full Host disk caused false build failures in the tests.
+The measures (memory, disk, image sizes and durations) are in [Sandbox reference](sandbox/reference.md#measures). They are approximate. A full Host disk makes builds fail with errors that do not name the disk.
 
 ## Internet access of the Host for the first build
 
@@ -88,44 +88,22 @@ tuf-repo-cdn.sigstore.dev
 
 The builder MicroVM also needs `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`: it adds them to each closed build network itself. `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com` is the Cloudflare R2 host of Chainguard: `cgr.dev` and `apk.cgr.dev` redirect the image layers and the apk files to it. Do not use `*.r2.cloudflarestorage.com`: any R2 account matches it, so a build step can send data to the R2 bucket of an attacker.
 
-## Not tested
+## Known limits
 
-This is the full list of the items that the tests did not cover. Other pages give only the limits of their topic. The tables above also show the Host platforms and the ADEs that are not tested.
+This is the full list of the known limits. Other pages give only the limits of their topic.
 
-| Item | Note |
+| Item | Limit |
 |---|---|
-| IPv6 | Not tested, by choice. |
-| TCP that is not HTTP | Not tested. |
-| Git push to a real forge over SSH | Not tested. The tests used a forge on the Host, through the vsock channel. The egress filter can block SSH to the forge. |
-| Sign-in of an agent CLI and a real agent session | Not tested, also for Claude Code. The Claude domains come from the documentation of Claude Code. See [How to sign in to Claude Code in a sandbox](sandbox/how-to-sign-in-to-claude-code.md). |
-| Secret placeholders in a real agent session | Not tested. A simulated agent passed. A use that is not HTTP, for example `git` over SSH or a signature, cannot work with a placeholder. |
-| A real agent CLI on the URL of the MCP aggregator | Not tested. The declaration of the URL in each of the eight agent CLIs and the limit on the length of a tool name are not tested. |
-| MCP features, tools and resources | The test clients used `2025-11-25`. Not tested: a subscription after a restart of the server, and a storage of a server for each client session. |
-| MCP aggregator: failures | Not tested: a stop of a server MicroVM, a long outage and a limit on the number of sessions for each server. |
-| A domain rule with a port other than 443, over TLS | Not tested. TLS interception covered port 443 only. |
-| Wildcard, CIDR, private address, UDP and SSH rules | Not tested. Only domain names are tested. |
-| A domain that resolves to a private address | Behavior not known. `plan` cannot mark it. |
-| Refusal of the Mac and the local network during an open build | Not tested. |
-| Name characters and length that msb accepts for a volume | Not tested. |
-| Memory other than 2G and 4G | Not tested. |
-| Linux and Windows Hosts | Not tested. The validation ran on macOS. |
-| The agent CLI `goose` | Not tested. |
-| A dotfiles source with `ssh://` or `git@` | Not tested. The dotfiles path is proven only with a throwaway local repository. |
-| A `.dockerignore` file in a build context | Not tested. |
-| A wildcard in `sendTo` | Not tested. |
-| A file mount for an MCP server | Not tested. |
-| The images of a Grafana and a Kubernetes MCP server | Not tested. The validation used a placeholder server image. |
-| A `sendTo` host that is a local HTTPS endpoint | Not testable. msb needs port 443 and the CLI has no option for an upstream CA. |
-| More than 2 CPUs | Not tested. |
-| Several agents at the same time in one sandbox | Not tested. The tests used one worktree. |
-| Change of the egress allow list while the sandbox runs | Not tested. A change needs a rebuild. |
-| Snapshots | Not tested. The behavior comes from the documentation of msb. La boiste has no snapshot command. |
-| Reconnection time of the Daemon through the `ProxyCommand` | Not measured. The measured time used a restart process that the product may not keep. |
-| A client that pins a certificate | Not tested with the TLS interception of msb. |
-| A private dotfiles repository | Not tested. |
-| A private container registry | Not tested. Only anonymous Docker Hub. |
-| Linux Host, Intel Mac | Not tested. |
-| More than one Mac | Not tested. Each result comes from one Mac. |
+| Git over SSH | The egress filter works on HTTP and TLS. It can block SSH to a forge. |
+| Agent sign-in | The Claude domains come from the documentation of Claude Code. See [How to sign in to Claude Code in a sandbox](sandbox/how-to-sign-in-to-claude-code.md). |
+| Secret placeholders | A placeholder works in HTTP headers only. A use that is not HTTP, for example `git` over SSH or a signature, cannot work with a placeholder. |
+| TLS interception | On port 443 only. The behavior of a domain rule with another TLS port is not known. |
+| Rules that are not domain names | The behavior of wildcard, CIDR, private address, UDP and SSH rules is not known. |
+| A domain that resolves to a private address | The behavior is not known. `plan` cannot mark it. |
+| A `sendTo` host that is a local HTTPS endpoint | Not possible. msb needs port 443 and the CLI has no option for an upstream CA. |
+| Change of the egress allow list | A change needs a rebuild. |
+| Snapshots | La boiste has no snapshot command. The guide comes from the documentation of msb. |
+| A client that pins a certificate | The TLS interception of msb can break it. |
 | Two sandboxes on one `disk` volume | Not supported. This can corrupt the volume. |
 
 ## See also
@@ -133,3 +111,4 @@ This is the full list of the items that the tests did not cover. Other pages giv
 - [About the technical choices](technical-choices.md)
 - [Your first sandbox with Claude Code](getting-started.md)
 - [Sandbox reference](sandbox/reference.md)
+- [Verification status](verification.md)

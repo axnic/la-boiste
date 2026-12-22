@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document lists every name of the CUE package `la-boiste.dev/boiste`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each product has one file: `<product>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`.
 
-The hosts, the ports and the paths come from the documentation of each product. The source files keep the URL of each one. No helper is tested in a sandbox.
+The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
 ## Import
 

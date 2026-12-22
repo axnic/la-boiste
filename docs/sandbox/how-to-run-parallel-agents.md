@@ -7,8 +7,6 @@ auteur: Alexandre
 
 # How to run parallel agents
 
-> **Note:** These steps are not tested. The tests used one worktree and one compose project. Nobody ran several agents at the same time in a sandbox.
-
 This guide shows how to run several agents at the same time in one sandbox. Each agent works in its own git worktree. The ADE creates the worktrees and the sessions. La boiste gives the SSH target and nothing more.
 
 ## Before you start

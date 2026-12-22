@@ -224,8 +224,6 @@ On a first start, a managed image shows `+ hash = "9aab8b856538"   # to build` a
 
 Colours use the 16 ANSI colours, so the terminal theme applies: green `+`, yellow `~`, red `-`, bold titles, dim comments and legends. There is no colour when the output is not a terminal or when `NO_COLOR` is set (the global option `--color` decides otherwise). There is no tree glyph and no emoji. The CLI does not wrap or truncate long lines.
 
-Tested: the `mcp-servers` example on a first start (7 resources), a simulated change of a secret source (`env` to `command`) against a frozen last start, and unit tests. Not tested: `plan --all` on a really started environment, `--color always` into a file, a narrow terminal.
-
 | Option | Meaning |
 |---|---|
 | `--format human\|mermaid\|svg` | The form of the plan. `human` (default) is the text above. `mermaid` is the text of a diagram. `svg` is the picture, drawn by Pele. The result is always on the standard output: to keep it, redirect it, for example `la-boiste plan --format svg > plan.svg`. |
@@ -396,7 +394,7 @@ The second run, with only the ID of the command, saves the command in the approv
 la-boiste start --allow-0c5e7b21d9a4f386 --allow-a81d09e4c2b7f65d
 ```
 
-So a start with a command that feeds an image takes two rounds with no terminal: first `--allow-<command id>`, then the build ID. A start with no such command, or with its commands already approved, takes one. Tested: a copy of the quickstart with `git.sign` from a command, round 1 and round 2 as above, and the command was saved in `approved.json`. Not tested: a terminal run with a command that feeds an image.
+So a start with a command that feeds an image takes two rounds with no terminal: first `--allow-<command id>`, then the build ID. A start with no such command, or with its commands already approved, takes one.
 
 #### Agent mode
 
@@ -416,8 +414,6 @@ An ID is derived from the thing and printed by the tool. It proves that the thin
 - A command runs with `/bin/sh -c`, in the working directory of the process. This is the directory where you ran `la-boiste`, not the folder of the configuration file. The Daemon keeps the directory of the CLI that started it. Write a path in an absolute form, or start from the same folder.
 
 The approved set holds the exact command strings. The CLI keeps it in the state directory (file `approved.json`), never next to the configuration. `stop` does not end the approval.
-
-Tested for real on a MicroVM, with a throwaway copy of the quickstart: no terminal on the first start (a build and 4 change IDs, exit 3), partial IDs (the remaining IDs are listed), all the IDs (the sandbox starts), a later network change (one change ID with the diff of one line), the terminal with `n` (cancelled) and with `y` (the sandbox is recreated). Not tested: the IDs of commands on a real start (unit tests only), `rebuild` with IDs, and the agent variables other than `CLAUDECODE` and `AI_AGENT`.
 
 ### stop
 
@@ -501,7 +497,7 @@ Builds the missing and the stale images and starts nothing: the next `start` use
 | `--all` | Rebuilds every image, even an up-to-date one. It validates the up-to-date images as builds too. |
 | `--allow-<id>` | Validates the thing that has this ID. See [Validation of changes](#validation-of-changes). |
 
-`rebuild` is different: it builds all the images again, creates a new sandbox and starts. Tested on a MicroVM: a build, a skip, the rebuild of a stale image, and a failure with the tail of the log. The spinner, the time and the steps were seen through a pseudo-terminal. The cut to the width was not seen: the pseudo-terminal had no width.
+`rebuild` is different: it builds all the images again, creates a new sandbox and starts.
 
 ### rebuild
 

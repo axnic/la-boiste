@@ -32,7 +32,7 @@ The commands are in [CLI commands](../cli/commands.md).
 
 ## Restart a dead Daemon
 
-You can do nothing and wait for the next SSH connection. The `ProxyCommand` of your ADE or SSH client restarts the Daemon, but only while the configuration file equals the frozen copy of the last `start`. If you edited the file since that `start`, the connection fails and the message tells you to run `start`. The time of this path is not measured for the product.
+You can do nothing and wait for the next SSH connection. The `ProxyCommand` of your ADE or SSH client restarts the Daemon, but only while the configuration file equals the frozen copy of the last `start`. If you edited the file since that `start`, the connection fails and the message tells you to run `start`.
 
 To restart it at once, run:
 

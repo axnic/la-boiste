@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document explains why la boiste uses its main technologies, and which alternatives the author did not keep. The terms are in the [Glossary](glossary.md). The way the parts communicate is in [About the components and how they communicate](architecture.md).
 
-Each choice comes from a test on one Mac. One run is not a measured proof. In two cases, the data did not force the choice, and the author decided. This document says where.
+Each choice comes from an [experimentation](experimentations/). In two cases, the data did not force the choice, and the author decided. This document says where.
 
 ## The MicroVM manager: msb
 
@@ -44,7 +44,7 @@ The cost is real. The BuildKit daemon runs in a builder MicroVM. The Host binary
 
 The build needs domains that the sandbox does not need, such as the package sources. The sandbox needs domains that the build does not need. So each one has its own allow list.
 
-With no build list, the build reaches the whole public Internet. The refusal of the Mac and the local network is not tested. With a list, the builder MicroVM reaches only the declared build domains. The list is the whole list: la boiste adds no domain. A sandbox does not resolve the build domains. A build secret goes in the one `RUN` step that needs it, and in no layer of the image.
+With no build list, the build reaches the whole public Internet. It is not known if it can also reach the Mac and the local network. With a list, the builder MicroVM reaches only the declared build domains and the two Alpine mirrors that the builder needs to start. A sandbox does not resolve the build domains. A build secret goes in the one `RUN` step that needs it, and in no layer of the image.
 
 ## The managed image: Wolfi and mise
 
@@ -92,7 +92,7 @@ The behavior is in [About the components and how they communicate](architecture.
 ## Alternatives that stay open
 
 - **buildah** stays the alternative builder, for its smaller Host binary.
-- **smolvm** is not tested on Linux. A Linux Host is not tested at all. See [Platforms](platforms.md).
+- **smolvm** stays the alternative for a Linux Host. La boiste does not support a Linux Host. See [Platforms](platforms.md).
 - **The aggregator in a separate process.** It can move out of the Daemon, so that the code that parses untrusted output holds no credential. This is not decided.
 - **A pinned base image.** The Wolfi base image is not pinned by digest. A new base image changes the build.
 

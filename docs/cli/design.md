@@ -56,7 +56,7 @@ The Daemon exists only while the environment runs. There is one Daemon for each 
 - `check` finds an error in the configuration. The CLI refuses an unknown field. This catches a typing error before it becomes a silent default.
 - `plan` shows what `start` will do. It shows the changes since the last start as one block for each resource, in the style of `terraform plan` (`plan --all`: everything), each value by name and by source, and each command as written. It runs no command and never shows a secret value.
 
-A plan that shows no secret value is a security property. The user can paste a plan in a ticket or a chat. For this reason a test planted a random value in the environment and checked that the plan did not contain it.
+A plan that shows no secret value is a security property. The user can paste a plan in a ticket or a chat.
 
 ## Start asks before it runs a command
 
@@ -88,7 +88,7 @@ The user does not need to remember `rebuild`: a stale image or a stale sandbox i
 
 Two facts drive this design:
 
-- A stop without a sync corrupted the cache of the container engine in a test.
+- A stop without a sync can corrupt the cache of the container engine.
 - After a rebuild, the lock of an ADE server stayed in a volume when its processes did not stop cleanly.
 
 So `stop` reports a failure, with a non-zero exit code, if a process survives or an engine does not stop cleanly. The Daemon stops the MicroVM anyway. A reported failure is better than a quiet corruption. The Daemon never kills the container engine processes. It only kills the processes of the agent user, after a grace period.
@@ -114,4 +114,3 @@ The CLI returns 0 for success, 1 for a failure, 2 for a usage error and 3 when t
 ## Limits
 
 - The first connection to a new sandbox accepts its host key without a check.
-- The tests ran on one Mac with msb 0.8.5. They have no statistics.

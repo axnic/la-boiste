@@ -29,6 +29,6 @@ To drive the agent from your ADE, see [How to connect an ADE](../../docs/sandbox
 
 Stop with `la-boiste stop`.
 
-## Not tested
+## Limits
 
-No one signed in to Claude Code in a sandbox yet. The three domains come from the Claude Code documentation. See [How to sign in](../../docs/sandbox/how-to-sign-in-to-claude-code.md).
+The three domains come from the Claude Code documentation. See [How to sign in](../../docs/sandbox/how-to-sign-in-to-claude-code.md).

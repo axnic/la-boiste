@@ -60,15 +60,13 @@ The SSH agent socket is in the SSH session. `la-boiste ssh -- <cmd>` runs `sh -c
 
 ## Push the commit
 
-A push to a real forge from the sandbox is not tested. The tests pushed to a forge on the Host, through the vsock channel.
-
-- A push over SSH can fail. The egress filter checks HTTP and TLS. TCP that is not HTTP is not tested, and the filter can block SSH to the forge.
+- A push over SSH can fail. The egress filter checks HTTP and TLS, and it can block SSH to the forge.
 - A push over HTTPS needs the domain of the forge in the egress allow list. See [How to allow a domain](how-to-allow-a-domain.md).
 - A token in `secrets` does not work for a push over SSH. A placeholder works in HTTP headers only. See [Secrets reference](secrets.md#constraints).
 
 The SSH agent filter accepts only signing requests. It refuses all requests that add, remove or lock keys.
 
-The filter connects to the agent at `$SSH_AUTH_SOCK` of the environment of the Daemon. If `connect` or `ssh` restarts a dead Daemon, the new Daemon gets the environment of the SSH caller. If that caller has another `SSH_AUTH_SOCK`, the filter uses it (limit). A run on a real MicroVM showed that only the declared key is listed and usable, that the Host verifies the signature, and that no private key is in the MicroVM.
+The filter connects to the agent at `$SSH_AUTH_SOCK` of the environment of the Daemon. If `connect` or `ssh` restarts a dead Daemon, the new Daemon gets the environment of the SSH caller. If that caller has another `SSH_AUTH_SOCK`, the filter uses it (limit). Only the declared key is listed and usable. The Host verifies the signature. No private key is in the MicroVM.
 
 ## Check the result
 
@@ -82,8 +80,7 @@ In the sandbox, `git log --format=%G?` shows `N`. This is normal: the sandbox ha
 ## Limits
 
 - Each signature uses the key on the Host. A compromised sandbox can ask for signatures while the environment runs. It cannot copy the key.
-- A push to a real forge was not tested. See [Push the commit](#push-the-commit).
-- The tests used an in-memory SSH agent on the Host. Secretive and Touch ID were not tested.
+- A push over SSH can fail. See [Push the commit](#push-the-commit).
 
 ## Related
 

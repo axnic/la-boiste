@@ -111,8 +111,8 @@ sandbox: {
 	}
 
 	// msb secrets. The sandbox holds a placeholder. The real value goes to
-	// "sendTo" only, in HTTP headers. Tested with a simulated agent, not
-	// with a real agent. A use that is not HTTP gets the placeholder.
+	// "sendTo" only, in HTTP headers. A use that is not HTTP gets the
+	// placeholder.
 	secrets: GH_TOKEN: {
 		from: command: "fnox get GITHUB_AGENT_TOKEN"
 		sendTo: ["api.github.com"]
@@ -133,7 +133,7 @@ sandbox: {
 
 	// One string for each rule: target[:port][/udp].
 	// Without a port, all ports are open.
-	// Only domain names were tested. Wildcards, CIDR, SSH and UDP were not.
+	// The behavior of wildcard, CIDR, SSH and UDP rules is not known.
 	allowOutbound: list.Concat([_github, [
 		"api.anthropic.com",       // domain, all ports
 		"claude.ai",

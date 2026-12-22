@@ -77,7 +77,7 @@ A filter on DNS alone is weak. An agent can connect to an IP address directly, o
 
 Some targets have no name, for example a cluster on the local network. So a rule can also hold an IP address or a CIDR block. A private address or block opens the local network. `plan` marks each such rule. The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost` or `.localdomain` has the same mark. A domain that resolves to a private address has no mark, because `plan` does not resolve names.
 
-Only domain names are tested. IP, CIDR, UDP and SSH rules are not tested.
+The behavior of IP, CIDR, UDP and SSH rules is not known.
 
 ### The cost of TLS interception
 
@@ -143,7 +143,7 @@ Each MCP server runs in its own MicroVM. The agent calls one URL in the sandbox.
 
 ## See also
 
-- [Network reference](network-reference.md): the flows, the rules, the errors and the untested cases.
+- [Network reference](network-reference.md): the flows, the rules, the errors and the unknown cases.
 - [How to allow a domain](how-to-allow-a-domain.md): declare a domain and diagnose a denied request.
 - [Secrets reference](secrets.md): where each secret lives.
 - [How to sign commits from the sandbox](how-to-sign-commits.md): the SSH agent filter in use.

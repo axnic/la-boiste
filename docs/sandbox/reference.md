@@ -9,7 +9,7 @@ auteur: Alexandre
 
 This document describes the sandbox: its image, its users and rights, its paths, its storage, its resources and what an agent sees in it. The terms are in the [Glossary](../glossary.md). For the reasons behind this design, see [About the sandbox and its ecosystem](composition.md).
 
-The values come from tests on one Mac with Apple Silicon, with msb 0.8.5. They have no statistics.
+The values come from a Mac with Apple Silicon, with msb 0.8.5. The measures are approximate.
 
 ## MicroVMs of an environment
 
@@ -208,25 +208,25 @@ As a result, these paths are also refused as volumes: `/`, `/etc`, `/home/agent/
 |---|---|---|---|
 | Files of the root file system | Kept | Lost | Lost |
 | Named volume (`dir` or `disk`) | Kept | Kept | Kept |
-| Owned volume | Not tested | Lost | Lost |
+| Owned volume | Unknown | Lost | Lost |
 | Engine storage on `tmpfs` | Lost | Lost | Lost |
 | Engine storage on a `disk` volume | Kept | Kept | Kept |
 | Compose volumes on a `disk` volume | Kept | Kept | Kept |
 | Registry proxy token and CA | Replaced | Replaced | Lost |
-| SSH host key of the sandbox | Not tested | Replaced | Lost |
+| SSH host key of the sandbox | Unknown | Replaced | Lost |
 | ADE server files outside a volume | Kept | Lost | Lost |
 
-- "Kept" for the root file system after a stop and start is a test result of msb. Running processes do not survive a stop.
+- Running processes do not survive a stop.
 - `la-boiste remove` keeps the named volumes. See [CLI commands](../cli/commands.md#remove).
 - Snapshots are deferred. See [How to use snapshots](how-to-use-snapshots.md).
 
 ## Effects of a kill
 
-`la-boiste stop` runs a stop sequence that avoids these effects. The sequence is in the [Daemon reference](../daemon/reference.md#stop-sequence). A kill of the MicroVM without the sequence had these recorded effects:
+`la-boiste stop` runs a stop sequence that avoids these effects. The sequence is in the [Daemon reference](../daemon/reference.md#stop-sequence). A kill of the MicroVM without the sequence has these effects:
 
 | Effect | Observation |
 |---|---|
-| Recent writes | 3 s of writes with no `sync` were all lost, also the file creation, in a `disk` volume and in the root file system. |
+| Recent writes | The last seconds of writes with no `sync` are lost, also the file creation, in a `disk` volume and in the root file system. |
 | ext4 journal | `disk` volumes mounted again after the kill. The kernel log showed `EXT4-fs: recovery complete`. |
 
 ## Resources
@@ -241,17 +241,17 @@ This section is the single place for the measures of la boiste. Other pages link
 | MCP server | 1 | 512M |
 | Builder | 2 | 4G |
 
-| Resource | Range | Tested value |
-|---|---|---|
-| CPUs | 1 to 8 | 2 |
-| Memory | Size in `M` or `G` | 2G (default) and 4G |
-| Root disk | Size in `M` or `G`. Optional. | Not tested |
+| Resource | Range |
+|---|---|
+| CPUs | 1 to 8 |
+| Memory | Size in `M` or `G` |
+| Root disk | Size in `M` or `G`. Optional. |
 
-The defaults of la boiste replace the defaults of msb. The default of 2G is not checked with a heavy use, such as the server of an ADE or an agent CLI in a build.
+The defaults of la boiste replace the defaults of msb. A heavy use, such as the server of an ADE or an agent CLI in a build, can need more than the default of 2G.
 
 ### Measures
 
-One run on the Host used for the check, with msb 0.8.5 and the default resources (2 CPUs, 2G). No statistics.
+With msb 0.8.5 and the default resources (2 CPUs, 2G).
 
 | Measure | Value |
 |---|---:|
