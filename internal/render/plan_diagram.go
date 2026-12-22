@@ -78,6 +78,7 @@ func nodeLabel(n plan.Node) string {
 	if label, ok := nodeLabels[n.Kind]; ok {
 		return label(n)
 	}
+
 	return networkLabel(n)
 }
 
@@ -88,6 +89,7 @@ func networkLabel(n plan.Node) string {
 	if len(n.Rules) > 1 || len(n.Rules) == 1 && n.Rules[0] != n.Name {
 		label += "\n" + strings.Join(n.Rules, "\n")
 	}
+
 	return label
 }
 
@@ -123,6 +125,7 @@ func buildEdgeLabel(e plan.Edge) string {
 	if e.Detail != "" {
 		return "**build** MCP " + e.Detail
 	}
+
 	return "**build** sandbox"
 }
 
@@ -131,6 +134,7 @@ func mountEdgeLabel(e plan.Edge) string {
 	if e.ReadOnly {
 		return "**(RO)** " + e.Detail
 	}
+
 	return "**(RW)** " + e.Detail
 }
 
@@ -140,6 +144,7 @@ func serverEdgeLabel(e plan.Edge) string {
 	if e.Detail != "" {
 		return "**http** :" + e.Detail
 	}
+
 	return "**stdio**"
 }
 
@@ -149,9 +154,11 @@ func edgeLabel(e plan.Edge) string {
 	if f, ok := edgeLabels[e.Kind]; ok {
 		label = f(e)
 	}
+
 	if len(e.Rules) > 0 { // a partial use names its rules
 		label = edgeBold.ReplaceAllString(label, "**($1)**") + " " + strings.Join(e.Rules, ", ")
 	}
+
 	return label
 }
 
@@ -159,15 +166,18 @@ func edgeLabel(e plan.Edge) string {
 // dotted for a secret, plain for the network and the rest.
 func arrow(e plan.Edge, kinds map[string]plan.NodeKind) string {
 	l, r := "-->", "<-->"
+
 	switch from, to := kinds[e.From], kinds[e.To]; {
 	case to == plan.NodeFolder || to == plan.NodeDisk || to == plan.NodeHostFile:
 		l, r = "==>", "<==>"
 	case from == plan.NodeSecret || to == plan.NodeSecret:
 		l, r = "-.->", "<-.->"
 	}
+
 	if e.Both {
 		return r
 	}
+
 	return l
 }
 
@@ -218,14 +228,17 @@ func Mermaid(w io.Writer, d plan.Diagram, dark bool) {
 	for _, n := range d.Nodes {
 		m.kinds[n.ID] = n.Kind
 	}
+
 	colors := lightPalette
 	if dark {
 		colors = darkPalette
 	}
+
 	m.header(colors.theme)
 	m.groups()
 	linkColors := m.links()
 	m.classes(colors)
+
 	for _, c := range linkColors {
 		m.line("%s", c)
 	}
@@ -241,6 +254,7 @@ func (m mermaidWriter) header(theme string) {
 func (m mermaidWriter) groups() {
 	m.group(plan.GroupHost, "  ", func() { m.group(plan.GroupDaemon, "    ", nil) })
 	m.group(plan.GroupSandbox, "  ", nil)
+
 	for _, g := range []plan.Group{plan.GroupMCPServers, plan.GroupVolumes, plan.GroupSecrets, plan.GroupRegistries, plan.GroupNetwork} {
 		m.group(g, "  ", nil)
 	}
@@ -250,25 +264,31 @@ func (m mermaidWriter) groups() {
 // writes the group that sits inside.
 func (m mermaidWriter) group(g plan.Group, indent string, nested func()) {
 	var in []plan.Node
+
 	for _, n := range m.d.Nodes {
 		if n.Kind.Group() == g {
 			in = append(in, n)
 		}
 	}
+
 	if len(in) == 0 && nested == nil {
 		return
 	}
+
 	title := groupTitles[g]
 	if title != "" {
 		m.line("%ssubgraph %s[%s]", indent, mermaidID("g_"+title), quote(title))
 		indent += "  "
 	}
+
 	for _, n := range in {
 		m.line("%s%s@{ shape: %s, label: %s }", indent, mermaidID(n.ID), nodeShapes[n.Kind], quote(nodeLabel(n)))
 	}
+
 	if nested != nil {
 		nested()
 	}
+
 	if title != "" {
 		m.line("%send", indent[:len(indent)-2])
 	}
@@ -282,20 +302,26 @@ func (m mermaidWriter) links() []string {
 		edge  plan.Edge
 		label string
 	}
+
 	links := make([]link, len(m.d.Edges))
 	for i, e := range m.d.Edges {
 		links[i] = link{e, edgeLabel(e)}
 	}
+
 	sortKey := func(l link) string { return l.edge.From + ">" + l.edge.To + ">" + l.label }
+
 	slices.SortFunc(links, func(a, b link) int { return strings.Compare(sortKey(a), sortKey(b)) })
 
 	var colors []string
+
 	for i, l := range links {
 		m.line("  %s %s|%s| %s", mermaidID(l.edge.From), arrow(l.edge, m.kinds), quote(l.label), mermaidID(l.edge.To))
+
 		if style, ok := linkStyles[l.edge.Mark]; ok {
 			colors = append(colors, fmt.Sprintf("  linkStyle %d %s", i, style))
 		}
 	}
+
 	return colors
 }
 
@@ -306,20 +332,25 @@ func (m mermaidWriter) classes(colors palette) {
 	m.line("  classDef added fill:%s,stroke:#2da44e,stroke-width:2px", colors.added)
 	m.line("  classDef changed fill:%s,stroke:#d97706,stroke-width:2px", colors.changed)
 	m.line("  classDef removed fill:%s,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3", colors.removed)
+
 	for _, n := range m.d.Nodes {
 		if class, ok := nodeClasses[n.Mark]; ok {
 			m.line("  class %s %s", mermaidID(n.ID), class)
 		}
 	}
+
 	var targets []string
+
 	for _, n := range m.d.Nodes {
 		if n.Kind.Group() == plan.GroupNetwork {
 			targets = append(targets, mermaidID(n.ID))
 		}
 	}
+
 	if len(targets) > 0 {
 		m.line("  class %s net", strings.Join(targets, ","))
 	}
+
 	for _, n := range m.d.Nodes {
 		if n.Kind == plan.NodeSandbox { // the sandbox is the centre of the diagram
 			m.line("  style %s font-size:28px,stroke-width:4px", mermaidID(n.ID))

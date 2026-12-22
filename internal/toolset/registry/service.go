@@ -44,6 +44,7 @@ func (s *Service) sock() string { return s.d.F("registry.sock") }
 // available is skipped with a warning: the daemon still starts.
 func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	regs := registries(s.spec, s.run)
+
 	ln, err := sandbox.ListenUnix(ctx, s.sock())
 	if err != nil {
 		return nil, err
@@ -54,28 +55,40 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	s.px, err = proxy.Start(ctx, proxy.Config{Registries: regs, Listener: ln, StateDir: string(s.d), Logger: slog.Default().With("service", "registry")})
 	if err != nil {
 		_ = ln.Close() // the start failed: the proxy error is the one to report
+
 		return nil, err
 	}
+
 	s.ln = ln
+
 	return []sandbox.Route{{HostSocket: s.sock(), Port: port}}, nil
 }
 
 // registries reads the credentials of the configured registries.
 func registries(spec *config.Spec, run config.Runner) []proxy.Registry {
 	var regs []proxy.Registry
+
 	for host, r := range spec.Toolset.Registries {
 		pass, err := readPassword(r, run)
 		if err != nil {
 			slog.Warn("registry skipped: no password", "registry", host, "err", err)
+
 			continue
 		}
+
 		reg := proxy.Registry{Host: host, URL: "https://" + host, Username: r.Username, Password: proxy.Secret(pass), Push: r.Push}
 		if r.Password.From.Command != "" { // a command renews the credential after a 401
 			src := r.Password.From
-			reg.Renew = func() (proxy.Secret, error) { v, err := src.Read(run); return proxy.Secret(v), err }
+			reg.Renew = func() (proxy.Secret, error) {
+				v, err := src.Read(run)
+
+				return proxy.Secret(v), err
+			}
 		}
+
 		regs = append(regs, reg)
 	}
+
 	return regs
 }
 
@@ -83,6 +96,7 @@ func readPassword(r config.Registry, run config.Runner) (string, error) {
 	if r.Password.From == (config.Source{}) {
 		return "", nil // anonymous
 	}
+
 	return r.Password.From.Read(run)
 }
 
@@ -98,6 +112,7 @@ func (s *Service) CAPEM() []byte {
 	if s.px == nil {
 		return nil
 	}
+
 	return s.px.CAPEM()
 }
 
@@ -108,6 +123,7 @@ func (s *Service) ProxyURL() proxy.Secret {
 	if s.px == nil {
 		return ""
 	}
+
 	return proxy.Secret(fmt.Sprintf("http://%s:%s@127.0.0.1:%d", proxy.ProxyUser, s.px.Token().Reveal(), port))
 }
 
@@ -116,5 +132,6 @@ func (s *Service) Close() {
 	if s.px != nil {
 		s.px.Close()
 	}
+
 	_ = os.Remove(s.sock()) // the socket may never have been made
 }

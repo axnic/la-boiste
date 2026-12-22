@@ -55,40 +55,55 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	for n := range s.spec.Toolset.MCP.Servers {
 		names = append(names, n)
 	}
+
 	sort.Strings(names)
+
 	root := append(append([]string{}, s.spec.AllowOutbound...), s.spec.Toolset.MCP.AllowOutbound...)
+
 	var servers []*Server
+
 	for _, n := range names {
 		cfg := s.spec.Toolset.MCP.Servers[n]
 		// A MicroVM left by a dead daemon may still run: start from a clean one.
 		remove(ctx, vmName(s.spec.Name, n))
+
 		v := &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, run: s.run, log: s.log}
 		if cfg.Port != 0 {
 			p, err := sandbox.FreePort()
 			if err != nil {
 				return nil, err
 			}
+
 			v.hostPort = p
 		}
+
 		s.vms = append(s.vms, v)
+
 		mode := Mode(cfg.Sessions)
 		if mode == "" {
 			mode = PerClient
 		}
+
 		servers = append(servers, &Server{Name: n, Mode: mode, Runner: v, Endpoint: v.endpoint()})
 	}
+
 	ln, err := sandbox.ListenUnix(ctx, s.dir.F(socketFile))
 	if err != nil {
 		return nil, err
 	}
+
 	s.ln = ln
+
 	agg, err := NewAggregator(Options{Log: s.log}, servers...)
 	if err != nil {
 		_ = ln.Close() // the start failed: the aggregator error is the one to report
+
 		return nil, err
 	}
+
 	s.agg = agg
 	s.agg.Serve(ln)
+
 	return []sandbox.Route{{HostSocket: s.dir.F(socketFile), Port: VsockPort}}, nil
 }
 
@@ -96,12 +111,15 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 // and the client configuration for the agent.
 func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool) error {
 	conf := fmt.Sprintf("{\n  \"mcpServers\": {\n    \"la-boiste\": {\"type\": \"http\", \"url\": %q}\n  }\n}\n", URL)
+
 	if err := g.Sh(ctx, "mkdir -p /etc/la-boiste"); err != nil {
 		return err
 	}
+
 	if err := g.WriteFile(ctx, ClientConfig, []byte(conf)); err != nil {
 		return err
 	}
+
 	return g.RelayTCP(ctx, "127.0.0.1:4483", VsockPort, restart)
 }
 
@@ -111,10 +129,12 @@ func (s *Service) Close() {
 	if s.agg != nil {
 		s.agg.Close()
 	}
+
 	if s.ln != nil {
 		_ = s.ln.Close()                   // the aggregator closed it already
 		_ = os.Remove(s.dir.F(socketFile)) // a missing socket is fine
 	}
+
 	for _, v := range s.vms {
 		v.close(context.Background())
 	}

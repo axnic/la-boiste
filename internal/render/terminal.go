@@ -43,6 +43,7 @@ func New(out, err io.Writer, mode string) *Terminal {
 
 func isTerminal(w io.Writer) bool {
 	f, ok := w.(*os.File)
+
 	return ok && term.IsTerminal(int(f.Fd()))
 }
 
@@ -59,6 +60,7 @@ func (p Pen) S(code, text string) string {
 	if !p || text == "" {
 		return text
 	}
+
 	return "\x1b[" + code + "m" + text + "\x1b[0m"
 }
 
@@ -114,6 +116,7 @@ func (u *Terminal) Steps(steps ...Step) {
 	for _, s := range steps {
 		w = max(w, len(s.Name))
 	}
+
 	for _, s := range steps {
 		writeln(u.Out, strings.TrimRight(u.Pen.Line(s, w), " "))
 	}
@@ -143,19 +146,23 @@ func (u *Terminal) Warn(s string) { writeln(u.Err, s) }
 // (the colours do not count).
 func (u *Terminal) Table(rows [][][2]string) {
 	var w []int
+
 	for _, r := range rows {
 		for i, c := range r {
 			if i >= len(w) {
 				w = append(w, 0)
 			}
+
 			w[i] = max(w[i], len(c[0]))
 		}
 	}
+
 	for _, r := range rows {
 		var line []string
 		for i, c := range r {
 			line = append(line, u.Pen.pad(c[1], c[0], w[i]))
 		}
+
 		writeln(u.Out, strings.TrimRight(strings.Join(line, "  "), " "))
 	}
 }
@@ -170,6 +177,7 @@ func Bytes(n int64) string {
 	case n >= 1<<10:
 		return fmt.Sprintf("%.1f KiB", float64(n)/(1<<10))
 	}
+
 	return fmt.Sprintf("%d B", n)
 }
 
@@ -177,6 +185,7 @@ func Bytes(n int64) string {
 func (u *Terminal) JSON(v any) error {
 	enc := json.NewEncoder(u.Out)
 	enc.SetIndent("", "  ")
+
 	return enc.Encode(v)
 }
 
@@ -200,21 +209,27 @@ var quotedRe = regexp.MustCompile(`'([^']*)'`)
 // Render formats the error for a pen.
 func (e *Error) Render(p Pen) string {
 	var b strings.Builder
+
 	msg := e.Msg
 	if e.Word != "" {
 		msg = strings.Replace(msg, "'"+e.Word+"'", "'"+p.S("1;31", e.Word)+"'", 1)
 	}
+
 	fmt.Fprintf(&b, "%s %s\n", p.S("1;31", "error:"), msg)
+
 	if e.Extra != "" {
 		fmt.Fprintf(&b, "  %s\n", p.S("2", e.Extra))
 	}
+
 	if e.Tip != "" {
 		tip := quotedRe.ReplaceAllStringFunc(e.Tip, func(m string) string { return "'" + p.S("1;32", m[1:len(m)-1]) + "'" })
 		fmt.Fprintf(&b, "\n  %s %s\n", p.S("1;32", "tip:"), tip)
 	}
+
 	if e.Usage != "" {
 		fmt.Fprintf(&b, "\n%s %s\n\nFor more information, try '%s'.\n", p.S("1;33", "Usage:"), p.UsageLine(e.Usage), p.S("1;34", "--help"))
 	}
+
 	return b.String()
 }
 
@@ -224,6 +239,7 @@ func FormatError(p Pen, err error) string {
 	if e, ok := errors.AsType[*Error](err); ok {
 		return e.Render(p)
 	}
+
 	return fmt.Sprintf("%s %v\n", p.S("1;31", "error:"), err)
 }
 
@@ -231,13 +247,16 @@ func FormatError(p Pen, err error) string {
 // the arguments in green.
 func (p Pen) UsageLine(u string) string {
 	f := strings.Fields(u)
+
 	i := 0
 	for i < len(f) && !strings.HasPrefix(f[i], "[") && !strings.HasPrefix(f[i], "<") {
 		i++
 	}
+
 	rest := make([]string, len(f)-i)
 	for j := i; j < len(f); j++ {
 		rest[j-i] = p.S("32", f[j])
 	}
+
 	return strings.TrimSpace(p.S("1;34", strings.Join(f[:i], " ")) + " " + strings.Join(rest, " "))
 }

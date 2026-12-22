@@ -49,16 +49,21 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 	if err := d.Lock(); err != nil {
 		return err
 	}
+
 	os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
+
 	ctx := context.Background()
+
 	routes, err := startServices(ctx, svcs)
 	if err != nil {
 		return err
 	}
 	defer closeServices(svcs)
+
 	restart := true // true until one provisioning succeeds
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGUSR1)
+
 	log := slog.Default()
 	log.Info("daemon starts", "env", spec.Name)
 	logSigningKey(log, spec)
@@ -69,19 +74,24 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 			err = provision(ctx, g, svcs, restart)
 			restart = restart && err != nil
 		}
+
 		publishReady(log, d, err)
+
 		if err == nil {
 			if s, signaled := watch(ctx, spec.Name, sig); signaled {
 				return exit(ctx, d, spec, s, g)
 			}
 		}
+
 		if g != nil {
 			g.Close() //nolint:errcheck // release only
 		}
+
 		if err == nil {
 			log.Warn("sandbox stopped: start it again")
 			os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
 		}
+
 		select {
 		case s := <-sig:
 			return exit(ctx, d, spec, s, nil)
@@ -94,14 +104,18 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 // closes the services that started.
 func startServices(ctx context.Context, svcs []Service) ([]sandbox.Route, error) {
 	var routes []sandbox.Route
+
 	for i, svc := range svcs {
 		r, err := svc.Start(ctx)
 		if err != nil {
 			closeServices(svcs[:i])
+
 			return nil, fmt.Errorf("service %s: %w", svc.Name(), err)
 		}
+
 		routes = append(routes, r...)
 	}
+
 	return routes, nil
 }
 
@@ -128,8 +142,10 @@ func publishReady(log *slog.Logger, d state.Dir, err error) {
 	if err != nil {
 		log.Warn("sandbox not ready", "err", err)
 		os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
+
 		return
 	}
+
 	if !d.Exists(state.Ready) {
 		os.WriteFile(d.F(state.Ready), []byte(strconv.Itoa(os.Getpid())), 0o600) //nolint:errcheck,gosec // the CLI polls it
 		log.Info("ready")
@@ -146,6 +162,7 @@ func watch(ctx context.Context, name string, sig <-chan os.Signal) (os.Signal, b
 		case <-time.After(time.Second):
 		}
 	}
+
 	return nil, false
 }
 
@@ -156,14 +173,17 @@ func provision(ctx context.Context, g *sandbox.Guest, svcs []Service, restart bo
 	if len(svcs) == 0 {
 		return nil
 	}
+
 	if err := g.InstallBinary(ctx); err != nil {
 		return err
 	}
+
 	for _, svc := range svcs {
 		if err := svc.Provision(ctx, g, restart); err != nil {
 			return fmt.Errorf("provision %s: %w", svc.Name(), err)
 		}
 	}
+
 	return nil
 }
 
@@ -172,23 +192,29 @@ func provision(ctx context.Context, g *sandbox.Guest, svcs []Service, restart bo
 // running MicroVM, may be nil.
 func exit(ctx context.Context, d state.Dir, spec *config.Spec, s os.Signal, g *sandbox.Guest) error {
 	os.Remove(d.F(state.Ready)) //nolint:errcheck // absent is fine
+
 	if g != nil {
 		g.Close() //nolint:errcheck // release only
 	}
+
 	slog.Info("signal", "signal", s)
+
 	if s != syscall.SIGUSR1 {
 		return nil
 	}
 	// The CLI waits for the exit of the daemon: it reads the outcome here.
 	os.Remove(d.F(StopErrorFile))  //nolint:errcheck // absent is fine
 	os.Remove(d.F(StopReportFile)) //nolint:errcheck // absent is fine
+
 	killed, err := sandbox.Stop(ctx, spec.Name)
 	if killed != "" {
 		os.WriteFile(d.F(StopReportFile), []byte(killed+"\n"), 0o600) //nolint:errcheck,gosec // best effort
 	}
+
 	if err != nil {
 		slog.Error("stop failed", "err", err)
 		os.WriteFile(d.F(StopErrorFile), []byte(err.Error()+"\n"), 0o600) //nolint:errcheck,gosec // best effort
 	}
+
 	return err
 }

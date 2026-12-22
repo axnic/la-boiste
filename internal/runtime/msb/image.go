@@ -15,20 +15,25 @@ type Image struct {
 // ImageExists reports whether the store holds ref. An error reads as absent.
 func ImageExists(ctx context.Context, ref string) bool {
 	_, err := ms.Image.Get(ctx, ref)
+
 	return err == nil
 }
 
 // Images lists the store. On error, it returns the images read so far.
 func Images(ctx context.Context) ([]Image, error) {
 	handles, err := ms.Image.List(ctx)
+
 	var out []Image // nil when empty, as the callers print it
+
 	for _, h := range handles {
 		img := Image{Ref: h.Reference()}
 		if b := h.SizeBytes(); b != nil {
 			img.Bytes = *b
 		}
+
 		out = append(out, img)
 	}
+
 	return out, err
 }
 
@@ -41,6 +46,7 @@ func RemoveImage(ctx context.Context, ref string) error {
 // LoadImage loads the image archive tar into the store, tagged ref.
 func LoadImage(ctx context.Context, tar, ref string) error {
 	_, err := ms.Image.Load(ctx, tar, ref)
+
 	return err
 }
 

@@ -52,14 +52,17 @@ func TestVM(t *testing.T) {
 	ports := fmt.Sprintf("%d-%d", up.TLSPort, up.BadPort)
 	tlsCfg := &msb.TLS{UpstreamCACerts: []string{up.CAFile}, InterceptedPorts: []uint16{uint16(up.TLSPort), uint16(up.BadPort)}}
 	mk := func(name string, port int, cmd string) *vmServer {
-		return &vmServer{dir: state.Dir(tmp), env: env, name: name, log: slog.Default(), tls: tlsCfg,
+		return &vmServer{
+			dir: state.Dir(tmp), env: env, name: name, log: slog.Default(), tls: tlsCfg,
 			root: []string{testup.Allowed, "host:" + ports}, // the IP rule opens the gateway: only the secret policy can refuse it
 			cfg: config.MCPServer{
 				Image: config.Image{Ref: "alpine:3.21"}, Port: port, Path: "/mcp", Command: cmd,
 				Workload: config.Workload{
 					Secrets:   map[string]config.Secret{"FAKE_TOKEN": {From: config.Source{Env: "LB_VMTEST_SECRET"}, SendTo: []string{testup.Allowed}}},
 					Resources: config.Resources{CPUs: 1, Memory: "512M"},
-				}}}
+				},
+			},
+		}
 	}
 	fh := mk("fh", 3001, fakeBin+" http 0.0.0.0:3001")
 	fh.hostPort, _ = sandbox.FreePort()

@@ -41,41 +41,54 @@ func PlanText(w io.Writer, p plan.Plan, pen Pen, o PlanOptions) {
 	if o.Images {
 		entries = slices.DeleteFunc(slices.Clone(entries), func(e plan.Entry) bool { return e.Section != plan.SectionImages })
 	}
+
 	owners, byOwner := groupByOwner(entries)
 
 	var blocks []plan.Owner
+
 	counts := map[plan.Mark]int{}
+
 	for _, owner := range owners {
 		mark := resourceMark(byOwner[owner])
+
 		counts[mark]++
 		if mark != plan.Unchanged || o.All {
 			blocks = append(blocks, owner)
 		}
 	}
+
 	build := 0
+
 	for _, e := range entries {
 		if e.Image != nil && e.Mark != plan.Unchanged {
 			build++
 		}
 	}
+
 	if counts[plan.Added]+counts[plan.Changed]+counts[plan.Removed]+build == 0 && !o.All {
 		if o.Images {
 			writef(w, "No image changes: the images of %s are up to date.\n", p.Name)
 		} else {
 			writef(w, "No changes: %s is as at the last start.\n", p.Name)
 		}
+
 		return
 	}
+
 	writef(w, "%s\n%s %s  %s  %s\n", pen.S("1", "la-boiste will make these changes to "+p.Name+":"),
 		pen.S("2", "Legend:"), pen.S("32", "+ add"), pen.S("33", "~ change"), pen.S("31", "- remove"))
+
 	pw := &planWriter{w: w, o: o, pen: pen}
 	for _, owner := range blocks {
 		pw.resource(byOwner[owner])
 	}
+
 	if o.Images {
 		writef(w, "\n%s %s.\n", pen.S("1", "Plan:"), pen.S("1;33", fmt.Sprintf("%d to build", build)))
+
 		return
 	}
+
 	writef(w, "\n%s %s, %s, %s, %s.\n", pen.S("1", "Plan:"), pen.S("1;32", fmt.Sprintf("%d to add", counts[plan.Added])),
 		pen.S("1;33", fmt.Sprintf("%d to change", counts[plan.Changed])), pen.S("1;31", fmt.Sprintf("%d to remove", counts[plan.Removed])),
 		pen.S("1;33", fmt.Sprintf("%d to build", build)))
@@ -85,19 +98,25 @@ func PlanText(w io.Writer, p plan.Plan, pen Pen, o PlanOptions) {
 // the order of terraform.
 func groupByOwner(entries []plan.Entry) ([]plan.Owner, map[plan.Owner][]plan.Entry) {
 	byOwner := map[plan.Owner][]plan.Entry{}
+
 	var owners []plan.Owner
+
 	for _, e := range entries {
 		if _, ok := byOwner[e.Owner]; !ok {
 			owners = append(owners, e.Owner)
 		}
+
 		byOwner[e.Owner] = append(byOwner[e.Owner], e)
 	}
+
 	slices.SortStableFunc(owners, func(a, b plan.Owner) int {
 		if c := cmp.Compare(resourceRank[a.Type], resourceRank[b.Type]); c != 0 {
 			return c
 		}
+
 		return cmp.Compare(a.Name, b.Name)
 	})
+
 	return owners, byOwner
 }
 
@@ -111,14 +130,18 @@ func ChangeLines(c plan.Change) []string {
 		if e.Mount != "" {
 			text += " (" + string(e.Mount) + ")"
 		}
+
 		if e.Mark == plan.Changed {
 			text += ": " + formatValue(e.Was) + " -> " + formatValue(e.Value)
 		} else if e.Value.Kind != plan.ValueNone {
 			text += " " + formatValue(e.Value)
 		}
+
 		lines = append(lines, markSymbol(e.Mark)+" "+text)
 	}
+
 	slices.Sort(lines)
+
 	return lines
 }
 
@@ -129,12 +152,15 @@ func ChangeSummary(c plan.Change) string {
 	for _, e := range c.Entries {
 		n[e.Mark]++
 	}
+
 	var counts []string
+
 	for _, m := range []plan.Mark{plan.Added, plan.Changed, plan.Removed} {
 		if n[m] > 0 {
 			counts = append(counts, fmt.Sprintf("%s%d", markSymbol(m), n[m]))
 		}
 	}
+
 	return fmt.Sprintf("%s (%s)", c.Section, strings.Join(counts, " "))
 }
 
@@ -167,8 +193,10 @@ func formatValue(v plan.Value) string {
 		for i, item := range v.Items {
 			quoted[i] = strconv.Quote(item)
 		}
+
 		return "[" + strings.Join(quoted, ", ") + "]"
 	}
+
 	return ""
 }
 
@@ -180,6 +208,7 @@ func formatSource(s config.Source) string {
 	case s.File != "":
 		return "file " + strconv.Quote(s.File)
 	}
+
 	return "command " + strconv.Quote(s.Command) // its approval is a remark on the line
 }
 
@@ -197,9 +226,11 @@ func noteText(e plan.Entry) string {
 	if text := noteTexts[e.Note]; text != "" {
 		return text
 	}
+
 	if e.WasMount != "" {
 		return string(e.Mount) + " (was " + string(e.WasMount) + ")"
 	}
+
 	return ""
 }
 
@@ -211,6 +242,7 @@ func resourceMark(entries []plan.Entry) plan.Mark {
 	for _, e := range entries {
 		n[e.Mark]++
 	}
+
 	switch {
 	case n[plan.Added] == len(entries):
 		return plan.Added
@@ -219,6 +251,7 @@ func resourceMark(entries []plan.Entry) plan.Mark {
 	case n[plan.Added]+n[plan.Changed]+n[plan.Removed] > 0:
 		return plan.Changed
 	}
+
 	return plan.Unchanged
 }
 
@@ -235,13 +268,16 @@ func (pw *planWriter) mark(m plan.Mark) string { return pw.pen.S(markCodes[m], m
 // line writes a line at a depth: the mark sits two columns before the text.
 func (pw *planWriter) line(depth int, mark plan.Mark, text, comment string) {
 	pad := strings.Repeat(" ", 2+4*depth)
+
 	m := " "
 	if mark != plan.Unchanged {
 		m = pw.mark(mark)
 	}
+
 	if comment != "" {
 		text += "   " + comment
 	}
+
 	writef(pw.w, "%s%s %s\n", pad, m, text)
 }
 
@@ -268,6 +304,7 @@ func (pw *planWriter) remark(e plan.Entry) string {
 	case e.Command != "" && e.Mark != plan.Removed && !pw.o.Approved[e.Command]:
 		return pw.pen.S("1;33", "# needs approval")
 	}
+
 	return ""
 }
 
@@ -276,6 +313,7 @@ func (pw *planWriter) paintMark(m plan.Mark, text string) string {
 	if code, ok := valueCodes[m]; ok {
 		return pw.pen.S(code, text)
 	}
+
 	return text
 }
 
@@ -285,15 +323,20 @@ func (pw *planWriter) scalar(e plan.Entry) string {
 	if e.Mark == plan.Changed && e.Was.Kind != plan.ValueNone {
 		return pw.pen.S("1;31", formatValue(e.Was)) + " -> " + pw.pen.S("1;32", val)
 	}
+
 	return pw.paintMark(e.Mark, val)
 }
 
-var attrOrder = map[string]int{"image": 0, "kind": 1, "size": 1, "username": 2, "password_from": 3, "key": 4, "env": 5, "secrets": 6, "mounts": 7,
-	"allow_outbound": 8, "build_allow_outbound": 9, "build_secrets": 10, "git_sign": 11}
+var attrOrder = map[string]int{
+	"image": 0, "kind": 1, "size": 1, "username": 2, "password_from": 3, "key": 4, "env": 5, "secrets": 6, "mounts": 7,
+	"allow_outbound": 8, "build_allow_outbound": 9, "build_secrets": 10, "git_sign": 11,
+}
 
-var blockOrder = map[string]int{"source": 0, "dockerfile": 1, "context": 2, "target": 3, "args": 4, "harness": 5, "shell": 6,
+var blockOrder = map[string]int{
+	"source": 0, "dockerfile": 1, "context": 2, "target": 3, "args": 4, "harness": 5, "shell": 6,
 	"container_engine": 7, "tools": 8, "packages": 9, "aliases": 10, "dotfiles": 11, "known_hosts": 12, "git_name": 13,
-	"git_email": 14, "git_sign": 15, "hash": 99}
+	"git_email": 14, "git_sign": 15, "hash": 99,
+}
 
 // resourceWhy is what happens to a resource, by mark.
 var resourceWhy = map[plan.Mark]string{plan.Added: "will be created", plan.Removed: "will be destroyed", plan.Changed: "will be updated in-place", plan.Unchanged: "is unchanged"}
@@ -302,46 +345,58 @@ var resourceWhy = map[plan.Mark]string{plan.Added: "will be created", plan.Remov
 func (pw *planWriter) resource(entries []plan.Entry) {
 	head := entries[0]
 	addr := string(head.Type)
+
 	title := string(head.Type)
 	if head.Name != "" {
 		addr += "." + head.Name
 		title += fmt.Sprintf(" %s", pw.pen.S("1", fmt.Sprintf("%q", head.Name)))
 	}
+
 	mark := resourceMark(entries)
+
 	why := resourceWhy[mark]
 	if pw.o.Images { // only its image is shown: the resource itself is not made by a build
 		why = "image"
+
 		if mark != plan.Unchanged {
 			mark = plan.Changed
 		}
 	}
+
 	writef(pw.w, "\n  %s\n", pw.pen.S("1", "# "+addr+" "+why))
 	pw.line(0, mark, title+" {", "")
 
 	// Attributes, in a fixed order, then the entries of each.
 	byAttr, attrs := groupBy(entries, func(e plan.Entry) string { return e.Attr })
 	slices.SortStableFunc(attrs, func(a, b string) int { return cmp.Compare(attrOrder[a], attrOrder[b]) })
+
 	shown, width, hidden := pw.visibleNames(attrs, byAttr)
 	for _, a := range shown {
 		pw.attribute(1, a, byAttr[a], width)
 	}
+
 	if mark == plan.Changed {
 		pw.hidden(1, hidden, "attribute")
 	}
+
 	pw.close(0, "}")
 }
 
 // groupBy gathers entries by a key, and lists the keys in order of first use.
 func groupBy(entries []plan.Entry, key func(plan.Entry) string) (map[string][]plan.Entry, []string) {
 	groups := map[string][]plan.Entry{}
+
 	var keys []string
+
 	for _, e := range entries {
 		k := key(e)
 		if _, ok := groups[k]; !ok {
 			keys = append(keys, k)
 		}
+
 		groups[k] = append(groups[k], e)
 	}
+
 	return groups, keys
 }
 
@@ -351,11 +406,14 @@ func (pw *planWriter) visibleNames(names []string, groups map[string][]plan.Entr
 	for _, name := range names {
 		if resourceMark(groups[name]) == plan.Unchanged && !pw.o.All {
 			hidden++
+
 			continue
 		}
+
 		shown = append(shown, name)
 		width = max(width, len(name))
 	}
+
 	return shown, width, hidden
 }
 
@@ -365,6 +423,7 @@ func (pw *planWriter) shows(e plan.Entry) bool { return e.Mark != plan.Unchanged
 // attribute writes one attribute: a scalar on one line, a list or a map as a block.
 func (pw *planWriter) attribute(depth int, name string, entries []plan.Entry, width int) {
 	label := fmt.Sprintf("%-*s", width, name)
+
 	switch entries[0].Shape {
 	case plan.ShapeScalar:
 		for _, e := range entries {
@@ -387,14 +446,19 @@ func (pw *planWriter) listAttribute(depth int, label string, entries []plan.Entr
 	slices.SortStableFunc(entries, func(a, b plan.Entry) int {
 		return cmp.Or(cmp.Compare(plan.Domain(a.Key), plan.Domain(b.Key)), cmp.Compare(a.Key, b.Key))
 	})
+
 	hidden := 0
+
 	for _, e := range entries {
 		if !pw.shows(e) {
 			hidden++
+
 			continue
 		}
+
 		pw.line(depth+1, e.Mark, pw.listItem(e), pw.remark(e))
 	}
+
 	pw.hidden(depth+1, hidden, "element")
 	pw.close(depth, "]")
 }
@@ -402,20 +466,27 @@ func (pw *planWriter) listAttribute(depth int, label string, entries []plan.Entr
 // mapAttribute writes the entries of a map, with the keys aligned.
 func (pw *planWriter) mapAttribute(depth int, label string, entries []plan.Entry) {
 	pw.line(depth, resourceMark(entries), label+" = {", "")
+
 	keyWidth := 0
+
 	for _, e := range entries {
 		if pw.shows(e) {
 			keyWidth = max(keyWidth, len(e.Key)+2)
 		}
 	}
+
 	hidden := 0
+
 	for _, e := range entries {
 		if !pw.shows(e) {
 			hidden++
+
 			continue
 		}
+
 		pw.line(depth+1, e.Mark, fmt.Sprintf("%-*s", keyWidth, fmt.Sprintf("%q", e.Key))+" = "+pw.scalar(e), pw.remark(e))
 	}
+
 	pw.hidden(depth+1, hidden, "element")
 	pw.close(depth, "}")
 }
@@ -424,17 +495,21 @@ func (pw *planWriter) mapAttribute(depth int, label string, entries []plan.Entry
 // is written as an attribute of its own shape.
 func (pw *planWriter) blockAttribute(depth int, label string, entries []plan.Entry) {
 	pw.line(depth, resourceMark(entries), label+" = {", "")
+
 	bySub, subs := groupBy(entries, func(e plan.Entry) string { return e.Sub })
 	for _, group := range bySub {
 		for i, e := range group {
 			group[i].Attr, group[i].Shape, group[i].Sub = e.Sub, e.SubShape, ""
 		}
 	}
+
 	slices.SortStableFunc(subs, func(a, b string) int { return cmp.Compare(blockOrder[a], blockOrder[b]) })
+
 	shown, subWidth, hidden := pw.visibleNames(subs, bySub)
 	for _, sub := range shown {
 		pw.attribute(depth+1, sub, bySub[sub], subWidth)
 	}
+
 	pw.hidden(depth+1, hidden, "attribute")
 	pw.close(depth, "}")
 }
@@ -444,28 +519,38 @@ func (pw *planWriter) nestedAttribute(depth int, label string, entries []plan.En
 	pw.line(depth, resourceMark(entries), label+" = {", "")
 	byKey, keys := groupBy(entries, func(e plan.Entry) string { return e.Key })
 	hidden := 0
+
 	for _, k := range keys {
 		group := byKey[k]
 		if resourceMark(group) == plan.Unchanged && !pw.o.All {
 			hidden++
+
 			continue
 		}
+
 		pw.line(depth+1, resourceMark(group), fmt.Sprintf("%q = {", k), "")
+
 		subWidth := 0
 		for _, e := range group {
 			subWidth = max(subWidth, len(e.Sub))
 		}
+
 		innerHidden := 0
+
 		for _, e := range group {
 			if !pw.shows(e) {
 				innerHidden++
+
 				continue
 			}
+
 			pw.line(depth+2, e.Mark, fmt.Sprintf("%-*s", subWidth, e.Sub)+" = "+pw.scalar(e), pw.remark(e))
 		}
+
 		pw.hidden(depth+2, innerHidden, "attribute")
 		pw.close(depth+1, "}")
 	}
+
 	pw.hidden(depth+1, hidden, "element")
 	pw.close(depth, "}")
 }

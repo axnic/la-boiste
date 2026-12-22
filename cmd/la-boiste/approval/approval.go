@@ -29,20 +29,25 @@ const File = "approved.json"
 // Load reads the approved set. A missing file is an empty set.
 func Load(d state.Dir) (map[string]bool, error) {
 	set := map[string]bool{}
+
 	b, err := os.ReadFile(d.F(File))
 	if errors.Is(err, os.ErrNotExist) {
 		return set, nil
 	}
+
 	if err != nil {
 		return nil, err
 	}
+
 	var list []string
 	if err := json.Unmarshal(b, &list); err != nil {
 		return nil, fmt.Errorf("%s: %w", d.F(File), err)
 	}
+
 	for _, c := range list {
 		set[c] = true
 	}
+
 	return set, nil
 }
 
@@ -50,6 +55,7 @@ func save(d state.Dir, set map[string]bool) error {
 	list := slices.AppendSeq([]string{}, maps.Keys(set)) // never nil: an empty set is "[]"
 	slices.Sort(list)
 	b, _ := json.MarshalIndent(list, "", "  ")
+
 	return d.WriteFile(File, b)
 }
 
@@ -59,12 +65,15 @@ func Pending(d state.Dir, cmds []string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	var out []string
+
 	for _, c := range cmds {
 		if !set[c] {
 			out = append(out, c)
 		}
 	}
+
 	return out, nil
 }
 
@@ -76,14 +85,17 @@ func Unapproved(spec *config.Spec) []string {
 	if len(cmds) == 0 {
 		return nil
 	}
+
 	dir, err := state.Open(spec.Name)
 	if err != nil {
 		return nil
 	}
+
 	pending, err := Pending(dir, cmds)
 	if err != nil {
 		return nil
 	}
+
 	return pending
 }
 
@@ -93,6 +105,7 @@ func Unapproved(spec *config.Spec) []string {
 // validates it with start --allow-<id>.
 func ID(kind Kind, parts ...string) string {
 	h := sha256.Sum256([]byte(string(kind) + "\x00" + strings.Join(parts, "\x00")))
+
 	return hex.EncodeToString(h[:8])
 }
 
@@ -102,9 +115,11 @@ func Add(d state.Dir, cmds []string) error {
 	if err != nil {
 		return err
 	}
+
 	for _, c := range cmds {
 		set[c] = true
 	}
+
 	return save(d, set)
 }
 
@@ -113,31 +128,40 @@ func Add(d state.Dir, cmds []string) error {
 // runner (the output is kept). A secret output stays in memory only.
 func Runner(d state.Dir) config.Runner {
 	var mu sync.Mutex
+
 	type res struct {
 		out string
 		err error
 	}
+
 	done := map[string]res{}
+
 	return func(cmd string) (string, error) {
 		mu.Lock()
 		defer mu.Unlock()
+
 		if r, ok := done[cmd]; ok {
 			return r.out, r.err
 		}
+
 		set, err := Load(d)
 		if err != nil {
 			return "", err
 		}
+
 		if !set[cmd] {
 			return "", fmt.Errorf("command not approved: %s", cmd)
 		}
 		// config.Runner has no context: a command of the configuration runs to its end.
 		b, err := exec.Command("/bin/sh", "-c", cmd).Output() //nolint:noctx // see above
 		out := strings.TrimRight(string(b), "\r\n")
+
 		if err != nil {
 			err = fmt.Errorf("command %q failed: %w", cmd, err) // never the output
 		}
+
 		done[cmd] = res{out, err}
+
 		return out, err
 	}
 }

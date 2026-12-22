@@ -32,13 +32,16 @@ func loadOrNewToken(dir string) (Secret, error) {
 			return Secret(b), nil
 		}
 	}
+
 	b := make([]byte, 32)
 	rand.Read(b) //nolint:errcheck // never fails
+
 	t := hex.EncodeToString(b)
 	if path != "" {
 		if err := os.WriteFile(path, []byte(t), 0o600); err != nil {
 			return "", err
 		}
 	}
+
 	return Secret(t), nil
 }

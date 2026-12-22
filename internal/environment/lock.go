@@ -25,7 +25,9 @@ func (e *Environment) LockFile() (*lockfile.Lock, error) {
 func (e *Environment) Lock(ctx context.Context, rep Reporter, update bool) error {
 	ctx, cancel := context.WithTimeout(ctx, lockWait)
 	defer cancel()
+
 	o := &operation{Environment: e, rep: rep}
+
 	return o.resolveHostKeys(ctx, update)
 }
 
@@ -34,28 +36,37 @@ func (e *Environment) Lock(ctx context.Context, rep Reporter, update bool) error
 // file. It saves nothing when there is nothing to resolve.
 func (o *operation) resolveHostKeys(ctx context.Context, all bool) error {
 	path := lockfile.Path(o.File)
+
 	lock, err := lockfile.Load(path)
 	if err != nil {
 		return err
 	}
+
 	var todo []string
+
 	for domain, key := range o.Spec.KnownHosts() {
 		if key == "auto" && (all || len(lock.KnownHosts[domain]) == 0) {
 			todo = append(todo, domain)
 		}
 	}
+
 	if len(todo) == 0 {
 		return nil
 	}
+
 	slices.Sort(todo)
+
 	for _, domain := range todo {
 		if err := lock.Resolve(ctx, domain); err != nil {
 			return err
 		}
+
 		for _, key := range lock.KnownHosts[domain] {
 			o.rep.Info(fmt.Sprintf("%s: %s %s", domain, key.Type, key.Fingerprint))
 		}
 	}
+
 	o.rep.Info(fmt.Sprintf("recorded in %s - check the fingerprints", path))
+
 	return lock.Save(path)
 }

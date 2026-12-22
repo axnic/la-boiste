@@ -26,10 +26,12 @@ func FreePort() (int, error) {
 		return 0, err
 	}
 	defer func() { _ = l.Close() }() // only the port number was needed
+
 	addr, ok := l.Addr().(*net.TCPAddr)
 	if !ok {
 		return 0, errNotTCP
 	}
+
 	return addr.Port, nil
 }
 
@@ -37,9 +39,11 @@ func FreePort() (int, error) {
 // the socket file on close.
 func ListenUnix(ctx context.Context, path string) (net.Listener, error) {
 	os.Remove(path) //nolint:errcheck // a stale socket of a dead daemon, or none
+
 	ln, err := new(net.ListenConfig).Listen(ctx, "unix", path)
 	if err != nil {
 		return nil, err
 	}
+
 	return ln, os.Chmod(path, 0o600)
 }

@@ -29,6 +29,7 @@ type Local struct{}
 // Exists reports whether path exists.
 func (Local) Exists(path string) bool {
 	_, err := os.Stat(path)
+
 	return err == nil
 }
 
@@ -50,17 +51,22 @@ func Tools(ctx context.Context, host Host) Check {
 	if err != nil {
 		return Check{Name: "Host", Status: Failed, Detail: "msb is not installed (la-boiste needs it to run MicroVMs)"}
 	}
+
 	msb := "msb"
 	if fields := strings.Fields(string(out)); len(fields) > 0 {
 		msb += " " + strings.TrimPrefix(fields[len(fields)-1], "v")
 	}
+
 	found := []string{msb}
+
 	for _, tool := range []string{"ssh", "git"} {
 		if _, err := host.LookPath(tool); err != nil {
 			return Check{Name: "Host", Status: Warning, Detail: tool + " is not installed"}
 		}
+
 		found = append(found, tool)
 	}
+
 	return Check{Name: "Host", Status: Passed, Detail: strings.Join(found, ", ")}
 }
 
@@ -70,5 +76,6 @@ func expand(path string) string {
 	if p, err := config.HostPath(path); err == nil {
 		return p
 	}
+
 	return path
 }

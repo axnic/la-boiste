@@ -37,19 +37,24 @@ func Path(configFile string) string {
 // Load reads the lock file. A missing file is an empty lock.
 func Load(path string) (*Lock, error) {
 	l := &Lock{KnownHosts: map[string][]Key{}}
+
 	b, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return l, nil
 	}
+
 	if err != nil {
 		return nil, err
 	}
+
 	if err := json.Unmarshal(b, l); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+
 	if l.KnownHosts == nil {
 		l.KnownHosts = map[string][]Key{}
 	}
+
 	return l, nil
 }
 
@@ -59,6 +64,7 @@ func (l *Lock) Save(path string) error {
 	if err != nil {
 		return err
 	}
+
 	return os.WriteFile(path, append(b, '\n'), 0o644)
 }
 
@@ -69,12 +75,14 @@ func (l *Lock) Key(domain string) (string, bool) {
 	if len(ks) == 0 {
 		return "", false
 	}
+
 	k := ks[0]
 	for _, c := range ks {
 		if c.Type == ssh.KeyAlgoED25519 {
 			k = c
 		}
 	}
+
 	return k.Type + " " + k.Key, true
 }
 
@@ -85,17 +93,22 @@ var GitHubMeta = "https://api.github.com/meta"
 // endpoint. Another forge: the keys that its SSH server presents. The user
 // checks the fingerprints.
 func (l *Lock) Resolve(ctx context.Context, domain string) error {
-	var keys []Key
-	var err error
+	var (
+		keys []Key
+		err  error
+	)
 	if domain == "github.com" {
 		keys, err = githubKeys(ctx)
 	} else {
 		keys, err = scan(ctx, domain+":22")
 	}
+
 	if err != nil {
 		return fmt.Errorf("host keys of %s: %w", domain, err)
 	}
+
 	l.KnownHosts[domain] = keys
+
 	return nil
 }
 
@@ -104,69 +117,91 @@ func parse(line string) (Key, error) {
 	if err != nil {
 		return Key{}, err
 	}
+
 	f := strings.Fields(line)
+
 	return Key{Type: pub.Type(), Key: f[1], Fingerprint: ssh.FingerprintSHA256(pub)}, nil
 }
 
 func githubKeys(ctx context.Context) ([]Key, error) {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, GitHubMeta, nil)
+
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
+
 	defer func() { _ = resp.Body.Close() }() // a read body has nothing left to lose
+
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: %s", GitHubMeta, resp.Status)
 	}
+
 	var meta struct {
 		SSHKeys []string `json:"ssh_keys"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&meta); err != nil {
 		return nil, err
 	}
+
 	var keys []Key
+
 	for _, line := range meta.SSHKeys {
 		k, err := parse(line)
 		if err != nil {
 			return nil, err
 		}
+
 		keys = append(keys, k)
 	}
+
 	if len(keys) == 0 {
 		return nil, errors.New("no ssh_keys in the answer")
 	}
+
 	return keys, nil
 }
 
 // scan reads the host keys of an SSH server: one handshake per key algorithm,
 // stopped as soon as the server shows its key. Nothing is authenticated.
 func scan(ctx context.Context, addr string) ([]Key, error) {
-	var keys []Key
-	var last error
+	var (
+		keys []Key
+		last error
+	)
+
 	for _, alg := range []string{ssh.KeyAlgoED25519, ssh.KeyAlgoECDSA256, ssh.KeyAlgoRSASHA512} {
 		var got ssh.PublicKey
+
 		conn, err := (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "tcp", addr)
 		if err != nil {
 			return nil, err
 		}
+
 		conn.SetDeadline(time.Now().Add(15 * time.Second)) //nolint:errcheck // best effort
 		_, _, _, err = ssh.NewClientConn(conn, addr, &ssh.ClientConfig{
 			User:              "la-boiste",
 			HostKeyAlgorithms: []string{alg},
 			HostKeyCallback: func(_ string, _ net.Addr, k ssh.PublicKey) error {
 				got = k
+
 				return errors.New("key read")
 			},
 		})
 		_ = conn.Close() // the key is read, or the handshake failed: the connection is done
+
 		if got == nil {
 			last = err
+
 			continue
 		}
+
 		keys = append(keys, Key{Type: got.Type(), Key: strings.Fields(string(ssh.MarshalAuthorizedKey(got)))[1], Fingerprint: ssh.FingerprintSHA256(got)})
 	}
+
 	if len(keys) == 0 {
 		return nil, last
 	}
+
 	return keys, nil
 }

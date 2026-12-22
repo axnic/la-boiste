@@ -41,6 +41,7 @@ var volumeRes = resource[environment.Volume]{
 				return cliError(fmt.Sprintf("the volume '%s' belongs to %s, which is running", v.Name, v.Environment), v.Name, fmt.Sprintf("run 'la-boiste stop %s' first", v.Environment))
 			}
 		}
+
 		return nil
 	},
 	confirm: true,
@@ -49,6 +50,7 @@ var volumeRes = resource[environment.Volume]{
 		if err := v.Remove(ctx); err != nil {
 			return 0, "", err
 		}
+
 		return n, render.Bytes(n), nil
 	},
 	stopOnFail: true,

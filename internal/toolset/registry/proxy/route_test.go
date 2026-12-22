@@ -30,9 +30,11 @@ func TestMatch(t *testing.T) {
 			t.Errorf("%q ~ %q = %v, want %v", c.glob, c.repo, got, c.want)
 		}
 	}
+
 	if matchAny(nil, "a") || matchAny([]string{}, "a") {
 		t.Error("an empty list must refuse")
 	}
+
 	if matchAny([]string{"*"}, "a/../b") || matchAny([]string{"*"}, "A") {
 		t.Error("an invalid repository name must refuse")
 	}
@@ -83,6 +85,7 @@ func TestParse(t *testing.T) {
 			t.Errorf("%s %s: write=%v err=%v, want write=%v err=%v", c.method, c.path, r.write, err, c.write, c.err)
 		}
 	}
+
 	r, _ := parse("PUT", "/v2/a/manifests/manifests/v1")
 	if r.repo != "a/manifests" || r.ref != "v1" {
 		t.Errorf("repo %q ref %q", r.repo, r.ref)
@@ -91,6 +94,7 @@ func TestParse(t *testing.T) {
 
 func TestAllow(t *testing.T) {
 	read, _ := parse("GET", "/v2/x/manifests/v1")
+
 	write, _ := parse("PUT", "/v2/team/app/manifests/v1")
 	for _, c := range []struct {
 		r          route
@@ -111,6 +115,7 @@ func TestAllow(t *testing.T) {
 			t.Errorf("%+v configured=%v push=%v: %v, want %v", c.r, c.configured, c.push, got, c.want)
 		}
 	}
+
 	if !strings.Contains(errNoCreds.Error(), "not configured") {
 		t.Error(errNoCreds)
 	}

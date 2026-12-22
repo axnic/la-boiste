@@ -17,6 +17,7 @@ func (h fakeHost) Exists(path string) bool { return h.files[path] }
 
 func (h fakeHost) LookupEnv(name string) (string, bool) {
 	v, ok := h.env[name]
+
 	return v, ok
 }
 
@@ -25,6 +26,7 @@ func (h fakeHost) Output(_ context.Context, name string, _ ...string) ([]byte, e
 	if !ok {
 		return nil, os.ErrNotExist
 	}
+
 	return []byte(out), nil
 }
 
@@ -32,6 +34,7 @@ func (h fakeHost) LookPath(file string) (string, error) {
 	if _, ok := h.tools[file]; !ok {
 		return "", os.ErrNotExist
 	}
+
 	return "/bin/" + file, nil
 }
 

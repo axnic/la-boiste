@@ -15,11 +15,14 @@ import (
 // file) and the report.
 func Run(ctx context.Context, file string, pending func(*config.Spec) []string) (string, Report) {
 	doc, loadErr := config.Load(file)
+
 	name := filepath.Base(filepath.Dir(file))
 	if n := config.Name(doc); n != "" {
 		name = n
 	}
+
 	spec, checks := Configuration(doc, loadErr, file)
+
 	host := Local{}
 	if spec != nil {
 		checks = Semantic(spec, Inputs{
@@ -29,6 +32,7 @@ func Run(ctx context.Context, file string, pending func(*config.Spec) []string) 
 			Lock:    readableLock(file),
 		})
 	}
+
 	return name, Report{Checks: append(checks, Tools(ctx, host))}
 }
 
@@ -39,5 +43,6 @@ func readableLock(configFile string) *lockfile.Lock {
 	if err != nil {
 		return nil
 	}
+
 	return lock
 }

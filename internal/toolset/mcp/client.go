@@ -13,6 +13,7 @@ func (b *bsess) capsLabel() string {
 	if b.front == nil {
 		return "sampling,roots,elicitation"
 	}
+
 	return capNames(b.front.caps)
 }
 
@@ -30,6 +31,7 @@ func (b *bsess) newClient() *mcp.Client {
 		LoggingMessageHandler:       b.onLog,
 		ProgressNotificationHandler: b.onProgress,
 	}
+
 	caps := &mcp.ClientCapabilities{}
 	if f := b.front; f != nil {
 		c := f.caps
@@ -37,10 +39,12 @@ func (b *bsess) newClient() *mcp.Client {
 			caps.Sampling = c.Sampling
 			opts.CreateMessageHandler = b.onSampling
 		}
+
 		if c.Elicitation != nil {
 			caps.Elicitation = c.Elicitation
 			opts.ElicitationHandler = b.onElicit
 		}
+
 		if c.Roots.ListChanged || c.RootsV2 != nil {
 			caps.Roots, caps.RootsV2 = c.Roots, c.RootsV2
 		}
@@ -52,8 +56,10 @@ func (b *bsess) newClient() *mcp.Client {
 		opts.CreateMessageHandler = b.onSampling
 		opts.ElicitationHandler = b.onElicit
 	}
+
 	opts.Capabilities = caps
 	c := mcp.NewClient(&mcp.Implementation{Name: "lb-aggregator-backend", Version: Version}, opts)
+
 	if f := b.front; f != nil {
 		if caps.Roots.ListChanged || caps.RootsV2 != nil {
 			f.mu.Lock()
@@ -64,6 +70,7 @@ func (b *bsess) newClient() *mcp.Client {
 	} else {
 		c.AddReceivingMiddleware(b.sharedRoots)
 	}
+
 	return c
 }
 
@@ -76,11 +83,14 @@ func (b *bsess) sharedRoots(next mcp.MethodHandler) mcp.MethodHandler {
 		if method != "roots/list" {
 			return next(ctx, method, req)
 		}
+
 		f, err := b.target("roots")
 		if err != nil {
 			return nil, err
 		}
+
 		b.log.Info("request", "kind", "roots", "to", f.id)
+
 		return f.ss.ListRoots(ctx, nil)
 	}
 }
@@ -92,13 +102,16 @@ func (b *bsess) setRoots(old, now []*mcp.Root) {
 	b.mu.Lock()
 	c := b.client
 	b.mu.Unlock()
+
 	if c == nil {
 		return
 	}
+
 	var uris []string
 	for _, r := range old {
 		uris = append(uris, r.URI)
 	}
+
 	c.RemoveRoots(uris...)
 	c.AddRoots(now...)
 }
@@ -111,30 +124,39 @@ func (b *bsess) target(kind string) (*front, error) {
 	f := b.front
 	if f == nil {
 		b.mu.Lock()
+
 		var calling []*front
+
 		for ff, n := range b.inflight {
 			if n > 0 {
 				calling = append(calling, ff)
 			}
 		}
 		b.mu.Unlock()
+
 		switch len(calling) {
 		case 0:
 			b.log.Info("refused", "kind", kind, "reason", "no call in progress")
+
 			return nil, fmt.Errorf("server %s: no call in progress, no client for the %s request", b.spec.Name, kind)
 		case 1:
 			f = calling[0]
 		default:
 			b.log.Info("refused", "kind", kind, "reason", "calls of several clients in progress", "clients", len(calling))
+
 			return nil, fmt.Errorf("server %s: calls of more than one client in progress", b.spec.Name)
 		}
 	}
+
 	c := f.caps
+
 	ok := map[string]bool{"sampling": c.Sampling != nil, "elicitation": c.Elicitation != nil, "roots": c.Roots.ListChanged || c.RootsV2 != nil}[kind]
 	if !ok {
 		b.log.Info("refused", "kind", kind, "front", f.id, "reason", "missing capability")
+
 		return nil, fmt.Errorf("server %s: the client has no %s capability", b.spec.Name, kind)
 	}
+
 	return f, nil
 }
 
@@ -146,7 +168,9 @@ func (b *bsess) onSampling(ctx context.Context, req *mcp.CreateMessageRequest) (
 	if err != nil {
 		return nil, err
 	}
+
 	b.log.Info("request", "kind", "sampling", "to", f.id)
+
 	return f.ss.CreateMessage(ctx, req.Params)
 }
 
@@ -156,7 +180,9 @@ func (b *bsess) onElicit(ctx context.Context, req *mcp.ElicitRequest) (*mcp.Elic
 	if err != nil {
 		return nil, err
 	}
+
 	b.log.Info("request", "kind", "elicitation", "to", f.id)
+
 	return f.ss.Elicit(ctx, req.Params)
 }
 
@@ -165,12 +191,15 @@ func (b *bsess) targets() []*front {
 	if b.front != nil {
 		return []*front{b.front}
 	}
+
 	b.a.mu.Lock()
 	defer b.a.mu.Unlock()
+
 	var out []*front
 	for f := range b.a.fronts {
 		out = append(out, f)
 	}
+
 	return out
 }
 
@@ -183,13 +212,16 @@ func (b *bsess) onLog(ctx context.Context, req *mcp.LoggingMessageRequest) {
 	if req.Params.Logger != "" {
 		logger += "/" + req.Params.Logger
 	}
+
 	for _, f := range b.targets() {
 		f.mu.Lock()
 		ss := f.ss
 		f.mu.Unlock()
+
 		if ss == nil {
 			continue
 		}
+
 		ss.Log(ctx, &mcp.LoggingMessageParams{Level: req.Params.Level, Logger: logger, Data: req.Params.Data}) //nolint:errcheck // client gone
 	}
 }
@@ -198,13 +230,17 @@ func (b *bsess) onLog(ctx context.Context, req *mcp.LoggingMessageRequest) {
 // with the token of that client.
 func (b *bsess) onProgress(ctx context.Context, req *mcp.ProgressNotificationClientRequest) {
 	key := fmt.Sprint(req.Params.ProgressToken)
+
 	b.a.mu.Lock()
 	pt, ok := b.a.ptoks[key]
 	b.a.mu.Unlock()
+
 	if !ok {
 		b.log.Info("late progress", "token", key)
+
 		return
 	}
+
 	pt.ss.NotifyProgress(ctx, &mcp.ProgressNotificationParams{ProgressToken: pt.tok, Progress: req.Params.Progress, Total: req.Params.Total, Message: req.Params.Message}) //nolint:errcheck // client gone
 }
 
@@ -212,6 +248,7 @@ func (b *bsess) onProgress(ctx context.Context, req *mcp.ProgressNotificationCli
 func (b *bsess) onUpdated(ctx context.Context, req *mcp.ResourceUpdatedNotificationRequest) {
 	p := prefixOf(b.spec.Name) + req.Params.URI
 	b.log.Info("resources/updated", "uri", req.Params.URI)
+
 	for _, f := range b.targets() {
 		f.srv.ResourceUpdated(ctx, &mcp.ResourceUpdatedNotificationParams{URI: p}) //nolint:errcheck // client gone
 	}
@@ -225,6 +262,7 @@ func (b *bsess) applyLevel(level mcp.LoggingLevel) {
 	if cs == nil || cs.InitializeResult().Capabilities.Logging == nil {
 		return // a server without the logging capability answers "Method not found"
 	}
+
 	err := cs.SetLoggingLevel(b.a.ctx, &mcp.SetLoggingLevelParams{Level: level})
 	b.log.Info("setLevel", "level", level, "err", err)
 }

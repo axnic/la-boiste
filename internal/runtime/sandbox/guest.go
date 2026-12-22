@@ -51,10 +51,12 @@ func (r Result) Out() string { return strings.TrimSpace(r.Stdout + r.Stderr) }
 func (g *Guest) Exec(ctx context.Context, cmd string, timeout time.Duration) (Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+
 	o, err := g.VM.Exec(ctx, "sh", []string{"-c", cmd}, timeout)
 	if err != nil {
 		return Result{}, err
 	}
+
 	return Result(o), nil
 }
 
@@ -64,6 +66,7 @@ func (g *Guest) Sh(ctx context.Context, cmd string) error {
 	if err == nil && r.Code != 0 {
 		err = fmt.Errorf("%q: exit %d: %s", cmd, r.Code, Trunc(r.Out(), 300))
 	}
+
 	return err
 }
 
@@ -78,22 +81,28 @@ func (g *Guest) InstallBinary(ctx context.Context) error {
 	if len(lbguestBinary) == 0 {
 		return errNoBinary
 	}
+
 	r, err := g.Exec(ctx, fmt.Sprintf("test \"$(stat -c %%s %s 2>/dev/null)\" = %d", lbguestPath, len(lbguestBinary)), time.Minute)
 	if err != nil {
 		return fmt.Errorf("check lbguest: %w", err)
 	}
+
 	if r.Code == 0 {
 		return nil
 	}
+
 	if err := g.Sh(ctx, "mkdir -p /opt/lb "+runDir+" && chmod 711 "+runDir); err != nil {
 		return fmt.Errorf("install lbguest: %w", err)
 	}
+
 	if err := g.WriteFile(ctx, lbguestPath+".new", lbguestBinary); err != nil {
 		return fmt.Errorf("install lbguest: %w", err)
 	}
+
 	if err := g.Sh(ctx, "chmod 755 "+lbguestPath+".new && sync "+lbguestPath+".new && mv "+lbguestPath+".new "+lbguestPath+" && sync"); err != nil {
 		return fmt.Errorf("install lbguest: %w", err)
 	}
+
 	return nil
 }
 
@@ -126,9 +135,11 @@ func (g *Guest) relay(ctx context.Context, command, address string, port uint32,
 			return fmt.Errorf("stop the old relay of vsock port %d: %w", port, err)
 		}
 	}
+
 	if err := g.Sh(ctx, fmt.Sprintf("mkdir -p %s; { %s; } || { %s > /var/log/lb-relay-%d.log 2>&1 & echo $! > %s; }", runDir, alive, cmdline, port, pid)); err != nil {
 		return fmt.Errorf("start the relay of vsock port %d: %w", port, err)
 	}
+
 	return nil
 }
 
@@ -142,5 +153,6 @@ func Trunc(s string, n int) string {
 	if len(s) > n {
 		return s[:n] + "..."
 	}
+
 	return s
 }

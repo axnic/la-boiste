@@ -61,6 +61,7 @@ func (c Check) Result() Status {
 	case c.Status == Passed && len(c.Warnings) > 0:
 		return Warning
 	}
+
 	return c.Status
 }
 
@@ -80,6 +81,7 @@ type Counts struct {
 // Counts counts the checks by result.
 func (r Report) Counts() Counts {
 	var n Counts
+
 	for _, c := range r.Checks {
 		switch c.Result() {
 		case Passed:
@@ -93,6 +95,7 @@ func (r Report) Counts() Counts {
 			n.Skipped++
 		}
 	}
+
 	return n
 }
 

@@ -23,6 +23,7 @@ func (s *Spec) Commands() []string {
 		for _, v := range w.Env {
 			val(&v)
 		}
+
 		for _, sec := range w.Secrets {
 			src(sec.From)
 		}
@@ -33,17 +34,21 @@ func (s *Spec) Commands() []string {
 				src(sec.From)
 			}
 		}
+
 		if i.Mise != nil && i.Mise.Git != nil {
 			val(i.Mise.Git.Sign)
 		}
 	}
+
 	for m := range s.Machines() {
 		work(m.Workload)
 		build(m.Image)
 	}
+
 	for _, r := range s.Toolset.Registries {
 		src(r.Password.From)
 	}
+
 	return slices.Sorted(maps.Keys(set))
 }
 
@@ -62,6 +67,7 @@ func (s *Spec) Machines() iter.Seq[Machine] {
 		if !yield(Machine{"", s.Sandbox.Workload, s.Sandbox.Image, s.Allow()}) {
 			return
 		}
+
 		for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
 			m := s.Toolset.MCP.Servers[n]
 			if !yield(Machine{n, m.Workload, m.Image, s.AllowMCP(n)}) {
@@ -76,6 +82,7 @@ func (s *Spec) KnownHosts() map[string]string {
 	if m := s.Sandbox.Image.Mise; m != nil {
 		return m.KnownHosts
 	}
+
 	return nil
 }
 
@@ -84,5 +91,6 @@ func (s *Spec) KnownHosts() map[string]string {
 func (s *Spec) AllowMCP(name string) []string {
 	out := append([]string{}, s.AllowOutbound...)
 	out = append(out, s.Toolset.MCP.AllowOutbound...)
+
 	return append(out, s.Toolset.MCP.Servers[name].AllowOutbound...)
 }

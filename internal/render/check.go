@@ -17,9 +17,11 @@ const checkNameWidth = 14
 func Check(u *Terminal, name, file string, r diagnostic.Report) {
 	p := u.Pen
 	writef(u.Out, "%s %s  %s\n\n", p.S("1", "Checking"), p.S("1", name), p.S("2", file))
+
 	for _, c := range r.Checks {
 		writeCheck(u.Out, p, c)
 	}
+
 	writeln(u.Out)
 	writeResult(u.Out, p, name, r.Counts())
 }
@@ -36,6 +38,7 @@ func statusSymbol(s diagnostic.Status) Symbol {
 	case diagnostic.Skipped:
 		return Skip
 	}
+
 	return Skip
 }
 
@@ -44,19 +47,24 @@ func writeCheck(w io.Writer, p Pen, c diagnostic.Check) {
 	if n := len(c.Problems); n > 0 {
 		detail = plural(n, "error", "errors")
 	}
+
 	writef(w, "  %s %s %s\n", p.Symbol(statusSymbol(c.Result())), p.S("1", fmt.Sprintf("%-*s", checkNameWidth, c.Name)), strings.TrimRight(detail, " "))
+
 	if c.Excerpt != nil {
 		for _, l := range excerptLines(p, *c.Excerpt) {
 			writeln(w, l)
 		}
 	}
+
 	for _, warning := range c.Warnings {
 		writeln(w, "      "+p.S("33", warning))
 	}
+
 	if len(c.Problems) > 0 {
 		for _, l := range problemLines(p, c.Problems) {
 			writeln(w, l)
 		}
+
 		writeln(w)
 	}
 }
@@ -67,21 +75,27 @@ func writeResult(w io.Writer, p Pen, name string, n diagnostic.Counts) {
 	if n.Failed > 0 {
 		stats = append(stats, fmt.Sprintf("%d failed", n.Failed))
 	}
+
 	if n.Warnings > 0 {
 		stats = append(stats, plural(n.Warnings, "warning", "warnings"))
 	}
+
 	if n.Skipped > 0 {
 		stats = append(stats, fmt.Sprintf("%d skipped", n.Skipped))
 	}
+
 	if n.Failed > 0 {
 		writef(w, "%s %s (%s). Nothing was started.\nFix the lines marked %s and run la-boiste check again.\n",
 			p.S("1;31", "Result:"), strings.Join(stats, ", "), plural(n.Errors, "error", "errors"), p.S("1;31", "✗"))
+
 		return
 	}
+
 	tail := fmt.Sprintf("%s is ready: la-boiste start", p.S("1", name))
 	if n.Warnings > 0 {
 		tail = fmt.Sprintf("%s can start.", p.S("1", name))
 	}
+
 	writef(w, "%s %s. %s\n", p.S("1;32", "Result:"), strings.Join(stats, ", "), tail)
 }
 
@@ -89,6 +103,7 @@ func plural(n int, one, many string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, one)
 	}
+
 	return fmt.Sprintf("%d %s", n, many)
 }
 
@@ -98,21 +113,27 @@ func plural(n int, one, many string) string {
 // their lines.
 func problemLines(p Pen, problems []diagnostic.Problem) []string {
 	var lines []string
+
 	indent := func(depth int) string { return strings.Repeat("    ", depth) }
+
 	var open, closers []string // the objects that are open, outermost first
+
 	closeTo := func(depth int) {
 		for len(open) > depth {
 			lines = append(lines, "      "+indent(len(open)-1)+p.S("2", closers[len(closers)-1]))
 			open, closers = open[:len(open)-1], closers[:len(closers)-1]
 		}
 	}
+
 	for _, pr := range problems {
 		// Keep the objects that the problem shares with the last one.
 		shared := 0
 		for shared < len(open) && shared < len(pr.Path) && open[shared] == pr.Path[shared] {
 			shared++
 		}
+
 		closeTo(shared)
+
 		for i := shared; i < len(pr.Path); i++ {
 			next := pr.Leaf
 			if i+1 < len(pr.Path) {
@@ -127,12 +148,16 @@ func problemLines(p Pen, problems []diagnostic.Problem) []string {
 			case i > 0:
 				label = pr.Path[i] + " = {"
 			}
+
 			lines = append(lines, "      "+indent(i)+p.S("2", label))
 			open, closers = append(open, pr.Path[i]), append(closers, closer)
 		}
+
 		lines = append(lines, "  "+p.S("1;31", "✗")+"   "+indent(len(open))+p.S("31", pr.Line)+"   "+p.S("31", "# "+pr.Message))
 	}
+
 	closeTo(0)
+
 	return lines
 }
 
@@ -141,6 +166,7 @@ func excerptLines(p Pen, e diagnostic.Excerpt) []string {
 	if len(e.Lines) == 0 {
 		return []string{"      " + p.S("31", e.Message)}
 	}
+
 	lines := []string{"      " + p.S("2", fmt.Sprintf("%s:%d:%d", e.File, e.Line, e.Col))}
 	for i, text := range e.Lines {
 		n := e.First + i
@@ -150,5 +176,6 @@ func excerptLines(p Pen, e diagnostic.Excerpt) []string {
 			lines = append(lines, "      "+p.S("2", fmt.Sprintf("%d |", n))+"  "+p.S("2", text))
 		}
 	}
+
 	return lines
 }

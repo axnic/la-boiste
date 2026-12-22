@@ -1,8 +1,12 @@
-# Lint of the product code: real defects only (no whitespace or test style).
-# Run: mise exec golangci-lint@2.16.0 -- golangci-lint run ./...
+# Lint: real defects in the product code, and the layout of the code
+# (blank lines between logical blocks) everywhere, tests included.
+# gofumpt is off: it reads the module path "la-boiste" (no dot) as standard library
+# and merges the import groups.
+# Run:  mise exec golangci-lint@2.16.0 -- golangci-lint run ./...
+# Fix the layout:  ... golangci-lint run --fix ./...
 version: "2"
 run:
-  tests: false
+  tests: true
 linters:
   default: none
   enable:
@@ -24,12 +28,28 @@ linters:
     - unconvert
     - unused
     - usestdlibvars
+    - wsl_v5
+    - nlreturn
   settings:
     gocyclo:
       min-complexity: 15
     funlen:
       lines: 80
       statements: 50
+  exclusions:
+    rules:
+      # Test files and helpers: only the layout linters apply.
+      - path: _test\.go
+        linters: [bodyclose, containedctx, errcheck, errname, errorlint, exhaustive, funlen, gocyclo, intrange, modernize, nestif, noctx, revive, sloglint, staticcheck, unconvert, unused, usestdlibvars]
+      - path: internal/testutil/
+        linters: [bodyclose, errcheck, funlen, gocyclo, noctx, revive]
+formatters:
+  enable:
+    - gci
+  settings:
+    gci:
+      # Imports in three groups: standard library, third party, this module.
+      sections: [standard, default, prefix(la-boiste)]
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0

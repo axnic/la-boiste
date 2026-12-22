@@ -22,6 +22,7 @@ func (f feedback) Warn(text string)         { f.u.Warn(text) }
 // Build draws a spinner with the current step of the build, on a terminal.
 func (f feedback) Build(image string, log io.Writer) (io.Writer, func()) {
 	spinner := f.u.Spinner(log)
+
 	return spinner, spinner.Run(image, time.Now())
 }
 

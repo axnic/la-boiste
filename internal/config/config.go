@@ -28,6 +28,7 @@ func Load(path string) (cue.Value, error) {
 	ctx := cuecontext.New()
 	dir := filepath.Dir(path)
 	cfg := &load.Config{Dir: dir}
+
 	src, _ := os.ReadFile(path)
 	if needsEmbedded(dir, string(src)) {
 		// A virtual module in the folder holds the embedded helpers, so
@@ -38,14 +39,17 @@ func Load(path string) (cue.Value, error) {
 			filepath.Join(dir, "boiste", "boiste.cue"):  load.FromString(boiste),
 		}
 	}
+
 	args := []string{filepath.Base(path)}
 	if filepath.Ext(path) != ".cue" {
 		args = []string{"cue:", args[0]} // the qualifier is its own argument
 	}
+
 	inst := load.Instances(args, cfg)[0]
 	if inst.Err != nil {
 		return cue.Value{}, inst.Err
 	}
+
 	v := ctx.CompileString(schema, cue.Filename("schema.cue")).Unify(ctx.BuildInstance(inst))
 	// Hidden(true): the rules across fields are hidden fields.
 	return v, v.Validate(cue.Concrete(true), cue.Hidden(true))
@@ -59,14 +63,17 @@ func needsEmbedded(dir, src string) bool {
 	if !strings.Contains(src, `"la-boiste.dev/boiste"`) {
 		return !hasModule(dir)
 	}
+
 	for {
 		if b, err := os.ReadFile(filepath.Join(dir, "cue.mod", "module.cue")); err == nil {
 			return !strings.Contains(string(b), `"la-boiste.dev@`)
 		}
+
 		up := filepath.Dir(dir)
 		if up == dir {
 			return true
 		}
+
 		dir = up
 	}
 }
@@ -77,10 +84,12 @@ func hasModule(dir string) bool {
 		if _, err := os.Stat(filepath.Join(dir, "cue.mod")); err == nil {
 			return true
 		}
+
 		up := filepath.Dir(dir)
 		if up == dir {
 			return false
 		}
+
 		dir = up
 	}
 }

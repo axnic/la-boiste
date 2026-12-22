@@ -15,6 +15,7 @@ func TestProblemLines(t *testing.T) {
 		{Path: []string{"sandbox", "allowOutbound"}, Leaf: "1", Line: "3,", Message: "invalid rule"},
 		{Path: []string{"sandbox", "mounts"}, Line: `"/k" = host file k`, Message: "the file does not exist"},
 	}
+
 	want := strings.Join([]string{
 		"      sandbox {",
 		"          allowOutbound = [",
@@ -43,8 +44,10 @@ func TestCheck(t *testing.T) {
 		{Name: "Image", Status: diagnostic.Passed, Problems: []diagnostic.Problem{{Path: []string{"sandbox"}, Line: "l", Message: "m"}}},
 		{Name: "Other checks", Status: diagnostic.Skipped, Detail: "needs a valid configuration"},
 	}}
+
 	var out bytes.Buffer
 	Check(&Terminal{Out: &out}, "x", "B.cue", report)
+
 	want := `Checking x  B.cue
 
   ✗ Configuration  the file does not parse
@@ -80,6 +83,7 @@ func TestCheckReady(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
 			Check(&Terminal{Out: &out}, "x", "B.cue", diagnostic.Report{Checks: tt.checks})
+
 			if !strings.HasSuffix(out.String(), "\n\n"+tt.want) {
 				t.Errorf("got\n%s\nwant the end\n%s", out.String(), tt.want)
 			}

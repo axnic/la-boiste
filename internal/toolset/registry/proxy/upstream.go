@@ -67,8 +67,10 @@ func evictOne[K comparable, V any](m map[K]V, limit int) {
 	if len(m) < limit {
 		return
 	}
+
 	for k := range m { // random order
 		delete(m, k)
+
 		return
 	}
 }
@@ -80,40 +82,51 @@ func newUpstream(clientHost, rawURL, user string, pass Secret, renew func() (Sec
 	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
 		return nil, fmt.Errorf("registry %s: invalid upstream url", clientHost)
 	}
+
 	var opts []name.Option
 	if u.Scheme == "http" {
 		opts = append(opts, name.Insecure)
 	}
+
 	reg, err := name.NewRegistry(u.Host, append(opts, name.StrictValidation)...)
 	if err != nil {
 		return nil, fmt.Errorf("registry %s: %w", clientHost, err)
 	}
-	return &upstream{reg: reg, base: u.Scheme + "://" + u.Host, user: user, pass: pass, renewFn: renew,
-		inner: split{u.Host, own, other}, log: log, clientID: clientHost, transports: map[string]authed{}}, nil
+
+	return &upstream{
+		reg: reg, base: u.Scheme + "://" + u.Host, user: user, pass: pass, renewFn: renew,
+		inner: split{u.Host, own, other}, log: log, clientID: clientHost, transports: map[string]authed{},
+	}, nil
 }
 
 // transport returns an authenticated transport for the scopes.
 func (u *upstream) transport(ctx context.Context, scopes []string) (http.RoundTripper, Secret, error) {
 	u.mu.Lock()
 	pass := u.pass
+
 	k := pass.Reveal() + "\x00" + strings.Join(scopes, " ")
 	if a, ok := u.transports[k]; ok && time.Since(a.at) < tokenAge {
 		u.mu.Unlock()
+
 		return a.rt, pass, nil
 	}
 	u.mu.Unlock()
+
 	auth := authn.Anonymous
 	if pass != "" {
 		auth = &authn.Basic{Username: u.user, Password: pass.Reveal()}
 	}
+
 	rt, err := transport.NewWithContext(ctx, u.reg, auth, u.inner, scopes)
 	if err != nil {
 		return nil, pass, err
 	}
+
 	u.mu.Lock()
 	evictOne(u.transports, maxTransports)
 	u.transports[k] = authed{rt, time.Now()}
 	u.mu.Unlock()
+
 	return rt, pass, nil
 }
 
@@ -126,26 +139,32 @@ func (u *upstream) transport(ctx context.Context, scopes []string) (http.RoundTr
 func (u *upstream) do(ctx context.Context, scopes []string, build func() (*http.Request, error), follow bool, again func() bool) (*http.Response, error) {
 	for attempt := 0; ; attempt++ {
 		rt, used, err := u.transport(ctx, scopes)
+
 		var res *http.Response
+
 		sent := err == nil
 		if sent {
 			var req *http.Request
 			if req, err = build(); err != nil {
 				return nil, err
 			}
+
 			if follow {
 				res, err = (&http.Client{Transport: rt}).Do(req)
 			} else {
 				res, err = rt.RoundTrip(req)
 			}
 		}
+
 		refused := unauthorized(err) || (err == nil && res.StatusCode == http.StatusUnauthorized)
 		if !refused || attempt > 0 || !u.renew(used) {
 			return res, err
 		}
+
 		if res != nil {
 			_ = res.Body.Close() // the 401 is dropped: the request goes again
 		}
+
 		if sent && !again() {
 			return nil, errors.New("the credential was renewed; send the request again")
 		}
@@ -154,6 +173,7 @@ func (u *upstream) do(ctx context.Context, scopes []string, build func() (*http.
 
 func unauthorized(err error) bool {
 	var te *transport.Error
+
 	return errors.As(err, &te) && te.StatusCode == http.StatusUnauthorized
 }
 
@@ -164,26 +184,35 @@ func (u *upstream) renew(old Secret) bool {
 	if u.renewFn == nil {
 		return false
 	}
+
 	u.mu.Lock()
 	defer u.mu.Unlock()
+
 	if u.pass != old {
 		return true // renewed by another request
 	}
+
 	if time.Since(u.renewed) < renewEvery {
 		return false
 	}
+
 	u.renewed = time.Now()
+
 	pw, err := u.renewFn()
 	if err != nil {
 		u.log.Warn("the credential was refused and cannot be renewed", "registry", u.clientID, "err", err)
+
 		return false
 	}
+
 	if pw == old {
 		return false
 	}
+
 	u.pass = pw
 	u.transports = map[string]authed{}
 	u.log.Info("credential renewed after a 401", "registry", u.clientID)
+
 	return true
 }
 
@@ -198,14 +227,17 @@ func publicOnly() http.RoundTripper {
 		if err != nil {
 			return err
 		}
+
 		if !public(ap.Addr()) {
 			return fmt.Errorf("%w: %s", errPrivate, ap.Addr())
 		}
+
 		return nil
 	}}
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.Proxy = nil
 	t.DialContext = d.DialContext
+
 	return t
 }
 
@@ -227,6 +259,7 @@ var notPublic = func() (ps []netip.Prefix) {
 	} {
 		ps = append(ps, netip.MustParsePrefix(s))
 	}
+
 	return ps
 }()
 
@@ -240,6 +273,7 @@ func public(a netip.Addr) bool {
 	if !a.IsGlobalUnicast() || a.IsPrivate() || a.IsLoopback() || a.IsLinkLocalUnicast() {
 		return false
 	}
+
 	for _, p := range notPublic {
 		if p.Contains(a) {
 			return false
@@ -253,6 +287,7 @@ func public(a netip.Addr) bool {
 	case sixTo4.Contains(a):
 		return public(netip.AddrFrom4([4]byte(b[2:6])))
 	}
+
 	return true
 }
 
@@ -260,6 +295,7 @@ func public(a netip.Addr) bool {
 func plainTransport() http.RoundTripper {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.Proxy = nil
+
 	return t
 }
 
@@ -275,11 +311,14 @@ func (s split) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.URL.Host == s.host {
 		return s.own.RoundTrip(r)
 	}
+
 	if r.URL.Scheme != "https" {
 		if r.Body != nil {
 			_ = r.Body.Close() // a RoundTripper must close the body, even on error
 		}
+
 		return nil, fmt.Errorf("%w: %s is not https", errPrivate, r.URL.Host)
 	}
+
 	return s.other.RoundTrip(r)
 }

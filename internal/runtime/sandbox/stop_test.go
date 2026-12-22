@@ -24,6 +24,7 @@ func TestKilledNames(t *testing.T) {
 	if got := killedNames("x\nkilled after 30s: node claude\nok"); got != "node claude" {
 		t.Errorf("got %q", got)
 	}
+
 	if got := killedNames("engines and agent processes stopped after 2s"); got != "" {
 		t.Errorf("got %q", got)
 	}

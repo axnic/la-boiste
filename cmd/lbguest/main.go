@@ -73,9 +73,12 @@ func main() {
 	// the Host copies it into each MicroVM.
 	log.SetFlags(0)
 	log.SetPrefix("lbguest: ")
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	err := run(ctx, os.Args[1:], dialHost)
+
 	stop()
+
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -87,12 +90,16 @@ func run(ctx context.Context, args []string, dial dialFunc) error {
 	if len(args) != 3 {
 		return errUsage
 	}
+
 	command, address := args[0], args[1]
+
 	port, err := parsePort(args[2])
 	if err != nil {
 		return err
 	}
+
 	var ln net.Listener
+
 	switch command {
 	case guestproto.RelayTCP:
 		ln, err = listenTCP(ctx, address)
@@ -101,9 +108,11 @@ func run(ctx context.Context, args []string, dial dialFunc) error {
 	default:
 		return fmt.Errorf("unknown command %q: %w", command, errUsage)
 	}
+
 	if err != nil {
 		return err
 	}
+
 	return serve(ctx, ln, func() (io.ReadWriteCloser, error) { return dial(port) })
 }
 
@@ -113,5 +122,6 @@ func parsePort(s string) (uint32, error) {
 	if err != nil {
 		return 0, fmt.Errorf("parse vsock port %q: %w", s, err)
 	}
+
 	return uint32(n), nil
 }

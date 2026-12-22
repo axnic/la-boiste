@@ -28,6 +28,7 @@ func Home(path string) string {
 	if home, err := os.UserHomeDir(); err == nil && strings.HasPrefix(path, home+"/") {
 		return "~" + path[len(home):]
 	}
+
 	return path
 }
 
@@ -41,6 +42,7 @@ var sandboxSymbols = map[string]Symbol{"running": Done, "stopped": Skip, "absent
 func Status(u *Terminal, s environment.Status) {
 	p := u.Pen
 	verdict := p.S("2", "stopped")
+
 	switch {
 	case s.IsUp() && len(s.Stale) == 0:
 		verdict = p.S("1;32", "running") + ", up " + s.Uptime + ", " + p.S("32", "up to date")
@@ -49,8 +51,10 @@ func Status(u *Terminal, s environment.Status) {
 	case s.Daemon.Running:
 		verdict = p.S("1;33", "starting")
 	}
+
 	writef(u.Out, "%s  %s\n\n", p.S("1", s.Name), verdict)
 	u.Steps(statusSteps(s)...)
+
 	switch {
 	case len(s.Stale) > 0:
 		writef(u.Out, "\n  %s   show the changes\n  %s  apply them\n", p.S("1;34", "la-boiste plan "+s.Name), p.S("1;34", "la-boiste start "+s.Name))
@@ -67,15 +71,19 @@ func statusSteps(s environment.Status) []Step {
 	} else {
 		steps = append(steps, Step{Sym: Skip, Kind: "Daemon", Verb: "not running"})
 	}
+
 	sym, ok := sandboxSymbols[s.Sandbox]
 	if !ok {
 		sym = Warn
 	}
+
 	sandbox := Step{Sym: sym, Kind: "Sandbox", Verb: s.Sandbox}
 	if hasStale(s, environment.StaleSandbox) {
 		sandbox.Sym, sandbox.Extra = Warn, "its configuration changed: start recreates it"
 	}
+
 	steps = append(steps, sandbox)
+
 	for _, name := range slices.Sorted(maps.Keys(s.Images)) {
 		img := Step{Sym: Done, Kind: "Image", Name: name, Verb: "up to date", Extra: s.Built[name][:min(12, len(s.Built[name]))]}
 		switch s.Images[name] {
@@ -88,11 +96,14 @@ func statusSteps(s environment.Status) []Step {
 		case environment.ImageStale:
 			img.Sym, img.Verb, img.Extra = Warn, "stale", "its inputs changed"
 		}
+
 		steps = append(steps, img)
 	}
+
 	if hasStale(s, environment.StaleConfiguration) {
 		steps = append(steps, Step{Sym: Warn, Kind: "Config", Verb: "changed", Extra: "the file changed since the start"})
 	}
+
 	return steps
 }
 
@@ -107,12 +118,15 @@ var listStatuses = map[string]string{"running": "Up", "starting": "Starting", "s
 // List prints the environments as a table: name, status, changes, file.
 func List(u *Terminal, summaries []environment.Summary) {
 	rows := [][][2]string{{{"NAME", "1"}, {"STATUS", "1"}, {"CHANGES", "1"}, {"FILE", "1"}}}
+
 	for _, s := range summaries {
 		status := listStatuses[s.Status]
 		if s.Status == "running" {
 			status = "Up " + s.Uptime
 		}
+
 		changes := [2]string{"-", "2"}
+
 		switch {
 		case s.Status == "never-started":
 		case s.Changes == 0:
@@ -122,7 +136,9 @@ func List(u *Terminal, summaries []environment.Summary) {
 		default:
 			changes = [2]string{"file gone", "31"}
 		}
+
 		rows = append(rows, [][2]string{{s.Name, ""}, {status, ""}, changes, {Home(s.File), ""}})
 	}
+
 	u.Table(rows)
 }

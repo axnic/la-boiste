@@ -48,6 +48,7 @@ func (v *vmServer) endpoint() string {
 	if v.cfg.Port == 0 {
 		return ""
 	}
+
 	return (&url.URL{Scheme: "http", Host: net.JoinHostPort("127.0.0.1", strconv.Itoa(v.hostPort)), Path: v.cfg.Path}).String()
 }
 
@@ -55,36 +56,46 @@ func (v *vmServer) endpoint() string {
 func (v *vmServer) sandbox(ctx context.Context) (*msb.Sandbox, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+
 	if v.sb != nil {
 		if v.sb.IsRunning(ctx) {
 			return v.sb, nil
 		}
+
 		v.sb.Close() //nolint:errcheck // release only
 		v.sb = nil
 	}
+
 	remove(ctx, v.vmName()) // a stopped or crashed one, or one of a dead daemon
+
 	cfg, err := v.config(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	var sb *msb.Sandbox
 	for attempt := 1; attempt <= 3; attempt++ { // the SDK fails now and then on the registry
 		if sb, err = msb.Create(ctx, v.vmName(), cfg); err == nil {
 			break
 		}
+
 		v.log.Warn("create the MicroVM", "server", v.name, "attempt", attempt, "err", err)
 		remove(ctx, v.vmName())
+
 		select {
 		case <-time.After(time.Duration(attempt) * 2 * time.Second):
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
 	}
+
 	if err != nil {
 		return nil, err
 	}
+
 	v.log.Info("MicroVM created", "server", v.name)
 	v.sb = sb
+
 	return sb, nil
 }
 
@@ -94,6 +105,7 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 	if err != nil {
 		return msb.Config{}, fmt.Errorf("image: %w", err)
 	}
+
 	mem, err := config.MiB(v.cfg.Resources.Memory)
 	if err != nil {
 		return msb.Config{}, err
@@ -107,21 +119,26 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 	if len(net.Allow) > 0 {
 		net.TLS = &msb.TLS{}
 	}
+
 	if v.tls != nil {
 		net.TLS = v.tls
 	}
+
 	env, err := v.cfg.ReadEnv(v.run)
 	if err != nil {
 		return msb.Config{}, err
 	}
+
 	sec, err := sandbox.Secrets(v.cfg.Secrets, v.run)
 	if err != nil {
 		return msb.Config{}, err
 	}
+
 	mounts, err := sandbox.Mounts(v.env, v.cfg.Workload, nil)
 	if err != nil {
 		return msb.Config{}, err
 	}
+
 	cfg := msb.Config{
 		Image:     img,
 		MemoryMiB: mem,
@@ -134,6 +151,7 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 	if v.cfg.Port != 0 {
 		cfg.LoopbackPorts = map[uint16]uint16{uint16(v.hostPort): uint16(v.cfg.Port)} //nolint:gosec // ports fit in 16 bits
 	}
+
 	return cfg, nil
 }
 
@@ -141,10 +159,12 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 func (v *vmServer) close(ctx context.Context) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+
 	if v.sb != nil {
 		v.sb.Close() //nolint:errcheck // release only
 		v.sb = nil
 	}
+
 	remove(ctx, v.vmName())
 }
 
@@ -153,6 +173,7 @@ func remove(ctx context.Context, name string) {
 		sb.Kill(ctx) //nolint:errcheck // a stopped one is removed anyway
 		sb.Close()   //nolint:errcheck // release only
 	}
+
 	msb.Remove(ctx, name) //nolint:errcheck // absent is fine
 }
 
@@ -163,16 +184,21 @@ func (v *vmServer) Start(ctx context.Context, stdio bool, out io.Writer) (Proc, 
 	if err != nil {
 		return nil, nil, err
 	}
+
 	h, err := sb.Stream(ctx, strings.Fields(v.cfg.Command), stdio)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	p := &vmProc{h: h, done: make(chan struct{})}
+
 	var sink io.WriteCloser
 	if stdio {
 		sink = h.Stdin()
 	}
+
 	go p.pump(v.log.With("server", v.name), out)
+
 	return p, sink, nil
 }
 
@@ -187,6 +213,7 @@ type vmProc struct {
 func (p *vmProc) PID() uint32 {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+
 	return p.pid
 }
 
@@ -195,15 +222,19 @@ func (p *vmProc) Done() <-chan struct{} { return p.done }
 
 func (p *vmProc) pump(log *slog.Logger, out io.Writer) {
 	defer close(p.done)
+
 	if c, ok := out.(io.Closer); ok {
 		defer func() { _ = c.Close() }() // tells the reader that the stream ended
 	}
+
 	for {
 		ev, err := p.h.Recv(context.Background())
 		if err != nil {
 			log.Info("process: recv", "service", "mcp", "err", err)
+
 			return
 		}
+
 		switch ev.Kind {
 		case msb.EventStarted:
 			p.mu.Lock()
@@ -217,6 +248,7 @@ func (p *vmProc) pump(log *slog.Logger, out io.Writer) {
 			log.Info("process: stderr", "service", "mcp", "line", sandbox.Trunc(string(ev.Data), 160))
 		case msb.EventEnded:
 			log.Info("process: ended", "service", "mcp", "pid", p.PID(), "code", ev.ExitCode)
+
 			return
 		case msb.EventOther:
 			// Nothing to relay.
@@ -232,5 +264,6 @@ func ensureImage(ctx context.Context, d state.Dir, server string, img config.Ima
 			err = fmt.Errorf("image build panic: %v", r)
 		}
 	}()
+
 	return image.Ensure(ctx, d, "mcp-"+server, img, image.Options{Run: run})
 }

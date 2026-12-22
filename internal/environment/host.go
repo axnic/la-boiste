@@ -45,13 +45,17 @@ func Volumes(ctx context.Context) ([]Volume, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	declared := declaredVolumes()
+
 	var out []Volume
+
 	for _, handle := range all {
 		env, name, ok := strings.Cut(handle.Name(), "_")
 		if !ok {
 			continue
 		}
+
 		v := Volume{Name: handle.Name(), Environment: env, ConfigName: name, Kind: handle.Kind(), handle: handle}
 		switch names, exists := declared[env]; {
 		case !exists:
@@ -61,8 +65,10 @@ func Volumes(ctx context.Context) ([]Volume, error) {
 		default:
 			v.Status = VolumeInUse
 		}
+
 		out = append(out, v)
 	}
+
 	return out, nil
 }
 
@@ -72,6 +78,7 @@ func declaredVolumes() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	for _, name := range Names() {
 		out[name] = map[string]bool{}
+
 		dir, _ := state.Open(name) // the name comes from the state: it is valid
 		if spec, _, err := config.ReadFrozen(dir.F(state.Frozen)); err == nil {
 			for v := range spec.Volumes {
@@ -79,6 +86,7 @@ func declaredVolumes() map[string]map[string]bool {
 			}
 		}
 	}
+
 	return out
 }
 
@@ -89,7 +97,9 @@ func (v Volume) IsBusy() bool {
 	if dir == "" {
 		return false
 	}
+
 	alive, _ := dir.Alive() // an unreadable PID file is a stopped daemon
+
 	return alive
 }
 
@@ -99,15 +109,19 @@ func (v Volume) Size(ctx context.Context) int64 {
 	if n, ok := v.handle.UsedBytes(ctx); ok {
 		return n
 	}
+
 	var n int64
+
 	_ = filepath.WalkDir(v.handle.Path(), func(_ string, d fs.DirEntry, err error) error { // a file that vanishes counts for nothing
 		if err == nil && !d.IsDir() {
 			if fi, err := d.Info(); err == nil {
 				n += fi.Size()
 			}
 		}
+
 		return nil
 	})
+
 	return n
 }
 
@@ -145,24 +159,30 @@ func HostImages() ([]HostImage, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	envs := map[string]bool{}
 	for _, name := range Names() {
 		envs[name] = true
 	}
+
 	var out []HostImage
+
 	for _, info := range all {
 		m := hostImageRef.FindStringSubmatch(info.Ref)
 		if m == nil {
 			continue
 		}
+
 		img := HostImage{Ref: info.Ref, Environment: m[1], Kind: m[2], Hash: m[3], Bytes: info.Bytes, Status: HostImageReplaced}
 		if !envs[img.Environment] {
 			img.Status = HostImageOrphan
 		} else if dir, _ := state.Open(img.Environment); image.Ref(dir, img.Kind) == img.Ref {
 			img.Status = HostImageCurrent
 		}
+
 		out = append(out, img)
 	}
+
 	return out, nil
 }
 

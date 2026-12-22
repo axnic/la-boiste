@@ -22,21 +22,26 @@ func OpensLocalNetwork(rule string) bool {
 	if i := strings.LastIndex(t, ":"); i >= 0 {
 		t = t[:i]
 	}
+
 	host, bits, _ := strings.Cut(t, "/")
 	if a, err := netip.ParseAddr(host); err == nil {
 		if bits == "" {
 			bits = "32"
 		}
+
 		pfx, err := netip.ParsePrefix(a.String() + "/" + bits)
 		if err != nil {
 			return false
 		}
+
 		return slices.ContainsFunc(localBlocks, pfx.Overlaps)
 	}
+
 	for _, suf := range []string{".local", ".internal", ".lan", ".home.arpa", ".localhost", ".localdomain"} {
 		if strings.HasSuffix(t, suf) {
 			return true
 		}
 	}
+
 	return false
 }

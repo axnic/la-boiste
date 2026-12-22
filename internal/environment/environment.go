@@ -87,11 +87,14 @@ func Load(file string) (*Environment, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	spec, js, err := config.Decode(doc, filepath.Dir(file))
 	if err != nil {
 		return nil, err
 	}
+
 	dir, err := state.Open(spec.Name)
+
 	return &Environment{File: file, Spec: spec, json: js, Dir: dir}, err
 }
 
@@ -103,12 +106,15 @@ func ByName(name string) (*Environment, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	if file == "" {
 		return nil, fmt.Errorf("load %s: %w", name, ErrNeverStarted)
 	}
+
 	if _, err := os.Stat(file); err != nil {
 		return nil, &FileGoneError{File: file}
 	}
+
 	return Load(file)
 }
 
@@ -120,10 +126,12 @@ func FrozenByName(name string) (*Environment, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	spec, js, err := config.ReadFrozen(dir.F(state.Frozen))
 	if err != nil {
 		spec, js = &config.Spec{Name: name}, nil // never started: only the state to remove
 	}
+
 	return &Environment{File: file, Spec: spec, json: js, Dir: dir}, nil
 }
 
@@ -134,10 +142,13 @@ func open(name string) (state.Dir, string, error) {
 	if err != nil {
 		return "", "", err
 	}
+
 	if _, err := os.Stat(string(dir)); err != nil || strings.HasPrefix(name, "_") || strings.ContainsAny(name, "/\\") {
 		return "", "", fmt.Errorf("find %s: %w", name, ErrNotFound)
 	}
+
 	file, _ := state.ReadTrim(dir.F(fileRecord)) // no record: never started
+
 	return dir, file, nil
 }
 
@@ -148,13 +159,17 @@ func Names() []string {
 	if err != nil {
 		return nil
 	}
+
 	entries, _ := os.ReadDir(string(base)) // no state yet: no environment
+
 	var names []string
+
 	for _, entry := range entries {
 		if entry.IsDir() && !strings.HasPrefix(entry.Name(), "_") {
 			names = append(names, entry.Name())
 		}
 	}
+
 	return names
 }
 
@@ -164,6 +179,7 @@ func (e *Environment) CheckOwner() error {
 	if owner, _ := state.ReadTrim(e.Dir.F(fileRecord)); owner != "" && owner != e.File {
 		return &OwnerError{Name: e.Spec.Name, Owner: owner}
 	}
+
 	return nil
 }
 
@@ -174,6 +190,7 @@ func (e *Environment) configChanged(never bool) bool {
 	if len(frozen) == 0 {
 		return never
 	}
+
 	return !bytes.Equal(frozen, e.json)
 }
 
@@ -183,5 +200,6 @@ func (e *Environment) frozen() *config.Spec {
 	if err != nil {
 		return nil
 	}
+
 	return old
 }

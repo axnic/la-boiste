@@ -73,6 +73,7 @@ func (k NodeKind) Group() Group {
 	case NodeUnknown, NodeNetwork, NodeLocalNetwork, NodeInternet:
 		return GroupNetwork
 	}
+
 	return GroupNetwork
 }
 
@@ -179,28 +180,34 @@ func Domain(rule string) string {
 	if config.OpensLocalNetwork(rule) { // every opening of the local network shares one node
 		return localNetwork
 	}
+
 	h := strings.TrimSuffix(rule, "/udp")
 	if i := strings.LastIndex(h, ":"); i >= 0 {
 		h = h[:i]
 	}
+
 	h = strings.TrimPrefix(h, "*.")
 	if _, err := netip.ParseAddr(strings.SplitN(h, "/", 2)[0]); err == nil {
 		return rule
 	}
+
 	labels := strings.Split(strings.ToLower(h), ".")
 	if len(labels) > 2 {
 		labels = labels[len(labels)-2:]
 	}
+
 	return strings.Join(labels, ".")
 }
 
 // use records that from opens rule, with an edge of this kind. flush draws it.
 func (g *graph) use(from string, kind EdgeKind, detail, rule string) {
 	domain := Domain(rule)
+
 	key := strings.Join([]string{from, strconv.Itoa(int(kind)), detail, domain}, "|")
 	if g.uses[key] == nil {
 		g.uses[key] = &use{from, kind, detail, domain, map[string]bool{}}
 	}
+
 	g.uses[key].rules[rule] = true
 }
 
@@ -212,25 +219,30 @@ func (g *graph) flush() {
 		if all[u.group] == nil {
 			all[u.group] = map[string]bool{}
 		}
+
 		for r := range u.rules {
 			all[u.group][r] = true
 		}
 	}
+
 	for domain, rules := range all {
 		kind := NodeNetwork
 		if domain == localNetwork {
 			kind = NodeLocalNetwork
 		}
+
 		g.node("net_"+domain, kind, domain)
 		n := g.nodes["net_"+domain]
 		n.Rules = slices.Sorted(maps.Keys(rules))
 		g.nodes[n.ID] = n
 	}
+
 	for _, u := range g.uses {
 		e := Edge{From: u.from, To: "net_" + u.group, Kind: u.kind, Detail: u.detail}
 		if u.kind == EdgeSend || len(u.rules) != len(all[u.group]) { // a partial use names its rules
 			e.Rules = slices.Sorted(maps.Keys(u.rules))
 		}
+
 		g.edge(e)
 	}
 }
@@ -251,13 +263,16 @@ func build(s *config.Spec) *graph {
 	g.mounts("sb", s.Sandbox.Mounts)
 	g.secrets("sb", s.Sandbox.Secrets)
 	g.registryProxy(s)
+
 	if m := s.Sandbox.Image.Mise; m != nil && m.Git != nil && m.Git.Sign != nil {
 		g.node("agent", NodeSSHAgent, "")
 		g.edge(Edge{From: "agent", To: "sb", Kind: EdgeAgent, Both: true})
 	}
+
 	g.aggregator(s)
 	g.builder(s)
 	g.flush()
+
 	return g
 }
 
@@ -278,6 +293,7 @@ func (g *graph) mounts(who string, mounts map[string]config.Volume) {
 		case "disk":
 			kind = NodeDisk
 		}
+
 		g.node(id, kind, name)
 		g.withSignature(id, volumeSignature(v))
 		g.edge(Edge{From: who, To: id, Kind: EdgeMount, Detail: path, ReadOnly: v.Mode == "ro"})
@@ -291,6 +307,7 @@ func (g *graph) secrets(who string, secrets map[string]config.Secret) {
 		g.node(id, NodeSecret, name)
 		g.withSignature(id, fmt.Sprintf("%+v", secret.From))
 		g.edge(Edge{From: who, To: id, Kind: EdgePlaceholder})
+
 		for _, to := range secret.SendTo {
 			g.use(id, EdgeSend, "", to)
 		}
@@ -303,11 +320,14 @@ func (g *graph) registryProxy(s *config.Spec) {
 	if len(s.Toolset.Registries) == 0 && (s.Sandbox.Image.Mise == nil || s.Sandbox.Image.Mise.ContainerEngine == nil) {
 		return
 	}
+
 	g.node("regproxy", NodeRegistryProxy, "")
 	g.edge(Edge{From: "regproxy", To: "sb", Kind: EdgeProxy, Both: true})
+
 	for host, r := range s.Toolset.Registries {
 		g.node("reg_"+host, NodeRegistry, host)
 		g.edge(Edge{From: "regproxy", To: "reg_" + host, Kind: EdgeLogin, Detail: r.Username})
+
 		if len(r.Push) > 0 { // the push rules, next to it
 			g.node("push_"+host, NodePushRules, "")
 			n := g.nodes["push_"+host]
@@ -323,16 +343,20 @@ func (g *graph) aggregator(s *config.Spec) {
 	if len(s.Toolset.MCP.Servers) == 0 {
 		return
 	}
+
 	g.node("agg", NodeAggregator, "")
 	g.edge(Edge{From: "agg", To: "sb", Kind: EdgeAggregator, Both: true})
+
 	for name, srv := range s.Toolset.MCP.Servers {
 		id := "mcp_" + name
 		g.node(id, NodeMCPServer, name)
 		g.withSignature(id, srv.Signature()+strings.Join(s.AllowMCP(name), " ")) // all that defines the server
+
 		detail := ""
 		if srv.Port != 0 {
 			detail = strconv.Itoa(srv.Port)
 		}
+
 		g.edge(Edge{From: "agg", To: id, Kind: EdgeServer, Detail: detail, Both: true})
 		g.allow(id, s.AllowMCP(name))
 		g.mounts(id, srv.Mounts)
@@ -347,11 +371,14 @@ func (g *graph) builder(s *config.Spec) {
 		if imageBuild == nil {
 			continue
 		}
+
 		g.node("builder", NodeBuilder, "")
+
 		if len(imageBuild.AllowOutbound) == 0 {
 			g.node("net_*public", NodeInternet, "")
 			g.edge(Edge{From: "builder", To: "net_*public", Kind: EdgeBuild, Detail: m.Name})
 		}
+
 		for _, r := range imageBuild.AllowOutbound {
 			g.use("builder", EdgeBuild, m.Name, r)
 		}
@@ -364,21 +391,27 @@ func (g *graph) builder(s *config.Spec) {
 // can change with no change of the file, and its node changes with it.
 func NewDiagram(s, old *config.Spec, stale map[string]bool) Diagram {
 	cur := build(s)
+
 	prev := newGraph()
 	if old != nil {
 		prev = build(old)
 	}
+
 	staleNode := map[string]bool{"sb": stale["sandbox"]}
 	for name := range s.Toolset.MCP.Servers {
 		staleNode["mcp_"+name] = stale["mcp-"+name]
 	}
+
 	nodes := map[string]Node{} // the nodes of both, the current one first
 	maps.Copy(nodes, prev.nodes)
 	maps.Copy(nodes, cur.nodes)
+
 	var d Diagram
+
 	for _, id := range slices.Sorted(maps.Keys(nodes)) {
 		n := nodes[id]
 		now, inNew := cur.nodes[id]
+
 		before, inOld := prev.nodes[id]
 		switch {
 		case !inOld:
@@ -388,14 +421,18 @@ func NewDiagram(s, old *config.Spec, stale map[string]bool) Diagram {
 		case !sameShown(now, before) || now.signature != before.signature || staleNode[id]:
 			n.Mark = Changed
 		}
+
 		d.Nodes = append(d.Nodes, n)
 	}
+
 	edges := map[string]Edge{}
 	maps.Copy(edges, prev.edges)
 	maps.Copy(edges, cur.edges)
+
 	for _, id := range slices.Sorted(maps.Keys(edges)) {
 		e := edges[id]
 		_, inNew := cur.edges[id]
+
 		_, inOld := prev.edges[id]
 		switch {
 		case !inNew:
@@ -403,8 +440,10 @@ func NewDiagram(s, old *config.Spec, stale map[string]bool) Diagram {
 		case !inOld:
 			e.Mark = Added
 		}
+
 		d.Edges = append(d.Edges, e)
 	}
+
 	return d
 }
 
@@ -418,5 +457,6 @@ func volumeSignature(v config.Volume) string {
 	if v.Kind == "disk" {
 		return "disk " + v.Size
 	}
+
 	return v.Kind
 }

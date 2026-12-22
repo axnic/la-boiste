@@ -24,14 +24,14 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/moby/patternmatcher/ignorefile"
+	"github.com/tonistiigi/fsutil"
+	"github.com/tonistiigi/fsutil/types"
+
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
-
-	"github.com/moby/patternmatcher/ignorefile"
-	"github.com/tonistiigi/fsutil"
-	"github.com/tonistiigi/fsutil/types"
 )
 
 // Sandbox is the name of the sandbox image. Its reference is in the file
@@ -50,6 +50,7 @@ func (o Options) logf(f string, a ...any) {
 	if w == nil {
 		w = os.Stderr
 	}
+
 	_, _ = fmt.Fprintf(w, f+"\n", a...) // a failed log write has no remedy
 }
 
@@ -66,20 +67,24 @@ func Ensure(ctx context.Context, dir state.Dir, name string, img config.Image, o
 	if img.Ref != "" {
 		return img.Ref, nil
 	}
+
 	j, err := prepare(img, o)
 	if err != nil {
 		return "", err
 	}
+
 	if ref, built := recorded(dir, name); built {
 		if h, _ := state.ReadTrim(dir.F(hashFile(name))); h != j.hash {
 			o.logf("warning: image %s is stale: run la-boiste rebuild", name)
 		}
+
 		return ref, nil
 	}
 	// The record is gone (la-boiste remove) but msb still has this exact image.
 	if ref := j.ref(dir, name); images.exists(ctx, ref) {
 		return ref, j.record(dir, name, ref)
 	}
+
 	return j.build(ctx, dir, name, o)
 }
 
@@ -89,10 +94,12 @@ func Rebuild(ctx context.Context, dir state.Dir, name string, img config.Image, 
 	if img.Ref != "" {
 		return img.Ref, nil
 	}
+
 	j, err := prepare(img, o)
 	if err != nil {
 		return "", err
 	}
+
 	return j.build(ctx, dir, name, o)
 }
 
@@ -102,14 +109,18 @@ func Stale(dir state.Dir, name string, img config.Image, o Options) (bool, error
 	if img.Ref != "" {
 		return false, nil
 	}
+
 	if _, built := recorded(dir, name); !built {
 		return false, nil
 	}
+
 	j, err := prepare(img, o)
 	if err != nil {
 		return false, err
 	}
+
 	h, _ := state.ReadTrim(dir.F(hashFile(name)))
+
 	return h != j.hash, nil
 }
 
@@ -119,13 +130,16 @@ func State(dir state.Dir, name string, img config.Image, o Options) (string, err
 	if img.Ref != "" {
 		return "reference", nil
 	}
+
 	if _, built := recorded(dir, name); !built {
 		return "missing", nil
 	}
+
 	stale, err := Stale(dir, name, img, o)
 	if stale {
 		return "stale", err
 	}
+
 	return "current", err
 }
 
@@ -134,10 +148,12 @@ func Hash(img config.Image, o Options) (string, error) {
 	if img.Ref != "" {
 		return "", nil
 	}
+
 	j, err := prepare(img, o)
 	if err != nil {
 		return "", err
 	}
+
 	return j.hash, nil
 }
 
@@ -147,7 +163,9 @@ func Built(dir state.Dir, name string) string {
 	if _, ok := recorded(dir, name); !ok {
 		return ""
 	}
+
 	h, _ := state.ReadTrim(dir.F(hashFile(name)))
+
 	return h
 }
 
@@ -155,6 +173,7 @@ func refFile(name string) string {
 	if name == Sandbox {
 		return state.ImageRef
 	}
+
 	return "image-" + name
 }
 
@@ -166,6 +185,7 @@ func recorded(dir state.Dir, name string) (string, bool) {
 	if err != nil || ref == "" || !images.exists(context.Background(), ref) {
 		return "", false
 	}
+
 	return ref, true
 }
 
@@ -181,37 +201,45 @@ type job struct {
 func prepare(img config.Image, o Options) (*job, error) {
 	j := &job{img: img}
 	h := sha256.New()
+
 	switch {
 	case img.Mise != nil:
 		hosts, err := knownHosts(img.Mise.KnownHosts, lockfile.Path(o.ConfigFile))
 		if err != nil {
 			return nil, err
 		}
+
 		var signKey string
 		if g := img.Mise.Git; g != nil && g.Sign != nil {
 			if signKey, err = g.Sign.Read(o.Run); err != nil {
 				return nil, fmt.Errorf("git.sign: %w", err)
 			}
 		}
+
 		if j.managed, err = generate(img.Mise, hosts, signKey, secretIDs(img.Build)); err != nil {
 			return nil, err
 		}
+
 		for _, n := range slices.Sorted(maps.Keys(j.managed)) {
 			hashf(h, "file %s %d\n%s\n", n, len(j.managed[n]), j.managed[n])
 		}
 	case img.Dockerfile != nil:
 		d := img.Dockerfile
+
 		var err error
 		if d.Path != "" {
 			j.dockerfile, err = os.ReadFile(d.Path)
 		} else {
 			j.dockerfile = []byte(d.Inline)
 		}
+
 		if err != nil {
 			return nil, err
 		}
+
 		args, _ := json.Marshal(d.Args) // sorted keys
 		hashf(h, "dockerfile %d\n%s\ntarget %s\nargs %s\n", len(j.dockerfile), j.dockerfile, d.Target, args)
+
 		if d.Context != "" {
 			if err := hashContext(h, d.Context); err != nil {
 				return nil, err
@@ -220,7 +248,9 @@ func prepare(img config.Image, o Options) (*job, error) {
 	default:
 		return nil, errors.New("image: nothing to build")
 	}
+
 	j.hash = hex.EncodeToString(h.Sum(nil))
+
 	return j, nil
 }
 
@@ -228,6 +258,7 @@ func secretIDs(b *config.Build) []string {
 	if b == nil {
 		return nil
 	}
+
 	return slices.Sorted(maps.Keys(b.Secrets))
 }
 
@@ -238,17 +269,21 @@ func contextFS(dir string) (fsutil.FS, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	ig, err := os.Open(filepath.Join(dir, ".dockerignore"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return f, nil
 	} else if err != nil {
 		return nil, err
 	}
+
 	defer func() { _ = ig.Close() }() // read only
+
 	patterns, err := ignorefile.ReadAll(ig)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", ig.Name(), err)
 	}
+
 	return fsutil.NewFilterFS(f, &fsutil.FilterOpt{ExcludePatterns: patterns})
 }
 
@@ -259,20 +294,26 @@ func hashContext(h io.Writer, dir string) error {
 	if err != nil {
 		return err
 	}
+
 	hashf(h, "tree . %o\n", root.Mode()) // the walk skips the root
+
 	f, err := contextFS(dir)
 	if err != nil {
 		return err
 	}
+
 	return f.Walk(context.Background(), "/", func(p string, e fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
+
 		info, err := e.Info()
 		if err != nil {
 			return err
 		}
+
 		hashf(h, "tree %s %o\n", p, info.Mode())
+
 		switch {
 		case info.Mode()&fs.ModeSymlink != 0:
 			hashf(h, "link %s\n", info.Sys().(*types.Stat).Linkname)
@@ -282,9 +323,12 @@ func hashContext(h io.Writer, dir string) error {
 				return err
 			}
 			defer func() { _ = r.Close() }() // read only
+
 			_, err = io.Copy(h, r)
+
 			return err
 		}
+
 		return nil
 	})
 }
@@ -293,24 +337,30 @@ func hashContext(h io.Writer, dir string) error {
 // domain, "type key". A value that is not "auto" is the key itself.
 func knownHosts(in map[string]string, path string) (map[string]string, error) {
 	out := map[string]string{}
+
 	var locked *lockfile.Lock
 	for d, v := range in {
 		if v != "auto" {
 			out[d] = v
+
 			continue
 		}
+
 		if locked == nil {
 			var err error
 			if locked, err = lockfile.Load(path); err != nil {
 				return nil, err
 			}
 		}
+
 		k, ok := locked.Key(d)
 		if !ok {
 			return nil, fmt.Errorf("known host %s is \"auto\" and not in the lock file: run `la-boiste lock`", d)
 		}
+
 		out[d] = k
 	}
+
 	return out, nil
 }
 
@@ -324,6 +374,7 @@ func (j *job) record(dir state.Dir, name, ref string) error {
 	if err := dir.Create(); err != nil {
 		return err
 	}
+
 	old, _ := state.ReadTrim(dir.F(refFile(name)))
 	if err := dir.WriteFile(refFile(name), []byte(ref+"\n")); err != nil {
 		return err
@@ -332,6 +383,7 @@ func (j *job) record(dir state.Dir, name, ref string) error {
 	if old != ref && strings.HasPrefix(old, "lb-") {
 		images.remove(context.Background(), old) //nolint:errcheck // best effort: it may still be in use
 	}
+
 	return dir.WriteFile(hashFile(name), []byte(j.hash+"\n"))
 }
 
@@ -339,30 +391,38 @@ func (j *job) record(dir state.Dir, name, ref string) error {
 func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) (string, error) {
 	buildMu.Lock()
 	defer buildMu.Unlock()
+
 	unlock, err := lockBuilder()
 	if err != nil {
 		return "", err
 	}
 	defer unlock()
+
 	ref := j.ref(dir, name)
 	if err := dir.Create(); err != nil {
 		return "", err
 	}
+
 	tmp, err := os.MkdirTemp("", "lb-build-")
 	if err != nil {
 		return "", err
 	}
+
 	defer func() { _ = os.RemoveAll(tmp) }() // best effort: a temporary folder
+
 	r, err := j.request(tmp, ref, o.Run)
 	if err != nil {
 		return "", err
 	}
+
 	o.logf("image %s: build %s", name, ref)
+
 	b, err := ensureBuilder(ctx, netOf(j.img.Build), o.logf)
 	if err != nil {
 		return "", err
 	}
 	defer b.close()
+
 	tar := filepath.Join(tmp, "image.tar")
 	if err := b.build(ctx, r, tar, o.logf); err != nil {
 		if j.img.Build != nil && j.img.Build.AllowOutbound != nil {
@@ -371,20 +431,25 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 				err = fmt.Errorf("%w\n(a \"# syntax=\" line in the Dockerfile fetches its frontend from Docker Hub: remove the line, or allow registry-1.docker.io and auth.docker.io)", err)
 			}
 		}
+
 		return "", fmt.Errorf("image %s: %w", name, err)
 	}
+
 	if err := images.load(ctx, tar, ref); err != nil {
 		return "", fmt.Errorf("msb load: %w", err)
 	}
+
 	return ref, j.record(dir, name, ref) // record removes the image it replaces
 }
 
 // request materializes the build inputs under tmp.
 func (j *job) request(tmp, ref string, run config.Runner) (request, error) {
 	r := request{Tag: ref, Secrets: map[string][]byte{}, Dockerfile: "Dockerfile"}
+
 	switch {
 	case j.managed != nil:
 		r.ContextDir = filepath.Join(tmp, "ctx")
+
 		r.DockerfileDir = r.ContextDir
 		if err := j.managed.write(r.ContextDir); err != nil {
 			return r, err
@@ -392,13 +457,16 @@ func (j *job) request(tmp, ref string, run config.Runner) (request, error) {
 	default:
 		d := j.img.Dockerfile
 		r.Target, r.Args = d.Target, d.Args
+
 		r.DockerfileDir = filepath.Join(tmp, "df")
 		if err := os.MkdirAll(r.DockerfileDir, 0o755); err != nil {
 			return r, err
 		}
+
 		if err := os.WriteFile(filepath.Join(r.DockerfileDir, "Dockerfile"), j.dockerfile, 0o644); err != nil {
 			return r, err
 		}
+
 		if r.ContextDir = d.Context; r.ContextDir == "" {
 			r.ContextDir = filepath.Join(tmp, "empty")
 			if err := os.MkdirAll(r.ContextDir, 0o755); err != nil {
@@ -406,6 +474,7 @@ func (j *job) request(tmp, ref string, run config.Runner) (request, error) {
 			}
 		}
 	}
+
 	if b := j.img.Build; b != nil {
 		for id, s := range b.Secrets {
 			v, err := s.From.Read(run)
@@ -413,11 +482,14 @@ func (j *job) request(tmp, ref string, run config.Runner) (request, error) {
 				if s.From.Env != "" { // optional in a Dockerfile: "required=false"
 					continue
 				}
+
 				return r, fmt.Errorf("build secret %s: %w", id, err)
 			}
+
 			r.Secrets[id] = []byte(v)
 		}
 	}
+
 	return r, nil
 }
 
@@ -426,23 +498,30 @@ func (j *job) request(tmp, ref string, run config.Runner) (request, error) {
 // is never touched.
 func Remove(dir state.Dir) ([]string, error) {
 	ctx := context.Background()
+
 	var gone []string
+
 	files, _ := filepath.Glob(filepath.Join(string(dir), "image*"))
+
 	var errs []error
+
 	for _, f := range files {
 		if strings.HasSuffix(f, ".hash") {
 			continue
 		}
+
 		ref, _ := state.ReadTrim(f)
 		if !strings.HasPrefix(ref, "lb-") {
 			continue
 		}
+
 		if err := images.remove(ctx, ref); err != nil && images.exists(ctx, ref) {
 			errs = append(errs, fmt.Errorf("remove image %s: %w", ref, err))
 		} else {
 			gone = append(gone, ref)
 		}
 	}
+
 	return gone, errors.Join(errs...)
 }
 
@@ -451,12 +530,15 @@ func Remove(dir state.Dir) ([]string, error) {
 // a sandbox still uses stays (msb refuses), and the next call tries again.
 func Prune(dir state.Dir) (gone []string) {
 	ctx := context.Background()
+
 	all, err := images.list(ctx)
 	if err != nil {
 		return nil
 	}
+
 	mine := regexp.MustCompile("^lb-" + regexp.QuoteMeta(filepath.Base(string(dir))) + "-(sandbox|mcp-.+):[0-9a-f]+$")
 	keep := map[string]bool{}
+
 	files, _ := filepath.Glob(filepath.Join(string(dir), "image*"))
 	for _, f := range files {
 		if !strings.HasSuffix(f, ".hash") {
@@ -464,6 +546,7 @@ func Prune(dir state.Dir) (gone []string) {
 			keep[ref] = true
 		}
 	}
+
 	for _, i := range all {
 		if mine.MatchString(i.Ref) && !keep[i.Ref] {
 			if images.remove(ctx, i.Ref) == nil {
@@ -471,12 +554,14 @@ func Prune(dir state.Dir) (gone []string) {
 			}
 		}
 	}
+
 	return gone
 }
 
 // Ref is the reference of the image built for name, or "" when there is none.
 func Ref(dir state.Dir, name string) string {
 	ref, _ := recorded(dir, name)
+
 	return ref
 }
 
@@ -488,6 +573,7 @@ func Size(ref string) string {
 			return fmt.Sprintf("%.1f MiB", float64(i.Bytes)/(1<<20))
 		}
 	}
+
 	return ""
 }
 
@@ -503,6 +589,7 @@ func List() ([]Info, error) {
 	if err != nil {
 		return nil, fmt.Errorf("msb image ls: %w", err)
 	}
+
 	return l, nil
 }
 
@@ -522,10 +609,12 @@ var images = struct {
 	exists: msb.ImageExists,
 	list: func(ctx context.Context) ([]Info, error) {
 		l, err := msb.Images(ctx)
+
 		var out []Info
 		for _, img := range l {
 			out = append(out, Info(img))
 		}
+
 		return out, err
 	},
 	remove: msb.RemoveImage,

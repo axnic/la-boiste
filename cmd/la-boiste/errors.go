@@ -21,15 +21,19 @@ func (silentError) Error() string { return "" }
 func report(u *render.Terminal, err error) int {
 	if needsUser, ok := errors.AsType[*needsUserError](err); ok {
 		_, _ = fmt.Fprint(u.Err, needsUser.render(isAgent())) // the exit code tells it too
+
 		return 3
 	}
+
 	if silentErr, ok := errors.AsType[silentError](err); ok {
 		return silentErr.code
 	}
+
 	_, _ = fmt.Fprint(u.Err, render.FormatError(u.ErrPen, err)) // the exit code tells it too
 	if cliErr, ok := errors.AsType[*render.Error](err); ok {
 		return cliErr.Code
 	}
+
 	return 1
 }
 
@@ -40,6 +44,7 @@ func isAgent() bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -62,33 +67,44 @@ func (n *needsUserError) Error() string {
 // to ask the user.
 func (n *needsUserError) render(agent bool) string {
 	paint := n.color.S
+
 	var b strings.Builder
+
 	title := "Validation needed (no terminal): the user must validate these changes."
 	if agent {
 		title = "ASK THE USER, do not continue on your own (no terminal): these changes need the validation of the user."
 	}
+
 	fmt.Fprintf(&b, "%s\n\n%s\n", paint("1;33", title), n.diff)
 	fmt.Fprintln(&b, paint("2", "Give each id to "+n.cmd+" with --allow-<id>:"))
+
 	var flags []string
+
 	for _, it := range n.items {
 		fmt.Fprintf(&b, "  %s  %s %s\n", paint("36", it.ID), paint("2", fmt.Sprintf("%-7s", it.Kind)), it.What)
 		flags = append(flags, "--allow-"+it.ID)
 	}
+
 	fmt.Fprintf(&b, "%s %s\n", paint("1", "la-boiste "+n.cmd), strings.Join(flags, " "))
+
 	if n.deferred {
 		b.WriteString("Images to build are listed in the next run, once these commands are validated (a build can depend on a command).\n")
 	}
+
 	if agent {
 		b.WriteString("Show the changes to the user and run this only when the user has validated them. There is no flag that validates everything.\n")
 	}
+
 	return b.String()
 }
 
 // environmentError gives the errors of internal/environment the words of the
 // CLI: the flags and the commands that solve them. name is the environment.
 func environmentError(err error, name string) error {
-	var gone *environment.FileGoneError
-	var owner *environment.OwnerError
+	var (
+		gone  *environment.FileGoneError
+		owner *environment.OwnerError
+	)
 	switch {
 	case errors.Is(err, environment.ErrNotFound):
 		tip := similarTip("environment", name, environment.Names())
@@ -97,6 +113,7 @@ func environmentError(err error, name string) error {
 		} else {
 			tip = "la-boiste list shows the environments of this Host"
 		}
+
 		return cliError(fmt.Sprintf("no environment named '%s'", name), name, tip)
 	case errors.Is(err, environment.ErrNeverStarted):
 		return fmt.Errorf("%s was never started: go to its folder, or use --config <file>", name)
@@ -107,6 +124,7 @@ func environmentError(err error, name string) error {
 	case errors.As(err, &owner):
 		return fmt.Errorf("%w: run la-boiste remove there, or rename this environment", owner)
 	}
+
 	return err
 }
 

@@ -18,11 +18,14 @@ func (p *Proxy) authorized(r *http.Request) bool {
 	if !ok {
 		return false
 	}
+
 	b, err := base64.StdEncoding.DecodeString(v)
 	if err != nil {
 		return false
 	}
+
 	_, pass, _ := strings.Cut(string(b), ":")
+
 	return subtle.ConstantTimeCompare([]byte(pass), []byte(p.token.Reveal())) == 1
 }
 
@@ -30,43 +33,61 @@ func (p *Proxy) serveProxy(w http.ResponseWriter, r *http.Request) {
 	if !p.authorized(r) {
 		w.Header().Set("Proxy-Authenticate", `Basic realm="la-boiste"`)
 		p.plain(w, r, http.StatusProxyAuthRequired, "proxy token required")
+
 		return
 	}
+
 	if r.Method != http.MethodConnect {
 		p.plain(w, r, http.StatusForbidden, "only HTTPS to registries (CONNECT) is allowed")
+
 		return
 	}
+
 	host, port, err := net.SplitHostPort(r.Host)
 	if err != nil {
 		p.plain(w, r, http.StatusBadRequest, "want CONNECT host:port")
+
 		return
 	}
+
 	client := FoldHost(net.JoinHostPort(host, port))
+
 	p.mu.Lock()
 	_, configured := p.push[client]
 	p.mu.Unlock()
+
 	if port != "443" && !configured {
 		p.plain(w, r, http.StatusForbidden, "only port 443, or the port of a configured registry, is allowed")
+
 		return
 	}
+
 	if !configured && p.pull != nil && !p.pull[client] {
 		p.plain(w, r, http.StatusForbidden, "only the configured and the declared pull registries are served")
+
 		return
 	}
+
 	hj, ok := w.(http.Hijacker)
 	if !ok {
 		p.plain(w, r, http.StatusInternalServerError, "cannot hijack")
+
 		return
 	}
+
 	conn, buf, err := hj.Hijack()
 	if err != nil {
 		return
 	}
+
 	if _, err := conn.Write([]byte("HTTP/1.1 200 Connection established\r\n\r\n")); err != nil {
 		_ = conn.Close() // the tunnel failed already
+
 		return
 	}
+
 	p.log.Info("connect", "host", client)
+
 	name := strings.ToLower(host)
 	tc := tls.Server(&bufConn{Conn: conn, r: buf.Reader}, &tls.Config{
 		MinVersion: tls.VersionTLS12,
@@ -129,5 +150,9 @@ func (l *chanListener) Accept() (net.Conn, error) {
 	}
 }
 
-func (l *chanListener) Close() error   { l.once.Do(func() { close(l.done) }); return nil }
+func (l *chanListener) Close() error {
+	l.once.Do(func() { close(l.done) })
+
+	return nil
+}
 func (l *chanListener) Addr() net.Addr { return l.addr }

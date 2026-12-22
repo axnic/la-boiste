@@ -38,10 +38,12 @@ func (b builder) onEnv(use, group, short string, action envAction) *cobra.Comman
 			if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 				name, args = args[0], args[1:]
 			}
+
 			env, err := envFor(*b.file, name, c.Name())
 			if err != nil {
 				return environmentError(err, name)
 			}
+
 			return environmentError(action(c.Context(), env, b.newUI(), args), env.Spec.Name)
 		},
 	}
@@ -61,28 +63,35 @@ func (b builder) environmentCommands() []*cobra.Command {
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return rebuildCmd(ctx, env, u)
 		})
+
 	var all bool
+
 	build := b.onEnv("build [NAME] [OPTIONS]", "env", "Build the missing and stale images, without starting",
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return buildCmd(ctx, env, u, all)
 		})
 	build.Flags().BoolVar(&all, "all", false, "Build every image, not only the missing and stale ones")
+
 	remove := b.onEnv("remove [NAME]", "env", "Remove the sandbox, its images and the state",
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return removeCmd(ctx, env, u)
 		})
 	remove.Aliases = []string{"rm"}
+
 	for _, c := range []*cobra.Command{start, rebuild, build} {
 		c.Long = c.Short + ".\n\nWithout a terminal, the changes to validate are listed with an ID each: give\nthem back with --allow-<id>."
 		c.Example = "  la-boiste " + c.Name() + " quickstart --allow-0123456789abcdef"
 	}
+
 	return []*cobra.Command{start, stop, rebuild, build, remove}
 }
 
 // inspectCommands read without a change: list, status, plan, check, logs.
 func (b builder) inspectCommands() []*cobra.Command {
 	listFormat := &choice{name: "format", v: "human", allowed: []string{"human", "json"}}
+
 	var quiet bool
+
 	list := &cobra.Command{
 		Use: "list [OPTIONS]", Aliases: []string{"ls"}, GroupID: "inspect", Short: "List the environments of the Host", Args: maxArgs(0),
 		RunE: func(c *cobra.Command, _ []string) error { return listCmd(c.Context(), b.newUI(), listFormat.v, quiet) },
@@ -107,13 +116,16 @@ func (b builder) inspectCommands() []*cobra.Command {
 		}))
 	logs.Long = "Show the log of the daemon. The options go to tail."
 	logs.Example = "  la-boiste logs quickstart -f"
+
 	return []*cobra.Command{list, status, b.planCommand(), check, logs}
 }
 
 // planCommand shows the plan, as text or as a diagram.
 func (b builder) planCommand() *cobra.Command {
 	format := &choice{name: "format", v: "human", allowed: []string{"human", "mermaid", "svg"}}
+
 	var dark, light, all bool
+
 	plan := b.onEnv("plan [NAME] [OPTIONS]", "inspect", "Show what start would change",
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return planCmd(ctx, env, u, format.v, dark, light, all)
@@ -124,6 +136,7 @@ func (b builder) planCommand() *cobra.Command {
 	plan.Flags().BoolVar(&dark, "dark", false, "Draw the diagram for a dark background")
 	plan.Flags().BoolVar(&light, "light", false, "Draw the diagram for a light background")
 	plan.Flags().BoolVar(&all, "all", false, "Show all of the plan, not only the changes")
+
 	return plan
 }
 
@@ -136,12 +149,14 @@ func (b builder) useCommands() []*cobra.Command {
 	ssh.Example = "  la-boiste ssh\n  la-boiste ssh quickstart -- uname -a"
 
 	var update bool
+
 	lock := b.onEnv("lock [OPTIONS]", "use", `Resolve the "auto" host keys of Boistefile.lock`,
 		func(ctx context.Context, env *environment.Environment, u *render.Terminal, _ []string) error {
 			return lockCmd(ctx, env, u, update)
 		})
 	lock.Args = maxArgs(0)
 	lock.Flags().BoolVar(&update, "update", false, "Resolve the keys already in Boistefile.lock again")
+
 	return []*cobra.Command{ssh, lock}
 }
 
@@ -150,6 +165,7 @@ func (b builder) hostCommands() []*cobra.Command {
 	volume := resourceCmd("volume", "List or remove the volumes (ls, rm, prune)", "la-boiste volume rm <NAME>... [OPTIONS]", volumeRes, b.newUI)
 	volume.Aliases = []string{"vol"}
 	image := resourceCmd("image", "List or remove the images built by la-boiste (ls, rm, prune)", "la-boiste image rm <IMAGE|NAME>...", imageRes, b.newUI)
+
 	return []*cobra.Command{volume, image}
 }
 
@@ -168,10 +184,13 @@ func (b builder) internalCommands() []*cobra.Command {
 		PersistentPreRun: func(*cobra.Command, []string) {}, // the daemon handles its signals
 		RunE: func(_ *cobra.Command, args []string) error {
 			slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+
 			dir := state.Dir(args[0])
+
 			return environment.RunDaemon(dir, approval.Runner(dir))
 		},
 	}
+
 	return []*cobra.Command{connect, daemon}
 }
 
@@ -184,7 +203,9 @@ func passThrough(c *cobra.Command) *cobra.Command {
 		if slices.Contains(args, "-h") || slices.Contains(args, "--help") {
 			return c.Help()
 		}
+
 		return body(c, args)
 	}
+
 	return c
 }

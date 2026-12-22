@@ -175,6 +175,7 @@ func ownerOf(m config.Machine) Owner {
 	if m.Name == "" {
 		return Owner{ResourceSandbox, ""}
 	}
+
 	return Owner{ResourceMCP, m.Name}
 }
 
@@ -186,6 +187,7 @@ func (o Owner) entry(section Section, attr string, shape Shape, key, sub string,
 func (o Owner) fromHost(section Section, attr string, shape Shape, key, sub string, src config.Source) Entry {
 	e := o.entry(section, attr, shape, key, sub, fromSource(src))
 	e.Command = src.Command
+
 	return e
 }
 
@@ -193,10 +195,12 @@ func (o Owner) fromHost(section Section, attr string, shape Shape, key, sub stri
 // each built image ("sandbox", "mcp-<server>"), nil when it is not known.
 func sections(s *config.Spec, lk *lockfile.Lock, hashes map[string]ImageHash, dir string) []Entry {
 	var out []Entry
+
 	out = append(out, imageEntries(s, hashes, dir)...)
 	out = append(out, volumeEntries(s)...)
 	out = append(out, networkEntries(s)...)
 	out = append(out, valueEntries(s)...)
+
 	return append(out, hostKeyEntries(s, lk)...)
 }
 
@@ -204,24 +208,29 @@ func sections(s *config.Spec, lk *lockfile.Lock, hashes map[string]ImageHash, di
 // image given by its reference has none).
 func imageEntries(s *config.Spec, hashes map[string]ImageHash, dir string) []Entry {
 	var out []Entry
+
 	for m := range s.Machines() {
 		owner := ownerOf(m)
 		out = append(out, imageOf(owner, m.Image, dir)...)
+
 		name := "sandbox"
 		if m.Name != "" {
 			name = "mcp-" + m.Name
 		}
+
 		if h, ok := hashes[name]; ok && m.Image.Ref == "" {
 			value := Value{Kind: ValueHash, Text: h.Now}
 			if h.Unknown {
 				value = Value{Kind: ValueUnknown}
 			}
+
 			e := owner.entry(SectionImages, "image", ShapeBlock, "", "hash", value)
 			e.SubShape = ShapeScalar
 			e.Image = &h
 			out = append(out, e)
 		}
 	}
+
 	return out
 }
 
@@ -236,6 +245,7 @@ func (b *imageBlock) add(sub string, shape Shape, key string, val Value) *Entry 
 	e := b.owner.entry(SectionImages, "image", ShapeBlock, key, sub, val)
 	e.SubShape = shape
 	b.entries = append(b.entries, e)
+
 	return &b.entries[len(b.entries)-1]
 }
 
@@ -261,6 +271,7 @@ func (b *imageBlock) list(sub string, items []string) {
 // imageOf: what the image of one MicroVM is made of.
 func imageOf(owner Owner, i config.Image, dir string) []Entry {
 	block := &imageBlock{owner: owner}
+
 	switch {
 	case i.Ref != "": // an existing image is used as it is
 		return []Entry{owner.entry(SectionImages, "image", ShapeScalar, "", "", text(i.Ref))}
@@ -269,51 +280,64 @@ func imageOf(owner Owner, i config.Image, dir string) []Entry {
 	case i.Mise != nil:
 		block.mise(i.Mise)
 	}
+
 	return block.entries
 }
 
 func (b *imageBlock) dockerfile(d *config.Dockerfile, dir string) {
 	b.scalar("source", "dockerfile")
+
 	if d.Path != "" {
 		b.scalar("dockerfile", relPath(dir, d.Path))
 	} else {
 		b.scalar("dockerfile", "inline")
 	}
+
 	if d.Context != "" && d.Context != filepath.Dir(d.Path) {
 		b.scalar("context", relPath(dir, d.Context))
 	}
+
 	if d.Target != "" {
 		b.scalar("target", d.Target)
 	}
+
 	b.sortedMap("args", d.Args)
 }
 
 func (b *imageBlock) mise(m *config.Mise) {
 	b.scalar("source", "managed")
 	b.list("harness", m.Harness)
+
 	if m.Shell != "" {
 		b.scalar("shell", m.Shell)
 	}
+
 	if label := containerEngineLabel(m); label != "" {
 		b.scalar("container_engine", label)
 	}
+
 	b.sortedMap("tools", m.Tools)
 	b.list("packages", m.Packages)
 	b.sortedMap("aliases", m.Aliases)
+
 	if d := m.Dotfiles; d != nil {
 		repository := d.Repository
 		if d.Ref != "" {
 			repository += "@" + d.Ref
 		}
+
 		b.scalar("dotfiles", repository)
 	}
+
 	for _, k := range slices.Sorted(maps.Keys(m.KnownHosts)) {
 		label := "key given in the file"
 		if m.KnownHosts[k] == "auto" {
 			label = "auto"
 		}
+
 		b.add("known_hosts", ShapeMap, k, text(label))
 	}
+
 	if g := m.Git; g != nil {
 		b.gitIdentity(g.Name, g.Email, g.Sign)
 	}
@@ -322,6 +346,7 @@ func (b *imageBlock) mise(m *config.Mise) {
 func (b *imageBlock) gitIdentity(name, email string, sign *config.Value) {
 	b.scalar("git_name", name)
 	b.scalar("git_email", email)
+
 	switch {
 	case sign == nil:
 	case sign.From != nil:
@@ -344,35 +369,43 @@ func containerEngineLabel(m *config.Mise) string {
 	case engine.Podman != nil:
 		return "podman"
 	}
+
 	return ""
 }
 
 // volumeEntries: the volumes, then the mounts of each MicroVM.
 func volumeEntries(s *config.Spec) []Entry {
 	var out []Entry
+
 	for _, name := range slices.Sorted(maps.Keys(s.Volumes)) {
 		v, owner := s.Volumes[name], Owner{ResourceVolume, name}
+
 		out = append(out, owner.entry(SectionVolumes, "kind", ShapeScalar, "", "", text(v.Kind)))
 		if v.Kind == "disk" {
 			out = append(out, owner.entry(SectionVolumes, "size", ShapeScalar, "", "", text(v.Size)))
 		}
 	}
+
 	for m := range s.Machines() {
 		for _, path := range slices.Sorted(maps.Keys(m.Workload.Mounts)) {
 			v := m.Workload.Mounts[path]
+
 			mode := ModeWritable
 			if v.Mode == "ro" {
 				mode = ModeReadOnly
 			}
+
 			source := Value{Kind: ValueVolume, Text: v.Name}
 			if v.Kind == "file" {
 				source = Value{Kind: ValueHostFile, Text: v.Path}
 			}
+
 			e := ownerOf(m).entry(SectionVolumes, "mounts", ShapeMap, path, "", source)
 			e.Mount = mode
 			out = append(out, e)
 		}
 	}
+
 	return out
 }
 
@@ -380,6 +413,7 @@ func volumeEntries(s *config.Spec) []Entry {
 // common lists are merged in); the build has its own list.
 func networkEntries(s *config.Spec) []Entry {
 	var out []Entry
+
 	open := func(owner Owner, attr string, rules []string) {
 		for _, rule := range rules {
 			e := owner.entry(SectionNetwork, attr, ShapeList, rule, "", Value{})
@@ -387,6 +421,7 @@ func networkEntries(s *config.Spec) []Entry {
 			out = append(out, e)
 		}
 	}
+
 	for m := range s.Machines() {
 		if m.Name == "" {
 			open(ownerOf(m), "allow_outbound", s.Allow())
@@ -394,6 +429,7 @@ func networkEntries(s *config.Spec) []Entry {
 			open(ownerOf(m), "allow_outbound", s.AllowMCP(m.Name))
 		}
 	}
+
 	for m := range s.Machines() {
 		switch b := m.Image.Build; {
 		case b == nil:
@@ -403,6 +439,7 @@ func networkEntries(s *config.Spec) []Entry {
 			open(ownerOf(m), "build_allow_outbound", b.AllowOutbound)
 		}
 	}
+
 	return out
 }
 
@@ -410,6 +447,7 @@ func networkEntries(s *config.Spec) []Entry {
 // secrets, the registries logins, the build secrets).
 func valueEntries(s *config.Spec) []Entry {
 	var out []Entry
+
 	for m := range s.Machines() {
 		owner, workload := ownerOf(m), m.Workload
 		for _, name := range slices.Sorted(maps.Keys(workload.Env)) {
@@ -419,17 +457,20 @@ func valueEntries(s *config.Spec) []Entry {
 				out = append(out, owner.entry(SectionValues, "env", ShapeMap, name, "", Value{Kind: ValueLiteral}))
 			}
 		}
+
 		for _, name := range slices.Sorted(maps.Keys(workload.Secrets)) {
 			secret := workload.Secrets[name]
 			out = append(out, owner.fromHost(SectionValues, "secrets", ShapeNested, name, "from", secret.From),
 				owner.entry(SectionValues, "secrets", ShapeNested, name, "send_to", Value{Kind: ValueStrings, Items: secret.SendTo}))
 		}
 	}
+
 	for _, host := range slices.Sorted(maps.Keys(s.Toolset.Registries)) {
 		r, owner := s.Toolset.Registries[host], Owner{ResourceRegistry, host}
 		out = append(out, owner.entry(SectionValues, "username", ShapeScalar, "", "", text(r.Username)),
 			owner.fromHost(SectionValues, "password_from", ShapeScalar, "", "", r.Password.From))
 	}
+
 	for m := range s.Machines() {
 		if b := m.Image.Build; b != nil {
 			for _, name := range slices.Sorted(maps.Keys(b.Secrets)) {
@@ -437,12 +478,14 @@ func valueEntries(s *config.Spec) []Entry {
 			}
 		}
 	}
+
 	return out
 }
 
 // hostKeyEntries: the known hosts, with their keys from the lock.
 func hostKeyEntries(s *config.Spec, lk *lockfile.Lock) []Entry {
 	var out []Entry
+
 	known := s.KnownHosts()
 	for _, domain := range slices.Sorted(maps.Keys(known)) {
 		owner := Owner{ResourceKnownHost, domain}
@@ -459,6 +502,7 @@ func hostKeyEntries(s *config.Spec, lk *lockfile.Lock) []Entry {
 			}
 		}
 	}
+
 	return out
 }
 
@@ -467,6 +511,7 @@ func relPath(dir, p string) string {
 	if r, err := filepath.Rel(dir, p); dir != "" && err == nil && !strings.HasPrefix(r, "..") {
 		return r
 	}
+
 	return p
 }
 
@@ -480,13 +525,17 @@ func Diff(s, old *config.Spec, lk *lockfile.Lock, hashes map[string]ImageHash, d
 
 func diff(s, old *config.Spec, lk *lockfile.Lock, hashes map[string]ImageHash, dir string) []Entry {
 	prev := map[string]Entry{}
+
 	if old != nil {
 		for _, e := range sections(old, lk, nil, dir) {
 			prev[e.id()] = e
 		}
 	}
+
 	seen := map[string]bool{}
+
 	var out []Entry
+
 	for _, e := range sections(s, lk, hashes, dir) {
 		seen[e.id()] = true
 		if e.Image != nil {
@@ -495,6 +544,7 @@ func diff(s, old *config.Spec, lk *lockfile.Lock, hashes map[string]ImageHash, d
 			out = append(out, markEntry(e, prev))
 		}
 	}
+
 	return append(out, removedEntries(prev, seen)...)
 }
 
@@ -514,6 +564,7 @@ func markImage(e Entry, firstStart bool) Entry {
 	case h.Unknown:
 		e.Value = Value{Kind: ValueHash, Text: h.Built}
 	}
+
 	return e
 }
 
@@ -528,6 +579,7 @@ func markEntry(e Entry, prev map[string]Entry) Entry {
 	case p.Mount != e.Mount:
 		e.Mark, e.WasMount = Changed, p.Mount
 	}
+
 	return e
 }
 
@@ -535,6 +587,7 @@ func markEntry(e Entry, prev map[string]Entry) Entry {
 // holds (their ID is not in seen), marked Removed, in ID order.
 func removedEntries(prev map[string]Entry, seen map[string]bool) []Entry {
 	var gone []Entry
+
 	for _, id := range slices.Sorted(maps.Keys(prev)) {
 		if !seen[id] {
 			p := prev[id]
@@ -542,6 +595,7 @@ func removedEntries(prev map[string]Entry, seen map[string]bool) []Entry {
 			gone = append(gone, p)
 		}
 	}
+
 	return gone
 }
 
@@ -557,18 +611,23 @@ type Change struct {
 // are validated apart, so their entries are left out.
 func Changes(s, old *config.Spec, lk *lockfile.Lock) []Change {
 	bySection := map[Section]*Change{}
+
 	for _, e := range diff(s, old, lk, nil, "") {
 		if e.Mark == Unchanged || e.Section == SectionHostKeys {
 			continue
 		}
+
 		if bySection[e.Section] == nil {
 			bySection[e.Section] = &Change{Section: e.Section}
 		}
+
 		bySection[e.Section].Entries = append(bySection[e.Section].Entries, e)
 	}
+
 	var out []Change
 	for _, k := range slices.Sorted(maps.Keys(bySection)) {
 		out = append(out, *bySection[k])
 	}
+
 	return out
 }

@@ -26,10 +26,12 @@ func signingKey(spec *config.Spec, run config.Runner) (string, error) {
 	if m == nil || m.Git == nil || m.Git.Sign == nil {
 		return "", nil
 	}
+
 	k, err := m.Git.Sign.Read(run)
 	if err != nil {
 		return "", fmt.Errorf("git.sign: %w", err)
 	}
+
 	return strings.TrimSpace(k), nil
 }
 
@@ -46,11 +48,14 @@ func NewService(d state.Dir, spec *config.Spec, run config.Runner) *Service {
 	key, err := signingKey(spec, run)
 	if err != nil {
 		slog.Warn("ssh agent filter not started", "err", err)
+
 		return nil
 	}
+
 	if key == "" {
 		return nil
 	}
+
 	return &Service{d: d, key: key}
 }
 
@@ -70,24 +75,30 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	if src == "" {
 		slog.Warn("SSH_AUTH_SOCK is not set in the daemon: signing will fail")
 	}
+
 	f, err := NewFilter(src, []string{s.key})
 	if err != nil {
 		return nil, err
 	}
+
 	ln, err := sandbox.ListenUnix(ctx, s.sock())
 	if err != nil {
 		return nil, err
 	}
+
 	s.ln = ln
+
 	go func() {
 		for {
 			c, err := ln.Accept()
 			if err != nil {
 				return
 			}
+
 			go f.Serve(c) //nolint:errcheck // one client
 		}
 	}()
+
 	return []sandbox.Route{{HostSocket: s.sock(), Port: port}}, nil
 }
 
@@ -98,6 +109,7 @@ func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool)
 	if err := g.RelayUnix(ctx, GuestSock, port, restart); err != nil {
 		return err
 	}
+
 	return g.Sh(ctx, "chmod 711 /run/lb; i=0; while [ ! -S "+GuestSock+" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; "+
 		"[ -S "+GuestSock+" ] && { ! id agent >/dev/null 2>&1 || chown agent:agent "+GuestSock+"; } && "+
 		"echo 'export SSH_AUTH_SOCK="+GuestSock+"' > /etc/profile.d/lb-agent.sh")
@@ -108,5 +120,6 @@ func (s *Service) Close() {
 	if s.ln != nil {
 		_ = s.ln.Close() // ends the accept loop; nothing to report on exit
 	}
+
 	_ = os.Remove(s.sock()) // the socket may never have been made
 }

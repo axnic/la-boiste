@@ -113,7 +113,9 @@ func rule(r string) ms.PolicyRule {
 	if i := strings.LastIndex(r, ":"); i >= 0 {
 		r, p.Port = r[:i], r[i+1:]
 	}
+
 	p.Destination = strings.TrimPrefix(r, "*")
+
 	return p
 }
 
@@ -123,6 +125,7 @@ func (c Config) options() []ms.SandboxOption {
 	if maxDuration == 0 {
 		maxDuration = maxLifetime
 	}
+
 	o := []ms.SandboxOption{
 		ms.WithImage(c.Image),
 		ms.WithRegistryAnonymous(),
@@ -131,42 +134,55 @@ func (c Config) options() []ms.SandboxOption {
 	if c.MemoryMiB > 0 {
 		o = append(o, ms.WithMemory(c.MemoryMiB))
 	}
+
 	if c.CPUs > 0 {
 		o = append(o, ms.WithCPUs(c.CPUs))
 	}
+
 	if c.RootDiskMiB > 0 {
 		o = append(o, ms.WithRootDisk(ms.RootDisk.Managed(c.RootDiskMiB)))
 	}
+
 	if c.Network != nil {
 		o = append(o, ms.WithNetwork(c.Network.config()))
 	}
+
 	if len(c.Mounts) > 0 {
 		o = append(o, ms.WithMounts(mounts(c.Mounts)))
 	}
+
 	if len(c.Env) > 0 {
 		o = append(o, ms.WithEnv(c.Env))
 	}
+
 	if len(c.Secrets) > 0 {
 		o = append(o, ms.WithSecrets(secrets(c.Secrets)...))
 	}
+
 	if len(c.Vsock) > 0 {
 		o = append(o, ms.WithVsock(vsock(c.Vsock)...))
 	}
+
 	if len(c.Ports) > 0 {
 		o = append(o, ms.WithPorts(c.Ports))
 	}
+
 	if len(c.LoopbackPorts) > 0 {
 		o = append(o, ms.WithPortBindings(loopback(c.LoopbackPorts)...))
 	}
+
 	if len(c.Entrypoint) > 0 {
 		o = append(o, ms.WithEntrypoint(c.Entrypoint...))
 	}
+
 	if c.Replace {
 		o = append(o, ms.WithReplace())
 	}
+
 	if c.Detached {
 		o = append(o, ms.WithDetached())
 	}
+
 	return o
 }
 
@@ -176,6 +192,7 @@ func (n *Network) config() *ms.NetworkConfig {
 	if n.IsOpen {
 		return &ms.NetworkConfig{DefaultEgress: ms.PolicyActionAllow}
 	}
+
 	c := &ms.NetworkConfig{
 		DefaultEgress:  ms.PolicyActionDeny,
 		DefaultIngress: ms.PolicyActionAllow,
@@ -183,13 +200,16 @@ func (n *Network) config() *ms.NetworkConfig {
 	for _, r := range n.Allow {
 		c.Rules = append(c.Rules, rule(r))
 	}
+
 	if n.TLS != nil {
 		c.TLS = &ms.TLSConfig{UpstreamCACerts: n.TLS.UpstreamCACerts, InterceptedPorts: n.TLS.InterceptedPorts}
 	}
+
 	if !n.HasDenyResponse {
 		// A nil HTTP config means JSON answers; an empty one turns them off.
 		c.HTTP = &ms.HTTPConfig{}
 	}
+
 	return c
 }
 
@@ -199,18 +219,23 @@ func mounts(m map[string]Mount) map[string]ms.MountConfig {
 		mo := ms.MountOptions{Readonly: mnt.Readonly}
 		if mnt.Bind != "" {
 			out[path] = ms.Mount.Bind(mnt.Bind, mo)
+
 			continue
 		}
+
 		kind := ms.VolumeKindDir
 		if mnt.IsDisk {
 			kind = ms.VolumeKindDisk
 		}
+
 		if mnt.Owner != nil {
 			mo.Owner = &ms.MountOwner{UID: mnt.Owner.UID, GID: mnt.Owner.GID}
 		}
+
 		out[path] = ms.Mount.NamedWith(mnt.Volume, mo,
 			ms.NamedVolumeOptions{Mode: ms.NamedVolumeEnsureExists, Kind: kind, SizeMiB: mnt.SizeMiB})
 	}
+
 	return out
 }
 
@@ -220,6 +245,7 @@ func secrets(s []Secret) []ms.SecretEntry {
 		out = append(out, ms.Secret.Env(sec.Name, sec.Value,
 			ms.SecretEnvOptions{Allow: sec.SendTo, Placeholder: Placeholder(sec.Name)}))
 	}
+
 	return out
 }
 
@@ -228,6 +254,7 @@ func vsock(routes []Route) []ms.VsockRoute {
 	for _, r := range routes {
 		out = append(out, ms.VsockRoute{HostSocket: r.HostSocket, Port: r.Port, SocketType: ms.VsockSocketTypeStream})
 	}
+
 	return out
 }
 
@@ -237,5 +264,6 @@ func loopback(ports map[uint16]uint16) []ms.PortBinding {
 	for _, host := range slices.Sorted(maps.Keys(ports)) {
 		out = append(out, ms.PortBinding{Bind: "127.0.0.1", HostPort: host, GuestPort: ports[host]})
 	}
+
 	return out
 }

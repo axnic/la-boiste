@@ -34,15 +34,21 @@ func harnessSteps(w func(string, ...any), names []string) {
 	if len(names) == 0 {
 		return
 	}
+
 	var npm []string
+
 	goose := false
+
 	for _, n := range slices.Sorted(slices.Values(names)) {
 		if n == "goose" {
 			goose = true
+
 			continue
 		}
+
 		npm = append(npm, harnesses[n].Npm)
 	}
+
 	run := []string{"apk add --no-cache curl bzip2"}
 	if len(npm) > 0 {
 		run[0] += " nodejs-24 npm"
@@ -51,9 +57,11 @@ func harnessSteps(w func(string, ...any), names []string) {
 		run = append(run, fmt.Sprintf("npm install -g --no-fund --no-audit --cache /tmp/lb-npm --allow-scripts=%s %s",
 			strings.Join(npm, ","), strings.Join(npm, " ")), "rm -rf /tmp/lb-npm")
 	}
+
 	if goose {
 		run = append(run, fmt.Sprintf("mkdir -p %[1]s/.local/bin && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-aarch64-unknown-linux-gnu.tar.bz2 | tar -xj -C %[1]s/.local/bin && chown -R agent:agent %[1]s/.local", home))
 	}
+
 	w("RUN %s", strings.Join(run, " && "))
 }
 
@@ -86,6 +94,7 @@ func engineSteps(w func(string, ...any), m *config.Mise) {
 		// [containers] http_proxy = false to builds, so a RUN step gets the
 		// proxy token; the wrappers add --http-proxy=false.
 		w("COPY --chmod=755 %s/ /usr/local/bin/", wrapDir)
+
 		reg := fmt.Sprintf("mkdir -p /etc/containers && printf '%%s\\n' %s > /etc/containers/registries.conf", sandbox.Shq(registriesConf))
 		if e.Podman.Rootless {
 			// One subordinate id range. newuidmap and newgidmap get setuid

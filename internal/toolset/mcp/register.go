@@ -14,6 +14,7 @@ func (b *bsess) registerFront(f *front) {
 	b.fronts[f] = true
 	up := b.st == "up"
 	b.mu.Unlock()
+
 	if up {
 		b.registerInto(f)
 	}
@@ -30,10 +31,12 @@ func (b *bsess) forgetFront(f *front) {
 func (b *bsess) frontList() []*front {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+
 	var out []*front
 	for f := range b.fronts {
 		out = append(out, f)
 	}
+
 	return out
 }
 
@@ -58,6 +61,7 @@ func (b *bsess) refresh(kind string) {
 			if b.State() != "up" || f.isClosed() {
 				return
 			}
+
 			b.mu.Lock()
 			old := b.regs[f]
 			b.mu.Unlock()
@@ -65,6 +69,7 @@ func (b *bsess) refresh(kind string) {
 			b.mu.Lock()
 			cur := b.regs[f]
 			b.mu.Unlock()
+
 			if old != nil && cur != nil {
 				f.srv.RemoveTools(missing(old.tools, cur.tools)...)
 				f.srv.RemovePrompts(missing(old.prompts, cur.prompts)...)
@@ -80,18 +85,23 @@ func (b *bsess) unregisterFrom(f *front) {
 	r := b.regs[f]
 	delete(b.regs, f)
 	b.mu.Unlock()
+
 	if r == nil {
 		return
 	}
+
 	if len(r.tools) > 0 {
 		f.srv.RemoveTools(r.tools...)
 	}
+
 	if len(r.prompts) > 0 {
 		f.srv.RemovePrompts(r.prompts...)
 	}
+
 	if len(r.resources) > 0 {
 		f.srv.RemoveResources(r.resources...)
 	}
+
 	if len(r.templates) > 0 {
 		f.srv.RemoveResourceTemplates(r.templates...)
 	}
@@ -103,21 +113,27 @@ func (b *bsess) registerInto(f *front) {
 	b.mu.Lock()
 	cs := b.cs
 	b.mu.Unlock()
+
 	if cs == nil {
 		return
 	}
+
 	caps := cs.InitializeResult().Capabilities
+
 	r := &regNames{}
 	if caps.Tools != nil {
 		r.tools = b.addTools(cs, f)
 	}
+
 	if caps.Prompts != nil {
 		r.prompts = b.addPrompts(cs, f)
 	}
+
 	if caps.Resources != nil {
 		r.resources = b.addResources(cs, f)
 		r.templates = b.addTemplates(cs, f)
 	}
+
 	b.mu.Lock()
 	b.regs[f] = r
 	b.mu.Unlock()
@@ -131,17 +147,22 @@ const listTimeout = 20 * time.Second
 func (b *bsess) addTools(cs *mcp.ClientSession, f *front) []string {
 	ctx, cancel := context.WithTimeout(b.a.ctx, listTimeout)
 	defer cancel()
+
 	var names []string
+
 	for t, err := range cs.Tools(ctx, nil) {
 		if err != nil {
 			b.log.Info("list tools", "err", err)
+
 			break
 		}
+
 		nt := *t
 		nt.Name = b.spec.Name + "_" + t.Name
 		f.srv.AddTool(&nt, b.forwardTool(f, t.Name))
 		names = append(names, nt.Name)
 	}
+
 	return names
 }
 
@@ -150,17 +171,22 @@ func (b *bsess) addTools(cs *mcp.ClientSession, f *front) []string {
 func (b *bsess) addPrompts(cs *mcp.ClientSession, f *front) []string {
 	ctx, cancel := context.WithTimeout(b.a.ctx, listTimeout)
 	defer cancel()
+
 	var names []string
+
 	for p, err := range cs.Prompts(ctx, nil) {
 		if err != nil {
 			b.log.Info("list prompts", "err", err)
+
 			break
 		}
+
 		np := *p
 		np.Name = b.spec.Name + "_" + p.Name
 		f.srv.AddPrompt(&np, b.forwardPrompt(p.Name))
 		names = append(names, np.Name)
 	}
+
 	return names
 }
 
@@ -168,16 +194,20 @@ func (b *bsess) addPrompts(cs *mcp.ClientSession, f *front) []string {
 // server and returns their URIs.
 func (b *bsess) addResources(cs *mcp.ClientSession, f *front) []string {
 	var uris []string
+
 	for x, err := range cs.Resources(b.a.ctx, nil) {
 		if err != nil {
 			b.log.Info("list resources", "err", err)
+
 			break
 		}
+
 		nr := *x
 		nr.URI = prefixOf(b.spec.Name) + x.URI
 		f.srv.AddResource(&nr, b.read())
 		uris = append(uris, nr.URI)
 	}
+
 	return uris
 }
 
@@ -185,16 +215,20 @@ func (b *bsess) addResources(cs *mcp.ClientSession, f *front) []string {
 // the server and returns their URI templates.
 func (b *bsess) addTemplates(cs *mcp.ClientSession, f *front) []string {
 	var templates []string
+
 	for x, err := range cs.ResourceTemplates(b.a.ctx, nil) {
 		if err != nil {
 			b.log.Info("list templates", "err", err)
+
 			break
 		}
+
 		nt := *x
 		nt.URITemplate = prefixOf(b.spec.Name) + x.URITemplate
 		f.srv.AddResourceTemplate(&nt, b.read())
 		templates = append(templates, nt.URITemplate)
 	}
+
 	return templates
 }
 
@@ -204,11 +238,14 @@ func missing(old, cur []string) []string {
 	for _, n := range cur {
 		in[n] = true
 	}
+
 	var out []string
+
 	for _, n := range old {
 		if !in[n] {
 			out = append(out, n)
 		}
 	}
+
 	return out
 }

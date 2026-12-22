@@ -23,12 +23,14 @@ func tipFor(kind string, s []string) string {
 	for i := range s {
 		s[i] = "'" + s[i] + "'"
 	}
+
 	switch len(s) {
 	case 0:
 		return ""
 	case 1:
 		return "a similar " + kind + " exists: " + s[0]
 	}
+
 	return "some similar " + kind + "s exist: " + strings.Join(s, ", ")
 }
 
@@ -39,17 +41,22 @@ func similar(word string, cands []string) []string {
 		s string
 		v float64
 	}
+
 	var l []sc
+
 	for _, c := range cands {
 		if v := jaro(word, c); v > 0.7 && c != word {
 			l = append(l, sc{c, v})
 		}
 	}
+
 	slices.SortStableFunc(l, func(a, b sc) int { return cmp.Compare(b.v, a.v) })
+
 	var out []string
 	for i := 0; i < len(l) && i < 3; i++ {
 		out = append(out, l[i].s)
 	}
+
 	return out
 }
 
@@ -60,34 +67,44 @@ func jaro(a, b string) float64 {
 	if len(ra) == 0 || len(rb) == 0 {
 		return 0
 	}
+
 	win := max(max(len(ra), len(rb))/2-1, 0)
 	ma, mb := make([]bool, len(ra)), make([]bool, len(rb))
 	m := 0
+
 	for i := range ra {
 		for j := max(0, i-win); j <= min(len(rb)-1, i+win); j++ {
 			if !mb[j] && ra[i] == rb[j] {
 				ma[i], mb[j] = true, true
 				m++
+
 				break
 			}
 		}
 	}
+
 	if m == 0 {
 		return 0
 	}
+
 	t, k := 0, 0
+
 	for i := range ra {
 		if ma[i] {
 			for !mb[k] {
 				k++
 			}
+
 			if ra[i] != rb[k] {
 				t++
 			}
+
 			k++
 		}
 	}
+
 	mm := float64(m)
+
 	return (mm/float64(len(ra)) + mm/float64(len(rb)) + (mm-float64(t)/2)/mm) / 3
 }
 

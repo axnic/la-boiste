@@ -42,15 +42,19 @@ func parse(method, escapedPath string) (route, error) {
 	if m == nil {
 		return route{}, errPath
 	}
+
 	r := route{repo: m[1], kind: m[2], ref: m[3]}
 	if method == http.MethodDelete {
 		return r, errDelete
 	}
+
 	permitted, write := methodPermitted(method, r)
 	if !permitted {
 		return r, errMethod
 	}
+
 	r.write = write
+
 	return r, nil
 }
 
@@ -58,9 +62,11 @@ func parse(method, escapedPath string) (route, error) {
 // a push.
 func methodPermitted(method string, r route) (permitted, write bool) {
 	read := method == http.MethodGet || method == http.MethodHead
+
 	switch r.kind {
 	case "manifests":
 		validRef := digestRe.MatchString(r.ref) || tagRe.MatchString(r.ref)
+
 		return validRef && (read || method == http.MethodPut), method == http.MethodPut
 	case "blobs", "referrers":
 		return read && digestRe.MatchString(r.ref), false
@@ -75,6 +81,7 @@ func methodPermitted(method string, r route) (permitted, write bool) {
 			return r.ref != "", true
 		}
 	}
+
 	return false, false
 }
 
@@ -89,6 +96,7 @@ func allow(r route, configured bool, push []string) error {
 	case !matchAny(push, r.repo):
 		return errNotMatch
 	}
+
 	return nil
 }
 
@@ -98,11 +106,13 @@ func matchAny(globs []string, repo string) bool {
 	if !repoName.MatchString(repo) {
 		return false
 	}
+
 	for _, g := range globs {
 		if match(g, repo) {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -111,17 +121,22 @@ func match(glob, s string) bool {
 	if len(parts) == 1 {
 		return glob == s
 	}
+
 	if !strings.HasPrefix(s, parts[0]) {
 		return false
 	}
+
 	s = s[len(parts[0]):]
+
 	last := parts[len(parts)-1]
 	for _, p := range parts[1 : len(parts)-1] {
 		i := strings.Index(s, p)
 		if i < 0 {
 			return false
 		}
+
 		s = s[i+len(p):]
 	}
+
 	return strings.HasSuffix(s, last)
 }

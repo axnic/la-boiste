@@ -21,24 +21,30 @@ func TestNoSecretInPlan(t *testing.T) {
 	if len(files) == 0 {
 		t.Fatal("no example")
 	}
+
 	envName := regexp.MustCompile(`"env":"([^"]+)"`)
+
 	for _, f := range files {
 		v, err := config.Load(f)
 		if err != nil {
 			t.Fatalf("%s: %v", f, err)
 		}
+
 		spec, js, err := config.Decode(v, filepath.Dir(f))
 		if err != nil {
 			t.Fatal(err)
 		}
+
 		for _, m := range envName.FindAllSubmatch(js, -1) {
 			t.Setenv(string(m[1]), canary)
 		}
+
 		var buf bytes.Buffer
 		PlanText(&buf, plan.Diff(spec, nil, &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}, nil, ""), Pen(false), PlanOptions{All: true})
 		if strings.Contains(buf.String(), canary) {
 			t.Errorf("%s: the plan shows a secret value", f)
 		}
+
 		if !strings.Contains(buf.String(), "changes to "+spec.Name) {
 			t.Errorf("%s: no plan", f)
 		}
@@ -53,14 +59,17 @@ func TestLiteralAndCommands(t *testing.T) {
 	}
 	spec.Sandbox.Secrets = map[string]config.Secret{"TOK": {From: config.Source{Env: "TOK"}, SendTo: []string{"a.example.com"}}}
 	spec.Sandbox.AllowOutbound = []string{"192.168.0.0/16", "a.example.com"}
+
 	var buf bytes.Buffer
 	PlanText(&buf, plan.Diff(spec, nil, &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}, nil, ""), Pen(false), PlanOptions{Approved: map[string]bool{}})
+
 	out := buf.String()
 	for _, want := range []string{`command "pass show x"`, "# needs approval", `"192.168.0.0/16",`, "# opens the local network", `"TOK" = {`, `env "TOK"`, `send_to = ["a.example.com"]`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
 	}
+
 	if strings.Contains(out, "literal-canary") {
 		t.Error("a literal value is printed")
 	}
@@ -72,9 +81,12 @@ func TestRenderDiff(t *testing.T) {
 		s := &config.Spec{Name: "x"}
 		s.Sandbox.AllowOutbound = []string{rule}
 		s.Sandbox.Secrets = map[string]config.Secret{"TOK": {From: config.Source{Command: src}, SendTo: []string{"a.com"}}}
+
 		return s
 	}
+
 	var b strings.Builder
+
 	hashes := map[string]plan.ImageHash{"sandbox": {Now: "bbbbbbbbbbbbbbbbbb", Built: "aaaaaaaaaaaaaaaaaa"}}
 	PlanText(&b, plan.Diff(spec("a.new.com:443", "pass show v2"), spec("b.old.org:443", "pass show v1"), &lockfile.Lock{}, hashes, ""), Pen(false), PlanOptions{Approved: map[string]bool{"pass show v1": true}})
 	for _, want := range []string{
@@ -88,11 +100,13 @@ func TestRenderDiff(t *testing.T) {
 			t.Errorf("missing %q in:\n%s", want, b.String())
 		}
 	}
+
 	b.Reset()
 	PlanText(&b, plan.Diff(spec("a.com", "x"), spec("a.com", "x"), &lockfile.Lock{}, nil, ""), Pen(false), PlanOptions{})
 	if !strings.Contains(b.String(), "No changes") {
 		t.Errorf("no change must say so:\n%s", b.String())
 	}
+
 	b.Reset()
 	PlanText(&b, plan.Diff(spec("a.com", "x"), nil, &lockfile.Lock{}, nil, ""), Pen(false), PlanOptions{Approved: map[string]bool{"x": true}})
 	if !strings.Contains(b.String(), "# sandbox will be created") || strings.Contains(b.String(), "needs approval") {

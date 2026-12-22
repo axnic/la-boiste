@@ -46,6 +46,7 @@ func machineLabel(m config.Machine) string {
 	if m.Name == "" {
 		return "sandbox"
 	}
+
 	return "mcp " + m.Name
 }
 
@@ -56,6 +57,7 @@ func (in Inputs) missing(path []string, line, what, configPath string) (Problem,
 	if in.Host.Exists(hostPath) {
 		return Problem{}, false
 	}
+
 	return Problem{Path: path, Line: line, Message: "the " + what + " does not exist", HostPath: hostPath}, true
 }
 
@@ -65,43 +67,53 @@ func (in Inputs) relative(path string) string {
 	if r, err := filepath.Rel(in.Dir, path); err == nil && !strings.HasPrefix(r, "..") {
 		return r
 	}
+
 	return path
 }
 
 func volumes(spec *config.Spec, in Inputs) Check {
 	c := Check{Name: "Volumes", Status: Passed}
 	mounted := map[string]bool{}
+
 	for m := range spec.Machines() {
 		for _, target := range slices.Sorted(maps.Keys(m.Workload.Mounts)) {
 			mount := m.Workload.Mounts[target]
 			if mount.Kind != "file" {
 				mounted[mount.Name] = true
+
 				continue
 			}
+
 			line := fmt.Sprintf("%q = host file %s", target, in.relative(mount.Path))
 			if p, ok := in.missing([]string{machineLabel(m), "mounts"}, line, "file", mount.Path); ok {
 				c.Problems = append(c.Problems, p)
 			}
 		}
 	}
+
 	c.Detail = fmt.Sprintf("%d declared, %d mounted", len(spec.Volumes), len(mounted))
+
 	return c
 }
 
 func network(spec *config.Spec) Check {
 	rules, local := 0, 0
+
 	for _, r := range spec.Allow() {
 		if config.OpensLocalNetwork(r) {
 			local++
 		}
 	}
+
 	for m := range spec.Machines() {
 		rules += len(m.Allow)
 	}
+
 	detail := fmt.Sprintf("%d rules, none opens the local network", rules)
 	if local > 0 {
 		detail = fmt.Sprintf("%d rules, %d opens the local network", rules, local)
 	}
+
 	return Check{Name: "Network", Status: Passed, Detail: detail}
 }
 
@@ -111,8 +123,10 @@ func network(spec *config.Spec) Check {
 func secrets(spec *config.Spec, in Inputs) Check {
 	c := Check{Name: "Secrets", Status: Passed}
 	count := 0
+
 	source := func(path []string, label string, from config.Source) {
 		count++
+
 		switch {
 		case from.File != "":
 			line := fmt.Sprintf("%s = file %q", label, from.File)
@@ -132,9 +146,11 @@ func secrets(spec *config.Spec, in Inputs) Check {
 				source([]string{label, "env"}, fmt.Sprintf("%q = { from", n), *from)
 			}
 		}
+
 		for _, n := range slices.Sorted(maps.Keys(w.Secrets)) {
 			secret := w.Secrets[n]
 			source([]string{label, "secrets", fmt.Sprintf("%q = {", n)}, "from", secret.From)
+
 			for _, host := range secret.SendTo {
 				if !opensHTTPS(m.Allow, host) {
 					c.Warnings = append(c.Warnings, fmt.Sprintf("%s secret %s is sent to %s, but no rule opens HTTPS (port 443, tcp) to it", label, n, host))
@@ -142,13 +158,16 @@ func secrets(spec *config.Spec, in Inputs) Check {
 			}
 		}
 	}
+
 	for _, host := range slices.Sorted(maps.Keys(spec.Toolset.Registries)) {
 		source([]string{"registries", fmt.Sprintf("%q = {", host)}, "password_from", spec.Toolset.Registries[host].Password.From)
 	}
+
 	c.Detail = "none"
 	if count > 0 {
 		c.Detail = fmt.Sprintf("%d sources, files exist", count)
 	}
+
 	return c
 }
 
@@ -158,14 +177,17 @@ func opensHTTPS(rules []string, host string) bool {
 		if strings.HasSuffix(r, "/udp") {
 			continue
 		}
+
 		target, port, hasPort := strings.Cut(r, ":")
 		if hasPort && port != "443" {
 			continue
 		}
+
 		if target == host || strings.HasPrefix(target, "*.") && strings.HasSuffix(host, target[1:]) {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -183,18 +205,22 @@ func commands(spec *config.Spec, pending []string) Check {
 			Warnings: pending,
 		}
 	}
+
 	return Check{Name: "Commands", Status: Passed, Detail: fmt.Sprintf("%d, run on the Host once approved", len(cmds))}
 }
 
 // images checks the files that the images of the machines read on the Host.
 func images(spec *config.Spec, in Inputs) Check {
 	c := Check{Name: "Image", Status: Passed}
+
 	var kinds []string
+
 	check := func(path []string, line, what, configPath string) {
 		if p, ok := in.missing(path, line, what, configPath); ok {
 			c.Problems = append(c.Problems, p)
 		}
 	}
+
 	for m := range spec.Machines() {
 		label, image := machineLabel(m), m.Image
 		switch {
@@ -217,8 +243,10 @@ func images(spec *config.Spec, in Inputs) Check {
 			if image.Mise != nil && len(image.Mise.Harness) > 0 {
 				harness = " (" + strings.Join(image.Mise.Harness, ", ") + ")"
 			}
+
 			kinds = append(kinds, label+": managed"+harness)
 		}
+
 		if image.Build != nil {
 			for _, n := range slices.Sorted(maps.Keys(image.Build.Secrets)) {
 				if f := image.Build.Secrets[n].From; f.File != "" {
@@ -226,11 +254,14 @@ func images(spec *config.Spec, in Inputs) Check {
 				}
 			}
 		}
+
 		if key := signingKey(image); key != "" {
 			check([]string{label, "image", "git"}, fmt.Sprintf("sign = file %q", key), "file", key)
 		}
 	}
+
 	c.Detail = strings.Join(kinds, ", ")
+
 	return c
 }
 
@@ -241,6 +272,7 @@ func signingKey(image config.Image) string {
 	if m == nil || m.Git == nil || m.Git.Sign == nil || m.Git.Sign.From == nil {
 		return ""
 	}
+
 	return m.Git.Sign.From.File
 }
 
@@ -249,6 +281,7 @@ func mcpServers(spec *config.Spec) Check {
 	if n := len(spec.Toolset.MCP.Servers); n > 0 {
 		detail = fmt.Sprintf("%d declared", n)
 	}
+
 	return Check{Name: "MCP servers", Status: Passed, Detail: detail}
 }
 
@@ -259,21 +292,27 @@ func hostKeys(spec *config.Spec, lock *lockfile.Lock) Check {
 	if lock == nil {
 		return skipped
 	}
+
 	auto, unresolved := 0, 0
+
 	for domain, key := range spec.KnownHosts() {
 		if key != "auto" {
 			continue
 		}
+
 		auto++
+
 		if len(lock.KnownHosts[domain]) == 0 {
 			unresolved++
 		}
 	}
+
 	switch {
 	case unresolved > 0:
 		return Check{Name: "Host keys", Status: Warning, Detail: fmt.Sprintf(`%d "auto" host key(s) not resolved: la-boiste lock`, unresolved)}
 	case auto > 0:
 		return Check{Name: "Host keys", Status: Passed, Detail: fmt.Sprintf(`%d "auto" host key(s) recorded in Boistefile.lock`, auto)}
 	}
+
 	return skipped
 }

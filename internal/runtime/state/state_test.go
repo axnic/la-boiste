@@ -10,6 +10,7 @@ func TestLockAlive(t *testing.T) {
 	if ok, _ := d.Alive(); ok {
 		t.Fatal("alive without a lock")
 	}
+
 	if err := d.Lock(); err != nil {
 		t.Fatal(err)
 	}

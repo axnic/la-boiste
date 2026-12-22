@@ -4,6 +4,7 @@ import "testing"
 
 func TestOpensLocalNetwork(t *testing.T) {
 	t.Parallel()
+
 	for rule, want := range map[string]bool{
 		"api.example.com":      false,
 		"8.8.8.8":              false,

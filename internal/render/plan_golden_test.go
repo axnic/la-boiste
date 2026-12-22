@@ -20,6 +20,7 @@ func TestGolden(t *testing.T) {
 	if len(files) == 0 {
 		t.Fatal("no example")
 	}
+
 	for _, f := range files {
 		name := filepath.Base(filepath.Dir(f))
 		t.Run(name, func(t *testing.T) {
@@ -27,28 +28,36 @@ func TestGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+
 			spec, _, err := config.Decode(v, filepath.Dir(f))
 			if err != nil {
 				t.Fatal(err)
 			}
+
 			lk := &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}
+
 			var text bytes.Buffer
 			PlanText(&text, plan.Diff(spec, nil, lk, nil, ""), Pen(false), PlanOptions{All: true})
 			PlanText(&text, plan.Diff(spec, spec, lk, nil, ""), Pen(true), PlanOptions{All: true})
+
 			var graph bytes.Buffer
 			Mermaid(&graph, plan.NewDiagram(spec, nil, nil), false)
+
 			for ext, got := range map[string][]byte{"plan": text.Bytes(), "mmd": graph.Bytes()} {
 				golden := filepath.Join("testdata", name+"."+ext+".golden")
 				if *update {
 					if err := os.WriteFile(golden, got, 0o644); err != nil {
 						t.Fatal(err)
 					}
+
 					continue
 				}
+
 				want, err := os.ReadFile(golden)
 				if err != nil {
 					t.Fatal(err)
 				}
+
 				if !bytes.Equal(want, got) {
 					t.Errorf("%s differs (go test -update):\n%s", golden, got)
 				}

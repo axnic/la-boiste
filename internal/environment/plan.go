@@ -22,6 +22,7 @@ func (e *Environment) Changes() ([]plan.Change, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return plan.Changes(e.Spec, e.frozen(), lock), nil
 }
 
@@ -36,10 +37,12 @@ func (e *Environment) Diagram() plan.Diagram {
 // gives an input (the git signing key), the hash is unknown.
 func (e *Environment) imageHashes() map[string]plan.ImageHash {
 	out := map[string]plan.ImageHash{}
+
 	for _, t := range e.targets() {
 		if t.img.Ref != "" {
 			continue
 		}
+
 		hash := plan.ImageHash{Built: image.Built(e.Dir, t.name)}
 		if m := t.img.Mise; m != nil && m.Git != nil && m.Git.Sign != nil && m.Git.Sign.From != nil && m.Git.Sign.From.Command != "" {
 			hash.Unknown = true
@@ -48,7 +51,9 @@ func (e *Environment) imageHashes() map[string]plan.ImageHash {
 		} else {
 			hash.Unknown = true // an input is missing (a host key to resolve)
 		}
+
 		out[t.name] = hash
 	}
+
 	return out
 }

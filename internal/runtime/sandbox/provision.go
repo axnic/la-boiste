@@ -54,21 +54,26 @@ func (p *Provisioner) Provision(ctx context.Context, g *Guest, _ bool) error {
 			return err
 		}
 	}
+
 	conf, err := p.gitConfig()
 	if err != nil {
 		return err
 	}
+
 	if conf != "" {
 		if err := g.WriteFile(ctx, "/etc/gitconfig", []byte(conf)); err != nil {
 			return err
 		}
+
 		if err := g.Sh(ctx, "chmod 644 /etc/gitconfig"); err != nil {
 			return err
 		}
 	}
+
 	if p.proxy != nil {
 		return p.engine(ctx, g)
 	}
+
 	return nil
 }
 
@@ -78,11 +83,13 @@ func (p *Provisioner) Provision(ctx context.Context, g *Guest, _ bool) error {
 // untouched.
 func (p *Provisioner) chowns() []string {
 	var out []string
+
 	for path, m := range p.spec.Sandbox.Mounts {
 		if m.Kind == "disk" && config.InAgentHome(path) {
 			out = append(out, fmt.Sprintf("! id agent >/dev/null 2>&1 || chown agent:agent %s", Shq(path)))
 		}
 	}
+
 	return out
 }
 
@@ -93,6 +100,7 @@ func (p *Provisioner) gitConfig() (string, error) {
 	if m == nil || m.Git == nil {
 		return "", nil
 	}
+
 	return GitConfig(m.Git.Name, m.Git.Email, p.signingKey)
 }
 
@@ -102,16 +110,20 @@ func GitConfig(name, email, key string) (string, error) {
 	if strings.ContainsAny(name+email+key, "\r\n\"\\") {
 		return "", fmt.Errorf("git: a value holds a newline, a quote or a backslash")
 	}
+
 	conf := "[init]\n\tdefaultBranch = main\n[user]\n"
 	if name != "" {
 		conf += fmt.Sprintf("\tname = \"%s\"\n", name)
 	}
+
 	if email != "" {
 		conf += fmt.Sprintf("\temail = \"%s\"\n", email)
 	}
+
 	if key != "" {
 		conf += fmt.Sprintf("\tsigningkey = \"key::%s\"\n[gpg]\n\tformat = ssh\n[commit]\n\tgpgsign = true\n", key)
 	}
+
 	return conf, nil
 }
 
@@ -122,6 +134,7 @@ func (p *Provisioner) engine(ctx context.Context, g *Guest) error {
 	if err != nil {
 		return err
 	}
+
 	kind := strings.TrimSpace(r.Stdout)
 	if kind == "" {
 		return nil
@@ -130,12 +143,15 @@ func (p *Provisioner) engine(ctx context.Context, g *Guest) error {
 	if err := g.Sh(ctx, "mkdir -p /usr/local/share/ca-certificates"); err != nil {
 		return err
 	}
+
 	if err := g.WriteFile(ctx, "/usr/local/share/ca-certificates/la-boiste.crt", p.proxy.CAPEM()); err != nil {
 		return err
 	}
+
 	if err := g.Sh(ctx, CAInstall); err != nil {
 		return err
 	}
+
 	switch kind {
 	case "docker":
 		return p.docker(ctx, g)
@@ -162,7 +178,9 @@ func (p *Provisioner) docker(ctx context.Context, g *Guest) error {
 	if r, err := g.Exec(ctx, "docker info >/dev/null 2>&1", 30*time.Second); err == nil && r.Code == 0 {
 		return nil
 	}
+
 	slog.Info("provision: dockerd")
+
 	if err := g.Sh(ctx, "mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json"); err != nil {
 		return err
 	}
@@ -170,18 +188,23 @@ func (p *Provisioner) docker(ctx context.Context, g *Guest) error {
 	if err := g.WriteFile(ctx, "/etc/docker/daemon.json", DockerDaemonJSON(p.proxy.URL())); err != nil {
 		return err
 	}
+
 	for _, c := range dockerSteps {
 		if err := g.Sh(ctx, c); err != nil {
 			return err
 		}
 	}
+
 	for start := time.Now(); time.Since(start) < 90*time.Second; time.Sleep(time.Second) {
 		if r, err := g.Exec(ctx, "docker info >/dev/null 2>&1", 20*time.Second); err == nil && r.Code == 0 {
 			slog.Info("dockerd up", "ms", time.Since(start).Milliseconds())
+
 			return nil
 		}
 	}
+
 	r, _ := g.Exec(ctx, "tail -n 5 /var/log/dockerd.log", 20*time.Second)
+
 	return fmt.Errorf("dockerd not up: %s", strings.TrimSpace(r.Out()))
 }
 
@@ -209,6 +232,7 @@ func (p *Provisioner) podman(ctx context.Context, g *Guest) error {
 	if err := g.Sh(ctx, podmanSteps); err != nil {
 		return err
 	}
+
 	return g.WriteFile(ctx, podmanConf, PodmanDropIn(p.proxy.URL()))
 }
 

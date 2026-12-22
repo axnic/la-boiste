@@ -32,26 +32,32 @@ func (p *Proxy) location(host string, sent *url.URL, res *http.Response, rt rout
 		if d := res.Header.Get("Docker-Content-Digest"); digestRe.MatchString(d) {
 			ref = d
 		}
+
 		return prefix + "manifests/" + ref, nil
 	case res.StatusCode == http.StatusCreated: // blob stored or mounted
 		if digest == "" {
 			digest = mounted
 		}
+
 		return prefix + "blobs/" + digest, nil
 	}
+
 	next, err := nextUploadURL(sent, res, rt)
 	if err != nil {
 		return "", err
 	}
+
 	id := rt.ref
 	if id == "" {
 		b := make([]byte, 16)
 		_, _ = rand.Read(b) // crypto/rand.Read never fails
 		id = hex.EncodeToString(b)
 	}
+
 	if err := p.keepSession(id, session{host, rt.repo, next, time.Now()}); err != nil {
 		return "", err
 	}
+
 	return prefix + "blobs/uploads/" + id, nil
 }
 
@@ -59,18 +65,22 @@ func (p *Proxy) location(host string, sent *url.URL, res *http.Response, rt rout
 // Location of res, or the URL that was sent when res has none.
 func nextUploadURL(sent *url.URL, res *http.Response, rt route) (*url.URL, error) {
 	next := sent
+
 	if l := res.Header.Get("Location"); l != "" {
 		lu, err := url.Parse(l)
 		if err != nil {
 			return nil, fmt.Errorf("parse upstream location: %w", err)
 		}
+
 		next = sent.ResolveReference(lu)
 	} else if rt.ref == "" {
 		return nil, http.ErrNoLocation
 	}
+
 	if next.Scheme != "https" && next.Scheme != sent.Scheme {
 		return nil, http.ErrNoLocation // never downgrade to clear text
 	}
+
 	return next, nil
 }
 
@@ -79,6 +89,7 @@ func nextUploadURL(sent *url.URL, res *http.Response, rt route) (*url.URL, error
 func (p *Proxy) keepSession(id string, s session) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+
 	if _, ok := p.sessions[id]; !ok && len(p.sessions) >= maxSessions {
 		// Only an idle upload makes room: a live one is never dropped.
 		for k, old := range p.sessions {
@@ -86,10 +97,13 @@ func (p *Proxy) keepSession(id string, s session) error {
 				delete(p.sessions, k)
 			}
 		}
+
 		if len(p.sessions) >= maxSessions {
 			return errTooManyUploads
 		}
 	}
+
 	p.sessions[id] = s
+
 	return nil
 }

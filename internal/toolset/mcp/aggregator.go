@@ -83,12 +83,15 @@ func (o *Options) defaults() {
 	if o.Log == nil {
 		o.Log = slog.Default()
 	}
+
 	if o.Limits.Call == 0 {
 		o.Limits.Call = 2 * time.Minute
 	}
+
 	if o.Limits.Result == 0 {
 		o.Limits.Result = 1 << 20
 	}
+
 	if o.Backoff[0] == 0 {
 		o.Backoff = [2]time.Duration{time.Second, 30 * time.Second}
 	}
@@ -127,33 +130,43 @@ func NewAggregator(opt Options, servers ...*Server) (*Aggregator, error) {
 			return nil, fmt.Errorf("mcp server name %q: \"_\" is not allowed (it separates the server from the tool name)", s.Name)
 		}
 	}
+
 	opt.defaults()
-	a := &Aggregator{opt: opt, log: opt.Log.With("service", "mcp"), by: map[string]*Server{}, fronts: map[*front]struct{}{}, shared: map[string]*bsess{},
-		procs: map[string]*httpProc{}, held: map[string]bool{}, ptoks: map[string]ptok{}, subs: map[string]int{}}
+	a := &Aggregator{
+		opt: opt, log: opt.Log.With("service", "mcp"), by: map[string]*Server{}, fronts: map[*front]struct{}{}, shared: map[string]*bsess{},
+		procs: map[string]*httpProc{}, held: map[string]bool{}, ptoks: map[string]ptok{}, subs: map[string]int{},
+	}
+
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	for _, s := range servers {
 		a.servers = append(a.servers, s)
 		a.by[s.Name] = s
 	}
+
 	return a, nil
 }
 
 // Serve serves MCP on ln and starts the shared servers and the HTTP processes.
 func (a *Aggregator) Serve(ln net.Listener) {
 	h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return a.newFront().srv }, nil)
+
 	a.http = &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	go a.http.Serve(ln) //nolint:errcheck // stops on Close
+
 	for _, s := range a.servers {
 		if s.Endpoint != "" {
 			p := &httpProc{a: a, spec: s}
 			a.procs[s.Name] = p
 			a.wg.Add(1)
+
 			go p.run()
 		}
+
 		if s.Mode == Shared {
 			bs := newBsess(a, s, nil)
 			a.shared[s.Name] = bs
 			a.wg.Add(1)
+
 			go bs.run()
 		}
 	}
@@ -163,6 +176,7 @@ func (a *Aggregator) Serve(ln net.Listener) {
 func (a *Aggregator) isHeld(server string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+
 	return a.held[server]
 }
 
@@ -181,45 +195,56 @@ func (a *Aggregator) next(d time.Duration) time.Duration {
 	if d *= 2; d > a.opt.Backoff[1] {
 		d = a.opt.Backoff[1]
 	}
+
 	return d
 }
 
 // Close stops everything and kills the processes of the servers.
 func (a *Aggregator) Close() {
 	a.stop()
+
 	if a.http != nil {
 		_ = a.http.Close() // closes the listener and the client connections; nothing to report on exit
 	}
+
 	a.mu.Lock()
+
 	var fs []*front
 	for f := range a.fronts {
 		fs = append(fs, f)
 	}
+
 	sh := make([]*bsess, 0, len(a.shared))
 	for _, b := range a.shared {
 		sh = append(sh, b)
 	}
 	a.mu.Unlock()
+
 	for _, f := range fs {
 		f.close("aggregator closed")
 	}
+
 	for _, b := range sh {
 		b.shutdown()
 	}
+
 	for _, p := range a.procs {
 		p.kill()
 	}
+
 	a.wg.Wait()
 }
 
 // serverOfTool is the server of a tool or prompt name "<server>_<name>".
 func serverOfTool(name string) string {
 	s, _, _ := strings.Cut(name, "_")
+
 	return s
 }
 
 // tooBig reports whether an answer is over the size limit.
 func (a *Aggregator) tooBig(v any) bool {
 	b, err := json.Marshal(v)
+
 	return err == nil && len(b) > a.opt.Limits.Result
 }

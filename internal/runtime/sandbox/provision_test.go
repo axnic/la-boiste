@@ -12,15 +12,18 @@ func TestGitConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	for _, w := range []string{`name = "Ada"`, `email = "ada@example.org"`, `signingkey = "key::ssh-ed25519 AAAA ada"`, "format = ssh", "gpgsign = true"} {
 		if !strings.Contains(c, w) {
 			t.Errorf("missing %q in\n%s", w, c)
 		}
 	}
+
 	c, _ = GitConfig("Ada", "a@b", "")
 	if strings.Contains(c, "gpgsign") {
 		t.Error("no key: no signing")
 	}
+
 	for _, bad := range []string{"a\nb", `a"b`, `a\b`} {
 		if _, err := GitConfig(bad, "e", ""); err == nil {
 			t.Errorf("%q must be refused", bad)
@@ -35,6 +38,7 @@ func TestChowns(t *testing.T) {
 		"/home/agent/work":   {Kind: "dir"},
 		"/var/lib/docker":    {Kind: "disk"},
 	}
+
 	got := p.chowns()
 	if len(got) != 1 || !strings.Contains(got[0], "chown agent:agent '/home/agent/docker'") {
 		t.Fatalf("got %q", got)
@@ -47,6 +51,7 @@ func TestConfigsKeepTokenOutOfCommands(t *testing.T) {
 			t.Errorf("proxy URL in a command: %s", c)
 		}
 	}
+
 	if !strings.Contains(string(PodmanDropIn("http://u:t@h")), "http_proxy = false") {
 		t.Error("drop-in must hide the proxy from containers")
 	}

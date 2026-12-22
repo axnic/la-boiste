@@ -9,6 +9,7 @@ import (
 func TestRegistries(t *testing.T) {
 	t.Setenv("LB_TEST_PW", "pw")
 	t.Setenv("LB_TEST_NONE", "")
+
 	spec := &config.Spec{}
 	spec.Toolset.Registries = map[string]config.Registry{
 		"ok.example":      {Username: "u", Password: config.FromSource{From: config.Source{Env: "LB_TEST_PW"}}, Push: []string{"team/*"}},
@@ -17,13 +18,16 @@ func TestRegistries(t *testing.T) {
 	}
 	got := map[string]string{}
 	renew := map[string]bool{}
+
 	for _, r := range registries(spec, func(string) (string, error) { return "cmdpw", nil }) {
 		got[r.Host] = r.Password.Reveal()
 		renew[r.Host] = r.Renew != nil
 	}
+
 	if len(got) != 2 || got["ok.example"] != "pw" || got["cmd.example"] != "cmdpw" {
 		t.Fatalf("got %v: the registry without password must be skipped", got)
 	}
+
 	if renew["ok.example"] || !renew["cmd.example"] {
 		t.Errorf("only a command renews: %v", renew)
 	}

@@ -36,20 +36,25 @@ func newBsess(a *Aggregator, spec *Server, f *front) *bsess {
 	a.nbs++
 	id := fmt.Sprintf("b%d", a.nbs)
 	a.mu.Unlock()
-	b := &bsess{a: a, spec: spec, front: f, id: id, st: "starting", fronts: map[*front]bool{},
-		regs: map[*front]*regNames{}, inflight: map[*front]int{}}
+	b := &bsess{
+		a: a, spec: spec, front: f, id: id, st: "starting", fronts: map[*front]bool{},
+		regs: map[*front]*regNames{}, inflight: map[*front]int{},
+	}
+
 	b.log = a.log.With("server", spec.Name, "backend", id)
 	if f != nil {
 		b.log = b.log.With("front", f.id)
 		b.fronts[f] = true
 	} else {
 		b.log = b.log.With("shared", true)
+
 		a.mu.Lock()
 		for ff := range a.fronts {
 			b.fronts[ff] = true
 		}
 		a.mu.Unlock()
 	}
+
 	return b
 }
 
@@ -57,6 +62,7 @@ func newBsess(a *Aggregator, spec *Server, f *front) *bsess {
 func (b *bsess) State() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+
 	return b.st
 }
 
@@ -69,9 +75,11 @@ func (b *bsess) setState(s string) {
 func (b *bsess) session() *mcp.ClientSession {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+
 	if b.st != "up" {
 		return nil
 	}
+
 	return b.cs
 }
 
@@ -79,15 +87,18 @@ func (b *bsess) pid() uint32 {
 	b.mu.Lock()
 	p := b.pr
 	b.mu.Unlock()
+
 	if p == nil {
 		return 0
 	}
+
 	return p.PID()
 }
 
 func (b *bsess) isStopped() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+
 	return b.stopped
 }
 
@@ -96,16 +107,21 @@ func (b *bsess) shutdown() {
 	b.mu.Lock()
 	if b.stopped {
 		b.mu.Unlock()
+
 		return
 	}
+
 	b.stopped = true
 	cs, pr := b.cs, b.pr
 	b.mu.Unlock()
+
 	if cs != nil {
 		_ = cs.Close() // the session is dropped: its close error says nothing
 	}
+
 	if pr != nil {
 		pr.Kill()
 	}
+
 	b.log.Info("backend session end")
 }

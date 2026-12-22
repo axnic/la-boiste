@@ -59,7 +59,9 @@ type network struct {
 func (n network) key() string {
 	r := slices.Clone(n.Rules)
 	sort.Strings(r)
+
 	w := sha256.Sum256([]byte(runcWrapper)) // a new wrapper recreates the VM
+
 	return fmt.Sprint(n.Open, r, n.CPUs, n.Mem, n.Disk, [4]byte(w[:4]))
 }
 
@@ -68,6 +70,7 @@ func (n network) policy() *msb.Network {
 	if n.Open {
 		return &msb.Network{IsOpen: true}
 	}
+
 	return &msb.Network{Allow: slices.Concat(n.Rules, alpineHosts), TLS: &msb.TLS{}}
 }
 
@@ -77,18 +80,23 @@ func netOf(b *config.Build) network {
 	if b == nil {
 		return n
 	}
+
 	if b.AllowOutbound != nil {
 		n.Open, n.Rules = false, b.AllowOutbound
 	}
+
 	if r := b.Resources; r.CPUs > 0 {
 		n.CPUs = r.CPUs
 	}
+
 	if b.Resources.Memory != "" {
 		n.Mem = b.Resources.Memory
 	}
+
 	if b.Resources.Disk != "" {
 		n.Disk = b.Resources.Disk
 	}
+
 	return n
 }
 
@@ -109,18 +117,24 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (*
 	if err != nil {
 		return nil, err
 	}
+
 	if err := kv.Create(); err != nil {
 		return nil, err
 	}
+
 	if vm, err := msb.Get(ctx, BuilderName); err == nil {
 		isRunning := vm.IsRunning(ctx)
 		vm.Close() //nolint:errcheck // release only
+
 		if existing := reuseBuilder(ctx, kv, n, isRunning); existing != nil {
 			logf("builder: reuse %s", BuilderName)
+
 			return existing, nil
 		}
+
 		logf("builder: recreate %s", BuilderName)
 	}
+
 	return bootBuilder(ctx, kv, n, logf)
 }
 
@@ -130,19 +144,25 @@ func reuseBuilder(ctx context.Context, kv state.Dir, n network, isRunning bool) 
 	if !isRunning {
 		return nil
 	}
+
 	var info vmInfo
+
 	raw, _ := os.ReadFile(kv.F(builderKV))
 	if json.Unmarshal(raw, &info) != nil || info.Key != n.key() {
 		return nil
 	}
+
 	cl, err := client.New(ctx, "tcp://127.0.0.1:"+strconv.Itoa(int(info.Port)))
 	if err != nil {
 		return nil
 	}
+
 	if workers, err := cl.ListWorkers(ctx); err != nil || len(workers) == 0 {
 		_ = cl.Close() // the builder is recreated: this connection is useless
+
 		return nil
 	}
+
 	return &builder{cl}
 }
 
@@ -151,15 +171,19 @@ func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string,
 	if err != nil {
 		return nil, err
 	}
+
 	port := uint16(p)
+
 	mem, err := config.MiB(n.Mem)
 	if err != nil {
 		return nil, err
 	}
+
 	disk, err := config.MiB(n.Disk)
 	if err != nil {
 		return nil, err
 	}
+
 	cfg := msb.Config{
 		Image:       "alpine:3.21",
 		MemoryMiB:   mem,
@@ -170,20 +194,26 @@ func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string,
 		Replace:     true,
 		Detached:    true,
 	}
+
 	bctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
+
 	var vm *msb.Sandbox
 	for attempt := 1; attempt <= 3; attempt++ { // the SDK sometimes fails once on the registry
 		if vm, err = msb.Create(bctx, BuilderName, cfg); err == nil {
 			break
 		}
+
 		logf("builder: create attempt %d: %v", attempt, err)
 		time.Sleep(time.Duration(attempt) * 2 * time.Second)
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("create %s: %w", BuilderName, err)
 	}
+
 	defer vm.Close() //nolint:errcheck // release only
+
 	setup := `set -e
 apk add --no-cache buildkit runc jq git >/tmp/apk.log 2>&1 || { cat /tmp/apk.log; exit 1; }
 mkdir -p /var/lib/buildkit
@@ -192,25 +222,34 @@ cat >/usr/local/bin/runc-ca <<'WRAP'
 chmod +x /usr/local/bin/runc-ca
 setsid nohup buildkitd --oci-worker-binary /usr/local/bin/runc-ca --addr tcp://0.0.0.0:1234 --root /var/lib/buildkit --oci-worker-snapshotter native >/var/log/buildkitd.log 2>&1 </dev/null &
 `
+
 	logf("builder: install buildkit (first start, a minute)")
+
 	if out, err := vm.Exec(bctx, "sh", []string{"-c", setup}, 5*time.Minute); err != nil || out.Code != 0 {
 		return nil, fmt.Errorf("install buildkit: %v: %s", err, out.Stdout+out.Stderr) //nolint:errorlint // %v: err may be nil
 	}
+
 	cl, err := client.New(bctx, "tcp://127.0.0.1:"+strconv.Itoa(int(port)))
 	if err != nil {
 		return nil, fmt.Errorf("buildkit client: %w", err)
 	}
+
 	for {
 		if ws, err := cl.ListWorkers(bctx); err == nil && len(ws) > 0 {
 			break
 		}
+
 		if bctx.Err() != nil {
 			out, _ := vm.Exec(context.Background(), "tail", []string{"-20", "/var/log/buildkitd.log"}, 0) //nolint:errcheck // the log is a hint
+
 			return nil, fmt.Errorf("buildkitd not ready: %s", out.Stdout)
 		}
+
 		time.Sleep(500 * time.Millisecond)
 	}
+
 	raw, _ := json.Marshal(vmInfo{Key: n.key(), Port: port})
+
 	return &builder{cl}, kv.WriteFile(builderKV, raw)
 }
 
@@ -222,13 +261,16 @@ func lockBuilder() (func(), error) {
 	if err != nil {
 		return nil, err
 	}
+
 	if err := kv.Create(); err != nil {
 		return nil, err
 	}
+
 	fl := flock.New(kv.F("build.lock"))
 	if err := fl.Lock(); err != nil {
 		return nil, err
 	}
+
 	return func() { fl.Unlock() }, nil //nolint:errcheck // release only
 }
 
@@ -250,35 +292,45 @@ func (b *builder) build(ctx context.Context, r request, tar string, logf func(st
 	if err != nil {
 		return err
 	}
+
 	dfFS, err := fsutil.NewFS(r.DockerfileDir)
 	if err != nil {
 		return err
 	}
+
 	attrs := map[string]string{"filename": r.Dockerfile, "build-arg:SOURCE_DATE_EPOCH": "0"}
 	if r.Target != "" {
 		attrs["target"] = r.Target
 	}
+
 	for k, v := range r.Args {
 		attrs["build-arg:"+k] = v
 	}
+
 	out, err := os.Create(tar)
 	if err != nil {
 		return err
 	}
+
 	defer func() {
 		// BuildKit closes the archive when the export ends: a second close is not an error.
 		if closeErr := out.Close(); !errors.Is(closeErr, os.ErrClosed) {
 			err = errors.Join(err, closeErr)
 		}
 	}()
+
 	var attach []session.Attachable
 	if len(r.Secrets) > 0 {
 		attach = append(attach, secretsprovider.FromMap(r.Secrets))
 	}
+
 	ch := make(chan *client.SolveStatus)
+
 	var st status
+
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
+
 	eg, ctx := errgroup.WithContext(ctx)
 	eg.Go(func() error {
 		_, err := b.cl.Solve(ctx, nil, client.SolveOpt{
@@ -292,17 +344,21 @@ func (b *builder) build(ctx context.Context, r request, tar string, logf func(st
 				Output: func(map[string]string) (io.WriteCloser, error) { return out, nil },
 			}},
 		}, ch)
+
 		return err
 	})
 	eg.Go(func() error {
 		for s := range ch {
 			st.add(s, logf)
 		}
+
 		return nil
 	})
+
 	if err := eg.Wait(); err != nil {
 		return fmt.Errorf("%w\n%s", err, st.tail())
 	}
+
 	return nil
 }
 
@@ -319,15 +375,18 @@ func (s *status) add(ss *client.SolveStatus, logf func(string, ...any)) {
 	if s.seen == nil {
 		s.seen = map[string]bool{}
 	}
+
 	for _, v := range ss.Vertexes {
 		if strings.HasPrefix(v.Name, "[") && !strings.HasPrefix(v.Name, "[internal]") && v.Completed != nil && !s.seen[v.Digest.String()] {
 			s.seen[v.Digest.String()] = true
 			logf("build: %s%s", v.Name, map[bool]string{true: " (cached)"}[v.Cached])
 		}
+
 		if v.Error != "" {
 			fmt.Fprintf(&s.log, "ERROR %s: %s\n", v.Name, v.Error)
 		}
 	}
+
 	for _, l := range ss.Logs {
 		s.log.Write(l.Data)
 	}
@@ -338,6 +397,7 @@ func (s *status) tail() string {
 	if len(l) > logTail {
 		l = l[len(l)-logTail:]
 	}
+
 	return l
 }
 

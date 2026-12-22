@@ -15,9 +15,11 @@ func TestSimilar(t *testing.T) {
 	if got := similar("satus", []string{"start", "stop", "status"}); len(got) == 0 || got[0] != "status" {
 		t.Errorf("satus: %v", got)
 	}
+
 	if got := similar("frobnicate", []string{"start", "stop", "status"}); len(got) != 0 {
 		t.Errorf("frobnicate: %v", got)
 	}
+
 	if tip := similarTip("subcommand", "lst", []string{"list", "prune"}); tip != "a similar subcommand exists: 'list'" {
 		t.Errorf("tip: %q", tip)
 	}
@@ -26,6 +28,7 @@ func TestSimilar(t *testing.T) {
 // The errors of internal/environment keep the words of the CLI.
 func TestEnvironmentError(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+
 	for _, c := range []struct {
 		name     string
 		err      error
@@ -49,13 +52,16 @@ func TestEnvironmentError(t *testing.T) {
 // --allow-<id> takes the IDs out of the arguments; nothing else validates.
 func TestTakeAllows(t *testing.T) {
 	allowed = map[string]bool{}
+
 	rest := takeAllows([]string{"--allow-0123456789abcdef", "--all", "--allow-yes", "-allow-fedcba9876543210"})
 	if len(rest) != 2 || rest[0] != "--all" || rest[1] != "--allow-yes" {
 		t.Errorf("rest = %q: only --allow-<16 hex digits> is taken", rest)
 	}
+
 	if !allowed["0123456789abcdef"] || !allowed["fedcba9876543210"] || len(allowed) != 2 {
 		t.Errorf("allowed = %v", allowed)
 	}
+
 	if code := run([]string{"start", "--yes"}, io.Discard, io.Discard); code != 2 {
 		t.Errorf("start --yes: exit code %d; --yes must not exist", code)
 	}
@@ -75,9 +81,11 @@ func TestNeedsUserRender(t *testing.T) {
 				t.Errorf("agent=%v: missing %q in:\n%s", agent, want, s)
 			}
 		}
+
 		if !strings.Contains(s, "next run, once these commands are validated") {
 			t.Errorf("agent=%v: the builds come in the next run:\n%s", agent, s)
 		}
+
 		if agent != strings.Contains(s, "ASK THE USER") {
 			t.Errorf("agent=%v: title:\n%s", agent, s)
 		}

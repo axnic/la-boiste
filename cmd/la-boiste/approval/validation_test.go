@@ -13,14 +13,17 @@ import (
 func loadExample(t *testing.T, name string) *environment.Environment {
 	t.Helper()
 	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+
 	file, err := filepath.Abs(filepath.Join("../../../examples", name, "Boistefile.cue"))
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	env, err := environment.Load(file)
 	if err != nil {
 		t.Fatalf("load %s: %v", file, err)
 	}
+
 	return env
 }
 
@@ -31,6 +34,7 @@ func kinds(items []Item) []Kind {
 			out = append(out, it.Kind)
 		}
 	}
+
 	return out
 }
 
@@ -41,12 +45,15 @@ func TestValidationRunDefersBuilds(t *testing.T) {
 	v := Validation{Env: env, Allowed: Allowed{}, WithChanges: true}
 	err := v.Run(func() []environment.Build {
 		t.Error("builds called before the commands are approved")
+
 		return nil
 	})
+
 	pending, ok := errors.AsType[*PendingError](err)
 	if !ok {
 		t.Fatalf("Run = %v, want a *PendingError", err)
 	}
+
 	if !pending.Deferred || !slices.Equal(kinds(pending.Items), []Kind{KindCommand, KindChange}) {
 		t.Errorf("deferred %v, kinds %v", pending.Deferred, kinds(pending.Items))
 	}
@@ -56,10 +63,12 @@ func TestValidationRunDefersBuilds(t *testing.T) {
 func TestValidationRunRefused(t *testing.T) {
 	env := loadExample(t, "secrets")
 	refused := errors.New("refused")
+
 	v := Validation{Env: env, Allowed: Allowed{}, Ask: func([]Item) error { return refused }}
 	if err := v.Run(func() []environment.Build { return nil }); !errors.Is(err, refused) {
 		t.Fatalf("Run = %v, want the refusal", err)
 	}
+
 	pending, err := Pending(env.Dir, env.Spec.Commands())
 	if err != nil || len(pending) != len(env.Spec.Commands()) || len(v.Allowed) != 0 {
 		t.Errorf("pending %v (%v), allowed %v: nothing must be approved", pending, err, v.Allowed)
@@ -71,13 +80,20 @@ func TestValidationRunBuilds(t *testing.T) {
 	env := loadExample(t, "smoke")
 	builds := func() []environment.Build { return []environment.Build{{Image: "sandbox", Reason: "not built yet"}} }
 	v := Validation{Env: env, Allowed: Allowed{}}
+
 	pending, ok := errors.AsType[*PendingError](v.Run(builds))
 	if !ok || pending.Deferred || len(pending.Items) != 1 || pending.Items[0].Kind != KindBuild || pending.Items[0].What != "sandbox (not built yet)" {
 		t.Fatalf("Run = %+v, want one build", pending)
 	}
+
 	asked := 0
 	v.Allowed[pending.Items[0].ID] = true
-	v.Ask = func([]Item) error { asked++; return nil }
+
+	v.Ask = func([]Item) error {
+		asked++
+
+		return nil
+	}
 	if err := v.Run(builds); err != nil || asked != 0 || env.Run == nil {
 		t.Errorf("Run = %v, asked %d times, runner set %v", err, asked, env.Run != nil)
 	}
@@ -89,12 +105,15 @@ func TestUnapproved(t *testing.T) {
 	if got := Unapproved(env.Spec); !slices.Equal(got, env.Spec.Commands()) || len(got) == 0 {
 		t.Fatalf("Unapproved = %q, want every command", got)
 	}
+
 	if err := env.Dir.Create(); err != nil {
 		t.Fatal(err)
 	}
+
 	if err := Add(env.Dir, env.Spec.Commands()); err != nil {
 		t.Fatal(err)
 	}
+
 	if got := Unapproved(env.Spec); len(got) != 0 {
 		t.Errorf("Unapproved = %q after Add", got)
 	}

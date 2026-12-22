@@ -32,25 +32,33 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 		for _, n := range names {
 			checks = append(checks, Check{Name: n, Status: Skipped, Detail: "needs a valid configuration"})
 		}
+
 		return checks
 	}
+
 	switch {
 	case loadErr != nil && !doc.Exists():
 		syntax := Check{Name: "Configuration", Status: Failed, Detail: "the file does not parse", Excerpt: excerpt(loadErr, file)}
+
 		return nil, append([]Check{syntax}, needsValid("Other checks")...)
 	case loadErr != nil:
 		byCheck := schemaProblems(loadErr, file)
+
 		var checks []Check
 		for _, n := range schemaChecks {
 			checks = append(checks, Check{Name: n, Status: Passed, Detail: "valid against the schema", Problems: byCheck[n]})
 		}
+
 		return nil, append(checks, needsValid("Commands", "Host keys")...)
 	}
+
 	spec, _, err := config.Decode(doc, filepath.Dir(file))
 	if err != nil {
 		decode := Check{Name: "Configuration", Status: Failed, Detail: err.Error()}
+
 		return nil, append([]Check{decode}, needsValid("Other checks")...)
 	}
+
 	return spec, nil
 }
 
@@ -60,9 +68,11 @@ func schemaProblems(err error, file string) map[string][]Problem {
 	byCheck := map[string][]Problem{}
 	diagnostics, _ := config.Diagnose(err, file)
 	seen := map[string]bool{}
+
 	for _, d := range diagnostics {
 		msg := shorten(d.Msg)
 		path, line := d.Path, d.Src
+
 		leaf := ""
 		if len(path) > 0 {
 			leaf, path = path[len(path)-1], path[:len(path)-1]
@@ -72,6 +82,7 @@ func schemaProblems(err error, file string) map[string][]Problem {
 		if strings.HasPrefix(leaf, "_") || strings.HasPrefix(leaf, "#") {
 			continue
 		}
+
 		if d.Tok != "" {
 			if IsListIndex(leaf) {
 				line = d.Tok + ","
@@ -79,6 +90,7 @@ func schemaProblems(err error, file string) map[string][]Problem {
 				line = leaf + ": " + d.Tok
 			}
 		}
+
 		if line == "" {
 			line = leaf
 		}
@@ -87,13 +99,17 @@ func schemaProblems(err error, file string) map[string][]Problem {
 		if seen[key] {
 			continue
 		}
+
 		seen[key] = true
+
 		name := checkOf(append(append([]string{}, path...), leaf))
 		if name == "Network" && len(msg) > 40 {
 			msg = invalidRule
 		}
+
 		byCheck[name] = append(byCheck[name], Problem{Path: path, Leaf: leaf, Line: line, Message: msg})
 	}
+
 	return byCheck
 }
 
@@ -111,12 +127,14 @@ func checkOf(path []string) string {
 			return "Image"
 		}
 	}
+
 	switch {
 	case len(path) > 0 && path[0] == "volumes":
 		return "Volumes"
 	case len(path) > 1 && path[1] == "mcp":
 		return "MCP servers"
 	}
+
 	return "Configuration"
 }
 
@@ -124,11 +142,14 @@ func checkOf(path []string) string {
 func shorten(msg string) string {
 	if strings.HasPrefix(msg, "conflicting values ") && len(msg) > 90 {
 		value, _, _ := strings.Cut(strings.TrimPrefix(msg, "conflicting values "), " and ")
+
 		return "invalid value " + value + ": it does not satisfy the schema"
 	}
+
 	if len(msg) > 100 {
 		return msg[:100] + "…"
 	}
+
 	return msg
 }
 
@@ -141,7 +162,9 @@ func excerpt(err error, file string) *Excerpt {
 		if n <= 0 || n > len(lines) {
 			continue
 		}
+
 		first := max(1, n-1)
+
 		return &Excerpt{
 			File:    d.File,
 			Line:    n,
@@ -151,5 +174,6 @@ func excerpt(err error, file string) *Excerpt {
 			Lines:   lines[first-1 : min(len(lines), n+1)],
 		}
 	}
+
 	return &Excerpt{Message: err.Error()}
 }

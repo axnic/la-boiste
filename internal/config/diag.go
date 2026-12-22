@@ -34,7 +34,9 @@ func Name(v cue.Value) string {
 	if !v.Exists() {
 		return ""
 	}
+
 	n, _ := v.LookupPath(cue.ParsePath("name")).String()
+
 	return n
 }
 
@@ -45,20 +47,26 @@ func Diagnose(err error, file string) ([]Diagnostic, []string) {
 	if b, e := os.ReadFile(file); e == nil {
 		lines = strings.Split(string(b), "\n")
 	}
+
 	var ds []Diagnostic
+
 	for _, ce := range cueerrors.Errors(err) {
 		f, args := ce.Msg()
 		pos := ce.Position()
+
 		d := Diagnostic{Path: ce.Path(), Msg: fmt.Sprintf(f, args...), File: filepath.Base(pos.Filename()), Line: pos.Line(), Col: pos.Column()}
 		for _, p := range append([]token.Pos{pos}, ce.InputPositions()...) {
 			if n := p.Line(); n > 0 && n <= len(lines) && filepath.Base(p.Filename()) == filepath.Base(file) {
 				d.Src = strings.TrimSpace(lines[n-1])
 				d.Tok = tokenAt(lines[n-1], p.Column())
+
 				break
 			}
 		}
+
 		ds = append(ds, d)
 	}
+
 	return ds, lines
 }
 
@@ -68,6 +76,7 @@ func tokenAt(line string, col int) string {
 	if col < 1 || col > len(line) {
 		return ""
 	}
+
 	r := line[col-1:]
 	if r[0] == '"' {
 		for i := 1; i < len(r); i++ {
@@ -78,10 +87,13 @@ func tokenAt(line string, col int) string {
 				return r[:i+1]
 			}
 		}
+
 		return ""
 	}
+
 	if i := strings.IndexAny(r, ",]} "); i >= 0 {
 		return r[:i]
 	}
+
 	return r
 }

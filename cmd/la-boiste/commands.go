@@ -21,23 +21,29 @@ func envFor(file, name, cmd string) (*environment.Environment, error) {
 		if file != "" {
 			return nil, badUsage("a name and --config together: give one")
 		}
+
 		switch cmd {
 		case "stop", "remove", "logs", "ssh":
 			return environment.FrozenByName(name)
 		}
+
 		return environment.ByName(name)
 	}
+
 	if file == "" {
 		f, err := discover()
 		if err != nil {
 			return nil, err
 		}
+
 		file = f
 	}
+
 	abs, err := filepath.Abs(file)
 	if err != nil {
 		return nil, err
 	}
+
 	return environment.Load(abs)
 }
 
@@ -49,6 +55,7 @@ func discover() (string, error) {
 			return n, nil
 		}
 	}
+
 	return "", cliError("no Boistefile or Boistefile.cue in this folder", "", "go to the folder of the environment, use '--config <FILE>', or run 'la-boiste list' to see the environments already started on this Host")
 }
 
@@ -56,9 +63,11 @@ func startCmd(ctx context.Context, env *environment.Environment, u *render.Termi
 	if err := env.CheckOwner(); err != nil {
 		return err
 	}
+
 	if err := validate(env, u, "start", true, func() []environment.Build { return env.PendingBuilds(false) }); err != nil {
 		return err
 	}
+
 	return env.Start(ctx, feedback{u})
 }
 
@@ -66,9 +75,11 @@ func rebuildCmd(ctx context.Context, env *environment.Environment, u *render.Ter
 	if err := env.CheckOwner(); err != nil {
 		return err
 	}
+
 	if err := validate(env, u, "rebuild", true, env.RebuildTargets); err != nil {
 		return err
 	}
+
 	return env.Rebuild(ctx, feedback{u})
 }
 
@@ -77,28 +88,36 @@ func buildCmd(ctx context.Context, env *environment.Environment, u *render.Termi
 	if err := env.CheckOwner(); err != nil {
 		return err
 	}
+
 	if err := validate(env, u, "build", false, func() []environment.Build { return env.PendingBuilds(all) }); err != nil {
 		return err
 	}
+
 	result, err := env.Build(ctx, feedback{u}, all)
 	if err != nil {
 		return err
 	}
+
 	pronoun := "them"
 	if result.Built+result.Skipped == 1 {
 		pronoun = "it"
 	}
+
 	u.Info(fmt.Sprintf("\n%s built, %d up to date. la-boiste start uses %s.", u.Pen.S("1;32", fmt.Sprintf("%d image(s)", result.Built)), result.Skipped, pronoun))
+
 	return nil
 }
 
 func removeCmd(ctx context.Context, env *environment.Environment, u *render.Terminal) error {
 	steps, err := env.Remove(ctx)
+
 	lines := make([]render.Step, 0, len(steps))
 	for _, s := range steps {
 		lines = append(lines, render.EnvironmentStep(s))
 	}
+
 	u.Steps(lines...)
+
 	return err
 }
 
@@ -107,33 +126,43 @@ func statusCmd(ctx context.Context, env *environment.Environment, u *render.Term
 	if format == "json" {
 		return u.JSON(s)
 	}
+
 	render.Status(u, s)
+
 	return nil
 }
 
 func listCmd(ctx context.Context, u *render.Terminal, format string, quiet bool) error {
 	summaries := environment.List(ctx)
+
 	switch {
 	case quiet:
 		for _, s := range summaries {
 			u.Info(s.Name)
 		}
+
 		return nil
 	case format == "json":
 		return u.JSON(summaries)
 	}
+
 	render.List(u, summaries)
+
 	return nil
 }
 
 func lockCmd(ctx context.Context, env *environment.Environment, u *render.Terminal, update bool) error {
 	if len(env.Spec.KnownHosts()) == 0 {
 		u.Info("no knownHosts in the file: nothing to resolve")
+
 		return nil
 	}
+
 	if err := env.Lock(ctx, feedback{u}, update); err != nil {
 		return err
 	}
+
 	u.Info("Boistefile.lock is up to date (la-boiste lock --update resolves again)")
+
 	return nil
 }

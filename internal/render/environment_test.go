@@ -9,6 +9,7 @@ import (
 
 func TestStatus(t *testing.T) {
 	var out bytes.Buffer
+
 	s := environment.Status{
 		Name:    "demo",
 		Sandbox: "stopped",
@@ -20,6 +21,7 @@ func TestStatus(t *testing.T) {
 		},
 	}
 	Status(New(&out, &out, "never"), s)
+
 	expected := `demo  stopped
 
   – Daemon           not running
@@ -44,6 +46,7 @@ func TestList(t *testing.T) {
 		{Name: "c", Status: "stopped", Changes: -1},
 		{Name: "d", Status: "never-started", Changes: -1},
 	})
+
 	expected := `NAME  STATUS         CHANGES     FILE
 a     Up 2 hours     up to date  /x/Boistefile
 bb    Stopped        3 to apply

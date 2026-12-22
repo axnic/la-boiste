@@ -62,14 +62,17 @@ func start(user string, pass func() string, bearer bool) *Upstream {
 	reg := registry.New(registry.Logger(log.New(io.Discard, "", 0)))
 	u.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u.mu.Lock()
+
 		u.requests++
 		if a := r.Header.Get("Authorization"); a != "" {
 			u.seenAuth = append(u.seenAuth, a)
 		}
+
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			u.writes = append(u.writes, r.Method+" "+r.URL.RequestURI())
 		}
 		u.mu.Unlock()
+
 		if u.bearer {
 			if u.serveToken(w, r) {
 				return
@@ -81,16 +84,20 @@ func start(user string, pass func() string, bearer bool) *Upstream {
 				u.mu.Unlock()
 				w.Header().Set("WWW-Authenticate", `Basic realm="fakeup"`)
 				http.Error(w, "unauthorized", http.StatusUnauthorized)
+
 				return
 			}
 		}
+
 		reg.ServeHTTP(w, r)
 	}))
+
 	return u
 }
 
 func (u *Upstream) basicOK(r *http.Request) bool {
 	gu, gp, ok := r.BasicAuth()
+
 	return ok && gu == u.user && gp != "" && gp == u.pass()
 }
 
@@ -99,23 +106,30 @@ func (u *Upstream) basicOK(r *http.Request) bool {
 func (u *Upstream) serveToken(w http.ResponseWriter, r *http.Request) bool {
 	u.mu.Lock()
 	defer u.mu.Unlock()
+
 	if r.URL.Path == "/token" {
 		if !u.basicOK(r) {
 			u.denied++
+
 			w.WriteHeader(http.StatusUnauthorized)
+
 			return true
 		}
+
 		b := make([]byte, 16)
 		rand.Read(b) //nolint:errcheck
 		tok := "lbtok-" + hex.EncodeToString(b)
 		u.tokens[tok] = issued{u.pass(), r.URL.Query()["scope"]}
 		_, _ = fmt.Fprintf(w, `{"token":%q}`, tok)
+
 		return true
 	}
+
 	need, action := "", "pull"
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		action = "push"
 	}
+
 	if p, ok := strings.CutPrefix(r.URL.Path, "/v2/"); ok {
 		for _, k := range []string{"/manifests/", "/blobs/"} {
 			if repo, _, ok := strings.Cut(p, k); ok {
@@ -123,17 +137,23 @@ func (u *Upstream) serveToken(w http.ResponseWriter, r *http.Request) bool {
 			}
 		}
 	}
+
 	tok, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+
 	g, ok := u.tokens[tok]
 	if ok && g.pass == u.pass() && (need == "" || slices.ContainsFunc(g.scopes, func(s string) bool {
 		actions, found := strings.CutPrefix(s, need)
+
 		return found && slices.Contains(strings.Split(actions, ","), action)
 	})) {
 		return false
 	}
+
 	u.denied++
+
 	w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer realm=%q,service="fakeup"`, "http://"+r.Host+"/token"))
 	w.WriteHeader(http.StatusUnauthorized)
+
 	return true
 }
 
@@ -141,6 +161,7 @@ func (u *Upstream) serveToken(w http.ResponseWriter, r *http.Request) bool {
 func (u *Upstream) Writes() []string {
 	u.mu.Lock()
 	defer u.mu.Unlock()
+
 	return append([]string(nil), u.writes...)
 }
 
@@ -162,17 +183,21 @@ func (u *Upstream) Push(repo, tag string) (v1.Hash, error) {
 	if err != nil {
 		return v1.Hash{}, err
 	}
+
 	ref, err := name.ParseReference(fmt.Sprintf("%s/%s:%s", u.Host(), repo, tag), name.Insecure)
 	if err != nil {
 		return v1.Hash{}, err
 	}
+
 	opts := []remote.Option{}
 	if u.user != "" {
 		opts = append(opts, remote.WithAuth(basic{u.user, u.pass()}))
 	}
+
 	if err := remote.Write(ref, img, opts...); err != nil {
 		return v1.Hash{}, err
 	}
+
 	return img.Digest()
 }
 
@@ -181,6 +206,7 @@ func (u *Upstream) Push(repo, tag string) (v1.Hash, error) {
 func (u *Upstream) Stats() (auth []string, denied, requests int) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
+
 	return append([]string(nil), u.seenAuth...), u.denied, u.requests
 }
 

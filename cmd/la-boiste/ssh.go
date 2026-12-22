@@ -17,7 +17,9 @@ func sshCmd(env *environment.Environment, args []string) error {
 	if err != nil {
 		return err
 	}
+
 	argv := append([]string{"ssh", "-F", env.Dir.F(state.SSHConfig), env.Spec.Name}, args...)
+
 	return syscall.Exec(ssh, argv, os.Environ())
 }
 
@@ -26,6 +28,7 @@ func logsCmd(env *environment.Environment, args []string) error {
 	if err != nil {
 		return err
 	}
+
 	return syscall.Exec(tail, append([]string{"tail"}, append(args, env.Dir.F(state.DaemonLog))...), os.Environ())
 }
 
@@ -35,9 +38,11 @@ func connectCmd(env *environment.Environment) error {
 	if err := env.Revive(); err != nil {
 		return err
 	}
+
 	msb, err := exec.LookPath("msb")
 	if err != nil {
 		return err
 	}
+
 	return syscall.Exec(msb, []string{"msb", "ssh", "serve", "--stdio", env.Spec.Name}, os.Environ())
 }

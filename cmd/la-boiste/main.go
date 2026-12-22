@@ -34,6 +34,7 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 // run runs the command line and gives the exit code.
 func run(args []string, stdout, stderr io.Writer) int {
 	var file string
+
 	color := &choice{name: "color", meta: "WHEN", v: "auto", allowed: []string{"auto", "always", "never"}}
 	newUI := func() *render.Terminal { return render.New(stdout, stderr, color.v) }
 	cobra.EnableCommandSorting = false // the order of the help is the one of newRoot
@@ -45,11 +46,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if c, _, err := root.Find(args); err == nil && slices.Contains([]string{"start", "build", "rebuild"}, c.Name()) {
 		args = takeAllows(args)
 	}
+
 	root.SetArgs(args)
+
 	cmd, err := root.ExecuteC()
 	if err == nil {
 		return 0
 	}
+
 	return report(newUI(), flagError(cmd, err))
 }
 
@@ -82,8 +86,10 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 			if len(args) == 0 {
 				c.SetOut(c.ErrOrStderr())
 				c.Help() //nolint:errcheck // the help goes to the terminal
+
 				return silentError{2}
 			}
+
 			return unknownSub(c, args[0])
 		},
 	}
@@ -96,11 +102,14 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 		&cobra.Group{ID: "use", Title: "Use:"},
 		&cobra.Group{ID: "host", Title: "Host:"},
 	)
+
 	b := builder{file: file, newUI: newUI}
 	root.AddCommand(slices.Concat(b.environmentCommands(), b.inspectCommands(), b.useCommands(), b.hostCommands(), b.internalCommands())...)
+
 	for _, c := range root.Commands() {
 		c.DisableFlagsInUseLine = true
 	}
+
 	return root
 }
 
@@ -113,21 +122,26 @@ func resourceCmd[T any](kind, short, rmUse string, r resource[T], newUI func() *
 			if len(args) == 0 {
 				return usageErr(c.UseLine(), "a subcommand is required: ls, rm or prune", "", "")
 			}
+
 			return unknownSub(c, args[0])
 		},
 	}
 	format := &choice{name: "format", v: "human", allowed: []string{"human", "json"}}
+
 	var quiet, yes bool
+
 	ls := &cobra.Command{
 		Use: "ls [OPTIONS]", Aliases: []string{"list"}, Short: "List the " + kind + "s", Args: maxArgs(0),
 		RunE: func(c *cobra.Command, _ []string) error { return r.ls(c.Context(), newUI(), format.v, quiet) },
 	}
 	ls.Flags().Var(format, "format", "Output format: human or json")
 	ls.Flags().BoolVarP(&quiet, "q", "q", false, "Print the names only")
+
 	rm := &cobra.Command{
 		Use: strings.TrimPrefix(rmUse, "la-boiste "+kind+" "), Aliases: []string{"remove"}, Short: "Remove " + kind + "s", Args: cobra.ArbitraryArgs,
 		RunE: func(c *cobra.Command, args []string) error { return r.rm(c.Context(), newUI(), "rm", args, yes) },
 	}
+
 	prune := &cobra.Command{
 		Use: "prune [OPTIONS]", Short: "Remove the " + kind + "s that no environment uses", Args: cobra.ArbitraryArgs,
 		RunE: func(c *cobra.Command, args []string) error { return r.rm(c.Context(), newUI(), "prune", args, yes) },
@@ -137,10 +151,12 @@ func resourceCmd[T any](kind, short, rmUse string, r resource[T], newUI func() *
 			c.Flags().BoolVarP(&yes, "y", "y", false, "Remove without asking")
 		}
 	}
+
 	for _, c := range []*cobra.Command{ls, rm, prune} {
 		c.DisableFlagsInUseLine = true
 		parent.AddCommand(c)
 	}
+
 	return parent
 }
 
@@ -150,6 +166,7 @@ func maxArgs(n int) cobra.PositionalArgs {
 		if len(args) > n {
 			return usageErr(c.UseLine(), fmt.Sprintf("unexpected argument '%s' found", args[n]), args[n], "")
 		}
+
 		return nil
 	}
 }
@@ -184,7 +201,9 @@ func (c *choice) Set(v string) error {
 	if !slices.Contains(c.allowed, v) {
 		return choiceError{c, v}
 	}
+
 	c.v = v
+
 	return nil
 }
 
@@ -196,24 +215,33 @@ func flagError(c *cobra.Command, err error) error {
 		if bc.c.name == "color" {
 			e := usageErr(usage, "invalid value for '--color <WHEN>'", "", "")
 			e.Extra = "[possible values: auto, always, never]"
+
 			return e
 		}
+
 		e := usageErr(usage, fmt.Sprintf("invalid value '%s' for '--%s <%s>'", bc.v, bc.c.name, bc.c.Type()), bc.v, similarTip("value", bc.v, bc.c.allowed))
 		e.Extra = "[possible values: " + strings.Join(bc.c.allowed, ", ") + "]"
+
 		return e
 	}
+
 	if missing, ok := errors.AsType[*pflag.ValueRequiredError](err); ok {
 		return usageErr(usage, "flag needs an argument: -"+missing.GetSpecifiedName(), "", "")
 	}
+
 	if unknown, ok := errors.AsType[*pflag.NotExistError](err); ok {
 		bad := "--" + unknown.GetSpecifiedName()
+
 		var names []string // the flags of the command only, as before cobra
+
 		c.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) {
 			if f.Name != "help" {
 				names = append(names, "--"+f.Name)
 			}
 		})
+
 		return usageErr(usage, fmt.Sprintf("unexpected argument '%s' found", bad), bad, similarTip("argument", bad, names))
 	}
+
 	return err
 }

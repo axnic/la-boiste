@@ -25,6 +25,7 @@ func imageViews(context.Context) ([]imageView, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	var out []imageView
 	for _, i := range images {
 		out = append(out, imageView{
@@ -37,6 +38,7 @@ func imageViews(context.Context) ([]imageView, error) {
 			image:       i,
 		})
 	}
+
 	return out, nil
 }
 
@@ -69,10 +71,12 @@ var imageRes = resource[imageView]{
 		if err := v.image.Remove(); err != nil {
 			return 0, "", err
 		}
+
 		note := v.Size
 		if v.image.Status == environment.HostImageCurrent {
 			note += "   the next start builds it again"
 		}
+
 		return v.image.Bytes, note, nil
 	},
 }

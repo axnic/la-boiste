@@ -16,6 +16,7 @@ import (
 // mount binds one Host file.
 func Mounts(env string, w config.Workload, owner *msb.Owner) (map[string]msb.Mount, error) {
 	out := map[string]msb.Mount{}
+
 	for path, v := range w.Mounts {
 		if v.Kind == "file" {
 			p, err := config.HostPath(v.Path)
@@ -27,21 +28,27 @@ func Mounts(env string, w config.Workload, owner *msb.Owner) (map[string]msb.Mou
 			if err != nil {
 				return nil, fmt.Errorf("mount %s: %w", path, err)
 			}
+
 			out[path] = msb.Mount{Bind: resolved, Readonly: v.Mode != "rw"}
+
 			continue
 		}
+
 		m := msb.Mount{Volume: env + "_" + v.Name, IsDisk: v.Kind == "disk", Readonly: v.Mode == "ro"}
 		if m.IsDisk {
 			size, err := config.MiB(v.Size)
 			if err != nil {
 				return nil, fmt.Errorf("mount %s: %w", path, err)
 			}
+
 			m.SizeMiB = size
 		} else if config.InAgentHome(path) {
 			m.Owner = owner
 		}
+
 		out[path] = m
 	}
+
 	return out, nil
 }
 
@@ -52,16 +59,21 @@ func Mounts(env string, w config.Workload, owner *msb.Owner) (map[string]msb.Mou
 // An error names the variable, never a value.
 func Secrets(m map[string]config.Secret, run config.Runner) ([]msb.Secret, error) {
 	var out []msb.Secret
+
 	for _, name := range slices.Sorted(maps.Keys(m)) {
 		s := m[name]
+
 		v, err := s.From.Read(run)
 		if err != nil {
 			return nil, fmt.Errorf("secret %s: %w", name, err)
 		}
+
 		if v == "" {
 			return nil, fmt.Errorf("secret %s: the source gives an empty value", name)
 		}
+
 		out = append(out, msb.Secret{Name: name, Value: v, SendTo: s.SendTo})
 	}
+
 	return out, nil
 }

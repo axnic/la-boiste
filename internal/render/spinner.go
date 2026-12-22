@@ -27,18 +27,22 @@ func (u *Terminal) Spinner(w io.Writer) *Spinner { return &Spinner{u: u, w: w} }
 // Write passes b to the log, and keeps the last build step that b holds.
 func (s *Spinner) Write(b []byte) (int, error) {
 	s.mu.Lock()
+
 	s.part += string(b)
 	for {
 		i := strings.IndexByte(s.part, '\n')
 		if i < 0 {
 			break
 		}
+
 		if _, rest, ok := strings.Cut(s.part[:i], "build: ["); ok {
 			s.step = "[" + rest
 		}
+
 		s.part = s.part[i+1:]
 	}
 	s.mu.Unlock()
+
 	return s.w.Write(b)
 }
 
@@ -48,35 +52,47 @@ func (s *Spinner) Run(name string, start time.Time) (stop func()) {
 	if !s.u.tty {
 		return func() {}
 	}
+
 	p := s.u.Pen
+
 	done, ended := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(ended)
+
 		frames := []rune("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
+
 		width := 0
 		if f, ok := s.u.Out.(interface{ Fd() uintptr }); ok {
 			width, _, _ = term.GetSize(int(f.Fd()))
 		}
+
 		t := time.NewTicker(100 * time.Millisecond)
 		defer t.Stop()
+
 		for i := 0; ; i++ {
 			s.mu.Lock()
 			step := s.step
 			s.mu.Unlock()
+
 			frame := string(frames[i%len(frames)])
 			elapsed := time.Since(start).Round(time.Second)
+
 			head := fmt.Sprintf("  %s %-8s %-14s Building   %s  ", frame, "Image", name, elapsed)
 			if r := []rune(step); width > 4 && len([]rune(head))+len(r) > width-1 {
 				step = string(r[:max(0, width-2-len([]rune(head)))]) + "…"
 			}
+
 			writef(s.u.Out, "\r\x1b[2K%s", p.layout(p.S("36", frame), "Image", name, 14, "1;33", "Building", fmt.Sprintf("%s  %s", elapsed, p.S("2", step))))
+
 			select {
 			case <-done:
 				writef(s.u.Out, "\r\x1b[2K")
+
 				return
 			case <-t.C:
 			}
 		}
 	}()
+
 	return func() { close(done); <-ended }
 }

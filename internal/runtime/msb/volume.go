@@ -17,10 +17,12 @@ func Volumes(ctx context.Context) ([]*Volume, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	out := make([]*Volume, 0, len(all))
 	for _, v := range all {
 		out = append(out, &Volume{v: v})
 	}
+
 	return out, nil
 }
 
@@ -43,6 +45,7 @@ func (v *Volume) UsedBytes(ctx context.Context) (n int64, ok bool) {
 	if err != nil || info.UsedBytes == nil {
 		return 0, false
 	}
+
 	return int64(*info.UsedBytes), true //nolint:gosec // a volume holds less than 8 EiB
 }
 

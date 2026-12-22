@@ -46,6 +46,7 @@ func (r Request) Has(v string) bool {
 	if strings.Contains(r.Query, v) || strings.Contains(r.Body, v) || strings.Contains(r.Path, v) {
 		return true
 	}
+
 	for _, vs := range r.Header {
 		for _, x := range vs {
 			if strings.Contains(x, v) {
@@ -53,6 +54,7 @@ func (r Request) Has(v string) bool {
 			}
 		}
 	}
+
 	return false
 }
 
@@ -72,6 +74,7 @@ type Upstream struct {
 func (u *Upstream) SetOther(ip string) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
+
 	u.other = ip
 	if p := net.ParseIP(ip); p != nil {
 		u.ips = append(u.ips, p)
@@ -82,6 +85,7 @@ func (u *Upstream) SetOther(ip string) {
 func (u *Upstream) Other() string {
 	u.mu.Lock()
 	defer u.mu.Unlock()
+
 	return u.other
 }
 
@@ -91,6 +95,7 @@ func (u *Upstream) certFor(ca *x509.Certificate, key *ecdsa.PrivateKey) func(*tl
 		u.mu.Lock()
 		ips := append([]net.IP(nil), u.ips...)
 		u.mu.Unlock()
+
 		return leaf(ca, key, ips)
 	}
 }
@@ -101,6 +106,7 @@ func Start(dir string) (*Upstream, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	u := &Upstream{CAFile: filepath.Join(dir, "upstream-ca.pem")}
 	if err := os.WriteFile(u.CAFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}), 0o600); err != nil {
 		return nil, err
@@ -110,13 +116,16 @@ func Start(dir string) (*Upstream, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	good, bad := u.certFor(ca, caKey), u.certFor(badCA, badKey)
 	// Three consecutive ports, so one port range of a network rule holds them.
 	lns, base, err := listen3()
 	if err != nil {
 		return nil, err
 	}
+
 	u.TLSPort, u.PlainPort, u.BadPort = base, base+1, base+2
+
 	for i, l := range []struct {
 		name string
 		cert func(*tls.ClientHelloInfo) (*tls.Certificate, error)
@@ -125,10 +134,13 @@ func Start(dir string) (*Upstream, error) {
 		if l.cert != nil {
 			ln = tls.NewListener(ln, &tls.Config{GetCertificate: l.cert, MinVersion: tls.VersionTLS12})
 		}
+
 		u.lns = append(u.lns, ln)
+
 		srv := &http.Server{Handler: u.handler(l.name), ReadHeaderTimeout: 10 * time.Second, ErrorLog: log.New(io.Discard, "", 0)}
 		go srv.Serve(ln) //nolint:errcheck // stops on Close
 	}
+
 	return u, nil
 }
 
@@ -139,22 +151,29 @@ func listen3() ([]net.Listener, int, error) {
 		if err != nil {
 			return nil, 0, err
 		}
+
 		base := 30000 + int(n.Int64())
+
 		var lns []net.Listener
+
 		for p := base; p < base+3; p++ {
 			ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", fmt.Sprintf("127.0.0.1:%d", p))
 			if err != nil {
 				break
 			}
+
 			lns = append(lns, ln)
 		}
+
 		if len(lns) == 3 {
 			return lns, base, nil
 		}
+
 		for _, l := range lns {
 			_ = l.Close()
 		}
 	}
+
 	return nil, 0, fmt.Errorf("no three free consecutive ports")
 }
 
@@ -169,41 +188,49 @@ func (u *Upstream) Close() {
 func (u *Upstream) Requests() []Request {
 	u.mu.Lock()
 	defer u.mu.Unlock()
+
 	return append([]Request(nil), u.reqs...)
 }
 
 // Seen returns the requests to host (any listener) that hold v.
 func (u *Upstream) Seen(host, v string) []Request {
 	var out []Request
+
 	for _, r := range u.Requests() {
 		if r.Host == host && r.Has(v) {
 			out = append(out, r)
 		}
 	}
+
 	return out
 }
 
 // To returns the requests to host whose path starts with prefix.
 func (u *Upstream) To(host, prefix string) []Request {
 	var out []Request
+
 	for _, r := range u.Requests() {
 		if r.Host == host && strings.HasPrefix(r.Path, prefix) {
 			out = append(out, r)
 		}
 	}
+
 	return out
 }
 
 func (u *Upstream) handler(listener string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+
 		host, port, err := net.SplitHostPort(r.Host)
 		if err != nil {
 			host, port = r.Host, ""
 		}
+
 		u.mu.Lock()
 		u.reqs = append(u.reqs, Request{Listener: listener, Host: host, Path: r.URL.Path, Query: r.URL.RawQuery, Header: r.Header.Clone(), Body: string(body)})
 		u.mu.Unlock()
+
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/echo"):
 			w.Header().Set("Content-Type", "application/json")
@@ -213,10 +240,12 @@ func (u *Upstream) handler(listener string) http.Handler {
 			if host == to {
 				to = Allowed
 			}
+
 			scheme := "https"
 			if listener == "plain" {
 				scheme = "http"
 			}
+
 			http.Redirect(w, r, fmt.Sprintf("%s://%s/landing", scheme, net.JoinHostPort(to, port)), http.StatusFound)
 		default:
 			_, _ = fmt.Fprintf(w, "ok %s %s\n", listener, host)
@@ -229,16 +258,20 @@ func newCA() (*ecdsa.PrivateKey, *x509.Certificate, []byte, error) {
 	if err != nil {
 		return nil, nil, nil, err
 	}
+
 	tpl := &x509.Certificate{
 		SerialNumber: big.NewInt(time.Now().UnixNano()), Subject: pkix.Name{CommonName: "lb test upstream CA"},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour),
 		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature,
 	}
+
 	der, err := x509.CreateCertificate(rand.Reader, tpl, tpl, &key.PublicKey, key)
 	if err != nil {
 		return nil, nil, nil, err
 	}
+
 	c, err := x509.ParseCertificate(der)
+
 	return key, c, der, err
 }
 
@@ -247,14 +280,17 @@ func leaf(ca *x509.Certificate, caKey *ecdsa.PrivateKey, ips []net.IP) (*tls.Cer
 	if err != nil {
 		return nil, err
 	}
+
 	tpl := &x509.Certificate{
 		SerialNumber: big.NewInt(time.Now().UnixNano()), Subject: pkix.Name{CommonName: Allowed},
 		DNSNames: []string{Allowed}, IPAddresses: ips, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour),
 		KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	}
+
 	der, err := x509.CreateCertificate(rand.Reader, tpl, ca, &key.PublicKey, caKey)
 	if err != nil {
 		return nil, err
 	}
+
 	return &tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, nil
 }

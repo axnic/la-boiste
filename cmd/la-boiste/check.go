@@ -17,16 +17,21 @@ func checkCmd(ctx context.Context, u *render.Terminal, file string) error {
 		if err != nil {
 			return err
 		}
+
 		file = f
 	}
+
 	abs, err := filepath.Abs(file)
 	if err != nil {
 		return err
 	}
+
 	name, report := diagnostic.Run(ctx, abs, approval.Unapproved)
 	render.Check(u, name, file, report)
+
 	if report.Failed() {
 		return silent()
 	}
+
 	return nil
 }

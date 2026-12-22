@@ -41,6 +41,7 @@ func Get(ctx context.Context, name string) (*Sandbox, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return &Sandbox{sb: sb}, nil
 }
 
@@ -52,8 +53,10 @@ func Create(ctx context.Context, name string, cfg Config) (*Sandbox, error) {
 		if sb != nil {
 			sb.Close() //nolint:errcheck // release only
 		}
+
 		return nil, err
 	}
+
 	return &Sandbox{sb: sb}, nil
 }
 
@@ -63,6 +66,7 @@ func Start(ctx context.Context, name string) (*Sandbox, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return &Sandbox{sb: sb}, nil
 }
 
@@ -75,12 +79,14 @@ func (s *Sandbox) Status(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return strings.ToLower(string(st)), nil
 }
 
 // IsRunning reports whether the MicroVM runs. An error reads as not running.
 func (s *Sandbox) IsRunning(ctx context.Context) bool {
 	st, err := s.Status(ctx)
+
 	return err == nil && st == "running"
 }
 
@@ -89,7 +95,9 @@ func (s *Sandbox) Stop(ctx context.Context) error {
 	if err := s.sb.Stop(ctx); err != nil {
 		return err
 	}
+
 	_, err := s.sb.WaitUntilStopped(ctx)
+
 	return err
 }
 
@@ -113,10 +121,12 @@ func (s *Sandbox) Exec(ctx context.Context, name string, args []string, timeout 
 	if timeout > 0 {
 		opts = append(opts, ms.WithExecTimeout(timeout))
 	}
+
 	out, err := s.sb.Exec(ctx, name, args, opts...)
 	if err != nil {
 		return Result{}, err
 	}
+
 	return Result{Stdout: out.Stdout(), Stderr: out.Stderr(), Code: out.ExitCode()}, nil
 }
 
@@ -133,6 +143,7 @@ func (s *Sandbox) Stream(ctx context.Context, argv []string, hasStdin bool) (*Pr
 	if hasStdin {
 		opt = ms.WithExecStdinPipe()
 	}
+
 	var (
 		h   *ms.ExecHandle
 		err error
@@ -142,9 +153,11 @@ func (s *Sandbox) Stream(ctx context.Context, argv []string, hasStdin bool) (*Pr
 	} else {
 		h, err = s.sb.ExecDefaultStream(ctx, opt)
 	}
+
 	if err != nil {
 		return nil, err
 	}
+
 	return &Process{h: h}, nil
 }
 
@@ -159,6 +172,7 @@ func (p *Process) Stdin() io.WriteCloser {
 	if sink := p.h.TakeStdin(); sink != nil {
 		return sink
 	}
+
 	return nil // not a typed nil in the interface
 }
 
@@ -196,6 +210,7 @@ func (p *Process) Recv(ctx context.Context) (Event, error) {
 	if err != nil {
 		return Event{}, err
 	}
+
 	out := Event{PID: ev.PID, Data: ev.Data, ExitCode: ev.ExitCode}
 	switch ev.Kind {
 	case ms.ExecEventStarted:
@@ -212,5 +227,6 @@ func (p *Process) Recv(ctx context.Context) (Event, error) {
 	default:
 		out.Kind = EventOther
 	}
+
 	return out, nil
 }

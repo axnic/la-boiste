@@ -90,10 +90,12 @@ func (i *Image) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &raw); err != nil {
 		return err
 	}
+
 	i.Build = raw.Build
 	if err := json.Unmarshal(raw.From, &i.Ref); err == nil {
 		return nil
 	}
+
 	var f struct {
 		Dockerfile *Dockerfile `json:"dockerfile"`
 		Mise       *Mise       `json:"mise"`
@@ -101,7 +103,9 @@ func (i *Image) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(raw.From, &f); err != nil {
 		return err
 	}
+
 	i.Dockerfile, i.Mise = f.Dockerfile, f.Mise
+
 	return nil
 }
 
@@ -114,6 +118,7 @@ func (i Image) MarshalJSON() ([]byte, error) {
 	case i.Mise != nil:
 		from = map[string]any{"mise": i.Mise}
 	}
+
 	return json.Marshal(map[string]any{"from": from, "build": i.Build})
 }
 
@@ -192,13 +197,16 @@ func (v *Value) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &v.Literal); err == nil {
 		return nil
 	}
+
 	var f struct {
 		From Source `json:"from"`
 	}
 	if err := json.Unmarshal(b, &f); err != nil {
 		return err
 	}
+
 	v.From = &f.From
+
 	return nil
 }
 
@@ -207,6 +215,7 @@ func (v Value) MarshalJSON() ([]byte, error) {
 	if v.From != nil {
 		return json.Marshal(map[string]any{"from": v.From})
 	}
+
 	return json.Marshal(v.Literal)
 }
 
@@ -230,20 +239,25 @@ func (s Source) Read(run Runner) (string, error) {
 		if !ok {
 			return "", fmt.Errorf("environment variable %s is not set", s.Env)
 		}
+
 		return v, nil
 	case s.File != "":
 		p, err := HostPath(s.File)
 		if err != nil {
 			return "", err
 		}
+
 		b, err := os.ReadFile(p)
+
 		return strings.TrimRight(string(b), "\r\n"), err
 	case s.Command != "":
 		if run == nil {
 			return "", fmt.Errorf("command not approved: %s", s.Command)
 		}
+
 		return run(s.Command)
 	}
+
 	return "", fmt.Errorf("empty source")
 }
 
@@ -252,10 +266,12 @@ func HostPath(p string) (string, error) {
 	if !strings.HasPrefix(p, "~/") {
 		return p, nil
 	}
+
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
+
 	return home + p[1:], nil
 }
 
@@ -264,6 +280,7 @@ func (v Value) Read(run Runner) (string, error) {
 	if v.From != nil {
 		return v.From.Read(run)
 	}
+
 	return v.Literal, nil
 }
 
@@ -276,8 +293,10 @@ func (w Workload) ReadEnv(run Runner) (map[string]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("env %s: %w", k, err)
 		}
+
 		out[k] = v
 	}
+
 	return out, nil
 }
 
@@ -288,8 +307,10 @@ func Decode(v cue.Value, dir string) (*Spec, []byte, error) {
 	if err := v.Decode(&s); err != nil {
 		return nil, nil, err
 	}
+
 	s.rebase(dir)
 	b, err := json.Marshal(&s)
+
 	return &s, b, err
 }
 
@@ -300,6 +321,7 @@ func (s *Spec) rebase(dir string) {
 		if p == "" || strings.HasPrefix(p, "~/") || filepath.IsAbs(p) {
 			return p
 		}
+
 		return filepath.Join(dir, p)
 	}
 	fix := func(i *Image) {
@@ -311,16 +333,20 @@ func (s *Spec) rebase(dir string) {
 		}
 	}
 	fix(&s.Sandbox.Image)
+
 	for k, m := range s.Sandbox.Mounts {
 		m.Path = abs(m.Path)
 		s.Sandbox.Mounts[k] = m
 	}
+
 	for k, m := range s.Toolset.MCP.Servers {
 		fix(&m.Image)
+
 		for p, mt := range m.Mounts {
 			mt.Path = abs(mt.Path)
 			m.Mounts[p] = mt
 		}
+
 		s.Toolset.MCP.Servers[k] = m
 	}
 }
@@ -331,10 +357,12 @@ func ReadFrozen(path string) (*Spec, []byte, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+
 	var s Spec
 	if err := json.Unmarshal(b, &s); err != nil {
 		return nil, b, err
 	}
+
 	return &s, b, nil
 }
 
@@ -356,6 +384,7 @@ func (s *Spec) SandboxHash() string {
 		Allow     []string
 		Volumes   map[string]Volume
 	}{s.Sandbox.Image, s.Sandbox.Resources, s.Sandbox.Mounts, s.Sandbox.Env, s.Sandbox.Secrets, s.Allow(), s.Volumes})
+
 	return fmt.Sprintf("%x", sha256.Sum256(b))
 }
 
@@ -363,6 +392,7 @@ func (s *Spec) SandboxHash() string {
 // field of the server changes, and only then.
 func (m MCPServer) Signature() string {
 	b, _ := json.Marshal(m)
+
 	return fmt.Sprintf("%x", sha256.Sum256(b))
 }
 
@@ -372,8 +402,10 @@ func MiB(size string) (uint32, error) {
 	if err != nil || size == "" {
 		return 0, fmt.Errorf("bad size %q", size)
 	}
+
 	if strings.HasSuffix(size, "G") {
 		n *= 1024
 	}
+
 	return uint32(n), nil
 }

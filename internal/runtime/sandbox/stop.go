@@ -37,9 +37,11 @@ func killedNames(stdout string) string {
 	for l := range strings.SplitSeq(stdout, "\n") {
 		if strings.HasPrefix(l, "killed after ") {
 			_, names, _ := strings.Cut(l, ":")
+
 			return strings.TrimSpace(names)
 		}
 	}
+
 	return ""
 }
 
@@ -51,14 +53,18 @@ func stopSequence(ctx context.Context, vm *msb.Sandbox) (killed string, err erro
 	if err != nil {
 		return "", fmt.Errorf("stop sequence: %w", err)
 	}
+
 	killed = killedNames(o.Stdout)
 	if killed != "" {
 		slog.Warn("stop: killed after TERM timeout: " + killed)
 	}
+
 	if o.Code != 0 {
 		return killed, fmt.Errorf("stop sequence: %s", Trunc(o.Stdout+o.Stderr, 300))
 	}
+
 	out := strings.Split(strings.TrimSpace(o.Stdout), "\n")
 	slog.Info("stop: " + out[len(out)-1])
+
 	return killed, nil
 }

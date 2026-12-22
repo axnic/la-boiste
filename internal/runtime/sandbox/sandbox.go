@@ -23,29 +23,38 @@ func Ensure(ctx context.Context, d state.Dir, spec *config.Spec, run config.Runn
 		if vm.IsRunning(ctx) {
 			return &Guest{VM: vm}, nil
 		}
+
 		vm.Close() //nolint:errcheck // release only
 		slog.Info("start the stopped sandbox")
+
 		vm, err := msb.Start(ctx, spec.Name)
 		if err != nil {
 			return nil, err
 		}
+
 		return &Guest{VM: vm}, nil
 	} else if !msb.IsNotFound(err) {
 		return nil, err
 	}
+
 	cfg, err := vmConfig(d, spec, run, routes)
 	if err != nil {
 		return nil, err
 	}
+
 	slog.Info("create the sandbox", "image", cfg.Image)
 	// A new sandbox has a new SSH host key: forget the old one.
 	os.Remove(d.F("known_hosts")) //nolint:errcheck // absent is fine
+
 	vm, err := msb.Create(ctx, spec.Name, cfg)
 	if err != nil {
 		msb.Remove(ctx, spec.Name) //nolint:errcheck // a half-created sandbox is removed
+
 		return nil, err
 	}
+
 	d.WriteFile(state.SandboxHash, []byte(spec.SandboxHash())) //nolint:errcheck // best effort: no file, no stale mark
+
 	return &Guest{VM: vm}, nil
 }
 
@@ -58,12 +67,15 @@ func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route)
 		if err != nil {
 			return msb.Config{}, fmt.Errorf("no image: run la-boiste start (%w)", err)
 		}
+
 		img = ref
 	}
+
 	mem, err := config.MiB(spec.Sandbox.Resources.Memory)
 	if err != nil {
 		return msb.Config{}, err
 	}
+
 	net := &msb.Network{Allow: spec.Allow()}
 	if len(net.Allow) > 0 {
 		// Without TLS interception msb 0.8.5 resets HTTPS to an allowed domain.
@@ -75,14 +87,17 @@ func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route)
 	if err != nil {
 		return msb.Config{}, err
 	}
+
 	env, err := spec.Sandbox.ReadEnv(run)
 	if err != nil {
 		return msb.Config{}, err
 	}
+
 	sec, err := Secrets(spec.Sandbox.Secrets, run)
 	if err != nil {
 		return msb.Config{}, err
 	}
+
 	cfg := msb.Config{
 		Image:     img,
 		MemoryMiB: mem,
@@ -96,6 +111,7 @@ func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route)
 	for _, r := range routes {
 		cfg.Vsock = append(cfg.Vsock, msb.Route{HostSocket: r.HostSocket, Port: r.Port})
 	}
+
 	return cfg, nil
 }
 
@@ -107,10 +123,12 @@ func Status(ctx context.Context, name string) string {
 		return "absent"
 	}
 	defer vm.Close() //nolint:errcheck // release only
+
 	st, err := vm.Status(ctx)
 	if err != nil {
 		return "unknown"
 	}
+
 	return st
 }
 
@@ -125,13 +143,17 @@ func Stop(ctx context.Context, name string) (killed string, err error) {
 		if msb.IsNotFound(err) {
 			return "", nil
 		}
+
 		return "", err
 	}
 	defer vm.Close() //nolint:errcheck // release only
+
 	if !vm.IsRunning(ctx) {
 		return "", nil
 	}
+
 	killed, seqErr := stopSequence(ctx, vm)
+
 	return killed, errors.Join(seqErr, vm.Stop(ctx))
 }
 
@@ -140,8 +162,10 @@ func Remove(ctx context.Context, name string) error {
 	if _, err := Stop(ctx, name); err != nil {
 		return err
 	}
+
 	if err := msb.Remove(ctx, name); err != nil && !msb.IsNotFound(err) {
 		return err
 	}
+
 	return nil
 }

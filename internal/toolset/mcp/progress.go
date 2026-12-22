@@ -14,9 +14,11 @@ type ptok struct {
 func (a *Aggregator) newPT(ss *mcp.ServerSession, tok any) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+
 	a.ptN++
 	k := fmt.Sprintf("lb-af-pt-%d", a.ptN)
 	a.ptoks[k] = ptok{ss: ss, tok: tok}
+
 	return k
 }
 

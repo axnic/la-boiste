@@ -18,6 +18,7 @@ func RunDaemon(d state.Dir, run config.Runner) error {
 	if err != nil {
 		return err
 	}
+
 	return daemon.Run(d, spec, run, services(d, spec, run))
 }
 
@@ -28,19 +29,24 @@ func services(d state.Dir, spec *config.Spec, run config.Runner) []daemon.Servic
 	// On the Host: the registry proxy, the SSH agent filter, and the
 	// provisioning of the sandbox (engine, git, volumes).
 	var proxy *sandbox.RegistryProxy
+
 	if m := spec.Sandbox.Image.Mise; len(spec.Toolset.Registries) > 0 || m != nil && m.ContainerEngine != nil {
 		reg := registry.New(d, spec, run)
 		svcs = append(svcs, reg)
 		proxy = &sandbox.RegistryProxy{CAPEM: reg.CAPEM, URL: func() string { return reg.ProxyURL().Reveal() }}
 	}
+
 	signingKey := ""
+
 	if agent := sshagent.NewService(d, spec, run); agent != nil { // nil without a signing key
 		svcs = append(svcs, agent)
 		signingKey = agent.Key()
 	}
+
 	svcs = append(svcs, sandbox.NewProvisioner(spec, proxy, signingKey))
 	if mcp.Needed(spec) { // the MCP aggregator and one MicroVM for each server
 		svcs = append(svcs, mcp.NewService(d, spec, run))
 	}
+
 	return svcs
 }

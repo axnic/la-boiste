@@ -33,13 +33,17 @@ var allowFlagRe = regexp.MustCompile(`^--?allow-([0-9a-f]{16})$`)
 // takeAllows removes the --allow-<id> flags from args and records their IDs.
 func takeAllows(args []string) []string {
 	var rest []string
+
 	for _, a := range args {
 		if m := allowFlagRe.FindStringSubmatch(a); m != nil {
 			allowed[m[1]] = true
+
 			continue
 		}
+
 		rest = append(rest, a)
 	}
+
 	return rest
 }
 
@@ -52,6 +56,7 @@ func confirmed(w io.Writer, prompt string) bool {
 	_, _ = fmt.Fprint(w, prompt)   // a lost question gets no answer: a no
 	a, _ := stdin.ReadString('\n') // no answer is a no
 	a = strings.ToLower(strings.TrimSpace(a))
+
 	return a == "y" || a == "yes"
 }
 
@@ -63,13 +68,17 @@ func validate(env *environment.Environment, u *render.Terminal, cmd string, with
 	if isTerminal() {
 		v.Ask = func(items []approval.Item) error { return ask(env, u, withChanges, items) }
 	}
+
 	err := v.Run(builds)
 	if pending, ok := errors.AsType[*approval.PendingError](err); ok {
 		lock, _ := env.LockFile() // an unreadable lock file shows no host key
+
 		var b strings.Builder
 		writePlan(&b, env, u.ErrPen, lock, !withChanges)
+
 		return &needsUserError{strings.TrimLeft(b.String(), "\n"), pending.Items, cmd, pending.Deferred, u.ErrPen}
 	}
+
 	return err
 }
 
@@ -77,7 +86,9 @@ func validate(env *environment.Environment, u *render.Terminal, cmd string, with
 // together. Anything but "y" cancels the run.
 func ask(env *environment.Environment, u *render.Terminal, withChanges bool, items []approval.Item) error {
 	cancel := errors.New("cancelled: nothing was started")
+
 	var cmds, rest []approval.Item
+
 	for _, it := range items {
 		if it.Kind == approval.KindCommand {
 			cmds = append(cmds, it)
@@ -85,22 +96,28 @@ func ask(env *environment.Environment, u *render.Terminal, withChanges bool, ite
 			rest = append(rest, it)
 		}
 	}
+
 	if len(cmds) > 0 {
 		u.Info(fmt.Sprintf("%d command(s) run on the Host (sh -c): approve?", len(cmds)))
+
 		for i, c := range cmds {
 			if !confirmed(u.Out, fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.What)) {
 				return cancel
 			}
 		}
 	}
+
 	if len(rest) == 0 {
 		return nil
 	}
+
 	lock, err := env.LockFile()
 	if err != nil {
 		return err
 	}
+
 	writePlan(u.Out, env, u.Pen, lock, !withChanges)
+
 	count := map[approval.Kind]int{}
 	for _, it := range rest {
 		count[it.Kind]++
@@ -108,15 +125,19 @@ func ask(env *environment.Environment, u *render.Terminal, withChanges bool, ite
 			u.Info("  build " + it.What)
 		}
 	}
+
 	var counts []string
+
 	for _, kind := range []approval.Kind{approval.KindChange, approval.KindBuild} {
 		if count[kind] > 0 {
 			counts = append(counts, fmt.Sprintf("%d %s(s)", count[kind], kind))
 		}
 	}
+
 	if !confirmed(u.Out, fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(counts, " and "))) {
 		return cancel
 	}
+
 	return nil
 }
 

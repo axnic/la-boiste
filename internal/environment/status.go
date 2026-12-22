@@ -53,21 +53,26 @@ func (e *Environment) Status(ctx context.Context) Status {
 	s.Daemon.Running, s.Daemon.PID = e.Dir.Alive()
 	s.Ready = e.Dir.Exists(state.Ready)
 	s.Uptime = uptime(e.Dir)
+
 	s.Sandbox = sandbox.Status(ctx, e.Spec.Name)
 	if e.configChanged(false) {
 		s.Stale = append(s.Stale, StaleItem{Item: StaleConfiguration, Reason: "the file changed since start: run la-boiste start"})
 	}
+
 	if e.sandboxStale(s.Sandbox) {
 		s.Stale = append(s.Stale, StaleItem{Item: StaleSandbox, Reason: staleSandbox})
 	}
+
 	s.Images, s.Built = map[string]ImageState{}, map[string]string{}
 	for _, t := range e.targets() {
 		s.Images[t.name], _ = e.imageState(t) // a state that cannot be known shows as ""
 		s.Built[t.name] = image.Built(e.Dir, t.name)
 	}
+
 	for _, name := range slices.Sorted(maps.Keys(e.staleImages())) {
 		s.Stale = append(s.Stale, StaleItem{Item: "image " + name, Reason: "its inputs changed: la-boiste start rebuilds it"})
 	}
+
 	return s
 }
 
@@ -76,6 +81,7 @@ func (e *Environment) Status(ctx context.Context) Status {
 // only at creation. status is the one of sandbox.Status.
 func (e *Environment) sandboxStale(status string) bool {
 	hash, err := state.ReadTrim(e.Dir.F(state.SandboxHash))
+
 	return err == nil && status != sandboxAbsent && hash != e.Spec.SandboxHash()
 }
 
@@ -97,12 +103,14 @@ type Summary struct {
 // nil.
 func List(ctx context.Context) []Summary {
 	summaries := []Summary{}
+
 	for _, name := range Names() {
 		dir, _ := state.Open(name) // Names opened the same base without error
 		s := Summary{Name: name, Changes: -1}
 		s.File, _ = state.ReadTrim(dir.F(fileRecord)) // no record: never started
 		s.Running, _ = dir.Alive()
 		s.Ready = dir.Exists(state.Ready)
+
 		s.Sandbox = sandbox.Status(ctx, name)
 		switch {
 		case s.Running && s.Ready:
@@ -115,10 +123,13 @@ func List(ctx context.Context) []Summary {
 		default:
 			s.Status = "never-started"
 		}
+
 		if env, err := ByName(name); err == nil {
 			s.Changes = len(env.Status(ctx).Stale)
 		}
+
 		summaries = append(summaries, s)
 	}
+
 	return summaries
 }

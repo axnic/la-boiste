@@ -76,34 +76,43 @@ func (v Validation) Run(builds func() []environment.Build) error {
 	if err := v.Env.Dir.Create(); err != nil {
 		return err
 	}
+
 	pending, err := Pending(v.Env.Dir, v.Env.Spec.Commands())
 	if err != nil {
 		return err
 	}
+
 	commands := commandItems(pending)
+
 	var changes []Item
 	if v.WithChanges {
 		if changes, err = changeItems(v.Env); err != nil {
 			return err
 		}
 	}
+
 	if todo := v.Allowed.Missing(commands); len(todo) > 0 {
 		if v.Ask == nil {
 			return &PendingError{Items: slices.Concat(todo, v.Allowed.Missing(changes)), Deferred: true}
 		}
+
 		if err := v.ask(todo); err != nil {
 			return err
 		}
 	}
+
 	approved := slices.DeleteFunc(pending, func(c string) bool { return !v.Allowed[ID(KindCommand, c)] })
 	if err := Add(v.Env.Dir, approved); err != nil {
 		return err
 	}
+
 	v.Env.Run = Runner(v.Env.Dir)
+
 	builtItems, err := buildItems(v.Env, builds())
 	if err != nil {
 		return err
 	}
+
 	todo := v.Allowed.Missing(slices.Concat(changes, builtItems))
 	switch {
 	case len(todo) == 0:
@@ -111,6 +120,7 @@ func (v Validation) Run(builds func() []environment.Build) error {
 	case v.Ask == nil:
 		return &PendingError{Items: todo}
 	}
+
 	return v.ask(todo)
 }
 
@@ -119,9 +129,11 @@ func (v Validation) ask(items []Item) error {
 	if err := v.Ask(items); err != nil {
 		return err
 	}
+
 	for _, it := range items {
 		v.Allowed[it.ID] = true
 	}
+
 	return nil
 }
 
@@ -131,6 +143,7 @@ func commandItems(pending []string) []Item {
 	for _, c := range pending {
 		out = append(out, Item{Kind: KindCommand, What: c, ID: ID(KindCommand, c)})
 	}
+
 	return out
 }
 
@@ -142,11 +155,13 @@ func changeItems(env *environment.Environment) ([]Item, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	out := make([]Item, 0, len(changes))
 	for _, c := range changes {
 		id := ID(KindChange, string(c.Section), strings.Join(render.ChangeLines(c), "\n"))
 		out = append(out, Item{Kind: KindChange, What: render.ChangeSummary(c), ID: id})
 	}
+
 	return out, nil
 }
 
@@ -159,8 +174,10 @@ func buildItems(env *environment.Environment, builds []environment.Build) ([]Ite
 		if err != nil {
 			return nil, err
 		}
+
 		what := fmt.Sprintf("%s (%s)", b.Image, b.Reason)
 		out = append(out, Item{Kind: KindBuild, What: what, ID: ID(KindBuild, b.Image, hash)})
 	}
+
 	return out, nil
 }

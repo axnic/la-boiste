@@ -37,14 +37,17 @@ func NewFilter(source string, allow []string) (*Filter, error) {
 		if err != nil {
 			return nil, fmt.Errorf("allowed key %q: %w", sandbox.Trunc(a, 40), err)
 		}
+
 		f.allow[string(k.Marshal())] = true
 	}
+
 	return f, nil
 }
 
 // Serve answers the agent protocol on one connection of the VM.
 func (f *Filter) Serve(c net.Conn) error {
 	defer func() { _ = c.Close() }() // ServeAgent returns when the VM closed it
+
 	return agent.ServeAgent(f, c)
 }
 
@@ -55,6 +58,7 @@ func (f *Filter) source() (a agent.ExtendedAgent, done func(), err error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("source agent: %w", err)
 	}
+
 	return agent.NewClient(c), func() { _ = c.Close() }, nil
 }
 
@@ -65,17 +69,22 @@ func (f *Filter) List() ([]*agent.Key, error) {
 		return nil, err
 	}
 	defer done()
+
 	all, err := a.List()
 	if err != nil {
 		return nil, err
 	}
+
 	var out []*agent.Key
+
 	for _, k := range all {
 		if f.allow[string(k.Marshal())] {
 			out = append(out, k)
 		}
 	}
+
 	f.log.Info("agent list", "shown", len(out), "total", len(all))
+
 	return out, nil
 }
 
@@ -88,31 +97,55 @@ func (f *Filter) Sign(key ssh.PublicKey, data []byte) (*ssh.Signature, error) {
 func (f *Filter) SignWithFlags(key ssh.PublicKey, data []byte, flags agent.SignatureFlags) (*ssh.Signature, error) {
 	if !f.allow[string(key.Marshal())] {
 		f.log.Info("agent sign refused: key not declared", "key", ssh.FingerprintSHA256(key))
+
 		return nil, ErrRefused
 	}
+
 	a, done, err := f.source()
 	if err != nil {
 		return nil, err
 	}
 	defer done()
+
 	f.log.Info("agent sign", "key", ssh.FingerprintSHA256(key))
+
 	return a.SignWithFlags(key, data, flags)
 }
 
 // Add is refused: the VM cannot change the source agent.
-func (f *Filter) Add(agent.AddedKey) error { f.log.Info("agent add refused"); return ErrRefused }
+func (f *Filter) Add(agent.AddedKey) error {
+	f.log.Info("agent add refused")
+
+	return ErrRefused
+}
 
 // Remove is refused: the VM cannot change the source agent.
-func (f *Filter) Remove(ssh.PublicKey) error { f.log.Info("agent remove refused"); return ErrRefused }
+func (f *Filter) Remove(ssh.PublicKey) error {
+	f.log.Info("agent remove refused")
+
+	return ErrRefused
+}
 
 // RemoveAll is refused: the VM cannot change the source agent.
-func (f *Filter) RemoveAll() error { f.log.Info("agent remove-all refused"); return ErrRefused }
+func (f *Filter) RemoveAll() error {
+	f.log.Info("agent remove-all refused")
+
+	return ErrRefused
+}
 
 // Lock is refused: the VM cannot change the source agent.
-func (f *Filter) Lock([]byte) error { f.log.Info("agent lock refused"); return ErrRefused }
+func (f *Filter) Lock([]byte) error {
+	f.log.Info("agent lock refused")
+
+	return ErrRefused
+}
 
 // Unlock is refused: the VM cannot change the source agent.
-func (f *Filter) Unlock([]byte) error { f.log.Info("agent unlock refused"); return ErrRefused }
+func (f *Filter) Unlock([]byte) error {
+	f.log.Info("agent unlock refused")
+
+	return ErrRefused
+}
 
 // Signers is refused: a signer would expose every key of the source agent.
 func (f *Filter) Signers() ([]ssh.Signer, error) { return nil, ErrRefused }

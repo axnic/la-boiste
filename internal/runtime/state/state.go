@@ -27,8 +27,10 @@ func Open(name string) (Dir, error) {
 		if err != nil {
 			return "", err
 		}
+
 		base = filepath.Join(home, ".local", "state")
 	}
+
 	return Dir(filepath.Join(base, "la-boiste", name)), nil
 }
 
@@ -37,12 +39,14 @@ func (d Dir) Create() error {
 	if err := os.MkdirAll(string(d), 0o700); err != nil {
 		return err
 	}
+
 	return os.Chmod(string(d), 0o700)
 }
 
 // ReadTrim reads a file as text without its surrounding white space.
 func ReadTrim(path string) (string, error) {
 	b, err := os.ReadFile(path)
+
 	return strings.TrimSpace(string(b)), err
 }
 
@@ -71,8 +75,11 @@ func (d Dir) Lock() error {
 	if ok, err := fl.TryLock(); err != nil || !ok {
 		return errors.New("another daemon runs for this environment")
 	}
+
 	os.WriteFile(d.F(lockFile), []byte(strconv.Itoa(os.Getpid())), 0o600) //nolint:errcheck // the PID is information only
+
 	held = fl
+
 	return nil
 }
 
@@ -81,13 +88,16 @@ func (d Dir) Alive() (bool, int) {
 	if _, err := os.Stat(d.F(lockFile)); err != nil {
 		return false, 0
 	}
+
 	fl := flock.New(d.F(lockFile))
 	if ok, _ := fl.TryLock(); ok {
 		fl.Unlock() //nolint:errcheck // probe only
+
 		return false, 0
 	}
 	s, _ := ReadTrim(d.F(lockFile))
 	pid, _ := strconv.Atoi(s)
+
 	return true, pid
 }
 
@@ -97,11 +107,16 @@ func (d Dir) WriteFile(name string, data []byte) error {
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return err
 	}
+
 	return os.Rename(tmp, d.F(name))
 }
 
 // Exists reports whether a file of the directory exists.
-func (d Dir) Exists(name string) bool { _, err := os.Stat(d.F(name)); return err == nil }
+func (d Dir) Exists(name string) bool {
+	_, err := os.Stat(d.F(name))
+
+	return err == nil
+}
 
 // WaitReady waits for the daemon to write "ready".
 func (d Dir) WaitReady(wait int) error {
@@ -109,7 +124,9 @@ func (d Dir) WaitReady(wait int) error {
 		if alive, _ := d.Alive(); alive && d.Exists(Ready) {
 			return nil
 		}
+
 		time.Sleep(200 * time.Millisecond)
 	}
+
 	return fmt.Errorf("daemon not ready after %ds (see %s)", wait, d.F(DaemonLog))
 }

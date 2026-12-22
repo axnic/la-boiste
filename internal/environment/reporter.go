@@ -70,6 +70,7 @@ func (o *operation) head() {
 	if o.isHeaded {
 		return
 	}
+
 	o.isHeaded = true
 	if o.verb != "" {
 		o.rep.Header(o.verb, o.Spec.Name)
@@ -88,6 +89,7 @@ func took(since time.Time) string {
 	if d < 10*time.Second {
 		return fmt.Sprintf("%.1fs", d.Seconds())
 	}
+
 	return d.Round(time.Second).String()
 }
 
@@ -104,8 +106,10 @@ func words(d time.Duration) string {
 	case d >= time.Minute:
 		n, unit = int(d.Minutes()), "minute"
 	}
+
 	if n != 1 {
 		unit += "s"
 	}
+
 	return fmt.Sprintf("%d %s", n, unit)
 }
