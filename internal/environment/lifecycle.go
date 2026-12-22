@@ -20,9 +20,9 @@ import (
 	"la-boiste/internal/toolset/mcp"
 )
 
-// readyWait is how long, in seconds, start waits for the daemon to be ready.
-// The first start can pull images and provision the sandbox.
-const readyWait = 180
+// readyWait is how long start waits for the daemon to be ready. The first start
+// can pull images and provision the sandbox.
+const readyWait = 180 * time.Second
 
 // stopWait is how long Stop waits for the daemon to end its stop sequence.
 const stopWait = 3 * time.Minute

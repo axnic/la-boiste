@@ -249,3 +249,12 @@ func TestReviveRunning(t *testing.T) {
 		t.Errorf("Revive = %v", err)
 	}
 }
+
+// A wait written as a bare number is a count of nanoseconds: guard the units.
+func TestWaitsAreInSeconds(t *testing.T) {
+	for name, d := range map[string]time.Duration{"readyWait": readyWait, "stopWait": stopWait} {
+		if d < time.Second {
+			t.Errorf("%s = %v, want at least one second", name, d)
+		}
+	}
+}
