@@ -51,12 +51,16 @@ func TestSandboxStale(t *testing.T) {
 func fakeSandbox(t *testing.T, status string) {
 	t.Helper()
 
-	saved := sandboxStatus
+	saved, savedUptime := sandboxStatus, sandboxUptime
 
-	t.Cleanup(func() { sandboxStatus = saved })
+	t.Cleanup(func() { sandboxStatus, sandboxUptime = saved, savedUptime })
 
 	sandboxStatus = func(context.Context, string) string { return status }
+	sandboxUptime = func(context.Context, string) (time.Duration, bool) { return sandboxUp, status == sandboxRunning }
 }
+
+// sandboxUp is the uptime of a running sandbox of fakeSandbox.
+const sandboxUp = 42 * time.Minute
 
 // Status tells what the next start changes: the stale images and the
 // configuration of the last start.
@@ -139,19 +143,34 @@ func TestList(t *testing.T) {
 	}
 }
 
-// The uptime is the age of the ready file, or unknown without it.
+// The uptime is the one of the sandbox, not the age of the daemon: a daemon
+// that was just restarted does not reset it.
 func TestUptime(t *testing.T) {
-	dir := state.Dir(t.TempDir())
-	if got := uptime(dir); got != UptimeUnknown {
-		t.Errorf("no ready file: uptime %v, want UptimeUnknown", got)
-	}
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	fakeSandbox(t, sandboxRunning)
+	fakeImages(t, map[string]ImageState{})
 
-	if err := dir.WriteFile(state.Ready, nil); err != nil {
+	env := load(t)
+
+	dir := mkState(t, env.Spec.Name, env.File)
+	if err := dir.WriteFile(state.Ready, nil); err != nil { // the daemon is ready now
 		t.Fatal(err)
 	}
 
-	if got := uptime(dir); got < 0 || got > time.Minute {
-		t.Errorf("uptime %v, want a moment", got)
+	startDaemon(t, dir)
+
+	if s := env.Status(t.Context()); s.Uptime != sandboxUp {
+		t.Errorf("status uptime %v, want the one of the sandbox %v", s.Uptime, sandboxUp)
+	}
+
+	if l := List(t.Context()); len(l) != 1 || l[0].Uptime != sandboxUp {
+		t.Errorf("list %+v, want the uptime of the sandbox %v", l, sandboxUp)
+	}
+
+	sandboxUptime = func(context.Context, string) (time.Duration, bool) { return 0, false }
+
+	if s := env.Status(t.Context()); s.Uptime != UptimeUnknown {
+		t.Errorf("no uptime from msb: %v, want UptimeUnknown", s.Uptime)
 	}
 }
 

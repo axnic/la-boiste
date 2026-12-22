@@ -2,10 +2,7 @@ package environment
 
 import (
 	"io"
-	"os"
 	"time"
-
-	"la-boiste/internal/runtime/state"
 )
 
 // Outcome is how a step ended.
@@ -20,8 +17,8 @@ const (
 	OutcomeWarned // done, or not done, with a problem to tell
 )
 
-// UptimeUnknown is the uptime of a daemon that runs but is not ready yet: the
-// time it became ready is not known.
+// UptimeUnknown is the uptime of a sandbox that msb does not give: the time
+// it booted is not known.
 const UptimeUnknown time.Duration = -1
 
 // Step is one thing that an operation did or skipped, for example
@@ -32,8 +29,8 @@ type Step struct {
 	Name    string        // which one; "" when the kind is enough
 	Action  string        // what happened, in the past tense: "Created", "Stopped"
 	Took    time.Duration // how long the step took; 0 for none
-	// Uptime is set on a step about a daemon that already runs: how long it
-	// has been ready, or UptimeUnknown. 0 for none.
+	// Uptime is set on a step about a sandbox that already runs: how long it
+	// has run, or UptimeUnknown. 0 for none.
 	Uptime time.Duration
 	Detail string // plain text: a hash, a reason; "" for none
 	Bytes  int64  // the size of an image; 0 for none
@@ -97,14 +94,4 @@ func (o *operation) say(outcome Outcome, kind, name, action, detail string) {
 func (o *operation) send(s Step) {
 	o.head()
 	o.rep.Step(s)
-}
-
-// uptime is how long the daemon of d has been ready, or UptimeUnknown.
-func uptime(d state.Dir) time.Duration {
-	info, err := os.Stat(d.Path(state.Ready))
-	if err != nil {
-		return UptimeUnknown
-	}
-
-	return time.Since(info.ModTime())
 }

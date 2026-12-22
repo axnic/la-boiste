@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"time"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/runtime/msb"
@@ -145,6 +146,24 @@ func Status(ctx context.Context, name string) string {
 	}
 
 	return st
+}
+
+// Uptime is how long the MicroVM named name has run since it booted. ok is
+// false when it does not run, or msb does not tell.
+func Uptime(ctx context.Context, name string) (d time.Duration, ok bool) {
+	vm, err := msb.Get(ctx, name)
+	if err != nil {
+		return 0, false
+	}
+	defer vm.Close() //nolint:errcheck // release only
+
+	if !vm.IsRunning(ctx) {
+		return 0, false
+	}
+
+	d, err = vm.Uptime(ctx)
+
+	return d, err == nil
 }
 
 // Stop runs the stop sequence of docs/daemon/reference.md (stopScript) and

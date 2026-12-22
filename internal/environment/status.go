@@ -41,7 +41,7 @@ type Status struct {
 	Sandbox string                `json:"sandbox"` // the status of the MicroVM, see sandbox.Status
 	Stale   []StaleItem           `json:"stale"`   // never nil: an empty list is "[]"
 
-	Uptime time.Duration     `json:"-"` // how long the daemon has been ready, or UptimeUnknown
+	Uptime time.Duration     `json:"-"` // how long the sandbox has run, or UptimeUnknown
 	Built  map[string]string `json:"-"` // the input hash of each built image
 }
 
@@ -54,9 +54,12 @@ func (e *Environment) Status(ctx context.Context) Status {
 	s := Status{Name: e.Spec.Name, File: e.File, Stale: []StaleItem{}}
 	s.Daemon.Running, s.Daemon.PID = e.Dir.Alive()
 	s.Ready = e.Dir.Exists(state.Ready)
-	s.Uptime = uptime(e.Dir)
 
 	s.Sandbox = sandboxStatus(ctx, e.Spec.Name)
+	if s.IsUp() {
+		s.Uptime = uptime(ctx, e.Spec.Name)
+	}
+
 	if e.configChanged(false) {
 		s.Stale = append(s.Stale, StaleItem{Item: StaleConfiguration, Reason: "the file changed since start: run la-boiste start"})
 	}
@@ -105,7 +108,7 @@ type Summary struct {
 	Sandbox string `json:"sandbox"`
 	Changes int    `json:"changes"` // to apply at the next start; -1 when the file cannot be loaded
 
-	Uptime time.Duration `json:"-"` // how long a running daemon has been ready, or UptimeUnknown
+	Uptime time.Duration `json:"-"` // how long the sandbox of a running environment has run, or UptimeUnknown
 }
 
 // List gives a summary of each environment of the Host, by name. It is never
@@ -124,7 +127,7 @@ func List(ctx context.Context) []Summary {
 		switch {
 		case s.Running && s.Ready:
 			s.Status = "running"
-			s.Uptime = uptime(dir)
+			s.Uptime = uptime(ctx, name)
 		case s.Running:
 			s.Status = "starting"
 		case dir.Exists(state.Frozen):

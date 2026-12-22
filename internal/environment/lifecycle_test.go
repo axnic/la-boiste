@@ -196,7 +196,7 @@ func TestRemoveRunning(t *testing.T) {
 }
 
 // Start of an environment that runs its current configuration changes
-// nothing: it tells how long the daemon has been up.
+// nothing: it tells how long the sandbox has been up.
 func TestStartAlreadyRunning(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
 	fakeSandbox(t, "running")
@@ -218,7 +218,7 @@ func TestStartAlreadyRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(rep.steps) != 1 || rep.steps[0].Action != "Running" || rep.steps[0].Uptime < 0 || len(rep.headers) != 1 {
+	if len(rep.steps) != 1 || rep.steps[0].Action != "Running" || rep.steps[0].Uptime != sandboxUp || len(rep.headers) != 1 {
 		t.Errorf("steps %+v, headers %q", rep.steps, rep.headers)
 	}
 }

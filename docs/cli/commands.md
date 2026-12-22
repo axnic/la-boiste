@@ -274,7 +274,7 @@ quickstart is running (1m17s).
 
 (The example is illustrative, shaped by the format above.) The `Sandbox` line says `Started` when the sandbox existed already. A start that changes things also prints `Sandbox` and `Daemon` `Stopped`, `Sandbox` `Removed` with the reason, and `Image` `Removed` for an image that a rebuild replaced. At the end, `start` removes from msb the old images that the rebuild replaced.
 
-`start` is idempotent. If the environment runs and the configuration did not change, `start` prints `– Sandbox <name> Running already, up N minutes` and does nothing more. It does not start a second Daemon and does not create a second sandbox. The Daemon holds a lock for as long as it lives. `start` reads the lock to know if the Daemon is alive.
+`start` is idempotent. If the environment runs and the configuration did not change, `start` prints `– Sandbox <name> Running already, up N minutes` and does nothing more. `up N minutes` is the uptime of the sandbox, as `status` gives it. It does not start a second Daemon and does not create a second sandbox. The Daemon holds a lock for as long as it lives. `start` reads the lock to know if the Daemon is alive.
 
 `start` and `rebuild` refuse a second file with the same `name` as an environment that another file owns. The error names the file that owns the environment (the file `config_file` of the state directory). Run `la-boiste remove` with that file, or rename the environment in the new file.
 
@@ -415,7 +415,7 @@ Stops the environment. `stop` is the only supported way to stop. If a sandbox st
 
 ### status
 
-The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, N change(s) to apply`. Then come one line for each part, with a symbol (`✓` fine, `!` to look at):
+The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, N change(s) to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. Then come one line for each part, with a symbol (`✓` fine, `!` to look at):
 
 ```text
 quickstart  running, up 12 minutes, up to date
@@ -455,7 +455,7 @@ ops         Stopped        2 to apply  ~/work/ops/Boistefile
 demo        Never started  -
 ```
 
-(The example is illustrative, shaped by the format above.) `STATUS` is `Up 12 minutes`, `Starting`, `Stopped` or `Never started`. `CHANGES` is `up to date`, `N to apply`, `file gone` or `-`.
+(The example is illustrative, shaped by the format above.) `STATUS` is `Up 12 minutes` (the uptime of the sandbox, as in `status`), `Starting`, `Stopped` or `Never started`. `CHANGES` is `up to date`, `N to apply`, `file gone` or `-`.
 
 | Option | Meaning |
 |---|---|

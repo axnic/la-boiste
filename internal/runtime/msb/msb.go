@@ -84,6 +84,16 @@ func (s *Sandbox) Status(ctx context.Context) (string, error) {
 	return strings.ToLower(string(st)), nil
 }
 
+// Uptime is how long the MicroVM has run since it booted.
+func (s *Sandbox) Uptime(ctx context.Context) (time.Duration, error) {
+	m, err := s.sb.Metrics(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	return m.Uptime, nil
+}
+
 // IsRunning reports whether the MicroVM runs. An error reads as not running.
 func (s *Sandbox) IsRunning(ctx context.Context) bool {
 	st, err := s.Status(ctx)

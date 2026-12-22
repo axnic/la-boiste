@@ -30,6 +30,18 @@ const stopWait = 3 * time.Minute
 // sandboxStatus is sandbox.Status. It asks msb, so a test replaces it.
 var sandboxStatus = sandbox.Status
 
+// sandboxUptime is sandbox.Uptime. It asks msb, so a test replaces it.
+var sandboxUptime = sandbox.Uptime
+
+// uptime is how long the sandbox named name has run, or UptimeUnknown.
+func uptime(ctx context.Context, name string) time.Duration {
+	if d, ok := sandboxUptime(ctx, name); ok {
+		return d
+	}
+
+	return UptimeUnknown
+}
+
 // sandbox statuses of sandbox.Status that this package tests.
 const (
 	sandboxAbsent  = "absent"
@@ -139,7 +151,7 @@ func (o *operation) start(ctx context.Context) error {
 	}
 
 	if alive, _ := o.Dir.Alive(); alive {
-		o.send(Step{Outcome: OutcomeSkipped, Kind: "Sandbox", Name: o.Spec.Name, Action: "Running", Uptime: uptime(o.Dir)})
+		o.send(Step{Outcome: OutcomeSkipped, Kind: "Sandbox", Name: o.Spec.Name, Action: "Running", Uptime: uptime(ctx, o.Spec.Name)})
 
 		return nil
 	}
