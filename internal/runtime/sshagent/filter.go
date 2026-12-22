@@ -1,5 +1,5 @@
 // Package sshagent is an SSH agent that shows only the declared keys of a
-// source agent. It is the only new security code of experiment 04.
+// source agent, and the daemon service that serves it to the MicroVM.
 //
 // List returns the declared keys only. Sign with any other key is refused.
 // Add, Remove, Lock and Unlock are refused: the VM cannot change the source.

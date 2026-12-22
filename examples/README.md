@@ -12,7 +12,7 @@ Each directory is one environment: a `Boistefile.cue` file, a README and the com
 Requirements: msb 0.8.5 and an SSH client in the `PATH`, and Go, which `mise` installs.
 
 ```sh
-mise run build    # cross-compiles lbguest into internal/guestbin, then builds bin/la-boiste
+mise run build    # cross-compiles lbguest into internal/runtime/sandbox, then builds bin/la-boiste
 ```
 
 | Example | Scenario | What you learn |

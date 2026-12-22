@@ -1,8 +1,8 @@
 package image
 
-// The managed image generator (experiments 06, 07 and 09): from the "mise"
-// block of the configuration to a Dockerfile and its build context. The output
-// is deterministic: same input, same bytes.
+// The managed image generator: from the "mise" block of the configuration to
+// a Dockerfile and its build context. The output is deterministic: same input,
+// same bytes.
 
 import (
 	"fmt"
