@@ -94,7 +94,7 @@ A value from the Host always uses `from`, with one source. The configuration nam
 | Source | How the CLI reads it | Renewal |
 |---|---|---|
 | `env` | A variable of the Host, read when the Daemon starts. | None. The value is gone after a reboot of the Host. |
-| `command` | The output of a string that `/bin/sh -c` runs on the Mac. The user approves each new or changed command. See [When a command runs](commands.md#when-a-command-runs). | The registry proxy runs the command again after a 401 answer. It runs it at most once each second. |
+| `command` | The output of a string that `/bin/sh -c` runs on the Host. The user approves each new or changed command. See [When a command runs](commands.md#when-a-command-runs). | The registry proxy runs the command again after a 401 answer. It runs it at most once each second. |
 | `file` | The content of a file of the Host. | Not defined. |
 
 Notes:

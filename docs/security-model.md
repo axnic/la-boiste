@@ -66,7 +66,7 @@ The placeholder works in HTTP headers only. A use of the secret that is not HTTP
 The user can also put a value in a MicroVM. These values are not protected:
 
 - A value in `env` enters the MicroVM. Each process in it can read the value, the agent included. A value in `env` can be a secret or not. The user decides.
-- A Host file that a mount gives to a MicroVM is in that MicroVM. With `rw`, the MicroVM can change the file on the Mac.
+- A Host file that a mount gives to a MicroVM is in that MicroVM. With `rw`, the MicroVM can change the file on the Host.
 
 Give each token the fewest rights that the task needs. The detail of each source is in [Secrets reference](sandbox/secrets.md).
 
@@ -74,7 +74,7 @@ Give each token the fewest rights that the task needs. The detail of each source
 
 The configuration file is an input that la boiste does not trust fully. A file from a repository, or from another person, can ask for these actions:
 
-- **Run commands on the Mac.** A `from: command:` value runs on the Mac with the rights of the user. So `plan` shows each command and runs none. `start` asks the user to validate each new or changed command, and no flag validates them all: see [Validation of changes](#validation-of-changes). The CLI records the approved commands in the state directory, never next to the file. The Daemon runs no command that is not in the approved set.
+- **Run commands on the Host.** A `from: command:` value runs on the Host with the rights of the user. So `plan` shows each command and runs none. `start` asks the user to validate each new or changed command, and no flag validates them all: see [Validation of changes](#validation-of-changes). The CLI records the approved commands in the state directory, never next to the file. The Daemon runs no command that is not in the approved set.
 - **Open the local network.** A private IP address or a CIDR block in an allow list opens the local network to a MicroVM. `plan` marks each such rule. A domain that resolves to a private address is not marked.
 - **Give a Host file to a MicroVM.** `plan` shows each Host file with its mode.
 
@@ -104,7 +104,7 @@ The aggregator carries all MCP features, not only tools. It does not judge the c
 
 By default, the aggregator opens one session to each server for each agent session. So a server keeps the state of each agent apart, and an agent cannot read through the server what another agent wrote. This is not true for a server that keeps its state in a file: its processes share that file. La boiste does not isolate the storage of a server. The user configures it. A server with `sessions: "shared"` has one session for all agents, and the agents share its state.
 
-The URL of the aggregator has no authentication. Each process in the sandbox can use each feature of each server. For tools, this is accepted, because the agent can be root in the sandbox. Authentication of the URL is an open point. The port of an HTTP MCP server on `127.0.0.1` of the Mac is another open point: each local process can call that server with no authentication.
+The URL of the aggregator has no authentication. Each process in the sandbox can use each feature of each server. For tools, this is accepted, because the agent can be root in the sandbox. Authentication of the URL is an open point. The port of an HTTP MCP server on `127.0.0.1` of the Host is another open point: each local process can call that server with no authentication.
 
 ## The open registry proxy
 

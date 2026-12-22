@@ -18,7 +18,7 @@ Along the way, we meet the CLI, the configuration of an environment, the Daemon,
 We need these items:
 
 - A Mac with Apple Silicon. The other platforms are in [Platforms](platforms.md).
-- msb (microsandbox) 0.8.5. To install it, run `brew install superradcompany/tap/microsandbox` in a terminal.
+- msb (microsandbox) 0.8.5. To install it, follow the [msb install guide](https://github.com/superradcompany/microsandbox).
 - An SSH client (`ssh`) in the `PATH`.
 - The `la-boiste` command in the `PATH` of the terminal. To build it, run `mise run build` in the repository. The task cross-compiles the guest program `lbguest` into `internal/runtime/sandbox/lbguest`, then builds `bin/la-boiste`. It needs Go, which mise installs. Copy `bin/la-boiste` to a folder of your `PATH`.
 - An Internet connection, and about 12 GB of free disk space on the Host.

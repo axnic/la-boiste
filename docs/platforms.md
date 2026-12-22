@@ -25,7 +25,7 @@ This document lists the Host platforms, the versions and the resources of la boi
 | Software | Version | Use |
 |---|---|---|
 | msb (microsandbox) | 0.8.5 | Makes the MicroVMs. The CLI uses its Go SDK. |
-| SSH client | The SSH client of macOS | Connects to the sandbox. |
+| SSH client | An SSH client | Connects to the sandbox. |
 
 Install msb with this command:
 

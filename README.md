@@ -17,13 +17,13 @@
 <a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/docs-docs%2F-blue"></a>
 </p>
 
-_La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM on your Mac. You
+_La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM on your machine. You
 describe the sandbox in one file, `Boistefile.cue`. You connect to it over SSH from your terminal or from an ADE such as
-Orca. The agent works in the sandbox, and your credentials stay on your Mac.
+Orca. The agent works in the sandbox, and your credentials stay on your machine.
 
 - **A real kernel boundary.** Each sandbox is a MicroVM with its own kernel, not a container. Its network is closed:
   only the domains you list are reachable.
-- **Secrets stay on the Mac.** An API token enters the sandbox as a placeholder. The real value is added to the request
+- **Secrets stay on the Host.** An API token enters the sandbox as a placeholder. The real value is added to the request
   outside the sandbox, and only for the hosts you name.
 - **One file, reviewed before it runs.** The configuration is CUE, checked by a schema. `start` shows what changes and
   asks you to approve each command and build.
@@ -226,7 +226,7 @@ hostile instructions. _La boiste_ does not make the agent safe. It limits what t
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Reaching your files                           | The sandbox runs in a MicroVM with its own kernel. It sees only the volumes and the files you declare.                                             |
 | Sending data to any server                    | The network is deny by default. msb filters it outside the sandbox, so root in the sandbox cannot change the filter.                               |
-| Reaching services on your Mac or your network | The sandbox has no network route to the Host. It has one vsock channel to the Daemon, which relays only the services it chooses.                   |
+| Reaching services on your machine or your network | The sandbox has no network route to the Host. It has one vsock channel to the Daemon, which relays only the services it chooses.                   |
 | Stealing a token                              | A secret in `secrets` enters as a placeholder. msb adds the real value to the HTTP headers of requests to the hosts in `sendTo` only.              |
 | Stealing a registry credential                | The registry proxy holds it on the Host. The sandbox gets a token of the proxy.                                                                    |
 | Stealing a signing key                        | The SSH agent filter lets the sandbox ask for signatures with the declared keys. The private key never enters.                                     |
@@ -242,7 +242,7 @@ What stays open:
   request with the token to the declared host. The attacker cannot take the secret away. A placeholder works in HTTP
   headers only, so `git` over SSH cannot use one.
 - **Values in `env` and mounted Host files are readable** in their MicroVM. With `rw`, a mount can change the file on
-  the Mac.
+  the Host.
 - **Root in the sandbox, if Docker is installed.** The agent can then be root, through the group `docker`. The MicroVM
   is the boundary, not the user rights.
 - **msb decrypts the HTTPS of the sandbox** to check the domain. A client that pins a certificate can fail.
@@ -264,7 +264,7 @@ flowchart LR
     User["You"] -->|"la-boiste commands"| CLI
     ADE["ADE or terminal"] -->|"SSH"| SB
 
-    subgraph Host["Your Mac (Host)"]
+    subgraph Host["Your machine (Host)"]
         CLI["CLI"]
         subgraph D["Daemon (one per environment)"]
             RP["Registry proxy"]

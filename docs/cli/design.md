@@ -60,7 +60,7 @@ A plan that shows no secret value is a security property. The user can paste a p
 
 ## Start asks before it runs a command
 
-A `from: command:` value runs on the Mac with the rights of the user. A file from a repository is enough to add one. So the CLI asks before it runs one.
+A `from: command:` value runs on the Host with the rights of the user. A file from a repository is enough to add one. So the CLI asks before it runs one.
 
 `start`, `build` and `rebuild` ask the user to validate what changes: a new or changed command, an image to build, a change of the plan. In a terminal they ask. With no terminal they print one ID for each thing and exit with code 3; the builds are listed in the next run when a command is not validated yet. The user validates with `--allow-<id>`. There is no `--yes` and no flag that validates everything, on purpose: a script cannot start the sandbox with changes that nobody validated. The rules are in [CLI commands](commands.md#validation-of-changes). The rationale is in [About the security model](../security-model.md#validation-of-changes).
 

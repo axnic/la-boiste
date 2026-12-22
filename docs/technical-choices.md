@@ -44,7 +44,7 @@ The cost is real. The BuildKit daemon runs in a builder MicroVM. The Host binary
 
 The build needs domains that the sandbox does not need, such as the package sources. The sandbox needs domains that the build does not need. So each one has its own allow list.
 
-With no build list, the build reaches the whole public Internet. It is not known if it can also reach the Mac and the local network. With a list, the builder MicroVM reaches only the declared build domains and the two Alpine mirrors that the builder needs to start. A sandbox does not resolve the build domains. A build secret goes in the one `RUN` step that needs it, and in no layer of the image.
+With no build list, the build reaches the whole public Internet. It is not known if it can also reach the Host and the local network. With a list, the builder MicroVM reaches only the declared build domains and the two Alpine mirrors that the builder needs to start. A sandbox does not resolve the build domains. A build secret goes in the one `RUN` step that needs it, and in no layer of the image.
 
 ## The managed image: Wolfi and mise
 

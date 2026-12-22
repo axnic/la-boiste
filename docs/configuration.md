@@ -52,7 +52,7 @@ The network has levels inside the file. A level adds rules. No level can remove 
 
 ## Why the file asks for approval
 
-A `from: command:` value runs on the Mac with the rights of the user. A file from a repository is enough to add one. So `start` shows each new or changed command and asks the user to approve it. The CLI records the approved commands in the state directory, never next to the file. `plan` shows each command and runs none. The rules are in [About the design of the CLI](cli/design.md#start-asks-before-it-runs-a-command).
+A `from: command:` value runs on the Host with the rights of the user. A file from a repository is enough to add one. So `start` shows each new or changed command and asks the user to approve it. The CLI records the approved commands in the state directory, never next to the file. `plan` shows each command and runs none. The rules are in [About the design of the CLI](cli/design.md#start-asks-before-it-runs-a-command).
 
 A file can also open the local network with a private IP address or a CIDR block. `plan` marks each such rule. See [About the security model](security-model.md#the-configuration-file).
 

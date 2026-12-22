@@ -9,7 +9,7 @@ All participation in this project is governed by [CODE_OF_CONDUCT.md](CODE_OF_CO
 ## Development environment
 
 La boiste runs on macOS on Apple Silicon only (see [Platforms](docs/platforms.md)). The VM tests
-also need msb 0.8.5 and the SSH client of macOS.
+also need msb 0.8.5 and an SSH client.
 
 ```bash
 git clone https://github.com/axnic/la-boiste.git
