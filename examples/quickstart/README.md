@@ -1,12 +1,13 @@
 # Quickstart
 
-Claude Code in an isolated sandbox. This is the smallest useful file.
+Claude Code in an isolated sandbox. This is the smallest useful file, and the example of the [README](../../README.md).
 
 ## What it shows
 
 - A managed image (`from: mise`) with one agent CLI.
 - Two volumes: one for your clones, one for the sign-in of Claude Code.
-- A closed network: the three Claude domains and GitHub.
+- A closed network: the three Claude hosts and the GitHub hosts, each on its port.
+- A closed build: the build reaches only the hosts of a harness-only managed image (`boiste.mise.base` and `boiste.mise.npm`).
 
 ## Run
 
@@ -17,7 +18,7 @@ la-boiste start
 la-boiste ssh
 ```
 
-In the sandbox, clone your project and sign in:
+In the sandbox, clone a public project and sign in:
 
 ```sh
 git clone https://github.com/me/my-project ~/work/my-project
@@ -25,10 +26,14 @@ cd ~/work/my-project
 claude
 ```
 
+For a private project and a push, see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md).
+
 To drive the agent from your ADE, see [How to connect an ADE](../../docs/sandbox/how-to-connect-an-ade.md).
 
 Stop with `la-boiste stop`.
 
 ## Limits
 
-The three domains come from the Claude Code documentation. See [How to sign in](../../docs/sandbox/how-to-sign-in-to-claude-code.md).
+The three Claude hosts come from the Claude Code documentation. The sign-in is not verified. See [How to sign in](../../docs/sandbox/how-to-sign-in-to-claude-code.md).
+
+GitHub and the Claude hosts accept data for any account. See [Hosts that any third party can use](../../docs/security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).

@@ -1,4 +1,5 @@
-// Quickstart: Claude Code in a sandbox.
+// Quickstart: Claude Code in a sandbox. The README of the repository shows
+// this file.
 
 package lb
 
@@ -9,26 +10,21 @@ import (
 
 name: "quickstart"
 
-// --- Volumes -----------------------------------------------------------------
-
 // Only the declared volumes survive a rebuild.
 volumes: {
 	work:   {kind: "dir"} // your clones
 	claude: {kind: "dir"} // sign-in and history of Claude Code
 }
 
-// --- Sandbox -----------------------------------------------------------------
-
 sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
 	(boiste.claude.#use & {#state: volumes.claude}).out
-
-	mounts: {
-		"/home/agent/work": volumes.work
-	}
+	mounts: "/home/agent/work": volumes.work
 
 	// Everything that is not listed is denied.
-	allowOutbound: list.Concat([boiste.claude.outbounds, [
-		"github.com",
-	]])
+	allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
+
+	// The build of the image reaches only these hosts. Without this list, it
+	// reaches the whole public Internet.
+	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
 }

@@ -1,24 +1,18 @@
----
-titre: La boiste documentation
-statut: draft
-date: 2026-12-20
-auteur: Alexandre
----
-
 # La boiste documentation
 
 La boiste runs AI coding agents, for example Claude Code, in an isolated sandbox on your machine. An ADE, for example Orca, drives the agents over SSH. The overview of the project, with the install steps, is in the [README](../README.md).
 
-Build the CLI with `mise run build`, which makes `bin/la-boiste`. It needs msb 0.8.5 and an SSH client in the `PATH`. These documents describe the product. See [CLI commands](cli/commands.md).
+To install the CLI and msb, follow [Install in the README](../README.md#install). These documents describe the product. See [CLI commands](cli/commands.md).
 
 To contribute (tests, lint, commit conventions, release), see [CONTRIBUTING](../CONTRIBUTING.md) and [Code layout](code-layout.md).
 
 ## Start here
 
 1. [Your first sandbox with Claude Code](getting-started.md)
-2. [How to connect an ADE to a sandbox](sandbox/how-to-connect-an-ade.md)
-3. [How to allow a domain](sandbox/how-to-allow-a-domain.md)
-4. [About the security model](security-model.md)
+2. [How to work on one of your projects](sandbox/how-to-work-on-a-project.md)
+3. [How to connect an ADE to a sandbox](sandbox/how-to-connect-an-ade.md)
+4. [How to allow a domain](sandbox/how-to-allow-a-domain.md)
+5. [About the security model](security-model.md)
 
 If something does not work: [How to troubleshoot la boiste](cli/troubleshooting.md).
 
@@ -28,7 +22,7 @@ Keep the [Glossary](glossary.md) and [About the components and how they communic
 
 General:
 
-- [Your first sandbox with Claude Code](getting-started.md): make an environment, start its sandbox and find Claude Code in it.
+- [Your first sandbox with Claude Code](getting-started.md): make an environment, start its sandbox, find Claude Code in it and sign in.
 
 Sandbox:
 
@@ -39,6 +33,7 @@ Sandbox:
 
 Sandbox:
 
+- [How to work on one of your projects](sandbox/how-to-work-on-a-project.md): bring a project of a forge into the sandbox and get the work out.
 - [How to allow a domain](sandbox/how-to-allow-a-domain.md): let the sandbox reach a domain and diagnose a denial.
 - [How to connect an ADE to a sandbox](sandbox/how-to-connect-an-ade.md): connect an ADE over SSH.
 - [How to recover after a crash](sandbox/how-to-recover-after-a-crash.md): bring an environment back to a working state.
@@ -47,7 +42,6 @@ Sandbox:
 - [How to sign in to Claude Code in a sandbox](sandbox/how-to-sign-in-to-claude-code.md): connect Claude Code to your Claude account.
 - [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md): sign git commits with a key of the Host.
 - [How to start and stop a sandbox](sandbox/how-to-start-and-stop-a-sandbox.md): start, check and stop a sandbox.
-- [How to use snapshots](sandbox/how-to-use-snapshots.md): save a sandbox state and restore it. Deferred: la boiste has no snapshot command.
 
 CLI:
 
@@ -77,7 +71,7 @@ Sandbox:
 CLI:
 
 - [CLI commands](cli/commands.md): the commands, their options and the exit codes.
-- [CLI and the Host](cli/host-integration.md): external programs, files, variables and exit codes.
+- [CLI and the Host](cli/host-integration.md): external programs, files, variables and value sources.
 
 Daemon:
 

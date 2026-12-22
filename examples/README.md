@@ -7,13 +7,11 @@ Each directory is one environment: a `Boistefile.cue` file, a README and the com
 > The commands that run: `check`, `plan`, `start`, `stop`, `status`, `list`, `ssh`, `logs`, `build`, `rebuild`, `remove`, `volume`, `image` and `lock`. `connect` and `daemon` are internal.
 > The schema is in [`internal/config/schema.cue`](../internal/config/schema.cue).
 
-## Build the CLI
+## Install
 
-Requirements: msb 0.8.5 and an SSH client in the `PATH`, and Go, which `mise` installs. Run the commands from the root of the repository.
+Install the CLI and msb as [Install in the README](../README.md#install) says. To build the CLI from source, see [CONTRIBUTING](../CONTRIBUTING.md#development-environment).
 
-```sh
-mise run build    # cross-compiles lbguest into internal/runtime/sandbox/lbguest, then builds bin/la-boiste
-```
+## The examples
 
 | Example | Scenario | What you learn |
 |---|---|---|
@@ -70,4 +68,4 @@ When an input of the image changes (generated files or Dockerfile text, target, 
 
 [`boiste/`](boiste) holds CUE helpers that a file can import.
 
-The code is never mounted from your machine. Clone it inside the sandbox, in a volume.
+The code is never mounted from your machine. Clone it inside the sandbox, in a volume. See [How to work on one of your projects](../docs/sandbox/how-to-work-on-a-project.md).

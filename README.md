@@ -7,7 +7,9 @@
 </picture>
 </p>
 
-<p align="center"><strong>AI coding agents keep watch in a sealed box, where no token or key sleeps. Free of tribute, free and local.</strong></p>
+<p align="center"><strong>Run Claude Code and other AI coding agents in an isolated virtual machine on your Host.</strong></p>
+
+<p align="center"><em>AI coding agents keep watch in a closed box. Free of tribute, free and local.</em></p>
 
 <p align="center">
 <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/axnic/la-boiste"></a>
@@ -17,18 +19,24 @@
 <a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/docs-docs%2F-blue"></a>
 </p>
 
-_La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM on your UNIX machine (macOS or Linux). You
-describe the sandbox in one file, `Boistefile.cue`. You connect to it over SSH from your terminal or from an ADE such as
-Orca. The agent works in the sandbox, and your credentials stay on your machine.
+_La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM, a small virtual
+machine with its own kernel, on your UNIX machine (macOS or Linux), the Host. You describe the sandbox in one file,
+`Boistefile.cue`. You connect to it over SSH, from your terminal or from an ADE (an application that drives AI agents
+on a remote machine, for example Orca). The agent works in the sandbox. The tokens that you declare as secrets, your
+registry credentials and your SSH private keys stay on the Host.
 
-- **A real kernel boundary.** Each sandbox is a MicroVM with its own kernel, not a container. Its network is closed:
-  only the domains you list are reachable.
-- **Secrets stay on the Host.** An API token enters the sandbox as a placeholder. The real value is added to the request
-  outside the sandbox, and only for the hosts you name.
+- **A kernel boundary.** Each sandbox is a MicroVM with its own kernel, not a container. Its network is deny by
+  default: it reaches only the rules that you list. If the image has a container engine, the registry proxy is a second
+  channel out, for registry API paths only.
+- **Secrets stay on the Host.** An API token in `secrets` enters the sandbox as a placeholder. msb adds the real value
+  to the HTTP headers outside the sandbox, and only for the hosts that you name. The sign-in of the agent CLI is not
+  protected in this way: see [What stays open](#what-stays-open).
 - **One file, reviewed before it runs.** The configuration is CUE, checked by a schema. `start` shows what changes and
   asks you to approve each command and build.
 
-Here is a minimal `Boistefile.cue`. It puts Claude Code in a sandbox that reaches Claude and GitHub, and nothing else.
+Here is a minimal `Boistefile.cue`, the same as [`examples/quickstart`](examples/quickstart/Boistefile.cue). It puts
+Claude Code in a sandbox. The sandbox reaches only the hosts of Claude and of GitHub. The build of the image reaches
+only the hosts that a Claude Code image needs.
 
 ```cue
 package lb
@@ -38,7 +46,7 @@ import (
 	"la-boiste.dev/boiste"
 )
 
-name: "demo"
+name: "quickstart"
 
 volumes: {
 	work:   {kind: "dir"} // your clones
@@ -49,12 +57,18 @@ sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
 	mounts: "/home/agent/work": volumes.work
 	allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
+	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
 }
 ```
 
+> [!WARNING]
+> GitHub and the Claude hosts accept data for any account. An agent that follows hostile instructions can send your
+> code to an account of an attacker on these hosts. Add only the hosts that the agent needs. See
+> [Hosts that any third party can use](docs/security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
+
 ```console
 $ la-boiste check
-Checking demo  Boistefile.cue
+Checking quickstart  Boistefile.cue
 
   ✓ Configuration  parsed, valid against the schema
   ✓ Volumes        2 declared, 2 mounted
@@ -66,11 +80,12 @@ Checking demo  Boistefile.cue
   – Host keys      no "auto" host key
   ✓ Host           msb 0.8.5, ssh, git
 
-Result: 8 passed, 1 skipped. demo is ready: la-boiste start
+Result: 8 passed, 1 skipped. quickstart is ready: la-boiste start
 ```
 
-`la-boiste plan` shows what `la-boiste start` will change, and `start` asks you to approve it. The full `plan` output
-is in the [quick start](#quick-start).
+`check` marks the IP and CIDR rules that open the local network. It cannot know if a domain resolves to a private
+address. `la-boiste plan` shows what `la-boiste start` will change, and `start` asks you to approve it. The full `plan`
+output is in the [quick start](#quick-start).
 
 > [!NOTE]
 > The project is pre-1.0. The configuration, the CLI and the files on disk can still change between versions. See
@@ -82,17 +97,28 @@ is in the [quick start](#quick-start).
 > La boiste is designed for UNIX Hosts (macOS and Linux), but it is tested on macOS with Apple Silicon only. It has
 > not been tested on Linux. An x86_64 Host is not supported. See [Platforms](docs/platforms.md#host).
 
-The requirements are in [Platforms](docs/platforms.md):
+You need:
 
-- [msb (microsandbox)](https://github.com/superradcompany/microsandbox) 0.8.5 or later.
+- msb (microsandbox) 0.8.5, which makes the MicroVMs. La boiste is tested with this version only: see
+  [Platforms](docs/platforms.md#required-software-on-the-host). On macOS, install it with Homebrew, then check the
+  version with `msb --version`:
+
+  ```sh
+  brew install superradcompany/tap/microsandbox
+  ```
+
+  Homebrew installs the latest version of msb. For other ways, see the
+  [msb repository](https://github.com/superradcompany/microsandbox).
+
 - An SSH client (`ssh`) in the `PATH`.
 - About 12 GB of free disk space, and an Internet connection for the first build.
 
 Then choose one way to get `la-boiste`.
 
 **Release archive.** The releases have one archive, for macOS arm64. Download it from the
-[releases page](https://github.com/axnic/la-boiste/releases), verify it as [SECURITY.md](SECURITY.md) describes, and
-copy the `la-boiste` binary to a folder of your `PATH`.
+[releases page](https://github.com/axnic/la-boiste/releases). Verify it as
+[SECURITY.md](SECURITY.md#verify-a-release) describes. Extract it, and copy the `la-boiste` binary to a folder of your
+`PATH`.
 
 **mise.** This uses the same release archive, so it works on macOS arm64 only.
 
@@ -100,24 +126,27 @@ copy the `la-boiste` binary to a folder of your `PATH`.
 mise use -g github:axnic/la-boiste@latest
 ```
 
-On Linux, build from source: see [CONTRIBUTING.md](CONTRIBUTING.md).
+On Linux, or to contribute, build from source: see [CONTRIBUTING.md](CONTRIBUTING.md#development-environment).
 
 Check the result:
 
 ```sh
-la-boiste --help
+la-boiste --version
 ```
+
+If the shell says `la-boiste: command not found`, see
+[How to troubleshoot la boiste](docs/cli/troubleshooting.md#the-shell-says-la-boiste-command-not-found).
 
 ## Quick start
 
 This is the short path. The tutorial [Your first sandbox with Claude Code](docs/getting-started.md) goes slower and
 says what to look for at each step.
 
-1. Make a folder for the environment, and save the file above as `Boistefile.cue` in it. You can also copy
+1. Make a folder for the environment, and save the file above as `Boistefile.cue` in it. It is the same file as
    [`examples/quickstart/Boistefile.cue`](examples/quickstart/Boistefile.cue).
 
    ```sh
-   mkdir ~/demo && cd ~/demo
+   mkdir ~/quickstart && cd ~/quickstart
    ```
 
 2. Check the file and the Host.
@@ -136,14 +165,14 @@ says what to look for at each step.
    la-boiste plan
    ```
 
-   `plan` shows what `start` will do, as the blocks below. Read the network rules here: this is the list of the places
-   where the agent can send data.
+   `plan` shows what `start` will do, as the blocks below. Read the network rules here: `allow_outbound` is the list of
+   the places where the agent can send data. `build_allow_outbound` is the list of the build.
 
    <details>
    <summary>Output of <code>la-boiste plan</code></summary>
 
    ```text
-   la-boiste will make these changes to demo:
+   la-boiste will make these changes to quickstart:
    Legend: + add  ~ change  - remove
 
      # volume.claude will be created
@@ -158,7 +187,7 @@ says what to look for at each step.
 
      # sandbox will be created
      + sandbox {
-         + image          = {
+         + image                = {
              + source  = "managed"
              + harness = [
                  + "claude",
@@ -166,20 +195,28 @@ says what to look for at each step.
              + shell   = "zsh"
              + hash    = "9aab8b856538"   # to build
            }
-         + env            = {
+         + env                  = {
              + "CLAUDE_CONFIG_DIR" = literal
            }
-         + mounts         = {
+         + mounts               = {
              + "/home/agent/.claude" = volume.claude   # writable
              + "/home/agent/work"    = volume.work   # writable
            }
-         + allow_outbound = [
+         + allow_outbound       = [
              + "api.anthropic.com:443",
              + "claude.ai:443",
              + "platform.claude.com:443",
              + "api.github.com:443",
              + "github.com:22",
              + "github.com:443",
+           ]
+         + build_allow_outbound = [
+             + "apk.cgr.dev:443",
+             + "cgr.dev:443",
+             + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+             + "github.com:443",
+             + "release-assets.githubusercontent.com:443",
+             + "registry.npmjs.org:443",
            ]
        }
 
@@ -196,9 +233,7 @@ says what to look for at each step.
 
    `start` builds the image on the first run, which takes some minutes. Before it builds, it shows the changes and asks
    `Validate N change(s) and 1 build(s)? [y/N]`. Answer `y`. It then starts the Daemon, and the Daemon starts the
-   sandbox. Without a terminal (a script, CI, an AI agent), `start` prints one ID for each change and exits with code 3.
-   You validate with `la-boiste start --allow-<id>`. There is no flag that validates everything. See
-   [Validation of changes](docs/cli/commands.md#validation-of-changes).
+   sandbox. To run `start` in a script, see [Validation of changes](docs/cli/commands.md#validation-of-changes).
 
 5. Open a shell in the sandbox.
 
@@ -206,9 +241,11 @@ says what to look for at each step.
    la-boiste ssh
    ```
 
-   You are the user `agent`. Clone a project in `~/work`, run `claude` and sign in. The sign-in stays in the volume
-   `claude`, also after a rebuild. To use an ADE instead of a shell, see
-   [How to connect an ADE to a sandbox](docs/sandbox/how-to-connect-an-ade.md).
+   You are the user `agent`. Run `claude`, open the URL that it shows in the browser of the Host, and paste the code
+   back. The sign-in stays in the volume `claude`, also after a rebuild. Your files on the Host are not in the
+   sandbox: to bring a project in and to get the work out, see
+   [How to work on one of your projects](docs/sandbox/how-to-work-on-a-project.md). To use an ADE instead of a shell,
+   see [How to connect an ADE to a sandbox](docs/sandbox/how-to-connect-an-ade.md).
 
 6. Stop the environment.
 
@@ -218,10 +255,27 @@ says what to look for at each step.
 
    The next `start` does not build the image again. `la-boiste remove` deletes the sandbox, its images and its state.
 
+## Update
+
+- **The CLI.** Download the new release archive and verify it, or run
+  `mise use -g github:axnic/la-boiste@latest` again. Then follow
+  [Apply a change after an update of the CLI](docs/cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
+- **msb.** Keep the version that [Platforms](docs/platforms.md#required-software-on-the-host) gives. La boiste is not
+  tested with another version.
+- **The image.** The agent CLIs and the base image are not pinned (see
+  [Sandbox reference](docs/sandbox/reference.md#image)). Run `la-boiste rebuild` to build the image again.
+- **Security fixes.** A fix comes in a new release. [SECURITY.md](SECURITY.md#how-fixes-are-announced) says how a fix
+  is announced. Watch the releases of this repository on GitHub.
+
 ## What it protects
 
 The agent is a program that runs commands nobody reads before they run. A file, a web page or a dependency can give it
 hostile instructions. _La boiste_ does not make the agent safe. It limits what the agent can reach.
+
+In short: the sandbox does not see your files, only its volumes and the Host files that you mount in it. It cannot
+reach the services of your Host or of your local network, unless a rule opens a private address. It reaches only the
+rules that you list, plus the registry proxy if the image has a container engine. La boiste does not protect what you
+put in the sandbox, and it does not check what the agent sends to an allowed host.
 
 | Risk                                              | What la boiste does                                                                                                                                |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -230,40 +284,57 @@ hostile instructions. _La boiste_ does not make the agent safe. It limits what t
 | Reaching services on your machine or your network | The sandbox has no network route to the Host. It has one vsock channel to the Daemon, which relays only the services it chooses.                   |
 | Stealing a token                                  | A secret in `secrets` enters as a placeholder. msb adds the real value to the HTTP headers of requests to the hosts in `sendTo` only.              |
 | Stealing a registry credential                    | The registry proxy holds it on the Host. The sandbox gets a token of the proxy.                                                                    |
-| Stealing a signing key                            | The SSH agent filter lets the sandbox ask for signatures with the declared keys. The private key never enters.                                     |
+| Stealing an SSH private key                       | The SSH agent filter signs with the declared key only. The private key never enters.                                                               |
 | Running a hostile configuration                   | `start` shows each command, build and network change, and asks you to approve them. The Daemon reads a frozen copy of the file that `start` saved. |
 | MCP servers that spy on each other                | Each MCP server runs in its own MicroVM. The sandbox never reaches it over the network. A secret reaches it as a placeholder too.                  |
 
-What stays open:
+### What stays open
 
 - **Declared domains are trusted.** The filter does not read the content of requests to a domain you declare. Many
   hosts that helpers declare (a forge, a model API) let any other person keep data with an account of their own.
   [The table of these hosts](docs/security-model.md#hosts-of-the-helpers-that-any-third-party-can-use) classifies them.
-- **A secret is usable while the environment runs.** An attacker in the sandbox can ask for a signature, or send a
-  request with the token to the declared host. The attacker cannot take the secret away. A placeholder works in HTTP
-  headers only, so `git` over SSH cannot use one.
+- **The sign-in of the agent CLI is in the sandbox.** Claude Code and the other agent CLIs keep their sign-in token in
+  the files of their volume. The agent can read it and send it to an allowed host. See
+  [Sign-in of an agent CLI](docs/sandbox/secrets.md#sign-in-of-an-agent-cli).
+- **A secret is usable while the environment runs.** An attacker in the sandbox can send a request with the token to
+  the declared host. If that host sends the header back, the sandbox reads the real value. The attacker can also ask
+  the SSH agent filter to sign any data with the declared key, for example to log in to a forge over SSH where this key
+  is registered. A placeholder works in HTTP headers only, so `git` over SSH cannot use one. The action on a refused
+  secret is not decided, and the behavior over HTTP/2 is not known: see
+  [Secrets reference](docs/sandbox/secrets.md#limits).
+- **No audit log.** There is no record of the network requests, allowed or denied. The Daemon log has one line for
+  each signature request of the SSH agent filter.
+- **The build is open by default.** With no `build.allowOutbound`, the build of an image reaches the whole public
+  Internet. It is not known if it can reach the Host or the local network. Set the list, as in the example above.
 - **Values in `env` and mounted Host files are readable** in their MicroVM. With `rw`, a mount can change the file on
   the Host.
-- **Root in the sandbox, if Docker is installed.** The agent can then be root, through the group `docker`. The MicroVM
-  is the boundary, not the user rights.
+- **A volume is a folder of the Host.** A `dir` volume is a folder that msb keeps on the Host. The agent can write
+  any file in it, for example `.git/hooks`, `.git/config`, `.envrc`, `.vscode/tasks.json` or a mise task. Do not run
+  `git`, an editor or a tool of the Host in this folder: these files can run code on the Host. See
+  [About the security model](docs/security-model.md#volumes-and-host-files).
+- **Root in the sandbox, if Docker is installed.** Through the group `docker`, the agent can become root in the
+  sandbox. Root can read and change all the files of the sandbox, for example the token of the registry proxy. Root
+  does not get more access to the Host: the MicroVM is the boundary, not the user rights.
 - **msb decrypts the HTTPS of the sandbox** to check the domain. A client that pins a certificate can fail.
 - **The registry proxy is open to every public registry by default.** This is a product choice. It is a second channel
-  out, which accepts only registry API paths.
+  out, which accepts only registry API paths. Each process that can use the container engine can push to the declared
+  repositories.
 - **The MCP aggregator has no authentication on its URL**, and it does not judge what a server returns. A hostile
-  server can put instructions in a tool description or a result.
+  server can put instructions in a tool description or a result. The aggregator runs in the Daemon, which also holds
+  the registry credentials.
 - **Local access.** msb binds the SSH port of each sandbox on `127.0.0.1`. Each local process can try it, but msb
   accepts only its registered keys.
-- **Git over SSH** can be blocked, because the egress filter is for HTTP and TLS.
+- **Git over SSH is not verified.** The egress filter works on HTTP and TLS. A clone or a push over SSH can fail.
 
-The decisions and the limits are in [About the security model](docs/security-model.md). The verification status of each
-statement is in [Verification status](docs/verification.md).
+The decisions, the limits and what is out of scope are in [About the security model](docs/security-model.md). The
+verification status of each statement is in [Verification status](docs/verification.md).
 
 ## How it works
 
 ```mermaid
 flowchart LR
     User["You"] -->|"la-boiste commands"| CLI
-    ADE["ADE or terminal"] -->|"SSH"| SB
+    ADE["ADE or terminal"] -->|"SSH, ProxyCommand"| CLI
 
     subgraph Host["Your machine (Host)"]
         CLI["CLI"]
@@ -279,6 +350,7 @@ flowchart LR
     end
 
     CLI -->|"starts"| D
+    CLI -->|"SSH stream through msb"| SB
     D -->|"creates, stops"| MSB
     MSB --- SB
     SB <-->|"one vsock channel"| D
@@ -297,24 +369,24 @@ flowchart LR
 - The **registry proxy** and the **MCP aggregator** run in the Daemon. The aggregator shows all your MCP servers on one
   URL in the sandbox.
 - The **ADE** connects over SSH. The `ssh_config` that the CLI writes in the state directory has a `ProxyCommand` that
-  calls the CLI. The CLI does not edit `~/.ssh`.
+  calls the CLI. The CLI opens an SSH stream to the sandbox through msb. The CLI does not edit `~/.ssh`.
 
 More in [About the components and how they communicate](docs/architecture.md), with the reasons for each choice in
 [About the technical choices](docs/technical-choices.md).
 
 ## Features
 
-| Feature                 | What it does                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Custom images           | Besides the managed image (Wolfi and mise), build your own Dockerfile or use an existing image.                           |
-| Closed network          | Deny by default, with a domain or IP rule and an optional port. The build has its own list, apart from the sandbox.       |
-| Secret placeholders     | `secrets` and `sendTo`: the real value is added outside the sandbox.                                                      |
-| Approval by ID          | `start`, `build` and `rebuild` ask before they run a command or build. Scripts pass `--allow-<id>`.                       |
-| `check`, `plan`, `lock` | Check the file and the Host, preview the changes, and record the SSH host keys of forges (`"auto"`) in `Boistefile.lock`. |
-| Volumes                 | Only declared volumes survive a rebuild. `la-boiste volume` lists and removes them.                                       |
-| MCP Toolsets            | Each MCP server in its own MicroVM, behind one aggregator that carries all MCP features.                                  |
-| Registry proxy          | The container engine pulls images through the Host, which adds the credentials.                                           |
-| Helper library          | `la-boiste.dev/boiste`: hosts of forges and harnesses, and `#use` functions. See below.                                   |
+| Feature                 | What it does                                                                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Custom images           | Besides the managed image (Wolfi and mise), build your own Dockerfile or use an existing image.                                    |
+| Closed network          | Deny by default, with domain rules and an optional port. IP, CIDR, UDP and SSH rules are not verified. The build has its own list. |
+| Secret placeholders     | `secrets` and `sendTo`: the real value is added outside the sandbox.                                                               |
+| Approval by ID          | `start`, `build` and `rebuild` ask before they run a command or build. Scripts pass `--allow-<id>`.                                |
+| `check`, `plan`, `lock` | Check the file and the Host, preview the changes, and record the SSH host keys of forges (`"auto"`) in `Boistefile.lock`.          |
+| Volumes                 | Only declared volumes survive a rebuild. `la-boiste volume` lists and removes them.                                                |
+| MCP Toolsets            | Each MCP server in its own MicroVM, behind one aggregator that carries all MCP features.                                           |
+| Registry proxy          | The container engine pulls images through the Host, which adds the credentials.                                                    |
+| Helper library          | `la-boiste.dev/boiste`: hosts of forges and harnesses, and `#use` functions. See below.                                            |
 
 ### The helper library
 
@@ -338,6 +410,29 @@ sandbox: {
 an image that is your own (a Dockerfile or a reference), pass `#install: false`. `boiste.<forge>.outbounds` lists the
 hosts of a forge, and `knownHosts` its SSH host keys. A helper opens network access, so read `la-boiste plan` to see the
 final rules. The full list is in the [Reference of the boiste library](docs/boiste-library.md).
+
+## Why la boiste
+
+I use Orca, which connects to its remote machines over SSH. _La boiste_ keeps this model: the agent runs in a sandbox,
+and you connect to it like a remote. The first version used a Docker container. A container shares the kernel of the
+Host, so a kernel flaw reaches your machine. This version uses MicroVMs through msb, so the sandbox has its own kernel.
+msb runs on macOS with Apple Silicon and on Linux with KVM. La boiste is tested on the first only.
+
+The other reason is that I found no tool that manages the tools of an agent (MCP servers, proxies, and so on) as code.
+
+> [!IMPORTANT]
+> This project is largely vibe-coded. I worked a lot on it and reviewed a good part of the code, but it does not have
+> the test of time of software written by hand. Treat it accordingly: read the [security model](docs/security-model.md)
+> and the [verification status](docs/verification.md) before you trust it with anything that matters.
+
+## Status
+
+_La boiste_ is pre-1.0 and largely vibe-coded (see the note above). It is tested on one macOS Host with Apple Silicon.
+It is not tested on Linux. The documentation describes the product as it is, and
+[Verification status](docs/verification.md) says which statements are tested and which are not. The platforms are in
+[Platforms](docs/platforms.md#host), and the known limits in [Platforms](docs/platforms.md#known-limits). Two main
+uses are not verified yet: a real sign-in and session of Claude Code, and a clone and a push to a real forge (see
+[Verification status](docs/verification.md#agents-and-mcp)).
 
 ## Alternatives
 
@@ -366,34 +461,14 @@ _La boiste_ adds a closed network with a domain list, secrets of any HTTP servic
 change by ID, and MCP servers in their own MicroVM. In return, it is tested only on macOS with Apple Silicon, and it
 relies on msb, which is a 0.8 version.
 
-## Why la boiste
-
-I use Orca, which connects to its remote machines over SSH. _La boiste_ keeps this model: the agent runs in a sandbox,
-and you connect to it like a remote. The first version used a Docker container. A container shares the kernel of the
-Host, so a kernel flaw reaches your machine. This version uses MicroVMs through msb, so the sandbox has its own kernel.
-msb runs on macOS with Apple Silicon and on Linux with KVM. La boiste is tested on the first only.
-
-The other reason is that I found no tool that manages the tools of an agent (MCP servers, proxies, and so on) as code.
-
-> [!IMPORTANT]
-> This project is largely vibe-coded. I worked a lot on it and reviewed a good part of the code, but it does not have
-> the test of time of software written by hand. Treat it accordingly: read the [security model](docs/security-model.md)
-> and the [verification status](docs/verification.md) before you trust it with anything that matters.
-
-## Status
-
-_La boiste_ is pre-1.0 and largely vibe-coded (see the note above). It is tested on one macOS Host with Apple Silicon.
-It is not tested on Linux. The documentation describes the product as it is, and
-[Verification status](docs/verification.md) says which statements are tested and which are not. The platforms are in
-[Platforms](docs/platforms.md#host), and the known limits in [Platforms](docs/platforms.md#known-limits).
-
 ## Documentation
 
 All the documentation is in [docs/](docs/README.md), in English, sorted by [Diátaxis](https://diataxis.fr/). Start with
 these pages:
 
 - **Tutorial:** [Your first sandbox with Claude Code](docs/getting-started.md)
-- **How-to guides:** [Connect an ADE](docs/sandbox/how-to-connect-an-ade.md),
+- **How-to guides:** [Work on one of your projects](docs/sandbox/how-to-work-on-a-project.md),
+  [connect an ADE](docs/sandbox/how-to-connect-an-ade.md),
   [allow a domain](docs/sandbox/how-to-allow-a-domain.md),
   [sign commits](docs/sandbox/how-to-sign-commits.md),
   [troubleshoot](docs/cli/troubleshooting.md)
