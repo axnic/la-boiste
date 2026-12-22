@@ -74,7 +74,7 @@ ssh -F <state directory>/ssh_config -L 8080:localhost:80 <host name>
 
 Then open `http://localhost:8080` on the Host. The forward stays open while the SSH session stays open.
 
-- By default, the SSH client listens on `127.0.0.1` of the Host only. Other machines cannot reach port 8080.
+- By default, the SSH client listens on the loopback addresses of the Host only (`127.0.0.1` and `::1`). Other machines cannot reach port 8080.
 - The forward is an inbound flow. It needs no `allowOutbound` rule.
 - A forward from the sandbox to the Host (`ssh -R`) is not verified.
 
