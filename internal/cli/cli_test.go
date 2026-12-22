@@ -211,6 +211,16 @@ func TestExitCodes(t *testing.T) {
 	}
 }
 
+// --version writes the version on the standard output.
+func TestVersion(t *testing.T) {
+	defer func(v string) { Version = v }(Version)
+
+	Version = "v1.2.3"
+	if code, out, errOut := runIn(t, "--version"); code != 0 || out != "la-boiste version v1.2.3\n" || errOut != "" {
+		t.Errorf("exit code %d, stdout %q, stderr %q", code, out, errOut)
+	}
+}
+
 // The help of a flag with a short form shows the long name too.
 func TestFlagHelp(t *testing.T) {
 	for _, c := range []struct {

@@ -22,6 +22,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// Version is the version that --version shows. cmd/la-boiste sets it.
+var Version = "dev"
+
 // Main runs the command line args and returns the exit code. stdin gives the
 // answers of the user.
 func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
@@ -49,8 +52,9 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 // groups of commands. The flags go to a.
 func newRoot(a *app) *cobra.Command {
 	root := &cobra.Command{
-		Use:   "la-boiste [OPTIONS] <COMMAND>",
-		Short: "Run AI coding agents in a MicroVM sandbox",
+		Use:     "la-boiste [OPTIONS] <COMMAND>",
+		Short:   "Run AI coding agents in a MicroVM sandbox",
+		Version: Version,
 		Long: `la-boiste: run AI coding agents in a MicroVM sandbox.
 
 The commands on one environment take its <NAME>: la-boiste stop quickstart.

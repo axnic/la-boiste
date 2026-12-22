@@ -24,6 +24,7 @@ la-boiste [-c <file>] [--color <when>] <command> [arguments]
 | `-c <file>`, `--config <file>` | Selects the configuration file of the environment. The file can have any name, and the path can be relative or absolute. |
 | `--color auto\|always\|never` | Colours of the output. `auto` (default) colours a terminal. There is no colour when the output is not a terminal or when `NO_COLOR` is set. `always` and `never` decide otherwise. |
 | `-h`, `--help` | Prints the help. |
+| `-v`, `--version` | Prints `la-boiste version <tag>`. A release binary shows its release tag. A local build shows `dev`. |
 
 Without `--config`, the CLI looks in the current folder for `Boistefile`, then for `Boistefile.cue`. The first file that exists wins. The CLI does not look in the parent folders. If it finds neither file, it fails with `error: no Boistefile or Boistefile.cue in this folder` and a tip: go to the folder of the environment, use `--config <FILE>`, or run `la-boiste list`. With the option, the CLI does not search. It reads a file with no `.cue` extension as CUE.
 
@@ -80,9 +81,10 @@ Additional Commands:
   help        Help about any command
 
 Flags:
-      --color WHEN          When to use colours: auto, always or never (default auto)
-  -c, --config FILE         Configuration FILE (default: Boistefile, then Boistefile.cue)
-  -h, --help[=true|false]   help for la-boiste
+      --color WHEN             When to use colours: auto, always or never (default auto)
+  -c, --config FILE            Configuration FILE (default: Boistefile, then Boistefile.cue)
+  -h, --help[=true|false]      help for la-boiste
+  -v, --version[=true|false]   version for la-boiste
 
 Use "la-boiste [command] --help" for more information about a command.
 ```

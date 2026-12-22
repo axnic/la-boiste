@@ -8,4 +8,12 @@ import (
 	"la-boiste/internal/cli"
 )
 
-func main() { os.Exit(cli.Main(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
+// version is the release tag. The release build sets it with
+// -ldflags "-X main.version=<tag>". A local build keeps "dev".
+var version = "dev"
+
+func main() {
+	cli.Version = version
+
+	os.Exit(cli.Main(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
