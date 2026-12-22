@@ -41,7 +41,7 @@ func TestCheck(t *testing.T) {
 			Excerpt: &diagnostic.Excerpt{File: "B.cue", Line: 2, Col: 5, Message: "bad", First: 1, Lines: []string{"a", "b"}},
 		},
 		{Name: "Secrets", Status: diagnostic.Passed, Detail: "1 sources, files exist", Warnings: []string{"the variable X is not set"}},
-		{Name: "Image", Status: diagnostic.Passed, Problems: []diagnostic.Problem{{Path: []string{"sandbox"}, Line: "l", Message: "m"}}},
+		{Name: "Image", Status: diagnostic.Passed, Problems: []diagnostic.Problem{{Path: []string{"sandbox"}, Line: "l", Message: "m"}}, Tip: "pass t."},
 		{Name: "Other checks", Status: diagnostic.Skipped, Detail: "needs a valid configuration"},
 	}}
 
@@ -60,6 +60,7 @@ func TestCheck(t *testing.T) {
       sandbox {
   ✗       l   # m
       }
+      Tip: pass t.
 
   – Other checks   needs a valid configuration
 

@@ -108,3 +108,32 @@ func TestShorten(t *testing.T) {
 		t.Errorf("shorten(short) = %q", got)
 	}
 }
+
+// A conflict on sandbox.image.from in a file that calls #use tells to pass
+// #install: false; other image errors and files without #use have no tip.
+func TestConfigurationImageTip(t *testing.T) {
+	const use = "package lb\nimport \"la-boiste.dev/boiste\"\nname: \"x\"\nvolumes: claude: kind: \"dir\"\n" +
+		"sandbox: (boiste.claude.#use & {#state: volumes.claude}).out\n"
+
+	for _, tt := range []struct {
+		name, body, want string
+	}{
+		{"use and reference", use + "sandbox: image: from: \"alpine:3.21\"\n", useImageTip},
+		{"use and Dockerfile", use + "sandbox: image: from: dockerfile: inline: \"FROM alpine\"\n", useImageTip},
+		{"use and other image error", use + "sandbox: image: foo: 1\n", ""},
+		{"no use", "package lb\nname: \"x\"\nsandbox: image: from: 3\n", ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			_, checks := configuration(t, tt.body)
+
+			image := checkNamed(t, checks, "Image")
+			if image.Result() != Failed {
+				t.Fatalf("Image = %+v; want a failure", image)
+			}
+
+			if image.Tip != tt.want {
+				t.Errorf("tip = %q; want %q", image.Tip, tt.want)
+			}
+		})
+	}
+}

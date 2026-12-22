@@ -117,7 +117,7 @@ Parameters of `#use`:
 
 Result: `out` holds `mounts`, `env` where the product gives a variable, and `image` when `#install` is `true`. The fields are open: other fields can be added in the future.
 
-With `#install: true`, the sandbox image is a `mise` image. A sandbox with a Dockerfile image or a reference image needs `#install: false`. Install the harness in that image yourself. Without `#install: false`, CUE reports a conflict on `image.from`.
+With `#install: true`, the sandbox image is a `mise` image. A sandbox with a Dockerfile image or a reference image needs `#install: false`. Install the harness in that image yourself. Without `#install: false`, CUE reports a conflict on `image.from`. Then `la-boiste check` shows a tip under the `Image` line.
 
 ```cue
 import "la-boiste.dev/boiste"

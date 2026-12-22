@@ -144,6 +144,12 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 - Cause: two sandboxes used the same disk volume, or a crash corrupted the engine cache.
 - Action: use one disk volume for one sandbox only. For the recovery of an engine volume, see [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). For the volumes, see [Sandbox reference](../sandbox/reference.md).
 
+## `check` reports an error on `image.from` of a sandbox that uses `#use`
+
+- Symptom: the `Image` line of `check` shows `invalid value` on `from`, and the tip `#use installs the harness in the managed image`.
+- Cause: `#use` sets `image.from` to a `mise` image. The sandbox also sets `image.from` to a reference or a Dockerfile. The two values conflict.
+- Action: add `#install: false` to `#use`. Then install the harness in your image yourself. See [Reference of the boiste library](../boiste-library.md#harnesses).
+
 ## A build exits with code 3
 
 - Symptom: `build` printed `Validation needed (no terminal)` with a line of kind `build`.

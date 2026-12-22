@@ -50,6 +50,8 @@ type Check struct {
 	Problems []Problem
 	Warnings []string
 	Excerpt  *Excerpt // set only for a syntax error
+	// Tip tells how to correct a frequent cause of the problems, or is "".
+	Tip string
 }
 
 // Result is the status that the check reports: a problem makes it fail, and a

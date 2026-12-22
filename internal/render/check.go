@@ -65,6 +65,10 @@ func writeCheck(w io.Writer, p Pen, c diagnostic.Check) {
 			writeln(w, l)
 		}
 
+		if c.Tip != "" {
+			writeln(w, "      "+p.Bold("Tip:")+" "+c.Tip)
+		}
+
 		writeln(w)
 	}
 }

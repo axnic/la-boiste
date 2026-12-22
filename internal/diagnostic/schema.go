@@ -3,6 +3,7 @@ package diagnostic
 import (
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"la-boiste/internal/config"
@@ -16,6 +17,11 @@ func IsListIndex(element string) bool { return listIndex.MatchString(element) }
 
 // schemaChecks is the checks that a schema error falls in, in the order of the report.
 var schemaChecks = []string{"Configuration", "Volumes", "Network", "Secrets", "Image", "MCP servers"}
+
+// useImageTip explains a conflict on sandbox.image.from: the #use helpers
+// add the managed image, so a reference or a Dockerfile cannot also be set.
+const useImageTip = "#use installs the harness in the managed image. " +
+	"For an image that is a reference or a Dockerfile, pass #install: false."
 
 // invalidRule replaces the long message of CUE for a wrong network rule.
 const invalidRule = "invalid rule: expected a domain, an IP or a CIDR, with an optional port (1-65535) and /udp"
@@ -42,11 +48,17 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 
 		return nil, append([]Check{syntax}, needsValid("Other checks")...)
 	case loadErr != nil:
-		byCheck := schemaProblems(loadErr, file)
+		byCheck, source := schemaProblems(loadErr, file)
 
 		var checks []Check
+
 		for _, n := range schemaChecks {
-			checks = append(checks, Check{Name: n, Status: Passed, Detail: "valid against the schema", Problems: byCheck[n]})
+			c := Check{Name: n, Status: Passed, Detail: "valid against the schema", Problems: byCheck[n]}
+			if n == "Image" && imageFromConflict(c.Problems, source) {
+				c.Tip = useImageTip
+			}
+
+			checks = append(checks, c)
 		}
 
 		return nil, append(checks, needsValid("Commands", "Host keys")...)
@@ -63,10 +75,10 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 }
 
 // schemaProblems turns the schema errors of the configuration into problems,
-// by the name of their check.
-func schemaProblems(err error, file string) map[string][]Problem {
+// by the name of their check. It also returns the lines of the file.
+func schemaProblems(err error, file string) (map[string][]Problem, []string) {
 	byCheck := map[string][]Problem{}
-	diagnostics, _ := config.Diagnose(err, file)
+	diagnostics, lines := config.Diagnose(err, file)
 	seen := map[string]bool{}
 
 	for _, d := range diagnostics {
@@ -110,7 +122,24 @@ func schemaProblems(err error, file string) map[string][]Problem {
 		byCheck[name] = append(byCheck[name], Problem{Path: path, Leaf: leaf, Line: line, Message: msg})
 	}
 
-	return byCheck
+	return byCheck, lines
+}
+
+// imageFromConflict reports whether the user sets sandbox.image.from in a
+// file that calls a #use helper: #use also sets it, so the frequent cause is
+// a missing #install: false. CUE also reports the from of #use on any error
+// of the image: that line does not count.
+func imageFromConflict(problems []Problem, lines []string) bool {
+	callsUse := slices.ContainsFunc(lines, func(l string) bool { return strings.Contains(l, ".#use") })
+	if !callsUse {
+		return false
+	}
+
+	return slices.ContainsFunc(problems, func(p Problem) bool {
+		atFrom := slices.Equal(p.Path, []string{"sandbox", "image"}) && p.Leaf == "from"
+
+		return atFrom && !strings.Contains(p.Line, "#use")
+	})
 }
 
 // checkOf names the check that a path of the configuration belongs to.
