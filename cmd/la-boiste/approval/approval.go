@@ -68,6 +68,25 @@ func Pending(d state.Dir, cmds []string) ([]string, error) {
 	return out, nil
 }
 
+// Unapproved is the commands of spec that the user has not approved yet, for
+// la-boiste check. check only advises: when the approvals cannot be read, it
+// gets no command, and start reports the error.
+func Unapproved(spec *config.Spec) []string {
+	cmds := spec.Commands()
+	if len(cmds) == 0 {
+		return nil
+	}
+	dir, err := state.Open(spec.Name)
+	if err != nil {
+		return nil
+	}
+	pending, err := Pending(dir, cmds)
+	if err != nil {
+		return nil
+	}
+	return pending
+}
+
 // ID names a thing that the user must validate: a command, a build, a change.
 // It is the first 8 bytes (16 hex digits) of a hash of the thing, so the same
 // thing always has the same ID, and a changed thing has a new one. The user

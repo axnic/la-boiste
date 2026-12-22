@@ -82,3 +82,20 @@ func TestValidationRunBuilds(t *testing.T) {
 		t.Errorf("Run = %v, asked %d times, runner set %v", err, asked, env.Run != nil)
 	}
 }
+
+// check lists the commands that are not approved yet, and none once approved.
+func TestUnapproved(t *testing.T) {
+	env := loadExample(t, "secrets")
+	if got := Unapproved(env.Spec); !slices.Equal(got, env.Spec.Commands()) || len(got) == 0 {
+		t.Fatalf("Unapproved = %q, want every command", got)
+	}
+	if err := env.Dir.Create(); err != nil {
+		t.Fatal(err)
+	}
+	if err := Add(env.Dir, env.Spec.Commands()); err != nil {
+		t.Fatal(err)
+	}
+	if got := Unapproved(env.Spec); len(got) != 0 {
+		t.Errorf("Unapproved = %q after Add", got)
+	}
+}
