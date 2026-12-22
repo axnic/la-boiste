@@ -44,23 +44,23 @@ outbounds: {
 
 // --- Agents ------------------------------------------------------------------
 
-// Each helper is a function: give it a volume in "#volume" and embed its "out"
+// Each helper is a function: give it the volume that keeps the state of the harness (sign-in, history) in "#state" and embed its "out"
 // in "sandbox". "out" holds the variables ("env") and the mounts ("mounts") of
 // the harness. The outputs of several helpers merge. Add the outbounds entry of
 // the harness to "allowOutbound".
 //
 //	sandbox: {
-//		(boiste.#ClaudeCode & {#volume: volumes.claude}).out
-//		(boiste.#Codex & {#volume: volumes.codex}).out
+//		(boiste.#ClaudeCode & {#state: volumes.claude}).out
+//		(boiste.#Codex & {#state: volumes.codex}).out
 //		...
 //	}
 
 // Claude Code: sign-in, settings and history.
 #ClaudeCode: {
-	#volume: _
+	#state: _
 	out: {
 		env:    {CLAUDE_CONFIG_DIR: "/home/agent/.claude", ...}
-		mounts: {"/home/agent/.claude": #volume, ...}
+		mounts: {"/home/agent/.claude": #state, ...}
 		...
 	}
 }
@@ -68,10 +68,10 @@ outbounds: {
 // Codex: auth.json, config.toml and history.jsonl in CODEX_HOME.
 // https://learn.chatgpt.com/docs/config-file/config-advanced
 #Codex: {
-	#volume: _
+	#state: _
 	out: {
 		env:    {CODEX_HOME: "/home/agent/.codex", ...}
-		mounts: {"/home/agent/.codex": #volume, ...}
+		mounts: {"/home/agent/.codex": #state, ...}
 		...
 	}
 }
@@ -79,9 +79,9 @@ outbounds: {
 // Gemini CLI: settings.json, the Google sign-in and the history in ~/.gemini.
 // https://geminicli.com/docs/reference/configuration
 #GeminiCLI: {
-	#volume: _
+	#state: _
 	out: {
-		mounts: {"/home/agent/.gemini": #volume, ...}
+		mounts: {"/home/agent/.gemini": #state, ...}
 		...
 	}
 }
@@ -90,10 +90,10 @@ outbounds: {
 // command-history-state in COPILOT_HOME.
 // https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
 #CopilotCLI: {
-	#volume: _
+	#state: _
 	out: {
 		env:    {COPILOT_HOME: "/home/agent/.copilot", ...}
-		mounts: {"/home/agent/.copilot": #volume, ...}
+		mounts: {"/home/agent/.copilot": #state, ...}
 		...
 	}
 }
@@ -102,9 +102,9 @@ outbounds: {
 // documentation does not give the file of the sign-in.
 // https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/
 #QwenCode: {
-	#volume: _
+	#state: _
 	out: {
-		mounts: {"/home/agent/.qwen": #volume, ...}
+		mounts: {"/home/agent/.qwen": #state, ...}
 		...
 	}
 }
@@ -114,26 +114,26 @@ outbounds: {
 // ~/.augment/session.json.
 // https://docs.augmentcode.com/llms-full.txt
 #Auggie: {
-	#volume: _
+	#state: _
 	out: {
-		mounts: {"/home/agent/.augment": #volume, ...}
+		mounts: {"/home/agent/.augment": #state, ...}
 		...
 	}
 }
 
 // OpenCode: two volumes, so that the data and the settings stay in different
-// folders. "#volume" keeps the data (database, logs), "#configVolume" keeps
+// folders. "#state" keeps the data (database, logs), "#config" keeps
 // the settings (opencode.json). The documentation does not give the file of
 // the sign-in.
 // https://opencode.ai/docs/troubleshooting/
 // https://opencode.ai/docs/config/
 #OpenCode: {
-	#volume:       _
-	#configVolume: _
+	#state:       _
+	#config: _
 	out: {
 		mounts: {
-			"/home/agent/.local/share/opencode": #volume
-			"/home/agent/.config/opencode":      #configVolume
+			"/home/agent/.local/share/opencode": #state
+			"/home/agent/.config/opencode":      #config
 			...
 		}
 		...
@@ -141,17 +141,17 @@ outbounds: {
 }
 
 // goose: two volumes, so that the data and the settings stay in different
-// folders. "#volume" keeps the data (sessions.db, logs), "#configVolume"
+// folders. "#state" keeps the data (sessions.db, logs), "#config"
 // keeps the settings (config.yaml) and secrets.yaml.
 // https://goose-docs.ai/docs/guides/config-files
 // https://goose-docs.ai/docs/guides/sessions/session-management
 #Goose: {
-	#volume:       _
-	#configVolume: _
+	#state:       _
+	#config: _
 	out: {
 		mounts: {
-			"/home/agent/.local/share/goose": #volume
-			"/home/agent/.config/goose":      #configVolume
+			"/home/agent/.local/share/goose": #state
+			"/home/agent/.config/goose":      #config
 			...
 		}
 		...

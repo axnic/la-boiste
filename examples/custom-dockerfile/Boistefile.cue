@@ -20,7 +20,7 @@ volumes: {
 
 sandbox: {
 	// Sign-in and history of Claude Code survive a rebuild.
-	(boiste.#ClaudeCode & {#volume: volumes.claude}).out
+	(boiste.#ClaudeCode & {#state: volumes.claude}).out
 
 	image: {
 		from: dockerfile: {

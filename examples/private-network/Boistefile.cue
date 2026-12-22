@@ -21,7 +21,7 @@ volumes: {
 // The sandbox has no access to the cluster. Only the MCP server has it.
 sandbox: {
 	// Sign-in and history of Claude Code survive a rebuild.
-	(boiste.#ClaudeCode & {#volume: volumes.claude}).out
+	(boiste.#ClaudeCode & {#state: volumes.claude}).out
 
 	image: from: mise: {
 		harness: ["claude"]

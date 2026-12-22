@@ -8,7 +8,7 @@ import (
 )
 
 // TestHarnessHelpers embeds the output of every harness helper in one sandbox:
-// each helper is a function with its own "#volume", so they do not conflict.
+// each helper is a function with its own "#state", so they do not conflict.
 func TestHarnessHelpers(t *testing.T) {
 	const src = `package lb
 
@@ -31,14 +31,14 @@ volumes: {
 	goosec: kind: "dir"
 }
 sandbox: {
-	(boiste.#ClaudeCode & {#volume: volumes.claude}).out
-	(boiste.#Codex & {#volume: volumes.codex}).out
-	(boiste.#GeminiCLI & {#volume: volumes.gemini}).out
-	(boiste.#CopilotCLI & {#volume: volumes.copilot}).out
-	(boiste.#QwenCode & {#volume: volumes.qwen}).out
-	(boiste.#Auggie & {#volume: volumes.auggie}).out
-	(boiste.#OpenCode & {#volume: volumes.oc, #configVolume: volumes.occ}).out
-	(boiste.#Goose & {#volume: volumes.goose, #configVolume: volumes.goosec}).out
+	(boiste.#ClaudeCode & {#state: volumes.claude}).out
+	(boiste.#Codex & {#state: volumes.codex}).out
+	(boiste.#GeminiCLI & {#state: volumes.gemini}).out
+	(boiste.#CopilotCLI & {#state: volumes.copilot}).out
+	(boiste.#QwenCode & {#state: volumes.qwen}).out
+	(boiste.#Auggie & {#state: volumes.auggie}).out
+	(boiste.#OpenCode & {#state: volumes.oc, #config: volumes.occ}).out
+	(boiste.#Goose & {#state: volumes.goose, #config: volumes.goosec}).out
 	image: from: "img:1"
 	allowOutbound: list.Concat([boiste.outbounds.OpenAI, boiste.outbounds.Google, boiste.outbounds.GitHubCopilot,
 		boiste.outbounds.Qwen, boiste.outbounds.OpenCode, boiste.outbounds.Anthropic])

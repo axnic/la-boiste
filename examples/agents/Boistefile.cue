@@ -25,11 +25,11 @@ volumes: {
 // --- Sandbox -----------------------------------------------------------------
 
 sandbox: {
-	(boiste.#ClaudeCode & {#volume: volumes.claude}).out
-	(boiste.#Codex & {#volume: volumes.codex}).out
-	(boiste.#GeminiCLI & {#volume: volumes.gemini}).out
-	(boiste.#CopilotCLI & {#volume: volumes.copilot}).out
-	(boiste.#OpenCode & {#volume: volumes.opencode, #configVolume: volumes["opencode-conf"]}).out
+	(boiste.#ClaudeCode & {#state: volumes.claude}).out
+	(boiste.#Codex & {#state: volumes.codex}).out
+	(boiste.#GeminiCLI & {#state: volumes.gemini}).out
+	(boiste.#CopilotCLI & {#state: volumes.copilot}).out
+	(boiste.#OpenCode & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
 
 	image: from: mise: {
 		harness: ["claude", "codex", "gemini", "copilot", "opencode"]

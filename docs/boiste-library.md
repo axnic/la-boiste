@@ -60,7 +60,7 @@ Rules:
 - Embed the result in a struct, for example `sandbox`.
 - Each call is independent. One `sandbox` can embed several calls. The `env` and `mounts` of the calls merge.
 - Without `.out`, the struct holds the parameters: CUE reports `out: field not allowed`.
-- The form `boiste.#ClaudeCode & {#volume: …}` without `.out` is no longer valid. Write `(boiste.#ClaudeCode & {#volume: …}).out`.
+- The form `boiste.#ClaudeCode & {#state: …}` without `.out` is no longer valid. Write `(boiste.#ClaudeCode & {#state: …}).out`.
 
 ## Outbounds
 
@@ -175,21 +175,21 @@ Source file: `harness.cue`. Each function keeps the sign-in, the settings and th
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
-| `#volume` | A volume of `volumes` | Yes | Data of the harness |
-| `#configVolume` | A volume of `volumes` | Yes, for `#OpenCode` and `#Goose` only | Settings of the harness |
+| `#state` | A volume of `volumes` | Yes | Keeps what the harness writes: sign-in, history, data |
+| `#config` | A volume of `volumes` | Yes, for `#OpenCode` and `#Goose` only | Keeps the settings folder, which is apart from the data folder |
 
 Result: `out` holds `mounts`, and `env` where the table gives a variable. The fields are open: other fields can be added in the future.
 
 | Function | `harness:` name | `env` | `mounts` (path in the sandbox: parameter) | Files that the path holds | Pair with `outbounds` |
 |---|---|---|---|---|---|
-| `#ClaudeCode` | `claude` | `CLAUDE_CONFIG_DIR=/home/agent/.claude` | `/home/agent/.claude`: `#volume` | Sign-in, settings, history | `Anthropic` |
-| `#Codex` | `codex` | `CODEX_HOME=/home/agent/.codex` | `/home/agent/.codex`: `#volume` | `auth.json`, `config.toml`, `history.jsonl` | `OpenAI` |
-| `#GeminiCLI` | `gemini` | None | `/home/agent/.gemini`: `#volume` | `settings.json`, Google sign-in, history | `Google` |
-| `#CopilotCLI` | `copilot` | `COPILOT_HOME=/home/agent/.copilot` | `/home/agent/.copilot`: `#volume` | `config.json` (sign-in), `session-state`, `command-history-state` | `GitHubCopilot` |
-| `#QwenCode` | `qwen` | None | `/home/agent/.qwen`: `#volume` | `settings.json`, session backups | `Qwen` |
-| `#Auggie` | `auggie` | None | `/home/agent/.augment`: `#volume` | `settings.json`, user rules | None |
-| `#OpenCode` | `opencode` | None | `/home/agent/.local/share/opencode`: `#volume`; `/home/agent/.config/opencode`: `#configVolume` | Data: database, logs. Settings: `opencode.json` | `OpenCode` |
-| `#Goose` | `goose` | None | `/home/agent/.local/share/goose`: `#volume`; `/home/agent/.config/goose`: `#configVolume` | Data: `sessions.db`, logs. Settings: `config.yaml`, `secrets.yaml` | None |
+| `#ClaudeCode` | `claude` | `CLAUDE_CONFIG_DIR=/home/agent/.claude` | `/home/agent/.claude`: `#state` | Sign-in, settings, history | `Anthropic` |
+| `#Codex` | `codex` | `CODEX_HOME=/home/agent/.codex` | `/home/agent/.codex`: `#state` | `auth.json`, `config.toml`, `history.jsonl` | `OpenAI` |
+| `#GeminiCLI` | `gemini` | None | `/home/agent/.gemini`: `#state` | `settings.json`, Google sign-in, history | `Google` |
+| `#CopilotCLI` | `copilot` | `COPILOT_HOME=/home/agent/.copilot` | `/home/agent/.copilot`: `#state` | `config.json` (sign-in), `session-state`, `command-history-state` | `GitHubCopilot` |
+| `#QwenCode` | `qwen` | None | `/home/agent/.qwen`: `#state` | `settings.json`, session backups | `Qwen` |
+| `#Auggie` | `auggie` | None | `/home/agent/.augment`: `#state` | `settings.json`, user rules | None |
+| `#OpenCode` | `opencode` | None | `/home/agent/.local/share/opencode`: `#state`; `/home/agent/.config/opencode`: `#config` | Data: database, logs. Settings: `opencode.json` | `OpenCode` |
+| `#Goose` | `goose` | None | `/home/agent/.local/share/goose`: `#state`; `/home/agent/.config/goose`: `#config` | Data: `sessions.db`, logs. Settings: `config.yaml`, `secrets.yaml` | None |
 
 Notes:
 
@@ -211,7 +211,7 @@ import (
 name: "claude"
 volumes: claude: {kind: "dir"}
 sandbox: {
-	(boiste.#ClaudeCode & {#volume: volumes.claude}).out
+	(boiste.#ClaudeCode & {#state: volumes.claude}).out
 	image: from: mise: harness: ["claude"]
 	allowOutbound: list.Concat([boiste.outbounds.Anthropic])
 }
@@ -228,7 +228,7 @@ import (
 name: "codex"
 volumes: codex: {kind: "dir"}
 sandbox: {
-	(boiste.#Codex & {#volume: volumes.codex}).out
+	(boiste.#Codex & {#state: volumes.codex}).out
 	image: from: mise: harness: ["codex"]
 	allowOutbound: list.Concat([boiste.outbounds.OpenAI])
 }
@@ -245,7 +245,7 @@ import (
 name: "gemini"
 volumes: gemini: {kind: "dir"}
 sandbox: {
-	(boiste.#GeminiCLI & {#volume: volumes.gemini}).out
+	(boiste.#GeminiCLI & {#state: volumes.gemini}).out
 	image: from: mise: harness: ["gemini"]
 	allowOutbound: list.Concat([boiste.outbounds.Google])
 }
@@ -262,7 +262,7 @@ import (
 name: "copilot"
 volumes: copilot: {kind: "dir"}
 sandbox: {
-	(boiste.#CopilotCLI & {#volume: volumes.copilot}).out
+	(boiste.#CopilotCLI & {#state: volumes.copilot}).out
 	image: from: mise: harness: ["copilot"]
 	allowOutbound: list.Concat([boiste.outbounds.GitHubCopilot])
 }
@@ -279,7 +279,7 @@ import (
 name: "qwen"
 volumes: qwen: {kind: "dir"}
 sandbox: {
-	(boiste.#QwenCode & {#volume: volumes.qwen}).out
+	(boiste.#QwenCode & {#state: volumes.qwen}).out
 	image: from: mise: harness: ["qwen"]
 	allowOutbound: list.Concat([boiste.outbounds.Qwen])
 }
@@ -293,7 +293,7 @@ import "la-boiste.dev/boiste"
 name: "auggie"
 volumes: auggie: {kind: "dir"}
 sandbox: {
-	(boiste.#Auggie & {#volume: volumes.auggie}).out
+	(boiste.#Auggie & {#state: volumes.auggie}).out
 	image: from: mise: harness: ["auggie"]
 }
 ```
@@ -312,7 +312,7 @@ volumes: {
 	"opencode-conf": {kind: "dir"}
 }
 sandbox: {
-	(boiste.#OpenCode & {#volume: volumes.opencode, #configVolume: volumes["opencode-conf"]}).out
+	(boiste.#OpenCode & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
 	image: from: mise: harness: ["opencode"]
 	allowOutbound: list.Concat([boiste.outbounds.OpenCode])
 }
@@ -329,7 +329,7 @@ volumes: {
 	"goose-conf": {kind: "dir"}
 }
 sandbox: {
-	(boiste.#Goose & {#volume: volumes.goose, #configVolume: volumes["goose-conf"]}).out
+	(boiste.#Goose & {#state: volumes.goose, #config: volumes["goose-conf"]}).out
 	image: from: mise: harness: ["goose"]
 }
 ```
@@ -345,8 +345,8 @@ volumes: {
 	codex:  {kind: "dir"}
 }
 sandbox: {
-	(boiste.#ClaudeCode & {#volume: volumes.claude}).out
-	(boiste.#Codex & {#volume: volumes.codex}).out
+	(boiste.#ClaudeCode & {#state: volumes.claude}).out
+	(boiste.#Codex & {#state: volumes.codex}).out
 	image: from: mise: harness: ["claude", "codex"]
 }
 ```
