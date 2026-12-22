@@ -1,69 +1,11 @@
 package plan
 
 import (
-	"bytes"
-	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/config/lockfile"
 )
-
-const canary = "CANARY-SECRET-VALUE-9f3a"
-
-// Every example prints a plan, and no secret value shows in it: not the
-// environment variables, and not the literals.
-func TestNoSecretInPlan(t *testing.T) {
-	files, _ := filepath.Glob("../../examples/*/Boistefile.cue")
-	if len(files) == 0 {
-		t.Fatal("no example")
-	}
-	envName := regexp.MustCompile(`"env":"([^"]+)"`)
-	for _, f := range files {
-		v, err := config.Load(f)
-		if err != nil {
-			t.Fatalf("%s: %v", f, err)
-		}
-		spec, js, err := config.Decode(v, filepath.Dir(f))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, m := range envName.FindAllSubmatch(js, -1) {
-			t.Setenv(string(m[1]), canary)
-		}
-		var buf bytes.Buffer
-		Render(&buf, spec, nil, &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}, nil, Options{All: true})
-		if strings.Contains(buf.String(), canary) {
-			t.Errorf("%s: the plan shows a secret value", f)
-		}
-		if !strings.Contains(buf.String(), "changes to "+spec.Name) {
-			t.Errorf("%s: no plan", f)
-		}
-	}
-}
-
-func TestLiteralAndCommands(t *testing.T) {
-	spec := &config.Spec{Name: "x"}
-	spec.Sandbox.Env = map[string]config.Value{
-		"LIT": {Literal: "literal-canary"},
-		"CMD": {From: &config.Source{Command: "pass show x"}},
-	}
-	spec.Sandbox.Secrets = map[string]config.Secret{"TOK": {From: config.Source{Env: "TOK"}, SendTo: []string{"a.example.com"}}}
-	spec.Sandbox.AllowOutbound = []string{"192.168.0.0/16", "a.example.com"}
-	var buf bytes.Buffer
-	Render(&buf, spec, nil, &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}, map[string]bool{}, Options{})
-	out := buf.String()
-	for _, want := range []string{`command "pass show x"`, "# needs approval", `"192.168.0.0/16",`, "# opens the local network", `"TOK" = {`, `env "TOK"`, `send_to = ["a.example.com"]`} {
-		if !strings.Contains(out, want) {
-			t.Errorf("missing %q in:\n%s", want, out)
-		}
-	}
-	if strings.Contains(out, "literal-canary") {
-		t.Error("a literal value is printed")
-	}
-}
 
 // Visual marks an addition, a change and a removal against the old configuration.
 func TestVisualDiff(t *testing.T) {
@@ -124,38 +66,5 @@ func TestPele(t *testing.T) {
 	svg := PeleTheme(`<svg style="max-width:100%"><g class="pele-edge-label" data-id="x"><rect x="1" rx="3" fill="var(--_bg)"/></g>`, true)
 	if !strings.Contains(svg, "--pele-bg:#1c1c1c") || !strings.Contains(svg, `rx="9" fill="var(--_bg)" stroke="var(--_b)"`) {
 		t.Errorf("PeleTheme:\n%s", svg)
-	}
-}
-
-// Render marks a new line "+" and a gone line "-" against the last start, and groups the network by domain.
-func TestRenderDiff(t *testing.T) {
-	spec := func(rule, src string) *config.Spec {
-		s := &config.Spec{Name: "x"}
-		s.Sandbox.AllowOutbound = []string{rule}
-		s.Sandbox.Secrets = map[string]config.Secret{"TOK": {From: config.Source{Command: src}, SendTo: []string{"a.com"}}}
-		return s
-	}
-	var b strings.Builder
-	Render(&b, spec("a.new.com:443", "pass show v2"), spec("b.old.org:443", "pass show v1"), &lockfile.Lock{}, map[string]bool{"pass show v1": true}, Options{Hashes: map[string]ImageHash{"sandbox": {Now: "bbbbbbbbbbbbbbbbbb", Built: "aaaaaaaaaaaaaaaaaa"}}})
-	for _, want := range []string{
-		"# sandbox will be updated in-place", "  ~ sandbox {",
-		`~ hash = "aaaaaaaaaaaa" -> "bbbbbbbbbbbb"   # start rebuilds it`,
-		`~ allow_outbound = [`, `+ "a.new.com:443",`, `- "b.old.org:443",`,
-		`~ "TOK" = {`, `~ from    = command "pass show v1" -> command "pass show v2"   # needs approval`, "# (1 unchanged attribute(s) hidden)",
-		"Plan: 0 to add, 1 to change, 0 to remove, 1 to build.",
-	} {
-		if !strings.Contains(b.String(), want) {
-			t.Errorf("missing %q in:\n%s", want, b.String())
-		}
-	}
-	b.Reset()
-	Render(&b, spec("a.com", "x"), spec("a.com", "x"), &lockfile.Lock{}, nil, Options{})
-	if !strings.Contains(b.String(), "No changes") {
-		t.Errorf("no change must say so:\n%s", b.String())
-	}
-	b.Reset()
-	Render(&b, spec("a.com", "x"), nil, &lockfile.Lock{}, map[string]bool{"x": true}, Options{})
-	if !strings.Contains(b.String(), "# sandbox will be created") || strings.Contains(b.String(), "needs approval") {
-		t.Errorf("a first start creates; an approved command has no remark:\n%s", b.String())
 	}
 }

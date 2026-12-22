@@ -79,11 +79,11 @@ func buildLabel(who string) string {
 	return "**build** MCP " + who
 }
 
-// domain is the node of a rule: the last two labels of the host, so that a
+// Domain is the node of a rule: the last two labels of the host, so that a
 // domain, its subdomains and its ports share one node. An address or a range
 // keeps its own node, unless it opens the local network: one node for all of them.
 // ponytail: "co.uk" would merge every site of the suffix; a public suffix list if it matters.
-func domain(rule string) string {
+func Domain(rule string) string {
 	if netrule.Local(rule) { // every opening of the local network shares one node
 		return "local network"
 	}
@@ -104,9 +104,9 @@ func domain(rule string) string {
 
 // use records that from opens rule, with an edge named label. flush draws it.
 func (g *graph) use(from, label, rule string) {
-	k := from + "|" + label + "|" + domain(rule)
+	k := from + "|" + label + "|" + Domain(rule)
 	if g.uses[k] == nil {
-		g.uses[k] = &use{from, label, domain(rule), map[string]bool{}}
+		g.uses[k] = &use{from, label, Domain(rule), map[string]bool{}}
 	}
 	g.uses[k].rules[rule] = true
 }
@@ -198,7 +198,7 @@ func model(s *config.Spec) *graph {
 		for n, sec := range m {
 			id := who + "_secret_" + n
 			g.node(id, "Secrets", "**"+n+"**")
-			g.withSig(id, source(sec.From))
+			g.withSig(id, fmt.Sprintf("%+v", sec.From))
 			g.edge(who, id, "placeholder")
 			for _, to := range sec.SendTo {
 				g.use(id, sentLabel, to)

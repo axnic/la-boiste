@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,14 +39,15 @@ func (e *environment) printPlan(all bool) error {
 	if err != nil {
 		return err
 	}
-	plan.Render(e.ui.Out, e.spec, e.frozen(), lk, approved, e.planOptions(e.ui.Pen, all))
+	e.renderPlan(e.ui.Out, e.ui.Pen, lk, approved, all)
 	return nil
 }
 
-// planOptions: colours on a terminal, unless NO_COLOR is set (--color decides
-// otherwise); the hashes of the images.
-func (e *environment) planOptions(p render.Pen, all bool) plan.Options {
-	return plan.Options{Color: bool(p), All: all, Images: e.imagesOnly, Dir: filepath.Dir(e.file), Hashes: e.imageHashes()}
+// renderPlan writes the plan on w, painted with pen: colours on a terminal,
+// unless NO_COLOR is set (--color decides otherwise).
+func (e *environment) renderPlan(w io.Writer, pen render.Pen, lk *lockfile.Lock, approved map[string]bool, all bool) {
+	p := plan.Diff(e.spec, e.frozen(), lk, e.imageHashes(), filepath.Dir(e.file))
+	render.PlanText(w, p, pen, render.PlanOptions{All: all, Images: e.imagesOnly, Approved: approved})
 }
 
 // imageHashes gives, for each image built from a file, the hash of its inputs

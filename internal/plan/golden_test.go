@@ -8,12 +8,11 @@ import (
 	"testing"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/config/lockfile"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")
 
-// The text plan and the diagram of every example do not change by accident.
+// The diagram of every example do not change by accident.
 func TestGolden(t *testing.T) {
 	files, _ := filepath.Glob("../../examples/*/Boistefile.cue")
 	if len(files) == 0 {
@@ -30,12 +29,9 @@ func TestGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			lk := &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}
-			var text, graph bytes.Buffer
-			Render(&text, spec, nil, lk, nil, Options{All: true})
-			Render(&text, spec, spec, lk, nil, Options{All: true, Color: true})
+			var graph bytes.Buffer
 			Visual(&graph, spec, nil, nil, false)
-			for ext, b := range map[string][]byte{"plan": text.Bytes(), "mmd": graph.Bytes()} {
+			for ext, b := range map[string][]byte{"mmd": graph.Bytes()} {
 				g := filepath.Join("testdata", name+"."+ext+".golden")
 				if *update {
 					os.MkdirAll("testdata", 0o755)

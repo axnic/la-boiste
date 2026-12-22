@@ -12,6 +12,7 @@ import (
 	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/image"
 	"la-boiste/internal/plan"
+	"la-boiste/internal/render"
 )
 
 // Validation. What changes the environment must be validated by the user: a new
@@ -76,17 +77,7 @@ func (e *environment) changeItems() ([]item, error) {
 	}
 	var out []item
 	for _, c := range plan.Changes(e.spec, e.frozen(), lk) {
-		n := map[byte]int{}
-		for _, l := range c.Lines {
-			n[l[0]]++
-		}
-		var cnt []string
-		for _, m := range []byte("+~-") {
-			if n[m] > 0 {
-				cnt = append(cnt, fmt.Sprintf("%c%d", m, n[m]))
-			}
-		}
-		out = append(out, item{"change", fmt.Sprintf("%s (%s)", c.Title, strings.Join(cnt, " ")), approval.ID("change", c.Key, strings.Join(c.Lines, "\n"))})
+		out = append(out, item{"change", render.ChangeSummary(c), approval.ID("change", string(c.Section), strings.Join(render.ChangeLines(c), "\n"))})
 	}
 	return out, nil
 }
@@ -230,7 +221,7 @@ func (e *environment) printChanges() error {
 		return err
 	}
 	approved, _ := approval.Load(e.dir)
-	plan.Render(e.ui.Out, e.spec, e.frozen(), lk, approved, e.planOptions(e.ui.Pen, false))
+	e.renderPlan(e.ui.Out, e.ui.Pen, lk, approved, false)
 	return nil
 }
 
@@ -238,6 +229,6 @@ func (e *environment) needsUser(cmd string, todo []item, deferred bool) error {
 	lk, _ := lockfile.Load(lockfile.Path(e.file))
 	approved, _ := approval.Load(e.dir)
 	var b strings.Builder
-	plan.Render(&b, e.spec, e.frozen(), lk, approved, e.planOptions(e.ui.ErrPen, false))
+	e.renderPlan(&b, e.ui.ErrPen, lk, approved, false)
 	return &needsUser{strings.TrimLeft(b.String(), "\n"), todo, cmd, deferred, e.ui.ErrPen}
 }
