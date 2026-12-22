@@ -2,11 +2,8 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"io"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 
 	"la-boiste/cmd/la-boiste/approval"
@@ -57,55 +54,18 @@ func diagramCmd(ctx context.Context, env *environment.Environment, u *render.Ter
 		return err
 	}
 
-	svg, err := pele(ctx, render.ForPele(buf.String()))
-	if err != nil {
+	svg, err := render.SVG(ctx, buf.String(), dark)
+
+	switch {
+	case errors.Is(err, render.ErrNoNode):
+		return cliError("svg needs Node (it draws with Pele)", "", "install Node, or use '--format mermaid'")
+	case errors.Is(err, render.ErrNoPele):
+		return cliError("svg needs the npm package pele", "", "run 'npm install -g pele', or use '--format mermaid'")
+	case err != nil:
 		return err
 	}
 
-	_, err = io.WriteString(u.Out, render.PeleTheme(svg, dark))
+	_, err = io.WriteString(u.Out, svg)
 
 	return err
-}
-
-// peleScript reads a diagram on its input and writes the SVG.
-const peleScript = `import {pathToFileURL} from "node:url";
-import fs from "node:fs";
-const {render} = await import(pathToFileURL(process.env.PELE_JS).href);
-process.stdout.write(render(fs.readFileSync(0, "utf8")).svg);`
-
-// pele draws the diagram with Pele, a Mermaid renderer that needs Node and the
-// npm package "pele" (npm install -g pele). LB_PELE_ROOT names another
-// node_modules folder.
-func pele(ctx context.Context, diagram string) (string, error) {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		return "", cliError("svg needs Node (it draws with Pele)", "", "install Node, or use '--format mermaid'")
-	}
-
-	root := os.Getenv("LB_PELE_ROOT")
-	if root == "" {
-		out, err := exec.CommandContext(ctx, "npm", "root", "-g").Output()
-		if err != nil {
-			return "", cliError("svg needs the npm package pele", "", "run 'npm install -g pele', or use '--format mermaid'")
-		}
-
-		root = strings.TrimSpace(string(out))
-	}
-
-	js := filepath.Join(root, "pele", "dist", "pele.js")
-	if _, err := os.Stat(js); err != nil {
-		return "", cliError("svg needs the npm package pele", "", "run 'npm install -g pele', or use '--format mermaid'")
-	}
-
-	cmd := exec.CommandContext(ctx, node, "--input-type=module", "-e", peleScript)
-
-	cmd.Env = append(os.Environ(), "PELE_JS="+js)
-	cmd.Stdin = strings.NewReader(diagram)
-
-	out, err := cmd.Output()
-	if err != nil {
-		return "", fmt.Errorf("pele: %w", err)
-	}
-
-	return string(out), nil
 }

@@ -77,15 +77,15 @@ func TestVisualDark(t *testing.T) {
 	}
 }
 
-// ForPele and PeleTheme adapt the text and the SVG for Pele.
+// forPele and peleTheme adapt the text and the SVG for Pele.
 func TestPele(t *testing.T) {
-	d := ForPele("flowchart LR\n  a@{ shape: x, label: \"`**a**`\" }\n  a -->|\"`**(allow)**`\"| b")
+	d := forPele("flowchart LR\n  a@{ shape: x, label: \"`**a**`\" }\n  a -->|\"`**(allow)**`\"| b")
 	if strings.Contains(d, "label: \"`") || !strings.Contains(d, "|\"`**(allow)**`\"|") || !strings.Contains(d, "interpolate step") {
-		t.Errorf("ForPele:\n%s", d)
+		t.Errorf("forPele:\n%s", d)
 	}
 
-	svg := PeleTheme(`<svg style="max-width:100%"><g class="pele-edge-label" data-id="x"><rect x="1" rx="3" fill="var(--_bg)"/></g>`, true)
+	svg := peleTheme(`<svg style="max-width:100%"><g class="pele-edge-label" data-id="x"><rect x="1" rx="3" fill="var(--_bg)"/></g>`, true)
 	if !strings.Contains(svg, "--pele-bg:#1c1c1c") || !strings.Contains(svg, `rx="9" fill="var(--_bg)" stroke="var(--_b)"`) {
-		t.Errorf("PeleTheme:\n%s", svg)
+		t.Errorf("peleTheme:\n%s", svg)
 	}
 }
