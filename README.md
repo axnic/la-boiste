@@ -81,11 +81,10 @@ is in the [quick start](#quick-start).
 > [!WARNING]
 > La boiste is tested on macOS with Apple Silicon only. It has not been tested on Linux.
 
-The requirements are in [Platforms](docs/platforms.md). On the Mac:
+The requirements are in [Platforms](docs/platforms.md):
 
-- [msb (microsandbox)](https://github.com/superradcompany/microsandbox) 0.8.5. Install it with
-  `brew install superradcompany/tap/microsandbox`.
-- An SSH client (`ssh`) in the `PATH`. The one of macOS works.
+- [msb (microsandbox)](https://github.com/superradcompany/microsandbox) 0.8.5 or later.
+- An SSH client (`ssh`) in the `PATH`.
 - About 12 GB of free disk space, and an Internet connection for the first build.
 
 Then choose one way to get `la-boiste`.
@@ -100,16 +99,7 @@ copy the `la-boiste` binary to a folder of your `PATH`.
 mise use -g github:axnic/la-boiste@latest
 ```
 
-**From source.** You need [mise](https://mise.jdx.dev/), which installs Go.
-
-```sh
-git clone https://github.com/axnic/la-boiste && cd la-boiste
-mise trust && mise install
-mise run build            # makes bin/la-boiste
-```
-
-The `build` task first cross-compiles the guest program `lbguest` into `internal/runtime/sandbox`, then builds the CLI.
-Copy `bin/la-boiste` to a folder of your `PATH`.
+To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Check the result:
 
@@ -253,8 +243,8 @@ What stays open:
   headers only, so `git` over SSH cannot use one.
 - **Values in `env` and mounted Host files are readable** in their MicroVM. With `rw`, a mount can change the file on
   the Mac.
-- **Root in the sandbox.** The agent can be root, through the group `docker`. The MicroVM is the boundary, not the user
-  rights.
+- **Root in the sandbox, if Docker is installed.** The agent can then be root, through the group `docker`. The MicroVM
+  is the boundary, not the user rights.
 - **msb decrypts the HTTPS of the sandbox** to check the domain. A client that pins a certificate can fail.
 - **The registry proxy is open to every public registry by default.** This is a product choice. It is a second channel
   out, which accepts only registry API paths.
@@ -315,15 +305,12 @@ More in [About the components and how they communicate](docs/architecture.md), w
 
 | Feature                 | What it does                                                                                                                                                                       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Eight agent CLIs        | Claude Code, Codex, Gemini CLI, Copilot CLI, Qwen Code, OpenCode, goose and auggie, from a closed catalog. See the [sandbox reference](docs/sandbox/reference.md#harness-catalog). |
-| Three image forms       | A managed image (Wolfi and mise: tools, packages, shell, dotfiles), your own Dockerfile, or an existing image.                                                                     |
+| Custom images           | Besides the managed image (Wolfi and mise), build your own Dockerfile or use an existing image.                                                                                    |
 | Closed network          | Deny by default, with a domain or IP rule and an optional port. The build has its own list, apart from the sandbox.                                                                |
 | Secret placeholders     | `secrets` and `sendTo`: the real value is added outside the sandbox.                                                                                                               |
 | Approval by ID          | `start`, `build` and `rebuild` ask before they run a command or build. Scripts pass `--allow-<id>`.                                                                                |
 | `check`, `plan`, `lock` | Check the file and the Host, preview the changes, and record the SSH host keys of forges (`"auto"`) in `Boistefile.lock`.                                                          |
 | Volumes                 | Only declared volumes survive a rebuild. `la-boiste volume` lists and removes them.                                                                                                |
-| ADE over SSH            | `la-boiste ssh` and a generated `ssh_config`. Orca is verified. Other ADEs are not. See [Platforms](docs/platforms.md#ade).                                                        |
-| Commit signing          | Sign commits with a key of the Host SSH agent. The key never enters the sandbox.                                                                                                   |
 | MCP Toolsets            | Each MCP server in its own MicroVM, behind one aggregator that carries all MCP features.                                                                                           |
 | Registry proxy          | The container engine pulls images through the Host, which adds the credentials.                                                                                                    |
 | Helper library          | `la-boiste.dev/boiste`: hosts of forges and harnesses, and `#use` functions. See below.                                                                                            |
@@ -339,6 +326,7 @@ import (
 	"la-boiste.dev/boiste"
 )
 
+volumes: claude: {kind: "dir"}
 sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out // installs Claude Code, keeps its state
 	allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
@@ -383,6 +371,8 @@ I use Orca, which connects to its remote machines over SSH. *La boiste* keeps th
 and you connect to it like a remote. The first version used a Docker container. A container shares the kernel of the
 Mac, so a kernel flaw reaches your machine. This version uses MicroVMs through msb, so the sandbox has its own kernel.
 The price is the platform: Apple Silicon only, for now.
+
+The other reason is that I found no tool that manages the tools of an agent (MCP servers, proxies, and so on) as code.
 
 > [!IMPORTANT]
 > This project is largely vibe-coded. I worked a lot on it and reviewed a good part of the code, but it does not have
