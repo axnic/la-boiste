@@ -3,7 +3,7 @@
 Each directory is one environment: a `Boistefile.cue` file, a README and the companion files.
 
 > [!NOTE]
-> La boiste is built. These examples ran on real MicroVMs. A credential that was not available was replaced in the run, and each README lists it in its "Not tested" section.
+> Each example shows one use of la boiste. Its README gives the steps. Replace each credential source and each repository with your own values. The verification status of each example is in [Verification status](../docs/verification.md).
 > The commands that run: `check`, `plan`, `start`, `stop`, `status`, `list`, `ssh`, `logs`, `build`, `rebuild`, `remove`, `volume`, `image` and `lock`. `connect` and `daemon` are internal.
 > The schema is in [`internal/config/schema.cue`](../internal/config/schema.cue).
 
