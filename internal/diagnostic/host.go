@@ -1,6 +1,7 @@
 package diagnostic
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"strings"
@@ -16,8 +17,8 @@ type Host interface {
 	// LookupEnv reads an environment variable, as os.LookupEnv does.
 	LookupEnv(name string) (string, bool)
 	// Output runs a program and returns its standard output, as
-	// exec.Command(name, args...).Output does.
-	Output(name string, args ...string) ([]byte, error)
+	// exec.CommandContext(ctx, name, args...).Output does.
+	Output(ctx context.Context, name string, args ...string) ([]byte, error)
 	// LookPath finds a program in the PATH, as exec.LookPath does.
 	LookPath(file string) (string, error)
 }
@@ -35,8 +36,8 @@ func (Local) Exists(path string) bool {
 func (Local) LookupEnv(name string) (string, bool) { return os.LookupEnv(name) }
 
 // Output runs the program and returns its standard output.
-func (Local) Output(name string, args ...string) ([]byte, error) {
-	return exec.Command(name, args...).Output()
+func (Local) Output(ctx context.Context, name string, args ...string) ([]byte, error) {
+	return exec.CommandContext(ctx, name, args...).Output()
 }
 
 // LookPath calls exec.LookPath.
@@ -44,8 +45,8 @@ func (Local) LookPath(file string) (string, error) { return exec.LookPath(file) 
 
 // Tools checks the programs that la-boiste needs on the Host: msb runs the
 // MicroVMs, so it must be there; ssh and git are only needed by some commands.
-func Tools(host Host) Check {
-	out, err := host.Output("msb", "--version")
+func Tools(ctx context.Context, host Host) Check {
+	out, err := host.Output(ctx, "msb", "--version")
 	if err != nil {
 		return Check{Name: "Host", Status: Failed, Detail: "msb is not installed (la-boiste needs it to run MicroVMs)"}
 	}

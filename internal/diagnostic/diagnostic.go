@@ -7,6 +7,7 @@ package diagnostic
 // Status is the result of one check.
 type Status int
 
+// Results of a check.
 const (
 	Skipped Status = iota // the check did not run: an earlier check failed
 	Passed                // nothing is wrong
@@ -88,7 +89,7 @@ func (r Report) Counts() Counts {
 			n.Errors += max(1, len(c.Problems))
 		case Warning:
 			n.Warnings++
-		default:
+		case Skipped:
 			n.Skipped++
 		}
 	}

@@ -1,5 +1,9 @@
-// Package approve keeps the set of approved commands and is the only code that
-// runs a command of the configuration (docs/cli/commands.md#approval-of-commands).
+// Package approval decides what the user must validate before a command
+// changes an environment: the new or changed commands, the changes of the plan
+// and the images to build. It keeps the set of approved commands and is the
+// only code that runs a command of the configuration
+// (docs/cli/commands.md#approval-of-commands). It does not print and does not
+// ask: the caller asks the user.
 package approval
 
 import (
@@ -108,7 +112,8 @@ func Runner(d state.Dir) config.Runner {
 		if !set[cmd] {
 			return "", fmt.Errorf("command not approved: %s", cmd)
 		}
-		b, err := exec.Command("/bin/sh", "-c", cmd).Output()
+		// config.Runner has no context: a command of the configuration runs to its end.
+		b, err := exec.Command("/bin/sh", "-c", cmd).Output() //nolint:noctx // see above
 		out := strings.TrimRight(string(b), "\r\n")
 		if err != nil {
 			err = fmt.Errorf("command %q failed: %w", cmd, err) // never the output

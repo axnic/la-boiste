@@ -29,6 +29,20 @@ type Build struct {
 	Reason string // plain text: "not built yet", "its inputs changed", "rebuild", "--all"
 }
 
+// BuildError tells that an image did not build. Its message is a sentence
+// that the CLI shows as is.
+type BuildError struct {
+	Image string // "sandbox" or "mcp-<server>"
+	Err   error  // the error of the build
+}
+
+func (e *BuildError) Error() string {
+	first, _, _ := strings.Cut(e.Err.Error(), "\n")
+	return fmt.Sprintf("the image '%s' did not build (%s). Nothing was started.", e.Image, first)
+}
+
+func (e *BuildError) Unwrap() error { return e.Err }
+
 // BuildResult counts the images of Environment.Build.
 type BuildResult struct {
 	Built   int // images built
@@ -196,7 +210,7 @@ func (o *operation) buildOne(ctx context.Context, t target) error {
 	if err != nil {
 		return err
 	}
-	defer logFile.Close()
+	defer func() { _ = logFile.Close() }() // the log only helps the user: a lost line is no failure
 	o.head()
 	opts := o.imageOptions()
 	progress, finish := o.rep.Build(t.name, logFile)
@@ -207,9 +221,7 @@ func (o *operation) buildOne(ctx context.Context, t target) error {
 	if err != nil {
 		o.say(OutcomeFailed, "Image", t.name, "Failed", took(start))
 		o.rep.BuildFailed(logPath, lastLines(logPath, 10))
-		first, _, _ := strings.Cut(err.Error(), "\n")
-		// The CLI shows this message as is: it is a sentence.
-		return fmt.Errorf("the image '%s' did not build (%s). Nothing was started.", t.name, first)
+		return &BuildError{Image: t.name, Err: err}
 	}
 	detail := took(start)
 	if hash := image.Built(o.Dir, t.name); len(hash) >= 12 {

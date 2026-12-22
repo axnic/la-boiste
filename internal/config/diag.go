@@ -71,9 +71,10 @@ func tokenAt(line string, col int) string {
 	r := line[col-1:]
 	if r[0] == '"' {
 		for i := 1; i < len(r); i++ {
-			if r[i] == '\\' {
+			switch r[i] {
+			case '\\':
 				i++
-			} else if r[i] == '"' {
+			case '"':
 				return r[:i+1]
 			}
 		}

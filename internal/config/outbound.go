@@ -2,6 +2,7 @@ package config
 
 import (
 	"net/netip"
+	"slices"
 	"strings"
 )
 
@@ -30,12 +31,7 @@ func OpensLocalNetwork(rule string) bool {
 		if err != nil {
 			return false
 		}
-		for _, b := range localBlocks {
-			if pfx.Overlaps(b) {
-				return true
-			}
-		}
-		return false
+		return slices.ContainsFunc(localBlocks, pfx.Overlaps)
 	}
 	for _, suf := range []string{".local", ".internal", ".lan", ".home.arpa", ".localhost", ".localdomain"} {
 		if strings.HasSuffix(t, suf) {

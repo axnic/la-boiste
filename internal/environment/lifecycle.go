@@ -127,7 +127,7 @@ func (o *operation) start(ctx context.Context) error {
 	if err := o.Dir.WriteFile(fileRecord, []byte(o.File)); err != nil {
 		return err
 	}
-	if err := o.loginKey(); err != nil {
+	if err := o.loginKey(ctx); err != nil {
 		return err
 	}
 	before := o.volumes(ctx)
@@ -284,8 +284,9 @@ func (e *Environment) spawn() error {
 	if err != nil {
 		return err
 	}
-	defer log.Close()
-	cmd := exec.Command(exe, "daemon", string(e.Dir))
+	defer func() { _ = log.Close() }() // the daemon has its own copy of the file
+	// The daemon outlives this process: no context may stop it.
+	cmd := exec.Command(exe, "daemon", string(e.Dir)) //nolint:noctx // see above
 	cmd.Stdout, cmd.Stderr = log, log
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	if err := cmd.Start(); err != nil {
@@ -296,16 +297,16 @@ func (e *Environment) spawn() error {
 
 // loginKey makes the login key of the environment, authorizes it in msb, and
 // writes the SSH configuration. It never edits ~/.ssh.
-func (e *Environment) loginKey() error {
+func (e *Environment) loginKey(ctx context.Context) error {
 	key := e.Dir.F(state.LoginKey)
 	if !e.Dir.Exists(state.LoginKey) {
-		keygen := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "la-boiste:"+e.Spec.Name, "-f", key)
+		keygen := exec.CommandContext(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "la-boiste:"+e.Spec.Name, "-f", key)
 		if out, err := keygen.CombinedOutput(); err != nil {
-			return fmt.Errorf("ssh-keygen: %v: %s", err, out)
+			return fmt.Errorf("ssh-keygen: %w: %s", err, out)
 		}
 	}
-	if out, err := exec.Command("msb", "ssh", "authorize", "--file", key+".pub").CombinedOutput(); err != nil {
-		return fmt.Errorf("msb ssh authorize: %v: %s", err, out)
+	if out, err := exec.CommandContext(ctx, "msb", "ssh", "authorize", "--file", key+".pub").CombinedOutput(); err != nil {
+		return fmt.Errorf("msb ssh authorize: %w: %s", err, out)
 	}
 	exe, err := os.Executable()
 	if err != nil {
@@ -334,7 +335,7 @@ func (e *Environment) forgetLoginKey() {
 		return
 	}
 	var keep []string
-	for _, line := range strings.Split(string(authorized), "\n") {
+	for line := range strings.SplitSeq(string(authorized), "\n") {
 		if !strings.Contains(line, fields[1]) {
 			keep = append(keep, line)
 		}

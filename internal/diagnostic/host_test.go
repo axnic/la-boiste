@@ -1,6 +1,7 @@
 package diagnostic
 
 import (
+	"context"
 	"os"
 	"testing"
 )
@@ -19,7 +20,7 @@ func (h fakeHost) LookupEnv(name string) (string, bool) {
 	return v, ok
 }
 
-func (h fakeHost) Output(name string, _ ...string) ([]byte, error) {
+func (h fakeHost) Output(_ context.Context, name string, _ ...string) ([]byte, error) {
 	out, ok := h.tools[name]
 	if !ok {
 		return nil, os.ErrNotExist
@@ -48,7 +49,7 @@ func TestTools(t *testing.T) {
 		{"empty version", map[string]string{"msb": "", "ssh": "", "git": ""}, Passed, "msb, ssh, git"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			c := Tools(fakeHost{tools: tt.tools})
+			c := Tools(t.Context(), fakeHost{tools: tt.tools})
 			if c.Result() != tt.status || c.Detail != tt.detail {
 				t.Errorf("Tools = %v %q; want %v %q", c.Result(), c.Detail, tt.status, tt.detail)
 			}

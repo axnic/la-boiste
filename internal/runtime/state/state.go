@@ -59,7 +59,9 @@ const (
 	LoginKey    = "login_key"
 )
 
-var held *flock.Flock // never unlocked: the lock lasts as long as the process
+// held is never read and never unlocked: it keeps the lock file open while the
+// process lives. Without it, the GC could close the file and free the lock.
+var held *flock.Flock //nolint:unused // see above
 
 // Lock takes the lock of the daemon, or fails when another process holds it.
 func (d Dir) Lock() error {
@@ -101,7 +103,7 @@ func (d Dir) Exists(name string) bool { _, err := os.Stat(d.F(name)); return err
 
 // WaitReady waits for the daemon to write "ready".
 func (d Dir) WaitReady(wait int) error {
-	for i := 0; i < wait*5; i++ {
+	for range wait * 5 {
 		if alive, _ := d.Alive(); alive && d.Exists(Ready) {
 			return nil
 		}

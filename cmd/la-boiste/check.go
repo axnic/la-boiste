@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"path/filepath"
 
 	"la-boiste/cmd/la-boiste/approval"
@@ -13,7 +14,7 @@ import (
 
 // checkCmd is la-boiste check: it reports every problem of the configuration
 // and of the Host, and runs nothing. A failed check ends with exit code 1.
-func checkCmd(u *render.Terminal, file string) error {
+func checkCmd(ctx context.Context, u *render.Terminal, file string) error {
 	if file == "" {
 		f, err := discover()
 		if err != nil {
@@ -41,7 +42,7 @@ func checkCmd(u *render.Terminal, file string) error {
 			Lock:    readableLock(abs),
 		})
 	}
-	report := diagnostic.Report{Checks: append(checks, diagnostic.Tools(host))}
+	report := diagnostic.Report{Checks: append(checks, diagnostic.Tools(ctx, host))}
 	render.Check(u, name, file, report)
 	if report.Failed() {
 		return silent()

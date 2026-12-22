@@ -32,11 +32,13 @@ type Workload struct {
 	Resources     Resources         `json:"resources"`
 }
 
+// Sandbox is the MicroVM of the agent: a workload and its image.
 type Sandbox struct {
 	Workload
 	Image Image `json:"image"`
 }
 
+// Resources is the size of a MicroVM. Memory and Disk are sizes like "512M".
 type Resources struct {
 	CPUs   int    `json:"cpus"`
 	Memory string `json:"memory"`
@@ -52,12 +54,15 @@ type Toolset struct {
 	} `json:"mcp"`
 }
 
+// Registry is the access to one container registry, through the proxy of the
+// toolset. Push lists the repositories (globs) that the agent may push to.
 type Registry struct {
 	Username string     `json:"username"`
 	Push     []string   `json:"push"`
 	Password FromSource `json:"password"`
 }
 
+// MCPServer is an MCP server that runs in its own MicroVM.
 type MCPServer struct {
 	Workload
 	Image    Image  `json:"image"`
@@ -67,8 +72,8 @@ type MCPServer struct {
 	Sessions string `json:"sessions"` // "perClient" or "shared"
 }
 
-// Image: a reference to an existing image (Ref), or a Dockerfile, or a managed
-// image (Mise, sandbox only). Build is set for the last two.
+// Image is a reference to an existing image (Ref), or a Dockerfile, or a
+// managed image (Mise, sandbox only). Build is set for the last two.
 type Image struct {
 	Ref        string
 	Dockerfile *Dockerfile
@@ -76,6 +81,7 @@ type Image struct {
 	Build      *Build
 }
 
+// UnmarshalJSON reads {"from": <ref or object>, "build": ...}.
 func (i *Image) UnmarshalJSON(b []byte) error {
 	var raw struct {
 		From  json.RawMessage `json:"from"`
@@ -99,6 +105,7 @@ func (i *Image) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+// MarshalJSON writes the form that UnmarshalJSON reads.
 func (i Image) MarshalJSON() ([]byte, error) {
 	var from any = i.Ref
 	switch {
@@ -110,7 +117,7 @@ func (i Image) MarshalJSON() ([]byte, error) {
 	return json.Marshal(map[string]any{"from": from, "build": i.Build})
 }
 
-// Dockerfile: Path or Inline. Paths are made absolute by Load (the folder of
+// Dockerfile is a Dockerfile to build: Path or Inline. Paths are made absolute by Load (the folder of
 // the configuration file).
 type Dockerfile struct {
 	Path    string            `json:"path"`
@@ -120,6 +127,8 @@ type Dockerfile struct {
 	Args    map[string]string `json:"args"`
 }
 
+// Build is the MicroVM that builds an image: its size, its network and the
+// secrets that the build can read.
 type Build struct {
 	Resources     Resources             `json:"resources"`
 	AllowOutbound []string              `json:"allowOutbound"`
@@ -178,6 +187,7 @@ type Value struct {
 	From    *Source
 }
 
+// UnmarshalJSON reads a string, or {"from": <source>}.
 func (v *Value) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &v.Literal); err == nil {
 		return nil
@@ -192,6 +202,7 @@ func (v *Value) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+// MarshalJSON writes the form that UnmarshalJSON reads.
 func (v Value) MarshalJSON() ([]byte, error) {
 	if v.From != nil {
 		return json.Marshal(map[string]any{"from": v.From})

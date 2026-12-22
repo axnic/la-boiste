@@ -170,7 +170,7 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 
 	check := &cobra.Command{
 		Use: "check", GroupID: "inspect", Short: "Check the configuration and the Host", Args: maxArgs(0),
-		RunE: func(*cobra.Command, []string) error { return checkCmd(newUI(), *file) },
+		RunE: func(c *cobra.Command, _ []string) error { return checkCmd(c.Context(), newUI(), *file) },
 	}
 
 	// logs and ssh give their arguments to tail and ssh: they parse no flag.

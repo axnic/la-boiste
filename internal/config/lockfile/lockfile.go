@@ -1,4 +1,4 @@
-// Package lock reads and writes Boistefile.lock: the host keys that the "auto"
+// Package lockfile reads and writes Boistefile.lock: the host keys that the "auto"
 // values of knownHosts resolved to. The file is JSON, next to Boistefile.cue.
 package lockfile
 
@@ -114,8 +114,8 @@ func githubKeys(ctx context.Context) ([]Key, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
+	defer func() { _ = resp.Body.Close() }() // a read body has nothing left to lose
+	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: %s", GitHubMeta, resp.Status)
 	}
 	var meta struct {
@@ -158,7 +158,7 @@ func scan(ctx context.Context, addr string) ([]Key, error) {
 				return errors.New("key read")
 			},
 		})
-		conn.Close()
+		_ = conn.Close() // the key is read, or the handshake failed: the connection is done
 		if got == nil {
 			last = err
 			continue
