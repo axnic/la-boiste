@@ -133,10 +133,21 @@ func Status(u *Terminal, s environment.Status) {
 	verdict := p.Dim("stopped")
 
 	switch {
-	case s.IsUp() && len(s.Stale) == 0:
-		verdict = p.Success("running") + ", up " + words(s.Uptime) + ", " + p.Good("up to date")
 	case s.IsUp():
-		verdict = p.Success("running") + ", up " + words(s.Uptime) + ", " + p.Warning(fmt.Sprintf("%d change(s) to apply", len(s.Stale)))
+		var notes []string
+		if n := s.Problems(); n > 0 {
+			notes = append(notes, p.Error(fmt.Sprintf("%d problem(s)", n)))
+		}
+
+		if len(s.Stale) > 0 {
+			notes = append(notes, p.Warning(fmt.Sprintf("%d change(s) to apply", len(s.Stale))))
+		}
+
+		if len(notes) == 0 {
+			notes = append(notes, p.Good("up to date"))
+		}
+
+		verdict = p.Success("running") + ", up " + words(s.Uptime) + ", " + strings.Join(notes, ", ")
 	case s.Daemon.Running:
 		verdict = p.Warning("starting")
 	}
@@ -161,6 +172,10 @@ func statusSteps(s environment.Status) []Step {
 		steps = append(steps, Step{Sym: Skip, Kind: "Daemon", Verb: "not running"})
 	}
 
+	for _, sv := range s.Services {
+		steps = append(steps, serviceStep(sv))
+	}
+
 	sym, ok := sandboxSymbols[s.Sandbox]
 	if !ok {
 		sym = Warn
@@ -174,19 +189,11 @@ func statusSteps(s environment.Status) []Step {
 	steps = append(steps, sandbox)
 
 	for _, name := range slices.Sorted(maps.Keys(s.Images)) {
-		img := Step{Sym: Done, Kind: "Image", Name: name, Verb: "up to date", Extra: s.Built[name][:min(12, len(s.Built[name]))]}
-		switch s.Images[name] {
-		case environment.ImageCurrent:
-			// keep the "up to date" step
-		case environment.ImageReference:
-			img.Sym, img.Verb, img.Extra = Skip, "existing", "nothing to build"
-		case environment.ImageMissing:
-			img.Sym, img.Verb, img.Extra = Skip, "not built", "start builds it"
-		case environment.ImageStale:
-			img.Sym, img.Verb, img.Extra = Warn, "stale", "its inputs changed"
-		}
+		steps = append(steps, imageStep(s, name))
+	}
 
-		steps = append(steps, img)
+	for _, m := range s.MCP {
+		steps = append(steps, mcpStep(m, s.Daemon.Running))
 	}
 
 	for _, st := range s.Stale {
@@ -200,6 +207,87 @@ func statusSteps(s environment.Status) []Step {
 	}
 
 	return steps
+}
+
+// serviceStep is the line of a service of the daemon.
+func serviceStep(sv environment.Service) Step {
+	st := Step{Sym: Done, Kind: "Service", Name: sv.Name, Verb: "running", Extra: sv.Detail}
+
+	switch sv.State {
+	case environment.ServiceStarting:
+		st.Sym, st.Verb = Warn, "starting"
+	case environment.ServiceFailed:
+		st.Sym, st.Verb, st.Extra = Failed, "failed", firstLine(sv.Error)
+	case environment.ServiceNotRunning:
+		st.Sym, st.Verb = Skip, "not running"
+	case environment.ServiceNoAnswer:
+		st.Sym, st.Verb, st.Extra = Failed, "no answer", "the daemon did not answer: see la-boiste logs"
+	}
+
+	return st
+}
+
+// imageStep is the line of an image: its state, and its image in msb.
+func imageStep(s environment.Status, name string) Step {
+	ref := s.ImageRefs[name]
+	size := ""
+
+	if ref.Bytes > 0 {
+		size = ", " + Bytes(ref.Bytes)
+	}
+
+	img := Step{Sym: Done, Kind: "Image", Name: name, Verb: "up to date", Extra: s.Built[name][:min(12, len(s.Built[name]))] + size}
+
+	switch s.Images[name] {
+	case environment.ImageCurrent:
+		// keep the "up to date" step
+	case environment.ImageReference:
+		img.Verb, img.Extra = "pulled", ref.Ref+size
+		if !ref.Present {
+			img.Sym, img.Verb, img.Extra = Skip, "not pulled", ref.Ref+": msb pulls it at the first start"
+		}
+	case environment.ImageMissing:
+		img.Sym, img.Verb, img.Extra = Skip, "not built", "start builds it"
+	case environment.ImageStale:
+		img.Sym, img.Verb, img.Extra = Warn, "stale", "its inputs changed"
+	}
+
+	return img
+}
+
+// mcpStep is the line of an MCP server: what the aggregator tells of it, and
+// the state of its MicroVM. daemon tells that the daemon runs.
+func mcpStep(m environment.MCPServer, daemon bool) Step {
+	vm := "MicroVM " + m.MicroVM
+	st := Step{Kind: "MCP", Name: m.Name}
+
+	switch m.Aggregator {
+	case "up":
+		st.Sym, st.Verb, st.Extra = Done, "connected", vm
+		if m.Tools > 0 {
+			st.Extra += fmt.Sprintf(", %d tools", m.Tools)
+		}
+	case "idle":
+		st.Sym, st.Verb, st.Extra = Skip, "idle", "starts at the first client"
+	case "starting":
+		st.Sym, st.Verb, st.Extra = Warn, "starting", vm
+	case "dead":
+		st.Sym, st.Verb, st.Extra = Failed, "down", vm+": see la-boiste logs"
+	default:
+		st.Sym, st.Verb = Skip, "not running"
+		if daemon {
+			st.Sym, st.Verb, st.Extra = Warn, "unknown", vm
+		}
+	}
+
+	return st
+}
+
+// firstLine is the first line of s.
+func firstLine(s string) string {
+	line, _, _ := strings.Cut(s, "\n")
+
+	return line
 }
 
 // hasStale reports a stale item of s.

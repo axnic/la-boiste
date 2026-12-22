@@ -4,8 +4,8 @@
 // would. It needs msb on the PATH and takes a few minutes: run it with
 // `mise run test:e2e`.
 //
-// It uses the environment "e2e-smoke" and removes it, with its volume, at the
-// end. A start or a rebuild changes the environment, so the CLI refuses it
+// It uses the environments "e2e-smoke" and "e2e-mcp" (one MCP server) and
+// removes them, with their volumes, at the end. A start or a rebuild changes the environment, so the CLI refuses it
 // until the user gives the IDs of the changes (--allow-<id>); the test checks
 // that refusal, then plays the user who validated.
 package e2e
@@ -152,7 +152,10 @@ func TestCLI(t *testing.T) {
 			}
 		}},
 		{"start", func(*testing.T) { c.approve("start") }},
-		{"status", func(t *testing.T) { want(t, c.mustRun("status", "--format", "json"), `"running": true`) }},
+		{"status", func(t *testing.T) {
+			want(t, c.mustRun("status", "--format", "json"), `"running": true`)
+			wantLine(t, c.mustRun("status"), `running, up .*, up to date`, `✓ Service\s+provision\s+running`)
+		}},
 		{"list", func(t *testing.T) { want(t, c.mustRun("list"), envName) }},
 		{"ssh", func(*testing.T) { c.mustRun("ssh", "--", "sh", "-c", "touch /rootmark; echo kept > /work/m") }},
 		{"ssh keeps each argument as one word", func(t *testing.T) {
@@ -201,6 +204,9 @@ func TestCLI(t *testing.T) {
 			c.mustRun("ssh", "--", "sh", "-c", "test ! -e /work/m && touch /work/new")
 		}},
 		{"stop", func(*testing.T) { c.mustRun("stop") }},
+		{"status of a stopped environment", func(t *testing.T) {
+			wantLine(t, c.mustRun("status"), `stopped`, `– Service\s+provision\s+not running`)
+		}},
 		{"remove", func(*testing.T) { c.mustRun("remove") }},
 	}
 
@@ -208,6 +214,17 @@ func TestCLI(t *testing.T) {
 		// A step needs the one before it: stop at the first failure.
 		if !t.Run(s.name, s.do) {
 			t.FailNow()
+		}
+	}
+}
+
+// wantLine fails the test when a pattern matches no line of out.
+func wantLine(t *testing.T, out string, patterns ...string) {
+	t.Helper()
+
+	for _, p := range patterns {
+		if !regexp.MustCompile(`(?m)` + p).MatchString(out) {
+			t.Fatalf("output has no line that matches %q:\n%s", p, out)
 		}
 	}
 }

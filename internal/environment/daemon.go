@@ -30,7 +30,7 @@ func services(d state.Dir, spec *config.Spec, run config.Runner) []daemon.Servic
 	// provisioning of the sandbox (engine, git, volumes).
 	var proxy *sandbox.RegistryProxy
 
-	if m := spec.Sandbox.Image.Mise; len(spec.Toolset.Registries) > 0 || m != nil && m.ContainerEngine != nil {
+	if needsRegistry(spec) {
 		reg := registry.New(d, spec, run)
 		svcs = append(svcs, reg)
 		proxy = &sandbox.RegistryProxy{CAPEM: reg.CAPEM, URL: func() string { return reg.ProxyURL().Reveal() }}
@@ -49,4 +49,32 @@ func services(d state.Dir, spec *config.Spec, run config.Runner) []daemon.Servic
 	}
 
 	return svcs
+}
+
+// needsRegistry reports an environment with registries or a container engine:
+// its daemon runs the registry proxy.
+func needsRegistry(spec *config.Spec) bool {
+	m := spec.Sandbox.Image.Mise
+
+	return len(spec.Toolset.Registries) > 0 || m != nil && m.ContainerEngine != nil
+}
+
+// serviceNames lists the services that the daemon of spec runs, as services
+// does, without reading a value: status shows them when no daemon answers.
+func serviceNames(spec *config.Spec) []string {
+	var names []string
+	if needsRegistry(spec) {
+		names = append(names, "registry")
+	}
+
+	if m := spec.Sandbox.Image.Mise; m != nil && m.Git != nil && m.Git.Sign != nil {
+		names = append(names, "ssh-agent")
+	}
+
+	names = append(names, "provision")
+	if mcp.Needed(spec) {
+		names = append(names, "mcp")
+	}
+
+	return names
 }

@@ -64,6 +64,16 @@ func fakeImages(t *testing.T, states map[string]ImageState) {
 	images.stale = func(_ state.Dir, name string, _ config.Image, _ image.Options) (bool, error) {
 		return states[name] == ImageStale, nil
 	}
+	images.ref = func(_ state.Dir, name string) string {
+		if states[name] == ImageCurrent || states[name] == ImageStale {
+			return "lb-demo-" + name + ":0123456789abcdef"
+		}
+
+		return ""
+	}
+	images.list = func() ([]image.Info, error) {
+		return []image.Info{{Ref: "alpine:3", Bytes: 4 << 20}, {Ref: "lb-demo-mcp-git:0123456789abcdef", Bytes: 1 << 20}}, nil
+	}
 	images.built = func(_ state.Dir, name string) string {
 		if states[name] == ImageCurrent || states[name] == ImageStale {
 			return "0123456789abcdef"

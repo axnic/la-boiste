@@ -2,6 +2,7 @@ package environment
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"strings"
@@ -189,5 +190,86 @@ func TestStatusVolumeMismatch(t *testing.T) {
 	}}
 	if got := env.Status(t.Context()).Stale; !slices.Equal(got, want) {
 		t.Errorf("Stale = %+v, want %+v", got, want)
+	}
+}
+
+// fakeAsk makes the daemon answer with answer, or fail with err.
+func fakeAsk(t *testing.T, answer []state.Health, err error) {
+	t.Helper()
+
+	saved := askDaemon
+
+	t.Cleanup(func() { askDaemon = saved })
+
+	askDaemon = func(context.Context, state.Dir) ([]state.Health, error) { return answer, err }
+}
+
+// Status gives the image of msb of each image, its presence and its size.
+func TestStatusImageRefs(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	fakeSandbox(t, "stopped")
+	fakeImages(t, map[string]ImageState{"sandbox": ImageMissing, "mcp-git": ImageCurrent})
+
+	got := demo(t).Status(t.Context()).ImageRefs
+	want := map[string]ImageRef{
+		"sandbox": {},
+		"mcp-git": {Ref: "lb-demo-mcp-git:0123456789abcdef", Present: true, Bytes: 1 << 20},
+		"mcp-ref": {Ref: "alpine:3", Present: true, Bytes: 4 << 20},
+	}
+
+	if !maps.Equal(got, want) {
+		t.Errorf("ImageRefs = %+v, want %+v", got, want)
+	}
+}
+
+// health lists the services of the daemon and the MCP servers: from the
+// answer of the daemon, or from the configuration when no daemon answers.
+func TestStatusHealth(t *testing.T) {
+	fakeSandbox(t, "absent")
+
+	answer := []state.Health{
+		{Name: "provision", State: ServiceFailed, Error: "docker info"},
+		{Name: "mcp", State: ServiceRunning, Detail: "url", Servers: []state.ServerHealth{{Name: "git", State: "dead"}, {Name: "ref", State: "up", Tools: 2}}},
+	}
+
+	tests := []struct {
+		name     string
+		running  bool
+		err      error
+		services []Service
+		mcp      []MCPServer
+		problems int
+	}{
+		{
+			name:     "no daemon",
+			services: []Service{{Name: "provision", State: ServiceNotRunning}, {Name: "mcp", State: ServiceNotRunning}},
+			mcp:      []MCPServer{{Name: "git", MicroVM: "absent"}, {Name: "ref", MicroVM: "absent"}},
+		},
+		{
+			name: "no answer", running: true, err: errors.New("timeout"),
+			services: []Service{{Name: "provision", State: ServiceNoAnswer}, {Name: "mcp", State: ServiceNoAnswer}},
+			mcp:      []MCPServer{{Name: "git", MicroVM: "absent"}, {Name: "ref", MicroVM: "absent"}},
+			problems: 2,
+		},
+		{
+			name: "answer", running: true,
+			services: []Service{{Name: "provision", State: ServiceFailed, Error: "docker info"}, {Name: "mcp", State: ServiceRunning, Detail: "url"}},
+			mcp:      []MCPServer{{Name: "git", MicroVM: "absent", Aggregator: "dead"}, {Name: "ref", MicroVM: "absent", Aggregator: "up", Tools: 2}},
+			problems: 2,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fakeAsk(t, answer, tt.err)
+
+			s := Status{}
+			s.Daemon.Running = tt.running
+			demo(t).health(t.Context(), &s)
+
+			if !slices.Equal(s.Services, tt.services) || !slices.Equal(s.MCP, tt.mcp) || s.Problems() != tt.problems {
+				t.Errorf("services %+v\nmcp %+v\nproblems %d", s.Services, s.MCP, s.Problems())
+			}
+		})
 	}
 }

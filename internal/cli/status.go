@@ -19,7 +19,7 @@ func newStatusCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "status [NAME] [OPTIONS]",
 		GroupID: "inspect",
-		Short:   "Show the daemon, the sandbox and what is stale",
+		Short:   "Show the daemon, its services, the sandbox and what is stale",
 		Args:    maxArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			env, _, err := a.environment(args, fromFile)

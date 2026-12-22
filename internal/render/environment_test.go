@@ -158,3 +158,83 @@ func TestStartedAndBuildFailed(t *testing.T) {
 		})
 	}
 }
+
+// A running environment: the services of the daemon, the images in msb, the
+// MCP servers, and a verdict that counts the problems.
+func TestStatusRunning(t *testing.T) {
+	var out bytes.Buffer
+
+	s := environment.Status{
+		Name:    "demo",
+		Ready:   true,
+		Sandbox: "running",
+		Uptime:  12 * time.Minute,
+		Images: map[string]environment.ImageState{
+			"sandbox": environment.ImageCurrent, "mcp-git": environment.ImageReference, "mcp-web": environment.ImageReference,
+		},
+		Built: map[string]string{"sandbox": "0123456789abcdef"},
+		ImageRefs: map[string]environment.ImageRef{
+			"sandbox": {Ref: "lb-demo-sandbox:0123", Present: true, Bytes: 300 << 20},
+			"mcp-git": {Ref: "alpine/git", Present: true, Bytes: 36 << 20},
+			"mcp-web": {Ref: "web:1"},
+		},
+		Services: []environment.Service{
+			{Name: "registry", State: environment.ServiceRunning, Detail: "127.0.0.1:5000"},
+			{Name: "provision", State: environment.ServiceFailed, Error: "docker info: no answer\nmore"},
+			{Name: "mcp", State: environment.ServiceRunning, Detail: "http://127.0.0.1:4483/mcp, 1 client(s)"},
+		},
+		MCP: []environment.MCPServer{
+			{Name: "git", MicroVM: "running", Aggregator: "up", Tools: 9},
+			{Name: "mem", MicroVM: "absent", Aggregator: "idle"},
+			{Name: "web", MicroVM: "absent", Aggregator: "dead"},
+		},
+		Stale: []environment.StaleItem{},
+	}
+	s.Daemon.Running, s.Daemon.PID = true, 42
+	Status(New(&out, &out, "never"), s)
+
+	expected := `demo  running, up 12 minutes, 2 problem(s)
+
+  ✓ Daemon             running    pid 42
+  ✓ Service  registry  running    127.0.0.1:5000
+  ✗ Service  provision failed     docker info: no answer
+  ✓ Service  mcp       running    http://127.0.0.1:4483/mcp, 1 client(s)
+  ✓ Sandbox            running
+  ✓ Image    mcp-git   pulled     alpine/git, 36.0 MiB
+  – Image    mcp-web   not pulled web:1: msb pulls it at the first start
+  ✓ Image    sandbox   up to date 0123456789ab, 300.0 MiB
+  ✓ MCP      git       connected  MicroVM running, 9 tools
+  – MCP      mem       idle       starts at the first client
+  ✗ MCP      web       down       MicroVM absent: see la-boiste logs
+`
+	if got := out.String(); got != expected {
+		t.Errorf("got:\n%s\nwant:\n%s", got, expected)
+	}
+}
+
+// A stopped environment: its services and its MCP servers do not run, and
+// that is not a problem.
+func TestStatusStoppedServices(t *testing.T) {
+	var out bytes.Buffer
+
+	s := environment.Status{
+		Name:     "demo",
+		Sandbox:  "stopped",
+		Services: []environment.Service{{Name: "provision", State: environment.ServiceNotRunning}},
+		MCP:      []environment.MCPServer{{Name: "git", MicroVM: "absent"}},
+	}
+	Status(New(&out, &out, "never"), s)
+
+	expected := `demo  stopped
+
+  – Daemon             not running
+  – Service  provision not running
+  – Sandbox            stopped
+  – MCP      git       not running
+
+  la-boiste start demo
+`
+	if got := out.String(); got != expected {
+		t.Errorf("got:\n%s\nwant:\n%s", got, expected)
+	}
+}

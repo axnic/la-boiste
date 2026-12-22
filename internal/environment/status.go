@@ -2,12 +2,15 @@ package environment
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
 	"time"
 
+	"la-boiste/internal/runtime/daemon"
 	"la-boiste/internal/runtime/state"
+	"la-boiste/internal/toolset/mcp"
 )
 
 // staleSandbox tells that the sandbox runs an older configuration.
@@ -41,8 +44,72 @@ type Status struct {
 	Sandbox string                `json:"sandbox"` // the status of the MicroVM, see sandbox.Status
 	Stale   []StaleItem           `json:"stale"`   // never nil: an empty list is "[]"
 
+	ImageRefs map[string]ImageRef `json:"imageRefs"`  // the msb image of each image, by name
+	Services  []Service           `json:"services"`   // the services of the daemon, in order; never nil
+	MCP       []MCPServer         `json:"mcpServers"` // the declared MCP servers, by name; never nil
+
 	Uptime time.Duration     `json:"-"` // how long the sandbox has run, or UptimeUnknown
 	Built  map[string]string `json:"-"` // the input hash of each built image
+}
+
+// ImageRef is the image of msb that an image of the environment uses.
+type ImageRef struct {
+	Ref     string `json:"ref"`     // "" when the image is not built
+	Present bool   `json:"present"` // the store of msb holds it
+	Bytes   int64  `json:"bytes"`   // its size; 0 when msb does not know it
+}
+
+// States of a Service. The daemon gives the first three.
+const (
+	ServiceRunning    = state.ServiceRunning
+	ServiceStarting   = state.ServiceStarting
+	ServiceFailed     = state.ServiceFailed
+	ServiceNotRunning = "not-running" // no daemon
+	ServiceNoAnswer   = "no-answer"   // the daemon runs but did not answer in time
+)
+
+// Service is one service of the daemon. State is one of the Service* states.
+type Service struct {
+	Name   string `json:"name"` // "registry", "ssh-agent", "provision" or "mcp"
+	State  string `json:"state"`
+	Detail string `json:"detail"`
+	Error  string `json:"error"`
+}
+
+// Failed reports a service that does not work: its provisioning failed, or the
+// daemon did not answer.
+func (s Service) Failed() bool { return s.State == ServiceFailed || s.State == ServiceNoAnswer }
+
+// MCPServer is one declared MCP server: the state of its MicroVM in msb, and
+// what the aggregator tells of it.
+type MCPServer struct {
+	Name       string `json:"name"`
+	MicroVM    string `json:"microVM"`    // see sandbox.Status: "running", "stopped", "absent"...
+	Aggregator string `json:"aggregator"` // "up", "starting", "dead", "idle", or "" when no daemon answered
+	Tools      int    `json:"tools"`      // the tools that it gives, 0 when unknown
+}
+
+// Down reports a server that the aggregator cannot reach.
+func (m MCPServer) Down() bool { return m.Aggregator == "dead" }
+
+// Problems counts what does not work: the failed services and the MCP servers
+// that are down.
+func (s Status) Problems() int {
+	n := 0
+
+	for _, sv := range s.Services {
+		if sv.Failed() {
+			n++
+		}
+	}
+
+	for _, m := range s.MCP {
+		if m.Down() {
+			n++
+		}
+	}
+
+	return n
 }
 
 // IsUp reports a daemon that runs and is ready.
@@ -68,11 +135,8 @@ func (e *Environment) Status(ctx context.Context) Status {
 		s.Stale = append(s.Stale, StaleItem{Item: StaleSandbox, Reason: staleSandbox})
 	}
 
-	s.Images, s.Built = map[string]ImageState{}, map[string]string{}
-	for _, t := range e.targets() {
-		s.Images[t.name], _ = e.imageState(t) // a state that cannot be known shows as ""
-		s.Built[t.name] = images.built(e.Dir, t.name)
-	}
+	e.imageStatus(&s)
+	e.health(ctx, &s)
 
 	for _, name := range slices.Sorted(maps.Keys(e.staleImages())) {
 		s.Stale = append(s.Stale, StaleItem{Item: "image " + name, Reason: "its inputs changed: la-boiste start rebuilds it"})
@@ -87,6 +151,72 @@ func (e *Environment) Status(ctx context.Context) Status {
 
 	return s
 }
+
+// imageStatus fills the state of each image, and its image in msb.
+func (e *Environment) imageStatus(s *Status) {
+	store := map[string]int64{}
+
+	if l, err := images.list(); err == nil { // no list: every image shows as absent
+		for _, i := range l {
+			store[i.Ref] = i.Bytes
+		}
+	}
+
+	s.Images, s.Built, s.ImageRefs = map[string]ImageState{}, map[string]string{}, map[string]ImageRef{}
+	for _, t := range e.targets() {
+		s.Images[t.name], _ = e.imageState(t) // a state that cannot be known shows as ""
+		s.Built[t.name] = images.built(e.Dir, t.name)
+
+		ref := t.img.Ref
+		if ref == "" {
+			ref = images.ref(e.Dir, t.name)
+		}
+
+		bytes, ok := store[ref]
+		s.ImageRefs[t.name] = ImageRef{Ref: ref, Present: ok, Bytes: bytes}
+	}
+}
+
+// health asks the daemon the state of its services, and msb the state of the
+// MicroVM of each MCP server. With no answer, it lists the services that the
+// daemon runs, as not running or as no answer.
+func (e *Environment) health(ctx context.Context, s *Status) {
+	answer, err := []state.Health(nil), errors.New("no daemon")
+	if s.Daemon.Running {
+		answer, err = askDaemon(ctx, e.Dir)
+	}
+
+	s.Services, s.MCP = []Service{}, []MCPServer{}
+	servers := map[string]state.ServerHealth{}
+
+	if err != nil {
+		missing := ServiceNotRunning
+		if s.Daemon.Running {
+			missing = ServiceNoAnswer
+		}
+
+		for _, n := range serviceNames(e.Spec) {
+			s.Services = append(s.Services, Service{Name: n, State: missing})
+		}
+
+		answer = nil
+	}
+
+	for _, h := range answer {
+		s.Services = append(s.Services, Service{Name: h.Name, State: h.State, Detail: h.Detail, Error: h.Error})
+		for _, srv := range h.Servers {
+			servers[srv.Name] = srv
+		}
+	}
+
+	for _, n := range slices.Sorted(maps.Keys(e.Spec.Toolset.MCP.Servers)) {
+		srv := servers[n]
+		s.MCP = append(s.MCP, MCPServer{Name: n, MicroVM: sandboxStatus(ctx, mcp.VMName(e.Spec.Name, n)), Aggregator: srv.State, Tools: srv.Tools})
+	}
+}
+
+// askDaemon is daemon.Ask. A test replaces it.
+var askDaemon = daemon.Ask
 
 // sandboxStale reports a sandbox created with another configuration: msb
 // applies the network, the resources, the mounts and the environment variables
