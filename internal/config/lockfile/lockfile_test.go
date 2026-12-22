@@ -16,6 +16,8 @@ import (
 )
 
 func hostKey(t *testing.T) ssh.Signer {
+	t.Helper()
+
 	_, priv, _ := ed25519.GenerateKey(rand.Reader)
 
 	s, err := ssh.NewSignerFromKey(priv)

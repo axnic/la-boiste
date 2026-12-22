@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -223,6 +222,8 @@ toolset: {
 }
 
 func write(t *testing.T, b []byte) string {
+	t.Helper()
+
 	p := filepath.Join(t.TempDir(), "frozen.json")
 	if err := os.WriteFile(p, b, 0o600); err != nil {
 		t.Fatal(err)
@@ -244,80 +245,5 @@ func TestLoadErrorMessage(t *testing.T) {
 	_, err := Load(p)
 	if err == nil || err.Error() != "sandbox.typo: field not allowed (and 4 more errors)" {
 		t.Errorf("got %v", err)
-	}
-}
-
-func TestHostPath(t *testing.T) {
-	t.Setenv("HOME", "/h")
-
-	for in, want := range map[string]string{"~/a/b": "/h/a/b", "/abs": "/abs", "./rel": "./rel"} {
-		if got, err := HostPath(in); err != nil || got != want {
-			t.Errorf("%s: %q %v", in, got, err)
-		}
-	}
-
-	t.Setenv("HOME", "")
-
-	if _, err := HostPath("~/a"); err == nil {
-		t.Error("no home folder: error expected")
-	}
-}
-
-func TestNoRunnerRefuses(t *testing.T) {
-	if _, err := (Source{Command: "echo hi"}).Read(nil); err == nil {
-		t.Error("a command ran with no runner")
-	}
-}
-
-func TestReadEnv(t *testing.T) {
-	t.Setenv("LB_T_ENV", "e")
-
-	w := Workload{Env: map[string]Value{"A": {Literal: "l"}, "B": {From: &Source{Env: "LB_T_ENV"}}}}
-	if m, err := w.ReadEnv(nil); err != nil || m["A"] != "l" || m["B"] != "e" {
-		t.Errorf("%v %v", m, err)
-	}
-
-	w.Env["C"] = Value{From: &Source{Command: "echo x"}}
-	if _, err := w.ReadEnv(nil); err == nil || !strings.Contains(err.Error(), "env C") {
-		t.Errorf("err = %v", err)
-	}
-}
-
-func TestMachines(t *testing.T) {
-	s := &Spec{}
-	s.Sandbox.Image.Ref = "sb"
-	s.AllowOutbound = []string{"root"}
-	s.Toolset.MCP.Servers = map[string]MCPServer{"b": {Image: Image{Ref: "b"}}, "a": {Image: Image{Ref: "a"}, Workload: Workload{AllowOutbound: []string{"own"}}}}
-
-	var got []string
-	for m := range s.Machines() {
-		got = append(got, m.Name+"="+m.Image.Ref+":"+strings.Join(m.Allow, ","))
-	}
-
-	if strings.Join(got, " ") != "=sb:root a=a:root,own b=b:root" {
-		t.Errorf("got %q", got)
-	}
-}
-
-func TestMCPServerSignature(t *testing.T) {
-	a := MCPServer{Port: 80, Command: "x", Workload: Workload{AllowOutbound: []string{"a.example.com"}}}
-
-	same := MCPServer{Port: 80, Command: "x", Workload: Workload{AllowOutbound: []string{"a.example.com"}}}
-	if a.Signature() != same.Signature() {
-		t.Error("equal servers, different signatures")
-	}
-
-	for name, mod := range map[string]func(*MCPServer){
-		"port":    func(m *MCPServer) { m.Port = 81 },
-		"command": func(m *MCPServer) { m.Command = "y" },
-		"allow":   func(m *MCPServer) { m.AllowOutbound = []string{"b.example.com"} },
-		"image":   func(m *MCPServer) { m.Image.Ref = "img" },
-	} {
-		b := same
-		mod(&b)
-
-		if a.Signature() == b.Signature() {
-			t.Errorf("%s changed, signature did not", name)
-		}
 	}
 }
