@@ -102,6 +102,13 @@ The sign-in of Claude Code in a sandbox is not verified. See [How to sign in to 
 - Cause: an input of an image changed, or the network, the resources, the mounts or the file changed. `status` shows each stale item and its reason, for example `! Sandbox ... its configuration changed: start recreates it` or `! Config the file changed since the start`.
 - Action: run `la-boiste start`. It rebuilds the images or recreates the sandbox. Until then, the old rules stay. See [How to change an environment](how-to-change-an-environment.md).
 
+## `status` shows a failed service or an MCP server that is down
+
+- Symptom: `status` shows `✗ Service <name> failed <error>`. Cause: the Daemon could not provision this service in the sandbox, for example the container engine did not start. The Daemon tries again every second. Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
+- Symptom: `status` shows `✗ Service <name> no answer`. Cause: the Daemon runs but did not answer in 2 seconds. It is stuck, or it is a Daemon of an older version of la boiste, with no control socket. Action: run `la-boiste logs`, then `la-boiste stop` and `la-boiste start`.
+- Symptom: `status` shows `✗ MCP <server> down`. Cause: the server did not start, or it stopped. The Daemon starts it again after a delay that grows up to 30 s. Action: run `la-boiste logs` and look for the lines of the server, for example a missing image or a bad secret. See also [An MCP server shows no tool](#an-mcp-server-shows-no-tool).
+- `– MCP <server> idle` is not a problem: a `perClient` server starts at the first client.
+
 ## The sandbox restarts after `msb stop`
 
 - Cause: the Daemon starts a stopped MicroVM again.

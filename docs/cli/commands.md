@@ -57,7 +57,7 @@ Environment:
 
 Inspect:
   list        List the environments of the Host
-  status      Show the daemon, the sandbox and what is stale
+  status      Show the daemon, its services, the sandbox and what is stale
   plan        Show what start would change
   check       Check the configuration and the Host
   logs        Show the log of the daemon
@@ -431,16 +431,35 @@ Stops the environment. `stop` is the only supported way to stop. If a sandbox st
 
 ### status
 
-The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, N change(s) to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. Then come one line for each part, with a symbol (`✓` fine, `!` to look at):
+`status` shows the state of the environment and of each part that it needs. The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, up 12 minutes, N problem(s)`, `running, up 12 minutes, N change(s) to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. A problem is a service that failed or that does not answer, or an MCP server that is down. Then come one line for each part, with a symbol: `✓` works, `✗` problem, `!` to look at, `–` does not apply or does not run.
 
 ```text
-quickstart  running, up 12 minutes, up to date
-  ✓ Daemon   running  pid 4242
-  ✓ Sandbox  running
-  ✓ Image    sandbox  up to date  9aab8b856538
+ops  running, up 12 minutes, up to date
+  ✓ Daemon              running    pid 4242
+  ✓ Service  registry   running    127.0.0.1:5000
+  ✓ Service  ssh-agent  running    /run/lb/ssh-agent.sock
+  ✓ Service  provision  running
+  ✓ Service  mcp        running    http://127.0.0.1:4483/mcp, 1 client(s)
+  ✓ Sandbox             running
+  ✓ Image    mcp-github pulled     ghcr.io/github/github-mcp-server:1.0.0, 41.2 MiB
+  ✓ Image    sandbox    up to date 9aab8b856538, 307.8 MiB
+  ✓ MCP      github     connected  MicroVM running, 51 tools
+  – MCP      memory     idle       starts at the first client
 ```
 
-(The example is illustrative, shaped by the format above.) A line says what is stale: `! Sandbox ... its configuration changed: start recreates it`, an `Image` that is `stale`, `not built` or `existing`, and `! Config  the file changed since the start`. A line `! Volume <env>_<volume> changed` tells that the kind or the size of a volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). The last lines are the next commands to run. `start` applies each of these changes, so `start` is enough. `rebuild` also works.
+(The example is illustrative, shaped by the format above.) The lines are:
+
+| Line | Content |
+|---|---|
+| `Daemon` | `running` and its process ID, or `not running`. |
+| `Service <name>` | One line for each service of the Daemon: `registry` (the registry proxy), `ssh-agent` (the SSH agent filter), `provision` (the provisioning of the sandbox) and `mcp` (the MCP aggregator). A service is listed only when the configuration needs it. The state is `running`, `starting`, `failed` with the error, `not running` when the Daemon does not run, or `no answer` when the Daemon does not answer in 2 seconds. The [Daemon reference](../daemon/reference.md#control-socket) gives the details. |
+| `Sandbox` | The state of the MicroVM in msb. `! Sandbox ... its configuration changed: start recreates it` tells that the sandbox is stale. |
+| `Image <name>` | `up to date` with the hash and the size of a built image, `pulled` with the reference and the size of an existing image that msb holds, `not pulled` for an existing image that msb pulls at the first start, `not built`, or `stale`. |
+| `MCP <server>` | One line for each declared MCP server: `connected` (the aggregator reaches it) with the state of its MicroVM and its number of tools, `idle` (a `perClient` server with no client yet: no MicroVM), `starting`, `down` (the aggregator cannot reach it and starts it again after a delay), or `not running` when the Daemon does not run. |
+| `Volume <env>_<volume>` | `! Volume <env>_<volume> changed` tells that the kind or the size of the volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). |
+| `Config` | `! Config  the file changed since the start`. |
+
+The last lines are the next commands to run. `start` applies each change, so `start` is enough. `rebuild` also works. For a line with `✗`, see [How to troubleshoot la boiste](troubleshooting.md#status-shows-a-failed-service-or-an-mcp-server-that-is-down).
 
 | Option | Meaning |
 |---|---|
@@ -457,8 +476,9 @@ The fields of the JSON are fixed:
 | `sandbox` | The state of the MicroVM in msb (`running`, `stopped`, `absent`, `unknown`). |
 | `images` | The state of each image, by name: a reference (an existing image), `missing`, `stale` or `current`. |
 | `stale` | A list of `{item, reason}`. `item` is `configuration`, `sandbox`, `image <name>` or `volume <env>_<volume>`. The list is empty when nothing is stale. |
-
-`status` does not list the MCP servers.
+| `imageRefs` | The image of msb of each image, by name: `{ref, present, bytes}`. `ref` is the reference (empty for an image that is not built), `present` is `true` when msb holds it, and `bytes` is its size (0 when msb does not give it). |
+| `services` | A list of `{name, state, detail, error}`, one item for each service of the Daemon, in the order of start. `state` is `running`, `starting`, `failed`, `not-running` or `no-answer`. |
+| `mcpServers` | A list of `{name, microVM, aggregator, tools}`, one item for each declared MCP server, by name. `microVM` is the state of its MicroVM in msb, as `sandbox`. `aggregator` is `up`, `starting`, `dead`, `idle`, or empty when no Daemon answers. `tools` is its number of tools, 0 when it is not known. |
 
 ### list
 
@@ -649,7 +669,7 @@ Two commands exist, but the user does not type them.
 | 2 | Usage error (unknown command, flag, value or name). |
 | 3 | Validation needed, and there is no terminal. The command printed the IDs to validate and did nothing. See [With no terminal](#with-no-terminal). |
 
-This page owns the exit codes. A warning does not change the exit code. `stop` returns 1 when it reports a failed stop. `ssh -- <cmd>` returns the exit code of the remote command. There is no exit code for each failure type (for example "Daemon not ready"): the error text on `stderr` gives the cause.
+This page owns the exit codes. A warning does not change the exit code. `stop` returns 1 when it reports a failed stop. `status` returns 0 also when it shows a problem. `ssh -- <cmd>` returns the exit code of the remote command. There is no exit code for each failure type (for example "Daemon not ready"): the error text on `stderr` gives the cause.
 
 ## See also
 

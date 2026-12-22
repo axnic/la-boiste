@@ -78,7 +78,9 @@ Implement the `daemon.Service` interface (`internal/runtime/daemon/service.go`) 
 - `Provision(ctx, guest, restart)` makes the service work in the MicroVM. It must be idempotent: the Daemon calls it again after each failure and each restart of the MicroVM.
 - `Close()` closes the sockets. It never stops the MicroVM.
 
-Then add the service to the list in `services` in `internal/environment/daemon.go`, under the condition that needs it.
+To show a detail in `status`, also implement `daemon.Reporter` (`internal/runtime/daemon/control.go`): `Report()` returns a `state.Health`. It must not block.
+
+Then add the service to the list in `services` in `internal/environment/daemon.go`, under the condition that needs it, and add its name to `serviceNames` in the same file.
 
 ### A rendered view
 
@@ -115,7 +117,7 @@ Tests tagged `vm` need real MicroVMs. `go test ./...` does not run them. Run the
 
 - `mise run test:vm`: the Host services in a MicroVM (signing, volumes, engine, stop sequence).
 - `mise run test:mcp-vm`: the MCP aggregator on real MicroVMs.
-- `mise run test:e2e`: the `la-boiste` binary as a user runs it (`internal/e2e`, tag `e2e`): refusal of `start` without `--allow-<id>`, start, status, ssh, rebuild, stop and remove. Then it runs `test:vm`.
+- `mise run test:e2e`: the `la-boiste` binary as a user runs it (`internal/e2e`, tag `e2e`): refusal of `start` without `--allow-<id>`, start, status, ssh, rebuild, stop and remove, and the `status` of an environment with one MCP server. Then it runs `test:vm`.
 
 ## Tooling and release
 

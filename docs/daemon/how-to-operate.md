@@ -17,7 +17,7 @@ The commands are in [CLI commands](../cli/commands.md).
    la-boiste status
    ```
 
-   The command shows the state of the environment. If the output says that the Daemon runs, the check passes. If the Daemon is not ready, the sandbox has no registry, no SSH agent and no MCP services.
+   The command shows the state of the environment. If the output says that the Daemon runs and each `Service` line shows `✓`, the check passes. If the Daemon is not ready, the sandbox has no registry, no SSH agent and no MCP services.
 
    For an end-to-end check, run `la-boiste ssh`. If you get a shell in the sandbox, the Daemon and the sandbox work.
 
