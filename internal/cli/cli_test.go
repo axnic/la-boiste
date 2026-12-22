@@ -216,6 +216,7 @@ func TestVersion(t *testing.T) {
 	defer func(v string) { Version = v }(Version)
 
 	Version = "v1.2.3"
+
 	if code, out, errOut := runIn(t, "--version"); code != 0 || out != "la-boiste version v1.2.3\n" || errOut != "" {
 		t.Errorf("exit code %d, stdout %q, stderr %q", code, out, errOut)
 	}
