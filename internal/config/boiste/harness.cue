@@ -44,58 +44,69 @@ outbounds: {
 
 // --- Agents ------------------------------------------------------------------
 
-// Each helper goes in "sandbox". Add the outbounds entry of the harness to
-// "allowOutbound". Each helper has its own parameter name, so that one
-// sandbox can embed several helpers.
+// Each helper is a function: give it a volume in "#volume" and embed its "out"
+// in "sandbox". "out" holds the variables ("env") and the mounts ("mounts") of
+// the harness. The outputs of several helpers merge. Add the outbounds entry of
+// the harness to "allowOutbound".
 //
 //	sandbox: {
-//		boiste.#ClaudeCode & {#volume: volumes.claude}
-//		boiste.#Codex & {#codex: volumes.codex}
+//		(boiste.#ClaudeCode & {#volume: volumes.claude}).out
+//		(boiste.#Codex & {#volume: volumes.codex}).out
 //		...
 //	}
 
 // Claude Code: sign-in, settings and history.
 #ClaudeCode: {
 	#volume: _
-	env:     {CLAUDE_CONFIG_DIR: "/home/agent/.claude", ...}
-	mounts:  {"/home/agent/.claude": #volume, ...}
-	...
+	out: {
+		env:    {CLAUDE_CONFIG_DIR: "/home/agent/.claude", ...}
+		mounts: {"/home/agent/.claude": #volume, ...}
+		...
+	}
 }
 
 // Codex: auth.json, config.toml and history.jsonl in CODEX_HOME.
 // https://learn.chatgpt.com/docs/config-file/config-advanced
 #Codex: {
-	#codex: _
-	env:    {CODEX_HOME: "/home/agent/.codex", ...}
-	mounts: {"/home/agent/.codex": #codex, ...}
-	...
+	#volume: _
+	out: {
+		env:    {CODEX_HOME: "/home/agent/.codex", ...}
+		mounts: {"/home/agent/.codex": #volume, ...}
+		...
+	}
 }
 
 // Gemini CLI: settings.json, the Google sign-in and the history in ~/.gemini.
 // https://geminicli.com/docs/reference/configuration
 #GeminiCLI: {
-	#gemini: _
-	mounts:  {"/home/agent/.gemini": #gemini, ...}
-	...
+	#volume: _
+	out: {
+		mounts: {"/home/agent/.gemini": #volume, ...}
+		...
+	}
 }
 
 // GitHub Copilot CLI: config.json (sign-in), session-state and
 // command-history-state in COPILOT_HOME.
 // https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
 #CopilotCLI: {
-	#copilot: _
-	env:      {COPILOT_HOME: "/home/agent/.copilot", ...}
-	mounts:   {"/home/agent/.copilot": #copilot, ...}
-	...
+	#volume: _
+	out: {
+		env:    {COPILOT_HOME: "/home/agent/.copilot", ...}
+		mounts: {"/home/agent/.copilot": #volume, ...}
+		...
+	}
 }
 
 // Qwen Code: settings.json and the session backups in ~/.qwen. The
 // documentation does not give the file of the sign-in.
 // https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/
 #QwenCode: {
-	#qwen:  _
-	mounts: {"/home/agent/.qwen": #qwen, ...}
-	...
+	#volume: _
+	out: {
+		mounts: {"/home/agent/.qwen": #volume, ...}
+		...
+	}
 }
 
 // Auggie: settings.json and the user rules in ~/.augment. The documentation
@@ -103,38 +114,46 @@ outbounds: {
 // ~/.augment/session.json.
 // https://docs.augmentcode.com/llms-full.txt
 #Auggie: {
-	#auggie: _
-	mounts:  {"/home/agent/.augment": #auggie, ...}
-	...
+	#volume: _
+	out: {
+		mounts: {"/home/agent/.augment": #volume, ...}
+		...
+	}
 }
 
-// OpenCode: two volumes. "#opencode" keeps the data (database, logs),
-// "#opencodeConfig" keeps the settings (opencode.json). The documentation
-// does not give the file of the sign-in.
+// OpenCode: two volumes, so that the data and the settings stay in different
+// folders. "#volume" keeps the data (database, logs), "#configVolume" keeps
+// the settings (opencode.json). The documentation does not give the file of
+// the sign-in.
 // https://opencode.ai/docs/troubleshooting/
 // https://opencode.ai/docs/config/
 #OpenCode: {
-	#opencode:       _
-	#opencodeConfig: _
-	mounts: {
-		"/home/agent/.local/share/opencode": #opencode
-		"/home/agent/.config/opencode":      #opencodeConfig
+	#volume:       _
+	#configVolume: _
+	out: {
+		mounts: {
+			"/home/agent/.local/share/opencode": #volume
+			"/home/agent/.config/opencode":      #configVolume
+			...
+		}
 		...
 	}
-	...
 }
 
-// goose: two volumes. "#goose" keeps the data (sessions.db, logs),
-// "#gooseConfig" keeps the settings (config.yaml) and secrets.yaml.
+// goose: two volumes, so that the data and the settings stay in different
+// folders. "#volume" keeps the data (sessions.db, logs), "#configVolume"
+// keeps the settings (config.yaml) and secrets.yaml.
 // https://goose-docs.ai/docs/guides/config-files
 // https://goose-docs.ai/docs/guides/sessions/session-management
 #Goose: {
-	#goose:       _
-	#gooseConfig: _
-	mounts: {
-		"/home/agent/.local/share/goose": #goose
-		"/home/agent/.config/goose":      #gooseConfig
+	#volume:       _
+	#configVolume: _
+	out: {
+		mounts: {
+			"/home/agent/.local/share/goose": #volume
+			"/home/agent/.config/goose":      #configVolume
+			...
+		}
 		...
 	}
-	...
 }
