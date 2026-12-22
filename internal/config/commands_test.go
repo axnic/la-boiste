@@ -101,6 +101,22 @@ func TestSources(t *testing.T) {
 	}
 }
 
+func TestMachineNames(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name, label, image string
+	}{
+		{"", "sandbox", "sandbox"},
+		{"git", "mcp git", "mcp-git"},
+	} {
+		m := Machine{Name: tt.name}
+		if m.Label() != tt.label || m.ImageName() != tt.image {
+			t.Errorf("Machine %q: Label = %q, ImageName = %q, want %q, %q", tt.name, m.Label(), m.ImageName(), tt.label, tt.image)
+		}
+	}
+}
+
 func TestMachines(t *testing.T) {
 	s := &Spec{}
 	s.Sandbox.Image.Ref = "sb"

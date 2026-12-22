@@ -218,12 +218,7 @@ func imageEntries(s *config.Spec, hashes map[string]ImageHash, dir string) []Ent
 		owner := ownerOf(m)
 		out = append(out, imageOf(owner, m.Image, dir)...)
 
-		name := "sandbox"
-		if m.Name != "" {
-			name = "mcp-" + m.Name
-		}
-
-		if h, ok := hashes[name]; ok && m.Image.Ref == "" {
+		if h, ok := hashes[m.ImageName()]; ok && m.Image.Ref == "" {
 			value := Value{Kind: ValueHash, Text: h.Now}
 			if h.Unknown {
 				value = Value{Kind: ValueUnknown}

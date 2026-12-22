@@ -124,6 +124,24 @@ func (m Machine) Label() string {
 	return "mcp " + m.Name
 }
 
+// SandboxImage is the name of the sandbox image.
+const SandboxImage = "sandbox"
+
+// MCPImageName is the name of the image of an MCP server.
+func MCPImageName(server string) string {
+	return "mcp-" + server
+}
+
+// ImageName is the name of the image of the machine: SandboxImage or
+// MCPImageName.
+func (m Machine) ImageName() string {
+	if m.Name == "" {
+		return SandboxImage
+	}
+
+	return MCPImageName(m.Name)
+}
+
 // Machines yields the sandbox, then each MCP server in name order.
 func (s *Spec) Machines() iter.Seq[Machine] {
 	return func(yield func(Machine) bool) {

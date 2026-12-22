@@ -397,9 +397,9 @@ func NewDiagram(s, old *config.Spec, stale map[string]bool) Diagram {
 		prev = build(old)
 	}
 
-	staleNode := map[string]bool{"sb": stale["sandbox"]}
+	staleNode := map[string]bool{"sb": stale[config.SandboxImage]}
 	for name := range s.Toolset.MCP.Servers {
-		staleNode["mcp_"+name] = stale["mcp-"+name]
+		staleNode["mcp_"+name] = stale[config.MCPImageName(name)]
 	}
 
 	nodes := map[string]Node{} // the nodes of both, the current one first

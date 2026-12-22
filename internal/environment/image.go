@@ -90,12 +90,7 @@ func (e *Environment) targets() []target {
 	var out []target
 
 	for machine := range e.Spec.Machines() {
-		name := image.Sandbox
-		if machine.Name != "" {
-			name = "mcp-" + machine.Name
-		}
-
-		out = append(out, target{name: name, img: machine.Image})
+		out = append(out, target{name: machine.ImageName(), img: machine.Image})
 	}
 
 	return out

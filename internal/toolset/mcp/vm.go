@@ -274,5 +274,5 @@ func ensureImage(ctx context.Context, d state.Dir, server string, img config.Ima
 		}
 	}()
 
-	return image.Ensure(ctx, d, "mcp-"+server, img, image.Options{Run: run})
+	return image.Ensure(ctx, d, config.MCPImageName(server), img, image.Options{Run: run})
 }

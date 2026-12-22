@@ -15,6 +15,16 @@ import (
 	"la-boiste/internal/runtime/state"
 )
 
+// The image package and the configuration give the same name to the sandbox
+// image.
+func TestSandboxImageName(t *testing.T) {
+	t.Parallel()
+
+	if image.Sandbox != config.SandboxImage {
+		t.Errorf("image.Sandbox = %q, config.SandboxImage = %q", image.Sandbox, config.SandboxImage)
+	}
+}
+
 func TestLastLines(t *testing.T) {
 	path := t.TempDir() + "/build.log"
 	if err := os.WriteFile(path, []byte("a\nb\nc\n"), 0o600); err != nil {
