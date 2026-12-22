@@ -324,30 +324,37 @@ func (s *Spec) rebase(dir string) {
 
 		return filepath.Join(dir, p)
 	}
-	fix := func(i *Image) {
-		if d := i.Dockerfile; d != nil {
-			d.Path, d.Context = abs(d.Path), abs(d.Context)
-			if d.Path != "" && d.Context == "" {
-				d.Context = filepath.Dir(d.Path)
-			}
-		}
-	}
-	fix(&s.Sandbox.Image)
 
-	for k, m := range s.Sandbox.Mounts {
-		m.Path = abs(m.Path)
-		s.Sandbox.Mounts[k] = m
-	}
+	// Sandbox.rebase and MCPServer.rebase are Workload.rebase: the mounts.
+	s.Sandbox.Image.rebase(abs)
+	s.Sandbox.rebase(abs)
 
 	for k, m := range s.Toolset.MCP.Servers {
-		fix(&m.Image)
-
-		for p, mt := range m.Mounts {
-			mt.Path = abs(mt.Path)
-			m.Mounts[p] = mt
-		}
-
+		m.Image.rebase(abs)
+		m.rebase(abs)
 		s.Toolset.MCP.Servers[k] = m
+	}
+}
+
+// rebase makes the Dockerfile paths absolute with abs. The context is the
+// folder of the Dockerfile when it is not set.
+func (i *Image) rebase(abs func(string) string) {
+	d := i.Dockerfile
+	if d == nil {
+		return
+	}
+
+	d.Path, d.Context = abs(d.Path), abs(d.Context)
+	if d.Path != "" && d.Context == "" {
+		d.Context = filepath.Dir(d.Path)
+	}
+}
+
+// rebase makes the file mount paths absolute with abs.
+func (w *Workload) rebase(abs func(string) string) {
+	for k, m := range w.Mounts {
+		m.Path = abs(m.Path)
+		w.Mounts[k] = m
 	}
 }
 
