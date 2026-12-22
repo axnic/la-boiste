@@ -31,15 +31,15 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
 
    sandbox: {
    	// Sign-in and history of Claude Code survive a rebuild.
-   	(boiste.#ClaudeCode & {#state: volumes.claude}).out
+   	(boiste.claude.#use & {#state: volumes.claude}).out
 
-   	allowOutbound: list.Concat([boiste.outbounds.Anthropic, [
+   	allowOutbound: list.Concat([boiste.claude.outbounds, [
    		"github.com",
    	]])
    }
    ```
 
-   `boiste.outbounds.Anthropic` holds the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. `boiste.#ClaudeCode` takes the volume in `#state`. Its `out` mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. See the [reference of the boiste library](../boiste-library.md#harness-functions) for the other harnesses. The [quickstart example](../../examples/quickstart/Boistefile.cue) holds these lines.
+   `boiste.claude.outbounds` holds the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. `boiste.claude.#use` takes the volume in `#state`. Its `out` mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses. The [quickstart example](../../examples/quickstart/Boistefile.cue) holds these lines.
 
 2. Check the configuration:
 

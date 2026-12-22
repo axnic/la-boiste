@@ -7,9 +7,9 @@ auteur: Alexandre
 
 # Reference of the boiste library
 
-This document lists every name of the CUE package `la-boiste.dev/boiste`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste): `boiste.cue`, `harness.cue` and `forges.cue`.
+This document lists every name of the CUE package `la-boiste.dev/boiste`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each product has one file: `<product>.cue`. `boiste.cue` holds `#OnPort`.
 
-The hosts, the ports and the paths come from the documentation of each product. The source files keep the URL of each one. No helper is tested in a sandbox, except where this document says so.
+The hosts, the ports and the paths come from the documentation of each product. The source files keep the URL of each one. No helper is tested in a sandbox.
 
 ## Import
 
@@ -24,34 +24,20 @@ import "la-boiste.dev/boiste"
 
 ## Patterns
 
-### Values
+The package has one field for each product: `boiste.<product>`. A product is a Git forge, a harness, or the build of a `mise` image. A product holds some of these names:
 
-A value is a list or a map. Use it where the schema expects that list or map.
-
-| Pattern | Use |
-|---|---|
-| `boiste.outbounds.<Name>` | A list of `host:port` rules. Join lists with `list.Concat` in `allowOutbound`. |
-| `boiste.knownHosts.<Name>` | A map of one domain to `"auto"`. Unify maps with `&` in `knownHosts`. |
-
-```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
-
-name: "values"
-sandbox: {
-	image: from: mise: knownHosts: boiste.knownHosts.GitHub & boiste.knownHosts.GitLab
-	allowOutbound: list.Concat([boiste.outbounds.Anthropic, boiste.outbounds.GitHub])
-}
-```
+| Name | Kind | Use |
+|---|---|---|
+| `boiste.<product>.outbounds` | List of `host:port` rules | Join lists with `list.Concat` in `allowOutbound`. |
+| `boiste.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `image.from.mise.knownHosts`. |
+| `boiste.<harness>.#use` | Function | Keeps the state of the harness in a volume. |
 
 ### Functions
 
 A function is a definition. Its parameters start with `#`. Its result is the field `out`.
 
 ```cue
-(boiste.#Helper & {#param: value}).out
+(boiste.<product>.#use & {#state: volumes.<name>}).out
 ```
 
 Rules:
@@ -60,49 +46,340 @@ Rules:
 - Embed the result in a struct, for example `sandbox`.
 - Each call is independent. One `sandbox` can embed several calls. The `env` and `mounts` of the calls merge.
 - Without `.out`, the struct holds the parameters: CUE reports `out: field not allowed`.
-- The form `boiste.#ClaudeCode & {#state: …}` without `.out` is no longer valid. Write `(boiste.#ClaudeCode & {#state: …}).out`.
 
-## Outbounds
+```cue
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
 
-`outbounds` holds lists for `allowOutbound`. Each entry is a `host:port` rule. A helper opens network access: read `la-boiste plan` to see the final list.
+name: "patterns"
+volumes: claude: {kind: "dir"}
+sandbox: {
+	(boiste.claude.#use & {#state: volumes.claude}).out
+	image: from: mise: {
+		harness: ["claude"]
+		knownHosts: boiste.github.knownHosts & boiste.gitlab.knownHosts
+	}
+	allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
+}
+```
 
-### Services of the harnesses
+A helper opens network access: read `la-boiste plan` to see the final list of rules.
 
-Source file: `harness.cue`. Not tested in a sandbox.
+## Forges
 
-| Name | Hosts | For | Source |
+Each forge has `outbounds`. A forge with a source of host keys also has `knownHosts`. Port 22 is for git over SSH. The egress filter works on HTTP and TLS, so it can block SSH.
+
+With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that the forge gives over HTTPS. It records them in `Boistefile.lock`. `azuredevops` has no `knownHosts`: its keys come from a scan of its SSH server (trust on first use).
+
+| Product | `outbounds` | `knownHosts` | Source |
 |---|---|---|---|
-| `Anthropic` | `api.anthropic.com:443`, `claude.ai:443`, `platform.claude.com:443` | Claude Code | None in the source |
-| `OpenAI` | `api.openai.com:443`, `auth.openai.com:443`, `chatgpt.com:443` | Codex | `help.openai.com/en/articles/9247338` |
-| `Google` | `generativelanguage.googleapis.com:443`, `cloudcode-pa.googleapis.com:443`, `oauth2.googleapis.com:443` | Gemini CLI | `aistudio.google.com/api-reference`, `developers.google.com/gemini-code-assist/docs/network-access` |
-| `GitHubCopilot` | `*.githubcopilot.com:443`, `github.com:443`, `api.github.com:443` | GitHub Copilot CLI | `docs.github.com/en/copilot/reference/allowlist-reference` |
-| `Qwen` | `chat.qwen.ai:443`, `dashscope.aliyuncs.com:443` | Qwen Code | `qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/` |
-| `OpenCode` | `opencode.ai:443` | OpenCode Console | `opencode.ai/docs/zen/` |
+| `github` | `github.com:443`, `api.github.com:443`, `github.com:22` | `{"github.com": "auto"}` | None in the source |
+| `gitlab` | `gitlab.com:443`, `gitlab.com:22` | `{"gitlab.com": "auto"}` | `docs.gitlab.com/user/gitlab_com/` |
+| `bitbucket` | `bitbucket.org:443`, `api.bitbucket.org:443`, `bitbucket.org:22` | `{"bitbucket.org": "auto"}` | `support.atlassian.com/bitbucket-cloud/docs/what-are-the-bitbucket-cloud-ip-addresses-i-should-use-to-configure-my-corporate-firewall/` |
+| `codeberg` | `codeberg.org:443`, `codeberg.org:22` | `{"codeberg.org": "auto"}` | `docs.codeberg.org/security/ssh-fingerprint/` |
+| `azuredevops` | `dev.azure.com:443`, `ssh.dev.azure.com:22` | None | `learn.microsoft.com/en-us/azure/devops/organizations/security/allow-list-ip-url` |
+| `sourcehut` | `git.sr.ht:443`, `git.sr.ht:22` | `{"git.sr.ht": "auto"}` | `man.sr.ht/git.sr.ht/` |
 
-Notes:
+```cue
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
 
-- `OpenAI` covers the API, the sign-in with ChatGPT and the model stream of a ChatGPT plan.
-- `Google` covers the Gemini API (API key), Gemini Code Assist (sign-in with Google) and the token endpoint. The sign-in page opens in the browser of the Host.
-- `Qwen` does not list the API host of the Qwen OAuth plan. The documentation does not give it.
-- `OpenCode` does not cover a provider of your own. Add the hosts of that provider.
-- Auggie and goose have no entry. The Augment host is not in its documentation (one host for each tenant). goose uses the provider that you select: add the entry of that provider.
+name: "forges"
+sandbox: {
+	image: from: mise: knownHosts: boiste.github.knownHosts & boiste.codeberg.knownHosts
+	allowOutbound: list.Concat([
+		boiste.github.outbounds,
+		boiste.codeberg.outbounds,
+		boiste.azuredevops.outbounds,
+	])
+}
+```
 
-### Git forges
+## Harnesses
 
-Source file: `boiste.cue` for `GitHub`, `forges.cue` for the others. Port 22 is for git over SSH. The egress filter works on HTTP and TLS, so it can block SSH. Not tested in a sandbox, except where a column says otherwise.
+Each harness of `#Harness` has one product with the same name. The name is also the value in `image.from.mise.harness`. The product does not install the harness.
 
-| Name | Hosts | Source |
-|---|---|---|
-| `GitHub` | `github.com:443`, `api.github.com:443`, `github.com:22` | None in the source |
-| `GitLab` | `gitlab.com:443`, `gitlab.com:22` | `docs.gitlab.com/user/gitlab_com/` |
-| `Bitbucket` | `bitbucket.org:443`, `api.bitbucket.org:443`, `bitbucket.org:22` | `support.atlassian.com/bitbucket-cloud/docs/what-are-the-bitbucket-cloud-ip-addresses-i-should-use-to-configure-my-corporate-firewall/` |
-| `Codeberg` | `codeberg.org:443`, `codeberg.org:22` | `docs.codeberg.org/security/ssh-fingerprint/` |
-| `AzureDevOps` | `dev.azure.com:443`, `ssh.dev.azure.com:22` | `learn.microsoft.com/en-us/azure/devops/organizations/security/allow-list-ip-url` |
-| `SourceHut` | `git.sr.ht:443`, `git.sr.ht:22` | `man.sr.ht/git.sr.ht/` |
+- `outbounds` holds the hosts of the service of the harness. Add it to `allowOutbound`.
+- `#use` keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild.
 
-### Build of a managed image
+Parameters of `#use`:
 
-Use these lists in `image.build.allowOutbound` of a `mise` image. They come from one test of the first build. Not all hosts are proved necessary. A wildcard is not tested. Use only the sources that your image needs.
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `#state` | A volume of `volumes` | Yes | Keeps what the harness writes: sign-in, history, data |
+| `#config` | A volume of `volumes` | Yes, for `opencode` and `goose` only | Keeps the settings folder, which is apart from the data folder |
+
+Result: `out` holds `mounts`, and `env` where the product gives a variable. The fields are open: other fields can be added in the future.
+
+See also the [harness table of the sandbox reference](sandbox/reference.md#harness-catalog). Each example below is a complete Boistefile.
+
+### `claude`
+
+Claude Code. Source file: `claude.cue`.
+
+| Field | Value |
+|---|---|
+| `outbounds` | `api.anthropic.com:443`, `claude.ai:443`, `platform.claude.com:443` |
+| `#use` parameters | `#state` |
+| `out.env` | `CLAUDE_CONFIG_DIR=/home/agent/.claude` |
+| `out.mounts` | `/home/agent/.claude`: `#state` |
+| Files in the volumes | Sign-in, settings, history. |
+| Sources | None in the source |
+
+```cue
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
+
+name: "claude"
+volumes: claude: {kind: "dir"}
+sandbox: {
+	(boiste.claude.#use & {#state: volumes.claude}).out
+	image: from: mise: harness: ["claude"]
+	allowOutbound: list.Concat([boiste.claude.outbounds])
+}
+```
+
+### `codex`
+
+Codex. Source file: `codex.cue`.
+
+| Field | Value |
+|---|---|
+| `outbounds` | `api.openai.com:443`, `auth.openai.com:443`, `chatgpt.com:443` |
+| `#use` parameters | `#state` |
+| `out.env` | `CODEX_HOME=/home/agent/.codex` |
+| `out.mounts` | `/home/agent/.codex`: `#state` |
+| Files in the volumes | `auth.json`, `config.toml`, `history.jsonl`. |
+| Sources | `help.openai.com/en/articles/9247338`, `learn.chatgpt.com/docs/config-file/config-advanced` |
+
+- `outbounds` covers the API, the sign-in with ChatGPT and the model stream of a ChatGPT plan (`wss://chatgpt.com`).
+
+```cue
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
+
+name: "codex"
+volumes: codex: {kind: "dir"}
+sandbox: {
+	(boiste.codex.#use & {#state: volumes.codex}).out
+	image: from: mise: harness: ["codex"]
+	allowOutbound: list.Concat([boiste.codex.outbounds])
+}
+```
+
+### `gemini`
+
+Gemini CLI. Source file: `gemini.cue`.
+
+| Field | Value |
+|---|---|
+| `outbounds` | `generativelanguage.googleapis.com:443`, `cloudcode-pa.googleapis.com:443`, `oauth2.googleapis.com:443` |
+| `#use` parameters | `#state` |
+| `out.env` | None |
+| `out.mounts` | `/home/agent/.gemini`: `#state` |
+| Files in the volumes | `settings.json`, the Google sign-in, history. |
+| Sources | `aistudio.google.com/api-reference`, `developers.google.com/gemini-code-assist/docs/network-access`, `geminicli.com/docs/reference/configuration` |
+
+- `outbounds` covers the Gemini API (API key), Gemini Code Assist (sign-in with Google) and the token endpoint. The sign-in page opens in the browser of the Host.
+
+```cue
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
+
+name: "gemini"
+volumes: gemini: {kind: "dir"}
+sandbox: {
+	(boiste.gemini.#use & {#state: volumes.gemini}).out
+	image: from: mise: harness: ["gemini"]
+	allowOutbound: list.Concat([boiste.gemini.outbounds])
+}
+```
+
+### `copilot`
+
+GitHub Copilot CLI. Source file: `copilot.cue`.
+
+| Field | Value |
+|---|---|
+| `outbounds` | `*.githubcopilot.com:443`, `github.com:443`, `api.github.com:443` |
+| `#use` parameters | `#state` |
+| `out.env` | `COPILOT_HOME=/home/agent/.copilot` |
+| `out.mounts` | `/home/agent/.copilot`: `#state` |
+| Files in the volumes | `config.json` (sign-in), `session-state`, `command-history-state`. |
+| Sources | `docs.github.com/en/copilot/reference/allowlist-reference`, `docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+
+- `outbounds` covers the Copilot API and the GitHub sign-in.
+
+```cue
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
+
+name: "copilot"
+volumes: copilot: {kind: "dir"}
+sandbox: {
+	(boiste.copilot.#use & {#state: volumes.copilot}).out
+	image: from: mise: harness: ["copilot"]
+	allowOutbound: list.Concat([boiste.copilot.outbounds])
+}
+```
+
+### `qwen`
+
+Qwen Code. Source file: `qwen.cue`.
+
+| Field | Value |
+|---|---|
+| `outbounds` | `chat.qwen.ai:443`, `dashscope.aliyuncs.com:443` |
+| `#use` parameters | `#state` |
+| `out.env` | None |
+| `out.mounts` | `/home/agent/.qwen`: `#state` |
+| Files in the volumes | `settings.json`, session backups. |
+| Sources | `qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/`, `qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/` |
+
+- `outbounds` does not list the API host of the Qwen OAuth plan. The documentation does not give it.
+- The documentation does not give the file of the sign-in.
+
+```cue
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
+
+name: "qwen"
+volumes: qwen: {kind: "dir"}
+sandbox: {
+	(boiste.qwen.#use & {#state: volumes.qwen}).out
+	image: from: mise: harness: ["qwen"]
+	allowOutbound: list.Concat([boiste.qwen.outbounds])
+}
+```
+
+### `auggie`
+
+Auggie. Source file: `auggie.cue`.
+
+| Field | Value |
+|---|---|
+| `outbounds` | None |
+| `#use` parameters | `#state` |
+| `out.env` | None |
+| `out.mounts` | `/home/agent/.augment`: `#state` |
+| Files in the volumes | `settings.json`, user rules. |
+| Sources | `docs.augmentcode.com/llms-full.txt` |
+
+- No `outbounds` field. The Augment host is not in its documentation (one host for each tenant). Add the host of your tenant.
+- The documentation does not give the file of the sign-in. A report of a third party gives `~/.augment/session.json`.
+
+```cue
+import "la-boiste.dev/boiste"
+
+name: "auggie"
+volumes: auggie: {kind: "dir"}
+sandbox: {
+	(boiste.auggie.#use & {#state: volumes.auggie}).out
+	image: from: mise: harness: ["auggie"]
+}
+```
+
+### `opencode`
+
+OpenCode. Source file: `opencode.cue`.
+
+| Field | Value |
+|---|---|
+| `outbounds` | `opencode.ai:443` |
+| `#use` parameters | `#state`, `#config` |
+| `out.env` | None |
+| `out.mounts` | `/home/agent/.local/share/opencode`: `#state`; `/home/agent/.config/opencode`: `#config` |
+| Files in the volumes | Data: database, logs. Settings: `opencode.json`. |
+| Sources | `opencode.ai/docs/zen/`, `opencode.ai/docs/troubleshooting/`, `opencode.ai/docs/config/` |
+
+- `outbounds` covers the OpenCode Console endpoints. It does not cover a provider of your own. Add the `outbounds` of that provider, for example `boiste.claude.outbounds`.
+- The documentation does not give the file of the sign-in.
+
+```cue
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
+
+name: "opencode"
+volumes: {
+	opencode:        {kind: "dir"}
+	"opencode-conf": {kind: "dir"}
+}
+sandbox: {
+	(boiste.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
+	image: from: mise: harness: ["opencode"]
+	allowOutbound: list.Concat([boiste.opencode.outbounds])
+}
+```
+
+### `goose`
+
+goose. Source file: `goose.cue`.
+
+| Field | Value |
+|---|---|
+| `outbounds` | None |
+| `#use` parameters | `#state`, `#config` |
+| `out.env` | None |
+| `out.mounts` | `/home/agent/.local/share/goose`: `#state`; `/home/agent/.config/goose`: `#config` |
+| Files in the volumes | Data: `sessions.db`, logs. Settings: `config.yaml`, `secrets.yaml`. |
+| Sources | `goose-docs.ai/docs/guides/config-files`, `goose-docs.ai/docs/guides/sessions/session-management` |
+
+- No `outbounds` field. goose uses the provider that you select. Add the `outbounds` of that provider.
+
+```cue
+import "la-boiste.dev/boiste"
+
+name: "goose"
+volumes: {
+	goose:        {kind: "dir"}
+	"goose-conf": {kind: "dir"}
+}
+sandbox: {
+	(boiste.goose.#use & {#state: volumes.goose, #config: volumes["goose-conf"]}).out
+	image: from: mise: harness: ["goose"]
+}
+```
+
+### Several harnesses
+
+```cue
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
+
+name: "two"
+volumes: {
+	claude: {kind: "dir"}
+	codex:  {kind: "dir"}
+}
+sandbox: {
+	(boiste.claude.#use & {#state: volumes.claude}).out
+	(boiste.codex.#use & {#state: volumes.codex}).out
+	image: from: mise: harness: ["claude", "codex"]
+	allowOutbound: list.Concat([boiste.claude.outbounds, boiste.codex.outbounds])
+}
+```
+
+## Build hosts (`mise`)
+
+Source file: `mise.cue`. Use these lists in `image.build.allowOutbound` of a `mise` image. They come from one test of the first build. Not all hosts are proved necessary. A wildcard is not tested. Use only the sources that your image needs.
 
 | Name | Hosts | For |
 |---|---|---|
@@ -120,30 +397,14 @@ name: "build"
 sandbox: image: {
 	from: mise: harness: ["claude"]
 	build: allowOutbound: list.Concat([
-		boiste.outbounds.mise.base,
-		boiste.outbounds.mise.github,
-		boiste.outbounds.mise.npm,
+		boiste.mise.base,
+		boiste.mise.github,
+		boiste.mise.npm,
 	])
 }
 ```
 
-## Known hosts
-
-Source file: `forges.cue`. Use `knownHosts` in `image.from.mise.knownHosts`. With `"auto"`, the CLI reads the host keys from a source that the forge gives over HTTPS. It records them in `Boistefile.lock`.
-
-| Name | Value |
-|---|---|
-| `knownHosts.GitHub` | `{"github.com": "auto"}` |
-| `knownHosts.GitLab` | `{"gitlab.com": "auto"}` |
-| `knownHosts.Bitbucket` | `{"bitbucket.org": "auto"}` |
-| `knownHosts.Codeberg` | `{"codeberg.org": "auto"}` |
-| `knownHosts.SourceHut` | `{"git.sr.ht": "auto"}` |
-
-Azure DevOps has no entry. Its keys come from a scan of its SSH server (trust on first use).
-
-## Functions
-
-### `#OnPort`
+## `#OnPort`
 
 Source file: `boiste.cue`. Limits each host to one port.
 
@@ -169,192 +430,23 @@ sandbox: {
 }
 ```
 
-### Harness functions
+## Old names
 
-Source file: `harness.cue`. Each function keeps the sign-in, the settings and the history of one harness in a volume, after a rebuild.
+The old names are removed. CUE reports a reference to an old name as an error.
 
-| Parameter | Type | Required | Meaning |
-|---|---|---|---|
-| `#state` | A volume of `volumes` | Yes | Keeps what the harness writes: sign-in, history, data |
-| `#config` | A volume of `volumes` | Yes, for `#OpenCode` and `#Goose` only | Keeps the settings folder, which is apart from the data folder |
-
-Result: `out` holds `mounts`, and `env` where the table gives a variable. The fields are open: other fields can be added in the future.
-
-| Function | `harness:` name | `env` | `mounts` (path in the sandbox: parameter) | Files that the path holds | Pair with `outbounds` |
-|---|---|---|---|---|---|
-| `#ClaudeCode` | `claude` | `CLAUDE_CONFIG_DIR=/home/agent/.claude` | `/home/agent/.claude`: `#state` | Sign-in, settings, history | `Anthropic` |
-| `#Codex` | `codex` | `CODEX_HOME=/home/agent/.codex` | `/home/agent/.codex`: `#state` | `auth.json`, `config.toml`, `history.jsonl` | `OpenAI` |
-| `#GeminiCLI` | `gemini` | None | `/home/agent/.gemini`: `#state` | `settings.json`, Google sign-in, history | `Google` |
-| `#CopilotCLI` | `copilot` | `COPILOT_HOME=/home/agent/.copilot` | `/home/agent/.copilot`: `#state` | `config.json` (sign-in), `session-state`, `command-history-state` | `GitHubCopilot` |
-| `#QwenCode` | `qwen` | None | `/home/agent/.qwen`: `#state` | `settings.json`, session backups | `Qwen` |
-| `#Auggie` | `auggie` | None | `/home/agent/.augment`: `#state` | `settings.json`, user rules | None |
-| `#OpenCode` | `opencode` | None | `/home/agent/.local/share/opencode`: `#state`; `/home/agent/.config/opencode`: `#config` | Data: database, logs. Settings: `opencode.json` | `OpenCode` |
-| `#Goose` | `goose` | None | `/home/agent/.local/share/goose`: `#state`; `/home/agent/.config/goose`: `#config` | Data: `sessions.db`, logs. Settings: `config.yaml`, `secrets.yaml` | None |
-
-Notes:
-
-- The `harness:` name is a value of `#Harness` in `image.from.mise.harness`. The function does not install the harness.
-- The documentation of Qwen Code, Auggie and OpenCode does not give the file of the sign-in. Auggie: a report of a third party gives `~/.augment/session.json`.
-- Add the `outbounds` entry of the harness to `allowOutbound`.
-- See also the [harness table of the sandbox reference](sandbox/reference.md#harness-catalog).
-
-Each example below is a complete Boistefile.
-
-`#ClaudeCode`:
-
-```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
-
-name: "claude"
-volumes: claude: {kind: "dir"}
-sandbox: {
-	(boiste.#ClaudeCode & {#state: volumes.claude}).out
-	image: from: mise: harness: ["claude"]
-	allowOutbound: list.Concat([boiste.outbounds.Anthropic])
-}
-```
-
-`#Codex`:
-
-```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
-
-name: "codex"
-volumes: codex: {kind: "dir"}
-sandbox: {
-	(boiste.#Codex & {#state: volumes.codex}).out
-	image: from: mise: harness: ["codex"]
-	allowOutbound: list.Concat([boiste.outbounds.OpenAI])
-}
-```
-
-`#GeminiCLI`:
-
-```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
-
-name: "gemini"
-volumes: gemini: {kind: "dir"}
-sandbox: {
-	(boiste.#GeminiCLI & {#state: volumes.gemini}).out
-	image: from: mise: harness: ["gemini"]
-	allowOutbound: list.Concat([boiste.outbounds.Google])
-}
-```
-
-`#CopilotCLI`:
-
-```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
-
-name: "copilot"
-volumes: copilot: {kind: "dir"}
-sandbox: {
-	(boiste.#CopilotCLI & {#state: volumes.copilot}).out
-	image: from: mise: harness: ["copilot"]
-	allowOutbound: list.Concat([boiste.outbounds.GitHubCopilot])
-}
-```
-
-`#QwenCode`:
-
-```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
-
-name: "qwen"
-volumes: qwen: {kind: "dir"}
-sandbox: {
-	(boiste.#QwenCode & {#state: volumes.qwen}).out
-	image: from: mise: harness: ["qwen"]
-	allowOutbound: list.Concat([boiste.outbounds.Qwen])
-}
-```
-
-`#Auggie` (no `outbounds` entry: add the host of your tenant):
-
-```cue
-import "la-boiste.dev/boiste"
-
-name: "auggie"
-volumes: auggie: {kind: "dir"}
-sandbox: {
-	(boiste.#Auggie & {#state: volumes.auggie}).out
-	image: from: mise: harness: ["auggie"]
-}
-```
-
-`#OpenCode`:
-
-```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
-
-name: "opencode"
-volumes: {
-	opencode:        {kind: "dir"}
-	"opencode-conf": {kind: "dir"}
-}
-sandbox: {
-	(boiste.#OpenCode & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
-	image: from: mise: harness: ["opencode"]
-	allowOutbound: list.Concat([boiste.outbounds.OpenCode])
-}
-```
-
-`#Goose` (no `outbounds` entry: add the host of your provider):
-
-```cue
-import "la-boiste.dev/boiste"
-
-name: "goose"
-volumes: {
-	goose:        {kind: "dir"}
-	"goose-conf": {kind: "dir"}
-}
-sandbox: {
-	(boiste.#Goose & {#state: volumes.goose, #config: volumes["goose-conf"]}).out
-	image: from: mise: harness: ["goose"]
-}
-```
-
-Several functions in one `sandbox`:
-
-```cue
-import "la-boiste.dev/boiste"
-
-name: "two"
-volumes: {
-	claude: {kind: "dir"}
-	codex:  {kind: "dir"}
-}
-sandbox: {
-	(boiste.#ClaudeCode & {#state: volumes.claude}).out
-	(boiste.#Codex & {#state: volumes.codex}).out
-	image: from: mise: harness: ["claude", "codex"]
-}
-```
+| Old name | New name |
+|---|---|
+| `boiste.outbounds.<Forge>`, for example `GitHub` | `boiste.<forge>.outbounds`, for example `boiste.github.outbounds` |
+| `boiste.knownHosts.<Forge>` | `boiste.<forge>.knownHosts` |
+| `boiste.outbounds.Anthropic`, `OpenAI`, `Google`, `GitHubCopilot`, `Qwen`, `OpenCode` | `boiste.claude.outbounds`, `codex`, `gemini`, `copilot`, `qwen`, `opencode` |
+| `boiste.#ClaudeCode`, `#Codex`, `#GeminiCLI`, `#CopilotCLI` | `boiste.claude.#use`, `codex.#use`, `gemini.#use`, `copilot.#use` |
+| `boiste.#QwenCode`, `#Auggie`, `#OpenCode`, `#Goose` | `boiste.qwen.#use`, `auggie.#use`, `opencode.#use`, `goose.#use` |
+| `boiste.outbounds.mise.<source>` | `boiste.mise.<source>` |
 
 ## Schema rules that affect helpers
 
 - A rule of `allowOutbound` has the form `domain[:port][/udp]`. A domain can start with `*.`. Without a port, all ports are open.
-- A volume that a function mounts must exist in `volumes`.
+- A volume that `#use` mounts must exist in `volumes`.
 - A mount path must not be one of the paths that the schema reserves.
 - `harness` lists each harness once.
 

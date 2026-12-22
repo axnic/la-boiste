@@ -45,7 +45,7 @@ The harness is a closed catalog of 8 agent CLIs. `mise` does not install them.
 
 `cursor` is not in the catalog. The IDE installs its own CLI.
 
-The helpers of `la-boiste.dev/boiste` keep the state of each harness in a volume and give its hosts. Each harness has one helper function. See the [reference of the boiste library](../boiste-library.md#harness-functions).
+The package `la-boiste.dev/boiste` has one product for each harness: `boiste.<harness>`. Its `outbounds` gives the hosts of the harness. Its function `#use` keeps the state of the harness in a volume. See the [reference of the boiste library](../boiste-library.md#harnesses).
 
 ### Image sizes
 

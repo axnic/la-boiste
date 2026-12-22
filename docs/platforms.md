@@ -72,7 +72,7 @@ The measures (memory, disk, image sizes and durations) are in [Sandbox reference
 
 This section is a requirement on the network of the Host. A firewall or a proxy between the Host and the Internet must let the builder MicroVM reach the build domains.
 
-With no `build.allowOutbound`, the build reaches the whole public Internet. With a list, the list is the whole list. La boiste adds no base list: the user writes each build domain. For a closed build of a `mise` image, the helper `boiste.outbounds.mise` gives the domains of the test, in groups. These are the domains of the managed image in the test:
+With no `build.allowOutbound`, the build reaches the whole public Internet. With a list, the list is the whole list. La boiste adds no base list: the user writes each build domain. For a closed build of a `mise` image, the helper `boiste.mise` gives the domains of the test, in groups. These are the domains of the managed image in the test:
 
 ```text
 cgr.dev

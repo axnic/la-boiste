@@ -55,7 +55,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    	"la-boiste.dev/boiste"
    )
 
-   sandbox: allowOutbound: list.Concat([boiste.outbounds.Anthropic, [
+   sandbox: allowOutbound: list.Concat([boiste.claude.outbounds, [
    	"github.com",
    	"pypi.org:443",
    ]])
