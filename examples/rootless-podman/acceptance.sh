@@ -8,8 +8,15 @@ fail=0
 ok() { if [ "$1" = 0 ]; then echo "PASS $2"; else echo "FAIL $2"; fail=1; fi; }
 cleanup() { $L stop >/dev/null 2>&1; $L remove >/dev/null 2>&1; msb volume rm rl-podman_containers >/dev/null 2>&1; }
 trap cleanup EXIT
+# start refuses to run without the ids of the items to validate. It prints
+# them as --allow-<id> flags: run it again with them, as a user who validated.
+start() {
+	ids=$($L start </dev/null 2>&1 | grep -o -- '--allow-[0-9a-f]\{8,\}' | sort -u | tr '\n' ' ')
+	# shellcheck disable=SC2086
+	$L start $ids </dev/null >/dev/null
+}
 
-$L start >/dev/null || { echo "FAIL start"; exit 1; }
+start || { echo "FAIL start"; exit 1; }
 
 $L ssh -- 'id -un' | grep -qx agent; ok $? "the shell is the agent user, not root"
 $L ssh -- "podman info 2>/dev/null" | grep -q 'rootless: true'; ok $? "podman info: rootless: true"
