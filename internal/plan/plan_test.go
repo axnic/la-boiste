@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 
@@ -154,5 +155,289 @@ func TestChangeCanonical(t *testing.T) {
 		if got := (Change{Section: SectionVolumes, Entries: entries}).Canonical(); got != want {
 			t.Errorf("Canonical =\n%s\nwant\n%s", got, want)
 		}
+	}
+}
+
+// specJSON decodes a configuration in its frozen JSON form.
+func specJSON(t *testing.T, src string) *config.Spec {
+	t.Helper()
+
+	var s config.Spec
+	if err := json.Unmarshal([]byte(src), &s); err != nil {
+		t.Fatal(err)
+	}
+
+	return &s
+}
+
+// find returns the entry of the sandbox (or of owner, when given) at attr, key and sub.
+func find(t *testing.T, entries []Entry, owner Owner, attr, key, sub string) Entry {
+	t.Helper()
+
+	for _, e := range entries {
+		if e.Owner == owner && e.Attr == attr && e.Key == key && e.Sub == sub {
+			return e
+		}
+	}
+
+	t.Fatalf("no entry %v %s %q %q", owner, attr, key, sub)
+
+	return Entry{}
+}
+
+// Each part of a managed image, a mount, a value and a host key gives an
+// entry with the right value. A first start marks them all Added.
+func TestDiffEntries(t *testing.T) {
+	t.Parallel()
+
+	s := specJSON(t, `{
+		"name": "demo",
+		"volumes": {"data": {"kind": "disk", "size": "2G"}},
+		"sandbox": {
+			"image": {
+				"from": {"mise": {
+					"harness": ["claude"], "shell": "fish",
+					"containerEngine": {"podman": {"rootless": true}},
+					"tools": {"go": "1.26", "node": "24"},
+					"packages": ["git"],
+					"dotfiles": {"repository": "https://example.com/dots", "ref": "main"},
+					"knownHosts": {"auto.example.com": "auto", "given.example.com": "ssh-ed25519 AAAA"},
+					"git": {"name": "A", "email": "a@example.com", "sign": {"from": {"command": "cat key"}}}
+				}},
+				"build": {"secrets": {"NPM": {"from": {"env": "NPM_TOKEN"}}}}
+			},
+			"env": {"TOKEN": {"from": {"env": "TOKEN"}}, "MODE": "dev"},
+			"secrets": {"API": {"from": {"file": "/k"}, "sendTo": ["api.example.com"]}},
+			"mounts": {"/data": {"name": "data", "kind": "disk", "mode": "ro"}, "/etc/x": {"kind": "file", "path": "/host/x"}}
+		},
+		"toolset": {"registries": {"ghcr.io": {"username": "me", "password": {"from": {"command": "gh auth token"}}}}}
+	}`)
+	lk := &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}
+	entries := Diff(s, nil, lk, nil, "").Entries
+	sb := Owner{Type: ResourceSandbox}
+
+	tests := []struct {
+		name           string
+		owner          Owner
+		attr, key, sub string
+		value          Value
+		command        string
+	}{
+		{name: "source", owner: sb, attr: "image", sub: "source", value: text("managed")},
+		{name: "harness", owner: sb, attr: "image", key: "claude", sub: "harness"},
+		{name: "engine", owner: sb, attr: "image", sub: "container_engine", value: text("podman (rootless)")},
+		{name: "tool", owner: sb, attr: "image", key: "go", sub: "tools", value: text("1.26")},
+		{name: "dotfiles at a ref", owner: sb, attr: "image", sub: "dotfiles", value: text("https://example.com/dots@main")},
+		{name: "known host auto", owner: sb, attr: "image", key: "auto.example.com", sub: "known_hosts", value: text("auto")},
+		{name: "known host given", owner: sb, attr: "image", key: "given.example.com", sub: "known_hosts", value: text("key given in the file")},
+		{
+			name: "git sign from a command", owner: sb, attr: "image", sub: "git_sign",
+			value: Value{Kind: ValueSource, Source: config.Source{Command: "cat key"}}, command: "cat key",
+		},
+		{name: "env from the Host", owner: sb, attr: "env", key: "TOKEN", value: Value{Kind: ValueSource, Source: config.Source{Env: "TOKEN"}}},
+		{name: "env literal", owner: sb, attr: "env", key: "MODE", value: Value{Kind: ValueLiteral}},
+		{name: "secret source", owner: sb, attr: "secrets", key: "API", sub: "from", value: Value{Kind: ValueSource, Source: config.Source{File: "/k"}}},
+		{name: "secret hosts", owner: sb, attr: "secrets", key: "API", sub: "send_to", value: Value{Kind: ValueStrings, Items: []string{"api.example.com"}}},
+		{name: "volume mount", owner: sb, attr: "mounts", key: "/data", value: Value{Kind: ValueVolume, Text: "data"}},
+		{name: "file mount", owner: sb, attr: "mounts", key: "/etc/x", value: Value{Kind: ValueHostFile, Text: "/host/x"}},
+		{name: "build secret", owner: sb, attr: "build_secrets", key: "NPM", value: Value{Kind: ValueSource, Source: config.Source{Env: "NPM_TOKEN"}}},
+		{name: "build network", owner: sb, attr: "build_allow_outbound", value: Value{Kind: ValueWholeInternet}},
+		{name: "disk size", owner: Owner{ResourceVolume, "data"}, attr: "size", value: text("2G")},
+		{name: "registry user", owner: Owner{ResourceRegistry, "ghcr.io"}, attr: "username", value: text("me")},
+		{
+			name: "registry password", owner: Owner{ResourceRegistry, "ghcr.io"}, attr: "password_from",
+			value: Value{Kind: ValueSource, Source: config.Source{Command: "gh auth token"}}, command: "gh auth token",
+		},
+		{name: "host key given", owner: Owner{ResourceKnownHost, "given.example.com"}, attr: "key", value: Value{Kind: ValueGiven}},
+		{name: "host key to resolve", owner: Owner{ResourceKnownHost, "auto.example.com"}, attr: "key", value: Value{Kind: ValueUnknown}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			e := find(t, entries, tt.owner, tt.attr, tt.key, tt.sub)
+			if !e.Value.equal(tt.value) || e.Command != tt.command || e.Mark != Added {
+				t.Errorf("entry %+v, want value %+v, command %q, mark Added", e, tt.value, tt.command)
+			}
+		})
+	}
+
+	if e := find(t, entries, sb, "mounts", "/data", ""); e.Mount != ModeReadOnly {
+		t.Errorf("mount mode %q, want readonly", e.Mount)
+	}
+
+	if e := find(t, entries, Owner{ResourceKnownHost, "auto.example.com"}, "key", "", ""); e.Note != NoteResolveKey {
+		t.Errorf("note %v, want NoteResolveKey", e.Note)
+	}
+}
+
+// A host key in the lock is one list entry per key, named by its fingerprint.
+func TestDiffLockedHostKey(t *testing.T) {
+	t.Parallel()
+
+	s := specJSON(t, `{"name": "demo", "sandbox": {"image": {"from": {"mise": {"knownHosts": {"github.com": "auto"}}}}}}`)
+	lk := &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{"github.com": {{Type: "ssh-ed25519", Fingerprint: "SHA256:abc"}}}}
+
+	e := find(t, Diff(s, nil, lk, nil, "").Entries, Owner{ResourceKnownHost, "github.com"}, "key", "ssh-ed25519 SHA256:abc", "")
+	if e.Shape != ShapeList || e.Value.Kind != ValueNone {
+		t.Errorf("entry %+v", e)
+	}
+}
+
+// A Dockerfile shows its path and context relative to the folder of the
+// Boistefile, its target and its arguments in key order.
+func TestDiffDockerfile(t *testing.T) {
+	t.Parallel()
+
+	s := specJSON(t, `{"name": "demo", "sandbox": {"image": {"from": {"dockerfile": {
+		"path": "/w/img/Dockerfile", "context": "/w", "target": "dev", "args": {"B": "2", "A": "1"}}}}}}`)
+
+	var got []string
+
+	for _, e := range Diff(s, nil, &lockfile.Lock{}, nil, "/w").Entries {
+		if e.Attr == "image" {
+			got = append(got, e.Sub+"="+e.Key+":"+e.Value.Text)
+		}
+	}
+
+	want := []string{"source=:dockerfile", "dockerfile=:img/Dockerfile", "context=:.", "target=:dev", "args=A:1", "args=B:2"}
+	if !slices.Equal(got, want) {
+		t.Errorf("image entries %q, want %q", got, want)
+	}
+}
+
+// A mount that changes only its mode is Changed, and keeps the last mode.
+func TestDiffMountMode(t *testing.T) {
+	t.Parallel()
+
+	mount := func(mode string) *config.Spec {
+		return specJSON(t, `{"name": "demo", "sandbox": {"mounts": {"/data": {"name": "data", "kind": "dir", "mode": "`+mode+`"}}}}`)
+	}
+
+	e := find(t, Diff(mount("ro"), mount("rw"), &lockfile.Lock{}, nil, "").Entries, Owner{Type: ResourceSandbox}, "mounts", "/data", "")
+	if e.Mark != Changed || e.Mount != ModeReadOnly || e.WasMount != ModeWritable {
+		t.Errorf("entry %+v, want Changed from writable to readonly", e)
+	}
+}
+
+// markImage decides if an image is built, and why, from its hashes.
+func TestMarkImage(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		hash       ImageHash
+		firstStart bool
+		mark       Mark
+		note       Note
+		value, was string
+	}{
+		{"first start, already built", ImageHash{Now: "h1", Built: "h1"}, true, Added, NoteAlreadyBuilt, "h1", ""},
+		{"first start, unknown inputs, built", ImageHash{Built: "h1", Unknown: true}, true, Added, NoteAlreadyBuilt, "", ""},
+		{"first start, inputs changed", ImageHash{Now: "h2", Built: "h1"}, true, Added, NoteInputsChanged, "h2", ""},
+		{"not built", ImageHash{Now: "h1"}, false, Added, NoteToBuild, "h1", ""},
+		{"inputs changed", ImageHash{Now: "h2", Built: "h1"}, false, Changed, NoteRebuilds, "h2", "h1"},
+		{"unknown inputs show the built hash", ImageHash{Built: "h1", Unknown: true}, false, Unchanged, NoteNone, "h1", ""},
+		{"up to date", ImageHash{Now: "h1", Built: "h1"}, false, Unchanged, NoteNone, "h1", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := tt.hash
+			e := markImage(Entry{Value: Value{Kind: ValueHash, Text: h.Now}, Image: &h}, tt.firstStart)
+
+			if e.Mark != tt.mark || e.Note != tt.note || e.Value.Text != tt.value || e.Was.Text != tt.was {
+				t.Errorf("mark %v note %v value %q was %q, want %v %v %q %q", e.Mark, e.Note, e.Value.Text, e.Was.Text, tt.mark, tt.note, tt.value, tt.was)
+			}
+		})
+	}
+}
+
+func TestRelPath(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, dir, path, want string
+	}{
+		{"under the folder", "/w", "/w/a/b", "a/b"},
+		{"outside of the folder", "/w", "/x/a", "/x/a"},
+		{"no folder", "", "/w/a", "/w/a"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := relPath(tt.dir, tt.path); got != tt.want {
+				t.Errorf("relPath(%q, %q) = %q, want %q", tt.dir, tt.path, got, tt.want)
+			}
+		})
+	}
+}
+
+// The diagram draws the volumes, the secrets, the registries, the MCP servers
+// and the builder, each in its group. A disk that changes its size is Changed.
+func TestNewDiagramParts(t *testing.T) {
+	t.Parallel()
+
+	src := func(size string) string {
+		return `{
+			"name": "demo",
+			"sandbox": {
+				"image": {"from": "alpine", "build": {}},
+				"mounts": {"/data": {"name": "data", "kind": "disk", "size": "` + size + `"}, "/etc/x": {"kind": "file", "path": "/host/x"}},
+				"secrets": {"API": {"from": {"env": "API"}, "sendTo": ["api.example.com"]}}
+			},
+			"toolset": {
+				"registries": {"ghcr.io": {"username": "me", "push": ["me/*"]}},
+				"mcp": {"servers": {"git": {"port": 8080}}}
+			}
+		}`
+	}
+	d := NewDiagram(specJSON(t, src("2G")), specJSON(t, src("1G")), nil)
+
+	nodes := map[string]Node{}
+	for _, n := range d.Nodes {
+		nodes[n.ID] = n
+	}
+
+	tests := []struct {
+		id    string
+		kind  NodeKind
+		group Group
+		mark  Mark
+	}{
+		{"vol_data", NodeDisk, GroupVolumes, Changed},
+		{"file_/etc/x", NodeHostFile, GroupVolumes, Unchanged},
+		{"sb_secret_API", NodeSecret, GroupSecrets, Unchanged},
+		{"regproxy", NodeRegistryProxy, GroupDaemon, Unchanged},
+		{"reg_ghcr.io", NodeRegistry, GroupRegistries, Unchanged},
+		{"push_ghcr.io", NodePushRules, GroupRegistries, Unchanged},
+		{"agg", NodeAggregator, GroupDaemon, Unchanged},
+		{"mcp_git", NodeMCPServer, GroupMCPServers, Unchanged},
+		{"builder", NodeBuilder, GroupHost, Unchanged},
+		{"net_*public", NodeInternet, GroupNetwork, Unchanged},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.id, func(t *testing.T) {
+			t.Parallel()
+
+			n, ok := nodes[tt.id]
+			if !ok || n.Kind != tt.kind || n.Kind.Group() != tt.group || n.Mark != tt.mark {
+				t.Errorf("node %+v (found %v), want kind %v, group %v, mark %v", n, ok, tt.kind, tt.group, tt.mark)
+			}
+		})
+	}
+
+	if !slices.Equal(nodes["push_ghcr.io"].Rules, []string{"me/*"}) {
+		t.Errorf("push rules %v", nodes["push_ghcr.io"].Rules)
+	}
+
+	if !slices.ContainsFunc(d.Edges, func(e Edge) bool { return e.Kind == EdgeServer && e.To == "mcp_git" && e.Detail == "8080" }) {
+		t.Error("no edge to the MCP server with its port")
 	}
 }
