@@ -131,6 +131,15 @@ func (c Config) options() []ms.SandboxOption {
 		ms.WithRegistryAnonymous(),
 		ms.WithMaxDuration(maxDuration),
 	}
+	o = append(o, c.hardwareOptions()...)
+	o = append(o, c.ioOptions()...)
+
+	return append(o, c.lifecycleOptions()...)
+}
+
+// hardwareOptions sets the memory, the CPUs and the root disk.
+func (c Config) hardwareOptions() []ms.SandboxOption {
+	var o []ms.SandboxOption
 	if c.MemoryMiB > 0 {
 		o = append(o, ms.WithMemory(c.MemoryMiB))
 	}
@@ -143,6 +152,13 @@ func (c Config) options() []ms.SandboxOption {
 		o = append(o, ms.WithRootDisk(ms.RootDisk.Managed(c.RootDiskMiB)))
 	}
 
+	return o
+}
+
+// ioOptions sets what goes in and out of the MicroVM: the network, the
+// mounts, the environment, the secrets, the vsock routes and the ports.
+func (c Config) ioOptions() []ms.SandboxOption {
+	var o []ms.SandboxOption
 	if c.Network != nil {
 		o = append(o, ms.WithNetwork(c.Network.config()))
 	}
@@ -171,6 +187,13 @@ func (c Config) options() []ms.SandboxOption {
 		o = append(o, ms.WithPortBindings(loopback(c.LoopbackPorts)...))
 	}
 
+	return o
+}
+
+// lifecycleOptions sets the entrypoint, the removal of a sandbox of the same
+// name, and whether the MicroVM outlives this process.
+func (c Config) lifecycleOptions() []ms.SandboxOption {
+	var o []ms.SandboxOption
 	if len(c.Entrypoint) > 0 {
 		o = append(o, ms.WithEntrypoint(c.Entrypoint...))
 	}
