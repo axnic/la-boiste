@@ -7,7 +7,8 @@ package boiste
 
 // Domains that a known service needs, to use in "allowOutbound".
 outbounds: {
-	GitHub: ["github.com:443", "api.github.com:443"]
+	// GitHub: git over HTTPS, the API, and git over SSH.
+	GitHub: ["github.com:443", "api.github.com:443", "github.com:22"]
 
 	// Hosts of the build of a "mise" image, for "build.allowOutbound". They come
 	// from one test of the first build: not all of them are proved necessary,
@@ -38,7 +39,7 @@ outbounds: {
 
 // Restricts each host to one port.
 //
-//	(boiste.#OnPort & {#port: 443, #hosts: boiste.outbounds.GitHub}).out
+//	(boiste.#OnPort & {#port: 443, #hosts: ["github.com", "api.github.com"]}).out
 #OnPort: {
 	#port:  int & >0 & <65536
 	#hosts: [...string]

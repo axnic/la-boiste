@@ -10,7 +10,7 @@ Helpers that a `Boistefile.cue` file can import. The draft plan is that the CLI 
 | `boiste.outbounds.GitHubCopilot` | The hosts of GitHub Copilot CLI, on port 443 |
 | `boiste.outbounds.Qwen` | The hosts of Qwen Code, on port 443 |
 | `boiste.outbounds.OpenCode` | The hosts of the OpenCode Console, on port 443 |
-| `boiste.outbounds.GitHub` | `github.com:443` and `api.github.com:443` |
+| `boiste.outbounds.GitHub` | `github.com` (ports 443 and 22) and `api.github.com:443` |
 | `boiste.outbounds.GitLab` | `gitlab.com`, on ports 443 and 22 |
 | `boiste.outbounds.Bitbucket` | `bitbucket.org` (ports 443 and 22) and `api.bitbucket.org:443` |
 | `boiste.outbounds.Codeberg` | `codeberg.org`, on ports 443 and 22 |

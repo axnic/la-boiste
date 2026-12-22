@@ -58,7 +58,7 @@ sandbox: {
 	}
 
 	wantRules := []string{
-		"github.com:443", "api.github.com:443",
+		"github.com:443", "api.github.com:443", "github.com:22",
 		"gitlab.com:443", "gitlab.com:22",
 		"bitbucket.org:443", "api.bitbucket.org:443", "bitbucket.org:22",
 		"codeberg.org:443", "codeberg.org:22",
