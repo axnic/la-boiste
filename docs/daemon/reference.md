@@ -90,6 +90,14 @@ See [Value sources](../cli/host-integration.md#value-sources) for the sources.
 | URL in the sandbox | `http://127.0.0.1:4483/mcp`. It does not change when the user adds a server. The service does not exist when the file declares no server. |
 | Features | Tools, prompts, resources, resource templates, completions, logging, progress, cancellation, and `list_changed`. `resources/subscribe` works. A request of a server (sampling, roots, elicitation) goes to the client that owns the call. |
 | Prefix | Tools `<server>_<tool>`, prompts `<server>_<name>`, resources with the URI `boiste://<server>/...`. |
+| Prefix scope | The aggregator prefixes names and URIs only. It does not change a tool name in the text of a prompt or a resource. |
+| Capabilities of a backend session | `perClient`: the capabilities of its client (sampling, elicitation, roots) and only those, so a server sends no request that its client cannot answer. `shared`: all the capabilities that the aggregator can route. |
+| Request of a `shared` server | It goes to the client of the call in progress. It fails with an error that names the server when no call is in progress, when calls of more than one client are in progress, or when that client lacks the capability. `roots/list` follows the same rule. |
+| Subscriptions | `perClient`: `resources/subscribe` goes to the backend session of the client. `shared`: the aggregator counts the subscribed sessions of each URI. `resources/updated` goes to the subscribed sessions only. |
+| Logging | The logger name is `<server>/<logger>`, or `<server>` when the server gives none. `logging/setLevel` goes to the backend sessions of that client, and only to a server that declares `logging`. |
+| Completions | The aggregator finds the server from the prompt name or the resource URI of the reference, removes the prefix and sends the request to that server. |
+| Progress | A server progress goes only to the session that made the call. |
+| Cancellation | A cancellation of the client cancels the call to the server. |
 | `stdio` server (`transport: "stdio"`) | The aggregator runs the command in the MicroVM and uses its input and output through the msb SDK. Without `command`, the server runs the command of its image. |
 | `streamable-http` server (`transport: "streamable-http"`) | The aggregator connects to `port` (required) and `path` (optional, default `/mcp`) of the MicroVM. |
 | Sessions | `sessions` in the configuration: `perClient` (one backend session and, for stdio, one process for each client) or `shared` (one for all clients). A `perClient` server starts at the first session, so the first `tools/list` right after `initialize` can be empty. |
