@@ -253,8 +253,8 @@ _mcpServer: {
 	// Login shell of the agent. Default: "zsh".
 	shell: *"zsh" | "bash" | "fish"
 
-	// Container engine in the sandbox. "podman" runs rootless by default.
-	containerEngine?: {docker!: {}} | {podman!: rootless: *true | bool}
+	// Container engine in the sandbox. Podman runs rootless, as the agent.
+	containerEngine?: {docker!: {}} | {podman!: {}}
 
 	// mise tools to install: name to version, like "node": "22".
 	tools?: {[#NonEmpty]: #NonEmpty}

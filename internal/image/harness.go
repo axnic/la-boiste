@@ -71,8 +71,6 @@ const (
 
 	// wrapDir is the directory of the wrappers in the build context.
 	wrapDir = "lb-wrap"
-
-	podmanSocket = "/run/podman/podman.sock"
 )
 
 func engineSteps(w func(string, ...any), m *config.Mise) {
@@ -90,16 +88,11 @@ func engineSteps(w func(string, ...any), m *config.Mise) {
 		w("COPY --chmod=755 %s/ /usr/local/bin/", wrapDir)
 
 		reg := fmt.Sprintf("mkdir -p /etc/containers && printf '%%s\\n' %s > /etc/containers/registries.conf", sh.Quote(registriesConf))
-		if e.Podman.Rootless {
-			// One subordinate id range. newuidmap and newgidmap get setuid
-			// root: their file capabilities do not reach the sandbox.
-			w("RUN apk add --no-cache %s %s && chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap && echo agent:100000:65536 > /etc/subuid && echo agent:100000:65536 > /etc/subgid && %s", podmanPkgs, rootlessPkgs, reg)
-		} else {
-			// Root: the runtime starts the podman service as root; the agent
-			// uses its socket through the podman group.
-			w("RUN apk add --no-cache %s && (addgroup -S podman 2>/dev/null || true) && addgroup agent podman && %s", podmanPkgs, reg)
-			w("ENV CONTAINER_HOST=unix://%s", podmanSocket)
-		}
+
+		// Podman runs as the agent: one subordinate id range. newuidmap and
+		// newgidmap get setuid root: their file capabilities do not reach the
+		// sandbox.
+		w("RUN apk add --no-cache %s %s && chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap && echo agent:100000:65536 > /etc/subuid && echo agent:100000:65536 > /etc/subgid && %s", podmanPkgs, rootlessPkgs, reg)
 	}
 }
 

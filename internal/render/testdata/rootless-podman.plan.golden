@@ -12,7 +12,7 @@ Legend: + add  ~ change  - remove
       + image  = {
           + source           = "managed"
           + shell            = "zsh"
-          + container_engine = "podman (rootless)"
+          + container_engine = "podman"
         }
       + mounts = {
           + "/home/agent/.local/share/containers" = volume.containers   # writable
@@ -34,7 +34,7 @@ Plan: 2 to add, 0 to change, 0 to remove, 0 to build.
         image  = {
             source           = "managed"
             shell            = "zsh"
-            container_engine = "podman (rootless)"
+            container_engine = "podman"
         }
         mounts = {
             "/home/agent/.local/share/containers" = volume.containers   [2m# writable[0m

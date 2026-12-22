@@ -52,7 +52,7 @@ sandbox: {
 			harness: ["claude", "codex", "gemini"]
 			shell:   "zsh" // zsh | bash | fish
 
-			// One engine at most. Or: containerEngine: podman: {rootless: true}
+			// One engine at most. Or: containerEngine: podman: {} (rootless, as the agent)
 			containerEngine: docker: {}
 
 			tools:    {node: "24", go: "1.26", python: "3.13"} // installed by mise

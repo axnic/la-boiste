@@ -146,9 +146,7 @@ type Mise struct {
 	Shell           string   `json:"shell"`
 	ContainerEngine *struct {
 		Docker *struct{} `json:"docker"`
-		Podman *struct {
-			Rootless bool `json:"rootless"`
-		} `json:"podman"`
+		Podman *struct{} `json:"podman"`
 	} `json:"containerEngine"`
 	Tools    map[string]string `json:"tools"`
 	Packages []string          `json:"packages"`

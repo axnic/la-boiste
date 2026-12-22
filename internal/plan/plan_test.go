@@ -197,7 +197,7 @@ func TestDiffEntries(t *testing.T) {
 			"image": {
 				"from": {"mise": {
 					"harness": ["claude"], "shell": "fish",
-					"containerEngine": {"podman": {"rootless": true}},
+					"containerEngine": {"podman": {}},
 					"tools": {"go": "1.26", "node": "24"},
 					"packages": ["git"],
 					"dotfiles": {"repository": "https://example.com/dots", "ref": "main"},
@@ -225,7 +225,7 @@ func TestDiffEntries(t *testing.T) {
 	}{
 		{name: "source", owner: sb, attr: "image", sub: "source", value: text("managed")},
 		{name: "harness", owner: sb, attr: "image", key: "claude", sub: "harness"},
-		{name: "engine", owner: sb, attr: "image", sub: "container_engine", value: text("podman (rootless)")},
+		{name: "engine", owner: sb, attr: "image", sub: "container_engine", value: text("podman")},
 		{name: "tool", owner: sb, attr: "image", key: "go", sub: "tools", value: text("1.26")},
 		{name: "dotfiles at a ref", owner: sb, attr: "image", sub: "dotfiles", value: text("https://example.com/dots@main")},
 		{name: "known host auto", owner: sb, attr: "image", key: "auto.example.com", sub: "known_hosts", value: text("auto")},

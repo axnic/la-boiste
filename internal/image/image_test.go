@@ -73,9 +73,7 @@ func TestGenerateGitAndEngine(t *testing.T) {
 
 	m.ContainerEngine = &struct {
 		Docker *struct{} `json:"docker"`
-		Podman *struct {
-			Rootless bool `json:"rootless"`
-		} `json:"podman"`
+		Podman *struct{} `json:"podman"`
 	}{Docker: &struct{}{}}
 
 	c, _ = generate(m, nil, "", nil)
@@ -109,16 +107,10 @@ func TestGenerateOptions(t *testing.T) {
 			wants: []string{"git@example.com:me/dots.git#v1 "},
 		},
 		{
-			name:  "podman as root",
+			name:  "podman",
 			mise:  `{"containerEngine": {"podman": {}}}`,
-			wants: []string{"addgroup agent podman", "ENV CONTAINER_HOST=unix://" + podmanSocket, "/etc/containers/registries.conf"},
-			not:   []string{"newuidmap"},
-		},
-		{
-			name:  "rootless podman",
-			mise:  `{"containerEngine": {"podman": {"rootless": true}}}`,
-			wants: []string{"chmod u+s /usr/bin/newuidmap", "agent:100000:65536"},
-			not:   []string{"CONTAINER_HOST"},
+			wants: []string{"chmod u+s /usr/bin/newuidmap", "agent:100000:65536", "/etc/containers/registries.conf"},
+			not:   []string{"CONTAINER_HOST", "addgroup agent podman"},
 		},
 	}
 
