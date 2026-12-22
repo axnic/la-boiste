@@ -92,8 +92,7 @@ sandbox: image: {
 		"cgr.dev",                    // base image
 		"apk.cgr.dev",                // apk
 		"9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com", // layers and apk files
-		"registry.npmjs.org",         // npm install
-		"storage.googleapis.com",     // native binary of Claude Code
+		"registry.npmjs.org",         // npm install and the native binary of Claude Code
 	]
 }
 ```

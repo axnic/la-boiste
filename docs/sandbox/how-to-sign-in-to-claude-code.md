@@ -30,7 +30,7 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
    volumes: claude: {kind: "dir"}
 
    sandbox: {
-   	// Sign-in and history of Claude Code survive a rebuild.
+   	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
    	(boiste.claude.#use & {#state: volumes.claude}).out
 
    	allowOutbound: list.Concat([boiste.claude.outbounds, [
@@ -39,7 +39,7 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
    }
    ```
 
-   `boiste.claude.outbounds` holds the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. `boiste.claude.#use` takes the volume in `#state`. Its `out` mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses. The [quickstart example](../../examples/quickstart/Boistefile.cue) holds these lines.
+   `boiste.claude.outbounds` holds the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. `boiste.claude.#use` takes the volume in `#state`. Its `out` installs Claude Code in the managed image, mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. If the image of the sandbox is a Dockerfile image or a reference image, add `#install: false` to the parameters, and install Claude Code in that image. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses. The [quickstart example](../../examples/quickstart/Boistefile.cue) holds these lines.
 
 2. Check the configuration:
 

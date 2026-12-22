@@ -48,17 +48,15 @@ The file describes one environment. It is in CUE. Notice that nothing runs yet. 
 
 ## Step 3: Add Claude Code to the image
 
-Open `Boistefile` in your text editor. Find the managed image of the sandbox, in `sandbox: image: from: mise:`. Make sure that its `harness` list holds `"claude"`:
+Open `Boistefile` in your text editor. Find this line in `sandbox`:
 
 ```cue
 sandbox: {
-	image: from: mise: {
-		harness: ["claude"]
-	}
+	(boiste.claude.#use & {#state: volumes.claude}).out
 }
 ```
 
-The other lines of the file stay as they are in the example. Save the configuration.
+This line installs Claude Code in the managed image. It also keeps the sign-in and the history of Claude Code in the volume `claude`. The other lines of the file stay as they are in the example. Save the configuration.
 
 ## Step 4: Check the configuration
 

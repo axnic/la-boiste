@@ -150,7 +150,6 @@ A rule of `allowOutbound` has a host and a port only. It cannot select a path or
 | `github.com:443`, `github.com:22`, `api.github.com:443` | `github`, `copilot`, `mise.github` | A | Git push, gists, issues and releases to any account. |
 | `gitlab.com`, `bitbucket.org`, `api.bitbucket.org`, `codeberg.org`, `git.sr.ht`, `dev.azure.com`, `ssh.dev.azure.com` | Forges | A | Git push and the API of the forge, to any account. |
 | `registry.npmjs.org:443` | `mise.npm` | A | `npm publish` with the token of any account. |
-| `storage.googleapis.com:443` | `mise.npm` | A, C | Google Cloud Storage: upload to any bucket (`/upload/storage/v1`). A build of Claude Code 2.1.355 passed without this host: the native binary comes from an npm package. |
 | `api.anthropic.com`, `claude.ai`, `platform.claude.com` | `claude` | A | Any account: Files API (`/v1/files`), conversations. |
 | `api.openai.com`, `chatgpt.com` | `codex` | A | Any account: Files API (`/v1/files`), conversations. |
 | `generativelanguage.googleapis.com`, `cloudcode-pa.googleapis.com` | `gemini` | A | Any account: Files API (`/upload/v1beta/files`), prompts. |
@@ -163,7 +162,7 @@ A rule of `allowOutbound` has a host and a port only. It cannot select a path or
 | `mise.jdx.dev`, `mise-versions.jdx.dev`, `nodejs.org`, `tuf-repo-cdn.sigstore.dev` | `mise.base`, `mise.github` | B, C | Vendor downloads. |
 | `cdn.alpinelinux.org`, `dl-cdn.alpinelinux.org` (80, 443) | `mise.base` | B, C | Alpine mirrors. The builder adds these two hosts itself, on all ports. |
 
-A build of a `mise` image with `harness: ["claude"]` and one package passed with six hosts only: `cgr.dev`, `apk.cgr.dev`, the R2 host of Chainguard, `github.com`, `release-assets.githubusercontent.com` and `registry.npmjs.org`. The other hosts of `mise.base`, `mise.github` and `mise.npm` are for tools that mise installs. That build did not need them.
+A build of a `mise` image with `harness: {claude: true}` and one package passed with six hosts only: `cgr.dev`, `apk.cgr.dev`, the R2 host of Chainguard, `github.com`, `release-assets.githubusercontent.com` and `registry.npmjs.org`. The other hosts of `mise.base`, `mise.github` and `mise.npm` are for tools that mise installs. That build did not need them.
 
 What the user can do:
 

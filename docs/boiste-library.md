@@ -30,7 +30,7 @@ The package has one field for each product: `boiste.<product>`. A product is a G
 |---|---|---|
 | `boiste.<product>.outbounds` | List of `host:port` rules | Join lists with `list.Concat` in `allowOutbound`. |
 | `boiste.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `image.from.mise.knownHosts`. |
-| `boiste.<harness>.#use` | Function | Keeps the state of the harness in a volume. |
+| `boiste.<harness>.#use` | Function | Installs the harness in the `mise` image and keeps its state in volumes. |
 
 ### Functions
 
@@ -44,7 +44,7 @@ Rules:
 
 - Call the function in parentheses, with the parameters, and read `.out`.
 - Embed the result in a struct, for example `sandbox`.
-- Each call is independent. One `sandbox` can embed several calls. The `env` and `mounts` of the calls merge.
+- Each call is independent. One `sandbox` can embed several calls. The `env`, the `mounts` and the `image.from.mise.harness` set of the calls merge.
 - Without `.out`, the struct holds the parameters: CUE reports `out: field not allowed`.
 
 ```cue
@@ -57,10 +57,7 @@ name: "patterns"
 volumes: claude: {kind: "dir"}
 sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
-	image: from: mise: {
-		harness: ["claude"]
-		knownHosts: boiste.github.knownHosts & boiste.gitlab.knownHosts
-	}
+	image: from: mise: knownHosts: boiste.github.knownHosts & boiste.gitlab.knownHosts
 	allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
 }
 ```
@@ -101,12 +98,13 @@ sandbox: {
 
 ## Harnesses
 
-Each harness of `#Harness` has one product with the same name, except `auggie`. The name is also the value in `image.from.mise.harness`. The product does not install the harness.
-
-`auggie` has no product. Its helper only added one mount. To keep its state, add the mount yourself: `mounts: "/home/agent/.augment": volumes.auggie`.
+Each harness of `#Harness` has one product with the same name, except `auggie`. The name is also a key of the set `image.from.mise.harness`.
 
 - `outbounds` holds the hosts of the service of the harness. Add it to `allowOutbound`.
-- `#use` keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild.
+- `#use` configures the harness in the sandbox. It installs the harness in the `mise` image: it adds the name to the set `image.from.mise.harness`. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild.
+- `#use` adds no host. Add the `outbounds` to `allowOutbound` yourself.
+
+`auggie` has no product. Add it to the set yourself: `image: from: mise: harness: {auggie: true}`. To keep its state, add the mount yourself: `mounts: "/home/agent/.augment": volumes.auggie`.
 
 Parameters of `#use`:
 
@@ -114,8 +112,22 @@ Parameters of `#use`:
 |---|---|---|---|
 | `#state` | A volume of `volumes` | Yes | Keeps what the harness writes: sign-in, history, data |
 | `#config` | A volume of `volumes` | Yes, for `opencode` and `goose` only | Keeps the settings folder, which is apart from the data folder |
+| `#install` | `bool`. Default: `true` | No | `true`: `out` adds the harness to `image.from.mise.harness`. `false`: `out` has no `image` field. |
 
-Result: `out` holds `mounts`, and `env` where the product gives a variable. The fields are open: other fields can be added in the future.
+Result: `out` holds `mounts`, `env` where the product gives a variable, and `image` when `#install` is `true`. The fields are open: other fields can be added in the future.
+
+With `#install: true`, the sandbox image is a `mise` image. A sandbox with a Dockerfile image or a reference image needs `#install: false`. Install the harness in that image yourself. Without `#install: false`, CUE reports a conflict on `image.from`.
+
+```cue
+import "la-boiste.dev/boiste"
+
+name: "own-image"
+volumes: claude: {kind: "dir"}
+sandbox: {
+	(boiste.claude.#use & {#state: volumes.claude, #install: false}).out
+	image: from: "ghcr.io/example/agent:1"
+}
+```
 
 See also the [harness table of the sandbox reference](sandbox/reference.md#harness-catalog). Each example below is a complete Boistefile.
 
@@ -129,6 +141,7 @@ Claude Code. Source file: `claude.cue`.
 | `#use` parameters | `#state` |
 | `out.env` | `CLAUDE_CONFIG_DIR=/home/agent/.claude` |
 | `out.mounts` | `/home/agent/.claude`: `#state` |
+| `out.image` | `from: mise: harness: claude: true` |
 | Files in the volumes | Sign-in, settings, history. |
 | Sources | None in the source |
 
@@ -142,7 +155,6 @@ name: "claude"
 volumes: claude: {kind: "dir"}
 sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
-	image: from: mise: harness: ["claude"]
 	allowOutbound: list.Concat([boiste.claude.outbounds])
 }
 ```
@@ -157,6 +169,7 @@ Codex. Source file: `codex.cue`.
 | `#use` parameters | `#state` |
 | `out.env` | `CODEX_HOME=/home/agent/.codex` |
 | `out.mounts` | `/home/agent/.codex`: `#state` |
+| `out.image` | `from: mise: harness: codex: true` |
 | Files in the volumes | `auth.json`, `config.toml`, `history.jsonl`. |
 | Sources | `help.openai.com/en/articles/9247338`, `learn.chatgpt.com/docs/config-file/config-advanced` |
 
@@ -172,7 +185,6 @@ name: "codex"
 volumes: codex: {kind: "dir"}
 sandbox: {
 	(boiste.codex.#use & {#state: volumes.codex}).out
-	image: from: mise: harness: ["codex"]
 	allowOutbound: list.Concat([boiste.codex.outbounds])
 }
 ```
@@ -187,6 +199,7 @@ Gemini CLI. Source file: `gemini.cue`.
 | `#use` parameters | `#state` |
 | `out.env` | None |
 | `out.mounts` | `/home/agent/.gemini`: `#state` |
+| `out.image` | `from: mise: harness: gemini: true` |
 | Files in the volumes | `settings.json`, the Google sign-in, history. |
 | Sources | `aistudio.google.com/api-reference`, `developers.google.com/gemini-code-assist/docs/network-access`, `geminicli.com/docs/reference/configuration` |
 
@@ -202,7 +215,6 @@ name: "gemini"
 volumes: gemini: {kind: "dir"}
 sandbox: {
 	(boiste.gemini.#use & {#state: volumes.gemini}).out
-	image: from: mise: harness: ["gemini"]
 	allowOutbound: list.Concat([boiste.gemini.outbounds])
 }
 ```
@@ -217,6 +229,7 @@ GitHub Copilot CLI. Source file: `copilot.cue`.
 | `#use` parameters | `#state` |
 | `out.env` | `COPILOT_HOME=/home/agent/.copilot` |
 | `out.mounts` | `/home/agent/.copilot`: `#state` |
+| `out.image` | `from: mise: harness: copilot: true` |
 | Files in the volumes | `config.json` (sign-in), `session-state`, `command-history-state`. |
 | Sources | `docs.github.com/en/copilot/reference/allowlist-reference`, `docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
 
@@ -232,7 +245,6 @@ name: "copilot"
 volumes: copilot: {kind: "dir"}
 sandbox: {
 	(boiste.copilot.#use & {#state: volumes.copilot}).out
-	image: from: mise: harness: ["copilot"]
 	allowOutbound: list.Concat([boiste.copilot.outbounds])
 }
 ```
@@ -247,6 +259,7 @@ Qwen Code. Source file: `qwen.cue`.
 | `#use` parameters | `#state` |
 | `out.env` | None |
 | `out.mounts` | `/home/agent/.qwen`: `#state` |
+| `out.image` | `from: mise: harness: qwen: true` |
 | Files in the volumes | `settings.json`, session backups. |
 | Sources | `qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/`, `qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/` |
 
@@ -263,7 +276,6 @@ name: "qwen"
 volumes: qwen: {kind: "dir"}
 sandbox: {
 	(boiste.qwen.#use & {#state: volumes.qwen}).out
-	image: from: mise: harness: ["qwen"]
 	allowOutbound: list.Concat([boiste.qwen.outbounds])
 }
 ```
@@ -278,6 +290,7 @@ OpenCode. Source file: `opencode.cue`.
 | `#use` parameters | `#state`, `#config` |
 | `out.env` | None |
 | `out.mounts` | `/home/agent/.local/share/opencode`: `#state`; `/home/agent/.config/opencode`: `#config` |
+| `out.image` | `from: mise: harness: opencode: true` |
 | Files in the volumes | Data: database, logs. Settings: `opencode.json`. |
 | Sources | `opencode.ai/docs/zen/`, `opencode.ai/docs/troubleshooting/`, `opencode.ai/docs/config/` |
 
@@ -297,7 +310,6 @@ volumes: {
 }
 sandbox: {
 	(boiste.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
-	image: from: mise: harness: ["opencode"]
 	allowOutbound: list.Concat([boiste.opencode.outbounds])
 }
 ```
@@ -312,6 +324,7 @@ goose. Source file: `goose.cue`.
 | `#use` parameters | `#state`, `#config` |
 | `out.env` | None |
 | `out.mounts` | `/home/agent/.local/share/goose`: `#state`; `/home/agent/.config/goose`: `#config` |
+| `out.image` | `from: mise: harness: goose: true` |
 | Files in the volumes | Data: `sessions.db`, logs. Settings: `config.yaml`, `secrets.yaml`. |
 | Sources | `goose-docs.ai/docs/guides/config-files`, `goose-docs.ai/docs/guides/sessions/session-management` |
 
@@ -327,11 +340,12 @@ volumes: {
 }
 sandbox: {
 	(boiste.goose.#use & {#state: volumes.goose, #config: volumes["goose-conf"]}).out
-	image: from: mise: harness: ["goose"]
 }
 ```
 
 ### Several harnesses
+
+The set `image.from.mise.harness` of this sandbox is `{claude: true, codex: true}`.
 
 ```cue
 import (
@@ -347,7 +361,6 @@ volumes: {
 sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
 	(boiste.codex.#use & {#state: volumes.codex}).out
-	image: from: mise: harness: ["claude", "codex"]
 	allowOutbound: list.Concat([boiste.claude.outbounds, boiste.codex.outbounds])
 }
 ```
@@ -360,7 +373,7 @@ Source file: `mise.cue`. Use these lists in `image.build.allowOutbound` of a `mi
 |---|---|---|
 | `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`, `mise.jdx.dev:443`, `mise-versions.jdx.dev:443`, `nodejs.org:443`, `cdn.alpinelinux.org:443`, `dl-cdn.alpinelinux.org:443`, `cdn.alpinelinux.org:80`, `dl-cdn.alpinelinux.org:80` | Wolfi packages, mise, Node and the builder. Chainguard sends its image layers and apk files to one Cloudflare R2 host. The first label of the host is the Cloudflare account of Chainguard. apk reads the Alpine mirrors over plain HTTP by default: hence port 80. |
 | `mise.github` | `github.com:443`, `api.github.com:443`, `raw.githubusercontent.com:443`, `objects.githubusercontent.com:443`, `release-assets.githubusercontent.com:443`, `tuf-repo-cdn.sigstore.dev:443` | Tools that mise downloads from GitHub, and mise itself. The last host is for the attestations. |
-| `mise.npm` | `registry.npmjs.org:443`, `storage.googleapis.com:443` | Agent CLIs from npm. Claude Code also loads a native binary. |
+| `mise.npm` | `registry.npmjs.org:443` | Agent CLIs from npm. The native binaries of Claude Code and OpenCode are npm packages too. |
 
 ```cue
 import (
@@ -370,7 +383,7 @@ import (
 
 name: "build"
 sandbox: image: {
-	from: mise: harness: ["claude"]
+	from: mise: harness: {claude: true}
 	build: allowOutbound: list.Concat([
 		boiste.mise.base,
 		boiste.mise.github,
@@ -398,7 +411,7 @@ import (
 
 name: "onport"
 sandbox: {
-	image: from: mise: harness: ["claude"]
+	image: from: mise: harness: {claude: true}
 	allowOutbound: list.Concat([
 		(boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org", "pypi.org"]}).out,
 	])
@@ -421,7 +434,7 @@ import "la-boiste.dev/boiste"
 
 name: "onports"
 sandbox: {
-	image: from: mise: harness: ["claude"]
+	image: from: mise: harness: {claude: true}
 	allowOutbound: (boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.example.com"]}).out
 }
 ```
@@ -433,6 +446,6 @@ sandbox: {
 - A rule of `allowOutbound` has the form `domain[:port][/udp]`. A domain can start with `*.`. Without a port, all ports are open.
 - A volume that `#use` mounts must exist in `volumes`.
 - A mount path must not be one of the paths that the schema reserves.
-- `harness` lists each harness once.
+- `harness` is a set. Each key is a name of `#Harness`, and each value is `true`.
 
 See [About the configuration](configuration.md) and [Sandbox reference](sandbox/reference.md#storage).

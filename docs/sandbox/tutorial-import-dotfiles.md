@@ -66,7 +66,7 @@ In `Boistefile`, give the URL of your repository to the managed image, in `image
 
 ```cue
 sandbox: image: from: mise: {
-	harness: ["claude"]
+	harness: {claude: true}
 	dotfiles: {repository: "https://github.com/<you>/my-dotfiles", ref: "main"}
 }
 ```
