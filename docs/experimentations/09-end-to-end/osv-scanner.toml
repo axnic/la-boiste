@@ -1,0 +1,4 @@
+[[PackageOverrides]]
+ecosystem = "Go"
+ignore = true
+reason = "Experimentation, not shipped"
