@@ -52,6 +52,8 @@ func (p *httpProc) current() (chan struct{}, bool) {
 	return p.dead, p.st == "up"
 }
 
+// run starts the process again each time it dies, with a growing delay. A
+// process that stayed up for 30 seconds resets the delay.
 func (p *httpProc) run() {
 	a := p.a
 	defer a.wg.Done()
@@ -62,47 +64,7 @@ func (p *httpProc) run() {
 			time.Sleep(50 * time.Millisecond)
 		}
 
-		p.mu.Lock()
-		p.st = "starting"
-		p.mu.Unlock()
-		a.log.Info("server: starting process", "server", p.spec.Name)
-		pr, _, err := p.spec.Runner.Start(a.ctx, false, nil)
-		up := time.Time{}
-
-		if err == nil {
-			if err = p.waitPort(pr); err == nil {
-				dead := make(chan struct{})
-
-				p.mu.Lock()
-				p.pr, p.st, p.dead = pr, "up", dead
-				p.mu.Unlock()
-
-				up = time.Now()
-
-				a.log.Info("server: up", "server", p.spec.Name, "pid", pr.PID())
-
-				select {
-				case <-pr.Done():
-				case <-a.ctx.Done():
-				}
-
-				close(dead)
-			}
-		}
-
-		if err != nil {
-			a.log.Info("server: start failed", "server", p.spec.Name, "err", err)
-		}
-
-		if pr != nil {
-			pr.Kill()
-		}
-
-		p.mu.Lock()
-		p.st = "dead"
-		p.mu.Unlock()
-		a.log.Info("server: dead", "server", p.spec.Name)
-
+		up := p.cycle()
 		if !up.IsZero() && time.Since(up) > 30*time.Second {
 			delay = a.opt.Backoff[0]
 		}
@@ -113,6 +75,66 @@ func (p *httpProc) run() {
 
 		delay = a.next(delay)
 	}
+}
+
+// cycle starts the process and waits for its death. It returns the time at
+// which the process came up, or the zero time if it never did.
+func (p *httpProc) cycle() time.Time {
+	a := p.a
+
+	p.setState("starting")
+	a.log.Info("server: starting process", "server", p.spec.Name)
+
+	pr, _, err := p.spec.Runner.Start(a.ctx, false, nil)
+	up := time.Time{}
+
+	if err == nil {
+		if err = p.waitPort(pr); err == nil {
+			up = p.serve(pr)
+		}
+	}
+
+	if err != nil {
+		a.log.Info("server: start failed", "server", p.spec.Name, "err", err)
+	}
+
+	if pr != nil {
+		pr.Kill()
+	}
+
+	p.setState("dead")
+	a.log.Info("server: dead", "server", p.spec.Name)
+
+	return up
+}
+
+// serve publishes pr as the current process until it dies or the aggregator
+// stops. It returns the time at which pr came up.
+func (p *httpProc) serve(pr Proc) time.Time {
+	dead := make(chan struct{})
+
+	p.mu.Lock()
+	p.pr, p.st, p.dead = pr, "up", dead
+	p.mu.Unlock()
+
+	up := time.Now()
+
+	p.a.log.Info("server: up", "server", p.spec.Name, "pid", pr.PID())
+
+	select {
+	case <-pr.Done():
+	case <-p.a.ctx.Done():
+	}
+
+	close(dead)
+
+	return up
+}
+
+func (p *httpProc) setState(st string) {
+	p.mu.Lock()
+	p.st = st
+	p.mu.Unlock()
 }
 
 // waitPort waits until the server answers an MCP initialize.

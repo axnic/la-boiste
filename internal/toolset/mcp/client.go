@@ -32,6 +32,29 @@ func (b *bsess) newClient() *mcp.Client {
 		ProgressNotificationHandler: b.onProgress,
 	}
 
+	caps := b.announce(opts)
+	opts.Capabilities = caps
+	c := mcp.NewClient(&mcp.Implementation{Name: "lb-aggregator-backend", Version: Version}, opts)
+
+	if f := b.front; f != nil {
+		if caps.Roots.ListChanged || caps.RootsV2 != nil {
+			f.mu.Lock()
+			roots := f.roots
+			f.mu.Unlock()
+			c.AddRoots(roots...)
+		}
+	} else {
+		c.AddReceivingMiddleware(b.sharedRoots)
+	}
+
+	return c
+}
+
+// announce returns the capabilities that the backend session announces, and
+// sets in opts the handlers of the requests that it relays.
+//
+//nolint:staticcheck // roots, sampling and logging still work; the aggregator relays them.
+func (b *bsess) announce(opts *mcp.ClientOptions) *mcp.ClientCapabilities {
 	caps := &mcp.ClientCapabilities{}
 	if f := b.front; f != nil {
 		c := f.caps
@@ -57,21 +80,7 @@ func (b *bsess) newClient() *mcp.Client {
 		opts.ElicitationHandler = b.onElicit
 	}
 
-	opts.Capabilities = caps
-	c := mcp.NewClient(&mcp.Implementation{Name: "lb-aggregator-backend", Version: Version}, opts)
-
-	if f := b.front; f != nil {
-		if caps.Roots.ListChanged || caps.RootsV2 != nil {
-			f.mu.Lock()
-			roots := f.roots
-			f.mu.Unlock()
-			c.AddRoots(roots...)
-		}
-	} else {
-		c.AddReceivingMiddleware(b.sharedRoots)
-	}
-
-	return c
+	return caps
 }
 
 // sharedRoots answers roots/list of a shared server from the client of the

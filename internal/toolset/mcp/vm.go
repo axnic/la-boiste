@@ -110,19 +110,6 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 	if err != nil {
 		return msb.Config{}, err
 	}
-	// Everything is denied but the rules. TLS interception: without it, msb
-	// resets HTTPS to an allowed domain, and it cannot read the headers to
-	// substitute a secret. No rule for DNS: the DNS proxy then answers only the
-	// names of the rules. A refused HTTP request gets a JSON answer that
-	// names the policy.
-	net := &msb.Network{Allow: append(append([]string{}, v.root...), v.cfg.AllowOutbound...), HasDenyResponse: true}
-	if len(net.Allow) > 0 {
-		net.TLS = &msb.TLS{}
-	}
-
-	if v.tls != nil {
-		net.TLS = v.tls
-	}
 
 	env, err := v.cfg.ReadEnv(v.run)
 	if err != nil {
@@ -143,7 +130,7 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 		Image:     img,
 		MemoryMiB: mem,
 		CPUs:      uint8(v.cfg.Resources.CPUs), //nolint:gosec // the schema bounds the CPUs
-		Network:   net,
+		Network:   v.network(),
 		Env:       env,
 		Secrets:   sec,
 		Mounts:    mounts,
@@ -153,6 +140,24 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 	}
 
 	return cfg, nil
+}
+
+// network is the outbound policy of the MicroVM. Everything is denied but the
+// rules. TLS interception: without it, msb resets HTTPS to an allowed domain,
+// and it cannot read the headers to substitute a secret. No rule for DNS: the
+// DNS proxy then answers only the names of the rules. A refused HTTP request
+// gets a JSON answer that names the policy.
+func (v *vmServer) network() *msb.Network {
+	net := &msb.Network{Allow: append(append([]string{}, v.root...), v.cfg.AllowOutbound...), HasDenyResponse: true}
+	if len(net.Allow) > 0 {
+		net.TLS = &msb.TLS{}
+	}
+
+	if v.tls != nil {
+		net.TLS = v.tls
+	}
+
+	return net
 }
 
 // close stops and removes the MicroVM.

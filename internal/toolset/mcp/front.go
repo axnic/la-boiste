@@ -101,18 +101,7 @@ func capNames(c *mcp.ClientCapabilities) string {
 //nolint:staticcheck // roots still work; the aggregator relays them.
 func (f *front) initialized(_ context.Context, req *mcp.InitializedRequest) {
 	a := f.a
-	f.mu.Lock()
-	f.ss = req.Session
-
-	f.id = req.Session.ID()
-	if p := req.Session.InitializeParams(); p != nil {
-		f.caps = p.Capabilities
-	}
-
-	if f.caps == nil {
-		f.caps = &mcp.ClientCapabilities{}
-	}
-	f.mu.Unlock()
+	f.remember(req.Session)
 	a.log.Info("front open", "front", f.id, "protocol", req.Session.InitializeParams().ProtocolVersion, "caps", capNames(f.caps))
 	a.mu.Lock()
 	a.fronts[f] = struct{}{}
@@ -123,13 +112,57 @@ func (f *front) initialized(_ context.Context, req *mcp.InitializedRequest) {
 	}
 	a.mu.Unlock()
 
-	if f.caps.Roots.ListChanged || f.caps.RootsV2 != nil {
-		if r, err := req.Session.ListRoots(a.ctx, nil); err == nil {
-			f.mu.Lock()
-			f.roots = r.Roots
-			f.mu.Unlock()
-		}
+	f.readRoots(req.Session)
+	f.startOwnBackends()
+
+	for _, b := range shared {
+		b.registerFront(f)
 	}
+
+	go func() {
+		req.Session.Wait() //nolint:errcheck // the end is the signal
+		f.close("client session ended")
+	}()
+}
+
+// remember stores the client session, its id and its capabilities.
+//
+//nolint:staticcheck // roots still work; the aggregator relays them.
+func (f *front) remember(ss *mcp.ServerSession) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.ss = ss
+
+	f.id = ss.ID()
+	if p := ss.InitializeParams(); p != nil {
+		f.caps = p.Capabilities
+	}
+
+	if f.caps == nil {
+		f.caps = &mcp.ClientCapabilities{}
+	}
+}
+
+// readRoots asks the client for its roots, when it announces them.
+//
+//nolint:staticcheck // roots still work; the aggregator relays them.
+func (f *front) readRoots(ss *mcp.ServerSession) {
+	if !f.caps.Roots.ListChanged && f.caps.RootsV2 == nil {
+		return
+	}
+
+	if r, err := ss.ListRoots(f.a.ctx, nil); err == nil {
+		f.mu.Lock()
+		f.roots = r.Roots
+		f.mu.Unlock()
+	}
+}
+
+// startOwnBackends opens one backend session for each server in per-client
+// mode.
+func (f *front) startOwnBackends() {
+	a := f.a
 
 	for _, spec := range a.servers {
 		if spec.Mode == PerClient {
@@ -142,15 +175,6 @@ func (f *front) initialized(_ context.Context, req *mcp.InitializedRequest) {
 			go b.run()
 		}
 	}
-
-	for _, b := range shared {
-		b.registerFront(f)
-	}
-
-	go func() {
-		req.Session.Wait() //nolint:errcheck // the end is the signal
-		f.close("client session ended")
-	}()
 }
 
 // close ends the backend sessions of this client.

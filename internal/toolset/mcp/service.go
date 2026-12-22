@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net"
 	"os"
-	"sort"
+	"slices"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/runtime/msb"
@@ -52,40 +53,17 @@ func (s *Service) Name() string { return "mcp" }
 // start in the background: a server that does not start gives a warning in the
 // log and `start` succeeds (the aggregator tries again with a growing delay).
 func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
-	names := make([]string, 0, len(s.spec.Toolset.MCP.Servers))
-	for n := range s.spec.Toolset.MCP.Servers {
-		names = append(names, n)
-	}
-
-	sort.Strings(names)
-
 	root := append(append([]string{}, s.spec.AllowOutbound...), s.spec.Toolset.MCP.AllowOutbound...)
 
 	var servers []*Server
 
-	for _, n := range names {
-		cfg := s.spec.Toolset.MCP.Servers[n]
-		// A MicroVM left by a dead daemon may still run: start from a clean one.
-		remove(ctx, vmName(s.spec.Name, n))
-
-		v := &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, run: s.run, log: s.log}
-		if cfg.Port != 0 {
-			p, err := msb.FreePort()
-			if err != nil {
-				return nil, err
-			}
-
-			v.hostPort = p
+	for _, n := range slices.Sorted(maps.Keys(s.spec.Toolset.MCP.Servers)) {
+		srv, err := s.newServer(ctx, n, root)
+		if err != nil {
+			return nil, err
 		}
 
-		s.vms = append(s.vms, v)
-
-		mode := Mode(cfg.Sessions)
-		if mode == "" {
-			mode = PerClient
-		}
-
-		servers = append(servers, &Server{Name: n, Mode: mode, Runner: v, Endpoint: v.endpoint()})
+		servers = append(servers, srv)
 	}
 
 	ln, err := sandbox.ListenUnix(ctx, s.dir.Path(socketFile))
@@ -106,6 +84,33 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 	s.agg.Serve(ln)
 
 	return []sandbox.Route{{HostSocket: s.dir.Path(socketFile), Port: VsockPort}}, nil
+}
+
+// newServer prepares the MicroVM of the server n and returns its aggregator
+// entry.
+func (s *Service) newServer(ctx context.Context, n string, root []string) (*Server, error) {
+	cfg := s.spec.Toolset.MCP.Servers[n]
+	// A MicroVM left by a dead daemon may still run: start from a clean one.
+	remove(ctx, vmName(s.spec.Name, n))
+
+	v := &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, run: s.run, log: s.log}
+	if cfg.Port != 0 {
+		p, err := msb.FreePort()
+		if err != nil {
+			return nil, err
+		}
+
+		v.hostPort = p
+	}
+
+	s.vms = append(s.vms, v)
+
+	mode := Mode(cfg.Sessions)
+	if mode == "" {
+		mode = PerClient
+	}
+
+	return &Server{Name: n, Mode: mode, Runner: v, Endpoint: v.endpoint()}, nil
 }
 
 // Provision makes the aggregator reachable in the sandbox: the relay of the URL
