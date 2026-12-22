@@ -29,7 +29,6 @@ volumes: {
 	gemini: kind: "dir"
 	copilot: kind: "dir"
 	qwen: kind: "dir"
-	auggie: kind: "dir"
 	oc: kind: "dir"
 	occ: kind: "dir"
 	goose: kind: "dir"
@@ -41,7 +40,6 @@ sandbox: {
 	(boiste.gemini.#use & {#state: volumes.gemini}).out
 	(boiste.copilot.#use & {#state: volumes.copilot}).out
 	(boiste.qwen.#use & {#state: volumes.qwen}).out
-	(boiste.auggie.#use & {#state: volumes.auggie}).out
 	(boiste.opencode.#use & {#state: volumes.oc, #config: volumes.occ}).out
 	(boiste.goose.#use & {#state: volumes.goose, #config: volumes.goosec}).out
 	image: from: "img:1"
@@ -88,7 +86,6 @@ sandbox: {
 		"/home/agent/.gemini":               "gemini",
 		"/home/agent/.copilot":              "copilot",
 		"/home/agent/.qwen":                 "qwen",
-		"/home/agent/.augment":              "auggie",
 		"/home/agent/.local/share/opencode": "oc",
 		"/home/agent/.config/opencode":      "occ",
 		"/home/agent/.local/share/goose":    "goose",
@@ -118,7 +115,8 @@ sandbox: {
 }
 
 // TestHarnessCatalog checks that each harness of the schema (#Harness) has a
-// product boiste.<harness> with a #use function.
+// product boiste.<harness> with a #use function. auggie is exempt: the image
+// installs it, but it has no CUE helper (the helper only added one mount).
 func TestHarnessCatalog(t *testing.T) {
 	ctx := cuecontext.New()
 
@@ -143,6 +141,10 @@ func TestHarnessCatalog(t *testing.T) {
 		name, err := h.String()
 		if err != nil {
 			t.Fatal(err)
+		}
+
+		if name == "auggie" {
+			continue
 		}
 
 		if !pkg.LookupPath(cue.ParsePath(name + ".#use")).Exists() {

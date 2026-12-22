@@ -101,7 +101,9 @@ sandbox: {
 
 ## Harnesses
 
-Each harness of `#Harness` has one product with the same name. The name is also the value in `image.from.mise.harness`. The product does not install the harness.
+Each harness of `#Harness` has one product with the same name, except `auggie`. The name is also the value in `image.from.mise.harness`. The product does not install the harness.
+
+`auggie` has no product. Its helper only added one mount. To keep its state, add the mount yourself: `mounts: "/home/agent/.augment": volumes.auggie`.
 
 - `outbounds` holds the hosts of the service of the harness. Add it to `allowOutbound`.
 - `#use` keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild.
@@ -266,33 +268,6 @@ sandbox: {
 }
 ```
 
-### `auggie`
-
-Auggie. Source file: `auggie.cue`.
-
-| Field | Value |
-|---|---|
-| `outbounds` | None |
-| `#use` parameters | `#state` |
-| `out.env` | None |
-| `out.mounts` | `/home/agent/.augment`: `#state` |
-| Files in the volumes | `settings.json`, user rules. |
-| Sources | `docs.augmentcode.com/llms-full.txt` |
-
-- No `outbounds` field. The Augment host is not in its documentation (one host for each tenant). Add the host of your tenant.
-- The documentation does not give the file of the sign-in. A report of a third party gives `~/.augment/session.json`.
-
-```cue
-import "la-boiste.dev/boiste"
-
-name: "auggie"
-volumes: auggie: {kind: "dir"}
-sandbox: {
-	(boiste.auggie.#use & {#state: volumes.auggie}).out
-	image: from: mise: harness: ["auggie"]
-}
-```
-
 ### `opencode`
 
 OpenCode. Source file: `opencode.cue`.
@@ -440,7 +415,8 @@ The old names are removed. CUE reports a reference to an old name as an error.
 | `boiste.knownHosts.<Forge>` | `boiste.<forge>.knownHosts` |
 | `boiste.outbounds.Anthropic`, `OpenAI`, `Google`, `GitHubCopilot`, `Qwen`, `OpenCode` | `boiste.claude.outbounds`, `codex`, `gemini`, `copilot`, `qwen`, `opencode` |
 | `boiste.#ClaudeCode`, `#Codex`, `#GeminiCLI`, `#CopilotCLI` | `boiste.claude.#use`, `codex.#use`, `gemini.#use`, `copilot.#use` |
-| `boiste.#QwenCode`, `#Auggie`, `#OpenCode`, `#Goose` | `boiste.qwen.#use`, `auggie.#use`, `opencode.#use`, `goose.#use` |
+| `boiste.#QwenCode`, `#OpenCode`, `#Goose` | `boiste.qwen.#use`, `opencode.#use`, `goose.#use` |
+| `boiste.#Auggie`, `boiste.auggie.#use` | None. Add `mounts: "/home/agent/.augment": volumes.<name>`. |
 | `boiste.outbounds.mise.<source>` | `boiste.mise.<source>` |
 
 ## Schema rules that affect helpers
