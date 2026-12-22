@@ -18,13 +18,13 @@ import (
 )
 
 func fetch(url string) string {
-	req, _ := http.NewRequest("GET", url, nil)
+	req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
 	req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKE_TOKEN"))
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return "error: " + err.Error()
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
 	return fmt.Sprintf("status=%d body=%s", resp.StatusCode, strings.TrimSpace(string(b)))
 }

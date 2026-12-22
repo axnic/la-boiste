@@ -109,7 +109,7 @@ func (u *Upstream) serveToken(w http.ResponseWriter, r *http.Request) bool {
 		rand.Read(b) //nolint:errcheck
 		tok := "lbtok-" + hex.EncodeToString(b)
 		u.tokens[tok] = issued{u.pass(), r.URL.Query()["scope"]}
-		fmt.Fprintf(w, `{"token":%q}`, tok)
+		_, _ = fmt.Fprintf(w, `{"token":%q}`, tok)
 		return true
 	}
 	need, action := "", "pull"

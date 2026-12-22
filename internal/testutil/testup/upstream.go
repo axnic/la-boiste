@@ -4,6 +4,7 @@
 package testup
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -133,7 +134,7 @@ func Start(dir string) (*Upstream, error) {
 
 // listen3 binds three consecutive ports on 127.0.0.1.
 func listen3() ([]net.Listener, int, error) {
-	for try := 0; try < 50; try++ {
+	for range 50 {
 		n, err := rand.Int(rand.Reader, big.NewInt(20000))
 		if err != nil {
 			return nil, 0, err
@@ -141,7 +142,7 @@ func listen3() ([]net.Listener, int, error) {
 		base := 30000 + int(n.Int64())
 		var lns []net.Listener
 		for p := base; p < base+3; p++ {
-			ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p))
+			ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", fmt.Sprintf("127.0.0.1:%d", p))
 			if err != nil {
 				break
 			}
@@ -151,7 +152,7 @@ func listen3() ([]net.Listener, int, error) {
 			return lns, base, nil
 		}
 		for _, l := range lns {
-			l.Close()
+			_ = l.Close()
 		}
 	}
 	return nil, 0, fmt.Errorf("no three free consecutive ports")
@@ -160,7 +161,7 @@ func listen3() ([]net.Listener, int, error) {
 // Close stops the listeners.
 func (u *Upstream) Close() {
 	for _, l := range u.lns {
-		l.Close()
+		_ = l.Close()
 	}
 }
 
@@ -218,7 +219,7 @@ func (u *Upstream) handler(listener string) http.Handler {
 			}
 			http.Redirect(w, r, fmt.Sprintf("%s://%s/landing", scheme, net.JoinHostPort(to, port)), http.StatusFound)
 		default:
-			fmt.Fprintf(w, "ok %s %s\n", listener, host)
+			_, _ = fmt.Fprintf(w, "ok %s %s\n", listener, host)
 		}
 	})
 }
