@@ -3,7 +3,7 @@
 // The agent sees every server through one URL. Each client session gets its
 // own front server and, for a "perClient" server, its own backend session (and,
 // for stdio, its own process). A "shared" server has one backend session for
-// all clients. Ported from experiment 12.
+// all clients.
 package mcp
 
 import (
@@ -22,7 +22,8 @@ import (
 )
 
 // BackendProtocol is the protocol version of the backend sessions. The stateful
-// HTTP handler of the Go SDK cannot serve 2026-07-28 (experiment 12, F19).
+// HTTP handler of the Go SDK does not serve protocol 2026-07-28, so the
+// backend sessions use the older version.
 const BackendProtocol = "2025-11-25"
 
 // Version is the version of the aggregator, as the front and the backend

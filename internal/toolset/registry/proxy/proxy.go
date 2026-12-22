@@ -53,9 +53,9 @@ type Config struct {
 	// that a restarted proxy keeps what the VM already has.
 	StateDir string
 	// Pull are the unconfigured registries (folded host[:port]) that the VM
-	// may pull from anonymously. nil: any public registry (the default, as
-	// experiment 03). Not nil (opt-in): a CONNECT to any other host is
-	// refused, so the proxy is not an egress path around network.allow.
+	// may pull from anonymously. nil: any public registry (the default).
+	// Not nil (opt-in): a CONNECT to any other host is refused, so the proxy
+	// is not an egress path around network.allow.
 	Pull []string
 }
 

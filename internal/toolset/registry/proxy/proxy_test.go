@@ -245,7 +245,7 @@ func rawConnect(t *testing.T, p *Proxy, target string) string {
 }
 
 // With Pull set, the proxy serves the declared registries only: a CONNECT to
-// any other host is refused before a tunnel exists (experiment 09, T7).
+// any other host is refused before a tunnel exists.
 func TestPullListRefusesOtherHosts(t *testing.T) {
 	p, err := Start(Config{Logger: quiet, Pull: []string{"docker.io"},
 		Registries: []Registry{{Host: "registry.example.com", URL: "https://registry.example.com"}}})
