@@ -166,54 +166,40 @@ func reuseBuilder(ctx context.Context, kv state.Dir, n network, isRunning bool) 
 }
 
 func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string, ...any)) (*builder, error) {
-	p, err := msb.FreePort()
+	cfg, port, err := builderConfig(n)
 	if err != nil {
 		return nil, err
-	}
-
-	port := uint16(p)
-
-	mem, err := config.MiB(n.Mem)
-	if err != nil {
-		return nil, err
-	}
-
-	disk, err := config.MiB(n.Disk)
-	if err != nil {
-		return nil, err
-	}
-
-	cfg := msb.Config{
-		Image:       "alpine:3.21",
-		MemoryMiB:   mem,
-		CPUs:        uint8(n.CPUs), //nolint:gosec // the schema bounds the CPUs
-		RootDiskMiB: disk,
-		Network:     n.policy(),
-		Ports:       map[uint16]uint16{port: guestPort},
-		Replace:     true,
-		Detached:    true,
 	}
 
 	bctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 
-	var vm *msb.Sandbox
-	for attempt := 1; attempt <= 3; attempt++ { // the SDK sometimes fails once on the registry
-		if vm, err = msb.Create(bctx, BuilderName, cfg); err == nil {
-			break
-		}
-
-		logf("builder: create attempt %d: %v", attempt, err)
-		time.Sleep(time.Duration(attempt) * 2 * time.Second)
-	}
-
+	vm, err := createBuilder(bctx, cfg, logf)
 	if err != nil {
-		return nil, fmt.Errorf("create %s: %w", BuilderName, err)
+		return nil, err
 	}
 
 	defer vm.Close() //nolint:errcheck // release only
 
-	setup := `set -e
+	logf("builder: install buildkit (first start, a minute)")
+
+	if out, err := vm.Exec(bctx, "sh", []string{"-c", buildkitSetup}, 5*time.Minute); err != nil || out.Code != 0 {
+		return nil, fmt.Errorf("install buildkit: %v: %s", err, out.Stdout+out.Stderr) //nolint:errorlint // %v: err may be nil
+	}
+
+	cl, err := waitBuildkit(bctx, vm, port)
+	if err != nil {
+		return nil, err
+	}
+
+	raw, _ := json.Marshal(vmInfo{Key: n.key(), Port: port})
+
+	return &builder{cl}, kv.WriteFile(builderKV, raw)
+}
+
+// buildkitSetup installs BuildKit in the builder VM and starts buildkitd on
+// guestPort.
+const buildkitSetup = `set -e
 apk add --no-cache buildkit runc jq git >/tmp/apk.log 2>&1 || { cat /tmp/apk.log; exit 1; }
 mkdir -p /var/lib/buildkit
 cat >/usr/local/bin/runc-ca <<'WRAP'
@@ -222,23 +208,70 @@ chmod +x /usr/local/bin/runc-ca
 setsid nohup buildkitd --oci-worker-binary /usr/local/bin/runc-ca --addr tcp://0.0.0.0:1234 --root /var/lib/buildkit --oci-worker-snapshotter native >/var/log/buildkitd.log 2>&1 </dev/null &
 `
 
-	logf("builder: install buildkit (first start, a minute)")
-
-	if out, err := vm.Exec(bctx, "sh", []string{"-c", setup}, 5*time.Minute); err != nil || out.Code != 0 {
-		return nil, fmt.Errorf("install buildkit: %v: %s", err, out.Stdout+out.Stderr) //nolint:errorlint // %v: err may be nil
+// builderConfig is the MicroVM of the builder for n. It publishes guestPort on
+// a free Host port, which it also returns.
+func builderConfig(n network) (msb.Config, uint16, error) {
+	p, err := msb.FreePort()
+	if err != nil {
+		return msb.Config{}, 0, err
 	}
 
-	cl, err := client.New(bctx, "tcp://127.0.0.1:"+strconv.Itoa(int(port)))
+	port := uint16(p)
+
+	mem, err := config.MiB(n.Mem)
+	if err != nil {
+		return msb.Config{}, 0, err
+	}
+
+	disk, err := config.MiB(n.Disk)
+	if err != nil {
+		return msb.Config{}, 0, err
+	}
+
+	return msb.Config{
+		Image:       "alpine:3.21",
+		MemoryMiB:   mem,
+		CPUs:        uint8(n.CPUs), //nolint:gosec // the schema bounds the CPUs
+		RootDiskMiB: disk,
+		Network:     n.policy(),
+		Ports:       map[uint16]uint16{port: guestPort},
+		Replace:     true,
+		Detached:    true,
+	}, port, nil
+}
+
+// createBuilder creates the builder VM. It tries three times: the SDK
+// sometimes fails once on the registry.
+func createBuilder(ctx context.Context, cfg msb.Config, logf func(string, ...any)) (*msb.Sandbox, error) {
+	var err error
+
+	for attempt := 1; attempt <= 3; attempt++ {
+		var vm *msb.Sandbox
+		if vm, err = msb.Create(ctx, BuilderName, cfg); err == nil {
+			return vm, nil
+		}
+
+		logf("builder: create attempt %d: %v", attempt, err)
+		time.Sleep(time.Duration(attempt) * 2 * time.Second)
+	}
+
+	return nil, fmt.Errorf("create %s: %w", BuilderName, err)
+}
+
+// waitBuildkit connects to buildkitd on the Host port, and waits until it has
+// a worker. On timeout, the error holds the end of the buildkitd log.
+func waitBuildkit(ctx context.Context, vm *msb.Sandbox, port uint16) (*client.Client, error) {
+	cl, err := client.New(ctx, "tcp://127.0.0.1:"+strconv.Itoa(int(port)))
 	if err != nil {
 		return nil, fmt.Errorf("buildkit client: %w", err)
 	}
 
 	for {
-		if ws, err := cl.ListWorkers(bctx); err == nil && len(ws) > 0 {
-			break
+		if ws, err := cl.ListWorkers(ctx); err == nil && len(ws) > 0 {
+			return cl, nil
 		}
 
-		if bctx.Err() != nil {
+		if ctx.Err() != nil {
 			out, _ := vm.Exec(context.Background(), "tail", []string{"-20", "/var/log/buildkitd.log"}, 0) //nolint:errcheck // the log is a hint
 
 			return nil, fmt.Errorf("buildkitd not ready: %s", out.Stdout)
@@ -246,10 +279,6 @@ setsid nohup buildkitd --oci-worker-binary /usr/local/bin/runc-ca --addr tcp://0
 
 		time.Sleep(500 * time.Millisecond)
 	}
-
-	raw, _ := json.Marshal(vmInfo{Key: n.key(), Port: port})
-
-	return &builder{cl}, kv.WriteFile(builderKV, raw)
 }
 
 // lockBuilder takes the lock of the builder VM, shared by every process: one
@@ -287,23 +316,9 @@ type request struct {
 // build builds the request and writes a docker archive. Secrets reach a
 // "RUN --mount=type=secret" step through the BuildKit session only.
 func (b *builder) build(ctx context.Context, r request, tar string, logf func(string, ...any)) (err error) {
-	ctxFS, err := contextFS(r.ContextDir)
+	mounts, err := localMounts(r)
 	if err != nil {
 		return err
-	}
-
-	dfFS, err := fsutil.NewFS(r.DockerfileDir)
-	if err != nil {
-		return err
-	}
-
-	attrs := map[string]string{"filename": r.Dockerfile, "build-arg:SOURCE_DATE_EPOCH": "0"}
-	if r.Target != "" {
-		attrs["target"] = r.Target
-	}
-
-	for k, v := range r.Args {
-		attrs["build-arg:"+k] = v
 	}
 
 	out, err := os.Create(tar)
@@ -323,6 +338,51 @@ func (b *builder) build(ctx context.Context, r request, tar string, logf func(st
 		attach = append(attach, secretsprovider.FromMap(r.Secrets))
 	}
 
+	return b.solve(ctx, client.SolveOpt{
+		Frontend:      "dockerfile.v0",
+		FrontendAttrs: frontendAttrs(r),
+		LocalMounts:   mounts,
+		Session:       attach,
+		Exports: []client.ExportEntry{{
+			Type:   client.ExporterDocker,
+			Attrs:  map[string]string{"name": r.Tag, "rewrite-timestamp": "true"},
+			Output: func(map[string]string) (io.WriteCloser, error) { return out, nil },
+		}},
+	}, logf)
+}
+
+// localMounts opens the build context and the Dockerfile directory of r.
+func localMounts(r request) (map[string]fsutil.FS, error) {
+	ctxFS, err := contextFS(r.ContextDir)
+	if err != nil {
+		return nil, err
+	}
+
+	dfFS, err := fsutil.NewFS(r.DockerfileDir)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]fsutil.FS{"context": ctxFS, "dockerfile": dfFS}, nil
+}
+
+// frontendAttrs is the options of the Dockerfile frontend for r.
+func frontendAttrs(r request) map[string]string {
+	attrs := map[string]string{"filename": r.Dockerfile, "build-arg:SOURCE_DATE_EPOCH": "0"}
+	if r.Target != "" {
+		attrs["target"] = r.Target
+	}
+
+	for k, v := range r.Args {
+		attrs["build-arg:"+k] = v
+	}
+
+	return attrs
+}
+
+// solve runs opt, for 30 minutes at most. The progress goes to logf; an error
+// ends with the tail of the build output.
+func (b *builder) solve(ctx context.Context, opt client.SolveOpt, logf func(string, ...any)) error {
 	ch := make(chan *client.SolveStatus)
 
 	var st status
@@ -332,17 +392,7 @@ func (b *builder) build(ctx context.Context, r request, tar string, logf func(st
 
 	eg, ctx := errgroup.WithContext(ctx)
 	eg.Go(func() error {
-		_, err := b.cl.Solve(ctx, nil, client.SolveOpt{
-			Frontend:      "dockerfile.v0",
-			FrontendAttrs: attrs,
-			LocalMounts:   map[string]fsutil.FS{"context": ctxFS, "dockerfile": dfFS},
-			Session:       attach,
-			Exports: []client.ExportEntry{{
-				Type:   client.ExporterDocker,
-				Attrs:  map[string]string{"name": r.Tag, "rewrite-timestamp": "true"},
-				Output: func(map[string]string) (io.WriteCloser, error) { return out, nil },
-			}},
-		}, ch)
+		_, err := b.cl.Solve(ctx, nil, opt, ch)
 
 		return err
 	})
