@@ -34,15 +34,15 @@ func TestSteps(t *testing.T) {
 }
 
 func TestColour(t *testing.T) {
-	if got := Pen(false).S("1", "x"); got != "x" {
+	if got := Pen(false).Bold("x"); got != "x" {
 		t.Errorf("off: %q", got)
 	}
 
-	if got := Pen(true).S("1;32", "x"); got != "\x1b[1;32mx\x1b[0m" {
+	if got := Pen(true).Success("x"); got != "\x1b[1;32mx\x1b[0m" {
 		t.Errorf("on: %q", got)
 	}
 
-	if got := Pen(true).S("1", ""); got != "" {
+	if got := Pen(true).Bold(""); got != "" {
 		t.Errorf("empty text stays empty: %q", got)
 	}
 

@@ -62,5 +62,5 @@ func ImagesJSON(u *Terminal, images []environment.HostImage) error {
 
 // Reclaimed prints the space that a removal freed.
 func Reclaimed(u *Terminal, total int64) {
-	writef(u.Out, "\n%s %s\n", u.Pen.S("1", "Total reclaimed space:"), Bytes(total))
+	writef(u.Out, "\n%s %s\n", u.Pen.Bold("Total reclaimed space:"), Bytes(total))
 }

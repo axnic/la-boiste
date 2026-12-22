@@ -16,7 +16,7 @@ const checkNameWidth = 14
 // the environment and file the configuration file as the user gave it.
 func Check(u *Terminal, name, file string, r diagnostic.Report) {
 	p := u.Pen
-	writef(u.Out, "%s %s  %s\n\n", p.S("1", "Checking"), p.S("1", name), p.S("2", file))
+	writef(u.Out, "%s %s  %s\n\n", p.Bold("Checking"), p.Bold(name), p.Dim(file))
 
 	for _, c := range r.Checks {
 		writeCheck(u.Out, p, c)
@@ -48,7 +48,7 @@ func writeCheck(w io.Writer, p Pen, c diagnostic.Check) {
 		detail = plural(n, "error", "errors")
 	}
 
-	writef(w, "  %s %s %s\n", p.Symbol(statusSymbol(c.Result())), p.S("1", fmt.Sprintf("%-*s", checkNameWidth, c.Name)), strings.TrimRight(detail, " "))
+	writef(w, "  %s %s %s\n", p.Symbol(statusSymbol(c.Result())), p.Bold(fmt.Sprintf("%-*s", checkNameWidth, c.Name)), strings.TrimRight(detail, " "))
 
 	if c.Excerpt != nil {
 		for _, l := range excerptLines(p, *c.Excerpt) {
@@ -57,7 +57,7 @@ func writeCheck(w io.Writer, p Pen, c diagnostic.Check) {
 	}
 
 	for _, warning := range c.Warnings {
-		writeln(w, "      "+p.S("33", warning))
+		writeln(w, "      "+p.Caution(warning))
 	}
 
 	if len(c.Problems) > 0 {
@@ -86,17 +86,17 @@ func writeResult(w io.Writer, p Pen, name string, n diagnostic.Counts) {
 
 	if n.Failed > 0 {
 		writef(w, "%s %s (%s). Nothing was started.\nFix the lines marked %s and run la-boiste check again.\n",
-			p.S("1;31", "Result:"), strings.Join(stats, ", "), plural(n.Errors, "error", "errors"), p.S("1;31", "✗"))
+			p.Error("Result:"), strings.Join(stats, ", "), plural(n.Errors, "error", "errors"), p.Error("✗"))
 
 		return
 	}
 
-	tail := fmt.Sprintf("%s is ready: la-boiste start", p.S("1", name))
+	tail := fmt.Sprintf("%s is ready: la-boiste start", p.Bold(name))
 	if n.Warnings > 0 {
-		tail = fmt.Sprintf("%s can start.", p.S("1", name))
+		tail = fmt.Sprintf("%s can start.", p.Bold(name))
 	}
 
-	writef(w, "%s %s. %s\n", p.S("1;32", "Result:"), strings.Join(stats, ", "), tail)
+	writef(w, "%s %s. %s\n", p.Success("Result:"), strings.Join(stats, ", "), tail)
 }
 
 func plural(n int, one, many string) string {
@@ -120,7 +120,7 @@ func problemLines(p Pen, problems []diagnostic.Problem) []string {
 
 	closeTo := func(depth int) {
 		for len(open) > depth {
-			lines = append(lines, "      "+indent(len(open)-1)+p.S("2", closers[len(closers)-1]))
+			lines = append(lines, "      "+indent(len(open)-1)+p.Dim(closers[len(closers)-1]))
 			open, closers = open[:len(open)-1], closers[:len(closers)-1]
 		}
 	}
@@ -149,11 +149,11 @@ func problemLines(p Pen, problems []diagnostic.Problem) []string {
 				label = pr.Path[i] + " = {"
 			}
 
-			lines = append(lines, "      "+indent(i)+p.S("2", label))
+			lines = append(lines, "      "+indent(i)+p.Dim(label))
 			open, closers = append(open, pr.Path[i]), append(closers, closer)
 		}
 
-		lines = append(lines, "  "+p.S("1;31", "✗")+"   "+indent(len(open))+p.S("31", pr.Line)+"   "+p.S("31", "# "+pr.Message))
+		lines = append(lines, "  "+p.Error("✗")+"   "+indent(len(open))+p.Bad(pr.Line)+"   "+p.Bad("# "+pr.Message))
 	}
 
 	closeTo(0)
@@ -164,16 +164,16 @@ func problemLines(p Pen, problems []diagnostic.Problem) []string {
 // excerptLines shows the lines around a syntax error, like a compiler.
 func excerptLines(p Pen, e diagnostic.Excerpt) []string {
 	if len(e.Lines) == 0 {
-		return []string{"      " + p.S("31", e.Message)}
+		return []string{"      " + p.Bad(e.Message)}
 	}
 
-	lines := []string{"      " + p.S("2", fmt.Sprintf("%s:%d:%d", e.File, e.Line, e.Col))}
+	lines := []string{"      " + p.Dim(fmt.Sprintf("%s:%d:%d", e.File, e.Line, e.Col))}
 	for i, text := range e.Lines {
 		n := e.First + i
 		if n == e.Line {
-			lines = append(lines, "  "+p.S("1;31", "✗")+"   "+p.S("1;31", fmt.Sprintf("%d |", n))+"  "+p.S("31", text)+"   "+p.S("31", "# "+e.Message))
+			lines = append(lines, "  "+p.Error("✗")+"   "+p.Error(fmt.Sprintf("%d |", n))+"  "+p.Bad(text)+"   "+p.Bad("# "+e.Message))
 		} else {
-			lines = append(lines, "      "+p.S("2", fmt.Sprintf("%d |", n))+"  "+p.S("2", text))
+			lines = append(lines, "      "+p.Dim(fmt.Sprintf("%d |", n))+"  "+p.Dim(text))
 		}
 	}
 

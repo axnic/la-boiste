@@ -86,7 +86,7 @@ func BuildReason(r environment.BuildReason) string { return buildReasons[r] }
 // path of the full log.
 func BuildFailed(u *Terminal, logFile string, tail []string) {
 	p := u.Pen
-	writef(u.Out, "%s\n        %s\n", p.S("2", "    "+strings.Join(tail, "\n        ")), p.S("2", "full log: "+Home(logFile)))
+	writef(u.Out, "%s\n        %s\n", p.Dim("    "+strings.Join(tail, "\n        ")), p.Dim("full log: "+Home(logFile)))
 }
 
 // Built sums up la-boiste build: the images built, the ones up to date, and
@@ -97,14 +97,14 @@ func Built(u *Terminal, r environment.BuildResult) {
 		pronoun = "it"
 	}
 
-	writef(u.Out, "\n%s built, %d up to date. la-boiste start uses %s.\n", u.Pen.S("1;32", fmt.Sprintf("%d image(s)", r.Built)), r.Skipped, pronoun)
+	writef(u.Out, "\n%s built, %d up to date. la-boiste start uses %s.\n", u.Pen.Success(fmt.Sprintf("%d image(s)", r.Built)), r.Skipped, pronoun)
 }
 
 // Started tells that an environment runs, and gives the commands to use it.
 func Started(u *Terminal, name string, d time.Duration, sshConfig string) {
 	p := u.Pen
 	writef(u.Out, "\n%s is running (%s).\n  %s   open a shell in the sandbox\n  %s  stop it\n  %s\n",
-		p.S("1;32", name), took(d), p.S("1;34", "la-boiste ssh"), p.S("1;34", "la-boiste stop"), p.S("2", "ssh config: "+Home(sshConfig)))
+		p.Success(name), took(d), p.Command("la-boiste ssh"), p.Command("la-boiste stop"), p.Dim("ssh config: "+Home(sshConfig)))
 }
 
 // Home shows a path under the home folder with "~".
@@ -125,25 +125,25 @@ var sandboxSymbols = map[string]Symbol{"running": Done, "stopped": Skip, "absent
 // run next.
 func Status(u *Terminal, s environment.Status) {
 	p := u.Pen
-	verdict := p.S("2", "stopped")
+	verdict := p.Dim("stopped")
 
 	switch {
 	case s.IsUp() && len(s.Stale) == 0:
-		verdict = p.S("1;32", "running") + ", up " + words(s.Uptime) + ", " + p.S("32", "up to date")
+		verdict = p.Success("running") + ", up " + words(s.Uptime) + ", " + p.Good("up to date")
 	case s.IsUp():
-		verdict = p.S("1;32", "running") + ", up " + words(s.Uptime) + ", " + p.S("1;33", fmt.Sprintf("%d change(s) to apply", len(s.Stale)))
+		verdict = p.Success("running") + ", up " + words(s.Uptime) + ", " + p.Warning(fmt.Sprintf("%d change(s) to apply", len(s.Stale)))
 	case s.Daemon.Running:
-		verdict = p.S("1;33", "starting")
+		verdict = p.Warning("starting")
 	}
 
-	writef(u.Out, "%s  %s\n\n", p.S("1", s.Name), verdict)
+	writef(u.Out, "%s  %s\n\n", p.Bold(s.Name), verdict)
 	u.Steps(statusSteps(s)...)
 
 	switch {
 	case len(s.Stale) > 0:
-		writef(u.Out, "\n  %s   show the changes\n  %s  apply them\n", p.S("1;34", "la-boiste plan "+s.Name), p.S("1;34", "la-boiste start "+s.Name))
+		writef(u.Out, "\n  %s   show the changes\n  %s  apply them\n", p.Command("la-boiste plan "+s.Name), p.Command("la-boiste start "+s.Name))
 	case !s.IsUp():
-		writef(u.Out, "\n  %s\n", p.S("1;34", "la-boiste start "+s.Name))
+		writef(u.Out, "\n  %s\n", p.Command("la-boiste start "+s.Name))
 	}
 }
 

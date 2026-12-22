@@ -55,8 +55,9 @@ func PenFor(w io.Writer, mode string) Pen {
 	return Pen(mode == "always" || mode == "auto" && os.Getenv("NO_COLOR") == "" && isTerminal(w))
 }
 
-// S paints text with an SGR code ("1;32": bold green).
-func (p Pen) S(code, text string) string {
+// paint paints text with an SGR code ("1;32": bold green). The other packages
+// use the methods named by role below: the codes stay in this package.
+func (p Pen) paint(code, text string) string {
 	if !p || text == "" {
 		return text
 	}
@@ -64,9 +65,39 @@ func (p Pen) S(code, text string) string {
 	return "\x1b[" + code + "m" + text + "\x1b[0m"
 }
 
+// Bold is for a title, a name, a header.
+func (p Pen) Bold(text string) string { return p.paint("1", text) }
+
+// Dim is for a detail, a hint, a path: grey.
+func (p Pen) Dim(text string) string { return p.paint("2", text) }
+
+// Error is for what failed: bold red.
+func (p Pen) Error(text string) string { return p.paint("1;31", text) }
+
+// Success is for what works or is done: bold green.
+func (p Pen) Success(text string) string { return p.paint("1;32", text) }
+
+// Warning is for what needs attention: bold yellow.
+func (p Pen) Warning(text string) string { return p.paint("1;33", text) }
+
+// Command is for a command that the user can type: bold blue.
+func (p Pen) Command(text string) string { return p.paint("1;34", text) }
+
+// Accent is for a value that the user copies, an ID: cyan.
+func (p Pen) Accent(text string) string { return p.paint("36", text) }
+
+// Good is for a good state or a new value: green.
+func (p Pen) Good(text string) string { return p.paint("32", text) }
+
+// Bad is for a bad state or a gone value: red.
+func (p Pen) Bad(text string) string { return p.paint("31", text) }
+
+// Caution is for a warning line or a changed value: yellow.
+func (p Pen) Caution(text string) string { return p.paint("33", text) }
+
 // pad paints t and pads it to w columns.
 func (p Pen) pad(code, t string, w int) string {
-	return p.S(code, t) + strings.Repeat(" ", max(0, w-len(t)))
+	return p.paint(code, t) + strings.Repeat(" ", max(0, w-len(t)))
 }
 
 // --- steps ---------------------------------------------------------------------
@@ -88,7 +119,7 @@ func (s Symbol) code() string {
 
 // Symbol paints the mark of a symbol.
 func (p Pen) Symbol(s Symbol) string {
-	return p.S(s.code(), [...]string{Skip: "–", Done: "✓", Failed: "✗", Warn: "!"}[s])
+	return p.paint(s.code(), [...]string{Skip: "–", Done: "✓", Failed: "✗", Warn: "!"}[s])
 }
 
 // Step is one line of the feedback: "  ✓ Image    sandbox   Built   1m16s  9aab · 307 MiB".
@@ -99,7 +130,7 @@ type Step struct {
 
 // Line formats a step; nameW is the width of the name column.
 func (p Pen) Line(s Step, nameW int) string {
-	return p.layout(p.Symbol(s.Sym), s.Kind, s.Name, nameW, s.Sym.code(), s.Verb, p.S("2", s.Extra))
+	return p.layout(p.Symbol(s.Sym), s.Kind, s.Name, nameW, s.Sym.code(), s.Verb, p.Dim(s.Extra))
 }
 
 // layout is the columns of a step, the spinner included: rest is painted.
@@ -108,7 +139,7 @@ func (p Pen) layout(sym, kind, name string, nameW int, verbCode, verb, rest stri
 }
 
 // Header is the first line of a block of steps: "[+] Starting quickstart".
-func (p Pen) Header(verb, name string) string { return " " + p.S("1", "[+] "+verb+" "+name) }
+func (p Pen) Header(verb, name string) string { return " " + p.Bold("[+] "+verb+" "+name) }
 
 // Steps prints steps aligned on the longest name.
 func (u *Terminal) Steps(steps ...Step) {
@@ -203,22 +234,22 @@ func (e *Error) Render(p Pen) string {
 
 	msg := e.Msg
 	if e.Word != "" {
-		msg = strings.Replace(msg, "'"+e.Word+"'", "'"+p.S("1;31", e.Word)+"'", 1)
+		msg = strings.Replace(msg, "'"+e.Word+"'", "'"+p.Error(e.Word)+"'", 1)
 	}
 
-	fmt.Fprintf(&b, "%s %s\n", p.S("1;31", "error:"), msg)
+	fmt.Fprintf(&b, "%s %s\n", p.Error("error:"), msg)
 
 	if e.Extra != "" {
-		fmt.Fprintf(&b, "  %s\n", p.S("2", e.Extra))
+		fmt.Fprintf(&b, "  %s\n", p.Dim(e.Extra))
 	}
 
 	if e.Tip != "" {
-		tip := quotedRe.ReplaceAllStringFunc(e.Tip, func(m string) string { return "'" + p.S("1;32", m[1:len(m)-1]) + "'" })
-		fmt.Fprintf(&b, "\n  %s %s\n", p.S("1;32", "tip:"), tip)
+		tip := quotedRe.ReplaceAllStringFunc(e.Tip, func(m string) string { return "'" + p.Success(m[1:len(m)-1]) + "'" })
+		fmt.Fprintf(&b, "\n  %s %s\n", p.Success("tip:"), tip)
 	}
 
 	if e.Usage != "" {
-		fmt.Fprintf(&b, "\n%s %s\n\nFor more information, try '%s'.\n", p.S("1;33", "Usage:"), p.UsageLine(e.Usage), p.S("1;34", "--help"))
+		fmt.Fprintf(&b, "\n%s %s\n\nFor more information, try '%s'.\n", p.Warning("Usage:"), p.UsageLine(e.Usage), p.Command("--help"))
 	}
 
 	return b.String()
@@ -231,7 +262,7 @@ func FormatError(p Pen, err error) string {
 		return e.Render(p)
 	}
 
-	return fmt.Sprintf("%s %v\n", p.S("1;31", "error:"), err)
+	return fmt.Sprintf("%s %v\n", p.Error("error:"), err)
 }
 
 // UsageLine paints "la-boiste plan [OPTIONS] [NAME]": the command in bold blue,
@@ -246,8 +277,8 @@ func (p Pen) UsageLine(u string) string {
 
 	rest := make([]string, len(f)-i)
 	for j := i; j < len(f); j++ {
-		rest[j-i] = p.S("32", f[j])
+		rest[j-i] = p.Good(f[j])
 	}
 
-	return strings.TrimSpace(p.S("1;34", strings.Join(f[:i], " ")) + " " + strings.Join(rest, " "))
+	return strings.TrimSpace(p.Command(strings.Join(f[:i], " ")) + " " + strings.Join(rest, " "))
 }

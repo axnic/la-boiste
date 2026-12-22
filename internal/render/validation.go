@@ -39,16 +39,16 @@ func NeedsValidation(w io.Writer, p Pen, v Validation, agent bool) {
 		title = "ASK THE USER, do not continue on your own (no terminal): these changes need the validation of the user."
 	}
 
-	writef(w, "%s\n\n%s\n", p.S("1;33", title), strings.TrimLeft(changes.String(), "\n"))
-	writeln(w, p.S("2", "Give each id to "+v.Command+" with --allow-<id>:"))
+	writef(w, "%s\n\n%s\n", p.Warning(title), strings.TrimLeft(changes.String(), "\n"))
+	writeln(w, p.Dim("Give each id to "+v.Command+" with --allow-<id>:"))
 
 	flags := make([]string, 0, len(v.Items))
 	for _, it := range v.Items {
-		writef(w, "  %s  %s %s\n", p.S("36", it.ID), p.S("2", fmt.Sprintf("%-7s", it.Kind)), it.What)
+		writef(w, "  %s  %s %s\n", p.Accent(it.ID), p.Dim(fmt.Sprintf("%-7s", it.Kind)), it.What)
 		flags = append(flags, "--allow-"+it.ID)
 	}
 
-	writef(w, "%s %s\n", p.S("1", "la-boiste "+v.Command), strings.Join(flags, " "))
+	writef(w, "%s %s\n", p.Bold("la-boiste "+v.Command), strings.Join(flags, " "))
 
 	if v.Deferred {
 		writeln(w, "Images to build are listed in the next run, once these commands are validated (a build can depend on a command).")

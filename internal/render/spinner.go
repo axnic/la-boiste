@@ -82,7 +82,7 @@ func (s *Spinner) Run(name string, start time.Time) (stop func()) {
 				step = string(r[:max(0, width-2-len([]rune(head)))]) + "…"
 			}
 
-			writef(s.u.Out, "\r\x1b[2K%s", p.layout(p.S("36", frame), "Image", name, 14, "1;33", "Building", fmt.Sprintf("%s  %s", elapsed, p.S("2", step))))
+			writef(s.u.Out, "\r\x1b[2K%s", p.layout(p.Accent(frame), "Image", name, 14, "1;33", "Building", fmt.Sprintf("%s  %s", elapsed, p.Dim(step))))
 
 			select {
 			case <-done:

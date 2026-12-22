@@ -75,8 +75,8 @@ func PlanText(w io.Writer, p plan.Plan, pen Pen, o PlanOptions) {
 		return
 	}
 
-	writef(w, "%s\n%s %s  %s  %s\n", pen.S("1", "la-boiste will make these changes to "+p.Name+":"),
-		pen.S("2", "Legend:"), pen.S("32", "+ add"), pen.S("33", "~ change"), pen.S("31", "- remove"))
+	writef(w, "%s\n%s %s  %s  %s\n", pen.Bold("la-boiste will make these changes to "+p.Name+":"),
+		pen.Dim("Legend:"), pen.Good("+ add"), pen.Caution("~ change"), pen.Bad("- remove"))
 
 	pw := &planWriter{w: w, o: o, pen: pen}
 	for _, owner := range blocks {
@@ -84,14 +84,14 @@ func PlanText(w io.Writer, p plan.Plan, pen Pen, o PlanOptions) {
 	}
 
 	if o.Images {
-		writef(w, "\n%s %s.\n", pen.S("1", "Plan:"), pen.S("1;33", fmt.Sprintf("%d to build", build)))
+		writef(w, "\n%s %s.\n", pen.Bold("Plan:"), pen.Warning(fmt.Sprintf("%d to build", build)))
 
 		return
 	}
 
-	writef(w, "\n%s %s, %s, %s, %s.\n", pen.S("1", "Plan:"), pen.S("1;32", fmt.Sprintf("%d to add", counts[plan.Added])),
-		pen.S("1;33", fmt.Sprintf("%d to change", counts[plan.Changed])), pen.S("1;31", fmt.Sprintf("%d to remove", counts[plan.Removed])),
-		pen.S("1;33", fmt.Sprintf("%d to build", build)))
+	writef(w, "\n%s %s, %s, %s, %s.\n", pen.Bold("Plan:"), pen.Success(fmt.Sprintf("%d to add", counts[plan.Added])),
+		pen.Warning(fmt.Sprintf("%d to change", counts[plan.Changed])), pen.Error(fmt.Sprintf("%d to remove", counts[plan.Removed])),
+		pen.Warning(fmt.Sprintf("%d to build", build)))
 }
 
 // groupByOwner gathers the entries of each resource, and lists the resources in
@@ -238,7 +238,7 @@ type planWriter struct {
 	pen Pen
 }
 
-func (pw *planWriter) mark(m plan.Mark) string { return pw.pen.S(markCodes[m], markSymbols[m]) }
+func (pw *planWriter) mark(m plan.Mark) string { return pw.pen.paint(markCodes[m], markSymbols[m]) }
 
 // line writes a line at a depth: the mark sits two columns before the text.
 func (pw *planWriter) line(depth int, mark plan.Mark, text, comment string) {
@@ -259,7 +259,7 @@ func (pw *planWriter) line(depth int, mark plan.Mark, text, comment string) {
 // hidden writes how many attributes or elements a block does not show, if any.
 func (pw *planWriter) hidden(depth, n int, what string) {
 	if n > 0 {
-		pw.line(depth, plan.Unchanged, pw.pen.S("2", fmt.Sprintf("# (%d unchanged %s(s) hidden)", n, what)), "")
+		pw.line(depth, plan.Unchanged, pw.pen.Dim(fmt.Sprintf("# (%d unchanged %s(s) hidden)", n, what)), "")
 	}
 }
 
@@ -271,13 +271,13 @@ func (pw *planWriter) close(depth int, text string) {
 func (pw *planWriter) remark(e plan.Entry) string {
 	switch note := noteText(e); {
 	case note != "":
-		return pw.pen.S("2", "# "+note)
+		return pw.pen.Dim("# " + note)
 	case e.OpensLocalNetwork:
-		return pw.pen.S("1;33", "# opens the local network")
+		return pw.pen.Warning("# opens the local network")
 	case e.Mount != "":
-		return pw.pen.S("2", "# "+string(e.Mount))
+		return pw.pen.Dim("# " + string(e.Mount))
 	case e.Command != "" && e.Mark != plan.Removed && !pw.o.Approved[e.Command]:
-		return pw.pen.S("1;33", "# needs approval")
+		return pw.pen.Warning("# needs approval")
 	}
 
 	return ""
@@ -286,7 +286,7 @@ func (pw *planWriter) remark(e plan.Entry) string {
 // paintMark paints the text of an added or a removed entry; another one keeps it as is.
 func (pw *planWriter) paintMark(m plan.Mark, text string) string {
 	if code, ok := valueCodes[m]; ok {
-		return pw.pen.S(code, text)
+		return pw.pen.paint(code, text)
 	}
 
 	return text
@@ -296,7 +296,7 @@ func (pw *planWriter) paintMark(m plan.Mark, text string) string {
 func (pw *planWriter) scalar(e plan.Entry) string {
 	val := formatValue(e.Value)
 	if e.Mark == plan.Changed && e.Was.Kind != plan.ValueNone {
-		return pw.pen.S("1;31", formatValue(e.Was)) + " -> " + pw.pen.S("1;32", val)
+		return pw.pen.Error(formatValue(e.Was)) + " -> " + pw.pen.Success(val)
 	}
 
 	return pw.paintMark(e.Mark, val)
@@ -324,7 +324,7 @@ func (pw *planWriter) resource(entries []plan.Entry) {
 	title := string(head.Type)
 	if head.Name != "" {
 		addr += "." + head.Name
-		title += fmt.Sprintf(" %s", pw.pen.S("1", fmt.Sprintf("%q", head.Name)))
+		title += fmt.Sprintf(" %s", pw.pen.Bold(fmt.Sprintf("%q", head.Name)))
 	}
 
 	mark := resourceMark(entries)
@@ -338,7 +338,7 @@ func (pw *planWriter) resource(entries []plan.Entry) {
 		}
 	}
 
-	writef(pw.w, "\n  %s\n", pw.pen.S("1", "# "+addr+" "+why))
+	writef(pw.w, "\n  %s\n", pw.pen.Bold("# "+addr+" "+why))
 	pw.line(0, mark, title+" {", "")
 
 	// Attributes, in a fixed order, then the entries of each.
