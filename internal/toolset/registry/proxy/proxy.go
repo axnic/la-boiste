@@ -99,6 +99,27 @@ func Start(ctx context.Context, c Config) (*Proxy, error) { return start(ctx, c)
 type option func(*Proxy)
 
 func start(ctx context.Context, c Config, opts ...option) (*Proxy, error) {
+	p := newProxy(c, opts)
+
+	if err := p.addRegistries(c.Registries); err != nil {
+		return nil, err
+	}
+
+	if err := p.loadKeys(c.StateDir); err != nil {
+		return nil, err
+	}
+
+	if err := p.listen(ctx, c.Listener); err != nil {
+		return nil, err
+	}
+
+	p.serve()
+
+	return p, nil
+}
+
+// newProxy makes a proxy with no registry, no keys and no listener yet.
+func newProxy(c Config, opts []option) *Proxy {
 	if c.Logger == nil {
 		c.Logger = slog.Default()
 	}
@@ -120,41 +141,62 @@ func start(ctx context.Context, c Config, opts ...option) (*Proxy, error) {
 		}
 	}
 
-	for _, r := range c.Registries {
+	return p
+}
+
+// addRegistries adds the configured registries, each with its credential.
+func (p *Proxy) addRegistries(registries []Registry) error {
+	for _, r := range registries {
 		h := FoldHost(r.Host)
 		if _, dup := p.ups[h]; dup {
-			return nil, fmt.Errorf("registry %s: configured twice", h)
+			return fmt.Errorf("registry %s: configured twice", h)
 		}
 
 		u, err := newUpstream(h, upstreamURL(r.URL), r.Username, r.Password, r.Renew, plainTransport(), p.otherRT, p.log)
 		if err != nil {
-			return nil, err
+			return err
 		}
 
 		p.ups[h], p.push[h] = u, r.Push
 	}
 
+	return nil
+}
+
+// loadKeys loads the CA and the proxy token from stateDir, or makes them.
+// With no stateDir, the CA lives in memory only.
+func (p *Proxy) loadKeys(stateDir string) error {
 	var err error
-	if c.StateDir != "" {
-		p.ca, err = loadOrNewCA(c.StateDir)
+	if stateDir != "" {
+		p.ca, err = loadOrNewCA(stateDir)
 	} else {
 		p.ca, err = newCA()
 	}
 
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	if p.token, err = loadOrNewToken(c.StateDir); err != nil {
-		return nil, err
+	p.token, err = loadOrNewToken(stateDir)
+
+	return err
+}
+
+// listen keeps ln, or listens on a free port of 127.0.0.1 when ln is nil.
+func (p *Proxy) listen(ctx context.Context, ln net.Listener) error {
+	if p.ln = ln; p.ln != nil {
+		return nil
 	}
 
-	if p.ln = c.Listener; p.ln == nil {
-		if p.ln, err = new(net.ListenConfig).Listen(ctx, "tcp", "127.0.0.1:0"); err != nil {
-			return nil, err
-		}
-	}
+	ln, err := new(net.ListenConfig).Listen(ctx, "tcp", "127.0.0.1:0")
+	p.ln = ln
 
+	return err
+}
+
+// serve starts the two servers: the outer one takes the CONNECT requests of
+// the VM, and the inner one serves the requests inside each TLS tunnel.
+func (p *Proxy) serve() {
 	p.conns = newChanListener(p.ln.Addr())
 	p.inner = &http.Server{
 		Handler:           http.HandlerFunc(p.serveAPI),
@@ -175,8 +217,6 @@ func start(ctx context.Context, c Config, opts ...option) (*Proxy, error) {
 	}
 	go p.inner.Serve(p.conns) //nolint:errcheck // ends at Close
 	go p.outer.Serve(p.ln)    //nolint:errcheck // ends at Close
-
-	return p, nil
 }
 
 // upstreamURL maps the Docker Hub name to its API host.
@@ -233,21 +273,7 @@ func (p *Proxy) serveAPI(w http.ResponseWriter, r *http.Request) {
 
 	esc := r.URL.EscapedPath()
 	if esc == "/v2/" || esc == "/v2" {
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			p.fail(w, r, host, http.StatusMethodNotAllowed, "UNSUPPORTED", errMethod.Error())
-
-			return
-		}
-		// No challenge: the VM must not look for a credential.
-		w.Header().Set("Docker-Distribution-Api-Version", "registry/2.0")
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-
-		if r.Method == http.MethodGet {
-			io.WriteString(w, "{}") //nolint:errcheck
-		}
-
-		p.seen(r, host, http.StatusOK)
+		p.serveVersionCheck(w, r, host)
 
 		return
 	}
@@ -273,6 +299,26 @@ func (p *Proxy) serveAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	p.forward(w, r, host, rt)
+}
+
+// serveVersionCheck answers the API version check (/v2/) itself, with no
+// challenge: the VM must not look for a credential.
+func (p *Proxy) serveVersionCheck(w http.ResponseWriter, r *http.Request, host string) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		p.fail(w, r, host, http.StatusMethodNotAllowed, "UNSUPPORTED", errMethod.Error())
+
+		return
+	}
+
+	w.Header().Set("Docker-Distribution-Api-Version", "registry/2.0")
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+
+	if r.Method == http.MethodGet {
+		io.WriteString(w, "{}") //nolint:errcheck
+	}
+
+	p.seen(r, host, http.StatusOK)
 }
 
 // upstreamFor returns the upstream of host: the configured one, or an

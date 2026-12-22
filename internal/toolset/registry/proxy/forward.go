@@ -39,23 +39,13 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, host string, rt 
 	}
 
 	target, mount, err := p.upstreamTarget(up, host, rt, in)
-	switch {
-	case errors.Is(err, errUnknownSession):
-		p.fail(w, r, host, http.StatusNotFound, "BLOB_UPLOAD_UNKNOWN", err.Error())
-
-		return
-	case err != nil:
-		p.fail(w, r, host, http.StatusBadGateway, "UNKNOWN", "invalid registry host")
+	if err != nil {
+		p.failTarget(w, r, host, err)
 
 		return
 	}
 
-	scopes := []string{"repository:" + rt.repo + ":" + actions(rt)}
-	if mount.from != "" {
-		scopes = append(scopes, "repository:"+mount.from+":pull")
-	}
-
-	res, err := sendUpstream(r, up, target, scopes)
+	res, err := sendUpstream(r, up, target, scopes(rt, mount))
 	if err != nil {
 		p.failUpstream(w, r, host, err)
 
@@ -69,12 +59,7 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, host string, rt 
 		return
 	}
 
-	out := w.Header()
-	for _, h := range responseHeaders {
-		if v := res.Header.Get(h); v != "" {
-			out.Set(h, v)
-		}
-	}
+	copyResponseHeaders(w.Header(), res.Header)
 
 	if rt.write {
 		p.answerWrite(w, r, host, target, res, rt, digest, mount.digest)
@@ -82,6 +67,11 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, host string, rt 
 		return
 	}
 
+	p.answerRead(w, r, host, res)
+}
+
+// answerRead copies the upstream answer of a read request to the VM.
+func (p *Proxy) answerRead(w http.ResponseWriter, r *http.Request, host string, res *http.Response) {
 	w.WriteHeader(res.StatusCode)
 
 	if r.Method != http.MethodHead {
@@ -89,6 +79,37 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, host string, rt 
 	}
 
 	p.seen(r, host, res.StatusCode)
+}
+
+// failTarget answers the VM when upstreamTarget fails.
+func (p *Proxy) failTarget(w http.ResponseWriter, r *http.Request, host string, err error) {
+	if errors.Is(err, errUnknownSession) {
+		p.fail(w, r, host, http.StatusNotFound, "BLOB_UPLOAD_UNKNOWN", err.Error())
+
+		return
+	}
+
+	p.fail(w, r, host, http.StatusBadGateway, "UNKNOWN", "invalid registry host")
+}
+
+// scopes is the token scopes of the upstream request: the repository of rt,
+// and the source repository of a cross-repository mount.
+func scopes(rt route, mount crossMount) []string {
+	out := []string{"repository:" + rt.repo + ":" + actions(rt)}
+	if mount.from != "" {
+		out = append(out, "repository:"+mount.from+":pull")
+	}
+
+	return out
+}
+
+// copyResponseHeaders copies the responseHeaders of the upstream to the answer.
+func copyResponseHeaders(dst, src http.Header) {
+	for _, h := range responseHeaders {
+		if v := src.Get(h); v != "" {
+			dst.Set(h, v)
+		}
+	}
 }
 
 // actions is the permission that rt needs on its repository.

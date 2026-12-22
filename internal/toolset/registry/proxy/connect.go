@@ -30,27 +30,37 @@ func (p *Proxy) authorized(r *http.Request) bool {
 }
 
 func (p *Proxy) serveProxy(w http.ResponseWriter, r *http.Request) {
+	host, client, ok := p.admitConnect(w, r)
+	if ok {
+		p.openTunnel(w, r, host, client)
+	}
+}
+
+// admitConnect checks that r is an authorized CONNECT to a registry that the
+// proxy serves. It returns the host of r and its folded host:port. When it
+// refuses r, it answers the VM and returns false.
+func (p *Proxy) admitConnect(w http.ResponseWriter, r *http.Request) (host, client string, ok bool) {
 	if !p.authorized(r) {
 		w.Header().Set("Proxy-Authenticate", `Basic realm="la-boiste"`)
 		p.plain(w, r, http.StatusProxyAuthRequired, "proxy token required")
 
-		return
+		return "", "", false
 	}
 
 	if r.Method != http.MethodConnect {
 		p.plain(w, r, http.StatusForbidden, "only HTTPS to registries (CONNECT) is allowed")
 
-		return
+		return "", "", false
 	}
 
 	host, port, err := net.SplitHostPort(r.Host)
 	if err != nil {
 		p.plain(w, r, http.StatusBadRequest, "want CONNECT host:port")
 
-		return
+		return "", "", false
 	}
 
-	client := FoldHost(net.JoinHostPort(host, port))
+	client = FoldHost(net.JoinHostPort(host, port))
 
 	p.mu.Lock()
 	_, configured := p.push[client]
@@ -59,15 +69,21 @@ func (p *Proxy) serveProxy(w http.ResponseWriter, r *http.Request) {
 	if port != "443" && !configured {
 		p.plain(w, r, http.StatusForbidden, "only port 443, or the port of a configured registry, is allowed")
 
-		return
+		return "", "", false
 	}
 
 	if !configured && p.pull != nil && !p.pull[client] {
 		p.plain(w, r, http.StatusForbidden, "only the configured and the declared pull registries are served")
 
-		return
+		return "", "", false
 	}
 
+	return host, client, true
+}
+
+// openTunnel answers the CONNECT r, then hands its TLS tunnel to the inner
+// server.
+func (p *Proxy) openTunnel(w http.ResponseWriter, r *http.Request, host, client string) {
 	hj, ok := w.(http.Hijacker)
 	if !ok {
 		p.plain(w, r, http.StatusInternalServerError, "cannot hijack")
