@@ -39,8 +39,7 @@ sandbox: {
 				"cgr.dev",                    // base image
 				"apk.cgr.dev",                // apk
 				"9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com", // layers and apk files of Chainguard
-				"registry.npmjs.org",         // Claude Code
-				"storage.googleapis.com",
+				"registry.npmjs.org",         // Claude Code and its native binary
 				"pypi.org",
 				"files.pythonhosted.org",
 				"pypi.example.com",           // your private index

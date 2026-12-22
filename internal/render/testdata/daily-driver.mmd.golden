@@ -46,8 +46,6 @@ github.com:443`" }
 objects.githubusercontent.com:443
 raw.githubusercontent.com:443
 release-assets.githubusercontent.com:443`" }
-    n_net_googleapis_com@{ shape: curv-trap, label: "`**googleapis.com**
-storage.googleapis.com:443`" }
     n_net_jdx_dev@{ shape: curv-trap, label: "`**jdx.dev**
 mise-versions.jdx.dev:443
 mise.jdx.dev:443`" }
@@ -68,7 +66,6 @@ tuf-repo-cdn.sigstore.dev:443`" }
   n_builder -->|"`**build** sandbox`"| n_net_cloudflarestorage_com
   n_builder -->|"`**(build)** sandbox api.github.com:443, github.com:443`"| n_net_github_com
   n_builder -->|"`**build** sandbox`"| n_net_githubusercontent_com
-  n_builder -->|"`**build** sandbox`"| n_net_googleapis_com
   n_builder -->|"`**build** sandbox`"| n_net_jdx_dev
   n_builder -->|"`**build** sandbox`"| n_net_nodejs_org
   n_builder -->|"`**(build)** sandbox registry.npmjs.org:443`"| n_net_npmjs_org
@@ -98,7 +95,6 @@ tuf-repo-cdn.sigstore.dev:443`" }
   class n_net_cloudflarestorage_com added
   class n_net_github_com added
   class n_net_githubusercontent_com added
-  class n_net_googleapis_com added
   class n_net_jdx_dev added
   class n_net_nodejs_org added
   class n_net_npmjs_org added
@@ -109,7 +105,7 @@ tuf-repo-cdn.sigstore.dev:443`" }
   class n_vol_claude added
   class n_vol_codex added
   class n_vol_work added
-  class n_net_alpinelinux_org,n_net_anthropic_com,n_net_cgr_dev,n_net_claude_ai,n_net_claude_com,n_net_cloudflarestorage_com,n_net_github_com,n_net_githubusercontent_com,n_net_googleapis_com,n_net_jdx_dev,n_net_nodejs_org,n_net_npmjs_org,n_net_openai_com,n_net_sigstore_dev net
+  class n_net_alpinelinux_org,n_net_anthropic_com,n_net_cgr_dev,n_net_claude_ai,n_net_claude_com,n_net_cloudflarestorage_com,n_net_github_com,n_net_githubusercontent_com,n_net_jdx_dev,n_net_nodejs_org,n_net_npmjs_org,n_net_openai_com,n_net_sigstore_dev net
   style n_sb font-size:28px,stroke-width:4px
   linkStyle 0 stroke:#2da44e,stroke-width:3px
   linkStyle 1 stroke:#2da44e,stroke-width:3px
@@ -132,4 +128,3 @@ tuf-repo-cdn.sigstore.dev:443`" }
   linkStyle 18 stroke:#2da44e,stroke-width:3px
   linkStyle 19 stroke:#2da44e,stroke-width:3px
   linkStyle 20 stroke:#2da44e,stroke-width:3px
-  linkStyle 21 stroke:#2da44e,stroke-width:3px

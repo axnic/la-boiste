@@ -24,6 +24,7 @@ mise: {
 		"tuf-repo-cdn.sigstore.dev:443", // attestations of the tools
 	]
 
-	// Agent CLIs from npm. Claude Code also loads a native binary.
-	npm: ["registry.npmjs.org:443", "storage.googleapis.com:443"]
+	// Agent CLIs from npm. The native binaries of Claude Code and OpenCode
+	// are npm packages too.
+	npm: ["registry.npmjs.org:443"]
 }

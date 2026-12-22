@@ -34,8 +34,6 @@ platform.claude.com:443`" }
     n_net_example_com@{ shape: curv-trap, label: "`**example.com**
 pypi.example.com`" }
     n_net_github_com@{ shape: curv-trap, label: "`**github.com**`" }
-    n_net_googleapis_com@{ shape: curv-trap, label: "`**googleapis.com**
-storage.googleapis.com`" }
     n_net_npmjs_org@{ shape: curv-trap, label: "`**npmjs.org**
 registry.npmjs.org`" }
     n_net_pypi_org@{ shape: curv-trap, label: "`**pypi.org**`" }
@@ -46,7 +44,6 @@ files.pythonhosted.org`" }
   n_builder -->|"`**build** sandbox`"| n_net_cgr_dev
   n_builder -->|"`**build** sandbox`"| n_net_cloudflarestorage_com
   n_builder -->|"`**build** sandbox`"| n_net_example_com
-  n_builder -->|"`**build** sandbox`"| n_net_googleapis_com
   n_builder -->|"`**build** sandbox`"| n_net_npmjs_org
   n_builder -->|"`**build** sandbox`"| n_net_pypi_org
   n_builder -->|"`**build** sandbox`"| n_net_pythonhosted_org
@@ -72,7 +69,6 @@ files.pythonhosted.org`" }
   class n_net_cloudflarestorage_com added
   class n_net_example_com added
   class n_net_github_com added
-  class n_net_googleapis_com added
   class n_net_npmjs_org added
   class n_net_pypi_org added
   class n_net_pythonhosted_org added
@@ -80,7 +76,7 @@ files.pythonhosted.org`" }
   class n_supervisor added
   class n_vol_claude added
   class n_vol_work added
-  class n_net_anthropic_com,n_net_cgr_dev,n_net_claude_ai,n_net_claude_com,n_net_cloudflarestorage_com,n_net_example_com,n_net_github_com,n_net_googleapis_com,n_net_npmjs_org,n_net_pypi_org,n_net_pythonhosted_org net
+  class n_net_anthropic_com,n_net_cgr_dev,n_net_claude_ai,n_net_claude_com,n_net_cloudflarestorage_com,n_net_example_com,n_net_github_com,n_net_npmjs_org,n_net_pypi_org,n_net_pythonhosted_org net
   style n_sb font-size:28px,stroke-width:4px
   linkStyle 0 stroke:#2da44e,stroke-width:3px
   linkStyle 1 stroke:#2da44e,stroke-width:3px
@@ -98,4 +94,3 @@ files.pythonhosted.org`" }
   linkStyle 13 stroke:#2da44e,stroke-width:3px
   linkStyle 14 stroke:#2da44e,stroke-width:3px
   linkStyle 15 stroke:#2da44e,stroke-width:3px
-  linkStyle 16 stroke:#2da44e,stroke-width:3px
