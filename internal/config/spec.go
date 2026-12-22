@@ -164,15 +164,15 @@ type Mise struct {
 	} `json:"git"`
 }
 
-// Harnesses are the names of the harnesses to install, sorted. The Boistefile
-// writes a set ({claude: true}); the frozen copy keeps the sorted list.
+// Harnesses are the names of the harnesses to install, sorted. JSON writes
+// them as a set ({"claude": true}).
 type Harnesses []string
 
-// UnmarshalJSON reads the set of the Boistefile or the list of the frozen copy.
+// UnmarshalJSON reads the set.
 func (h *Harnesses) UnmarshalJSON(b []byte) error {
 	var set map[string]bool
 	if err := json.Unmarshal(b, &set); err != nil {
-		return json.Unmarshal(b, (*[]string)(h))
+		return err
 	}
 
 	*h = nil
@@ -186,6 +186,20 @@ func (h *Harnesses) UnmarshalJSON(b []byte) error {
 	slices.Sort(*h)
 
 	return nil
+}
+
+// MarshalJSON writes the set that UnmarshalJSON reads (null when empty).
+func (h Harnesses) MarshalJSON() ([]byte, error) {
+	if len(h) == 0 {
+		return []byte("null"), nil
+	}
+
+	set := make(map[string]bool, len(h))
+	for _, n := range h {
+		set[n] = true
+	}
+
+	return json.Marshal(set)
 }
 
 // Volume is a declared volume, or a mount: "dir", "disk", or "file" (Path).

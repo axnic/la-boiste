@@ -212,7 +212,7 @@ func TestDiffEntries(t *testing.T) {
 		"sandbox": {
 			"image": {
 				"from": {"mise": {
-					"harness": ["claude"], "shell": "fish",
+					"harness": {"claude": true}, "shell": "fish",
 					"containerEngine": {"podman": {}},
 					"tools": {"go": "1.26", "node": "24"},
 					"packages": ["git"],

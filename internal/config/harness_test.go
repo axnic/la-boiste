@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -183,8 +184,8 @@ func TestHarnessCatalog(t *testing.T) {
 }
 
 // TestHarnessSet decodes the set of harnesses into a sorted list, and the
-// frozen copy reads back to the same list. A name out of the catalog is a
-// schema error on its key.
+// frozen copy writes the set and reads back to the same list. A list is
+// refused. A name out of the catalog is a schema error on its key.
 func TestHarnessSet(t *testing.T) {
 	const head = "package lb\nname: \"x\"\nsandbox: image: from: mise: "
 
@@ -207,7 +208,16 @@ func TestHarnessSet(t *testing.T) {
 			if err != nil || !slices.Equal(back.Sandbox.Image.Mise.Harness, tc.want) {
 				t.Errorf("frozen copy: %v, %v", err, back)
 			}
+
+			if len(tc.want) > 0 && !strings.Contains(string(js), `"harness":{"`) {
+				t.Errorf("frozen copy: harness is not a set: %s", js)
+			}
 		})
+	}
+
+	var h Harnesses
+	if err := json.Unmarshal([]byte(`["claude"]`), &h); err == nil {
+		t.Errorf("list accepted: %v", h)
 	}
 
 	p := filepath.Join(t.TempDir(), "Boistefile.cue")
