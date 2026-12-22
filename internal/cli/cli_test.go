@@ -269,6 +269,8 @@ func TestCommandsOnConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	t.Setenv("LB_AGENT", "1") // the message to the user depends on an agent, not on the CI
+
 	for _, c := range []struct {
 		args       []string
 		code       int
