@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"la-boiste/internal/config"
 	"la-boiste/internal/environment"
 	"la-boiste/internal/plan"
 	"la-boiste/internal/render"
@@ -68,18 +69,20 @@ type Validation struct {
 }
 
 // Run gets the validation in two steps: the commands (with the changes of the
-// plan), then the builds. builds gives the images to build. Run calls it only
-// when every command is approved, because the ID of a build hashes the inputs
+// plan), then the builds. builds gives the images to build of the environment
+// it receives. Run calls it only when every command is approved, with the
+// runner of the approved commands, because the ID of a build hashes the inputs
 // of the image, and an input can be the output of a command. On success, Run
-// saves the approved commands and sets the runner of the environment.
-func (v Validation) Run(builds func() []environment.Build) error {
+// saves the approved commands and returns their runner: the caller gives it to
+// the environment (see environment.Environment.WithRunner).
+func (v Validation) Run(builds func(*environment.Environment) []environment.Build) (config.Runner, error) {
 	if err := v.Env.Dir.Create(); err != nil {
-		return err
+		return nil, err
 	}
 
 	pending, err := Pending(v.Env.Dir, v.Env.Spec.Commands())
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	commands := commandItems(pending)
@@ -87,41 +90,46 @@ func (v Validation) Run(builds func() []environment.Build) error {
 	var changes []Item
 	if v.WithChanges {
 		if changes, err = changeItems(v.Env); err != nil {
-			return err
+			return nil, err
 		}
 	}
 
 	if todo := v.Allowed.Missing(commands); len(todo) > 0 {
 		if v.Ask == nil {
-			return &PendingError{Items: slices.Concat(todo, v.Allowed.Missing(changes)), Deferred: true}
+			return nil, &PendingError{Items: slices.Concat(todo, v.Allowed.Missing(changes)), Deferred: true}
 		}
 
 		if err := v.ask(todo); err != nil {
-			return err
+			return nil, err
 		}
 	}
 
 	approved := slices.DeleteFunc(pending, func(c string) bool { return !v.Allowed[ID(KindCommand, c)] })
 	if err := Add(v.Env.Dir, approved); err != nil {
-		return err
+		return nil, err
 	}
 
-	v.Env.Run = Runner(v.Env.Dir)
+	run := Runner(v.Env.Dir)
+	env := v.Env.WithRunner(run)
 
-	builtItems, err := buildItems(v.Env, builds())
+	builtItems, err := buildItems(env, builds(env))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	todo := v.Allowed.Missing(slices.Concat(changes, builtItems))
 	switch {
 	case len(todo) == 0:
-		return nil
+		return run, nil
 	case v.Ask == nil:
-		return &PendingError{Items: todo}
+		return nil, &PendingError{Items: todo}
 	}
 
-	return v.ask(todo)
+	if err := v.ask(todo); err != nil {
+		return nil, err
+	}
+
+	return run, nil
 }
 
 // ask asks the user, and records the IDs of the items when the user validates.

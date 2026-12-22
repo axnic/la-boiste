@@ -43,7 +43,7 @@ func kinds(items []Item) []Kind {
 func TestValidationRunDefersBuilds(t *testing.T) {
 	env := loadExample(t, "secrets")
 	v := Validation{Env: env, Allowed: Allowed{}, WithChanges: true}
-	err := v.Run(func() []environment.Build {
+	_, err := v.Run(func(*environment.Environment) []environment.Build {
 		t.Error("builds called before the commands are approved")
 
 		return nil
@@ -65,7 +65,7 @@ func TestValidationRunRefused(t *testing.T) {
 	refused := errors.New("refused")
 
 	v := Validation{Env: env, Allowed: Allowed{}, Ask: func([]Item) error { return refused }}
-	if err := v.Run(func() []environment.Build { return nil }); !errors.Is(err, refused) {
+	if _, err := v.Run(func(*environment.Environment) []environment.Build { return nil }); !errors.Is(err, refused) {
 		t.Fatalf("Run = %v, want the refusal", err)
 	}
 
@@ -78,10 +78,14 @@ func TestValidationRunRefused(t *testing.T) {
 // What the user validated is not asked again; build lists the images only.
 func TestValidationRunBuilds(t *testing.T) {
 	env := loadExample(t, "smoke")
-	builds := func() []environment.Build { return []environment.Build{{Image: "sandbox", Reason: "not built yet"}} }
+	builds := func(*environment.Environment) []environment.Build {
+		return []environment.Build{{Image: "sandbox", Reason: "not built yet"}}
+	}
 	v := Validation{Env: env, Allowed: Allowed{}}
 
-	pending, ok := errors.AsType[*PendingError](v.Run(builds))
+	_, err := v.Run(builds)
+
+	pending, ok := errors.AsType[*PendingError](err)
 	if !ok || pending.Deferred || len(pending.Items) != 1 || pending.Items[0].Kind != KindBuild || pending.Items[0].What != "sandbox (not built yet)" {
 		t.Fatalf("Run = %+v, want one build", pending)
 	}
@@ -94,8 +98,8 @@ func TestValidationRunBuilds(t *testing.T) {
 
 		return nil
 	}
-	if err := v.Run(builds); err != nil || asked != 0 || env.Run == nil {
-		t.Errorf("Run = %v, asked %d times, runner set %v", err, asked, env.Run != nil)
+	if run, err := v.Run(builds); err != nil || asked != 0 || run == nil {
+		t.Errorf("Run = %v, asked %d times, runner given %v", err, asked, run != nil)
 	}
 }
 

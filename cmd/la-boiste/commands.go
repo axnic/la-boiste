@@ -64,11 +64,12 @@ func startCmd(ctx context.Context, env *environment.Environment, u *render.Termi
 		return err
 	}
 
-	if err := validate(env, u, "start", true, func() []environment.Build { return env.PendingBuilds(false) }); err != nil {
+	run, err := validate(env, u, "start", true, func(env *environment.Environment) []environment.Build { return env.PendingBuilds(false) })
+	if err != nil {
 		return err
 	}
 
-	return env.Start(ctx, feedback{u})
+	return env.WithRunner(run).Start(ctx, feedback{u})
 }
 
 func rebuildCmd(ctx context.Context, env *environment.Environment, u *render.Terminal) error {
@@ -76,11 +77,12 @@ func rebuildCmd(ctx context.Context, env *environment.Environment, u *render.Ter
 		return err
 	}
 
-	if err := validate(env, u, "rebuild", true, env.RebuildTargets); err != nil {
+	run, err := validate(env, u, "rebuild", true, (*environment.Environment).RebuildTargets)
+	if err != nil {
 		return err
 	}
 
-	return env.Rebuild(ctx, feedback{u})
+	return env.WithRunner(run).Rebuild(ctx, feedback{u})
 }
 
 // buildCmd builds the images and starts nothing: the next start uses them.
@@ -89,11 +91,12 @@ func buildCmd(ctx context.Context, env *environment.Environment, u *render.Termi
 		return err
 	}
 
-	if err := validate(env, u, "build", false, func() []environment.Build { return env.PendingBuilds(all) }); err != nil {
+	run, err := validate(env, u, "build", false, func(env *environment.Environment) []environment.Build { return env.PendingBuilds(all) })
+	if err != nil {
 		return err
 	}
 
-	result, err := env.Build(ctx, feedback{u}, all)
+	result, err := env.WithRunner(run).Build(ctx, feedback{u}, all)
 	if err != nil {
 		return err
 	}

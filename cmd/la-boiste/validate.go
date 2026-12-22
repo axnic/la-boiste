@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"la-boiste/cmd/la-boiste/approval"
+	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
@@ -62,24 +63,25 @@ func confirmed(w io.Writer, prompt string) bool {
 
 // validate gets the validation of the user before cmd (start, build or
 // rebuild) changes env. withChanges: the changes of the plan are validated too.
-// builds gives the images to build (see approval.Validation.Run).
-func validate(env *environment.Environment, u *render.Terminal, cmd string, withChanges bool, builds func() []environment.Build) error {
+// builds gives the images to build. It returns the runner of the approved
+// commands (see approval.Validation.Run).
+func validate(env *environment.Environment, u *render.Terminal, cmd string, withChanges bool, builds func(*environment.Environment) []environment.Build) (config.Runner, error) {
 	v := approval.Validation{Env: env, Allowed: allowed, WithChanges: withChanges}
 	if isTerminal() {
 		v.Ask = func(items []approval.Item) error { return ask(env, u, withChanges, items) }
 	}
 
-	err := v.Run(builds)
+	run, err := v.Run(builds)
 	if pending, ok := errors.AsType[*approval.PendingError](err); ok {
 		lock, _ := env.LockFile() // an unreadable lock file shows no host key
 
 		var b strings.Builder
 		writePlan(&b, env, u.ErrPen, lock, !withChanges)
 
-		return &needsUserError{strings.TrimLeft(b.String(), "\n"), pending.Items, cmd, pending.Deferred, u.ErrPen}
+		return nil, &needsUserError{strings.TrimLeft(b.String(), "\n"), pending.Items, cmd, pending.Deferred, u.ErrPen}
 	}
 
-	return err
+	return run, err
 }
 
 // ask validates in the terminal: each command, then the changes and the builds

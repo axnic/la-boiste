@@ -6,8 +6,8 @@
 // Start runs in this order:
 //
 //  1. The caller checks the owner of the name (CheckOwner) and gets the
-//     validation of the user. It then sets Run, the runner of the approved
-//     commands.
+//     validation of the user. It then calls Start on WithRunner(run), where
+//     run is the runner of the approved commands.
 //  2. Start rebuilds when an image or the sandbox configuration changed.
 //     Otherwise it stops a daemon that runs an older configuration.
 //  3. Start resolves the missing host keys and builds the missing images.
@@ -20,7 +20,7 @@
 // to a Reporter as typed values, and returns typed values and errors. The
 // approval of commands, builds and changes is the job of the caller: this
 // package gives the data that the validation needs (PendingBuilds,
-// RebuildTargets, InputHash, Changes) and runs commands only through Run.
+// RebuildTargets, InputHash, Changes) and runs commands only through the runner of WithRunner.
 package environment
 
 import (
@@ -73,12 +73,22 @@ type Environment struct {
 	Dir  state.Dir    // the state directory
 	File string       // the configuration file; "" when it is not known
 	Spec *config.Spec // the decoded configuration
-	// Run runs the commands of the configuration. The caller sets it after the
-	// user approved the commands. Nil means no command can run: the images
-	// whose inputs come from a command then have an unknown hash.
-	Run config.Runner
+	// run runs the commands of the configuration (see WithRunner). Nil means
+	// that no command can run: the images whose inputs come from a command
+	// then have an unknown hash.
+	run config.Runner
 
 	json []byte // the frozen form of Spec; nil when it is not known
+}
+
+// WithRunner returns a copy of e that runs the commands of the configuration
+// with run. The caller gives the runner of the approved commands, once the
+// user approved them; e itself does not change.
+func (e *Environment) WithRunner(run config.Runner) *Environment {
+	withRun := *e
+	withRun.run = run
+
+	return &withRun
 }
 
 // Load reads and decodes the configuration file (an absolute path).

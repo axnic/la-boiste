@@ -73,7 +73,7 @@ func (e *Environment) targets() []target {
 }
 
 func (e *Environment) imageOptions() image.Options {
-	return image.Options{ConfigFile: e.File, Run: e.Run}
+	return image.Options{ConfigFile: e.File, Run: e.run}
 }
 
 // imageState is the state of one image of the environment.
@@ -126,7 +126,7 @@ func (e *Environment) RebuildTargets() []Build {
 }
 
 // InputHash is the hash of the current inputs of an image. An input can be the
-// output of a command (the git signing key), so the caller must set Run first.
+// output of a command (the git signing key), so the caller must give the runner first (see WithRunner).
 func (e *Environment) InputHash(name string) (string, error) {
 	for _, t := range e.targets() {
 		if t.name == name {
@@ -154,7 +154,7 @@ func (e *Environment) staleImages() map[string]bool {
 
 // Build builds the missing and the stale images (all of them when all is
 // true) and starts nothing: the next start uses them. The caller validates the
-// builds first (see PendingBuilds) and sets Run.
+// builds first (see PendingBuilds) and gives the runner (see WithRunner).
 func (e *Environment) Build(ctx context.Context, rep Reporter, all bool) (BuildResult, error) {
 	o := &operation{Environment: e, rep: rep, verb: "Building"}
 
