@@ -5,8 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"regexp"
 	"strings"
+
+	"golang.org/x/term"
 
 	"la-boiste/cmd/la-boiste/approval"
 	"la-boiste/internal/config"
@@ -42,6 +45,9 @@ func takeAllows(args []string, allowed approval.Allowed) []string {
 
 	return rest
 }
+
+// isTerminal reports a terminal on the standard input: a question can be asked.
+func isTerminal() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
 
 // confirmed asks a question on w and reads the answer on in: only "y" or
 // "yes" is a yes.

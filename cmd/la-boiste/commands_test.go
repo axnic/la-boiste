@@ -10,20 +10,6 @@ import (
 	"la-boiste/internal/environment"
 )
 
-func TestSimilar(t *testing.T) {
-	if got := similar("satus", []string{"start", "stop", "status"}); len(got) == 0 || got[0] != "status" {
-		t.Errorf("satus: %v", got)
-	}
-
-	if got := similar("frobnicate", []string{"start", "stop", "status"}); len(got) != 0 {
-		t.Errorf("frobnicate: %v", got)
-	}
-
-	if tip := similarTip("subcommand", "lst", []string{"list", "prune"}); tip != "a similar subcommand exists: 'list'" {
-		t.Errorf("tip: %q", tip)
-	}
-}
-
 // The errors of internal/environment keep the words of the CLI.
 func TestEnvironmentError(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())

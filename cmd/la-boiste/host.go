@@ -266,7 +266,7 @@ func named[T any](items []T, names []string, name func(T) string, kind, unknown 
 			all = append(all, name(it))
 		}
 
-		tip := similarTip(kind, n, all)
+		tip := render.SimilarTip(kind, n, all)
 		if tip == "" {
 			tip = "la-boiste " + kind + " ls shows them"
 		}

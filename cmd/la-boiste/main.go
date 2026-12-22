@@ -128,7 +128,7 @@ func maxArgs(n int) cobra.PositionalArgs {
 
 // unknownSub refuses an unknown subcommand of c, with the similar ones.
 func unknownSub(c *cobra.Command, name string) error {
-	return usageErr(c.UseLine(), fmt.Sprintf("unrecognized subcommand '%s'", name), name, tipFor("subcommand", c.SuggestionsFor(name)))
+	return usageErr(c.UseLine(), fmt.Sprintf("unrecognized subcommand '%s'", name), name, render.Tip("subcommand", c.SuggestionsFor(name)))
 }
 
 // choice is the value of a flag from a fixed list: --format, --color.
@@ -174,7 +174,7 @@ func flagError(c *cobra.Command, err error) error {
 			return e
 		}
 
-		e := usageErr(usage, fmt.Sprintf("invalid value '%s' for '--%s <%s>'", bc.v, bc.c.name, bc.c.Type()), bc.v, similarTip("value", bc.v, bc.c.allowed))
+		e := usageErr(usage, fmt.Sprintf("invalid value '%s' for '--%s <%s>'", bc.v, bc.c.name, bc.c.Type()), bc.v, render.SimilarTip("value", bc.v, bc.c.allowed))
 		e.Extra = "[possible values: " + strings.Join(bc.c.allowed, ", ") + "]"
 
 		return e
@@ -195,7 +195,7 @@ func flagError(c *cobra.Command, err error) error {
 			}
 		})
 
-		return usageErr(usage, fmt.Sprintf("unexpected argument '%s' found", bad), bad, similarTip("argument", bad, names))
+		return usageErr(usage, fmt.Sprintf("unexpected argument '%s' found", bad), bad, render.SimilarTip("argument", bad, names))
 	}
 
 	return err

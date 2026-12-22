@@ -68,7 +68,7 @@ func environmentError(err error, name string) error {
 	)
 	switch {
 	case errors.Is(err, environment.ErrNotFound):
-		tip := similarTip("environment", name, environment.Names())
+		tip := render.SimilarTip("environment", name, environment.Names())
 		if tip != "" {
 			tip += "  (la-boiste list shows all of them)"
 		} else {
