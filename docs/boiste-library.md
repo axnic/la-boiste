@@ -7,7 +7,7 @@ auteur: Alexandre
 
 # Reference of the boiste library
 
-This document lists every name of the CUE package `la-boiste.dev/boiste`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each product has one file: `<product>.cue`. `boiste.cue` holds `#OnPort`.
+This document lists every name of the CUE package `la-boiste.dev/boiste`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each product has one file: `<product>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`.
 
 The hosts, the ports and the paths come from the documentation of each product. The source files keep the URL of each one. No helper is tested in a sandbox.
 
@@ -404,6 +404,29 @@ sandbox: {
 	])
 }
 ```
+
+## `#OnPorts`
+
+Source file: `boiste.cue`. Opens each port of a list on each host.
+
+| Parameter | Type | Required |
+|---|---|---|
+| `#ports` | list of `int`, each from 1 to 65535. The list must not be empty. | Yes |
+| `#hosts` | list of `string` | Yes |
+
+Result: `out` is the list of `"<host>:<port>"`. The order is the order of the hosts, then, for each host, the order of the ports.
+
+```cue
+import "la-boiste.dev/boiste"
+
+name: "onports"
+sandbox: {
+	image: from: mise: harness: ["claude"]
+	allowOutbound: (boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.example.com"]}).out
+}
+```
+
+`out` is `["git.example.com:22", "git.example.com:443"]`.
 
 ## Old names
 

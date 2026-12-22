@@ -69,3 +69,39 @@ sandbox: {
 		t.Errorf("allowOutbound %v, want %v", got, wantRules)
 	}
 }
+
+// TestOnPorts opens each port on each host: the hosts in order, then the
+// ports in order. An empty list of ports or a port out of range is an error.
+func TestOnPorts(t *testing.T) {
+	const head = `package lb
+
+import "la-boiste.dev/boiste"
+
+name: "onports"
+sandbox: image: from: mise: harness: ["claude"]
+`
+
+	s, _, _ := decodeSrc(t, head+`sandbox: allowOutbound: (boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.example.com", "pypi.org"]}).out
+`)
+
+	want := []string{"git.example.com:22", "git.example.com:443", "pypi.org:22", "pypi.org:443"}
+	if got := s.Sandbox.AllowOutbound; !slices.Equal(got, want) {
+		t.Errorf("allowOutbound %v, want %v", got, want)
+	}
+
+	for name, ports := range map[string]string{"empty": "[]", "zero": "[0]", "too big": "[443, 65536]"} {
+		p := filepath.Join(t.TempDir(), "Boistefile.cue")
+
+		src := head + `sandbox: allowOutbound: (boiste.#OnPorts & {#ports: ` + ports + `, #hosts: ["a.example.com"]}).out
+`
+		if err := os.WriteFile(p, []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		if v, err := Load(p); err == nil {
+			if _, _, err := Decode(v, filepath.Dir(p)); err == nil {
+				t.Errorf("%s: #ports %s is accepted", name, ports)
+			}
+		}
+	}
+}

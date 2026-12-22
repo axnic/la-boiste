@@ -35,3 +35,14 @@ package boiste
 	#hosts: [...string]
 	out:    [for h in #hosts {"\(h):\(#port)"}]
 }
+
+// Opens each port of the list on each host: the hosts in order, and for each
+// host the ports in order.
+//
+//	(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.example.com"]}).out
+//	// ["git.example.com:22", "git.example.com:443"]
+#OnPorts: {
+	#ports: [int & >0 & <65536, ...int & >0 & <65536]
+	#hosts: [...string]
+	out:    [for h in #hosts for p in #ports {"\(h):\(p)"}]
+}
