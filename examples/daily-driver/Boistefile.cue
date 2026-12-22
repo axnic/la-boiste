@@ -20,11 +20,11 @@ volumes: {
 // --- Sandbox: image ----------------------------------------------------------
 
 sandbox: {
-	// Sign-in and history of Claude Code survive a rebuild.
+	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
 	(boiste.claude.#use & {#state: volumes.claude}).out
 
 	image: from: mise: {
-		harness:  {claude: true, codex: true}
+		harness:  {codex: true} // claude: from boiste.claude.#use
 		shell:    "zsh"
 		packages: ["openssh-keygen", "jq", "ripgrep"] // openssh-keygen signs commits
 

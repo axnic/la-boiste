@@ -11,9 +11,11 @@ qwen: {
 	// does not give the file of the sign-in.
 	// https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/
 	#use: {
-		#state: _
+		#state:   _
+		#install: *true | bool // false: an image that is not "mise"
 		out: {
 			mounts: {"/home/agent/.qwen": #state, ...}
+			if #install {image: from: mise: harness: qwen: true}
 			...
 		}
 	}

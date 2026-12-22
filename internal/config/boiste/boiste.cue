@@ -9,8 +9,10 @@
 //   - outbounds: the "host:port" rules of the product, for "allowOutbound".
 //   - knownHosts: the host keys that the CLI can read from a source of a forge,
 //     for "knownHosts" of a "mise" image.
-//   - #use: a function that keeps the state of a harness in a volume. Give the
-//     volumes in "#state" (and "#config"), and embed "out" in "sandbox".
+//   - #use: a function that configures a harness in the sandbox. It installs
+//     the harness in the "mise" image and keeps its state in volumes. Give the
+//     volumes in "#state" (and "#config"), and embed "out" in "sandbox". With
+//     an image that is not "mise", set "#install: false".
 //
 //	sandbox: {
 //		(boiste.claude.#use & {#state: volumes.claude}).out

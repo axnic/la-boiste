@@ -14,7 +14,7 @@ import (
 
 // TestHarnessHelpers embeds the output of every harness product in one
 // sandbox: each #use is a function with its own "#state", so they do not
-// conflict.
+// conflict, and their harnesses unify into one set.
 func TestHarnessHelpers(t *testing.T) {
 	const src = `package lb
 
@@ -43,7 +43,6 @@ sandbox: {
 	(boiste.qwen.#use & {#state: volumes.qwen}).out
 	(boiste.opencode.#use & {#state: volumes.oc, #config: volumes.occ}).out
 	(boiste.goose.#use & {#state: volumes.goose, #config: volumes.goosec}).out
-	image: from: "img:1"
 	allowOutbound: list.Concat([boiste.codex.outbounds, boiste.gemini.outbounds, boiste.copilot.outbounds,
 		boiste.qwen.outbounds, boiste.opencode.outbounds, boiste.claude.outbounds])
 }
@@ -64,6 +63,11 @@ sandbox: {
 	s, _, err := Decode(v, dir)
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	wantHarness := []string{"claude", "codex", "copilot", "gemini", "goose", "opencode", "qwen"}
+	if got := s.Sandbox.Image.Mise.Harness; !slices.Equal(got, wantHarness) {
+		t.Errorf("harness %v, want %v", got, wantHarness)
 	}
 
 	wantEnv := map[string]string{
@@ -112,6 +116,30 @@ sandbox: {
 	}
 	if got := s.Sandbox.AllowOutbound; !slices.Equal(got, wantRules) {
 		t.Errorf("allowOutbound %v, want %v", got, wantRules)
+	}
+}
+
+// TestHarnessHelperNoInstall: with "#install: false", "out" has no image
+// part, so the sandbox can use its own image.
+func TestHarnessHelperNoInstall(t *testing.T) {
+	s, _, _ := decodeSrc(t, `package lb
+
+import "la-boiste.dev/boiste"
+
+name: "own-image"
+volumes: claude: kind: "dir"
+sandbox: {
+	(boiste.claude.#use & {#state: volumes.claude, #install: false}).out
+	image: from: "img:1"
+}
+`)
+
+	if img := s.Sandbox.Image; img.Ref != "img:1" || img.Mise != nil {
+		t.Errorf("image %+v, want the reference img:1", img)
+	}
+
+	if m, ok := s.Sandbox.Mounts["/home/agent/.claude"]; !ok || m.Name != "claude" {
+		t.Errorf("mounts %v", s.Sandbox.Mounts)
 	}
 }
 

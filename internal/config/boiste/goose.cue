@@ -9,14 +9,16 @@ goose: {
 	// https://goose-docs.ai/docs/guides/config-files
 	// https://goose-docs.ai/docs/guides/sessions/session-management
 	#use: {
-		#state:  _
-		#config: _
+		#state:   _
+		#config:  _
+		#install: *true | bool // false: an image that is not "mise"
 		out: {
 			mounts: {
 				"/home/agent/.local/share/goose": #state
 				"/home/agent/.config/goose":      #config
 				...
 			}
+			if #install {image: from: mise: harness: goose: true}
 			...
 		}
 	}

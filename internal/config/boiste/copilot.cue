@@ -10,10 +10,12 @@ copilot: {
 	// COPILOT_HOME.
 	// https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
 	#use: {
-		#state: _
+		#state:   _
+		#install: *true | bool // false: an image that is not "mise"
 		out: {
 			env:    {COPILOT_HOME: "/home/agent/.copilot", ...}
 			mounts: {"/home/agent/.copilot": #state, ...}
+			if #install {image: from: mise: harness: copilot: true}
 			...
 		}
 	}

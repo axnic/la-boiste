@@ -10,10 +10,12 @@ codex: {
 	// auth.json, config.toml and history.jsonl in CODEX_HOME.
 	// https://learn.chatgpt.com/docs/config-file/config-advanced
 	#use: {
-		#state: _
+		#state:   _
+		#install: *true | bool // false: an image that is not "mise"
 		out: {
 			env:    {CODEX_HOME: "/home/agent/.codex", ...}
 			mounts: {"/home/agent/.codex": #state, ...}
+			if #install {image: from: mise: harness: codex: true}
 			...
 		}
 	}

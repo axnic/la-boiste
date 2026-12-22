@@ -4,7 +4,7 @@ Five harnesses in one sandbox: `claude`, `codex`, `gemini`, `copilot` and `openc
 
 ## What it shows
 
-- One product of `la-boiste.dev/boiste` for each harness, for example `boiste.claude`. The function `#use` of the product takes its volume in `#state`, and the sandbox embeds its `out`. The outputs merge, so one sandbox can embed several products.
+- One product of `la-boiste.dev/boiste` for each harness, for example `boiste.claude`. The function `#use` of the product takes its volume in `#state`, and the sandbox embeds its `out`. The `out` installs the harness in the managed image and mounts the volume. The outputs merge, so one sandbox can embed several products. The file does not write `harness`.
 - `boiste.opencode.#use` takes two volumes: one for the data, one for the settings.
 - The `outbounds` of each product, joined with `list.Concat`.
 

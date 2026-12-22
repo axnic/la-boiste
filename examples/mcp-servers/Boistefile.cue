@@ -25,12 +25,8 @@ volumes: {
 // --- Sandbox -----------------------------------------------------------------
 
 sandbox: {
-	// Sign-in and history of Claude Code survive a rebuild.
+	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
 	(boiste.claude.#use & {#state: volumes.claude}).out
-
-	image: from: mise: {
-		harness: {claude: true}
-	}
 
 	mounts: {
 		"/home/agent/work": volumes.work

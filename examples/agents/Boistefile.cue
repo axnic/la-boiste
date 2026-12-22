@@ -25,15 +25,13 @@ volumes: {
 // --- Sandbox -----------------------------------------------------------------
 
 sandbox: {
+	// Each #use installs its harness in the managed image and keeps its state
+	// in its volumes.
 	(boiste.claude.#use & {#state: volumes.claude}).out
 	(boiste.codex.#use & {#state: volumes.codex}).out
 	(boiste.gemini.#use & {#state: volumes.gemini}).out
 	(boiste.copilot.#use & {#state: volumes.copilot}).out
 	(boiste.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
-
-	image: from: mise: {
-		harness: {claude: true, codex: true, gemini: true, copilot: true, opencode: true}
-	}
 
 	mounts: {
 		"/home/agent/work": volumes.work

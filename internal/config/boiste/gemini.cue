@@ -12,9 +12,11 @@ gemini: {
 	// settings.json, the Google sign-in and the history in ~/.gemini.
 	// https://geminicli.com/docs/reference/configuration
 	#use: {
-		#state: _
+		#state:   _
+		#install: *true | bool // false: an image that is not "mise"
 		out: {
 			mounts: {"/home/agent/.gemini": #state, ...}
+			if #install {image: from: mise: harness: gemini: true}
 			...
 		}
 	}

@@ -6,10 +6,12 @@ claude: {
 
 	// Sign-in, settings and history.
 	#use: {
-		#state: _
+		#state:   _
+		#install: *true | bool // false: an image that is not "mise"
 		out: {
 			env:    {CLAUDE_CONFIG_DIR: "/home/agent/.claude", ...}
 			mounts: {"/home/agent/.claude": #state, ...}
+			if #install {image: from: mise: harness: claude: true}
 			...
 		}
 	}

@@ -19,8 +19,9 @@ volumes: {
 // --- Sandbox: image ----------------------------------------------------------
 
 sandbox: {
-	// Sign-in and history of Claude Code survive a rebuild.
-	(boiste.claude.#use & {#state: volumes.claude}).out
+	// Sign-in and history of Claude Code survive a rebuild. The Dockerfile
+	// installs Claude Code: "#install: false".
+	(boiste.claude.#use & {#state: volumes.claude, #install: false}).out
 
 	image: {
 		from: dockerfile: {

@@ -14,14 +14,16 @@ opencode: {
 	// https://opencode.ai/docs/troubleshooting/
 	// https://opencode.ai/docs/config/
 	#use: {
-		#state:  _
-		#config: _
+		#state:   _
+		#config:  _
+		#install: *true | bool // false: an image that is not "mise"
 		out: {
 			mounts: {
 				"/home/agent/.local/share/opencode": #state
 				"/home/agent/.config/opencode":      #config
 				...
 			}
+			if #install {image: from: mise: harness: opencode: true}
 			...
 		}
 	}
