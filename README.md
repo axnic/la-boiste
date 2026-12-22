@@ -97,12 +97,15 @@ output is in the [quick start](#quick-start).
 | --------- | ---------------- |
 | v0.0.x    | Built and tested |
 
-| la boiste | macOS arm64 | macOS x64     | Linux arm64              | Linux x64                | Windows arm64 | Windows x64   |
-| --------- | ----------- | ------------- | ------------------------ | ------------------------ | ------------- | ------------- |
-| v0.0.x    | Tested      | Not supported | Designed for, not tested | Designed for, not tested | Not supported | Not supported |
+| la boiste | macOS arm64 | macOS x64        | Linux arm64  | Linux x64    | Windows arm64    | Windows x64      |
+| --------- | ----------- | ---------------- | ------------ | ------------ | ---------------- | ---------------- |
+| v0.0.x    | ✅[^tested] | ❌[^unsupported] | ~[^designed] | ~[^designed] | ❌[^unsupported] | ❌[^unsupported] |
 
-Designed for, not tested: the release has an archive, but no MicroVM ran on this Host.
-Not supported: it does not work. [Verification status](docs/verification.md#platforms-and-resources) gives the reasons.
+[^tested]: Tested. The VM tests, the end-to-end tests and the manual runs were done on this Host.
+
+[^designed]: Designed for, not tested. The release has an archive, but no MicroVM ran on this Host.
+
+[^unsupported]: Not supported. It does not work on this Host. [Verification status](docs/verification.md#platforms-and-resources) gives the reasons.
 
 La boiste uses the msb Go SDK 0.8.5. It is built and tested with msb 0.8.5 only. The behavior with another version of
 msb is not known. `la-boiste check` shows the version of `msb` on the Host, but it does not compare it with 0.8.5:
