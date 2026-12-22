@@ -165,6 +165,32 @@ func TestCLI(t *testing.T) {
 		{"rebuild keeps the volume, renews the root", func(t *testing.T) {
 			want(t, c.mustRun("ssh", "--", "test ! -e /rootmark && cat /work/m"), "kept")
 		}},
+		{"start refuses a volume of another kind", func(t *testing.T) {
+			disk := strings.Replace(cue, `volumes: work: kind: "dir"`, `volumes: work: {kind: "disk", size: "512M"}`, 1)
+			if err := os.WriteFile(filepath.Join(dir, "Boistefile.cue"), []byte(disk), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			for _, cmd := range []string{"start", "rebuild"} {
+				out, code := c.run(cmd)
+				if code != 1 || !strings.Contains(out, "'e2e-smoke_work' is dir on the Host, the file declares disk 512 MiB") {
+					t.Fatalf("%s: exit %d, want a refusal that names the volume:\n%s", cmd, code, out)
+				}
+
+				want(t, out, "la-boiste volume rm e2e-smoke_work")
+			}
+
+			want(t, c.mustRun("status", "--format", "json"), `"running": true`) // nothing was changed
+		}},
+		{"status shows the volume", func(t *testing.T) { want(t, c.mustRun("status"), "e2e-smoke_work") }},
+		{"plan shows the kind", func(t *testing.T) { want(t, c.mustRun("plan"), "disk") }},
+		{"removing the volume applies the change", func(t *testing.T) {
+			c.mustRun("stop")
+			c.mustRun("volume", "rm", envName+"_work", "-y")
+			c.approve("start")
+			want(t, c.mustRun("volume", "ls"), "disk")
+			c.mustRun("ssh", "--", "test ! -e /work/m && touch /work/new")
+		}},
 		{"stop", func(*testing.T) { c.mustRun("stop") }},
 		{"remove", func(*testing.T) { c.mustRun("remove") }},
 	}
