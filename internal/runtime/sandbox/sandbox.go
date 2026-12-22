@@ -61,14 +61,9 @@ func Ensure(ctx context.Context, d state.Dir, spec *config.Spec, run config.Runn
 // vmConfig maps the configuration to msb. Everything is denied but the
 // declared outbound rules.
 func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route) (msb.Config, error) {
-	img := spec.Sandbox.Image.Ref
-	if img == "" { // a built image: the CLI wrote its msb reference
-		ref, err := d.Read(state.ImageRef)
-		if err != nil {
-			return msb.Config{}, fmt.Errorf("no image: run la-boiste start (%w)", err)
-		}
-
-		img = ref
+	img, err := imageRef(d, spec)
+	if err != nil {
+		return msb.Config{}, err
 	}
 
 	mem, err := config.MiB(spec.Sandbox.Resources.Memory)
@@ -76,11 +71,6 @@ func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route)
 		return msb.Config{}, err
 	}
 
-	net := &msb.Network{Allow: spec.Allow()}
-	if len(net.Allow) > 0 {
-		// Without TLS interception msb 0.8.5 resets HTTPS to an allowed domain.
-		net.TLS = &msb.TLS{}
-	}
 	// A dir volume under /home/agent belongs to agent: every image has this
 	// user, uid 1000. Provisioner gives the disk volumes to agent.
 	mounts, err := Mounts(spec.Name, spec.Sandbox.Workload, &msb.Owner{UID: AgentUID, GID: AgentUID})
@@ -102,7 +92,7 @@ func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route)
 		Image:     img,
 		MemoryMiB: mem,
 		CPUs:      uint8(spec.Sandbox.Resources.CPUs), //nolint:gosec // the schema bounds the CPUs
-		Network:   net,
+		Network:   network(spec),
 		Mounts:    mounts,
 		Env:       env,
 		Secrets:   sec,
@@ -113,6 +103,31 @@ func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route)
 	}
 
 	return cfg, nil
+}
+
+// imageRef is the msb reference of the image of the sandbox.
+func imageRef(d state.Dir, spec *config.Spec) (string, error) {
+	if ref := spec.Sandbox.Image.Ref; ref != "" {
+		return ref, nil
+	}
+	// A built image: the CLI wrote its msb reference.
+	ref, err := d.Read(state.ImageRef)
+	if err != nil {
+		return "", fmt.Errorf("no image: run la-boiste start (%w)", err)
+	}
+
+	return ref, nil
+}
+
+// network is the outbound policy: the declared rules only.
+func network(spec *config.Spec) *msb.Network {
+	net := &msb.Network{Allow: spec.Allow()}
+	if len(net.Allow) > 0 {
+		// Without TLS interception msb 0.8.5 resets HTTPS to an allowed domain.
+		net.TLS = &msb.TLS{}
+	}
+
+	return net
 }
 
 // Status is the status of the MicroVM named name ("running", "stopped"...),

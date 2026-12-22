@@ -83,20 +83,27 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 			}
 		}
 
-		if g != nil {
-			g.Close() //nolint:errcheck // release only
-		}
-
-		if err == nil {
-			log.Warn("sandbox stopped: start it again")
-			os.Remove(d.Path(state.Ready)) //nolint:errcheck // absent is fine
-		}
+		release(log, d, g, err)
 
 		select {
 		case s := <-sig:
 			return exit(ctx, d, spec, s, nil)
 		case <-time.After(time.Second):
 		}
+	}
+}
+
+// release closes the handle of a MicroVM that the daemon will not use again.
+// When it ran well (err is nil), it stopped by itself: the daemon withdraws
+// "ready" and starts it again.
+func release(log *slog.Logger, d state.Dir, g *sandbox.Guest, err error) {
+	if g != nil {
+		g.Close() //nolint:errcheck // release only
+	}
+
+	if err == nil {
+		log.Warn("sandbox stopped: start it again")
+		os.Remove(d.Path(state.Ready)) //nolint:errcheck // absent is fine
 	}
 }
 
