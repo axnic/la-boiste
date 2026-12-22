@@ -4,7 +4,7 @@
 package config
 
 import (
-	_ "embed"
+	"embed"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,11 +14,12 @@ import (
 	"cuelang.org/go/cue/load"
 )
 
-// boiste is the "la-boiste.dev/boiste" helper package, single-sourced here.
-// examples/boiste/helpers.cue is a symlink to it.
+// boiste is the "la-boiste.dev/boiste" helper package, single-sourced here:
+// every .cue file of the folder is one file of the package.
+// examples/boiste/helpers is a symlink to the folder.
 //
-//go:embed boiste/boiste.cue
-var boiste string
+//go:embed boiste/*.cue
+var boiste embed.FS
 
 //go:embed schema.cue
 var schema string
@@ -36,7 +37,12 @@ func Load(path string) (cue.Value, error) {
 		cfg.ModuleRoot = dir
 		cfg.Overlay = map[string]load.Source{
 			filepath.Join(dir, "cue.mod", "module.cue"): load.FromString("module: \"la-boiste.dev@v0\"\nlanguage: version: \"v0.18.0\"\n"),
-			filepath.Join(dir, "boiste", "boiste.cue"):  load.FromString(boiste),
+		}
+
+		files, _ := boiste.ReadDir("boiste")
+		for _, f := range files {
+			b, _ := boiste.ReadFile("boiste/" + f.Name())
+			cfg.Overlay[filepath.Join(dir, "boiste", f.Name())] = load.FromBytes(b)
 		}
 	}
 
