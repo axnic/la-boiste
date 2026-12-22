@@ -1,0 +1,171 @@
+package environment
+
+import (
+	"context"
+	"io/fs"
+	"path/filepath"
+	"regexp"
+	"strings"
+
+	"la-boiste/internal/config"
+	"la-boiste/internal/image"
+	"la-boiste/internal/runtime/msb"
+	"la-boiste/internal/runtime/state"
+)
+
+// The volumes and the images stay on the Host after Remove: a volume holds the
+// data of the user, and an image can serve the next start. This file finds them
+// and tells which environment still uses them.
+
+// VolumeStatus tells whether an environment still declares a volume.
+type VolumeStatus string
+
+// Statuses of a volume.
+const (
+	VolumeInUse      VolumeStatus = "in use"     // the last start of its environment declares it
+	VolumeUndeclared VolumeStatus = "undeclared" // its environment no longer declares it
+	VolumeOrphan     VolumeStatus = "orphan"     // its environment is gone
+)
+
+// Volume is a volume of an environment on the Host. msb names it
+// "<environment>_<volume>": an environment name holds no "_".
+type Volume struct {
+	Name        string       `json:"name"`
+	Environment string       `json:"environment"`
+	ConfigName  string       `json:"volume"` // its name in the configuration
+	Kind        string       `json:"kind"`
+	Status      VolumeStatus `json:"status"`
+	handle      *msb.Volume
+}
+
+// Volumes lists the volumes of the environments. The other volumes of msb are
+// not listed.
+func Volumes(ctx context.Context) ([]Volume, error) {
+	all, err := msb.Volumes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	declared := declaredVolumes()
+	var out []Volume
+	for _, handle := range all {
+		env, name, ok := strings.Cut(handle.Name(), "_")
+		if !ok {
+			continue
+		}
+		v := Volume{Name: handle.Name(), Environment: env, ConfigName: name, Kind: handle.Kind(), handle: handle}
+		switch names, exists := declared[env]; {
+		case !exists:
+			v.Status = VolumeOrphan
+		case !names[name]:
+			v.Status = VolumeUndeclared
+		default:
+			v.Status = VolumeInUse
+		}
+		out = append(out, v)
+	}
+	return out, nil
+}
+
+// declaredVolumes gives, by environment, the volumes of its last start. An
+// environment that never started declares none.
+func declaredVolumes() map[string]map[string]bool {
+	out := map[string]map[string]bool{}
+	for _, name := range Names() {
+		out[name] = map[string]bool{}
+		dir, _ := state.Open(name) // the name comes from the state: it is valid
+		if spec, _, err := config.ReadFrozen(dir.F(state.Frozen)); err == nil {
+			for v := range spec.Volumes {
+				out[name][v] = true
+			}
+		}
+	}
+	return out
+}
+
+// IsBusy reports whether the environment of the volume runs: its sandbox then
+// uses the volume.
+func (v Volume) IsBusy() bool {
+	dir, _ := state.Open(v.Environment)
+	if dir == "" {
+		return false
+	}
+	alive, _ := dir.Alive() // an unreadable PID file is a stopped daemon
+	return alive
+}
+
+// Size is the space the volume takes on the Host: msb gives it for a disk,
+// and for a folder it is the sum of its files.
+func (v Volume) Size(ctx context.Context) int64 {
+	if n, ok := v.handle.UsedBytes(ctx); ok {
+		return n
+	}
+	var n int64
+	_ = filepath.WalkDir(v.handle.Path(), func(_ string, d fs.DirEntry, err error) error { // a file that vanishes counts for nothing
+		if err == nil && !d.IsDir() {
+			if fi, err := d.Info(); err == nil {
+				n += fi.Size()
+			}
+		}
+		return nil
+	})
+	return n
+}
+
+// Remove destroys the volume and its data.
+func (v Volume) Remove(ctx context.Context) error { return v.handle.Destroy(ctx) }
+
+// HostImageStatus tells whether an environment still uses an image.
+type HostImageStatus string
+
+// Statuses of an image on the Host.
+const (
+	HostImageCurrent  HostImageStatus = "current"  // the image of the last build of its environment
+	HostImageReplaced HostImageStatus = "replaced" // a newer build of its environment is recorded
+	HostImageOrphan   HostImageStatus = "orphan"   // its environment is gone
+)
+
+// hostImageRef matches the reference of an image that la-boiste built:
+// "lb-<environment>-<sandbox|mcp-server>:<hash>".
+var hostImageRef = regexp.MustCompile(`^lb-(.+)-(sandbox|mcp-.+):([0-9a-f]+)$`)
+
+// HostImage is an image that la-boiste built, as msb keeps it on the Host.
+type HostImage struct {
+	Ref         string
+	Environment string
+	Kind        string // "sandbox" or "mcp-<server>"
+	Hash        string
+	Bytes       int64
+	Status      HostImageStatus
+}
+
+// HostImages lists the images that la-boiste built. The other images of msb are
+// not listed.
+func HostImages() ([]HostImage, error) {
+	all, err := image.List()
+	if err != nil {
+		return nil, err
+	}
+	envs := map[string]bool{}
+	for _, name := range Names() {
+		envs[name] = true
+	}
+	var out []HostImage
+	for _, info := range all {
+		m := hostImageRef.FindStringSubmatch(info.Ref)
+		if m == nil {
+			continue
+		}
+		img := HostImage{Ref: info.Ref, Environment: m[1], Kind: m[2], Hash: m[3], Bytes: info.Bytes, Status: HostImageReplaced}
+		if !envs[img.Environment] {
+			img.Status = HostImageOrphan
+		} else if dir, _ := state.Open(img.Environment); image.Ref(dir, img.Kind) == img.Ref {
+			img.Status = HostImageCurrent
+		}
+		out = append(out, img)
+	}
+	return out, nil
+}
+
+// Remove removes the image from msb. The next start builds it again when it
+// was current.
+func (i HostImage) Remove() error { return image.RemoveRef(i.Ref) }

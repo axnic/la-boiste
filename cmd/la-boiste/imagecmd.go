@@ -2,82 +2,77 @@ package main
 
 import (
 	"context"
-	"regexp"
 
 	"la-boiste/internal/environment"
-	"la-boiste/internal/image"
 	"la-boiste/internal/render"
-	"la-boiste/internal/runtime/state"
 )
 
-var imageRe = regexp.MustCompile(`^lb-(.+)-(sandbox|mcp-.+):([0-9a-f]+)$`)
-
-type imgItem struct {
-	Ref    string `json:"image"`
-	Env    string `json:"environment"`
-	Kind   string `json:"kind"` // sandbox or mcp-<server>
-	Hash   string `json:"hash"`
-	Size   string `json:"size"`
-	Status string `json:"status"` // current, replaced (a newer build is recorded) or orphan (its environment is gone)
-	bytes  int64
+// imageView is a line of image ls: an image of the Host with its size in words.
+// The fields and their order are the JSON output of image ls --format json.
+type imageView struct {
+	Ref         string `json:"image"`
+	Environment string `json:"environment"`
+	Kind        string `json:"kind"` // sandbox or mcp-<server>
+	Hash        string `json:"hash"`
+	Size        string `json:"size"`
+	Status      string `json:"status"`
+	image       environment.HostImage
 }
 
-func imageItems() ([]imgItem, error) {
-	all, err := image.List()
+// imageViews lists the images that la-boiste built.
+func imageViews(context.Context) ([]imageView, error) {
+	images, err := environment.HostImages()
 	if err != nil {
 		return nil, err
 	}
-	envs := map[string]bool{}
-	for _, n := range environment.Names() {
-		envs[n] = true
-	}
-	var out []imgItem
-	for _, i := range all {
-		m := imageRe.FindStringSubmatch(i.Ref)
-		if m == nil {
-			continue // not built by la-boiste
-		}
-		it := imgItem{Ref: i.Ref, Env: m[1], Kind: m[2], Hash: m[3], Size: render.Bytes(i.Bytes), bytes: i.Bytes}
-		switch {
-		case !envs[m[1]]:
-			it.Status = "orphan"
-		default:
-			d, _ := state.Open(m[1])
-			if image.Ref(d, m[2]) == i.Ref {
-				it.Status = "current"
-			} else {
-				it.Status = "replaced"
-			}
-		}
-		out = append(out, it)
+	var out []imageView
+	for _, i := range images {
+		out = append(out, imageView{
+			Ref:         i.Ref,
+			Environment: i.Environment,
+			Kind:        i.Kind,
+			Hash:        i.Hash,
+			Size:        render.Bytes(i.Bytes),
+			Status:      string(i.Status),
+			image:       i,
+		})
 	}
 	return out, nil
 }
 
-var imageRes = resource[imgItem]{
+// imageColor is the colour of each status in the table of image ls.
+var imageColor = map[string]string{
+	string(environment.HostImageCurrent):  "32",
+	string(environment.HostImageReplaced): "33",
+	string(environment.HostImageOrphan):   "33",
+}
+
+// imageRes is la-boiste image. An image can be built again: rm and prune do
+// not ask.
+var imageRes = resource[imageView]{
 	kind:  "image",
-	items: func(context.Context) ([]imgItem, error) { return imageItems() },
-	name:  func(it imgItem) string { return it.Ref },
+	items: imageViews,
+	name:  func(v imageView) string { return v.Ref },
 	head:  [][2]string{{"IMAGE", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"STATUS", "1"}},
-	row: func(it imgItem) [][2]string {
-		code := map[string]string{"current": "32", "replaced": "33", "orphan": "33"}[it.Status]
-		return [][2]string{{it.Ref, ""}, {it.Env, ""}, {it.Kind, ""}, {it.Size, ""}, {it.Status, code}}
+	row: func(v imageView) [][2]string {
+		return [][2]string{{v.Ref, ""}, {v.Environment, ""}, {v.Kind, ""}, {v.Size, ""}, {v.Status, imageColor[v.Status]}}
 	},
-	prune:   func(it imgItem) bool { return it.Status != "current" },
+	prune:   func(v imageView) bool { return v.image.Status != environment.HostImageCurrent },
 	nothing: "nothing to prune: every image is the current one of an environment",
 
-	match:   func(it imgItem, n string) bool { return it.Ref == n || it.Env == n }, // an image, or all the images of an environment
+	// A name is an image, or every image of an environment.
+	match:   func(v imageView, n string) bool { return v.Ref == n || v.Environment == n },
 	noName:  usageErr("la-boiste image rm <IMAGE|NAME>...", "an image or an environment name is required", "", "la-boiste image ls shows them"),
 	unknown: "no image or environment named '%s'",
 
-	remove: func(_ context.Context, it imgItem) (int64, string, error) {
-		if err := image.RemoveRef(it.Ref); err != nil {
+	remove: func(_ context.Context, v imageView) (int64, string, error) {
+		if err := v.image.Remove(); err != nil {
 			return 0, "", err
 		}
-		note := it.Size
-		if it.Status == "current" {
+		note := v.Size
+		if v.image.Status == environment.HostImageCurrent {
 			note += "   the next start builds it again"
 		}
-		return it.bytes, note, nil
+		return v.image.Bytes, note, nil
 	},
 }
