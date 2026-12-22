@@ -34,5 +34,4 @@ Change `shell` to `"bash"`. The same checks pass with `bash -ic 'greet; jq --ver
 
 ## Not tested
 
-- `zsh`, the default shell.
 - Dotfiles that replace the fish configuration (see [daily-driver](../daily-driver)).

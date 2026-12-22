@@ -64,7 +64,7 @@ The image can contain the agent CLIs of a closed catalog of eight CLIs. The cata
 | MCP server | 1 | 512M |
 | Builder | 2 | 4G |
 
-Only 2 CPUs and the memory 3G and 4G are tested. The default memory is 2G. The tests did not use 2G. Heavy uses, such as the server of an ADE (for example Orca) or an agent CLI in a build, are not tested with 2G. The root disk size is optional.
+Only 2 CPUs and the memory 2G (the default) and 4G are tested. Heavy uses, such as the server of an ADE (for example Orca) or an agent CLI in a build, are not tested. The root disk size is optional.
 
 The measures (memory, disk, image sizes and durations) are in [Sandbox reference](sandbox/reference.md#measures). They come from one run on one Mac and have no statistics. A full Host disk caused false build failures in the tests.
 
@@ -119,15 +119,14 @@ This is the full list of the items that the tests did not cover. Other pages giv
 | A domain that resolves to a private address | Behavior not known. `plan` cannot mark it. |
 | Refusal of the Mac and the local network during an open build | Not tested. |
 | Name characters and length that msb accepts for a volume | Not tested. |
-| Memory other than 3G and 4G, including the default of 2G | Not tested. |
-| Linux and Windows Hosts, and the shells fish and bash | Not tested. The validation ran on macOS with zsh. |
+| Memory other than 2G and 4G | Not tested. |
+| Linux and Windows Hosts | Not tested. The validation ran on macOS. |
 | The agent CLI `goose` | Not tested. |
 | A dotfiles source with `ssh://` or `git@` | Not tested. The dotfiles path is proven only with a throwaway local repository. |
 | A `.dockerignore` file in a build context | Not tested. |
 | A wildcard in `sendTo` | Not tested. |
 | A file mount for an MCP server | Not tested. |
 | The images of a Grafana and a Kubernetes MCP server | Not tested. The validation used a placeholder server image. |
-| Rootless `podman` | Not tested. |
 | A `sendTo` host that is a local HTTPS endpoint | Not testable. msb needs port 443 and the CLI has no option for an upstream CA. |
 | More than 2 CPUs | Not tested. |
 | Several agents at the same time in one sandbox | Not tested. The tests used one worktree. |

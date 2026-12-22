@@ -96,7 +96,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 
 ## The agent process stops with an out-of-memory error
 
-- Cause: the sandbox has too little memory. The default of la boiste is 2G. The default of 2G is not tested with an ADE server. In a test, the default memory of msb, 480 MiB, was too small for the ADE server, which uses about 520 MB. A short spike killed it.
+- Cause: the sandbox has too little memory. The default of la boiste is 2G. An ADE server or an agent CLI in a build can need more than 2G.
 - Action: raise `sandbox.resources.memory` in the configuration of the environment. Then run `la-boiste rebuild`. See [How to change an environment](how-to-change-an-environment.md).
 
 ## An ADE server does not start after a rebuild
