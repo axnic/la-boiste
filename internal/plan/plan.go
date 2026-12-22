@@ -423,11 +423,7 @@ func networkEntries(s *config.Spec) []Entry {
 	}
 
 	for m := range s.Machines() {
-		if m.Name == "" {
-			open(ownerOf(m), "allow_outbound", s.Allow())
-		} else {
-			open(ownerOf(m), "allow_outbound", s.AllowMCP(m.Name))
-		}
+		open(ownerOf(m), "allow_outbound", m.Allow)
 	}
 
 	for m := range s.Machines() {
