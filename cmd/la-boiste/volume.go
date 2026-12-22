@@ -7,10 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	ms "github.com/superradcompany/microsandbox/sdk/go"
-
 	"la-boiste/internal/config"
 	"la-boiste/internal/render"
+	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -35,14 +34,14 @@ type volItem struct {
 	Volume string `json:"volume"`
 	Kind   string `json:"kind"`
 	Status string `json:"status"` // in use, undeclared (the file no longer declares it) or orphan (its environment is gone)
-	vol    *ms.Volume
+	vol    *msb.Volume
 }
 
 // volumeBytes is the space a volume takes on the Host: msb says it for a disk,
 // and for a folder it is the sum of its files.
-func volumeBytes(ctx context.Context, v *ms.Volume) int64 {
-	if info, err := v.Info(ctx); err == nil && info.UsedBytes != nil {
-		return int64(*info.UsedBytes)
+func volumeBytes(ctx context.Context, v *msb.Volume) int64 {
+	if n, ok := v.UsedBytes(ctx); ok {
+		return n
 	}
 	var n int64
 	filepath.WalkDir(v.Path(), func(_ string, d fs.DirEntry, err error) error { //nolint:errcheck // a file that vanishes counts for nothing
@@ -57,7 +56,7 @@ func volumeBytes(ctx context.Context, v *ms.Volume) int64 {
 }
 
 func volumeItems(ctx context.Context) ([]volItem, error) {
-	all, err := ms.ListVolumes(ctx)
+	all, err := msb.Volumes(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +67,7 @@ func volumeItems(ctx context.Context) ([]volItem, error) {
 		if !ok {
 			continue // not a volume of la-boiste
 		}
-		it := volItem{Name: v.Name(), Env: env, Volume: vol, Kind: string(v.Kind()), vol: v}
+		it := volItem{Name: v.Name(), Env: env, Volume: vol, Kind: v.Kind(), vol: v}
 		switch d, exists := decl[env]; {
 		case !exists:
 			it.Status = "orphan"
@@ -84,12 +83,12 @@ func volumeItems(ctx context.Context) ([]volItem, error) {
 
 // volumes returns the msb volumes of this environment: "<name>_<volume>"
 // (names hold no "_", so the prefix is exact), by their name in the file.
-func (e *environment) volumes(ctx context.Context) (map[string]*ms.Volume, error) {
-	all, err := ms.ListVolumes(ctx)
+func (e *environment) volumes(ctx context.Context) (map[string]*msb.Volume, error) {
+	all, err := msb.Volumes(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]*ms.Volume{}
+	out := map[string]*msb.Volume{}
 	for _, v := range all {
 		if n, ok := strings.CutPrefix(v.Name(), e.spec.Name+"_"); ok && !strings.Contains(n, "_") {
 			out[n] = v

@@ -12,18 +12,13 @@ import (
 	"sync"
 	"time"
 
-	ms "github.com/superradcompany/microsandbox/sdk/go"
-
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/image"
-	"la-boiste/internal/netrule"
+	"la-boiste/internal/runtime/msb"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/secrets"
 )
-
-// maxLifetime is the longest life of a MicroVM that the runtime accepts.
-const maxLifetime = 183 * 24 * time.Hour
 
 // vmServer is the MicroVM of one MCP server. It is created on first use, and
 // created again if it is gone (the aggregator restarts the server with a
@@ -37,11 +32,11 @@ type vmServer struct {
 	run  config.Runner
 	log  *slog.Logger
 
-	hostPort int           // HTTP: the port of 127.0.0.1 that reaches the server
-	tls      *ms.TLSConfig // tests only: trust a local upstream
+	hostPort int      // HTTP: the port of 127.0.0.1 that reaches the server
+	tls      *msb.TLS // tests only: trust a local upstream
 
 	mu sync.Mutex
-	sb *ms.Sandbox
+	sb *msb.Sandbox
 }
 
 // vmName is the name of the MicroVM of a server of an environment.
@@ -58,24 +53,24 @@ func (v *vmServer) endpoint() string {
 }
 
 // sandbox returns the running MicroVM, and creates it if needed.
-func (v *vmServer) sandbox(ctx context.Context) (*ms.Sandbox, error) {
+func (v *vmServer) sandbox(ctx context.Context) (*msb.Sandbox, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if v.sb != nil {
-		if st, err := v.sb.Status(ctx); err == nil && strings.EqualFold(string(st), "running") {
+		if v.sb.IsRunning(ctx) {
 			return v.sb, nil
 		}
 		v.sb.Close() //nolint:errcheck // release only
 		v.sb = nil
 	}
 	remove(ctx, v.vmName()) // a stopped or crashed one, or one of a dead daemon
-	opts, err := v.options(ctx)
+	cfg, err := v.config(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var sb *ms.Sandbox
+	var sb *msb.Sandbox
 	for attempt := 1; attempt <= 3; attempt++ { // the SDK fails now and then on the registry
-		if sb, err = ms.CreateSandbox(ctx, v.vmName(), opts...); err == nil {
+		if sb, err = msb.Create(ctx, v.vmName(), cfg); err == nil {
 			break
 		}
 		v.log.Warn("create the MicroVM", "server", v.name, "attempt", attempt, "err", err)
@@ -94,55 +89,53 @@ func (v *vmServer) sandbox(ctx context.Context) (*ms.Sandbox, error) {
 	return sb, nil
 }
 
-func (v *vmServer) options(ctx context.Context) ([]ms.SandboxOption, error) {
+// config is the MicroVM of the server.
+func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 	img, err := ensureImage(ctx, v.dir, v.name, v.cfg.Image, v.run)
 	if err != nil {
-		return nil, fmt.Errorf("image: %w", err)
+		return msb.Config{}, fmt.Errorf("image: %w", err)
 	}
 	mem, err := config.MiB(v.cfg.Resources.Memory)
 	if err != nil {
-		return nil, err
+		return msb.Config{}, err
 	}
 	// Everything is denied but the rules. TLS interception: without it, msb
 	// resets HTTPS to an allowed domain, and it cannot read the headers to
-	// substitute a secret. No AllowDNS rule: the DNS proxy then answers only the
-	// names of the rules (experiment 05, T8 and T17).
-	net := &ms.NetworkConfig{DefaultEgress: ms.PolicyActionDeny}
-	allow := append(append([]string{}, v.root...), v.cfg.AllowOutbound...)
-	if len(allow) > 0 {
-		net.TLS = &ms.TLSConfig{}
+	// substitute a secret. No rule for DNS: the DNS proxy then answers only the
+	// names of the rules. A refused HTTP request gets a JSON answer that
+	// names the policy.
+	net := &msb.Network{Allow: append(append([]string{}, v.root...), v.cfg.AllowOutbound...), HasDenyResponse: true}
+	if len(net.Allow) > 0 {
+		net.TLS = &msb.TLS{}
 	}
 	if v.tls != nil {
 		net.TLS = v.tls
 	}
-	net.Rules = netrule.Rules(allow)
-	o := []ms.SandboxOption{ms.WithImage(img), ms.WithRegistryAnonymous(), ms.WithMemory(mem),
-		ms.WithCPUs(uint8(v.cfg.Resources.CPUs)), ms.WithNetwork(net), ms.WithMaxDuration(maxLifetime)}
 	env, err := v.cfg.ReadEnv(v.run)
 	if err != nil {
-		return nil, err
+		return msb.Config{}, err
 	}
-	if len(env) > 0 {
-		o = append(o, ms.WithEnv(env))
-	}
-	entries, err := secrets.Entries(v.cfg.Secrets, v.run)
+	sec, err := sandbox.Secrets(v.cfg.Secrets, v.run)
 	if err != nil {
-		return nil, err
+		return msb.Config{}, err
 	}
-	if len(entries) > 0 {
-		o = append(o, ms.WithSecrets(entries...))
-	}
-	mounts, err := v.cfg.MsbMounts(v.env, nil)
+	mounts, err := sandbox.Mounts(v.env, v.cfg.Workload, nil)
 	if err != nil {
-		return nil, err
+		return msb.Config{}, err
 	}
-	if len(mounts) > 0 {
-		o = append(o, ms.WithMounts(mounts))
+	cfg := msb.Config{
+		Image:     img,
+		MemoryMiB: mem,
+		CPUs:      uint8(v.cfg.Resources.CPUs), //nolint:gosec // the schema bounds the CPUs
+		Network:   net,
+		Env:       env,
+		Secrets:   sec,
+		Mounts:    mounts,
 	}
 	if v.cfg.Port != 0 {
-		o = append(o, ms.WithPortBindings(ms.PortBinding{Bind: "127.0.0.1", HostPort: uint16(v.hostPort), GuestPort: uint16(v.cfg.Port)}))
+		cfg.LoopbackPorts = map[uint16]uint16{uint16(v.hostPort): uint16(v.cfg.Port)} //nolint:gosec // ports fit in 16 bits
 	}
-	return o, nil
+	return cfg, nil
 }
 
 // close stops and removes the MicroVM.
@@ -157,11 +150,11 @@ func (v *vmServer) close(ctx context.Context) {
 }
 
 func remove(ctx context.Context, name string) {
-	if sb, err := ms.GetSandbox(ctx, name); err == nil {
+	if sb, err := msb.Get(ctx, name); err == nil {
 		sb.Kill(ctx) //nolint:errcheck // a stopped one is removed anyway
 		sb.Close()   //nolint:errcheck // release only
 	}
-	ms.RemoveSandbox(ctx, name) //nolint:errcheck // absent is fine
+	msb.Remove(ctx, name) //nolint:errcheck // absent is fine
 }
 
 // Start runs the server. It is the Runner of the aggregator. `command` replaces
@@ -171,32 +164,23 @@ func (v *vmServer) Start(ctx context.Context, stdio bool, out io.Writer) (Proc, 
 	if err != nil {
 		return nil, nil, err
 	}
-	opts := []ms.ExecOption{ms.WithExecStdinNull()}
-	if stdio {
-		opts = []ms.ExecOption{ms.WithExecStdinPipe()}
-	}
-	var h *ms.ExecHandle
-	if args := strings.Fields(v.cfg.Command); len(args) > 0 {
-		h, err = sb.ExecStream(ctx, args[0], args[1:], opts...)
-	} else {
-		h, err = sb.ExecDefaultStream(ctx, opts...)
-	}
+	h, err := sb.Stream(ctx, strings.Fields(v.cfg.Command), stdio)
 	if err != nil {
 		return nil, nil, err
 	}
 	p := &vmProc{h: h, done: make(chan struct{})}
 	var sink io.WriteCloser
 	if stdio {
-		sink = h.TakeStdin()
+		sink = h.Stdin()
 	}
 	go p.pump(v.log.With("server", v.name), out)
 	return p, sink, nil
 }
 
-// vmProc is one process in a MicroVM, started with ExecStream.
+// vmProc is one process in a MicroVM, started with Stream.
 type vmProc struct {
 	mu   sync.Mutex
-	h    *ms.ExecHandle
+	h    *msb.Process
 	pid  uint32
 	done chan struct{}
 }
@@ -222,17 +206,17 @@ func (p *vmProc) pump(log *slog.Logger, out io.Writer) {
 			return
 		}
 		switch ev.Kind {
-		case ms.ExecEventStarted:
+		case msb.EventStarted:
 			p.mu.Lock()
 			p.pid = ev.PID
 			p.mu.Unlock()
-		case ms.ExecEventStdout:
+		case msb.EventStdout:
 			if out != nil {
 				out.Write(ev.Data) //nolint:errcheck // reader gone
 			}
-		case ms.ExecEventStderr:
+		case msb.EventStderr:
 			log.Info("process: stderr", "service", "mcp", "line", daemon.Trunc(string(ev.Data), 160))
-		case ms.ExecEventExited, ms.ExecEventFailed, ms.ExecEventDone:
+		case msb.EventEnded:
 			log.Info("process: ended", "service", "mcp", "pid", p.PID(), "code", ev.ExitCode)
 			return
 		}

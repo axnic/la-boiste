@@ -15,7 +15,6 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
-	"la-boiste/internal/netrule"
 )
 
 // Mark says what happened to an entry, a node or an edge since the last start.
@@ -349,7 +348,7 @@ func networkEntries(s *config.Spec) []Entry {
 	open := func(owner Owner, attr string, rules []string) {
 		for _, rule := range rules {
 			e := owner.entry(SectionNetwork, attr, ShapeList, rule, "", Value{})
-			e.OpensLocalNetwork = netrule.Local(rule)
+			e.OpensLocalNetwork = config.OpensLocalNetwork(rule)
 			out = append(out, e)
 		}
 	}

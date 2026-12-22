@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	ms "github.com/superradcompany/microsandbox/sdk/go"
+	"la-boiste/internal/runtime/msb"
 )
 
 // AgentUID is the uid of the user agent of the managed image.
@@ -52,19 +52,19 @@ func killedNames(stdout string) string {
 
 // stopSequence runs the script. A killed process is a warning; a surviving
 // process is an error that names it.
-func stopSequence(ctx context.Context, sb *ms.Sandbox) error {
-	o, err := sb.Exec(ctx, "sh", []string{"-c", stopScript}, ms.WithExecTimeout(2*time.Minute))
+func stopSequence(ctx context.Context, sb *msb.Sandbox) error {
+	o, err := sb.Exec(ctx, "sh", []string{"-c", stopScript}, 2*time.Minute)
 	if err != nil {
 		return fmt.Errorf("stop sequence: %w", err)
 	}
-	killed = killedNames(o.Stdout())
+	killed = killedNames(o.Stdout)
 	if killed != "" {
 		slog.Warn("stop: killed after TERM timeout: " + killed)
 	}
-	if o.ExitCode() != 0 {
-		return fmt.Errorf("stop sequence: %s", trunc(strings.TrimSpace(o.Stdout()+o.Stderr())))
+	if o.Code != 0 {
+		return fmt.Errorf("stop sequence: %s", trunc(strings.TrimSpace(o.Stdout+o.Stderr)))
 	}
-	out := strings.Split(strings.TrimSpace(o.Stdout()), "\n")
+	out := strings.Split(strings.TrimSpace(o.Stdout), "\n")
 	slog.Info("stop: " + out[len(out)-1])
 	return nil
 }

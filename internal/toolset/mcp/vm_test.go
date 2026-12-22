@@ -20,13 +20,12 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	ms "github.com/superradcompany/microsandbox/sdk/go"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
-	"la-boiste/internal/netrule"
+	"la-boiste/internal/runtime/msb"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/secrets"
 	"la-boiste/internal/testutil/testup"
 )
 
@@ -52,7 +51,7 @@ func TestVM(t *testing.T) {
 
 	env := "mcp-vmt"
 	ports := fmt.Sprintf("%d-%d", up.TLSPort, up.BadPort)
-	tlsCfg := &ms.TLSConfig{UpstreamCACerts: []string{up.CAFile}, InterceptedPorts: []uint16{uint16(up.TLSPort), uint16(up.BadPort)}}
+	tlsCfg := &msb.TLS{UpstreamCACerts: []string{up.CAFile}, InterceptedPorts: []uint16{uint16(up.TLSPort), uint16(up.BadPort)}}
 	mk := func(name string, port int, cmd string) *vmServer {
 		return &vmServer{dir: state.Dir(tmp), env: env, name: name, log: slog.Default(), tls: tlsCfg,
 			root: []string{testup.Allowed, "host:" + ports}, // the IP rule opens the gateway: only the secret policy can refuse it
@@ -76,10 +75,10 @@ func TestVM(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := sb.FS().Write(ctx, fakeBin, bin); err != nil {
+		if err := sb.WriteFile(ctx, fakeBin, bin); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := sb.Exec(ctx, "chmod", []string{"755", fakeBin}); err != nil {
+		if _, err := sb.Exec(ctx, "chmod", []string{"755", fakeBin}, 0); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -152,12 +151,12 @@ func TestVM(t *testing.T) {
 	pat := "'[" + secret[:1] + "]" + secret[1:] + "'"
 	for _, v := range []*vmServer{fh, fs, fx} {
 		sb, _ := v.sandbox(ctx)
-		o, err := sb.Exec(ctx, "sh", []string{"-c", "cat /proc/*/environ /proc/*/cmdline 2>/dev/null | grep -c " + pat + "; grep -rIl --exclude-dir=proc --exclude-dir=sys " + pat + " / 2>/dev/null | wc -l"})
+		o, err := sb.Exec(ctx, "sh", []string{"-c", "cat /proc/*/environ /proc/*/cmdline 2>/dev/null | grep -c " + pat + "; grep -rIl --exclude-dir=proc --exclude-dir=sys " + pat + " / 2>/dev/null | wc -l"}, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if out := strings.Fields(o.Stdout()); len(out) != 2 || out[0] != "0" || out[1] != "0" {
-			t.Errorf("%s: the value is in the MicroVM: %q", v.name, o.Stdout())
+		if out := strings.Fields(o.Stdout); len(out) != 2 || out[0] != "0" || out[1] != "0" {
+			t.Errorf("%s: the value is in the MicroVM: %q", v.name, o.Stdout)
 		}
 	}
 	// ... and not in the state of msb on the Host.
@@ -167,57 +166,61 @@ func TestVM(t *testing.T) {
 		t.Errorf("the value is in the state of msb: %s", out)
 	}
 
-	// The sandbox: same code path (secrets.Entries), a probe instead of a server.
+	// The sandbox: same code path (sandbox.Secrets), a probe instead of a server.
 	sbx := sandboxVM(t, ctx, env+"-sbx", bin, up, tlsCfg, ports)
-	if o, _ := sbx.Exec(ctx, "sh", []string{"-c", "echo $FAKE_TOKEN"}); strings.TrimSpace(o.Stdout()) != "LB_PH_FAKE_TOKEN" {
-		t.Errorf("sandbox env: %q", o.Stdout())
+	if o, _ := sbx.Exec(ctx, "sh", []string{"-c", "echo $FAKE_TOKEN"}, 0); strings.TrimSpace(o.Stdout) != "LB_PH_FAKE_TOKEN" {
+		t.Errorf("sandbox env: %q", o.Stdout)
 	}
-	o, err := sbx.Exec(ctx, fakeBin, []string{"probe", fmt.Sprintf("https://%s:%d/ok", testup.Allowed, up.TLSPort)})
-	if err != nil || !strings.Contains(o.Stdout(), "status=200") {
-		t.Errorf("sandbox probe: %v %q", err, o.Stdout())
+	o, err := sbx.Exec(ctx, fakeBin, []string{"probe", fmt.Sprintf("https://%s:%d/ok", testup.Allowed, up.TLSPort)}, 0)
+	if err != nil || !strings.Contains(o.Stdout, "status=200") {
+		t.Errorf("sandbox probe: %v %q", err, o.Stdout)
 	}
-	o, _ = sbx.Exec(ctx, fakeBin, []string{"probe", fmt.Sprintf("https://%s:%d/ok", gw, up.TLSPort)})
-	t.Logf("sandbox probe, gateway IP: %q", o.Stdout())
-	if strings.Contains(o.Stdout(), "status=200") {
-		t.Errorf("sandbox probe, other host: %q", o.Stdout())
+	o, _ = sbx.Exec(ctx, fakeBin, []string{"probe", fmt.Sprintf("https://%s:%d/ok", gw, up.TLSPort)}, 0)
+	t.Logf("sandbox probe, gateway IP: %q", o.Stdout)
+	if strings.Contains(o.Stdout, "status=200") {
+		t.Errorf("sandbox probe, other host: %q", o.Stdout)
 	}
 	if got := len(up.Seen(testup.Allowed, "Bearer "+secret)); got != 3 {
 		t.Errorf("after the sandbox, the allowed host got the real value %d times, want 3", got)
 	}
-	o, _ = sbx.Exec(ctx, "sh", []string{"-c", "cat /proc/*/environ /proc/*/cmdline 2>/dev/null | grep -c " + pat})
-	if strings.TrimSpace(o.Stdout()) != "0" {
-		t.Errorf("the value is in the sandbox: %q", o.Stdout())
+	o, _ = sbx.Exec(ctx, "sh", []string{"-c", "cat /proc/*/environ /proc/*/cmdline 2>/dev/null | grep -c " + pat}, 0)
+	if strings.TrimSpace(o.Stdout) != "0" {
+		t.Errorf("the value is in the sandbox: %q", o.Stdout)
 	}
 }
 
 func gateway(t *testing.T, v *vmServer) string {
 	sb, _ := v.sandbox(context.Background())
-	o, err := sb.Exec(context.Background(), "sh", []string{"-c", "awk '$2==\"00000000\"{print $3}' /proc/net/route"})
+	o, err := sb.Exec(context.Background(), "sh", []string{"-c", "awk '$2==\"00000000\"{print $3}' /proc/net/route"}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var n uint32
-	fmt.Sscanf(strings.TrimSpace(o.Stdout()), "%X", &n)
+	fmt.Sscanf(strings.TrimSpace(o.Stdout), "%X", &n)
 	return fmt.Sprintf("%d.%d.%d.%d", byte(n), byte(n>>8), byte(n>>16), byte(n>>24))
 }
 
-func sandboxVM(t *testing.T, ctx context.Context, name string, bin []byte, up *testup.Upstream, tlsCfg *ms.TLSConfig, ports string) *ms.Sandbox {
-	entries, err := secrets.Entries(map[string]config.Secret{"FAKE_TOKEN": {From: config.Source{Env: "LB_VMTEST_SECRET"}, SendTo: []string{testup.Allowed}}}, nil)
+func sandboxVM(t *testing.T, ctx context.Context, name string, bin []byte, up *testup.Upstream, tlsCfg *msb.TLS, ports string) *msb.Sandbox {
+	sec, err := sandbox.Secrets(map[string]config.Secret{"FAKE_TOKEN": {From: config.Source{Env: "LB_VMTEST_SECRET"}, SendTo: []string{testup.Allowed}}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	remove(ctx, name)
-	sb, err := ms.CreateSandbox(ctx, name, ms.WithImage("alpine:3.21"), ms.WithRegistryAnonymous(), ms.WithMemory(512), ms.WithMaxDuration(time.Hour),
-		ms.WithNetwork(&ms.NetworkConfig{DefaultEgress: ms.PolicyActionDeny, TLS: tlsCfg, Rules: netrule.Rules([]string{testup.Allowed, "host:" + ports})}),
-		ms.WithSecrets(entries...))
+	sb, err := msb.Create(ctx, name, msb.Config{
+		Image:       "alpine:3.21",
+		MemoryMiB:   512,
+		MaxDuration: time.Hour,
+		Network:     &msb.Network{Allow: []string{testup.Allowed, "host:" + ports}, TLS: tlsCfg, HasDenyResponse: true},
+		Secrets:     sec,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { remove(context.Background(), name) })
-	if err := sb.FS().Write(ctx, fakeBin, bin); err != nil {
+	if err := sb.WriteFile(ctx, fakeBin, bin); err != nil {
 		t.Fatal(err)
 	}
-	sb.Exec(ctx, "chmod", []string{"755", fakeBin}) //nolint:errcheck // checked by the next exec
+	sb.Exec(ctx, "chmod", []string{"755", fakeBin}, 0) //nolint:errcheck // checked by the next exec
 	return sb
 }
 

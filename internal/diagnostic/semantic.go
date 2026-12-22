@@ -9,7 +9,6 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
-	"la-boiste/internal/netrule"
 )
 
 // Inputs is what the semantic checks read besides the spec.
@@ -92,7 +91,7 @@ func volumes(spec *config.Spec, in Inputs) Check {
 func network(spec *config.Spec) Check {
 	rules, local := 0, 0
 	for _, r := range spec.Allow() {
-		if netrule.Local(r) {
+		if config.OpensLocalNetwork(r) {
 			local++
 		}
 	}

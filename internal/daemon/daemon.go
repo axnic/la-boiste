@@ -8,16 +8,13 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
-	ms "github.com/superradcompany/microsandbox/sdk/go"
-
 	"la-boiste/internal/config"
-	"la-boiste/internal/netrule"
+	"la-boiste/internal/runtime/msb"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
-	"la-boiste/internal/secrets"
 )
 
 // StopErrorFile, in the state directory, holds why the last stop sequence failed
@@ -27,9 +24,6 @@ const StopErrorFile = "stop-error"
 // StopReportFile holds the names of the processes that the stop sequence
 // killed after the TERM grace. `stop` prints it on stderr and removes it.
 const StopReportFile = "stop-report"
-
-// maxLifetime is the longest life of a MicroVM that the runtime accepts.
-const maxLifetime = 183 * 24 * time.Hour
 
 // Run is the daemon. It holds the lock, creates or takes back the MicroVM
 // every second, and writes "ready" once it runs.
@@ -113,7 +107,7 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, bin 
 	}
 }
 
-func exit(ctx context.Context, d state.Dir, spec *config.Spec, s os.Signal, sb *ms.Sandbox) error {
+func exit(ctx context.Context, d state.Dir, spec *config.Spec, s os.Signal, sb *msb.Sandbox) error {
 	os.Remove(d.F(state.Ready))
 	if sb != nil {
 		sb.Close() //nolint:errcheck // release only
@@ -137,124 +131,108 @@ func exit(ctx context.Context, d state.Dir, spec *config.Spec, s os.Signal, sb *
 }
 
 func running(ctx context.Context, name string) bool {
-	sb, err := ms.GetSandbox(ctx, name)
+	sb, err := msb.Get(ctx, name)
 	if err != nil {
 		return false
 	}
 	defer sb.Close() //nolint:errcheck // release only
-	st, err := sb.Status(ctx)
-	return err == nil && strings.EqualFold(string(st), "running")
+	return sb.IsRunning(ctx)
 }
 
 // ensure takes back the running MicroVM, starts a stopped one, or creates it.
-func ensure(ctx context.Context, d state.Dir, spec *config.Spec, run config.Runner, routes []Route) (*ms.Sandbox, error) {
-	if sb, err := ms.GetSandbox(ctx, spec.Name); err == nil {
-		if st, _ := sb.Status(ctx); strings.EqualFold(string(st), "running") {
+func ensure(ctx context.Context, d state.Dir, spec *config.Spec, run config.Runner, routes []Route) (*msb.Sandbox, error) {
+	if sb, err := msb.Get(ctx, spec.Name); err == nil {
+		if sb.IsRunning(ctx) {
 			return sb, nil
 		}
 		sb.Close() //nolint:errcheck // release only
 		slog.Info("start the stopped sandbox")
-		return ms.StartSandboxDetached(ctx, spec.Name)
-	} else if !ms.IsKind(err, ms.ErrSandboxNotFound) {
+		return msb.Start(ctx, spec.Name)
+	} else if !msb.IsNotFound(err) {
 		return nil, err
 	}
-	opts, err := options(d, spec, run, routes)
+	cfg, err := vmConfig(d, spec, run, routes)
 	if err != nil {
 		return nil, err
 	}
-	slog.Info("create the sandbox", "image", opts.image)
+	slog.Info("create the sandbox", "image", cfg.Image)
 	// A new sandbox has a new SSH host key: forget the old one.
 	os.Remove(d.F("known_hosts"))
-	sb, err := ms.CreateSandbox(ctx, spec.Name, opts.list...)
+	sb, err := msb.Create(ctx, spec.Name, cfg)
 	if err != nil {
-		ms.RemoveSandbox(ctx, spec.Name) //nolint:errcheck // a half-created sandbox is removed
-		return sb, err
+		msb.Remove(ctx, spec.Name) //nolint:errcheck // a half-created sandbox is removed
+		return nil, err
 	}
 	d.WriteFile(state.SandboxHash, []byte(spec.SandboxHash())) //nolint:errcheck // best effort: no file, no stale mark
 	return sb, nil
 }
 
-type opts struct {
-	image string
-	list  []ms.SandboxOption
-}
-
-// options maps the configuration to msb. Everything is denied but the declared
-// outbound rules.
-func options(d state.Dir, spec *config.Spec, run config.Runner, routes []Route) (opts, error) {
+// vmConfig maps the configuration to msb. Everything is denied but the
+// declared outbound rules.
+func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route) (msb.Config, error) {
 	img := spec.Sandbox.Image.Ref
 	if img == "" { // a built image: the CLI wrote its msb reference
 		ref, err := state.ReadTrim(d.F(state.ImageRef))
 		if err != nil {
-			return opts{}, fmt.Errorf("no image: run la-boiste start (%w)", err)
+			return msb.Config{}, fmt.Errorf("no image: run la-boiste start (%w)", err)
 		}
 		img = ref
 	}
 	mem, err := config.MiB(spec.Sandbox.Resources.Memory)
 	if err != nil {
-		return opts{}, err
+		return msb.Config{}, err
 	}
-	net := &ms.NetworkConfig{DefaultEgress: ms.PolicyActionDeny, HTTP: &ms.HTTPConfig{}}
-	allow := spec.Allow()
-	if len(allow) > 0 {
+	net := &msb.Network{Allow: spec.Allow()}
+	if len(net.Allow) > 0 {
 		// Without TLS interception msb 0.8.5 resets HTTPS to an allowed domain.
-		net.TLS = &ms.TLSConfig{}
+		net.TLS = &msb.TLS{}
 	}
-	net.Rules = netrule.Rules(allow)
 	// A dir volume under /home/agent belongs to agent (every image has it, uid 1000) (disk volumes: provision).
-	mounts, err := spec.Sandbox.MsbMounts(spec.Name, &ms.MountOwner{UID: AgentUID, GID: AgentUID})
+	mounts, err := sandbox.Mounts(spec.Name, spec.Sandbox.Workload, &msb.Owner{UID: AgentUID, GID: AgentUID})
 	if err != nil {
-		return opts{}, err
+		return msb.Config{}, err
 	}
 	env, err := spec.Sandbox.ReadEnv(run)
 	if err != nil {
-		return opts{}, err
+		return msb.Config{}, err
 	}
-	o := []ms.SandboxOption{ms.WithImage(img), ms.WithRegistryAnonymous(), ms.WithMemory(mem),
-		ms.WithCPUs(uint8(spec.Sandbox.Resources.CPUs)), ms.WithNetwork(net), ms.WithMaxDuration(maxLifetime),
-		ms.WithDetached()}
-	if len(mounts) > 0 {
-		o = append(o, ms.WithMounts(mounts))
+	sec, err := sandbox.Secrets(spec.Sandbox.Secrets, run)
+	if err != nil {
+		return msb.Config{}, err
 	}
-	if len(env) > 0 {
-		o = append(o, ms.WithEnv(env))
+	cfg := msb.Config{
+		Image:     img,
+		MemoryMiB: mem,
+		CPUs:      uint8(spec.Sandbox.Resources.CPUs), //nolint:gosec // the schema bounds the CPUs
+		Network:   net,
+		Mounts:    mounts,
+		Env:       env,
+		Secrets:   sec,
+		Detached:  true,
 	}
-	if sec, err := secrets.Entries(spec.Sandbox.Secrets, run); err != nil { // mcp worker: msb secrets
-		return opts{}, err
-	} else if len(sec) > 0 {
-		o = append(o, ms.WithSecrets(sec...))
-	}
-	var vr []ms.VsockRoute
 	for _, r := range routes {
-		vr = append(vr, ms.VsockRoute{HostSocket: r.HostSocket, Port: r.Port, SocketType: ms.VsockSocketTypeStream})
+		cfg.Vsock = append(cfg.Vsock, msb.Route{HostSocket: r.HostSocket, Port: r.Port})
 	}
-	if len(vr) > 0 {
-		o = append(o, ms.WithVsock(vr...))
-	}
-	return opts{img, o}, nil
+	return cfg, nil
 }
 
 // Stop runs the stop sequence of docs/daemon/reference.md and keeps the
 // sandbox (stop.go). The MicroVM is stopped even when a process remains: the
 // error then names the processes.
 func Stop(ctx context.Context, name string) error {
-	sb, err := ms.GetSandbox(ctx, name)
+	sb, err := msb.Get(ctx, name)
 	if err != nil {
-		if ms.IsKind(err, ms.ErrSandboxNotFound) {
+		if msb.IsNotFound(err) {
 			return nil
 		}
 		return err
 	}
 	defer sb.Close() //nolint:errcheck // release only
-	if st, _ := sb.Status(ctx); !strings.EqualFold(string(st), "running") {
+	if !sb.IsRunning(ctx) {
 		return nil
 	}
 	seqErr := stopSequence(ctx, sb)
-	if err := sb.Stop(ctx); err != nil {
-		return errors.Join(seqErr, err)
-	}
-	_, err = sb.WaitUntilStopped(ctx)
-	return errors.Join(seqErr, err)
+	return errors.Join(seqErr, sb.Stop(ctx))
 }
 
 // Remove stops and removes the sandbox. A missing sandbox is not an error.
@@ -262,7 +240,7 @@ func Remove(ctx context.Context, name string) error {
 	if err := Stop(ctx, name); err != nil {
 		return err
 	}
-	if err := ms.RemoveSandbox(ctx, name); err != nil && !ms.IsKind(err, ms.ErrSandboxNotFound) {
+	if err := msb.Remove(ctx, name); err != nil && !msb.IsNotFound(err) {
 		return err
 	}
 	return nil
@@ -270,7 +248,7 @@ func Remove(ctx context.Context, name string) error {
 
 // Status is the status of the sandbox, or "absent".
 func Status(ctx context.Context, name string) string {
-	sb, err := ms.GetSandbox(ctx, name)
+	sb, err := msb.Get(ctx, name)
 	if err != nil {
 		return "absent"
 	}
@@ -279,5 +257,5 @@ func Status(ctx context.Context, name string) string {
 	if err != nil {
 		return "unknown"
 	}
-	return strings.ToLower(string(st))
+	return st
 }

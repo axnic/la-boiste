@@ -11,11 +11,10 @@ import (
 	"testing"
 	"time"
 
-	ms "github.com/superradcompany/microsandbox/sdk/go"
-
 	"la-boiste/internal/config"
 	"la-boiste/internal/daemon"
 	"la-boiste/internal/guestbin"
+	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/sshagent"
 	"la-boiste/internal/runtime/state"
 )
@@ -68,17 +67,16 @@ func TestVMSigning(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer svc.Close()
-	var vr []ms.VsockRoute
+	cfg := msb.Config{Image: "alpine/git", MemoryMiB: 512, CPUs: 1, Entrypoint: []string{"sleep", "3600"}, Detached: true}
 	for _, r := range routes {
-		vr = append(vr, ms.VsockRoute{HostSocket: r.HostSocket, Port: r.Port, SocketType: ms.VsockSocketTypeStream})
+		cfg.Vsock = append(cfg.Vsock, msb.Route{HostSocket: r.HostSocket, Port: r.Port})
 	}
-	ms.RemoveSandbox(ctx, spec.Name) //nolint:errcheck // a leftover
-	sb, err := ms.CreateSandbox(ctx, spec.Name, ms.WithImage("alpine/git"), ms.WithRegistryAnonymous(), ms.WithMemory(512), ms.WithCPUs(1),
-		ms.WithEntrypoint("sleep", "3600"), ms.WithVsock(vr...), ms.WithDetached())
+	msb.Remove(ctx, spec.Name) //nolint:errcheck // a leftover
+	sb, err := msb.Create(ctx, spec.Name, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { sb.Stop(ctx); sb.WaitUntilStopped(ctx); ms.RemoveSandbox(ctx, spec.Name) }() //nolint:errcheck // cleanup
+	defer func() { sb.Stop(ctx); msb.Remove(ctx, spec.Name) }() //nolint:errcheck // cleanup
 	g := &daemon.Guest{SB: sb, Binary: guestbin.Binary}
 	if err := g.InstallBinary(ctx); err != nil {
 		t.Fatal(err)
@@ -134,24 +132,27 @@ func TestVMVolumes(t *testing.T) {
 	name := "host-vmvol"
 	spec := &config.Spec{Name: name}
 	spec.Sandbox.Mounts = map[string]config.Volume{"/home/agent/data": {Kind: "disk", Name: "data"}}
-	ms.RemoveSandbox(ctx, name)        //nolint:errcheck // a leftover
-	ms.RemoveVolume(ctx, name+"_data") //nolint:errcheck
-	ms.RemoveVolume(ctx, name+"_work") //nolint:errcheck
-	sb, err := ms.CreateSandbox(ctx, name, ms.WithImage("alpine:3.21"), ms.WithRegistryAnonymous(), ms.WithMemory(256), ms.WithDetached(),
-		ms.WithEntrypoint("sleep", "3600"),
-		ms.WithMounts(map[string]ms.MountConfig{
-			"/home/agent/data": ms.Mount.NamedWith(name+"_data", ms.MountOptions{}, ms.NamedVolumeOptions{Mode: ms.NamedVolumeEnsureExists, Kind: ms.VolumeKindDisk, SizeMiB: 256}),
-			"/home/agent/work": ms.Mount.NamedWith(name+"_work", ms.MountOptions{Owner: &ms.MountOwner{UID: daemon.AgentUID, GID: daemon.AgentUID}}, ms.NamedVolumeOptions{Mode: ms.NamedVolumeEnsureExists, Kind: ms.VolumeKindDir}),
-		}))
+	msb.Remove(ctx, name)               //nolint:errcheck // a leftover
+	msb.RemoveVolume(ctx, name+"_data") //nolint:errcheck // a leftover
+	msb.RemoveVolume(ctx, name+"_work") //nolint:errcheck // a leftover
+	sb, err := msb.Create(ctx, name, msb.Config{
+		Image:      "alpine:3.21",
+		MemoryMiB:  256,
+		Detached:   true,
+		Entrypoint: []string{"sleep", "3600"},
+		Mounts: map[string]msb.Mount{
+			"/home/agent/data": {Volume: name + "_data", IsDisk: true, SizeMiB: 256},
+			"/home/agent/work": {Volume: name + "_work", Owner: &msb.Owner{UID: daemon.AgentUID, GID: daemon.AgentUID}},
+		},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		sb.Stop(ctx)                       //nolint:errcheck // cleanup
-		sb.WaitUntilStopped(ctx)           //nolint:errcheck
-		ms.RemoveSandbox(ctx, name)        //nolint:errcheck
-		ms.RemoveVolume(ctx, name+"_data") //nolint:errcheck
-		ms.RemoveVolume(ctx, name+"_work") //nolint:errcheck
+		sb.Stop(ctx)                        //nolint:errcheck // cleanup
+		msb.Remove(ctx, name)               //nolint:errcheck // cleanup
+		msb.RemoveVolume(ctx, name+"_data") //nolint:errcheck // cleanup
+		msb.RemoveVolume(ctx, name+"_work") //nolint:errcheck // cleanup
 	}()
 	g := &daemon.Guest{SB: sb}
 	if err := g.Sh(ctx, "adduser -D -u 1000 agent"); err != nil {

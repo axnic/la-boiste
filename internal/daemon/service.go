@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	ms "github.com/superradcompany/microsandbox/sdk/go"
+	"la-boiste/internal/runtime/msb"
 )
 
 // Route links a host Unix socket to a vsock port of the MicroVM. A guest relay
@@ -37,7 +37,7 @@ type Service interface {
 
 // Guest is the MicroVM, as the services see it.
 type Guest struct {
-	SB *ms.Sandbox
+	SB *msb.Sandbox
 	// Binary is the lbguest program for the MicroVM (linux/arm64). Set by the
 	// daemon from internal/guestbin.
 	Binary []byte
@@ -58,11 +58,11 @@ func (r Result) Out() string { return strings.TrimSpace(r.Stdout + r.Stderr) }
 func (g *Guest) Exec(ctx context.Context, cmd string, timeout time.Duration) (Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	o, err := g.SB.Exec(ctx, "sh", []string{"-c", cmd}, ms.WithExecTimeout(timeout))
+	o, err := g.SB.Exec(ctx, "sh", []string{"-c", cmd}, timeout)
 	if err != nil {
 		return Result{}, err
 	}
-	return Result{o.Stdout(), o.Stderr(), o.ExitCode()}, nil
+	return Result(o), nil
 }
 
 // Shq quotes s for sh.
@@ -79,7 +79,7 @@ func (g *Guest) Sh(ctx context.Context, cmd string) error {
 
 // WriteFile writes a file in the MicroVM. The directory must exist.
 func (g *Guest) WriteFile(ctx context.Context, path string, data []byte) error {
-	return g.SB.FS().Write(ctx, path, data)
+	return g.SB.WriteFile(ctx, path, data)
 }
 
 // InstallBinary installs lbguest when its size differs. A MicroVM killed before
