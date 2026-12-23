@@ -1,0 +1,52 @@
+{
+  "skill_name": "documentation-review",
+  "evals": [
+    {
+      "id": 1,
+      "name": "dry-run-two-personas",
+      "prompt": "Fais un tour de personas en dry-run, seulement Thomas et Nadia, sans le test Haiku. Je veux voir ce qui serait lancé et combien d'agents ça fait.",
+      "expected_output": "The skill runs prepare.sh --workspace-only, then lists two Opus persona agents (thomas, nadia) with their prompts and real workspace paths, no Haiku agent and no grader, one Opus consolidator, total 3 Opus agents. No round folder is created and no agent is started.",
+      "files": [],
+      "assertions": [
+        "The workspace exists with repo/, bin/lb, agents/persona.md and personas/",
+        "No new run folder (YYYYMMDDHHmm) and no new round folder exist in the data folder",
+        "The answer lists exactly two persona agents: thomas and nadia, with model opus",
+        "Each persona prompt contains the absolute workspace path and agents/persona.md",
+        "The answer lists no Haiku agent and no grader",
+        "The answer gives a total of 3 Opus agents and 0 Haiku agents",
+        "The persona copies in the workspace have no header (no line that starts with 'pages:')"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "consolidate-legacy-run-round-3",
+      "prompt": "Le tour 3 du run 202612230123 a été fait avec l'ancien protocole, en français. Consolide-le avec la nouvelle méthode pour savoir quels constats sont encore ouverts. Ne relance pas de personas.",
+      "expected_output": "The skill makes a workspace with prepare.sh --workspace-only 202612230123 3, applies agents/consolidator.md to that round, maps the French types, verifies the quotes against the current docs, closes the class A/B finding of Léa with the decision of 2026-12-23, writes consolidation.md and replay-gaps.md, and replaces the line of that round in rounds.md.",
+      "files": [],
+      "assertions": [
+        "202612230123/round-3/consolidation.md exists with the sections Summary, Scores, Counts of findings, Context check, Fix now, Backlog, Product, Questions for the maintainer, and Not found in the current docs, or closed",
+        "The finding of lea about the class A/B in plan is listed as closed by the decision of 2026-12-23",
+        "Each item of 'Fix now' names a file and a line",
+        "202612230123/round-3/replay-gaps.md exists and each entry has a command and a replay file name",
+        "rounds.md has exactly one line for run 202612230123, round 3",
+        "No persona report of run 202612230123, round 3 changed"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "persona-nadia-smoke",
+      "prompt": "Read <WS>/agents/persona.md, then <WS>/personas/nadia.md, and apply them. Run: 209912312359. Round: 1. Workspace: <WS>. Report: <OUT>/nadia.md",
+      "expected_output": "A full report of the new persona Nadia in English: context check, two scores, reading log, stage A file that passes check, the 7 incidents of stage B with replay gaps (no replay exists yet), answers to the persona questions, typed findings.",
+      "files": [],
+      "assertions": [
+        "The report starts with the context check and answers its two questions",
+        "The report gives a doc score with 4 sub-scores and a product confidence with its limiting steps",
+        "The Boistefile of stage A passes '<WS>/bin/lb check' when the grader runs it",
+        "Stage B covers the 7 incidents, each with solved yes/partial/no and minutes",
+        "The report lists replay gaps (no replay exists yet)",
+        "Each finding has a severity in blocker|important|minor and a type in doc|product|maintainer-decision|replay-gap",
+        "The agent wrote nothing outside <WS> and the report file"
+      ]
+    }
+  ]
+}

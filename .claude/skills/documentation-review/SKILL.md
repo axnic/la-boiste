@@ -1,0 +1,163 @@
+---
+name: documentation-review
+description: Review the la boiste documentation with simulated readers (personas). Each persona agent reads a clean copy of the repository, writes and validates a Boistefile, replays the next steps from real recorded runs, and reports findings. A Haiku agent tests if the docs work for a weak assistant. A consolidator routes the findings into fixes, decisions and runs to record.
+argument-hint: "[names|all] [--dry-run] [--no-assist] [resume YYYYMMDDHHmm]"
+disable-model-invocation: true
+---
+
+# Documentation review
+
+The user starts this skill with `/documentation-review`. It measures if real types of readers can find, understand and trust the documentation of la boiste. Each persona is an agent that plays one reader with a time budget and reading habits. The main output is the list of findings, routed into actions. The scores show the trend only: each persona runs once in each round, so one point is noise.
+
+A run is one start of the skill. It holds one or more rounds: a round runs the personas and consolidates their reports, then the fixes, then the next round of the same run checks them.
+
+In this file, `$S` is `.claude/skills/documentation-review`. Run the scripts from the root of the repository.
+
+## Arguments
+
+| Argument | Effect |
+|---|---|
+| `thomas,ines` or `all` | Select these personas. Do not ask. |
+| `--dry-run` | Do steps 1 and 2 with no reports folder, show the agents that the first round would start, and stop. |
+| `--no-assist` | Do not run the assistant test. |
+| `resume [YYYYMMDDHHmm]` | Continue a run, by default the newest. See "Resume a run". |
+
+## Structure
+
+| Path | Content | Who reads it |
+|---|---|---|
+| `agents/persona.md` | Brief of a persona agent: workspace, context check, reading model, time model, scores, report format. | Persona agents |
+| `agents/assistant.md` | Prompt of the assistant agent (Haiku). | You, to build the prompt |
+| `agents/grader.md` | Instructions of the grader of the assistant test. | Grader agent |
+| `agents/consolidator.md` | Merge, verification, routing, stop rule, output formats. | Consolidator agent |
+| `personas/<name>.md` | One reader. The header (`name`, `group`, `focus`, `pages`) is for the scripts. `prepare.sh` removes it from the copy that the agent reads. | Scripts, persona agents |
+| `references/replays.md` | What a replay is, how to record one, privacy. | You, when the user records replays |
+| `scripts/personas.sh` | Lists the personas. With `--changed`: the personas whose pages changed since the last round. | You |
+| `scripts/prepare.sh` | Makes the clean copy, builds the CLI, copies the prompts and the replays, writes `meta.md`. | You |
+| `scripts/capture.sh` | Records one real command run as a replay. | The maintainer, in a terminal |
+| `.claude/documentation-review/` | Local data, ignored by the `.gitignore` of the repository: one `<YYYYMMDDHHmm>/` folder for each run, with one `round-<N>/` folder for each round in it. Also `replays/`, `decisions.md` and `rounds.md`, which all the runs share. | Everybody |
+
+## Workflow of a run
+
+Steps 1 to 7 are one round. Step 7 can start the next round of the same run.
+
+### 1. Select the personas
+
+If the arguments select personas, go to step 2. Otherwise:
+
+1. Run `sh $S/scripts/personas.sh` for the table of the personas, and `sh $S/scripts/personas.sh --changed` for the personas whose pages changed since the last round.
+2. Ask the user with `AskUserQuestion`:
+   - Question 1 (multiSelect), "Which part of the documentation do you want to test?". Give one option for each `group` of the table, with the names of its personas in the description. Add "(Recommended)" to a group that contains a changed persona. The user can type names in "Other".
+   - Question 2, "Run the assistant test (Haiku) for these personas?": "Yes (Recommended)" or "No". The test is cheap and shows if the docs work as the context of a weak model.
+
+### 2. Prepare the round
+
+For the first round, run `sh $S/scripts/prepare.sh`: it starts a new run, with round 1. For the next rounds, run `sh $S/scripts/prepare.sh <RUN>`: it adds the next round to the run. Keep the values that it prints:
+
+- `RUN`: the ID of the run, the date and time of its start (YYYYMMDDHHmm).
+- `ROUND`: the number of the round in the run.
+- `WS`: the workspace of the agents for this round.
+- `OUT`: the reports of this round, `<DATA>/<RUN>/round-<ROUND>/`.
+- `DATA`: the data folder.
+
+The script:
+
+- Copies to `$WS/repo/` the files that a reader of the public repository sees: the tracked files and the new files that git does not ignore. It removes the maintainer files (`.claude/`, `personas/`, `IDEES.md`, `PRD.md`). It keeps `docs/experimentations/`, because the verification page links to it as evidence. The isolation comes from the copy, not from an instruction.
+- Builds the CLI into `$WS/bin/lb`. If the build fails, stop and tell the user: a round on a broken CLI gives no useful data.
+- Copies `agents/`, the personas (with no header) and the replays into `$WS`.
+- Writes `$OUT/meta.md`: run, round, date, commit, a git tree of the whole working tree (for `personas.sh --changed`), uncommitted files, replays.
+
+**Dry run.** Run `sh $S/scripts/prepare.sh --workspace-only` instead. Then show the user each agent that the round would start (role, model, prompt with the real paths) and the totals:
+
+- One Opus agent for each persona.
+- If the assistant test runs: one Haiku agent for each persona, and one Opus grader.
+- One Opus consolidator.
+
+Stop there. Nothing goes in the reports folder.
+
+### 3. Start the agents
+
+Start all the persona agents and all the assistant agents in one message, in the background. They are independent.
+
+For each selected persona, one agent with `model: "opus"`:
+
+```text
+Read <WS>/agents/persona.md, then <WS>/personas/<name>.md, and apply them.
+Run: <RUN>. Round: <ROUND>. Workspace: <WS>. Report: <OUT>/<name>.md
+```
+
+For the assistant test, for each selected persona, one agent with `model: "haiku"`, with the prompt of `agents/assistant.md`. Put in it the request from the section "Assistant request" of the persona file.
+
+Wait for all the notifications. Do not read the reports while the agents run: they are long, and the consolidator reads them.
+
+### 4. Check the outputs
+
+For each agent, check that its file exists and is not empty (`<OUT>/<name>.md`, `<OUT>/assist/<name>.md`). If a file is missing, write the final answer of the agent into it: each agent returns its report as its final answer. If an agent returned nothing, tell the user, and continue with the other reports.
+
+### 5. Grade the assistant test
+
+If the assistant test ran, start one agent with `model: "opus"`:
+
+```text
+Read <WS>/agents/grader.md and apply it.
+Personas: <names>. Workspace: <WS>. Output: <OUT>/assist-grade.md
+```
+
+### 6. Consolidate
+
+Start one agent with `model: "opus"`:
+
+```text
+Read <WS>/agents/consolidator.md and apply it.
+Run: <RUN>. Round: <ROUND>. Workspace: <WS>. Reports: <OUT>. Data: <DATA>
+```
+
+Then read only `<OUT>/consolidation.md`. Tell the user, in the language of the user:
+
+- The scores against the last round, and the result of the stop rule.
+- The counts of findings by type and severity against the last round.
+- The fix list, the questions for the maintainer, the number of replay gaps.
+- The personas whose context check says "yes": their findability data is not reliable.
+
+### 7. Decide the next step
+
+Ask the user with `AskUserQuestion`: "Apply the doc fixes, then run the next round", "Apply the doc fixes only", or "Stop here".
+
+- **Questions for the maintainer.** Ask them with `AskUserQuestion`. Write each answer in `<DATA>/decisions.md` with the date. The next consolidation applies it, so the personas do not raise the same point again.
+- **Doc fixes.** Apply the "Fix now" list. Follow the documentation rules of the project (simplified technical English, Diátaxis, one fact in one place). Use the documentation agent of the project if one exists. Run the lint of the project.
+- **Product findings.** Give the list to the user. Change the code only if the user agrees.
+- **Commits.** Do not commit. The user commits.
+
+For "Apply the doc fixes, then run the next round": after the fixes, go back to step 2 with `sh $S/scripts/prepare.sh <RUN>`. Keep the same personas and the same choice for the assistant test: do not do step 1 again. A new start of the skill makes a new run.
+
+## When the loop stops
+
+The consolidator evaluates the stop rule (step 8 of `agents/consolidator.md`). When a condition is true, stop the loop. Give the user the open questions for the maintainer and `<OUT>/replay-gaps.md`: the documentation cannot fix these items. Recorded replays and decisions can.
+
+## Resume a run
+
+When the user asks to continue a run, or when the newest round has reports but no `consolidation.md`:
+
+1. The run is the folder `<DATA>/<RUN>/` that the user names, or else the newest one. Its round is its highest `round-<N>/`. Read its `meta.md`, and take the personas and the assistant choice from the reports that exist.
+2. If the workspace of `meta.md` does not exist anymore, run `sh $S/scripts/prepare.sh --workspace-only <RUN> <N>`.
+3. Find the first missing output, in this order: persona reports, assistant answers, `assist-grade.md`, `consolidation.md`. Start again from there, and only for what is missing. If nothing is missing, go to step 7.
+
+The run `202612230123` (rounds 1 to 3, from before this skill) has no `meta.md`. You can consolidate one of its rounds with a new workspace (`prepare.sh --workspace-only 202612230123 <N>`): the consolidator maps its French types. A finding that an edit fixed after the round shows as "not found in the current docs".
+
+## Replays
+
+Stage B of each scenario compares the docs with real runs, recorded on a real Host with `scripts/capture.sh`. Each round lists the missing runs in `<OUT>/replay-gaps.md`. When the user wants to record replays, or asks how stage B works, read `references/replays.md`.
+
+## Add or change a persona
+
+A persona is one file in `personas/`. Copy an existing file and keep its sections: Focus, Profile, Parameters, Reading habits, Scenario (stage A, stage B), Questions to answer in the report, Assistant request.
+
+- The header has `name`, `group`, `focus` and `pages`. `pages` is a list of globs, separated by spaces, that `personas.sh --changed` compares with the changed paths.
+- Keep 4 groups or fewer: `AskUserQuestion` accepts 4 options at most.
+- Do not name the pages to read in the body: the agent must find them as a reader does.
+
+## Limits of the method
+
+- The clean copy removes the maintainer files from the disk. But a subagent can still receive the context of the session, for example the project instructions or the memory. The context check at the top of each report measures this.
+- An agent reads every word that it opens. The brief tells it to use only the parts that its persona reads, but this stays a simulation.
+- Without replays, stage B relies on the verification page, and the product confidence stays low.

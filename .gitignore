@@ -11,3 +11,7 @@ internal/runtime/sandbox/lbguest/*.bin
 # `mise install --locked` needs.
 .mise/*
 !.mise/locks/
+
+# Reports, replays and decisions of the documentation review skill (/documentation-review):
+# local data of each maintainer.
+/.claude/documentation-review/
