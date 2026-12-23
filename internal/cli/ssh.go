@@ -38,12 +38,17 @@ func newLogsCmd(a *app) *cobra.Command {
 
 func newSSHCmd(a *app) *cobra.Command {
 	return passThrough(&cobra.Command{
-		Use:     "ssh [NAME] [-- CMD]",
+		Use:     "ssh [NAME] [SSH OPTIONS] [-- CMD]",
 		GroupID: "use",
 		Short:   "Open a shell, or run one command, in the sandbox",
-		Long: "Open a shell, or run one command, in the sandbox. Each argument after -- reaches\n" +
-			"the command as one word. Run a command line with: la-boiste ssh -- sh -c '<command line>'.",
-		Example: "  la-boiste ssh\n  la-boiste ssh quickstart -- uname -a\n  la-boiste ssh quickstart -- zsh -lic 'git log -1'",
+		Long: "Open a shell, or run one command, in the sandbox. The options before -- go to ssh.\n" +
+			"Each argument after -- reaches the command as one word. Run a command line with:\n" +
+			"la-boiste ssh -- sh -c '<command line>'.",
+		Example: "  la-boiste ssh\n" +
+			"  la-boiste ssh -L 5173:localhost:5173   # port 5173 of the sandbox on localhost of the Host\n" +
+			"  la-boiste ssh -- ls /home/agent/work\n" +
+			"  la-boiste ssh quickstart -- uname -a\n" +
+			"  la-boiste ssh quickstart -- zsh -lic 'git log -1'",
 		RunE: func(_ *cobra.Command, args []string) error {
 			env, rest, err := a.environment(args, fromFrozen)
 			if err != nil {
