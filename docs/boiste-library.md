@@ -126,14 +126,14 @@ sandbox: (scm.github & {#ssh: true}).#use &
 
 ## Harnesses
 
-Package `la-boiste.dev/boiste/agentic`, prefix `agentic`. Each harness of the catalog has one product with the same name, except `auggie`. The name is also a key of the set `harness` of `#mise`.
+Package `la-boiste.dev/boiste/agentic`, prefix `agentic`. Each harness of the catalog has one product with the same name. The name is also a key of the set `harness` of `#mise`.
 
 - `outbounds` holds the hosts of the service of the harness. `#use` opens them. goose has none.
 - `#use` configures the harness in the sandbox. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild. Its `#mise` adds the name to the set `harness` of the managed image: that installs the harness.
 - Give each harness its own volume. Two harnesses on one volume share one folder: `check` accepts it, but nothing is tested.
 - The sign-in of a harness opens a URL in the browser of the Host. The commands for Claude Code and Codex, and the API key mode, are in [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
-`auggie` has no product. Add it to the set yourself: `#mise: harness: auggie: true`. To keep its state, add the mount yourself: `mounts: "/home/agent/.augment": volumes.auggie`.
+`auggie` has a product that mounts its state in `/home/agent/.augment` (no host is opened: the hosts of Auggie are not known). A harness that installs from npm takes `#registries`: one default entry, with no scope and no token. The build of the image then reaches its host and not `registry.npmjs.org`, and `npm install` gets `--registry`. `goose` is not an npm package: `#registries` is an error.
 
 Parameters of the product:
 
@@ -448,6 +448,7 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 - pip and uv: with no default entry, the public index stays and the entries are added to it.
 - Go: with no default entry, `GOPROXY` is the entries, then `https://proxy.golang.org,direct`. The `,` makes Go try the next proxy after a `404` or a `410` only. Go has no scope for a proxy: `scope` is an error. `GONOSUMDB` and the checksum database are not set.
 - A token of pip, uv or Go is an error: the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header.
+- The name of an entry is one host in the whole sandbox. Two products with the same name and two hosts are refused (the error names `REGISTRY_<NAME>_TOKEN`). A placeholder `${REGISTRY_<NAME>_TOKEN}` in `~/.npmrc` is read from the environment of the process: a `su - agent` session does not have it (did not work in the test, see [Environment variables](sandbox/reference.md#environment-variables)).
 - Two products that write one file (`node` and `node.pnpm`: the `.npmrc`) need the same entries. The same name with two hosts in two products is an error: they would share one token variable.
 - `#registry` (the old parameter) is an error that names `#registries`.
 

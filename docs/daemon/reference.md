@@ -132,7 +132,7 @@ The Daemon opens the control socket `daemon.sock` in the state directory after t
 | `state` of a service | `running`: its last provisioning succeeded. `starting`: it is not provisioned in the current MicroVM yet. `failed`: its last provisioning failed, and `error` tells why. When the MicroVM stops, each service goes back to `starting`. |
 | `detail` | Registry proxy: the address in the sandbox, and the number of registries skipped because their password has no value. SSH agent filter: the socket in the sandbox, or `SSH_AUTH_SOCK is not set in the daemon: signing fails`. MCP aggregator: its URL in the sandbox and the number of connected clients. |
 | `servers` | For each MCP server: `name`, `state` and `tools`. `state` is `up` (a session or the HTTP process of the server is up), `starting`, `dead` (the aggregator waits before it starts the server again), or `idle` (a `perClient` server with no client: it starts at the first client). `tools` is the number of tools of the server, or 0 when no client has listed them. `calls` and `errors` are the `tools/call` requests on the server and those that failed. |
-| `requests`, `bytes` | Registry proxy: the requests of the sandbox, and the bytes of the answers sent to it. |
+| `requests`, `bytes` | Registry proxy: the requests of the sandbox, and the bytes in both directions (bodies of requests and answers). |
 | Counters | `calls`, `errors`, `requests` and `bytes` live in memory. They count from the start of the Daemon and are 0 after a restart. |
 
 ### Limits of the channel
