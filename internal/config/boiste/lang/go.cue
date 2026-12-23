@@ -1,9 +1,7 @@
 package lang
 
-import "la-boiste.dev/boiste"
-
-// Go. The hosts come from the documentation of the tool, not from a build of
-// this helper.
+// Go. The hosts were tested with a closed network on a MicroVM (msb 0.8.5);
+// join boiste.mise.base for the build.
 go: {
 	// Hosts of "go get": the module proxy and the checksum database. A module
 	// from a repository that the proxy cannot serve needs the host of its forge.
@@ -11,7 +9,7 @@ go: {
 
 	// Hosts of the build of an image that installs Go with mise (the archive
 	// is on dl.google.com).
-	buildOutbounds: boiste.mise.tools & {"dl.google.com:443": true}
+	buildOutbounds: {"dl.google.com:443": true}
 
 	// Go. #version: a version of Go ("1.26"...). #registry sets GOPROXY: the
 	// URL is the proxy, without the "direct" fallback.

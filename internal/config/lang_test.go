@@ -125,3 +125,40 @@ func loadSrc(t *testing.T, src string) (any, error) {
 
 	return nil, err
 }
+
+// The host sets of the products are the ones that a closed-network test on a
+// MicroVM needed (msb 0.8.5): a regression here means a build or a run fails.
+func TestLangHostSets(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := decodeSrc(t, `package lb
+
+import "la-boiste.dev/boiste/lang"
+
+name: "langs"
+sandbox: {
+	(lang.go.#use & {}).out
+	allowOutbound: lang.node.yarn.outbounds & lang.java.gradle.outbounds
+	image: build: allowOutbound: lang.go.buildOutbounds & lang.rust.buildOutbounds & lang.python.poetry.buildOutbounds & lang.java.maven.buildOutbounds
+}
+`)
+
+	for _, r := range []string{"registry.yarnpkg.com:443", "plugins-artifacts.gradle.org:443"} {
+		if !slices.Contains(s.Sandbox.AllowOutbound, r) {
+			t.Errorf("rule %s missing: %v", r, s.Sandbox.AllowOutbound)
+		}
+	}
+
+	build := s.Sandbox.Image.Build.AllowOutbound
+	for _, r := range []string{"dl.google.com:443", "sh.rustup.rs:443", "install.python-poetry.org:443", "archive.apache.org:443", "mise-java.jdx.dev:443"} {
+		if !slices.Contains(build, r) {
+			t.Errorf("build rule %s missing: %v", r, build)
+		}
+	}
+
+	for _, r := range []string{"api.adoptium.net:443", "nodejs.org:443"} {
+		if slices.Contains(build, r) {
+			t.Errorf("build rule %s is useless for these products: %v", r, build)
+		}
+	}
+}

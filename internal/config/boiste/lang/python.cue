@@ -1,16 +1,19 @@
 package lang
 
-import "la-boiste.dev/boiste"
-
-// Python with pip, and the other tools of Python. The hosts come from the
-// documentation of each tool, not from a build of this helper.
+// Python with pip, and the other tools of Python. The hosts were tested with a
+// closed network on a MicroVM (msb 0.8.5); join boiste.mise.base for the build.
+// Run time: pip with the path of the interpreter needs only "outbounds". The
+// "python" of the PATH is a mise shim: it needs github.com,
+// mise-versions.jdx.dev, release-assets.githubusercontent.com and
+// tuf-repo-cdn.sigstore.dev too, as "uv" with no --python (it downloads a
+// CPython from GitHub) and Poetry do. Add them only if you need that.
 python: {
 	// Hosts of "pip install": the public index.
 	outbounds: {"pypi.org:443": true, "files.pythonhosted.org:443": true}
 
 	// Hosts of the build of an image that installs Python with mise: the
 	// builds of Python come from GitHub, which "boiste.mise.base" holds.
-	buildOutbounds: boiste.mise.tools
+	buildOutbounds: {"mise-versions.jdx.dev:443": true, "tuf-repo-cdn.sigstore.dev:443": true}
 
 	// Python and pip. #version: a version of Python ("3.13"...).
 	#use: #Use & {
@@ -22,7 +25,8 @@ python: {
 	// uv.
 	uv: {
 		// Hosts of "uv": the same index as pip.
-		outbounds: python.outbounds
+		outbounds:      python.outbounds
+		buildOutbounds: python.buildOutbounds
 
 		#use: #Use & {
 			#version:     *"3.13" | string
@@ -35,7 +39,8 @@ python: {
 	// Poetry. No registry parameter: Poetry reads its repositories from the
 	// pyproject.toml of the project.
 	poetry: {
-		outbounds: python.outbounds
+		outbounds:      python.outbounds
+		buildOutbounds: python.buildOutbounds & {"install.python-poetry.org:443": true}
 
 		#use: #Use & {
 			#version:     *"3.13" | string
