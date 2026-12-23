@@ -71,7 +71,7 @@ Keep the last user of the image as `root`. Do not add a `USER` line at the end.
 
 ## Step 5: declare the image and its build network
 
-In `Boistefile.cue`, replace the `image` of the sandbox with the Dockerfile of the folder `image`. Remove the line `(mise.#Image & ...).out` of the sandbox: it sets `image` too, and the two values conflict. Remove `_claude.#mise` with it. Keep `_claude.out`. Relative paths start at the folder of `Boistefile.cue`:
+In `Boistefile.cue`, replace the `image` of the sandbox with the Dockerfile of the folder `image`. Remove `mise.#Sandbox &` from the sandbox: it sets `image` too, and the two values conflict. Add `#install: false` to the product, `(agentic.claude & {#state: volumes.claude, #install: false}).#use`: the Dockerfile installs Claude Code, and the product keeps its mount, its variable and its hosts. Relative paths start at the folder of `Boistefile.cue`:
 
 ```cue
 sandbox: image: {

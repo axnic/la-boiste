@@ -33,7 +33,7 @@ The base of the managed image is Wolfi. The library installs `mise` in the image
 
 La boiste has one file for each environment, and no merge. Levels (user, project and environment) would need merge rules. With them, a file in a repository could widen the network or run a command on the Host.
 
-CUE does the reuse inside one file. A file can join sets with `&` (see [Sets](#sets)), and it can keep shared values in variables that start with `_` or `#`. The CLI loads only the configuration file: another `.cue` file in the same folder, also with `package lb`, is not loaded (`check` says `reference "_corp" not found`). A file in a CUE module of your own (a `cue.mod` folder) can import a package of this module, but then it cannot also import `la-boiste.dev/boiste`: `check` says `import failed` on your import. To use the same sets in several environments with the helpers, copy the sets into each file. The helper packages cover the frequent cases: `la-boiste.dev/boiste` (`boiste.#OnPort`, `boiste.#OnPorts`), `la-boiste.dev/boiste/mise` (`mise.#Image`), `la-boiste.dev/boiste/agentic` (`agentic.claude.outbounds`, `agentic.claude.#use`), `la-boiste.dev/boiste/scm` (`scm.github.outbounds`, `scm.github.knownHosts`) and `la-boiste.dev/boiste/lang` (`lang.node.outbounds`, `lang.node.#use`). The CLI always embeds these packages, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. See the [reference of the boiste library](boiste-library.md).
+CUE does the reuse inside one file. A file can join sets with `&` (see [Sets](#sets)), and it can keep shared values in variables that start with `_` or `#`. The CLI loads only the configuration file: another `.cue` file in the same folder, also with `package lb`, is not loaded (`check` says `reference "_corp" not found`). A file in a CUE module of your own (a `cue.mod` folder) can import a package of this module, but then it cannot also import `la-boiste.dev/boiste`: `check` says `import failed` on your import. To use the same sets in several environments with the helpers, copy the sets into each file. The helper packages cover the frequent cases: `la-boiste.dev/boiste` (`boiste.#OnPort`, `boiste.#OnPorts`), `la-boiste.dev/boiste/mise` (`mise.#Sandbox`), `la-boiste.dev/boiste/agentic` (`agentic.claude.#use`), `la-boiste.dev/boiste/scm` (`scm.github.#use`) and `la-boiste.dev/boiste/lang` (`lang.node.#use`). The CLI always embeds these packages, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. See the [reference of the boiste library](boiste-library.md).
 
 The network has levels inside the file. A level adds rules. No level can remove a rule of another level.
 
@@ -49,7 +49,7 @@ The sandbox and each MCP server have a field `strict` (a boolean). It sets the s
 
 ## Sets
 
-A field that holds a list of values is a set, not a list: `allowOutbound` (root, `sandbox`, MCP servers and `image.build`), `packages` of `mise.#Image`, the `push` of a registry and the `sendTo` of a secret. Each value is a key, and its value is `true`.
+A field that holds a list of values is a set, not a list: `allowOutbound` (root, `sandbox`, MCP servers and `image.build`), `packages` of `#mise`, the `push` of a registry and the `sendTo` of a secret. Each value is a key, and its value is `true`.
 
 ```cue
 allowOutbound: {"github.com:443": true, "api.github.com:443": true}
@@ -57,7 +57,7 @@ allowOutbound: {"github.com:443": true, "api.github.com:443": true}
 
 Why sets: CUE merges two sets with `&`, and a value that is in both sets stays once. Two lists cannot merge, so a file had to join them with `list.Concat`. The order of the values has no effect. `plan` sorts the rules (see [plan](cli/commands.md#plan)).
 
-- Join sets with `&`: `agentic.claude.outbounds & scm.github.outbounds & {"example.org:443": true}`. The helpers `outbounds`, `mise.base`, `mise.tools`, `mise.npm`, `#OnPort(...).out` and `#OnPorts(...).out` are sets. See [Reference of the boiste library](boiste-library.md).
+- Join sets with `&`: `(boiste.#OnPort & {#port: 443, #hosts: ["a.org"]}).out & {"example.org:443": true}`. The `outbounds` of a product, `#OnPort(...).out` and `#OnPorts(...).out` are sets. A product opens its own hosts with `#use`: a rule set to `false` closes one (`"claude.ai:443": false`). See [Reference of the boiste library](boiste-library.md).
 - A `sendTo` set must hold at least one domain. An empty `sendTo` is an error: `sendTo needs at least one domain`.
 - A field that is a list of parameters of a helper (`#hosts`, `#ports`) stays a list.
 - A set in the old form, `["example.org:443"]`, is an error. `la-boiste check` says: `this field is a set: write {"value": true} instead of ["value"]`.
@@ -104,10 +104,10 @@ The package `la-boiste.dev/boiste` keeps `#OnPort` and `#OnPorts`. The harnesses
 
 | Old name | New name | Import |
 |---|---|---|
-| `boiste.<harness>.#use` | `agentic.<harness>.#use` | `la-boiste.dev/boiste/agentic` |
-| `boiste.<harness>.outbounds` | `agentic.<harness>.outbounds` | `la-boiste.dev/boiste/agentic` |
-| `boiste.<forge>.knownHosts` | `scm.<forge>.knownHosts` | `la-boiste.dev/boiste/scm` |
-| `boiste.<forge>.outbounds` | `scm.<forge>.outbounds` | `la-boiste.dev/boiste/scm` |
+| `boiste.<harness>.#use` | `(agentic.<harness> & {...}).#use` (see [Products](#products)) | `la-boiste.dev/boiste/agentic` |
+| `boiste.<harness>.outbounds` | No longer needed: `#use` opens the hosts. The data stays in `agentic.<harness>.outbounds`. | `la-boiste.dev/boiste/agentic` |
+| `boiste.<forge>.knownHosts` | `scm.<forge>.knownHosts` (data), or `#ssh: true` on the product | `la-boiste.dev/boiste/scm` |
+| `boiste.<forge>.outbounds` | `scm.<forge>.#use` (HTTPS only), or `(scm.<forge> & {#ssh: true}).#use` for SSH | `la-boiste.dev/boiste/scm` |
 | `boiste.#OnPort`, `boiste.#OnPorts` | No change | `la-boiste.dev/boiste` |
 | `boiste.mise.base`, `.tools`, `.npm` | Removed: see [The managed image is a library](#the-managed-image-is-a-library) | `la-boiste.dev/boiste/mise` |
 
@@ -121,11 +121,48 @@ The package `la-boiste.dev/boiste` keeps `#OnPort` and `#OnPorts`. The harnesses
 import (
 	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
 	"la-boiste.dev/boiste/scm"
 )
 
-sandbox: allowOutbound: agentic.claude.outbounds & scm.github.outbounds & (boiste.#OnPort & {#port: 443, #hosts: ["pypi.org"]}).out
+volumes: claude: kind: "dir"
+
+sandbox: mise.#Sandbox &
+	(agentic.claude & {#state: volumes.claude}).#use &
+	scm.github.#use &
+{
+	allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: ["pypi.org"]}).out
+}
 ```
+
+### Products
+
+A product is now a value with parameters, and `#use` is its result. The parameters move from `#use` to the product, `.out` does not exist any more, and a hidden field `_x` is not needed.
+
+Before:
+
+```cue
+_claude: agentic.claude.#use & {#state: volumes.claude}
+sandbox: {
+	_claude.out
+	(mise.#Image & _claude.#mise).out
+	allowOutbound: agentic.claude.outbounds & scm.github.outbounds
+}
+```
+
+After:
+
+```cue
+sandbox: mise.#Sandbox &
+	(agentic.claude & {#state: volumes.claude}).#use &
+	(scm.github & {#ssh: true}).#use // SSH needs #ssh: true
+```
+
+1. Write `(agentic.claude & {#state: v}).#use` for `(agentic.claude.#use & {#state: v}).out`. The same for `lang`: `(lang.node.pnpm & {#version: "22"}).#use`.
+2. Unify `mise.#Sandbox` and each `#use` into `sandbox` with `&`. The inputs of the image go in `#mise: {...}` of the same value.
+3. Remove `agentic.claude.outbounds & ...`. A `#use` opens the hosts of its product (port 443 only). To close one, write `"claude.ai:443": false` in `allowOutbound`. With `#registry`, the public registry of a `lang` product stays closed.
+4. `scm.github.#use` opens HTTPS only. Git over SSH is a parameter: `(scm.github & {#ssh: true}).#use` adds the rule on port 22 and the host key. A rule on port 22 turns the strict mode off: see [Strict mode](sandbox/network-reference.md#strict-mode).
+5. Without `mise.#Sandbox`, `#mise` is ignored: the image is yours.
 
 ### The managed image is a library
 
@@ -133,10 +170,10 @@ La boiste (the CLI) does not know what an image holds. An image is a Dockerfile 
 
 Changes that break a file:
 
-1. `image: from: mise: {...}` does not exist any more. `la-boiste check` says so. Write `(mise.#Image & {...}).out` in `sandbox` (see the example below).
-2. `boiste.mise.base`, `.tools` and `.npm` do not exist any more. The library sets the build network: the hosts that the content needs are in `out.image.build.allowOutbound`. Add other hosts in `buildOutbound` of `mise.#Image`, or in your own `image.build.allowOutbound`: it merges with the one of the library with `&`.
+1. `image: from: mise: {...}` does not exist any more. `la-boiste check` says so. Write `sandbox: mise.#Sandbox & {#mise: {...}}` (see the example below).
+2. `boiste.mise.base`, `.tools` and `.npm` do not exist any more. The library sets the build network: the hosts that the content needs are in `sandbox.image.build.allowOutbound`. Add other hosts in `#mise.buildOutbound`, or in your own `image.build.allowOutbound`: it merges with the one of the library with `&`. `"host:443": false` in `#mise.buildOutbound` closes a build host of a product.
 3. The build network of a managed image is always closed. Before, a missing `build.allowOutbound` meant an open build. An empty set still means closed. A missing `build.allowOutbound` in an image with your own Dockerfile still means open.
-4. A product needs the wiring `_x.#mise`: write `_x: agentic.claude.#use & {...}` (a hidden field), then `_x.out` and `_x.#mise` in `mise.#Image & _x.#mise`. The product does not add itself to the image any more. `#install: false` still means: do not add the product to the image.
+4. The wiring `_x`, `_x.out` and `_x.#mise` does not exist any more: see [Products](#products). `#install: false` still means: do not add the product to the image.
 5. `knownHosts` and the Git identity apply at each start, not at the build. A change does not rebuild the image. The sandbox has the fields `knownHosts`, `files`, `sshAgent`, `containerEngine` and `provision` for this: see [Sandbox fields written at each start](sandbox/reference.md#sandbox-fields-written-at-each-start).
 6. `la-boiste plan` does not show `source = "managed"`, the harness, the tools and the shell any more. It shows `source = "dockerfile"`, `container_engine`, `build_allow_outbound`, `ssh_agent_key`, `files` and `provision` (a hash of the content, never a secret).
 7. The span attribute `image.kind` of the OpenTelemetry traces does not exist any more.
@@ -165,20 +202,20 @@ import (
 	"la-boiste.dev/boiste/scm"
 )
 
-sandbox: {
-	_claude: agentic.claude.#use & {#state: volumes.claude}
-	_claude.out
-	(mise.#Image & _claude.#mise & {
+volumes: claude: kind: "dir"
+
+sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
+	#mise: {
 		tools: {node: "22"}
 		git: {name: "Me", email: "me@example.org"}
 		knownHosts: scm.github.knownHosts
-	}).out
+	}
 }
 ```
 
 For the steps after an update of the CLI, see [How to change an environment](cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
 
-To make an image more repeatable, give an exact version to each tool in `tools` of `mise.#Image`, or in the mise configuration of the dotfiles. A prefix such as `"22"` does not pin a tool: see the line `tools` versions of [Image](sandbox/reference.md#image). Set `dotfiles.ref` to a tag or a commit, not to a branch. The managed image has no version field for an agent CLI: to pin one, use a Dockerfile image. See [Sandbox reference](sandbox/reference.md#image).
+To make an image more repeatable, give an exact version to each tool in `#mise.tools`, or in the mise configuration of the dotfiles. A prefix such as `"22"` does not pin a tool: see the line `tools` versions of [Image](sandbox/reference.md#image). Set `dotfiles.ref` to a tag or a commit, not to a branch. The managed image has no version field for an agent CLI: to pin one, use a Dockerfile image. See [Sandbox reference](sandbox/reference.md#image).
 
 ## See also
 

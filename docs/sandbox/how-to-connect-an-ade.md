@@ -98,7 +98,7 @@ A rebuild gives the sandbox a new SSH host key. The client accepts the new key w
 ## Check the result
 
 - The ADE shows a session in the sandbox as `agent`.
-- If the file declares a signing key (`sshAgent`, which `git.sign` of `mise.#Image` sets), `echo $SSH_AUTH_SOCK` in a terminal of the ADE shows `/run/lb/ssh-agent.sock`. With no signing key, the sandbox has no SSH agent, and the variable is empty.
+- If the file declares a signing key (`sshAgent`, which `git.sign` of `#mise` sets), `echo $SSH_AUTH_SOCK` in a terminal of the ADE shows `/run/lb/ssh-agent.sock`. With no signing key, the sandbox has no SSH agent, and the variable is empty.
 
 ## Related
 

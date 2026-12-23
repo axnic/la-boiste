@@ -55,12 +55,10 @@ Notice that the file `mise.toml` is at the root of the repository. The managed i
 
 ## Step 2: give the repository to the managed image
 
-In `Boistefile.cue`, give the URL of your repository to the managed image, in the input `dotfiles` of `mise.#Image`. Keep the branch `main`. The file of [Your first sandbox with Claude Code](../getting-started.md#step-2-write-the-configuration) has the line `(mise.#Image & _claude.#mise & {...}).out`: add `dotfiles` in the braces.
+In `Boistefile.cue`, give the URL of your repository to the managed image, in the input `dotfiles` of `#mise`. Keep the branch `main`. The file of [Your first sandbox with Claude Code](../getting-started.md#step-2-write-the-configuration) has a `#mise` block in the sandbox: add `dotfiles` in it.
 
 ```cue
-(mise.#Image & _claude.#mise & {
-	dotfiles: {repository: "https://github.com/<you>/my-dotfiles", ref: "main"}
-}).out
+#mise: dotfiles: {repository: "https://github.com/<you>/my-dotfiles", ref: "main"}
 ```
 
 Replace `<you>` with your GitHub account. The other inputs of the managed image stay as they are. Remove `tools` and `aliases` if you set them: with `dotfiles`, they are an error.

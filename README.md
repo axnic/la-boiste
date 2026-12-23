@@ -114,6 +114,7 @@ into the sandbox.
    import (
        "la-boiste.dev/boiste/agentic"
        "la-boiste.dev/boiste/mise"
+       "la-boiste.dev/boiste/scm"
    )
 
    name: "quickstart"
@@ -123,12 +124,11 @@ into the sandbox.
        claude: {kind: "dir"} // sign-in and history of Claude Code
    }
 
-   sandbox: {
-       _claude: agentic.claude.#use & {#state: volumes.claude}
-       _claude.out
-       (mise.#Image & _claude.#mise).out
+   sandbox: mise.#Sandbox &
+       (agentic.claude & {#state: volumes.claude}).#use &
+       scm.github.#use &
+   {
        mounts: "/home/agent/work": volumes.work
-       allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
    }
    ```
 
