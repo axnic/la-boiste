@@ -6,6 +6,7 @@ package proxy
 
 import (
 	"net/http"
+	"sync/atomic"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -15,8 +16,13 @@ import (
 	"la-boiste/internal/telemetry"
 )
 
-// traced wraps the API handler: one span and two counters for each request.
-func traced(next http.Handler) http.Handler {
+// Traffic counts what the proxy answered to the VM since its start. It holds
+// two numbers: no registry, repository or credential.
+type Traffic struct{ Requests, Bytes atomic.Int64 }
+
+// traced wraps the API handler: one span and two counters for each request,
+// and the same two numbers in t, which "la-boiste status" reads.
+func traced(next http.Handler, t *Traffic) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _ := hostFrom(r.Context())
 		attrs := []attribute.KeyValue{
@@ -41,6 +47,9 @@ func traced(next http.Handler) http.Handler {
 		if rec.status >= 400 {
 			span.SetStatus(codes.Error, http.StatusText(rec.status))
 		}
+
+		t.Requests.Add(1)
+		t.Bytes.Add(rec.n)
 
 		m := telemetry.Meter()
 		res := metric.WithAttributes(append(attrs, attribute.Int("http.response.status_code", rec.status))...)

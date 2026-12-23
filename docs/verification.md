@@ -200,6 +200,7 @@ Summary: the eight agent CLIs install. The sign-in of Claude Code (with the past
 | [Network reference](sandbox/network-reference.md#mcp) | A file mount for an MCP server. | Not verified | Start an MCP server with a `file` mount and read the file. |
 | [Network reference](sandbox/network-reference.md#registry-proxy) | A private container registry. | Not verified: only anonymous Docker Hub | Pull from a private registry with a credential. |
 | [Known limits](security-model.md#known-limits) | A domain that resolves to a private address. | Not verified; `plan` cannot mark it | Allow a domain that resolves to `10.0.0.1` and connect. |
+| [status](cli/commands.md#status) | The counters of `status`: calls and errors of an MCP server, requests and bytes of the registry proxy, with no OpenTelemetry endpoint. | Verified in process: unit tests with `-race` (a call and a proxied answer raise the counters; the JSON fields; the human line). Not known on a real environment | Call a tool and pull an image in a started environment, then run `la-boiste status`. |
 
 ## See also
 

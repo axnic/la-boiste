@@ -129,6 +129,16 @@ func (f *front) trace(next mcp.MethodHandler) mcp.MethodHandler {
 			}
 		}
 
+		if r, ok := req.(*mcp.CallToolRequest); ok {
+			if st := f.a.calls[serverOfTool(r.Params.Name)]; st != nil { // none: a name that no server owns
+				st.calls.Add(1)
+
+				if slices.ContainsFunc(attrs, func(a attribute.KeyValue) bool { return a.Key == "error.type" }) {
+					st.errors.Add(1)
+				}
+			}
+		}
+
 		// The session id is on the span only: a label with one value for each
 		// session would make unbounded series.
 		h, _ := otel.Meter(telemetry.Scope).Float64Histogram("mcp.server.operation.duration", metric.WithUnit("s"), metric.WithDescription("Duration of one MCP request of a client"))

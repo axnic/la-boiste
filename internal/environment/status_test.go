@@ -2,6 +2,7 @@ package environment
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -231,7 +232,7 @@ func TestStatusHealth(t *testing.T) {
 
 	answer := state.Answer{
 		Setup:    state.Setup{State: SetupFailed, Error: "docker info"},
-		Services: []state.Health{{Name: "mcp", State: ServiceRunning, Detail: "url", Servers: []state.ServerHealth{{Name: "git", State: "dead"}, {Name: "ref", State: "up", Tools: 2}}}},
+		Services: []state.Health{{Name: "registry", State: ServiceRunning, Requests: 3, Bytes: 4096}, {Name: "mcp", State: ServiceRunning, Detail: "url", Servers: []state.ServerHealth{{Name: "git", State: "dead"}, {Name: "ref", State: "up", Tools: 2, Calls: 5, Errors: 1}}}},
 	}
 
 	tests := []struct {
@@ -263,8 +264,8 @@ func TestStatusHealth(t *testing.T) {
 		{
 			name: "answer", running: true,
 			setup:    state.Setup{State: SetupFailed, Error: "docker info"},
-			services: []Service{{Name: "mcp", State: ServiceRunning, Detail: "url"}},
-			mcp:      []MCPServer{{Name: "git", MicroVM: "absent", Aggregator: "dead"}, {Name: "ref", MicroVM: "absent", Aggregator: "up", Tools: 2}},
+			services: []Service{{Name: "registry", State: ServiceRunning, Requests: 3, Bytes: 4096}, {Name: "mcp", State: ServiceRunning, Detail: "url"}},
+			mcp:      []MCPServer{{Name: "git", MicroVM: "absent", Aggregator: "dead"}, {Name: "ref", MicroVM: "absent", Aggregator: "up", Tools: 2, Calls: 5, Errors: 1}},
 			problems: 2,
 		},
 	}
@@ -282,5 +283,22 @@ func TestStatusHealth(t *testing.T) {
 				t.Errorf("setup %+v\nservices %+v\nmcp %+v\nproblems %d", setup, s.Services, s.MCP, s.Problems())
 			}
 		})
+	}
+}
+
+// The counters are in the JSON of status under stable names.
+func TestStatusJSONCounters(t *testing.T) {
+	b, err := json.Marshal(Status{
+		Services: []Service{{Name: "registry", Requests: 87, Bytes: 1258291}},
+		MCP:      []MCPServer{{Name: "git", Tools: 12, Calls: 34, Errors: 1}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{`"requests":87`, `"bytes":1258291`, `"tools":12`, `"calls":34`, `"errors":1`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("%s: missing %s", b, want)
+		}
 	}
 }

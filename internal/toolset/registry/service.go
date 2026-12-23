@@ -117,6 +117,10 @@ func (s *Service) Report() state.Health {
 		h.Detail += fmt.Sprintf(", %d registry(ies) skipped: no password", s.skipped)
 	}
 
+	if s.px != nil {
+		h.Requests, h.Bytes = s.px.Traffic()
+	}
+
 	return h
 }
 

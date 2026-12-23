@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -136,5 +137,45 @@ func TestTraceContextPassesOn(t *testing.T) {
 
 	if isNil((*mcp.CallToolParams)(nil)) != true {
 		t.Error("a nil pointer in the interface is nil")
+	}
+}
+
+// The calls of a server are counted with no OpenTelemetry provider: one for
+// each tools/call, and an error for a tool that answers with an error.
+func TestCallsAreCounted(t *testing.T) {
+	a := &fakeRunner{name: "a"}
+	r := newRig(t, Options{Limits: Limits{Result: 1000}}, &Server{Name: "a", Mode: PerClient, Runner: a}, &Server{Name: "b", Mode: PerClient, Runner: &fakeRunner{name: "b"}})
+	cs := r.client(t, nil)
+	waitFor(t, "a_big", func() bool { return toolNames(t, cs)["a_big"] })
+
+	callText(t, cs, "a_echo")
+	callText(t, cs, "a_echo")
+	callText(t, cs, "a_big") // over the size limit: an error
+
+	got := map[string][2]int64{}
+
+	_, servers := r.agg.Health()
+	for _, s := range servers {
+		got[s.Name] = [2]int64{s.Calls, s.Errors}
+	}
+
+	if got["a"] != [2]int64{3, 1} || got["b"] != [2]int64{} {
+		t.Errorf("calls, errors = %v, want a: 3 and 1, b: 0 and 0", got)
+	}
+}
+
+// Counters take concurrent calls (run with -race).
+func TestCallStatsConcurrent(t *testing.T) {
+	var st callStats
+
+	var wg sync.WaitGroup
+	for range 50 {
+		wg.Go(func() { st.calls.Add(1); st.errors.Add(1) })
+	}
+
+	wg.Wait()
+
+	if st.calls.Load() != 50 || st.errors.Load() != 50 {
+		t.Errorf("calls %d, errors %d", st.calls.Load(), st.errors.Load())
 	}
 }
