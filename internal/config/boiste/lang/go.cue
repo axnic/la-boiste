@@ -13,7 +13,7 @@ go: #Product & {
 
 	// Go. #version: a version of Go ("1.26"...). #registries sets GOPROXY: the
 	// URLs in a list (the default first), without the "direct" fallback if one is the default.
-	#version:     *"latest" | string
-	#tools:       {go: #version}
+	#version:      *"latest" | string
+	#tools:        {go: #version}
 	#registryTool: "go"
 }

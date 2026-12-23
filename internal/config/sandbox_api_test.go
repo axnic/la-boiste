@@ -66,6 +66,20 @@ sandbox: mise.#Sandbox & lang.go.#use & {
 	}
 }
 
+// The user closes a host of the library in image.build.allowOutbound itself: no
+// conflict with the host that the library opens.
+func TestCloseLibraryBuildHostInImage(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := decodeSrc(t, sbHead+`
+sandbox: mise.#Sandbox & {image: build: allowOutbound: "cgr.dev:443": false}
+`)
+
+	if b := s.Sandbox.Image.Build.AllowOutbound; slices.Contains(b, "cgr.dev:443") || !slices.Contains(b, "github.com:443") {
+		t.Errorf("build rules %v", b)
+	}
+}
+
 // The SSH of a forge is a parameter: it adds the rule on port 22 and the host key.
 func TestForgeSSH(t *testing.T) {
 	t.Parallel()
@@ -151,5 +165,76 @@ sandbox: mise.#Sandbox & {#mise: {
 
 	if df := s.Sandbox.Image.Dockerfile.Inline; !strings.Contains(df, "dots.git#main") {
 		t.Errorf("no default ref in the Dockerfile:\n%s", df)
+	}
+}
+
+// "#mise.git" writes /etc/gitconfig and does not close "files": a file of the
+// user and the .npmrc of "#registries" join it. A lang product keeps "env" open
+// to the other forms of a value ({from: ...}).
+func TestGitWithFilesAndRegistriesAndEnvFrom(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := decodeSrc(t, sbHead+`
+sandbox: mise.#Sandbox &
+	(lang.node & {#registries: art: {url: "https://art.example.com/npm/", host: "art.example.com", default: true}}).#use & {
+	#mise: git: {name: "T", email: "t@example.org"}
+	files: "/home/agent/.mine": content: "x\n"
+	env: X: from: env: "HOME"
+}
+`)
+
+	for _, p := range []string{"/etc/gitconfig", "/home/agent/.npmrc", "/home/agent/.mine"} {
+		if _, ok := s.Sandbox.Files[p]; !ok {
+			t.Errorf("no file %s in %v", p, s.Sandbox.Files)
+		}
+	}
+
+	if v := s.Sandbox.Env["X"]; v.From == nil || v.From.Env != "HOME" || s.Sandbox.Env["NODE_EXTRA_CA_CERTS"].Literal == "" {
+		t.Errorf("env %+v", s.Sandbox.Env)
+	}
+}
+
+// A harness installs from the registry of the user: the build reaches its host
+// and not registry.npmjs.org, and npm gets --registry. A token, a scope or two
+// defaults are refused.
+func TestHarnessRegistry(t *testing.T) {
+	t.Parallel()
+
+	reg := func(extra string) string {
+		return `{art: {url: "https://art.example.com:8443/npm/", host: "art.example.com", default: true` + extra + `}}`
+	}
+
+	s, _, _ := decodeSrc(t, sbHead+`
+sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.c, #registries: `+reg("")+`}).#use
+`)
+
+	b := s.Sandbox.Image.Build.AllowOutbound
+	if slices.Contains(b, "registry.npmjs.org:443") || !slices.Contains(b, "art.example.com:8443") {
+		t.Errorf("build rules %v", b)
+	}
+
+	if df := s.Sandbox.Image.Dockerfile.Inline; !strings.Contains(df, "--registry='https://art.example.com:8443/npm/'") {
+		t.Errorf("no --registry in:\n%s", df)
+	}
+
+	// No registry: the public one, as before. auggie has a product now.
+	s, _, _ = decodeSrc(t, sbHead+`sandbox: mise.#Sandbox & (agentic.auggie & {#state: volumes.c}).#use`)
+	if !slices.Contains(s.Sandbox.Image.Build.AllowOutbound, "registry.npmjs.org:443") {
+		t.Errorf("build rules %v", s.Sandbox.Image.Build.AllowOutbound)
+	}
+
+	for name, regs := range map[string]string{
+		"token":  reg(`, token: env: "T"`),
+		"scope":  `{art: {url: "https://a.example.com/", host: "a.example.com", default: true}, b: {url: "https://b.example.com/", host: "b.example.com", scope: "@x"}}`,
+		"two":    `{a: {url: "https://a.example.com/", host: "a.example.com", default: true}, b: {url: "https://b.example.com/", host: "b.example.com", default: true}}`,
+		"no def": `{a: {url: "https://a.example.com/", host: "a.example.com", scope: "@x"}}`,
+	} {
+		if _, err := loadSrc(t, sbHead+`sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.c, #registries: `+regs+`}).#use`); err == nil {
+			t.Errorf("%s: must be refused", name)
+		}
+	}
+
+	if _, err := loadSrc(t, sbHead+`sandbox: mise.#Sandbox & (agentic.goose & {#state: volumes.c, #config: volumes.c, #registries: `+reg("")+`}).#use`); err == nil {
+		t.Error("goose has no npm registry: must be refused")
 	}
 }

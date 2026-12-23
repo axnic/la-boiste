@@ -235,7 +235,7 @@ toolset: {
 
 	sb := s.Sandbox
 	if sb.SSHAgent.Key.From.Env != "K" || sb.ContainerEngine != "podman" || sb.KnownHosts["github.com"] != "auto" ||
-		sb.Files["/etc/x"].Values["key"].From.Env != "K" || sb.Files["/etc/x"].Mode != "0644" ||
+		sb.Files["/etc/x"].Values["key"].From.Env != "K" || sb.Files["/etc/x"].Mode != "" ||
 		sb.Provision["10-a"].Run != "true" || sb.Provision["10-a"].Optional {
 		t.Errorf("sandbox: %+v", sb)
 	}

@@ -11,7 +11,7 @@ rust: #Product & {
 	buildOutbounds: {"static.rust-lang.org:443": true, "sh.rustup.rs:443": true, "mise-versions.jdx.dev:443": true}
 
 	// Rust. #version: a version of Rust ("stable"...).
-	#version:     *"stable" | string
-	#tools:       {rust: #version}
+	#version:      *"stable" | string
+	#tools:        {rust: #version}
 	#registryTool: "cargo"
 }

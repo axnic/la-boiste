@@ -8,7 +8,12 @@ import "la-boiste.dev/boiste/mise"
 // (the "mise" package) are not in these sets. A Node.js image also
 // needs the apk package "libatomic" at run time (not a host).
 
-node: #Product & {
+// The CA of the msb filter, for the Node.js tools: one file (see "#msbCA").
+// The tool and the variable are the same for every Node.js product but the
+// package manager, which each product sets.
+_nodeCA: {#caEnv: NODE_EXTRA_CA_CERTS: #msbCA}
+
+node: #Product & _nodeCA & {
 	// Hosts of "npm install": the public registry.
 	outbounds: {"registry.npmjs.org:443": true}
 
@@ -16,46 +21,41 @@ node: #Product & {
 	buildOutbounds: {"nodejs.org:443": true}
 
 	// Node.js and npm. #version: a version of Node.js ("22", "lts"...).
-	#version:     *"lts" | string
-	#tools:       {node: #version}
+	#version:      *"lts" | string
+	#tools:        {node: #version}
 	#registryTool: "npm"
-	#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
 
 	// pnpm. It reads the .npmrc of npm.
-	pnpm: #Product & {
+	pnpm: #Product & _nodeCA & {
 		outbounds: node.outbounds
 
 		// Node.js, the version list and the attestations of pnpm.
 		buildOutbounds: mise.#buildHosts.tools
 
-		#version:     *"lts" | string
-		#pnpm:        *"latest" | string
-		#tools:       {node: #version, pnpm: #pnpm}
+		#version:      *"lts" | string
+		#pnpm:         *"latest" | string
+		#tools:        {node: #version, pnpm: #pnpm}
 		#registryTool: "npm"
-		#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
 	}
 
 	// Yarn (Berry).
-	yarn: #Product & {
+	yarn: #Product & _nodeCA & {
 		// The default registry of Yarn is registry.yarnpkg.com.
-		outbounds: node.outbounds & {"registry.yarnpkg.com:443": true}
+		outbounds:      node.outbounds & {"registry.yarnpkg.com:443": true}
 		buildOutbounds: node.buildOutbounds & {"repo.yarnpkg.com:443": true}
 
-		#version:     *"lts" | string
-		#yarn:        *"latest" | string
-		#tools:       {node: #version, yarn: #yarn}
+		#version:      *"lts" | string
+		#yarn:         *"latest" | string
+		#tools:        {node: #version, yarn: #yarn}
 		#registryTool: "yarn"
-		#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
 	}
 
 	// Bun.
-	bun: #Product & {
-		outbounds: node.outbounds
+	bun: #Product & _nodeCA & {
+		outbounds:      node.outbounds
 		buildOutbounds: {"mise-versions.jdx.dev:443": true}
-
-		#version:     *"latest" | string
-		#tools:       {bun: #version}
-		#registryTool: "bun"
-		#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
+		#version:       *"latest" | string
+		#tools:         {bun: #version}
+		#registryTool:  "bun"
 	}
 }

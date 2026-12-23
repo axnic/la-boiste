@@ -8,7 +8,6 @@ package scm
 azuredevops: {
 	outbounds:    {"dev.azure.com:443": true}
 	sshOutbounds: {"ssh.dev.azure.com:22": true}
-
 	// true: git over SSH.
 	#ssh: *false | bool
 
