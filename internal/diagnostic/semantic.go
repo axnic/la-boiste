@@ -93,17 +93,28 @@ func volumes(spec *config.Spec, in Inputs) Check {
 func network(spec *config.Spec) Check {
 	rules, local := 0, 0
 
-	for _, r := range spec.Allow() {
-		if config.OpensLocalNetwork(r) {
-			local++
-		}
-	}
+	var warnings []string
 
+	warned := map[string]bool{}
+
+	// Each rule is counted as local and warned once, for all the machines.
 	for m := range spec.Machines() {
 		rules += len(m.Allow)
+
+		for _, r := range m.Allow {
+			if warned[r] || !config.OpensLocalNetwork(r) {
+				continue
+			}
+
+			warned[r] = true
+			local++
+
+			warnings = append(warnings, fmt.Sprintf("%q: opens the local network, and the behavior of such a rule is not known (docs/security-model.md#known-limits)", r))
+		}
+
 	}
 
-	return Check{Name: "Network", Status: Passed, Detail: networkDetail(rules, local)}
+	return Check{Name: "Network", Status: Passed, Detail: networkDetail(rules, local), Warnings: warnings}
 }
 
 // networkDetail counts the rules and the rules that open the local network.
@@ -128,7 +139,7 @@ func networkDetail(rules, local int) string {
 // reach the servers it is sent to.
 func secrets(spec *config.Spec, in Inputs) Check {
 	c := Check{Name: "Secrets", Status: Passed}
-	count := 0
+	files, variables, cmds, missingFiles := 0, 0, 0, 0
 
 	for h := range spec.Sources() {
 		var path []string
@@ -139,24 +150,29 @@ func secrets(spec *config.Spec, in Inputs) Check {
 		case config.FieldEnv:
 			path, label = []string{h.Owner, "env"}, fmt.Sprintf("%q = { from", h.Key)
 		case config.FieldSecrets:
-			path, label = []string{h.Owner, "secrets", fmt.Sprintf("%q = {", h.Key)}, "from"
+			path, label = []string{h.Owner, "secrets"}, fmt.Sprintf("%q = { from", h.Key)
 		case config.FieldPassword:
-			path, label = []string{h.Owner, fmt.Sprintf("%q = {", h.Key)}, "password_from"
+			path, label = []string{h.Owner}, fmt.Sprintf("%q = { password_from", h.Key)
 		default:
 			continue // the build secrets and the git sign: images checks their files
 		}
 
-		count++
-
 		switch from := h.From; {
 		case from.File != "":
+			files++
+
 			line := fmt.Sprintf("%s = file %q", label, from.File)
 			if p, ok := in.missing(path, line, "file", from.File); ok {
 				c.Problems = append(c.Problems, p)
+				missingFiles++
 			}
+		case from.Command != "":
+			cmds++ // the Commands check shows the commands that wait for an approval
 		case from.Env != "":
+			variables++
+
 			if _, ok := in.Host.LookupEnv(from.Env); !ok {
-				c.Warnings = append(c.Warnings, fmt.Sprintf("the variable %s is not set (%s)", from.Env, strings.Join(path, " ")))
+				c.Warnings = append(c.Warnings, fmt.Sprintf("the variable %s is not set (%s)", from.Env, h))
 			}
 		}
 	}
@@ -171,14 +187,52 @@ func secrets(spec *config.Spec, in Inputs) Check {
 		}
 	}
 
-	c.Detail = "none"
-	if count == 1 {
-		c.Detail = "1 source, files exist"
-	} else if count > 1 {
-		c.Detail = fmt.Sprintf("%d sources, files exist", count)
-	}
+	c.Detail = secretsDetail(files, missingFiles, variables, cmds)
 
 	return c
+}
+
+// secretsDetail counts the sources by kind, as "3 sources: 2 files exist,
+// 1 command". "exist" is said only when no file is missing.
+func secretsDetail(files, missingFiles, variables, cmds int) string {
+	total := files + variables + cmds
+	if total == 0 {
+		return "none"
+	}
+
+	var parts []string
+
+	if files > 0 {
+		part := plural(files, "file", "files")
+		switch {
+		case missingFiles > 0:
+		case files == 1:
+			part += " exists"
+		default:
+			part += " exist"
+		}
+
+		parts = append(parts, part)
+	}
+
+	if variables > 0 {
+		parts = append(parts, plural(variables, "variable", "variables"))
+	}
+
+	if cmds > 0 {
+		parts = append(parts, plural(cmds, "command", "commands"))
+	}
+
+	return plural(total, "source", "sources") + ": " + strings.Join(parts, ", ")
+}
+
+// plural is "1 one" or "n many".
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+
+	return fmt.Sprintf("%d %s", n, many)
 }
 
 // opensHTTPS reports whether a rule lets host be reached on port 443/tcp.
@@ -249,12 +303,7 @@ func images(spec *config.Spec, in Inputs) Check {
 				check(path, fmt.Sprintf("context = %q", in.relative(d.Context)), "folder", d.Context)
 			}
 		default:
-			harness := ""
-			if image.Mise != nil && len(image.Mise.Harness) > 0 {
-				harness = " (" + strings.Join(image.Mise.Harness, ", ") + ")"
-			}
-
-			kinds = append(kinds, label+": managed"+harness)
+			kinds = append(kinds, label+": managed"+managedDetail(image.Mise))
 		}
 
 		if image.Build != nil {
@@ -273,6 +322,25 @@ func images(spec *config.Spec, in Inputs) Check {
 	c.Detail = strings.Join(kinds, ", ")
 
 	return c
+}
+
+// managedDetail names the harnesses and the tools of a managed image, as
+// " (claude), tools: node, python".
+func managedDetail(m *config.Mise) string {
+	if m == nil {
+		return ""
+	}
+
+	detail := ""
+	if len(m.Harness) > 0 {
+		detail = " (" + strings.Join(m.Harness, ", ") + ")"
+	}
+
+	if len(m.Tools) > 0 {
+		detail += ", tools: " + strings.Join(slices.Sorted(maps.Keys(m.Tools)), ", ")
+	}
+
+	return detail
 }
 
 // signingKey is the file of the key that signs the git commits in a managed

@@ -62,7 +62,9 @@ func Load(path string) (cue.Value, error) {
 }
 
 // needsEmbedded reports whether the file imports the helpers and the nearest
-// cue.mod (in dir or above) is not the la-boiste.dev module (examples/ has it).
+// cue.mod (in dir or above) does not give them: it is not the la-boiste.dev
+// module, or it is but has no boiste folder next to it (examples/ has both; a
+// copy of examples/cue.mod alone does not).
 // ponytail: a file with its own module AND the helpers import loses its other
 // imports; give the module the helpers by hand if you need both.
 func needsEmbedded(dir, src string) bool {
@@ -72,7 +74,9 @@ func needsEmbedded(dir, src string) bool {
 
 	for {
 		if b, err := os.ReadFile(filepath.Join(dir, "cue.mod", "module.cue")); err == nil {
-			return !strings.Contains(string(b), `"la-boiste.dev@`)
+			_, err := os.Stat(filepath.Join(dir, "boiste"))
+
+			return !strings.Contains(string(b), `"la-boiste.dev@`) || err != nil
 		}
 
 		up := filepath.Dir(dir)

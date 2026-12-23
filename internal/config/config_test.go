@@ -129,6 +129,38 @@ func TestLoadStrayModuleAbove(t *testing.T) {
 	}
 }
 
+// A copy of examples/cue.mod with no boiste folder next to it must not break
+// the import: the embedded helpers are used.
+func TestLoadCopiedExampleModule(t *testing.T) {
+	src, err := os.ReadFile("../../examples/quickstart/Boistefile.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	mod, err := os.ReadFile("../../examples/cue.mod/module.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "cue.mod"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "cue.mod", "module.cue"), mod, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	p := filepath.Join(dir, "Boistefile.cue")
+	if err := os.WriteFile(p, src, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := Load(p); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // A Boistefile has no .cue extension.
 func TestLoadBoistefile(t *testing.T) {
 	src, err := os.ReadFile("../../examples/quickstart/Boistefile.cue")
@@ -243,7 +275,69 @@ func TestLoadErrorMessage(t *testing.T) {
 	}
 
 	_, err := Load(p)
-	if err == nil || err.Error() != "sandbox.typo: field not allowed (and 4 more errors)" {
+	if err == nil || err.Error() != "sandbox.typo: field not allowed" {
 		t.Errorf("got %v", err)
+	}
+}
+
+// A relative path of a "file" source starts at the folder of the Boistefile,
+// like a mount: not at the current folder of the process.
+func TestDecodeRelativeFileSources(t *testing.T) {
+	s, _, dir := decodeSrc(t, `package lb
+name: "x"
+sandbox: {
+	image: {from: mise: git: {name: "a", email: "a@b.c", sign: from: file: "./k.pub"}}
+	env: {E: from: file: "./e", H: from: file: "~/h", A: from: file: "/a"}
+	allowOutbound: ["a.example.com"]
+	secrets: S: {from: file: "./s/t", sendTo: ["a.example.com"]}
+}
+toolset: {
+	registries: "ghcr.io": {username: "u", password: from: file: "./pw"}
+	mcp: servers: m: {transport: "stdio", image: from: "i", env: M: from: file: "./m"}
+}
+`)
+	for name, tt := range map[string]struct{ got, want string }{
+		"env":      {s.Sandbox.Env["E"].From.File, filepath.Join(dir, "e")},
+		"home":     {s.Sandbox.Env["H"].From.File, "~/h"},
+		"absolute": {s.Sandbox.Env["A"].From.File, "/a"},
+		"secret":   {s.Sandbox.Secrets["S"].From.File, filepath.Join(dir, "s", "t")},
+		"registry": {s.Toolset.Registries["ghcr.io"].Password.From.File, filepath.Join(dir, "pw")},
+		"mcp env":  {s.Toolset.MCP.Servers["m"].Env["M"].From.File, filepath.Join(dir, "m")},
+		"sign":     {s.Sandbox.Image.Mise.Git.Sign.From.File, filepath.Join(dir, "k.pub")},
+	} {
+		if tt.got != tt.want {
+			t.Errorf("%s: file = %q; want %q", name, tt.got, tt.want)
+		}
+	}
+}
+
+// A Boistefile read from another folder reads its "file" source next to it.
+func TestFileSourceFromAnotherFolder(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "token"), []byte("v\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	p := filepath.Join(dir, "Boistefile.cue")
+
+	src := "package lb\nname: \"x\"\nsandbox: {image: from: \"i\", env: T: from: file: \"./token\"}\n"
+	if err := os.WriteFile(p, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Chdir(t.TempDir())
+
+	v, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s, _, err := Decode(v, filepath.Dir(p))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := s.Sandbox.Env["T"].From.Read(nil); got != "v" || err != nil {
+		t.Errorf("Read = %q, %v; want \"v\"", got, err)
 	}
 }

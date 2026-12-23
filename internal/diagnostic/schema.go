@@ -23,8 +23,21 @@ var schemaChecks = []string{"Configuration", "Volumes", "Network", "Secrets", "I
 const useImageTip = "#use installs the harness in the managed image. " +
 	"For an image that is a reference or a Dockerfile, pass #install: false."
 
+// ruleFields names the field that a rule across fields of the schema is
+// about, by the hidden field that holds its error().
+var ruleFields = map[string]string{
+	"_sendToError":           "secrets",
+	"_envAndSecretError":     "secrets",
+	"_undeclaredVolumeError": "volumes",
+	"_diskMountedTwiceError": "volumes",
+}
+
 // invalidRule replaces the long message of CUE for a wrong network rule.
 const invalidRule = "invalid rule: expected a domain, an IP or a CIDR, with an optional port (1-65535) and /udp"
+
+// ipv6Rule replaces it for an IPv6 rule: the schema refuses IPv6 on purpose
+// (docs/sandbox/network-reference.md#rules).
+const ipv6Rule = "IPv6 rules are not supported"
 
 // Configuration checks the syntax and the schema of the configuration file.
 // doc and loadErr are the result of config.Load(file).
@@ -49,6 +62,10 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 		return nil, append([]Check{syntax}, needsValid("Other checks")...)
 	case loadErr != nil:
 		byCheck, source := schemaProblems(loadErr, file)
+		if len(byCheck) == 0 {
+			// Never report a file that CUE refuses as valid.
+			byCheck["Configuration"] = []Problem{{Message: shorten(loadErr.Error())}}
+		}
 
 		var checks []Check
 
@@ -78,37 +95,34 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 // by the name of their check. It also returns the lines of the file.
 func schemaProblems(err error, file string) (map[string][]Problem, []string) {
 	byCheck := map[string][]Problem{}
+	rules := map[string][]Problem{} // not a disjunction: holdsDeeper does not apply
 	diagnostics, lines := config.Diagnose(err, file)
 	seen := map[string]bool{}
 
 	for _, d := range diagnostics {
 		msg := shorten(d.Msg)
-		path, line := d.Path, d.Src
+		path, line := d.Path, ""
 
 		leaf := ""
 		if len(path) > 0 {
 			leaf, path = path[len(path)-1], path[:len(path)-1]
 		}
-		// A hidden field or a definition is a helper of the schema: the error
-		// that caused it is also reported on the field of the user.
-		if strings.HasPrefix(leaf, "_") || strings.HasPrefix(leaf, "#") {
-			continue
-		}
 
-		if d.Tok != "" {
-			switch {
-			case d.Tok == leaf+":": // CUE points at the label: show the whole field
-				line = d.Src
-			case IsListIndex(leaf):
-				line = d.Tok + ","
-			default:
-				line = leaf + ": " + d.Tok
-			}
-		}
-
-		if line == "" {
+		rule := strings.HasPrefix(leaf, "_") && strings.HasSuffix(leaf, "Error")
+		switch {
+		case rule:
+			// A rule across fields: its error() is in a hidden field of the
+			// machine or of the root. Show it on the field that the rule is about.
+			leaf = ruleFields[leaf]
 			line = leaf
+		case strings.HasPrefix(leaf, "_") || strings.HasPrefix(leaf, "#"):
+			// Another hidden field or a definition is a helper of the schema:
+			// the error that caused it is also reported on the field of the user.
+			continue
+		default:
+			line = lineOf(d, leaf)
 		}
+
 		// CUE reports the same error once for each branch of a disjunction.
 		key := strings.Join(path, ".") + "|" + line + "|" + msg
 		if seen[key] {
@@ -118,28 +132,82 @@ func schemaProblems(err error, file string) (map[string][]Problem, []string) {
 		seen[key] = true
 
 		name := checkOf(append(append([]string{}, path...), leaf))
-		if name == "Network" && len(msg) > 40 {
+		switch {
+		case name != "Network" || len(msg) <= 40:
+		case strings.Count(d.Tok, ":") >= 2: // "::1", "fe80::/10", "[::1]:443": no domain or IPv4 rule has two
+			msg = ipv6Rule
+		default:
 			msg = invalidRule
 		}
 
-		byCheck[name] = append(byCheck[name], Problem{Path: path, Leaf: leaf, Line: line, Message: msg})
+		p := Problem{Path: path, Leaf: leaf, Line: line, Message: msg}
+		if rule {
+			rules[name] = append(rules[name], p)
+		} else {
+			byCheck[name] = append(byCheck[name], p)
+		}
+	}
+
+	for name, problems := range byCheck {
+		byCheck[name] = slices.DeleteFunc(problems, func(p Problem) bool { return holdsDeeper(p, problems) })
+	}
+
+	for name, problems := range rules {
+		byCheck[name] = append(byCheck[name], problems...)
 	}
 
 	return byCheck, lines
 }
 
+// lineOf is the line of the configuration that a schema error is on, as the
+// file writes it. leaf is the last element of the path of the error.
+func lineOf(d config.Diagnostic, leaf string) string {
+	switch {
+	case d.Tok == "":
+		if d.Src != "" {
+			return d.Src
+		}
+
+		return leaf
+	case d.Tok == leaf+":": // CUE points at the label: show the whole field
+		return d.Src
+	case strings.HasSuffix(d.Tok, ":"): // CUE points at the label of a parent
+		return leaf
+	case IsListIndex(leaf):
+		return d.Tok + ","
+	default:
+		return leaf + ": " + d.Tok
+	}
+}
+
+// holdsDeeper reports whether another problem is in a field under the field of
+// p. Then p is the summary of a disjunction ("2 errors in empty disjunction")
+// or the error of another branch of it: the deeper problem is the cause.
+func holdsDeeper(p Problem, problems []Problem) bool {
+	field := append(slices.Clone(p.Path), p.Leaf)
+
+	return slices.ContainsFunc(problems, func(o Problem) bool {
+		return len(o.Path) >= len(field) && slices.Equal(o.Path[:len(field)], field)
+	})
+}
+
 // imageFromConflict reports whether the user sets sandbox.image.from in a
 // file that calls a #use helper: #use also sets it, so the frequent cause is
-// a missing #install: false. CUE also reports the from of #use on any error
-// of the image: that line does not count.
+// a missing #install: false. The problem is on from or on its kind
+// ("dockerfile", "mise"): an error inside the mise object is not a conflict.
+// CUE also reports the from of #use on any error of the image: that line does
+// not count.
 func imageFromConflict(problems []Problem, lines []string) bool {
 	callsUse := slices.ContainsFunc(lines, func(l string) bool { return strings.Contains(l, ".#use") })
 	if !callsUse {
 		return false
 	}
 
+	from := []string{"sandbox", "image", "from"}
+
 	return slices.ContainsFunc(problems, func(p Problem) bool {
-		atFrom := slices.Equal(p.Path, []string{"sandbox", "image"}) && p.Leaf == "from"
+		field := append(slices.Clone(p.Path), p.Leaf)
+		atFrom := len(field) >= len(from) && len(field) <= len(from)+1 && slices.Equal(field[:len(from)], from)
 
 		return atFrom && !strings.Contains(p.Line, "#use")
 	})
@@ -178,8 +246,8 @@ func shorten(msg string) string {
 		return "invalid value " + value + ": it does not satisfy the schema"
 	}
 
-	if len(msg) > 100 {
-		return msg[:100] + "…"
+	if len(msg) > 120 {
+		return msg[:120] + "…"
 	}
 
 	return msg

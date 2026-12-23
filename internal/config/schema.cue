@@ -69,31 +69,47 @@ import (
 		[for _, s in toolset.mcp.servers for _, m in s.mounts {m}],
 	])
 
+	// A rule across fields lists what is wrong in a hidden field, then puts an
+	// error() in a hidden "_...Error" field, if possible in the object of the
+	// user that it is about: "check" shows the message on that object.
+
 	// A mounted volume is declared in "volumes".
-	_undeclaredVolumeError: [for m in _mounted if m.kind != "file" if volumes[m.name] == _|_ {m.name}] & []
+	_undeclaredVolume: [for m in _mounted if m.kind != "file" if volumes[m.name] == _|_ {m.name}]
+	if len(_undeclaredVolume) > 0 {
+		_undeclaredVolumeError: error("a mounted volume must be declared in volumes: \(strings.Join(_undeclaredVolume, ", "))")
+	}
 
 	// Two mounts of one disk image corrupt it.
-	_diskMountedTwiceError: [
+	_diskMountedTwice: [
 		for i, a in _mounted if a.kind == "disk"
 		for j, b in _mounted if b.kind == "disk" if i < j if a.name == b.name {a.name},
-	] & []
+	]
+	if len(_diskMountedTwice) > 0 {
+		_diskMountedTwiceError: error("a disk volume can be mounted one time only: \(strings.Join(_diskMountedTwice, ", "))")
+	}
 
 	// A "sendTo" host of a secret is also reachable. The rules add up, from the
 	// root to the machine.
 	_rootAllow: *allowOutbound | []
-	_sandboxSendToError: (#SendTo & {
+	_sandboxSendTo: (#SendTo & {
 		secrets: sandbox.secrets
 		rules:   list.Concat([_rootAllow, *sandbox.allowOutbound | []])
-	}).missing & []
-	_mcpSendToError: list.Concat([
-		for _, s in toolset.mcp.servers {
-			(#SendTo & {
-				secrets: s.secrets
-				rules:   list.Concat([_rootAllow, *toolset.mcp.allowOutbound | [], *s.allowOutbound | []])
-			}).missing
-		},
-	]) & []
+	}).missing
+	if len(_sandboxSendTo) > 0 {
+		sandbox: _sendToError: error(#SendToMessage + strings.Join(_sandboxSendTo, ", "))
+	}
+	for n, s in toolset.mcp.servers
+	let missing = (#SendTo & {
+		secrets: s.secrets
+		rules:   list.Concat([_rootAllow, *toolset.mcp.allowOutbound | [], *s.allowOutbound | []])
+	}).missing
+	if len(missing) > 0 {
+		toolset: mcp: servers: (n): _sendToError: error(#SendToMessage + strings.Join(missing, ", "))
+	}
 }
+
+// The message of the "sendTo" rule, before the hosts that no rule opens.
+#SendToMessage: "a sendTo host must also be open in allowOutbound: no rule opens "
 
 // Helper for the "sendTo" rule. Give it the secrets and the outbound rules of
 // one machine. "missing" lists the "sendTo" hosts that no rule opens.
@@ -127,7 +143,10 @@ _workload: {
 	// Outbound rules for this machine only. They add to the rules above it.
 	allowOutbound?: #Outbound
 
-	_envAndSecretError: [for k, _ in env if secrets[k] != _|_ {k}] & []
+	_envAndSecret: [for k, _ in env if secrets[k] != _|_ {k}]
+	if len(_envAndSecret) > 0 {
+		_envAndSecretError: error("a name is in env or in secrets, not in both: \(strings.Join(_envAndSecret, ", "))")
+	}
 }
 
 // The machine where the agent runs.
@@ -153,8 +172,10 @@ _mcpServer: {
 	command?: #NonEmpty
 
 	// "perClient": one session (and, for stdio, one process) for each client
-	// session. "shared": one session for all clients, for a server with no
-	// state. Default: "perClient".
+	// session. "shared": one session (and, for stdio, one process) for all
+	// clients: use it for a server without state, or with its state in one
+	// file that two processes must not write (the memory server). Default:
+	// "perClient".
 	sessions: *"perClient" | "shared"
 
 	// Default: 1 CPU and 512M of memory.
@@ -263,8 +284,10 @@ _mcpServer: {
 	// Shell aliases: name to command.
 	aliases?: {[#NonEmpty]: #NonEmpty}
 
-	// Dotfiles repository to clone. "ref" is a branch or a tag. Default: "main".
-	// The URL starts with "https://", "git@" or "ssh://".
+	// Dotfiles repository to clone. "ref" is a branch, a tag or a commit.
+	// Default: "main". The URL starts with "https://", "git@" or "ssh://". Only
+	// "https://" is verified: SSH to a host is not verified (docs/verification.md),
+	// so use "https://".
 	dotfiles?: {repository!: =~"^(https://|git@|ssh://)", ref: *"main" | #NonEmpty}
 
 	// SSH host keys to trust, by domain. "auto": the CLI reads the key once and
@@ -288,8 +311,8 @@ _mcpServer: {
 	// The dotfiles repository brings the mise configuration: with "dotfiles",
 	// "tools" and "aliases" are an error.
 	if dotfiles != _|_ {
-		tools?:   _|_
-		aliases?: _|_
+		tools?:   error("dotfiles and tools cannot be set together: the tools come from the mise configuration of the dotfiles")
+		aliases?: error("dotfiles and aliases cannot be set together: the aliases come from the mise configuration of the dotfiles")
 	}
 }
 
@@ -299,7 +322,9 @@ _mcpServer: {
 // --- Values and secrets ------------------------------------------------------
 
 // A value that comes from the Host, never written in the file.
-// "command" runs in a shell on the Host: the user approves it at each start.
+// "command" runs in a shell on the Host. The user approves each new or changed
+// command: an approved command is not asked again while its string stays the
+// same.
 #Source: {env!: #EnvName} | {command!: #NonEmpty} | {file!: #HostPath}
 
 // A value: written in the file, or read from a source on the Host.

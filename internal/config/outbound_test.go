@@ -21,6 +21,11 @@ func TestOpensLocalNetwork(t *testing.T) {
 		"host.docker.internal": true,
 		"example.com:443/udp":  false,
 		"1.1.1.1/32":           false,
+		"100.101.102.103":      true, // Tailscale
+		"100.64.0.0/10:22":     true,
+		"100.128.0.1":          false,
+		"*.tail1234.ts.net":    true,
+		"nas.tail1234.ts.net":  true,
 	} {
 		if got := OpensLocalNetwork(rule); got != want {
 			t.Errorf("OpensLocalNetwork(%q) = %v, want %v", rule, got, want)

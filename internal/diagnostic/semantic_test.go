@@ -97,12 +97,13 @@ func TestSemanticMissingFiles(t *testing.T) {
 	}
 
 	for _, tt := range []struct {
-		name, cue, check, line, missing string
+		name, cue, check, path, line, missing string
 	}{
 		{
 			name:    "dockerfile",
 			cue:     `sandbox: image: from: dockerfile: path: "nope/Dockerfile"`,
 			check:   "Image",
+			path:    "sandbox image dockerfile",
 			line:    `path = "nope/Dockerfile"`,
 			missing: filepath.Join(dir, "nope/Dockerfile"),
 		},
@@ -110,6 +111,7 @@ func TestSemanticMissingFiles(t *testing.T) {
 			name:    "file mount",
 			cue:     `sandbox: {image: from: "i", mounts: "/etc/k": {kind: "file", path: "./nokey"}}`,
 			check:   "Volumes",
+			path:    "sandbox mounts",
 			line:    `"/etc/k" = host file nokey`,
 			missing: filepath.Join(dir, "nokey"),
 		},
@@ -117,7 +119,16 @@ func TestSemanticMissingFiles(t *testing.T) {
 			name:    "file value",
 			cue:     `sandbox: {image: from: "i", env: T: from: file: "~/nope"}`,
 			check:   "Secrets",
+			path:    "sandbox env",
 			line:    `"T" = { from = file "~/nope"`,
+			missing: filepath.Join(dir, "nope"),
+		},
+		{
+			name:    "file secret",
+			cue:     `sandbox: {image: from: "i", allowOutbound: ["api.github.com"], secrets: GH_TOKEN: {from: file: "~/nope", sendTo: ["api.github.com"]}}`,
+			check:   "Secrets",
+			path:    "sandbox secrets",
+			line:    `"GH_TOKEN" = { from = file "~/nope"`,
 			missing: filepath.Join(dir, "nope"),
 		},
 	} {
@@ -134,7 +145,8 @@ func TestSemanticMissingFiles(t *testing.T) {
 				}
 			}
 
-			if len(got) != 1 || got[0].Line != tt.line || got[0].HostPath != tt.missing || got[0].Message != "the file does not exist" {
+			if len(got) != 1 || got[0].Line != tt.line || got[0].HostPath != tt.missing || got[0].Message != "the file does not exist" ||
+				strings.Join(got[0].Path, " ") != tt.path {
 				t.Errorf("%s problems = %+v; want one for %q at %s", tt.check, got, tt.line, tt.missing)
 			}
 		})
@@ -175,9 +187,54 @@ func TestSecretsWarnings(t *testing.T) {
 	}
 	c := secrets(spec, Inputs{Host: fakeHost{env: map[string]string{"SET": "1"}}})
 
-	want := "the variable UNSET is not set (sandbox env)"
-	if len(c.Warnings) != 1 || c.Warnings[0] != want || c.Result() != Warning || c.Detail != "2 sources, files exist" {
+	want := `the variable UNSET is not set (sandbox env "UNSET")`
+	if len(c.Warnings) != 1 || c.Warnings[0] != want || c.Result() != Warning || c.Detail != "2 sources: 2 variables" {
 		t.Errorf("secrets = %+v; want one warning %q", c, want)
+	}
+}
+
+func TestSecretsDetail(t *testing.T) {
+	for _, tt := range []struct {
+		files, missing, variables, cmds int
+		want                            string
+	}{
+		{0, 0, 0, 0, "none"},
+		{1, 0, 0, 0, "1 source: 1 file exists"},
+		{2, 0, 0, 0, "2 sources: 2 files exist"},
+		{2, 1, 0, 0, "2 sources: 2 files"},
+		{0, 0, 0, 2, "2 sources: 2 commands"},
+		{0, 0, 1, 0, "1 source: 1 variable"},
+		{1, 0, 2, 1, "4 sources: 1 file exists, 2 variables, 1 command"},
+	} {
+		if got := secretsDetail(tt.files, tt.missing, tt.variables, tt.cmds); got != tt.want {
+			t.Errorf("secretsDetail(%d, %d, %d, %d) = %q; want %q", tt.files, tt.missing, tt.variables, tt.cmds, got, tt.want)
+		}
+	}
+}
+
+func TestSecretsCommandSource(t *testing.T) {
+	spec := &config.Spec{}
+	spec.Sandbox.Env = map[string]config.Value{"T": {From: &config.Source{Command: "pass t"}}}
+
+	if c := secrets(spec, Inputs{Host: fakeHost{}}); c.Detail != "1 source: 1 command" || c.Result() != Passed {
+		t.Errorf("secrets = %+v; want 1 command, passed", c)
+	}
+}
+
+// A rule that opens the local network warns, and is counted, whatever machine
+// has it, once for all machines.
+func TestNetworkLocalWarning(t *testing.T) {
+	spec := &config.Spec{}
+	spec.Sandbox.AllowOutbound = []string{"github.com"}
+	spec.Toolset.MCP.Servers = map[string]config.MCPServer{
+		"a": {Workload: config.Workload{AllowOutbound: []string{"192.168.1.20:6443"}}},
+		"b": {Workload: config.Workload{AllowOutbound: []string{"192.168.1.20:6443"}}},
+	}
+
+	c := network(spec)
+	if c.Result() != Warning || len(c.Warnings) != 1 || !strings.HasPrefix(c.Warnings[0], `"192.168.1.20:6443": opens the local network`) ||
+		c.Detail != "3 rules, 1 opens the local network" {
+		t.Errorf("network = %+v; want one local-network warning and the count", c)
 	}
 }
 
@@ -260,5 +317,15 @@ func TestNetworkDetail(t *testing.T) {
 		if got := networkDetail(tt.rules, tt.local); got != tt.want {
 			t.Errorf("networkDetail(%d, %d) = %q; want %q", tt.rules, tt.local, got, tt.want)
 		}
+	}
+}
+
+// The Image line names the harnesses and the tools of a managed image.
+func TestImagesDetail(t *testing.T) {
+	spec := &config.Spec{}
+	spec.Sandbox.Image.Mise = &config.Mise{Harness: config.Harnesses{"claude"}, Tools: map[string]string{"python": "3.12", "node": "22"}}
+
+	if got, want := images(spec, Inputs{Host: fakeHost{}}).Detail, "sandbox: managed (claude), tools: node, python"; got != want {
+		t.Errorf("Image detail = %q; want %q", got, want)
 	}
 }

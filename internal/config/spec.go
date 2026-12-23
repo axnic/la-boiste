@@ -377,6 +377,7 @@ func Decode(v cue.Value, dir string) (*Spec, []byte, error) {
 }
 
 // rebase makes the paths of the file absolute: they start at its folder.
+// This includes the mounts, the Dockerfiles and the "file" sources.
 // A "~/" path stays: Source.Read expands it.
 func (s *Spec) rebase(dir string) {
 	abs := func(p string) string {
@@ -387,7 +388,7 @@ func (s *Spec) rebase(dir string) {
 		return filepath.Join(dir, p)
 	}
 
-	// Sandbox.rebase and MCPServer.rebase are Workload.rebase: the mounts.
+	// Sandbox.rebase and MCPServer.rebase are Workload.rebase: the mounts and the sources.
 	s.Sandbox.Image.rebase(abs)
 	s.Sandbox.rebase(abs)
 
@@ -396,11 +397,21 @@ func (s *Spec) rebase(dir string) {
 		m.rebase(abs)
 		s.Toolset.MCP.Servers[k] = m
 	}
+
+	for k, r := range s.Toolset.Registries {
+		r.Password.From.File = abs(r.Password.From.File)
+		s.Toolset.Registries[k] = r
+	}
 }
 
-// rebase makes the Dockerfile paths absolute with abs. The context is the
-// folder of the Dockerfile when it is not set.
+// rebase makes the paths of the signing key and of the Dockerfile absolute
+// with abs (a build secret is an "env" source only). The context is the folder of the Dockerfile
+// when it is not set.
 func (i *Image) rebase(abs func(string) string) {
+	if m := i.Mise; m != nil && m.Git != nil && m.Git.Sign != nil && m.Git.Sign.From != nil {
+		m.Git.Sign.From.File = abs(m.Git.Sign.From.File)
+	}
+
 	d := i.Dockerfile
 	if d == nil {
 		return
@@ -412,11 +423,23 @@ func (i *Image) rebase(abs func(string) string) {
 	}
 }
 
-// rebase makes the file mount paths absolute with abs.
+// rebase makes the paths of the file mounts and of the "file" sources of env
+// and secrets absolute with abs.
 func (w *Workload) rebase(abs func(string) string) {
 	for k, m := range w.Mounts {
 		m.Path = abs(m.Path)
 		w.Mounts[k] = m
+	}
+
+	for _, v := range w.Env {
+		if v.From != nil {
+			v.From.File = abs(v.From.File)
+		}
+	}
+
+	for k, s := range w.Secrets {
+		s.From.File = abs(s.From.File)
+		w.Secrets[k] = s
 	}
 }
 
