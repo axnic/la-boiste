@@ -1,12 +1,32 @@
 package lang
 
 // Java with Maven or Gradle. The hosts were tested with a closed network on a
-// MicroVM (msb 0.8.5); join boiste.mise.base for the build. No registry
+// MicroVM (msb 0.8.5); the build hosts are in the image (the "mise" package). No registry
 // parameter: Maven and Gradle read their repositories from settings files.
-// The JVM trusts the CA of the msb network filter because the daemon imports it
-// into the JDK trust store at each start of the MicroVM: no variable can do
-// this (see the reference).
+// The JVM trusts the CA of the msb network filter because a "provision" step
+// imports it into the JDK trust store at each start of the MicroVM: no variable
+// can do this (see the reference).
 java: {
+	// The JVM reads no PEM file and no variable for this (only a JKS or PKCS12
+	// file), and msb writes its CA when the MicroVM boots, so no image step knows
+	// it. This step imports the CA into the trust store of each JDK that mise
+	// installed for agent. Without a CA file (open network), it does nothing. The
+	// alias is replaced, so a restart does not pile up CAs. A failed import
+	// leaves Maven and Gradle without the CA: not worth a MicroVM that does not
+	// come up, so it is a warning.
+	provision: "java-ca": {
+		optional: true
+		run: #"""
+			[ -f /.msb/tls/ca.pem ] || exit 0
+			for k in /home/agent/.local/share/mise/installs/java/*/lib/security/cacerts; do
+			  [ -f "$k" ] || continue
+			  kt=${k%/lib/security/cacerts}/bin/keytool
+			  "$kt" -delete -alias lb-msb -keystore "$k" -storepass changeit >/dev/null 2>&1
+			  "$kt" -importcert -noprompt -alias lb-msb -file /.msb/tls/ca.pem -keystore "$k" -storepass changeit >/dev/null || exit 1
+			done
+			"""#
+	}
+
 	// Hosts of the build of an image that installs Java with mise.
 	buildOutbounds: {"mise-versions.jdx.dev:443": true, "mise-java.jdx.dev:443": true}
 
@@ -19,10 +39,12 @@ java: {
 		buildOutbounds: java.buildOutbounds & {"archive.apache.org:443": true}
 
 		#use: #Use & {
+			#buildOutbounds: buildOutbounds
 			#version:     *"21" | string
 			#maven:       *"latest" | string
 			#tools:       {java: #version, maven: #maven}
 			#registryEnv: []
+			#provision:   java.provision
 		}
 	}
 
@@ -35,10 +57,12 @@ java: {
 		buildOutbounds: java.buildOutbounds
 
 		#use: #Use & {
+			#buildOutbounds: buildOutbounds
 			#version:     *"21" | string
 			#gradle:      *"latest" | string
 			#tools:       {java: #version, gradle: #gradle}
 			#registryEnv: []
+			#provision:   java.provision
 		}
 	}
 }

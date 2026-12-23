@@ -19,23 +19,23 @@ const port = 6000
 // GuestSock is the socket of the filter in the MicroVM.
 const GuestSock = "/run/lb/ssh-agent.sock"
 
-// signingKey is the declared signing key (public, authorized_keys format), or
-// "" when the environment declares none.
+// signingKey is the declared key of the SSH agent (public, authorized_keys
+// format), or "" when the environment declares none.
 func signingKey(spec *config.Spec, run config.Runner) (string, error) {
-	m := spec.Sandbox.Image.Mise
-	if m == nil || m.Git == nil || m.Git.Sign == nil {
+	a := spec.Sandbox.SSHAgent
+	if a == nil {
 		return "", nil
 	}
 
-	k, err := m.Git.Sign.Read(run)
+	k, err := a.Key.Read(run)
 	if err != nil {
-		return "", fmt.Errorf("git.sign: %w", err)
+		return "", fmt.Errorf("sshAgent.key: %w", err)
 	}
 
 	return strings.TrimSpace(k), nil
 }
 
-// Service serves the filter. It exists only when a signing key is declared.
+// Service serves the filter. It exists only when the sandbox declares an SSH agent key.
 type Service struct {
 	d   state.Dir
 	key string
@@ -44,7 +44,7 @@ type Service struct {
 	noAgent bool // SSH_AUTH_SOCK was not set at Start
 }
 
-// NewService returns nil when no signing key is declared or readable (a warning says
+// NewService returns nil when no SSH agent key is declared or readable (a warning says
 // why): then the MicroVM has no agent and no signed commit.
 func NewService(d state.Dir, spec *config.Spec, run config.Runner) *Service {
 	key, err := signingKey(spec, run)
@@ -61,7 +61,7 @@ func NewService(d state.Dir, spec *config.Spec, run config.Runner) *Service {
 	return &Service{d: d, key: key}
 }
 
-// Key is the declared signing key.
+// Key is the declared key of the agent.
 func (s *Service) Key() string { return s.key }
 
 // Name identifies the service in logs.
@@ -107,7 +107,7 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 }
 
 // Provision starts the guest relay and gives the socket to the agent user (when
-// the image has one: the managed image). /run/lb is 0711: agent reaches the
+// the image has one). /run/lb is 0711: agent reaches the
 // socket, and cannot list the directory.
 func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool) error {
 	if err := g.RelayUnix(ctx, GuestSock, port, restart); err != nil {

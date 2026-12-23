@@ -8,11 +8,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"cuelang.org/go/cue"
-	"cuelang.org/go/cue/ast"
 	"cuelang.org/go/cue/cuecontext"
 	"cuelang.org/go/cue/load"
 )
@@ -36,7 +34,7 @@ func Load(path string) (cue.Value, error) {
 	}
 
 	dir := filepath.Dir(path)
-	cfg := &load.Config{Dir: dir, TagVars: hostVars(runtime.GOARCH)}
+	cfg := &load.Config{Dir: dir}
 
 	src, _ := os.ReadFile(path)
 	if needsEmbedded(dir, string(src)) {
@@ -124,13 +122,4 @@ func libraryOverlay(dir string) map[string]load.Source {
 	})
 
 	return ov
-}
-
-// hostVars are the values of the Host that the library reads (@tag(name,
-// var=name) in the CUE files): the architecture of the guest, which is the one
-// of the Host. A variable that no file reads is not an error.
-func hostVars(arch string) map[string]load.TagVar {
-	return map[string]load.TagVar{
-		"arch": {Func: func() (ast.Expr, error) { return ast.NewString(arch), nil }},
-	}
 }

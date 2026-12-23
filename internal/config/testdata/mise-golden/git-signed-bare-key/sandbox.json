@@ -1,0 +1,32 @@
+{
+  "files": {
+    "/etc/gitconfig": {
+      "content": "[init]\n\tdefaultBranch = main\n[user]\n\tname = \"Ada\"\n\temail = \"ada@example.com\"\n\tsigningkey = \"key::{{key}}\"\n[gpg]\n\tformat = ssh\n[commit]\n\tgpgsign = true\n",
+      "values": {
+        "key": {
+          "from": {
+            "file": "~/.ssh/id.pub"
+          }
+        }
+      }
+    }
+  },
+  "image": {
+    "build": {
+      "allowOutbound": {
+        "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443": true,
+        "apk.cgr.dev:443": true,
+        "cgr.dev:443": true,
+        "github.com:443": true,
+        "release-assets.githubusercontent.com:443": true
+      }
+    }
+  },
+  "sshAgent": {
+    "key": {
+      "from": {
+        "file": "~/.ssh/id.pub"
+      }
+    }
+  }
+}

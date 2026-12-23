@@ -33,8 +33,7 @@ func (e *Environment) Diagram() plan.Diagram {
 }
 
 // imageHashes gives, for each image built from a file, the hash of its inputs
-// and the hash it was built with. A plan never runs a command: when a command
-// gives an input (the git signing key), the hash is unknown.
+// and the hash it was built with.
 func (e *Environment) imageHashes() map[string]plan.ImageHash {
 	out := map[string]plan.ImageHash{}
 
@@ -44,12 +43,10 @@ func (e *Environment) imageHashes() map[string]plan.ImageHash {
 		}
 
 		hash := plan.ImageHash{Built: images.built(e.Dir, t.name)}
-		if m := t.img.Mise; m != nil && m.Git != nil && m.Git.Sign != nil && m.Git.Sign.From != nil && m.Git.Sign.From.Command != "" {
-			hash.Unknown = true
-		} else if now, err := image.Hash(t.img, e.imageOptions()); err == nil {
+		if now, err := image.Hash(t.img); err == nil {
 			hash.Now = now
 		} else {
-			hash.Unknown = true // an input is missing (a host key to resolve)
+			hash.Unknown = true // an input is missing (a Dockerfile that cannot be read)
 		}
 
 		out[t.name] = hash

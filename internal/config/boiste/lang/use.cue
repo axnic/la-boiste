@@ -23,9 +23,27 @@ import "la-boiste.dev/boiste"
 	#tokenEnvExtra: {[string]: string}
 	#tokenError:    *"" | string
 
+	// The hosts that the build of the tools needs, other than the ones that the
+	// "mise" image adds itself.
+	#buildOutbounds: *{} | {[string]: true}
+
 	// false: the image is not a "mise" image, or it has "dotfiles" (they bring
-	// the tools): "out" has no "tools".
+	// the tools): "#mise" is empty.
 	#install: *true | bool
+
+	// What this product adds to the inputs of the "mise" image: join it with
+	// "mise.#Image & ...#mise".
+	#mise: {
+		if #install {
+			tools: {#tools, ...}
+			buildOutbound: {for h, _ in #buildOutbounds {(h): true}, ...}
+		}
+		...
+	}
+
+	// Commands that run in the MicroVM at each start (see "provision" of the
+	// sandbox), by name.
+	#provision: *{} | {[string]: {run!: string, optional: *false | bool}}
 
 	// A registry of your own, instead of the public one. null: the public one.
 	#registry: *null | boiste.#Registry
@@ -33,9 +51,7 @@ import "la-boiste.dev/boiste"
 	out: {
 		env: #caEnv
 
-		if #install {
-			image: from: mise: tools: #tools
-		}
+		if len(#provision) > 0 {provision: #provision}
 
 		if #registry != null {
 			env: {for n in #registryEnv {(n): #registry.url}}

@@ -19,11 +19,9 @@ func TestNewService(t *testing.T) {
 		image string // the image of the sandbox, as JSON
 		key   string // "": no service
 	}{
-		{name: "no managed image", image: `{"from": "alpine"}`},
-		{name: "no git", image: `{"from": {"mise": {}}}`},
-		{name: "no signing key", image: `{"from": {"mise": {"git": {"name": "A", "email": "a@example.com"}}}}`},
-		{name: "key from the Host, trimmed", image: `{"from": {"mise": {"git": {"sign": {"from": {"env": "LB_T_SIGN"}}}}}}`, key: "ssh-ed25519 AAAA me"},
-		{name: "unreadable key", image: `{"from": {"mise": {"git": {"sign": {"from": {"command": "not approved"}}}}}}`},
+		{name: "no agent", image: `{"from": "alpine"}`},
+		{name: "key from the Host, trimmed", image: `{"from": "alpine"}, "sshAgent": {"key": {"from": {"env": "LB_T_SIGN"}}}`, key: "ssh-ed25519 AAAA me"},
+		{name: "unreadable key", image: `{"from": "alpine"}, "sshAgent": {"key": {"from": {"command": "not approved"}}}`},
 	}
 
 	for _, tt := range tests {
@@ -47,12 +45,12 @@ func TestSigningKeyError(t *testing.T) {
 
 	var spec config.Spec
 
-	err := json.Unmarshal([]byte(`{"sandbox": {"image": {"from": {"mise": {"git": {"sign": {"from": {"command": "x"}}}}}}}}`), &spec)
+	err := json.Unmarshal([]byte(`{"sandbox": {"sshAgent": {"key": {"from": {"command": "x"}}}}}`), &spec)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := signingKey(&spec, nil); err == nil || !strings.HasPrefix(err.Error(), "git.sign: ") {
-		t.Errorf("signingKey = %v, want a git.sign error", err)
+	if _, err := signingKey(&spec, nil); err == nil || !strings.HasPrefix(err.Error(), "sshAgent.key: ") {
+		t.Errorf("signingKey = %v, want an sshAgent.key error", err)
 	}
 }

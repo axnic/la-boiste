@@ -1,8 +1,9 @@
 // Helpers for Boistefile.cue files. Plain CUE: no network, no access to the Host.
 //
-// Four packages, one import each:
+// Five packages, one import each:
 //
-//	import "la-boiste.dev/boiste"         // this one: #OnPort, #OnPorts, mise
+//	import "la-boiste.dev/boiste"         // this one: #OnPort, #OnPorts, #Registry
+//	import "la-boiste.dev/boiste/mise"    // the managed image: #Image
 //	import "la-boiste.dev/boiste/agentic" // harnesses: claude, codex, gemini, ...
 //	import "la-boiste.dev/boiste/scm"     // Git forges: github, gitlab, ...
 //	import "la-boiste.dev/boiste/lang"    // programming languages: node, python, ...
@@ -11,20 +12,20 @@
 //
 //   - outbounds: the "host:port" rules of the product, for "allowOutbound".
 //   - knownHosts: the host keys that the CLI can read from a source of a forge,
-//     for "knownHosts" of a "mise" image.
-//   - #use: a function that configures a harness in the sandbox. It installs
-//     the harness in the "mise" image and keeps its state in volumes. Give the
-//     volumes in "#state" (and "#config"), and embed "out" in "sandbox". With
-//     an image that is not "mise", set "#install: false".
+//     for "knownHosts" of the sandbox.
+//   - #use: a function that configures a harness in the sandbox. It adds the
+//     harness to "#mise" (the inputs of the "mise" image) and keeps its state in
+//     volumes. Give the volumes in "#state" (and "#config"), and embed "out" in
+//     "sandbox". With an image that is not "mise", set "#install: false".
 //
 //	sandbox: {
 //		(agentic.claude.#use & {#state: volumes.claude}).out
-//		image: from: mise: knownHosts: scm.github.knownHosts
+//		(mise.#Image & #mise).out
+//		knownHosts:    scm.github.knownHosts
 //		allowOutbound: agentic.claude.outbounds & scm.github.outbounds
 //	}
 //
-// This package holds the functions of every package ("#OnPort", "#OnPorts") and
-// the hosts of the build of a "mise" image (mise.cue).
+// This package holds the functions of every package ("#OnPort", "#OnPorts").
 //
 // The hosts and the paths come from the documentation of each product. For a
 // forge, port 22 is for git over SSH: the egress filter works on HTTP and TLS,

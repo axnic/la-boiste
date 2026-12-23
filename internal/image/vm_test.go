@@ -7,15 +7,13 @@ package image
 //	LB_IMG_CONFIG=examples/<dir>/Boistefile.cue go test -tags vm -run TestRebuild -v -timeout 30m ./internal/image/
 //
 // It forces a rebuild of the sandbox image of the file, and checks the
-// state: a new hash, a fresh image, then a stale one after the lock changes.
+// state: a new hash, a fresh image.
 
 import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -56,7 +54,7 @@ func TestRebuild(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	o := Options{ConfigFile: file}
+	o := Options{}
 	ctx := context.Background()
 
 	ref, err := Rebuild(ctx, dir, Sandbox, spec.Sandbox.Image, o)
@@ -64,7 +62,7 @@ func TestRebuild(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if stale, err := Stale(dir, Sandbox, spec.Sandbox.Image, o); err != nil || stale {
+	if stale, err := Stale(dir, Sandbox, spec.Sandbox.Image); err != nil || stale {
 		t.Fatalf("fresh image: stale=%v err=%v", stale, err)
 	}
 
@@ -73,70 +71,6 @@ func TestRebuild(t *testing.T) {
 	}
 
 	t.Log("ref", ref)
-}
-
-// TestDotfilesLocal builds a managed image whose dotfiles repository is a
-// throwaway git repository on the Host (dumb HTTP protocol), then checks the
-// linked file in a MicroVM. A public repository needs no such setup, but its
-// content is not ours: see the notes of the report.
-func TestDotfilesLocal(t *testing.T) {
-	tmp := t.TempDir()
-	git := func(dir string, args ...string) {
-		t.Helper()
-
-		c := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
-
-		c.Dir = dir
-		if out, err := c.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v: %s", args, err, out)
-		}
-	}
-	work := filepath.Join(tmp, "work")
-	os.MkdirAll(work, 0o755)
-	os.WriteFile(filepath.Join(work, "mise.toml"), []byte("[dotfiles]\n\"~/.lbdots\" = \"lbdots\"\n"), 0o644)
-	os.WriteFile(filepath.Join(work, "lbdots"), []byte("hello from dotfiles\n"), 0o644)
-	git(work, "init", "-q", "-b", "main")
-	git(work, "add", "-A")
-	git(work, "commit", "-q", "-m", "init")
-	git(tmp, "clone", "-q", "--bare", work, "dots.git")
-	git(filepath.Join(tmp, "dots.git"), "update-server-info")
-
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	srv := &http.Server{Handler: http.FileServer(http.Dir(tmp))}
-
-	go srv.Serve(ln)
-	defer srv.Close()
-
-	port := ln.Addr().(*net.TCPAddr).Port
-
-	dir := state.Dir(filepath.Join(tmp, "state", "img-dots"))
-	img := config.Image{Mise: &config.Mise{Shell: "zsh", Dotfiles: &struct {
-		Repository string `json:"repository"`
-		Ref        string `json:"ref"`
-	}{fmt.Sprintf("http://host.microsandbox.internal:%d/dots.git", port), "main"}}}
-
-	ref, err := Rebuild(context.Background(), dir, Sandbox, img, Options{ConfigFile: filepath.Join(tmp, "Boistefile.cue")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer msb.RemoveImage(context.Background(), ref) //nolint:errcheck // cleanup
-
-	vm, err := msb.Create(context.Background(), "img-dots-check", msb.Config{Image: ref, Replace: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer msb.Remove(context.Background(), "img-dots-check") //nolint:errcheck // cleanup
-
-	out, err := vm.Exec(context.Background(), "su", []string{"agent", "-c", "cat ~/.lbdots; ls -l ~/.lbdots"}, 0)
-	t.Log(out.Stdout, err)
-
-	if err != nil || !strings.Contains(out.Stdout, "hello from dotfiles") {
-		t.Fatalf("dotfile not linked: %v %s%s", err, out.Stdout, out.Stderr)
-	}
 }
 
 // TestBuildSecret: an inline Dockerfile sees the secret in one step (the
@@ -153,7 +87,7 @@ func TestBuildSecret(t *testing.T) {
 		Build: &config.Build{Secrets: map[string]config.FromSource{"S": {From: config.Source{Env: "LB_IMG_TEST_SECRET"}}}},
 	}
 
-	ref, err := Rebuild(context.Background(), dir, Sandbox, img, Options{ConfigFile: filepath.Join(t.TempDir(), "Boistefile.cue")})
+	ref, err := Rebuild(context.Background(), dir, Sandbox, img, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +129,7 @@ func TestBuilderStopsAfterBuild(t *testing.T) {
 
 	var log strings.Builder
 
-	o := Options{ConfigFile: filepath.Join(t.TempDir(), "Boistefile.cue"), Log: &log}
+	o := Options{Log: &log}
 
 	ref, err := Rebuild(ctx, dir, Sandbox, img("one"), o)
 	if err != nil {
@@ -274,7 +208,7 @@ func TestBuildExportsTraces(t *testing.T) {
 
 	ref, err := Rebuild(context.Background(), state.Dir(filepath.Join(t.TempDir(), "state", "img-otel")), Sandbox,
 		config.Image{Dockerfile: &config.Dockerfile{Inline: "FROM alpine:3.21\nRUN echo otel > /marker\n"}},
-		Options{ConfigFile: filepath.Join(t.TempDir(), "Boistefile.cue"), Log: io.Discard})
+		Options{Log: io.Discard})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -61,11 +61,11 @@ func TestVMSigning(t *testing.T) {
 	run("ssh-add", filepath.Join(dir, "declared"), filepath.Join(dir, "other"))
 
 	spec := &config.Spec{Name: "host-vmtest"}
-	spec.Sandbox.Image.Mise = &config.Mise{Git: &struct {
-		Name  string        `json:"name"`
-		Email string        `json:"email"`
-		Sign  *config.Value `json:"sign"`
-	}{Name: "T", Email: "t@example.org", Sign: &config.Value{From: &config.Source{File: filepath.Join(dir, "declared.pub")}}}}
+	spec.Sandbox.SSHAgent = &config.SSHAgent{Key: config.Value{From: &config.Source{File: filepath.Join(dir, "declared.pub")}}}
+	spec.Sandbox.Files = map[string]config.GuestFile{"/etc/gitconfig": {
+		Content: "[user]\n\tname = \"T\"\n\temail = \"t@example.org\"\n\tsigningkey = \"key::{{key}}\"\n[gpg]\n\tformat = ssh\n[commit]\n\tgpgsign = true\n",
+		Values:  map[string]config.Value{"key": spec.Sandbox.SSHAgent.Key},
+	}}
 	sd := state.Dir(dir)
 
 	svc := sshagent.NewService(sd, spec, nil)
@@ -101,7 +101,7 @@ func TestVMSigning(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := sandbox.NewProvisioner(spec, nil, svc.Key()).Provision(ctx, g); err != nil {
+	if err := sandbox.NewProvisioner(spec, nil, nil, "").Provision(ctx, g); err != nil {
 		t.Fatal(err)
 	}
 
@@ -194,7 +194,7 @@ func TestVMVolumes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := sandbox.NewProvisioner(spec, nil, "").Provision(ctx, g); err != nil {
+	if err := sandbox.NewProvisioner(spec, nil, nil, "").Provision(ctx, g); err != nil {
 		t.Fatal(err)
 	}
 

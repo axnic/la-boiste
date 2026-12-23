@@ -327,8 +327,6 @@ func images(spec *config.Spec, in Inputs) Check {
 			case d.Context != "":
 				check(path, fmt.Sprintf("context = %q", in.relative(d.Context)), "folder", d.Context)
 			}
-		default:
-			kinds = append(kinds, label+": managed"+managedDetail(image.Mise))
 		}
 
 		if image.Build != nil {
@@ -338,45 +336,24 @@ func images(spec *config.Spec, in Inputs) Check {
 				}
 			}
 		}
+	}
 
-		if key := signingKey(image); key != "" {
-			check([]string{label, "image", "git"}, fmt.Sprintf("sign = file %q", key), "file", key)
+	for h := range spec.Sources() {
+		if h.From.File == "" {
+			continue
+		}
+
+		switch h.Field {
+		case config.FieldSSHAgent:
+			check([]string{h.Owner, "sshAgent", "key"}, fmt.Sprintf("from = file %q", h.From.File), "file", h.From.File)
+		case config.FieldFiles:
+			check([]string{h.Owner, "files"}, fmt.Sprintf("%q = file %q", h.Key, h.From.File), "file", h.From.File)
 		}
 	}
 
 	c.Detail = strings.Join(kinds, ", ")
 
 	return c
-}
-
-// managedDetail names the harnesses and the tools of a managed image, as
-// " (claude), tools: node, python".
-func managedDetail(m *config.Mise) string {
-	if m == nil {
-		return ""
-	}
-
-	detail := ""
-	if len(m.Harness) > 0 {
-		detail = " (" + strings.Join(m.Harness, ", ") + ")"
-	}
-
-	if len(m.Tools) > 0 {
-		detail += ", tools: " + strings.Join(slices.Sorted(maps.Keys(m.Tools)), ", ")
-	}
-
-	return detail
-}
-
-// signingKey is the file of the key that signs the git commits in a managed
-// image, or "".
-func signingKey(image config.Image) string {
-	m := image.Mise
-	if m == nil || m.Git == nil || m.Git.Sign == nil || m.Git.Sign.From == nil {
-		return ""
-	}
-
-	return m.Git.Sign.From.File
 }
 
 func mcpServers(spec *config.Spec) Check {

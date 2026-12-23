@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -19,7 +20,8 @@ import (
 
 name: "forges"
 sandbox: {
-	image: from: mise: knownHosts: {
+	image: from: "alpine:3"
+	knownHosts: {
 		scm.github.knownHosts
 		scm.gitlab.knownHosts
 		scm.bitbucket.knownHosts
@@ -57,7 +59,7 @@ sandbox: {
 		"github.com": "auto", "gitlab.com": "auto", "bitbucket.org": "auto",
 		"codeberg.org": "auto", "git.sr.ht": "auto",
 	}
-	if got := s.Sandbox.Image.Mise.KnownHosts; !maps.Equal(got, wantHosts) {
+	if got := s.Sandbox.KnownHosts; !maps.Equal(got, wantHosts) {
 		t.Errorf("knownHosts %v, want %v", got, wantHosts)
 	}
 
@@ -82,7 +84,7 @@ func TestOnPorts(t *testing.T) {
 import "la-boiste.dev/boiste"
 
 name: "onports"
-sandbox: image: from: mise: harness: {claude: true}
+sandbox: image: from: "alpine:3"
 `
 
 	s, _, _ := decodeSrc(t, head+`sandbox: allowOutbound: (boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.example.com", "pypi.org"]}).out
@@ -110,19 +112,18 @@ sandbox: image: from: mise: harness: {claude: true}
 	}
 }
 
-// TestMiseHelpers joins the build lists of a "mise" image. The Alpine mirrors
-// are not in a list: the builder adds them.
-func TestMiseHelpers(t *testing.T) {
+// TestMiseBuildHosts: the managed image sets the closed build network that its
+// content needs, and a build rule of the user joins it. The Alpine mirrors are
+// not in the list: the builder adds them.
+func TestMiseBuildHosts(t *testing.T) {
 	s, _, _ := decodeSrc(t, `package lb
 
-import (
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste/mise"
 
 name: "mise"
-sandbox: image: {
-	from: mise: harness: {claude: true}
-	build: allowOutbound: boiste.mise.base & boiste.mise.tools & boiste.mise.npm
+sandbox: {
+	(mise.#Image & {harness: claude: true}).out
+	image: build: allowOutbound: "example.org:443": true
 }
 `)
 
@@ -130,10 +131,13 @@ sandbox: image: {
 		"cgr.dev:443", "apk.cgr.dev:443",
 		"9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
 		"github.com:443", "release-assets.githubusercontent.com:443",
-		"mise-versions.jdx.dev:443", "nodejs.org:443", "tuf-repo-cdn.sigstore.dev:443",
-		"registry.npmjs.org:443",
+		"registry.npmjs.org:443", "example.org:443",
 	}
 	if got := s.Sandbox.Image.Build.AllowOutbound; !slices.Equal(got, slices.Sorted(slices.Values(want))) {
 		t.Errorf("build allowOutbound %v, want %v", got, want)
+	}
+
+	if d := s.Sandbox.Image.Dockerfile; d == nil || !strings.Contains(d.Inline, "npm install -g") {
+		t.Errorf("image: %+v", s.Sandbox.Image)
 	}
 }

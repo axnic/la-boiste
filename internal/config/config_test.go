@@ -44,8 +44,14 @@ func TestInvalid(t *testing.T) {
 		"reserved mount":     `sandbox: mounts: "/etc/docker/x": volumes.w`,
 		"disk mounted twice": `sandbox: mounts: {"/a": volumes.d, "/b": volumes.d}`,
 		"undeclared volume":  `sandbox: mounts: "/a": {name: "nope", kind: "dir"}`,
-		"bad signing key":    `sandbox: image: from: mise: git: {name: "a", email: "a@b.c", sign: "nope"}`,
-		"dotfiles and tools": `sandbox: image: from: mise: {tools: node: "22", dotfiles: repository: "https://x.example/d"}`,
+		"bad ssh agent key":  `sandbox: sshAgent: key: "nope"`,
+		"reserved file":      `sandbox: files: "/etc/docker/daemon.json": content: "{}"`,
+		"relative file":      `sandbox: files: "etc/x": content: "x"`,
+		"bad file mode":      `sandbox: files: "/etc/x": {content: "x", mode: "rw"}`,
+		"bad engine":         `sandbox: containerEngine: "lxc"`,
+		"empty provision":    `sandbox: provision: x: run: ""`,
+		"known host as key":  `sandbox: knownHosts: "github.com": "nope"`,
+		"old mise image":     `sandbox: image: from: mise: harness: claude: true`,
 		"sendTo not allowed": `sandbox: secrets: T: {from: env: "T", sendTo: {"b.example.com": true}}`,
 		"env and secret":     `sandbox: {env: T: "v", secrets: T: {from: env: "T", sendTo: {"a.example.com": true}}}`,
 		"command as list":    `sandbox: env: T: from: command: ["gh"]`,
@@ -206,8 +212,13 @@ func TestDecodeUnions(t *testing.T) {
 	s, js, dir := decodeSrc(t, `package lb
 name: "x"
 sandbox: {
-	image: {from: mise: git: {name: "a", email: "a@b.c", sign: from: env: "K"}, build: {}}
+	image: {from: dockerfile: inline: "FROM x", build: {}}
 	env: {LIT: "v", SRC: from: file: "~/f"}
+	sshAgent: key: from: env: "K"
+	containerEngine: "podman"
+	knownHosts: {"github.com": "auto", "git.example.org": "ssh-ed25519 AAAA"}
+	files: "/etc/x": {content: "k={{key}}", values: key: from: env: "K"}
+	provision: "10-a": run: "true"
 }
 toolset: {
 	registries: "ghcr.io": {username: "u", password: from: command: "pw"}
@@ -218,8 +229,15 @@ toolset: {
 	}
 }
 `)
-	if m := s.Sandbox.Image.Mise; m == nil || m.Shell != "zsh" || m.Git.Sign.From.Env != "K" || s.Sandbox.Image.Build.Resources.Memory != "4G" {
-		t.Errorf("mise: %+v", s.Sandbox.Image)
+	if d := s.Sandbox.Image.Dockerfile; d == nil || d.Inline != "FROM x" || s.Sandbox.Image.Build.Resources.Memory != "4G" {
+		t.Errorf("image: %+v", s.Sandbox.Image)
+	}
+
+	sb := s.Sandbox
+	if sb.SSHAgent.Key.From.Env != "K" || sb.ContainerEngine != "podman" || sb.KnownHosts["github.com"] != "auto" ||
+		sb.Files["/etc/x"].Values["key"].From.Env != "K" || sb.Files["/etc/x"].Mode != "0644" ||
+		sb.Provision["10-a"].Run != "true" || sb.Provision["10-a"].Optional {
+		t.Errorf("sandbox: %+v", sb)
 	}
 
 	if e := s.Sandbox.Env; e["LIT"].Literal != "v" || e["LIT"].From != nil || e["SRC"].From.File != "~/f" {
@@ -286,7 +304,9 @@ func TestDecodeRelativeFileSources(t *testing.T) {
 	s, _, dir := decodeSrc(t, `package lb
 name: "x"
 sandbox: {
-	image: {from: mise: git: {name: "a", email: "a@b.c", sign: from: file: "./k.pub"}}
+	image: from: "i"
+	sshAgent: key: from: file: "./k.pub"
+	files: "/etc/x": {content: "{{k}}", values: k: from: file: "./f.pub"}
 	env: {E: from: file: "./e", H: from: file: "~/h", A: from: file: "/a"}
 	allowOutbound: {"a.example.com": true}
 	secrets: S: {from: file: "./s/t", sendTo: {"a.example.com": true}}
@@ -303,7 +323,8 @@ toolset: {
 		"secret":   {s.Sandbox.Secrets["S"].From.File, filepath.Join(dir, "s", "t")},
 		"registry": {s.Toolset.Registries["ghcr.io"].Password.From.File, filepath.Join(dir, "pw")},
 		"mcp env":  {s.Toolset.MCP.Servers["m"].Env["M"].From.File, filepath.Join(dir, "m")},
-		"sign":     {s.Sandbox.Image.Mise.Git.Sign.From.File, filepath.Join(dir, "k.pub")},
+		"sign":     {s.Sandbox.SSHAgent.Key.From.File, filepath.Join(dir, "k.pub")},
+		"file":     {s.Sandbox.Files["/etc/x"].Values["k"].From.File, filepath.Join(dir, "f.pub")},
 	} {
 		if tt.got != tt.want {
 			t.Errorf("%s: file = %q; want %q", name, tt.got, tt.want)

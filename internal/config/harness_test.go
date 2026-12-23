@@ -1,7 +1,6 @@
 package config
 
 import (
-	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -21,6 +20,7 @@ func TestHarnessHelpers(t *testing.T) {
 
 import (
 	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
 )
 
 name: "agents"
@@ -35,14 +35,22 @@ volumes: {
 	goose: kind: "dir"
 	goosec: kind: "dir"
 }
+_claude: agentic.claude.#use & {#state: volumes.claude}
+_codex: agentic.codex.#use & {#state: volumes.codex}
+_gemini: agentic.gemini.#use & {#state: volumes.gemini}
+_copilot: agentic.copilot.#use & {#state: volumes.copilot}
+_qwen: agentic.qwen.#use & {#state: volumes.qwen}
+_opencode: agentic.opencode.#use & {#state: volumes.oc, #config: volumes.occ}
+_goose: agentic.goose.#use & {#state: volumes.goose, #config: volumes.goosec}
 sandbox: {
-	(agentic.claude.#use & {#state: volumes.claude}).out
-	(agentic.codex.#use & {#state: volumes.codex}).out
-	(agentic.gemini.#use & {#state: volumes.gemini}).out
-	(agentic.copilot.#use & {#state: volumes.copilot}).out
-	(agentic.qwen.#use & {#state: volumes.qwen}).out
-	(agentic.opencode.#use & {#state: volumes.oc, #config: volumes.occ}).out
-	(agentic.goose.#use & {#state: volumes.goose, #config: volumes.goosec}).out
+	_claude.out
+	_codex.out
+	_gemini.out
+	_copilot.out
+	_qwen.out
+	_opencode.out
+	_goose.out
+	(mise.#Image & _claude.#mise & _codex.#mise & _gemini.#mise & _copilot.#mise & _qwen.#mise & _opencode.#mise & _goose.#mise).out
 	allowOutbound: 
 		agentic.codex.outbounds &
 		agentic.gemini.outbounds &
@@ -70,9 +78,11 @@ sandbox: {
 		t.Fatal(err)
 	}
 
-	wantHarness := []string{"claude", "codex", "copilot", "gemini", "goose", "opencode", "qwen"}
-	if got := s.Sandbox.Image.Mise.Harness; !slices.Equal(got, wantHarness) {
-		t.Errorf("harness %v, want %v", got, wantHarness)
+	// Each harness
+	for _, pkg := range []string{"@anthropic-ai/claude-code", "@openai/codex", "@github/copilot", "@google/gemini-cli", "@qwen-code/qwen-code", "opencode-ai", "goose-$(uname -m)"} {
+		if d := s.Sandbox.Image.Dockerfile; d == nil || !strings.Contains(d.Inline, pkg) {
+			t.Errorf("no %s in the Dockerfile", pkg)
+		}
 	}
 
 	wantEnv := map[string]string{
@@ -124,8 +134,8 @@ sandbox: {
 	}
 }
 
-// TestHarnessHelperNoInstall: with "#install: false", "out" has no image
-// part, so the sandbox can use its own image.
+// TestHarnessHelperNoInstall: with "#install: false", "#mise" is empty, and "out"
+// never touches the image: the sandbox can use its own image.
 func TestHarnessHelperNoInstall(t *testing.T) {
 	s, _, _ := decodeSrc(t, `package lb
 
@@ -139,7 +149,7 @@ sandbox: {
 }
 `)
 
-	if img := s.Sandbox.Image; img.Ref != "img:1" || img.Mise != nil {
+	if img := s.Sandbox.Image; img.Ref != "img:1" || img.Dockerfile != nil {
 		t.Errorf("image %+v, want the reference img:1", img)
 	}
 
@@ -148,9 +158,10 @@ sandbox: {
 	}
 }
 
-// TestHarnessCatalog checks that each harness of the schema (#Harness) has a
-// product agentic.<harness> with a #use function. auggie is exempt: the image
-// installs it, but it has no CUE helper (the helper only added one mount).
+// TestHarnessCatalog checks that each harness of the library catalog
+// (mise.#catalog) has a product agentic.<harness> with a #use function. auggie
+// is exempt: the image installs it, but it has no CUE helper (the helper only
+// added one mount).
 func TestHarnessCatalog(t *testing.T) {
 	ctx := cuecontext.New()
 
@@ -166,78 +177,27 @@ func TestHarnessCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	op, harnesses := ctx.CompileString(schema).LookupPath(cue.ParsePath("#Harness")).Expr()
-	if op != cue.OrOp || len(harnesses) == 0 {
-		t.Fatalf("#Harness is not a disjunction: %v", op)
+	it, err := miseLibrary(t).LookupPath(cue.MakePath(cue.Def("catalog"))).Fields()
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	for _, h := range harnesses {
-		name, err := h.String()
-		if err != nil {
-			t.Fatal(err)
-		}
+	n := 0
+
+	for it.Next() {
+		name := it.Selector().Unquoted()
+		n++
 
 		if name == "auggie" {
 			continue
 		}
 
 		if !pkg.LookupPath(cue.ParsePath(name + ".#use")).Exists() {
-			t.Errorf("harness %q: no boiste.%s.#use", name, name)
+			t.Errorf("harness %q: no agentic.%s.#use", name, name)
 		}
 	}
-}
 
-// TestHarnessSet decodes the set of harnesses into a sorted list, and the
-// frozen copy writes the set and reads back to the same list. A list is
-// refused. A name out of the catalog is a schema error on its key.
-func TestHarnessSet(t *testing.T) {
-	const head = "package lb\nname: \"x\"\nsandbox: image: from: mise: "
-
-	for name, tc := range map[string]struct {
-		src  string
-		want Harnesses
-	}{
-		"absent":  {src: "{}", want: nil},
-		"empty":   {src: "harness: {}", want: nil},
-		"one":     {src: "harness: {claude: true}", want: Harnesses{"claude"}},
-		"several": {src: "harness: {qwen: true, claude: true, codex: true}", want: Harnesses{"claude", "codex", "qwen"}},
-	} {
-		t.Run(name, func(t *testing.T) {
-			s, js, _ := decodeSrc(t, head+tc.src+"\n")
-			if got := s.Sandbox.Image.Mise.Harness; !slices.Equal(got, tc.want) {
-				t.Errorf("harness %v, want %v", got, tc.want)
-			}
-
-			back, _, err := ReadFrozen(write(t, js))
-			if err != nil || !slices.Equal(back.Sandbox.Image.Mise.Harness, tc.want) {
-				t.Errorf("frozen copy: %v, %v", err, back)
-			}
-
-			if len(tc.want) > 0 && !strings.Contains(string(js), `"harness":{"`) {
-				t.Errorf("frozen copy: harness is not a set: %s", js)
-			}
-		})
-	}
-
-	var h Harnesses
-	if err := json.Unmarshal([]byte(`["claude"]`), &h); err == nil {
-		t.Errorf("list accepted: %v", h)
-	}
-
-	p := filepath.Join(t.TempDir(), "Boistefile.cue")
-	if err := os.WriteFile(p, []byte(head+"harness: {claude: true, nope: true}\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	_, err := Load(p)
-	if err == nil {
-		t.Fatal("unknown harness accepted")
-	}
-
-	ds, _ := Diagnose(err, p)
-	if !slices.ContainsFunc(ds, func(d Diagnostic) bool {
-		return strings.Join(d.Path, ".") == "sandbox.image.from.mise.harness.nope" && d.Msg == "field not allowed"
-	}) {
-		t.Errorf("unknown harness: no diagnostic on its key: %+v", ds)
+	if n < 8 {
+		t.Errorf("%d harnesses in the catalog, want at least 8", n)
 	}
 }

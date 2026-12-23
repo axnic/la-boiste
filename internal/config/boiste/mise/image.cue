@@ -1,10 +1,12 @@
-// Package mise is the managed image: it makes the Dockerfile that builds it,
-// and the hosts that the build needs, from the fields of a sandbox image.
-// la-boiste does not know what is in the image: it builds the Dockerfile.
+// Package mise is the managed image: a library that writes the Dockerfile of
+// an image, and the build rules and the sandbox fields around it. la-boiste
+// does not know what is in the image: it builds a Dockerfile.
 //
 //	import "la-boiste.dev/boiste/mise"
 //
-//	image: from: dockerfile: inline: (mise.#Image & {harness: claude: true}).out.dockerfile
+//	sandbox: (mise.#Image & {harness: claude: true}).out
+//
+// "out" is meant to be embedded in "sandbox" (a struct).
 package mise
 
 import (
@@ -20,6 +22,8 @@ import (
 #package:   #"^[a-z0-9][a-z0-9._+-]*$"#
 #domain:    #"^[A-Za-z0-9.*-]+$"#
 #quoteFree: #"^[^"\\\x00-\x1f\x7f]*$"#
+#brace:     #"\{\{"#
+#envName:   #"^[A-Za-z_][A-Za-z0-9_]*$"#
 
 // shell: the single quoted form of a string.
 #sq: {
@@ -34,66 +38,103 @@ import (
 	out: "\"" + strings.Replace(strings.Replace(in, "\\", "\\\\", -1), "\"", "\\\"", -1) + "\""
 }
 
-// The managed image. The fields are the ones of "from.mise".
+// The managed image. The fields are the inputs; "out" is the result.
+//
+// Every input is present: a set is empty and an optional value is null when the
+// user gives nothing. A conflict between two values (like two versions of one
+// tool) then stays an error of "out", where an absent optional field would hide
+// it.
 #Image: {
-	harness?: {for k, _ in #catalog {(k)?: true}}
-	shell:            *"zsh" | "bash" | "fish"
-	containerEngine?: {docker!: {}} | {podman!: {}}
-	tools?: {[=~#noControl]: =~#noControl}
-	packages?: {[=~#package]: true}
-	aliases?: {[=~#noControl]: =~#noControl}
-	dotfiles?: {
+	// The agents to install: a set, like {claude: true, codex: true}.
+	harness: {for k, _ in #catalog {(k)?: true}}
+	shell:           *"zsh" | "bash" | "fish"
+	containerEngine: *null | "docker" | "podman"
+	tools: {[=~#noControl]: =~#noControl}
+	packages: {[=~#package]: true}
+	aliases: {[=~#noControl]: =~#noControl}
+	dotfiles: *null | {
 		repository!: =~"^(https://|git@|ssh://)" & =~#url
 		ref:         *"main" | (=~#ref)
 	}
-	git?: {
-		name!:   =~#quoteFree
-		email!:  =~#quoteFree
-		signKey: *"" | (=~#quoteFree)
+
+	// The git identity of the agent: a system gitconfig, written at each
+	// start. "sign": the public key that signs the commits, written here or
+	// read from a source of the Host. The private key stays on the Host.
+	git: *null | {
+		name!:  =~#quoteFree & !~#brace
+		email!: =~#quoteFree & !~#brace
+		sign:   *null | (=~#quoteFree) | {from!: {env!: string} | {command!: string} | {file!: string}}
 	}
 
-	// The values that the Host resolves, written in the image (transitional:
-	// the Go code gives them resolved).
-	// knownHosts: domain to "type key".
-	knownHosts?: {[=~#domain]: =~#noControl}
+	// SSH host keys to trust, by domain: "auto" or "type key". The CLI resolves
+	// "auto" with the lock file.
+	knownHosts: {[=~#domain]: =~#noControl}
 
-	// The ids of the secrets of the build, mounted as environment variables
-	// in the "mise install" step.
-	buildSecrets?: [...=~"^[A-Za-z_][A-Za-z0-9_]*$"]
+	// More hosts for the build, like the ones of a tool that mise installs from
+	// another source. The hosts that the content needs are already in the build.
+	buildOutbound: {[string]: true}
 
-	// The dotfiles bring the tools and the aliases.
-	if dotfiles != _|_ {
-		tools?:   error("dotfiles and tools cannot be set together")
-		aliases?: error("dotfiles and aliases cannot be set together")
-	}
+	// The secrets of the build, by name: the same field as "image.build.secrets".
+	// They are mounted as environment variables in the "mise install" step.
+	buildSecrets: {[=~#envName]: {from!: env!: =~#envName}}
 
-	// The result: the Dockerfile, with the generated files written inline
-	// (BuildKit heredocs), and the hosts that the build needs.
+	// The result, to embed in "sandbox": the image (a Dockerfile written
+	// inline, with the generated files as BuildKit heredocs), the closed network
+	// of its build, and what the sandbox needs from the Host at each start.
 	out: {
-		dockerfile:    strings.Join(_lines, "\n") + "\n"
-		allowOutbound: _outbound
+		image: {
+			from: dockerfile: inline: strings.Join(_lines, "\n") + "\n"
+			build: {
+				allowOutbound: _outbound
+				if len(buildSecrets) > 0 {secrets: buildSecrets}
+			}
+		}
+		if containerEngine != null {for k, v in engine[containerEngine].sandbox {(k): v}}
+		if len(knownHosts) > 0 {"knownHosts": knownHosts}
+
+		// The system git configuration. "{{key}}" is the signing key: the CLI
+		// reads it on the Host at the start.
+		if git != null {
+			let sign = git.sign != null
+			files: "/etc/gitconfig": {
+				content: strings.Join(list.Concat([
+					["[init]", "\tdefaultBranch = main", "[user]", "\tname = \"\(git.name)\"", "\temail = \"\(git.email)\""],
+					[if sign {"\tsigningkey = \"key::{{key}}\""}],
+					[if sign {"[gpg]"}], [if sign {"\tformat = ssh"}],
+					[if sign {"[commit]"}], [if sign {"\tgpgsign = true"}],
+				]), "\n") + "\n"
+				if sign {values: key: git.sign}
+			}
+			if sign {sshAgent: key: git.sign}
+		}
+
+		// The dotfiles bring the tools and the aliases.
+		if dotfiles != null && len(tools) > 0 {
+			_toolsError: error("dotfiles and tools cannot be set together: the tools come from the mise configuration of the dotfiles")
+		}
+		if dotfiles != null && len(aliases) > 0 {
+			_aliasesError: error("dotfiles and aliases cannot be set together: the aliases come from the mise configuration of the dotfiles")
+		}
 	}
 
-	_release: #release[#host.arch]
-	_login:   shell
-	_harness: {if harness != _|_ {harness}}
-	_tools: {if tools != _|_ {tools}}
-	_aliases: {if aliases != _|_ {aliases}}
-	_hosts: {if knownHosts != _|_ {knownHosts}}
-	_secrets: [if buildSecrets != _|_ for s in buildSecrets {s}]
-	_hasInstall: len(_tools) > 0 || dotfiles != _|_
+	_login:      shell
+	_harness:    harness
+	_tools:      tools
+	_aliases:    aliases
+	_hosts:      knownHosts
+	_secrets:    list.SortStrings([for s, _ in buildSecrets {s}])
+	_hasInstall: len(tools) > 0 || dotfiles != null
 
 	_names: list.SortStrings([for k, _ in _harness {k}])
 	_npm:   list.FlattenN([for n in _names {#catalog[n].npm}], 1)
 	_cmds:  list.FlattenN([for n in _names {#catalog[n].cmds}], 1)
 
 	_lines: list.FlattenN([
-		["# Generated by la-boiste.", "FROM \(#base)"],
+		_miseStages,
+		["FROM \(#base)", "COPY --from=mise /mise /usr/local/bin/mise"],
 		_system,
 		_dotfiles,
 		_miseLayer,
-		_knownHosts,
-		_git,
 		_harnessStep,
 		_engine,
 		// The mise shims come last in the build: the harness steps must use
@@ -101,15 +142,25 @@ import (
 		["ENV PATH=\(#home)/.local/share/mise/shims:$PATH"],
 	], 1)
 
-	// The packages, mise, the agent user and its shell.
+	// The mise binary, for the architecture of the build (BuildKit sets
+	// TARGETARCH): one stage for each pinned release, and BuildKit builds the
+	// one that the last FROM names. No architecture is known here.
+	_miseStages: list.FlattenN([
+		["# Generated by la-boiste.", "ARG TARGETARCH"],
+		for a in list.SortStrings([for a, _ in #release {a}]) {
+			["FROM scratch AS mise-\(a)", "ADD --checksum=sha256:\(#release[a].sha256) --chmod=755 \(#release[a].url) /mise"]
+		},
+		["FROM mise-${TARGETARCH} AS mise"],
+	], 1)
+
+	// The packages, the agent user and its shell.
 	_system: [
 		// libstdc++ and bash: the node prebuilt binary and npm need them.
 		"RUN apk add --no-cache " + strings.Join(list.Concat([
 			["git", "bash", "libstdc++", "openssh-client", "curl", "ca-certificates"],
 			[if _login != "bash" {_login}],
-			list.SortStrings([if packages != _|_ for k, _ in packages {k}]),
+			list.SortStrings([for k, _ in packages {k}]),
 		]), " "),
-		"ADD --checksum=sha256:\(_release.sha256) --chmod=755 \(_release.url) /usr/local/bin/mise",
 		"RUN adduser -D -u 1000 -s /bin/\(_login) agent && mkdir -p \(#miseDir) /etc/la-boiste && chown -R agent:agent \(#home)/.config",
 		"RUN \(#activation[_login])",
 		"ENV MISE_ENV=lb MISE_YES=1 PATH=\(#home)/.local/bin:$PATH NPM_CONFIG_UPDATE_NOTIFIER=false DISABLE_AUTOUPDATER=1",
@@ -123,11 +174,11 @@ import (
 	// The dotfiles go into the mise folder. BuildKit takes an https URL as a
 	// git source when it ends with ".git".
 	_dotfiles: [
-		if dotfiles != _|_ {
+		if dotfiles != null {
 			let url = [if strings.HasPrefix(dotfiles.repository, "https://") && !strings.HasSuffix(dotfiles.repository, ".git") {dotfiles.repository + ".git"}, dotfiles.repository][0]
 			"ADD --chown=agent:agent \(url)#\(dotfiles.ref) \(#miseDir)"
 		},
-		if dotfiles != _|_ {
+		if dotfiles != null {
 			"RUN cd \(#miseDir) && if [ ! -f config.toml ] && [ -f mise.toml ]; then mv mise.toml config.toml; fi"
 		},
 	]
@@ -138,7 +189,7 @@ import (
 		_toml,
 		["LB_TOML", "USER agent", "WORKDIR \(#home)"],
 		[if _hasInstall {"RUN " + strings.Join([for s in _secrets {"--mount=type=secret,id=\(s),env=\(s) "}], "") + "mise install"}],
-		[if dotfiles != _|_ {"RUN mise dotfiles apply --yes"}],
+		[if dotfiles != null {"RUN mise dotfiles apply --yes"}],
 		["USER root"],
 	], 1)
 
@@ -152,26 +203,6 @@ import (
 		(_table & {#t: "tools", #v: _tools}).out,
 		(_table & {#t: "shell_alias", #v: _aliases}).out,
 	], 1)
-
-	_knownHosts: [
-		if len(_hosts) > 0 {
-			#"RUN mkdir -p /etc/ssh && printf '%s\n' "# + strings.Join([for d in list.SortStrings([for d, _ in _hosts {d}]) {(#sq & {in: d + " " + _hosts[d]}).out}], " ") + " > /etc/ssh/ssh_known_hosts"
-		},
-	]
-
-	// The system git configuration: the identity, and the commit signature
-	// when there is a signing key.
-	_git: [
-		if git != _|_ {
-			let f = [for p in strings.Split(git.signKey, " ") if p != "" {p}]
-			let key = [if len(f) >= 2 {f[0] + " " + f[1]}, git.signKey][0]
-			let sign = [if git.signKey != "" {
-				["\tsigningkey = \"key::\(key)\"", "[gpg]", "\tformat = ssh", "[commit]", "\tgpgsign = true"]
-			}, []][0]
-			let lines = list.Concat([["[user]", "\tname = \"\(git.name)\"", "\temail = \"\(git.email)\""], sign])
-			#"RUN printf '%s\n' "# + strings.Join([for l in lines {(#sq & {in: l}).out}], " ") + " > /etc/gitconfig"
-		},
-	]
 
 	// The harnesses last: they are the largest layers, and the native
 	// snapshotter of BuildKit copies the full parent for each later step.
@@ -193,33 +224,34 @@ import (
 	]
 
 	_engine: list.FlattenN([
-		[if containerEngine != _|_ if containerEngine.docker != _|_ {
+		[if containerEngine == "docker" {
 			// dockerd and containerd run as root; the agent uses the socket
 			// through the docker group (equal to root in the VM).
-			"RUN apk add --no-cache \(#engine.docker.pkgs) && (addgroup -S docker 2>/dev/null || true) && addgroup agent docker"
+			"RUN apk add --no-cache \(engine.docker.pkgs) && (addgroup -S docker 2>/dev/null || true) && addgroup agent docker"
 		}],
-		if containerEngine != _|_ if containerEngine.podman != _|_ {
+		if containerEngine == "podman" {
 			list.FlattenN([
 				// Wrappers first in PATH: podman 6 and buildah 1.43 do not apply
 				// [containers] http_proxy = false to builds, so a RUN step gets
 				// the proxy token; the wrappers add --http-proxy=false.
 				for t in ["buildah", "podman"] {
-					["COPY --chmod=755 <<'LB_WRAP' /usr/local/bin/\(t)", #engine.podman.wrappers[t], "LB_WRAP"]
+					["COPY --chmod=755 <<'LB_WRAP' /usr/local/bin/\(t)", engine.podman.wrappers[t], "LB_WRAP"]
 				},
 				// Podman runs as the agent: one subordinate id range. newuidmap
 				// and newgidmap get setuid root: their file capabilities do not
 				// reach the sandbox.
-				[#"RUN apk add --no-cache \#(#engine.podman.pkgs) \#(#engine.podman.rootlessPkgs) && chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap && echo agent:100000:65536 > /etc/subuid && echo agent:100000:65536 > /etc/subgid && mkdir -p /etc/containers && printf '%s\n' \#((#sq & {in: #engine.podman.registries}).out) > /etc/containers/registries.conf"#],
+				[#"RUN apk add --no-cache \#(engine.podman.pkgs) \#(engine.podman.rootlessPkgs) && chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap && echo agent:100000:65536 > /etc/subuid && echo agent:100000:65536 > /etc/subgid && mkdir -p /etc/containers && printf '%s\n' \#((#sq & {in: engine.podman.registries}).out) > /etc/containers/registries.conf"#],
 			], 1)
 		},
 	], 1)
 
 	_outbound: {
-		_buildHosts.base
-		if _hasInstall {_buildHosts.tools}
-		if len(_npm) > 0 {_buildHosts.npm}
+		for h, _ in #buildHosts.base {(h): true}
+		if _hasInstall {for h, _ in #buildHosts.tools {(h): true}}
+		if len(_npm) > 0 {for h, _ in #buildHosts.npm {(h): true}}
+		for h, _ in buildOutbound {(h): true}
 		// A dotfiles repository over https: its host.
-		if dotfiles != _|_ if strings.HasPrefix(dotfiles.repository, "https://") {
+		if dotfiles != null if strings.HasPrefix(dotfiles.repository, "https://") {
 			let h = strings.Split(strings.Split(dotfiles.repository, "/")[2], "@")
 			let hp = h[len(h)-1]
 			([if strings.Contains(hp, ":") {hp}, hp + ":443"][0]): true

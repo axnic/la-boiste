@@ -1,6 +1,8 @@
 package sandbox
 
 import (
+	"context"
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -8,25 +10,29 @@ import (
 	"la-boiste/internal/config"
 )
 
-func TestGitConfig(t *testing.T) {
-	c, err := GitConfig("Ada", "ada@example.org", "ssh-ed25519 AAAA ada")
-	if err != nil {
-		t.Fatal(err)
+func TestGuestFileRender(t *testing.T) {
+	f := config.GuestFile{
+		Content: "key = {{k}}\n",
+		Values:  map[string]config.Value{"k": {Literal: " ssh-ed25519 AAAA ada \n"}},
 	}
 
-	for _, w := range []string{`name = "Ada"`, `email = "ada@example.org"`, `signingkey = "key::ssh-ed25519 AAAA ada"`, "format = ssh", "gpgsign = true"} {
-		if !strings.Contains(c, w) {
-			t.Errorf("missing %q in\n%s", w, c)
-		}
-	}
-
-	c, _ = GitConfig("Ada", "a@b", "")
-	if strings.Contains(c, "gpgsign") {
-		t.Error("no key: no signing")
+	got, err := f.Render(nil)
+	if err != nil || got != "key = ssh-ed25519 AAAA ada\n" {
+		t.Fatalf("got %q, %v", got, err)
 	}
 
 	for _, bad := range []string{"a\nb", `a"b`, `a\b`} {
-		if _, err := GitConfig(bad, "e", ""); err == nil {
+		f.Values["k"] = config.Value{Literal: bad}
+		if _, err := f.Render(nil); err == nil {
+			t.Errorf("%q must be refused", bad)
+		}
+	}
+}
+
+func TestWriteFileRefusesPath(t *testing.T) {
+	p := &Provisioner{spec: &config.Spec{}}
+	for _, bad := range []string{"etc/x", "/etc/../x"} {
+		if err := p.writeFile(context.Background(), nil, bad, "x", ""); err == nil {
 			t.Errorf("%q must be refused", bad)
 		}
 	}
@@ -47,7 +53,7 @@ func TestChowns(t *testing.T) {
 }
 
 func TestConfigsKeepTokenOutOfCommands(t *testing.T) {
-	for _, c := range append([]string{podmanSteps, CAInstall}, dockerSteps...) {
+	for _, c := range []string{podmanConfSteps, dockerConfSteps, CAInstall} {
 		if strings.Contains(c, "la-boiste:") {
 			t.Errorf("proxy URL in a command: %s", c)
 		}
@@ -105,8 +111,17 @@ func TestLbguestFile(t *testing.T) {
 	}
 }
 
-func TestJavaTrustParses(t *testing.T) {
-	if out, err := exec.Command("sh", "-n", "-c", javaTrust).CombinedOutput(); err != nil {
+// The "java-ca" step of the library is a shell script: it must parse.
+func TestJavaCAParses(t *testing.T) {
+	b, err := os.ReadFile("../../config/boiste/lang/java.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, rest, _ := strings.Cut(string(b), `run: #"""`)
+	script, _, _ := strings.Cut(rest, `"""#`)
+
+	if out, err := exec.Command("sh", "-n", "-c", script).CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
 }

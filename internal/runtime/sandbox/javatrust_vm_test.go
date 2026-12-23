@@ -12,7 +12,7 @@ import (
 	"la-boiste/internal/runtime/msb"
 )
 
-// TestVMJavaTrust checks that the javaTrust step lets Maven download from a
+// TestVMJavaTrust checks that the "java-ca" provision step of the library lets Maven download from a
 // closed network with the CA of msb, with no other step. LB_JAVA_IMAGE is a
 // managed image with java and maven (lang.java.maven.#use); it is the only
 // input, and the test is skipped without it.
@@ -51,7 +51,7 @@ func TestVMJavaTrust(t *testing.T) {
 	}
 
 	for range 2 { // twice: the step is idempotent
-		if err := g.Sh(ctx, javaTrust); err != nil {
+		if err := g.Sh(ctx, javaCAScript(t)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -63,4 +63,19 @@ func TestVMJavaTrust(t *testing.T) {
 
 	r, _ = g.Exec(ctx, `ls -l /home/agent/.local/share/mise/installs/java/*/lib/security/cacerts; keytool -list -cacerts -storepass changeit | grep -c lb-msb`, time.Minute)
 	t.Log(r.Out())
+}
+
+// javaCAScript reads the script of the "java-ca" step in lang/java.cue.
+func javaCAScript(t *testing.T) string {
+	t.Helper()
+
+	b, err := os.ReadFile("../../config/boiste/lang/java.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, rest, _ := strings.Cut(string(b), `run: #"""`)
+	script, _, _ := strings.Cut(rest, `"""#`)
+
+	return strings.ReplaceAll(script, "\n\t\t\t", "\n")
 }

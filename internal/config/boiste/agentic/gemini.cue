@@ -13,10 +13,10 @@ gemini: {
 	// https://geminicli.com/docs/reference/configuration
 	#use: {
 		#state:   _
-		#install: *true | bool // false: an image that is not "mise"
+		#install: *true | bool // false: do not add this harness to the "mise" image
+		#mise:    {if #install {harness: {gemini: true, ...}}, ...} // the inputs of the "mise" image
 		out: {
 			mounts: {"/home/agent/.gemini": #state, ...}
-			if #install {image: from: mise: harness: gemini: true}
 			...
 		}
 	}

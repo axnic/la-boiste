@@ -36,17 +36,18 @@ func TestDiffMarks(t *testing.T) {
 	}
 }
 
-// A harness added to the set, or removed from it, is a change of the image.
-func TestDiffHarnessSet(t *testing.T) {
+// A provision step added to the set, or removed from it, is a change of the
+// sandbox. A step whose command changes is a change too.
+func TestDiffProvisionSet(t *testing.T) {
 	spec := func(set string) *config.Spec {
-		return specJSON(t, `{"name": "demo", "sandbox": {"image": {"from": {"mise": {"harness": `+set+`}}}}}`)
+		return specJSON(t, `{"name": "demo", "sandbox": {"provision": `+set+`}}`)
 	}
 
-	p := Diff(spec(`{"codex": true, "claude": true}`), spec(`{"claude": true, "qwen": true}`), &lockfile.Lock{}, nil, "")
+	p := Diff(spec(`{"b": {"run": "echo b2"}, "c": {"run": "echo c"}}`), spec(`{"a": {"run": "echo a"}, "b": {"run": "echo b"}}`), &lockfile.Lock{}, nil, "")
 	sb := Owner{Type: ResourceSandbox}
 
-	for key, want := range map[string]Mark{"claude": Unchanged, "codex": Added, "qwen": Removed} {
-		if e := find(t, p.Entries, sb, "image", key, "harness"); e.Mark != want {
+	for key, want := range map[string]Mark{"a": Removed, "b": Changed, "c": Added} {
+		if e := find(t, p.Entries, sb, "provision", key, ""); e.Mark != want {
 			t.Errorf("%s: mark %v, want %v", key, e.Mark, want)
 		}
 	}
@@ -201,7 +202,7 @@ func find(t *testing.T, entries []Entry, owner Owner, attr, key, sub string) Ent
 	return Entry{}
 }
 
-// Each part of a managed image, a mount, a value and a host key gives an
+// Each part of the image and of the sandbox, a mount, a value and a host key gives an
 // entry with the right value. A first start marks them all Added.
 func TestDiffEntries(t *testing.T) {
 	t.Parallel()
@@ -211,17 +212,14 @@ func TestDiffEntries(t *testing.T) {
 		"volumes": {"data": {"kind": "disk", "size": "2G"}},
 		"sandbox": {
 			"image": {
-				"from": {"mise": {
-					"harness": {"claude": true}, "shell": "fish",
-					"containerEngine": {"podman": {}},
-					"tools": {"go": "1.26", "node": "24"},
-					"packages": {"git": true},
-					"dotfiles": {"repository": "https://example.com/dots", "ref": "main"},
-					"knownHosts": {"auto.example.com": "auto", "given.example.com": "ssh-ed25519 AAAA"},
-					"git": {"name": "A", "email": "a@example.com", "sign": {"from": {"command": "cat key"}}}
-				}},
+				"from": {"dockerfile": {"inline": "FROM scratch"}},
 				"build": {"secrets": {"NPM": {"from": {"env": "NPM_TOKEN"}}}}
 			},
+			"containerEngine": "podman",
+			"knownHosts": {"auto.example.com": "auto", "given.example.com": "ssh-ed25519 AAAA"},
+			"sshAgent": {"key": {"from": {"command": "cat key"}}},
+			"files": {"/etc/gitconfig": {"content": "key={{key}}", "mode": "0644", "values": {"key": {"from": {"command": "cat key"}}, "lit": "x"}}},
+			"provision": {"10-a": {"run": "echo a"}},
 			"env": {"TOKEN": {"from": {"env": "TOKEN"}}, "MODE": "dev"},
 			"secrets": {"API": {"from": {"file": "/k"}, "sendTo": {"api.example.com": true}}},
 			"mounts": {"/data": {"name": "data", "kind": "disk", "mode": "ro"}, "/etc/x": {"kind": "file", "path": "/host/x"}}
@@ -239,17 +237,19 @@ func TestDiffEntries(t *testing.T) {
 		value          Value
 		command        string
 	}{
-		{name: "source", owner: sb, attr: "image", sub: "source", value: text("managed")},
-		{name: "harness", owner: sb, attr: "image", key: "claude", sub: "harness"},
-		{name: "engine", owner: sb, attr: "image", sub: "container_engine", value: text("podman")},
-		{name: "tool", owner: sb, attr: "image", key: "go", sub: "tools", value: text("1.26")},
-		{name: "dotfiles at a ref", owner: sb, attr: "image", sub: "dotfiles", value: text("https://example.com/dots@main")},
-		{name: "known host auto", owner: sb, attr: "image", key: "auto.example.com", sub: "known_hosts", value: text("auto")},
-		{name: "known host given", owner: sb, attr: "image", key: "given.example.com", sub: "known_hosts", value: text("key given in the file")},
+		{name: "source", owner: sb, attr: "image", sub: "source", value: text("dockerfile")},
+		{name: "engine", owner: sb, attr: "container_engine", value: text("podman")},
 		{
-			name: "git sign from a command", owner: sb, attr: "image", sub: "git_sign",
+			name: "ssh agent key from a command", owner: sb, attr: "ssh_agent_key",
 			value: Value{Kind: ValueSource, Source: config.Source{Command: "cat key"}}, command: "cat key",
 		},
+		{name: "file content", owner: sb, attr: "files", key: "/etc/gitconfig", sub: "content", value: text(shortHash("key={{key}}\x000644"))},
+		{
+			name: "file value from a command", owner: sb, attr: "files", key: "/etc/gitconfig", sub: "key",
+			value: Value{Kind: ValueSource, Source: config.Source{Command: "cat key"}}, command: "cat key",
+		},
+		{name: "file value literal", owner: sb, attr: "files", key: "/etc/gitconfig", sub: "lit", value: Value{Kind: ValueLiteral}},
+		{name: "provision step", owner: sb, attr: "provision", key: "10-a", value: text(shortHash("echo a\x00false"))},
 		{name: "env from the Host", owner: sb, attr: "env", key: "TOKEN", value: Value{Kind: ValueSource, Source: config.Source{Env: "TOKEN"}}},
 		{name: "env literal", owner: sb, attr: "env", key: "MODE", value: Value{Kind: ValueLiteral}},
 		{name: "secret source", owner: sb, attr: "secrets", key: "API", sub: "from", value: Value{Kind: ValueSource, Source: config.Source{File: "/k"}}},
@@ -292,7 +292,7 @@ func TestDiffEntries(t *testing.T) {
 func TestDiffLockedHostKey(t *testing.T) {
 	t.Parallel()
 
-	s := specJSON(t, `{"name": "demo", "sandbox": {"image": {"from": {"mise": {"knownHosts": {"github.com": "auto"}}}}}}`)
+	s := specJSON(t, `{"name": "demo", "sandbox": {"knownHosts": {"github.com": "auto"}}}`)
 	lk := &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{"github.com": {{Type: "ssh-ed25519", Fingerprint: "SHA256:abc"}}}}
 
 	e := find(t, Diff(s, nil, lk, nil, "").Entries, Owner{ResourceKnownHost, "github.com"}, "key", "ssh-ed25519 SHA256:abc", "")

@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
+	pathpkg "path"
+	"slices"
 	"strings"
-	"time"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/sh"
@@ -23,20 +25,24 @@ type RegistryProxy struct {
 	URL func() string
 }
 
-// Provisioner makes the MicroVM usable for the agent: the container engine
-// behind the registry proxy, the git identity, and the owner of the volumes.
-// It is the setup step of the daemon after each (re)start of the MicroVM, not
-// a service: it has no Host socket.
+// Provisioner makes the MicroVM usable for the agent: the owner of the volumes,
+// the container engine behind the registry proxy, the known hosts, the files
+// and the commands that the configuration declares. It is the setup step of the
+// daemon after each (re)start of the MicroVM, not a service: it has no Host
+// socket. It does not know what the image holds: it writes and runs what the
+// sandbox declares.
 type Provisioner struct {
 	spec       *config.Spec
-	proxy      *RegistryProxy // nil: no engine setup
-	signingKey string         // "": no signed commits
+	proxy      *RegistryProxy // nil: no engine wiring
+	run        config.Runner  // reads the values of the files
+	knownHosts string         // /etc/ssh/ssh_known_hosts, resolved on the Host; "": none
 }
 
-// NewProvisioner returns the provisioner. proxy may be nil; signingKey is the
-// public key that signs the commits (authorized_keys format), or "".
-func NewProvisioner(spec *config.Spec, proxy *RegistryProxy, signingKey string) *Provisioner {
-	return &Provisioner{spec: spec, proxy: proxy, signingKey: signingKey}
+// NewProvisioner returns the provisioner. proxy may be nil. knownHosts is the
+// content of /etc/ssh/ssh_known_hosts, or "". run reads the values of the files
+// that come from a command of the Host.
+func NewProvisioner(spec *config.Spec, proxy *RegistryProxy, run config.Runner, knownHosts string) *Provisioner {
+	return &Provisioner{spec: spec, proxy: proxy, run: run, knownHosts: knownHosts}
 }
 
 // Provision runs the steps in order. Each step checks first: it also repairs a
@@ -48,46 +54,81 @@ func (p *Provisioner) Provision(ctx context.Context, g *Guest) error {
 		}
 	}
 
-	// A failed import leaves Maven and Gradle without the CA: not worth a
-	// MicroVM that does not come up.
-	if err := g.Sh(ctx, javaTrust); err != nil {
-		slog.Warn("java trust store", "err", err)
+	if p.proxy != nil && p.spec.Sandbox.ContainerEngine != "" {
+		if err := p.engine(ctx, g); err != nil {
+			return err
+		}
 	}
 
-	conf, err := p.gitConfig()
-	if err != nil {
+	if p.knownHosts != "" {
+		if err := p.writeFile(ctx, g, "/etc/ssh/ssh_known_hosts", p.knownHosts, "0644"); err != nil {
+			return err
+		}
+	}
+
+	if err := p.files(ctx, g); err != nil {
 		return err
 	}
 
-	if conf != "" {
-		if err := g.WriteFile(ctx, "/etc/gitconfig", []byte(conf)); err != nil {
-			return err
+	return p.steps(ctx, g)
+}
+
+// files writes the files of the sandbox, in the order of their paths.
+func (p *Provisioner) files(ctx context.Context, g *Guest) error {
+	for _, path := range slices.Sorted(maps.Keys(p.spec.Sandbox.Files)) {
+		f := p.spec.Sandbox.Files[path]
+
+		content, err := f.Render(p.run)
+		if err != nil {
+			return fmt.Errorf("file %s: %w", path, err)
 		}
 
-		if err := g.Sh(ctx, "chmod 644 /etc/gitconfig"); err != nil {
+		if err := p.writeFile(ctx, g, path, content, f.Mode); err != nil {
 			return err
 		}
-	}
-
-	if p.proxy != nil {
-		return p.engine(ctx, g)
 	}
 
 	return nil
 }
 
-// javaTrust imports the CA of the msb network filter into the trust store of
-// each JDK that mise installed for agent. The JVM reads no PEM file and no
-// variable for this (only a JKS or PKCS12 file), and msb writes the CA when the
-// MicroVM boots, so no image step knows it. Without a CA file (open network),
-// it does nothing. The alias is replaced, so a restart does not pile up CAs.
-const javaTrust = `[ -f /.msb/tls/ca.pem ] || exit 0
-for k in /home/agent/.local/share/mise/installs/java/*/lib/security/cacerts; do
-  [ -f "$k" ] || continue
-  kt=${k%/lib/security/cacerts}/bin/keytool
-  "$kt" -delete -alias lb-msb -keystore "$k" -storepass changeit >/dev/null 2>&1
-  "$kt" -importcert -noprompt -alias lb-msb -file /.msb/tls/ca.pem -keystore "$k" -storepass changeit >/dev/null || exit 1
-done`
+// writeFile writes a file of the MicroVM, with its folder and its mode.
+func (p *Provisioner) writeFile(ctx context.Context, g *Guest, path, content, mode string) error {
+	if !strings.HasPrefix(path, "/") || strings.Contains(path, "..") {
+		return fmt.Errorf("file %q: the path must be absolute, with no \"..\"", path)
+	}
+
+	if err := g.Sh(ctx, "mkdir -p "+sh.Quote(pathpkg.Dir(path))); err != nil {
+		return err
+	}
+
+	if err := g.WriteFile(ctx, path, []byte(content)); err != nil {
+		return err
+	}
+
+	if mode == "" {
+		mode = "0644"
+	}
+
+	return g.Sh(ctx, "chmod "+mode+" "+sh.Quote(path))
+}
+
+// steps runs the commands of "provision", in the order of their names. A
+// failed optional step is a warning.
+func (p *Provisioner) steps(ctx context.Context, g *Guest) error {
+	for _, name := range slices.Sorted(maps.Keys(p.spec.Sandbox.Provision)) {
+		step := p.spec.Sandbox.Provision[name]
+
+		if err := g.Sh(ctx, step.Run); err != nil {
+			if !step.Optional {
+				return fmt.Errorf("provision %s: %w", name, err)
+			}
+
+			slog.Warn("provision step failed", "step", name, "err", err)
+		}
+	}
+
+	return nil
+}
 
 // chowns gives the disk volumes under /home/agent to the agent user: an ext4
 // volume is root-owned, and msb sets the owner of dir volumes only
@@ -105,52 +146,11 @@ func (p *Provisioner) chowns() []string {
 	return out
 }
 
-// gitConfig is /etc/gitconfig: the identity, and the SSH signing key when one
-// is declared. "" when there is nothing to write.
-func (p *Provisioner) gitConfig() (string, error) {
-	m := p.spec.Sandbox.Image.Mise
-	if m == nil || m.Git == nil {
-		return "", nil
-	}
-
-	return GitConfig(m.Git.Name, m.Git.Email, p.signingKey)
-}
-
-// GitConfig renders /etc/gitconfig. Values are quoted on one line each: a
-// value cannot add a section.
-func GitConfig(name, email, key string) (string, error) {
-	if strings.ContainsAny(name+email+key, "\r\n\"\\") {
-		return "", fmt.Errorf("git: a value holds a newline, a quote or a backslash")
-	}
-
-	conf := "[init]\n\tdefaultBranch = main\n[user]\n"
-	if name != "" {
-		conf += fmt.Sprintf("\tname = \"%s\"\n", name)
-	}
-
-	if email != "" {
-		conf += fmt.Sprintf("\temail = \"%s\"\n", email)
-	}
-
-	if key != "" {
-		conf += fmt.Sprintf("\tsigningkey = \"key::%s\"\n[gpg]\n\tformat = ssh\n[commit]\n\tgpgsign = true\n", key)
-	}
-
-	return conf, nil
-}
-
-// engine detects the container engine of the image and starts it behind the
-// proxy. An image without engine is left alone.
+// engine wires the container engine that the sandbox declares to the registry
+// proxy: the CA of the proxy in the system store, and the proxy URL in the
+// configuration of the engine. The "provision" steps start the engine, after
+// this one.
 func (p *Provisioner) engine(ctx context.Context, g *Guest) error {
-	r, err := g.Exec(ctx, "command -v dockerd >/dev/null 2>&1 && echo docker || { command -v podman >/dev/null 2>&1 && id agent >/dev/null 2>&1 && echo podman; }", time.Minute)
-	if err != nil {
-		return err
-	}
-
-	kind := strings.TrimSpace(r.Stdout)
-	if kind == "" {
-		return nil
-	}
 	// The container engines trust the CA of the proxy through the system store.
 	if err := g.Sh(ctx, "mkdir -p /usr/local/share/ca-certificates"); err != nil {
 		return err
@@ -164,60 +164,25 @@ func (p *Provisioner) engine(ctx context.Context, g *Guest) error {
 		return err
 	}
 
-	switch kind {
-	case "docker":
+	if p.spec.Sandbox.ContainerEngine == "docker" {
 		return p.docker(ctx, g)
-	default:
-		return p.podman(ctx, g)
 	}
+
+	return p.podman(ctx, g)
 }
 
 // CAInstall adds the proxy CA to the system bundle once.
 const CAInstall = "grep -q 'la-boiste-ca' /etc/ssl/certs/ca-certificates.crt || { echo '# la-boiste-ca'; cat /usr/local/share/ca-certificates/la-boiste.crt; } >> /etc/ssl/certs/ca-certificates.crt"
 
-// dockerSteps are the commands that start dockerd when it does not answer. A
-// declared volume on /var/lib/docker keeps the images; else tmpfs (overlay on
-// the overlay root of the MicroVM is refused).
-var dockerSteps = []string{
-	"mkdir -p /sys/fs/cgroup; grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup",
-	"mkdir -p /var/lib/docker && { grep -q ' /var/lib/docker ' /proc/mounts || mount -t tmpfs -o size=2g tmpfs /var/lib/docker; }",
-	// The PID files survive a stop of the MicroVM: dockerd refuses to start when
-	// the old PID belongs to another process. /proc, not pgrep: no procps.
-	"alive=; for p in /proc/[0-9]*/comm; do [ \"$(cat $p 2>/dev/null)\" = dockerd ] && alive=1; done; [ -n \"$alive\" ] || { rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid; (dockerd > /var/log/dockerd.log 2>&1 &); }",
-}
+// dockerConfSteps creates the configuration file of dockerd: 0600, it holds the token.
+const dockerConfSteps = "mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json"
 
 func (p *Provisioner) docker(ctx context.Context, g *Guest) error {
-	if r, err := g.Exec(ctx, "docker info >/dev/null 2>&1", 30*time.Second); err == nil && r.Code == 0 {
-		return nil
-	}
-
-	slog.Info("provision: dockerd")
-
-	if err := g.Sh(ctx, "mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json"); err != nil {
+	if err := g.Sh(ctx, dockerConfSteps); err != nil {
 		return err
 	}
 	// The URL holds the token: written, never logged.
-	if err := g.WriteFile(ctx, "/etc/docker/daemon.json", DockerDaemonJSON(p.proxy.URL())); err != nil {
-		return err
-	}
-
-	for _, c := range dockerSteps {
-		if err := g.Sh(ctx, c); err != nil {
-			return err
-		}
-	}
-
-	for start := time.Now(); time.Since(start) < 90*time.Second; time.Sleep(time.Second) {
-		if r, err := g.Exec(ctx, "docker info >/dev/null 2>&1", 20*time.Second); err == nil && r.Code == 0 {
-			slog.Info("dockerd up", "ms", time.Since(start).Milliseconds())
-
-			return nil
-		}
-	}
-
-	r, _ := g.Exec(ctx, "tail -n 5 /var/log/dockerd.log", 20*time.Second)
-
-	return fmt.Errorf("dockerd not up: %s", strings.TrimSpace(r.Out()))
+	return g.WriteFile(ctx, "/etc/docker/daemon.json", DockerDaemonJSON(p.proxy.URL()))
 }
 
 // DockerDaemonJSON gives the proxy to dockerd (pulls, pushes and builds of the
@@ -228,20 +193,14 @@ func DockerDaemonJSON(proxyURL string) []byte {
 
 const podmanConf = "/home/agent/.config/containers/containers.conf.d/90-la-boiste.conf"
 
-// podmanSteps prepare rootless podman of agent: runtime dir, storage and
-// /var/tmp on tmpfs (the overlay root of the MicroVM refuses overlay), the
-// runtime dir on tmpfs (the root persists across stop/start, so a stale boot
-// ID in /run/user would make podman refuse to run), and the
-// drop-in file (0600, owner agent: it holds the token).
-const podmanSteps = "{ grep -q ' /var/tmp ' /proc/mounts || mount -t tmpfs -o size=1g,mode=1777 tmpfs /var/tmp; } && u=$(id -u agent) && " +
-	"mkdir -p /sys/fs/cgroup /run/user/$u /home/agent/.local/share/containers /home/agent/.config/containers/containers.conf.d && " +
-	"{ grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; } && " +
-	"{ grep -q \" /run/user/$u \" /proc/mounts || mount -t tmpfs -o size=64m,mode=700,uid=$u,gid=$(id -g agent) tmpfs /run/user/$u; } && " +
-	"{ grep -q ' /home/agent/.local/share/containers ' /proc/mounts || mount -t tmpfs -o size=2g,mode=700,uid=$u,gid=$(id -g agent) tmpfs /home/agent/.local/share/containers; } && " +
-	"chown -R agent:agent /home/agent/.local /home/agent/.config && install -m 600 -o agent -g agent /dev/null " + podmanConf
+// podmanConfSteps creates the drop-in file of podman: 0600, owner agent, it
+// holds the token. The "provision" steps of the library prepare the rest of the
+// rootless setup.
+const podmanConfSteps = "mkdir -p /home/agent/.config/containers/containers.conf.d && chown -R agent:agent /home/agent/.config && " +
+	"install -m 600 -o agent -g agent /dev/null " + podmanConf
 
 func (p *Provisioner) podman(ctx context.Context, g *Guest) error {
-	if err := g.Sh(ctx, podmanSteps); err != nil {
+	if err := g.Sh(ctx, podmanConfSteps); err != nil {
 		return err
 	}
 

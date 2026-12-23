@@ -129,61 +129,49 @@ func TestShorten(t *testing.T) {
 	}
 }
 
-// A conflict on sandbox.image.from in a file that calls #use tells to pass
-// #install: false; other image errors and files without #use have no tip.
-func TestConfigurationImageTip(t *testing.T) {
-	const use = "package lb\nimport \"la-boiste.dev/boiste/agentic\"\nname: \"x\"\nvolumes: claude: kind: \"dir\"\n" +
-		"sandbox: (agentic.claude.#use & {#state: volumes.claude}).out\n"
+// The old form "image: from: mise" says what to write now.
+func TestConfigurationOldMise(t *testing.T) {
+	_, checks := configuration(t, "package lb\nname: \"x\"\nsandbox: image: from: mise: harness: claude: true\n")
 
-	for _, tt := range []struct {
-		name, body, want string
-	}{
-		{"use and reference", use + "sandbox: image: from: \"alpine:3.21\"\n", useImageTip},
-		{"use and Dockerfile", use + "sandbox: image: from: dockerfile: inline: \"FROM alpine\"\n", useImageTip},
-		{"use and other image error", use + "sandbox: image: foo: 1\n", ""},
-		{"no use", "package lb\nname: \"x\"\nsandbox: image: from: 3\n", ""},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			_, checks := configuration(t, tt.body)
+	image := checkNamed(t, checks, "Image")
+	if image.Result() != Failed {
+		t.Fatalf("Image = %+v; want a failure", image)
+	}
 
-			image := checkNamed(t, checks, "Image")
-			if image.Result() != Failed {
-				t.Fatalf("Image = %+v; want a failure", image)
-			}
-
-			if image.Tip != tt.want {
-				t.Errorf("tip = %q; want %q", image.Tip, tt.want)
-			}
-		})
+	if !slices.ContainsFunc(image.Problems, func(p Problem) bool { return p.Message == oldMise }) {
+		t.Errorf("Image problems = %+v; want the message %q", image.Problems, oldMise)
 	}
 }
 
-// dotfiles with tools gives one problem on tools that says the rule, and no
-// #install: false tip: the image is managed, so it is not a conflict on from.
-func TestConfigurationDotfilesAndTools(t *testing.T) {
+// A #use helper with an image of your own (#install: false) is valid: the
+// helper never sets the image.
+func TestConfigurationUseWithOwnImage(t *testing.T) {
 	const body = "package lb\nimport \"la-boiste.dev/boiste/agentic\"\nname: \"x\"\nvolumes: claude: kind: \"dir\"\n" +
-		"sandbox: (agentic.claude.#use & {#state: volumes.claude}).out\n" +
-		"sandbox: image: from: mise: {dotfiles: repository: \"https://example.com/d\", tools: node: \"22\"}\n"
+		"sandbox: (agentic.claude.#use & {#state: volumes.claude, #install: false}).out\n" +
+		"sandbox: image: from: \"alpine:3.21\"\n"
+
+	if spec, checks := configuration(t, body); spec == nil || len(checks) > 0 {
+		t.Errorf("spec %v, checks %+v; want a valid file (a spec, no checks)", spec != nil, checks)
+	}
+}
+
+// dotfiles with tools gives a problem that says the rule.
+func TestConfigurationDotfilesAndTools(t *testing.T) {
+	const body = "package lb\nimport \"la-boiste.dev/boiste/mise\"\nname: \"x\"\n" +
+		"sandbox: (mise.#Image & {dotfiles: repository: \"https://example.com/d\", tools: node: \"22\"}).out\n"
 
 	_, checks := configuration(t, body)
-	image := checkNamed(t, checks, "Image")
 
-	want := Problem{
-		Path:    []string{"sandbox", "image", "from", "mise"},
-		Leaf:    "tools",
-		Line:    "tools",
-		Message: "dotfiles and tools cannot be set together: the tools come from the mise configuration of the dotfiles",
-	}
-	if len(image.Problems) != 1 || !reflect.DeepEqual(image.Problems[0], want) {
-		t.Errorf("Image problems = %+v; want only %+v", image.Problems, want)
+	var got []string
+
+	for _, c := range checks {
+		for _, p := range c.Problems {
+			got = append(got, c.Name+": "+p.Message)
+		}
 	}
 
-	if image.Tip != "" {
-		t.Errorf("tip = %q; want none", image.Tip)
-	}
-
-	if c := checkNamed(t, checks, "Configuration"); len(c.Problems) > 0 {
-		t.Errorf("Configuration problems = %+v; want none", c.Problems)
+	if !slices.ContainsFunc(got, func(m string) bool { return strings.Contains(m, "dotfiles and tools cannot be set together") }) {
+		t.Errorf("problems = %q; want the rule", got)
 	}
 }
 
@@ -286,7 +274,7 @@ func TestFriendlyMessageImage(t *testing.T) {
 func TestConfigurationSets(t *testing.T) {
 	for _, tt := range []struct{ name, src, check, want string }{
 		{"old list", "sandbox: {image: from: \"i\", allowOutbound: [\"a.example.com\"]}\n", "Network", listToSet},
-		{"old list of packages", "sandbox: image: from: mise: packages: [\"jq\"]\n", "Image", listToSet},
+		{"old list of tools in a set", "sandbox: image: from: \"i\"\nsandbox: files: \"/etc/x\": values: [\"a\"]\n", "Configuration", listToSet},
 		{"empty sendTo", "sandbox: {image: from: \"i\", secrets: T: {from: env: \"T\", sendTo: {}}}\n", "Secrets", "sendTo needs at least one domain"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

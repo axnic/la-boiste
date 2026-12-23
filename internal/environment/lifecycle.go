@@ -192,6 +192,10 @@ func (o *operation) prepare(ctx context.Context) error {
 		return err
 	}
 
+	if err := o.writeKnownHosts(); err != nil {
+		return err
+	}
+
 	if err := o.Dir.WriteFile(state.Frozen, o.json); err != nil {
 		return err
 	}
@@ -205,6 +209,22 @@ func (o *operation) prepare(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+// writeKnownHosts resolves the known hosts of the sandbox with the lock file and
+// writes the result for the daemon, which puts it in the MicroVM.
+func (o *operation) writeKnownHosts() error {
+	lock, err := o.LockFile()
+	if err != nil {
+		return err
+	}
+
+	content, err := knownHostsFile(o.Spec.KnownHosts(), lock)
+	if err != nil {
+		return err
+	}
+
+	return o.Dir.WriteFile(state.KnownHosts, []byte(content))
 }
 
 // reportStart tells what the start made: the new volumes, the sandbox, the

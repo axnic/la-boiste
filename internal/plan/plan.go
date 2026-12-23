@@ -9,6 +9,8 @@
 package plan
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -226,6 +228,10 @@ func imageEntries(s *config.Spec, hashes map[string]ImageHash, dir string) []Ent
 		owner := ownerOf(m)
 		out = append(out, imageOf(owner, m.Image, dir)...)
 
+		if m.Name == "" && s.Sandbox.ContainerEngine != "" {
+			out = append(out, owner.entry(SectionImages, "container_engine", ShapeScalar, "", "", text(s.Sandbox.ContainerEngine)))
+		}
+
 		if h, ok := hashes[m.ImageName()]; ok && m.Image.Ref == "" {
 			value := Value{Kind: ValueHash, Text: h.Now}
 			if h.Unknown {
@@ -269,13 +275,6 @@ func (b *imageBlock) sortedMap(sub string, values map[string]string) {
 	}
 }
 
-// list appends one entry per element of items.
-func (b *imageBlock) list(sub string, items []string) {
-	for _, item := range items {
-		b.add(sub, ShapeList, item, Value{})
-	}
-}
-
 // imageOf: what the image of one MicroVM is made of.
 func imageOf(owner Owner, i config.Image, dir string) []Entry {
 	block := &imageBlock{owner: owner}
@@ -285,8 +284,6 @@ func imageOf(owner Owner, i config.Image, dir string) []Entry {
 		return []Entry{owner.entry(SectionImages, "image", ShapeScalar, "", "", text(i.Ref))}
 	case i.Dockerfile != nil:
 		block.dockerfile(i.Dockerfile, dir)
-	case i.Mise != nil:
-		block.mise(i.Mise)
 	}
 
 	return block.entries
@@ -310,73 +307,6 @@ func (b *imageBlock) dockerfile(d *config.Dockerfile, dir string) {
 	}
 
 	b.sortedMap("args", d.Args)
-}
-
-func (b *imageBlock) mise(m *config.Mise) {
-	b.scalar("source", "managed")
-	b.list("harness", m.Harness)
-
-	if m.Shell != "" {
-		b.scalar("shell", m.Shell)
-	}
-
-	if label := containerEngineLabel(m); label != "" {
-		b.scalar("container_engine", label)
-	}
-
-	b.sortedMap("tools", m.Tools)
-	b.list("packages", m.Packages)
-	b.sortedMap("aliases", m.Aliases)
-
-	if d := m.Dotfiles; d != nil {
-		repository := d.Repository
-		if d.Ref != "" {
-			repository += "@" + d.Ref
-		}
-
-		b.scalar("dotfiles", repository)
-	}
-
-	for _, k := range slices.Sorted(maps.Keys(m.KnownHosts)) {
-		label := "key given in the file"
-		if m.KnownHosts[k] == "auto" {
-			label = "auto"
-		}
-
-		b.add("known_hosts", ShapeMap, k, text(label))
-	}
-
-	if g := m.Git; g != nil {
-		b.gitIdentity(g.Name, g.Email, g.Sign)
-	}
-}
-
-func (b *imageBlock) gitIdentity(name, email string, sign *config.Value) {
-	b.scalar("git_name", name)
-	b.scalar("git_email", email)
-
-	switch {
-	case sign == nil:
-	case sign.From != nil:
-		b.add("git_sign", ShapeScalar, "", fromSource(*sign.From)).Command = sign.From.Command
-	default:
-		b.add("git_sign", ShapeScalar, "", Value{Kind: ValueLiteral})
-	}
-}
-
-// containerEngineLabel names the container engine of an image, or "" for none.
-func containerEngineLabel(m *config.Mise) string {
-	engine := m.ContainerEngine
-	switch {
-	case engine == nil:
-		return ""
-	case engine.Docker != nil:
-		return "docker"
-	case engine.Podman != nil:
-		return "podman"
-	}
-
-	return ""
 }
 
 // volumeEntries: the volumes, then the mounts of each MicroVM.
@@ -503,6 +433,8 @@ func valueEntries(s *config.Spec) []Entry {
 		}
 	}
 
+	out = append(out, sandboxEntries(s.Sandbox)...)
+
 	for _, host := range slices.Sorted(maps.Keys(s.Toolset.Registries)) {
 		r, owner := s.Toolset.Registries[host], Owner{ResourceRegistry, host}
 		out = append(out, owner.entry(SectionValues, "username", ShapeScalar, "", "", text(r.Username)),
@@ -518,6 +450,50 @@ func valueEntries(s *config.Spec) []Entry {
 	}
 
 	return out
+}
+
+// sandboxEntries: what the CLI writes and runs in the sandbox at each start: the
+// SSH agent key, the files (a short hash of their content, and their values) and
+// the provision steps (a short hash of their command).
+func sandboxEntries(sb config.Sandbox) []Entry {
+	var out []Entry
+
+	owner := Owner{ResourceSandbox, ""}
+
+	if a := sb.SSHAgent; a != nil {
+		if a.Key.From != nil {
+			out = append(out, owner.fromHost(SectionValues, "ssh_agent_key", ShapeScalar, "", "", *a.Key.From))
+		} else {
+			out = append(out, owner.entry(SectionValues, "ssh_agent_key", ShapeScalar, "", "", Value{Kind: ValueLiteral}))
+		}
+	}
+
+	for _, path := range slices.Sorted(maps.Keys(sb.Files)) {
+		f := sb.Files[path]
+		out = append(out, owner.entry(SectionValues, "files", ShapeNested, path, "content", text(shortHash(f.Content+"\x00"+f.Mode))))
+
+		for _, name := range slices.Sorted(maps.Keys(f.Values)) {
+			if v := f.Values[name]; v.From != nil {
+				out = append(out, owner.fromHost(SectionValues, "files", ShapeNested, path, name, *v.From))
+			} else {
+				out = append(out, owner.entry(SectionValues, "files", ShapeNested, path, name, Value{Kind: ValueLiteral}))
+			}
+		}
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(sb.Provision)) {
+		step := sb.Provision[name]
+		out = append(out, owner.entry(SectionValues, "provision", ShapeMap, name, "", text(shortHash(step.Run+"\x00"+strconv.FormatBool(step.Optional)))))
+	}
+
+	return out
+}
+
+// shortHash is the first 12 characters of the SHA-256 of s.
+func shortHash(s string) string {
+	sum := sha256.Sum256([]byte(s))
+
+	return hex.EncodeToString(sum[:])[:12]
 }
 
 // hostKeyEntries: the known hosts, with their keys from the lock.

@@ -166,6 +166,42 @@ _workload: {
 
 	// Default: 2 CPUs and 2G of memory.
 	resources: #Caps & {#c: 2, #m: "2G"}
+
+	// SSH host keys to trust, by domain, written in /etc/ssh/ssh_known_hosts at
+	// each start. "auto": the CLI reads the key once and records it in
+	// Boistefile.lock.
+	knownHosts?: {[#Domain]: "auto" | #PublicKey}
+
+	// Files that the CLI writes in the MicroVM at each start, by path.
+	files?: {[#MountPath]: #GuestFile}
+
+	// The Host SSH agent signs with this public key only: the private key stays
+	// on the Host. Without it, the MicroVM has no agent.
+	sshAgent?: {key!: #PublicKey | #FromSource}
+
+	// The container engine that the image holds. The CLI starts it behind the
+	// registry proxy of the Host.
+	containerEngine?: "docker" | "podman"
+
+	// Shell commands that run as root in the MicroVM at each start, in the
+	// order of their names.
+	provision?: {[#Name]: #ProvisionStep}
+}
+
+// A file of the MicroVM. "content" is the text; "{{name}}" in it is replaced
+// by the value "name" of "values", read on the Host at the start. A value has
+// no control character, no double quote and no backslash.
+#GuestFile: {
+	content!: string
+	values?: {[#EnvName]: #Value}
+	mode: *"0644" | =~"^0[0-7]{3}$"
+}
+
+// A shell command of the MicroVM. "optional": a failure is a warning, not an
+// error.
+#ProvisionStep: {
+	run!:     #NonEmpty
+	optional: *false | bool
 }
 
 // What every MCP server has, whatever its transport.
@@ -233,12 +269,11 @@ _mcpServer: {
 // --- Images ------------------------------------------------------------------
 
 // The sandbox image is an existing image ("from" is a string: there is nothing
-// to build), a Dockerfile, or a managed image made from "mise". Only a built
-// image can have a "build" block.
-#SandboxImage: {from!: #ImageRef} | {from!: {dockerfile!: #Dockerfile} | {mise!: #Mise}, build?: #Build}
+// to build), or a Dockerfile. Only a built image can have a "build" block.
+// A library writes the Dockerfile of an image: see the "mise" package.
+#SandboxImage: #ServerImage
 
-// A server image is an existing image or a Dockerfile. There is no managed
-// image for a server.
+// An image is an existing image or a Dockerfile.
 #ServerImage: {from!: #ImageRef} | {from!: dockerfile!: #Dockerfile, build?: #Build}
 
 // Reference of an existing image, like "alpine:3" or "ghcr.io/org/app:1": the
@@ -273,61 +308,6 @@ _mcpServer: {
 	// Secrets of the build, by name. The source is "env" only.
 	secrets?: {[#EnvName]: {from!: env!: #EnvName}}
 }
-
-// Managed image. Sandbox only. The CLI builds it from these fields.
-#Mise: {
-	// Agents to install: a set, like {claude: true, codex: true}.
-	harness?: {[#Harness]: true}
-
-	// Login shell of the agent. Default: "zsh".
-	shell: *"zsh" | "bash" | "fish"
-
-	// Container engine in the sandbox. Podman runs rootless, as the agent.
-	containerEngine?: {docker!: {}} | {podman!: {}}
-
-	// mise tools to install: name to version, like "node": "22".
-	tools?: {[#NonEmpty]: #NonEmpty}
-
-	// System packages to install.
-	packages?: {[#NonEmpty]: true}
-
-	// Shell aliases: name to command.
-	aliases?: {[#NonEmpty]: #NonEmpty}
-
-	// Dotfiles repository to clone. "ref" is a branch, a tag or a commit.
-	// Default: "main". The URL starts with "https://", "git@" or "ssh://". Only
-	// "https://" is verified: SSH to a host is not verified (docs/verification.md),
-	// so use "https://".
-	dotfiles?: {repository!: =~"^(https://|git@|ssh://)", ref: *"main" | #NonEmpty}
-
-	// SSH host keys to trust, by domain. "auto": the CLI reads the key once and
-	// records it in Boistefile.lock.
-	knownHosts?: {[#Domain]: "auto" | #PublicKey}
-
-	// Git identity of the agent.
-	git?: {
-		// Author name.
-		name!: #NonEmpty
-
-		// Author email: one "@", no space.
-		email!: =~"^[^@ ]+@[^@ ]+$"
-
-		// Public key that signs the commits: written here, or read from a source
-		// like "env". The private key stays on the Host. Without it, commits are
-		// not signed.
-		sign?: #PublicKey | #FromSource
-	}
-
-	// The dotfiles repository brings the mise configuration: with "dotfiles",
-	// "tools" and "aliases" are an error.
-	if dotfiles != _|_ {
-		tools?:   error("dotfiles and tools cannot be set together: the tools come from the mise configuration of the dotfiles")
-		aliases?: error("dotfiles and aliases cannot be set together: the aliases come from the mise configuration of the dotfiles")
-	}
-}
-
-// Agents that the managed image can install.
-#Harness: "claude" | "codex" | "gemini" | "opencode" | "copilot" | "qwen" | "auggie" | "goose"
 
 // --- Values and secrets ------------------------------------------------------
 

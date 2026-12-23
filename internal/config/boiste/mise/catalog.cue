@@ -3,14 +3,11 @@ package mise
 // The data of the managed image: the pinned mise release, the harnesses and
 // the container engines. A new harness or a new release is a change here.
 
-// The Host injects the architecture of the guest (the one of the Host): the
-// CLI gives the tag "arch" when it loads the library.
-#host: arch: "arm64" | "amd64" @tag(arch,var=arch)
-
 // Base image (multi-architecture). Wolfi has no mise apk.
 #base: "cgr.dev/chainguard/wolfi-base:latest"
 
-// The pinned mise release (glibc) by guest architecture: URL and SHA-256.
+// The pinned mise release (glibc) by architecture, named like TARGETARCH of
+// BuildKit: URL and SHA-256.
 #release: {
 	arm64: {
 		url:    "https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64"
@@ -55,9 +52,50 @@ package mise
 
 // The container engines. The image holds no proxy URL, no token and no CA: the
 // runtime writes them in each instance.
-#engine: {
-	docker: pkgs: "docker-29 mount"
+//
+// "sandbox" is what the sandbox needs at each start, for an image that holds the
+// engine: "containerEngine" makes the CLI wire the engine to the registry proxy
+// of the Host (CA, proxy URL), and "provision" starts it.
+engine: {
+	docker: {
+		pkgs: "docker-29 mount"
+		sandbox: {
+			containerEngine: "docker"
+
+			// dockerd runs as root. A declared volume on /var/lib/docker keeps the
+			// images; else tmpfs (overlay on the overlay root of the MicroVM is
+			// refused). The PID files survive a stop of the MicroVM: dockerd refuses
+			// to start when the old PID belongs to another process. /proc, not
+			// pgrep: no procps.
+			provision: "docker-start": run: #"""
+				docker info >/dev/null 2>&1 && exit 0
+				mkdir -p /sys/fs/cgroup; grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup
+				mkdir -p /var/lib/docker && { grep -q ' /var/lib/docker ' /proc/mounts || mount -t tmpfs -o size=2g tmpfs /var/lib/docker; }
+				alive=; for p in /proc/[0-9]*/comm; do [ "$(cat $p 2>/dev/null)" = dockerd ] && alive=1; done; [ -n "$alive" ] || { rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid; (dockerd > /var/log/dockerd.log 2>&1 &); }
+				i=0; while [ $i -lt 90 ]; do docker info >/dev/null 2>&1 && exit 0; sleep 1; i=$((i+1)); done
+				echo "dockerd not up: $(tail -n 5 /var/log/dockerd.log)"; exit 1
+				"""#
+		}
+	}
 	podman: {
+		sandbox: {
+			containerEngine: "podman"
+
+			// Rootless podman of the agent: runtime dir, storage and /var/tmp on
+			// tmpfs (the overlay root of the MicroVM refuses overlay), the runtime
+			// dir on tmpfs (the root persists across stop/start, so a stale boot ID
+			// in /run/user would make podman refuse to run). The CLI writes the
+			// containers.conf drop-in before this step; the chown gives it to agent.
+			provision: "podman-prepare": run: #"""
+				{ grep -q ' /var/tmp ' /proc/mounts || mount -t tmpfs -o size=1g,mode=1777 tmpfs /var/tmp; } && u=$(id -u agent) &&
+				mkdir -p /sys/fs/cgroup /run/user/$u /home/agent/.local/share/containers /home/agent/.config/containers/containers.conf.d &&
+				{ grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; } &&
+				{ grep -q " /run/user/$u " /proc/mounts || mount -t tmpfs -o size=64m,mode=700,uid=$u,gid=$(id -g agent) tmpfs /run/user/$u; } &&
+				{ grep -q ' /home/agent/.local/share/containers ' /proc/mounts || mount -t tmpfs -o size=2g,mode=700,uid=$u,gid=$(id -g agent) tmpfs /home/agent/.local/share/containers; } &&
+				chown -R agent:agent /home/agent/.local /home/agent/.config
+				"""#
+		}
+
 		pkgs:         "podman buildah fuse-overlayfs aardvark-dns mount"
 		rootlessPkgs: "slirp4netns just-newuidmap-newgidmap"
 
@@ -93,7 +131,7 @@ package mise
 
 // The hosts of the build, for "build.allowOutbound". The builder adds the
 // Alpine mirrors itself: they are not in a list.
-_buildHosts: {
+#buildHosts: {
 	// Every managed image: the Wolfi base image and packages, and the mise
 	// release from GitHub.
 	base: {

@@ -13,29 +13,34 @@ Legend: + add  ~ change  - remove
 
   # sandbox will be created
   + sandbox {
-      + image          = {
-          + source  = "managed"
-          + harness = [
-              + "claude",
-            ]
-          + shell   = "zsh"
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
         }
-      + resources      = {
+      + resources            = {
           + cpus   = 2
           + memory = "2G"
         }
-      + env            = {
+      + env                  = {
           + "CLAUDE_CONFIG_DIR" = literal
         }
-      + mounts         = {
+      + mounts               = {
           + "/home/agent/.claude" = volume.claude   # writable
           + "/home/agent/work"    = volume.work   # writable
         }
-      + allow_outbound = [
+      + allow_outbound       = [
           + "api.anthropic.com:443",
           + "claude.ai:443",
           + "platform.claude.com:443",
           + "github.com",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "registry.npmjs.org:443",
         ]
     }
 
@@ -73,29 +78,34 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# sandbox is unchanged[0m
     sandbox {
-        image          = {
-            source  = "managed"
-            harness = [
-                "claude",
-            ]
-            shell   = "zsh"
+        image                = {
+            source     = "dockerfile"
+            dockerfile = "inline"
         }
-        resources      = {
+        resources            = {
             cpus   = 2
             memory = "2G"
         }
-        env            = {
+        env                  = {
             "CLAUDE_CONFIG_DIR" = literal
         }
-        mounts         = {
+        mounts               = {
             "/home/agent/.claude" = volume.claude   [2m# writable[0m
             "/home/agent/work"    = volume.work   [2m# writable[0m
         }
-        allow_outbound = [
+        allow_outbound       = [
             "api.anthropic.com:443",
             "claude.ai:443",
             "platform.claude.com:443",
             "github.com",
+        ]
+        build_allow_outbound = [
+            "apk.cgr.dev:443",
+            "cgr.dev:443",
+            "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+            "github.com:443",
+            "release-assets.githubusercontent.com:443",
+            "registry.npmjs.org:443",
         ]
     }
 
