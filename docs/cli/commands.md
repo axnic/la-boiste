@@ -465,13 +465,13 @@ Stops the environment. `stop` is the only supported way to stop. If a sandbox st
 ```text
 ops  running, up 12 minutes, up to date
   ✓ Daemon              running    pid 4242
-  ✓ Service  registry   running    127.0.0.1:5000
+  ✓ Service  registry   running    127.0.0.1:5000, 1.2 MiB sent, 87 requests
   ✓ Service  ssh-agent  running    /run/lb/ssh-agent.sock
   ✓ Service  mcp        running    http://127.0.0.1:4483/mcp, 1 client(s)
   ✓ Sandbox             running    ready
   ✓ Image    mcp-github pulled     ghcr.io/github/github-mcp-server:1.0.0, 41.2 MiB
   ✓ Image    sandbox    up to date 9aab8b856538, 307.8 MiB
-  ✓ MCP      github     connected  MicroVM running, 51 tools
+  ✓ MCP      github     connected  MicroVM running, 51 tools, 34 calls (1 error)
   – MCP      memory     idle       starts at the first client
 ```
 
@@ -480,12 +480,14 @@ ops  running, up 12 minutes, up to date
 | Line | Content |
 |---|---|
 | `Daemon` | `running` and its process ID, or `not running`. `✗ Daemon running pid <pid> unreadable answer` tells that the Daemon is of another version of la boiste (see [Control socket](../daemon/reference.md#control-socket)). |
-| `Service <name>` | One line for each service of the Daemon: `registry` (the registry proxy), `ssh-agent` (the SSH agent filter) and `mcp` (the MCP aggregator). A service is listed only when the configuration needs it. The state is `running`, `starting`, `failed` with the error, `not running` when the Daemon does not run, or `no answer` when the Daemon does not answer in 2 seconds. The [Daemon reference](../daemon/reference.md#control-socket) gives the details. |
+| `Service <name>` | One line for each service of the Daemon: `registry` (the registry proxy), `ssh-agent` (the SSH agent filter) and `mcp` (the MCP aggregator). A service is listed only when the configuration needs it. For `registry`, a `running` line ends with the bytes of answers that the proxy sent to the sandbox and the number of requests of the sandbox. The state is `running`, `starting`, `failed` with the error, `not running` when the Daemon does not run, or `no answer` when the Daemon does not answer in 2 seconds. The [Daemon reference](../daemon/reference.md#control-socket) gives the details. |
 | `Sandbox` | The state of the MicroVM in msb. When it runs, the line also tells the setup of the sandbox by the Daemon (engine, git, volumes, see [Provisioning](../daemon/reference.md#provisioning)): `ready` (the setup is done), `! preparing` (the setup is not done yet), or `✗ setup failed` with the first line of the error. `! Sandbox ... its configuration changed: start recreates it` tells that the sandbox is stale. |
 | `Image <name>` | `up to date` with the hash and the size of a built image, `pulled` with the reference and the size of an existing image that msb holds, `not pulled` for an existing image that msb pulls at the first start, `not built`, or `stale`. |
-| `MCP <server>` | One line for each declared MCP server: `connected` (the aggregator reaches it) with the state of its MicroVM and its number of tools, `idle` (a `perClient` server with no client yet: no MicroVM), `starting`, `down` (the aggregator cannot reach it and starts it again after a delay), or `not running` when the Daemon does not run. |
+| `MCP <server>` | One line for each declared MCP server: `connected` (the aggregator reaches it) with the state of its MicroVM, its number of tools, and the number of `tools/call` requests that the aggregator made on it, with the number of those that failed (an error, or a tool that answered with an error) when it is not 0, `idle` (a `perClient` server with no client yet: no MicroVM), `starting`, `down` (the aggregator cannot reach it and starts it again after a delay; its line shows `–` in place of the number of tools, which is not known), or `not running` when the Daemon does not run. |
 | `Volume <env>_<volume>` | `! Volume <env>_<volume> changed` tells that the kind or the size of the volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). |
 | `Config` | `! Config  the file changed since the start`. |
+
+The counters (calls, errors, requests, bytes) are in memory in the Daemon. They count from the start of the Daemon and go back to 0 at its restart. They do not need an OpenTelemetry endpoint, and they hold no name of a tool, no argument and no address.
 
 The last lines are the next commands to run. `start` applies each change, so `start` is enough. `rebuild` also works. For a line with `✗`, see [How to troubleshoot la boiste](troubleshooting.md#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down).
 
@@ -507,8 +509,8 @@ The fields of the JSON are fixed:
 | `images` | The state of each image, by name: a reference (an existing image), `missing`, `stale` or `current`. |
 | `stale` | A list of `{item, reason}`. `item` is `configuration`, `sandbox`, `image <name>` or `volume <env>_<volume>`. The list is empty when nothing is stale. |
 | `imageRefs` | The image of msb of each image, by name: `{ref, present, bytes}`. `ref` is the reference (empty for an image that is not built), `present` is `true` when msb holds it, and `bytes` is its size (0 when msb does not give it). |
-| `services` | A list of `{name, state, detail, error}`, one item for each service of the Daemon, in the order of start. `state` is `running`, `starting`, `failed`, `not-running` or `no-answer`. |
-| `mcpServers` | A list of `{name, microVM, aggregator, tools}`, one item for each declared MCP server, by name. `microVM` is the state of its MicroVM in msb, as `sandbox`. `aggregator` is `up`, `starting`, `dead`, `idle`, or empty when no Daemon answers. `tools` is its number of tools, 0 when it is not known. |
+| `services` | A list of `{name, state, detail, error, requests, bytes}`, one item for each service of the Daemon, in the order of start. `state` is `running`, `starting`, `failed`, `not-running` or `no-answer`. `requests` and `bytes` are the requests of the sandbox and the bytes of answers sent to it since the start of the Daemon; they are not 0 only for `registry`. |
+| `mcpServers` | A list of `{name, microVM, aggregator, tools, calls, errors}`, one item for each declared MCP server, by name. `microVM` is the state of its MicroVM in msb, as `sandbox`. `aggregator` is `up`, `starting`, `dead`, `idle`, or empty when no Daemon answers. `tools` is its number of tools, 0 when it is not known. `calls` is the number of `tools/call` requests since the start of the Daemon, and `errors` is the number of those that failed. |
 
 ### list
 

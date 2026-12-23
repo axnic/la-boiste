@@ -124,13 +124,15 @@ The Daemon opens the control socket `daemon.sock` in the state directory after t
 | Item | Value |
 |---|---|
 | Request | Open a connection. No request text. |
-| Answer | One JSON object, then the Daemon closes the connection. `setup` is `{state, error}`: the outcome of the [provisioning](#provisioning) steps that prepare the sandbox. `services` is a list with one item for each service, in the order of start: `name`, `state`, `detail`, `error`, and `servers` for the MCP aggregator. |
+| Answer | One JSON object, then the Daemon closes the connection. `setup` is `{state, error}`: the outcome of the [provisioning](#provisioning) steps that prepare the sandbox. `services` is a list with one item for each service, in the order of start: `name`, `state`, `detail`, `error`, `servers` for the MCP aggregator, and `requests` and `bytes` for the registry proxy. |
 | Time bound | 2 seconds for the connection and the answer. After 2 seconds, `status` shows `no answer` for each service. `status` never waits longer. |
 | Unreadable answer | The Daemon answered, but `status` cannot read the answer: the Daemon is of another version of la boiste. `status` shows `✗ Daemon running pid <pid> unreadable answer` on the Daemon line, and no line for the services. It counts as one problem. `status` also reads the answer of an older Daemon: a JSON list of the services, where the service `provision` is the setup. |
 | `state` of `setup` | `done`: the last setup succeeded. `pending`: the sandbox is not set up in the current MicroVM yet. `failed`: the last setup failed, and `error` tells why. When the MicroVM stops, it goes back to `pending`. |
 | `state` of a service | `running`: its last provisioning succeeded. `starting`: it is not provisioned in the current MicroVM yet. `failed`: its last provisioning failed, and `error` tells why. When the MicroVM stops, each service goes back to `starting`. |
 | `detail` | Registry proxy: the address in the sandbox, and the number of registries skipped because their password has no value. SSH agent filter: the socket in the sandbox, or `SSH_AUTH_SOCK is not set in the daemon: signing fails`. MCP aggregator: its URL in the sandbox and the number of connected clients. |
-| `servers` | For each MCP server: `name`, `state` and `tools`. `state` is `up` (a session or the HTTP process of the server is up), `starting`, `dead` (the aggregator waits before it starts the server again), or `idle` (a `perClient` server with no client: it starts at the first client). `tools` is the number of tools of the server, or 0 when no client has listed them. |
+| `servers` | For each MCP server: `name`, `state` and `tools`. `state` is `up` (a session or the HTTP process of the server is up), `starting`, `dead` (the aggregator waits before it starts the server again), or `idle` (a `perClient` server with no client: it starts at the first client). `tools` is the number of tools of the server, or 0 when no client has listed them. `calls` and `errors` are the `tools/call` requests on the server and those that failed. |
+| `requests`, `bytes` | Registry proxy: the requests of the sandbox, and the bytes of the answers sent to it. |
+| Counters | `calls`, `errors`, `requests` and `bytes` live in memory. They count from the start of the Daemon and are 0 after a restart. |
 
 ### Limits of the channel
 
