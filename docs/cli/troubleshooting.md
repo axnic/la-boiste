@@ -1,5 +1,14 @@
 # How to troubleshoot la boiste
 
+> **In short.** Find your symptom in the list below. Each entry gives the cause and the action. Start with [First checks](#first-checks). The most common problems of a first install: [`command not found`](#the-shell-says-la-boiste-command-not-found) (the `PATH`), [macOS refuses to open `la-boiste`](#macos-refuses-to-open-la-boiste), [`git` asks for the developer tools](#git-asks-to-install-the-developer-tools), and [`npm install` fails](#npm-install-fails-in-the-sandbox).
+>
+> - **Install and first run:** [no Boistefile](#check-says-that-there-is-no-boistefile), [the file does not parse](#check-says-that-the-file-does-not-parse), [msb not installed](#check-says-that-msb-is-not-installed), [file of a secret](#check-says-that-the-file-of-a-secret-does-not-exist), [Git identity](#git-commit-says-author-identity-unknown), [sign-in of Claude Code](#the-sign-in-of-claude-code-fails), [`import` fails](#import-la-boistedevboiste-fails), [`image.from` with `#use`](#check-reports-an-error-on-imagefrom-of-a-sandbox-that-uses-use).
+> - **Build:** [first `start` is long](#the-first-start-takes-a-long-time), [full disk](#a-build-fails-with-an-error-that-does-not-name-the-disk), [build exits with code 3](#a-build-exits-with-code-3).
+> - **`start`, `stop` and the Daemon:** [Daemon not ready](#start-fails-the-daemon-is-not-ready), [another daemon](#the-log-says-another-daemon-runs-for-this-environment), [code 3](#start-exits-with-code-3-validation-needed), [name of another file](#start-refuses-the-name-belongs-to-another-file), [volume kind or size](#start-refuses-a-volume-cannot-change-its-kind-or-its-size), [stale image](#status-reports-a-stale-image-or-a-stale-sandbox), [failed setup or service](#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down), [restart after `msb stop`](#the-sandbox-restarts-after-msb-stop), [`stop` fails](#stop-fails), [sleep or reboot](#after-a-sleep-or-a-reboot-of-the-host).
+> - **SSH:** [host identification changed](#ssh-says-that-the-remote-host-identification-changed), [Daemon dead](#ssh-cannot-connect-and-the-daemon-is-dead), [no environment named](#la-boiste-ssh-says-no-environment-named), [`ssh --` and tools](#a-command-with-la-boiste-ssh----cmd-does-not-find-a-tool-or-ssh_auth_sock), [`ssh --` not found](#la-boiste-ssh----command-line-fails-with-not-found), [ADE server](#an-ade-server-does-not-start-after-a-rebuild), [signed commit](#a-signed-commit-fails).
+> - **Network and registries:** [a domain](#the-sandbox-cannot-reach-a-domain), [pulls hang](#image-pulls-hang-for-a-short-time-then-fail), [no credential](#a-pull-or-push-to-a-registry-fails-with-no-credential), [`407`](#a-pull-through-the-registry-proxy-fails-with-407-or-fails-for-every-image), [MCP server with no tool](#an-mcp-server-shows-no-tool).
+> - **Memory and files:** [out of memory](#the-agent-process-stops-with-an-out-of-memory-error), [corrupt volume](#a-volume-is-corrupt), [file lost after a rebuild](#a-file-in-the-sandbox-disappeared-after-a-rebuild), [bug report](#what-to-attach-to-a-bug-report).
+
 This guide helps you find the cause of a problem and fix it. Find your symptom in the list. Each entry gives the cause and the action.
 
 ## First checks
@@ -46,16 +55,57 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 
 ## The shell says `la-boiste: command not found`
 
-- Cause: the folder of the `la-boiste` binary is not in the `PATH` of the shell.
-- Action: run `ls -l <folder>/la-boiste` to check that the file is there and can run. Add its folder to the `PATH` in the configuration file of your shell, then open a new terminal. With mise, check that the shell activates mise (`mise doctor`). The install steps are in the [README](../../README.md#install).
+- Cause: the folder of the `la-boiste` binary is not in the `PATH` of the shell. The install steps put it in `~/.local/bin`, and a new Mac does not have this folder in the `PATH`.
+- Action: check that the file is there: `ls -l ~/.local/bin/la-boiste`. For `zsh`, the shell of macOS, run `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile`, then open a new terminal. The commands for `bash` and `fish` are in [Add `~/.local/bin` to the `PATH`](how-to-install.md#add-localbin-to-the-path). With mise, check that the shell activates mise (`mise doctor`).
+
+## macOS refuses to open `la-boiste`
+
+- Symptom: macOS says that it cannot open `la-boiste`, because Apple cannot verify it.
+- Cause: a web browser downloaded the archive and marked it with the quarantine attribute. The binary is signed ad hoc and it is not notarized by Apple.
+- Action: run `xattr -d com.apple.quarantine ~/.local/bin/la-boiste`. See [How to install la boiste](how-to-install.md#install-la-boiste-from-a-release-archive).
+
+## `git` asks to install the developer tools
+
+- Symptom: on macOS, `git --version` or `la-boiste check` opens a window that asks to install the command line developer tools.
+- Cause: macOS has no `git` until these tools are installed. `check` looks for `git` on the Host.
+- Action: click **Install**, or run `xcode-select --install`. Then run `la-boiste check` again.
 
 ## `check` says that msb is not installed
 
 - Symptom: the last line of `check` is `✗ Host  msb is not installed (la-boiste needs it to run MicroVMs)`.
-- Cause: the shell cannot run `msb --version`. msb is missing, or its folder is not in the `PATH`.
-- Action: install msb as the [README](../../README.md#install) says, then run `msb --version` and `la-boiste check` again.
+- Cause: the shell cannot run `msb --version`. msb is missing, or `~/.local/bin` is not in the `PATH`.
+- Action: run `ls -l ~/.local/bin/msb`. If the file is there, add the folder to the `PATH` as in [The shell says `la-boiste: command not found`](#the-shell-says-la-boiste-command-not-found). If not, install msb as [Install](../../README.md#install) says. Then run `msb --version` and `la-boiste check` again.
 
 `check` shows the version of msb on the `Host` line, for example `msb 0.8.5, ssh, git`. It does not compare this version. The tested and the targeted versions are in [Compatibility](../../README.md#compatibility).
+
+## `check` says that there is no Boistefile
+
+- Symptom: `Error: no Boistefile or Boistefile.cue in this folder`.
+- Cause: the terminal is not in the folder of the environment, or the file has another name, for example `Boistefile.cue.txt`.
+- Action: go to the folder (`cd ~/first-sandbox`), and run `ls` to see the name of the file. Rename it with `mv Boistefile.cue.txt Boistefile.cue`. `la-boiste list` shows the environments that already started.
+
+## `check` says that the file does not parse
+
+- Symptom: `✗ Configuration  the file does not parse`, with a line such as `{\rtf1` and `illegal character`.
+- Cause: an editor saved the file as rich text, for example TextEdit, or a paste cut a line.
+- Action: write the file again with `curl` or with the block of [the tutorial](../getting-started.md#step-2-write-the-configuration). With TextEdit, select **Format > Make Plain Text** first.
+
+## `check` says that the file of a secret does not exist
+
+- Symptom: `✗ Secrets` with `# the file does not exist` under the `from` of a secret.
+- Cause: `check` reads each source of a secret on the Host. The file of the token is missing, or its path is wrong.
+- Action: create the file as [Give a token for a private repository and a push](../sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push) says, then run `check` again.
+
+## `npm install` fails in the sandbox
+
+- Symptom: `npm install` in the sandbox fails with an error that names `registry.npmjs.org`, for example `ENOTFOUND` or `could not resolve`.
+- Cause: `registry.npmjs.org` is not in `allowOutbound`.
+- Action: add `boiste.mise.npm` to `allowOutbound`, for example `allowOutbound: list.Concat([boiste.claude.outbounds, boiste.mise.npm])`. Then run `la-boiste start`: it creates a new sandbox, and the volumes stay.
+
+## `git commit` says `Author identity unknown`
+
+- Cause: the image has no Git identity. `~/.gitconfig` is not in a volume, so a `git config --global` in the sandbox is lost at a rebuild.
+- Action: add the identity to the file: `image: from: mise: git: {name: "Your Name", email: "you@example.com"}` in `sandbox`, then run `la-boiste start`. See [How to sign commits from the sandbox](../sandbox/how-to-sign-commits.md).
 
 ## The first `start` takes a long time
 
@@ -99,6 +149,12 @@ The sign-in of Claude Code in a sandbox is not verified. See [How to sign in to 
 
 - Cause: the Daemon stopped while the environment runs.
 - Action: connect again. The `ProxyCommand` restarts the Daemon if the file did not change since the last `start` (see [Daemon reference](../daemon/reference.md#process)). If the message tells you to run `start`, run `la-boiste start`. To restart the Daemon at once, see [How to check and restart the Daemon](../daemon/how-to-operate.md). If the connection still fails, run `la-boiste logs`.
+
+## `la-boiste ssh` says `no environment named`
+
+- Symptom: `error: no environment named '<name>'`, then a `tip:` line and the usage line. The exit code is 2.
+- Cause: no environment of this Host has this name. The name is the `name` field of the Boistefile, not the name of its folder.
+- Action: run `la-boiste list`, and use a name that it shows. If the name is not in the list, run `la-boiste start` in the folder of the Boistefile first. The path of the `ssh_config` file also contains the name: `~/.local/state/la-boiste/<name>/ssh_config`.
 
 ## `start` exits with code 3: validation needed
 
@@ -188,7 +244,7 @@ The sign-in of Claude Code in a sandbox is not verified. See [How to sign in to 
 
 ## A command with `la-boiste ssh -- <cmd>` does not find a tool or `SSH_AUTH_SOCK`
 
-- Cause: `ssh -- <cmd>` runs `sh -c`, with no login shell. There is no `SSH_AUTH_SOCK`, no alias, and the `PATH` has no mise shims.
+- Cause: `ssh -- <cmd>` runs `sh -c`, with no login shell. There is no `SSH_AUTH_SOCK` and no alias. The `PATH` has the mise shims (the image sets `ENV PATH`).
 - Action: run `la-boiste ssh -- zsh -lic '<command line>'`. Use the `shell` of the image in place of `zsh`.
 
 ## `la-boiste ssh -- '<command line>'` fails with `not found`

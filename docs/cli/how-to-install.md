@@ -1,0 +1,98 @@
+# How to install la boiste
+
+This guide gives the other ways to install la boiste: on Linux, with a full check of the release, with mise, or from the source. It also says how to remove la boiste. On a Mac, the short path is in [Install in the README](../../README.md#install), and [Your first sandbox with Claude Code](../getting-started.md) explains it step by step.
+
+## Before you start
+
+- Find your Host in [Compatibility](../../README.md#compatibility). Read [Requirements](../../README.md#requirements).
+- Open a terminal. The commands below are for `zsh`, the default shell of macOS, unless the text names another shell.
+
+## Install msb
+
+1. Install msb 0.8.5 with the install script of msb. The script puts msb in `~/.microsandbox` and a link to `msb` in `~/.local/bin`. It does not change the `PATH`. With no `--version`, it installs the latest stable release, which can be a version that is not tested.
+
+   ```sh
+   curl -fsSL https://install.microsandbox.dev | sh -s -- --version 0.8.5
+   ```
+
+2. On Linux, msb needs KVM. The other ways to install msb are in the [msb repository](https://github.com/superradcompany/microsandbox). Homebrew (`brew install superradcompany/tap/microsandbox`) installs the latest release of msb, which can be a version that is not tested.
+
+## Add `~/.local/bin` to the `PATH`
+
+The install script of msb and the steps below put the programs in `~/.local/bin`. A new Mac does not have this folder in the `PATH`. Add it in the configuration file of your shell, then open a new terminal:
+
+| Shell | Command |
+|---|---|
+| `zsh` (default on macOS) | `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile` |
+| `bash` | `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc` |
+| `fish` | `fish_add_path ~/.local/bin` |
+
+Check: `msb --version` shows `0.8.5`.
+
+## Install la-boiste from a release archive
+
+1. Find the archive of your Host on the [releases page](https://github.com/axnic/la-boiste/releases). Its name is `la-boiste-<tag>-<os>-<arch>.tar.gz`. The releases `v0.0.1` and `v0.0.2` have the archive `darwin-arm64` only. The release workflow of the repository also builds `linux-arm64` and `linux-amd64` archives, which need glibc 2.28 or later. No release with these archives exists at the date of this guide.
+2. Download the archive and `checksums.txt` with `curl`. Replace `<tag>`, `<os>` and `<arch>`:
+
+   ```sh
+   cd "$(mktemp -d)"
+   curl -fsSLO https://github.com/axnic/la-boiste/releases/download/<tag>/la-boiste-<tag>-<os>-<arch>.tar.gz
+   curl -fsSLO https://github.com/axnic/la-boiste/releases/download/<tag>/checksums.txt
+   ```
+
+3. Check the archive. The first check needs no other tool. It compares the archive with `checksums.txt`, and the output ends with `OK`:
+
+   ```sh
+   shasum -a 256 --ignore-missing -c checksums.txt
+   ```
+
+   This check does not prove who made `checksums.txt`. To prove it, also run the `cosign` and `gh` steps of [Verify a release](../../SECURITY.md#verify-a-release). They need [cosign](https://docs.sigstore.dev) and the [GitHub CLI](https://cli.github.com).
+
+4. Extract the archive, and put the binary in `~/.local/bin`:
+
+   ```sh
+   tar -xzf la-boiste-<tag>-<os>-<arch>.tar.gz
+   mkdir -p ~/.local/bin && mv la-boiste ~/.local/bin/
+   ```
+
+5. On macOS, the binary is signed ad hoc and it is not notarized by Apple. A web browser marks a downloaded file with the quarantine attribute, and macOS can then refuse to open `la-boiste`. `curl` and `gh release download` do not add this attribute. If you downloaded the archive with a web browser, run:
+
+   ```sh
+   xattr -d com.apple.quarantine ~/.local/bin/la-boiste
+   ```
+
+## Install la-boiste with mise
+
+This uses the same release archives, with no web browser:
+
+```sh
+mise use -g github:axnic/la-boiste@latest
+```
+
+The shell must activate mise. If `la-boiste` is not found, run `mise doctor`.
+
+## Build la-boiste from the source
+
+The build needs Go and a C compiler. See [Development environment](../../CONTRIBUTING.md#development-environment).
+
+## Check the result
+
+```sh
+msb --version
+la-boiste --version
+git --version
+```
+
+Each command prints a version. On macOS, if `git --version` opens a window that asks to install the command line developer tools, accept it. You can also run `xcode-select --install`. If the shell says `command not found`, see [How to troubleshoot la boiste](troubleshooting.md#the-shell-says-la-boiste-command-not-found).
+
+## Remove la boiste
+
+1. Remove each environment and the data of msb, as [Clean the Host fully](../sandbox/how-to-remove-a-sandbox.md#clean-the-host-fully) says.
+2. Remove the binary: `rm ~/.local/bin/la-boiste`, or `mise unuse -g github:axnic/la-boiste` with mise.
+3. Remove the state of la boiste: `rm -rf ~/.local/state/la-boiste`. The location on Linux is in [State directory](../daemon/reference.md#state-directory).
+
+## Related
+
+- [Update](../../README.md#update)
+- [Compatibility](../../README.md#compatibility)
+- [Your first sandbox with Claude Code](../getting-started.md)

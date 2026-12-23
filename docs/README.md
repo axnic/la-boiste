@@ -2,7 +2,7 @@
 
 La boiste runs AI coding agents, for example Claude Code, in an isolated sandbox on your machine. An ADE, for example Orca, drives the agents over SSH. The overview of the project, with the install steps, is in the [README](../README.md).
 
-To install the CLI and msb, follow [Install in the README](../README.md#install). These documents describe the product. See [CLI commands](cli/commands.md).
+To install the CLI and msb on a Mac, follow [Install in the README](../README.md#install). For Linux, a full check of a release, mise or the removal, see [How to install la boiste](cli/how-to-install.md).
 
 To contribute (tests, lint, commit conventions, release), see [CONTRIBUTING](../CONTRIBUTING.md) and [Code layout](code-layout.md).
 
@@ -22,7 +22,7 @@ Keep the [Glossary](glossary.md) and [About the components and how they communic
 
 General:
 
-- [Your first sandbox with Claude Code](getting-started.md): make an environment, start its sandbox, find Claude Code in it and sign in.
+- [Your first sandbox with Claude Code](getting-started.md): from the install on a Mac to a sandbox with Claude Code, a project of the Mac in it, its website in the browser and the work of the agent back.
 
 Sandbox:
 
@@ -33,11 +33,12 @@ Sandbox:
 
 Sandbox:
 
-- [How to work on one of your projects](sandbox/how-to-work-on-a-project.md): bring a project of a forge into the sandbox and get the work out.
+- [How to work on one of your projects](sandbox/how-to-work-on-a-project.md): bring a project of GitHub or another forge into the sandbox and get the work out.
 - [How to allow a domain](sandbox/how-to-allow-a-domain.md): let the sandbox reach a domain and diagnose a denial.
 - [How to connect an ADE to a sandbox](sandbox/how-to-connect-an-ade.md): connect an ADE over SSH.
 - [How to recover after a crash](sandbox/how-to-recover-after-a-crash.md): bring an environment back to a working state.
 - [How to remove a sandbox](sandbox/how-to-remove-a-sandbox.md): remove a sandbox and its unused volumes.
+- [How to describe the access of an environment](sandbox/how-to-describe-the-access-of-an-environment.md): list what the agent can reach with your file.
 - [How to run parallel agents](sandbox/how-to-run-parallel-agents.md): run several agents in one sandbox.
 - [How to sign in to Claude Code in a sandbox](sandbox/how-to-sign-in-to-claude-code.md): connect Claude Code to your Claude account.
 - [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md): sign git commits with a key of the Host.
@@ -45,6 +46,7 @@ Sandbox:
 
 CLI:
 
+- [How to install la boiste](cli/how-to-install.md): Linux, a full check of a release, mise, build from the source, removal.
 - [How to change an environment](cli/how-to-change-an-environment.md): apply a configuration change to an existing environment.
 - [How to troubleshoot la boiste](cli/troubleshooting.md): find the cause of a problem from its symptom.
 
