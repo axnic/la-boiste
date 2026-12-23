@@ -100,7 +100,7 @@ OpenTelemetry export, new in 0.1.0. This page owns the names of the spans, the a
 | Span | Attributes |
 |---|---|
 | `la_boiste.<command>` | One for each CLI command. The name has the name of the command only. On failure: `error.type`, the Go type of the error, not its text. |
-| `la_boiste.build` | `image.name`, `image.kind` (`managed` or `dockerfile`). |
+| `la_boiste.build` | `image.name`, `image.kind` (`managed` or `dockerfile`), `builder.wait_seconds` (the wait for the builder lock and for free memory of the Host). |
 | `la_boiste.builder.ensure` | `builder.action` (`reuse`, `start` or `recreate`). |
 | `la_boiste.build.step` | `buildkit.step.kind` (`FROM`, `RUN`, `COPY`, ...), `buildkit.step.cached`, `buildkit.step.image` (`FROM` only). The start and end times are those of the step. Never the arguments of a step. |
 | `la_boiste.msb.create`, `la_boiste.msb.start`, `la_boiste.msb.stop` | `vm.name`. |
@@ -116,7 +116,7 @@ The MCP names follow the OpenTelemetry conventions for MCP (semconv 1.39). When 
 | `la_boiste.build.duration` | Histogram | s | `failed` |
 | `la_boiste.registry.requests` | Counter | | The attributes of the registry span |
 | `la_boiste.registry.response.bytes` | Counter | By | The attributes of the registry span |
-| `mcp.server.operation.duration` | Histogram | s | The attributes of the MCP span |
+| `mcp.server.operation.duration` | Histogram | s | The attributes of the MCP span, except `mcp.session.id` |
 
 ### Never exported
 
