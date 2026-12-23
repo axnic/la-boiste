@@ -1,0 +1,11 @@
+#!/bin/sh
+# la-boiste: keep the proxy token out of RUN steps. podman 6 and buildah 1.43
+# do not apply [containers] http_proxy = false of containers.conf to builds.
+real=/usr/bin/podman
+case "$1" in
+build|bud|build-using-dockerfile)
+	sub=$1; shift; exec "$real" "$sub" --http-proxy=false "$@" ;;
+image)
+	if [ "$2" = build ]; then shift 2; exec "$real" image build --http-proxy=false "$@"; fi ;;
+esac
+exec "$real" "$@"
