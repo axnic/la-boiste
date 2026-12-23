@@ -16,7 +16,7 @@ Some flows do not use the egress allow list. Do not declare a domain for them.
 - **Container images.** The container engine pulls through the registry proxy, not through the egress allow list. See the [Network reference](network-reference.md#registry-proxy). A `RUN` step of a build and a running container do not use the proxy. Declare the domains that they reach.
 - **MCP servers.** The agent calls an MCP server through the MCP aggregator of the Daemon. Declare the domains of the MCP server in its own `allowOutbound`, or in `toolset.mcp.allowOutbound` for all servers. Not on the sandbox.
 - **Services of the Host.** The sandbox has no route to the Host. A domain in the allow list does not change this.
-- **A database or another TCP service that is not HTTP.** SSH and telnet to a domain rule work when strict mode is off (see [Open a port that is not HTTPS](#open-a-port-that-is-not-https-ssh-imaps-udp)). The `SSLRequest` of PostgreSQL worked with strict mode off (see [Strict mode](network-reference.md#strict-mode)). A full SQL login is not tested. You can also run the service in the sandbox, for example in a container. See [Protocols that are not HTTP](network.md#protocols-that-are-not-http).
+- **A database or another TCP service that is not HTTP.** SSH and telnet to a domain rule work when strict mode is off (see [Open a port that is not HTTPS](#open-a-port-that-is-not-https-ssh-imaps-udp)). The `SSLRequest` of PostgreSQL worked with strict mode off (see [Strict mode](network-reference.md#strict-mode)). A full SQL login is not known. You can also run the service in the sandbox, for example in a container. See [Protocols that are not HTTP](network.md#protocols-that-are-not-http).
 
 ## Find the exact names
 

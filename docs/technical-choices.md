@@ -124,9 +124,9 @@ A container is the other common way to isolate an agent. The table compares the 
 
 What a container does better:
 
-- A proxy that supports `CONNECT` or SOCKS can carry any TCP protocol, for example a database. With la boiste, SSH and telnet to a domain rule work when strict mode is off, and the `SSLRequest` of PostgreSQL got an answer too (a full SQL login is not tested; see [Strict mode](sandbox/network-reference.md#strict-mode)).
+- A proxy that supports `CONNECT` or SOCKS can carry any TCP protocol, for example a database. With la boiste, SSH and telnet to a domain rule work when strict mode is off, and the `SSLRequest` of PostgreSQL got an answer too (a full SQL login is not known; see [Strict mode](sandbox/network-reference.md#strict-mode)).
 - The ecosystem: images, tools and editors that already work with containers.
-- Linux: containers run on Linux every day. La boiste is not tested on Linux.
+- Linux: containers run on Linux every day. La boiste is not known to work on Linux.
 
 _La boiste_ adds a closed network with a domain list, secrets of any HTTP service as placeholders, approval of each change by ID, and MCP servers in their own MicroVM. In return, it is tested only on macOS with Apple Silicon, and it relies on msb, which is a 0.8 version.
 

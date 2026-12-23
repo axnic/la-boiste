@@ -40,7 +40,7 @@ This choice is important because the agent can be root. When the image has `dock
 
 msb runs each MicroVM as a process on the Host, with the rights of the user: the Host needs no root access. The MicroVM reaches the Host through virtual devices and channels of msb: virtiofs for the volumes and the Host files, vsock for the channel of the Daemon, the network path of msb, and the SSH stream and the control path of msb. A defect in msb, in the hypervisor or in one of these devices can give code in the sandbox the rights of the user on the Host.
 
-Not verified: la boiste did not audit the code of msb or of the hypervisor, and no test tries an escape. The [security advisories of msb](https://github.com/superradcompany/microsandbox/security) are the source for its defects.
+Not known: la boiste did not audit the code of msb or of the hypervisor, and no test tries an escape. The [security advisories of msb](https://github.com/superradcompany/microsandbox/security) are the source for its defects.
 
 ### The network filter outside the sandbox
 
@@ -139,7 +139,7 @@ Telemetry is off by default. It turns on when you set an OTLP endpoint in the st
 - **From where.** From the Host process (the CLI and the Daemon), never from a MicroVM.
 - **What never leaves.** Secrets, headers, credentials, the arguments and results of MCP tools, resource URIs, the text of an error and the arguments of a build step.
 
-The names of the registry repositories, the MCP tools and prompts, and the images do leave. Use a collector that you trust. Not verified: the export of the MCP and registry spans and of the metrics to a real collector from a running environment. See [Verification status](verification.md#build-and-image).
+The names of the registry repositories, the MCP tools and prompts, and the images do leave. Use a collector that you trust. Not known: the export of the MCP and registry spans and of the metrics to a real collector from a running environment. See [Verification status](verification.md#build-and-image).
 
 ## The open registry proxy
 
@@ -176,11 +176,11 @@ This is the full list of the known limits. Other pages give only the limits of t
 
 | Item | Limit | What it means for you |
 |---|---|---|
-| Git over SSH | The connection to a forge works when strict mode is off (verified 2026-12-23, msb 0.8.5). The SSH agent filter signs any data, so the declared key also authenticates, and `git clone` and `git push` over SSH to GitHub worked with a deploy key (verified 2026-12-23, msb 0.8.5). Not tested: a key registered on a user account, other forges, a rule by IP. | Use a key for signatures only, never one that is registered as an access key. Clone and push over HTTPS, the documented and easiest way. The helpers of all forges, also `scm.github.outbounds`, have a port 22 rule, and it turns strict mode off. For GitHub, write the HTTPS hosts by hand. |
+| Git over SSH | The connection to a forge works when strict mode is off (verified 2026-12-23, msb 0.8.5). The SSH agent filter signs any data, so the declared key also authenticates, and `git clone` and `git push` over SSH to GitHub worked with a deploy key (verified 2026-12-23, msb 0.8.5). Not known: a key registered on a user account, other forges, a rule by IP. | Use a key for signatures only, never one that is registered as an access key. Clone and push over HTTPS, the documented and easiest way. The helpers of all forges, also `scm.github.outbounds`, have a port 22 rule, and it turns strict mode off. For GitHub, write the HTTPS hosts by hand. |
 | Strict mode off | A domain rule on a port other than 443, or on UDP, turns strict mode off for that machine. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too (on port 80 and 443 the name is still checked; not known on another port). On a port other than 443, any service on the resolved address and port is reachable. See [Strict mode](sandbox/network-reference.md#strict-mode). | Use an IP or a CIDR rule to keep strict mode on, or set `strict: true`. `check` names the rules that cause it. |
-| TCP that is not HTTP or TLS, to a domain rule | SSH and telnet work with strict mode off (verified 2026-12-23, msb 0.8.5). A database protocol is not tested. | Use an IP rule if the address is stable. |
-| IPv6 | No IPv6 egress seen in the one test: the sandbox has a link-local address only, and `curl -6` failed. The schema refuses IPv6 rules. Not tested on Linux, or on a Host with an IPv6 network. | IPv6 is not a path around the filter on the tested Host. |
-| Agent sign-in | The sign-in of Claude Code with the pasted code is verified. The API key mode (a key in `secrets`) is not verified. The Claude domains come from the documentation of Claude Code. The sign-in token is in the volume of the agent: see [Secrets reference](sandbox/secrets.md#sign-in-of-an-agent-cli). | The agent can read and send its own sign-in token. |
+| TCP that is not HTTP or TLS, to a domain rule | SSH and telnet work with strict mode off (verified 2026-12-23, msb 0.8.5). A database protocol is not known. | Use an IP rule if the address is stable. |
+| IPv6 | No IPv6 egress seen in the one test: the sandbox has a link-local address only, and `curl -6` failed. The schema refuses IPv6 rules. Not known on Linux, or on a Host with an IPv6 network. | IPv6 is not a path around the filter on the tested Host. |
+| Agent sign-in | The sign-in of Claude Code with the pasted code is verified. The API key mode (a key in `secrets`) is not known. The Claude domains come from the documentation of Claude Code. The sign-in token is in the volume of the agent: see [Secrets reference](sandbox/secrets.md#sign-in-of-an-agent-cli). | The agent can read and send its own sign-in token. |
 | Linux state directory | `XDG_RUNTIME_DIR` is often a `tmpfs` that the system clears at logout. See [Daemon reference](daemon/reference.md#state-directory). | Run `start` again after a logout. |
 | Versions of the agent CLIs | Not pinned. The base image has a digest. See [Sandbox reference](sandbox/reference.md#image). | Two builds of one file can differ. |
 | Secret placeholders | A placeholder works in HTTP headers only. A use that is not HTTP, for example `git` over SSH or a signature, cannot work with a placeholder. A declared host that sends a header back gives the real value to the MicroVM. | Give each token the fewest rights. |
@@ -193,7 +193,7 @@ This is the full list of the known limits. Other pages give only the limits of t
 | A client that pins a certificate | The TLS interception of msb can break it. | |
 | Two sandboxes on one `disk` volume | Not supported. This can corrupt the volume. | |
 | The Daemon | A process of the Host, with the rights of the user. Over the vsock channel, it gets the requests of the sandbox to the registry proxy, the SSH agent filter and the MCP aggregator. Not all of its code is reviewed (see [Status](../README.md#status)). | A defect in the Daemon that the sandbox can use would run with the rights of the user on the Host. |
-| Two environments at the same time | Verified for two environments that ran at once with the same volume names (`work`, `claude`) (verified 2026-12-23, msb 0.8.5): the files and the networks were isolated, the host names differed, each had its own Daemon, and a stop of the first left the second running. Not tested: the memory pressure of two machines of 4G, the same Boistefile name in two folders, and an agent that tries to reach the other environment (the MicroVMs share the Host). See [How to run parallel agents](sandbox/how-to-run-parallel-agents.md#limits). | Only what was tested is known. For two clients, the separation against a hostile agent is not tested. |
+| Two environments at the same time | Verified for two environments that ran at once with the same volume names (`work`, `claude`) (verified 2026-12-23, msb 0.8.5): the files and the networks were isolated, the host names differed, each had its own Daemon, and a stop of the first left the second running. Not known: the memory pressure of two machines of 4G, the same Boistefile name in two folders, and an agent that tries to reach the other environment (the MicroVMs share the Host). See [How to run parallel agents](sandbox/how-to-run-parallel-agents.md#limits). | Only what was tested is known. For two clients, the separation against a hostile agent is not known. |
 | Persistence between sessions | `stop` keeps the sandbox and all its files. A rebuild keeps the volumes: `work`, and the volume of each agent, for example `claude` (sign-in, settings, hooks, MCP configuration). `remove` keeps the volumes too (see [remove](cli/commands.md#remove)). | A hijacked session can leave a hook or a file that acts in the next sessions. For a repository that you do not trust, use one environment for it only. After the work, run `la-boiste remove <name>`, then `la-boiste volume rm` for its volumes. |
 | Channels outside `allowOutbound` | See below. `plan` does not list them. | `allowOutbound` is not the full list of the paths out of the sandbox. `plan` shows this field as `allow_outbound`. |
 
@@ -236,7 +236,7 @@ A product of the library opens its own hosts in `allowOutbound` when you use its
 | `api.anthropic.com`, `claude.ai`, `platform.claude.com` | `claude` | A | Any account: Files API (`/v1/files`), conversations. |
 | `api.openai.com`, `chatgpt.com` | `codex` | A | Any account: Files API (`/v1/files`), conversations. |
 | `generativelanguage.googleapis.com`, `cloudcode-pa.googleapis.com` | `gemini` | A | Any account: Files API (`/upload/v1beta/files`), prompts. |
-| `*.githubcopilot.com:443` | `copilot` | A | Any account with Copilot. The wildcard is for the hosts of all the plans. What a wildcard matches is not verified: see [Network reference](sandbox/network-reference.md#rules). |
+| `*.githubcopilot.com:443` | `copilot` | A | Any account with Copilot. The wildcard is for the hosts of all the plans. What a wildcard matches is not known: see [Network reference](sandbox/network-reference.md#rules). |
 | `chat.qwen.ai`, `dashscope.aliyuncs.com` | `qwen` | A | Any account: file upload of DashScope, conversations. |
 | `opencode.ai:443` | `opencode` | A | Any key of OpenCode Zen. |
 | `auth.openai.com`, `oauth2.googleapis.com` | `codex`, `gemini` | B | Sign-in and tokens only. |

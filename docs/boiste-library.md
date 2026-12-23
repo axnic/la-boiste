@@ -200,7 +200,7 @@ Codex. Source file: `agentic/codex.cue`.
 | Sources | `help.openai.com/en/articles/9247338`, `learn.chatgpt.com/docs/config-file/config-advanced` |
 
 - `outbounds` covers the API, the sign-in with ChatGPT and the model stream of a ChatGPT plan (`wss://chatgpt.com`).
-- Sign-in with no browser in the sandbox: `codex login --device-auth`, or a forwarded callback port, or an API key. Not verified. See [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
+- Sign-in with no browser in the sandbox: `codex login --device-auth`, or a forwarded callback port, or an API key. Not known. See [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
 ```cue
 import (
@@ -449,7 +449,7 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 - pip and uv: with no default entry, the public index stays and the entries are added to it.
 - Go: with no default entry, `GOPROXY` is the entries, then `https://proxy.golang.org,direct`. The `,` makes Go try the next proxy after a `404` or a `410` only. Go has no scope for a proxy: `scope` is an error. `GONOSUMDB` and the checksum database are not set.
 - A token of pip, uv or Go is an error: the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header.
-- The name of an entry is one host in the whole sandbox. Two products with the same name and two hosts are refused (the error names `REGISTRY_<NAME>_TOKEN`). A placeholder `${REGISTRY_<NAME>_TOKEN}` in `~/.npmrc` is read from the environment of the process: a `su - agent` session does not have it (did not work in the test, see [Environment variables](sandbox/reference.md#environment-variables)).
+- The name of an entry is one host in the whole sandbox. Two products with the same name and two hosts are refused (the error names `REGISTRY_<NAME>_TOKEN`). A placeholder `${REGISTRY_<NAME>_TOKEN}` in `~/.npmrc` is read from the environment of the process. A login shell as `agent` (`su - agent`) does not have the variable: this did not work in the test. See [Environment variables](sandbox/reference.md#environment-variables).
 - Two products that write one file (`node` and `node.pnpm`: the `.npmrc`) need the same entries. The same name with two hosts in two products is an error: they would share one token variable.
 - `#registry` (the old parameter) is an error that names `#registries`.
 
@@ -475,7 +475,7 @@ Notes from the tests:
 - Go: `github.com` is for the `direct` fallback only. A module from another forge needs the host of that forge.
 - Python: `pip` with the path of the interpreter needs only `outbounds`. `python` from the `PATH` is a mise shim, and `uv` with no `--python`, and Poetry, need `github.com`, `mise-versions.jdx.dev`, `release-assets.githubusercontent.com` and `tuf-repo-cdn.sigstore.dev` at run time too. Add them only if you need them: it did not work in the test without them. `UV_PYTHON_DOWNLOADS=never` or `--python <interpreter>` avoids it.
 - Node.js: the image needs the apk package `libatomic` at run time (`packages: {libatomic: true}`). It did not work in the test without it.
-- CA of the msb filter: `#use` sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` in `env` for `node`, `node.pnpm`, `node.yarn` and `node.bun`, and `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` for `python.uv`. A session through `su - agent` does not keep the variables that msb sets, and Node.js and `uv` did not work in the test without them. `pip`, Go and `cargo` use the system store and need no variable, so `python`, `python.poetry`, `go` and `rust` set none. Only `node` and `python.uv` were tested; `node.pnpm`, `node.yarn`, `node.bun` and `python.poetry` are not known (see [Verification](verification.md)).
+- CA of the msb filter: `#use` sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` in `env` for `node`, `node.pnpm`, `node.yarn` and `node.bun`, and `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` for `python.uv`. `pip`, Go and `cargo` use the system store and need no variable, so `python`, `python.poetry`, `go` and `rust` set none. Only `node` and `python.uv` were tested; `node.pnpm`, `node.yarn`, `node.bun` and `python.poetry` are not known. An `env` variable does not reach a login shell as `agent`: this did not work in the test (see [Environment variables](sandbox/reference.md#environment-variables), [Verification](verification.md)).
 - Rust: `cargo` is in `/home/agent/.cargo/bin`, not in the `PATH` without the mise activation. Git dependencies (`github.com`): not known.
 - Java: a `provision` step (`java-ca`) makes the JDK trust the CA of the msb network filter. See [Java tools and the CA of msb](sandbox/reference.md#java-tools-and-the-ca-of-msb).
 
@@ -616,7 +616,7 @@ sandbox: mise.#Sandbox &
 
 `#install: false` on a product leaves its part out.
 
-The build hosts are data of the library (`mise.#buildHosts`: `base`, `tools`, `npm`). You do not join them: the build network of `sandbox` holds the ones that the content needs. Use `plan` to read the result. The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in the list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not verified. See [Builder](sandbox/reference.md#builder).
+The build hosts are data of the library (`mise.#buildHosts`: `base`, `tools`, `npm`). You do not join them: the build network of `sandbox` holds the ones that the content needs. Use `plan` to read the result. The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in the list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not known. See [Builder](sandbox/reference.md#builder).
 
 A harness that installs from npm already brings Node.js 24 and `npm`. Add `node` to `tools` only for another version. See [Image](sandbox/reference.md#image).
 

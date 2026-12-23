@@ -1,6 +1,6 @@
 # How to sign in to Claude Code in a sandbox
 
-> **Note:** Verified on 2026-12-23: the sign-in with the pasted code and a session with a prompt, in the quickstart. The daemon log showed no refused host. Not verified: that the sign-in stays after `exit` and a new `la-boiste ssh`, and the API key mode. The three Claude domains come from the documentation of Claude Code. If a step fails, the cause can be a missing domain. See [Verification status](../verification.md#agents-and-mcp).
+> **Note:** Verified on 2026-12-23: the sign-in with the pasted code and a session with a prompt, in the quickstart. The daemon log showed no refused host. Not known: that the sign-in stays after `exit` and a new `la-boiste ssh`, and the API key mode. The three Claude domains come from the documentation of Claude Code. If a step fails, the cause can be a missing domain. See [Verification status](../verification.md#agents-and-mcp).
 
 This guide shows how to connect Claude Code in the sandbox to your Claude account, and how to check it with a first task.
 
@@ -126,7 +126,7 @@ What this means in a sandbox:
 - The sandbox is not "without internet access": it reaches the hosts of `allowOutbound`. In each mode, the agent can send data to these hosts, use the declared secrets with their hosts, and read its sign-in token. See [What stays open](../../README.md#what-stays-open).
 - So the mode changes what the agent does with no question to you. It does not change what the sandbox can reach.
 
-La boiste does not choose a mode for you. Not verified: a session of Claude Code with `--dangerously-skip-permissions` in a sandbox.
+La boiste does not choose a mode for you. Not known: a session of Claude Code with `--dangerously-skip-permissions` in a sandbox.
 
 ## If the sign-in fails
 

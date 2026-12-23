@@ -31,7 +31,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Unit of the allow list | A rule: `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. |
 | Rule with no port | All ports open |
 | Protocol | No `/udp` means TCP. `/udp` means UDP. |
-| Wildcard | The schema accepts `*.domain`. The CLI gives it to msb as `.domain`. Not verified: which hosts a wildcard rule matches. The helper `copilot` depends on it (`*.githubcopilot.com:443`). This page owns this rule. |
+| Wildcard | The schema accepts `*.domain`. The CLI gives it to msb as `.domain`. Not known: which hosts a wildcard rule matches. The helper `copilot` depends on it (`*.githubcopilot.com:443`). This page owns this rule. |
 | Change of the list | msb applies the list when it creates the sandbox. `la-boiste start` creates a new sandbox with the new rules (see [Change of the configuration](../cli/commands.md#change-of-the-configuration)). `stop` then `start` with an unchanged file keeps the old sandbox. |
 | Rule of a product | The `#use` of a product of the library opens its own hosts in `allowOutbound`, on port 443 only. A rule that you set to `false` closes it: `"claude.ai:443": false`. Two products can open the same host. A `false` rule is not an open rule: it does not satisfy a `sendTo` host. Git over SSH (port 22) is not a default: see `#ssh` in [Forges](../boiste-library.md#forges). |
 | Subdomains | A domain with no `*.` does not cover its subdomains. |
@@ -42,12 +42,12 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Undeclared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM and in the image of a sandbox (see [Verification status](../verification.md#network)). |
 | Random subdomain of a declared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM and in the image of a sandbox. |
 | TLS interception | On when the configuration declares at least one domain. The sandbox trusts a CA of msb. |
-| CA of msb on the Host | Seen on the test Host: `ca.crt` and `ca.key` in `~/.microsandbox/sandbox-tls/<id>/`, mode 0600, in a folder with mode 0700. Each process of the Host user can read them. msb does not document this place. Not verified: which process of msb reads the key, and when msb makes a new CA. |
+| CA of msb on the Host | Seen on the test Host: `ca.crt` and `ca.key` in `~/.microsandbox/sandbox-tls/<id>/`, mode 0600, in a folder with mode 0700. Each process of the Host user can read them. msb does not document this place. Not known: which process of msb reads the key, and when msb makes a new CA. |
 | HTTPS to an allowed domain without TLS interception | Reset by msb 0.8.5. Seen again in an MCP server MicroVM with no secret. TLS interception on port 443 fixed it. |
 | Denied connection | Reset. msb sends no HTTP 403 page. |
 | Record of denied requests on the Host | None. msb exposes no such record. |
 | Changes made as root in the sandbox | No effect on the filter, for example a change of `/etc/resolv.conf` or `/etc/hosts`. |
-| IPv6 | No egress seen (manual run, 2026-12-23). The interface `eth0` of the sandbox has a link-local address only (`fe80::…` in `/proc/net/if_inet6`), and `net.ipv6.conf.all.disable_ipv6` is `0`. `curl -6` to a public IPv6 literal (`https://[2606:4700:4700::1111]/`) failed with curl exit 7. `curl -6 https://github.com` failed with curl exit 6 (no address). The schema refuses IPv6 rules: `check` says `IPv6 rules are not supported`. Not tested on Linux, or on a Host with an IPv6 network. |
+| IPv6 | No egress seen (manual run, 2026-12-23). The interface `eth0` of the sandbox has a link-local address only (`fe80::…` in `/proc/net/if_inet6`), and `net.ipv6.conf.all.disable_ipv6` is `0`. `curl -6` to a public IPv6 literal (`https://[2606:4700:4700::1111]/`) failed with curl exit 7. `curl -6 https://github.com` failed with curl exit 6 (no address). The schema refuses IPv6 rules: `check` says `IPv6 rules are not supported`. Not known on Linux, or on a Host with an IPv6 network. |
 | Strict mode | A field `strict` on the sandbox and on each MCP server. It sets the strict mode of msb. See [Strict mode](#strict-mode). |
 | DNS rebind protection | Set to true for every closed network. See [DNS](../security-model.md#the-network-filter-outside-the-sandbox). |
 | TCP that is not HTTP or TLS, to a domain rule | Works when strict mode is off (verified 2026-12-23, msb 0.8.5): see [Strict mode](#strict-mode). |
@@ -140,7 +140,7 @@ Verified 2026-12-23, msb 0.8.5, Apple Silicon Host. The sandbox was built from t
 
 The strict-on failure also happens with the bare msb CLI (`msb run <image> --no-net --net-rule "allow@chat.shazow.net:tcp:22"`), so it is a behaviour of msb, not of la boiste. `--no-dns-rebind-protection` changes nothing for it.
 
-Git over SSH: the authentication and the push work with the declared key (see [How to sign commits](how-to-sign-commits.md#push-the-commit)). PostgreSQL (port 5432, `SSLRequest` message to `hh-pgsql-public.ebi.ac.uk`) is verified 2026-12-23, msb 0.8.5: with a domain rule, the server answers `N` with strict off and the connection is closed with strict on. An IP rule (`193.62.192.243:tcp:5432`) gets the answer with strict on. A full SQL login is not tested. Not tested: the forge helpers with `:22`, `scm.github.outbounds` included. HTTPS with a token is the documented and easiest path for `git`.
+Git over SSH: the authentication and the push work with the declared key (see [How to sign commits](how-to-sign-commits.md#push-the-commit)). PostgreSQL (port 5432, `SSLRequest` message to `hh-pgsql-public.ebi.ac.uk`) is verified 2026-12-23, msb 0.8.5: with a domain rule, the server answers `N` with strict off and the connection is closed with strict on. An IP rule (`193.62.192.243:tcp:5432`) gets the answer with strict on. A full SQL login is not known. Not known: the forge helpers with `:22`, `scm.github.outbounds` included. HTTPS with a token is the documented and easiest path for `git`.
 
 ## Inbound flows
 
@@ -249,7 +249,7 @@ This table gives only the network items. The global items are in [Known limits](
 |---|---|
 | CA of msb in the containers of the sandbox | Unknown |
 | Remote SSH port forwarding (`ssh -R`) | Does not work: the msb SSH server answers "remote port forwarding failed" (verified 2026-12-23, msb 0.8.5). Only `-L` works. |
-| TCP protocols other than SSH and telnet, to a domain rule | Not tested. SSH and telnet work with strict off (see [Strict mode](#strict-mode)). |
+| TCP protocols other than SSH and telnet, to a domain rule | Not known. SSH and telnet work with strict off (see [Strict mode](#strict-mode)). |
 | A domain that resolves to a private address | Unknown. `plan` cannot mark it. |
 
 ## See also

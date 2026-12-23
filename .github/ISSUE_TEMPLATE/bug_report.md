@@ -17,7 +17,7 @@ Output of `la-boiste --version`, or the commit for a local build.
 ## Host
 
 Operating system, version and processor. Only macOS on Apple Silicon (arm64) is tested.
-Linux is not tested. See
+Linux is not known to work. See
 [Compatibility](https://github.com/axnic/la-boiste/blob/main/README.md#compatibility).
 
 ## msb version

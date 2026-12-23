@@ -267,4 +267,4 @@ With no terminal, `start` prints one ID for each change and exits with code 3: t
 
 ## Verified
 
-Pre-1.0. Tested: Apple Silicon, msb 0.8.5. Not tested: Linux, 8 GB Mac, SSH push outside GitHub, API key mode. Intel Mac and Windows: unsupported. [Verification status](verification.md).
+Pre-1.0. Tested: Apple Silicon, msb 0.8.5. Not known: Linux, 8 GB Mac, SSH push outside GitHub, API key mode. Intel Mac and Windows: unsupported. [Verification status](verification.md).

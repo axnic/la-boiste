@@ -40,12 +40,12 @@ Sections: [Compatibility](#compatibility) · [Install](#install) · [Quick start
 
 | la boiste | msb 0.8.5        | Other msb 0.8.x      |
 | --------- | ---------------- | -------------------- |
-| v0.0.x    | Built and tested | Targeted, not tested |
+| v0.0.x    | Built and tested | Targeted, not known |
 
 | Host                        | Status                                                                                       |
 | --------------------------- | -------------------------------------------------------------------------------------------- |
 | macOS arm64 (Apple Silicon) | Tested                                                                                       |
-| Linux arm64, Linux x64      | Designed for, not tested: no MicroVM ran on Linux                                            |
+| Linux arm64, Linux x64      | Designed for, not known: no MicroVM ran on Linux                                            |
 | macOS x64 (Intel), Windows  | Not supported. [Verification status](docs/verification.md#platforms-and-resources) says why. |
 
 msb (microsandbox) makes the virtual machines. La boiste uses the msb Go SDK 0.8.5. The behavior with msb 0.9 or later
@@ -55,7 +55,7 @@ is not known. `la-boiste check` shows the version of `msb`, but it does not comp
 
 - msb 0.8.5. On Linux, msb needs KVM.
 - `ssh` and `git` in the `PATH`. If `git --version` asks you to install the command line developer tools, accept.
-- Memory: the sandbox has 2G and the builder 4G. A Mac with 8 GB is not tested. See
+- Memory: the sandbox has 2G and the builder 4G. A Mac with 8 GB is not known to work. See
   [Budget of the Host](docs/sandbox/reference.md#budget-of-the-host).
 - About 12 GB of free disk space and an Internet connection for the first build. A corporate HTTP proxy is not
   supported.
@@ -148,7 +148,7 @@ _La boiste_ does not make the agent safe. It limits what it can reach:
 
 - **Your files.** The MicroVM has its own kernel. It sees only its volumes and the Host files that you mount.
 - **The network.** Deny by default. msb filters it outside the MicroVM, so root in the sandbox cannot change the filter.
-  The sandbox has no route to the Host, and no private address unless a rule opens it (such a rule is not verified).
+  The sandbox has no route to the Host, and no private address unless a rule opens it (such a rule is not known).
 - **Tokens and keys.** A token in `secrets` enters as a placeholder. SSH keys and registry logins stay on the Host.
 - **The configuration.** `start` shows each command, build and network change, and asks you to approve them.
 
