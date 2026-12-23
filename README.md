@@ -79,14 +79,15 @@ On a Mac with Apple Silicon, in a terminal:
    export PATH="$HOME/.local/bin:$PATH"
    ```
 
-3. Download `la-boiste` v0.0.2, check it (the output ends with `OK`), and install it:
+3. Download the latest release of `la-boiste`, check it (the output ends with `OK`), and install it:
 
    ```sh
    cd "$(mktemp -d)"
-   curl -fsSLO https://github.com/axnic/la-boiste/releases/download/v0.0.2/la-boiste-v0.0.2-darwin-arm64.tar.gz
-   curl -fsSLO https://github.com/axnic/la-boiste/releases/download/v0.0.2/checksums.txt
+   TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/axnic/la-boiste/releases/latest | sed 's#.*/##')
+   curl -fsSLO https://github.com/axnic/la-boiste/releases/download/$TAG/la-boiste-$TAG-darwin-arm64.tar.gz
+   curl -fsSLO https://github.com/axnic/la-boiste/releases/download/$TAG/checksums.txt
    shasum -a 256 --ignore-missing -c checksums.txt
-   tar -xzf la-boiste-v0.0.2-darwin-arm64.tar.gz
+   tar -xzf la-boiste-$TAG-darwin-arm64.tar.gz
    mkdir -p ~/.local/bin && mv la-boiste ~/.local/bin/ && cd
    ```
 
@@ -96,14 +97,15 @@ Linux, cosign, mise and the removal: [How to install la boiste](docs/cli/how-to-
 
 ## Quick start
 
-If you want to work on a project of your Mac, skip this and follow the [tutorial](docs/getting-started.md). It explains
-these steps, then brings the project into the sandbox.
+To work on a project of your Mac, follow the [tutorial](docs/getting-started.md) instead. It also brings the project
+into the sandbox.
 
 1. Get [`examples/quickstart/Boistefile.cue`](examples/quickstart/Boistefile.cue) in a new folder:
 
    ```sh
    mkdir ~/quickstart && cd ~/quickstart
-   curl -fsSL -o Boistefile.cue https://raw.githubusercontent.com/axnic/la-boiste/v0.0.2/examples/quickstart/Boistefile.cue
+   TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/axnic/la-boiste/releases/latest | sed 's#.*/##')
+   curl -fsSL -o Boistefile.cue https://raw.githubusercontent.com/axnic/la-boiste/$TAG/examples/quickstart/Boistefile.cue
    ```
 
    It puts Claude Code in a sandbox that reaches only the hosts of Claude and of GitHub:
