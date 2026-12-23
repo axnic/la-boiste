@@ -51,61 +51,57 @@ volumes: {
 // form) and the closed build network of the image. It also fills the sandbox
 // fields that the image needs: the git identity, the known hosts, the container
 // engine and its start.
-_image: mise.#Image & {
-	// Also: opencode, copilot, qwen, auggie, goose.
-	harness: {claude: true, codex: true, gemini: true}
-	shell:   "zsh" // zsh | bash | fish
+sandbox: mise.#Sandbox & {
+	#mise: {
+		// Also: opencode, copilot, qwen, auggie, goose.
+		harness: {claude: true, codex: true, gemini: true}
+		shell:   "zsh" // zsh | bash | fish
 
-	// One engine at most. Or: containerEngine: "podman" (rootless, as the agent)
-	containerEngine: "docker"
+		// One engine at most. Or: containerEngine: "podman" (rootless, as the agent)
+		containerEngine: "docker"
 
-	tools:    {node: "24", go: "1.26", python: "3.13"}          // installed by mise
-	packages: {"openssh-keygen": true, jq: true, ripgrep: true} // installed by apk
+		tools:    {node: "24", go: "1.26", python: "3.13"}          // installed by mise
+		packages: {"openssh-keygen": true, jq: true, ripgrep: true} // installed by apk
 
-	aliases: {ll: "ls -la", gs: "git status"}
-	// dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
-	// With "dotfiles", "tools" and "aliases" are an error: the repository brings them.
+		aliases: {ll: "ls -la", gs: "git status"}
+		// dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
+		// With "dotfiles", "tools" and "aliases" are an error: the repository brings them.
 
-	// More hosts for the build: dl.google.com serves the Go of "tools". A tool
-	// from another source needs its own hosts.
-	buildOutbound: {"dl.google.com:443": true}
+		// More hosts for the build: dl.google.com serves the Go of "tools". A tool
+		// from another source needs its own hosts.
+		buildOutbound: {"dl.google.com:443": true}
 
-	// SSH host keys of the Git forges. The CLI writes them in
-	// /etc/ssh/ssh_known_hosts at each start. (The same field is in "sandbox".)
-	knownHosts: {
-		"github.com":   "auto" // read once, recorded in Boistefile.lock
-		"git.corp.lan": "ssh-ed25519 AAAA..."
+		// SSH host keys of the Git forges. The CLI writes them in
+		// /etc/ssh/ssh_known_hosts at each start.
+		knownHosts: {
+			"github.com":   "auto" // read once, recorded in Boistefile.lock
+			"git.corp.lan": "ssh-ed25519 AAAA..."
+		}
+
+		// "sign" is the public key that signs the commits, read from a source
+		// like "env". The private key stays on the Host.
+		// Or write the key: sign: "ssh-ed25519 AAAA..."
+		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
 	}
 
-	// "sign" is the public key that signs the commits, read from a source
-	// like "env". The private key stays on the Host.
-	// Or write the key: sign: "ssh-ed25519 AAAA..."
-	git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
-}
-
-// One build set for the sandbox and the servers that have a Dockerfile: a
-// different set recreates the builder and loses its layer cache. A set is the
-// whole set: nothing is added. The set of the image, and Docker Hub: the pull
-// of the base image of the memory server.
-// Not verified with a build of this list: see docs/verification.md.
-_dockerHub: {
-	"registry-1.docker.io:443":             true
-	"auth.docker.io:443":                   true
-	"production.cloudfront.docker.com:443": true
-}
-_build: _image.out.image.build.allowOutbound & _dockerHub
-
-sandbox: {
-	_image.out
-
 	// --- Sandbox: build ------------------------------------------------------
+
+	// The build set of the sandbox is also the one of the servers that have a
+	// Dockerfile: a different set recreates the builder and loses its layer cache
+	// (see "memory" below). It is the set of the image, and Docker Hub: the pull of
+	// the base image of the memory server.
+	// Not verified with a build of this list: see docs/verification.md.
 
 	image: build: {
 		// The build reaches the hosts of the image (set by "mise") and these. A
 		// build with no "allowOutbound" reaches the whole public Internet, and a
 		// build script can then send a build secret anywhere.
-		allowOutbound: _dockerHub
-		resources:     {cpus: 4, memory: "6G"}
+		allowOutbound: {
+			"registry-1.docker.io:443":             true
+			"auth.docker.io:443":                   true
+			"production.cloudfront.docker.com:443": true
+		}
+		resources: {cpus: 4, memory: "6G"}
 
 		// Build secrets support the "env" source only. Only a Dockerfile step
 		// can read one:
@@ -234,7 +230,7 @@ toolset: {
 				image: {
 					from: dockerfile: {path: "../mcp-servers/memory/Dockerfile", context: "../mcp-servers/memory"}
 					// The pull of the base image follows this list too.
-					build: allowOutbound: _build
+					build: allowOutbound: sandbox.image.build.allowOutbound
 				}
 				// "perClient" (default): one session, and one stdio process, for
 				// each client session. The processes share the files of the

@@ -17,11 +17,9 @@ volumes: {
 
 // --- Sandbox: image ----------------------------------------------------------
 
-sandbox: {
-	// Sign-in and history of Claude Code survive a rebuild. The Dockerfile
-	// installs Claude Code: "#install: false".
-	(agentic.claude.#use & {#state: volumes.claude, #install: false}).out
-
+// Sign-in and history of Claude Code survive a rebuild, and its hosts are open.
+// The Dockerfile installs Claude Code: "#install: false".
+sandbox: (agentic.claude & {#state: volumes.claude, #install: false}).#use & {
 	image: {
 		from: dockerfile: {
 			path:    "./image/Dockerfile"
@@ -54,12 +52,10 @@ sandbox: {
 
 	// --- Sandbox: network ----------------------------------------------------
 
-	// Separate from the build network.
-	allowOutbound:
-		agentic.claude.outbounds &
-			{
-				"github.com":             true
-				"pypi.org":               true
-				"files.pythonhosted.org": true
-			}
+	// Separate from the build network. The hosts of Claude Code are open.
+	allowOutbound: {
+		"github.com":             true
+		"pypi.org":               true
+		"files.pythonhosted.org": true
+	}
 }

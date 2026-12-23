@@ -5,7 +5,7 @@ The login shell of the agent is `fish`, with an alias and a `mise` tool.
 ## What it shows
 
 - `shell: "fish"` (`"zsh"` is the default, `"bash"` is also valid).
-- `aliases` and `tools` of `mise.#Image`, active in an interactive shell of that shell.
+- `aliases` and `tools` of `#mise`, active in an interactive shell of that shell.
 - The difference between `la-boiste ssh` and `la-boiste ssh -- cmd`.
 
 ## Run

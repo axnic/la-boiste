@@ -6,6 +6,7 @@ package lb
 import (
 	"la-boiste.dev/boiste/agentic"
 	"la-boiste.dev/boiste/mise"
+	"la-boiste.dev/boiste/scm"
 )
 
 name: "quickstart"
@@ -16,19 +17,17 @@ volumes: {
 	claude: kind: "dir" // sign-in and history of Claude Code
 }
 
-sandbox: {
-	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	_claude: agentic.claude.#use & {#state: volumes.claude}
-	_claude.out
+// The managed image (mise.#Sandbox) and the products: each "#use" adds its hosts
+// to the network and its part to the image. Everything that is not listed is
+// denied, and the build reaches only the hosts that its content needs.
+sandbox: mise.#Sandbox &
 
-	// The managed image: the library writes its Dockerfile and the hosts that its
-	// build needs. The build reaches only these hosts.
-	(mise.#Image & _claude.#mise).out
+	// Claude Code. Its sign-in and history survive a rebuild.
+	(agentic.claude & {#state: volumes.claude}).#use &
 
+	// GitHub on HTTPS only (clone and push over HTTPS). SSH needs
+	// "#ssh: true", which turns strict mode off.
+	scm.github.#use &
+{
 	mounts: "/home/agent/work": volumes.work
-
-	// Everything that is not listed is denied. GitHub is on HTTPS only (clone and
-	// push over HTTPS): scm.github.outbounds adds port 22, which turns strict
-	// mode off.
-	allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
 }

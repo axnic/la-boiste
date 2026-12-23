@@ -19,14 +19,11 @@ volumes: {
 
 // --- Sandbox -----------------------------------------------------------------
 
-sandbox: {
-	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	_claude: agentic.claude.#use & {#state: volumes.claude}
-	_claude.out
-
-	// The managed image with Docker. The library also declares the engine: the CLI
-	// starts it behind the registry proxy.
-	(mise.#Image & _claude.#mise & {containerEngine: "docker"}).out
+// Claude Code in the managed image, with Docker. Its sign-in and history
+// survive a rebuild. The library declares the engine too: the CLI starts it
+// behind the registry proxy.
+sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
+	#mise: containerEngine: "docker"
 
 	resources: {cpus: 6, memory: "12G"}
 
@@ -36,11 +33,7 @@ sandbox: {
 	}
 
 	// Image pulls go through the registry proxy: they need no rule here.
-	allowOutbound:
-		agentic.claude.outbounds &
-			{
-				"github.com": true
-			}
+	allowOutbound: "github.com": true
 }
 
 // --- Toolset: registries -----------------------------------------------------

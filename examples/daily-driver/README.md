@@ -9,8 +9,8 @@ The dotfiles of this example are a repository for mise only: it is cloned into `
 - Your tools (`mise`) and aliases, which come with your dotfiles from a Git repository. The example sets no `tools` and no `aliases`: with `dotfiles`, they are a schema error.
 - System packages (`apk`): `openssh-keygen`, `jq` and `ripgrep`. The resources of the sandbox: 4 CPUs and 8G of memory.
 - Two agent CLIs with `agentic.claude.#use` and `agentic.codex.#use`, each with its own volume. Give each harness its own volume: two harnesses on one volume write in one folder (see [Harnesses](../../docs/boiste-library.md#harnesses)).
-- GitHub on port 443 only: clone and push over HTTPS.
-- Signed commits with a key that stays on the Host. The public key and the Git identity are inputs of `mise.#Image`. The CLI writes them at each start.
+- GitHub on port 443 only (`scm.github.#use`): clone and push over HTTPS. SSH is `#ssh: true`, which turns strict mode off.
+- Signed commits with a key that stays on the Host. The public key and the Git identity are inputs of `#mise`. The CLI writes them at each start.
 
 ## Dotfiles
 

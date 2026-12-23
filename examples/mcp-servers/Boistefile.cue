@@ -24,35 +24,22 @@ volumes: {
 	memory: {kind: "disk", size: "2G"}
 }
 
-// --- Image -------------------------------------------------------------------
-
-// The managed image with Claude Code. Its "out" holds the closed build network
-// that the image needs (the hosts of the base image, mise and npm).
-_claude: agentic.claude.#use & {#state: volumes.claude}
-_image: mise.#Image & _claude.#mise
-
-// Docker Hub: the pull of node:24-alpine for the memory server. The sandbox and
-// the memory server build with one list: a different list recreates the builder
-// and loses its layer cache. The list is the one of the image, plus Docker Hub.
-// The memory server also runs npm install: registry.npmjs.org is in the list.
-_dockerHub: {
-	"registry-1.docker.io:443":             true
-	"auth.docker.io:443":                   true
-	"production.cloudfront.docker.com:443": true
-}
-_build: _image.out.image.build.allowOutbound & _dockerHub
-
 // --- Sandbox -----------------------------------------------------------------
 
-sandbox: {
-	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	_claude.out
-	_image.out
-	image: build: allowOutbound: _dockerHub
+// Claude Code in the managed image. Its sign-in and history survive a rebuild.
+// The build network is the hosts that the image needs, plus Docker Hub: the
+// pull of node:24-alpine for the memory server. The memory server also runs
+// npm install: registry.npmjs.org is in the list.
+sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
+	image: build: allowOutbound: {
+		"registry-1.docker.io:443":             true
+		"auth.docker.io:443":                   true
+		"production.cloudfront.docker.com:443": true
+	}
 
 	mounts: "/home/agent/work": volumes.work
 
-	allowOutbound: agentic.claude.outbounds & {"github.com": true}
+	allowOutbound: "github.com": true
 }
 
 // --- Toolset: MCP servers ----------------------------------------------------
@@ -100,7 +87,9 @@ toolset: mcp: {
 			transport: "stdio"
 			image: {
 				from: dockerfile:     {path: "./memory/Dockerfile", context: "./memory"}
-				build: allowOutbound: _build
+				// The sandbox and the memory server build with one list: a different list
+				// recreates the builder and loses its layer cache.
+				build: allowOutbound: sandbox.image.build.allowOutbound
 			}
 			// The state is one file: two processes must not write it. Shared.
 			sessions: "shared"
