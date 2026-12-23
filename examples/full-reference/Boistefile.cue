@@ -32,7 +32,7 @@ allowOutbound: ["otel.example.com"]
 // the whole list: nothing is added. base, tools and npm: the managed image
 // below. dl.google.com: the Go of "tools". Docker Hub: the pull of the base
 // image of the memory server.
-// Not verified with a build: see docs/sandbox/reference.md#builder.
+// Not verified with a build of this list: see docs/verification.md.
 _build: list.Concat([boiste.mise.base, boiste.mise.tools, boiste.mise.npm, [
 	"dl.google.com:443",
 	"registry-1.docker.io:443", "auth.docker.io:443",

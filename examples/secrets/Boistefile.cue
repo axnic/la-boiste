@@ -105,7 +105,7 @@ toolset: {
 
 		// A domain rule on a port other than 443 turns strict mode off for this
 		// server, and `check` warns (docs/sandbox/network-reference.md#strict-mode).
-		// The rule opens the port. A real PostgreSQL connection is not tested.
+		// The rule opens the port. A full PostgreSQL login is not tested.
 		allowOutbound: ["db.example.com:5432"]
 	}
 }

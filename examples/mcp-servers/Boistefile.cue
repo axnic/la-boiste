@@ -19,7 +19,7 @@ allowOutbound: ["otel.example.com:4318"]
 // recreates the builder and loses its layer cache. base and npm: the managed
 // image with Claude Code. Docker Hub: the pull of node:24-alpine. npm: the
 // npm install of the memory server.
-// Not verified with a build: see docs/sandbox/reference.md#builder.
+// Verified with a closed build: see docs/verification.md.
 _build: list.Concat([boiste.mise.base, boiste.mise.npm, [
 	"registry-1.docker.io:443", "auth.docker.io:443",
 	"production.cloudfront.docker.com:443",
