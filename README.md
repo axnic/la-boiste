@@ -28,10 +28,10 @@ ADE (for example Orca).
   only.
 - **What it protects.** The agent does not see your files, your SSH keys or your local network. It reaches only the
   hosts that you list, plus the [channels that stay open](#what-stays-open). A token in `secrets` is a placeholder: the real value stays on the Host.
-- **What stays open.** An allowed host, for example GitHub or the Claude API, accepts data for any account. A hostile
-  agent can send your code there. See [What stays open](#what-stays-open).
+- **What stays open.** An allowed host accepts data for any account, so a hostile agent can send your code there. See
+  [What stays open](#what-stays-open).
 - **Your projects.** The sandbox does not see your folders. Code goes in and out with Git, through a forge (GitHub, GitLab)
-  or with no forge. The [tutorial](docs/getting-started.md) goes from the install to your own project.
+  or with no forge. The [tutorial](docs/getting-started.md) goes from the install to your project.
 
 Sections: [Compatibility](#compatibility) · [Install](#install) · [Quick start](#quick-start) ·
 [What it protects](#what-it-protects) · [Update](#update) · [Status](#status) · [Why](#why-la-boiste)
@@ -48,23 +48,21 @@ Sections: [Compatibility](#compatibility) · [Install](#install) · [Quick start
 | Linux arm64, Linux x64      | Designed for, not tested: no MicroVM ran on Linux                                            |
 | macOS x64 (Intel), Windows  | Not supported. [Verification status](docs/verification.md#platforms-and-resources) says why. |
 
-msb (microsandbox) makes the virtual machines. La boiste is built with the msb Go SDK 0.8.5. The behavior with msb 0.9 or later
-is not known. `la-boiste check` shows the version of `msb`, but it does not compare it. This section owns the msb
-version rule.
+msb (microsandbox) makes the virtual machines. La boiste uses the msb Go SDK 0.8.5. The behavior with msb 0.9 or later
+is not known. `la-boiste check` shows the version of `msb`, but it does not compare it.
 
 ## Requirements
 
 - msb 0.8.5. On Linux, msb needs KVM.
 - `ssh` and `git` in the `PATH`. If `git --version` asks you to install the command line developer tools, accept.
-- Memory: the sandbox has 2G and the builder 4G, and the builder stays on after a build. A Mac with 8 GB is not tested:
-  close the other applications during the first build, then run `msb stop lb-builder`.
-  See [Budget of the Host](docs/sandbox/reference.md#budget-of-the-host).
+- Memory: the sandbox has 2G and the builder 4G. A Mac with 8 GB is not tested. See
+  [Budget of the Host](docs/sandbox/reference.md#budget-of-the-host).
 - About 12 GB of free disk space and an Internet connection for the first build. A corporate HTTP proxy is not
   supported.
 
 ## Install
 
-On a Mac with Apple Silicon, in a terminal:
+On a Mac with Apple Silicon:
 
 1. Install msb 0.8.5. The script puts `msb` in `~/.local/bin`, but it does not add this folder to the `PATH`:
 
@@ -133,25 +131,8 @@ into the sandbox.
    }
    ```
 
-2. Check the file and the Host. It starts nothing:
-
-   ```console
-   $ la-boiste check
-   Checking quickstart  Boistefile.cue
-
-     ✓ Configuration  parsed, valid against the schema
-     ✓ Volumes        2 declared, 2 mounted
-     ✓ Network        5 rules, none opens the local network
-     ✓ Secrets        none
-     ✓ Commands       none
-     ✓ Image          sandbox: managed (claude)
-     ✓ MCP servers    none
-     – Host keys      no "auto" host key
-     ✓ Host           msb 0.8.5, ssh, git
-
-   Result: 8 passed, 1 skipped. quickstart is ready: la-boiste start
-   ```
-
+2. Run `la-boiste check`. It checks the file and the Host, and starts nothing. The output is in
+   [`check`](docs/cli/commands.md#check).
 3. Run `la-boiste plan`. It shows what `start` will do and ends with
    `Plan: 3 to add, 0 to change, 0 to remove, 1 to build.`
 4. Run `la-boiste start`, read the changes, and answer `y`. The first build takes some minutes.
@@ -172,15 +153,14 @@ _La boiste_ does not make the agent safe. It limits what it can reach:
 
 ### What stays open
 
-The eight main limits. The full list is in [About the security model](docs/security-model.md#known-limits).
+The main limits. The full list is in [About the security model](docs/security-model.md#known-limits).
 
 - **Allowed hosts are trusted.** GitHub, npm and the Claude hosts accept data for any account. Add only the hosts the
   agent needs. See
   [Hosts that any third party can use](docs/security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
-- **The agent can read the sign-in token of its CLI** and send it to an allowed host. See
+- **The agent can read the sign-in token of its CLI.** See
   [Sign-in of an agent CLI](docs/sandbox/secrets.md#sign-in-of-an-agent-cli).
-- **A secret is usable while the sandbox runs**, with the declared host. Give each token the fewest rights. See
-  [Secrets reference](docs/sandbox/secrets.md#limits).
+- **A secret is usable while the sandbox runs.** See [Secrets reference](docs/sandbox/secrets.md#limits).
 - **A domain rule on a port other than 443, or on UDP, turns the strict mode of the filter off.** Use an IP or CIDR rule to keep it on. See [Strict mode](docs/sandbox/network-reference.md#strict-mode).
 - **`allowOutbound` is not the only path out.** See
   [Channels that are not in `allowOutbound`](docs/security-model.md#channels-that-are-not-in-allowoutbound).
@@ -189,7 +169,7 @@ The eight main limits. The full list is in [About the security model](docs/secur
   See [Volumes and Host files](docs/security-model.md#volumes-and-host-files).
 - **The Daemon is code of la boiste on the Host** that the sandbox reaches over vsock. A defect in it would run with your
   rights. See [Known limits](docs/security-model.md#known-limits).
-- **Two environments at the same time**: tested for files and networks only. See
+- **Two environments at the same time** are tested for files and networks only. See
   [Known limits](docs/security-model.md#known-limits).
 
 ## Update
@@ -220,7 +200,7 @@ copy.
 I use Orca, which connects to remote machines over SSH. _La boiste_ keeps this model. Also, I found no tool that
 manages the tools of an agent (MCP servers, proxies) as code.
 
-Other tools also isolate an agent. La boiste puts four points together: a kernel of its own, a filter outside the sandbox that root in it cannot change, secrets as
+Other tools also isolate an agent. La boiste has four points: a kernel of its own, a filter outside the sandbox that root in it cannot change, secrets as
 placeholders, and one configuration file that `plan` shows before `start`. The reasons are in
 [About the technical choices](docs/technical-choices.md).
 
@@ -228,9 +208,7 @@ placeholders, and one configuration file that `plan` shows before `start`. The r
 
 All the documentation is in [docs/](docs/README.md). Start with
 [Your first sandbox with Claude Code](docs/getting-started.md),
-[How to troubleshoot la boiste](docs/cli/troubleshooting.md) and the [examples](examples/README.md). What the agent can
-reach with your file:
-[How to describe the access of an environment](docs/sandbox/how-to-describe-the-access-of-an-environment.md).
+[How to troubleshoot la boiste](docs/cli/troubleshooting.md) and the [examples](examples/README.md).
 
 ## Contributing
 

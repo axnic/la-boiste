@@ -276,6 +276,8 @@ The defaults of la boiste replace the defaults of msb. A heavy use, such as the 
 
 This table adds the defaults for one environment. The memory of a MicroVM is its upper limit, not the memory that it uses: the measures below give the use at idle.
 
+On a Mac with 8 GB (not tested), close the other applications during the first build, then run `msb stop lb-builder`.
+
 | Item | Memory | Disk of the Host |
 |---|---:|---|
 | Sandbox | 2G (3G or more with Orca, see [How to connect an ADE](how-to-connect-an-ade.md)) | The image, see [Image sizes](#image-sizes), and the volumes |
