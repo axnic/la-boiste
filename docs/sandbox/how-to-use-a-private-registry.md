@@ -33,7 +33,7 @@ The products are in the [Reference of the boiste library](../boiste-library.md#l
 
    For npm, `#registries` writes `/home/agent/.npmrc` with `registry=`. For uv, it sets `UV_DEFAULT_INDEX`. Each call opens `artifactory.example.com:443` in `allowOutbound`. With a `default: true` entry, the product does not open its public hosts (`registry.npmjs.org`, `pypi.org`). Do not add them, or the sandbox can reach the public registry too.
 
-2. The two calls install `node`, `python` and `uv` in the managed image. The library sets the build list: the hosts that every build needs, and the hosts that mise needs to install them. The tools come from their public hosts, not from your registry. The hosts of a build with a private registry are not verified.
+2. The two calls install `node`, `python` and `uv` in the managed image. The library sets the build list: the hosts that every build needs, and the hosts that mise needs to install them. The tools come from their public hosts, not from your registry. The hosts of a build with a private registry are not known.
 
 3. Check the file:
 

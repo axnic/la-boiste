@@ -12,7 +12,7 @@ Orca is the only ADE that is verified, through its server and its `orca` CLI. Th
 
 ## Give the sandbox enough memory
 
-The Orca server uses about 520 MB of memory. It ran with 3G and with 4G. The default of la boiste, 2G, is not verified with Orca. Set 3G or more in `Boistefile.cue`:
+The Orca server uses about 520 MB of memory. It ran with 3G and with 4G. The default of la boiste, 2G, is not known to work with Orca. Set 3G or more in `Boistefile.cue`:
 
 ```cue
 sandbox: resources: memory: "3G"
@@ -49,14 +49,14 @@ If the connection fails and the message tells you to run `start`, you edited the
 
 ### VS Code Remote-SSH
 
-Not verified. These settings come from the [VS Code Remote Development FAQ](https://code.visualstudio.com/docs/remote/faq), read on 2026-12-23.
+Not known. These settings come from the [VS Code Remote Development FAQ](https://code.visualstudio.com/docs/remote/faq), read on 2026-12-23.
 
 - Set `remote.SSH.configFile` to `<state directory>/ssh_config`, and connect to the host name of the environment.
 - VS Code downloads its server on the remote machine by default. The documentation gives the hosts `update.code.visualstudio.com` and `vscode.download.prss.microsoft.com`, on port 443. Two choices:
   - Set `remote.SSH.localServerDownload` to `always`. VS Code downloads the server on the Host and copies it over SSH. The sandbox needs no rule for it.
   - Or add the two hosts to `allowOutbound`, with port 443.
-- Not verified: the memory that the VS Code server needs. The value for Orca is in [Give the sandbox enough memory](#give-the-sandbox-enough-memory).
-- Extensions from the Marketplace need `marketplace.visualstudio.com` and `*.gallerycdn.vsassets.io`. What a wildcard rule matches is not verified. An extension can also come from a VSIX file.
+- Not known: the memory that the VS Code server needs. The value for Orca is in [Give the sandbox enough memory](#give-the-sandbox-enough-memory).
+- Extensions from the Marketplace need `marketplace.visualstudio.com` and `*.gallerycdn.vsassets.io`. What a wildcard rule matches is not known. An extension can also come from a VSIX file.
 
 ## Connect Orca
 

@@ -57,7 +57,7 @@ Put the clone under `~/work`. Only the declared volumes stay after a rebuild.
 
 ## Give a token for a private repository and a push
 
-Use a fine-grained token limited to the repository. The test run of these steps used a token with broad scopes. A run with a fine-grained token is not verified yet. See [Verification status](../verification.md#network).
+Use a fine-grained token limited to the repository. The test run of these steps used a token with broad scopes. A run with a fine-grained token is not known yet. See [Verification status](../verification.md#network).
 
 1. Save the token in a file of the Host that only you can read. On a Mac, copy the token, then run:
 
@@ -151,7 +151,7 @@ The same steps work with another forge over HTTPS. Change these items:
 | User name in the helper | Your GitHub user name | The user name that the documentation of the forge gives for a token over HTTPS |
 | Token | Fine-grained personal access token | A token of the forge with read and write access to the repository only |
 
-Not verified: a clone and a push with a forge other than GitHub. A `sendTo` host that is a local HTTPS endpoint, for example a forge on your local network, is not possible: see [Known limits](../security-model.md#known-limits).
+Not known: a clone and a push with a forge other than GitHub. A `sendTo` host that is a local HTTPS endpoint, for example a forge on your local network, is not possible: see [Known limits](../security-model.md#known-limits).
 
 ## What to keep in mind
 

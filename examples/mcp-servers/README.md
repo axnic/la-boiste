@@ -68,7 +68,7 @@ url = "http://127.0.0.1:4483/mcp"
 
 `agentic.claude` and `agentic.codex` (their `#use`) put `~/.claude` and `~/.codex` on volumes, with `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. So the declaration stays after a rebuild. Dotfiles cannot write it: the volume hides the files of the image at these paths.
 
-Verified: `claude mcp list` shows the aggregator as connected (manual run). Not verified: the exact `claude mcp add` line above, that the declaration stays after a rebuild, a tool call by an agent, and Codex. The Codex keys come from the [MCP page of Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli), read on 2026-12-23.
+Verified: `claude mcp list` shows the aggregator as connected (manual run). Not known: the exact `claude mcp add` line above, that the declaration stays after a rebuild, a tool call by an agent, and Codex. The Codex keys come from the [MCP page of Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli), read on 2026-12-23.
 
 ## Builder and build lists
 

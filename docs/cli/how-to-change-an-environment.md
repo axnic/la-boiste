@@ -78,7 +78,7 @@ Notes on the table:
 
 - The Daemon reads the frozen copy of the last `start`. So each change needs a new `start`. Until then, the next SSH connection does not restart a dead Daemon. It tells you to run `start`.
 - msb applies the network, the resources and the mounts when it creates the sandbox. So `start` creates a new sandbox for such a change. Until then, the old rules stay. A rule that you removed stays active. `status` reports `! Sandbox ... its configuration changed: start recreates it` or `! Config the file changed since the start`. Run `start` in both cases.
-- `git` and its signing key are not in the image: the CLI writes `/etc/gitconfig` at each start. A change of `git`, or a new key in the file of `git.sign`, does not rebuild the image. Not tested: which command applies such a change to a sandbox that runs.
+- `git` and its signing key are not in the image: the CLI writes `/etc/gitconfig` at each start. A change of `git`, or a new key in the file of `git.sign`, does not rebuild the image. Not known: which command applies such a change to a sandbox that runs.
 - A new commit on the dotfiles branch does not make the image stale. Run `la-boiste rebuild` to take it.
 - A rebuild builds again only the image steps that changed.
 - The staleness hash covers the Dockerfile text (written by the library `mise` for a managed image), the target, the arguments, the build rules and the context tree. It does not cover `knownHosts`, `files`, `sshAgent` and `provision`.

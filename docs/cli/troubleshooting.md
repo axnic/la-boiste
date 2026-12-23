@@ -37,7 +37,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 
 - Cause: the Daemon is not a system service. After a reboot, the Daemon and the MicroVMs do not run.
 - Action: follow [The Host restarted](../sandbox/how-to-recover-after-a-crash.md#the-host-restarted). An SSH connection can also start the Daemon again: see [SSH cannot connect and the Daemon is dead](#ssh-cannot-connect-and-the-daemon-is-dead).
-- Not verified: the effect of a sleep of the Host on a running environment. If `la-boiste status` shows a problem after a sleep, run `la-boiste stop`, then `la-boiste start`.
+- Not known: the effect of a sleep of the Host on a running environment. If `la-boiste status` shows a problem after a sleep, run `la-boiste stop`, then `la-boiste start`.
 
 ## What to attach to a bug report
 

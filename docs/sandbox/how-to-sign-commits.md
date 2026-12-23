@@ -44,7 +44,7 @@ A sandbox from a Dockerfile or from an existing image has no `git` setting, beca
 
 ## Apply the change
 
-Run `la-boiste start`. The package is in the image: a change of `packages` makes the image stale, and `start` rebuilds it. The identity, the signing key and the host keys are not in the image: the CLI writes them at each start, so a change does not rebuild the image. Not tested: which command applies a change of these fields to a sandbox that runs. See [How to change an environment](../cli/how-to-change-an-environment.md).
+Run `la-boiste start`. The package is in the image: a change of `packages` makes the image stale, and `start` rebuilds it. The identity, the signing key and the host keys are not in the image: the CLI writes them at each start, so a change does not rebuild the image. Not known: which command applies a change of these fields to a sandbox that runs. See [How to change an environment](../cli/how-to-change-an-environment.md).
 
 ## Sign a commit
 
@@ -57,7 +57,7 @@ The SSH agent socket is in the SSH session. `la-boiste ssh -- <cmd>` runs `sh -c
 ## Push the commit
 
 - Push over HTTPS. This is the documented and easiest way.
-- A push over SSH also works (verified 2026-12-23, msb 0.8.5). The declared key authenticates through the SSH agent filter, on a server where the key is registered. The test used a deploy key with write access on GitHub, a rule `github.com:22` (with `(scm.github & {#ssh: true}).#use`, which also gives the host key of GitHub) (it turns strict mode off, see [Strict mode](network-reference.md#strict-mode)), `git clone`, a commit and `git push` over SSH. A key on a user account uses the same mechanism (not tested). Not tested: other forges, and a push through a rule by IP.
+- A push over SSH also works (verified 2026-12-23, msb 0.8.5). The declared key authenticates through the SSH agent filter, on a server where the key is registered. The test used a deploy key with write access on GitHub, a rule `github.com:22` (with `(scm.github & {#ssh: true}).#use`, which also gives the host key of GitHub) (it turns strict mode off, see [Strict mode](network-reference.md#strict-mode)), `git clone`, a commit and `git push` over SSH. A key on a user account uses the same mechanism (not known). Not known: other forges, and a push through a rule by IP.
 - A push over HTTPS needs the domain of the forge in the egress allow list and a token. See [How to work on one of your projects](how-to-work-on-a-project.md).
 - A token in `secrets` does not work for a push over SSH. A placeholder works in HTTP headers only. See [Secrets reference](secrets.md#constraints).
 

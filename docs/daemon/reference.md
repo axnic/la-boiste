@@ -32,7 +32,7 @@ The Daemon writes only in the state directory of the environment.
 | Default | `$XDG_RUNTIME_DIR/la-boiste/<name>/`, or `~/.local/state/la-boiste/<name>/` if the variable is not set. macOS does not set `XDG_RUNTIME_DIR` by default, so the path is then `~/.local/state/la-boiste/<name>/`. `start` prints the path of the `ssh_config` file in it. |
 | Mode | 0700 |
 
-On Linux, `XDG_RUNTIME_DIR` is often a `tmpfs` folder that the system removes at the last logout and at a reboot. Then the state directory is lost: the frozen copy, the approved commands, the login key and the `ssh_config`. Not verified: Linux is not tested. Run `la-boiste start` again after such a loss.
+On Linux, `XDG_RUNTIME_DIR` is often a `tmpfs` folder that the system removes at the last logout and at a reboot. Then the state directory is lost: the frozen copy, the approved commands, the login key and the `ssh_config`. Not known: Linux is not known to work. Run `la-boiste start` again after such a loss.
 
 The directory holds these files.
 
