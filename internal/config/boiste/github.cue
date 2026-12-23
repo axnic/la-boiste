@@ -1,9 +1,10 @@
 package boiste
 
-// GitHub: git over HTTPS and the API. No port 22: SSH to github.com:22 did not
-// work in the one test (docs/verification.md). knownHosts stays for a
-// Boistefile that adds "github.com:22" itself.
+// GitHub: git over HTTPS and the API, and git over SSH (port 22). A rule on port
+// 22 for a domain turns the strict mode of the network filter off for the whole
+// machine (docs/sandbox/network-reference.md#strict-mode). To keep it on, use
+// boiste.#OnPort with port 443 and the hosts of this helper.
 github: {
-	outbounds: ["github.com:443", "api.github.com:443"]
+	outbounds: ["github.com:443", "api.github.com:443", "github.com:22"]
 	knownHosts: {"github.com": "auto"}
 }

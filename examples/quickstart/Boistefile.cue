@@ -21,8 +21,10 @@ sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
 	mounts: "/home/agent/work": volumes.work
 
-	// Everything that is not listed is denied.
-	allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
+	// Everything that is not listed is denied. GitHub is on HTTPS only (clone and
+	// push over HTTPS): boiste.github.outbounds adds port 22, which turns strict
+	// mode off.
+	allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"]])
 
 	// The build of the image reaches only these hosts. Without this list, it
 	// reaches the whole public Internet.

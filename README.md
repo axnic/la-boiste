@@ -126,7 +126,7 @@ these steps, then brings the project into the sandbox.
    sandbox: {
        (boiste.claude.#use & {#state: volumes.claude}).out
        mounts: "/home/agent/work": volumes.work
-       allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
+       allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"]])
        image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
    }
    ```

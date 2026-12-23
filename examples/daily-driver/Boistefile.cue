@@ -56,7 +56,8 @@ sandbox: {
 	// --- Sandbox: network ----------------------------------------------------
 
 	// GitHub on port 443 only: clone and push over HTTPS. SSH to github.com
-	// has no rule: the helper has no port 22, which keeps strict mode on.
+	// has no rule here: boiste.github.outbounds adds port 22, which would turn
+	// strict mode off.
 	allowOutbound: list.Concat([
 		boiste.claude.outbounds,
 		boiste.codex.outbounds,
