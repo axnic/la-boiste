@@ -24,31 +24,15 @@ volumes: {
 
 // --- Sandbox -----------------------------------------------------------------
 
-sandbox: {
-	// Each #use keeps the state of its harness in its volumes, and its "#mise"
-	// adds the harness to the managed image.
-	_claude: agentic.claude.#use & {#state: volumes.claude}
-	_codex: agentic.codex.#use & {#state: volumes.codex}
-	_gemini: agentic.gemini.#use & {#state: volumes.gemini}
-	_copilot: agentic.copilot.#use & {#state: volumes.copilot}
-	_opencode: agentic.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}
-	_claude.out
-	_codex.out
-	_gemini.out
-	_copilot.out
-	_opencode.out
-
-	// The managed image, with the five harnesses. The library closes the build
-	// network to the hosts that the content needs.
-	(mise.#Image & _claude.#mise & _codex.#mise & _gemini.#mise & _copilot.#mise & _opencode.#mise).out
-
+// Each "#use" keeps the state of its harness in its volumes, opens its hosts
+// and adds the harness to the managed image. The library closes the build
+// network to the hosts that the content needs.
+sandbox: mise.#Sandbox &
+	(agentic.claude & {#state: volumes.claude}).#use &
+	(agentic.codex & {#state: volumes.codex}).#use &
+	(agentic.gemini & {#state: volumes.gemini}).#use &
+	(agentic.copilot & {#state: volumes.copilot}).#use &
+	(agentic.opencode & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).#use &
+{
 	mounts: "/home/agent/work": volumes.work
-
-	// Each harness needs the hosts of its provider.
-	allowOutbound:
-		agentic.claude.outbounds &
-			agentic.codex.outbounds &
-			agentic.gemini.outbounds &
-			agentic.copilot.outbounds &
-			agentic.opencode.outbounds
 }

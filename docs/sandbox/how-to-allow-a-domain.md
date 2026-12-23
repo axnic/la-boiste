@@ -51,15 +51,15 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
 2. Add the rule to the list, in `Boistefile.cue`. A rule is `target[:port][/udp]`. A domain with no port opens all ports. To open one port, add it:
 
    ```cue
-   import "la-boiste.dev/boiste/agentic"
-
-   sandbox: allowOutbound: agentic.claude.outbounds & {"pypi.org:443": true, "files.pythonhosted.org:443": true}
+   sandbox: allowOutbound: {"pypi.org:443": true, "files.pythonhosted.org:443": true}
    ```
+
+   The products that you use (`agentic.claude.#use`, `scm.github.#use`) open their own hosts: do not repeat them. To close one of them, set it to `false`, for example `"claude.ai:443": false` (see [Rules](network-reference.md#rules)).
 
    The helper `boiste.#OnPort` limits a list of hosts to one port (see the [reference of the boiste library](../boiste-library.md#onport)):
 
    ```cue
-   (boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org"]}).out
+   sandbox: allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org"]}).out
    ```
 
    A private IP address or a CIDR block opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). IP, CIDR and UDP rules work (verified 2026-12-23, msb 0.8.5).

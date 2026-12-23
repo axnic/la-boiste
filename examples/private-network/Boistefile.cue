@@ -19,19 +19,11 @@ volumes: {
 // --- Sandbox -----------------------------------------------------------------
 
 // The sandbox has no access to the cluster. Only the MCP server has it.
-sandbox: {
-	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	_claude: agentic.claude.#use & {#state: volumes.claude}
-	_claude.out
-	(mise.#Image & _claude.#mise).out
-
+sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
 	mounts: "/home/agent/work": volumes.work
 
-	allowOutbound:
-		agentic.claude.outbounds &
-			{
-				"github.com": true
-			}
+	// A rule with a domain and no port opens every port.
+	allowOutbound: "github.com": true
 }
 
 // --- Toolset: MCP servers ----------------------------------------------------

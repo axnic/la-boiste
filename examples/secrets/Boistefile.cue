@@ -15,6 +15,7 @@ import (
 	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
 	"la-boiste.dev/boiste/mise"
+	"la-boiste.dev/boiste/scm"
 )
 
 name: "secrets"
@@ -28,12 +29,13 @@ volumes: {
 
 // --- Sandbox -----------------------------------------------------------------
 
-sandbox: {
-	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	_claude: agentic.claude.#use & {#state: volumes.claude}
-	_claude.out
-
-	(mise.#Image & _claude.#mise & {tools: gh: "2"}).out
+// Claude Code in the managed image, with the gh tool. Its sign-in and history
+// survive a rebuild. "scm.github.#use" opens github.com and api.github.com.
+sandbox: mise.#Sandbox &
+	(agentic.claude & {#state: volumes.claude}).#use &
+	scm.github.#use &
+{
+	#mise: tools: gh: "2"
 
 	// --- Variables: visible to the agent -------------------------------------
 
@@ -66,16 +68,13 @@ sandbox: {
 	mounts: "/home/agent/work": volumes.work
 
 	// A server in "sendTo" must also be allowed here. Port 443 only: a rule
-	// with no port opens all ports.
-	allowOutbound:
-		agentic.claude.outbounds &
-			(boiste.#OnPort & {#port: 443, #hosts: [
-				"github.com",
-				"api.github.com",
-				"api.stripe.com",
-				"api.openai.com",
-				"registry.npmjs.org",
-			]}).out
+	// with no port opens all ports. The products open the hosts of Claude Code
+	// and GitHub.
+	allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: [
+		"api.stripe.com",
+		"api.openai.com",
+		"registry.npmjs.org",
+	]}).out
 }
 
 // --- Registries: the value stays on the Host ---------------------------------

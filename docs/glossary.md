@@ -68,7 +68,7 @@ One sandbox, plus its Toolsets and its Daemon, made from one configuration file.
 
 ### Forge
 
-A Git hosting service, such as GitHub or GitLab. The library has the hosts of some forges, for example `scm.github.outbounds`. Code can also go in and out with no forge: see [Code in and out with no forge](cli/commands.md#code-in-and-out-with-no-forge).
+A Git hosting service, such as GitHub or GitLab. The library has the hosts of some forges: `scm.github.#use` opens the HTTPS hosts of GitHub. Code can also go in and out with no forge: see [Code in and out with no forge](cli/commands.md#code-in-and-out-with-no-forge).
 
 ### Frozen copy
 
@@ -80,7 +80,7 @@ A small program in the sandbox. It maps a local socket or a local port to one vs
 
 ### Harness
 
-The agent CLIs that the managed image contains, from a closed catalog of eight (input `harness` of `mise.#Image`). The catalog is in [Sandbox reference](sandbox/reference.md#harness-catalog).
+The agent CLIs that the managed image contains, from a closed catalog of eight (input `harness` of `#mise`). The catalog is in [Sandbox reference](sandbox/reference.md#harness-catalog).
 
 ### Host file
 
@@ -100,7 +100,7 @@ The file `Boistefile.lock`, next to the configuration file, whatever its name. I
 
 ### Managed image
 
-An image that the CUE library `mise` describes (`mise.#Image`): Wolfi, mise, the harness, the tools and the packages. The library writes its Dockerfile, and the CLI builds it like any Dockerfile. The CLI does not know the term. Do not call it "the mise image".
+An image that the CUE library `mise` describes (`mise.#Sandbox`): Wolfi, mise, the harness, the tools and the packages. The library writes its Dockerfile, and the CLI builds it like any Dockerfile. The CLI does not know the term. Do not call it "the mise image".
 
 ### Rebuild
 
@@ -120,7 +120,7 @@ A copy that msb makes of the disk of a sandbox. With the full mode, the copy als
 
 ### SSH agent filter
 
-A part of the Daemon. It exposes to the sandbox only the declared key of the Host SSH agent (`sshAgent`, which `git.sign` of `mise.#Image` sets). It signs any data with this key, so the key can also authenticate an SSH connection. The private keys never enter the sandbox. The rules are in [Daemon reference](daemon/reference.md#ssh-agent-filter).
+A part of the Daemon. It exposes to the sandbox only the declared key of the Host SSH agent (`sshAgent`, which `git.sign` of `#mise` sets). It signs any data with this key, so the key can also authenticate an SSH connection. The private keys never enter the sandbox. The rules are in [Daemon reference](daemon/reference.md#ssh-agent-filter).
 
 ### SSH stream
 

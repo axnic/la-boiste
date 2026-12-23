@@ -54,8 +54,8 @@ The CLI builds an image from a Dockerfile (inline or in a file) and the build ru
 | Default shell of `agent` | `zsh`. The other values of `shell` are `bash` and `fish`. |
 | Final image user | `root` |
 | Harness self-update | Off. The image is immutable. |
-| Container engine | None, `docker`, or `podman` (`containerEngine` of `mise.#Image`). One engine at most. |
-| Git identity and signing key | `git` of `mise.#Image`. The library writes `/etc/gitconfig` as a `files` entry at each start: it is not in the image. A Dockerfile image has none unless you write the `files` entry yourself. |
+| Container engine | None, `docker`, or `podman` (`containerEngine` of `#mise`). One engine at most. |
+| Git identity and signing key | `git` of `#mise`. The library writes `/etc/gitconfig` as a `files` entry at each start: it is not in the image. A Dockerfile image has none unless you write the `files` entry yourself. |
 
 ### Harness catalog
 
@@ -68,7 +68,7 @@ The harness is a closed catalog of 8 agent CLIs, in the library `mise`. `mise` d
 
 `cursor` is not in the catalog. The IDE installs its own CLI.
 
-The package `la-boiste.dev/boiste/agentic` has one product for each harness, except `auggie`: `agentic.<harness>`. Its `outbounds` gives the hosts of the harness. Its function `#use` gives `#mise` (the harness for the managed image) and keeps the state of the harness in a volume. See the [reference of the boiste library](../boiste-library.md#harnesses).
+The package `la-boiste.dev/boiste/agentic` has one product for each harness, except `auggie`: `agentic.<harness>`. Its `#use` opens the hosts of the harness, adds the harness to `#mise` (the managed image) and keeps the state of the harness in a volume. See the [reference of the boiste library](../boiste-library.md#harnesses).
 
 ### Image sizes
 
@@ -134,7 +134,7 @@ Tested on a MicroVM (msb 0.8.5, 2026-12-23) with a managed image that the librar
 | `/home/agent` | Home of `agent` |
 | `/run/lb/ssh-agent.sock` | Filtered SSH agent of the Host. Value of `SSH_AUTH_SOCK` in an SSH session. |
 | `http://127.0.0.1:4483/mcp` | The one URL of the MCP aggregator, for all MCP servers, relayed to the Daemon. Present when the file declares an MCP server. |
-| `/etc/gitconfig` | Git name, email and signing setup. The CLI writes it at each start (`files`), when `git` is set in `mise.#Image`. |
+| `/etc/gitconfig` | Git name, email and signing setup. The CLI writes it at each start (`files`), when `git` is set in `#mise`. |
 | `/etc/ssh/ssh_known_hosts` | The SSH host keys of `knownHosts`, written at each start |
 
 The private SSH keys are never in the sandbox. The sandbox has no file of allowed signers, so `git log --format=%G?` in the sandbox gives `N`. The Host verifies the signatures. See [How to sign commits from the sandbox](how-to-sign-commits.md).

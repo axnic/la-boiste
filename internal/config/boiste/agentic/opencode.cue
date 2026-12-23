@@ -13,18 +13,22 @@ opencode: {
 	// the sign-in.
 	// https://opencode.ai/docs/troubleshooting/
 	// https://opencode.ai/docs/config/
+	#state: _ // a volume for this harness only; do not share it with another harness
+	#config: _ // a second volume, for the settings
+
+	// false: do not add this harness to the managed image (the "mise" package).
+	#install: *true | bool
+
+	// The result to unify into "sandbox": the state of the harness, its hosts (open;
+	// set one to false to close it) and its part of the managed image.
 	#use: {
-		#state:   _
-		#config:  _
-		#install: *true | bool // false: do not add this harness to the "mise" image
-		#mise:    {if #install {harness: {opencode: true, ...}}, ...} // the inputs of the "mise" image
-		out: {
-			mounts: {
-				"/home/agent/.local/share/opencode": #state
-				"/home/agent/.config/opencode":      #config
-				...
-			}
+		mounts: {
+			"/home/agent/.local/share/opencode": #state
+			"/home/agent/.config/opencode": #config
 			...
 		}
+		allowOutbound: {for h, _ in outbounds {(h): *true | bool}, ...}
+		if #install {#mise: {harness: {opencode: true, ...}, ...}}
+		...
 	}
 }

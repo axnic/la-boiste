@@ -79,7 +79,7 @@ claude mcp list
 url = "http://127.0.0.1:4483/mcp"
 ```
 
-`agentic.claude.#use` and `agentic.codex.#use` put `~/.claude` and `~/.codex` on volumes, with `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. So the declaration stays after a rebuild. Dotfiles cannot write it: the volume hides the files of the image at these paths.
+`agentic.claude` and `agentic.codex` (their `#use`) put `~/.claude` and `~/.codex` on volumes, with `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. So the declaration stays after a rebuild. Dotfiles cannot write it: the volume hides the files of the image at these paths.
 
 Verified: `claude mcp list` shows the aggregator as connected (manual run). Not verified: the exact `claude mcp add` line above, that the declaration stays after a rebuild, a tool call by an agent, and Codex. The Codex keys come from the [MCP page of Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli), read on 2026-12-23.
 
@@ -87,7 +87,7 @@ Verified: `claude mcp list` shows the aggregator as connected (manual run). Not 
 
 The memory server has a Dockerfile, so it has its own build. A build list that differs from the list of the sandbox creates the builder again, and its layer cache is lost: see the line "Several images" of [Builder](../../docs/sandbox/reference.md#builder).
 
-`Boistefile.cue` gives one closed build list to the sandbox and to the memory server: the list of the managed image (set by the library `mise`: the base image and `registry.npmjs.org` for Claude Code, which the `npm install` of the server needs too), and the hosts of Docker Hub for the pull of `node:24-alpine` (see [Building your own sandbox image](../../docs/sandbox/tutorial-custom-image.md#step-5-declare-the-image-and-its-build-network)). The builder sets `NODE_EXTRA_CA_CERTS` for its `npm install` (see [Builder](../../docs/sandbox/reference.md#builder)). A closed build of this Dockerfile is verified (see [Verification](../../docs/verification.md)).
+`Boistefile.cue` gives one closed build list to the sandbox and to the memory server (`sandbox.image.build.allowOutbound`): the list of the managed image (set by the library `mise`: the base image and `registry.npmjs.org` for Claude Code, which the `npm install` of the server needs too), and the hosts of Docker Hub for the pull of `node:24-alpine` (see [Building your own sandbox image](../../docs/sandbox/tutorial-custom-image.md#step-5-declare-the-image-and-its-build-network)). The builder sets `NODE_EXTRA_CA_CERTS` for its `npm install` (see [Builder](../../docs/sandbox/reference.md#builder)). A closed build of this Dockerfile is verified (see [Verification](../../docs/verification.md)).
 
 A variable is lost after a reboot of the Host. A `command` source is better for daily use.
 

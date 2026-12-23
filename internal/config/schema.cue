@@ -93,7 +93,7 @@ import (
 	_rootAllow: *allowOutbound | {}
 	_sandboxSendTo: (#SendTo & {
 		secrets: sandbox.secrets
-		rules:   _rootAllow & (*sandbox.allowOutbound | {})
+		rules: [_rootAllow, *sandbox.allowOutbound | {}]
 	}).missing
 	if len(_sandboxSendTo) > 0 {
 		sandbox: _sendToError: error(#SendToMessage + strings.Join(_sandboxSendTo, ", "))
@@ -101,7 +101,7 @@ import (
 	for n, s in toolset.mcp.servers
 	let missing = (#SendTo & {
 		secrets: s.secrets
-		rules:   _rootAllow & (*toolset.mcp.allowOutbound | {}) & (*s.allowOutbound | {})
+		rules: [_rootAllow, *toolset.mcp.allowOutbound | {}, *s.allowOutbound | {}]
 	}).missing
 	if len(missing) > 0 {
 		toolset: mcp: servers: (n): _sendToError: error(#SendToMessage + strings.Join(missing, ", "))
@@ -111,14 +111,14 @@ import (
 // The message of the "sendTo" rule, before the hosts that no rule opens.
 #SendToMessage: "a sendTo host must also be open in allowOutbound: no rule opens "
 
-// Helper for the "sendTo" rule. Give it the secrets and the outbound rules of
-// one machine. "missing" lists the "sendTo" hosts that no rule opens.
+// Helper for the "sendTo" rule. Give it the secrets and the outbound rule sets
+// of one machine (the sets of each level). A rule set to false is not open. "missing" lists the "sendTo" hosts that no rule opens.
 #SendTo: {
 	secrets: _
-	rules: {[string]: true}
+	rules: [...{[string]: bool}]
 
-	// The host part of each rule: no port, no "/udp".
-	_hosts: [for r, _ in rules {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
+	// The host part of each open rule: no port, no "/udp".
+	_hosts: [for set in rules for r, on in set if on {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
 
 	// A host is open if a rule has the same host, or a "*.domain" rule covers it.
 	missing: [
@@ -393,8 +393,9 @@ _mcpServer: {
 
 // Set of rules that open the network, like {"example.org:443": true}. Each
 // rule: target[:port][/udp]. Without a port, all ports are open. A set, not a
-// list: two sets merge with "&".
-#Outbound: {[#Rule]: true}
+// list: two sets merge with "&". "false" closes a rule that a library opened
+// by default; it is not a rule.
+#Outbound: {[#Rule]: bool}
 
 // A target is a domain (with an optional "*." wildcard), or an IPv4 address with
 // an optional prefix length (/0 to /32). The port and "/udp" are optional.

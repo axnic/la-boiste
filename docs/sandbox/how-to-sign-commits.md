@@ -10,23 +10,25 @@ The mechanism is in [About the components and how they communicate](../architect
 - The signing key is a key for signatures only. Make a new key for it. Do not register it as an access key (an authentication key) on a forge or a server. The SSH agent filter signs any data with this key, so the sandbox can also use it to log in where it is registered.
 - You know the public key of the signing key.
 - Git signs with SSH keys only. GPG and X.509 signing are not supported.
-- The sandbox uses the managed image (`(mise.#Image & ...).out`). The library builds `/etc/gitconfig` from `git`, and the CLI writes it at each start. It is not in the image.
+- The sandbox uses the managed image (`mise.#Sandbox`). The library builds `/etc/gitconfig` from `git`, and the CLI writes it at each start. It is not in the image.
 
 ## Declare the key
 
-In `Boistefile.cue`, declare these items in the inputs of `mise.#Image` (import `la-boiste.dev/boiste/mise`, and see the [daily-driver example](../../examples/daily-driver/Boistefile.cue) for the wiring of a product):
+In `Boistefile.cue`, declare these items in `#mise` of the sandbox (import `la-boiste.dev/boiste/mise`, and see the [daily-driver example](../../examples/daily-driver/Boistefile.cue) for a full file with products):
 
 ```cue
-sandbox: (mise.#Image & {
-	packages: {"openssh-keygen": true}
+sandbox: mise.#Sandbox & {
+	#mise: {
+		packages: {"openssh-keygen": true}
 
-	// The CLI reads the key once and records it in Boistefile.lock.
-	knownHosts: "github.com": "auto"
+		// The CLI reads the key once and records it in Boistefile.lock.
+		knownHosts: "github.com": "auto"
 
-	// The CLI reads the public key at each start. The private key stays on the Host.
-	// Or write the key: sign: "ssh-ed25519 AAAA..."
-	git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
-}).out
+		// The CLI reads the public key at each start. The private key stays on the Host.
+		// Or write the key: sign: "ssh-ed25519 AAAA..."
+		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
+	}
+}
 ```
 
 1. `git.name` and `git.email` give the identity of the commits.
@@ -38,7 +40,7 @@ The [daily-driver example](../../examples/daily-driver/Boistefile.cue) holds a f
 
 ### If the sandbox uses a Dockerfile or an existing image
 
-A sandbox from a Dockerfile or from an existing image has no `git` setting, because `git` is an input of `mise.#Image`. The configuration declares no signing key, so the SSH agent filter shows no key to the sandbox. To sign commits from the sandbox, use the managed image, or write the sandbox fields yourself: `files` for `/etc/gitconfig`, and `sshAgent` for the key (see [Sandbox fields written at each start](reference.md#sandbox-fields-written-at-each-start)). See [Building your own sandbox image](tutorial-custom-image.md) for the parts of an image of your own.
+A sandbox from a Dockerfile or from an existing image has no `git` setting, because `git` is an input of `#mise`. The configuration declares no signing key, so the SSH agent filter shows no key to the sandbox. To sign commits from the sandbox, use the managed image, or write the sandbox fields yourself: `files` for `/etc/gitconfig`, and `sshAgent` for the key (see [Sandbox fields written at each start](reference.md#sandbox-fields-written-at-each-start)). See [Building your own sandbox image](tutorial-custom-image.md) for the parts of an image of your own.
 
 ## Apply the change
 
@@ -55,7 +57,7 @@ The SSH agent socket is in the SSH session. `la-boiste ssh -- <cmd>` runs `sh -c
 ## Push the commit
 
 - Push over HTTPS. This is the documented and easiest way.
-- A push over SSH also works (verified 2026-12-23, msb 0.8.5). The declared key authenticates through the SSH agent filter, on a server where the key is registered. The test used a deploy key with write access on GitHub, a rule `github.com:22` (it turns strict mode off, see [Strict mode](network-reference.md#strict-mode)), `git clone`, a commit and `git push` over SSH. A key on a user account uses the same mechanism (not tested). Not tested: other forges, and a push through a rule by IP.
+- A push over SSH also works (verified 2026-12-23, msb 0.8.5). The declared key authenticates through the SSH agent filter, on a server where the key is registered. The test used a deploy key with write access on GitHub, a rule `github.com:22` (with `(scm.github & {#ssh: true}).#use`, which also gives the host key of GitHub) (it turns strict mode off, see [Strict mode](network-reference.md#strict-mode)), `git clone`, a commit and `git push` over SSH. A key on a user account uses the same mechanism (not tested). Not tested: other forges, and a push through a rule by IP.
 - A push over HTTPS needs the domain of the forge in the egress allow list and a token. See [How to work on one of your projects](how-to-work-on-a-project.md).
 - A token in `secrets` does not work for a push over SSH. A placeholder works in HTTP headers only. See [Secrets reference](secrets.md#constraints).
 

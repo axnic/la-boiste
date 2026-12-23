@@ -47,7 +47,7 @@ These labels come from the documentation of GitHub on 2026-12-23. GitHub can cha
 
 ## Clone a public repository
 
-The quickstart allows `github.com:443`, so a public repository clones with no change. In the sandbox:
+The quickstart opens `github.com:443` with `scm.github.#use`, so a public repository clones with no change. In the sandbox:
 
 ```text
 git clone https://github.com/<owner>/<project> ~/work/<project>
@@ -71,16 +71,17 @@ Use a fine-grained token limited to the repository. The test run of these steps 
 2. In `Boistefile.cue`, add the secret and the identity of the commits to `sandbox`. This example also allows npm, for a project that runs `npm install`:
 
    ```cue
-   sandbox: {
-       _claude: agentic.claude.#use & {#state: volumes.claude}
-       _claude.out
-       mounts: "/home/agent/work": volumes.work
-       allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true, "registry.npmjs.org:443": true}
+   sandbox: mise.#Sandbox &
+       (agentic.claude & {#state: volumes.claude}).#use &
+       scm.github.#use &
+   {
+       // The name and email of the commits. The CLI writes them at each start.
+       #mise: git: {name: "Your Name", email: "you@example.com"}
 
-       // The image, and the name and email of the commits. The CLI writes them at each start.
-       (mise.#Image & _claude.#mise & {
-           git: {name: "Your Name", email: "you@example.com"}
-       }).out
+       mounts: "/home/agent/work": volumes.work
+
+       // Claude and GitHub are open already. Add npm.
+       allowOutbound: "registry.npmjs.org:443": true
 
        // The sandbox gets a placeholder. msb puts the real token in the HTTP
        // headers to github.com only.
@@ -91,7 +92,7 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    }
    ```
 
-   A `sendTo` host must also be in the allow list. The set `{"github.com:443": true, "api.github.com:443": true}` has two hosts. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. For the narrowest list, with no `gh`, write only `"github.com:443"`. Do not use `scm.github.outbounds` here: it adds `github.com:22`, which turns strict mode off.
+   A `sendTo` host must also be open in the allow list. `scm.github.#use` opens `github.com:443` and `api.github.com:443`. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. `scm.github.#use` opens no SSH rule: `#ssh: true` adds `github.com:22`, which turns strict mode off. A host that you set to `false` in `allowOutbound` is not open, and `check` refuses the `sendTo`.
 
    The file can also be next to the Boistefile, for example `from: file: "./gh-token"`. A `./` path starts at the folder of the Boistefile, not at the current folder: see [Value sources](../cli/host-integration.md#value-sources). Do not commit this file. The [Secrets reference](secrets.md) gives the rules of a placeholder. For the email, GitHub gives a `noreply` address in **Settings > Emails**.
 
@@ -105,7 +106,7 @@ Use a fine-grained token limited to the repository. The test run of these steps 
 
    `check` fails if the file of the token does not exist. `plan` shows the secret by name and source, never its value. `start` creates a new sandbox for a new secret. The volumes stay. See [How to change an environment](../cli/how-to-change-an-environment.md).
 
-4. In the sandbox, tell `git` to send the token for `github.com`. Replace `me` with your GitHub user name. The helper gives the placeholder of `GH_TOKEN` as the password, and msb puts the real token in its place:
+4. In the sandbox, tell `git` to send the token for `github.com`. Replace `me` with your GitHub user name. The credential helper gives the placeholder of `GH_TOKEN` as the password, and msb puts the real token in its place:
 
    ```text
    git config --global credential.https://github.com.helper '!f() { echo username=me; echo "password=$GH_TOKEN"; }; f'
@@ -144,7 +145,7 @@ The same steps work with another forge over HTTPS. Change these items:
 
 | Item | GitHub | Another forge |
 |---|---|---|
-| Hosts in `allowOutbound` | `{"github.com:443": true, "api.github.com:443": true}` | The hosts of the forge, for example `scm.gitlab.outbounds` or `scm.codeberg.outbounds` (see [Forges](../boiste-library.md#forges)), or the domain of your forge, for example `"git.example.org:443"` |
+| Hosts in `allowOutbound` | `{"github.com:443": true, "api.github.com:443": true}` | The hosts of the forge, for example `scm.gitlab.#use` or `scm.codeberg.#use` (see [Forges](../boiste-library.md#forges)), or the domain of your forge, for example `"git.example.org:443"` |
 | `sendTo` of the secret | `{"github.com": true}` | The domain of the forge, for example `{"gitlab.com": true}` |
 | URL of the credential helper | `credential.https://github.com.helper` | `credential.https://<domain>.helper` |
 | User name in the helper | Your GitHub user name | The user name that the documentation of the forge gives for a token over HTTPS |

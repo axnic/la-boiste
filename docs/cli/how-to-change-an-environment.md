@@ -65,7 +65,7 @@ To build the new images before the restart, run `la-boiste build`. It starts not
 
 | What you changed | What `start` does |
 |---|---|
-| The image: tools, packages, agent CLIs, dotfiles (inputs of `mise.#Image`), Dockerfile, build network | Rebuilds the stale images and creates a new sandbox. |
+| The image: tools, packages, agent CLIs, dotfiles (`#mise` of `mise.#Sandbox`), Dockerfile, build network | Rebuilds the stale images and creates a new sandbox. |
 | The size of the memory, the number of CPUs, the allow list, a volume or a mount, an environment variable of the sandbox | Creates a new sandbox. It does not rebuild the images. |
 | The kind or the size of a volume that exists on the Host | Refuses and changes nothing. Copy the data, then run `la-boiste stop` and `la-boiste volume rm <env>_<volume>`, then `start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime). |
 | The Git identity, the signing key, `knownHosts`, `files`, `sshAgent` or `provision` (see [Sandbox fields written at each start](../sandbox/reference.md#sandbox-fields-written-at-each-start)) | Does not rebuild the image. The CLI writes them at each start, with no new image. |

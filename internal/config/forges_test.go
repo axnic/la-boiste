@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// TestForgeHelpers uses every forge helper in one sandbox: the outbound rules
-// add up, and the knownHosts helpers unify.
+// TestForgeHelpers uses every forge product with SSH in one sandbox: the
+// outbound rules add up, and the knownHosts unify.
 func TestForgeHelpers(t *testing.T) {
 	const src = `package lb
 
@@ -19,23 +19,13 @@ import (
 )
 
 name: "forges"
-sandbox: {
-	image: from: "alpine:3"
-	knownHosts: {
-		scm.github.knownHosts
-		scm.gitlab.knownHosts
-		scm.bitbucket.knownHosts
-		scm.codeberg.knownHosts
-		scm.sourcehut.knownHosts
-	}
-	allowOutbound: 
-		scm.github.outbounds &
-		scm.gitlab.outbounds &
-		scm.bitbucket.outbounds &
-		scm.codeberg.outbounds &
-		scm.azuredevops.outbounds &
-		scm.sourcehut.outbounds
-}
+sandbox: (scm.github & {#ssh: true}).#use &
+	(scm.gitlab & {#ssh: true}).#use &
+	(scm.bitbucket & {#ssh: true}).#use &
+	(scm.codeberg & {#ssh: true}).#use &
+	(scm.azuredevops & {#ssh: true}).#use &
+	(scm.sourcehut & {#ssh: true}).#use &
+	{image: from: "alpine:3"}
 `
 
 	dir := t.TempDir()

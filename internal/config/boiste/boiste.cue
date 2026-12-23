@@ -3,34 +3,37 @@
 // Five packages, one import each:
 //
 //	import "la-boiste.dev/boiste"         // this one: #OnPort, #OnPorts, #Registry
-//	import "la-boiste.dev/boiste/mise"    // the managed image: #Image
+//	import "la-boiste.dev/boiste/mise"    // the managed image: #Sandbox
 //	import "la-boiste.dev/boiste/agentic" // harnesses: claude, codex, gemini, ...
 //	import "la-boiste.dev/boiste/scm"     // Git forges: github, gitlab, ...
 //	import "la-boiste.dev/boiste/lang"    // programming languages: node, python, ...
 //
 // A product is a field with its name. A product can hold:
 //
-//   - outbounds: the "host:port" rules of the product, for "allowOutbound".
-//   - knownHosts: the host keys that the CLI can read from a source of a forge,
-//     for "knownHosts" of the sandbox.
-//   - #use: a function that configures a harness in the sandbox. It adds the
-//     harness to "#mise" (the inputs of the "mise" image) and keeps its state in
-//     volumes. Give the volumes in "#state" (and "#config"), and embed "out" in
-//     "sandbox". With an image that is not "mise", set "#install: false".
+//   - parameters, as definitions: "#state" (and "#config") for a harness,
+//     "#version" or "#registry" for a language, "#ssh" for a forge,
+//     "#install: false" for an image that is not managed.
+//   - outbounds: the "host:443" rules of the product, as data.
+//   - #use: the result, to unify into "sandbox". It holds no parameter: select
+//     it from the product with its parameters, "(agentic.claude & {#state: v}).#use".
+//     It opens the hosts of the product (a rule set to false closes one), keeps
+//     the state of a harness in volumes, and adds to "#mise" (the inputs of
+//     "mise.#Sandbox"): the harness, the tools, the build hosts.
 //
-//	sandbox: {
-//		(agentic.claude.#use & {#state: volumes.claude}).out
-//		(mise.#Image & #mise).out
-//		knownHosts:    scm.github.knownHosts
-//		allowOutbound: agentic.claude.outbounds & scm.github.outbounds
+//	sandbox: mise.#Sandbox &
+//		(agentic.claude & {#state: volumes.claude}).#use &
+//		scm.github.#use &
+//	{
+//		#mise: shell: "zsh"
+//		allowOutbound: "claude.ai:443": false // closes one rule
 //	}
 //
 // This package holds the functions of every package ("#OnPort", "#OnPorts").
 //
-// The hosts and the paths come from the documentation of each product. For a
-// forge, port 22 is for git over SSH: the egress filter works on HTTP and TLS,
-// so it can block SSH. A forge without knownHosts (azuredevops) gets its keys
-// from a scan of its SSH server (trust on first use).
+// The hosts and the paths come from the documentation of each product. A forge
+// opens HTTPS only. Git over SSH (port 22 and the host key) is "#ssh: true": a
+// rule on port 22 turns the strict mode off. A forge without knownHosts
+// (azuredevops) gets its keys from a scan of its SSH server (trust on first use).
 package boiste
 
 // --- Functions ---------------------------------------------------------------

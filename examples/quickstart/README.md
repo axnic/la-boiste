@@ -4,9 +4,9 @@ Claude Code in an isolated sandbox. This is the smallest useful file, and the ex
 
 ## What it shows
 
-- A managed image (`mise.#Image`) with one agent CLI.
+- A managed image (`mise.#Sandbox`) with one agent CLI.
 - Two volumes: one for your clones, one for the sign-in of Claude Code.
-- A closed network: the three Claude hosts and the GitHub hosts, each on its port.
+- A closed network: the three Claude hosts (`agentic.claude.#use`) and the GitHub hosts (`scm.github.#use`), each on port 443.
 - A closed build: the library `mise` sets the build list: the build reaches only the hosts of a harness-only managed image.
 
 ## Run

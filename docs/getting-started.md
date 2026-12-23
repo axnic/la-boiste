@@ -52,26 +52,22 @@ volumes: {
     claude: {kind: "dir"} // sign-in and history of Claude Code
 }
 
-sandbox: {
-    // Claude Code in the image. Its sign-in stays in the volume "claude".
-    _claude: agentic.claude.#use & {#state: volumes.claude}
-    _claude.out
+// Claude Code in the managed image, with its hosts open. Its sign-in stays in
+// the volume "claude". The library "mise" writes the image, and the build
+// reaches only the hosts that the image needs.
+sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
     mounts: "/home/agent/work": volumes.work
 
-    // The image. The library "mise" writes it, and the build reaches only the
-    // hosts that the image needs. The name and email are for the commits in
-    // the sandbox.
-    (mise.#Image & _claude.#mise & {
-        git: {name: "Your Name", email: "you@example.com"}
-    }).out
+    // The name and email are for the commits in the sandbox.
+    #mise: git: {name: "Your Name", email: "you@example.com"}
 
-    // The sandbox reaches only these hosts: Claude, and npm for "npm install".
-    allowOutbound: agentic.claude.outbounds & {"registry.npmjs.org:443": true}
+    // Claude is open already. Add npm for "npm install".
+    allowOutbound: "registry.npmjs.org:443": true
 }
 EOF
 ```
 
-The file is the [quickstart example](../examples/quickstart/Boistefile.cue) with three changes. It has no GitHub hosts, because our project goes in with no forge. It adds `registry.npmjs.org` to `allowOutbound`, so that `npm install` works in the sandbox. It gives a name and an email to the commits of the agent: replace `Your Name` and `you@example.com` with your own values if you want. Nothing runs yet.
+The file is the [quickstart example](../examples/quickstart/Boistefile.cue) with three changes. It has no `scm.github.#use`, so no GitHub hosts are open, because our project goes in with no forge. It adds `registry.npmjs.org` to `allowOutbound`, so that `npm install` works in the sandbox. It gives a name and an email to the commits of the agent: replace `Your Name` and `you@example.com` with your own values if you want. Nothing runs yet.
 
 To change the file later, use a code editor. With TextEdit, select **Format > Make Plain Text** first, and keep the name `Boistefile.cue`, not `Boistefile.cue.txt`. To write your own file, see [About the configuration](configuration.md).
 

@@ -22,7 +22,7 @@
 ## Source
 
 - [Schema](https://raw.githubusercontent.com/axnic/la-boiste/main/internal/config/schema.cue): the format of a Boistefile.
-- [Helpers](https://github.com/axnic/la-boiste/tree/main/internal/config/boiste): five folders: `boiste` (functions), `mise` (the managed image: `#Image`), `agentic` (one `.cue` file for each agent CLI), `scm` (one `.cue` file for each forge) and `lang` (one `.cue` file for each programming language).
+- [Helpers](https://github.com/axnic/la-boiste/tree/main/internal/config/boiste): five folders: `boiste` (functions), `mise` (the managed image: `#Sandbox`), `agentic` (one `.cue` file for each agent CLI), `scm` (one `.cue` file for each forge) and `lang` (one `.cue` file for each programming language).
 - [Examples](https://github.com/axnic/la-boiste/tree/main/examples): complete Boistefiles, from the smallest to every option.
 
 ## Optional

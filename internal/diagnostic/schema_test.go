@@ -143,11 +143,11 @@ func TestConfigurationOldMise(t *testing.T) {
 	}
 }
 
-// A #use helper with an image of your own (#install: false) is valid: the
-// helper never sets the image.
+// A #use with an image of your own (#install: false) is valid: the product
+// never sets the image.
 func TestConfigurationUseWithOwnImage(t *testing.T) {
 	const body = "package lb\nimport \"la-boiste.dev/boiste/agentic\"\nname: \"x\"\nvolumes: claude: kind: \"dir\"\n" +
-		"sandbox: (agentic.claude.#use & {#state: volumes.claude, #install: false}).out\n" +
+		"sandbox: (agentic.claude & {#state: volumes.claude, #install: false}).#use\n" +
 		"sandbox: image: from: \"alpine:3.21\"\n"
 
 	if spec, checks := configuration(t, body); spec == nil || len(checks) > 0 {
@@ -158,7 +158,7 @@ func TestConfigurationUseWithOwnImage(t *testing.T) {
 // dotfiles with tools gives a problem that says the rule.
 func TestConfigurationDotfilesAndTools(t *testing.T) {
 	const body = "package lb\nimport \"la-boiste.dev/boiste/mise\"\nname: \"x\"\n" +
-		"sandbox: (mise.#Image & {dotfiles: repository: \"https://example.com/d\", tools: node: \"22\"}).out\n"
+		"sandbox: mise.#Sandbox & {#mise: {dotfiles: repository: \"https://example.com/d\", tools: node: \"22\"}}\n"
 
 	_, checks := configuration(t, body)
 

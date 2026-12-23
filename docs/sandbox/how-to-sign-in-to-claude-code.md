@@ -17,24 +17,31 @@ If your `Boistefile.cue` comes from the [quickstart example](../../examples/quic
 1. In `Boistefile.cue`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste/agentic`:
 
    ```cue
+   package lb
+
    import (
        "la-boiste.dev/boiste/agentic"
        "la-boiste.dev/boiste/mise"
+       "la-boiste.dev/boiste/scm"
    )
 
-   volumes: claude: {kind: "dir"}
+   name: "claude"
 
-   sandbox: {
-       // Claude Code in the managed image. Its sign-in and history survive a rebuild.
-       _claude: agentic.claude.#use & {#state: volumes.claude}
-       _claude.out
-       (mise.#Image & _claude.#mise).out
+   volumes: {
+       work:   {kind: "dir"}
+       claude: {kind: "dir"}
+   }
 
-       allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
+   // Claude Code in the managed image. Its sign-in and history survive a rebuild.
+   sandbox: mise.#Sandbox &
+       (agentic.claude & {#state: volumes.claude}).#use &
+       scm.github.#use &
+   {
+       mounts: "/home/agent/work": volumes.work
    }
    ```
 
-   `agentic.claude.outbounds` holds the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. `agentic.claude.#use` takes the volume in `#state`. Its `out` mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. Its `#mise` adds Claude Code to the managed image that `mise.#Image` describes. The volume keeps the sign-in after a rebuild. If the image of the sandbox is a Dockerfile image or a reference image, do not write `mise.#Image`, and install Claude Code in that image. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses.
+   `agentic.claude.#use` takes the volume in `#state`. It mounts the volume on `/home/agent/.claude`, sets `CLAUDE_CONFIG_DIR`, and opens the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. It also adds Claude Code to the managed image that `mise.#Sandbox` builds. The volume keeps the sign-in after a rebuild. If the image of the sandbox is a Dockerfile image or a reference image, do not write `mise.#Sandbox`, and install Claude Code in that image. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses.
 
 2. Check the configuration:
 

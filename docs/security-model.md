@@ -203,7 +203,7 @@ The egress allow list is not the only path between the sandbox and the outside. 
 
 | Channel | Exists when | What it reaches | What it means for you |
 |---|---|---|---|
-| Registry proxy | The sandbox declares `containerEngine` (`mise.#Image` sets it), or the file declares a registry in `toolset.registries`. The managed image has no container engine unless you add one. | A tunnel to any public host on port 443, for the registry API paths only. Push to the declared repositories only. See [Network reference](sandbox/network-reference.md#registry-proxy). | An attacker can pull from a registry that the attacker controls, and the requests can carry data. |
+| Registry proxy | The sandbox declares `containerEngine` (`#mise: containerEngine` of `mise.#Sandbox` sets it), or the file declares a registry in `toolset.registries`. The managed image has no container engine unless you add one. | A tunnel to any public host on port 443, for the registry API paths only. Push to the declared repositories only. See [Network reference](sandbox/network-reference.md#registry-proxy). | An attacker can pull from a registry that the attacker controls, and the requests can carry data. |
 | MCP aggregator | `toolset.mcp.servers` is not empty | Each tool of each MCP server, with no authentication. Each server reaches the hosts of its own allow list. The port of an HTTP server is on `127.0.0.1` of the Host. | The agent reaches the hosts of each MCP server through its tools. `plan` shows these hosts under `mcp`, not under `sandbox`. |
 | SSH agent filter | The file declares a signing key (`git.sign`) | Signatures of any data with the declared key | No signing key: no filter, and no SSH agent in the sandbox. |
 | Builder | A build runs | `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` on all ports, added to each closed build list. msb pulls `alpine:3.21` on the Host. See [Builder](sandbox/reference.md#builder). | The sandbox does not use this path. The build does. |
@@ -226,7 +226,7 @@ This table classifies each host of the helpers of `la-boiste.dev/boiste`. Classe
 - **A**: any third party can keep data on the host, with an account of its own. An attacker in the sandbox can send data to the account of the attacker.
 - **B**: only the vendor keeps data on the host, or the host is read only.
 
-A rule of `allowOutbound` has a host and a port only. It cannot select a path or an account. So a class A host cannot be narrowed by a rule. The filter does not read the requests, so it does not see whose key a request uses.
+A product of the library opens its own hosts in `allowOutbound` when you use its `#use`. A rule that is set to `false` closes one (see [Rules](sandbox/network-reference.md#rules)). A rule that comes from the library is a rule of the allow list like any other. A rule of `allowOutbound` has a host and a port only. It cannot select a path or an account. So a class A host cannot be narrowed by a rule. The filter does not read the requests, so it does not see whose key a request uses.
 
 | Hosts | Helpers | Class | Evidence |
 |---|---|---|---|

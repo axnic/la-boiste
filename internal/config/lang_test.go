@@ -28,16 +28,10 @@ import (
 )
 
 name: "langs"
-_pnpm: lang.node.pnpm.#use & {#version: "22"}
-_uv: lang.python.uv.#use & {#version: "3.13"}
-_go: lang.go.#use
-sandbox: {
-	_pnpm.out
-	_uv.out
-	_go.out
-	(mise.#Image & _pnpm.#mise & _uv.#mise & _go.#mise).out
-	allowOutbound: lang.node.outbounds & lang.python.outbounds & lang.go.outbounds
-}
+sandbox: mise.#Sandbox &
+	(lang.node.pnpm & {#version: "22"}).#use &
+	(lang.python.uv & {#version: "3.13"}).#use &
+	lang.go.#use
 `)
 
 	// The tools are in the mise configuration of the Dockerfile.
@@ -70,9 +64,7 @@ import (
 )
 
 name: "langs"
-sandbox: {
-	(mise.#Image & (lang.node.#use & {#version: "22"}).#mise & (lang.node.pnpm.#use & {#version: "20"}).#mise).out
-}
+sandbox: mise.#Sandbox & (lang.node & {#version: "22"}).#use & (lang.node.pnpm & {#version: "20"}).#use
 `)
 	if err == nil {
 		t.Fatal("node 22 and node 20 in one image must be refused")
@@ -86,7 +78,7 @@ func TestLangNoInstall(t *testing.T) {
 
 	s, _, _ := decodeSrc(t, langHead+`
 sandbox: {
-	(lang.node.#use & {#install: false}).out
+	(lang.node & {#install: false}).#use
 	image: from: "node:22"
 }
 `)
@@ -104,8 +96,8 @@ func TestLangRegistry(t *testing.T) {
 	s, _, _ := decodeSrc(t, langHead+`
 sandbox: {
 	image: from: "i"
-	(lang.node.#use & {#install: false, #registry: {url: "https://artifactory.example.com/api/npm/npm/", host: "artifactory.example.com"}}).out
-	(lang.python.uv.#use & {#install: false, #registry: {url: "https://artifactory.example.com/api/pypi/pypi/simple", host: "artifactory.example.com"}}).out
+	(lang.node & {#install: false, #registry: {url: "https://artifactory.example.com/api/npm/npm/", host: "artifactory.example.com"}}).#use
+	(lang.python.uv & {#install: false, #registry: {url: "https://artifactory.example.com/api/pypi/pypi/simple", host: "artifactory.example.com"}}).#use
 }
 `)
 
@@ -134,7 +126,7 @@ func TestLangRegistryToken(t *testing.T) {
 	s, _, _ := decodeSrc(t, langHead+`
 sandbox: {
 	image: from: "i"
-	(lang.node.bun.#use & {#install: false, #registry: `+reg("")+`}).out
+	(lang.node.bun & {#install: false, #registry: `+reg("")+`}).#use
 }
 `)
 
@@ -150,7 +142,7 @@ sandbox: {
 	s, _, _ = decodeSrc(t, langHead+`
 sandbox: {
 	image: from: "i"
-	(lang.node.yarn.#use & {#install: false, #registry: `+reg("")+`}).out
+	(lang.node.yarn & {#install: false, #registry: `+reg("")+`}).#use
 }
 `)
 	if s.Sandbox.Secrets["YARN_NPM_AUTH_TOKEN"].From.Env != "ART_TOKEN" || s.Sandbox.Env["YARN_NPM_ALWAYS_AUTH"].Literal != "true" {
@@ -161,7 +153,7 @@ sandbox: {
 		_, err := loadSrc(t, langHead+`
 sandbox: {
 	image: from: "i"
-	(lang.`+p+`.#use & {#install: false, #registry: `+reg("")+`}).out
+	(lang.`+p+` & {#install: false, #registry: `+reg("")+`}).#use
 }
 `)
 		if err == nil || !strings.Contains(err.Error(), "registry.token") {
@@ -173,7 +165,7 @@ sandbox: {
 	s, _, _ = decodeSrc(t, langHead+`
 sandbox: {
 	image: from: "i"
-	(lang.node.bun.#use & {#install: false, #registry: {url: "https://a.example.com/", host: "a.example.com"}}).out
+	(lang.node.bun & {#install: false, #registry: {url: "https://a.example.com/", host: "a.example.com"}}).#use
 }
 `)
 	if len(s.Sandbox.Secrets) != 0 {
@@ -208,16 +200,13 @@ import (
 )
 
 name: "langs"
-_go: lang.go.#use
-_rust: lang.rust.#use
-_poetry: lang.python.poetry.#use
-_maven: lang.java.maven.#use
-sandbox: {
-	_go.out
-	_maven.out
-	(mise.#Image & _go.#mise & _rust.#mise & _poetry.#mise & _maven.#mise).out
-	allowOutbound: lang.node.yarn.outbounds & lang.java.gradle.outbounds
-}
+sandbox: mise.#Sandbox &
+	lang.go.#use &
+	lang.rust.#use &
+	lang.python.poetry.#use &
+	lang.java.maven.#use &
+	lang.node.yarn.#use &
+	lang.java.gradle.#use
 `)
 
 	for _, r := range []string{"registry.yarnpkg.com:443", "plugins-artifacts.gradle.org:443"} {
@@ -253,11 +242,11 @@ import "la-boiste.dev/boiste/lang"
 name: "langs"
 sandbox: {
 	image: from: "i"
-	(lang.node.#use & {}).out
-	(lang.python.uv.#use & {}).out
-	(lang.go.#use & {}).out
-	(lang.rust.#use & {}).out
-	(lang.python.#use & {}).out
+	(lang.node & {}).#use
+	(lang.python.uv & {}).#use
+	(lang.go & {}).#use
+	(lang.rust & {}).#use
+	(lang.python & {}).#use
 }
 `)
 
