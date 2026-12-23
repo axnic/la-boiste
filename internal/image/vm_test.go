@@ -14,17 +14,25 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
+
+	collectortrace "go.opentelemetry.io/proto/otlp/collector/trace/v1"
+	"google.golang.org/protobuf/proto"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
+	"la-boiste/internal/telemetry"
 )
 
 func TestRebuild(t *testing.T) {
@@ -220,5 +228,71 @@ func TestBuilderStopsAfterBuild(t *testing.T) {
 
 	if running() {
 		t.Errorf("builder still runs after the second build")
+	}
+}
+
+// TestBuildExportsTraces: a real build, with an OTLP endpoint set, sends the
+// spans of the build, of the builder and of the steps to the collector. The
+// collector here decodes the protobuf of the export.
+//
+//	go test -tags vm -run TestBuildExportsTraces -v -timeout 30m ./internal/image/
+func TestBuildExportsTraces(t *testing.T) {
+	var (
+		mu    sync.Mutex
+		names []string
+	)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/traces" {
+			return
+		}
+
+		body, _ := io.ReadAll(r.Body)
+
+		var req collectortrace.ExportTraceServiceRequest
+		if proto.Unmarshal(body, &req) == nil {
+			mu.Lock()
+			defer mu.Unlock()
+
+			for _, rs := range req.ResourceSpans {
+				for _, ss := range rs.ScopeSpans {
+					for _, s := range ss.Spans {
+						names = append(names, s.Name)
+					}
+				}
+			}
+		}
+	}))
+	defer srv.Close()
+
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", srv.URL)
+
+	shutdown, err := telemetry.Init(context.Background(), "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ref, err := Rebuild(context.Background(), state.Dir(filepath.Join(t.TempDir(), "state", "img-otel")), Sandbox,
+		config.Image{Dockerfile: &config.Dockerfile{Inline: "FROM alpine:3.21\nRUN echo otel > /marker\n"}},
+		Options{ConfigFile: filepath.Join(t.TempDir(), "Boistefile.cue"), Log: io.Discard})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer msb.RemoveImage(context.Background(), ref) //nolint:errcheck // cleanup
+
+	if err := shutdown(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	t.Logf("spans: %v", names)
+
+	for _, want := range []string{"la_boiste.build", "la_boiste.builder.ensure", "la_boiste.build.step"} {
+		if !slices.Contains(names, want) {
+			t.Errorf("no span %q in %v", want, names)
+		}
 	}
 }

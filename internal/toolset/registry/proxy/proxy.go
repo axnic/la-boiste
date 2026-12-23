@@ -199,7 +199,7 @@ func (p *Proxy) listen(ctx context.Context, ln net.Listener) error {
 func (p *Proxy) serve() {
 	p.conns = newChanListener(p.ln.Addr())
 	p.inner = &http.Server{
-		Handler:           http.HandlerFunc(p.serveAPI),
+		Handler:           traced(http.HandlerFunc(p.serveAPI)),
 		ReadHeaderTimeout: p.headerTimeout, IdleTimeout: p.idleTimeout, MaxHeaderBytes: maxHeaderBytes,
 		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
 			if hc, ok := c.(*hostConn); ok {

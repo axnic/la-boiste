@@ -20,6 +20,11 @@ import (
 	"time"
 
 	ms "github.com/superradcompany/microsandbox/sdk/go"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
+
+	"la-boiste/internal/telemetry"
 )
 
 // maxLifetime is the longest life of a MicroVM that msb accepts: the default
@@ -32,7 +37,8 @@ func IsNotFound(err error) bool { return ms.IsKind(err, ms.ErrSandboxNotFound) }
 // Sandbox is a handle on a MicroVM. Close releases the handle; it never stops
 // the MicroVM.
 type Sandbox struct {
-	sb *ms.Sandbox
+	sb   *ms.Sandbox
+	name string
 }
 
 // Get returns the sandbox named name, running or not. IsNotFound(err) is true
@@ -43,13 +49,16 @@ func Get(ctx context.Context, name string) (*Sandbox, error) {
 		return nil, err
 	}
 
-	return &Sandbox{sb: sb}, nil
+	return &Sandbox{sb: sb, name: name}, nil
 }
 
 // Create creates and boots the sandbox named name. A half-created sandbox is
 // left for the caller to remove.
 func Create(ctx context.Context, name string, cfg Config) (*Sandbox, error) {
+	ctx, end := vmSpan(ctx, "msb.create", name)
 	sb, err := ms.CreateSandbox(ctx, name, cfg.options()...)
+	end(err)
+
 	if err != nil {
 		if sb != nil {
 			sb.Close() //nolint:errcheck // release only
@@ -58,17 +67,20 @@ func Create(ctx context.Context, name string, cfg Config) (*Sandbox, error) {
 		return nil, err
 	}
 
-	return &Sandbox{sb: sb}, nil
+	return &Sandbox{sb: sb, name: name}, nil
 }
 
 // Start boots the stopped sandbox named name, detached from this process.
 func Start(ctx context.Context, name string) (*Sandbox, error) {
+	ctx, end := vmSpan(ctx, "msb.start", name)
 	sb, err := ms.StartSandboxDetached(ctx, name)
+	end(err)
+
 	if err != nil {
 		return nil, err
 	}
 
-	return &Sandbox{sb: sb}, nil
+	return &Sandbox{sb: sb, name: name}, nil
 }
 
 // Remove removes the stopped sandbox named name.
@@ -103,6 +115,14 @@ func (s *Sandbox) IsRunning(ctx context.Context) bool {
 
 // Stop stops the MicroVM and waits until it is stopped.
 func (s *Sandbox) Stop(ctx context.Context) error {
+	ctx, end := vmSpan(ctx, "msb.stop", s.name)
+	err := s.stop(ctx)
+	end(err)
+
+	return err
+}
+
+func (s *Sandbox) stop(ctx context.Context) error {
 	if err := s.sb.Stop(ctx); err != nil {
 		return err
 	}
@@ -110,6 +130,21 @@ func (s *Sandbox) Stop(ctx context.Context) error {
 	_, err := s.sb.WaitUntilStopped(ctx)
 
 	return err
+}
+
+// vmSpan starts a span for one action on a MicroVM. The returned function ends
+// it with the result of the action. The span holds the name of the MicroVM and
+// nothing of its configuration.
+func vmSpan(ctx context.Context, action, vm string) (context.Context, func(error)) {
+	ctx, span := telemetry.Tracer().Start(ctx, "la_boiste."+action, trace.WithAttributes(attribute.String("vm.name", vm)))
+
+	return ctx, func(err error) {
+		if err != nil {
+			span.SetStatus(codes.Error, action+" failed")
+		}
+
+		span.End()
+	}
 }
 
 // Kill stops the MicroVM at once, without waiting for its processes.

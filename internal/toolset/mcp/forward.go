@@ -51,6 +51,8 @@ func (b *bsess) forwardTool(f *front, orig string) mcp.ToolHandler {
 		ctx, cancel := context.WithTimeout(ctx, b.a.opt.Limits.Call)
 		defer cancel()
 
+		inject(ctx, params)
+
 		res, err := cs.CallTool(ctx, params)
 		if err != nil {
 			if errors.Is(ctx.Err(), context.Canceled) {
@@ -78,7 +80,10 @@ func (b *bsess) forwardPrompt(orig string) mcp.PromptHandler {
 		ctx, cancel := context.WithTimeout(ctx, b.a.opt.Limits.Call)
 		defer cancel()
 
-		res, err := cs.GetPrompt(ctx, &mcp.GetPromptParams{Name: orig, Arguments: req.Params.Arguments})
+		params := &mcp.GetPromptParams{Name: orig, Arguments: req.Params.Arguments}
+		inject(ctx, params)
+
+		res, err := cs.GetPrompt(ctx, params)
 		if err != nil {
 			return nil, fmt.Errorf("server %s: %w", b.spec.Name, err)
 		}
@@ -103,7 +108,10 @@ func (b *bsess) read() mcp.ResourceHandler {
 		ctx, cancel := context.WithTimeout(ctx, b.a.opt.Limits.Call)
 		defer cancel()
 
-		res, err := cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: strings.TrimPrefix(req.Params.URI, prefixOf(name))})
+		params := &mcp.ReadResourceParams{URI: strings.TrimPrefix(req.Params.URI, prefixOf(name))}
+		inject(ctx, params)
+
+		res, err := cs.ReadResource(ctx, params)
 		if err != nil {
 			return nil, fmt.Errorf("server %s: %w", name, err)
 		}

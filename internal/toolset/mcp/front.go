@@ -62,6 +62,7 @@ func (a *Aggregator) newFront() *front {
 		RootsListChangedHandler: f.rootsChanged,
 	})
 	f.srv.AddReceivingMiddleware(f.middleware)
+	f.srv.AddReceivingMiddleware(f.trace) // outermost: it times the whole request
 
 	return f
 }

@@ -24,11 +24,15 @@ import (
 	"github.com/moby/buildkit/session"
 	"github.com/moby/buildkit/session/secrets/secretsprovider"
 	"github.com/tonistiigi/fsutil"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/sync/errgroup"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
+	"la-boiste/internal/telemetry"
 )
 
 // BuilderName is the name of the builder VM. It runs during a build only: the
@@ -113,7 +117,20 @@ type vmInfo struct {
 
 // ensureBuilder takes back the running builder VM when its configuration is
 // the wanted one, and creates it otherwise.
-func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (*builder, error) {
+func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (b *builder, err error) {
+	ctx, span := telemetry.Tracer().Start(ctx, "la_boiste.builder.ensure")
+	action := "recreate"
+
+	defer func() {
+		span.SetAttributes(attribute.String("builder.action", action))
+
+		if err != nil {
+			span.SetStatus(codes.Error, "builder not ready")
+		}
+
+		span.End()
+	}()
+
 	kv, err := state.Open("_builder")
 	if err != nil {
 		return nil, err
@@ -129,8 +146,12 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (*
 
 		if existing != nil {
 			if started {
+				action = "start"
+
 				logf("builder: start %s again", BuilderName)
 			} else {
+				action = "reuse"
+
 				logf("builder: reuse %s", BuilderName)
 			}
 
@@ -450,10 +471,10 @@ func frontendAttrs(r request) map[string]string {
 func (b *builder) solve(ctx context.Context, opt client.SolveOpt, logf func(string, ...any)) error {
 	ch := make(chan *client.SolveStatus)
 
-	var st status
-
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
+
+	st := status{span: trace.SpanContextFromContext(ctx)}
 
 	eg, ctx := errgroup.WithContext(ctx)
 	eg.Go(func() error {
@@ -481,8 +502,55 @@ func (b *builder) close() { _ = b.cl.Close() }
 
 // status keeps the build output. The progress goes to logf.
 type status struct {
+	span trace.SpanContext // parent of the spans of the steps. Zero: none
 	seen map[string]bool
 	log  strings.Builder
+}
+
+// stepSpan records a finished step of BuildKit as a span, with its own start
+// and end. It exports the kind of the step (FROM, RUN, COPY...) and whether it
+// came from the cache, and nothing else: the arguments of a step can hold a
+// value of the user. Only the image of a FROM step is a public reference.
+func (s *status) stepSpan(v *client.Vertex) {
+	if v.Started == nil || v.Completed == nil {
+		return
+	}
+
+	ctx := trace.ContextWithSpanContext(context.Background(), s.span)
+
+	kind, rest, _ := strings.Cut(strings.TrimSpace(strings.TrimPrefix(v.Name, "["+stepIndex(v.Name)+"]")), " ")
+	if strings.HasPrefix(v.Name, "[internal]") {
+		kind = "internal"
+	}
+
+	attrs := []attribute.KeyValue{
+		attribute.String("buildkit.step.kind", kind),
+		attribute.Bool("buildkit.step.cached", v.Cached),
+	}
+	if kind == "FROM" {
+		attrs = append(attrs, attribute.String("buildkit.step.image", rest))
+	}
+
+	_, span := telemetry.Tracer().Start(ctx, "la_boiste.build.step", trace.WithTimestamp(*v.Started), trace.WithAttributes(attrs...))
+	if v.Error != "" {
+		span.SetStatus(codes.Error, "step failed") // the output of the step stays in the log of the build
+	}
+
+	span.End(trace.WithTimestamp(*v.Completed))
+}
+
+// stepIndex is the "2/3" of a step name "[2/3] RUN ...", or "".
+func stepIndex(name string) string {
+	if !strings.HasPrefix(name, "[") {
+		return ""
+	}
+
+	i, _, ok := strings.Cut(name[1:], "]")
+	if !ok {
+		return ""
+	}
+
+	return i
 }
 
 func (s *status) add(ss *client.SolveStatus, logf func(string, ...any)) {
@@ -494,6 +562,11 @@ func (s *status) add(ss *client.SolveStatus, logf func(string, ...any)) {
 		if strings.HasPrefix(v.Name, "[") && !strings.HasPrefix(v.Name, "[internal]") && v.Completed != nil && !s.seen[v.Digest.String()] {
 			s.seen[v.Digest.String()] = true
 			logf("build: %s%s", v.Name, map[bool]string{true: " (cached)"}[v.Cached])
+		}
+
+		if v.Completed != nil && !s.seen["span:"+v.Digest.String()] {
+			s.seen["span:"+v.Digest.String()] = true
+			s.stepSpan(v)
 		}
 
 		if v.Error != "" {

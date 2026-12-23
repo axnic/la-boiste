@@ -23,15 +23,21 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/moby/patternmatcher/ignorefile"
 	"github.com/tonistiigi/fsutil"
 	"github.com/tonistiigi/fsutil/types"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/trace"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
+	"la-boiste/internal/telemetry"
 )
 
 // Sandbox is the name of the sandbox image. Its reference is in the file
@@ -413,7 +419,7 @@ func (j *job) record(dir state.Dir, name, ref string) error {
 }
 
 // build runs the build, loads the image in msb and records it.
-func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) (string, error) {
+func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) (ref string, err error) {
 	buildMu.Lock()
 	defer buildMu.Unlock()
 
@@ -423,7 +429,22 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 	}
 	defer unlock()
 
-	ref := j.ref(dir, name)
+	ctx, span := telemetry.Tracer().Start(ctx, "la_boiste.build", trace.WithAttributes(
+		attribute.String("image.name", name),
+		attribute.String("image.kind", j.kind()),
+	))
+	started := time.Now()
+
+	defer func() {
+		if err != nil {
+			span.SetStatus(codes.Error, "build failed") // the text of the error stays in the log
+		}
+
+		span.End()
+		telemetry.BuildDuration().Record(ctx, time.Since(started).Seconds(), metric.WithAttributes(attribute.Bool("failed", err != nil)))
+	}()
+
+	ref = j.ref(dir, name)
 	if err := dir.Create(); err != nil {
 		return "", err
 	}
@@ -460,6 +481,15 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 	}
 
 	return ref, j.record(dir, name, ref) // record removes the image it replaces
+}
+
+// kind is "managed" for an image that the CLI generates, "dockerfile" otherwise.
+func (j *job) kind() string {
+	if j.managed != nil {
+		return "managed"
+	}
+
+	return "dockerfile"
 }
 
 // withBuildHint tells why a build may fail when its network is closed.
