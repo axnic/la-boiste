@@ -4,6 +4,8 @@ This document lists every name of the CUE package `la-boiste.dev/boiste`. The te
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
+> **In short.** `import "la-boiste.dev/boiste"` gives ready lists and functions. `boiste.<product>.outbounds` is a list of `host:port` rules for `allowOutbound`. `boiste.<harness>.#use` installs an agent CLI and keeps its state in a volume: read `.out`. `boiste.mise.base`, `.tools` and `.npm` are build hosts for `image.build.allowOutbound`. `#OnPort` and `#OnPorts` put hosts on ports. Each helper opens network access: read `la-boiste plan`.
+
 ## Import
 
 ```cue
@@ -60,13 +62,13 @@ A helper opens network access: read `la-boiste plan` to see the final list of ru
 
 ## Forges
 
-Each forge has `outbounds`. A forge with a source of host keys also has `knownHosts`. Port 22 is for git over SSH. The egress filter works on HTTP and TLS, so it can block SSH.
+Each forge has `outbounds`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). The sandbox has no key for the push over SSH, which is not tested. `github` has no port 22 rule, so that strict mode stays on. Use HTTPS. To open port 443 only, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
 
 With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that the forge gives over HTTPS. It records them in `Boistefile.lock`. `azuredevops` has no `knownHosts`: its keys come from a scan of its SSH server (trust on first use).
 
 | Product | `outbounds` | `knownHosts` | Source |
 |---|---|---|---|
-| `github` | `github.com:443`, `api.github.com:443`, `github.com:22` | `{"github.com": "auto"}` | None in the source |
+| `github` | `github.com:443`, `api.github.com:443` | `{"github.com": "auto"}` | None in the source |
 | `gitlab` | `gitlab.com:443`, `gitlab.com:22` | `{"gitlab.com": "auto"}` | `docs.gitlab.com/user/gitlab_com/` |
 | `bitbucket` | `bitbucket.org:443`, `api.bitbucket.org:443`, `bitbucket.org:22` | `{"bitbucket.org": "auto"}` | `support.atlassian.com/bitbucket-cloud/docs/what-are-the-bitbucket-cloud-ip-addresses-i-should-use-to-configure-my-corporate-firewall/` |
 | `codeberg` | `codeberg.org:443`, `codeberg.org:22` | `{"codeberg.org": "auto"}` | `docs.codeberg.org/security/ssh-fingerprint/` |
@@ -97,6 +99,8 @@ Each harness of `#Harness` has one product with the same name, except `auggie`. 
 - `outbounds` holds the hosts of the service of the harness. Add it to `allowOutbound`.
 - `#use` configures the harness in the sandbox. It installs the harness in the managed image: it adds the name to the set `image.from.mise.harness`. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild.
 - `#use` adds no host. Add the `outbounds` to `allowOutbound` yourself.
+- Give each harness its own volume. Two harnesses on one volume share one folder: `check` accepts it, but nothing is tested.
+- The sign-in of a harness opens a URL in the browser of the Host. The commands for Claude Code and Codex, and the API key mode, are in [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
 `auggie` has no product. Add it to the set yourself: `image: from: mise: harness: {auggie: true}`. To keep its state, add the mount yourself: `mounts: "/home/agent/.augment": volumes.auggie`.
 
@@ -168,6 +172,7 @@ Codex. Source file: `codex.cue`.
 | Sources | `help.openai.com/en/articles/9247338`, `learn.chatgpt.com/docs/config-file/config-advanced` |
 
 - `outbounds` covers the API, the sign-in with ChatGPT and the model stream of a ChatGPT plan (`wss://chatgpt.com`).
+- Sign-in with no browser in the sandbox: `codex login --device-auth`, or a forwarded callback port, or an API key. Not verified. See [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
 ```cue
 import (
@@ -361,12 +366,12 @@ sandbox: {
 
 ## Build hosts (`mise`)
 
-Source file: `mise.cue`. Use these lists in `image.build.allowOutbound` of a managed image. Join the lists that the image needs. A harness-only image needs `mise.base` and `mise.npm`.
+Source file: `mise.cue`. These lists are build hosts: use them in `image.build.allowOutbound` of a managed image. Do not confuse `boiste.mise.tools`, a list of hosts, with `image.from.mise.tools`, the field that names the tools and their versions, for example `tools: {python: "3.13", uv: "latest"}`. Join the lists that the image needs. A harness-only image needs `mise.base` and `mise.npm`.
 
 | Name | Hosts | For |
 |---|---|---|
 | `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`, `github.com:443`, `release-assets.githubusercontent.com:443` | Each managed image: the Wolfi base image, the `apk` packages and the mise release from GitHub. This list is sufficient for `packages`, and for `dotfiles` from a public `https` repository. Chainguard sends its image layers and apk files to one Cloudflare R2 host. The first label of the host is the Cloudflare account of Chainguard. |
-| `mise.tools` | `mise-versions.jdx.dev:443`, `nodejs.org:443`, `tuf-repo-cdn.sigstore.dev:443` | The tools that mise installs: `tools`, or a mise configuration in the `dotfiles`. mise reads the version lists from `mise-versions.jdx.dev`, Node from `nodejs.org`, and the trust root of the GitHub attestations from `tuf-repo-cdn.sigstore.dev`. A tool from a different source needs its own hosts. |
+| `mise.tools` | `mise-versions.jdx.dev:443`, `nodejs.org:443`, `tuf-repo-cdn.sigstore.dev:443` | The tools that mise installs: `tools`, or a mise configuration in the `dotfiles`. mise reads the version lists from `mise-versions.jdx.dev`, Node from `nodejs.org`, and the trust root of the GitHub attestations from `tuf-repo-cdn.sigstore.dev`. A tool from GitHub releases, for example `gh`, `uv` or `ripgrep`, needs `mise.base` and `mise.tools` only (verified). mise installs Python from the precompiled builds of `astral-sh/python-build-standalone` on GitHub ([mise documentation](https://mise.jdx.dev/lang/python.html)), so `python` needs the same two lists: not verified. A tool from a different source needs its own hosts. |
 | `mise.npm` | `registry.npmjs.org:443` | The harnesses from npm. The native binaries of Claude Code and OpenCode are npm packages too. |
 
 The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in a list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not verified. See [Builder](sandbox/reference.md#builder).
@@ -390,6 +395,8 @@ sandbox: image: {
 	])
 }
 ```
+
+A harness that installs from npm already brings Node.js 24 and `npm`. Add `node` to `tools` only for another version, and then add `boiste.mise.tools` to the build list. See [Image](sandbox/reference.md#image).
 
 ## `#OnPort`
 

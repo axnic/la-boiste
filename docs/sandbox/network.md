@@ -2,6 +2,8 @@
 
 This document explains why the network of a sandbox has its current shape. It answers one question: how can an agent do real work, but reach only what the user declared?
 
+> **In short.** The network of a sandbox is deny by default. msb filters it outside the MicroVM, where a root agent cannot change it. The filter works on names: a DNS proxy that answers only the declared names, and TLS interception that checks the name of each HTTPS connection. So HTTPS to declared domains works, and the usual ways around the filter fail. The cost is that msb reads the HTTPS traffic. The Host has no route from the sandbox: the services of the Host come over one vsock channel. The exact rules are in the [Network reference](network-reference.md).
+
 The terms are in the [Glossary](../glossary.md). The general view of the components is in [About the components and how they communicate](../architecture.md). The exact rules and errors are in the [Network reference](network-reference.md).
 
 ## The problem
@@ -16,32 +18,7 @@ A second problem is the Host. The Host runs services that the user forgot: a dat
 
 The flows of a sandbox are in three groups. Each group has its own path and its own control.
 
-```mermaid
-flowchart LR
-    subgraph Host["Host"]
-        ADE["ADE"]
-        CLI["CLI (ProxyCommand)"]
-        subgraph Daemon["Daemon"]
-            RP["Registry proxy"]
-            AF["SSH agent filter"]
-            MR["MCP aggregator"]
-        end
-        MSB["msb network filter"]
-        SB["Sandbox (MicroVM)"]
-        MCP["MCP Toolset (MicroVM)"]
-    end
-    NET["Internet"]
-
-    ADE -->|"inbound: SSH"| CLI
-    CLI -->|"msb SSH stream"| SB
-    Daemon -.->|"inbound: provisioning and stop, msb control path"| SB
-    SB <-->|"Toolsets: vsock channel"| Daemon
-    MR --> MCP
-    RP -->|"public registries"| NET
-    SB -->|"outbound: declared domains"| MSB
-    MCP -->|"outbound: declared domains"| MSB
-    MSB --> NET
-```
+![The three kinds of flows: inbound SSH from the ADE, provisioning and stop from the Daemon, and outbound traffic from the sandbox and the MCP servers through the msb network filter to declared domains.](../assets/diagrams/three-kinds-of-flows.svg)
 
 - **Outbound flows** go from the sandbox to the Internet. msb filters them outside the sandbox.
 - **Inbound flows** go from the Host into the sandbox. The ADE uses SSH. The Daemon uses the control path of msb.
@@ -61,16 +38,24 @@ A user thinks in names: `api.github.com`, `registry.npmjs.org`. The IP addresses
 
 msb filters on names with two parts that work together:
 
-- **A DNS proxy.** It answers only for the declared names. It does not forward other names to an upstream resolver. So DNS is not a channel to send data out.
+- **A DNS proxy.** It answers only for the declared names. It does not forward other names to an upstream resolver (verified in an MCP server MicroVM, not yet in a sandbox: see [Rules](network-reference.md#rules)). So DNS is not a channel to send data out.
 - **TLS interception.** msb reads the TLS name of each HTTPS connection and checks it against the list.
 
 A filter on DNS alone is weak. An agent can connect to an IP address directly, or put a false entry in `/etc/hosts`. The check of the TLS name closes these paths. A filter on the TLS name alone is weak too, because DNS then leaks names. The two parts together hold. The end-to-end tests tried the usual ways around the filter, as the agent user and as root, and all of them failed. The [Network reference](network-reference.md#blocked-paths) lists each case.
 
 ### IP addresses and the local network
 
-Some targets have no name, for example a cluster on the local network. So a rule can also hold an IP address or a CIDR block. A private address or block opens the local network. `plan` marks each such rule. The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost` or `.localdomain` has the same mark. A domain that resolves to a private address has no mark, because `plan` does not resolve names.
+Some targets have no name, for example a cluster on the local network. So a rule can also hold an IP address or a CIDR block. A private address or block opens the local network. `plan` marks each such rule, and `check` gives a warning for it (see [check](../cli/commands.md#check)). The ranges and the domain suffixes are in the [Network reference](network-reference.md#rules). A domain that resolves to a private address has no mark, because `plan` does not resolve names.
 
-The behavior of IP, CIDR, UDP and SSH rules is not known.
+IP, CIDR and UDP rules work (verified 2026-12-23, msb 0.8.5).
+
+### Protocols that are not HTTP
+
+For a protocol that is not HTTP or TLS, msb has no name to check in the connection. msb reads a name only in TLS (SNI) and in HTTP (`Host`). A domain rule on another port or on UDP works only when the strict mode of the filter is off: SSH, telnet, IMAPS and NTP worked (verified 2026-12-23, msb 0.8.5). See [Strict mode](network-reference.md#strict-mode). msb intercepts TLS on port 443 only. A TLS protocol on another port, for example IMAPS, is not intercepted and not inspected. A database protocol, for example PostgreSQL, is not tested. `check` gives a warning for a rule that turns strict mode off (see [check](../cli/commands.md#check)).
+
+A remote database is not tested. A domain rule or an IP rule can open the port, and a forward from the sandbox to the Host (`ssh -R`) is not known. The documented way is a database in the sandbox. The managed image holds no client for such a test (no `nc`, no `openssl`, no `pg_isready`): use `curl telnet://<host>:<port>` or `ssh`. A TCP connection that opens proves nothing: with strict mode on, it opened, then closed before the first data. See the tests in [Verification status](../verification.md#network).
+
+For a database or another TCP service, run the service in the sandbox, for example in a container (see the [containers-and-registries example](../../examples/containers-and-registries/README.md)). By default, the engine keeps its storage in the memory of the sandbox, and a stop loses it. To keep the database, declare a `disk` volume on the path of the engine (see [Engine storage](reference.md#engine-storage)). A password for such a service cannot be a secret placeholder, because a placeholder works in HTTP headers only. It goes in `env`, and the agent can read it.
 
 ### The cost of TLS interception
 

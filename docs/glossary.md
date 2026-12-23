@@ -66,6 +66,10 @@ The rules that a MicroVM can reach. Each rule is `target[:port][/udp]`. The targ
 
 One sandbox, plus its Toolsets and its Daemon, made from one configuration file. The `name` of the file identifies the environment on the Host.
 
+### Forge
+
+A Git hosting service, such as GitHub or GitLab. The library has the hosts of some forges, for example `boiste.github.outbounds`. Code can also go in and out with no forge: see [Code in and out with no forge](cli/commands.md#code-in-and-out-with-no-forge).
+
 ### Frozen copy
 
 The resolved configuration that `start` saves in the state directory, with no secret value. The Daemon reads this copy only. A later edit of the file has no effect until the next `start`.
@@ -125,6 +129,10 @@ The SSH connection from the Host to the sandbox. `la-boiste connect` runs `msb s
 ### State directory
 
 The Host folder where the CLI keeps the state of an environment, for example the `ssh_config` file, the frozen copy and the approved commands. Outside this folder, the CLI writes only `Boistefile.lock` and one entry in the `authorized_keys` file of msb. The CLI never edits `~/.ssh`. msb keeps its own state in `~/.microsandbox`, out of this folder.
+
+### Strict mode
+
+A mode of the network filter of msb (`--net-strict`). With strict mode on, a domain rule applies only to a request whose name msb can read (TLS and HTTP). With strict mode off, a domain rule applies to the addresses of the domain. The field `strict` sets it. See [Strict mode](sandbox/network-reference.md#strict-mode).
 
 ### Volume
 

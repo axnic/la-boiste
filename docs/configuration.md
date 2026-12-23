@@ -43,11 +43,15 @@ The network has levels inside the file. A level adds rules. No level can remove 
 | MCP server | The root `allowOutbound`, `toolset.mcp.allowOutbound`, the list of the server |
 | Builder | `build.allowOutbound` only |
 
+The sandbox and each MCP server have a field `strict` (a boolean). It sets the strict mode of the network filter: see [Strict mode](sandbox/network-reference.md#strict-mode).
+
+`plan` does not show the rules in the order of the file: see [plan](cli/commands.md#plan).
+
 ## Why the file asks for approval
 
 A `from: command:` value runs on the Host with the rights of the user. A file from a repository is enough to add one. So `start` shows each new or changed command and asks the user to approve it. The CLI records the approved commands in the state directory, never next to the file. `plan` shows each command and runs none. The rules are in [About the design of the CLI](cli/design.md#start-asks-before-it-runs-a-command).
 
-A file can also open the local network with a private IP address or a CIDR block. `plan` marks each such rule. See [About the security model](security-model.md#the-configuration-file).
+A file can also open the local network with a private IP address or a CIDR block. `plan` marks each such rule, and `check` gives a warning for it (see [check](cli/commands.md#check)). See [About the security model](security-model.md#the-configuration-file).
 
 ## Files next to the configuration
 
@@ -56,7 +60,7 @@ A file can also open the local network with a private IP address or a CIDR block
 | The configuration (`Boistefile.cue`) | The configuration | The user. Start from an [example](../examples/README.md). |
 | `Boistefile.lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints | The CLI. The user commits this file, so that builds stay reproducible and a changed host key is noticed. For GitHub, GitLab.com, Bitbucket Cloud, SourceHut and Codeberg, the CLI reads the keys from a source of the forge over HTTPS. If that source fails, the CLI scans the server and gives a warning. For another domain, the first resolution is trust on first use (see [`lock`](cli/commands.md#lock)). `stop` and `remove` never delete it. Delete it, or run `la-boiste lock --update`, to resolve the keys again. |
 
-Relative paths in the file start at the folder of the file.
+Relative paths of mounts, Dockerfiles and `file` sources start at the folder of the file. See [Value sources](cli/host-integration.md#value-sources).
 
 ## How the configuration changes with the CLI
 
@@ -68,9 +72,11 @@ The configuration and the CLI have versions that change over time. These facts h
 - The program that the Daemon installs in the sandbox for the guest relays comes with the CLI. A new CLI installs its own version.
 - When an input of an image changes, `status` reports a stale image, and `start` rebuilds it. `rebuild` forces a rebuild. See [How to change an environment](cli/how-to-change-an-environment.md).
 
+La boiste is in version 0.x. The format of the file can change between two releases. The release workflow generates the notes of each release, and the maintainer reviews them before publication. They are on the [releases page](https://github.com/axnic/la-boiste/releases). A commit that breaks compatibility has the type `+!`, `~!` or `-!` (see [CONTRIBUTING](../CONTRIBUTING.md#commit-conventions)). There is no `CHANGELOG.md` file. Before an update, read the notes, then run `la-boiste check`: it names each field that the new CLI refuses.
+
 For the steps after an update of the CLI, see [How to change an environment](cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
 
-To make an image more repeatable, fix the versions of the tools in `mise.tools`. The managed image has no version field for an agent CLI: to pin one, use a Dockerfile image. See [Sandbox reference](sandbox/reference.md#image).
+To make an image more repeatable, give an exact version to each tool in `image.from.mise.tools`, or in the mise configuration of the dotfiles. A prefix such as `"22"` does not pin a tool: see the line `tools` versions of [Image](sandbox/reference.md#image). Set `dotfiles.ref` to a tag or a commit, not to a branch. The managed image has no version field for an agent CLI: to pin one, use a Dockerfile image. See [Sandbox reference](sandbox/reference.md#image).
 
 ## See also
 

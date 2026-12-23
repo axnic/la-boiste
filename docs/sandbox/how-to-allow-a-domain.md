@@ -16,6 +16,7 @@ Some flows do not use the egress allow list. Do not declare a domain for them.
 - **Container images.** The container engine pulls through the registry proxy, not through the egress allow list. See the [Network reference](network-reference.md#registry-proxy). A `RUN` step of a build and a running container do not use the proxy. Declare the domains that they reach.
 - **MCP servers.** The agent calls an MCP server through the MCP aggregator of the Daemon. Declare the domains of the MCP server in its own `allowOutbound`, or in `toolset.mcp.allowOutbound` for all servers. Not on the sandbox.
 - **Services of the Host.** The sandbox has no route to the Host. A domain in the allow list does not change this.
+- **A database or another TCP service that is not HTTP.** SSH and telnet to a domain rule work when strict mode is off (see [Open a port that is not HTTPS](#open-a-port-that-is-not-https-ssh-imaps-udp)). A database protocol is not tested. You can also run the service in the sandbox, for example in a container. See [Protocols that are not HTTP](network.md#protocols-that-are-not-http).
 
 ## Find the exact names
 
@@ -23,6 +24,15 @@ A tool often uses more names than its main domain. For example, a package manage
 
 1. Read the documentation of the tool for the list of its domains.
 2. Run the tool in the sandbox and read its errors. Each `Could not resolve host` error gives one missing name.
+
+Package registries that a tool uses in the sandbox, when it runs:
+
+| Registry | Hosts |
+|---|---|
+| PyPI (`pip`, `uv`) | `pypi.org`, `files.pythonhosted.org` |
+| npm | `registry.npmjs.org` (`boiste.mise.npm`) |
+
+When `uv` downloads a Python, it needs more hosts. Not verified: these hosts, and the trust of Python and `uv` in the CA of msb (see [Errors that a client sees](network-reference.md#errors-that-a-client-sees)).
 
 Declare each name. A declared domain does not cover its subdomains: the DNS proxy does not answer a subdomain that is not declared. The behavior of wildcard names is not known.
 
@@ -58,7 +68,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    (boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org"]}).out
    ```
 
-   A private IP address or a CIDR block opens the local network. `plan` marks it. The behavior of IP, CIDR, UDP and SSH rules is not known.
+   A private IP address or a CIDR block opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). IP, CIDR and UDP rules work (verified 2026-12-23, msb 0.8.5).
 
 3. Check the configuration:
 
@@ -79,6 +89,32 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    ```
 
    A recreated sandbox keeps only the declared volumes. See [How to change an environment](../cli/how-to-change-an-environment.md) before you apply the change.
+
+## Open a port that is not HTTPS (SSH, IMAPS, UDP)
+
+A domain rule on a port other than 443, or with `/udp`, needs the strict mode of the filter off. See [Strict mode](network-reference.md#strict-mode). Choose one way.
+
+- **IP or CIDR rule.** Strict mode stays on. The address can change, and then the rule is out of date.
+
+  ```cue
+  allowOutbound: ["104.131.112.139:22"]
+  ```
+
+- **Domain rule.** In auto mode, strict mode goes off for this machine. A name that shares an address with the domain then passes too.
+
+  ```cue
+  allowOutbound: ["chat.shazow.net:22"]
+  ```
+
+  `check` shows the cause:
+
+  ```text
+  sandbox: strict is off, because of these rules: chat.shazow.net:22. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too. Use an IP or a CIDR rule to keep strict on (docs/sandbox/network-reference.md#strict-mode)
+  ```
+
+To refuse every rule that needs strict mode off, set `strict: true` on the sandbox. `check` then lists the rules that do not work.
+
+The image has no `nc` and no `openssl`. To test a protocol, use `curl telnet://<host>:<port>`, `curl imaps://<host>:993`, or `ssh <host>`.
 
 ## Check the result
 

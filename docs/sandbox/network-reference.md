@@ -4,6 +4,8 @@ This document lists the network flows of a sandbox, the rules that apply to each
 
 All facts are for an Apple Silicon Host and msb 0.8.5.
 
+> **In short.** Egress is deny by default. A rule is a domain or an IP, with an optional port. msb checks the domain name in DNS, TLS and HTTP, outside the sandbox. HTTPS to a declared domain on port 443 works. The usual ways around the filter fail, and no IPv6 egress was seen. A domain rule on a port other than 443, or on UDP, turns the [strict mode](#strict-mode) of the filter off. A denied connection is a reset or an unresolved name, with no record on the Host. The Toolsets (registry proxy, SSH agent filter, MCP aggregator) use one vsock channel, not the network. The channels outside the allow list are in [Channels that are not in `allowOutbound`](../security-model.md#channels-that-are-not-in-allowoutbound).
+
 ## Flows
 
 | Flow | From | To | Path | Control |
@@ -33,19 +35,23 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Change of the list | msb applies the list when it creates the sandbox. `la-boiste start` creates a new sandbox with the new rules (see [Change of the configuration](../cli/commands.md#change-of-the-configuration)). `stop` then `start` with an unchanged file keeps the old sandbox. |
 | Subdomains | A domain with no `*.` does not cover its subdomains. |
 | Allow list of the sandbox | The union of the root `allowOutbound` and `sandbox.allowOutbound` |
-| Private address or CIDR block | Opens the local network. `plan` marks it. The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost` or `.localdomain` has the same mark. |
+| Private address or CIDR block | Opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10` (shared address space, used by Tailscale), `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost`, `.localdomain` or `.ts.net` has the same mark. This page owns this list. |
 | Place of the filter | msb, on the Host side of the MicroVM |
 | DNS | The DNS proxy of msb answers only the declared names. |
-| Undeclared name | Not forwarded to the upstream resolver. |
-| Random subdomain of a declared name | Not forwarded to the upstream resolver. |
+| Undeclared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM, not yet in a sandbox (see [Verification status](../verification.md#network)). |
+| Random subdomain of a declared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM, not yet in a sandbox. |
 | TLS interception | On when the configuration declares at least one domain. The sandbox trusts a CA of msb. |
 | CA of msb on the Host | Seen on the test Host: `ca.crt` and `ca.key` in `~/.microsandbox/sandbox-tls/<id>/`, mode 0600, in a folder with mode 0700. Each process of the Host user can read them. msb does not document this place. Not verified: which process of msb reads the key, and when msb makes a new CA. |
 | HTTPS to an allowed domain without TLS interception | Reset by msb 0.8.5. Seen again in an MCP server MicroVM with no secret. TLS interception on port 443 fixed it. |
 | Denied connection | Reset. msb sends no HTTP 403 page. |
 | Record of denied requests on the Host | None. msb exposes no such record. |
 | Changes made as root in the sandbox | No effect on the filter, for example a change of `/etc/resolv.conf` or `/etc/hosts`. |
-| IPv6 | Unknown |
-| TCP that is not HTTP | Unknown |
+| IPv6 | No egress seen (manual run, 2026-12-23). The interface `eth0` of the sandbox has a link-local address only (`fe80::…` in `/proc/net/if_inet6`), and `net.ipv6.conf.all.disable_ipv6` is `0`. `curl -6` to a public IPv6 literal (`https://[2606:4700:4700::1111]/`) failed with curl exit 7. `curl -6 https://github.com` failed with curl exit 6 (no address). The schema refuses IPv6 rules: `check` says `IPv6 rules are not supported`. Not tested on Linux, or on a Host with an IPv6 network. |
+| Strict mode | A field `strict` on the sandbox and on each MCP server. It sets the strict mode of msb. See [Strict mode](#strict-mode). |
+| DNS rebind protection | Set to true for every closed network. See [DNS](../security-model.md#the-network-filter-outside-the-sandbox). |
+| TCP that is not HTTP or TLS, to a domain rule | Works when strict mode is off (verified 2026-12-23, msb 0.8.5): see [Strict mode](#strict-mode). |
+| IP and CIDR rules, UDP rules | Work in both modes (verified 2026-12-23, msb 0.8.5). |
+| TLS on a port other than 443 | msb does not intercept it: the client sees the real certificate (verified 2026-12-23, msb 0.8.5). |
 
 ### Errors that a client sees
 
@@ -59,7 +65,7 @@ The table gives the result of `curl` in the sandbox. Each case had the same resu
 | DNS query to a public resolver, UDP 53 | No address |
 | HTTPS to an IP address | TLS reset (curl exit 35) |
 | Secret placeholder sent to a host that is not declared for that secret | Connection reset with la boiste. With msb alone, msb answers HTTP 403 with the code `secret_policy_denied`. See the [Secrets reference](secrets.md#secret-placeholders). |
-| HTTPS from a tool that does not trust the CA of msb | Certificate error in the tool |
+| HTTPS from a tool that does not trust the CA of msb | Certificate error in the tool. `curl` of the managed image trusts it. Not verified: Python, `uv` and `pip`, and the variable that makes them trust it. |
 
 ### Blocked paths
 
@@ -73,6 +79,67 @@ The table gives the result of `curl` in the sandbox. Each case had the same resu
 | UDP outside DNS (NTP to a public IP address) | root | No answer |
 | QUIC (HTTP/3) to a public IP address | root | `Failed to connect` (curl exit 55) |
 | Host address, private addresses, `169.254.169.254` | root | No peer reached |
+
+## Strict mode
+
+The strict mode of msb (`--net-strict`) requires "inspectable request authority for hostname allows". msb reads the name of a request in TLS (SNI) and in HTTP (`Host`) only. This section owns the facts of the mode.
+
+### Behaviour
+
+| Mode | What a domain rule does |
+|---|---|
+| Strict on | The rule applies to a request whose name msb can read: TLS and HTTP. A rule with a TCP port other than 443, or with `/udp`, does not work (SSH, IMAPS, telnet, NTP). |
+| Strict off | The rule applies to the addresses that the domain resolved to, for every protocol. Another name that shares an address with the domain (CDN, shared hosting) passes too. |
+
+The mode applies to the whole machine (the sandbox, or one MCP server), not to one rule.
+
+| Protocol | Rule | Strict on | Strict off |
+|---|---|---|---|
+| HTTPS, port 443 | Domain, with no port or on 443 | Works | Works |
+| TCP other than 443 (SSH, telnet) | Domain with a port | Does not work | Works |
+| TLS other than 443 (IMAPS) | Domain with a port | Does not work | Works |
+| UDP (NTP) | Domain with `/udp` | Does not work | Works |
+| Any | IP address or CIDR block | Works | Works |
+
+### The field `strict`
+
+| Value | Result |
+|---|---|
+| Not set (auto) | Strict is on. It is off only when at least one rule of the machine needs it off: a domain rule with `/udp`, or with a port other than 443. |
+| `true` | Strict is on. A rule that needs it off does not work. |
+| `false` | Strict is off. |
+
+The security cost of strict off is the address sharing in the table above. To keep strict on, use an IP or a CIDR rule. The address can change, and then the rule is out of date.
+
+msb applies the mode when it creates the sandbox. la boiste adds the mode to the hash of the sandbox when it is off. A change of the mode thus creates the sandbox again at the next `start`, and `start` asks you to validate it.
+
+### See it in check and plan
+
+- `check` gives one warning for each machine with rules that need strict off. With `strict: true`, the warning lists the rules that do not work. See [check](../cli/commands.md#check).
+- `plan` marks each such rule, and shows `strict_hostnames = false` for a machine where strict is off. It shows nothing when strict is on. See [plan](../cli/commands.md#plan).
+
+### Test results
+
+Verified 2026-12-23, msb 0.8.5, Apple Silicon Host. The sandbox was built from the working tree, in auto mode, with the rules `github.com:22`, `chat.shazow.net:22`, `towel.blinkenlights.nl:23`, `imap.gmail.com:993` and `time.cloudflare.com:123/udp`, and the 443 rules of GitHub.
+
+| Test | Rule | Strict off (auto) | Strict on |
+|---|---|---|---|
+| HTTPS `api.github.com` | Yes | HTTP 200 | HTTP 200 |
+| HTTPS `example.org` | No | Refused (curl exit 6) | Refused |
+| SSH to `chat.shazow.net:22` and `git@github.com:22` | Yes | The server answers and the handshake starts (`Permission denied (publickey)`: the sandbox has no key) | `Connection established`, then `Connection closed by remote host` (`kex_exchange_identification`) |
+| SSH to `gitlab.com` | No | `Could not resolve hostname` | Same |
+| Telnet `towel.blinkenlights.nl:23` | Yes | The stream arrives | No data |
+| Port 80 on the same host | No | No data | No data |
+| IMAPS `imap.gmail.com:993` | Yes | Works, with the real certificate of Google | Fails like SSH |
+| IMAPS `imap.mail.yahoo.com:993` | No | Refused | Refused |
+| NTP `time.cloudflare.com:123/udp` | Yes | Reply of 48 bytes | No reply |
+| NTP `time.google.com` | No | Name not resolved | Name not resolved |
+| SSH, `allow@104.131.112.139:tcp:22` (IP rule) | Yes | Works | Works |
+| NTP, `allow@162.159.200.123:udp:123` (IP rule) | Yes | Works | Works |
+
+The strict-on failure also happens with the bare msb CLI (`msb run <image> --no-net --net-rule "allow@chat.shazow.net:tcp:22"`), so it is a behaviour of msb, not of la boiste. `--no-dns-rebind-protection` changes nothing for it.
+
+Not tested: the authentication and the push of `git` over SSH (the sandbox has no key: the SSH agent filter starts only with `git.sign` and signs commits), a database protocol, and the other forge helpers with `:22`. Use HTTPS with a token for `git`: it is the documented and verified path.
 
 ## Inbound flows
 
@@ -98,7 +165,7 @@ The table gives the result of `curl` in the sandbox. Each case had the same resu
 |---|---|
 | Owner | The ADE |
 | Mechanism | SSH local port forwarding, from the Host to a port of the sandbox |
-| Feature of la boiste | None |
+| Feature of la boiste | None. Without an ADE, pass `-L` to `la-boiste ssh`: see [`ssh`](../cli/commands.md#ssh). |
 | Remote forwarding, from the sandbox to the Host | Unknown |
 
 ### Actions of the Daemon
@@ -159,7 +226,7 @@ The credentials of the proxy are in the [Secrets reference](secrets.md#registry-
 
 The rules of the filter are in the [Daemon reference](../daemon/reference.md#ssh-agent-filter).
 
-A git push to a real forge goes through the egress of the sandbox, over SSH or HTTPS. Git over SSH is not verified: the egress filter works on HTTP and TLS, so it can block SSH to the forge.
+A git push to a real forge goes through the egress of the sandbox. Use HTTPS. SSH to a forge reaches the server when strict mode is off (see [Strict mode](#strict-mode)), but the authentication and the push over SSH are not tested. The SSH agent filter starts only with `git.sign` and signs commits. It does not carry the push.
 
 ### MCP
 
@@ -181,9 +248,8 @@ This table gives only the network items. The global items are in [Known limits](
 |---|---|
 | CA of msb in the containers of the sandbox | Unknown |
 | Remote SSH port forwarding | Unknown |
-| IP, CIDR, UDP and SSH rules | Unknown |
+| TCP protocols other than SSH and telnet, to a domain rule | Not tested. SSH and telnet work with strict off (see [Strict mode](#strict-mode)). |
 | A domain that resolves to a private address | Unknown. `plan` cannot mark it. |
-| A domain rule with a port other than 443, over TLS | Unknown |
 
 ## See also
 
