@@ -50,22 +50,35 @@ The helpers are in the [Reference of the boiste library](../boiste-library.md#la
 
 ## Authenticate to the registry
 
-The helper sets the URL only. The mechanism of la boiste for a token is `secrets` with `sendTo`: the MicroVM holds a placeholder, and msb puts the real value in the HTTP headers of the requests to the host.
+Add `token` to `#registry`: a source on the Host, with the same forms as `from` of a secret. The helper makes a secret of it, with `sendTo` set to the `host`. The MicroVM holds a placeholder. msb puts the real token in the headers of the requests to the `host` only.
 
 ```cue
-sandbox: secrets: ARTIFACTORY_TOKEN: {
-	from: env: "ARTIFACTORY_TOKEN"
-	sendTo: {"artifactory.example.com": true}
-}
+package lb
+
+import "la-boiste.dev/boiste/lang"
+
+name: "private-registry-token"
+sandbox: (lang.node.bun.#use & {#registry: {
+	url:   "https://artifactory.example.com/artifactory/api/npm/npm-virtual/"
+	host:  "artifactory.example.com"
+	token: env: "ARTIFACTORY_TOKEN"
+}}).out
 ```
 
-`sendTo` accepts the host because `#registry` opens it. Whether npm or uv sends the token in a header that msb replaces is not known. Whether the tool reads the variable `ARTIFACTORY_TOKEN` is a question of its configuration, which this guide does not cover. See [Secrets](secrets.md#the-secrets-field).
+`la-boiste plan` shows the secret `BUN_CONFIG_TOKEN`. Only Bun (`BUN_CONFIG_TOKEN`) and Yarn (`YARN_NPM_AUTH_TOKEN`, with `YARN_NPM_ALWAYS_AUTH`) accept `token`. For npm, pnpm, pip, uv and Go, `token` is an error with the reason: see [Reference of the boiste library](../boiste-library.md#result). For these tools, write the `secrets` field yourself: see [Secrets](secrets.md#the-secrets-field).
+
+What was tested (msb 0.8.5):
+
+- Bun and Yarn, run on the Host against a local server: Bun sends `Authorization: Bearer <value>` with `BUN_CONFIG_TOKEN`. Yarn sends the same header with `YARN_NPM_AUTH_TOKEN` and `YARN_NPM_ALWAYS_AUTH=true`, and no header without the second variable. npm sends it with `npm_config_//<host>/:_authToken` or with an `.npmrc` that holds `${VAR}`. It did not send it with `NPM_CONFIG__AUTHTOKEN`.
+- In a MicroVM, with the CUE output of the helper: the variable holds `LB_PH_BUN_CONFIG_TOKEN`, not the token. A request from the MicroVM with `Authorization: Bearer $BUN_CONFIG_TOKEN` to the `host` reached an echo server with the real token in the header. The same request to another allowed host was refused by msb (`secret_policy_denied`).
+
+Not known: Bun or Yarn run inside a MicroVM, and a real private registry. The placeholder is replaced in a `Bearer` header only: a registry that wants another scheme is not known.
 
 ## Check the result
 
 `la-boiste plan` shows `NPM_CONFIG_REGISTRY` and `UV_DEFAULT_INDEX` in `env`, and `artifactory.example.com:443` in `allow_outbound`. The plan shows the names of the variables, not the URL. `la-boiste check` ends with `ready`.
 
-Not verified: authentication to a private registry, a build or a run with a real registry, and that each tool reads its registry variable inside a MicroVM. The tests of la boiste check that the variable and the rule are set. They do not check that npm, uv or the registry accept the request. In the sandbox, run `npm config get registry` and `printenv UV_DEFAULT_INDEX`, then an install, and read the error if it fails. See [How to allow a domain](how-to-allow-a-domain.md#diagnose-a-denied-request).
+Not verified: a build or a run with a real registry, and that each tool reads its registry variable inside a MicroVM. The tests of la boiste check that the variable and the rule are set. They do not check that npm, uv or the registry accept the request. In the sandbox, run `npm config get registry` and `printenv UV_DEFAULT_INDEX`, then an install, and read the error if it fails. See [How to allow a domain](how-to-allow-a-domain.md#diagnose-a-denied-request).
 
 ## Related
 

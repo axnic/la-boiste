@@ -378,7 +378,7 @@ The extra parameter defaults to `"latest"`. Poetry, Rust, Maven and Gradle read 
 | `#version` | `string` | See the table | Version of the language. |
 | `#pnpm`, `#yarn`, `#uv`, `#poetry`, `#maven`, `#gradle` | `string` | `"latest"` | Version of the extra tool. |
 | `#install` | `bool` | `true` | `false`: `out` has no `tools`. Use it for an image that is not a managed image, or that has `dotfiles` (`dotfiles` and `tools` cannot be set together). |
-| `#registry` | `boiste.#Registry` or `null` | `null` | A registry of your own: `{url: "...", host: "..."}`. `url` is what the tool reads. `host` is the domain of that URL. |
+| `#registry` | `boiste.#Registry` or `null` | `null` | A registry of your own: `{url: "...", host: "...", token: ...}`. `url` is what the tool reads. `host` is the domain of that URL. `token` is optional: a source on the Host (`env: "NAME"`, `command: "..."` or `file: "..."`, as `from` of a secret). |
 
 ### Result
 
@@ -386,6 +386,13 @@ The extra parameter defaults to `"latest"`. Poetry, Rust, Maven and Gradle read 
 
 - `image.from.mise.tools` holds the tools. Two calls merge. The same tool with two versions is an error that CUE reports.
 - With `#registry`, `env` holds the variable of the table with the `url`, and `allowOutbound` holds `<host>:443`.
+- With `#registry.token`, `secrets` also holds the variable of the table "Variable of `token`", with `from` set to the token and `sendTo` set to the `host`. The MicroVM holds a placeholder. msb puts the token in the headers of the requests to the `host` only. Yarn gets `YARN_NPM_ALWAYS_AUTH: "true"` in `env` too: without it, Yarn sends no token on a read request.
+- `token` is an error for `node`, `node.pnpm`, `python`, `python.uv` and `go`. npm reads its token from `npm_config_//<host>/:_authToken` (a name that a secret cannot have) or from a `.npmrc` file, which a helper cannot write. pip, uv and Go take credentials in the URL as basic auth, and msb does not replace a placeholder inside a base64 header.
+
+| Product | Variable of `token` | Header that the tool sends |
+|---|---|---|
+| `node.bun` | `BUN_CONFIG_TOKEN` | `Authorization: Bearer <token>` |
+| `node.yarn` | `YARN_NPM_AUTH_TOKEN` | `Authorization: Bearer <token>` |
 
 The helper adds no other host. Add `outbounds` and `buildOutbounds` yourself. `outbounds` is a set of `host:port` rules of the tool at run time, for `allowOutbound`. `buildOutbounds` is the set of hosts of the image build that installs the tool with mise, for `image.build.allowOutbound`. Every build needs `boiste.mise.base` too: no `buildOutbounds` set holds it. Join it: `boiste.mise.base & lang.node.buildOutbounds`. Each tool has its own sets (`lang.node.pnpm.outbounds`, `lang.python.uv.buildOutbounds`, `lang.java.maven.buildOutbounds`...); the table below lists them.
 
@@ -428,9 +435,9 @@ sandbox: {
 
 `pnpm` installs Node.js and pnpm and sets the registry variable. It does not block `npm`: there is no enforcement.
 
-Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` removes the tools, and `#registry` sets the variable and the host. Verified on a MicroVM with a closed network: the hosts of the table. Not verified:
+Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` removes the tools, and `#registry` sets the variable and the host. Verified on a MicroVM with a closed network: the hosts of the table. Tested for `token`: see [How to use a private registry](sandbox/how-to-use-a-private-registry.md#authenticate-to-the-registry). Not verified:
 
-- Authentication to a private registry. The helper sets the URL only. See [How to use a private registry](sandbox/how-to-use-a-private-registry.md).
+- Authentication with a real private registry, and `token` with Bun or Yarn run inside a MicroVM.
 - A tool in a MicroVM uses the registry variable. The variables come from the documentation of each tool.
 - The hosts of a build with a private registry.
 - Two real processes that build at the same time.
