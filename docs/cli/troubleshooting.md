@@ -120,11 +120,11 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 ## `uv` fails with `UnknownIssuer`, or `uv python install` fails with a DNS error
 
 - Symptom 1: `uv pip install` fails with `invalid peer certificate: UnknownIssuer`.
-- Cause 1: `uv` does not use the system store, and `SSL_CERT_FILE` is not set. msb sets it in the MicroVM (seen with a closed network). A shell that clears it does not have it. Not tested: an image of your own.
+- Cause 1: `uv` does not use the system store, and `SSL_CERT_FILE` is not set. msb sets it in the MicroVM (seen with a closed network). A shell that clears it does not have it. An image of your own gets it too (see [Environment variables](../sandbox/reference.md#environment-variables)).
 - Action 1: set `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`, or run `uv` with `--tls-ca-store system`. `pip` is not affected.
 - Symptom 2: `uv python install 3.13` fails with "Name or service not known".
-- Cause 2: `github.com` is not in `allowOutbound`.
-- Action 2: add `github.com:443`. Not tested for uv: the redirect to `release-assets.githubusercontent.com`. See [Python tools in the sandbox reference](../sandbox/reference.md#environment-variables).
+- Cause 2: `github.com` or `release-assets.githubusercontent.com` is not in `allowOutbound`.
+- Action 2: add `github.com:443` and `release-assets.githubusercontent.com:443`. See [Python tools in the sandbox reference](../sandbox/reference.md#environment-variables).
 
 ## `ssh-add -L` says `Permission denied` after `stop` and `start`
 

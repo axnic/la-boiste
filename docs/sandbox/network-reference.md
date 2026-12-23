@@ -65,7 +65,7 @@ The table gives the result of `curl` in the sandbox. Each case had the same resu
 | DNS query to a public resolver, UDP 53 | No address |
 | HTTPS to an IP address | TLS reset (curl exit 35) |
 | Secret placeholder sent to a host that is not declared for that secret | Connection reset with la boiste. With msb alone, msb answers HTTP 403 with the code `secret_policy_denied`. See the [Secrets reference](secrets.md#secret-placeholders). |
-| HTTPS from a tool that does not trust the CA of msb | Certificate error in the tool. `curl` of the managed image trusts it. Not verified: Python, `uv` and `pip`, and the variable that makes them trust it. |
+| HTTPS from a tool that does not trust the CA of msb | Certificate error in the tool. `curl` of the managed image trusts it. `pip` trusts it. `uv` needs `SSL_CERT_FILE`, which msb sets. See [Environment variables](reference.md#environment-variables). |
 
 ### Blocked paths
 
@@ -109,7 +109,7 @@ The mode applies to the whole machine (the sandbox, or one MCP server), not to o
 | `true` | Strict is on. A rule that needs it off does not work. |
 | `false` | Strict is off. |
 
-The security cost of strict off is the address sharing in the table above. To keep strict on, use an IP or a CIDR rule. The address can change, and then the rule is out of date.
+The security cost of strict off (verified 2026-12-23, msb 0.8.5, `msb run`, rule `allow@github.com:tcp:22`, `ssh git@<target>` with `BatchMode`): a domain rule on a port other than 443 acts as an allow of the address that msb resolved for the name, on that port. With strict on, SSH by name, by the resolved address and to another GitHub address (`140.82.121.3`) all ended with "Connection closed". With strict off, SSH by name and by the resolved address got "Permission denied (publickey)" (the server answered), and another address got "Connection closed". Any service on the resolved address and port is reachable, with no check of the name. On port 443 with TLS interception, the name is still checked: `curl --resolve gist.github.com:443:<address>` (other name, same address) got a 403 with strict on and off. A real case of another domain on the same address and port was not shown: not known. To keep strict on, use an IP or a CIDR rule. The address can change, and then the rule is out of date.
 
 msb applies the mode when it creates the sandbox. la boiste adds the mode to the hash of the sandbox when it is off. A change of the mode thus creates the sandbox again at the next `start`, and `start` asks you to validate it.
 

@@ -32,7 +32,7 @@ Package registries that a tool uses in the sandbox, when it runs:
 | PyPI (`pip`, `uv`) | `pypi.org`, `files.pythonhosted.org` |
 | npm | `registry.npmjs.org` (`boiste.mise.npm`) |
 
-When `uv` downloads a Python, it needs more hosts. Not verified: these hosts, and the trust of Python and `uv` in the CA of msb (see [Errors that a client sees](network-reference.md#errors-that-a-client-sees)).
+When `uv` downloads a Python, it needs `github.com` and `release-assets.githubusercontent.com`. See [Python tools](reference.md#environment-variables).
 
 Declare each name. A declared domain does not cover its subdomains: the DNS proxy does not answer a subdomain that is not declared. The behavior of wildcard names is not known.
 
