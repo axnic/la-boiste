@@ -2,6 +2,8 @@
 
 This document explains why the CLI works as it does. The terms are in the [Glossary](../glossary.md). The commands are in [CLI commands](commands.md). The Host facts are in [CLI and the Host](host-integration.md).
 
+> **In short.** The CLI reads one strict file, writes only in its state directory, and gives every SSH client the same path. `check` and `plan` come before `start`, and `start` asks before it runs a command or builds an image: no flag approves everything. Secrets have a name and a source, never a value in the output. `stop` is strict, and a rebuild gives a new sandbox identity. The output style and the exit codes are fixed here and in [CLI commands](commands.md).
+
 The CLI is the part of la boiste that the user touches. It has one job: it makes the environment match the configuration, and it never reaches outside its own area.
 
 ## One file, read strictly

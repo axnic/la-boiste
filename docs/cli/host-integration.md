@@ -28,7 +28,7 @@ The state directory holds these files. Their names and their location are in [Da
 
 | Content | Role |
 |---|---|
-| `ssh_config` | The SSH configuration of the sandbox. It sets the `ProxyCommand` to `la-boiste -c <file> connect`, with the absolute path of the configuration file, so it works from any folder. It names the login key. The ADE uses it. |
+| `ssh_config` | The SSH configuration of the sandbox. It sets the `ProxyCommand` to `la-boiste -c <file> connect`, with the absolute path of the configuration file, so it works from any folder. It names the login key. The ADE uses it. Its other options are `UserKnownHostsFile` (the `known_hosts` below), `StrictHostKeyChecking accept-new`, `LogLevel ERROR` and `IdentitiesOnly yes`. It sets no `ForwardAgent`, `RemoteForward` or `ForwardX11`: with `ssh -F`, which `la-boiste ssh` runs, ssh reads no other configuration file, so the defaults of OpenSSH apply and nothing is forwarded. An option that you add, for example `-A`, changes this: `-A` gives the sandbox the whole SSH agent of the Host, past the SSH agent filter. |
 | Login key | The private key that the SSH client uses to log in to the sandbox. One key for each environment. See [ADE login key](#ade-login-key). |
 | `known_hosts` | The host keys of the sandbox. The Daemon manages it. See [Daemon reference](../daemon/reference.md#state-directory). |
 | Lock file | `daemon.lock`. Shows that the Daemon is alive. It holds the process number for information only. |
@@ -91,6 +91,7 @@ A value from the Host always uses `from`, with one source. The configuration nam
 Notes:
 
 - The CLI removes the last newline of a file or of a command output.
+- The path of a `file` source starts with `~/`, `/` or `./`. A path with `../`, or with no prefix, is a schema error. A `./` path starts at the folder of the configuration file, like the paths of mounts and Dockerfiles. The current folder has no effect: `check --config` from another folder and the Daemon read the same file. The plan shows the absolute path.
 - The CLI runs identical command strings once and gives the output to each place that uses it.
 - The Daemon runs only the approved commands. See [Validation of changes](commands.md#validation-of-changes).
 - A source that gives no value: for a registry, the Daemon skips the registry and writes a warning. For all other values, `start` fails and names the source, for example `environment variable X is not set`.

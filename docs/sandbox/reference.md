@@ -2,6 +2,8 @@
 
 This document describes the sandbox: its image, its users and rights, its paths, its storage, its resources and what an agent sees in it. The terms are in the [Glossary](../glossary.md). For the reasons behind this design, see [About the sandbox and its ecosystem](composition.md).
 
+> **In short.** The sandbox runs one MicroVM, plus one for each MCP server and a shared builder. The managed image is Wolfi with mise and the agent CLIs of the harness, not pinned. The user `agent` (UID 1000) runs the sessions. It is equal to `root` when the image has `docker`. Only volumes stay after a rebuild. Each sandbox has 2 CPUs and 2G of memory by default, and the builder has up to 4G and stays on after a build. This page owns the image pin policy, the builder facts and the measures.
+
 The values come from an Apple Silicon Host, with msb 0.8.5. The measures are approximate.
 
 ## MicroVMs of an environment
@@ -11,6 +13,8 @@ The values come from an Apple Silicon Host, with msb 0.8.5. The measures are app
 | Sandbox | 1 | While the environment runs | The agents, the ADE server, the container engine |
 | MCP Toolset | 1 for each MCP server | While the environment runs | One MCP server, its `env` values, its Host files and its secret placeholders |
 | Builder | 1 for the Host, shared by all the environments | From the first build. It stays on after the build. | BuildKit and its layer cache |
+
+The sandbox and each MCP Toolset have a field `strict`, which sets the strict mode of their network filter: see [Strict mode](network-reference.md#strict-mode).
 
 The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daemon. See the [Daemon reference](../daemon/reference.md).
 
@@ -24,6 +28,9 @@ The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daem
 | After a build | It stays on, so that the next build uses its layer cache. |
 | Created again | When `build.allowOutbound` or `build.resources` differ from the last build, also between two environments. The layer cache is then lost. This takes about 1 minute. |
 | Network | The `build.allowOutbound` of the image, plus the two Alpine mirrors on all ports. With no `build.allowOutbound`, the whole public Internet. `la-boiste plan` does not show the Alpine mirrors. |
+| CA in a `RUN` step | With a closed list, the builder gives each `RUN` step its CA bundle, which holds the CA of msb, and sets `NODE_EXTRA_CA_CERTS`, for the managed image and for a Dockerfile. A Dockerfile does not set it. Verified with the Dockerfile of [Building your own sandbox image](tutorial-custom-image.md). Not verified with other base images, for example `node:24-alpine`. |
+| Several images | Each image builds with its own `build` block. An MCP server with a Dockerfile whose `build.allowOutbound` or `build.resources` differs from the sandbox thus creates the builder again at each build of the two images. Prefer one common list for the sandbox and the servers: put it in one field, for example `_build`, and use it in each `build`. The order of the rules has no effect. |
+| Hosts of Docker Hub | In [Building your own sandbox image](tutorial-custom-image.md#step-5-declare-the-image-and-its-build-network). |
 | Stop or removal | La boiste has no command for it. Use msb: `msb stop lb-builder` stops it, and `msb remove --force lb-builder` removes it. The next build creates it again. Not verified: these two commands on the builder. |
 
 ## Image
@@ -32,9 +39,11 @@ The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daem
 |---|---|
 | Architecture | The architecture of the Host: `arm64` or `amd64` (x64). A custom image must be for this architecture too. |
 | Base | Wolfi (`cgr.dev/chainguard/wolfi-base:latest`), glibc, `apk`. Not pinned: each build uses the image of the tag `latest` at that time. |
-| Base packages | `git`, `bash`, `libstdc++` and the shell of the user |
+| Base packages | `git`, `bash`, `libstdc++`, `openssh-client`, `curl`, `ca-certificates` and the shell of the user |
 | `mise` | Release binary, version pinned by SHA-256 in the CLI |
+| Node.js of a harness | A harness that installs from npm (`claude`, `codex`, `gemini`, `opencode`, `copilot`, `qwen`, `auggie`) adds the Wolfi packages `nodejs-24` and `npm`. A `node` in `tools` installs with mise, and the mise shims come first in the `PATH` of the sandbox, so `node` is then the version of `tools`. |
 | Agent CLI versions | Not pinned. A build installs the latest version from npm (`goose`: the latest GitHub release). The schema has no version field for a harness. To pin a version, use a Dockerfile image. |
+| `tools` versions | mise gets the version string of `tools`. An exact version, for example `"0.5.11"`, pins the tool. `"latest"` or a prefix such as `"22"` does not: the build takes the newest matching version. |
 | Build cache | The builder MicroVM keeps a layer cache. A step whose text did not change can come from the cache. So a `rebuild` can keep an older version of an agent CLI. La boiste has no option to build with no cache. Not verified: when the cache gives a new version. |
 | Default shell of `agent` | `zsh`. The other values of `shell` are `bash` and `fish`. |
 | Final image user | `root` |
@@ -114,7 +123,7 @@ The private SSH keys are never in the sandbox. The sandbox has no file of allowe
 
 A session through `su - agent` has no `SSH_AUTH_SOCK`.
 
-`msb ssh` starts `/bin/sh` and sets no `SHELL`. The image sets `SHELL` and hands an interactive session over to the login shell of `agent`. A command that you pass, `la-boiste ssh -- <cmd>`, runs as `sh -c`: it has no `SSH_AUTH_SOCK`, no alias, and a `PATH` with no mise shims. Use `la-boiste ssh -- zsh -lic '<command line>'` to get them (see [ssh](../cli/commands.md#ssh)).
+`msb ssh` starts `/bin/sh` and sets no `SHELL`. The image sets `SHELL` and hands an interactive session over to the login shell of `agent`. A command that you pass, `la-boiste ssh -- <cmd>`, runs as `sh -c`: it has no `SSH_AUTH_SOCK` and no alias. Its `PATH` has the mise shims, because the image sets `ENV PATH` (verified 2026-12-23, msb 0.8.5). Use `la-boiste ssh -- zsh -lic '<command line>'` to get `SSH_AUTH_SOCK` and the aliases (see [ssh](../cli/commands.md#ssh)).
 
 ### Per-instance files
 

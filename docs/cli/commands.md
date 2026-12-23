@@ -4,6 +4,27 @@ This document lists the commands of the `la-boiste` CLI. It is a reference.
 
 For the terms, see the [Glossary](../glossary.md). For the way the commands work together, see [About the design of the CLI](design.md).
 
+> **In short.** `check` finds errors, `plan` shows what `start` will change, `start` builds and starts after your approval, `ssh` opens a shell, `stop` stops, `remove` deletes. A command on one environment takes its name, or reads the `Boistefile` of the current folder. With no terminal, `start` prints one ID for each change and exits with code 3: approve with `--allow-<id>`. The exit codes are in [Exit codes](#exit-codes).
+
+| I want to… | Section |
+|---|---|
+| Find the errors of a file | [`check`](#check) |
+| See what `start` will change | [`plan`](#plan) |
+| Start an environment, or apply a change of the file | [`start`](#start), [Change of the configuration](#change-of-the-configuration) |
+| Approve a change from a script or an agent | [Validation of changes](#validation-of-changes), [With no terminal](#with-no-terminal) |
+| Open a shell or run one command in the sandbox | [`ssh`](#ssh) |
+| Open a server of the sandbox in the browser of the Host | [`ssh`](#ssh) |
+| Copy code in or out with no forge | [Code in and out with no forge](#code-in-and-out-with-no-forge) |
+| Know if the environment runs, and what is stale | [`status`](#status), [`list`](#list) |
+| Stop, rebuild or remove | [`stop`](#stop), [`rebuild`](#rebuild), [`remove`](#remove) |
+| Build the images with no start | [`build`](#build) |
+| Read the log of the Daemon | [`logs`](#logs) |
+| Clean the volumes and the images of the Host | [`volume`](#volume), [`image`](#image) |
+| Resolve the host keys of the lock file | [`lock`](#lock) |
+| Select a file with another name | [Global options](#global-options) |
+| Run a command from any folder | [Environment name](#environment-name) |
+| Read an exit code | [Exit codes](#exit-codes) |
+
 ## Synopsis
 
 ```text
@@ -32,7 +53,7 @@ The lock file is `Boistefile.lock`, next to the configuration file, whatever the
 - A name together with `--config` is a usage error.
 - An unknown name is a [usage error](#help-and-usage-errors) (exit code 2): `error: no environment named '<name>'`, a `tip:` that names a similar environment, or says that `la-boiste list` shows the ones of this Host, then the usage line of the command.
 
-Relative paths in the configuration start at the folder of the file. The format is in [About the configuration](../configuration.md).
+Relative paths of mounts, Dockerfiles and `file` sources in the configuration start at the folder of the file. See [Value sources](host-integration.md#value-sources). The format is in [About the configuration](../configuration.md).
 
 ## Help and usage errors
 
@@ -146,22 +167,28 @@ Fix the lines marked ✗ and run la-boiste check again.
 
 When nothing fails, the last line is `Result: 8 passed, 1 skipped. <name> is ready: la-boiste start`.
 
-Exit code 1 when a check fails, 0 otherwise: a warning does not fail. The warnings are: a command that asks approval at the first start, an environment variable that is not set, a secret sent to a host with no HTTPS rule (port 443, TCP), and an `"auto"` host key that is not resolved yet.
+Exit code 1 when a check fails, 0 otherwise: a warning does not fail. The warnings are: a command that asks approval at the first start, an environment variable that is not set, a secret sent to a host with no HTTPS rule (port 443, TCP), a rule that needs strict mode off, a rule that opens the local network, and an `"auto"` host key that is not resolved yet. The two rule warnings are on the Network line:
 
-The Network line counts the rules and the rules that open the local network, for example `✓ Network        7 rules, 1 opens the local network`. Such a rule does not fail the check: the line keeps `✓`, and the verb agrees with the count (`1 opens`, `2 open`). `plan` marks each of these rules.
+- Strict mode: one warning for each machine (the sandbox, or `mcp <name>`) with rules that need strict mode off, that is a domain rule with `/udp` or with a port other than 443. With `strict` not set: `sandbox: strict is off, because of these rules: db.example.com:5432. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too. Use an IP or a CIDR rule to keep strict on (docs/sandbox/network-reference.md#strict-mode)`. With `strict: true`: `sandbox: strict is true, so these rules do not work: db.example.com:5432 (a domain with a port other than 443, or UDP, needs strict off) (docs/sandbox/network-reference.md#strict-mode)`. A rule with no port, an IP, a CIDR block and a rule on 443 give no such warning.
+- A rule that opens the local network (the ranges and the suffixes are in [Rules](../sandbox/network-reference.md#rules)): `"192.168.1.20:6443": opens the local network, and the behavior of such a rule is not known (docs/security-model.md#known-limits)`.
+
+This page owns these two warnings. The facts of strict mode are in [Strict mode](../sandbox/network-reference.md#strict-mode).
+
+The Network line counts the rules of the sandbox and of the MCP servers, and the rules that open the local network, for example `! Network        5 rules, 1 opens the local network`. Such a rule gives a warning, not an error: the line shows `!`, and the verb agrees with the count (`1 opens`, `2 open`). With no such rule, the line ends with `none opens the local network`. `plan` marks each of these rules.
 
 `check` also verifies that the Host files, the Dockerfiles and the build contexts exist. A Host file that is a folder is an error (see [Volumes and Host files](../security-model.md#volumes-and-host-files)). Each MCP server has a `transport`: `stdio` or `streamable-http`. A `stdio` server has no `port` and no `path`. A `streamable-http` server has a `port`: with no `port`, it is an error.
 
 ### plan
 
-Shows what `start` will do. `plan` runs no command and shows no secret value (the value of a literal never shows). The CLI compares the configuration with the one that the last `start` froze (`frozen.json` in the [state directory](../glossary.md#state-directory)), and shows only the changes since then. With no previous `start`, everything is new (`+`). With no change, the output is one line: `No changes: <name> is as at the last start.`
+Shows what `start` will do. `plan` runs no command and shows no secret value (the value of a literal never shows). `plan` does not read the Host: it does not check that the file of a `file` source exists, and it exits with 0 when the file is missing. `check` reports a missing file. The text output does not show the channels outside the allow lists: see [Channels that are not in `allowOutbound`](../security-model.md#channels-that-are-not-in-allowoutbound). The CLI compares the configuration with the one that the last `start` froze (`frozen.json` in the [state directory](../glossary.md#state-directory)), and shows only the changes since then. With no previous `start`, everything is new (`+`). With no change, the output is one line: `No changes: <name> is as at the last start.`
 
 The output is plain ASCII, in the style of `terraform plan`. It has these parts:
 
 - The first line, `la-boiste will make these changes to <name>:`, and the legend `Legend: + add  ~ change  - remove`.
 - One block for each resource, in this order: volumes, registries, known hosts, the sandbox, then the MCP servers (by name). Each block starts with a comment: `# <address> will be created`, `will be updated in-place` or `will be destroyed`. The address is `sandbox`, `mcp.<server>`, `volume.<name>`, `registry.<host>` or `known_host.<domain>`.
-- Then the resource, for example `+ mcp "grafana" {`, with its attributes aligned on `=`: `image`, `kind` and `size` (volume), `env`, `secrets` (`"NAME" = { from = ...  send_to = [...] }`), `mounts` (`"/path" = volume.claude   # writable` or `host file ...`, with `# readonly` or `# writable` as the remark), `allow_outbound`, `build_allow_outbound`, `build_secrets`, `git_sign`, `username` and `password_from` (registry), `key` (known host). A new resource shows all its attributes with `+`. An updated resource shows only the changed attributes and a dim `# (N unchanged attribute(s) hidden)`. A list or a map shows only the changed elements and `# (N unchanged element(s) hidden)`.
-- `allow_outbound` is the effective list of that MicroVM (the common lists are merged in). `build_allow_outbound` does not show the two Alpine mirrors that the builder adds to a closed build list (see [Builder](../sandbox/reference.md#builder)). It is a list of quoted rules, sorted by domain, with a comma at the end of each rule. Literal values never show (`literal`). A Dockerfile path is relative to the folder of the Boistefile.
+- Then the resource, for example `+ mcp "grafana" {`, with its attributes aligned on `=`: `image`, `resources`, `kind` and `size` (volume), `env`, `secrets` (`"NAME" = { from = ...  send_to = [...] }`), `mounts` (`"/path" = volume.claude   # writable` or `host file ...`, with `# readonly` or `# writable` as the remark), `allow_outbound`, `build_allow_outbound`, `build_secrets`, `git_sign`, `username` and `password_from` (registry), `key` (known host). A new resource shows all its attributes with `+`. An updated resource shows only the changed attributes and a dim `# (N unchanged attribute(s) hidden)`. A list or a map shows only the changed elements and `# (N unchanged element(s) hidden)`.
+- `allow_outbound` is the effective list of that MicroVM (the common lists are merged in). `build_allow_outbound` does not show the two Alpine mirrors that the builder adds to a closed build list (see [Builder](../sandbox/reference.md#builder)). It is a list of quoted rules, with a comma at the end of each rule. The order is not the order of the file: it is a chosen order, as predictable as the order of Terraform. A rule that needs strict mode off has the remark `# needs strict off`, or `# does not work: strict is true` when `strict: true` forces strict mode on. A machine with strict mode off gets the line `strict_hostnames = false` after `allow_outbound`. Nothing shows when strict mode is on. `plan` sorts the rules by the last two labels of the host, then by the whole rule: `apk.cgr.dev` and `cgr.dev` both sort as `cgr.dev`, before `cloudflarestorage.com`. An IP address or a CIDR block sorts by the whole rule. The rules that open the local network sort under the one key `local network`. This page owns this order. Literal values never show (`literal`). A Dockerfile path is relative to the folder of the Boistefile.
+- `resources` is a block: `cpus` (a number), `memory` and, when the file sets it, `disk`. It shows for the sandbox and for each MCP server, with the values after the defaults (see [Budget of the Host](../sandbox/reference.md#budget-of-the-host)). A change of it needs your validation, as any other change does, and recreates the MicroVM.
 - A change is `~ from = env "OLD" -> command "pass show x"`: the old value in red bold, the new value in green bold.
 - An image that is an existing reference shows as it is: `image = "ghcr.io/x/y:1.2"`. It has no hash and nothing is built.
 - A Dockerfile image or a managed image is an `image = { ... }` block with its structure. It starts with `source` (`"dockerfile"` or `"managed"`). For a Dockerfile: `dockerfile` (the path relative to the folder of the Boistefile, or `"inline"`), `context` (only when it is not the folder of the Dockerfile), `target` and `args`. For a managed image: `harness`, `shell`, `container_engine`, `tools`, `packages`, `aliases`, `dotfiles`, `known_hosts`, `git_name`, `git_email` and `git_sign` (a `from = command` source carries `# needs approval` while the command is not approved). The last attribute is always `hash`.
@@ -179,7 +206,7 @@ Legend: + add  ~ change  - remove
       ~ allow_outbound = [
           + "example.org:443",
           + "example.org:80",
-          - "github.com:22",
+          - "gitlab.com:22",
             # (3 unchanged element(s) hidden)
         ]
         # (2 unchanged attribute(s) hidden)
@@ -229,7 +256,7 @@ Colours: green `+`, yellow `~`, red `-`. There is no colour when the output is n
 
 See [See a change before start](how-to-change-an-environment.md#see-a-change-before-start). The diagram is a [Mermaid](https://mermaid.js.org/) flowchart (left to right). Its syntax needs Mermaid 11.3 or later. It shows:
 
-- On the left, the Host: the ADE or ssh client and the image builder (run by the CLI). Inside it, the Daemon with its processes: the supervisor, the registry proxy, the SSH agent filter and the MCP aggregator. Arrows with two heads are flows in both directions.
+- On the left, the Host: the ADE or ssh client and the image builder (run by the CLI). Inside it, the Daemon with its services: the registry proxy, the SSH agent filter and the MCP aggregator, each one only when the configuration needs it. Arrows with two heads are flows in both directions.
 - In the middle, the sandbox and the MCP servers (one MicroVM each, linked to the aggregator with their transport, in bold for the MCP protocol), by name only: no image, harness or size.
 - On the right, what they use: the volumes and Host file mounts, the secrets (by name only, never a value, with the one destination that receives it), the registries and the network targets.
 - Each network opening ("Network out"), with the items that use it. A rule that opens the local network has a mark.
@@ -505,11 +532,38 @@ demo        Never started  -
 
 Opens an SSH session in the sandbox. The command uses the SSH configuration of the state directory. It is the same path that the ADE uses.
 
-`la-boiste ssh <name>` works from any folder. With nothing after `--`, `ssh` opens a shell. The arguments before `--` go to `ssh`, for example `la-boiste ssh <name> -L 8080:localhost:8080`.
+`la-boiste ssh <name>` works from any folder. With nothing after `--`, `ssh` opens a shell. The arguments before `--` go to `ssh`. `ssh` reads only the `ssh_config` of the state directory: its options are in [Files that the CLI writes](host-integration.md#files-that-the-cli-writes).
+
+To open a server of the sandbox in the browser of the Host, forward its port: `la-boiste ssh <name> -L 5173:localhost:5173`. Port 5173 of the sandbox is then on `localhost:5173` of the Host while the session is open. Not verified on a MicroVM with `la-boiste ssh` (see [Verification status](../verification.md#cli)).
 
 `ssh -- <cmd> [<arg>...]` runs one command in the sandbox. Each argument after `--` reaches the remote command as one word: the CLI quotes each argument for the shell that runs the command in the sandbox. Thus `la-boiste ssh -- printf '%s\n' 'a b'` prints `a b` on one line. To run a command line (with `;`, `&&`, a pipe, a redirection or a variable of the sandbox), give it to a shell as one argument: `la-boiste ssh -- sh -c '<command line>'`.
 
-`ssh -- <cmd>` returns the exit code of the remote command, because `ssh` replaces the CLI process. The command runs as `sh -c` with a non-login shell: there is no `SSH_AUTH_SOCK`, no alias and no `PATH` entry of the mise shims. To get them, run the command line in a login shell of the `shell` of the image: `la-boiste ssh -- zsh -lic '<command line>'` (or `bash -lic`, `fish -lic`).
+`ssh -- <cmd>` returns the exit code of the remote command, because `ssh` replaces the CLI process. The command runs as `sh -c` with a non-login shell: there is no `SSH_AUTH_SOCK` and no alias. The `PATH` has the mise shims, because the image sets `ENV PATH` (verified 2026-12-23, msb 0.8.5). To get `SSH_AUTH_SOCK` and the aliases, run the command line in a login shell of the `shell` of the image: `la-boiste ssh -- zsh -lic '<command line>'` (or `bash -lic`, `fish -lic`).
+
+#### Code in and out with no forge
+
+These flows move code between the Host and the sandbox with no forge, so the sandbox needs no forge in its allow list. They use the `ssh_config` of the [state directory](../glossary.md#state-directory), for example `~/.local/state/la-boiste/<name>/ssh_config` on macOS. Its host name is the name of the environment. Verified: manual run on 2026-12-23 (see [Verification status](../verification.md#daemon-storage-and-ade)).
+
+With `git`, on the Host. The sandbox holds a bare repository, the agent clones it and pushes a branch, and the Host fetches the branch:
+
+```sh
+la-boiste ssh <name> -- git init --bare /home/agent/work/proj.git
+cd <project on the Host>
+GIT_SSH_COMMAND="ssh -F <state directory>/ssh_config" git push ssh://<name>/home/agent/work/proj.git main
+# in the sandbox: git clone ~/work/proj.git ~/work/proj, commit, git push origin agent-work
+GIT_SSH_COMMAND="ssh -F <state directory>/ssh_config" git fetch ssh://<name>/home/agent/work/proj.git agent-work:agent-work
+```
+
+For code that you do not trust, prefer `git fetch` to `tar -x`. The archive comes from the sandbox, so it can hold paths, links and file modes that the agent chose. `git fetch` writes only the objects and the branch in your repository, and you read the changes before you check them out.
+
+With `tar`, on the Host. Copy a folder in, then copy it out:
+
+```sh
+tar -c . | ssh -F <state directory>/ssh_config <name> 'mkdir -p ~/work/dir && tar -x -C ~/work/dir'
+ssh -F <state directory>/ssh_config <name> 'tar -c -C ~/work/dir .' | tar -x -C <empty folder>
+```
+
+The image has no `rsync`. Read the code that comes out before you run it on the Host: see [Volumes and Host files](../security-model.md#volumes-and-host-files).
 
 ### build
 

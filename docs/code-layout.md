@@ -1,5 +1,7 @@
 # Code layout
 
+> **In short.** `cmd/la-boiste` calls `internal/cli`, which only parses and prints. `environment` holds the use cases, `config` loads the Boistefile, `diagnostic` and `plan` compute, `render` formats. `runtime/msb` is the only door to the microsandbox SDK. The Daemon (`runtime/daemon`) runs the services of `toolset/*` and `runtime/sshagent`. Imports go from the CLI down to the runtime, never up. [Where do I add...?](#where-do-i-add) gives the place of each kind of change.
+
 This document explains how the Go code is split into packages, and where to put a change. It is for contributors. The source of truth for the role of each package is its `// Package` comment: run `go doc ./internal/<package>`.
 
 For the runtime components (CLI, Daemon, MicroVM), see [About the components and how they communicate](architecture.md).
