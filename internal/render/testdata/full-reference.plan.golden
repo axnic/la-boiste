@@ -6,6 +6,11 @@ Legend: + add  ~ change  - remove
       + kind = "dir"
     }
 
+  # volume.codex will be created
+  + volume "codex" {
+      + kind = "dir"
+    }
+
   # volume.docker will be created
   + volume "docker" {
       + kind = "disk"
@@ -64,9 +69,12 @@ Legend: + add  ~ change  - remove
           + disk   = "20G"
         }
       + env                  = {
-          + "CLAUDE_CONFIG_DIR" = literal
-          + "EDITOR"            = literal
-          + "LOG_TOKEN"         = command "fnox get LOG_TOKEN"   # needs approval
+          + "CLAUDE_CONFIG_DIR"           = literal
+          + "CODEX_HOME"                  = literal
+          + "EDITOR"                      = literal
+          + "NODE_EXTRA_CA_CERTS"         = literal
+          + "OTEL_EXPORTER_OTLP_ENDPOINT" = literal
+          + "PIP_INDEX_URL"               = literal
         }
       + secrets              = {
           + "GH_TOKEN" = {
@@ -76,21 +84,28 @@ Legend: + add  ~ change  - remove
         }
       + mounts               = {
           + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/.codex"  = volume.codex   # writable
           + "/home/agent/work"    = volume.work   # writable
           + "/var/lib/docker"     = volume.docker   # writable
         }
       + allow_outbound       = [
           + "162.159.200.1:123/udp",
-          + "api.anthropic.com",
-          + "claude.ai",
-          + "platform.claude.com",
-          + "otel.example.com",
-          + "api.github.com",
-          + "github.com",
+          + "api.anthropic.com:443",
+          + "chatgpt.com:443",
+          + "claude.ai:443",
+          + "otel.example.com:443",
+          + "pypi.example.com:443",
+          + "api.github.com:443",
+          + "github.com:22",   # needs strict off
+          + "github.com:443",
           + "*.githubusercontent.com",
-          + "gitlab.com:22",   # needs strict off
+          + "gitlab.com:443",
           + "10.8.0.0/16:443",   # opens the local network
           + "192.168.1.20:5432",   # opens the local network
+          + "git.corp.lan:22",   # opens the local network
+          + "registry.npmjs.org:443",
+          + "api.openai.com:443",
+          + "auth.openai.com:443",
         ]
       + strict_hostnames     = false
       + build_allow_outbound = [
@@ -108,14 +123,15 @@ Legend: + add  ~ change  - remove
           + "registry.npmjs.org:443",
           + "tuf-repo-cdn.sigstore.dev:443",
         ]
-      + ssh_agent_key        = file "~/.ssh/id_ed25519.pub"
       + files                = {
-          + "/etc/gitconfig" = {
-              + content = "45ace49b9f04"
-              + key     = file "~/.ssh/id_ed25519.pub"
+          + "/home/agent/.config/app/settings.toml" = {
+              + content = "2b3894d26fb7"
+              + region  = file "~/.config/myapp/region"
             }
         }
       + provision            = {
+          + "10-motd"      = "a604cdcef1bf"
+          + "20-warm"      = "24b223960fb5"
           + "docker-start" = "b7cd977d3cb9"
         }
     }
@@ -138,7 +154,7 @@ Legend: + add  ~ change  - remove
         }
       + allow_outbound = [
           + "grafana.example.com",
-          + "otel.example.com",
+          + "otel.example.com:443",
           + "sentry.example.com",
         ]
     }
@@ -151,12 +167,15 @@ Legend: + add  ~ change  - remove
           + memory = "512M"
           + disk   = "2G"
         }
+      + env            = {
+          + "CLUSTER_NAME" = command "fnox get CLUSTER_NAME"   # needs approval
+        }
       + mounts         = {
           + "/etc/mcp/kubeconfig" = host file ~/.kube/mcp-readonly   # readonly
         }
       + allow_outbound = [
           + "k8s.example.com",
-          + "otel.example.com",
+          + "otel.example.com:443",
           + "sentry.example.com",
         ]
     }
@@ -178,7 +197,7 @@ Legend: + add  ~ change  - remove
           + "/data" = volume.memory   # writable
         }
       + allow_outbound       = [
-          + "otel.example.com",
+          + "otel.example.com:443",
           + "sentry.example.com",
         ]
       + build_allow_outbound = [
@@ -198,12 +217,17 @@ Legend: + add  ~ change  - remove
         ]
     }
 
-Plan: 13 to add, 0 to change, 0 to remove, 0 to build.
+Plan: 14 to add, 0 to change, 0 to remove, 0 to build.
 [1mla-boiste will make these changes to my-project:[0m
 [2mLegend:[0m [32m+ add[0m  [33m~ change[0m  [31m- remove[0m
 
   [1m# volume.claude is unchanged[0m
     volume [1m"claude"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.codex is unchanged[0m
+    volume [1m"codex"[0m {
         kind = "dir"
     }
 
@@ -265,9 +289,12 @@ Plan: 13 to add, 0 to change, 0 to remove, 0 to build.
             disk   = "20G"
         }
         env                  = {
-            "CLAUDE_CONFIG_DIR" = literal
-            "EDITOR"            = literal
-            "LOG_TOKEN"         = command "fnox get LOG_TOKEN"   [1;33m# needs approval[0m
+            "CLAUDE_CONFIG_DIR"           = literal
+            "CODEX_HOME"                  = literal
+            "EDITOR"                      = literal
+            "NODE_EXTRA_CA_CERTS"         = literal
+            "OTEL_EXPORTER_OTLP_ENDPOINT" = literal
+            "PIP_INDEX_URL"               = literal
         }
         secrets              = {
             "GH_TOKEN" = {
@@ -277,21 +304,28 @@ Plan: 13 to add, 0 to change, 0 to remove, 0 to build.
         }
         mounts               = {
             "/home/agent/.claude" = volume.claude   [2m# writable[0m
+            "/home/agent/.codex"  = volume.codex   [2m# writable[0m
             "/home/agent/work"    = volume.work   [2m# writable[0m
             "/var/lib/docker"     = volume.docker   [2m# writable[0m
         }
         allow_outbound       = [
             "162.159.200.1:123/udp",
-            "api.anthropic.com",
-            "claude.ai",
-            "platform.claude.com",
-            "otel.example.com",
-            "api.github.com",
-            "github.com",
+            "api.anthropic.com:443",
+            "chatgpt.com:443",
+            "claude.ai:443",
+            "otel.example.com:443",
+            "pypi.example.com:443",
+            "api.github.com:443",
+            "github.com:22",   [2m# needs strict off[0m
+            "github.com:443",
             "*.githubusercontent.com",
-            "gitlab.com:22",   [2m# needs strict off[0m
+            "gitlab.com:443",
             "10.8.0.0/16:443",   [1;33m# opens the local network[0m
             "192.168.1.20:5432",   [1;33m# opens the local network[0m
+            "git.corp.lan:22",   [1;33m# opens the local network[0m
+            "registry.npmjs.org:443",
+            "api.openai.com:443",
+            "auth.openai.com:443",
         ]
         strict_hostnames     = false
         build_allow_outbound = [
@@ -309,14 +343,15 @@ Plan: 13 to add, 0 to change, 0 to remove, 0 to build.
             "registry.npmjs.org:443",
             "tuf-repo-cdn.sigstore.dev:443",
         ]
-        ssh_agent_key        = file "~/.ssh/id_ed25519.pub"
         files                = {
-            "/etc/gitconfig" = {
-                content = "45ace49b9f04"
-                key     = file "~/.ssh/id_ed25519.pub"
+            "/home/agent/.config/app/settings.toml" = {
+                content = "2b3894d26fb7"
+                region  = file "~/.config/myapp/region"
             }
         }
         provision            = {
+            "10-motd"      = "a604cdcef1bf"
+            "20-warm"      = "24b223960fb5"
             "docker-start" = "b7cd977d3cb9"
         }
     }
@@ -339,7 +374,7 @@ Plan: 13 to add, 0 to change, 0 to remove, 0 to build.
         }
         allow_outbound = [
             "grafana.example.com",
-            "otel.example.com",
+            "otel.example.com:443",
             "sentry.example.com",
         ]
     }
@@ -352,12 +387,15 @@ Plan: 13 to add, 0 to change, 0 to remove, 0 to build.
             memory = "512M"
             disk   = "2G"
         }
+        env            = {
+            "CLUSTER_NAME" = command "fnox get CLUSTER_NAME"   [1;33m# needs approval[0m
+        }
         mounts         = {
             "/etc/mcp/kubeconfig" = host file ~/.kube/mcp-readonly   [2m# readonly[0m
         }
         allow_outbound = [
             "k8s.example.com",
-            "otel.example.com",
+            "otel.example.com:443",
             "sentry.example.com",
         ]
     }
@@ -379,7 +417,7 @@ Plan: 13 to add, 0 to change, 0 to remove, 0 to build.
             "/data" = volume.memory   [2m# writable[0m
         }
         allow_outbound       = [
-            "otel.example.com",
+            "otel.example.com:443",
             "sentry.example.com",
         ]
         build_allow_outbound = [

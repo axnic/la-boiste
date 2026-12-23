@@ -5,6 +5,7 @@ package lb
 import (
 	"la-boiste.dev/boiste/agentic"
 	"la-boiste.dev/boiste/mise"
+	"la-boiste.dev/boiste/scm"
 )
 
 name: "shop"
@@ -22,7 +23,10 @@ volumes: {
 // Claude Code in the managed image, with Docker. Its sign-in and history
 // survive a rebuild. The library declares the engine too: the CLI starts it
 // behind the registry proxy.
-sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
+sandbox: mise.#Sandbox &
+	(agentic.claude & {#state: volumes.claude}).#use &
+	scm.github.#use &
+{
 	#mise: containerEngine: "docker"
 
 	resources: {cpus: 6, memory: "12G"}
@@ -33,7 +37,8 @@ sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
 	}
 
 	// Image pulls go through the registry proxy: they need no rule here.
-	allowOutbound: "github.com": true
+	// The GitHub product opens the API too: "false" closes it (git over HTTPS only).
+	allowOutbound: "api.github.com:443": false
 }
 
 // --- Toolset: registries -----------------------------------------------------

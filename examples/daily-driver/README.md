@@ -1,6 +1,6 @@
 # Daily driver
 
-A Node project that you work on every day.
+A Node project that you work on every day, with your own tools, dotfiles, shell and signed commits.
 
 The dotfiles of this example are a repository for mise only: it is cloned into `~/.config/mise`. It is not your usual dotfiles repository, for example one for stow or chezmoi.
 
@@ -9,6 +9,8 @@ The dotfiles of this example are a repository for mise only: it is cloned into `
 - Your tools (`mise`) and aliases, which come with your dotfiles from a Git repository. The example sets no `tools` and no `aliases`: with `dotfiles`, they are a schema error.
 - System packages (`apk`): `openssh-keygen`, `jq` and `ripgrep`. The resources of the sandbox: 4 CPUs and 8G of memory.
 - Two agent CLIs with `agentic.claude.#use` and `agentic.codex.#use`, each with its own volume. Give each harness its own volume: two harnesses on one volume write in one folder (see [Harnesses](../../docs/boiste-library.md#harnesses)).
+- A Node project: `lang.node.pnpm.#use` opens `registry.npmjs.org`. `#install: false` stops it from adding tools, because the dotfiles bring them.
+- The login shell: `shell` is `zsh`, `bash` or `fish`. The shell also reads the aliases of the dotfiles.
 - GitHub on port 443 only (`scm.github.#use`): clone and push over HTTPS. SSH is `#ssh: true`, which turns strict mode off.
 - Signed commits with a key that stays on the Host. The public key and the Git identity are inputs of `#mise`. The CLI writes them at each start.
 
@@ -42,7 +44,7 @@ ssh-add -L   # shows only the declared key
 
 After a change of the configuration, run `la-boiste start`: it rebuilds an image whose inputs changed, and it recreates a stale sandbox. A new commit in the dotfiles repository is not seen: run `la-boiste rebuild`.
 
-`la-boiste ssh -- <cmd>` runs `sh -c`: no `SSH_AUTH_SOCK` and no alias. The mise shims are in `PATH`. Use `la-boiste ssh -- zsh -lic '<command line>'` for `SSH_AUTH_SOCK` and the aliases.
+`la-boiste ssh` opens the login shell. `la-boiste ssh -- <cmd>` runs `sh -c`: no `SSH_AUTH_SOCK` and no alias, and `$SHELL` is still the login shell. The mise shims are in `PATH`. Use `la-boiste ssh -- zsh -lic '<command line>'` (or `fish -ic`, `bash -ic`, as `shell` says) for `SSH_AUTH_SOCK` and the aliases. The `PATH` of `sh -c` is in [Environment variables](../../docs/sandbox/reference.md#environment-variables).
 
 ## Limits
 

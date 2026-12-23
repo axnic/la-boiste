@@ -52,7 +52,7 @@ Legend: + add  ~ change  - remove
           + "api.anthropic.com:443",
           + "claude.ai:443",
           + "platform.claude.com:443",
-          + "github.com",
+          + "github.com:443",
         ]
       + build_allow_outbound = [
           + "apk.cgr.dev:443",
@@ -122,7 +122,7 @@ Plan: 6 to add, 0 to change, 0 to remove, 0 to build.
             "api.anthropic.com:443",
             "claude.ai:443",
             "platform.claude.com:443",
-            "github.com",
+            "github.com:443",
         ]
         build_allow_outbound = [
             "apk.cgr.dev:443",

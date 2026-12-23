@@ -5,6 +5,7 @@ package lb
 import (
 	"la-boiste.dev/boiste/agentic"
 	"la-boiste.dev/boiste/mise"
+	"la-boiste.dev/boiste/scm"
 )
 
 name: "homelab"
@@ -19,11 +20,11 @@ volumes: {
 // --- Sandbox -----------------------------------------------------------------
 
 // The sandbox has no access to the cluster. Only the MCP server has it.
-sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
+sandbox: mise.#Sandbox &
+	(agentic.claude & {#state: volumes.claude}).#use &
+	scm.github.#use &
+{
 	mounts: "/home/agent/work": volumes.work
-
-	// A rule with a domain and no port opens every port.
-	allowOutbound: "github.com": true
 }
 
 // --- Toolset: MCP servers ----------------------------------------------------
