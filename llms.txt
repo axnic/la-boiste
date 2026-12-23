@@ -1,0 +1,32 @@
+# la boiste
+
+> La boiste (`la-boiste`) runs AI coding agents in a MicroVM sandbox on your computer. One file, `Boistefile.cue`, describes the agent, its tools, its volumes and the hosts that it can reach. Start with the agent guide: it holds the protocol, the interview, the catalog, three ready presets and the traps.
+
+## Start here
+
+- [Agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md): read this first. Protocol, interview, catalog of fields and helpers, presets, traps, output contract.
+- [Skill configure-sandbox](https://raw.githubusercontent.com/axnic/la-boiste/main/skills/configure-sandbox/SKILL.md): the dialogue that builds a Boistefile, runs `check` and `plan`, and hands `start` to the human.
+- [README](https://raw.githubusercontent.com/axnic/la-boiste/main/README.md): overview, compatibility, install, quick start.
+
+## Reference
+
+- [Boiste library](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/boiste-library.md): every helper of the CUE package `la-boiste.dev/boiste`.
+- [CLI commands](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/commands.md): `check`, `plan`, `start`, `ssh`, exit codes, validation of changes.
+- [Configuration](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration.md): what the file covers.
+- [Sandbox reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/reference.md): image, storage, resources, builder.
+- [Network reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/network-reference.md): egress rules and strict mode.
+- [Secrets reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/secrets.md): `secrets`, `env`, sign-in of an agent CLI.
+- [Security model](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/security-model.md): what is protected and what stays open.
+- [Verification status](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/verification.md): what is tested and what is not.
+
+## Source
+
+- [Schema](https://raw.githubusercontent.com/axnic/la-boiste/main/internal/config/schema.cue): the format of a Boistefile.
+- [Helpers](https://github.com/axnic/la-boiste/tree/main/internal/config/boiste): one `.cue` file for each forge and agent CLI.
+- [Examples](https://github.com/axnic/la-boiste/tree/main/examples): complete Boistefiles, from the smallest to every option.
+
+## Optional
+
+- [Install](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/how-to-install.md): Linux, cosign, mise, removal.
+- [Troubleshooting](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/troubleshooting.md): errors and fixes.
+- [Glossary](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/glossary.md): the terms.

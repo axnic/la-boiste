@@ -16,6 +16,8 @@ To contribute (tests, lint, commit conventions, release), see [CONTRIBUTING](../
 
 If something does not work: [How to troubleshoot la boiste](cli/troubleshooting.md).
 
+To let an AI agent write your Boistefile, give it the address of this repository. It reads [`llms.txt`](../llms.txt) and the [Guide for an AI agent](agent-guide.md). The skill [`skills/configure-sandbox`](../skills/configure-sandbox/SKILL.md) runs the dialogue: copy its folder to the skills folder of your agent.
+
 Keep the [Glossary](glossary.md) and [About the components and how they communicate](architecture.md) open while you read.
 
 ## Tutorials

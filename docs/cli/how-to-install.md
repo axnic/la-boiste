@@ -96,3 +96,4 @@ Each command prints a version. On macOS, if `git --version` opens a window that 
 - [Update](../../README.md#update)
 - [Compatibility](../../README.md#compatibility)
 - [Your first sandbox with Claude Code](../getting-started.md)
+- [Guide for an AI agent](../agent-guide.md): an agent that writes your Boistefile

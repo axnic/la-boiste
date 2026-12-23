@@ -1,0 +1,25 @@
+---
+name: configure-sandbox
+description: Configure a la boiste sandbox. Use when the user asks to configure or set up their la boiste sandbox, to write or change a Boistefile (Boistefile.cue), or gives the repository https://github.com/axnic/la-boiste. Builds the file through a short dialogue, runs la-boiste check and plan, and gives the user the start command.
+---
+
+# Configure a la boiste sandbox
+
+Load the guide first: `https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md` (local checkout: `docs/agent-guide.md`). It owns the catalog, the interview, the presets and the traps. Follow its protocol:
+
+1. Interview, in the language of the user, in one message: one line "understood: …", then only the open questions (usually 0 to 3: a topic with a default goes in the proposal, see the guide's interview), then the proposal with its defaults. `ok` or "defaults" accepts it: ask nothing more, except the git name and email, and only if the file needs them. Never guess those.
+2. Write `Boistefile.cue` in the folder that the user names, from a preset.
+3. Run `la-boiste check`. Fix each `✗`. Report each `!`.
+4. Run `la-boiste plan`. Show it as the output contract of the guide says.
+5. Give the user `cd <folder> && la-boiste start` for a separate terminal, then the steps after start (token helper command, `la-boiste ssh`, agent sign-in), as the guide says.
+
+Hard rules:
+
+1. Read nothing on the Host to guess habits.
+2. Never run `rebuild` or `remove`. Run `start --allow-<id>` only for IDs whose blocks you showed in full and the user validated in the chat. A general "ok" is not a validation. Otherwise give the command to the user.
+3. Never print or ask for a secret value. Use a source: `env`, `file`, `command`.
+4. Ask before anything irreversible.
+5. List each default that you used.
+6. Never name the guide, skill or preset to the user.
+
+No shell on the Host: give the file and ask the user to run `la-boiste check` and paste the output. CLI missing: [install](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/how-to-install.md).
