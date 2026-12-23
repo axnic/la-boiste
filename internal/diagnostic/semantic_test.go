@@ -140,6 +140,24 @@ func TestSemanticMissingFiles(t *testing.T) {
 		})
 	}
 
+	t.Run("folder mount", func(t *testing.T) {
+		if err := os.MkdirAll(filepath.Join(dir, ".ssh"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+
+		var got []Problem
+
+		for _, c := range Semantic(write(`sandbox: {image: from: "i", mounts: "/home/agent/x": {kind: "file", path: "~/.ssh", mode: "rw"}}`), Inputs{Dir: dir, Host: Local{}}) {
+			if c.Name == "Volumes" {
+				got = c.Problems
+			}
+		}
+
+		if want := "~/.ssh is a directory; only a file of the Host can be mounted"; len(got) != 1 || got[0].Message != want {
+			t.Errorf("Volumes problems = %+v; want %q", got, want)
+		}
+	})
+
 	t.Run("valid file", func(t *testing.T) {
 		for _, c := range Semantic(write(`sandbox: image: from: "i"`), Inputs{Dir: dir, Host: Local{}}) {
 			if c.Result() == Failed {

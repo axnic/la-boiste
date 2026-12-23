@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -49,6 +50,11 @@ func TestMounts(t *testing.T) {
 
 	if _, err := Mounts("env", config.Workload{Mounts: map[string]config.Volume{"/x": {Kind: "file", Path: "/nope"}}}, nil); err == nil {
 		t.Error("a missing file: error expected")
+	}
+
+	_, err = Mounts("env", config.Workload{Mounts: map[string]config.Volume{"/x": {Kind: "file", Path: filepath.Dir(f)}}}, nil)
+	if !errors.Is(err, config.ErrHostDir) || !strings.HasPrefix(err.Error(), "mount /x: ") {
+		t.Errorf("a folder: %v", err)
 	}
 }
 

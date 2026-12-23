@@ -3,7 +3,6 @@ package sandbox
 import (
 	"fmt"
 	"maps"
-	"path/filepath"
 	"slices"
 
 	"la-boiste/internal/config"
@@ -19,12 +18,7 @@ func Mounts(env string, w config.Workload, owner *msb.Owner) (map[string]msb.Mou
 
 	for path, v := range w.Mounts {
 		if v.Kind == "file" {
-			p, err := config.HostPath(v.Path)
-			if err != nil {
-				return nil, fmt.Errorf("mount %s: %w", path, err)
-			}
-			// msb refuses a path through a symlink (/var on macOS).
-			resolved, err := filepath.EvalSymlinks(p)
+			resolved, err := config.HostFile(v.Path)
 			if err != nil {
 				return nil, fmt.Errorf("mount %s: %w", path, err)
 			}

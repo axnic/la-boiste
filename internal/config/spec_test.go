@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,6 +21,52 @@ func TestHostPath(t *testing.T) {
 
 	if _, err := HostPath("~/a"); err == nil {
 		t.Error("no home folder: error expected")
+	}
+}
+
+// A file mount binds a file of the Host, or a symlink to it; never a folder.
+func TestHostFile(t *testing.T) {
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("HOME", dir)
+
+	if err := os.WriteFile(filepath.Join(dir, "f"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Mkdir(filepath.Join(dir, "d"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, l := range []string{"f", "d"} {
+		if err := os.Symlink(filepath.Join(dir, l), filepath.Join(dir, "to-"+l)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, tt := range []struct {
+		name, path, want string
+		dir, fails       bool
+	}{
+		{name: "file", path: "~/f", want: filepath.Join(dir, "f")},
+		{name: "symlink to a file", path: "~/to-f", want: filepath.Join(dir, "f")},
+		{name: "folder", path: "~/d", dir: true, fails: true},
+		{name: "symlink to a folder", path: "~/to-d", dir: true, fails: true},
+		{name: "missing", path: "~/nope", fails: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := HostFile(tt.path)
+			if (err != nil) != tt.fails || errors.Is(err, ErrHostDir) != tt.dir || got != tt.want {
+				t.Fatalf("HostFile(%q) = %q, %v", tt.path, got, err)
+			}
+
+			if tt.dir && err.Error() != tt.path+" is a directory; only a file of the Host can be mounted" {
+				t.Errorf("message: %v", err)
+			}
+		})
 	}
 }
 

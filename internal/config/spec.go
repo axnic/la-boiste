@@ -3,6 +3,7 @@ package config
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -310,6 +311,30 @@ func HostPath(p string) (string, error) {
 	}
 
 	return home + p[1:], nil
+}
+
+// ErrHostDir tells that a file mount names a folder of the Host.
+var ErrHostDir = errors.New("only a file of the Host can be mounted")
+
+// HostFile returns the real path of the Host file that a file mount binds:
+// HostPath, then symlinks resolved (msb refuses a path through a symlink, as
+// /var on macOS). A folder, or a symlink to a folder, gives ErrHostDir.
+func HostFile(p string) (string, error) {
+	abs, err := HostPath(p)
+	if err != nil {
+		return "", err
+	}
+
+	resolved, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return "", err
+	}
+
+	if fi, err := os.Stat(resolved); err == nil && fi.IsDir() {
+		return "", fmt.Errorf("%s is a directory; %w", p, ErrHostDir)
+	}
+
+	return resolved, nil
 }
 
 // Read returns the literal, or reads the source.

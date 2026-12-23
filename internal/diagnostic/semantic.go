@@ -1,6 +1,7 @@
 package diagnostic
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -78,6 +79,8 @@ func volumes(spec *config.Spec, in Inputs) Check {
 			line := fmt.Sprintf("%q = host file %s", target, in.relative(mount.Path))
 			if p, ok := in.missing([]string{m.Label(), "mounts"}, line, "file", mount.Path); ok {
 				c.Problems = append(c.Problems, p)
+			} else if _, err := config.HostFile(mount.Path); errors.Is(err, config.ErrHostDir) {
+				c.Problems = append(c.Problems, Problem{Path: []string{m.Label(), "mounts"}, Line: line, Message: err.Error()})
 			}
 		}
 	}
