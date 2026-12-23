@@ -10,7 +10,7 @@
 
 ## Reference
 
-- [Boiste library](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/boiste-library.md): every helper of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise` (the managed image), `la-boiste.dev/boiste/agentic`, `la-boiste.dev/boiste/scm` and `la-boiste.dev/boiste/lang`.
+- [Boiste library](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/boiste-library.md): every helper of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise` (the managed image), `la-boiste.dev/boiste/agentic`, `la-boiste.dev/boiste/scm` and `la-boiste.dev/boiste/lang` (with `#registries` for the package registries of the user).
 - [CLI commands](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/commands.md): `check`, `plan`, `start`, `ssh`, exit codes, validation of changes.
 - [Configuration](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration.md): what the file covers.
 - [Sandbox reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/reference.md): image, storage, resources, builder.

@@ -88,88 +88,231 @@ sandbox: {
 	}
 }
 
-// A registry of your own: its URL goes to the variable of the tool, its host
-// is opened, and nothing else is set.
-func TestLangRegistry(t *testing.T) {
+const (
+	regArt  = `art: {url: "https://artifactory.example.com/api/npm/npm/", host: "artifactory.example.com", default: true}`
+	regPriv = `corp: {url: "https://npm.corp.example.com/", host: "npm.corp.example.com", scope: "@corp"}`
+	regTok  = `, token: env: "ART_TOKEN"`
+)
+
+// A product with #registries, on an image that is not managed.
+func regSrc(product, regs string) string {
+	return langHead + `
+sandbox: {
+	image: from: "i"
+	(lang.` + product + ` & {#install: false, #registries: {` + regs + `}}).#use
+}
+`
+}
+
+func fileOf(t *testing.T, src, path string) (*Spec, string) {
+	t.Helper()
+
+	s, _, _ := decodeSrc(t, src)
+
+	return s, s.Sandbox.Files[path].Content
+}
+
+// npm and pnpm: the default and the scoped registries go into the .npmrc, the
+// token is a ${VAR} of the secret, and only the hosts of the entries are open.
+func TestLangRegistriesNpm(t *testing.T) {
 	t.Parallel()
 
-	s, _, _ := decodeSrc(t, langHead+`
-sandbox: {
-	image: from: "i"
-	(lang.node & {#install: false, #registry: {url: "https://artifactory.example.com/api/npm/npm/", host: "artifactory.example.com"}}).#use
-	(lang.python.uv & {#install: false, #registry: {url: "https://artifactory.example.com/api/pypi/pypi/simple", host: "artifactory.example.com"}}).#use
-}
-`)
+	for _, p := range []string{"node", "node.pnpm"} {
+		s, got := fileOf(t, regSrc(p, regArt+"\n"+regPriv[:len(regPriv)-1]+regTok+"}"), "/home/agent/.npmrc")
 
-	if got := s.Sandbox.Env["NPM_CONFIG_REGISTRY"].Literal; got != "https://artifactory.example.com/api/npm/npm/" {
-		t.Errorf("NPM_CONFIG_REGISTRY = %q", got)
-	}
+		want := "registry=https://artifactory.example.com/api/npm/npm/\n@corp:registry=https://npm.corp.example.com/\n//npm.corp.example.com/:_authToken=${REGISTRY_CORP_TOKEN}\n"
+		if got != want {
+			t.Errorf("%s: .npmrc = %q, want %q", p, got, want)
+		}
 
-	if got := s.Sandbox.Env["UV_DEFAULT_INDEX"].Literal; got != "https://artifactory.example.com/api/pypi/pypi/simple" {
-		t.Errorf("UV_DEFAULT_INDEX = %q", got)
-	}
+		sec := s.Sandbox.Secrets["REGISTRY_CORP_TOKEN"]
+		if sec.From.Env != "ART_TOKEN" || !slices.Equal(sec.SendTo, Set{"npm.corp.example.com"}) || len(s.Sandbox.Secrets) != 1 {
+			t.Errorf("%s: secrets = %+v", p, s.Sandbox.Secrets)
+		}
 
-	if !slices.Equal(s.Sandbox.AllowOutbound, Set{"artifactory.example.com:443"}) {
-		t.Errorf("rules %v, want only artifactory.example.com:443", s.Sandbox.AllowOutbound)
-	}
-}
-
-// A token of the registry becomes a secret that only the registry host gets.
-// A product that cannot read a token from a variable refuses it.
-func TestLangRegistryToken(t *testing.T) {
-	t.Parallel()
-
-	reg := func(string) string {
-		return `{url: "https://artifactory.example.com/x/", host: "artifactory.example.com", token: env: "ART_TOKEN"}`
-	}
-
-	s, _, _ := decodeSrc(t, langHead+`
-sandbox: {
-	image: from: "i"
-	(lang.node.bun & {#install: false, #registry: `+reg("")+`}).#use
-}
-`)
-
-	sec := s.Sandbox.Secrets["BUN_CONFIG_TOKEN"]
-	if sec.From.Env != "ART_TOKEN" || !slices.Equal(sec.SendTo, Set{"artifactory.example.com"}) {
-		t.Errorf("secret = %+v", sec)
-	}
-
-	if len(s.Sandbox.Secrets) != 1 {
-		t.Errorf("secrets = %v, want one", s.Sandbox.Secrets)
-	}
-
-	s, _, _ = decodeSrc(t, langHead+`
-sandbox: {
-	image: from: "i"
-	(lang.node.yarn & {#install: false, #registry: `+reg("")+`}).#use
-}
-`)
-	if s.Sandbox.Secrets["YARN_NPM_AUTH_TOKEN"].From.Env != "ART_TOKEN" || s.Sandbox.Env["YARN_NPM_ALWAYS_AUTH"].Literal != "true" {
-		t.Errorf("yarn: secrets %v, env %v", s.Sandbox.Secrets, s.Sandbox.Env)
-	}
-
-	for _, p := range []string{"node", "node.pnpm", "python", "python.uv", "go"} {
-		_, err := loadSrc(t, langHead+`
-sandbox: {
-	image: from: "i"
-	(lang.`+p+` & {#install: false, #registry: `+reg("")+`}).#use
-}
-`)
-		if err == nil || !strings.Contains(err.Error(), "registry.token") {
-			t.Errorf("%s: err = %v, want registry.token", p, err)
+		// A default of your own closes the public registry.
+		if !slices.Equal(s.Sandbox.AllowOutbound, Set{"artifactory.example.com:443", "npm.corp.example.com:443"}) {
+			t.Errorf("%s: rules %v", p, s.Sandbox.AllowOutbound)
 		}
 	}
 
-	// No token: no secret.
-	s, _, _ = decodeSrc(t, langHead+`
+	// Scoped entries only: the public registry stays the default and open.
+	s, got := fileOf(t, regSrc("node", regPriv), "/home/agent/.npmrc")
+	if got != "@corp:registry=https://npm.corp.example.com/\n" || !slices.Contains(s.Sandbox.AllowOutbound, "registry.npmjs.org:443") {
+		t.Errorf(".npmrc = %q, rules %v", got, s.Sandbox.AllowOutbound)
+	}
+}
+
+func TestLangRegistriesYarnBun(t *testing.T) {
+	t.Parallel()
+
+	_, got := fileOf(t, regSrc("node.yarn", regArt[:len(regArt)-1]+regTok+"}\n"+regPriv[:len(regPriv)-1]+regTok+"}"), "/home/agent/.yarnrc.yml")
+	want := "npmRegistryServer: \"https://artifactory.example.com/api/npm/npm/\"\nnpmAlwaysAuth: true\nnpmAuthToken: \"${REGISTRY_ART_TOKEN}\"\nnpmScopes:\n  corp:\n    npmRegistryServer: \"https://npm.corp.example.com/\"\n    npmAlwaysAuth: true\n    npmAuthToken: \"${REGISTRY_CORP_TOKEN}\"\n"
+
+	if got != want {
+		t.Errorf(".yarnrc.yml = %q, want %q", got, want)
+	}
+
+	s, got := fileOf(t, regSrc("node.bun", regArt[:len(regArt)-1]+regTok+"}\n"+regPriv), "/home/agent/.bunfig.toml")
+	want = "[install]\nregistry = { url = \"https://artifactory.example.com/api/npm/npm/\", token = \"$REGISTRY_ART_TOKEN\" }\n[install.scopes]\n\"@corp\" = { url = \"https://npm.corp.example.com/\" }\n"
+
+	if got != want {
+		t.Errorf("bunfig.toml = %q, want %q", got, want)
+	}
+
+	if len(s.Sandbox.Secrets) != 1 || s.Sandbox.Secrets["REGISTRY_ART_TOKEN"].From.Env != "ART_TOKEN" {
+		t.Errorf("secrets = %+v", s.Sandbox.Secrets)
+	}
+}
+
+const (
+	regA = `a: {url: "https://a.example.com/simple", host: "a.example.com", default: true}`
+	regB = `b: {url: "https://b.example.com/simple", host: "b.example.com"}`
+	regC = `c: {url: "https://c.example.com/simple", host: "c.example.com"}`
+)
+
+func TestLangRegistriesIndexes(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct{ product, def, extra string }{{"python", "PIP_INDEX_URL", "PIP_EXTRA_INDEX_URL"}, {"python.uv", "UV_DEFAULT_INDEX", "UV_INDEX"}} {
+		s, _, _ := decodeSrc(t, regSrc(c.product, regA+"\n"+regB+"\n"+regC))
+
+		if got := s.Sandbox.Env[c.def].Literal; got != "https://a.example.com/simple" {
+			t.Errorf("%s = %q", c.def, got)
+		}
+
+		if got := s.Sandbox.Env[c.extra].Literal; got != "https://b.example.com/simple https://c.example.com/simple" {
+			t.Errorf("%s = %q", c.extra, got)
+		}
+
+		// No default: the public index stays, the extras are added.
+		s, _, _ = decodeSrc(t, regSrc(c.product, regB))
+		if _, ok := s.Sandbox.Env[c.def]; ok || s.Sandbox.Env[c.extra].Literal != "https://b.example.com/simple" || !slices.Contains(s.Sandbox.AllowOutbound, "pypi.org:443") {
+			t.Errorf("%s without default: env %v, rules %v", c.product, s.Sandbox.Env, s.Sandbox.AllowOutbound)
+		}
+	}
+}
+
+func TestLangRegistriesGo(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := decodeSrc(t, regSrc("go", regA+"\n"+regB))
+	if got := s.Sandbox.Env["GOPROXY"].Literal; got != "https://a.example.com/simple,https://b.example.com/simple" {
+		t.Errorf("GOPROXY = %q", got)
+	}
+
+	s, _, _ = decodeSrc(t, regSrc("go", regB))
+	if got := s.Sandbox.Env["GOPROXY"].Literal; got != "https://b.example.com/simple,https://proxy.golang.org,direct" {
+		t.Errorf("GOPROXY without default = %q", got)
+	}
+}
+
+func TestLangRegistriesCargo(t *testing.T) {
+	t.Parallel()
+
+	s, got := fileOf(t, regSrc("rust", regA[:len(regA)-1]+regTok+"}\n"+`"my-reg": {url: "sparse+https://r.example.com/index/", host: "r.example.com"}`), "/home/agent/.cargo/config.toml")
+	want := "[registries.a]\nindex = \"https://a.example.com/simple\"\n\n[registries.my-reg]\nindex = \"sparse+https://r.example.com/index/\"\n\n[registry]\ndefault = \"a\"\n\n[source.crates-io]\nreplace-with = \"a\"\n"
+
+	if got != want {
+		t.Errorf("config.toml = %q, want %q", got, want)
+	}
+
+	if s.Sandbox.Secrets["CARGO_REGISTRIES_A_TOKEN"].From.Env != "ART_TOKEN" {
+		t.Errorf("secrets = %+v", s.Sandbox.Secrets)
+	}
+}
+
+// What cannot be said is an error with the reason, not a silent default.
+func TestLangRegistriesRefusals(t *testing.T) {
+	t.Parallel()
+
+	tokReg := `a: {url: "https://a.example.com/simple", host: "a.example.com", default: true` + regTok + `}`
+
+	for _, c := range []struct{ product, regs, want string }{
+		{"python", tokReg, "registries.a.token"},
+		{"python.uv", tokReg, "registries.a.token"},
+		{"go", tokReg, "registries.a.token"},
+		{"python", `a: {url: "https://a.example.com/s", host: "a.example.com", scope: "@x"}`, "scope"},
+		{"go", `a: {url: "https://a.example.com/s", host: "a.example.com", scope: "@x"}`, "scope"},
+		{"rust", `a: {url: "https://a.example.com/s", host: "a.example.com", scope: "@x"}`, "scope"},
+		{"node", `a: {url: "https://a.example.com/s", host: "a.example.com"}`, "default: true or a scope"},
+		{"node", `a: {url: "https://a.example.com/s", host: "a.example.com", default: true, scope: "@x"}`, "default: true or a scope"},
+		{"node", regA + "\n" + `b: {url: "https://b.example.com/s", host: "b.example.com", default: true}`, "one default"},
+		{"node", `a: {url: "https://a.example.com/s", host: "b.example.com", default: true}`, "domain of the url"},
+		{"node", `a: {url: "https://u:p@a.example.com/s", host: "a.example.com", default: true}`, ""},
+		{"python.poetry", regA, "not supported yet"},
+		{"java.maven", regA, "not supported yet"},
+		{"java.gradle", regA, "not supported yet"},
+		{"node.bun", regA + "\n" + `a_b: {url: "https://b.example.com/s", host: "b.example.com", scope: "@b", token: env: "T"}` + "\n" + `"a-b": {url: "https://c.example.com/s", host: "c.example.com", scope: "@c", token: env: "T"}`, "conflicting"},
+	} {
+		_, err := loadSrc(t, regSrc(c.product, c.regs))
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s %q: err = %v, want %q", c.product, c.regs, err, c.want)
+		}
+	}
+
+	// The old parameter is not an alias.
+	_, err := loadSrc(t, langHead+`
 sandbox: {
 	image: from: "i"
-	(lang.node.bun & {#install: false, #registry: {url: "https://a.example.com/", host: "a.example.com"}}).#use
+	(lang.node & {#install: false, #registry: {url: "https://a.example.com/", host: "a.example.com"}}).#use
 }
 `)
-	if len(s.Sandbox.Secrets) != 0 {
-		t.Errorf("secrets = %v, want none", s.Sandbox.Secrets)
+	if err == nil || !strings.Contains(err.Error(), "#registries") {
+		t.Errorf("#registry: err = %v", err)
+	}
+}
+
+// Names, URLs, hosts and scopes go into files and variable names: a hostile
+// value is refused.
+func TestLangRegistriesHostile(t *testing.T) {
+	t.Parallel()
+
+	ok := `url: "https://a.example.com/s", host: "a.example.com", default: true`
+
+	for name, regs := range map[string]string{
+		"name upper":     `A: {` + ok + `}`,
+		"name quote":     `"a\"b": {` + ok + `}`,
+		"name newline":   `"a\nb": {` + ok + `}`,
+		"name leading -": `"-a": {` + ok + `}`,
+		"url newline":    `a: {url: "https://a.example.com/s\nregistry=https://evil.example.com/", host: "a.example.com", default: true}`,
+		"url quote":      `a: {url: "https://a.example.com/s\"", host: "a.example.com", default: true}`,
+		"url template":   `a: {url: "https://a.example.com/{{x}}", host: "a.example.com", default: true}`,
+		"url shell":      `a: {url: "https://a.example.com/$(x)", host: "a.example.com", default: true}`,
+		"url http":       `a: {url: "http://a.example.com/s", host: "a.example.com", default: true}`,
+		"host space":     `a: {url: "https://a.example.com/s", host: "a.example.com evil.com", default: true}`,
+		"host upper":     `a: {url: "https://A.example.com/s", host: "A.example.com", default: true}`,
+		"scope newline":  `a: {url: "https://a.example.com/s", host: "a.example.com", scope: "@x\ny"}`,
+		"scope no @":     `a: {url: "https://a.example.com/s", host: "a.example.com", scope: "x"}`,
+	} {
+		if _, err := loadSrc(t, regSrc("node", regs)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+// A rule set to false closes the host of an entry. A token needs its host
+// open: the sendTo rule refuses a closed one.
+func TestLangRegistriesClose(t *testing.T) {
+	t.Parallel()
+
+	src := func(extra string) string {
+		return langHead + `
+sandbox: {
+	image: from: "i"
+	(lang.node & {#install: false, #registries: {` + regArt + `, ` + regPriv + extra + `}}).#use
+	allowOutbound: "npm.corp.example.com:443": false
+}
+`
+	}
+
+	s, _, _ := decodeSrc(t, src(""))
+	if slices.Contains(s.Sandbox.AllowOutbound, "npm.corp.example.com:443") || !slices.Contains(s.Sandbox.AllowOutbound, "artifactory.example.com:443") {
+		t.Errorf("rules %v", s.Sandbox.AllowOutbound)
+	}
+
+	if _, err := loadSrc(t, src(`, tokened: {url: "https://t.example.com/", host: "npm.corp.example.com", scope: "@t", token: env: "T"}`)); err == nil {
+		t.Error("a token to a closed host must be refused")
 	}
 }
 
@@ -261,5 +404,37 @@ sandbox: {
 
 	if len(env) != 2 {
 		t.Errorf("env %v: want only the two CA variables", env)
+	}
+}
+
+// Products together: the files and the secrets of several tools merge, and the
+// same entry name with two hosts never shares a token variable.
+func TestLangRegistriesTogether(t *testing.T) {
+	t.Parallel()
+
+	one := func(h string) string {
+		return `{c: {url: "https://` + h + `/", host: "` + h + `", default: true, token: env: "T"}}`
+	}
+
+	s, _, _ := decodeSrc(t, langHead+`
+sandbox: {
+	image: from: "i"
+	(lang.node & {#install: false, #registries: `+one("a.example.com")+`}).#use
+	(lang.node.bun & {#install: false, #registries: `+one("a.example.com")+`}).#use
+	(lang.rust & {#install: false, #registries: `+one("b.example.com")+`}).#use
+}
+`)
+	if len(s.Sandbox.Files) != 3 || s.Sandbox.Secrets["REGISTRY_C_TOKEN"].SendTo[0] != "a.example.com" || s.Sandbox.Secrets["CARGO_REGISTRIES_C_TOKEN"].SendTo[0] != "b.example.com" {
+		t.Errorf("files %v, secrets %+v", s.Sandbox.Files, s.Sandbox.Secrets)
+	}
+
+	if _, err := loadSrc(t, langHead+`
+sandbox: {
+	image: from: "i"
+	(lang.node & {#install: false, #registries: `+one("a.example.com")+`}).#use
+	(lang.node.yarn & {#install: false, #registries: `+one("b.example.com")+`}).#use
+}
+`); err == nil {
+		t.Error("one token variable for two hosts must be refused")
 	}
 }
