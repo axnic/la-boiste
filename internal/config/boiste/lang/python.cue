@@ -18,8 +18,7 @@ python: #Product & {
 	// Python and pip. #version: a version of Python ("3.13"...).
 	#version:     *"3.13" | string
 	#tools:       {python: #version}
-	#registryEnv: ["PIP_INDEX_URL"]
-	#tokenError:    "the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header"
+	#registryTool: "pip"
 
 	// uv.
 	uv: #Product & {
@@ -30,12 +29,11 @@ python: #Product & {
 		#version:     *"3.13" | string
 		#uv:          *"latest" | string
 		#tools:       {python: #version, uv: #uv}
-		#registryEnv: ["UV_DEFAULT_INDEX"]
+		#registryTool: "uv"
 		#caEnv:       {SSL_CERT_FILE: "/etc/ssl/certs/ca-certificates.crt"}
-		#tokenError:    "the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header"
 	}
 
-	// Poetry. No registry parameter: Poetry reads its repositories from the
+	// Poetry. No "#registries" (an error): Poetry reads its repositories from the
 	// pyproject.toml of the project.
 	poetry: #Product & {
 		outbounds:      python.outbounds
@@ -44,6 +42,5 @@ python: #Product & {
 		#version:     *"3.13" | string
 		#poetry:      *"latest" | string
 		#tools:       {python: #version, poetry: #poetry}
-		#registryEnv: []
 	}
 }

@@ -2,8 +2,7 @@ package lang
 
 // Rust with cargo. The hosts were tested with a closed network on a MicroVM
 // (msb 0.8.5); the build hosts are in the image (the "mise" package). A git dependency needs the
-// host of its forge (not tested). No registry parameter: cargo names its registries in
-// the configuration of the project.
+// host of its forge (not tested). #registries writes the config.toml of cargo.
 rust: #Product & {
 	// Hosts of "cargo build": the index and the crates of crates.io.
 	outbounds: {"index.crates.io:443": true, "static.crates.io:443": true}
@@ -14,5 +13,5 @@ rust: #Product & {
 	// Rust. #version: a version of Rust ("stable"...).
 	#version:     *"stable" | string
 	#tools:       {rust: #version}
-	#registryEnv: []
+	#registryTool: "cargo"
 }

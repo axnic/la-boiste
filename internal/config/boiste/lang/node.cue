@@ -18,11 +18,10 @@ node: #Product & {
 	// Node.js and npm. #version: a version of Node.js ("22", "lts"...).
 	#version:     *"lts" | string
 	#tools:       {node: #version}
-	#registryEnv: ["NPM_CONFIG_REGISTRY"]
+	#registryTool: "npm"
 	#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
-	#tokenError:    "npm reads its token from the variable npm_config_//<host>/:_authToken, a name that a secret cannot have, or from an .npmrc file that this helper cannot write"
 
-	// pnpm. It reads NPM_CONFIG_REGISTRY too.
+	// pnpm. It reads the .npmrc of npm.
 	pnpm: #Product & {
 		outbounds: node.outbounds
 
@@ -32,9 +31,8 @@ node: #Product & {
 		#version:     *"lts" | string
 		#pnpm:        *"latest" | string
 		#tools:       {node: #version, pnpm: #pnpm}
-		#registryEnv: ["NPM_CONFIG_REGISTRY"]
+		#registryTool: "npm"
 		#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
-		#tokenError:    "npm reads its token from the variable npm_config_//<host>/:_authToken, a name that a secret cannot have, or from an .npmrc file that this helper cannot write"
 	}
 
 	// Yarn (Berry).
@@ -46,11 +44,8 @@ node: #Product & {
 		#version:     *"lts" | string
 		#yarn:        *"latest" | string
 		#tools:       {node: #version, yarn: #yarn}
-		#registryEnv: ["YARN_NPM_REGISTRY_SERVER"]
+		#registryTool: "yarn"
 		#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
-		#tokenEnv:      "YARN_NPM_AUTH_TOKEN"
-		// Yarn sends the token on a read request only with this.
-		#tokenEnvExtra: {YARN_NPM_ALWAYS_AUTH: "true"}
 	}
 
 	// Bun.
@@ -60,8 +55,7 @@ node: #Product & {
 
 		#version:     *"latest" | string
 		#tools:       {bun: #version}
-		#registryEnv: ["BUN_CONFIG_REGISTRY"]
+		#registryTool: "bun"
 		#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
-		#tokenEnv:    "BUN_CONFIG_TOKEN"
 	}
 }

@@ -1,8 +1,8 @@
 package lang
 
 // Java with Maven or Gradle. The hosts were tested with a closed network on a
-// MicroVM (msb 0.8.5); the build hosts are in the image (the "mise" package). No registry
-// parameter: Maven and Gradle read their repositories from settings files.
+// MicroVM (msb 0.8.5); the build hosts are in the image (the "mise" package). "#registries" is an
+// error (not supported yet): Maven and Gradle read their repositories from settings files.
 // The JVM trusts the CA of the msb network filter because a "provision" step
 // imports it into the JDK trust store at each start of the MicroVM: no variable
 // can do this (see the reference).
@@ -41,7 +41,6 @@ java: {
 		#version:     *"21" | string
 		#maven:       *"latest" | string
 		#tools:       {java: #version, maven: #maven}
-		#registryEnv: []
 		#provision:   java.provision
 	}
 
@@ -56,7 +55,6 @@ java: {
 		#version:     *"21" | string
 		#gradle:      *"latest" | string
 		#tools:       {java: #version, gradle: #gradle}
-		#registryEnv: []
 		#provision:   java.provision
 	}
 }

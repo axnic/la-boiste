@@ -11,10 +11,9 @@ go: #Product & {
 	// is on dl.google.com).
 	buildOutbounds: {"dl.google.com:443": true}
 
-	// Go. #version: a version of Go ("1.26"...). #registry sets GOPROXY: the
-	// URL is the proxy, without the "direct" fallback.
+	// Go. #version: a version of Go ("1.26"...). #registries sets GOPROXY: the
+	// URLs in a list (the default first), without the "direct" fallback if one is the default.
 	#version:     *"latest" | string
 	#tools:       {go: #version}
-	#registryEnv: ["GOPROXY"]
-	#tokenError:    "the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header"
+	#registryTool: "go"
 }

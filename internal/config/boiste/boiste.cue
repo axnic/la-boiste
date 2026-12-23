@@ -2,7 +2,7 @@
 //
 // Five packages, one import each:
 //
-//	import "la-boiste.dev/boiste"         // this one: #OnPort, #OnPorts, #Registry
+//	import "la-boiste.dev/boiste"         // this one: #OnPort, #OnPorts, #Registries
 //	import "la-boiste.dev/boiste/mise"    // the managed image: #Sandbox
 //	import "la-boiste.dev/boiste/agentic" // harnesses: claude, codex, gemini, ...
 //	import "la-boiste.dev/boiste/scm"     // Git forges: github, gitlab, ...
@@ -11,7 +11,7 @@
 // A product is a field with its name. A product can hold:
 //
 //   - parameters, as definitions: "#state" (and "#config") for a harness,
-//     "#version" or "#registry" for a language, "#ssh" for a forge,
+//     "#version" or "#registries" for a language, "#ssh" for a forge,
 //     "#install: false" for an image that is not managed.
 //   - outbounds: the "host:443" rules of the product, as data.
 //   - #use: the result, to unify into "sandbox". It holds no parameter: select
@@ -57,15 +57,28 @@ package boiste
 	out:    {for h in #hosts for p in #ports {"\(h):\(p)": true}}
 }
 
-// A package registry of your own, for the "#registry" parameter of the
-// functions of the "lang" package. "url" is what the tool reads, "host" is the
-// domain of that URL: the function opens "<host>:443" in "allowOutbound".
-// "token" is a source on the Host (same forms as "from" of a secret): the
-// function makes a secret of it, sent to "host" only, so the real token stays
-// on the Host. Only the products that read a bearer token from a variable
-// accept it.
+// The package registries of your own, for the "#registries" parameter of the
+// functions of the "lang" package: a map by name. The name is safe: it goes
+// into files and into variable names. An entry:
+//
+//   - "url": what the tool reads (https, no credential in it, no special
+//     character: it goes into files).
+//   - "host": the domain of that URL. The function opens "<host>:443" in
+//     "allowOutbound".
+//   - "default": true for the registry that replaces the public one. At most
+//     one. With one, the public hosts of the product are closed.
+//   - "scope": "@name", for the registries of npm, pnpm, Yarn and Bun: the
+//     packages of that scope come from this registry.
+//   - "token": a source on the Host (same forms as "from" of a secret). The
+//     function makes a secret of it, sent to "host" only, so the real token
+//     stays on the Host. A tool that cannot take a token without a secret in a
+//     URL refuses it with an error.
+#Registries: {[=~"^[a-z][a-z0-9_-]{0,31}$"]: #Registry}
+
 #Registry: {
-	url!:  string
-	host!: string
+	url!:     =~"^(sparse\\+)?https://[A-Za-z0-9._~:/?&=%+-]+$"
+	host!:    =~"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
+	default:  *false | bool
+	scope?:   =~"^@[a-z0-9][a-z0-9._~-]*$"
 	token?: {env!: string} | {command!: string} | {file!: string}
 }
