@@ -2,16 +2,19 @@
 
 A Node project that you work on every day.
 
+The dotfiles of this example are a repository for mise only: it is cloned into `~/.config/mise`. It is not your usual dotfiles repository, for example one for stow or chezmoi.
+
 ## What it shows
 
 - Your tools (`mise`) and aliases, which come with your dotfiles from a Git repository. The example sets no `tools` and no `aliases`: with `dotfiles`, they are a schema error.
-- System packages (`apk`) and variables.
-- Two agent CLIs, each with its own volume.
+- System packages (`apk`): `openssh-keygen`, `jq` and `ripgrep`. The resources of the sandbox: 4 CPUs and 8G of memory.
+- Two agent CLIs with `boiste.claude.#use` and `boiste.codex.#use`, each with its own volume. Give each harness its own volume: two harnesses on one volume write in one folder (see [Harnesses](../../docs/boiste-library.md#harnesses)).
+- GitHub on port 443 only: clone and push over HTTPS.
 - Signed commits with a key that stays on the Host. The public key and the Git identity are in the managed image block.
 
 ## Dotfiles
 
-`dotfiles.repository` is a public Git repository. The image build fetches it: nothing is mounted from your machine. The repository brings the `mise` configuration: `config.toml` or `mise.toml` at its root, cloned into `~/.config/mise`. The image build applies the dotfiles with `mise dotfiles apply`. A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone (rare). An `https` URL gets `.git` appended. The default `ref` is `main`: set `ref` for a repository whose branch is `master`. See [the dotfiles tutorial](../../docs/sandbox/tutorial-import-dotfiles.md).
+`dotfiles.repository` is a public Git repository. The image build fetches it: nothing is mounted from your machine. The repository brings the `mise` configuration: `config.toml` or `mise.toml` at its root, cloned into `~/.config/mise`. The image build applies the dotfiles with `mise dotfiles apply`. A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone (rare). An `https` URL gets `.git` appended. The default `ref` is `main`: set `ref` for a repository whose branch is `master`. In this file, the tools go in `[tools]` and the aliases in `[shell_alias]`: see the [configuration of mise](https://mise.jdx.dev/configuration.html). `la-boiste plan` shows the URL and the `ref` of the dotfiles, not the tools: the image build reads them. See [the dotfiles tutorial](../../docs/sandbox/tutorial-import-dotfiles.md).
 
 ## Prepare
 
@@ -31,7 +34,7 @@ la-boiste ssh
 In the sandbox:
 
 ```sh
-git clone git@github.com:me/my-project.git ~/work/my-project
+git clone https://github.com/me/my-project.git ~/work/my-project
 cd ~/work/my-project
 pnpm install
 ssh-add -L   # shows only the declared key
@@ -39,12 +42,9 @@ ssh-add -L   # shows only the declared key
 
 After a change of the configuration, run `la-boiste start`: it rebuilds an image whose inputs changed, and it recreates a stale sandbox. A new commit in the dotfiles repository is not seen: run `la-boiste rebuild`.
 
-`la-boiste ssh -- <cmd>` runs `sh -c`: no `SSH_AUTH_SOCK`, no alias and no mise shims in `PATH`. Use `la-boiste ssh -- zsh -lic '<command line>'` for them.
-
-## Host keys
-
-`knownHosts: "github.com": "auto"`: at the first `start`, the CLI reads the key, shows its fingerprint and records it in `Boistefile.lock`. Check the fingerprint and commit the file. It keeps builds reproducible, and a changed key is noticed. `stop` and `remove` never delete it. Delete it, or run `la-boiste lock --update`, to resolve the keys again.
+`la-boiste ssh -- <cmd>` runs `sh -c`: no `SSH_AUTH_SOCK` and no alias. The mise shims are in `PATH`. Use `la-boiste ssh -- zsh -lic '<command line>'` for `SSH_AUTH_SOCK` and the aliases.
 
 ## Limits
 
-- The network filter can block a clone and a push over SSH to a forge.
+- A private repository needs a token: see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md).
+- The sandbox has no key for SSH to `github.com`: the authentication and the push over SSH are not tested (see [Known limits](../../docs/security-model.md#known-limits)).

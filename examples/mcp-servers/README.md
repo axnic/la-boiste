@@ -63,6 +63,32 @@ la-boiste start
 
 The agent reaches each server through the Daemon.
 
+## Connect the agent
+
+La boiste does not configure the agent CLI. Declare the URL of the aggregator, `http://127.0.0.1:4483/mcp`, once in each agent CLI, in a session of the sandbox (`la-boiste ssh`):
+
+```sh
+# Claude Code
+claude mcp add --transport http --scope user boiste http://127.0.0.1:4483/mcp
+claude mcp list
+```
+
+```toml
+# Codex: add to ~/.codex/config.toml
+[mcp_servers.boiste]
+url = "http://127.0.0.1:4483/mcp"
+```
+
+`boiste.claude.#use` and `boiste.codex.#use` put `~/.claude` and `~/.codex` on volumes, with `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. So the declaration stays after a rebuild. Dotfiles cannot write it: the volume hides the files of the image at these paths.
+
+Verified: `claude mcp list` shows the aggregator as connected (manual run). Not verified: the exact `claude mcp add` line above, that the declaration stays after a rebuild, a tool call by an agent, and Codex. The Codex keys come from the [MCP page of Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli), read on 2026-12-23.
+
+## Builder and build lists
+
+The memory server has a Dockerfile, so it has its own build. A build list that differs from the list of the sandbox creates the builder again, and its layer cache is lost: see the line "Several images" of [Builder](../../docs/sandbox/reference.md#builder).
+
+`Boistefile.cue` gives one closed build list, `_build`, to the sandbox and to the memory server: `boiste.mise.base` for the managed image, `boiste.mise.npm` (`registry.npmjs.org`) for Claude Code and for the `npm install` of the server, and the hosts of Docker Hub for the pull of `node:24-alpine` (see [Building your own sandbox image](../../docs/sandbox/tutorial-custom-image.md#step-5-declare-the-image-and-its-build-network)). The builder sets `NODE_EXTRA_CA_CERTS` for its `npm install` (see [Builder](../../docs/sandbox/reference.md#builder)). Not verified: a closed build of this Dockerfile.
+
 A variable is lost after a reboot of the Host. A `command` source is better for daily use.
 
 ## Limits

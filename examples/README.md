@@ -47,7 +47,7 @@ No output means that the shape of the file is correct. It does not check that a 
 
 ## Run an example
 
-`la-boiste` finds the file `Boistefile.cue` of the current folder. Paths in the file are relative to the folder of the file.
+`la-boiste` finds the file `Boistefile.cue` of the current folder. The paths of mounts, Dockerfiles and `file` sources are relative to the folder of the file (see [Value sources](../docs/cli/host-integration.md#value-sources)).
 
 ```sh
 la-boiste check    # find errors

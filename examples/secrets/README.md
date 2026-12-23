@@ -47,6 +47,11 @@ echo "$SENTRY_DSN"          # the real value
 - A placeholder in a query string stays a placeholder. The real value goes in headers only.
 - If the declared host reflects the `Authorization` header, the answer shows the real value.
 
+## Two cases to know
+
+- The server `postgres` reaches `db.example.com:5432`. This domain rule on port 5432 turns strict mode off for this server, and `check` gives a warning for it (see [Strict mode](../../docs/sandbox/network-reference.md#strict-mode)). A real PostgreSQL connection is not tested. See [Protocols that are not HTTP](../../docs/sandbox/network.md#protocols-that-are-not-http).
+- `GH_TOKEN` goes to `api.github.com`, for `gh`. `git` over HTTPS needs `github.com` in `sendTo` and a credential helper: see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push).
+
 ## Limits of a mounted file
 
 A file with mode 0600 on the Host belongs to `root` in the MicroVM. A server that runs as another user cannot read it.

@@ -30,7 +30,7 @@ Set the address of your cluster in `Boistefile.cue` and in the kubeconfig. Repla
 ## Run
 
 ```sh
-la-boiste check
-la-boiste plan    # read the private network warning
+la-boiste check   # a warning: the rule of the cluster opens the local network
+la-boiste plan    # the same rule has the mark # opens the local network
 la-boiste start
 ```
