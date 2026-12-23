@@ -18,7 +18,7 @@ In `Boistefile.cue`, declare these items in `sandbox.image.from.mise`:
 
 ```cue
 sandbox: image: from: mise: {
-	packages: ["openssh-keygen"]
+	packages: {"openssh-keygen": true}
 
 	// The CLI reads the key once and records it in Boistefile.lock.
 	knownHosts: "github.com": "auto"

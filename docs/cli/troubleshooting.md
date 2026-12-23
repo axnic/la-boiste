@@ -100,7 +100,7 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 
 - Symptom: `npm install` in the sandbox fails with an error that names `registry.npmjs.org`, for example `ENOTFOUND` or `could not resolve`.
 - Cause: `registry.npmjs.org` is not in `allowOutbound`.
-- Action: add `boiste.mise.npm` to `allowOutbound`, for example `allowOutbound: list.Concat([boiste.claude.outbounds, boiste.mise.npm])`. Then run `la-boiste start`: it creates a new sandbox, and the volumes stay.
+- Action: add `boiste.mise.npm` to `allowOutbound`, for example `allowOutbound: boiste.claude.outbounds & boiste.mise.npm`. Then run `la-boiste start`: it creates a new sandbox, and the volumes stay.
 
 ## `git commit` says `Author identity unknown`
 

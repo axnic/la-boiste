@@ -48,9 +48,9 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 | The user says | Add without asking | Tell the user |
 |---|---|---|
 | GitLab, Codeberg, Bitbucket, SourceHut, Azure DevOps | `boiste.<forge>.outbounds` for SSH, or `(boiste.#OnPort & {#port: 443, #hosts: [...]}).out` for HTTPS only | Port 22 in the helper turns strict mode off. HTTPS-only keeps it on. |
-| GitHub, HTTPS | `["github.com:443", "api.github.com:443"]` via `#OnPort`, `git` name and email | |
+| GitHub, HTTPS | `{"github.com:443": true, "api.github.com:443": true}` via `#OnPort`, `git` name and email | |
 | Token, any forge | HTTPS: token in `secrets` with `sendTo` the forge host (it is in `allowOutbound` already). SSH: no token secret: the placeholder works in HTTP headers only, so the key pushes. | HTTPS: the user makes the token: [Make a token](sandbox/how-to-work-on-a-project.md#make-a-token-for-one-repository). `check` fails until the file exists. |
-| SSH, signing | `boiste.<forge>.knownHosts`, `packages: ["openssh-keygen"]`, `git.sign` | Key for signatures only. Strict mode is off. Push over SSH is verified for GitHub only. |
+| SSH, signing | `boiste.<forge>.knownHosts`, `packages: {"openssh-keygen": true}`, `git.sign` | Key for signatures only. Strict mode is off. Push over SSH is verified for GitHub only. |
 | Python, uv | `tools: {python: "3.13", uv: "latest"}`, `boiste.mise.tools` in the build list. `sandbox.allowOutbound` on 443: `pypi.org`, `files.pythonhosted.org` (`pip` and `uv` need both, verified), `github.com`, `release-assets.githubusercontent.com` (`uv python install`) | Ask: pin `uv` and `python` to an exact version, or accept `latest`? |
 | Own forge host (`git.corp.example`) | No helper. Write the rules by hand: `(boiste.#OnPort & {#port: 443, #hosts: ["git.corp.example"]}).out` for HTTPS (strict stays on). SSH: `(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.corp.example"]}).out` and `knownHosts: {"git.corp.example": "auto"}` | Port 22 turns strict mode off. Both checked with `check`. Token: `sendTo: ["git.corp.example"]`. A forge on the local network cannot receive a `sendTo` secret ([Known limits](security-model.md#known-limits)). |
 | A database on port N | rule `host:N` | A domain rule on a port other than 443 turns strict mode off. An IP rule `10.0.0.5:N` keeps it on, opens the local network, and `check` warns. |
@@ -64,14 +64,14 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 | An agent CLI | see [helpers](#catalog-helpers). Several agents: one `#use` and one volume each. |
 | OpenCode, goose | `#use & {#state: volumes.a, #config: volumes.b}`. goose has no `outbounds`: add its provider hosts. |
 | Auggie | no helper: `image: from: mise: harness: auggie: true` |
-| An API key, a token | `secrets: NAME: {from: file: "~/f", sendTo: ["host"]}` |
+| An API key, a token | `secrets: NAME: {from: file: "~/f", sendTo: {"host": true}}` |
 | An MCP server | `toolset.mcp.servers.<name>`: see [mcp-servers](../examples/mcp-servers/Boistefile.cue) |
-| A private registry | `toolset.registries: "ghcr.io": {username: "me", password: from: file: "~/f", push: ["me/app"]}`. The credential stays on the Host. |
+| A private registry | `toolset.registries: "ghcr.io": {username: "me", password: from: file: "~/f", push: {"me/app": true}}`. The credential stays on the Host. |
 | A web page of the sandbox | `la-boiste ssh -L <port>:localhost:<port>` |
 
 ## Catalog fields
 
-[`schema.cue`](../internal/config/schema.cue) is the source. Start the file with `package lb` and `import "la-boiste.dev/boiste"`. Add `import "list"` for `list.Concat`.
+[`schema.cue`](../internal/config/schema.cue) is the source. Start the file with `package lb` and `import "la-boiste.dev/boiste"`. Lists of rules are sets: write `{"a.org:443": true}` and join with `&`. See [Sets](configuration.md#sets).
 
 | Field | Type | Default | Use when | Trap |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ Value source: `{env: "NAME"}`, `{file: "~/p"}` or `{command: "..."}`. A file pat
 
 ## Catalog helpers
 
-Join lists with `list.Concat([...])`, `knownHosts` maps with `&`. Every helper opens network access.
+Join sets and `knownHosts` maps with `&` (see [Sets](configuration.md#sets)). Every helper opens network access.
 
 | Helper (paste as written) | Use when | Trap |
 |---|---|---|
@@ -116,7 +116,7 @@ Join lists with `list.Concat([...])`, `knownHosts` maps with `&`. Every helper o
 | `boiste.mise.tools` | build list when `tools` is set or dotfiles hold a mise config | other tool sources need their own hosts |
 | `boiste.mise.npm` | build list when the image installs an agent CLI | |
 
-Build list: `list.Concat([boiste.mise.base, boiste.mise.tools, boiste.mise.npm])`. Drop `tools` if unused. Full reference: [boiste library](boiste-library.md).
+Build list: `boiste.mise.base & boiste.mise.tools & boiste.mise.npm`. Drop `tools` if unused. Full reference: [boiste library](boiste-library.md).
 
 ## Presets
 
@@ -129,10 +129,7 @@ Needs `~/.config/la-boiste/github-token`. After `start`, the user runs one comma
 ```cue
 package lb
 
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "claude-github"
 
@@ -145,12 +142,9 @@ sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
 	mounts: "/home/agent/work": volumes.work
 	image: from: mise: git: {name: "Your Name", email: "you@example.com"}
-	allowOutbound: list.Concat([
-		boiste.claude.outbounds,
-		(boiste.#OnPort & {#port: 443, #hosts: ["github.com", "api.github.com"]}).out,
-	])
-	secrets: GH_TOKEN: {from: file: "~/.config/la-boiste/github-token", sendTo: ["github.com"]}
-	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
+	allowOutbound: boiste.claude.outbounds & (boiste.#OnPort & {#port: 443, #hosts: ["github.com", "api.github.com"]}).out
+	secrets: GH_TOKEN: {from: file: "~/.config/la-boiste/github-token", sendTo: {"github.com": true}}
+	image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
 }
 ```
 
@@ -161,10 +155,7 @@ Needs `~/.ssh/id_ed25519_signing.pub` (signatures only). The private key stays i
 ```cue
 package lb
 
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "codex-gitlab"
 
@@ -177,7 +168,7 @@ sandbox: {
 	(boiste.codex.#use & {#state: volumes.codex}).out
 	mounts: "/home/agent/work": volumes.work
 	image: from: mise: {
-		packages:   ["openssh-keygen"]
+		packages:   {"openssh-keygen": true}
 		knownHosts: boiste.gitlab.knownHosts
 		git: {
 			name:  "Your Name"
@@ -185,8 +176,8 @@ sandbox: {
 			sign: from: file: "~/.ssh/id_ed25519_signing.pub"
 		}
 	}
-	allowOutbound: list.Concat([boiste.codex.outbounds, boiste.gitlab.outbounds])
-	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
+	allowOutbound: boiste.codex.outbounds & boiste.gitlab.outbounds
+	image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
 }
 ```
 
@@ -197,10 +188,7 @@ Result: `Result: 7 passed, 1 warning, 1 skipped. python-db can start.` Warning: 
 ```cue
 package lb
 
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "python-db"
 
@@ -213,19 +201,15 @@ sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
 	mounts: "/home/agent/work": volumes.work
 	image: from: mise: tools: {python: "3.13", uv: "latest"}
-	allowOutbound: list.Concat([
-		boiste.claude.outbounds,
-		(boiste.#OnPort & {#port: 443, #hosts: ["pypi.org", "files.pythonhosted.org", "github.com", "release-assets.githubusercontent.com"]}).out,
-		["db.example.com:5432"],
-	])
-	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.tools, boiste.mise.npm])
+	allowOutbound: boiste.claude.outbounds & (boiste.#OnPort & {#port: 443, #hosts: ["pypi.org", "files.pythonhosted.org", "github.com", "release-assets.githubusercontent.com"]}).out & {"db.example.com:5432": true}
+	image: build: allowOutbound: boiste.mise.base & boiste.mise.tools & boiste.mise.npm
 }
 ```
 
 ### Merge presets
 
 - One `name`. One `volumes` block: union of keys.
-- Join every `allowOutbound` with one `list.Concat([...])`. Join every build list the same way.
+- Join every `allowOutbound` with one `...`. Join every build list the same way.
 - Merge `image: from: mise` blocks: `packages` concatenated, `tools` one map, `knownHosts` joined with `&`, one `git`.
 - Run `check` after the merge.
 
@@ -233,7 +217,7 @@ sandbox: {
 
 | Symptom or condition | Consequence | Action |
 |---|---|---|
-| Domain rule with port other than 443, or `/udp` | strict mode off for the whole machine; another name on the same address passes | prefer 443 with `#OnPort`. `boiste.github.outbounds` holds `github.com:22`: for HTTPS write `["github.com:443", "api.github.com:443"]`. [Strict mode](sandbox/network-reference.md#strict-mode) |
+| Domain rule with port other than 443, or `/udp` | strict mode off for the whole machine; another name on the same address passes | prefer 443 with `#OnPort`. `boiste.github.outbounds` holds `github.com:22`: for HTTPS write `{"github.com:443": true, "api.github.com:443": true}`. [Strict mode](sandbox/network-reference.md#strict-mode) |
 | Folder of the Host in a file mount | `check` refuses | mount one file. Code goes in with Git. [Volumes and Host files](security-model.md#volumes-and-host-files) |
 | `image.from` with a placeholder like `app:<version>` | refused | write a real reference: `ghcr.io/org/app:1` |
 | `tools` with `"22"` or `"latest"` | not pinned (the build takes the newest match); agent CLIs never pinned | exact version pins: ask which the user wants. [Image](sandbox/reference.md#image) |

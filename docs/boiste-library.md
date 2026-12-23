@@ -4,7 +4,7 @@ This document lists every name of the CUE package `la-boiste.dev/boiste`. The te
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
-> **In short.** `import "la-boiste.dev/boiste"` gives ready lists and functions. `boiste.<product>.outbounds` is a list of `host:port` rules for `allowOutbound`. `boiste.<harness>.#use` installs an agent CLI and keeps its state in a volume: read `.out`. `boiste.mise.base`, `.tools` and `.npm` are build hosts for `image.build.allowOutbound`. `#OnPort` and `#OnPorts` put hosts on ports. Each helper opens network access: read `la-boiste plan`.
+> **In short.** `import "la-boiste.dev/boiste"` gives ready sets and functions. `boiste.<product>.outbounds` is a set of `host:port` rules for `allowOutbound`. `boiste.<harness>.#use` installs an agent CLI and keeps its state in a volume: read `.out`. `boiste.mise.base`, `.tools` and `.npm` are build hosts for `image.build.allowOutbound`. `#OnPort` and `#OnPorts` put hosts on ports. Each helper opens network access: read `la-boiste plan`.
 
 ## Import
 
@@ -22,10 +22,10 @@ The package has one field for each product: `boiste.<product>`. A product is a G
 
 | Name | Kind | Use |
 |---|---|---|
-| `boiste.<product>.outbounds` | List of `host:port` rules | Join lists with `list.Concat` in `allowOutbound`. |
+| `boiste.<product>.outbounds` | Set of `host:port` rules | Join sets with `&` in `allowOutbound`. |
 | `boiste.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `image.from.mise.knownHosts`. |
 | `boiste.<harness>.#use` | Function | Installs the harness in the managed image and keeps its state in volumes. |
-| `boiste.mise.<list>` | List of `host:port` rules | Join lists with `list.Concat` in `image.build.allowOutbound`. |
+| `boiste.mise.<list>` | Set of `host:port` rules | Join sets with `&` in `image.build.allowOutbound`. |
 
 ### Functions
 
@@ -43,17 +43,14 @@ Rules:
 - Without `.out`, the struct holds the parameters: CUE reports `out: field not allowed`.
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "patterns"
 volumes: claude: {kind: "dir"}
 sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
 	image: from: mise: knownHosts: boiste.github.knownHosts & boiste.gitlab.knownHosts
-	allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"]])
+	allowOutbound: boiste.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
 }
 ```
 
@@ -61,7 +58,7 @@ A helper opens network access: read `la-boiste plan` to see the final list of ru
 
 ## Forges
 
-Each forge has `outbounds`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). For a push over SSH, see [Push the commit](sandbox/how-to-sign-commits.md#push-the-commit). `boiste.github.outbounds` holds `github.com:22`, so a list with it turns strict mode off. To keep strict mode on, use HTTPS only: write `["github.com:443", "api.github.com:443"]`. To open port 443 only for another forge, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
+Each forge has `outbounds`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). For a push over SSH, see [Push the commit](sandbox/how-to-sign-commits.md#push-the-commit). `boiste.github.outbounds` holds `github.com:22`, so a set with it turns strict mode off. To keep strict mode on, use HTTPS only: write `{"github.com:443": true, "api.github.com:443": true}`. To open port 443 only for another forge, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
 
 With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that the forge gives over HTTPS. It records them in `Boistefile.lock`. `azuredevops` has no `knownHosts`: its keys come from a scan of its SSH server (trust on first use).
 
@@ -75,19 +72,12 @@ With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that th
 | `sourcehut` | `git.sr.ht:443`, `git.sr.ht:22` | `{"git.sr.ht": "auto"}` | `man.sr.ht/git.sr.ht/` |
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "forges"
 sandbox: {
 	image: from: mise: knownHosts: boiste.github.knownHosts & boiste.codeberg.knownHosts
-	allowOutbound: list.Concat([
-		boiste.github.outbounds,
-		boiste.codeberg.outbounds,
-		boiste.azuredevops.outbounds,
-	])
+	allowOutbound: boiste.github.outbounds & boiste.codeberg.outbounds & boiste.azuredevops.outbounds
 }
 ```
 
@@ -143,16 +133,13 @@ Claude Code. Source file: `claude.cue`.
 | Sources | None in the source |
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "claude"
 volumes: claude: {kind: "dir"}
 sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
-	allowOutbound: list.Concat([boiste.claude.outbounds])
+	allowOutbound: boiste.claude.outbounds
 }
 ```
 
@@ -174,16 +161,13 @@ Codex. Source file: `codex.cue`.
 - Sign-in with no browser in the sandbox: `codex login --device-auth`, or a forwarded callback port, or an API key. Not verified. See [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "codex"
 volumes: codex: {kind: "dir"}
 sandbox: {
 	(boiste.codex.#use & {#state: volumes.codex}).out
-	allowOutbound: list.Concat([boiste.codex.outbounds])
+	allowOutbound: boiste.codex.outbounds
 }
 ```
 
@@ -204,16 +188,13 @@ Gemini CLI. Source file: `gemini.cue`.
 - `outbounds` covers the Gemini API (API key), Gemini Code Assist (sign-in with Google) and the token endpoint. The sign-in page opens in the browser of the Host.
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "gemini"
 volumes: gemini: {kind: "dir"}
 sandbox: {
 	(boiste.gemini.#use & {#state: volumes.gemini}).out
-	allowOutbound: list.Concat([boiste.gemini.outbounds])
+	allowOutbound: boiste.gemini.outbounds
 }
 ```
 
@@ -234,16 +215,13 @@ GitHub Copilot CLI. Source file: `copilot.cue`.
 - `outbounds` covers the Copilot API and the GitHub sign-in.
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "copilot"
 volumes: copilot: {kind: "dir"}
 sandbox: {
 	(boiste.copilot.#use & {#state: volumes.copilot}).out
-	allowOutbound: list.Concat([boiste.copilot.outbounds])
+	allowOutbound: boiste.copilot.outbounds
 }
 ```
 
@@ -265,16 +243,13 @@ Qwen Code. Source file: `qwen.cue`.
 - The documentation does not give the file of the sign-in.
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "qwen"
 volumes: qwen: {kind: "dir"}
 sandbox: {
 	(boiste.qwen.#use & {#state: volumes.qwen}).out
-	allowOutbound: list.Concat([boiste.qwen.outbounds])
+	allowOutbound: boiste.qwen.outbounds
 }
 ```
 
@@ -296,10 +271,7 @@ OpenCode. Source file: `opencode.cue`.
 - The documentation does not give the file of the sign-in.
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "opencode"
 volumes: {
@@ -308,7 +280,7 @@ volumes: {
 }
 sandbox: {
 	(boiste.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
-	allowOutbound: list.Concat([boiste.opencode.outbounds])
+	allowOutbound: boiste.opencode.outbounds
 }
 ```
 
@@ -346,10 +318,7 @@ sandbox: {
 The set `image.from.mise.harness` of this sandbox is `{claude: true, codex: true}`.
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "two"
 volumes: {
@@ -359,7 +328,7 @@ volumes: {
 sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
 	(boiste.codex.#use & {#state: volumes.codex}).out
-	allowOutbound: list.Concat([boiste.claude.outbounds, boiste.codex.outbounds])
+	allowOutbound: boiste.claude.outbounds & boiste.codex.outbounds
 }
 ```
 
@@ -376,10 +345,7 @@ Source file: `mise.cue`. These lists are build hosts: use them in `image.build.a
 The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in a list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not verified. See [Builder](sandbox/reference.md#builder).
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "build"
 sandbox: image: {
@@ -387,11 +353,7 @@ sandbox: image: {
 		harness: {claude: true}
 		tools: {node: "22"}
 	}
-	build: allowOutbound: list.Concat([
-		boiste.mise.base,
-		boiste.mise.tools,
-		boiste.mise.npm,
-	])
+	build: allowOutbound: boiste.mise.base & boiste.mise.tools & boiste.mise.npm
 }
 ```
 
@@ -406,20 +368,15 @@ Source file: `boiste.cue`. Limits each host to one port.
 | `#port` | `int`, from 1 to 65535 | Yes |
 | `#hosts` | list of `string` | Yes |
 
-Result: `out` is the list of `"<host>:<port>"`.
+Result: `out` is the set of `"<host>:<port>"`.
 
 ```cue
-import (
-	"list"
-	"la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "onport"
 sandbox: {
 	image: from: mise: harness: {claude: true}
-	allowOutbound: list.Concat([
-		(boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org", "pypi.org"]}).out,
-	])
+	allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org", "pypi.org"]}).out
 }
 ```
 
@@ -432,7 +389,7 @@ Source file: `boiste.cue`. Opens each port of a list on each host.
 | `#ports` | list of `int`, each from 1 to 65535. The list must not be empty. | Yes |
 | `#hosts` | list of `string` | Yes |
 
-Result: `out` is the list of `"<host>:<port>"`. The order is the order of the hosts, then, for each host, the order of the ports.
+Result: `out` is the set of `"<host>:<port>"`. The order is the order of the hosts, then, for each host, the order of the ports.
 
 ```cue
 import "la-boiste.dev/boiste"
@@ -444,7 +401,7 @@ sandbox: {
 }
 ```
 
-`out` is `["git.example.com:22", "git.example.com:443"]`.
+`out` is `{"git.example.com:22": true, "git.example.com:443": true}`.
 
 ## Schema rules that affect helpers
 

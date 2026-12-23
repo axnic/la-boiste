@@ -26,9 +26,9 @@ _github: {"github.com": true, "api.github.com": true}
 // Added to the sandbox and to every MCP server. It does not apply to the build.
 allowOutbound: {"otel.example.com": true}
 
-// One build list for the sandbox and the servers that have a Dockerfile: a
-// different list recreates the builder and loses its layer cache. A list is
-// the whole list: nothing is added. base, tools and npm: the managed image
+// One build set for the sandbox and the servers that have a Dockerfile: a
+// different set recreates the builder and loses its layer cache. A set is
+// the whole set: nothing is added. base, tools and npm: the managed image
 // below. dl.google.com: the Go of "tools". Docker Hub: the pull of the base
 // image of the memory server.
 // Not verified with a build of this list: see docs/verification.md.

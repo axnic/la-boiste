@@ -17,10 +17,7 @@ If your `Boistefile.cue` comes from the [quickstart example](../../examples/quic
 1. In `Boistefile.cue`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste`:
 
    ```cue
-   import (
-       "list"
-       "la-boiste.dev/boiste"
-   )
+   import "la-boiste.dev/boiste"
 
    volumes: claude: {kind: "dir"}
 
@@ -28,7 +25,7 @@ If your `Boistefile.cue` comes from the [quickstart example](../../examples/quic
        // Claude Code in the managed image. Its sign-in and history survive a rebuild.
        (boiste.claude.#use & {#state: volumes.claude}).out
 
-       allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"]])
+       allowOutbound: boiste.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
    }
    ```
 

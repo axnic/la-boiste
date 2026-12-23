@@ -113,10 +113,7 @@ into the sandbox.
    ```cue
    package lb
 
-   import (
-       "list"
-       "la-boiste.dev/boiste"
-   )
+   import "la-boiste.dev/boiste"
 
    name: "quickstart"
 
@@ -128,8 +125,8 @@ into the sandbox.
    sandbox: {
        (boiste.claude.#use & {#state: volumes.claude}).out
        mounts: "/home/agent/work": volumes.work
-       allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"]])
-       image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
+       allowOutbound: boiste.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
+       image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
    }
    ```
 
@@ -198,6 +195,8 @@ The eight main limits. The full list is in [About the security model](docs/secur
   [Apply a change after an update of the CLI](docs/cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
 - **msb.** Stay in the versions of [Compatibility](#compatibility). `msb update` can go out of them.
 - **The image.** The agent CLIs are not pinned. `la-boiste rebuild` builds the image again.
+- **Upgrade to 0.1.0 (breaking change).** The lists of the file are sets now: `["a"]` becomes `{"a": true}`. `check`
+  refuses the old form. See [Upgrade to 0.1.0](docs/configuration.md#upgrade-to-010).
 - **Security fixes.** See [SECURITY.md](SECURITY.md#how-fixes-are-announced).
 
 ## Status

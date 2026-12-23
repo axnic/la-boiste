@@ -51,15 +51,9 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
 2. Add the rule to the list, in `Boistefile.cue`. A rule is `target[:port][/udp]`. A domain with no port opens all ports. To open one port, add it:
 
    ```cue
-   import (
-       "list"
-       "la-boiste.dev/boiste"
-   )
+   import "la-boiste.dev/boiste"
 
-   sandbox: allowOutbound: list.Concat([boiste.claude.outbounds, [
-       "pypi.org:443",
-       "files.pythonhosted.org:443",
-   ]])
+   sandbox: allowOutbound: boiste.claude.outbounds & {"pypi.org:443": true, "files.pythonhosted.org:443": true}
    ```
 
    The helper `boiste.#OnPort` limits a list of hosts to one port (see the [reference of the boiste library](../boiste-library.md#onport)):
@@ -97,13 +91,13 @@ A domain rule on a port other than 443, or with `/udp`, needs the strict mode of
 - **IP or CIDR rule.** Strict mode stays on. The address can change, and then the rule is out of date.
 
   ```cue
-  allowOutbound: ["104.131.112.139:22"]
+  allowOutbound: {"104.131.112.139:22": true}
   ```
 
 - **Domain rule.** In auto mode, strict mode goes off for this machine. A name that shares an address with the domain then passes too.
 
   ```cue
-  allowOutbound: ["chat.shazow.net:22"]
+  allowOutbound: {"chat.shazow.net:22": true}
   ```
 
   `check` shows the cause:

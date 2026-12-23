@@ -40,10 +40,7 @@ mkdir ~/first-sandbox && cd ~/first-sandbox
 cat > Boistefile.cue <<'EOF'
 package lb
 
-import (
-    "list"
-    "la-boiste.dev/boiste"
-)
+import "la-boiste.dev/boiste"
 
 name: "first-sandbox"
 
@@ -61,10 +58,10 @@ sandbox: {
     image: from: mise: git: {name: "Your Name", email: "you@example.com"}
 
     // The sandbox reaches only these hosts: Claude, and npm for "npm install".
-    allowOutbound: list.Concat([boiste.claude.outbounds, boiste.mise.npm])
+    allowOutbound: boiste.claude.outbounds & boiste.mise.npm
 
     // The build of the image reaches only these hosts.
-    image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
+    image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
 }
 EOF
 ```

@@ -1,6 +1,6 @@
 # How to work on one of your projects
 
-> **In short.** Put the project on GitHub, make a token for this repository only, save it in a file of the Host, and declare it in `secrets` with `sendTo: ["github.com"]`. In the sandbox, set a credential helper, clone over HTTPS, let the agent push a branch, and review it on the Host. A push over SSH is possible (see [Push the commit](how-to-sign-commits.md#push-the-commit)), but HTTPS is easier. Other forges work the same way. For a project only on your Mac, Git with no forge is simpler.
+> **In short.** Put the project on GitHub, make a token for this repository only, save it in a file of the Host, and declare it in `secrets` with `sendTo: {"github.com": true}`. In the sandbox, set a credential helper, clone over HTTPS, let the agent push a branch, and review it on the Host. A push over SSH is possible (see [Push the commit](how-to-sign-commits.md#push-the-commit)), but HTTPS is easier. Other forges work the same way. For a project only on your Mac, Git with no forge is simpler.
 >
 > Sections: [put the project on the forge](#put-a-project-of-the-host-on-the-forge) · [make a token](#make-a-token-for-one-repository) · [public repository](#clone-a-public-repository) · [give the token](#give-a-token-for-a-private-repository-and-a-push) · [work](#work-and-see-the-result) · [get the work out](#get-the-work-out) · [another forge](#use-another-forge) · [keep in mind](#what-to-keep-in-mind)
 
@@ -74,8 +74,8 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    sandbox: {
        (boiste.claude.#use & {#state: volumes.claude}).out
        mounts: "/home/agent/work": volumes.work
-       allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"], boiste.mise.npm])
-       image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
+       allowOutbound: boiste.claude.outbounds & {"github.com:443": true, "api.github.com:443": true} & boiste.mise.npm
+       image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
 
        // The name and email of the commits. The image keeps them after a rebuild.
        image: from: mise: git: {name: "Your Name", email: "you@example.com"}
@@ -84,12 +84,12 @@ Use a fine-grained token limited to the repository. The test run of these steps 
        // headers to github.com only.
        secrets: GH_TOKEN: {
            from: file: "~/.config/la-boiste/github-token"
-           sendTo: ["github.com"]
+           sendTo: {"github.com": true}
        }
    }
    ```
 
-   A `sendTo` host must also be in the allow list. The list `["github.com:443", "api.github.com:443"]` has two hosts. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. For the narrowest list, with no `gh`, write only `"github.com:443"`. Do not use `boiste.github.outbounds` here: it adds `github.com:22`, which turns strict mode off.
+   A `sendTo` host must also be in the allow list. The set `{"github.com:443": true, "api.github.com:443": true}` has two hosts. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. For the narrowest list, with no `gh`, write only `"github.com:443"`. Do not use `boiste.github.outbounds` here: it adds `github.com:22`, which turns strict mode off.
 
    The file can also be next to the Boistefile, for example `from: file: "./gh-token"`. A `./` path starts at the folder of the Boistefile, not at the current folder: see [Value sources](../cli/host-integration.md#value-sources). Do not commit this file. The [Secrets reference](secrets.md) gives the rules of a placeholder. For the email, GitHub gives a `noreply` address in **Settings > Emails**.
 
@@ -142,8 +142,8 @@ The same steps work with another forge over HTTPS. Change these items:
 
 | Item | GitHub | Another forge |
 |---|---|---|
-| Hosts in `allowOutbound` | `["github.com:443", "api.github.com:443"]` | The hosts of the forge, for example `boiste.gitlab.outbounds` or `boiste.codeberg.outbounds` (see [Forges](../boiste-library.md#forges)), or the domain of your forge, for example `"git.example.org:443"` |
-| `sendTo` of the secret | `["github.com"]` | The domain of the forge, for example `["gitlab.com"]` |
+| Hosts in `allowOutbound` | `{"github.com:443": true, "api.github.com:443": true}` | The hosts of the forge, for example `boiste.gitlab.outbounds` or `boiste.codeberg.outbounds` (see [Forges](../boiste-library.md#forges)), or the domain of your forge, for example `"git.example.org:443"` |
+| `sendTo` of the secret | `{"github.com": true}` | The domain of the forge, for example `{"gitlab.com": true}` |
 | URL of the credential helper | `credential.https://github.com.helper` | `credential.https://<domain>.helper` |
 | User name in the helper | Your GitHub user name | The user name that the documentation of the forge gives for a token over HTTPS |
 | Token | Fine-grained personal access token | A token of the forge with read and write access to the repository only |

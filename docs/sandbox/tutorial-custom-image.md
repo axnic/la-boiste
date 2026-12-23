@@ -80,17 +80,17 @@ sandbox: image: {
 		context: "./image"
 	}
 
-	// This list closes the build network. It is the whole list.
-	build: allowOutbound: [
-		"cgr.dev",                    // base image
-		"apk.cgr.dev",                // apk
-		"9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com", // layers and apk files
-		"registry.npmjs.org",         // npm install and the native binary of Claude Code
-	]
+	// This set closes the build network. It is the whole set.
+	build: allowOutbound: {
+		"cgr.dev":                    true // base image
+		"apk.cgr.dev":                true // apk
+		"9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com": true // layers and apk files
+		"registry.npmjs.org":         true // npm install and the native binary of Claude Code
+	}
 }
 ```
 
-The builder MicroVM has its own network. With no `build.allowOutbound`, the build reaches the whole public Internet. With a list, the list is the whole list: la boiste adds only the two Alpine mirrors that the builder needs to start. So the list must hold the domains of the base image and of `apk`, not only the npm domains. The R2 host is the host of Chainguard only: do not replace it with `*.r2.cloudflarestorage.com`, because any R2 account matches that rule. If the build fails on a name, add the name to the list. A Dockerfile that starts with `# syntax=docker/dockerfile:1` needs `registry-1.docker.io` and `auth.docker.io`. The pull of a base image follows the build list, and Docker Hub also needs `production.cloudfront.docker.com`. Packages go into the `apk` line of the image. An `npm` install under a closed list needs `NODE_EXTRA_CA_CERTS`: the builder sets it (see [Builder](reference.md#builder)). A tool that checks GitHub attestations needs `tuf-repo-cdn.sigstore.dev`.
+The builder MicroVM has its own network. With no `build.allowOutbound`, the build reaches the whole public Internet. With a set, the set is the whole set: la boiste adds only the two Alpine mirrors that the builder needs to start. So the set must hold the domains of the base image and of `apk`, not only the npm domains. The R2 host is the host of Chainguard only: do not replace it with `*.r2.cloudflarestorage.com`, because any R2 account matches that rule. If the build fails on a name, add the name to the set. A Dockerfile that starts with `# syntax=docker/dockerfile:1` needs `registry-1.docker.io` and `auth.docker.io`. The pull of a base image follows the build list, and Docker Hub also needs `production.cloudfront.docker.com`. Packages go into the `apk` line of the image. An `npm` install under a closed list needs `NODE_EXTRA_CA_CERTS`: the builder sets it (see [Builder](reference.md#builder)). A tool that checks GitHub attestations needs `tuf-repo-cdn.sigstore.dev`.
 
 Run:
 
@@ -105,10 +105,10 @@ The plan shows the Dockerfile as the image source, and the build domains.
 The sandbox network is not the build network. The sandbox denies every domain that you do not declare. In `Boistefile.cue`, add the domain `example.com` to `sandbox.allowOutbound`:
 
 ```cue
-sandbox: allowOutbound: ["example.com"]
+sandbox: allowOutbound: {"example.com": true}
 ```
 
-If the list already holds other rules, add `"example.com"` to it.
+If the set already holds other rules, add `"example.com": true` to it.
 
 We will use this domain in the last check.
 

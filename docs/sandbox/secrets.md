@@ -73,7 +73,7 @@ A value in `env` can be a secret or not. The user decides. Give each token the f
 |---|---|---|
 | The key | Yes | A variable name: a letter or `_`, then letters, digits or `_`. A name cannot be in `env` and in `secrets` of the same MicroVM. |
 | `from` | Yes | One source: `env`, `command` or `file`. See [Value sources](../cli/host-integration.md#value-sources). |
-| `sendTo` | Yes | A list of at least one domain. An empty list is an error. A port or an IP address is an error. `*.domain` is accepted: what it matches is not verified. |
+| `sendTo` | Yes | A set of at least one domain. An empty set is an error. A port or an IP address is an error. `*.domain` is accepted: what it matches is not verified. |
 
 Rules:
 
@@ -86,7 +86,7 @@ A key that only an MCP server uses goes in the `secrets` of that server (`toolse
 ```cue
 sandbox: secrets: GH_TOKEN: {
 	from: file: "~/.config/la-boiste/github-token"
-	sendTo: ["github.com"]
+	sendTo: {"github.com": true}
 }
 ```
 
@@ -162,7 +162,7 @@ An alternative is an API key in `secrets`, if the agent CLI reads its key from a
 
 | Agent CLI | Sign-in without a browser in the sandbox | API key mode | Status |
 |---|---|---|---|
-| Claude Code | `claude auth login` shows a URL. Open it on the Host and paste the code. See [How to sign in to Claude Code](how-to-sign-in-to-claude-code.md). | Declare `ANTHROPIC_API_KEY` in `secrets` with `sendTo: ["api.anthropic.com"]`. The documentation of Claude Code gives these hosts: `api.anthropic.com` for the API requests, the feature flags and the telemetry; `claude.ai` and `platform.claude.com` for the sign-in of an account. Its first-run check tests `api.anthropic.com` and `platform.claude.com`. | The sign-in with the pasted code is verified. The API key mode with `api.anthropic.com` only is not verified. |
+| Claude Code | `claude auth login` shows a URL. Open it on the Host and paste the code. See [How to sign in to Claude Code](how-to-sign-in-to-claude-code.md). | Declare `ANTHROPIC_API_KEY` in `secrets` with `sendTo: {"api.anthropic.com": true}`. The documentation of Claude Code gives these hosts: `api.anthropic.com` for the API requests, the feature flags and the telemetry; `claude.ai` and `platform.claude.com` for the sign-in of an account. Its first-run check tests `api.anthropic.com` and `platform.claude.com`. | The sign-in with the pasted code is verified. The API key mode with `api.anthropic.com` only is not verified. |
 | Codex | `codex login --device-auth` (device code; turn it on first in the security settings of ChatGPT). Or forward the callback port: `la-boiste ssh <name> -L 1455:localhost:1455`, then `codex login` in that session, and open the printed URL on the Host. | `printenv OPENAI_API_KEY \| codex login --with-api-key`. Codex keeps its credentials in `auth.json`, in its volume. In API key mode, `auth.json` holds the key that `codex login` reads, in the field `OPENAI_API_KEY`. With a key in `secrets`, this is the placeholder (from the [source of Codex](https://github.com/openai/codex/blob/main/codex-rs/login/src/auth/manager.rs), read on 2026-12-23). | Not verified. The commands come from the [authentication page of Codex](https://learn.chatgpt.com/docs/auth), read on 2026-12-23. |
 
 Sources: [Network access requirements of Claude Code](https://code.claude.com/docs/en/network-config#network-access-requirements), read on 2026-12-23.
