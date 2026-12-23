@@ -38,8 +38,8 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Private address or CIDR block | Opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10` (shared address space, used by Tailscale), `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost`, `.localdomain` or `.ts.net` has the same mark. This page owns this list. |
 | Place of the filter | msb, on the Host side of the MicroVM |
 | DNS | The DNS proxy of msb answers only the declared names. |
-| Undeclared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM, not yet in a sandbox (see [Verification status](../verification.md#network)). |
-| Random subdomain of a declared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM, not yet in a sandbox. |
+| Undeclared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM and in the image of a sandbox (see [Verification status](../verification.md#network)). |
+| Random subdomain of a declared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM and in the image of a sandbox. |
 | TLS interception | On when the configuration declares at least one domain. The sandbox trusts a CA of msb. |
 | CA of msb on the Host | Seen on the test Host: `ca.crt` and `ca.key` in `~/.microsandbox/sandbox-tls/<id>/`, mode 0600, in a folder with mode 0700. Each process of the Host user can read them. msb does not document this place. Not verified: which process of msb reads the key, and when msb makes a new CA. |
 | HTTPS to an allowed domain without TLS interception | Reset by msb 0.8.5. Seen again in an MCP server MicroVM with no secret. TLS interception on port 443 fixed it. |

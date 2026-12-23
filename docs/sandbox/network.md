@@ -38,7 +38,7 @@ A user thinks in names: `api.github.com`, `registry.npmjs.org`. The IP addresses
 
 msb filters on names with two parts that work together:
 
-- **A DNS proxy.** It answers only for the declared names. It does not forward other names to an upstream resolver (verified in an MCP server MicroVM, not yet in a sandbox: see [Rules](network-reference.md#rules)). So DNS is not a channel to send data out.
+- **A DNS proxy.** It answers only for the declared names. It does not forward other names to an upstream resolver (verified in an MCP server MicroVM and in the image of a sandbox: see [Rules](network-reference.md#rules)). So DNS is not a channel to send data out.
 - **TLS interception.** msb reads the TLS name of each HTTPS connection and checks it against the list.
 
 A filter on DNS alone is weak. An agent can connect to an IP address directly, or put a false entry in `/etc/hosts`. The check of the TLS name closes these paths. A filter on the TLS name alone is weak too, because DNS then leaks names. The two parts together hold. The end-to-end tests tried the usual ways around the filter, as the agent user and as root, and all of them failed. The [Network reference](network-reference.md#blocked-paths) lists each case.
