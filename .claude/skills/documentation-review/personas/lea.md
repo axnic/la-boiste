@@ -2,7 +2,7 @@
 name: lea
 group: Security claims
 focus: Security claims for a non-expert: secrets, allow list, what to tell a client.
-pages: README.md docs/security-model.md docs/sandbox/secrets.md docs/sandbox/network*.md docs/sandbox/how-to-describe-the-access-of-an-environment.md docs/sandbox/how-to-allow-a-domain.md examples/agents/*
+pages: README.md docs/security-model.md docs/sandbox/secrets.md docs/sandbox/network*.md docs/sandbox/how-to-describe-the-access-of-an-environment.md docs/sandbox/how-to-allow-a-domain.md examples/daily-driver/*
 ---
 
 # Léa, careful freelance developer
