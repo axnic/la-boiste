@@ -11,6 +11,7 @@ import (
 
 	"la-boiste/internal/runtime/guestproto"
 	"la-boiste/internal/runtime/msb"
+	"la-boiste/internal/sh"
 )
 
 // lbguestDir holds lbguest/lbguest-<GOARCH>.bin, the guest program
@@ -151,11 +152,24 @@ func (g *Guest) relay(ctx context.Context, command, address string, port uint32,
 		}
 	}
 
-	if err := g.Sh(ctx, fmt.Sprintf("mkdir -p %s; { %s; } || { %s > /var/log/lb-relay-%d.log 2>&1 & echo $! > %s; }", runDir, alive, cmdline, port, pid)); err != nil {
+	if err := g.Sh(ctx, relayStart(command, address, cmdline, alive, pid, port)); err != nil {
 		return fmt.Errorf("start the relay of vsock port %d: %w", port, err)
 	}
 
 	return nil
+}
+
+// relayStart is the shell command that starts the relay unless it runs (alive
+// is its test). /run lives on the disk of the MicroVM: the socket of the last
+// boot, or of a relay that was killed, is still there. A caller that waits for
+// the socket must wait for the new one, so a unix relay removes the old one first.
+func relayStart(command, address, cmdline, alive, pid string, port uint32) string {
+	clean := ""
+	if command == guestproto.RelayUnix {
+		clean = "rm -f " + sh.Quote(address) + "; "
+	}
+
+	return fmt.Sprintf("mkdir -p %s; { %s; } || { %s%s > /var/log/lb-relay-%d.log 2>&1 & echo $! > %s; }", runDir, alive, clean, cmdline, port, pid)
 }
 
 // Trunc trims s and cuts it to n bytes, with "..." when cut. For logs and
