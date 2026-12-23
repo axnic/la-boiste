@@ -4,9 +4,13 @@
 //
 //	import "la-boiste.dev/boiste/mise"
 //
-//	sandbox: (mise.#Image & {harness: claude: true}).out
+//	sandbox: mise.#Sandbox & {#mise: {shell: "zsh"}}
 //
-// "out" is meant to be embedded in "sandbox" (a struct).
+// "mise.#Sandbox" is unified into "sandbox" with the "#use" of the products
+// (agentic, lang, scm): it reads the "#mise" field that they all add to, and
+// writes the image, the closed network of its build and the sandbox fields
+// that the image needs. "#Image" is the function that it calls: its "out" is
+// the result.
 package mise
 
 import (
@@ -54,7 +58,9 @@ import (
 	aliases: {[=~#noControl]: =~#noControl}
 	dotfiles: *null | {
 		repository!: =~"^(https://|git@|ssh://)" & =~#url
-		ref:         *"main" | (=~#ref)
+		// Default: "main". No default value here: a default would add a field to
+		// the struct of the user, and "#mise" of a sandbox is closed.
+		ref?: =~#ref
 	}
 
 	// The git identity of the agent: a system gitconfig, written at each
@@ -63,7 +69,7 @@ import (
 	git: *null | {
 		name!:  =~#quoteFree & !~#brace
 		email!: =~#quoteFree & !~#brace
-		sign:   *null | (=~#quoteFree) | {from!: {env!: string} | {command!: string} | {file!: string}}
+		sign?:  null | (=~#quoteFree) | {from!: {env!: string} | {command!: string} | {file!: string}}
 	}
 
 	// SSH host keys to trust, by domain: "auto" or "type key". The CLI resolves
@@ -72,7 +78,8 @@ import (
 
 	// More hosts for the build, like the ones of a tool that mise installs from
 	// another source. The hosts that the content needs are already in the build.
-	buildOutbound: {[string]: true}
+	// A rule set to false is not in the build.
+	buildOutbound: {[string]: bool}
 
 	// The secrets of the build, by name: the same field as "image.build.secrets".
 	// They are mounted as environment variables in the "mise install" step.
@@ -81,21 +88,30 @@ import (
 	// The result, to embed in "sandbox": the image (a Dockerfile written
 	// inline, with the generated files as BuildKit heredocs), the closed network
 	// of its build, and what the sandbox needs from the Host at each start.
+	//
+	// Its structs are open: "#Sandbox" unifies it with the schema, which adds
+	// defaults ("mode" of a file, "resources" of a build).
 	out: {
 		image: {
-			from: dockerfile: inline: strings.Join(_lines, "\n") + "\n"
+			from: dockerfile: {inline: strings.Join(_lines, "\n") + "\n", ...}
 			build: {
-				allowOutbound: _outbound
-				if len(buildSecrets) > 0 {secrets: buildSecrets}
+				allowOutbound: {_outbound, ...}
+				if len(buildSecrets) > 0 {secrets: {buildSecrets, ...}}
+				...
 			}
+			...
 		}
-		if containerEngine != null {for k, v in engine[containerEngine].sandbox {(k): v}}
-		if len(knownHosts) > 0 {"knownHosts": knownHosts}
+		if containerEngine != null {
+			"containerEngine": containerEngine
+			provision: {for n, p in engine[containerEngine].sandbox.provision {(n): {run: p.run, ...}}, ...}
+		}
+		if len(knownHosts) > 0 {"knownHosts": {knownHosts, ...}}
 
 		// The system git configuration. "{{key}}" is the signing key: the CLI
 		// reads it on the Host at the start.
 		if git != null {
-			let sign = git.sign != null
+			let signKey = git.sign
+			let sign = git.sign != _|_ && (git.sign & null) == _|_
 			files: "/etc/gitconfig": {
 				content: strings.Join(list.Concat([
 					["[init]", "\tdefaultBranch = main", "[user]", "\tname = \"\(git.name)\"", "\temail = \"\(git.email)\""],
@@ -103,9 +119,10 @@ import (
 					[if sign {"[gpg]"}], [if sign {"\tformat = ssh"}],
 					[if sign {"[commit]"}], [if sign {"\tgpgsign = true"}],
 				]), "\n") + "\n"
-				if sign {values: key: git.sign}
+				if sign {values: key: signKey}
+				...
 			}
-			if sign {sshAgent: key: git.sign}
+			if sign {sshAgent: {key: signKey, ...}}
 		}
 
 		// The dotfiles bring the tools and the aliases.
@@ -115,6 +132,7 @@ import (
 		if dotfiles != null && len(aliases) > 0 {
 			_aliasesError: error("dotfiles and aliases cannot be set together: the aliases come from the mise configuration of the dotfiles")
 		}
+		...
 	}
 
 	_login:      shell
@@ -176,7 +194,7 @@ import (
 	_dotfiles: [
 		if dotfiles != null {
 			let url = [if strings.HasPrefix(dotfiles.repository, "https://") && !strings.HasSuffix(dotfiles.repository, ".git") {dotfiles.repository + ".git"}, dotfiles.repository][0]
-			"ADD --chown=agent:agent \(url)#\(dotfiles.ref) \(#miseDir)"
+			"ADD --chown=agent:agent \(url)#\([if dotfiles.ref != _|_ {dotfiles.ref}, "main"][0]) \(#miseDir)"
 		},
 		if dotfiles != null {
 			"RUN cd \(#miseDir) && if [ ! -f config.toml ] && [ -f mise.toml ]; then mv mise.toml config.toml; fi"
@@ -249,7 +267,7 @@ import (
 		for h, _ in #buildHosts.base {(h): true}
 		if _hasInstall {for h, _ in #buildHosts.tools {(h): true}}
 		if len(_npm) > 0 {for h, _ in #buildHosts.npm {(h): true}}
-		for h, _ in buildOutbound {(h): true}
+		for h, on in buildOutbound if on {(h): true}
 		// A dotfiles repository over https: its host.
 		if dotfiles != null if strings.HasPrefix(dotfiles.repository, "https://") {
 			let h = strings.Split(strings.Split(dotfiles.repository, "/")[2], "@")
@@ -257,6 +275,21 @@ import (
 			([if strings.Contains(hp, ":") {hp}, hp + ":443"][0]): true
 		}
 	}
+}
+
+// The sandbox of a managed image. Unify it into "sandbox" with the "#use" of the
+// products. Every conjunct adds to "#mise" (the inputs of "#Image"): CUE merges
+// them, so a conflict (two versions of a tool) is an error, and the image is
+// written from the whole.
+//
+//	sandbox: mise.#Sandbox & agentic.claude.#use & {#mise: {shell: "zsh"}}
+//
+// It is open ("..."): the root schema still refuses an unknown field.
+#Sandbox: {
+	#mise: {...}
+	_image: #Image & #mise
+	_image.out
+	...
 }
 
 // _table: the lines of a TOML table from a map, with a blank line before.

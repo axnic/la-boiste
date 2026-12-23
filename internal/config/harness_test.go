@@ -12,9 +12,9 @@ import (
 	"cuelang.org/go/cue/cuecontext"
 )
 
-// TestHarnessHelpers embeds the output of every harness product in one
-// sandbox: each #use is a function with its own "#state", so they do not
-// conflict, and their harnesses unify into one set.
+// TestHarnessHelpers unifies the "#use" of every harness product in one
+// sandbox: each product has its own "#state", so they do not conflict, their
+// harnesses unify into one set, and their hosts are open.
 func TestHarnessHelpers(t *testing.T) {
 	const src = `package lb
 
@@ -35,30 +35,14 @@ volumes: {
 	goose: kind: "dir"
 	goosec: kind: "dir"
 }
-_claude: agentic.claude.#use & {#state: volumes.claude}
-_codex: agentic.codex.#use & {#state: volumes.codex}
-_gemini: agentic.gemini.#use & {#state: volumes.gemini}
-_copilot: agentic.copilot.#use & {#state: volumes.copilot}
-_qwen: agentic.qwen.#use & {#state: volumes.qwen}
-_opencode: agentic.opencode.#use & {#state: volumes.oc, #config: volumes.occ}
-_goose: agentic.goose.#use & {#state: volumes.goose, #config: volumes.goosec}
-sandbox: {
-	_claude.out
-	_codex.out
-	_gemini.out
-	_copilot.out
-	_qwen.out
-	_opencode.out
-	_goose.out
-	(mise.#Image & _claude.#mise & _codex.#mise & _gemini.#mise & _copilot.#mise & _qwen.#mise & _opencode.#mise & _goose.#mise).out
-	allowOutbound: 
-		agentic.codex.outbounds &
-		agentic.gemini.outbounds &
-		agentic.copilot.outbounds &
-		agentic.qwen.outbounds &
-		agentic.opencode.outbounds &
-		agentic.claude.outbounds
-}
+sandbox: mise.#Sandbox &
+	(agentic.claude & {#state: volumes.claude}).#use &
+	(agentic.codex & {#state: volumes.codex}).#use &
+	(agentic.gemini & {#state: volumes.gemini}).#use &
+	(agentic.copilot & {#state: volumes.copilot}).#use &
+	(agentic.qwen & {#state: volumes.qwen}).#use &
+	(agentic.opencode & {#state: volumes.oc, #config: volumes.occ}).#use &
+	(agentic.goose & {#state: volumes.goose, #config: volumes.goosec}).#use
 `
 
 	dir := t.TempDir()
@@ -134,8 +118,8 @@ sandbox: {
 	}
 }
 
-// TestHarnessHelperNoInstall: with "#install: false", "#mise" is empty, and "out"
-// never touches the image: the sandbox can use its own image.
+// TestHarnessHelperNoInstall: with "#install: false", "#use" adds no "#mise":
+// the sandbox can use its own image.
 func TestHarnessHelperNoInstall(t *testing.T) {
 	s, _, _ := decodeSrc(t, `package lb
 
@@ -144,7 +128,7 @@ import "la-boiste.dev/boiste/agentic"
 name: "own-image"
 volumes: claude: kind: "dir"
 sandbox: {
-	(agentic.claude.#use & {#state: volumes.claude, #install: false}).out
+	(agentic.claude & {#state: volumes.claude, #install: false}).#use
 	image: from: "img:1"
 }
 `)

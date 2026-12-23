@@ -9,14 +9,21 @@ codex: {
 
 	// auth.json, config.toml and history.jsonl in CODEX_HOME.
 	// https://learn.chatgpt.com/docs/config-file/config-advanced
+	#state: _ // a volume for this harness only; do not share it with another harness
+
+	// false: do not add this harness to the managed image (the "mise" package).
+	#install: *true | bool
+
+	// The result to unify into "sandbox": the state of the harness, its hosts (open;
+	// set one to false to close it) and its part of the managed image.
 	#use: {
-		#state:   _            // a volume for this harness only; do not share it with another harness
-		#install: *true | bool // false: do not add this harness to the "mise" image
-		#mise:    {if #install {harness: {codex: true, ...}}, ...} // the inputs of the "mise" image
-		out: {
-			env:    {CODEX_HOME: "/home/agent/.codex", ...}
-			mounts: {"/home/agent/.codex": #state, ...}
+		env: {CODEX_HOME: "/home/agent/.codex", ...}
+		mounts: {
+			"/home/agent/.codex": #state
 			...
 		}
+		allowOutbound: {for h, _ in outbounds {(h): *true | bool}, ...}
+		if #install {#mise: {harness: {codex: true, ...}, ...}}
+		...
 	}
 }

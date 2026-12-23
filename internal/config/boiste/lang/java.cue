@@ -31,38 +31,32 @@ java: {
 	buildOutbounds: {"mise-versions.jdx.dev:443": true, "mise-java.jdx.dev:443": true}
 
 	// Maven.
-	maven: {
+	maven: #Product & {
 		// Hosts of "mvn": Maven Central.
 		outbounds: {"repo.maven.apache.org:443": true}
 
 		// Maven is downloaded from archive.apache.org.
 		buildOutbounds: java.buildOutbounds & {"archive.apache.org:443": true}
 
-		#use: #Use & {
-			#buildOutbounds: buildOutbounds
-			#version:     *"21" | string
-			#maven:       *"latest" | string
-			#tools:       {java: #version, maven: #maven}
-			#registryEnv: []
-			#provision:   java.provision
-		}
+		#version:     *"21" | string
+		#maven:       *"latest" | string
+		#tools:       {java: #version, maven: #maven}
+		#registryEnv: []
+		#provision:   java.provision
 	}
 
 	// Gradle.
-	gradle: {
+	gradle: #Product & {
 		// Hosts of "gradle": Maven Central, the plugin portal and its artifacts.
 		// services.gradle.org (the wrapper distributions) was not tested.
 		outbounds: {"repo.maven.apache.org:443": true, "plugins.gradle.org:443": true, "plugins-artifacts.gradle.org:443": true, "services.gradle.org:443": true}
 
 		buildOutbounds: java.buildOutbounds
 
-		#use: #Use & {
-			#buildOutbounds: buildOutbounds
-			#version:     *"21" | string
-			#gradle:      *"latest" | string
-			#tools:       {java: #version, gradle: #gradle}
-			#registryEnv: []
-			#provision:   java.provision
-		}
+		#version:     *"21" | string
+		#gradle:      *"latest" | string
+		#tools:       {java: #version, gradle: #gradle}
+		#registryEnv: []
+		#provision:   java.provision
 	}
 }

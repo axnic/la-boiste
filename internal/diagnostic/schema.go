@@ -21,7 +21,7 @@ var schemaChecks = []string{"Configuration", "Volumes", "Network", "Secrets", "I
 
 // oldMise is the message for "image: from: mise", the form that the "mise"
 // library replaced.
-const oldMise = `"from: mise" does not exist any more: import "la-boiste.dev/boiste/mise" and embed (mise.#Image & {...}).out in sandbox (see "Upgrade to 0.1.0" in docs/configuration.md)`
+const oldMise = `"from: mise" does not exist any more: import "la-boiste.dev/boiste/mise" and unify mise.#Sandbox & {#mise: {...}} into sandbox (see "Upgrade to 0.1.0" in docs/configuration.md)`
 
 // ruleFields names the field that a rule across fields of the schema is
 // about, by the hidden field that holds its error().

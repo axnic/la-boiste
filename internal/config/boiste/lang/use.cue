@@ -2,9 +2,19 @@ package lang
 
 import "la-boiste.dev/boiste"
 
-// The function that every language product shares. A product gives the tools
-// to install and the variables that carry the URL of a package registry.
-#Use: {
+// What every language product shares. A product gives the tools to install
+// (the "#tools" parameter, from its own parameters like "#version") and the
+// variables that carry the URL of a package registry. Select the result with
+// "#use": "(lang.node & {#version: \"22\"}).#use". "#use" holds no parameter, so
+// that several of them unify into one "sandbox".
+#Product: {
+	// The hosts of the run time, "host:443". "#use" opens them.
+	outbounds: {[string]: true}
+
+	// The hosts that the build of the tools needs, other than the ones that the
+	// managed image adds itself.
+	buildOutbounds: *{} | {[string]: true}
+
 	// mise tools to install, by name, with their version.
 	#tools: {[string]: string}
 
@@ -23,23 +33,9 @@ import "la-boiste.dev/boiste"
 	#tokenEnvExtra: {[string]: string}
 	#tokenError:    *"" | string
 
-	// The hosts that the build of the tools needs, other than the ones that the
-	// "mise" image adds itself.
-	#buildOutbounds: *{} | {[string]: true}
-
-	// false: the image is not a "mise" image, or it has "dotfiles" (they bring
-	// the tools): "#mise" is empty.
+	// false: the image is not a managed image, or it has "dotfiles" (they bring
+	// the tools): "#use" adds no "#mise".
 	#install: *true | bool
-
-	// What this product adds to the inputs of the "mise" image: join it with
-	// "mise.#Image & ...#mise".
-	#mise: {
-		if #install {
-			tools: {#tools, ...}
-			buildOutbound: {for h, _ in #buildOutbounds {(h): true}, ...}
-		}
-		...
-	}
 
 	// Commands that run in the MicroVM at each start (see "provision" of the
 	// sandbox), by name.
@@ -48,14 +44,27 @@ import "la-boiste.dev/boiste"
 	// A registry of your own, instead of the public one. null: the public one.
 	#registry: *null | boiste.#Registry
 
-	out: {
-		env: #caEnv
+	// The result to unify into "sandbox". Every host is open (a rule set to
+	// false closes it), except the public registry when "#registry" is set,, and the tools and the build hosts join "#mise".
+	#use: {
+		env: {#caEnv, ...}
 
-		if len(#provision) > 0 {provision: #provision}
+		if len(#provision) > 0 {provision: {#provision, ...}}
+
+		// With a registry of your own, the public one stays closed.
+		allowOutbound: {if #registry == null {for h, _ in outbounds {(h): *true | bool}}, ...}
+
+		if #install {
+			#mise: {
+				tools: {#tools, ...}
+				buildOutbound: {for h, _ in buildOutbounds {(h): *true | bool}, ...}
+				...
+			}
+		}
 
 		if #registry != null {
-			env: {for n in #registryEnv {(n): #registry.url}}
-			allowOutbound: {"\(#registry.host):443": true}
+			env: {for n in #registryEnv {(n): #registry.url}, ...}
+			allowOutbound: {"\(#registry.host):443": *true | bool, ...}
 
 			// The MicroVM holds a placeholder: msb puts the token in the
 			// headers of the requests to the host only.
@@ -64,8 +73,8 @@ import "la-boiste.dev/boiste"
 					_tokenError: error("registry.token: \(#tokenError)")
 				}
 				if #tokenEnv != "" {
-					env: #tokenEnvExtra
-					secrets: (#tokenEnv): {from: #registry.token, sendTo: {(#registry.host): true}}
+					env: {#tokenEnvExtra, ...}
+					secrets: {(#tokenEnv): {from: #registry.token, sendTo: {(#registry.host): true}}, ...}
 				}
 			}
 		}
