@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"go.opentelemetry.io/otel"
@@ -23,7 +24,7 @@ func TestTracedRequestSpan(t *testing.T) {
 	h := traced(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusForbidden)
 		_, _ = w.Write([]byte("denied"))
-	}))
+	}), new(Traffic))
 
 	r := httptest.NewRequest(http.MethodGet, "/v2/team/app/manifests/latest", nil)
 	r.Header.Set("Authorization", "Bearer SECRET-TOKEN")
@@ -51,5 +52,26 @@ func TestTracedRequestSpan(t *testing.T) {
 		if got[k] != want {
 			t.Errorf("attribute %s = %q, want %q", k, got[k], want)
 		}
+	}
+}
+
+// Traffic counts the requests and the bytes of the answers, with no
+// OpenTelemetry provider, and takes concurrent requests (run with -race).
+func TestTrafficCounts(t *testing.T) {
+	tr := new(Traffic)
+	h := traced(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("12345")) }), tr)
+
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			r := httptest.NewRequest(http.MethodGet, "/v2/team/app/manifests/latest", nil)
+			h.ServeHTTP(httptest.NewRecorder(), r.WithContext(withHost(r.Context(), "ghcr.io")))
+		})
+	}
+
+	wg.Wait()
+
+	if tr.Requests.Load() != 20 || tr.Bytes.Load() != 100 {
+		t.Errorf("requests %d, bytes %d, want 20 and 100", tr.Requests.Load(), tr.Bytes.Load())
 	}
 }

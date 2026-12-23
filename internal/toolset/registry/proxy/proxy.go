@@ -72,6 +72,7 @@ const maxHeaderBytes = 64 << 10
 
 // Proxy is a running proxy.
 type Proxy struct {
+	traffic                    Traffic // what status reports
 	ln                         net.Listener
 	token                      Secret
 	ca                         *ca
@@ -182,6 +183,11 @@ func (p *Proxy) loadKeys(stateDir string) error {
 	return err
 }
 
+// Traffic gives the requests and the bytes of answers since the start.
+func (p *Proxy) Traffic() (requests, bytes int64) {
+	return p.traffic.Requests.Load(), p.traffic.Bytes.Load()
+}
+
 // listen keeps ln, or listens on a free port of 127.0.0.1 when ln is nil.
 func (p *Proxy) listen(ctx context.Context, ln net.Listener) error {
 	if p.ln = ln; p.ln != nil {
@@ -199,7 +205,7 @@ func (p *Proxy) listen(ctx context.Context, ln net.Listener) error {
 func (p *Proxy) serve() {
 	p.conns = newChanListener(p.ln.Addr())
 	p.inner = &http.Server{
-		Handler:           traced(http.HandlerFunc(p.serveAPI)),
+		Handler:           traced(http.HandlerFunc(p.serveAPI), &p.traffic),
 		ReadHeaderTimeout: p.headerTimeout, IdleTimeout: p.idleTimeout, MaxHeaderBytes: maxHeaderBytes,
 		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
 			if hc, ok := c.(*hostConn); ok {

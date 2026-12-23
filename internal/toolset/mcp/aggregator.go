@@ -22,6 +22,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -123,7 +124,14 @@ type Aggregator struct {
 	ptN    int
 	subs   map[string]int // shared subscriptions, by prefixed URI
 	nbs    int
+
+	// calls counts the tools/call of each server. The map is never written
+	// after NewAggregator: only the counters change.
+	calls map[string]*callStats
 }
+
+// callStats counts the tools/call requests on one server since the start.
+type callStats struct{ calls, errors atomic.Int64 }
 
 // NewAggregator makes an aggregator.
 // It rejects a server name with "_": the name of a tool or a prompt is
@@ -138,13 +146,14 @@ func NewAggregator(opt Options, servers ...*Server) (*Aggregator, error) {
 	opt.defaults()
 	a := &Aggregator{
 		opt: opt, log: opt.Log.With("service", "mcp"), by: map[string]*Server{}, fronts: map[*front]struct{}{}, shared: map[string]*bsess{},
-		procs: map[string]*httpProc{}, held: map[string]bool{}, ptoks: map[string]ptok{}, subs: map[string]int{},
+		procs: map[string]*httpProc{}, held: map[string]bool{}, ptoks: map[string]ptok{}, subs: map[string]int{}, calls: map[string]*callStats{},
 	}
 
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	for _, s := range servers {
 		a.servers = append(a.servers, s)
 		a.by[s.Name] = s
+		a.calls[s.Name] = &callStats{}
 	}
 
 	return a, nil
@@ -278,6 +287,7 @@ func (a *Aggregator) Health() (clients int, servers []state.ServerHealth) {
 		}
 
 		h := state.ServerHealth{Name: s.Name, State: "idle"}
+		h.Calls, h.Errors = a.calls[s.Name].calls.Load(), a.calls[s.Name].errors.Load()
 
 		for _, b := range bs {
 			if b != nil {

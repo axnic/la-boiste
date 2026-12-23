@@ -102,6 +102,10 @@ type Health struct {
 	Detail  string         `json:"detail,omitempty"` // what the service tells about itself, one line
 	Error   string         `json:"error,omitempty"`  // why the last provisioning failed
 	Servers []ServerHealth `json:"servers,omitempty"`
+
+	// Counters since the start of the daemon (registry service only).
+	Requests int64 `json:"requests,omitempty"` // requests of the VM to the registry proxy
+	Bytes    int64 `json:"bytes,omitempty"`    // bytes of the answers sent to the VM
 }
 
 // ServerHealth is the state of one MCP server, as the aggregator sees it.
@@ -109,6 +113,11 @@ type ServerHealth struct {
 	Name  string `json:"name"`
 	State string `json:"state"` // "up", "starting", "dead", or "idle": no session yet
 	Tools int    `json:"tools"` // the tools it gives, when up and listed
+
+	// Counters since the start of the daemon: the tools/call requests, and
+	// those that failed (an error, or a tool that answered with an error).
+	Calls  int64 `json:"calls,omitempty"`
+	Errors int64 `json:"errors,omitempty"`
 }
 
 // held is never read and never unlocked: it keeps the lock file open while the

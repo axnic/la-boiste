@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -240,6 +241,9 @@ func sandboxStep(s environment.Status) Step {
 // serviceStep is the line of a service of the daemon.
 func serviceStep(sv environment.Service) Step {
 	st := Step{Sym: Done, Kind: "Service", Name: sv.Name, Verb: "running", Extra: sv.Detail}
+	if sv.Name == "registry" && sv.State == environment.ServiceRunning {
+		st.Extra += fmt.Sprintf(", %s sent, %s", Bytes(sv.Bytes), plural(int(sv.Requests), "request", "requests"))
+	}
 
 	switch sv.State {
 	case environment.ServiceStarting:
@@ -292,15 +296,13 @@ func mcpStep(m environment.MCPServer, daemon bool) Step {
 	switch m.Aggregator {
 	case "up":
 		st.Sym, st.Verb, st.Extra = Done, "connected", vm
-		if m.Tools > 0 {
-			st.Extra += fmt.Sprintf(", %d tools", m.Tools)
-		}
+		st.Extra += ", " + mcpNumbers(m)
 	case "idle":
 		st.Sym, st.Verb, st.Extra = Skip, "idle", "starts at the first client"
 	case "starting":
 		st.Sym, st.Verb, st.Extra = Warn, "starting", vm
 	case "dead":
-		st.Sym, st.Verb, st.Extra = Failed, "down", vm+": see la-boiste logs"
+		st.Sym, st.Verb, st.Extra = Failed, "down", vm+", "+mcpNumbers(m)+": see la-boiste logs"
 	default:
 		st.Sym, st.Verb = Skip, "not running"
 		if daemon {
@@ -309,6 +311,22 @@ func mcpStep(m environment.MCPServer, daemon bool) Step {
 	}
 
 	return st
+}
+
+// mcpNumbers is the tools and the calls of an MCP server. The tools of a
+// server that is not up are not known: "–".
+func mcpNumbers(m environment.MCPServer) string {
+	tools := "–"
+	if m.Aggregator == "up" && m.Tools > 0 {
+		tools = strconv.Itoa(m.Tools)
+	}
+
+	s := tools + " tools, " + plural(int(m.Calls), "call", "calls")
+	if m.Errors > 0 {
+		s += " (" + plural(int(m.Errors), "error", "errors") + ")"
+	}
+
+	return s
 }
 
 // firstLine is the first line of s.

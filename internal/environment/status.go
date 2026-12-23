@@ -84,6 +84,10 @@ type Service struct {
 	State  string `json:"state"`
 	Detail string `json:"detail"`
 	Error  string `json:"error"`
+
+	// Since the start of the daemon; only the registry service counts.
+	Requests int64 `json:"requests"` // requests of the sandbox to the registry proxy
+	Bytes    int64 `json:"bytes"`    // bytes of the answers sent to the sandbox
 }
 
 // Failed reports a service that does not work: its provisioning failed, or the
@@ -97,6 +101,8 @@ type MCPServer struct {
 	MicroVM    string `json:"microVM"`    // see sandbox.Status: "running", "stopped", "absent"...
 	Aggregator string `json:"aggregator"` // "up", "starting", "dead", "idle", or "" when no daemon answered
 	Tools      int    `json:"tools"`      // the tools that it gives, 0 when unknown
+	Calls      int64  `json:"calls"`      // the tools/call requests since the start of the daemon
+	Errors     int64  `json:"errors"`     // those that failed
 }
 
 // Down reports a server that the aggregator cannot reach.
@@ -226,7 +232,7 @@ func (e *Environment) health(ctx context.Context, s *Status) {
 	s.Setup, s.SetupError = answer.Setup.State, answer.Setup.Error
 
 	for _, h := range answer.Services {
-		s.Services = append(s.Services, Service{Name: h.Name, State: h.State, Detail: h.Detail, Error: h.Error})
+		s.Services = append(s.Services, Service{Name: h.Name, State: h.State, Detail: h.Detail, Error: h.Error, Requests: h.Requests, Bytes: h.Bytes})
 		for _, srv := range h.Servers {
 			servers[srv.Name] = srv
 		}
@@ -234,7 +240,7 @@ func (e *Environment) health(ctx context.Context, s *Status) {
 
 	for _, n := range slices.Sorted(maps.Keys(e.Spec.Toolset.MCP.Servers)) {
 		srv := servers[n]
-		s.MCP = append(s.MCP, MCPServer{Name: n, MicroVM: sandboxStatus(ctx, mcp.VMName(e.Spec.Name, n)), Aggregator: srv.State, Tools: srv.Tools})
+		s.MCP = append(s.MCP, MCPServer{Name: n, MicroVM: sandboxStatus(ctx, mcp.VMName(e.Spec.Name, n)), Aggregator: srv.State, Tools: srv.Tools, Calls: srv.Calls, Errors: srv.Errors})
 	}
 }
 
