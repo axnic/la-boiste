@@ -60,7 +60,7 @@ Legend: + add  ~ change  - remove
 
   # mcp.github will be created
   + mcp "github" {
-      + image            = "ghcr.io/github/github-mcp-server:<version>"
+      + image            = "ghcr.io/github/github-mcp-server:v0.20.1"
       + resources        = {
           + cpus   = 1
           + memory = "512M"
@@ -81,7 +81,7 @@ Legend: + add  ~ change  - remove
 
   # mcp.grafana will be created
   + mcp "grafana" {
-      + image            = "grafana/mcp-grafana:<version>"
+      + image            = "grafana/mcp-grafana:2.10.0"
       + resources        = {
           + cpus   = 1
           + memory = "512M"
@@ -200,7 +200,7 @@ Plan: 7 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# mcp.github is unchanged[0m
     mcp [1m"github"[0m {
-        image            = "ghcr.io/github/github-mcp-server:<version>"
+        image            = "ghcr.io/github/github-mcp-server:v0.20.1"
         resources        = {
             cpus   = 1
             memory = "512M"
@@ -221,7 +221,7 @@ Plan: 7 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# mcp.grafana is unchanged[0m
     mcp [1m"grafana"[0m {
-        image            = "grafana/mcp-grafana:<version>"
+        image            = "grafana/mcp-grafana:2.10.0"
         resources        = {
             cpus   = 1
             memory = "512M"

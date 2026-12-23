@@ -59,7 +59,7 @@ toolset: mcp: {
 
 		github: {
 			transport: "stdio"
-			image: from: "ghcr.io/github/github-mcp-server:<version>" // runs its own command
+			image: from: "ghcr.io/github/github-mcp-server:v0.20.1" // runs its own command
 			// No state: one process for all the client sessions.
 			sessions:      "shared"
 			allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: ["api.github.com"]}).out
@@ -74,7 +74,7 @@ toolset: mcp: {
 
 		grafana: {
 			transport: "streamable-http"
-			image: from: "grafana/mcp-grafana:<version>"
+			image: from: "grafana/mcp-grafana:2.10.0"
 			port: 8000
 			// Replaces the command of the image, to serve HTTP. The server must listen
 			// on all interfaces: the Daemon reaches the MicroVM, not its loopback.

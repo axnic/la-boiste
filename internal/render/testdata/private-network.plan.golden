@@ -41,7 +41,7 @@ Legend: + add  ~ change  - remove
 
   # mcp.kubernetes will be created
   + mcp "kubernetes" {
-      + image          = "example/mcp-kubernetes:<version>"
+      + image          = "example/mcp-kubernetes:1.0.0"
       + resources      = {
           + cpus   = 1
           + memory = "512M"
@@ -101,7 +101,7 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# mcp.kubernetes is unchanged[0m
     mcp [1m"kubernetes"[0m {
-        image          = "example/mcp-kubernetes:<version>"
+        image          = "example/mcp-kubernetes:1.0.0"
         resources      = {
             cpus   = 1
             memory = "512M"

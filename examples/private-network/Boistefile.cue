@@ -36,7 +36,7 @@ sandbox: {
 
 toolset: mcp: servers: kubernetes: {
 	transport: "stdio"
-	image: from: "example/mcp-kubernetes:<version>"
+	image: from: "example/mcp-kubernetes:1.0.0"
 	resources: {cpus: 1, memory: "512M"}
 	env: KUBECONFIG: "/etc/mcp/kubeconfig"
 

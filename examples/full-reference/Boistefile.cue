@@ -193,7 +193,7 @@ toolset: {
 			// The real value goes to the "sendTo" servers only.
 			grafana: {
 				transport: "streamable-http" // "port" is required, "path" is optional
-				image: from: "grafana/mcp-grafana:<version>"
+				image: from: "grafana/mcp-grafana:2.10.0"
 				port: 8000
 				path: "/mcp" // default: the URL path of the MCP endpoint
 				// Replaces the command of the image. No shell.
@@ -210,7 +210,7 @@ toolset: {
 			// image. "command" replaces it.
 			kubernetes: {
 				transport: "stdio"
-				image: from: "example/mcp-kubernetes:<version>"
+				image: from: "example/mcp-kubernetes:1.0.0"
 				resources:     {cpus: 1, memory: "512M", disk: "2G"}
 				allowOutbound: ["k8s.example.com"]
 				mounts: "/etc/mcp/kubeconfig": {kind: "file", path: "~/.kube/mcp-readonly", mode: "ro"}

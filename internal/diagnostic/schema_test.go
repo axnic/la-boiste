@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"la-boiste/internal/config"
@@ -264,5 +265,17 @@ func TestConfigurationRulesAcrossFields(t *testing.T) {
 				t.Errorf("problems = %+v; want only %+v in %s", all, tt.want, tt.check)
 			}
 		})
+	}
+}
+
+func TestFriendlyMessageImage(t *testing.T) {
+	long := strings.Repeat("x", 50)
+
+	if got := friendlyMessage("Image", "from", long, `"app:<version>"`); got != invalidImage {
+		t.Errorf("got %q", got)
+	}
+
+	if got := friendlyMessage("Image", "from", "short", `"app"`); got != "short" {
+		t.Errorf("short message changed: %q", got)
 	}
 }

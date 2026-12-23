@@ -35,6 +35,9 @@ var ruleFields = map[string]string{
 // invalidRule replaces the long message of CUE for a wrong network rule.
 const invalidRule = "invalid rule: expected a domain, an IP or a CIDR, with an optional port (1-65535) and /udp"
 
+// invalidImage replaces the long message of CUE for a wrong image reference.
+const invalidImage = "invalid image reference: expected [host[:port]/]path[:tag][@digest], for example \"ghcr.io/org/app:1.2.3\" (no placeholder like <version>)"
+
 // ipv6Rule replaces it for an IPv6 rule: the schema refuses IPv6 on purpose
 // (docs/sandbox/network-reference.md#rules).
 const ipv6Rule = "IPv6 rules are not supported"
@@ -123,6 +126,9 @@ func schemaProblems(err error, file string) (map[string][]Problem, []string) {
 			line = lineOf(d, leaf)
 		}
 
+		name := checkOf(append(append([]string{}, path...), leaf))
+		msg = friendlyMessage(name, leaf, msg, d.Tok)
+
 		// CUE reports the same error once for each branch of a disjunction.
 		key := strings.Join(path, ".") + "|" + line + "|" + msg
 		if seen[key] {
@@ -130,15 +136,6 @@ func schemaProblems(err error, file string) (map[string][]Problem, []string) {
 		}
 
 		seen[key] = true
-
-		name := checkOf(append(append([]string{}, path...), leaf))
-		switch {
-		case name != "Network" || len(msg) <= 40:
-		case strings.Count(d.Tok, ":") >= 2: // "::1", "fe80::/10", "[::1]:443": no domain or IPv4 rule has two
-			msg = ipv6Rule
-		default:
-			msg = invalidRule
-		}
 
 		p := Problem{Path: path, Leaf: leaf, Line: line, Message: msg}
 		if rule {
@@ -276,4 +273,21 @@ func excerpt(err error, file string) *Excerpt {
 	}
 
 	return &Excerpt{Message: err.Error()}
+}
+
+// friendlyMessage replaces the long message of CUE for a wrong rule or a wrong
+// image reference.
+func friendlyMessage(name, leaf, msg, tok string) string {
+	switch {
+	case len(msg) <= 40:
+		return msg
+	case name == "Network" && strings.Count(tok, ":") >= 2: // "::1", "fe80::/10", "[::1]:443": no domain or IPv4 rule has two
+		return ipv6Rule
+	case name == "Network":
+		return invalidRule
+	case name == "Image" && leaf == "from" && strings.HasPrefix(tok, `"`):
+		return invalidImage
+	}
+
+	return msg
 }

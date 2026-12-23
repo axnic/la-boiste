@@ -97,7 +97,7 @@ toolset: {
 
 	mcp: servers: postgres: {
 		transport: "stdio"
-		image: from: "example/mcp-postgres:<version>"
+		image: from: "example/mcp-postgres:1.0.0"
 		env: {PGHOST: "db.example.com", PGPASSFILE: "/etc/mcp/pgpass"}
 
 		// Not a msb secret: PostgreSQL does not use HTTP headers.

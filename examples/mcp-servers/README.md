@@ -49,7 +49,7 @@ The configuration has no value for each session. For example, a `{session}` toke
 
 ## Run
 
-1. Replace each `<version>` with a tag, and `example.com` with your domains.
+1. Check the image tags, and replace `example.com` with your domains.
 2. Run:
 
 ```sh

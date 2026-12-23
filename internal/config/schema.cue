@@ -241,9 +241,11 @@ _mcpServer: {
 // image for a server.
 #ServerImage: {from!: #ImageRef} | {from!: dockerfile!: #Dockerfile, build?: #Build}
 
-// Reference of an existing image, like "alpine:3" or "ghcr.io/org/app:1".
-// Only "no space" is checked here: the registry validates the rest.
-#ImageRef: =~"^[^ ]+$"
+// Reference of an existing image, like "alpine:3" or "ghcr.io/org/app:1": the
+// grammar of an OCI reference, [host[:port]/]path[:tag][@digest]. Only the form
+// is checked, offline: the registry tells whether the image exists. A
+// placeholder like "app:<version>" is refused.
+#ImageRef: =~#"^([a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?(:[0-9]+)?/)?[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*(/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*)*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?(@[A-Za-z][A-Za-z0-9]*([-_+.][A-Za-z][A-Za-z0-9]*)*:[0-9a-fA-F]{32,})?$"#
 
 // A Dockerfile to build, from a file ("path") or written here ("inline").
 #Dockerfile: {
