@@ -16,7 +16,6 @@ import (
 
 // boiste is the "la-boiste.dev/boiste" helper package, single-sourced here:
 // every .cue file of the folder is one file of the package.
-// examples/boiste is a symlink to the folder.
 //
 //go:embed boiste/*.cue
 var boiste embed.FS
@@ -27,6 +26,12 @@ var schema string
 // Load reads the configuration file (a Boistefile has no .cue extension: "cue:" says it is CUE) and checks it against the schema.
 func Load(path string) (cue.Value, error) {
 	ctx := cuecontext.New()
+
+	// The overlay of the embedded helpers needs absolute paths.
+	if abs, err := filepath.Abs(path); err == nil {
+		path = abs
+	}
+
 	dir := filepath.Dir(path)
 	cfg := &load.Config{Dir: dir}
 

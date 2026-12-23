@@ -15,7 +15,6 @@ import "la-boiste.dev/boiste"
 - The package is plain CUE. It makes no network access and no access to the Host.
 - The CLI embeds the package. No file to copy.
 - A `cue.mod` folder above the Boistefile does not change the import. The module name `la-boiste.dev` is only an import name. The CLI contacts no domain to get the package.
-- `examples/boiste` is a link to the folder of the package.
 
 ## Patterns
 

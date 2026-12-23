@@ -1,6 +1,6 @@
 # boiste
 
-CUE package `la-boiste.dev/boiste`: the helpers that a `Boistefile.cue` file imports. The CLI embeds it. `examples/boiste` is a link to this folder.
+CUE package `la-boiste.dev/boiste`: the helpers that a `Boistefile.cue` file imports. The CLI embeds it.
 
 ```cue
 import "la-boiste.dev/boiste"
