@@ -1,4 +1,4 @@
-package csm
+package scm
 
 // Codeberg: git over HTTPS, the API, and git over SSH.
 // https://docs.codeberg.org/security/ssh-fingerprint/

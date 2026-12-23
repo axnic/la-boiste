@@ -47,10 +47,10 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 
 | The user says | Add without asking | Tell the user |
 |---|---|---|
-| GitLab, Codeberg, Bitbucket, SourceHut, Azure DevOps | `csm.<forge>.outbounds` for SSH, or `(boiste.#OnPort & {#port: 443, #hosts: [...]}).out` for HTTPS only | Port 22 in the helper turns strict mode off. HTTPS-only keeps it on. |
+| GitLab, Codeberg, Bitbucket, SourceHut, Azure DevOps | `scm.<forge>.outbounds` for SSH, or `(boiste.#OnPort & {#port: 443, #hosts: [...]}).out` for HTTPS only | Port 22 in the helper turns strict mode off. HTTPS-only keeps it on. |
 | GitHub, HTTPS | `{"github.com:443": true, "api.github.com:443": true}` via `#OnPort`, `git` name and email | |
 | Token, any forge | HTTPS: token in `secrets` with `sendTo` the forge host (it is in `allowOutbound` already). SSH: no token secret: the placeholder works in HTTP headers only, so the key pushes. | HTTPS: the user makes the token: [Make a token](sandbox/how-to-work-on-a-project.md#make-a-token-for-one-repository). `check` fails until the file exists. |
-| SSH, signing | `csm.<forge>.knownHosts`, `packages: {"openssh-keygen": true}`, `git.sign` | Key for signatures only. Strict mode is off. Push over SSH is verified for GitHub only. |
+| SSH, signing | `scm.<forge>.knownHosts`, `packages: {"openssh-keygen": true}`, `git.sign` | Key for signatures only. Strict mode is off. Push over SSH is verified for GitHub only. |
 | Python, uv | `tools: {python: "3.13", uv: "latest"}`, `boiste.mise.tools` in the build list. `sandbox.allowOutbound` on 443: `pypi.org`, `files.pythonhosted.org` (`pip` and `uv` need both, verified), `github.com`, `release-assets.githubusercontent.com` (`uv python install`) | Ask: pin `uv` and `python` to an exact version, or accept `latest`? |
 | Own forge host (`git.corp.example`) | No helper. Write the rules by hand: `(boiste.#OnPort & {#port: 443, #hosts: ["git.corp.example"]}).out` for HTTPS (strict stays on). SSH: `(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.corp.example"]}).out` and `knownHosts: {"git.corp.example": "auto"}` | Port 22 turns strict mode off. Both checked with `check`. Token: `sendTo: ["git.corp.example"]`. A forge on the local network cannot receive a `sendTo` secret ([Known limits](security-model.md#known-limits)). |
 | A database on port N | rule `host:N` | A domain rule on a port other than 443 turns strict mode off. An IP rule `10.0.0.5:N` keeps it on, opens the local network, and `check` warns. |
@@ -71,7 +71,7 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 
 ## Catalog fields
 
-[`schema.cue`](../internal/config/schema.cue) is the source. Start the file with `package lb`, then import one package for each family of helpers that the file uses: `la-boiste.dev/boiste` (`#OnPort`, `#OnPorts`, `mise`), `la-boiste.dev/boiste/agentic` (agent CLIs), `la-boiste.dev/boiste/csm` (Git forges) and `la-boiste.dev/boiste/lang` (programming languages). An import that no field uses makes `check` fail, so import only what the file names. Lists of rules are sets: write `{"a.org:443": true}` and join with `&`. See [Sets](configuration.md#sets).
+[`schema.cue`](../internal/config/schema.cue) is the source. Start the file with `package lb`, then import one package for each family of helpers that the file uses: `la-boiste.dev/boiste` (`#OnPort`, `#OnPorts`, `mise`), `la-boiste.dev/boiste/agentic` (agent CLIs), `la-boiste.dev/boiste/scm` (Git forges) and `la-boiste.dev/boiste/lang` (programming languages). An import that no field uses makes `check` fail, so import only what the file names. Lists of rules are sets: write `{"a.org:443": true}` and join with `&`. See [Sets](configuration.md#sets).
 
 | Field | Type | Default | Use when | Trap |
 |---|---|---|---|---|
@@ -101,16 +101,16 @@ Value source: `{env: "NAME"}`, `{file: "~/p"}` or `{command: "..."}`. A file pat
 
 ## Catalog helpers
 
-Join sets and `knownHosts` maps with `&` (see [Sets](configuration.md#sets)). Every helper opens network access. The prefix of a helper is its package: `agentic.` for agent CLIs, `csm.` for forges, `lang.` for programming languages, `boiste.` for the rest. Each prefix needs its import.
+Join sets and `knownHosts` maps with `&` (see [Sets](configuration.md#sets)). Every helper opens network access. The prefix of a helper is its package: `agentic.` for agent CLIs, `scm.` for forges, `lang.` for programming languages, `boiste.` for the rest. Each prefix needs its import.
 
 | Helper (paste as written) | Use when | Trap |
 |---|---|---|
 | `(agentic.claude.#use & {#state: volumes.claude}).out` | agent CLI. Also `codex`, `gemini`, `copilot`, `qwen`. | one volume per harness. Image not managed: add `#install: false`. |
 | `(agentic.opencode.#use & {#state: volumes.a, #config: volumes.b}).out` | OpenCode. Same for `goose`. | needs two volumes |
 | `agentic.claude.outbounds` | hosts of the agent CLI. Also `codex`, `gemini`, `copilot`, `qwen`, `opencode`. | `goose` has none |
-| `csm.github.outbounds` | forge hosts. Also `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut`. | holds `host:443` and `host:22`: it satisfies `sendTo`; port 22 turns strict mode off |
+| `scm.github.outbounds` | forge hosts. Also `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut`. | holds `host:443` and `host:22`: it satisfies `sendTo`; port 22 turns strict mode off |
 | `(lang.node.#use & {#version: "22"}).out` | Language and tools with mise. Also `lang.node.pnpm`, `.yarn`, `.bun`, `lang.python` (`.uv`, `.poetry`), `lang.go`, `lang.rust`, `lang.java` (`.maven`, `.gradle`). Use it only for what the user asks. | Not a managed image, or `dotfiles`: add `#install: false`. It adds no host: add `lang.node.outbounds` and `lang.node.buildOutbounds`. `#registry: {url: "...", host: "..."}` for a registry of the user: authentication is not verified. Hosts are not verified as complete. |
-| `csm.github.knownHosts` | Git over SSH. Also the forges above. | `azuredevops` has none |
+| `scm.github.knownHosts` | Git over SSH. Also the forges above. | `azuredevops` has none |
 | `(boiste.#OnPort & {#port: 443, #hosts: ["a.org"]}).out` | keep strict mode on | |
 | `(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["a.org"]}).out` | several ports on same hosts | |
 | `boiste.mise.base` | build list of every managed image | |
@@ -162,7 +162,7 @@ package lb
 import (
 	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
-	"la-boiste.dev/boiste/csm"
+	"la-boiste.dev/boiste/scm"
 )
 
 name: "codex-gitlab"
@@ -177,14 +177,14 @@ sandbox: {
 	mounts: "/home/agent/work": volumes.work
 	image: from: mise: {
 		packages:   {"openssh-keygen": true}
-		knownHosts: csm.gitlab.knownHosts
+		knownHosts: scm.gitlab.knownHosts
 		git: {
 			name:  "Your Name"
 			email: "you@example.com"
 			sign: from: file: "~/.ssh/id_ed25519_signing.pub"
 		}
 	}
-	allowOutbound: agentic.codex.outbounds & csm.gitlab.outbounds
+	allowOutbound: agentic.codex.outbounds & scm.gitlab.outbounds
 	image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
 }
 ```
@@ -228,14 +228,14 @@ sandbox: {
 
 | Symptom or condition | Consequence | Action |
 |---|---|---|
-| Domain rule with port other than 443, or `/udp` | strict mode off for the whole machine; another name on the same address passes | prefer 443 with `#OnPort`. `csm.github.outbounds` holds `github.com:22`: for HTTPS write `{"github.com:443": true, "api.github.com:443": true}`. [Strict mode](sandbox/network-reference.md#strict-mode) |
+| Domain rule with port other than 443, or `/udp` | strict mode off for the whole machine; another name on the same address passes | prefer 443 with `#OnPort`. `scm.github.outbounds` holds `github.com:22`: for HTTPS write `{"github.com:443": true, "api.github.com:443": true}`. [Strict mode](sandbox/network-reference.md#strict-mode) |
 | Folder of the Host in a file mount | `check` refuses | mount one file. Code goes in with Git. [Volumes and Host files](security-model.md#volumes-and-host-files) |
 | `image.from` with a placeholder like `app:<version>` | refused | write a real reference: `ghcr.io/org/app:1` |
 | `tools` with `"22"` or `"latest"` | not pinned (the build takes the newest match); agent CLIs never pinned | exact version pins: ask which the user wants. [Image](sandbox/reference.md#image) |
 | Different `build.allowOutbound` or `build.resources` per image | builder recreated, cache lost (about 1 minute) | one list for all images. [Builder](sandbox/reference.md#builder) |
 | Signing key | signing fails | `openssh-keygen` in `packages`; key for signatures only; managed image only |
 | Daemon keeps `SSH_AUTH_SOCK` of its start; `ssh -R` | wrong SSH agent; `-R` does not work | after an agent change: `la-boiste stop`, then `start` from the right shell. Use `-L`. |
-| Own forge host with `csm.<forge>` helper | helper holds the public hosts only | write the host rules by hand ([infer](#infer)) |
+| Own forge host with `scm.<forge>` helper | helper holds the public hosts only | write the host rules by hand ([infer](#infer)) |
 | File of a source missing | `check` fails | the user makes the file |
 | Folder of a volume opened on the Host | agent can plant code | the user must not open it with editor, `git` or Finder |
 

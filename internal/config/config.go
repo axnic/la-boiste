@@ -16,7 +16,7 @@ import (
 )
 
 // boiste holds the helper packages "la-boiste.dev/boiste" and its sub-packages
-// ("agentic", "csm"), single-sourced here: every folder is one package.
+// ("agentic", "scm"), single-sourced here: every folder is one package.
 //
 //go:embed boiste
 var boiste embed.FS

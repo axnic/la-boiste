@@ -1,4 +1,4 @@
-package csm
+package scm
 
 // Bitbucket Cloud: git over HTTPS, the API, and git over SSH.
 // https://support.atlassian.com/bitbucket-cloud/docs/what-are-the-bitbucket-cloud-ip-addresses-i-should-use-to-configure-my-corporate-firewall/

@@ -21,6 +21,6 @@ Hard rules:
 4. Ask before anything irreversible.
 5. List each default that you used.
 6. Never name the guide, skill or preset to the user.
-7. Import each package that the file uses, and no other: `la-boiste.dev/boiste` for `boiste.#OnPort`, `boiste.#OnPorts` and `boiste.mise.*`; `la-boiste.dev/boiste/agentic` for `agentic.<harness>`; `la-boiste.dev/boiste/csm` for `csm.<forge>`; `la-boiste.dev/boiste/lang` for `lang.<language>`, only for a language or a registry that the user asks for. After each use of `lang`, run `la-boiste check`: the helper adds no host except the registry, and its hosts are not verified as complete. The old names `boiste.claude` and `boiste.github` fail `check`.
+7. Import each package that the file uses, and no other: `la-boiste.dev/boiste` for `boiste.#OnPort`, `boiste.#OnPorts` and `boiste.mise.*`; `la-boiste.dev/boiste/agentic` for `agentic.<harness>`; `la-boiste.dev/boiste/scm` for `scm.<forge>`; `la-boiste.dev/boiste/lang` for `lang.<language>`, only for a language or a registry that the user asks for. After each use of `lang`, run `la-boiste check`: the helper adds no host except the registry, and its hosts are not verified as complete. The old names `boiste.claude` and `boiste.github` fail `check`.
 
 No shell on the Host: give the file and ask the user to run `la-boiste check` and paste the output. CLI missing: [install](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/how-to-install.md).

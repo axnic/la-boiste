@@ -189,9 +189,9 @@ func TestForgeLibrary(t *testing.T) {
 	ctx := cuecontext.New()
 	pkg := ctx.CompileString("")
 
-	files, err := filepath.Glob(filepath.Join("..", "boiste", "csm", "*.cue"))
+	files, err := filepath.Glob(filepath.Join("..", "boiste", "scm", "*.cue"))
 	if err != nil || len(files) == 0 {
-		t.Fatalf("no file in ../boiste/csm: %v", err)
+		t.Fatalf("no file in ../boiste/scm: %v", err)
 	}
 
 	for _, f := range files {

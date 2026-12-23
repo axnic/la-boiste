@@ -139,7 +139,7 @@ Verified 2026-12-23, msb 0.8.5, Apple Silicon Host. The sandbox was built from t
 
 The strict-on failure also happens with the bare msb CLI (`msb run <image> --no-net --net-rule "allow@chat.shazow.net:tcp:22"`), so it is a behaviour of msb, not of la boiste. `--no-dns-rebind-protection` changes nothing for it.
 
-Git over SSH: the authentication and the push work with the declared key (see [How to sign commits](how-to-sign-commits.md#push-the-commit)). PostgreSQL (port 5432, `SSLRequest` message to `hh-pgsql-public.ebi.ac.uk`) is verified 2026-12-23, msb 0.8.5: with a domain rule, the server answers `N` with strict off and the connection is closed with strict on. An IP rule (`193.62.192.243:tcp:5432`) gets the answer with strict on. A full SQL login is not tested. Not tested: the forge helpers with `:22`, `csm.github.outbounds` included. HTTPS with a token is the documented and easiest path for `git`.
+Git over SSH: the authentication and the push work with the declared key (see [How to sign commits](how-to-sign-commits.md#push-the-commit)). PostgreSQL (port 5432, `SSLRequest` message to `hh-pgsql-public.ebi.ac.uk`) is verified 2026-12-23, msb 0.8.5: with a domain rule, the server answers `N` with strict off and the connection is closed with strict on. An IP rule (`193.62.192.243:tcp:5432`) gets the answer with strict on. A full SQL login is not tested. Not tested: the forge helpers with `:22`, `scm.github.outbounds` included. HTTPS with a token is the documented and easiest path for `git`.
 
 ## Inbound flows
 

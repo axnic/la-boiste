@@ -22,7 +22,7 @@ sandbox: {
 	mounts: "/home/agent/work": volumes.work
 
 	// Everything that is not listed is denied. GitHub is on HTTPS only (clone and
-	// push over HTTPS): csm.github.outbounds adds port 22, which turns strict
+	// push over HTTPS): scm.github.outbounds adds port 22, which turns strict
 	// mode off.
 	allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
 

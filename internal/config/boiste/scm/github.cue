@@ -1,4 +1,4 @@
-package csm
+package scm
 
 // GitHub: git over HTTPS and the API, and git over SSH (port 22). A rule on port
 // 22 for a domain turns the strict mode of the network filter off for the whole

@@ -89,7 +89,7 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    }
    ```
 
-   A `sendTo` host must also be in the allow list. The set `{"github.com:443": true, "api.github.com:443": true}` has two hosts. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. For the narrowest list, with no `gh`, write only `"github.com:443"`. Do not use `csm.github.outbounds` here: it adds `github.com:22`, which turns strict mode off.
+   A `sendTo` host must also be in the allow list. The set `{"github.com:443": true, "api.github.com:443": true}` has two hosts. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. For the narrowest list, with no `gh`, write only `"github.com:443"`. Do not use `scm.github.outbounds` here: it adds `github.com:22`, which turns strict mode off.
 
    The file can also be next to the Boistefile, for example `from: file: "./gh-token"`. A `./` path starts at the folder of the Boistefile, not at the current folder: see [Value sources](../cli/host-integration.md#value-sources). Do not commit this file. The [Secrets reference](secrets.md) gives the rules of a placeholder. For the email, GitHub gives a `noreply` address in **Settings > Emails**.
 
@@ -142,7 +142,7 @@ The same steps work with another forge over HTTPS. Change these items:
 
 | Item | GitHub | Another forge |
 |---|---|---|
-| Hosts in `allowOutbound` | `{"github.com:443": true, "api.github.com:443": true}` | The hosts of the forge, for example `csm.gitlab.outbounds` or `csm.codeberg.outbounds` (see [Forges](../boiste-library.md#forges)), or the domain of your forge, for example `"git.example.org:443"` |
+| Hosts in `allowOutbound` | `{"github.com:443": true, "api.github.com:443": true}` | The hosts of the forge, for example `scm.gitlab.outbounds` or `scm.codeberg.outbounds` (see [Forges](../boiste-library.md#forges)), or the domain of your forge, for example `"git.example.org:443"` |
 | `sendTo` of the secret | `{"github.com": true}` | The domain of the forge, for example `{"gitlab.com": true}` |
 | URL of the credential helper | `credential.https://github.com.helper` | `credential.https://<domain>.helper` |
 | User name in the helper | Your GitHub user name | The user name that the documentation of the forge gives for a token over HTTPS |

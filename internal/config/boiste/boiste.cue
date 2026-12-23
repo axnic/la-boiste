@@ -4,7 +4,7 @@
 //
 //	import "la-boiste.dev/boiste"         // this one: #OnPort, #OnPorts, mise
 //	import "la-boiste.dev/boiste/agentic" // harnesses: claude, codex, gemini, ...
-//	import "la-boiste.dev/boiste/csm"     // Git forges: github, gitlab, ...
+//	import "la-boiste.dev/boiste/scm"     // Git forges: github, gitlab, ...
 //	import "la-boiste.dev/boiste/lang"    // programming languages: node, python, ...
 //
 // A product is a field with its name. A product can hold:
@@ -19,8 +19,8 @@
 //
 //	sandbox: {
 //		(agentic.claude.#use & {#state: volumes.claude}).out
-//		image: from: mise: knownHosts: csm.github.knownHosts
-//		allowOutbound: agentic.claude.outbounds & csm.github.outbounds
+//		image: from: mise: knownHosts: scm.github.knownHosts
+//		allowOutbound: agentic.claude.outbounds & scm.github.outbounds
 //	}
 //
 // This package holds the functions of every package ("#OnPort", "#OnPorts") and

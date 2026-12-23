@@ -53,7 +53,7 @@ sandbox: {
 	// --- Sandbox: network ----------------------------------------------------
 
 	// GitHub on port 443 only: clone and push over HTTPS. SSH to github.com
-	// has no rule here: csm.github.outbounds adds port 22, which would turn
+	// has no rule here: scm.github.outbounds adds port 22, which would turn
 	// strict mode off.
 	allowOutbound:
 		agentic.claude.outbounds &

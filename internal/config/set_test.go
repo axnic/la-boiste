@@ -80,15 +80,15 @@ func TestLibraryPackagesLoad(t *testing.T) {
 import (
 	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
-	"la-boiste.dev/boiste/csm"
+	"la-boiste.dev/boiste/scm"
 )
 
 name: "pkgs"
 volumes: claude: kind: "dir"
 sandbox: {
 	(agentic.claude.#use & {#state: volumes.claude}).out
-	image: from: mise: knownHosts: csm.github.knownHosts
-	allowOutbound: agentic.claude.outbounds & csm.github.outbounds & (boiste.#OnPort & {#port: 443, #hosts: ["example.org"]}).out
+	image: from: mise: knownHosts: scm.github.knownHosts
+	allowOutbound: agentic.claude.outbounds & scm.github.outbounds & (boiste.#OnPort & {#port: 443, #hosts: ["example.org"]}).out
 }
 `)
 

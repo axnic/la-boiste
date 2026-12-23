@@ -14,25 +14,25 @@ func TestForgeHelpers(t *testing.T) {
 	const src = `package lb
 
 import (
-	"la-boiste.dev/boiste/csm"
+	"la-boiste.dev/boiste/scm"
 )
 
 name: "forges"
 sandbox: {
 	image: from: mise: knownHosts: {
-		csm.github.knownHosts
-		csm.gitlab.knownHosts
-		csm.bitbucket.knownHosts
-		csm.codeberg.knownHosts
-		csm.sourcehut.knownHosts
+		scm.github.knownHosts
+		scm.gitlab.knownHosts
+		scm.bitbucket.knownHosts
+		scm.codeberg.knownHosts
+		scm.sourcehut.knownHosts
 	}
 	allowOutbound: 
-		csm.github.outbounds &
-		csm.gitlab.outbounds &
-		csm.bitbucket.outbounds &
-		csm.codeberg.outbounds &
-		csm.azuredevops.outbounds &
-		csm.sourcehut.outbounds
+		scm.github.outbounds &
+		scm.gitlab.outbounds &
+		scm.bitbucket.outbounds &
+		scm.codeberg.outbounds &
+		scm.azuredevops.outbounds &
+		scm.sourcehut.outbounds
 }
 `
 

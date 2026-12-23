@@ -1,4 +1,4 @@
-package csm
+package scm
 
 // Azure DevOps Services: git over HTTPS, and git over SSH. No knownHosts: the
 // keys come from a scan of its SSH server (trust on first use).

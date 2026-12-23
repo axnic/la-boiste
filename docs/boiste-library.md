@@ -1,10 +1,10 @@
 # Reference of the boiste library
 
-This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/agentic`, `la-boiste.dev/boiste/csm` and `la-boiste.dev/boiste/lang`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `csm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`, and `mise.cue` holds the build hosts.
+This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/agentic`, `la-boiste.dev/boiste/scm` and `la-boiste.dev/boiste/lang`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`, and `mise.cue` holds the build hosts.
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
-> **In short.** Four packages, one import each. `csm` has the Git forges: `csm.<forge>.outbounds` and `csm.<forge>.knownHosts`. `agentic` has the harnesses: `agentic.<harness>.outbounds`, and `agentic.<harness>.#use` installs an agent CLI and keeps its state in a volume (read `.out`). `lang` has the programming languages: `lang.<language>.outbounds`, `lang.<language>.buildOutbounds`, and `lang.<language>.#use` installs the language and its tools with mise and can set a registry of your own (read `.out`). `boiste` has `#OnPort`, `#OnPorts` and the build hosts `boiste.mise.base`, `.tools` and `.npm` for `image.build.allowOutbound`. `outbounds` is a set of `host:port` rules for `allowOutbound`. Each helper opens network access: read `la-boiste plan`.
+> **In short.** Four packages, one import each. `scm` has the Git forges: `scm.<forge>.outbounds` and `scm.<forge>.knownHosts`. `agentic` has the harnesses: `agentic.<harness>.outbounds`, and `agentic.<harness>.#use` installs an agent CLI and keeps its state in a volume (read `.out`). `lang` has the programming languages: `lang.<language>.outbounds`, `lang.<language>.buildOutbounds`, and `lang.<language>.#use` installs the language and its tools with mise and can set a registry of your own (read `.out`). `boiste` has `#OnPort`, `#OnPorts` and the build hosts `boiste.mise.base`, `.tools` and `.npm` for `image.build.allowOutbound`. `outbounds` is a set of `host:port` rules for `allowOutbound`. Each helper opens network access: read `la-boiste plan`.
 
 ## Import
 
@@ -12,7 +12,7 @@ Import the packages that the file uses. Do not import a package that no field us
 
 | Import | Prefix | Content | Section |
 |---|---|---|---|
-| `la-boiste.dev/boiste/csm` | `csm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
+| `la-boiste.dev/boiste/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
 | `la-boiste.dev/boiste/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose` | [Harnesses](#harnesses) |
 | `la-boiste.dev/boiste/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
 | `la-boiste.dev/boiste` | `boiste` | `#OnPort`, `#OnPorts`, and the build hosts `mise` | [Build hosts and functions](#build-hosts-and-functions) |
@@ -21,7 +21,7 @@ Import the packages that the file uses. Do not import a package that no field us
 import (
 	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
-	"la-boiste.dev/boiste/csm"
+	"la-boiste.dev/boiste/scm"
 )
 ```
 
@@ -32,12 +32,12 @@ import (
 
 ## Patterns
 
-A product is a field of its package: `csm.<forge>`, `agentic.<harness>`. The build hosts are `boiste.mise.<list>`. A product holds some of these names:
+A product is a field of its package: `scm.<forge>`, `agentic.<harness>`. The build hosts are `boiste.mise.<list>`. A product holds some of these names:
 
 | Name | Kind | Use |
 |---|---|---|
-| `csm.<forge>.outbounds`, `agentic.<harness>.outbounds` | Set of `host:port` rules | Join sets with `&` in `allowOutbound`. |
-| `csm.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `image.from.mise.knownHosts`. |
+| `scm.<forge>.outbounds`, `agentic.<harness>.outbounds` | Set of `host:port` rules | Join sets with `&` in `allowOutbound`. |
+| `scm.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `image.from.mise.knownHosts`. |
 | `agentic.<harness>.#use` | Function | Installs the harness in the managed image and keeps its state in volumes. |
 | `boiste.mise.<list>` | Set of `host:port` rules | Join sets with `&` in `image.build.allowOutbound`. |
 
@@ -59,14 +59,14 @@ Rules:
 ```cue
 import (
 	"la-boiste.dev/boiste/agentic"
-	"la-boiste.dev/boiste/csm"
+	"la-boiste.dev/boiste/scm"
 )
 
 name: "patterns"
 volumes: claude: {kind: "dir"}
 sandbox: {
 	(agentic.claude.#use & {#state: volumes.claude}).out
-	image: from: mise: knownHosts: csm.github.knownHosts & csm.gitlab.knownHosts
+	image: from: mise: knownHosts: scm.github.knownHosts & scm.gitlab.knownHosts
 	allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
 }
 ```
@@ -75,7 +75,7 @@ A helper opens network access: read `la-boiste plan` to see the final list of ru
 
 ## Forges
 
-Package `la-boiste.dev/boiste/csm`, prefix `csm`. Each forge has `outbounds`. The source file of a forge is `csm/<forge>.cue`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). For a push over SSH, see [Push the commit](sandbox/how-to-sign-commits.md#push-the-commit). `csm.github.outbounds` holds `github.com:22`, so a set with it turns strict mode off. To keep strict mode on, use HTTPS only: write `{"github.com:443": true, "api.github.com:443": true}`. To open port 443 only for another forge, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
+Package `la-boiste.dev/boiste/scm`, prefix `scm`. Each forge has `outbounds`. The source file of a forge is `scm/<forge>.cue`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). For a push over SSH, see [Push the commit](sandbox/how-to-sign-commits.md#push-the-commit). `scm.github.outbounds` holds `github.com:22`, so a set with it turns strict mode off. To keep strict mode on, use HTTPS only: write `{"github.com:443": true, "api.github.com:443": true}`. To open port 443 only for another forge, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
 
 With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that the forge gives over HTTPS. It records them in `Boistefile.lock`. `azuredevops` has no `knownHosts`: its keys come from a scan of its SSH server (trust on first use).
 
@@ -89,12 +89,12 @@ With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that th
 | `sourcehut` | `git.sr.ht:443`, `git.sr.ht:22` | `{"git.sr.ht": "auto"}` | `man.sr.ht/git.sr.ht/` |
 
 ```cue
-import "la-boiste.dev/boiste/csm"
+import "la-boiste.dev/boiste/scm"
 
 name: "forges"
 sandbox: {
-	image: from: mise: knownHosts: csm.github.knownHosts & csm.codeberg.knownHosts
-	allowOutbound: csm.github.outbounds & csm.codeberg.outbounds & csm.azuredevops.outbounds
+	image: from: mise: knownHosts: scm.github.knownHosts & scm.codeberg.knownHosts
+	allowOutbound: scm.github.outbounds & scm.codeberg.outbounds & scm.azuredevops.outbounds
 }
 ```
 
