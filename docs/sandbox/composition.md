@@ -22,26 +22,7 @@ Inside the sandbox, small guest relays connect local sockets and ports to the vs
 
 ## What is around the sandbox
 
-```mermaid
-flowchart LR
-    ADE["ADE"]
-    subgraph Host["Host"]
-        CLI["CLI"]
-        subgraph Daemon["Daemon (one per environment)"]
-            RP["Registry proxy (Toolset)"]
-            AF["SSH agent filter"]
-            AGG["MCP aggregator"]
-        end
-        SB["Sandbox (MicroVM)"]
-        MCP1["MCP Toolset (MicroVM)"]
-        BLD["Builder (MicroVM, only during a build)"]
-    end
-    ADE -->|"SSH"| SB
-    CLI -->|"starts"| Daemon
-    CLI -->|"builds the image"| BLD
-    SB <-->|"vsock channel"| Daemon
-    AGG -->|"MCP calls"| MCP1
-```
+![The parts around the sandbox: the ADE connects by SSH, the CLI starts the Daemon and builds images in the builder, the Daemon serves the sandbox over vsock and calls the MCP servers.](../assets/diagrams/sandbox-surroundings.svg)
 
 Four kinds of parts surround the sandbox:
 
@@ -83,14 +64,7 @@ The engine cache needs a `disk` volume to survive. Without it, the engine storag
 
 A sandbox is running or stopped. A rebuild replaces it with a new sandbox. A removal ends it. The [CLI commands](../cli/commands.md) give the exact behavior of each step.
 
-```mermaid
-stateDiagram-v2
-    [*] --> Running: start
-    Running --> Stopped: stop
-    Stopped --> Running: start
-    Running --> Running: rebuild (new sandbox, same volumes)
-    Stopped --> [*]: remove
-```
+![Lifecycle of a sandbox: start gives Running, stop gives Stopped, rebuild replaces the sandbox and keeps the volumes, remove ends it.](../assets/diagrams/sandbox-lifecycle.svg)
 
 ### Why the stop is a procedure
 

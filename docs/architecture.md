@@ -2,50 +2,17 @@
 
 This document explains how the parts of la boiste fit together and why. The terms are in the [Glossary](glossary.md).
 
+> **In short.** The CLI runs on the Host and starts one Daemon for each environment. The sandbox is a MicroVM. msb filters its network outside the MicroVM. The sandbox reaches the Host only over one vsock channel to the Daemon, which serves the registry proxy, the SSH agent filter and the MCP aggregator. Each MCP server has its own MicroVM. Credentials and keys stay on the Host. The ADE connects over SSH through `la-boiste connect`.
+
 La boiste runs AI coding agents in a sandbox on the Host. The sandbox runs in a MicroVM, which is the isolation technology. A user drives the agents from an ADE over SSH. The design has one goal: the agent does the work, but it gets no more access than the user declared.
+
+## Overview
+
+![Overview: the CLI starts one Daemon for each environment and opens SSH to the sandbox. msb filters the network of the sandbox. The Daemon serves the registry proxy, the SSH agent filter and the MCP aggregator over one vsock channel.](assets/diagrams/how-it-works.svg)
 
 ## Who talks to whom
 
-```mermaid
-flowchart LR
-    User["User"]
-    ADE["ADE"]
-    Internet["Internet<br/>declared domains,<br/>public registries,<br/>git forge"]
-
-    subgraph Host["Host"]
-        CLI["CLI"]
-        SSHA["Host SSH agent"]
-        subgraph Daemon["Daemon"]
-            RP["Registry proxy"]
-            AF["SSH agent filter"]
-            AGG["MCP aggregator"]
-        end
-        subgraph MSB["msb (microsandbox runtime)"]
-            NF["Network filter<br/>TLS interception<br/>DNS proxy<br/>Secret substitution"]
-        end
-        subgraph AVM["Sandbox (MicroVM)"]
-            SSHD["sshd"]
-            GR["Guest relays"]
-            CE["Container engine"]
-            AG["Agents"]
-        end
-        MVM["MCP Toolsets<br/>(one MicroVM each)"]
-    end
-
-    User -->|"commands"| CLI
-    CLI -->|"builds images"| MSB
-    CLI -->|"starts it,<br/>asks it to stop"| Daemon
-    Daemon -->|"creates, starts,<br/>stops the sandbox"| MSB
-    ADE -->|"SSH (ProxyCommand calls the CLI,<br/>msb SSH stream)"| SSHD
-    CLI -.->|"restarts a dead Daemon<br/>if the file is unchanged"| Daemon
-    GR <-->|"vsock channel:<br/>registry, SSH agent signing, MCP"| Daemon
-    AF -->|"declared keys only"| SSHA
-    RP -->|"registry credentials<br/>added on the Host"| Internet
-    AGG -->|"stdio through msb,<br/>or HTTP"| MVM
-    AVM -->|"declared domains only"| NF
-    MVM -->|"declared domains only"| NF
-    NF --> Internet
-```
+![How the parts of la boiste talk to each other: the CLI, the Daemon with its three services, msb, the sandbox, the MCP servers, the ADE and the Internet.](assets/diagrams/who-talks-to-whom.svg)
 
 The user writes one configuration file. `start` saves a frozen copy of the resolved configuration, with no secret value, in the state directory. The Daemon reads this copy only.
 
@@ -83,17 +50,11 @@ The sandbox never reaches an MCP Toolset over the network. The values and the se
 
 ## Why one MCP aggregator
 
-The agent uses one URL in the sandbox for all MCP servers: `http://127.0.0.1:4483/mcp`. The URL does not change when the user adds a server. So the user declares it once for each agent CLI, in the dotfiles. La boiste writes nothing in the configuration of an agent CLI.
+The agent uses one URL in the sandbox for all MCP servers: `http://127.0.0.1:4483/mcp`. The URL does not change when the user adds a server. So the user declares it once for each agent CLI, in the configuration of that CLI. La boiste writes nothing in the configuration of an agent CLI. With `boiste.<harness>.#use`, this configuration is in the volume of the harness, so the declaration stays after a rebuild. The commands are in the [mcp-servers example](../examples/mcp-servers/README.md#connect-the-agent).
 
 The aggregator is a vMCP server: one MCP server that shows all the MCP servers. It carries all MCP features, not only tools. It is in Go, with the official MCP Go SDK, and it runs in the Daemon. The path of a call is this:
 
-```mermaid
-flowchart LR
-    A["Agent in the sandbox"] -->|"one URL"| R["Guest relay"]
-    R -->|"vsock"| V["Aggregator (in the Daemon)"]
-    V -->|"stdio, through the msb SDK"| S["MCP server (MicroVM)"]
-    V -->|"HTTP"| H["MCP server (MicroVM)"]
-```
+![The agent calls one URL on a guest relay, which reaches the aggregator in the Daemon over vsock. The aggregator reaches each MCP server MicroVM over stdio or HTTP.](assets/diagrams/mcp-aggregator.svg)
 
 - For a `stdio` server (`transport: "stdio"`), the aggregator starts the command in the MicroVM through the msb SDK and uses its input and output. The image needs no `socat` and no shell relay.
 - For a `streamable-http` server (`transport: "streamable-http"`), the aggregator connects to `port` and `path` (default `/mcp`) of the MicroVM.
@@ -101,7 +62,7 @@ flowchart LR
 - A prompt gets the name `<server>_<prompt>`. A resource gets the URI `boiste://<server>/` followed by its original URI.
 - The aggregator opens one backend session to each server for each agent session when the server has `sessions: "perClient"`. It initializes that session with the capabilities of that agent. So each agent has its own state in a server, if the server does not keep its state in a file. The user configures the storage of a server: see the [example of MCP servers](../examples/mcp-servers/README.md#state-of-a-server-for-each-session). For a stdio server, each agent session starts one process in the MicroVM of the server. The process stops when the agent session ends.
 - A request of a server, for example sampling, roots or elicitation, goes to the agent session that owns the backend session.
-- The setting `sessions: "shared"` of a server gives one backend session for all agent sessions. The agents then share the state of the server. Use it for a server with no state, to start fewer processes.
+- The setting `sessions: "shared"` of a server gives one backend session for all agent sessions. The agents then share the state of the server. Use it for a server with no state, to start fewer processes, or for a server with its state in one file that two processes must not write (the `memory` server of the [mcp-servers example](../examples/mcp-servers/README.md)).
 
 A dead server does not stop the aggregator or the other servers. Its tools leave the list, and a call to one of them gives a tool error that names the server. The Daemon starts the server again after a delay, and the tools come back in the same session of the agent. The aggregator sends `list_changed` at each change. It limits the time of each call (2 minutes) and the size of each answer (1 MiB). The example [mcp-servers](../examples/mcp-servers/README.md) runs it. The rules of each feature are in [Daemon reference](daemon/reference.md#mcp-aggregator).
 

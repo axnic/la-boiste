@@ -8,28 +8,7 @@ The sandbox has no network route to the Host. This is a design choice: a route w
 
 The Daemon provides these services. It is a process on the Host. It exists only while the environment runs, and each environment has its own Daemon. The sandbox talks to the Daemon through one vsock channel. The Daemon decides what is at the other end of the channel.
 
-```mermaid
-flowchart LR
-    subgraph Host["Host"]
-        subgraph D["Daemon"]
-            RP["Registry proxy"]
-            AF["SSH agent filter"]
-            MR["MCP aggregator"]
-        end
-        SA["Host SSH agent"]
-        MCP["MCP Toolsets (one MicroVM each)"]
-    end
-    subgraph S["Sandbox (MicroVM)"]
-        GR["Guest relays"]
-        T["Container engine, git, agents"]
-    end
-    T --> GR
-    GR <-->|"vsock channel"| D
-    RP -->|"adds credentials"| Reg["Registries"]
-    AF -->|"declared keys only"| SA
-    MR --> MCP
-    D -.->|"starts, repairs"| S
-```
+![The Daemon on the Host serves the registry proxy, the SSH agent filter and the MCP aggregator to the sandbox over one vsock channel, and starts and repairs the sandbox.](../assets/diagrams/why-a-daemon.svg)
 
 ## What the Daemon does
 
@@ -37,7 +16,7 @@ The Daemon does five jobs. It reads only the frozen copy of the configuration th
 
 **It serves the registry proxy.** The container engine in the sandbox pulls and pushes images through the proxy. The proxy runs inside the Daemon. It adds the registry credentials on the Host, so the sandbox never holds them. It allows a push only to the declared repositories. The sandbox does not use the network allow list for this traffic. The proxy is open to every public registry by default. See [The open registry proxy](../security-model.md#the-open-registry-proxy).
 
-**It filters the SSH agent.** The sandbox asks the Daemon to sign with an SSH key. The filter lists and signs with the declared keys only. It refuses all other requests. The private key stays in the SSH agent of the Host. Commit signing uses this path. The network filter can block a `git push` over SSH to a forge. See [How to sign commits from the sandbox](../sandbox/how-to-sign-commits.md).
+**It filters the SSH agent.** The sandbox asks the Daemon to sign with an SSH key. The filter lists and signs with the declared keys only. It refuses all other requests. The private key stays in the SSH agent of the Host. Commit signing uses this path. The filter exists only when the file declares a signing key. A `git push` over SSH to GitHub did not work in the one test: push over HTTPS. See [How to sign commits from the sandbox](../sandbox/how-to-sign-commits.md).
 
 **It runs the MCP aggregator.** Each MCP server runs in its own MicroVM. The sandbox cannot reach it over the network. The agent calls one URL in the sandbox, and a guest relay carries the call to the aggregator in the Daemon. The aggregator shows the tools of all the servers, with the prefix `<server>_`. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. If a server dies, the Daemon starts it again after a delay. See [About the components and how they communicate](../architecture.md#why-one-mcp-aggregator).
 

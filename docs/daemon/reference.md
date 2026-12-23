@@ -1,6 +1,8 @@
 # Daemon reference
 
-This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
+This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. > **In short.** One Daemon runs for each running environment. `start` starts it, detached. It holds a lock in the state directory, starts the sandbox, runs only the approved commands, and serves up to three services over the vsock channel: the registry proxy, the SSH agent filter and the MCP aggregator, each one only when the configuration needs it. If it dies, the next SSH connection starts it again, but only while the file equals the frozen copy. `stop` runs the stop sequence. This page owns the state directory files, the restart rule and the stop sequence.
+
+For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
 
 The times are approximate. They come from an Apple Silicon Host and msb 0.8.5.
 
@@ -58,8 +60,8 @@ Each service is a host socket in the state directory. A route links the host soc
 
 | Service | Daemon side | Sandbox side |
 |---|---|---|
-| Registry proxy | Runs in the Daemon. HTTPS proxy with its own CA and one token for each sandbox. | A guest relay on a local TCP port. The container engine uses it as its HTTP and HTTPS proxy. |
-| SSH agent filter | Lists and signs with the declared keys only. | A guest relay on a Unix socket. The agent user gets `SSH_AUTH_SOCK` for it. |
+| Registry proxy | Runs in the Daemon. HTTPS proxy with its own CA and one token for each sandbox. It exists only when the image has a container engine or `toolset.registries` is not empty. | A guest relay on a local TCP port. The container engine uses it as its HTTP and HTTPS proxy. |
+| SSH agent filter | Lists and signs with the declared keys only. It exists only when the file declares a signing key (`git.sign`). | A guest relay on a Unix socket. The agent user gets `SSH_AUTH_SOCK` for it. |
 | MCP aggregator | One MCP server for all the MCP servers. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. It exists only when `toolset.mcp.servers` is not empty. | A guest relay on one local URL: `http://127.0.0.1:4483/mcp`. |
 
 The sandbox has no network route to the Host. The vsock channel is the only path.
@@ -153,17 +155,7 @@ When the Daemon takes a sandbox back after a restart, it first kills the guest r
 
 ## Supervision loop
 
-```mermaid
-stateDiagram-v2
-    [*] --> Lock: Daemon starts
-    Lock --> Sockets: lock held
-    Sockets --> Check: host sockets open
-    Check --> Provision: MicroVM runs, or is created or started
-    Provision --> Ready: success, write ready
-    Provision --> Check: failure, try again after a delay
-    Ready --> Check: MicroVM stopped, remove ready
-    Ready --> [*]: stop signal
-```
+![Supervision loop of the Daemon: lock, sockets, check, provision, ready. A failure tries again after a delay; a stopped MicroVM returns to check; a stop signal ends it.](../assets/diagrams/supervision-loop.svg)
 
 1. The Daemon takes its lock and removes the `ready` file.
 2. It opens the host sockets, the registry proxy and the filter.
@@ -230,5 +222,5 @@ For the exit codes of the CLI, see [Exit codes](../cli/commands.md#exit-codes).
 - A connection from the sandbox stays blocked between the death of the Daemon and the start of the new one.
 - The sandbox has no services while no Daemon runs. This does not leak anything.
 - A process in the sandbox, for example root, can open a vsock port directly, not through a guest relay. On a port with a route, it reaches the same service as the relay, with no more rights. On a port with no route, it reaches nothing.
-- The network filter can block a `git push` over SSH to a forge.
+- A `git push` over SSH is not tested: the sandbox has no key for it. See [Known limits](../security-model.md#known-limits).
 - The other limits are in [Known limits](../security-model.md#known-limits).
