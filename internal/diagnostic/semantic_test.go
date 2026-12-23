@@ -3,6 +3,7 @@ package diagnostic
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -218,6 +219,44 @@ func TestSecretsCommandSource(t *testing.T) {
 
 	if c := secrets(spec, Inputs{Host: fakeHost{}}); c.Detail != "1 source: 1 command" || c.Result() != Passed {
 		t.Errorf("secrets = %+v; want 1 command, passed", c)
+	}
+}
+
+func TestNetworkStrictWarning(t *testing.T) {
+	yes := true
+	rules := []string{"db.example.com:5432", "github.com:22", "api.example.com:443", "example.org", "10.0.0.5:5432", "10.0.0.0/8:5432", "dns.example.com:53/udp"}
+
+	// Auto: one warning for each machine, that lists each rule once and says strict is off.
+	spec := &config.Spec{AllowOutbound: rules}
+	spec.Toolset.MCP.Servers = map[string]config.MCPServer{"s": {}}
+
+	c := network(spec)
+
+	var off []string
+
+	for _, w := range c.Warnings {
+		if strings.Contains(w, "strict is off") {
+			off = append(off, w)
+		}
+	}
+
+	if c.Result() != Warning || len(off) != 2 || !strings.Contains(off[0], "db.example.com:5432, github.com:22, dns.example.com:53/udp") ||
+		strings.Contains(off[0], "api.example.com:443") || strings.Contains(off[0], "10.0.0.5") {
+		t.Errorf("network = %+v; want one strict-off warning for each machine, with the 3 domain rules only", c)
+	}
+
+	// The file forces strict on: the same rules are listed as rules that do not work.
+	spec.Sandbox.Strict = &yes
+
+	c = network(spec)
+	if w := c.Warnings[len(c.Warnings)-2]; !strings.Contains(w, "strict is true, so these rules do not work: db.example.com:5432") {
+		t.Errorf("warnings = %q; want the sandbox strict-true warning", c.Warnings)
+	}
+
+	// HTTPS and IP rules only: no strict warning.
+	spec = &config.Spec{AllowOutbound: []string{"github.com:443", "example.org", "10.0.0.5:22", "20.1.1.0/24:22/udp"}}
+	if c := network(spec); slices.ContainsFunc(c.Warnings, func(w string) bool { return strings.Contains(w, "strict") }) {
+		t.Errorf("warnings = %q; want none about strict", c.Warnings)
 	}
 }
 

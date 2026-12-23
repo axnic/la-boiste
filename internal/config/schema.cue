@@ -143,6 +143,14 @@ _workload: {
 	// Outbound rules for this machine only. They add to the rules above it.
 	allowOutbound?: #Outbound
 
+	// How the filter treats a rule with a domain. true: a domain rule applies
+	// only to a request where the filter can read the name: HTTPS on port 443 and
+	// HTTP. A domain rule with another port or with "/udp" then does not work.
+	// false: a domain rule applies to the addresses of the domain, for every
+	// protocol, and a name that shares an address with it passes too. Default
+	// (not set): true, and false only when a rule needs it.
+	strict?: bool
+
 	_envAndSecret: [for k, _ in env if secrets[k] != _|_ {k}]
 	if len(_envAndSecret) > 0 {
 		_envAndSecretError: error("a name is in env or in secrets, not in both: \(strings.Join(_envAndSecret, ", "))")

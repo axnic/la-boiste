@@ -46,3 +46,35 @@ func OpensLocalNetwork(rule string) bool {
 
 	return false
 }
+
+// NeedsRelaxed reports whether a rule "target[:port][/udp]" works only when
+// msb does not require an inspectable name for a domain (its "strict" mode):
+// a domain, with a UDP protocol or a TCP port other than 443. msb reads the name
+// of the request only in TLS and in HTTP. A rule with no port, an IP address
+// and a CIDR block give false.
+func NeedsRelaxed(rule string) bool {
+	t, udp := strings.CutSuffix(rule, "/udp")
+
+	port := ""
+	if i := strings.LastIndex(t, ":"); i >= 0 {
+		t, port = t[:i], t[i+1:]
+	}
+
+	host, _, _ := strings.Cut(t, "/")
+	if _, err := netip.ParseAddr(host); err == nil {
+		return false
+	}
+
+	return udp || (port != "" && port != "443")
+}
+
+// Relaxed reports whether msb must run without its strict mode for these
+// rules. strict is the "strict" field of the file: nil (auto) turns the strict
+// mode off only when a rule needs it off.
+func Relaxed(rules []string, strict *bool) bool {
+	if strict != nil {
+		return !*strict
+	}
+
+	return slices.ContainsFunc(rules, NeedsRelaxed)
+}

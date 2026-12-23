@@ -32,3 +32,34 @@ func TestOpensLocalNetwork(t *testing.T) {
 		}
 	}
 }
+
+func TestNeedsRelaxed(t *testing.T) {
+	for rule, want := range map[string]bool{
+		"github.com:443": false, "github.com": false, "*.github.com": false, "github.com:22": true, "imap.gmail.com:993": true,
+		"time.cloudflare.com:123/udp": true, "104.131.112.139:22": false, "10.0.0.0/8:22": false, "162.159.200.123:123/udp": false,
+	} {
+		if got := NeedsRelaxed(rule); got != want {
+			t.Errorf("NeedsRelaxed(%q) = %v, want %v", rule, got, want)
+		}
+	}
+}
+
+func TestRelaxed(t *testing.T) {
+	yes, no := true, false
+
+	for _, tt := range []struct {
+		name   string
+		rules  []string
+		strict *bool
+		want   bool
+	}{
+		{"https only", []string{"github.com:443", "10.0.0.1:22"}, nil, false},
+		{"domain on port 22, auto", []string{"github.com:443", "github.com:22"}, nil, true},
+		{"domain on port 22, strict true", []string{"github.com:22"}, &yes, false},
+		{"https only, strict false", []string{"github.com:443"}, &no, true},
+	} {
+		if got := Relaxed(tt.rules, tt.strict); got != tt.want {
+			t.Errorf("%s: Relaxed = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}

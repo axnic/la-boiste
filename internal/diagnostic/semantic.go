@@ -112,9 +112,34 @@ func network(spec *config.Spec) Check {
 			warnings = append(warnings, fmt.Sprintf("%q: opens the local network, and the behavior of such a rule is not known (docs/security-model.md#known-limits)", r))
 		}
 
+		warnings = append(warnings, strictWarning(m)...)
 	}
 
 	return Check{Name: "Network", Status: Passed, Detail: networkDetail(rules, local), Warnings: warnings}
+}
+
+// strictWarning tells what the strict mode of msb does to a machine: the rules
+// that need it off, and whether it is off (auto) or on (the file says so).
+func strictWarning(m config.Machine) []string {
+	var need []string
+
+	for _, r := range m.Allow {
+		if config.NeedsRelaxed(r) && !slices.Contains(need, r) {
+			need = append(need, r)
+		}
+	}
+
+	if len(need) == 0 {
+		return nil
+	}
+
+	list := strings.Join(need, ", ")
+
+	if s := m.Workload.Strict; s != nil && *s {
+		return []string{fmt.Sprintf("%s: strict is true, so these rules do not work: %s (a domain with a port other than 443, or UDP, needs strict off) (docs/sandbox/network-reference.md#strict-mode)", m.Label(), list)}
+	}
+
+	return []string{fmt.Sprintf("%s: strict is off, because of these rules: %s. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too. Use an IP or a CIDR rule to keep strict on (docs/sandbox/network-reference.md#strict-mode)", m.Label(), list)}
 }
 
 // networkDetail counts the rules and the rules that open the local network.

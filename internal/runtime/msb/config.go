@@ -49,6 +49,10 @@ type Network struct {
 	// HasDenyResponse answers a refused HTTP request with a JSON body that names
 	// the policy (secret_policy_denied...). false: msb resets the connection.
 	HasDenyResponse bool
+	// IsRelaxed turns off the strict mode of msb: a domain rule then applies to
+	// the addresses of the domain for every protocol, not only to a request that
+	// carries its name (TLS and HTTP). false: strict.
+	IsRelaxed bool
 }
 
 // TLS configures the TLS interception.
@@ -216,9 +220,15 @@ func (n *Network) config() *ms.NetworkConfig {
 		return &ms.NetworkConfig{DefaultEgress: ms.PolicyActionAllow}
 	}
 
+	// msb protects against DNS rebinding by default; say it, so that a change of
+	// its default does not turn it off.
+	rebind := true
+
 	c := &ms.NetworkConfig{
+		DNS:            &ms.DNSConfig{RebindProtection: &rebind},
 		DefaultEgress:  ms.PolicyActionDeny,
 		DefaultIngress: ms.PolicyActionAllow,
+		DisableStrict:  n.IsRelaxed,
 	}
 	for _, r := range n.Allow {
 		c.Rules = append(c.Rules, rule(r))

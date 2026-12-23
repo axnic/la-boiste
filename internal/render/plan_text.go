@@ -163,6 +163,8 @@ func formatValue(v plan.Value) string {
 		return "given in the file"
 	case plan.ValueWholeInternet:
 		return "the whole public Internet (no list)"
+	case plan.ValueRaw:
+		return v.Text
 	case plan.ValueStrings:
 		quoted := make([]string, len(v.Items))
 		for i, item := range v.Items {
@@ -274,6 +276,10 @@ func (pw *planWriter) remark(e plan.Entry) string {
 		return pw.pen.Dim("# " + note)
 	case e.OpensLocalNetwork:
 		return pw.pen.Warning("# opens the local network")
+	case e.BlockedByStrict:
+		return pw.pen.Warning("# does not work: strict is true")
+	case e.NeedsRelaxed:
+		return pw.pen.Dim("# needs strict off")
 	case e.Mount != "":
 		return pw.pen.Dim("# " + string(e.Mount))
 	case e.Command != "" && e.Mark != plan.Removed && !pw.o.Approved[e.Command]:
@@ -304,7 +310,7 @@ func (pw *planWriter) scalar(e plan.Entry) string {
 
 var attrOrder = map[string]int{
 	"image": 0, "kind": 1, "size": 1, "username": 2, "password_from": 3, "key": 4, "env": 5, "secrets": 6, "mounts": 7,
-	"allow_outbound": 8, "build_allow_outbound": 9, "build_secrets": 10, "git_sign": 11,
+	"allow_outbound": 8, "strict_hostnames": 8, "build_allow_outbound": 9, "build_secrets": 10, "git_sign": 11,
 }
 
 var blockOrder = map[string]int{

@@ -31,6 +31,7 @@ type Workload struct {
 	Secrets       map[string]Secret `json:"secrets"`
 	Mounts        map[string]Volume `json:"mounts"` // by path in the MicroVM
 	AllowOutbound []string          `json:"allowOutbound"`
+	Strict        *bool             `json:"strict,omitempty"` // nil: auto (see Relaxed)
 	Resources     Resources         `json:"resources"`
 }
 
@@ -475,7 +476,9 @@ func (s *Spec) SandboxHash() string {
 		Secrets   map[string]Secret
 		Allow     []string
 		Volumes   map[string]Volume
-	}{s.Sandbox.Image, s.Sandbox.Resources, s.Sandbox.Mounts, s.Sandbox.Env, s.Sandbox.Secrets, s.Allow(), s.Volumes})
+		Relaxed   bool `json:",omitempty"` // the strict mode of msb is off: a sandbox keeps the mode of its creation
+	}{s.Sandbox.Image, s.Sandbox.Resources, s.Sandbox.Mounts, s.Sandbox.Env, s.Sandbox.Secrets, s.Allow(), s.Volumes,
+		Relaxed(s.Allow(), s.Sandbox.Strict)})
 
 	return fmt.Sprintf("%x", sha256.Sum256(b))
 }

@@ -148,7 +148,9 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 // DNS proxy then answers only the names of the rules. A refused HTTP request
 // gets a JSON answer that names the policy.
 func (v *vmServer) network() *msb.Network {
-	net := &msb.Network{Allow: append(append([]string{}, v.root...), v.cfg.AllowOutbound...), HasDenyResponse: true}
+	allow := append(append([]string{}, v.root...), v.cfg.AllowOutbound...)
+	net := &msb.Network{Allow: allow, HasDenyResponse: true, IsRelaxed: config.Relaxed(allow, v.cfg.Strict)}
+
 	if len(net.Allow) > 0 {
 		net.TLS = &msb.TLS{}
 	}

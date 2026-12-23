@@ -93,6 +93,7 @@ const (
 	ValueGiven                          // a host key given in the file
 	ValueWholeInternet                  // an image build with no list of outbound rules
 	ValueStrings                        // a list of strings: Items
+	ValueRaw                            // a number or a boolean, shown as is: Text
 )
 
 // Value is the value of an entry. Only the field that Kind names is set.
@@ -104,6 +105,8 @@ type Value struct {
 }
 
 func text(v string) Value { return Value{Kind: ValueText, Text: v} }
+
+func raw(v string) Value { return Value{Kind: ValueRaw, Text: v} }
 
 func fromSource(s config.Source) Value { return Value{Kind: ValueSource, Source: s} }
 
@@ -152,6 +155,8 @@ type Entry struct {
 	WasMount MountMode // for a mount that changed only its mode: the last one
 
 	OpensLocalNetwork bool   // a rule that opens the local network
+	NeedsRelaxed      bool   // a domain rule that works only with the strict mode off
+	BlockedByStrict   bool   // the same rule, while the file forces the strict mode on: it does not work
 	Command           string // the command that gives Value, if any: its approval is a remark
 	Note              Note
 	Mark              Mark
@@ -412,16 +417,27 @@ func volumeEntries(s *config.Spec) []Entry {
 func networkEntries(s *config.Spec) []Entry {
 	var out []Entry
 
-	open := func(owner Owner, attr string, rules []string) {
+	open := func(owner Owner, attr string, rules []string, strict *bool) {
 		for _, rule := range rules {
 			e := owner.entry(SectionNetwork, attr, ShapeList, rule, "", Value{})
 			e.OpensLocalNetwork = config.OpensLocalNetwork(rule)
+
+			if attr == "allow_outbound" && config.NeedsRelaxed(rule) {
+				e.BlockedByStrict = strict != nil && *strict
+				e.NeedsRelaxed = !e.BlockedByStrict
+			}
+
 			out = append(out, e)
 		}
 	}
 
 	for m := range s.Machines() {
-		open(ownerOf(m), "allow_outbound", m.Allow)
+		open(ownerOf(m), "allow_outbound", m.Allow, m.Workload.Strict)
+
+		// Shown only when it is off: a strict machine keeps the plan it always had.
+		if config.Relaxed(m.Allow, m.Workload.Strict) {
+			out = append(out, ownerOf(m).entry(SectionNetwork, "strict_hostnames", ShapeScalar, "", "", raw("false")))
+		}
 	}
 
 	for m := range s.Machines() {
@@ -430,7 +446,7 @@ func networkEntries(s *config.Spec) []Entry {
 		case len(b.AllowOutbound) == 0:
 			out = append(out, ownerOf(m).entry(SectionNetwork, "build_allow_outbound", ShapeScalar, "", "", Value{Kind: ValueWholeInternet}))
 		default:
-			open(ownerOf(m), "build_allow_outbound", b.AllowOutbound)
+			open(ownerOf(m), "build_allow_outbound", b.AllowOutbound, nil)
 		}
 	}
 
