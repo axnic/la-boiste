@@ -36,7 +36,9 @@ func (s *Spinner) Write(b []byte) (int, error) {
 		}
 
 		if _, rest, ok := strings.Cut(s.part[:i], "build: ["); ok {
-			s.step = "[" + rest
+			// A tab or a carriage return would make the line wider than the
+			// terminal and break the redraw: keep single spaces only.
+			s.step = strings.Join(strings.Fields("["+rest), " ")
 		}
 
 		s.part = s.part[i+1:]
@@ -64,6 +66,10 @@ func (s *Spinner) Run(name string, start time.Time) (stop func()) {
 		width := 0
 		if f, ok := s.u.Out.(interface{ Fd() uintptr }); ok {
 			width, _, _ = term.GetSize(int(f.Fd()))
+		}
+
+		if width <= 0 {
+			width = 80 // size unknown: cut for the smallest usual terminal
 		}
 
 		t := time.NewTicker(100 * time.Millisecond)
