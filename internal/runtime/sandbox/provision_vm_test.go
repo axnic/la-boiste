@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/runtime/daemon"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/sshagent"
@@ -98,10 +97,12 @@ func TestVMSigning(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, s := range []daemon.Service{svc, sandbox.NewProvisioner(spec, nil, svc.Key())} {
-		if err := s.Provision(ctx, g, true); err != nil {
-			t.Fatal(err)
-		}
+	if err := svc.Provision(ctx, g, true); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := sandbox.NewProvisioner(spec, nil, svc.Key()).Provision(ctx, g); err != nil {
+		t.Fatal(err)
 	}
 
 	sh := func(cmd string) sandbox.Result {
@@ -193,7 +194,7 @@ func TestVMVolumes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := sandbox.NewProvisioner(spec, nil, "").Provision(ctx, g, true); err != nil {
+	if err := sandbox.NewProvisioner(spec, nil, "").Provision(ctx, g); err != nil {
 		t.Fatal(err)
 	}
 

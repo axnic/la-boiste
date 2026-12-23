@@ -25,7 +25,8 @@ type RegistryProxy struct {
 
 // Provisioner makes the MicroVM usable for the agent: the container engine
 // behind the registry proxy, the git identity, and the owner of the volumes.
-// It is a service of the daemon without a Host socket.
+// It is the setup step of the daemon after each (re)start of the MicroVM, not
+// a service: it has no Host socket.
 type Provisioner struct {
 	spec       *config.Spec
 	proxy      *RegistryProxy // nil: no engine setup
@@ -38,18 +39,9 @@ func NewProvisioner(spec *config.Spec, proxy *RegistryProxy, signingKey string) 
 	return &Provisioner{spec: spec, proxy: proxy, signingKey: signingKey}
 }
 
-// Name names the service in the logs.
-func (p *Provisioner) Name() string { return "provision" }
-
-// Start does nothing: the provisioner has no Host socket.
-func (p *Provisioner) Start(context.Context) ([]Route, error) { return nil, nil }
-
-// Close does nothing.
-func (p *Provisioner) Close() {}
-
 // Provision runs the steps in order. Each step checks first: it also repairs a
 // MicroVM that the daemon takes back.
-func (p *Provisioner) Provision(ctx context.Context, g *Guest, _ bool) error {
+func (p *Provisioner) Provision(ctx context.Context, g *Guest) error {
 	for _, cmd := range p.chowns() {
 		if err := g.Sh(ctx, cmd); err != nil {
 			return err

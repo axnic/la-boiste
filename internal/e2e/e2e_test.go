@@ -153,8 +153,10 @@ func TestCLI(t *testing.T) {
 		}},
 		{"start", func(*testing.T) { c.approve("start") }},
 		{"status", func(t *testing.T) {
-			want(t, c.mustRun("status", "--format", "json"), `"running": true`)
-			wantLine(t, c.mustRun("status"), `running, up .*, up to date`, `✓ Service\s+provision\s+running`)
+			js := c.mustRun("status", "--format", "json")
+			want(t, js, `"running": true`)
+			want(t, js, `"sandboxSetup": "done"`)
+			wantLine(t, c.mustRun("status"), `running, up .*, up to date`, `✓ Sandbox\s+running\s+ready`)
 		}},
 		{"list", func(t *testing.T) { want(t, c.mustRun("list"), envName) }},
 		{"ssh", func(*testing.T) { c.mustRun("ssh", "--", "sh", "-c", "touch /rootmark; echo kept > /work/m") }},
@@ -205,7 +207,7 @@ func TestCLI(t *testing.T) {
 		}},
 		{"stop", func(*testing.T) { c.mustRun("stop") }},
 		{"status of a stopped environment", func(t *testing.T) {
-			wantLine(t, c.mustRun("status"), `stopped`, `– Service\s+provision\s+not running`)
+			wantLine(t, c.mustRun("status"), `stopped`, `– Sandbox\s+stopped`)
 		}},
 		{"remove", func(*testing.T) { c.mustRun("remove") }},
 	}

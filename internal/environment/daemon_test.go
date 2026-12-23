@@ -8,8 +8,8 @@ import (
 	"la-boiste/internal/runtime/state"
 )
 
-// The daemon runs only the services that the configuration needs; the
-// provisioning of the sandbox always runs.
+// The daemon runs only the services that the configuration needs; the setup of
+// the sandbox is not a service.
 func TestServices(t *testing.T) {
 	withRegistry := &config.Spec{Name: "demo", Toolset: config.Toolset{Registries: map[string]config.Registry{"ghcr.io": {Username: "me"}}}}
 	withMCP := &config.Spec{Name: "demo"}
@@ -20,15 +20,17 @@ func TestServices(t *testing.T) {
 		spec     *config.Spec
 		expected []string
 	}{
-		{"plain sandbox", &config.Spec{Name: "demo"}, []string{"provision"}},
-		{"registry", withRegistry, []string{"registry", "provision"}},
-		{"mcp servers", withMCP, []string{"provision", "mcp"}},
+		{"plain sandbox", &config.Spec{Name: "demo"}, nil},
+		{"registry", withRegistry, []string{"registry"}},
+		{"mcp servers", withMCP, []string{"mcp"}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			svcs, _ := services(state.Dir(t.TempDir()), tt.spec, nil)
+
 			var got []string
-			for _, s := range services(state.Dir(t.TempDir()), tt.spec, nil) {
+			for _, s := range svcs {
 				got = append(got, s.Name())
 			}
 

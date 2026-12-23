@@ -165,28 +165,12 @@ func Status(u *Terminal, s environment.Status) {
 
 // statusSteps is the lines of Status under the verdict.
 func statusSteps(s environment.Status) []Step {
-	var steps []Step
-	if s.Daemon.Running {
-		steps = append(steps, Step{Sym: Done, Kind: "Daemon", Verb: "running", Extra: fmt.Sprintf("pid %d", s.Daemon.PID)})
-	} else {
-		steps = append(steps, Step{Sym: Skip, Kind: "Daemon", Verb: "not running"})
-	}
-
+	steps := []Step{daemonStep(s)}
 	for _, sv := range s.Services {
 		steps = append(steps, serviceStep(sv))
 	}
 
-	sym, ok := sandboxSymbols[s.Sandbox]
-	if !ok {
-		sym = Warn
-	}
-
-	sandbox := Step{Sym: sym, Kind: "Sandbox", Verb: s.Sandbox}
-	if hasStale(s, environment.StaleSandbox) {
-		sandbox.Sym, sandbox.Extra = Warn, "its configuration changed: start recreates it"
-	}
-
-	steps = append(steps, sandbox)
+	steps = append(steps, sandboxStep(s))
 
 	for _, name := range slices.Sorted(maps.Keys(s.Images)) {
 		steps = append(steps, imageStep(s, name))
@@ -207,6 +191,50 @@ func statusSteps(s environment.Status) []Step {
 	}
 
 	return steps
+}
+
+// daemonStep is the line of the daemon.
+func daemonStep(s environment.Status) Step {
+	pid := fmt.Sprintf("pid %d", s.Daemon.PID)
+
+	switch {
+	case s.Daemon.Unreadable:
+		return Step{Sym: Failed, Kind: "Daemon", Verb: "running", Extra: pid + "   unreadable answer: restart the environment with la-boiste stop, then start"}
+	case s.Daemon.Running:
+		return Step{Sym: Done, Kind: "Daemon", Verb: "running", Extra: pid}
+	default:
+		return Step{Sym: Skip, Kind: "Daemon", Verb: "not running"}
+	}
+}
+
+// sandboxStep is the line of the sandbox: the state of its MicroVM, the setup
+// of a running one, and a stale configuration.
+func sandboxStep(s environment.Status) Step {
+	sym, ok := sandboxSymbols[s.Sandbox]
+	if !ok {
+		sym = Warn
+	}
+
+	st := Step{Sym: sym, Kind: "Sandbox", Verb: s.Sandbox}
+	if s.Sandbox == "running" {
+		switch s.Setup {
+		case environment.SetupDone:
+			st.Extra = "ready"
+		case environment.SetupPending:
+			st.Sym, st.Extra = Warn, "preparing"
+		case environment.SetupFailed:
+			st.Sym, st.Extra = Failed, "setup failed: "+firstLine(s.SetupError)
+		}
+	}
+
+	if hasStale(s, environment.StaleSandbox) {
+		st.Extra = strings.TrimPrefix(st.Extra+"   its configuration changed: start recreates it", "   ")
+		if st.Sym != Failed {
+			st.Sym = Warn
+		}
+	}
+
+	return st
 }
 
 // serviceStep is the line of a service of the daemon.

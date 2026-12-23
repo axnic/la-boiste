@@ -36,13 +36,16 @@ type Status struct {
 	Name   string `json:"name"`
 	File   string `json:"file"`
 	Daemon struct {
-		Running bool `json:"running"`
-		PID     int  `json:"pid"`
+		Running    bool `json:"running"`
+		PID        int  `json:"pid"`
+		Unreadable bool `json:"unreadable"` // it answered in a form that this CLI cannot read
 	} `json:"daemon"`
-	Ready   bool                  `json:"ready"`
-	Images  map[string]ImageState `json:"images"`
-	Sandbox string                `json:"sandbox"` // the status of the MicroVM, see sandbox.Status
-	Stale   []StaleItem           `json:"stale"`   // never nil: an empty list is "[]"
+	Ready      bool                  `json:"ready"`
+	Images     map[string]ImageState `json:"images"`
+	Sandbox    string                `json:"sandbox"`      // the status of the MicroVM, see sandbox.Status
+	Setup      string                `json:"sandboxSetup"` // the setup of its inside: one of the Setup* states, "" when no daemon answers
+	SetupError string                `json:"sandboxError"` // why the last setup failed
+	Stale      []StaleItem           `json:"stale"`        // never nil: an empty list is "[]"
 
 	ImageRefs map[string]ImageRef `json:"imageRefs"`  // the msb image of each image, by name
 	Services  []Service           `json:"services"`   // the services of the daemon, in order; never nil
@@ -68,9 +71,16 @@ const (
 	ServiceNoAnswer   = "no-answer"   // the daemon runs but did not answer in time
 )
 
+// States of the setup of the sandbox. The daemon gives them.
+const (
+	SetupDone    = state.SetupDone
+	SetupPending = state.SetupPending
+	SetupFailed  = state.SetupFailed
+)
+
 // Service is one service of the daemon. State is one of the Service* states.
 type Service struct {
-	Name   string `json:"name"` // "registry", "ssh-agent", "provision" or "mcp"
+	Name   string `json:"name"` // "registry", "ssh-agent" or "mcp"
 	State  string `json:"state"`
 	Detail string `json:"detail"`
 	Error  string `json:"error"`
@@ -92,10 +102,17 @@ type MCPServer struct {
 // Down reports a server that the aggregator cannot reach.
 func (m MCPServer) Down() bool { return m.Aggregator == "dead" }
 
-// Problems counts what does not work: the failed services and the MCP servers
-// that are down.
+// Problems counts what does not work: an unreadable daemon, a failed setup
+// of the sandbox, the failed services and the MCP servers that are down.
 func (s Status) Problems() int {
 	n := 0
+	if s.Daemon.Unreadable {
+		n++
+	}
+
+	if s.Setup == SetupFailed {
+		n++
+	}
 
 	for _, sv := range s.Services {
 		if sv.Failed() {
@@ -177,19 +194,23 @@ func (e *Environment) imageStatus(s *Status) {
 	}
 }
 
-// health asks the daemon the state of its services, and msb the state of the
-// MicroVM of each MCP server. With no answer, it lists the services that the
+// health asks the daemon the setup of the sandbox and the state of its
+// services, and msb the state of the MicroVM of each MCP server. With no answer, it lists the services that the
 // daemon runs, as not running or as no answer.
 func (e *Environment) health(ctx context.Context, s *Status) {
-	answer, err := []state.Health(nil), errors.New("no daemon")
+	answer, err := state.Answer{}, errors.New("no daemon")
 	if s.Daemon.Running {
 		answer, err = askDaemon(ctx, e.Dir)
 	}
 
 	s.Services, s.MCP = []Service{}, []MCPServer{}
 	servers := map[string]state.ServerHealth{}
+	s.Daemon.Unreadable = errors.Is(err, daemon.ErrUnreadable)
 
-	if err != nil {
+	switch {
+	case s.Daemon.Unreadable: // one problem for the daemon, not one for each service
+		answer = state.Answer{}
+	case err != nil:
 		missing := ServiceNotRunning
 		if s.Daemon.Running {
 			missing = ServiceNoAnswer
@@ -199,10 +220,12 @@ func (e *Environment) health(ctx context.Context, s *Status) {
 			s.Services = append(s.Services, Service{Name: n, State: missing})
 		}
 
-		answer = nil
+		answer = state.Answer{}
 	}
 
-	for _, h := range answer {
+	s.Setup, s.SetupError = answer.Setup.State, answer.Setup.Error
+
+	for _, h := range answer.Services {
 		s.Services = append(s.Services, Service{Name: h.Name, State: h.State, Detail: h.Detail, Error: h.Error})
 		for _, srv := range h.Servers {
 			servers[srv.Name] = srv

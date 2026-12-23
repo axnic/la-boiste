@@ -7,7 +7,7 @@ import (
 )
 
 // Service is one thing the daemon serves to the sandbox: the registry proxy,
-// the SSH agent filter, the provisioning, the MCP aggregator. The daemon calls
+// the SSH agent filter, the MCP aggregator. The daemon calls
 // the methods in this order: Start once, then Provision after every (re)start
 // of the MicroVM, then Close when it exits.
 type Service interface {
@@ -24,3 +24,7 @@ type Service interface {
 	// Close closes the sockets. It never stops the MicroVM.
 	Close()
 }
+
+// Setup prepares the inside of the MicroVM after the services are provisioned
+// (container engine, git, volumes). It is idempotent, as Service.Provision.
+type Setup func(ctx context.Context, g *sandbox.Guest) error

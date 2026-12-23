@@ -87,6 +87,7 @@ func TestMCPStatus(t *testing.T) {
 	wantLine(t, c.mustRun("status"),
 		`running, up .*, up to date`,
 		`✓ Service\s+mcp\s+running\s+http://127.0.0.1:4483/mcp`,
+		`✓ Sandbox\s+running\s+ready`,
 		`✓ Image\s+mcp-fake\s+up to date`,
 		`✓ Image\s+sandbox\s+pulled\s+alpine:3.21`,
 		`✓ MCP\s+fake\s+connected\s+MicroVM running`)

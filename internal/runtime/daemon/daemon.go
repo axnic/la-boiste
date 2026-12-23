@@ -1,15 +1,17 @@
 // Package daemon is the process that keeps the MicroVM of one environment
 // running: it holds the lock of the state directory, starts the services,
-// creates or takes back the MicroVM every second, provisions it, and runs the
+// creates or takes back the MicroVM every second, sets it up, and runs the
 // stop sequence on SIGUSR1.
 //
 // It owns the process only. The MicroVM itself (creation, commands, stop
 // script) is internal/runtime/sandbox; the services (registry proxy, SSH agent
-// filter, MCP aggregator, provisioning) live in their own packages and meet
-// the daemon through the Service interface, which they satisfy without
-// importing this package. The CLI (internal/cli) starts Run in a detached
-// process and talks to it through the files of the state directory, and asks
-// the state of the services on its control socket (Ask).
+// filter, MCP aggregator) live in their own packages and meet the daemon
+// through the Service interface, which they satisfy without
+// importing this package. The setup of the sandbox (sandbox.Provisioner) is a
+// step, not a service: Run takes it apart. The CLI (internal/cli) starts Run in
+// a detached process and talks to it through the files of the state
+// directory, and asks the setup and the state of the services on its control
+// socket (Ask).
 package daemon
 
 import (
@@ -44,9 +46,10 @@ const StopReportFile = "stop-report"
 // SIGINT exit and leave the MicroVM running: the next daemon takes it back.
 //
 // svcs are the services of the environment (registry proxy, SSH agent filter,
-// provisioning, MCP aggregator). Their Host sockets open before the MicroVM is
-// created, and they are provisioned, in order, each time it (re)starts.
-func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) error {
+// MCP aggregator). Their Host sockets open before the MicroVM is created, and
+// they are provisioned, in order, each time it (re)starts. setup then prepares
+// the inside of the sandbox (engine, git, volumes); it may be nil.
+func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, setup Setup) error {
 	if err := d.Lock(); err != nil {
 		return err
 	}
@@ -77,10 +80,12 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 	log.Info("daemon starts", "env", spec.Name)
 	logSigningKey(log, spec)
 
+	wait := retryMin // delay before the next try; grows while the tries fail
+
 	for {
 		g, err := sandbox.Ensure(ctx, d, spec, run, routes)
 		if err == nil {
-			err = provision(ctx, g, svcs, restart, h)
+			err = provision(ctx, g, svcs, setup, restart, h)
 			restart = restart && err != nil
 		}
 
@@ -96,15 +101,30 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service) erro
 
 		if err == nil { // the MicroVM stopped by itself: provision again
 			h.reset()
+
+			wait = retryMin
 		}
 
 		select {
 		case s := <-sig:
 			return exit(ctx, d, spec, s, nil)
-		case <-time.After(time.Second):
+		case <-time.After(wait):
+		}
+
+		// A failure like a refused Keychain read repeats at each try, and
+		// each try asks the user again: back off.
+		if err != nil {
+			wait = min(wait*2, retryMax)
 		}
 	}
 }
+
+// The delay between two tries of the daemon loop: it starts at retryMin and
+// doubles after each failure, up to retryMax.
+const (
+	retryMin = time.Second
+	retryMax = time.Minute
+)
 
 // release closes the handle of a MicroVM that the daemon will not use again.
 // When it ran well (err is nil), it stopped by itself: the daemon withdraws
@@ -186,15 +206,18 @@ func watch(ctx context.Context, name string, sig <-chan os.Signal) (os.Signal, b
 	return nil, false
 }
 
-// provision installs lbguest, then provisions each service in order, and
-// records each outcome in h. It stops at the first error. restart is true until
-// one provisioning succeeds (see Service.Provision).
-func provision(ctx context.Context, g *sandbox.Guest, svcs []Service, restart bool, h *health) error {
-	if len(svcs) == 0 {
+// provision installs lbguest, provisions each service in order, then runs the
+// setup of the sandbox. It records each outcome in h, and stops at the first
+// error. restart is true until one provisioning succeeds (see
+// Service.Provision).
+func provision(ctx context.Context, g *sandbox.Guest, svcs []Service, setup Setup, restart bool, h *health) error {
+	if len(svcs) == 0 && setup == nil {
 		return nil
 	}
 
 	if err := g.InstallBinary(ctx); err != nil {
+		h.setUp(err)
+
 		return err
 	}
 
@@ -205,6 +228,17 @@ func provision(ctx context.Context, g *sandbox.Guest, svcs []Service, restart bo
 		if err != nil {
 			return fmt.Errorf("provision %s: %w", svc.Name(), err)
 		}
+	}
+
+	var err error
+	if setup != nil {
+		err = setup(ctx, g)
+	}
+
+	h.setUp(err)
+
+	if err != nil {
+		return fmt.Errorf("set up the sandbox: %w", err)
 	}
 
 	return nil

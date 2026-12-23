@@ -165,10 +165,12 @@ func TestStatusRunning(t *testing.T) {
 	var out bytes.Buffer
 
 	s := environment.Status{
-		Name:    "demo",
-		Ready:   true,
-		Sandbox: "running",
-		Uptime:  12 * time.Minute,
+		Name:       "demo",
+		Ready:      true,
+		Sandbox:    "running",
+		Setup:      environment.SetupFailed,
+		SetupError: "docker info: no answer\nmore",
+		Uptime:     12 * time.Minute,
 		Images: map[string]environment.ImageState{
 			"sandbox": environment.ImageCurrent, "mcp-git": environment.ImageReference, "mcp-web": environment.ImageReference,
 		},
@@ -180,7 +182,6 @@ func TestStatusRunning(t *testing.T) {
 		},
 		Services: []environment.Service{
 			{Name: "registry", State: environment.ServiceRunning, Detail: "127.0.0.1:5000"},
-			{Name: "provision", State: environment.ServiceFailed, Error: "docker info: no answer\nmore"},
 			{Name: "mcp", State: environment.ServiceRunning, Detail: "http://127.0.0.1:4483/mcp, 1 client(s)"},
 		},
 		MCP: []environment.MCPServer{
@@ -195,17 +196,16 @@ func TestStatusRunning(t *testing.T) {
 
 	expected := `demo  running, up 12 minutes, 2 problem(s)
 
-  ✓ Daemon             running    pid 42
-  ✓ Service  registry  running    127.0.0.1:5000
-  ✗ Service  provision failed     docker info: no answer
-  ✓ Service  mcp       running    http://127.0.0.1:4483/mcp, 1 client(s)
-  ✓ Sandbox            running
-  ✓ Image    mcp-git   pulled     alpine/git, 36.0 MiB
-  – Image    mcp-web   not pulled web:1: msb pulls it at the first start
-  ✓ Image    sandbox   up to date 0123456789ab, 300.0 MiB
-  ✓ MCP      git       connected  MicroVM running, 9 tools
-  – MCP      mem       idle       starts at the first client
-  ✗ MCP      web       down       MicroVM absent: see la-boiste logs
+  ✓ Daemon            running    pid 42
+  ✓ Service  registry running    127.0.0.1:5000
+  ✓ Service  mcp      running    http://127.0.0.1:4483/mcp, 1 client(s)
+  ✗ Sandbox           running    setup failed: docker info: no answer
+  ✓ Image    mcp-git  pulled     alpine/git, 36.0 MiB
+  – Image    mcp-web  not pulled web:1: msb pulls it at the first start
+  ✓ Image    sandbox  up to date 0123456789ab, 300.0 MiB
+  ✓ MCP      git      connected  MicroVM running, 9 tools
+  – MCP      mem      idle       starts at the first client
+  ✗ MCP      web      down       MicroVM absent: see la-boiste logs
 `
 	if got := out.String(); got != expected {
 		t.Errorf("got:\n%s\nwant:\n%s", got, expected)
@@ -220,21 +220,61 @@ func TestStatusStoppedServices(t *testing.T) {
 	s := environment.Status{
 		Name:     "demo",
 		Sandbox:  "stopped",
-		Services: []environment.Service{{Name: "provision", State: environment.ServiceNotRunning}},
+		Services: []environment.Service{{Name: "mcp", State: environment.ServiceNotRunning}},
 		MCP:      []environment.MCPServer{{Name: "git", MicroVM: "absent"}},
 	}
 	Status(New(&out, &out, "never"), s)
 
 	expected := `demo  stopped
 
-  – Daemon             not running
-  – Service  provision not running
-  – Sandbox            stopped
-  – MCP      git       not running
+  – Daemon       not running
+  – Service  mcp not running
+  – Sandbox      stopped
+  – MCP      git not running
 
   la-boiste start demo
 `
 	if got := out.String(); got != expected {
 		t.Errorf("got:\n%s\nwant:\n%s", got, expected)
+	}
+}
+
+// A daemon that answers in an unknown form is one problem, on the Daemon
+// line.
+func TestStatusUnreadable(t *testing.T) {
+	s := environment.Status{Sandbox: "stopped"}
+	s.Daemon.Running, s.Daemon.PID, s.Daemon.Unreadable = true, 42, true
+
+	want := Step{Sym: Failed, Kind: "Daemon", Verb: "running", Extra: "pid 42   unreadable answer: restart the environment with la-boiste stop, then start"}
+	if got := statusSteps(s)[0]; got != want || s.Problems() != 1 {
+		t.Errorf("got %+v and %d problem(s), want %+v and 1", got, s.Problems(), want)
+	}
+}
+
+// The Sandbox line tells the setup of a running sandbox, and keeps the
+// warning of a stale one.
+func TestStatusSandboxSetup(t *testing.T) {
+	tests := []struct {
+		setup string
+		stale bool
+		want  Step
+	}{
+		{environment.SetupDone, false, Step{Sym: Done, Kind: "Sandbox", Verb: "running", Extra: "ready"}},
+		{environment.SetupPending, false, Step{Sym: Warn, Kind: "Sandbox", Verb: "running", Extra: "preparing"}},
+		{"", false, Step{Sym: Done, Kind: "Sandbox", Verb: "running"}},
+		{environment.SetupDone, true, Step{Sym: Warn, Kind: "Sandbox", Verb: "running", Extra: "ready   its configuration changed: start recreates it"}},
+	}
+
+	for _, tt := range tests {
+		s := environment.Status{Sandbox: "running", Setup: tt.setup}
+		if tt.stale {
+			s.Stale = []environment.StaleItem{{Item: environment.StaleSandbox}}
+		}
+
+		for _, st := range statusSteps(s) {
+			if st.Kind == "Sandbox" && st != tt.want {
+				t.Errorf("setup %q, stale %v: %+v, want %+v", tt.setup, tt.stale, st, tt.want)
+			}
+		}
 	}
 }

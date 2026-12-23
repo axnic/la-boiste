@@ -65,7 +65,7 @@ const (
 	lockFile    = "daemon.lock"
 	SSHConfig   = "ssh_config"
 	LoginKey    = "login_key"
-	Control     = "daemon.sock" // the daemon answers the state of its services here
+	Control     = "daemon.sock" // the daemon answers the setup of the sandbox and the state of its services here
 )
 
 // States of a Health.
@@ -75,8 +75,27 @@ const (
 	ServiceFailed   = "failed"   // its last provisioning failed: see Error
 )
 
-// Health is the state of one service of the daemon. The daemon writes a list
-// of them, as JSON, on each connection to Control.
+// States of a Setup.
+const (
+	SetupDone    = "done"    // the last setup of the sandbox succeeded
+	SetupPending = "pending" // not set up in the current MicroVM yet
+	SetupFailed  = "failed"  // its last setup failed: see Error
+)
+
+// Answer is what the daemon writes, as JSON, on each connection to Control.
+type Answer struct {
+	Setup    Setup    `json:"setup"`    // the setup of the inside of the sandbox
+	Services []Health `json:"services"` // in the order of start
+}
+
+// Setup is the outcome of the setup of the inside of the sandbox: the step
+// that follows each (re)start of the MicroVM.
+type Setup struct {
+	State string `json:"state"`           // SetupDone, SetupPending or SetupFailed
+	Error string `json:"error,omitempty"` // why the last setup failed
+}
+
+// Health is the state of one service of the daemon.
 type Health struct {
 	Name    string         `json:"name"`
 	State   string         `json:"state"`            // ServiceRunning, ServiceStarting or ServiceFailed

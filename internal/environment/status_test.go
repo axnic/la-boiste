@@ -3,6 +3,7 @@ package environment
 import (
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/runtime/daemon"
 	"la-boiste/internal/runtime/state"
 )
 
@@ -194,14 +196,14 @@ func TestStatusVolumeMismatch(t *testing.T) {
 }
 
 // fakeAsk makes the daemon answer with answer, or fail with err.
-func fakeAsk(t *testing.T, answer []state.Health, err error) {
+func fakeAsk(t *testing.T, answer state.Answer, err error) {
 	t.Helper()
 
 	saved := askDaemon
 
 	t.Cleanup(func() { askDaemon = saved })
 
-	askDaemon = func(context.Context, state.Dir) ([]state.Health, error) { return answer, err }
+	askDaemon = func(context.Context, state.Dir) (state.Answer, error) { return answer, err }
 }
 
 // Status gives the image of msb of each image, its presence and its size.
@@ -227,33 +229,41 @@ func TestStatusImageRefs(t *testing.T) {
 func TestStatusHealth(t *testing.T) {
 	fakeSandbox(t, "absent")
 
-	answer := []state.Health{
-		{Name: "provision", State: ServiceFailed, Error: "docker info"},
-		{Name: "mcp", State: ServiceRunning, Detail: "url", Servers: []state.ServerHealth{{Name: "git", State: "dead"}, {Name: "ref", State: "up", Tools: 2}}},
+	answer := state.Answer{
+		Setup:    state.Setup{State: SetupFailed, Error: "docker info"},
+		Services: []state.Health{{Name: "mcp", State: ServiceRunning, Detail: "url", Servers: []state.ServerHealth{{Name: "git", State: "dead"}, {Name: "ref", State: "up", Tools: 2}}}},
 	}
 
 	tests := []struct {
 		name     string
 		running  bool
 		err      error
+		setup    state.Setup
 		services []Service
 		mcp      []MCPServer
 		problems int
 	}{
 		{
 			name:     "no daemon",
-			services: []Service{{Name: "provision", State: ServiceNotRunning}, {Name: "mcp", State: ServiceNotRunning}},
+			services: []Service{{Name: "mcp", State: ServiceNotRunning}},
 			mcp:      []MCPServer{{Name: "git", MicroVM: "absent"}, {Name: "ref", MicroVM: "absent"}},
 		},
 		{
 			name: "no answer", running: true, err: errors.New("timeout"),
-			services: []Service{{Name: "provision", State: ServiceNoAnswer}, {Name: "mcp", State: ServiceNoAnswer}},
+			services: []Service{{Name: "mcp", State: ServiceNoAnswer}},
 			mcp:      []MCPServer{{Name: "git", MicroVM: "absent"}, {Name: "ref", MicroVM: "absent"}},
-			problems: 2,
+			problems: 1,
+		},
+		{
+			name: "unreadable answer", running: true, err: fmt.Errorf("%w: bad", daemon.ErrUnreadable),
+			services: []Service{},
+			mcp:      []MCPServer{{Name: "git", MicroVM: "absent"}, {Name: "ref", MicroVM: "absent"}},
+			problems: 1,
 		},
 		{
 			name: "answer", running: true,
-			services: []Service{{Name: "provision", State: ServiceFailed, Error: "docker info"}, {Name: "mcp", State: ServiceRunning, Detail: "url"}},
+			setup:    state.Setup{State: SetupFailed, Error: "docker info"},
+			services: []Service{{Name: "mcp", State: ServiceRunning, Detail: "url"}},
 			mcp:      []MCPServer{{Name: "git", MicroVM: "absent", Aggregator: "dead"}, {Name: "ref", MicroVM: "absent", Aggregator: "up", Tools: 2}},
 			problems: 2,
 		},
@@ -267,8 +277,9 @@ func TestStatusHealth(t *testing.T) {
 			s.Daemon.Running = tt.running
 			demo(t).health(t.Context(), &s)
 
-			if !slices.Equal(s.Services, tt.services) || !slices.Equal(s.MCP, tt.mcp) || s.Problems() != tt.problems {
-				t.Errorf("services %+v\nmcp %+v\nproblems %d", s.Services, s.MCP, s.Problems())
+			setup := state.Setup{State: s.Setup, Error: s.SetupError}
+			if setup != tt.setup || !slices.Equal(s.Services, tt.services) || !slices.Equal(s.MCP, tt.mcp) || s.Problems() != tt.problems {
+				t.Errorf("setup %+v\nservices %+v\nmcp %+v\nproblems %d", setup, s.Services, s.MCP, s.Problems())
 			}
 		})
 	}

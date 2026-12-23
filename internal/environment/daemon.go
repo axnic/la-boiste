@@ -19,15 +19,17 @@ func RunDaemon(d state.Dir, run config.Runner) error {
 		return err
 	}
 
-	return daemon.Run(d, spec, run, services(d, spec, run))
+	svcs, setup := services(d, spec, run)
+
+	return daemon.Run(d, spec, run, svcs, setup.Provision)
 }
 
-// services lists the services of the daemon. Each one comes only when the
-// configuration needs it.
-func services(d state.Dir, spec *config.Spec, run config.Runner) []daemon.Service {
+// services lists the services of the daemon, each one only when the
+// configuration needs it, and the setup of the sandbox (engine, git, volumes)
+// that always follows them.
+func services(d state.Dir, spec *config.Spec, run config.Runner) ([]daemon.Service, *sandbox.Provisioner) {
 	var svcs []daemon.Service
-	// On the Host: the registry proxy, the SSH agent filter, and the
-	// provisioning of the sandbox (engine, git, volumes).
+	// On the Host: the registry proxy and the SSH agent filter.
 	var proxy *sandbox.RegistryProxy
 
 	if needsRegistry(spec) {
@@ -43,12 +45,11 @@ func services(d state.Dir, spec *config.Spec, run config.Runner) []daemon.Servic
 		signingKey = agent.Key()
 	}
 
-	svcs = append(svcs, sandbox.NewProvisioner(spec, proxy, signingKey))
 	if mcp.Needed(spec) { // the MCP aggregator and one MicroVM for each server
 		svcs = append(svcs, mcp.NewService(d, spec, run))
 	}
 
-	return svcs
+	return svcs, sandbox.NewProvisioner(spec, proxy, signingKey)
 }
 
 // needsRegistry reports an environment with registries or a container engine:
@@ -71,7 +72,6 @@ func serviceNames(spec *config.Spec) []string {
 		names = append(names, "ssh-agent")
 	}
 
-	names = append(names, "provision")
 	if mcp.Needed(spec) {
 		names = append(names, "mcp")
 	}
