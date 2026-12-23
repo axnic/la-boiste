@@ -1,18 +1,18 @@
 # How to use a private registry
 
-This guide shows how to make the package managers of the sandbox use a registry of your own, for example an Artifactory server, for npm and uv. At the end, `la-boiste plan` shows the registry variables and one new network rule, `<host>:443`.
+This guide shows how to make the package managers of the sandbox use one or several registries of your own, for example an Artifactory server, for npm and uv. At the end, `la-boiste plan` shows the registry files or variables, one new network rule for each registry host, and a secret for each token.
 
-The products are in the [Reference of the boiste library](../boiste-library.md#languages). The rules of the network are in the [Network reference](network-reference.md).
+The products are in the [Reference of the boiste library](../boiste-library.md#languages). The fields of an entry and the support of each tool are in [The registries](../boiste-library.md#the-registries). The rules of the network are in the [Network reference](network-reference.md).
 
 ## Before you start
 
 - The sandbox uses the managed image (`mise.#Sandbox`). For another image, do not write `mise.#Sandbox`: the `#mise` of the calls below is then not read.
 - You know the URL that the tool reads and the domain of that URL. For Artifactory, the URL of a virtual repository is, for example, `https://artifactory.example.com/artifactory/api/npm/npm-virtual/` for npm, and `https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple` for PyPI. Read the exact URL in your Artifactory.
-- The registry is reachable on port 443.
+- Each registry is reachable on port 443 with `https`.
 
 ## Steps
 
-1. Import the `lang` package and call `#use` with `#registry` for each tool. `host` is the domain of the URL.
+1. Import the `lang` package and give `#registries` to each tool: a map by name. `host` is the domain of the `url`. `default: true` marks the registry that replaces the public one.
 
    ```cue
    package lb
@@ -24,16 +24,16 @@ The products are in the [Reference of the boiste library](../boiste-library.md#l
 
    name: "private-registry"
    sandbox: mise.#Sandbox &
-       (lang.node & {#registry: {url: "https://artifactory.example.com/artifactory/api/npm/npm-virtual/", host: "artifactory.example.com"}}).#use &
-       (lang.python.uv & {#registry: {url: "https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple", host: "artifactory.example.com"}}).#use &
+       (lang.node & {#registries: art: {url: "https://artifactory.example.com/artifactory/api/npm/npm-virtual/", host: "artifactory.example.com", default: true}}).#use &
+       (lang.python.uv & {#registries: art: {url: "https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple", host: "artifactory.example.com", default: true}}).#use &
    {
        #mise: packages: libatomic: true
    }
    ```
 
-   `#registry` sets `NPM_CONFIG_REGISTRY` for node, and `UV_DEFAULT_INDEX` for uv. It opens `artifactory.example.com:443` in `allowOutbound`. With a `#registry`, the product does not open its public hosts (`registry.npmjs.org`, `pypi.org`). Do not add them, or the sandbox can reach the public registry too.
+   For npm, `#registries` writes `/home/agent/.npmrc` with `registry=`. For uv, it sets `UV_DEFAULT_INDEX`. Each call opens `artifactory.example.com:443` in `allowOutbound`. With a `default: true` entry, the product does not open its public hosts (`registry.npmjs.org`, `pypi.org`). Do not add them, or the sandbox can reach the public registry too.
 
-2. The two calls install `node`, `python` and `uv` in the managed image. The library sets the build list: the hosts that every build needs, and the hosts that mise needs to install them (the `#use` of each call adds its own). The tools come from their public hosts, not from your registry. The hosts of a build with a private registry are not verified.
+2. The two calls install `node`, `python` and `uv` in the managed image. The library sets the build list: the hosts that every build needs, and the hosts that mise needs to install them. The tools come from their public hosts, not from your registry. The hosts of a build with a private registry are not verified.
 
 3. Check the file:
 
@@ -41,7 +41,7 @@ The products are in the [Reference of the boiste library](../boiste-library.md#l
    la-boiste check
    ```
 
-4. Read the rules and the variables:
+4. Read the rules, the files and the variables:
 
    ```text
    la-boiste plan
@@ -49,9 +49,50 @@ The products are in the [Reference of the boiste library](../boiste-library.md#l
 
 5. Apply the change with `la-boiste start`. See [How to change an environment](../cli/how-to-change-an-environment.md).
 
-## Authenticate to the registry
+## Use several registries
 
-Add `token` to `#registry`: a source on the Host, with the same forms as `from` of a secret. The product makes a secret of it, with `sendTo` set to the `host`. The MicroVM holds a placeholder. msb puts the real token in the headers of the requests to the `host` only.
+Add one entry for each registry. An entry that is not the default is:
+
+- for npm, pnpm, Yarn and Bun, a scoped registry: give it a `scope`. The packages of that scope come from it.
+- for pip and uv, an extra index. pip and uv look in the default index and in the extra ones.
+- for Go, a proxy that Go tries after the default one.
+- for cargo, a named registry that a `Cargo.toml` selects with `registry = "<name>"`.
+
+```cue
+package lb
+
+import (
+	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "two-registries"
+sandbox: mise.#Sandbox &
+	(lang.node & {#registries: {
+		corp: {url: "https://artifactory.example.com/artifactory/api/npm/npm-virtual/", host: "artifactory.example.com", default: true}
+		tools: {url: "https://npm.tools.example.com/", host: "npm.tools.example.com", scope: "@tools"}
+	}}).#use &
+	(lang.python.uv & {#registries: {
+		corp: {url: "https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple", host: "artifactory.example.com", default: true}
+		extra: {url: "https://pypi.extra.example.com/simple", host: "pypi.extra.example.com"}
+	}}).#use &
+{
+	#mise: packages: libatomic: true
+}
+```
+
+The `.npmrc` that `la-boiste plan` hashes then holds:
+
+```text
+registry=https://artifactory.example.com/artifactory/api/npm/npm-virtual/
+@tools:registry=https://npm.tools.example.com/
+```
+
+Write a name with `-` between quotes (`"my-reg": {...}`). Close one host with `allowOutbound: "pypi.extra.example.com:443": false`. With no `default: true` entry, the public registry stays the default and stays open.
+
+## Authenticate to a registry
+
+Add `token` to an entry: a source on the Host, with the same forms as `from` of a secret. The product makes a secret of it, named `REGISTRY_<NAME>_TOKEN`, with `sendTo` set to the `host` of that entry. The MicroVM holds a placeholder. msb puts the real token in the headers of the requests to that `host` only. Each entry has its own secret, so two registries never share a token.
 
 ```cue
 package lb
@@ -62,31 +103,58 @@ import (
 )
 
 name: "private-registry-token"
-sandbox: mise.#Sandbox & (lang.node.bun & {#registry: {
-	url:   "https://artifactory.example.com/artifactory/api/npm/npm-virtual/"
-	host:  "artifactory.example.com"
-	token: env: "ARTIFACTORY_TOKEN"
-}}).#use
+sandbox: mise.#Sandbox &
+	(lang.node & {#registries: {
+		corp: {
+			url:     "https://artifactory.example.com/artifactory/api/npm/npm-virtual/"
+			host:    "artifactory.example.com"
+			default: true
+			token:   env: "ARTIFACTORY_TOKEN"
+		}
+		tools: {
+			url:   "https://npm.tools.example.com/"
+			host:  "npm.tools.example.com"
+			scope: "@tools"
+			token: env: "TOOLS_TOKEN"
+		}
+	}}).#use
 ```
 
-`la-boiste plan` shows the secret `BUN_CONFIG_TOKEN`. Only Bun (`BUN_CONFIG_TOKEN`) and Yarn (`YARN_NPM_AUTH_TOKEN`, with `YARN_NPM_ALWAYS_AUTH`) accept `token`. For npm, pnpm, pip, uv and Go, `token` is an error with the reason: see [Reference of the boiste library](../boiste-library.md#result). For these tools, write the `secrets` field yourself: see [Secrets](secrets.md#the-secrets-field).
+`la-boiste plan` shows the secrets `REGISTRY_CORP_TOKEN` and `REGISTRY_TOOLS_TOKEN`. The `.npmrc` holds `//artifactory.example.com/artifactory/api/npm/npm-virtual/:_authToken=${REGISTRY_CORP_TOKEN}`: npm reads the variable, which holds the placeholder.
 
-What was tested (msb 0.8.5):
+| Tool | `token` |
+|---|---|
+| npm, pnpm | Yes, through the `.npmrc` |
+| Yarn | Yes, through the `.yarnrc.yml` |
+| Bun | Yes, through the `.bunfig.toml` |
+| cargo | Yes, in `CARGO_REGISTRIES_<NAME>_TOKEN` |
+| pip, uv, Go | Error: the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header |
+| Poetry, Maven, Gradle | Error: not supported yet |
 
-- Bun and Yarn, run on the Host against a local server: Bun sends `Authorization: Bearer <value>` with `BUN_CONFIG_TOKEN`. Yarn sends the same header with `YARN_NPM_AUTH_TOKEN` and `YARN_NPM_ALWAYS_AUTH=true`, and no header without the second variable. npm sends it with `npm_config_//<host>/:_authToken` or with an `.npmrc` that holds `${VAR}`. It did not send it with `NPM_CONFIG__AUTHTOKEN`.
-- In a MicroVM, with the CUE output of the product: the variable holds `LB_PH_BUN_CONFIG_TOKEN`, not the token. A request from the MicroVM with `Authorization: Bearer $BUN_CONFIG_TOKEN` to the `host` reached an echo server with the real token in the header. The same request to another allowed host was refused by msb (`secret_policy_denied`).
+For the tools with an error, write the `secrets` field yourself: see [Secrets](secrets.md#the-secrets-field).
 
-Not known: Bun or Yarn run inside a MicroVM, and a real private registry. The placeholder is replaced in a `Bearer` header only: a registry that wants another scheme is not known.
+### What was tested
+
+Run on 2026-12-23 (msb 0.8.5), in a MicroVM of a managed image, with the CLI code that writes the files and starts the sandbox. The registries were echo servers that are allowed by `allowOutbound`: `httpbin.org` (the default entry) and `postman-echo.com` (a scoped entry), each with its own token.
+
+- npm 11: `npm config get registry` and `npm config get @echo:registry` gave the two URLs of the `.npmrc`. The variable held `LB_PH_REGISTRY_HTTPBIN_TOKEN`, not the token. `npm view lodash` sent `Authorization: Bearer LB_PH_REGISTRY_HTTPBIN_TOKEN` to `httpbin.org`, and the echo showed `Authorization: Bearer <the real token>`. `npm view @echo/foo` went to `postman-echo.com` with the placeholder of the second token, and not with the first.
+- Yarn 4.19: `yarn npm info lodash` read the `.yarnrc.yml` and sent the same header. The echo showed the real token.
+- pnpm 12: `pnpm config get registry` gave the URL of the `.npmrc`, and `pnpm add lodash` sent its request to that host. The header of that request was not seen.
+- cargo: `cargo search --registry <name>` read the index URL of the `config.toml`.
+
+Not known: the header that pnpm and cargo send with a token, Bun (not installed in the test), a registry that wants a scheme other than `Bearer` (msb replaced the placeholder in a `Bearer` header), a real private registry, and the variables of pip, uv and Go inside a MicroVM.
 
 ## Check the result
 
-`la-boiste plan` shows `NPM_CONFIG_REGISTRY` and `UV_DEFAULT_INDEX` in `env`, and `artifactory.example.com:443` in `allow_outbound`. The plan shows the names of the variables, not the URL. `la-boiste check` ends with `ready`.
+`la-boiste plan` shows the files (`/home/agent/.npmrc`, `/home/agent/.yarnrc.yml`, `/home/agent/.bunfig.toml`, `/home/agent/.cargo/config.toml`) or the variables (`PIP_INDEX_URL`, `UV_DEFAULT_INDEX`, `GOPROXY`...) and the host rules in `allow_outbound`. The plan shows a hash of a file, not its content. `la-boiste check` ends with `ready`.
 
-Not verified: a build or a run with a real registry, and that each tool reads its registry variable inside a MicroVM. The tests of la boiste check that the variable and the rule are set. They do not check that npm, uv or the registry accept the request. In the sandbox, run `npm config get registry` and `printenv UV_DEFAULT_INDEX`, then an install, and read the error if it fails. See [How to allow a domain](how-to-allow-a-domain.md#diagnose-a-denied-request).
+In the sandbox, run `npm config get registry` (or `printenv UV_DEFAULT_INDEX`), then an install, and read the error if it fails. See [How to allow a domain](how-to-allow-a-domain.md#diagnose-a-denied-request).
+
+A `.npmrc`, `.yarnrc.yml`, `.bunfig.toml` or `config.toml` in the folder of a project adds to the file of the home folder, or replaces a field of it: a project file that sets `registry` wins.
 
 ## Related
 
-- [Reference of the boiste library: Languages](../boiste-library.md#languages): the products, the parameters and the variables.
+- [Reference of the boiste library: Languages](../boiste-library.md#languages): the products, the parameters and the files.
 - [Secrets](secrets.md): placeholders and `sendTo`.
 - [How to allow a domain](how-to-allow-a-domain.md): the network rules and the diagnosis of a denial.
 - [Network reference](network-reference.md): the rules and the errors.

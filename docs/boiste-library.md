@@ -38,7 +38,7 @@ A product is a field of its package: `scm.<forge>`, `agentic.<harness>`, `lang.<
 | Name | Kind | Use |
 |---|---|---|
 | `#use` | Value | Unify it into `sandbox`. It holds the fields of the product for the sandbox (`env`, `mounts`, `secrets`, `provision`, `allowOutbound`) and `#mise`, the part of the managed image. It has no parameter. |
-| `#state`, `#version`, `#ssh`, `#registry`, `#install`... | Parameter | A field of the product, set with `&` before `.#use`. |
+| `#state`, `#version`, `#ssh`, `#registries`, `#install`... | Parameter | A field of the product, set with `&` before `.#use`. |
 | `outbounds` | Set of `host:port` rules | The hosts that `#use` opens. Read it to join it in a place that `#use` does not reach, for example an MCP server. |
 | `knownHosts` (forges) | Map of one domain to `"auto"` | The host key that `#use` adds with `#ssh: true`. |
 
@@ -381,21 +381,21 @@ Package `la-boiste.dev/boiste/lang`, prefix `lang`. Each language is a product. 
 
 The lists of `outbounds` and `buildOutbounds` come from tests on a MicroVM with a closed network (msb 0.8.5, 2026-12-23). Use a product only for what you need, and read `la-boiste check` and `la-boiste plan`.
 
-| Product | `#use` adds the tools (`tools` of `#mise`) | Extra parameter | `#version` default | Variable of `#registry` |
+| Product | `#use` adds the tools (`tools` of `#mise`) | Extra parameter | `#version` default | How `#registries` reaches the tool |
 |---|---|---|---|---|
-| `lang.node` | `node` | | `"lts"` | `NPM_CONFIG_REGISTRY` |
-| `lang.node.pnpm` | `node`, `pnpm` | `#pnpm` | `"lts"` | `NPM_CONFIG_REGISTRY` |
-| `lang.node.yarn` | `node`, `yarn` | `#yarn` | `"lts"` | `YARN_NPM_REGISTRY_SERVER` |
-| `lang.node.bun` | `bun` | | `"latest"` | `BUN_CONFIG_REGISTRY` |
-| `lang.python` | `python` | | `"3.13"` | `PIP_INDEX_URL` |
-| `lang.python.uv` | `python`, `uv` | `#uv` | `"3.13"` | `UV_DEFAULT_INDEX` |
-| `lang.python.poetry` | `python`, `poetry` | `#poetry` | `"3.13"` | None |
+| `lang.node` | `node` | | `"lts"` | `.npmrc` |
+| `lang.node.pnpm` | `node`, `pnpm` | `#pnpm` | `"lts"` | `.npmrc` |
+| `lang.node.yarn` | `node`, `yarn` | `#yarn` | `"lts"` | `.yarnrc.yml` |
+| `lang.node.bun` | `bun` | | `"latest"` | `.bunfig.toml` |
+| `lang.python` | `python` | | `"3.13"` | `PIP_INDEX_URL`, `PIP_EXTRA_INDEX_URL` |
+| `lang.python.uv` | `python`, `uv` | `#uv` | `"3.13"` | `UV_DEFAULT_INDEX`, `UV_INDEX` |
+| `lang.python.poetry` | `python`, `poetry` | `#poetry` | `"3.13"` | Not supported yet |
 | `lang.go` | `go` | | `"latest"` | `GOPROXY` |
-| `lang.rust` | `rust` | | `"stable"` | None |
-| `lang.java.maven` | `java`, `maven` | `#maven` | `"21"` | None |
-| `lang.java.gradle` | `java`, `gradle` | `#gradle` | `"21"` | None |
+| `lang.rust` | `rust` | | `"stable"` | `config.toml` of cargo |
+| `lang.java.maven` | `java`, `maven` | `#maven` | `"21"` | Not supported yet |
+| `lang.java.gradle` | `java`, `gradle` | `#gradle` | `"21"` | Not supported yet |
 
-The extra parameter defaults to `"latest"`. Poetry, Rust, Maven and Gradle read their repositories from the files of the project: they have no `#registry`.
+The extra parameter defaults to `"latest"`. For a product marked "Not supported yet", `#registries` is an error: it reads its repositories from the files of the project (Poetry, Maven, Gradle), and the helper writes none for them.
 
 ### Parameters
 
@@ -406,7 +406,7 @@ The parameters are fields of the product: `(lang.node.pnpm & {#version: "22"}).#
 | `#version` | `string` | See the table | Version of the language. |
 | `#pnpm`, `#yarn`, `#uv`, `#poetry`, `#maven`, `#gradle` | `string` | `"latest"` | Version of the extra tool. |
 | `#install` | `bool` | `true` | `false`: `#use` adds no `#mise` (no `tools`, no `buildOutbound`). Use it for an image that has `dotfiles` (`dotfiles` and `tools` cannot be set together). |
-| `#registry` | `boiste.#Registry` or `null` | `null` | A registry of your own: `{url: "...", host: "...", token: ...}`. `url` is what the tool reads. `host` is the domain of that URL. `token` is optional: a source on the Host (`env: "NAME"`, `command: "..."` or `file: "..."`, as `from` of a secret). |
+| `#registries` | `boiste.#Registries` | `{}` | The registries of your own, by name. See [The registries](#the-registries). |
 
 ### Result
 
@@ -415,14 +415,41 @@ The parameters are fields of the product: `(lang.node.pnpm & {#version: "22"}).#
 - `#mise.tools` (the tools) and `#mise.buildOutbound` (the build hosts of the tools, the table below). Two products merge. The same tool with two versions is an error that CUE reports.
 - With a language that has a `provision` step, `provision` holds it. `lang.java.maven` and `lang.java.gradle` declare the step `java-ca` (optional): it makes the JDKs of mise trust the CA of msb at each start.
 - `allowOutbound` holds the rules of `outbounds` (the public registry and the other hosts of the tool). Each one can be closed with `false`.
-- With `#registry`, `env` holds the variable of the table with the `url`, and `allowOutbound` holds `<host>:443` only: the public registry stays closed.
-- With `#registry.token`, `secrets` also holds the variable of the table "Variable of `token`", with `from` set to the token and `sendTo` set to the `host`. The MicroVM holds a placeholder. msb puts the token in the headers of the requests to the `host` only. Yarn gets `YARN_NPM_ALWAYS_AUTH: "true"` in `env` too: without it, Yarn sends no token on a read request.
-- `token` is an error for `node`, `node.pnpm`, `python`, `python.uv` and `go`. npm reads its token from `npm_config_//<host>/:_authToken` (a name that a secret cannot have) or from a `.npmrc` file, which a helper cannot write. pip, uv and Go take credentials in the URL as basic auth, and msb does not replace a placeholder inside a base64 header.
+- With `#registries`, `allowOutbound` holds `<host>:443` of each entry (a rule set to `false` closes it), and `files` or `env` hold what the tool reads (the table in [The registries](#the-registries)). With an entry that has `default: true`, the public hosts of the product stay closed. With none, they stay open.
+- With the `token` of an entry, `secrets` holds a variable with `from` set to the token and `sendTo` set to the `host` of that entry only. The MicroVM holds a placeholder. msb puts the token in the headers of the requests to that `host` only.
 
-| Product | Variable of `token` | Header that the tool sends |
+### The registries
+
+`#registries` is a map by name. A name matches `^[a-z][a-z0-9_-]{0,31}$`: write a name with `-` between quotes in CUE (`"my-reg": {...}`). The name goes into files and variable names. Two names that differ only by `-` and `_` are an error.
+
+| Field | Type | Use |
 |---|---|---|
-| `node.bun` | `BUN_CONFIG_TOKEN` | `Authorization: Bearer <token>` |
-| `node.yarn` | `YARN_NPM_AUTH_TOKEN` | `Authorization: Bearer <token>` |
+| `url` | `string` | What the tool reads. `https://` (cargo: `sparse+https://` too), with no credential in it and no character outside letters, digits and `._~:/?&=%+-`. |
+| `host` | `string` | The domain of the `url`, in lower case, with no port. A `host` that is not the domain of the `url` is an error. |
+| `default` | `bool`, `false` | `true`: this registry replaces the public one. One entry at most. |
+| `scope` | `string` | `"@name"`: the packages of this scope come from this registry. npm, pnpm, Yarn and Bun only. |
+| `token` | source | A source on the Host: `env: "NAME"`, `command: "..."` or `file: "..."` (as `from` of a secret). The token stays on the Host. |
+
+Each product writes what its tool reads. A product that cannot say it with a token refuses it with an error.
+
+| Product | Default entry | Other entries | `scope` | `token` |
+|---|---|---|---|---|
+| `node`, `node.pnpm` | `registry=` in `/home/agent/.npmrc` | `@scope:registry=` | Yes (the other entry needs one) | `//<url>:_authToken=${REGISTRY_<NAME>_TOKEN}` in the `.npmrc` |
+| `node.yarn` | `npmRegistryServer` in `/home/agent/.yarnrc.yml` | `npmScopes` | Yes (the other entry needs one) | `npmAuthToken: "${REGISTRY_<NAME>_TOKEN}"` and `npmAlwaysAuth: true` |
+| `node.bun` | `[install] registry` in `/home/agent/.bunfig.toml` | `[install.scopes]` | Yes (the other entry needs one) | `token = "$REGISTRY_<NAME>_TOKEN"` |
+| `python` | `PIP_INDEX_URL` | `PIP_EXTRA_INDEX_URL` (space between URLs) | Error | Error |
+| `python.uv` | `UV_DEFAULT_INDEX` | `UV_INDEX` (space between URLs) | Error | Error |
+| `go` | `GOPROXY`, first | `GOPROXY`, after it, with `,` | Error | Error |
+| `rust` | `[registries.<name>]`, `[registry] default` and `[source.crates-io] replace-with` in `/home/agent/.cargo/config.toml` | `[registries.<name>]` | Error | `CARGO_REGISTRIES_<NAME>_TOKEN` |
+| `python.poetry`, `java.maven`, `java.gradle` | Error: not supported yet | | | |
+
+- `<NAME>` is the name in capitals, with `_` for `-`. The variable holds the placeholder of the secret.
+- npm, pnpm, Yarn and Bun: an entry has `default: true` or a `scope`, one of the two. With scoped entries only, the public registry stays the default.
+- pip and uv: with no default entry, the public index stays and the entries are added to it.
+- Go: with no default entry, `GOPROXY` is the entries, then `https://proxy.golang.org,direct`. The `,` makes Go try the next proxy after a `404` or a `410` only. Go has no scope for a proxy: `scope` is an error. `GONOSUMDB` and the checksum database are not set.
+- A token of pip, uv or Go is an error: the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header.
+- Two products that write one file (`node` and `node.pnpm`: the `.npmrc`) need the same entries. The same name with two hosts in two products is an error: they would share one token variable.
+- `#registry` (the old parameter) is an error that names `#registries`.
 
 `outbounds` is a set of `host:port` rules of the tool at run time: `#use` opens them. `buildOutbounds` is the set of hosts of the image build that installs the tool with mise. `#use` puts it in `#mise.buildOutbound`: do not add it yourself, and close one with `#mise: buildOutbound: "host:443": false`. The library adds the hosts of the base image, and the hosts of mise when the image installs tools (see [The package mise](#the-package-mise)). Each tool has its own sets (`lang.node.pnpm.outbounds`, `lang.python.uv.buildOutbounds`, `lang.java.maven.buildOutbounds`...); the table below lists them.
 
@@ -464,7 +491,7 @@ sandbox: mise.#Sandbox &
 }
 ```
 
-A private registry with a token (Bun reads the token from a variable). The host of the registry is open, the public registry stays closed, and the secret goes to the `host` only:
+Two registries for npm. The `corp` registry is the default, with a token. The scope `@tools` comes from another registry. The public registry stays closed, and each token goes to its own host only:
 
 ```cue
 import (
@@ -474,20 +501,50 @@ import (
 
 name: "private-registry"
 sandbox: mise.#Sandbox &
-	(lang.node.bun & {#registry: {
-		url:   "https://artifactory.example.com/api/npm/npm/"
-		host:  "artifactory.example.com"
-		token: env: "ART_TOKEN"
-	}}).#use
+	(lang.node & {#registries: {
+		corp: {
+			url:     "https://artifactory.example.com/api/npm/npm/"
+			host:    "artifactory.example.com"
+			default: true
+			token:   env: "ART_TOKEN"
+		}
+		tools: {
+			url:   "https://npm.tools.example.com/"
+			host:  "npm.tools.example.com"
+			scope: "@tools"
+		}
+	}}).#use &
+{
+	#mise: packages: libatomic: true
+}
 ```
 
-`pnpm` installs Node.js and pnpm and sets the registry variable. It does not block `npm`: there is no enforcement.
+Several tools: give each product its own entries. A python registry has no `token`:
 
-Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` leaves `#mise` out, `#registry` sets the variable and the host and keeps the public registry closed, a rule set to `false` closes a host, and every product opens `:443` rules only. Verified on a MicroVM with a closed network: the hosts of the table. Tested for `token`: see [How to use a private registry](sandbox/how-to-use-a-private-registry.md#authenticate-to-the-registry). Not verified:
+```cue
+import (
+	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise"
+)
 
-- Authentication with a real private registry, and `token` with Bun or Yarn run inside a MicroVM.
-- A tool in a MicroVM uses the registry variable. The variables come from the documentation of each tool.
-- The hosts of a build with a private registry.
+name: "private-python-go"
+sandbox: mise.#Sandbox &
+	(lang.python.uv & {#registries: {
+		pypi: {url: "https://artifactory.example.com/api/pypi/pypi/simple", host: "artifactory.example.com", default: true}
+		extra: {url: "https://pypi.extra.example.com/simple", host: "pypi.extra.example.com"}
+	}}).#use &
+	(lang.go & {#registries: goproxy: {url: "https://artifactory.example.com/api/go/go/", host: "artifactory.example.com", default: true}}).#use
+```
+
+`pnpm` installs Node.js and pnpm and writes the `.npmrc`. It does not block `npm`: there is no enforcement.
+
+Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` leaves `#mise` out, `#registries` writes the files and the variables of the table, a hostile name, URL, host or scope is refused, a rule set to `false` closes a host, and every product opens `:443` rules only. Verified on a MicroVM with a closed network: the hosts of the table.
+
+Tested for `#registries` on a MicroVM (msb 0.8.5, 2026-12-23, the CLI code that writes the files, npm 11, Yarn 4.19, pnpm 12, cargo): see [How to use a private registry](sandbox/how-to-use-a-private-registry.md#what-was-tested). Not known:
+
+- `token` with pnpm, Bun and cargo run inside a MicroVM. Bun and its `.bunfig.toml` were not installed in the test.
+- The variables of pip, uv and Go inside a MicroVM, and several entries with them.
+- A real private registry, and the hosts of a build with a private registry.
 - Two real processes that build at the same time.
 
 ## The package mise
@@ -586,7 +643,7 @@ sandbox: mise.#Sandbox &
 
 ## Functions of the package boiste
 
-Package `la-boiste.dev/boiste`, prefix `boiste`. It holds two functions and the type of a registry.
+Package `la-boiste.dev/boiste`, prefix `boiste`. It holds two functions and the type of the registries (`#Registries`, see [Languages](#languages)).
 
 ### `#OnPort`
 

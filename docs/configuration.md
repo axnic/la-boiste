@@ -160,7 +160,7 @@ sandbox: mise.#Sandbox &
 
 1. Write `(agentic.claude & {#state: v}).#use` for `(agentic.claude.#use & {#state: v}).out`. The same for `lang`: `(lang.node.pnpm & {#version: "22"}).#use`.
 2. Unify `mise.#Sandbox` and each `#use` into `sandbox` with `&`. The inputs of the image go in `#mise: {...}` of the same value.
-3. Remove `agentic.claude.outbounds & ...`. A `#use` opens the hosts of its product (port 443 only). To close one, write `"claude.ai:443": false` in `allowOutbound`. With `#registry`, the public registry of a `lang` product stays closed.
+3. Remove `agentic.claude.outbounds & ...`. A `#use` opens the hosts of its product (port 443 only). To close one, write `"claude.ai:443": false` in `allowOutbound`. With a `#registries` entry that has `default: true`, the public registry of a `lang` product stays closed. The old `#registry` of the development versions is now `#registries`, a map by name: `#registry: {url: U, host: H}` becomes `#registries: default: {url: U, host: H, default: true}`. There is no alias: `#registry` is an error that names `#registries`.
 4. `scm.github.#use` opens HTTPS only. Git over SSH is a parameter: `(scm.github & {#ssh: true}).#use` adds the rule on port 22 and the host key. A rule on port 22 turns the strict mode off: see [Strict mode](sandbox/network-reference.md#strict-mode).
 5. Without `mise.#Sandbox`, `#mise` is ignored: the image is yours.
 
