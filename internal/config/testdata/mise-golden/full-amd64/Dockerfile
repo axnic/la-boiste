@@ -5,7 +5,7 @@ ADD --checksum=sha256:78c52668fc94bc7e4b82a902f9a192f80296edd7a04990c4ff4da47d17
 FROM scratch AS mise-arm64
 ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /mise
 FROM mise-${TARGETARCH} AS mise
-FROM cgr.dev/chainguard/wolfi-base:latest
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc
 COPY --from=mise /mise /usr/local/bin/mise
 RUN apk add --no-cache git bash libstdc++ openssh-client curl ca-certificates jq
 RUN adduser -D -u 1000 -s /bin/bash agent && mkdir -p /home/agent/.config/mise /etc/la-boiste && chown -R agent:agent /home/agent/.config

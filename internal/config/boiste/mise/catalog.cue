@@ -3,8 +3,8 @@ package mise
 // The data of the managed image: the pinned mise release, the harnesses and
 // the container engines. A new harness or a new release is a change here.
 
-// Base image (multi-architecture). Wolfi has no mise apk.
-#base: "cgr.dev/chainguard/wolfi-base:latest"
+// Base image (multi-architecture), pinned by digest (index of 2026-12-22, amd64 and arm64). Wolfi has no mise apk.
+#base: "cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc"
 
 // The pinned mise release (glibc) by architecture, named like TARGETARCH of
 // BuildKit: URL and SHA-256.
