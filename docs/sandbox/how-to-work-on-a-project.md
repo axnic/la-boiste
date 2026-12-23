@@ -23,7 +23,7 @@ So the project goes in and out through the forge:
 
 ## Before you start
 
-- You have an environment from the [quickstart example](../../examples/quickstart/Boistefile.cue). It has the volume `work` on `/home/agent/work`, and the GitHub hosts of `boiste.github.outbounds`.
+- You have an environment from the [quickstart example](../../examples/quickstart/Boistefile.cue). It has the volume `work` on `/home/agent/work`, and the GitHub hosts `github.com:443` and `api.github.com:443`.
 - The project is in a repository on the forge. For a project that is only on your Host, see [Put a project of the Host on the forge](#put-a-project-of-the-host-on-the-forge).
 - For a private repository or a push: a GitHub fine-grained personal access token. See [Make a token for one repository](#make-a-token-for-one-repository).
 
@@ -74,7 +74,7 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    sandbox: {
        (boiste.claude.#use & {#state: volumes.claude}).out
        mounts: "/home/agent/work": volumes.work
-       allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds, boiste.mise.npm])
+       allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"], boiste.mise.npm])
        image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
 
        // The name and email of the commits. The image keeps them after a rebuild.
@@ -89,7 +89,7 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    }
    ```
 
-   A `sendTo` host must also be in the allow list. `boiste.github.outbounds` holds `github.com:443` and also `api.github.com:443`. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. For the narrowest list, with no `gh`, write `"github.com:443"` in place of `boiste.github.outbounds`.
+   A `sendTo` host must also be in the allow list. The list `["github.com:443", "api.github.com:443"]` has two hosts. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. For the narrowest list, with no `gh`, write only `"github.com:443"`. Do not use `boiste.github.outbounds` here: it adds `github.com:22`, which turns strict mode off.
 
    The file can also be next to the Boistefile, for example `from: file: "./gh-token"`. A `./` path starts at the folder of the Boistefile, not at the current folder: see [Value sources](../cli/host-integration.md#value-sources). Do not commit this file. The [Secrets reference](secrets.md) gives the rules of a placeholder. For the email, GitHub gives a `noreply` address in **Settings > Emails**.
 
@@ -142,7 +142,7 @@ The same steps work with another forge over HTTPS. Change these items:
 
 | Item | GitHub | Another forge |
 |---|---|---|
-| Hosts in `allowOutbound` | `boiste.github.outbounds` | The helper of the forge, for example `boiste.gitlab.outbounds` or `boiste.codeberg.outbounds` (see [Forges](../boiste-library.md#forges)), or the domain of your forge, for example `"git.example.org:443"` |
+| Hosts in `allowOutbound` | `["github.com:443", "api.github.com:443"]` | The hosts of the forge, for example `boiste.gitlab.outbounds` or `boiste.codeberg.outbounds` (see [Forges](../boiste-library.md#forges)), or the domain of your forge, for example `"git.example.org:443"` |
 | `sendTo` of the secret | `["github.com"]` | The domain of the forge, for example `["gitlab.com"]` |
 | URL of the credential helper | `credential.https://github.com.helper` | `credential.https://<domain>.helper` |
 | User name in the helper | Your GitHub user name | The user name that the documentation of the forge gives for a token over HTTPS |

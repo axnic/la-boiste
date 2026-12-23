@@ -28,7 +28,7 @@ If your `Boistefile.cue` comes from the [quickstart example](../../examples/quic
        // Claude Code in the managed image. Its sign-in and history survive a rebuild.
        (boiste.claude.#use & {#state: volumes.claude}).out
 
-       allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
+       allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"]])
    }
    ```
 

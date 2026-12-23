@@ -37,6 +37,7 @@ The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daem
 
 | Item | Value |
 |---|---|
+| Image reference | The `from` of an existing image has the form `[host[:port]/]path[:tag][@digest]`, for example `alpine:3` or `ghcr.io/org/app:1`. `check` tests only this form, offline: it does not ask the registry if the image exists. A placeholder such as `app:<version>` fails with `invalid image reference: expected ...`. |
 | Architecture | The architecture of the Host: `arm64` or `amd64` (x64). A custom image must be for this architecture too. |
 | Base | Wolfi (`cgr.dev/chainguard/wolfi-base:latest`), glibc, `apk`. Not pinned: each build uses the image of the tag `latest` at that time. |
 | Base packages | `git`, `bash`, `libstdc++`, `openssh-client`, `curl`, `ca-certificates` and the shell of the user |

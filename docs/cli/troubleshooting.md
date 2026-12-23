@@ -128,7 +128,7 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 
 ## `ssh-add -L` says `Permission denied` after `stop` and `start`
 
-- Seen once, not reproduced: `/run/lb/ssh-agent.sock` was owned by root with mode 0600. Run `la-boiste stop` and `la-boiste start` again. The cause is not known. See [How to sign commits](../sandbox/how-to-sign-commits.md#limits).
+- Seen once: `/run/lb/ssh-agent.sock` was owned by root with mode 0600. The cause is known: the socket of the previous boot stayed on the disk of the MicroVM. The code now removes it at the start of the relay. This fix is not tested in a MicroVM yet. If it happens again, run `la-boiste stop` and `la-boiste start` again. See [How to sign commits](../sandbox/how-to-sign-commits.md#limits).
 
 ## The sign-in of Claude Code fails
 

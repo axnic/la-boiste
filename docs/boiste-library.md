@@ -54,7 +54,7 @@ volumes: claude: {kind: "dir"}
 sandbox: {
 	(boiste.claude.#use & {#state: volumes.claude}).out
 	image: from: mise: knownHosts: boiste.github.knownHosts & boiste.gitlab.knownHosts
-	allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
+	allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"]])
 }
 ```
 
@@ -62,7 +62,7 @@ A helper opens network access: read `la-boiste plan` to see the final list of ru
 
 ## Forges
 
-Each forge has `outbounds`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). The sandbox has no key for the push over SSH, which is not tested. `github` has no port 22 rule, so that strict mode stays on. Use HTTPS. To open port 443 only, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
+Each forge has `outbounds`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). The sandbox has no key for the push over SSH, which is not tested. `boiste.github.outbounds` holds `github.com:22`, so a list with it turns strict mode off. To keep strict mode on, use HTTPS only: write `["github.com:443", "api.github.com:443"]`. To open port 443 only for another forge, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
 
 With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that the forge gives over HTTPS. It records them in `Boistefile.lock`. `azuredevops` has no `knownHosts`: its keys come from a scan of its SSH server (trust on first use).
 

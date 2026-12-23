@@ -139,7 +139,7 @@ Verified 2026-12-23, msb 0.8.5, Apple Silicon Host. The sandbox was built from t
 
 The strict-on failure also happens with the bare msb CLI (`msb run <image> --no-net --net-rule "allow@chat.shazow.net:tcp:22"`), so it is a behaviour of msb, not of la boiste. `--no-dns-rebind-protection` changes nothing for it.
 
-Git over SSH: the authentication and the push work with the declared key (see [How to sign commits](how-to-sign-commits.md#push-the-commit)). Not tested: a database protocol, and the other forge helpers with `:22`. HTTPS with a token is the documented and easiest path for `git`.
+Git over SSH: the authentication and the push work with the declared key (see [How to sign commits](how-to-sign-commits.md#push-the-commit)). Not tested: a database protocol, and the forge helpers with `:22`, `boiste.github.outbounds` included. HTTPS with a token is the documented and easiest path for `git`.
 
 ## Inbound flows
 
