@@ -31,7 +31,9 @@ import (
 	"la-boiste/internal/runtime/state"
 )
 
-// BuilderName is the name of the builder VM.
+// BuilderName is the name of the builder VM. It runs during a build only: the
+// build stops it at its end (stopBuilder). Its root disk keeps BuildKit and the
+// layer cache, so the next build starts it again in under a second.
 const BuilderName = "lb-builder"
 
 const (
@@ -122,11 +124,15 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (*
 	}
 
 	if vm, err := msb.Get(ctx, BuilderName); err == nil {
-		isRunning := vm.IsRunning(ctx)
+		existing, started := reuseBuilder(ctx, kv, n, vm, logf)
 		vm.Close() //nolint:errcheck // release only
 
-		if existing := reuseBuilder(ctx, kv, n, isRunning); existing != nil {
-			logf("builder: reuse %s", BuilderName)
+		if existing != nil {
+			if started {
+				logf("builder: start %s again", BuilderName)
+			} else {
+				logf("builder: reuse %s", BuilderName)
+			}
 
 			return existing, nil
 		}
@@ -137,32 +143,87 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (*
 	return bootBuilder(ctx, kv, n, logf)
 }
 
-// reuseBuilder connects to the running builder VM when it has the wanted
-// configuration and buildkitd answers. It returns nil otherwise.
-func reuseBuilder(ctx context.Context, kv state.Dir, n network, isRunning bool) *builder {
-	if !isRunning {
-		return nil
-	}
-
+// reuseBuilder connects to the builder VM when it has the wanted configuration
+// and buildkitd answers. A stopped VM starts again first, and buildkitd with it:
+// started tells it. It returns nil when the VM cannot be reused.
+func reuseBuilder(ctx context.Context, kv state.Dir, n network, vm *msb.Sandbox, logf func(string, ...any)) (b *builder, started bool) {
 	var info vmInfo
 
 	raw, _ := os.ReadFile(kv.Path(builderKV))
 	if json.Unmarshal(raw, &info) != nil || info.Key != n.key() {
-		return nil
+		return nil, false
+	}
+
+	if !vm.IsRunning(ctx) {
+		bctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		defer cancel()
+
+		// The published port stays with the VM: the Host port of info is the same.
+		sb, err := msb.Start(bctx, BuilderName)
+		if err != nil {
+			logf("builder: start: %v", err)
+
+			return nil, false
+		}
+
+		defer sb.Close() //nolint:errcheck // release only
+
+		if out, err := sb.Exec(bctx, "sh", []string{"-c", buildkitRun}, time.Minute); err != nil || out.Code != 0 {
+			logf("builder: start buildkitd: %v: %s", err, out.Stdout+out.Stderr)
+
+			return nil, false
+		}
+
+		cl, err := waitBuildkit(bctx, sb, info.Port)
+		if err != nil {
+			logf("builder: %v", err)
+
+			return nil, false
+		}
+
+		return &builder{cl}, true
 	}
 
 	cl, err := client.New(ctx, "tcp://127.0.0.1:"+strconv.Itoa(int(info.Port)))
 	if err != nil {
-		return nil
+		return nil, false
 	}
 
 	if workers, err := cl.ListWorkers(ctx); err != nil || len(workers) == 0 {
 		_ = cl.Close() // the builder is recreated: this connection is useless
 
-		return nil
+		return nil, false
 	}
 
-	return &builder{cl}
+	return &builder{cl}, false
+}
+
+// stopBuilder stops the builder VM at the end of a build. It does not remove it:
+// the layer cache stays on its disk. A failure is logged, not returned: the
+// build is over, and the next build takes a VM that still runs.
+func stopBuilder(logf func(string, ...any)) {
+	// A new context: the one of the build may be cancelled (Ctrl-C).
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	vm, err := msb.Get(ctx, BuilderName)
+	if err != nil {
+		return
+	}
+
+	defer vm.Close() //nolint:errcheck // release only
+
+	if !vm.IsRunning(ctx) {
+		return
+	}
+
+	if err := vm.Stop(ctx); err != nil {
+		logf("builder: stop: %v", err)
+
+		return
+	}
+
+	logf("builder: stop %s", BuilderName)
 }
 
 func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string, ...any)) (*builder, error) {
@@ -205,7 +266,11 @@ mkdir -p /var/lib/buildkit
 cat >/usr/local/bin/runc-ca <<'WRAP'
 ` + runcWrapper + `WRAP
 chmod +x /usr/local/bin/runc-ca
-setsid nohup buildkitd --oci-worker-binary /usr/local/bin/runc-ca --addr tcp://0.0.0.0:1234 --root /var/lib/buildkit --oci-worker-snapshotter native >/var/log/buildkitd.log 2>&1 </dev/null &
+` + buildkitRun
+
+// buildkitRun starts buildkitd. A VM that started again runs only this: the
+// packages and the wrapper are on its disk.
+const buildkitRun = `setsid nohup buildkitd --oci-worker-binary /usr/local/bin/runc-ca --addr tcp://0.0.0.0:1234 --root /var/lib/buildkit --oci-worker-snapshotter native >/var/log/buildkitd.log 2>&1 </dev/null &
 `
 
 // builderConfig is the MicroVM of the builder for n. It publishes guestPort on

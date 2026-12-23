@@ -442,6 +442,8 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 
 	o.logf("image %s: build %s", name, ref)
 
+	defer stopBuilder(o.logf) // after b.close, before unlock: a deferred call runs last in, first out
+
 	b, err := ensureBuilder(ctx, netOf(j.img.Build), o.logf)
 	if err != nil {
 		return "", err

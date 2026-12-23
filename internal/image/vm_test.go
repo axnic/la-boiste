@@ -160,3 +160,65 @@ func TestBuildSecret(t *testing.T) {
 		t.Fatalf("secret found in the image archive: %s", out)
 	}
 }
+
+// TestBuilderStopsAfterBuild: the builder VM is stopped at the end of a build,
+// and the next build starts it again and takes its layer cache.
+//
+//	go test -tags vm -run TestBuilderStopsAfterBuild -v -timeout 30m ./internal/image/
+func TestBuilderStopsAfterBuild(t *testing.T) {
+	ctx := context.Background()
+	dir := state.Dir(filepath.Join(t.TempDir(), "state", "img-builder-stop"))
+
+	img := func(extra string) config.Image {
+		return config.Image{Dockerfile: &config.Dockerfile{
+			Inline: "FROM alpine:3.21\nRUN apk add --no-cache jq\nRUN echo " + extra + " > /marker\n",
+		}}
+	}
+
+	running := func() bool {
+		vm, err := msb.Get(ctx, BuilderName)
+		if err != nil {
+			t.Fatalf("builder VM: %v", err)
+		}
+		defer vm.Close() //nolint:errcheck // release only
+
+		return vm.IsRunning(ctx)
+	}
+
+	var log strings.Builder
+
+	o := Options{ConfigFile: filepath.Join(t.TempDir(), "Boistefile.cue"), Log: &log}
+
+	ref, err := Rebuild(ctx, dir, Sandbox, img("one"), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer msb.RemoveImage(ctx, ref) //nolint:errcheck // cleanup
+
+	if running() {
+		t.Fatalf("builder still runs after the build:\n%s", log.String())
+	}
+
+	log.Reset()
+
+	// The first two steps are the same: they come from the cache.
+	ref2, err := Rebuild(ctx, dir, Sandbox, img("two"), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer msb.RemoveImage(ctx, ref2) //nolint:errcheck // cleanup
+
+	if !strings.Contains(log.String(), "builder: start "+BuilderName+" again") {
+		t.Errorf("the second build did not start the stopped builder:\n%s", log.String())
+	}
+
+	if !strings.Contains(log.String(), "(cached)") {
+		t.Errorf("the second build did not use the layer cache:\n%s", log.String())
+	}
+
+	if running() {
+		t.Errorf("builder still runs after the second build")
+	}
+}
