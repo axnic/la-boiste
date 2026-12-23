@@ -68,7 +68,7 @@ The entry in the `authorized_keys` file of msb is the one write of the CLI in th
 
 ## Environment variables
 
-The CLI defines no fixed environment variable. The user names a variable in the configuration, with `from: env:`.
+The CLI defines no variable of its own. The user names a variable in the configuration, with `from: env:`. The CLI and the Daemon also read the standard `OTEL_*` variables: see [Telemetry](#telemetry).
 
 Rules:
 
@@ -77,6 +77,50 @@ Rules:
 - If a registry password has no value, the Daemon skips that registry and starts. A pull or push to that registry fails. No secret leaks. The Daemon writes a warning in its log.
 
 For a durable value, use a `command` source or a `file` source.
+
+## Telemetry
+
+OpenTelemetry export, new in 0.1.0. This page owns the names of the spans, the attributes, the metrics and the variables. For the steps, see [How to observe la boiste with OpenTelemetry](how-to-observe-with-opentelemetry.md). For what leaves the Host, see [Telemetry in the security model](../security-model.md#telemetry).
+
+### Switch and variables
+
+| Item | Value |
+|---|---|
+| Default | Off. |
+| On | One of `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` is set. |
+| Off | `OTEL_SDK_DISABLED=true`, or no endpoint. |
+| Protocol | OTLP over HTTP/protobuf. gRPC is not supported. |
+| Other variables | The OpenTelemetry SDK reads them: `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME` (default `la-boiste`), `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_TRACES_SAMPLER`. |
+| Boistefile | No field. |
+| Source of the export | The Host process: the CLI and the Daemon (the same binary). Never a MicroVM. |
+| Collector that is down | No command waits for it. The flush at exit lasts 5 s at most. The first export error shows one line on stderr. The next errors are not shown. |
+
+### Spans
+
+| Span | Attributes |
+|---|---|
+| `la_boiste.<command>` | One for each CLI command. The name has the name of the command only. On failure: `error.type`, the Go type of the error, not its text. |
+| `la_boiste.build` | `image.name`, `image.kind` (`managed` or `dockerfile`). |
+| `la_boiste.builder.ensure` | `builder.action` (`reuse`, `start` or `recreate`). |
+| `la_boiste.build.step` | `buildkit.step.kind` (`FROM`, `RUN`, `COPY`, ...), `buildkit.step.cached`, `buildkit.step.image` (`FROM` only). The start and end times are those of the step. Never the arguments of a step. |
+| `la_boiste.msb.create`, `la_boiste.msb.start`, `la_boiste.msb.stop` | `vm.name`. |
+| `la_boiste.registry.request` | `registry.host`, `registry.repository`, `registry.kind`, `http.request.method`, `http.response.status_code`, `http.response.body.size`. |
+| `<mcp.method.name> <tool or prompt name>` | One for each MCP request of a client, of any kind (tools, prompts, resources, completion). Attributes: `mcp.method.name`, `mcp.session.id`, `gen_ai.tool.name` or `gen_ai.prompt.name`, `la_boiste.mcp.server`, `error.type` (`tool_error` when a tool answers with an error). |
+
+The MCP names follow the OpenTelemetry conventions for MCP (semconv 1.39). When a client sends a trace context (`traceparent` in `_meta`), the MCP span is its child. The aggregator passes the context on to the backend server in `_meta`. The gRPC client spans of BuildKit, for example `moby.buildkit.v1.Control/Solve`, join the builder spans.
+
+### Metrics
+
+| Metric | Type | Unit | Attributes |
+|---|---|---|---|
+| `la_boiste.build.duration` | Histogram | s | `failed` |
+| `la_boiste.registry.requests` | Counter | | The attributes of the registry span |
+| `la_boiste.registry.response.bytes` | Counter | By | The attributes of the registry span |
+| `mcp.server.operation.duration` | Histogram | s | The attributes of the MCP span |
+
+### Never exported
+
+Secrets, headers, credentials, the arguments and results of MCP tools, resource URIs, the text of an error, the arguments of a build step. There is no option to export the content.
 
 ## Value sources
 

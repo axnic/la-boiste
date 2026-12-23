@@ -52,6 +52,7 @@ CLI:
 - [How to install la boiste](cli/how-to-install.md): Linux, a full check of a release, mise, build from the source, removal.
 - [How to change an environment](cli/how-to-change-an-environment.md): apply a configuration change to an existing environment.
 - [How to troubleshoot la boiste](cli/troubleshooting.md): find the cause of a problem from its symptom.
+- [How to observe la boiste with OpenTelemetry](cli/how-to-observe-with-opentelemetry.md): send the traces and metrics of a build to a collector.
 
 Daemon:
 
@@ -75,7 +76,7 @@ Sandbox:
 CLI:
 
 - [CLI commands](cli/commands.md): the commands, their options and the exit codes.
-- [CLI and the Host](cli/host-integration.md): external programs, files, variables and value sources.
+- [CLI and the Host](cli/host-integration.md): external programs, files, variables, value sources and the spans and metrics of OpenTelemetry.
 
 Daemon:
 

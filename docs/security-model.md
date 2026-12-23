@@ -130,6 +130,17 @@ By default, the aggregator opens one session to each server for each agent sessi
 
 The URL of the aggregator has no authentication. Each process in the sandbox can use each feature of each server. For tools, this is accepted, because the agent can be root in the sandbox. Authentication of the URL is an open point. The port of an HTTP MCP server on `127.0.0.1` of the Host is another open point: each local process can call that server with no authentication.
 
+## Telemetry
+
+Telemetry is off by default. It turns on when you set an OTLP endpoint in the standard `OTEL_*` variables. The Boistefile cannot turn it on.
+
+- **What leaves the Host.** Spans and metrics about the commands, the builds, the MicroVM actions, the requests of the registry proxy and the MCP requests: names, durations, status codes, sizes and the identifiers that [the reference](cli/host-integration.md#telemetry) lists.
+- **To where.** To the endpoint that you choose. La boiste sends nothing to another address.
+- **From where.** From the Host process (the CLI and the Daemon), never from a MicroVM.
+- **What never leaves.** Secrets, headers, credentials, the arguments and results of MCP tools, resource URIs, the text of an error and the arguments of a build step.
+
+The names of the registry repositories, the MCP tools and prompts, and the images do leave. Use a collector that you trust. Not verified: the export of the MCP and registry spans and of the metrics to a real collector from a running environment. See [Verification status](verification.md#build-and-image).
+
 ## The open registry proxy
 
 By default, the registry proxy serves every public registry. This is a product choice, not a defect.
