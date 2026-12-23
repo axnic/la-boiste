@@ -33,7 +33,7 @@ The base of the managed image is Wolfi. The CLI installs `mise` in the image, an
 
 La boiste has one file for each environment, and no merge. Levels (user, project and environment) would need merge rules. With them, a file in a repository could widen the network or run a command on the Host.
 
-CUE does the reuse inside one file. A file can join sets with `&` (see [Sets](#sets)), and it can keep shared values in variables that start with `_` or `#`. The CLI loads only the configuration file: another `.cue` file in the same folder, also with `package lb`, is not loaded (`check` says `reference "_corp" not found`). A file in a CUE module of your own (a `cue.mod` folder) can import a package of this module, but then it cannot also import `la-boiste.dev/boiste`: `check` says `import failed` on your import. To use the same sets in several environments with the helpers, copy the sets into each file. The helper package `la-boiste.dev/boiste` covers the frequent cases. It has one field for each product: `boiste.claude.outbounds`, `boiste.claude.#use`, `boiste.github.outbounds`, `boiste.github.knownHosts`, `boiste.mise.base` and the functions `boiste.#OnPort` and `boiste.#OnPorts`. The CLI always embeds this package, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. See the [reference of the boiste library](boiste-library.md).
+CUE does the reuse inside one file. A file can join sets with `&` (see [Sets](#sets)), and it can keep shared values in variables that start with `_` or `#`. The CLI loads only the configuration file: another `.cue` file in the same folder, also with `package lb`, is not loaded (`check` says `reference "_corp" not found`). A file in a CUE module of your own (a `cue.mod` folder) can import a package of this module, but then it cannot also import `la-boiste.dev/boiste`: `check` says `import failed` on your import. To use the same sets in several environments with the helpers, copy the sets into each file. The helper packages cover the frequent cases: `la-boiste.dev/boiste` (`boiste.#OnPort`, `boiste.#OnPorts`, `boiste.mise.base`), `la-boiste.dev/boiste/agentic` (`agentic.claude.outbounds`, `agentic.claude.#use`) and `la-boiste.dev/boiste/csm` (`csm.github.outbounds`, `csm.github.knownHosts`). The CLI always embeds these packages, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. See the [reference of the boiste library](boiste-library.md).
 
 The network has levels inside the file. A level adds rules. No level can remove a rule of another level.
 
@@ -57,7 +57,7 @@ allowOutbound: {"github.com:443": true, "api.github.com:443": true}
 
 Why sets: CUE merges two sets with `&`, and a value that is in both sets stays once. Two lists cannot merge, so a file had to join them with `list.Concat`. The order of the values has no effect. `plan` sorts the rules (see [plan](cli/commands.md#plan)).
 
-- Join sets with `&`: `boiste.claude.outbounds & boiste.github.outbounds & {"example.org:443": true}`. The `boiste` helpers `outbounds`, `mise.base`, `mise.tools`, `mise.npm`, `#OnPort(...).out` and `#OnPorts(...).out` are sets. See [Reference of the boiste library](boiste-library.md).
+- Join sets with `&`: `agentic.claude.outbounds & csm.github.outbounds & {"example.org:443": true}`. The helpers `outbounds`, `mise.base`, `mise.tools`, `mise.npm`, `#OnPort(...).out` and `#OnPorts(...).out` are sets. See [Reference of the boiste library](boiste-library.md).
 - A `sendTo` set must hold at least one domain. An empty `sendTo` is an error: `sendTo needs at least one domain`.
 - A field that is a list of parameters of a helper (`#hosts`, `#ports`) stays a list.
 - A set in the old form, `["example.org:443"]`, is an error. `la-boiste check` says: `this field is a set: write {"value": true} instead of ["value"]`.
@@ -91,12 +91,40 @@ La boiste is in version 0.x. The format of the file can change between two relea
 
 ## Upgrade to 0.1.0
 
-Release 0.1.0 has one breaking change: the lists of the file are sets (see [Sets](#sets)). The CLI does not read the old list form.
+Release 0.1.0 has two breaking changes. The lists of the file are sets (see [Sets](#sets)), and the helper library is split into three packages. The CLI does not read the old list form, and it keeps no alias for the old names.
 
 1. Run `la-boiste check`. It names each field that is still a list.
 2. Write each list as a set: `["a", "b"]` becomes `{"a": true, "b": true}`.
 3. Replace `list.Concat([a, b, ["c"]])` with `a & b & {"c": true}`. Remove `import "list"` if nothing else uses it.
 4. Run `la-boiste check` again, then `la-boiste plan`. The plan and the order of the rules do not change.
+
+### Names of the helpers
+
+The package `la-boiste.dev/boiste` keeps `#OnPort`, `#OnPorts` and `mise`. The harnesses move to `la-boiste.dev/boiste/agentic`, and the Git forges move to `la-boiste.dev/boiste/csm`. Each package is its own import.
+
+| Old name | New name | Import |
+|---|---|---|
+| `boiste.<harness>.#use` | `agentic.<harness>.#use` | `la-boiste.dev/boiste/agentic` |
+| `boiste.<harness>.outbounds` | `agentic.<harness>.outbounds` | `la-boiste.dev/boiste/agentic` |
+| `boiste.<forge>.knownHosts` | `csm.<forge>.knownHosts` | `la-boiste.dev/boiste/csm` |
+| `boiste.<forge>.outbounds` | `csm.<forge>.outbounds` | `la-boiste.dev/boiste/csm` |
+| `boiste.#OnPort`, `boiste.#OnPorts`, `boiste.mise.*` | No change | `la-boiste.dev/boiste` |
+
+`<harness>` is `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode` or `goose`. `<forge>` is `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops` or `sourcehut`.
+
+1. Replace each old name with the new name.
+2. Fix the imports: add one line for each new package that the file uses. Remove `la-boiste.dev/boiste` if no field uses `boiste.` any more: CUE refuses an import that nothing uses.
+3. Run `la-boiste check`. An old name gives `undefined field: claude`, for example for `boiste.claude`.
+
+```cue
+import (
+	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/csm"
+)
+
+sandbox: allowOutbound: agentic.claude.outbounds & csm.github.outbounds & (boiste.#OnPort & {#port: 443, #hosts: ["pypi.org"]}).out
+```
 
 For the steps after an update of the CLI, see [How to change an environment](cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
 

@@ -1,30 +1,43 @@
 # Reference of the boiste library
 
-This document lists every name of the CUE package `la-boiste.dev/boiste`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each product has one file: `<product>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`.
+This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/agentic` and `la-boiste.dev/boiste/csm`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `csm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`, and `mise.cue` holds the build hosts.
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
-> **In short.** `import "la-boiste.dev/boiste"` gives ready sets and functions. `boiste.<product>.outbounds` is a set of `host:port` rules for `allowOutbound`. `boiste.<harness>.#use` installs an agent CLI and keeps its state in a volume: read `.out`. `boiste.mise.base`, `.tools` and `.npm` are build hosts for `image.build.allowOutbound`. `#OnPort` and `#OnPorts` put hosts on ports. Each helper opens network access: read `la-boiste plan`.
+> **In short.** Three packages, one import each. `csm` has the Git forges: `csm.<forge>.outbounds` and `csm.<forge>.knownHosts`. `agentic` has the harnesses: `agentic.<harness>.outbounds`, and `agentic.<harness>.#use` installs an agent CLI and keeps its state in a volume (read `.out`). `boiste` has `#OnPort`, `#OnPorts` and the build hosts `boiste.mise.base`, `.tools` and `.npm` for `image.build.allowOutbound`. `outbounds` is a set of `host:port` rules for `allowOutbound`. Each helper opens network access: read `la-boiste plan`.
 
 ## Import
 
+Import the packages that the file uses. Do not import a package that no field uses: `check` reports `imported and not used`.
+
+| Import | Prefix | Content | Section |
+|---|---|---|---|
+| `la-boiste.dev/boiste/csm` | `csm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
+| `la-boiste.dev/boiste/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose` | [Harnesses](#harnesses) |
+| `la-boiste.dev/boiste` | `boiste` | `#OnPort`, `#OnPorts`, and the build hosts `mise` | [Build hosts and functions](#build-hosts-and-functions) |
+
 ```cue
-import "la-boiste.dev/boiste"
+import (
+	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/csm"
+)
 ```
 
-- The package is plain CUE. It makes no network access and no access to the Host.
-- The CLI embeds the package. No file to copy.
-- A `cue.mod` folder above the Boistefile does not change the import. The module name `la-boiste.dev` is only an import name. The CLI contacts no domain to get the package.
+- Each package is plain CUE. It makes no network access and no access to the Host.
+- The CLI embeds the packages. No file to copy.
+- A `cue.mod` folder above the Boistefile does not change the import. The module name `la-boiste.dev` is only an import name. The CLI contacts no domain to get a package.
+- The old names `boiste.claude` and `boiste.github` do not exist any more: see [Upgrade to 0.1.0](configuration.md#upgrade-to-010).
 
 ## Patterns
 
-The package has one field for each product: `boiste.<product>`. A product is a Git forge, a harness, or the build of a managed image. A product holds some of these names:
+A product is a field of its package: `csm.<forge>`, `agentic.<harness>`. The build hosts are `boiste.mise.<list>`. A product holds some of these names:
 
 | Name | Kind | Use |
 |---|---|---|
-| `boiste.<product>.outbounds` | Set of `host:port` rules | Join sets with `&` in `allowOutbound`. |
-| `boiste.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `image.from.mise.knownHosts`. |
-| `boiste.<harness>.#use` | Function | Installs the harness in the managed image and keeps its state in volumes. |
+| `csm.<forge>.outbounds`, `agentic.<harness>.outbounds` | Set of `host:port` rules | Join sets with `&` in `allowOutbound`. |
+| `csm.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `image.from.mise.knownHosts`. |
+| `agentic.<harness>.#use` | Function | Installs the harness in the managed image and keeps its state in volumes. |
 | `boiste.mise.<list>` | Set of `host:port` rules | Join sets with `&` in `image.build.allowOutbound`. |
 
 ### Functions
@@ -32,7 +45,7 @@ The package has one field for each product: `boiste.<product>`. A product is a G
 A function is a definition. Its parameters start with `#`. Its result is the field `out`.
 
 ```cue
-(boiste.<product>.#use & {#state: volumes.<name>}).out
+(agentic.<harness>.#use & {#state: volumes.<name>}).out
 ```
 
 Rules:
@@ -43,14 +56,17 @@ Rules:
 - Without `.out`, the struct holds the parameters: CUE reports `out: field not allowed`.
 
 ```cue
-import "la-boiste.dev/boiste"
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/csm"
+)
 
 name: "patterns"
 volumes: claude: {kind: "dir"}
 sandbox: {
-	(boiste.claude.#use & {#state: volumes.claude}).out
-	image: from: mise: knownHosts: boiste.github.knownHosts & boiste.gitlab.knownHosts
-	allowOutbound: boiste.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
+	(agentic.claude.#use & {#state: volumes.claude}).out
+	image: from: mise: knownHosts: csm.github.knownHosts & csm.gitlab.knownHosts
+	allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
 }
 ```
 
@@ -58,7 +74,7 @@ A helper opens network access: read `la-boiste plan` to see the final list of ru
 
 ## Forges
 
-Each forge has `outbounds`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). For a push over SSH, see [Push the commit](sandbox/how-to-sign-commits.md#push-the-commit). `boiste.github.outbounds` holds `github.com:22`, so a set with it turns strict mode off. To keep strict mode on, use HTTPS only: write `{"github.com:443": true, "api.github.com:443": true}`. To open port 443 only for another forge, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
+Package `la-boiste.dev/boiste/csm`, prefix `csm`. Each forge has `outbounds`. The source file of a forge is `csm/<forge>.cue`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). For a push over SSH, see [Push the commit](sandbox/how-to-sign-commits.md#push-the-commit). `csm.github.outbounds` holds `github.com:22`, so a set with it turns strict mode off. To keep strict mode on, use HTTPS only: write `{"github.com:443": true, "api.github.com:443": true}`. To open port 443 only for another forge, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
 
 With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that the forge gives over HTTPS. It records them in `Boistefile.lock`. `azuredevops` has no `knownHosts`: its keys come from a scan of its SSH server (trust on first use).
 
@@ -72,18 +88,18 @@ With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that th
 | `sourcehut` | `git.sr.ht:443`, `git.sr.ht:22` | `{"git.sr.ht": "auto"}` | `man.sr.ht/git.sr.ht/` |
 
 ```cue
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/csm"
 
 name: "forges"
 sandbox: {
-	image: from: mise: knownHosts: boiste.github.knownHosts & boiste.codeberg.knownHosts
-	allowOutbound: boiste.github.outbounds & boiste.codeberg.outbounds & boiste.azuredevops.outbounds
+	image: from: mise: knownHosts: csm.github.knownHosts & csm.codeberg.knownHosts
+	allowOutbound: csm.github.outbounds & csm.codeberg.outbounds & csm.azuredevops.outbounds
 }
 ```
 
 ## Harnesses
 
-Each harness of `#Harness` has one product with the same name, except `auggie`. The name is also a key of the set `image.from.mise.harness`.
+Package `la-boiste.dev/boiste/agentic`, prefix `agentic`. Each harness of `#Harness` has one product with the same name, except `auggie`. The name is also a key of the set `image.from.mise.harness`.
 
 - `outbounds` holds the hosts of the service of the harness. Add it to `allowOutbound`.
 - `#use` configures the harness in the sandbox. It installs the harness in the managed image: it adds the name to the set `image.from.mise.harness`. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild.
@@ -106,12 +122,12 @@ Result: `out` holds `mounts`, `env` where the product gives a variable, and `ima
 With `#install: true`, the sandbox image is a managed image. A sandbox with a Dockerfile image or a reference image needs `#install: false`. Install the harness in that image yourself. Without `#install: false`, CUE reports a conflict on `image.from`. Then `la-boiste check` shows a tip under the `Image` line.
 
 ```cue
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/agentic"
 
 name: "own-image"
 volumes: claude: {kind: "dir"}
 sandbox: {
-	(boiste.claude.#use & {#state: volumes.claude, #install: false}).out
+	(agentic.claude.#use & {#state: volumes.claude, #install: false}).out
 	image: from: "ghcr.io/example/agent:1"
 }
 ```
@@ -120,7 +136,7 @@ See also the [harness table of the sandbox reference](sandbox/reference.md#harne
 
 ### `claude`
 
-Claude Code. Source file: `claude.cue`.
+Claude Code. Source file: `agentic/claude.cue`.
 
 | Field | Value |
 |---|---|
@@ -133,19 +149,19 @@ Claude Code. Source file: `claude.cue`.
 | Sources | None in the source |
 
 ```cue
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/agentic"
 
 name: "claude"
 volumes: claude: {kind: "dir"}
 sandbox: {
-	(boiste.claude.#use & {#state: volumes.claude}).out
-	allowOutbound: boiste.claude.outbounds
+	(agentic.claude.#use & {#state: volumes.claude}).out
+	allowOutbound: agentic.claude.outbounds
 }
 ```
 
 ### `codex`
 
-Codex. Source file: `codex.cue`.
+Codex. Source file: `agentic/codex.cue`.
 
 | Field | Value |
 |---|---|
@@ -161,19 +177,19 @@ Codex. Source file: `codex.cue`.
 - Sign-in with no browser in the sandbox: `codex login --device-auth`, or a forwarded callback port, or an API key. Not verified. See [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
 ```cue
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/agentic"
 
 name: "codex"
 volumes: codex: {kind: "dir"}
 sandbox: {
-	(boiste.codex.#use & {#state: volumes.codex}).out
-	allowOutbound: boiste.codex.outbounds
+	(agentic.codex.#use & {#state: volumes.codex}).out
+	allowOutbound: agentic.codex.outbounds
 }
 ```
 
 ### `gemini`
 
-Gemini CLI. Source file: `gemini.cue`.
+Gemini CLI. Source file: `agentic/gemini.cue`.
 
 | Field | Value |
 |---|---|
@@ -188,19 +204,19 @@ Gemini CLI. Source file: `gemini.cue`.
 - `outbounds` covers the Gemini API (API key), Gemini Code Assist (sign-in with Google) and the token endpoint. The sign-in page opens in the browser of the Host.
 
 ```cue
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/agentic"
 
 name: "gemini"
 volumes: gemini: {kind: "dir"}
 sandbox: {
-	(boiste.gemini.#use & {#state: volumes.gemini}).out
-	allowOutbound: boiste.gemini.outbounds
+	(agentic.gemini.#use & {#state: volumes.gemini}).out
+	allowOutbound: agentic.gemini.outbounds
 }
 ```
 
 ### `copilot`
 
-GitHub Copilot CLI. Source file: `copilot.cue`.
+GitHub Copilot CLI. Source file: `agentic/copilot.cue`.
 
 | Field | Value |
 |---|---|
@@ -215,19 +231,19 @@ GitHub Copilot CLI. Source file: `copilot.cue`.
 - `outbounds` covers the Copilot API and the GitHub sign-in.
 
 ```cue
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/agentic"
 
 name: "copilot"
 volumes: copilot: {kind: "dir"}
 sandbox: {
-	(boiste.copilot.#use & {#state: volumes.copilot}).out
-	allowOutbound: boiste.copilot.outbounds
+	(agentic.copilot.#use & {#state: volumes.copilot}).out
+	allowOutbound: agentic.copilot.outbounds
 }
 ```
 
 ### `qwen`
 
-Qwen Code. Source file: `qwen.cue`.
+Qwen Code. Source file: `agentic/qwen.cue`.
 
 | Field | Value |
 |---|---|
@@ -243,19 +259,19 @@ Qwen Code. Source file: `qwen.cue`.
 - The documentation does not give the file of the sign-in.
 
 ```cue
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/agentic"
 
 name: "qwen"
 volumes: qwen: {kind: "dir"}
 sandbox: {
-	(boiste.qwen.#use & {#state: volumes.qwen}).out
-	allowOutbound: boiste.qwen.outbounds
+	(agentic.qwen.#use & {#state: volumes.qwen}).out
+	allowOutbound: agentic.qwen.outbounds
 }
 ```
 
 ### `opencode`
 
-OpenCode. Source file: `opencode.cue`.
+OpenCode. Source file: `agentic/opencode.cue`.
 
 | Field | Value |
 |---|---|
@@ -267,11 +283,11 @@ OpenCode. Source file: `opencode.cue`.
 | Files in the volumes | Data: database, logs. Settings: `opencode.json`. |
 | Sources | `opencode.ai/docs/zen/`, `opencode.ai/docs/troubleshooting/`, `opencode.ai/docs/config/` |
 
-- `outbounds` covers the OpenCode Console endpoints. It does not cover a provider of your own. Add the `outbounds` of that provider, for example `boiste.claude.outbounds`.
+- `outbounds` covers the OpenCode Console endpoints. It does not cover a provider of your own. Add the `outbounds` of that provider, for example `agentic.claude.outbounds`.
 - The documentation does not give the file of the sign-in.
 
 ```cue
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/agentic"
 
 name: "opencode"
 volumes: {
@@ -279,14 +295,14 @@ volumes: {
 	"opencode-conf": {kind: "dir"}
 }
 sandbox: {
-	(boiste.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
-	allowOutbound: boiste.opencode.outbounds
+	(agentic.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
+	allowOutbound: agentic.opencode.outbounds
 }
 ```
 
 ### `goose`
 
-goose. Source file: `goose.cue`.
+goose. Source file: `agentic/goose.cue`.
 
 | Field | Value |
 |---|---|
@@ -301,7 +317,7 @@ goose. Source file: `goose.cue`.
 - No `outbounds` field. goose uses the provider that you select. Add the `outbounds` of that provider.
 
 ```cue
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/agentic"
 
 name: "goose"
 volumes: {
@@ -309,7 +325,7 @@ volumes: {
 	"goose-conf": {kind: "dir"}
 }
 sandbox: {
-	(boiste.goose.#use & {#state: volumes.goose, #config: volumes["goose-conf"]}).out
+	(agentic.goose.#use & {#state: volumes.goose, #config: volumes["goose-conf"]}).out
 }
 ```
 
@@ -318,7 +334,7 @@ sandbox: {
 The set `image.from.mise.harness` of this sandbox is `{claude: true, codex: true}`.
 
 ```cue
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/agentic"
 
 name: "two"
 volumes: {
@@ -326,13 +342,17 @@ volumes: {
 	codex:  {kind: "dir"}
 }
 sandbox: {
-	(boiste.claude.#use & {#state: volumes.claude}).out
-	(boiste.codex.#use & {#state: volumes.codex}).out
-	allowOutbound: boiste.claude.outbounds & boiste.codex.outbounds
+	(agentic.claude.#use & {#state: volumes.claude}).out
+	(agentic.codex.#use & {#state: volumes.codex}).out
+	allowOutbound: agentic.claude.outbounds & agentic.codex.outbounds
 }
 ```
 
-## Build hosts (`mise`)
+## Build hosts and functions
+
+Package `la-boiste.dev/boiste`, prefix `boiste`. It holds the build hosts of a managed image and two functions.
+
+### Build hosts (`mise`)
 
 Source file: `mise.cue`. These lists are build hosts: use them in `image.build.allowOutbound` of a managed image. Do not confuse `boiste.mise.tools`, a list of hosts, with `image.from.mise.tools`, the field that names the tools and their versions, for example `tools: {python: "3.13", uv: "latest"}`. Join the lists that the image needs. A harness-only image needs `mise.base` and `mise.npm`.
 
@@ -359,7 +379,7 @@ sandbox: image: {
 
 A harness that installs from npm already brings Node.js 24 and `npm`. Add `node` to `tools` only for another version, and then add `boiste.mise.tools` to the build list. See [Image](sandbox/reference.md#image).
 
-## `#OnPort`
+### `#OnPort`
 
 Source file: `boiste.cue`. Limits each host to one port.
 
@@ -380,7 +400,7 @@ sandbox: {
 }
 ```
 
-## `#OnPorts`
+### `#OnPorts`
 
 Source file: `boiste.cue`. Opens each port of a list on each host.
 

@@ -40,7 +40,10 @@ mkdir ~/first-sandbox && cd ~/first-sandbox
 cat > Boistefile.cue <<'EOF'
 package lb
 
-import "la-boiste.dev/boiste"
+import (
+    "la-boiste.dev/boiste"
+    "la-boiste.dev/boiste/agentic"
+)
 
 name: "first-sandbox"
 
@@ -51,14 +54,14 @@ volumes: {
 
 sandbox: {
     // Claude Code in the image. Its sign-in stays in the volume "claude".
-    (boiste.claude.#use & {#state: volumes.claude}).out
+    (agentic.claude.#use & {#state: volumes.claude}).out
     mounts: "/home/agent/work": volumes.work
 
     // The name and email of the commits in the sandbox.
     image: from: mise: git: {name: "Your Name", email: "you@example.com"}
 
     // The sandbox reaches only these hosts: Claude, and npm for "npm install".
-    allowOutbound: boiste.claude.outbounds & boiste.mise.npm
+    allowOutbound: agentic.claude.outbounds & boiste.mise.npm
 
     // The build of the image reaches only these hosts.
     image: build: allowOutbound: boiste.mise.base & boiste.mise.npm

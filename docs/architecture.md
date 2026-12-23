@@ -50,7 +50,7 @@ The sandbox never reaches an MCP Toolset over the network. The values and the se
 
 ## Why one MCP aggregator
 
-The agent uses one URL in the sandbox for all MCP servers: `http://127.0.0.1:4483/mcp`. The URL does not change when the user adds a server. So the user declares it once for each agent CLI, in the configuration of that CLI. La boiste writes nothing in the configuration of an agent CLI. With `boiste.<harness>.#use`, this configuration is in the volume of the harness, so the declaration stays after a rebuild. The commands are in the [mcp-servers example](../examples/mcp-servers/README.md#connect-the-agent).
+The agent uses one URL in the sandbox for all MCP servers: `http://127.0.0.1:4483/mcp`. The URL does not change when the user adds a server. So the user declares it once for each agent CLI, in the configuration of that CLI. La boiste writes nothing in the configuration of an agent CLI. With `agentic.<harness>.#use`, this configuration is in the volume of the harness, so the declaration stays after a rebuild. The commands are in the [mcp-servers example](../examples/mcp-servers/README.md#connect-the-agent).
 
 The aggregator is a vMCP server: one MCP server that shows all the MCP servers. It carries all MCP features, not only tools. It is in Go, with the official MCP Go SDK, and it runs in the Daemon. The path of a call is this:
 

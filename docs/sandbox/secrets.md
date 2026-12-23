@@ -149,7 +149,7 @@ Mount each credential file alone. `check` refuses a folder: see [Volumes and Hos
 
 ## Sign-in of an agent CLI
 
-An agent CLI signs in with an OAuth flow: you open a URL in the browser of the Host, and the CLI keeps a token. `boiste.<harness>.#use` keeps this token in the volume of the harness, for example `/home/agent/.claude`, so that it survives a rebuild. La boiste does not hide this token.
+An agent CLI signs in with an OAuth flow: you open a URL in the browser of the Host, and the CLI keeps a token. `agentic.<harness>.#use` keeps this token in the volume of the harness, for example `/home/agent/.claude`, so that it survives a rebuild. La boiste does not hide this token.
 
 | Item | Value |
 |---|---|

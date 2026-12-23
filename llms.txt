@@ -10,7 +10,7 @@
 
 ## Reference
 
-- [Boiste library](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/boiste-library.md): every helper of the CUE package `la-boiste.dev/boiste`.
+- [Boiste library](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/boiste-library.md): every helper of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/agentic` and `la-boiste.dev/boiste/csm`.
 - [CLI commands](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/commands.md): `check`, `plan`, `start`, `ssh`, exit codes, validation of changes.
 - [Configuration](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration.md): what the file covers.
 - [Sandbox reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/reference.md): image, storage, resources, builder.
@@ -22,7 +22,7 @@
 ## Source
 
 - [Schema](https://raw.githubusercontent.com/axnic/la-boiste/main/internal/config/schema.cue): the format of a Boistefile.
-- [Helpers](https://github.com/axnic/la-boiste/tree/main/internal/config/boiste): one `.cue` file for each forge and agent CLI.
+- [Helpers](https://github.com/axnic/la-boiste/tree/main/internal/config/boiste): three folders: `boiste` (functions, build hosts), `agentic` (one `.cue` file for each agent CLI) and `csm` (one `.cue` file for each forge).
 - [Examples](https://github.com/axnic/la-boiste/tree/main/examples): complete Boistefiles, from the smallest to every option.
 
 ## Optional

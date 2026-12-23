@@ -14,22 +14,22 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
 
 If your `Boistefile.cue` comes from the [quickstart example](../../examples/quickstart/Boistefile.cue), it already holds these lines. Go to [Sign in](#sign-in).
 
-1. In `Boistefile.cue`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste`:
+1. In `Boistefile.cue`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste/agentic`:
 
    ```cue
-   import "la-boiste.dev/boiste"
+   import "la-boiste.dev/boiste/agentic"
 
    volumes: claude: {kind: "dir"}
 
    sandbox: {
        // Claude Code in the managed image. Its sign-in and history survive a rebuild.
-       (boiste.claude.#use & {#state: volumes.claude}).out
+       (agentic.claude.#use & {#state: volumes.claude}).out
 
-       allowOutbound: boiste.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
+       allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
    }
    ```
 
-   `boiste.claude.outbounds` holds the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. `boiste.claude.#use` takes the volume in `#state`. Its `out` installs Claude Code in the managed image, mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. If the image of the sandbox is a Dockerfile image or a reference image, add `#install: false` to the parameters, and install Claude Code in that image. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses.
+   `agentic.claude.outbounds` holds the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. `agentic.claude.#use` takes the volume in `#state`. Its `out` installs Claude Code in the managed image, mounts the volume on `/home/agent/.claude` and sets `CLAUDE_CONFIG_DIR`. The volume keeps the sign-in after a rebuild. If the image of the sandbox is a Dockerfile image or a reference image, add `#install: false` to the parameters, and install Claude Code in that image. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses.
 
 2. Check the configuration:
 

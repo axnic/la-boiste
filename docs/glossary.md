@@ -68,7 +68,7 @@ One sandbox, plus its Toolsets and its Daemon, made from one configuration file.
 
 ### Forge
 
-A Git hosting service, such as GitHub or GitLab. The library has the hosts of some forges, for example `boiste.github.outbounds`. Code can also go in and out with no forge: see [Code in and out with no forge](cli/commands.md#code-in-and-out-with-no-forge).
+A Git hosting service, such as GitHub or GitLab. The library has the hosts of some forges, for example `csm.github.outbounds`. Code can also go in and out with no forge: see [Code in and out with no forge](cli/commands.md#code-in-and-out-with-no-forge).
 
 ### Frozen copy
 

@@ -51,9 +51,9 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
 2. Add the rule to the list, in `Boistefile.cue`. A rule is `target[:port][/udp]`. A domain with no port opens all ports. To open one port, add it:
 
    ```cue
-   import "la-boiste.dev/boiste"
+   import "la-boiste.dev/boiste/agentic"
 
-   sandbox: allowOutbound: boiste.claude.outbounds & {"pypi.org:443": true, "files.pythonhosted.org:443": true}
+   sandbox: allowOutbound: agentic.claude.outbounds & {"pypi.org:443": true, "files.pythonhosted.org:443": true}
    ```
 
    The helper `boiste.#OnPort` limits a list of hosts to one port (see the [reference of the boiste library](../boiste-library.md#onport)):

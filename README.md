@@ -113,7 +113,10 @@ into the sandbox.
    ```cue
    package lb
 
-   import "la-boiste.dev/boiste"
+   import (
+       "la-boiste.dev/boiste"
+       "la-boiste.dev/boiste/agentic"
+   )
 
    name: "quickstart"
 
@@ -123,9 +126,9 @@ into the sandbox.
    }
 
    sandbox: {
-       (boiste.claude.#use & {#state: volumes.claude}).out
+       (agentic.claude.#use & {#state: volumes.claude}).out
        mounts: "/home/agent/work": volumes.work
-       allowOutbound: boiste.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
+       allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
        image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
    }
    ```

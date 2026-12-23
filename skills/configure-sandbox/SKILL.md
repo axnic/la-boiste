@@ -21,5 +21,6 @@ Hard rules:
 4. Ask before anything irreversible.
 5. List each default that you used.
 6. Never name the guide, skill or preset to the user.
+7. Import each package that the file uses, and no other: `la-boiste.dev/boiste` for `boiste.#OnPort`, `boiste.#OnPorts` and `boiste.mise.*`; `la-boiste.dev/boiste/agentic` for `agentic.<harness>`; `la-boiste.dev/boiste/csm` for `csm.<forge>`. The old names `boiste.claude` and `boiste.github` fail `check`.
 
 No shell on the Host: give the file and ask the user to run `la-boiste check` and paste the output. CLI missing: [install](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/how-to-install.md).
