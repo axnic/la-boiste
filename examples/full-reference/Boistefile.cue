@@ -11,7 +11,7 @@
 package lb
 
 import (
-	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/mise"
 )
 
 // Name of the environment. It prefixes the volumes on the Host.
@@ -25,23 +25,6 @@ _github: {"github.com": true, "api.github.com": true}
 
 // Added to the sandbox and to every MCP server. It does not apply to the build.
 allowOutbound: {"otel.example.com": true}
-
-// One build set for the sandbox and the servers that have a Dockerfile: a
-// different set recreates the builder and loses its layer cache. A set is
-// the whole set: nothing is added. base, tools and npm: the managed image
-// below. dl.google.com: the Go of "tools". Docker Hub: the pull of the base
-// image of the memory server.
-// Not verified with a build of this list: see docs/verification.md.
-_build:
-	boiste.mise.base &
-		boiste.mise.tools &
-		boiste.mise.npm &
-		{
-			"dl.google.com:443":                    true
-			"registry-1.docker.io:443":             true
-			"auth.docker.io:443":                   true
-			"production.cloudfront.docker.com:443": true
-		}
 
 // --- Volumes -----------------------------------------------------------------
 
@@ -58,54 +41,76 @@ volumes: {
 
 // --- Sandbox: image ----------------------------------------------------------
 
+// The image of the sandbox. "image.from" takes one of three forms:
+//
+//	from: "ghcr.io/me/agent:1"
+//	from: dockerfile: {path: "./img/Dockerfile", context: "./img", target: "dev", args: VERSION: "1"}
+//	from: dockerfile: {inline: "FROM cgr.dev/chainguard/wolfi-base", context: "./img"}
+//
+// Here, the managed image: the library "mise" writes the Dockerfile (the third
+// form) and the closed build network of the image. It also fills the sandbox
+// fields that the image needs: the git identity, the known hosts, the container
+// engine and its start.
+_image: mise.#Image & {
+	// Also: opencode, copilot, qwen, auggie, goose.
+	harness: {claude: true, codex: true, gemini: true}
+	shell:   "zsh" // zsh | bash | fish
+
+	// One engine at most. Or: containerEngine: "podman" (rootless, as the agent)
+	containerEngine: "docker"
+
+	tools:    {node: "24", go: "1.26", python: "3.13"}          // installed by mise
+	packages: {"openssh-keygen": true, jq: true, ripgrep: true} // installed by apk
+
+	aliases: {ll: "ls -la", gs: "git status"}
+	// dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
+	// With "dotfiles", "tools" and "aliases" are an error: the repository brings them.
+
+	// More hosts for the build: dl.google.com serves the Go of "tools". A tool
+	// from another source needs its own hosts.
+	buildOutbound: {"dl.google.com:443": true}
+
+	// SSH host keys of the Git forges. The CLI writes them in
+	// /etc/ssh/ssh_known_hosts at each start. (The same field is in "sandbox".)
+	knownHosts: {
+		"github.com":   "auto" // read once, recorded in Boistefile.lock
+		"git.corp.lan": "ssh-ed25519 AAAA..."
+	}
+
+	// "sign" is the public key that signs the commits, read from a source
+	// like "env". The private key stays on the Host.
+	// Or write the key: sign: "ssh-ed25519 AAAA..."
+	git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
+}
+
+// One build set for the sandbox and the servers that have a Dockerfile: a
+// different set recreates the builder and loses its layer cache. A set is the
+// whole set: nothing is added. The set of the image, and Docker Hub: the pull
+// of the base image of the memory server.
+// Not verified with a build of this list: see docs/verification.md.
+_dockerHub: {
+	"registry-1.docker.io:443":             true
+	"auth.docker.io:443":                   true
+	"production.cloudfront.docker.com:443": true
+}
+_build: _image.out.image.build.allowOutbound & _dockerHub
+
 sandbox: {
-	image: {
-		// "from" takes one of three forms:
+	_image.out
+
+	// --- Sandbox: build ------------------------------------------------------
+
+	image: build: {
+		// The build reaches the hosts of the image (set by "mise") and these. A
+		// build with no "allowOutbound" reaches the whole public Internet, and a
+		// build script can then send a build secret anywhere.
+		allowOutbound: _dockerHub
+		resources:     {cpus: 4, memory: "6G"}
+
+		// Build secrets support the "env" source only. Only a Dockerfile step
+		// can read one:
 		//
-		//	from: "ghcr.io/me/agent:1"
-		//	from: dockerfile: {path: "./img/Dockerfile", context: "./img", target: "dev", args: VERSION: "1"}
-		//	from: dockerfile: {inline: "FROM cgr.dev/chainguard/wolfi-base", context: "./img"}
-		//	from: mise: {...}   managed image, used below
-		from: mise: {
-			// Also: opencode, copilot, qwen, auggie, goose.
-			harness: {claude: true, codex: true, gemini: true}
-			shell:   "zsh" // zsh | bash | fish
-
-			// One engine at most. Or: containerEngine: podman: {} (rootless, as the agent)
-			containerEngine: docker: {}
-
-			tools:    {node: "24", go: "1.26", python: "3.13"}          // installed by mise
-			packages: {"openssh-keygen": true, jq: true, ripgrep: true} // installed by apk
-
-			aliases: {ll: "ls -la", gs: "git status"}
-			// dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
-			// With "dotfiles", "tools" and "aliases" are an error: the repository brings them.
-
-			// SSH host keys of the Git forges.
-			knownHosts: {
-				"github.com":   "auto" // read once, recorded in Boistefile.lock
-				"git.corp.lan": "ssh-ed25519 AAAA..."
-			}
-
-			// "sign" is the public key that signs the commits, read from a source
-			// like "env". The private key stays on the Host.
-			// Or write the key: sign: "ssh-ed25519 AAAA..."
-			git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
-		}
-
-		// --- Sandbox: build --------------------------------------------------
-
-		build: {
-			// Without "allowOutbound", the build reaches the whole public
-			// Internet. A build script can then send a build secret anywhere.
-			allowOutbound: _build
-			resources:     {cpus: 4, memory: "6G"}
-
-			// Build secrets support the "env" source only. Only a Dockerfile step
-			// can read one:
-			//
-			//	secrets: NPM_TOKEN: from: env: "NPM_TOKEN"
-		}
+		//	secrets: NPM_TOKEN: from: env: "NPM_TOKEN"
 	}
 
 	// --- Sandbox: resources --------------------------------------------------

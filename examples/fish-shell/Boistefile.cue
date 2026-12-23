@@ -2,13 +2,15 @@
 
 package lb
 
+import "la-boiste.dev/boiste/mise"
+
 name: "fish-sh"
 
 sandbox: {
-	image: from: mise: {
+	(mise.#Image & {
 		shell: "fish"
 		tools: jq: "latest"
 		aliases: {ll: "ls -la", greet: "echo hello-from-alias"}
-	}
+	}).out
 	resources: {cpus: 2, memory: "2G"}
 }

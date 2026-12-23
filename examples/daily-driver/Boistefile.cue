@@ -5,6 +5,7 @@ package lb
 import (
 	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
 )
 
 name: "daily"
@@ -22,10 +23,15 @@ volumes: {
 sandbox: {
 	// Claude Code and Codex in the managed image. Their sign-in and history
 	// survive a rebuild, each in its own volume.
-	(agentic.claude.#use & {#state: volumes.claude}).out
-	(agentic.codex.#use & {#state: volumes.codex}).out
+	_claude: agentic.claude.#use & {#state: volumes.claude}
+	_codex: agentic.codex.#use & {#state: volumes.codex}
+	_claude.out
+	_codex.out
 
-	image: from: mise: {
+	// The managed image. The build is closed: the library lists the hosts that
+	// the content needs (base: every image, tools: the tools of the dotfiles,
+	// npm: the harnesses).
+	(mise.#Image & _claude.#mise & _codex.#mise & {
 		shell:    "zsh"
 		packages: {"openssh-keygen": true, jq: true, ripgrep: true} // openssh-keygen signs commits
 
@@ -37,14 +43,7 @@ sandbox: {
 
 		// The public key that signs the commits. The private key stays on the Host.
 		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
-	}
-
-	// A closed build: this list is the whole list. base: every image. tools:
-	// the tools of the dotfiles. npm: the harnesses.
-	image: build: allowOutbound:
-		boiste.mise.base &
-			boiste.mise.tools &
-			boiste.mise.npm
+	}).out
 
 	resources: {cpus: 4, memory: "8G"}
 
