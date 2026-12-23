@@ -103,12 +103,24 @@ func network(spec *config.Spec) Check {
 		rules += len(m.Allow)
 	}
 
-	detail := fmt.Sprintf("%d rules, none opens the local network", rules)
-	if local > 0 {
-		detail = fmt.Sprintf("%d rules, %d opens the local network", rules, local)
+	return Check{Name: "Network", Status: Passed, Detail: networkDetail(rules, local)}
+}
+
+// networkDetail counts the rules and the rules that open the local network.
+func networkDetail(rules, local int) string {
+	noun := "rules"
+	if rules == 1 {
+		noun = "rule"
 	}
 
-	return Check{Name: "Network", Status: Passed, Detail: detail}
+	switch local {
+	case 0:
+		return fmt.Sprintf("%d %s, none opens the local network", rules, noun)
+	case 1:
+		return fmt.Sprintf("%d %s, 1 opens the local network", rules, noun)
+	}
+
+	return fmt.Sprintf("%d %s, %d open the local network", rules, noun, local)
 }
 
 // secrets checks the sources of the values, the secrets and the registry

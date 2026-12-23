@@ -246,3 +246,19 @@ func TestHostKeys(t *testing.T) {
 		t.Errorf("resolved lock: %+v", c)
 	}
 }
+
+func TestNetworkDetail(t *testing.T) {
+	for _, tt := range []struct {
+		rules, local int
+		want         string
+	}{
+		{0, 0, "0 rules, none opens the local network"},
+		{1, 0, "1 rule, none opens the local network"},
+		{7, 1, "7 rules, 1 opens the local network"},
+		{7, 2, "7 rules, 2 open the local network"},
+	} {
+		if got := networkDetail(tt.rules, tt.local); got != tt.want {
+			t.Errorf("networkDetail(%d, %d) = %q; want %q", tt.rules, tt.local, got, tt.want)
+		}
+	}
+}
