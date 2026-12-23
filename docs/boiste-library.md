@@ -417,7 +417,7 @@ Notes from the tests:
 - Python: `pip` with the path of the interpreter needs only `outbounds`. `python` from the `PATH` is a mise shim, and `uv` with no `--python`, and Poetry, need `github.com`, `mise-versions.jdx.dev`, `release-assets.githubusercontent.com` and `tuf-repo-cdn.sigstore.dev` at run time too. Add them only if you need them: it did not work in the test without them. `UV_PYTHON_DOWNLOADS=never` or `--python <interpreter>` avoids it.
 - Node.js: the image needs the apk package `libatomic` at run time (`packages: {libatomic: true}`). It did not work in the test without it.
 - Rust: `cargo` is in `/home/agent/.cargo/bin`, not in the `PATH` without the mise activation. Git dependencies (`github.com`): not known.
-- Java: Maven and Gradle do not trust the CA of the msb network filter. See [Java tools and the CA of msb](sandbox/reference.md#java-tools-and-the-ca-of-msb).
+- Java: the daemon makes the JDK trust the CA of the msb network filter. See [Java tools and the CA of msb](sandbox/reference.md#java-tools-and-the-ca-of-msb).
 
 ```cue
 import (

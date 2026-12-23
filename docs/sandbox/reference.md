@@ -133,11 +133,9 @@ Python tools (verified 2026-12-23, msb 0.8.5, managed image with `tools: {python
 
 #### Java tools and the CA of msb
 
-Maven and Gradle (JVM) do not trust the CA of the msb network filter. With a closed network, every HTTPS request failed with `PKIX path building failed` in the test (msb 0.8.5, 2026-12-23). `curl` worked. La boiste sets no variable for this. This workaround worked in the test:
+The JVM reads neither `SSL_CERT_FILE` nor `NODE_EXTRA_CA_CERTS`. It reads only a Java key store (JKS or PKCS12). Without a fix, every HTTPS request of Maven and Gradle failed in the test (msb 0.8.5, 2026-12-23) and `curl` worked. A variable cannot fix this. In the test, the JDK of the managed image (Temurin 21) did not accept a PEM file with `-Djavax.net.ssl.trustStore`, with the type `PKCS12`, `JKS` or `PEM`, nor with the system bundle. The image build cannot import the CA: msb makes it when the MicroVM boots (before the first process), and it adds the CA to `/etc/ssl/certs/ca-certificates.crt` at the same time.
 
-1. Copy the `cacerts` file of the JVM.
-2. Import the file `/.msb/tls/ca.pem` into the copy with `keytool -importcert`.
-3. Set `MAVEN_OPTS` or `GRADLE_OPTS` to `-Djavax.net.ssl.trustStore=<copy>`.
+So the daemon imports the CA at each start of the MicroVM, in the provisioning step. For each JDK that mise installed for `agent`, it runs `keytool -importcert` on `lib/security/cacerts` with the alias `lb-msb`. It removes this alias first, so a restart does not add the CA twice. With no `/.msb/tls/ca.pem` (open network) or no JDK, the step does nothing. A failed import is a warning in the daemon log, and the MicroVM starts. Maven, Gradle, and any other program on the JDK then work with no option (verified 2026-12-23, msb 0.8.5, managed image with `lang.java.maven.#use` and with `lang.java.gradle.#use`: before the step `mvn dependency:get` and a Gradle dependency resolution failed, after it both worked, and a second run of the step was harmless). A JDK that is not in the mise directory of `agent` (a JDK of your own, or a Gradle toolchain that Gradle downloads) is not known: import the CA yourself.
 
 The hosts of the Java tools are in [Languages](../boiste-library.md#languages).
 
