@@ -1,10 +1,10 @@
 # Reference of the boiste library
 
-This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/agentic` and `la-boiste.dev/boiste/csm`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `csm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`, and `mise.cue` holds the build hosts.
+This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/agentic`, `la-boiste.dev/boiste/csm` and `la-boiste.dev/boiste/lang`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `csm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`, and `mise.cue` holds the build hosts.
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
-> **In short.** Three packages, one import each. `csm` has the Git forges: `csm.<forge>.outbounds` and `csm.<forge>.knownHosts`. `agentic` has the harnesses: `agentic.<harness>.outbounds`, and `agentic.<harness>.#use` installs an agent CLI and keeps its state in a volume (read `.out`). `boiste` has `#OnPort`, `#OnPorts` and the build hosts `boiste.mise.base`, `.tools` and `.npm` for `image.build.allowOutbound`. `outbounds` is a set of `host:port` rules for `allowOutbound`. Each helper opens network access: read `la-boiste plan`.
+> **In short.** Four packages, one import each. `csm` has the Git forges: `csm.<forge>.outbounds` and `csm.<forge>.knownHosts`. `agentic` has the harnesses: `agentic.<harness>.outbounds`, and `agentic.<harness>.#use` installs an agent CLI and keeps its state in a volume (read `.out`). `lang` has the programming languages: `lang.<language>.outbounds`, `lang.<language>.buildOutbounds`, and `lang.<language>.#use` installs the language and its tools with mise and can set a registry of your own (read `.out`). `boiste` has `#OnPort`, `#OnPorts` and the build hosts `boiste.mise.base`, `.tools` and `.npm` for `image.build.allowOutbound`. `outbounds` is a set of `host:port` rules for `allowOutbound`. Each helper opens network access: read `la-boiste plan`.
 
 ## Import
 
@@ -14,6 +14,7 @@ Import the packages that the file uses. Do not import a package that no field us
 |---|---|---|---|
 | `la-boiste.dev/boiste/csm` | `csm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
 | `la-boiste.dev/boiste/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose` | [Harnesses](#harnesses) |
+| `la-boiste.dev/boiste/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
 | `la-boiste.dev/boiste` | `boiste` | `#OnPort`, `#OnPorts`, and the build hosts `mise` | [Build hosts and functions](#build-hosts-and-functions) |
 
 ```cue
@@ -347,6 +348,68 @@ sandbox: {
 	allowOutbound: agentic.claude.outbounds & agentic.codex.outbounds
 }
 ```
+
+## Languages
+
+Package `la-boiste.dev/boiste/lang`, prefix `lang`. Each language is a product. A tool of a language (`pnpm`, `uv`, `maven`...) is a field of the product, with the same names as the product. Source files: `lang/<language>.cue`; `lang/use.cue` holds the function that all products share.
+
+The hosts come from the documentation of each tool. No build ran with these helpers: the lists of `outbounds` and `buildOutbounds` are not verified as complete. Use a helper only for what you need, and read `la-boiste check` and `la-boiste plan`.
+
+| Product | `#use` installs (`image.from.mise.tools`) | Extra parameter | `#version` default | Variable of `#registry` |
+|---|---|---|---|---|
+| `lang.node` | `node` | | `"lts"` | `NPM_CONFIG_REGISTRY` |
+| `lang.node.pnpm` | `node`, `pnpm` | `#pnpm` | `"lts"` | `NPM_CONFIG_REGISTRY` |
+| `lang.node.yarn` | `node`, `yarn` | `#yarn` | `"lts"` | `YARN_NPM_REGISTRY_SERVER` |
+| `lang.node.bun` | `bun` | | `"latest"` | `BUN_CONFIG_REGISTRY` |
+| `lang.python` | `python` | | `"3.13"` | `PIP_INDEX_URL` |
+| `lang.python.uv` | `python`, `uv` | `#uv` | `"3.13"` | `UV_DEFAULT_INDEX` |
+| `lang.python.poetry` | `python`, `poetry` | `#poetry` | `"3.13"` | None |
+| `lang.go` | `go` | | `"latest"` | `GOPROXY` |
+| `lang.rust` | `rust` | | `"stable"` | None |
+| `lang.java.maven` | `java`, `maven` | `#maven` | `"21"` | None |
+| `lang.java.gradle` | `java`, `gradle` | `#gradle` | `"21"` | None |
+
+The extra parameter defaults to `"latest"`. Poetry, Rust, Maven and Gradle read their repositories from the files of the project: they have no `#registry`.
+
+### Parameters
+
+| Parameter | Type | Default | Use |
+|---|---|---|---|
+| `#version` | `string` | See the table | Version of the language. |
+| `#pnpm`, `#yarn`, `#uv`, `#poetry`, `#maven`, `#gradle` | `string` | `"latest"` | Version of the extra tool. |
+| `#install` | `bool` | `true` | `false`: `out` has no `tools`. Use it for an image that is not a managed image, or that has `dotfiles` (`dotfiles` and `tools` cannot be set together). |
+| `#registry` | `boiste.#Registry` or `null` | `null` | A registry of your own: `{url: "...", host: "..."}`. `url` is what the tool reads. `host` is the domain of that URL. |
+
+### Result
+
+`out` is a struct to embed in `sandbox`:
+
+- `image.from.mise.tools` holds the tools. Two calls merge. The same tool with two versions is an error that CUE reports.
+- With `#registry`, `env` holds the variable of the table with the `url`, and `allowOutbound` holds `<host>:443`.
+
+The helper adds no other host. Add `outbounds` and `buildOutbounds` yourself. `outbounds` is a set of `host:port` rules of the tool at run time, for `allowOutbound`. `buildOutbounds` is the set of hosts of the image build that installs the tool with mise: join it with `boiste.mise.base` in `image.build.allowOutbound`. The tools of a product use the sets of the product: for `pnpm`, `yarn` and `bun`, read `lang.node.outbounds`; for `poetry`, read `lang.python.outbounds`; for `maven` and `gradle`, read `lang.java.maven.outbounds` and `lang.java.gradle.outbounds`.
+
+```cue
+import (
+	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/lang"
+)
+
+name: "node-app"
+sandbox: {
+	(lang.node.#use & {#version: "22"}).out
+	image: build: allowOutbound: boiste.mise.base & lang.node.buildOutbounds
+	allowOutbound: lang.node.outbounds
+}
+```
+
+`pnpm` installs Node.js and pnpm and sets the registry variable. It does not block `npm`: there is no enforcement.
+
+Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` removes the tools, and `#registry` sets the variable and the host. Not verified:
+
+- The hosts of `outbounds` and `buildOutbounds` are complete.
+- A tool in a MicroVM uses the variable. The variables come from the documentation of each tool.
+- Authentication to a private registry. The helper sets the URL only. See [How to use a private registry](sandbox/how-to-use-a-private-registry.md).
 
 ## Build hosts and functions
 

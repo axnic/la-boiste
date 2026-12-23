@@ -37,6 +37,7 @@ Sandbox:
 
 - [How to work on one of your projects](sandbox/how-to-work-on-a-project.md): bring a project of GitHub or another forge into the sandbox and get the work out.
 - [How to allow a domain](sandbox/how-to-allow-a-domain.md): let the sandbox reach a domain and diagnose a denial.
+- [How to use a private registry](sandbox/how-to-use-a-private-registry.md): make npm and uv use a registry of your own.
 - [How to connect an ADE to a sandbox](sandbox/how-to-connect-an-ade.md): connect an ADE over SSH.
 - [How to recover after a crash](sandbox/how-to-recover-after-a-crash.md): bring an environment back to a working state.
 - [How to remove a sandbox](sandbox/how-to-remove-a-sandbox.md): remove a sandbox and its unused volumes.

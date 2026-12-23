@@ -7,6 +7,7 @@ import (
 	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
 	"la-boiste.dev/boiste/csm"
+	"la-boiste.dev/boiste/lang"
 )
 ```
 
@@ -15,5 +16,6 @@ import (
 | `.` | `la-boiste.dev/boiste` | `boiste.cue`: `#OnPort` and `#OnPorts`. `mise.cue`: the build hosts `boiste.mise.base`, `.tools` and `.npm`. |
 | `agentic/` | `la-boiste.dev/boiste/agentic` | The harnesses, one file for each: `claude.cue`, `codex.cue`, `gemini.cue`, `copilot.cue`, `qwen.cue`, `opencode.cue`, `goose.cue`. |
 | `csm/` | `la-boiste.dev/boiste/csm` | The Git forges, one file for each: `github.cue`, `gitlab.cue`, `bitbucket.cue`, `codeberg.cue`, `azuredevops.cue`, `sourcehut.cue`. |
+| `lang/` | `la-boiste.dev/boiste/lang` | The programming languages, one file for each: `node.cue` (with pnpm, yarn, bun), `python.cue` (uv, poetry), `go.cue`, `rust.cue`, `java.cue` (maven, gradle). `use.cue`: the function that all share. |
 
 The reference of every name is in `docs/boiste-library.md` (Reference of the boiste library).

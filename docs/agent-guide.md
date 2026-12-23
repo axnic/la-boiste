@@ -71,7 +71,7 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 
 ## Catalog fields
 
-[`schema.cue`](../internal/config/schema.cue) is the source. Start the file with `package lb`, then import one package for each family of helpers that the file uses: `la-boiste.dev/boiste` (`#OnPort`, `#OnPorts`, `mise`), `la-boiste.dev/boiste/agentic` (agent CLIs) and `la-boiste.dev/boiste/csm` (Git forges). An import that no field uses makes `check` fail, so import only what the file names. Lists of rules are sets: write `{"a.org:443": true}` and join with `&`. See [Sets](configuration.md#sets).
+[`schema.cue`](../internal/config/schema.cue) is the source. Start the file with `package lb`, then import one package for each family of helpers that the file uses: `la-boiste.dev/boiste` (`#OnPort`, `#OnPorts`, `mise`), `la-boiste.dev/boiste/agentic` (agent CLIs), `la-boiste.dev/boiste/csm` (Git forges) and `la-boiste.dev/boiste/lang` (programming languages). An import that no field uses makes `check` fail, so import only what the file names. Lists of rules are sets: write `{"a.org:443": true}` and join with `&`. See [Sets](configuration.md#sets).
 
 | Field | Type | Default | Use when | Trap |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ Value source: `{env: "NAME"}`, `{file: "~/p"}` or `{command: "..."}`. A file pat
 
 ## Catalog helpers
 
-Join sets and `knownHosts` maps with `&` (see [Sets](configuration.md#sets)). Every helper opens network access. The prefix of a helper is its package: `agentic.` for agent CLIs, `csm.` for forges, `boiste.` for the rest. Each prefix needs its import.
+Join sets and `knownHosts` maps with `&` (see [Sets](configuration.md#sets)). Every helper opens network access. The prefix of a helper is its package: `agentic.` for agent CLIs, `csm.` for forges, `lang.` for programming languages, `boiste.` for the rest. Each prefix needs its import.
 
 | Helper (paste as written) | Use when | Trap |
 |---|---|---|
@@ -109,6 +109,7 @@ Join sets and `knownHosts` maps with `&` (see [Sets](configuration.md#sets)). Ev
 | `(agentic.opencode.#use & {#state: volumes.a, #config: volumes.b}).out` | OpenCode. Same for `goose`. | needs two volumes |
 | `agentic.claude.outbounds` | hosts of the agent CLI. Also `codex`, `gemini`, `copilot`, `qwen`, `opencode`. | `goose` has none |
 | `csm.github.outbounds` | forge hosts. Also `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut`. | holds `host:443` and `host:22`: it satisfies `sendTo`; port 22 turns strict mode off |
+| `(lang.node.#use & {#version: "22"}).out` | Language and tools with mise. Also `lang.node.pnpm`, `.yarn`, `.bun`, `lang.python` (`.uv`, `.poetry`), `lang.go`, `lang.rust`, `lang.java` (`.maven`, `.gradle`). Use it only for what the user asks. | Not a managed image, or `dotfiles`: add `#install: false`. It adds no host: add `lang.node.outbounds` and `lang.node.buildOutbounds`. `#registry: {url: "...", host: "..."}` for a registry of the user: authentication is not verified. Hosts are not verified as complete. |
 | `csm.github.knownHosts` | Git over SSH. Also the forges above. | `azuredevops` has none |
 | `(boiste.#OnPort & {#port: 443, #hosts: ["a.org"]}).out` | keep strict mode on | |
 | `(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["a.org"]}).out` | several ports on same hosts | |
