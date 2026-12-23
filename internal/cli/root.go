@@ -14,12 +14,17 @@ package cli
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/spf13/cobra"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+
+	"la-boiste/internal/telemetry"
 )
 
 // Version is the version that --version shows. cmd/la-boiste sets it.
@@ -36,10 +41,29 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	root.SetErr(stderr)
 	root.SetArgs(a.stripAllows(root, args))
 
-	cmd, err := root.ExecuteC()
+	// Telemetry is off without an OTLP endpoint in the OTEL_* variables.
+	shutdown, terr := telemetry.Init(context.Background(), Version)
+	if terr != nil {
+		_, _ = fmt.Fprintf(stderr, "la-boiste: telemetry is off: %v\n", terr) // a failed write to stderr has no remedy
+	}
+
+	defer func() { _ = shutdown(context.Background()) }() // best effort: a flush that fails changes no result
+
+	ctx, span := telemetry.Tracer().Start(context.Background(), "la_boiste.command")
+	defer span.End()
+
+	cmd, err := root.ExecuteContextC(ctx)
+	if cmd != nil {
+		span.SetName("la_boiste." + cmd.Name()) // the name of the command only: no argument, no path
+	}
+
 	if err == nil {
 		return 0
 	}
+
+	// The type of the error, not its text: a message may hold a value of the user.
+	span.SetAttributes(attribute.String("error.type", fmt.Sprintf("%T", err)))
+	span.SetStatus(codes.Error, "command failed")
 
 	if a.envName != "" {
 		err = environmentError(err, a.envName)
