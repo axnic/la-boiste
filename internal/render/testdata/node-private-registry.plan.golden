@@ -1,0 +1,124 @@
+la-boiste will make these changes to private-npm:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR"   = literal
+          + "NODE_EXTRA_CA_CERTS" = literal
+        }
+      + secrets              = {
+          + "REGISTRY_CORP_TOKEN" = {
+              + from    = env "NPM_CORP_TOKEN"
+              + send_to = ["npm.example.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "npm.example.com:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+      + files                = {
+          + "/home/agent/.npmrc" = {
+              + content = "28a49b7fbb93"
+            }
+        }
+    }
+
+Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
+[1mla-boiste will make these changes to private-npm:[0m
+[2mLegend:[0m [32m+ add[0m  [33m~ change[0m  [31m- remove[0m
+
+  [1m# volume.claude is unchanged[0m
+    volume [1m"claude"[0m {
+        kind = "dir"
+    }
+
+  [1m# volume.work is unchanged[0m
+    volume [1m"work"[0m {
+        kind = "dir"
+    }
+
+  [1m# sandbox is unchanged[0m
+    sandbox {
+        image                = {
+            source     = "dockerfile"
+            dockerfile = "inline"
+        }
+        resources            = {
+            cpus   = 2
+            memory = "2G"
+        }
+        env                  = {
+            "CLAUDE_CONFIG_DIR"   = literal
+            "NODE_EXTRA_CA_CERTS" = literal
+        }
+        secrets              = {
+            "REGISTRY_CORP_TOKEN" = {
+                from    = env "NPM_CORP_TOKEN"
+                send_to = ["npm.example.com"]
+            }
+        }
+        mounts               = {
+            "/home/agent/.claude" = volume.claude   [2m# writable[0m
+            "/home/agent/work"    = volume.work   [2m# writable[0m
+        }
+        allow_outbound       = [
+            "api.anthropic.com:443",
+            "claude.ai:443",
+            "platform.claude.com:443",
+            "npm.example.com:443",
+        ]
+        build_allow_outbound = [
+            "apk.cgr.dev:443",
+            "cgr.dev:443",
+            "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+            "github.com:443",
+            "release-assets.githubusercontent.com:443",
+            "mise-versions.jdx.dev:443",
+            "nodejs.org:443",
+            "registry.npmjs.org:443",
+            "tuf-repo-cdn.sigstore.dev:443",
+        ]
+        files                = {
+            "/home/agent/.npmrc" = {
+                content = "28a49b7fbb93"
+            }
+        }
+    }
+
+[1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

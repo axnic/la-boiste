@@ -3,8 +3,8 @@
 package lb
 
 import (
-	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/lang"
 	"la-boiste.dev/boiste/mise"
 	"la-boiste.dev/boiste/scm"
 )
@@ -32,12 +32,16 @@ sandbox:
 	// GitHub on port 443 only: clone and push over HTTPS. SSH to github.com is
 	// "#ssh: true", which turns strict mode off.
 	scm.github.#use &
+
+	// pnpm: this opens registry.npmjs.org. "#install: false": the dotfiles bring
+	// the tools, so the product adds none.
+	(lang.node.pnpm & {#install: false}).#use &
 {
 	// The managed image. The build is closed: the library lists the hosts that
 	// the content needs (base: every image, tools: the tools of the dotfiles,
 	// npm: the harnesses).
 	#mise: {
-		shell:    "zsh"
+		shell:    "zsh" // zsh | bash | fish: the login shell of "la-boiste ssh"
 		packages: {"openssh-keygen": true, jq: true, ripgrep: true} // openssh-keygen signs commits
 
 		// A public repository of yours. Its mise configuration (config.toml or
@@ -53,7 +57,4 @@ sandbox:
 	resources: {cpus: 4, memory: "8G"}
 
 	mounts: "/home/agent/work": volumes.work
-
-	// More hosts, on port 443 only.
-	allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: ["registry.npmjs.org"]}).out
 }

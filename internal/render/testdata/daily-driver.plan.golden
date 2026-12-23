@@ -27,8 +27,9 @@ Legend: + add  ~ change  - remove
           + memory = "8G"
         }
       + env                  = {
-          + "CLAUDE_CONFIG_DIR" = literal
-          + "CODEX_HOME"        = literal
+          + "CLAUDE_CONFIG_DIR"   = literal
+          + "CODEX_HOME"          = literal
+          + "NODE_EXTRA_CA_CERTS" = literal
         }
       + mounts               = {
           + "/home/agent/.claude" = volume.claude   # writable
@@ -96,8 +97,9 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
             memory = "8G"
         }
         env                  = {
-            "CLAUDE_CONFIG_DIR" = literal
-            "CODEX_HOME"        = literal
+            "CLAUDE_CONFIG_DIR"   = literal
+            "CODEX_HOME"          = literal
+            "NODE_EXTRA_CA_CERTS" = literal
         }
         mounts               = {
             "/home/agent/.claude" = volume.claude   [2m# writable[0m

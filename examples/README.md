@@ -16,16 +16,17 @@ Install the CLI and msb as [Install in the README](../README.md#install) says. T
 | Example | Scenario | What you learn |
 |---|---|---|
 | [quickstart](quickstart) | Claude Code, driven from an ADE | The smallest file, clone and sign-in |
-| [daily-driver](daily-driver) | A Node project you use every day | Tools, packages, dotfiles, signed commits |
+| [daily-driver](daily-driver) | A Node project you use every day | Products (`agentic`, `lang`, `scm`), dotfiles, shell, signed commits |
 | [custom-dockerfile](custom-dockerfile) | A Python API with its own image | Dockerfile, build network, build secret |
-| [containers-and-registries](containers-and-registries) | An app and a database with Compose | Container engine, registries, push |
+| [containers-and-registries](containers-and-registries) | An app and a database with Compose | Container engine, registries, push, a rule set to `false` |
+| [rootless-podman](rootless-podman) | Podman as the container engine | Podman as `agent`, the registry proxy, `acceptance.sh` |
+| [node-private-registry](node-private-registry) | A private npm registry | `#registries`, a token that the agent never sees |
+| [ssh-forge](ssh-forge) | Git over SSH to GitHub and a self-hosted forge | `#ssh`, `knownHosts`, strict mode |
+| [observability](observability) | A plain image for a CI job | OpenTelemetry `env`, sandbox `files` and `provision`, no harness |
 | [mcp-servers](mcp-servers) | GitHub, Grafana and memory MCP servers | MCP isolation, the aggregator, sessions, secrets, network levels |
 | [secrets](secrets) | Tokens for the agent, the registries and the MCP servers | `env`, msb secrets, file mounts |
 | [private-network](private-network) | A cluster on your local network | Private addresses, credential files |
-| [agents](agents) | Five agent CLIs in one sandbox | One `boiste` product per harness, the hosts of each provider |
 | [full-reference](full-reference) | Not a scenario | Every option in one file |
-| [rootless-podman](rootless-podman) | Podman as the container engine | Podman as `agent`, the registry proxy, `acceptance.sh` |
-| [fish-shell](fish-shell) | A login shell other than zsh | `shell`, aliases, `la-boiste ssh` and `sh -c` |
 | [host-engine](host-engine) | Test fixture | The registry proxy, the relays and the stop sequence on a real MicroVM, with `acceptance.sh` |
 | [smoke](smoke) | Test fixture | A plain image, one volume and one open domain, for the tests of the CLI (`mise run test`, `mise run test:e2e`) |
 
@@ -66,6 +67,6 @@ When an input of the image changes (Dockerfile text, target, arguments, build ru
 
 ## Helpers
 
-[`boiste/`](boiste) holds CUE helpers that a file can import.
+The library `la-boiste.dev/boiste` (packages `agentic`, `scm`, `lang` and `mise`) is in [`internal/config/boiste`](../internal/config/boiste). See the [reference of the library](../docs/boiste-library.md).
 
 The code is never mounted from your machine. Clone it inside the sandbox, in a volume. See [How to work on one of your projects](../docs/sandbox/how-to-work-on-a-project.md).

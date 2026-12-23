@@ -10,19 +10,10 @@ Three MCP servers: GitHub, Grafana and a memory server.
 - `transport` is required: `stdio` (no `port`, no `path`) or `streamable-http` (`port` required, `path` optional, default `/mcp`).
 - `command` is optional. It replaces the command of the image.
 - A `streamable-http` server must listen on all interfaces (`0.0.0.0`), not on `127.0.0.1`. Else the Daemon cannot reach it and the server gives no tool.
-- `sessions` is `perClient` (default) or `shared`. With `perClient`, each client session gets its own session to the server, and its own process for a stdio server. `shared` fits a server with no state, or a state in one file (the `memory` server). See [State of a server for each session](#state-of-a-server-for-each-session).
+- `sessions` is `perClient` (default) or `shared`: see [State of a server for each session](#state-of-a-server-for-each-session).
 - `image.from`: an existing image, or a Dockerfile (the memory server).
 
-## What an MCP client gets
-
-The agent connects to one URL: the aggregator of the Daemon. These rules apply:
-
-- Each tool gets the name `<server>_<tool>`, for example `memory_read_graph`. Each prompt gets the name `<server>_<prompt>`.
-- Each resource gets the URI `boiste://<server>/` followed by its original URI, for example `boiste://memory/<original URI>`. A read through this URI returns the original resource.
-- Completions, log messages, progress, cancellation and subscriptions go to the correct server and to the correct client.
-- With `perClient`, a server sees the capabilities of its client only. It can send sampling, roots and elicitation requests only if its client declares them. With `shared`, the aggregator sends a request of the server to the client of the call in progress, and refuses a request outside a call.
-- If a server stops, its tools, prompts and resources leave the lists, and the client gets `list_changed`. A call to the server returns an error that names the server. The items come back after the restart, in the same client session.
-- The secret of a stdio server is a placeholder in its process.
+The agent connects to one URL: the aggregator of the Daemon. The names of tools, prompts and resources, and the behavior when a server stops, are in [Why one MCP aggregator](../../docs/architecture.md#why-one-mcp-aggregator).
 
 ## Network of a server
 
@@ -30,14 +21,10 @@ An allowed domain over HTTPS needs TLS interception in msb 0.8.5. Without it, ms
 
 ## State of a server for each session
 
-`perClient` isolates the processes of a server, not its storage. All processes of a server run in the same MicroVM. They get the same `env`, the same `command` and the same mounts. So two processes that write the same file share one state, for example `server-memory` with its default file.
+`perClient` isolates the processes of a server, not its storage: all processes of a server run in the same MicroVM, with the same `env`, `command` and mounts. Two processes that write the same file share one state, for example `server-memory` with its default file. La boiste does not isolate this storage: you configure the server. The aggregator side is in [Why one MCP aggregator](../../docs/architecture.md#why-one-mcp-aggregator).
 
-La boiste does not isolate the storage of a server. You configure the server. Select one of these choices:
-
-- **The state must be common to all sessions.** Set `sessions: "shared"`. The `memory` server in `Boistefile.cue` uses this choice.
-- **Each session must have its own state.** Keep `perClient` only if the server keeps its state in its process, or gives each process its own file. Read the documentation of the server.
-
-The configuration has no value for each session. For example, a `{session}` token in `env` or in `command` is not available. So the configuration cannot give each session its own file path.
+- **The state must be common to all sessions.** Set `sessions: "shared"`. The `memory` server uses it.
+- **Each session must have its own state.** Keep `perClient` only if the server keeps its state in its process, or gives each process its own file. The configuration has no value for each session (no `{session}` token in `env` or `command`).
 
 ## Files
 
@@ -85,7 +72,7 @@ Verified: `claude mcp list` shows the aggregator as connected (manual run). Not 
 
 ## Builder and build lists
 
-The memory server has a Dockerfile, so it has its own build. A build list that differs from the list of the sandbox creates the builder again, and its layer cache is lost: see the line "Several images" of [Builder](../../docs/sandbox/reference.md#builder).
+The memory server has a Dockerfile, so it has its own build. A different build list recreates the builder: see the line "Several images" of [Builder](../../docs/sandbox/reference.md#builder).
 
 `Boistefile.cue` gives one closed build list to the sandbox and to the memory server (`sandbox.image.build.allowOutbound`): the list of the managed image (set by the library `mise`: the base image and `registry.npmjs.org` for Claude Code, which the `npm install` of the server needs too), and the hosts of Docker Hub for the pull of `node:24-alpine` (see [Building your own sandbox image](../../docs/sandbox/tutorial-custom-image.md#step-5-declare-the-image-and-its-build-network)). The builder sets `NODE_EXTRA_CA_CERTS` for its `npm install` (see [Builder](../../docs/sandbox/reference.md#builder)). A closed build of this Dockerfile is verified (see [Verification](../../docs/verification.md)).
 
