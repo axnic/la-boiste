@@ -1,0 +1,35 @@
+package lang
+
+import "la-boiste.dev/boiste"
+
+// The function that every language product shares. A product gives the tools
+// to install and the variables that carry the URL of a package registry.
+#Use: {
+	// mise tools to install, by name, with their version.
+	#tools: {[string]: string}
+
+	// Names of the environment variables that hold the URL of the registry.
+	#registryEnv: [...string]
+
+	// false: the image is not a "mise" image, or it has "dotfiles" (they bring
+	// the tools): "out" has no "tools".
+	#install: *true | bool
+
+	// A registry of your own, instead of the public one. null: the public one.
+	#registry: *null | boiste.#Registry
+
+	out: {
+		if #install {
+			image: from: mise: tools: #tools
+		}
+
+		if #registry != null {
+			env: {for n in #registryEnv {(n): #registry.url}}
+			allowOutbound: {"\(#registry.host):443": true}
+		}
+
+		...
+	}
+
+	...
+}

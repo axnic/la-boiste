@@ -52,3 +52,11 @@ package boiste
 	#hosts: [...string]
 	out:    {for h in #hosts for p in #ports {"\(h):\(p)": true}}
 }
+
+// A package registry of your own, for the "#registry" parameter of the
+// functions of the "lang" package. "url" is what the tool reads, "host" is the
+// domain of that URL: the function opens "<host>:443" in "allowOutbound".
+#Registry: {
+	url!:  string
+	host!: string
+}
