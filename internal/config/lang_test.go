@@ -222,3 +222,37 @@ sandbox: {
 		}
 	}
 }
+
+// The products that need it set the variable that makes the tool trust the CA
+// of the msb filter (a "su - agent" session loses the variables of msb). The
+// others set none: pip, Go and cargo use the system store.
+func TestLangCAEnv(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := decodeSrc(t, `package lb
+
+import "la-boiste.dev/boiste/lang"
+
+name: "langs"
+sandbox: {
+	(lang.node.#use & {}).out
+	(lang.python.uv.#use & {}).out
+	(lang.go.#use & {}).out
+	(lang.rust.#use & {}).out
+	(lang.python.#use & {}).out
+}
+`)
+
+	env := s.Sandbox.Env
+	if got := env["NODE_EXTRA_CA_CERTS"].Literal; got != "/.msb/tls/ca.pem" {
+		t.Errorf("NODE_EXTRA_CA_CERTS = %q", got)
+	}
+
+	if got := env["SSL_CERT_FILE"].Literal; got != "/etc/ssl/certs/ca-certificates.crt" {
+		t.Errorf("SSL_CERT_FILE = %q", got)
+	}
+
+	if len(env) != 2 {
+		t.Errorf("env %v: want only the two CA variables", env)
+	}
+}

@@ -20,6 +20,7 @@ node: {
 		#version:     *"lts" | string
 		#tools:       {node: #version}
 		#registryEnv: ["NPM_CONFIG_REGISTRY"]
+		#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
 		#tokenError:    "npm reads its token from the variable npm_config_//<host>/:_authToken, a name that a secret cannot have, or from an .npmrc file that this helper cannot write"
 	}
 
@@ -35,6 +36,7 @@ node: {
 			#pnpm:        *"latest" | string
 			#tools:       {node: #version, pnpm: #pnpm}
 			#registryEnv: ["NPM_CONFIG_REGISTRY"]
+			#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
 			#tokenError:    "npm reads its token from the variable npm_config_//<host>/:_authToken, a name that a secret cannot have, or from an .npmrc file that this helper cannot write"
 		}
 	}
@@ -50,6 +52,7 @@ node: {
 			#yarn:        *"latest" | string
 			#tools:       {node: #version, yarn: #yarn}
 			#registryEnv: ["YARN_NPM_REGISTRY_SERVER"]
+			#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
 			#tokenEnv:      "YARN_NPM_AUTH_TOKEN"
 			// Yarn sends the token on a read request only with this.
 			#tokenEnvExtra: {YARN_NPM_ALWAYS_AUTH: "true"}
@@ -65,6 +68,7 @@ node: {
 			#version:     *"latest" | string
 			#tools:       {bun: #version}
 			#registryEnv: ["BUN_CONFIG_REGISTRY"]
+			#caEnv:       {NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"}
 			#tokenEnv:    "BUN_CONFIG_TOKEN"
 		}
 	}

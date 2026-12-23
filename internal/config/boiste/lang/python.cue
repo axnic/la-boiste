@@ -34,6 +34,7 @@ python: {
 			#uv:          *"latest" | string
 			#tools:       {python: #version, uv: #uv}
 			#registryEnv: ["UV_DEFAULT_INDEX"]
+			#caEnv:       {SSL_CERT_FILE: "/etc/ssl/certs/ca-certificates.crt"}
 			#tokenError:    "the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header"
 		}
 	}

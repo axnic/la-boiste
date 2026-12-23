@@ -11,6 +11,11 @@ import "la-boiste.dev/boiste"
 	// Names of the environment variables that hold the URL of the registry.
 	#registryEnv: [...string]
 
+	// Variables that make the tool trust the CA of the msb network filter
+	// (name: value). A "su - agent" session does not keep the variables that
+	// msb sets in the guest, so each tool that needs one gets it in the image.
+	#caEnv: *{} | {[string]: string}
+
 	// The variable that the tool reads for a bearer token, and the other
 	// variables that it needs to send it. "": the tool cannot take a token
 	// from a variable, "token" of a registry is then an error.
@@ -26,6 +31,8 @@ import "la-boiste.dev/boiste"
 	#registry: *null | boiste.#Registry
 
 	out: {
+		env: #caEnv
+
 		if #install {
 			image: from: mise: tools: #tools
 		}
