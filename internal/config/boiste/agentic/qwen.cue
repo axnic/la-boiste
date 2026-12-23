@@ -1,4 +1,4 @@
-package boiste
+package agentic
 
 // Qwen Code (qwen).
 qwen: {

@@ -1,4 +1,4 @@
-package boiste
+package csm
 
 // GitLab.com: git over HTTPS, the API, and git over SSH.
 // https://docs.gitlab.com/user/gitlab_com/

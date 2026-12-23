@@ -3,7 +3,7 @@
 package lb
 
 import (
-	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
 )
 
 name: "homelab"
@@ -20,12 +20,12 @@ volumes: {
 // The sandbox has no access to the cluster. Only the MCP server has it.
 sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	(boiste.claude.#use & {#state: volumes.claude}).out
+	(agentic.claude.#use & {#state: volumes.claude}).out
 
 	mounts: "/home/agent/work": volumes.work
 
 	allowOutbound:
-		boiste.claude.outbounds &
+		agentic.claude.outbounds &
 			{
 				"github.com": true
 			}

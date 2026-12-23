@@ -3,7 +3,7 @@
 package lb
 
 import (
-	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
 )
 
 name: "shop"
@@ -20,7 +20,7 @@ volumes: {
 
 sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	(boiste.claude.#use & {#state: volumes.claude}).out
+	(agentic.claude.#use & {#state: volumes.claude}).out
 
 	image: from: mise: containerEngine: docker: {}
 
@@ -33,7 +33,7 @@ sandbox: {
 
 	// Image pulls go through the registry proxy: they need no rule here.
 	allowOutbound:
-		boiste.claude.outbounds &
+		agentic.claude.outbounds &
 			{
 				"github.com": true
 			}

@@ -4,6 +4,7 @@ package lb
 
 import (
 	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
 )
 
 name: "ops"
@@ -40,13 +41,13 @@ volumes: {
 
 sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	(boiste.claude.#use & {#state: volumes.claude}).out
+	(agentic.claude.#use & {#state: volumes.claude}).out
 
 	image: build: allowOutbound: _build
 
 	mounts: "/home/agent/work": volumes.work
 
-	allowOutbound: boiste.claude.outbounds & {"github.com": true}
+	allowOutbound: agentic.claude.outbounds & {"github.com": true}
 }
 
 // --- Toolset: MCP servers ----------------------------------------------------

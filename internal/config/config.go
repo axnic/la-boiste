@@ -5,6 +5,7 @@ package config
 
 import (
 	"embed"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,10 +15,10 @@ import (
 	"cuelang.org/go/cue/load"
 )
 
-// boiste is the "la-boiste.dev/boiste" helper package, single-sourced here:
-// every .cue file of the folder is one file of the package.
+// boiste holds the helper packages "la-boiste.dev/boiste" and its sub-packages
+// ("agentic", "csm"), single-sourced here: every folder is one package.
 //
-//go:embed boiste/*.cue
+//go:embed boiste
 var boiste embed.FS
 
 //go:embed schema.cue
@@ -44,11 +45,17 @@ func Load(path string) (cue.Value, error) {
 			filepath.Join(dir, "cue.mod", "module.cue"): load.FromString("module: \"la-boiste.dev@v0\"\nlanguage: version: \"v0.18.0\"\n"),
 		}
 
-		files, _ := boiste.ReadDir("boiste")
-		for _, f := range files {
-			b, _ := boiste.ReadFile("boiste/" + f.Name())
-			cfg.Overlay[filepath.Join(dir, "boiste", f.Name())] = load.FromBytes(b)
-		}
+		// Every folder of boiste/ is a package: la-boiste.dev/boiste/<folder>.
+		_ = fs.WalkDir(boiste, "boiste", func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || filepath.Ext(p) != ".cue" {
+				return err
+			}
+
+			b, _ := boiste.ReadFile(p)
+			cfg.Overlay[filepath.Join(dir, filepath.FromSlash(p))] = load.FromBytes(b)
+
+			return nil
+		})
 	}
 
 	args := []string{filepath.Base(path)}
@@ -73,7 +80,7 @@ func Load(path string) (cue.Value, error) {
 // ponytail: a file with its own module AND the helpers import loses its other
 // imports; give the module the helpers by hand if you need both.
 func needsEmbedded(dir, src string) bool {
-	if !strings.Contains(src, `"la-boiste.dev/boiste"`) {
+	if !strings.Contains(src, `"la-boiste.dev/boiste`) { // also "la-boiste.dev/boiste/agentic" ...
 		return !hasModule(dir)
 	}
 

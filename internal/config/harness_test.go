@@ -20,7 +20,7 @@ func TestHarnessHelpers(t *testing.T) {
 	const src = `package lb
 
 import (
-	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
 )
 
 name: "agents"
@@ -36,20 +36,20 @@ volumes: {
 	goosec: kind: "dir"
 }
 sandbox: {
-	(boiste.claude.#use & {#state: volumes.claude}).out
-	(boiste.codex.#use & {#state: volumes.codex}).out
-	(boiste.gemini.#use & {#state: volumes.gemini}).out
-	(boiste.copilot.#use & {#state: volumes.copilot}).out
-	(boiste.qwen.#use & {#state: volumes.qwen}).out
-	(boiste.opencode.#use & {#state: volumes.oc, #config: volumes.occ}).out
-	(boiste.goose.#use & {#state: volumes.goose, #config: volumes.goosec}).out
+	(agentic.claude.#use & {#state: volumes.claude}).out
+	(agentic.codex.#use & {#state: volumes.codex}).out
+	(agentic.gemini.#use & {#state: volumes.gemini}).out
+	(agentic.copilot.#use & {#state: volumes.copilot}).out
+	(agentic.qwen.#use & {#state: volumes.qwen}).out
+	(agentic.opencode.#use & {#state: volumes.oc, #config: volumes.occ}).out
+	(agentic.goose.#use & {#state: volumes.goose, #config: volumes.goosec}).out
 	allowOutbound: 
-		boiste.codex.outbounds &
-		boiste.gemini.outbounds &
-		boiste.copilot.outbounds &
-		boiste.qwen.outbounds &
-		boiste.opencode.outbounds &
-		boiste.claude.outbounds
+		agentic.codex.outbounds &
+		agentic.gemini.outbounds &
+		agentic.copilot.outbounds &
+		agentic.qwen.outbounds &
+		agentic.opencode.outbounds &
+		agentic.claude.outbounds
 }
 `
 
@@ -129,12 +129,12 @@ sandbox: {
 func TestHarnessHelperNoInstall(t *testing.T) {
 	s, _, _ := decodeSrc(t, `package lb
 
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/agentic"
 
 name: "own-image"
 volumes: claude: kind: "dir"
 sandbox: {
-	(boiste.claude.#use & {#state: volumes.claude, #install: false}).out
+	(agentic.claude.#use & {#state: volumes.claude, #install: false}).out
 	image: from: "img:1"
 }
 `)
@@ -149,16 +149,16 @@ sandbox: {
 }
 
 // TestHarnessCatalog checks that each harness of the schema (#Harness) has a
-// product boiste.<harness> with a #use function. auggie is exempt: the image
+// product agentic.<harness> with a #use function. auggie is exempt: the image
 // installs it, but it has no CUE helper (the helper only added one mount).
 func TestHarnessCatalog(t *testing.T) {
 	ctx := cuecontext.New()
 
 	pkg := ctx.CompileString("")
-	files, _ := boiste.ReadDir("boiste")
+	files, _ := boiste.ReadDir("boiste/agentic")
 
 	for _, f := range files {
-		b, _ := boiste.ReadFile("boiste/" + f.Name())
+		b, _ := boiste.ReadFile("boiste/agentic/" + f.Name())
 		pkg = pkg.Unify(ctx.CompileBytes(b, cue.Filename(f.Name())))
 	}
 

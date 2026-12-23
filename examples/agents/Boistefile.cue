@@ -5,6 +5,7 @@ package lb
 
 import (
 	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
 )
 
 name: "agents"
@@ -26,11 +27,11 @@ volumes: {
 sandbox: {
 	// Each #use installs its harness in the managed image and keeps its state
 	// in its volumes.
-	(boiste.claude.#use & {#state: volumes.claude}).out
-	(boiste.codex.#use & {#state: volumes.codex}).out
-	(boiste.gemini.#use & {#state: volumes.gemini}).out
-	(boiste.copilot.#use & {#state: volumes.copilot}).out
-	(boiste.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
+	(agentic.claude.#use & {#state: volumes.claude}).out
+	(agentic.codex.#use & {#state: volumes.codex}).out
+	(agentic.gemini.#use & {#state: volumes.gemini}).out
+	(agentic.copilot.#use & {#state: volumes.copilot}).out
+	(agentic.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
 
 	// A closed build: this list is the whole list. base: every image. npm:
 	// the harnesses.
@@ -40,9 +41,9 @@ sandbox: {
 
 	// Each harness needs the hosts of its provider.
 	allowOutbound:
-		boiste.claude.outbounds &
-			boiste.codex.outbounds &
-			boiste.gemini.outbounds &
-			boiste.copilot.outbounds &
-			boiste.opencode.outbounds
+		agentic.claude.outbounds &
+			agentic.codex.outbounds &
+			agentic.gemini.outbounds &
+			agentic.copilot.outbounds &
+			agentic.opencode.outbounds
 }

@@ -1,10 +1,13 @@
 // Helpers for Boistefile.cue files. Plain CUE: no network, no access to the Host.
 //
-//	import "la-boiste.dev/boiste"
+// Four packages, one import each:
 //
-// One file for each product. A product is a field with its name: a forge
-// (github, gitlab, ...), a harness (claude, codex, ...) or the build of a
-// "mise" image (mise). A product can hold:
+//	import "la-boiste.dev/boiste"         // this one: #OnPort, #OnPorts, mise
+//	import "la-boiste.dev/boiste/agentic" // harnesses: claude, codex, gemini, ...
+//	import "la-boiste.dev/boiste/csm"     // Git forges: github, gitlab, ...
+//	import "la-boiste.dev/boiste/lang"    // programming languages: node, python, ...
+//
+// A product is a field with its name. A product can hold:
 //
 //   - outbounds: the "host:port" rules of the product, for "allowOutbound".
 //   - knownHosts: the host keys that the CLI can read from a source of a forge,
@@ -15,16 +18,18 @@
 //     an image that is not "mise", set "#install: false".
 //
 //	sandbox: {
-//		(boiste.claude.#use & {#state: volumes.claude}).out
-//		image: from: mise: knownHosts: boiste.github.knownHosts
-//		allowOutbound: boiste.claude.outbounds & boiste.github.outbounds
+//		(agentic.claude.#use & {#state: volumes.claude}).out
+//		image: from: mise: knownHosts: csm.github.knownHosts
+//		allowOutbound: agentic.claude.outbounds & csm.github.outbounds
 //	}
+//
+// This package holds the functions of every package ("#OnPort", "#OnPorts") and
+// the hosts of the build of a "mise" image (mise.cue).
 //
 // The hosts and the paths come from the documentation of each product. For a
 // forge, port 22 is for git over SSH: the egress filter works on HTTP and TLS,
-// so it can block SSH. A forge without
-// knownHosts (azuredevops) gets its keys from a scan of its SSH server (trust
-// on first use).
+// so it can block SSH. A forge without knownHosts (azuredevops) gets its keys
+// from a scan of its SSH server (trust on first use).
 package boiste
 
 // --- Functions ---------------------------------------------------------------

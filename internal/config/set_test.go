@@ -70,3 +70,29 @@ func TestBuildAllowOutboundEmptyIsClosed(t *testing.T) {
 		t.Errorf("open build = %#v", b)
 	}
 }
+
+// Every package of the library loads from the embedded files, with no cue.mod.
+func TestLibraryPackagesLoad(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := decodeSrc(t, `package lb
+
+import (
+	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/csm"
+)
+
+name: "pkgs"
+volumes: claude: kind: "dir"
+sandbox: {
+	(agentic.claude.#use & {#state: volumes.claude}).out
+	image: from: mise: knownHosts: csm.github.knownHosts
+	allowOutbound: agentic.claude.outbounds & csm.github.outbounds & (boiste.#OnPort & {#port: 443, #hosts: ["example.org"]}).out
+}
+`)
+
+	if !slices.Contains(s.Sandbox.AllowOutbound, "example.org:443") || !slices.Contains(s.Sandbox.AllowOutbound, "github.com:22") {
+		t.Errorf("rules %v", s.Sandbox.AllowOutbound)
+	}
+}

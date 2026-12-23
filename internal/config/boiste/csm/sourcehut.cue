@@ -1,4 +1,4 @@
-package boiste
+package csm
 
 // SourceHut: git over HTTPS, and git over SSH.
 // https://man.sr.ht/git.sr.ht/

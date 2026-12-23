@@ -1,4 +1,4 @@
-package boiste
+package agentic
 
 // Claude Code (claude).
 claude: {

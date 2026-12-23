@@ -132,8 +132,8 @@ func TestShorten(t *testing.T) {
 // A conflict on sandbox.image.from in a file that calls #use tells to pass
 // #install: false; other image errors and files without #use have no tip.
 func TestConfigurationImageTip(t *testing.T) {
-	const use = "package lb\nimport \"la-boiste.dev/boiste\"\nname: \"x\"\nvolumes: claude: kind: \"dir\"\n" +
-		"sandbox: (boiste.claude.#use & {#state: volumes.claude}).out\n"
+	const use = "package lb\nimport \"la-boiste.dev/boiste/agentic\"\nname: \"x\"\nvolumes: claude: kind: \"dir\"\n" +
+		"sandbox: (agentic.claude.#use & {#state: volumes.claude}).out\n"
 
 	for _, tt := range []struct {
 		name, body, want string
@@ -161,8 +161,8 @@ func TestConfigurationImageTip(t *testing.T) {
 // dotfiles with tools gives one problem on tools that says the rule, and no
 // #install: false tip: the image is managed, so it is not a conflict on from.
 func TestConfigurationDotfilesAndTools(t *testing.T) {
-	const body = "package lb\nimport \"la-boiste.dev/boiste\"\nname: \"x\"\nvolumes: claude: kind: \"dir\"\n" +
-		"sandbox: (boiste.claude.#use & {#state: volumes.claude}).out\n" +
+	const body = "package lb\nimport \"la-boiste.dev/boiste/agentic\"\nname: \"x\"\nvolumes: claude: kind: \"dir\"\n" +
+		"sandbox: (agentic.claude.#use & {#state: volumes.claude}).out\n" +
 		"sandbox: image: from: mise: {dotfiles: repository: \"https://example.com/d\", tools: node: \"22\"}\n"
 
 	_, checks := configuration(t, body)

@@ -1,4 +1,4 @@
-package boiste
+package agentic
 
 // goose (goose). No outbounds: goose uses the provider that you select. Add
 // the outbounds of that provider.

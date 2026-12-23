@@ -3,7 +3,7 @@
 package lb
 
 import (
-	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
 )
 
 name: "api-python"
@@ -20,7 +20,7 @@ volumes: {
 sandbox: {
 	// Sign-in and history of Claude Code survive a rebuild. The Dockerfile
 	// installs Claude Code: "#install: false".
-	(boiste.claude.#use & {#state: volumes.claude, #install: false}).out
+	(agentic.claude.#use & {#state: volumes.claude, #install: false}).out
 
 	image: {
 		from: dockerfile: {
@@ -56,7 +56,7 @@ sandbox: {
 
 	// Separate from the build network.
 	allowOutbound:
-		boiste.claude.outbounds &
+		agentic.claude.outbounds &
 			{
 				"github.com":             true
 				"pypi.org":               true

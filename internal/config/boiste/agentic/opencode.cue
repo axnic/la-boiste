@@ -1,9 +1,9 @@
-package boiste
+package agentic
 
 // OpenCode (opencode).
 opencode: {
 	// The OpenCode Console endpoints. A provider of your own needs its own
-	// hosts, for example boiste.claude.outbounds.
+	// hosts, for example agentic.claude.outbounds.
 	// https://opencode.ai/docs/zen/
 	outbounds: {"opencode.ai:443": true}
 

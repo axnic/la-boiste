@@ -13,6 +13,7 @@ package lb
 
 import (
 	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
 )
 
 name: "secrets"
@@ -28,7 +29,7 @@ volumes: {
 
 sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	(boiste.claude.#use & {#state: volumes.claude}).out
+	(agentic.claude.#use & {#state: volumes.claude}).out
 
 	image: from: mise: tools: gh: "2"
 
@@ -71,7 +72,7 @@ sandbox: {
 	// A server in "sendTo" must also be allowed here. Port 443 only: a rule
 	// with no port opens all ports.
 	allowOutbound:
-		boiste.claude.outbounds &
+		agentic.claude.outbounds &
 			(boiste.#OnPort & {#port: 443, #hosts: [
 				"github.com",
 				"api.github.com",

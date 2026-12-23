@@ -1,4 +1,4 @@
-package boiste
+package agentic
 
 // GitHub Copilot CLI (copilot).
 copilot: {

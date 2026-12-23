@@ -4,6 +4,7 @@ package lb
 
 import (
 	"la-boiste.dev/boiste"
+	"la-boiste.dev/boiste/agentic"
 )
 
 name: "daily"
@@ -21,8 +22,8 @@ volumes: {
 sandbox: {
 	// Claude Code and Codex in the managed image. Their sign-in and history
 	// survive a rebuild, each in its own volume.
-	(boiste.claude.#use & {#state: volumes.claude}).out
-	(boiste.codex.#use & {#state: volumes.codex}).out
+	(agentic.claude.#use & {#state: volumes.claude}).out
+	(agentic.codex.#use & {#state: volumes.codex}).out
 
 	image: from: mise: {
 		shell:    "zsh"
@@ -52,10 +53,10 @@ sandbox: {
 	// --- Sandbox: network ----------------------------------------------------
 
 	// GitHub on port 443 only: clone and push over HTTPS. SSH to github.com
-	// has no rule here: boiste.github.outbounds adds port 22, which would turn
+	// has no rule here: csm.github.outbounds adds port 22, which would turn
 	// strict mode off.
 	allowOutbound:
-		boiste.claude.outbounds &
-			boiste.codex.outbounds &
+		agentic.claude.outbounds &
+			agentic.codex.outbounds &
 			(boiste.#OnPort & {#port: 443, #hosts: ["github.com", "api.github.com", "registry.npmjs.org"]}).out
 }
