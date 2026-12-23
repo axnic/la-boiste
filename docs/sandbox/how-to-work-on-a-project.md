@@ -2,8 +2,8 @@
 
 This guide shows how to bring a project of a Git forge into the sandbox, and how to get the work of the agent out. The examples use GitHub over HTTPS and the [quickstart example](../../examples/quickstart/Boistefile.cue).
 
-> [!WARNING]
-> Not verified: `git clone` and `git push` to a real forge, over HTTPS or SSH, and a token in `secrets` in the `Authorization: Basic` header that `git` builds. See [Verification status](../verification.md#network).
+> [!NOTE]
+> The verification status of the clone and the push over HTTPS and over SSH, and of the token in `secrets`, is in [Verification status](../verification.md#network).
 
 ## Why the sandbox does not see your folders
 
@@ -50,6 +50,8 @@ git clone https://github.com/<owner>/<project> ~/work/<project>
 Put the clone under `~/work`. Only the declared volumes stay after a rebuild.
 
 ## Give a token for a private repository and a push
+
+Use a fine-grained token limited to the repository. The test run of these steps used a token with broad scopes. A run with a fine-grained token is not verified yet. See [Verification status](../verification.md#network).
 
 1. Save the token in a file of the Host that only you can read, for example `~/.config/la-boiste/github-token`:
 
@@ -123,7 +125,7 @@ To sign the commits with a key of the Host, see [How to sign commits from the sa
 - The token works for each process in the sandbox, at `github.com`. Limit it to the repository.
 - GitHub accepts data for any account. An agent that follows hostile instructions can push your code to an account of an attacker. See [Hosts of the helpers that any third party can use](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
 - Do not open the folder of a volume on the Host with Finder, `git`, an editor such as VS Code, or another tool. The folder of the volume `work` is `~/.microsandbox/volumes/<name>_work/`, where `<name>` is the name of the environment. The agent can write files there, for example `.git/hooks` or `.vscode/tasks.json`, that run code on the Host when a tool opens them, or when you open them with a double-click. Get the work out through the forge. See [Volumes and Host files](../security-model.md#volumes-and-host-files).
-- Git over SSH is not verified. The egress filter works on HTTP and TLS. A placeholder does not work over SSH.
+- Git over SSH is not verified. The egress filter works on HTTP and TLS. A placeholder does not work over SSH. Use HTTPS.
 
 ## Related
 

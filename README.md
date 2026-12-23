@@ -497,9 +497,10 @@ _La boiste_ is pre-1.0 and largely vibe-coded (see the note above). It is tested
 It is not tested on Linux. The documentation describes the product as it is, and
 [Verification status](docs/verification.md) says which statements are tested and which are not. The platforms are in
 [Compatibility](#compatibility), and the known limits in
-[About the security model](docs/security-model.md#known-limits). Two main
-uses are not verified yet: a real sign-in and session of Claude Code, and a clone and a push to a real forge (see
-[Verification status](docs/verification.md#agents-and-mcp)).
+[About the security model](docs/security-model.md#known-limits). A clone and a push to GitHub over HTTPS worked in a
+manual run (see [Verification status](docs/verification.md#network)). Two main uses are not verified yet: the end of the
+sign-in and a real session of Claude Code (see [Verification status](docs/verification.md#agents-and-mcp)), and a clone
+and a push over SSH.
 
 La boiste is for one person, on their own Host. It is not designed for several people who work in one environment. It
 has no team deployment and no central policy. You can commit a `Boistefile.cue` in a repository and share it, and

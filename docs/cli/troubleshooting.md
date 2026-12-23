@@ -81,7 +81,7 @@ The sign-in of Claude Code in a sandbox is not verified. See [How to sign in to 
 ## `start` fails: the Daemon is not ready
 
 - Cause: the Daemon did not make the sandbox ready in 180 seconds. The error is `daemon not ready after 180s (see <path of daemon.log>)`. The sandbox can be slow to boot, or a step of the set-up failed.
-- Action: run `la-boiste logs`. Look for the line `sandbox not ready`. It gives the reason of the last failed step. The Daemon retries the set-up every second while the MicroVM runs. If the log shows the same error again and again, fix that error. If the reason is the container engine, check that the registry credentials are available. The Daemon waits up to 90 seconds for the engine. Then run `la-boiste start` again.
+- Action: run `la-boiste logs`. Look for the line `sandbox not ready`. It gives the reason of the last failed step. The Daemon tries the set-up again after a delay that grows (see [Supervision loop](../daemon/reference.md#supervision-loop)). If the log shows the same error again and again, fix that error. If the reason is the container engine, check that the registry credentials are available. The Daemon waits up to 90 seconds for the engine. Then run `la-boiste start` again.
 
 `la-boiste logs` shows the log of the Daemon (`daemon.log` in the state directory). `la-boiste logs -f` follows it: the options go to `tail`.
 
@@ -124,8 +124,8 @@ The sign-in of Claude Code in a sandbox is not verified. See [How to sign in to 
 
 ## `status` shows a failed setup, a failed service or an MCP server that is down
 
-- Symptom: `status` shows `✗ Sandbox running setup failed: <error>`. Cause: the Daemon could not set up the sandbox, for example the container engine did not start. The Daemon tries again every second. Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
-- Symptom: `status` shows `✗ Service <name> failed <error>`. Cause: the Daemon could not provision this service in the sandbox, for example the guest relay did not start. The Daemon tries again every second. Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
+- Symptom: `status` shows `✗ Sandbox running setup failed: <error>`. Cause: the Daemon could not set up the sandbox, for example the container engine did not start. The Daemon tries again after a delay that grows (see [Supervision loop](../daemon/reference.md#supervision-loop)). Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
+- Symptom: `status` shows `✗ Service <name> failed <error>`. Cause: the Daemon could not provision this service in the sandbox, for example the guest relay did not start. The Daemon tries again after a delay that grows (see [Supervision loop](../daemon/reference.md#supervision-loop)). Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
 - Symptom: `status` shows `✗ Service <name> no answer`. Cause: the Daemon runs but did not answer in 2 seconds. It is stuck, or it is a Daemon of an older version of la boiste, with no control socket. Action: run `la-boiste logs`, then `la-boiste stop` and `la-boiste start`.
 - Symptom: `status` shows `✗ Daemon running pid <pid> unreadable answer`. Cause: the Daemon answered, but it is of another version of la boiste than the CLI, for example after an update of la boiste. See [Control socket](../daemon/reference.md#control-socket). Action: run `la-boiste stop`, then `la-boiste start`. The new Daemon has the version of the CLI.
 - Symptom: `status` shows `✗ MCP <server> down`. Cause: the server did not start, or it stopped. The Daemon starts it again after a delay that grows up to 30 s. Action: run `la-boiste logs` and look for the lines of the server, for example a missing image or a bad secret. See also [An MCP server shows no tool](#an-mcp-server-shows-no-tool).

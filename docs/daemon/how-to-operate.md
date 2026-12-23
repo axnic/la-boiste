@@ -38,7 +38,7 @@ The command starts the Daemon if it is not running, and it waits until the Daemo
 ## If the Daemon does not become ready
 
 1. Run `la-boiste logs` and read the last error.
-2. Wait. The Daemon tries again every second while the MicroVM runs.
+2. Wait. The Daemon tries again after a delay that grows. See [Supervision loop](reference.md#supervision-loop).
 3. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
 
 For the causes and the actions, see [How to troubleshoot la boiste](../cli/troubleshooting.md).

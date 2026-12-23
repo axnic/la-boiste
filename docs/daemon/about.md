@@ -69,7 +69,7 @@ The guest relays run in the sandbox. A root agent can stop them or change them. 
 | The Daemon process dies | The sandbox keeps running, without its services. The next Daemon takes the MicroVM back. It kills the old guest relays, which closes the dead connections, and starts new relays. |
 | The MicroVM dies | The Daemon sees it in about one second. It starts the MicroVM and provisions it again. |
 | A user stops the MicroVM with `msb stop` | The Daemon starts it again. Use `la-boiste stop` to stop an environment. |
-| The provisioning fails | The Daemon tries again every second while the MicroVM runs. The Daemon is not ready until the provisioning succeeds. |
+| The provisioning fails | The Daemon tries again after a delay that grows, see [Supervision loop](reference.md#supervision-loop). The Daemon is not ready until the provisioning succeeds. |
 | A registry secret is not set | The Daemon starts without that registry. Pulls and pushes to it fail. Nothing leaks. |
 | An MCP server dies | The other servers keep working. Its tools leave the list, and a call gives a tool error that names the server. The Daemon starts it again after a delay. `status` shows its state. |
 | An MCP server does not start | The Daemon writes a warning, and `start` succeeds. |

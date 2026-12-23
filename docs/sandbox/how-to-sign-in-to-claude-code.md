@@ -1,6 +1,6 @@
 # How to sign in to Claude Code in a sandbox
 
-> **Note:** Not verified: a real sign-in of Claude Code in a sandbox. The three Claude domains come from the documentation of Claude Code. If a step fails, the cause can be a missing domain.
+> **Note:** Not verified: the end of a real sign-in of Claude Code in a sandbox (the code pasted) and a first task. The three Claude domains come from the documentation of Claude Code. If a step fails, the cause can be a missing domain. See [Verification status](../verification.md#agents-and-mcp).
 
 This guide shows how to connect Claude Code in the sandbox to your Claude account, and how to check it with a first task.
 

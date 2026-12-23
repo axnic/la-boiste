@@ -160,7 +160,7 @@ stateDiagram-v2
     Sockets --> Check: host sockets open
     Check --> Provision: MicroVM runs, or is created or started
     Provision --> Ready: success, write ready
-    Provision --> Check: failure, try again in 1 s
+    Provision --> Check: failure, try again after a delay
     Ready --> Check: MicroVM stopped, remove ready
     Ready --> [*]: stop signal
 ```
@@ -168,7 +168,7 @@ stateDiagram-v2
 1. The Daemon takes its lock and removes the `ready` file.
 2. It opens the host sockets, the registry proxy and the filter.
 3. Every second, it checks the MicroVM. It takes back a running MicroVM, starts a stopped one, or creates a new one.
-4. It provisions the sandbox. After a failure, it tries again every second while the MicroVM runs.
+4. It provisions the sandbox. After a failure of step 3 or 4, it tries again after 1 second. The delay doubles after each failure, up to 1 minute. This page owns this delay.
 5. It writes `ready` after the first success.
 
 The Daemon creates the MicroVM detached. If the Daemon dies, the MicroVM keeps running. The next Daemon takes it back.
