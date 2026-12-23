@@ -26,13 +26,13 @@ The helpers are in the [Reference of the boiste library](../boiste-library.md#la
    sandbox: {
    	(lang.node.#use & {#registry: {url: "https://artifactory.example.com/artifactory/api/npm/npm-virtual/", host: "artifactory.example.com"}}).out
    	(lang.python.uv.#use & {#registry: {url: "https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple", host: "artifactory.example.com"}}).out
-   	image: build: allowOutbound: boiste.mise.base & lang.node.buildOutbounds & lang.python.buildOutbounds
+        image: build: allowOutbound: boiste.mise.base & lang.node.buildOutbounds & lang.python.uv.buildOutbounds
    }
    ```
 
    `#registry` sets `NPM_CONFIG_REGISTRY` for node, and `UV_DEFAULT_INDEX` for uv. It opens `artifactory.example.com:443` in `allowOutbound`. It does not open the public hosts (`registry.npmjs.org`, `pypi.org`): do not add `lang.node.outbounds`, or the sandbox can reach the public registry too.
 
-2. The two calls install `node`, `python` and `uv` in the managed image. The build list holds the hosts that mise needs to install them. The tools come from their public hosts, not from your registry.
+2. The two calls install `node`, `python` and `uv` in the managed image. The build list holds `boiste.mise.base`, which every build needs, and the hosts that mise needs to install them. The tools come from their public hosts, not from your registry. The hosts of a build with a private registry are not verified.
 
 3. Check the file:
 
@@ -65,7 +65,7 @@ sandbox: secrets: ARTIFACTORY_TOKEN: {
 
 `la-boiste plan` shows `NPM_CONFIG_REGISTRY` and `UV_DEFAULT_INDEX` in `env`, and `artifactory.example.com:443` in `allow_outbound`. The plan shows the names of the variables, not the URL. `la-boiste check` ends with `ready`.
 
-Not verified: a build or a run with a real registry. The tests of la boiste check that the variable and the rule are set. They do not check that npm, uv or the registry accept the request. In the sandbox, run `npm config get registry` and `printenv UV_DEFAULT_INDEX`, then an install, and read the error if it fails. See [How to allow a domain](how-to-allow-a-domain.md#diagnose-a-denied-request).
+Not verified: authentication to a private registry, a build or a run with a real registry, and that each tool reads its registry variable inside a MicroVM. The tests of la boiste check that the variable and the rule are set. They do not check that npm, uv or the registry accept the request. In the sandbox, run `npm config get registry` and `printenv UV_DEFAULT_INDEX`, then an install, and read the error if it fails. See [How to allow a domain](how-to-allow-a-domain.md#diagnose-a-denied-request).
 
 ## Related
 

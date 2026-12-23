@@ -128,6 +128,16 @@ A session through `su - agent` has no `SSH_AUTH_SOCK`. La boiste sets none of th
 
 Python tools (verified 2026-12-23, msb 0.8.5, managed image with `tools: {python: "3.12", uv: "latest"}`, uv 0.14.0): `pip install` works with or without `SSL_CERT_FILE`, because pip uses the system store. `uv pip install` works because msb sets `SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE`. Without them, `uv` fails with `invalid peer certificate: UnknownIssuer` and prints a hint to use `--tls-ca-store system`, which works. `--native-tls` does not exist in this version of uv. PyPI needs the rules `pypi.org:443` and `files.pythonhosted.org:443` (both worked). `uv python install 3.13` downloads from `https://github.com/astral-sh/python-build-standalone/releases/...`: uv tries `releases.astral.sh:443` first, then falls back to `github.com:443`, which redirects to `release-assets.githubusercontent.com:443` (verified 2026-12-23, msb 0.8.5, uv 0.14.0, Python 3.13.18). With only `github.com:443`, it failed ("Failed to fetch"). With `github.com:443` and `release-assets.githubusercontent.com:443`, it installed. `releases.astral.sh:443` is optional.
 
+#### Java tools and the CA of msb
+
+Maven and Gradle (JVM) do not trust the CA of the msb network filter. With a closed network, every HTTPS request failed with `PKIX path building failed` in the test (msb 0.8.5, 2026-12-23). `curl` worked. La boiste sets no variable for this. This workaround worked in the test:
+
+1. Copy the `cacerts` file of the JVM.
+2. Import the file `/.msb/tls/ca.pem` into the copy with `keytool -importcert`.
+3. Set `MAVEN_OPTS` or `GRADLE_OPTS` to `-Djavax.net.ssl.trustStore=<copy>`.
+
+The hosts of the Java tools are in [Languages](../boiste-library.md#languages).
+
 `msb ssh` starts `/bin/sh` and sets no `SHELL`. The image sets `SHELL` and hands an interactive session over to the login shell of `agent`. A command that you pass, `la-boiste ssh -- <cmd>`, runs as `sh -c`: it has no `SSH_AUTH_SOCK` and no alias. Its `PATH` has the mise shims, because the image sets `ENV PATH` (verified 2026-12-23, msb 0.8.5). Use `la-boiste ssh -- zsh -lic '<command line>'` to get `SSH_AUTH_SOCK` and the aliases (see [ssh](../cli/commands.md#ssh)).
 
 ### Per-instance files

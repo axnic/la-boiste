@@ -353,7 +353,7 @@ sandbox: {
 
 Package `la-boiste.dev/boiste/lang`, prefix `lang`. Each language is a product. A tool of a language (`pnpm`, `uv`, `maven`...) is a field of the product, with the same names as the product. Source files: `lang/<language>.cue`; `lang/use.cue` holds the function that all products share.
 
-The hosts come from the documentation of each tool. No build ran with these helpers: the lists of `outbounds` and `buildOutbounds` are not verified as complete. Use a helper only for what you need, and read `la-boiste check` and `la-boiste plan`.
+The lists of `outbounds` and `buildOutbounds` come from tests on a MicroVM with a closed network (msb 0.8.5, 2026-12-23). Use a helper only for what you need, and read `la-boiste check` and `la-boiste plan`.
 
 | Product | `#use` installs (`image.from.mise.tools`) | Extra parameter | `#version` default | Variable of `#registry` |
 |---|---|---|---|---|
@@ -387,7 +387,30 @@ The extra parameter defaults to `"latest"`. Poetry, Rust, Maven and Gradle read 
 - `image.from.mise.tools` holds the tools. Two calls merge. The same tool with two versions is an error that CUE reports.
 - With `#registry`, `env` holds the variable of the table with the `url`, and `allowOutbound` holds `<host>:443`.
 
-The helper adds no other host. Add `outbounds` and `buildOutbounds` yourself. `outbounds` is a set of `host:port` rules of the tool at run time, for `allowOutbound`. `buildOutbounds` is the set of hosts of the image build that installs the tool with mise: join it with `boiste.mise.base` in `image.build.allowOutbound`. The tools of a product use the sets of the product: for `pnpm`, `yarn` and `bun`, read `lang.node.outbounds`; for `poetry`, read `lang.python.outbounds`; for `maven` and `gradle`, read `lang.java.maven.outbounds` and `lang.java.gradle.outbounds`.
+The helper adds no other host. Add `outbounds` and `buildOutbounds` yourself. `outbounds` is a set of `host:port` rules of the tool at run time, for `allowOutbound`. `buildOutbounds` is the set of hosts of the image build that installs the tool with mise, for `image.build.allowOutbound`. Every build needs `boiste.mise.base` too: no `buildOutbounds` set holds it. Join it: `boiste.mise.base & lang.node.buildOutbounds`. Each tool has its own sets (`lang.node.pnpm.outbounds`, `lang.python.uv.buildOutbounds`, `lang.java.maven.buildOutbounds`...); the table below lists them.
+
+| Product | `outbounds` (run time) | `buildOutbounds` (besides `boiste.mise.base`) |
+|---|---|---|
+| `node` | `registry.npmjs.org` | `nodejs.org` |
+| `node.pnpm` | `registry.npmjs.org` | `boiste.mise.tools` (`nodejs.org`, `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev`) |
+| `node.yarn` | `registry.npmjs.org`, `registry.yarnpkg.com` (the default registry of Yarn) | `nodejs.org`, `repo.yarnpkg.com` |
+| `node.bun` | `registry.npmjs.org` | `mise-versions.jdx.dev` |
+| `python`, `python.uv` | `pypi.org`, `files.pythonhosted.org` | `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev` |
+| `python.poetry` | The same as `python` | The same as `python`, and `install.python-poetry.org` |
+| `go` | `proxy.golang.org`, `sum.golang.org` | `dl.google.com` |
+| `rust` | `index.crates.io`, `static.crates.io` | `static.rust-lang.org`, `sh.rustup.rs`, `mise-versions.jdx.dev` |
+| `java.maven` | `repo.maven.apache.org` | `mise-versions.jdx.dev`, `mise-java.jdx.dev`, `archive.apache.org` |
+| `java.gradle` | `repo.maven.apache.org`, `plugins.gradle.org`, `plugins-artifacts.gradle.org`, `services.gradle.org` | `mise-versions.jdx.dev`, `mise-java.jdx.dev` |
+
+All hosts are on port 443. Each host of the table was needed in the test, except `services.gradle.org` (the wrapper): not known. Without `registry.yarnpkg.com`, Yarn did not work in the test. Without `plugins-artifacts.gradle.org`, the plugins of the Gradle plugin portal did not work in the test.
+
+Notes from the tests:
+
+- Go: `github.com` is for the `direct` fallback only. A module from another forge needs the host of that forge.
+- Python: `pip` with the path of the interpreter needs only `outbounds`. `python` from the `PATH` is a mise shim, and `uv` with no `--python`, and Poetry, need `github.com`, `mise-versions.jdx.dev`, `release-assets.githubusercontent.com` and `tuf-repo-cdn.sigstore.dev` at run time too. Add them only if you need them: it did not work in the test without them. `UV_PYTHON_DOWNLOADS=never` or `--python <interpreter>` avoids it.
+- Node.js: the image needs the apk package `libatomic` at run time (`packages: {libatomic: true}`). It did not work in the test without it.
+- Rust: `cargo` is in `/home/agent/.cargo/bin`, not in the `PATH` without the mise activation. Git dependencies (`github.com`): not known.
+- Java: Maven and Gradle do not trust the CA of the msb network filter. See [Java tools and the CA of msb](sandbox/reference.md#java-tools-and-the-ca-of-msb).
 
 ```cue
 import (
@@ -405,11 +428,12 @@ sandbox: {
 
 `pnpm` installs Node.js and pnpm and sets the registry variable. It does not block `npm`: there is no enforcement.
 
-Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` removes the tools, and `#registry` sets the variable and the host. Not verified:
+Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` removes the tools, and `#registry` sets the variable and the host. Verified on a MicroVM with a closed network: the hosts of the table. Not verified:
 
-- The hosts of `outbounds` and `buildOutbounds` are complete.
-- A tool in a MicroVM uses the variable. The variables come from the documentation of each tool.
 - Authentication to a private registry. The helper sets the URL only. See [How to use a private registry](sandbox/how-to-use-a-private-registry.md).
+- A tool in a MicroVM uses the registry variable. The variables come from the documentation of each tool.
+- The hosts of a build with a private registry.
+- Two real processes that build at the same time.
 
 ## Build hosts and functions
 
@@ -422,7 +446,7 @@ Source file: `mise.cue`. These lists are build hosts: use them in `image.build.a
 | Name | Hosts | For |
 |---|---|---|
 | `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`, `github.com:443`, `release-assets.githubusercontent.com:443` | Each managed image: the Wolfi base image, the `apk` packages and the mise release from GitHub. This list is sufficient for `packages`, and for `dotfiles` from a public `https` repository. Chainguard sends its image layers and apk files to one Cloudflare R2 host. The first label of the host is the Cloudflare account of Chainguard. |
-| `mise.tools` | `mise-versions.jdx.dev:443`, `nodejs.org:443`, `tuf-repo-cdn.sigstore.dev:443` | The tools that mise installs: `tools`, or a mise configuration in the `dotfiles`. mise reads the version lists from `mise-versions.jdx.dev`, Node from `nodejs.org`, and the trust root of the GitHub attestations from `tuf-repo-cdn.sigstore.dev`. A tool from GitHub releases, for example `gh`, `uv` or `ripgrep`, needs `mise.base` and `mise.tools` only (verified). mise installs Python from the precompiled builds of `astral-sh/python-build-standalone` on GitHub ([mise documentation](https://mise.jdx.dev/lang/python.html)), so `python` needs the same two lists: not verified. A tool from a different source needs its own hosts. |
+| `mise.tools` | `mise-versions.jdx.dev:443`, `nodejs.org:443`, `tuf-repo-cdn.sigstore.dev:443` | The tools that mise installs: `tools`, or a mise configuration in the `dotfiles`. mise reads the version lists from `mise-versions.jdx.dev`, Node from `nodejs.org`, and the trust root of the GitHub attestations from `tuf-repo-cdn.sigstore.dev`. A tool from GitHub releases, for example `gh`, `uv` or `ripgrep`, needs `mise.base` and `mise.tools` only (verified). mise installs Python from the precompiled builds of `astral-sh/python-build-standalone` on GitHub ([mise documentation](https://mise.jdx.dev/lang/python.html)), `python` needs `mise.base`, `mise-versions.jdx.dev` and `tuf-repo-cdn.sigstore.dev` (verified: see [Languages](#languages)). A tool from a different source needs its own hosts. |
 | `mise.npm` | `registry.npmjs.org:443` | The harnesses from npm. The native binaries of Claude Code and OpenCode are npm packages too. |
 
 The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in a list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not verified. See [Builder](sandbox/reference.md#builder).
