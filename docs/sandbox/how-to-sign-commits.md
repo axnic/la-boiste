@@ -48,33 +48,34 @@ Run `la-boiste start`. The identity, the signing key, the package and the host k
 
 1. Connect to the sandbox with `la-boiste ssh` or from the ADE.
 2. Run `ssh-add -L`. The output shows only the declared key.
-3. Make a commit in a repository. Git signs it with the declared key.
+3. Make a commit in a repository. Git signs it with the declared key, with `git commit` and with `git commit -S` (the commit object has a `gpgsig` header; verified 2026-12-23, msb 0.8.5).
 
 The SSH agent socket is in the SSH session. `la-boiste ssh -- <cmd>` runs `sh -c` and has no `SSH_AUTH_SOCK`: use `la-boiste ssh -- zsh -lic '<command line>'`, for example `la-boiste ssh -- zsh -lic 'ssh-add -L'`. A shell that does not come from an SSH session, for example `su - agent`, has no agent socket. Git then cannot sign.
 
 ## Push the commit
 
-- Push over HTTPS. A push over SSH is not tested: the sandbox has no key for it, and the SSH agent filter signs commits only (see [Known limits](../security-model.md#known-limits)).
+- Push over HTTPS. This is the documented and easiest way.
+- A push over SSH also works (verified 2026-12-23, msb 0.8.5). The declared key authenticates through the SSH agent filter, on a server where the key is registered. The test used a deploy key with write access on GitHub, a rule `github.com:22` (it turns strict mode off, see [Strict mode](network-reference.md#strict-mode)), `git clone`, a commit and `git push` over SSH. A key on a user account uses the same mechanism (not tested). Not tested: other forges, and a push through a rule by IP.
 - A push over HTTPS needs the domain of the forge in the egress allow list and a token. See [How to work on one of your projects](how-to-work-on-a-project.md).
 - A token in `secrets` does not work for a push over SSH. A placeholder works in HTTP headers only. See [Secrets reference](secrets.md#constraints).
 
-The SSH agent filter accepts only list and signing requests. It refuses all requests that add, remove or lock keys. It does not check what it signs.
+The SSH agent filter accepts only list and signing requests. It refuses all requests that add, remove or lock keys. It does not check what it signs. Then the declared key also authenticates on every server where it is registered (verified 2026-12-23, msb 0.8.5).
 
-The filter connects to the agent at `$SSH_AUTH_SOCK` of the environment of the Daemon. If `connect` or `ssh` restarts a dead Daemon, the new Daemon gets the environment of the SSH caller. If that caller has another `SSH_AUTH_SOCK`, the filter uses it (limit). Only the declared key is listed and usable. The Host verifies the signature. No private key is in the MicroVM.
+The filter connects to the agent at `$SSH_AUTH_SOCK` that the Daemon had at its start. A `start` from a shell with another socket does not change it. Run `la-boiste stop`, then `la-boiste start` from the right shell. If `connect` or `ssh` restarts a dead Daemon, the new Daemon gets the environment of the SSH caller. If that caller has another `SSH_AUTH_SOCK`, the filter uses it (limit). Only the declared key is listed and usable. The Host verifies the signature. No private key is in the MicroVM.
 
 ## Check the result
 
 Check the signature on the Host, not in the sandbox:
 
 1. Fetch the commit on the Host.
-2. Run `git verify-commit <commit>` with an allowed signers file that holds the declared key. Git shows a good signature.
+2. Run `git verify-commit <commit>` with an allowed signers file that holds the declared key. Git shows a good signature. As an alternative, run `ssh-keygen -Y verify -f <allowed_signers> -I <principal> -n git -s <sig> < <payload>`: it shows `Good "git" signature`, and a changed payload fails (verified 2026-12-23, msb 0.8.5).
 
 In the sandbox, `git log --format=%G?` shows `N`. This is normal: the sandbox has no allowed signers file.
 
 ## Limits
 
-- Each signature uses the key on the Host. A compromised sandbox can ask for signatures of any data while the environment runs. It cannot copy the key. Use a key that signs only.
-- A push over SSH is not tested. See [Push the commit](#push-the-commit).
+- Each signature uses the key on the Host. A compromised sandbox can ask for signatures of any data while the environment runs. It cannot copy the key. Use a key for signatures only. Never use a key that is registered as an access key: the filter signs any data, so this key authenticates on every server where it is registered.
+- Seen once, not reproduced: after `stop` then `start`, `/run/lb/ssh-agent.sock` was owned by root with mode 0600, and `ssh-add -L` answered "Error connecting to agent: Permission denied". A second `stop` and `start` gave `agent:agent`. The cause is not known.
 
 ## Related
 

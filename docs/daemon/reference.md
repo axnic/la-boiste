@@ -222,5 +222,5 @@ For the exit codes of the CLI, see [Exit codes](../cli/commands.md#exit-codes).
 - A connection from the sandbox stays blocked between the death of the Daemon and the start of the new one.
 - The sandbox has no services while no Daemon runs. This does not leak anything.
 - A process in the sandbox, for example root, can open a vsock port directly, not through a guest relay. On a port with a route, it reaches the same service as the relay, with no more rights. On a port with no route, it reaches nothing.
-- A `git push` over SSH is not tested: the sandbox has no key for it. See [Known limits](../security-model.md#known-limits).
+- The SSH agent filter signs any data, so the declared key also authenticates over SSH. See [Known limits](../security-model.md#known-limits).
 - The other limits are in [Known limits](../security-model.md#known-limits).

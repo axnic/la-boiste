@@ -187,7 +187,7 @@ The eight main limits. The full list is in [About the security model](docs/secur
   See [Volumes and Host files](docs/security-model.md#volumes-and-host-files).
 - **The Daemon is code of la boiste on the Host** that the sandbox reaches over vsock. A defect in it would run with your
   rights. See [Known limits](docs/security-model.md#known-limits).
-- **Two environments at the same time** are not verified. See
+- **Two environments at the same time**: tested for files and networks only. See
   [Known limits](docs/security-model.md#known-limits).
 
 ## Update
@@ -206,7 +206,7 @@ reviewed a good part of the code, but not all of it.
 Each MicroVM run used one Mac with msb 0.8.5. Verified: the ways around the network filter fail, no route to the Host,
 the secret placeholders, a clone and a push to GitHub over HTTPS, the start of the sign-in of Claude Code. Not
 verified: the end of the sign-in and a real session of Claude Code, its API key mode (a key in `secrets`), Linux, an ADE
-other than Orca, and the push of Git over SSH. Use HTTPS. Details: [Verification status](docs/verification.md).
+other than Orca. Details: [Verification status](docs/verification.md).
 
 La boiste is for one person, on their own Host. You can share a `Boistefile.cue`, but each person approves their own
 copy.

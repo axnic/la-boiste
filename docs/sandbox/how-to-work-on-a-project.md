@@ -155,7 +155,7 @@ Not verified: a clone and a push with a forge other than GitHub. A `sendTo` host
 - The token works for each process in the sandbox, at `github.com`. Limit it to the repository.
 - GitHub accepts data for any account. An agent that follows hostile instructions can push your code to an account of an attacker. See [Hosts of the helpers that any third party can use](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
 - Do not open the folder of a volume on the Host with Finder, `git`, an editor such as VS Code, or another tool. The folder of the volume `work` is `~/.microsandbox/volumes/<name>_work/`, where `<name>` is the name of the environment. The agent can write files there, for example `.git/hooks` or `.vscode/tasks.json`, that run code on the Host when a tool opens them, or when you open them with a double-click. Get the work out through the forge. See [Volumes and Host files](../security-model.md#volumes-and-host-files).
-- The push over SSH is not tested (the sandbox has no key for it), and a placeholder does not work over SSH. Use HTTPS.
+- A placeholder does not work over SSH. A push over SSH works with the signing key (see [Push the commit](how-to-sign-commits.md#push-the-commit)), but HTTPS with a token is the documented and easiest way.
 
 ## Related
 

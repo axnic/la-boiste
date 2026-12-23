@@ -89,7 +89,7 @@ Then open `http://localhost:8080` on the Host. The forward stays open while the 
 
 - By default, the SSH client listens on the loopback addresses of the Host only (`127.0.0.1` and `::1`). Other machines cannot reach port 8080.
 - The forward is an inbound flow. It needs no `allowOutbound` rule.
-- A forward from the sandbox to the Host (`ssh -R`) is not verified.
+- A forward from the sandbox to the Host (`ssh -R`) does not work: the msb SSH server answers "remote port forwarding failed" (verified 2026-12-23, msb 0.8.5). Only `-L` works.
 
 ## After a rebuild
 

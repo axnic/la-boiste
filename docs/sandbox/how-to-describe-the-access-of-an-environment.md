@@ -33,7 +33,7 @@
 
 7. Read [Sign-in of an agent CLI](secrets.md#sign-in-of-an-agent-cli). The sign-in token of the agent CLI is readable in the sandbox.
 
-8. Read [Known limits](../security-model.md#known-limits) for the items that are not verified, for example two environments at the same time.
+8. Read [Known limits](../security-model.md#known-limits) for the items that are not verified, for example a database protocol.
 
 9. For each item of your result, read its line in [Verification status](../verification.md): [Network](../verification.md#network) for the hosts and the channels, [Secrets](../verification.md#secrets) for the keys and the tokens, [Agents and MCP](../verification.md#agents-and-mcp) for the agent CLIs and the MCP servers. Write "not verified" next to each item that is not verified.
 

@@ -1,6 +1,6 @@
 # Your first sandbox with Claude Code
 
-> **In short.** In this tutorial, we install la boiste on a Mac, start a sandbox with Claude Code, and sign in. Then we copy a project of the Mac into the sandbox with Git and no forge, see its website in the browser of the Mac, and get the work of the agent back. It takes about 30 minutes, plus some minutes for the first build. It is tested on macOS with Apple Silicon. Verified: the copy in and out with Git and no forge. Not verified: the end of the sign-in of Claude Code, and the port forward of step 9 (see [Verification status](verification.md#network)). To work through GitHub or another forge, see [How to work on one of your projects](sandbox/how-to-work-on-a-project.md).
+> **In short.** In this tutorial, we install la boiste on a Mac, start a sandbox with Claude Code, and sign in. Then we copy a project of the Mac into the sandbox with Git and no forge, see its website in the browser of the Mac, and get the work of the agent back. It takes about 30 minutes, plus some minutes for the first build. It is tested on macOS with Apple Silicon. Verified: the copy in and out with Git and no forge, and the port forward of step 9 (with a Python web server). Not verified: the end of the sign-in of Claude Code (see [Verification status](verification.md#network)). To work through GitHub or another forge, see [How to work on one of your projects](sandbox/how-to-work-on-a-project.md).
 >
 > Steps: [1 Check the tools](#step-1-check-the-tools) · [2 Write the configuration](#step-2-write-the-configuration) · [3 Check](#step-3-check-the-configuration) · [4 Plan](#step-4-read-the-plan) · [5 Start](#step-5-start-the-environment) · [6 Sign in](#step-6-open-a-session-and-sign-in-to-claude-code) · [7 Prepare the project](#step-7-make-the-project-a-git-repository) · [8 Copy it in](#step-8-copy-the-project-into-the-sandbox) · [9 See the site](#step-9-see-the-website-in-the-browser-of-the-mac) · [10 Get the work back](#step-10-get-the-work-back) · [11 Stop](#step-11-stop-the-environment)
 
@@ -218,7 +218,7 @@ cd ~/work/site
 npm run dev
 ```
 
-Open `http://localhost:5173` in the browser of the Mac. If `npm run dev` shows another port, use this port in the two places of the `-L` option. Stop the server with Ctrl-C. Not verified: this port forward with `la-boiste ssh` on a MicroVM (see [Verification status](verification.md#network)).
+Open `http://localhost:5173` in the browser of the Mac. If `npm run dev` shows another port, use this port in the two places of the `-L` option. Stop the server with Ctrl-C. The port forward is verified with `la-boiste ssh` on a MicroVM (see [Verification status](verification.md#network)).
 
 ## Step 10: Get the work back
 

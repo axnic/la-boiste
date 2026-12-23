@@ -534,7 +534,7 @@ Opens an SSH session in the sandbox. The command uses the SSH configuration of t
 
 `la-boiste ssh <name>` works from any folder. With nothing after `--`, `ssh` opens a shell. The arguments before `--` go to `ssh`. `ssh` reads only the `ssh_config` of the state directory: its options are in [Files that the CLI writes](host-integration.md#files-that-the-cli-writes).
 
-To open a server of the sandbox in the browser of the Host, forward its port: `la-boiste ssh <name> -L 5173:localhost:5173`. Port 5173 of the sandbox is then on `localhost:5173` of the Host while the session is open. Not verified on a MicroVM with `la-boiste ssh` (see [Verification status](../verification.md#cli)).
+To open a server of the sandbox in the browser of the Host, forward its port: `la-boiste ssh <name> -L 5173:localhost:5173`. Port 5173 of the sandbox is then on `localhost:5173` of the Host while the session is open. `-R` (remote forward) does not work: the msb SSH server answers "remote port forwarding failed"; only `-L` works. `-L` is verified on a MicroVM (see [Verification status](../verification.md#cli)).
 
 `ssh -- <cmd> [<arg>...]` runs one command in the sandbox. Each argument after `--` reaches the remote command as one word: the CLI quotes each argument for the shell that runs the command in the sandbox. Thus `la-boiste ssh -- printf '%s\n' 'a b'` prints `a b` on one line. To run a command line (with `;`, `&&`, a pipe, a redirection or a variable of the sandbox), give it to a shell as one argument: `la-boiste ssh -- sh -c '<command line>'`.
 

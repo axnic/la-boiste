@@ -47,4 +47,4 @@ After a change of the configuration, run `la-boiste start`: it rebuilds an image
 ## Limits
 
 - A private repository needs a token: see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md).
-- The sandbox has no key for SSH to `github.com`: the authentication and the push over SSH are not tested (see [Known limits](../../docs/security-model.md#known-limits)).
+- A push over SSH to `github.com` works with the key of `git.sign`, but the example opens port 443 only, so it uses HTTPS (see [How to sign commits](../../docs/sandbox/how-to-sign-commits.md#push-the-commit)).

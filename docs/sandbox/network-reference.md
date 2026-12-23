@@ -139,7 +139,7 @@ Verified 2026-12-23, msb 0.8.5, Apple Silicon Host. The sandbox was built from t
 
 The strict-on failure also happens with the bare msb CLI (`msb run <image> --no-net --net-rule "allow@chat.shazow.net:tcp:22"`), so it is a behaviour of msb, not of la boiste. `--no-dns-rebind-protection` changes nothing for it.
 
-Not tested: the authentication and the push of `git` over SSH (the sandbox has no key: the SSH agent filter starts only with `git.sign` and signs commits), a database protocol, and the other forge helpers with `:22`. Use HTTPS with a token for `git`: it is the documented and verified path.
+Git over SSH: the authentication and the push work with the declared key (see [How to sign commits](how-to-sign-commits.md#push-the-commit)). Not tested: a database protocol, and the other forge helpers with `:22`. HTTPS with a token is the documented and easiest path for `git`.
 
 ## Inbound flows
 
@@ -226,7 +226,7 @@ The credentials of the proxy are in the [Secrets reference](secrets.md#registry-
 
 The rules of the filter are in the [Daemon reference](../daemon/reference.md#ssh-agent-filter).
 
-A git push to a real forge goes through the egress of the sandbox. Use HTTPS. SSH to a forge reaches the server when strict mode is off (see [Strict mode](#strict-mode)), but the authentication and the push over SSH are not tested. The SSH agent filter starts only with `git.sign` and signs commits. It does not carry the push.
+A git push to a real forge goes through the egress of the sandbox. Use HTTPS. SSH to a forge reaches the server when strict mode is off (see [Strict mode](#strict-mode)), and the authentication and the push over SSH work with the key of `git.sign` through the SSH agent filter (see [How to sign commits](how-to-sign-commits.md#push-the-commit)).
 
 ### MCP
 
@@ -247,7 +247,7 @@ This table gives only the network items. The global items are in [Known limits](
 | Item | State |
 |---|---|
 | CA of msb in the containers of the sandbox | Unknown |
-| Remote SSH port forwarding | Unknown |
+| Remote SSH port forwarding (`ssh -R`) | Does not work: the msb SSH server answers "remote port forwarding failed" (verified 2026-12-23, msb 0.8.5). Only `-L` works. |
 | TCP protocols other than SSH and telnet, to a domain rule | Not tested. SSH and telnet work with strict off (see [Strict mode](#strict-mode)). |
 | A domain that resolves to a private address | Unknown. `plan` cannot mark it. |
 
