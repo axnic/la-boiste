@@ -12,7 +12,6 @@
 package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -21,8 +20,8 @@ name: "secrets"
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
-	work:   {kind: "dir"}
-	claude: {kind: "dir"}
+	work: kind:   "dir"
+	claude: kind: "dir"
 }
 
 // --- Sandbox -----------------------------------------------------------------
@@ -31,9 +30,7 @@ sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
 	(boiste.claude.#use & {#state: volumes.claude}).out
 
-	image: from: mise: {
-		tools: gh: "2"
-	}
+	image: from: mise: tools: gh: "2"
 
 	// --- Variables: visible to the agent -------------------------------------
 
@@ -50,39 +47,38 @@ sandbox: {
 		// "api.github.com" serves gh. git over HTTPS needs "github.com" in sendTo
 		// and the credential helper (docs/sandbox/how-to-work-on-a-project.md).
 		GH_TOKEN: {
-			from: command: "fnox get GITHUB_AGENT_TOKEN"
-			sendTo: ["api.github.com"]
+			from: command:            "fnox get GITHUB_AGENT_TOKEN"
+			sendTo: "api.github.com": true
 		}
 		OPENAI_API_KEY: {
-			from: file: "~/.config/openai/key" // the file stays on the Host
-			sendTo: ["api.openai.com"]
+			from: file:               "~/.config/openai/key" // the file stays on the Host
+			sendTo: "api.openai.com": true
 		}
 		STRIPE_API_KEY: {
-			from: command: "fnox get STRIPE_TEST_KEY"
-			sendTo: ["api.stripe.com"]
+			from: command:            "fnox get STRIPE_TEST_KEY"
+			sendTo: "api.stripe.com": true
 		}
 	}
 
-	mounts: {
-		"/home/agent/work": volumes.work
-	}
+	mounts: "/home/agent/work": volumes.work
 
 	// A closed build: base and npm for the harness, tools for gh.
-	image: build: allowOutbound: list.Concat([
-		boiste.mise.base,
-		boiste.mise.tools,
-		boiste.mise.npm,
-	])
+	image: build: allowOutbound:
+		boiste.mise.base &
+			boiste.mise.tools &
+			boiste.mise.npm
 
 	// A server in "sendTo" must also be allowed here. Port 443 only: a rule
 	// with no port opens all ports.
-	allowOutbound: list.Concat([boiste.claude.outbounds, (boiste.#OnPort & {#port: 443, #hosts: [
-		"github.com",
-		"api.github.com",
-		"api.stripe.com",
-		"api.openai.com",
-		"registry.npmjs.org",
-	]}).out])
+	allowOutbound:
+		boiste.claude.outbounds &
+			(boiste.#OnPort & {#port: 443, #hosts: [
+				"github.com",
+				"api.github.com",
+				"api.stripe.com",
+				"api.openai.com",
+				"registry.npmjs.org",
+			]}).out
 }
 
 // --- Registries: the value stays on the Host ---------------------------------
@@ -106,6 +102,6 @@ toolset: {
 		// A domain rule on a port other than 443 turns strict mode off for this
 		// server, and `check` warns (docs/sandbox/network-reference.md#strict-mode).
 		// The rule opens the port. A full PostgreSQL login is not tested.
-		allowOutbound: ["db.example.com:5432"]
+		allowOutbound: {"db.example.com:5432": true}
 	}
 }

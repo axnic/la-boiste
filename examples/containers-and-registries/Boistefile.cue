@@ -3,7 +3,6 @@
 package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -12,8 +11,8 @@ name: "shop"
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
-	work:   {kind: "dir"}
-	claude: {kind: "dir"}
+	work: kind:   "dir"
+	claude: kind: "dir"
 	docker: {kind: "disk", size: "20G"} // a "dir" volume cannot hold images
 }
 
@@ -23,9 +22,7 @@ sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
 	(boiste.claude.#use & {#state: volumes.claude}).out
 
-	image: from: mise: {
-		containerEngine: docker: {}
-	}
+	image: from: mise: containerEngine: docker: {}
 
 	resources: {cpus: 6, memory: "12G"}
 
@@ -35,9 +32,11 @@ sandbox: {
 	}
 
 	// Image pulls go through the registry proxy: they need no rule here.
-	allowOutbound: list.Concat([boiste.claude.outbounds, [
-		"github.com",
-	]])
+	allowOutbound:
+		boiste.claude.outbounds &
+			{
+				"github.com": true
+			}
 }
 
 // --- Toolset: registries -----------------------------------------------------
@@ -52,6 +51,6 @@ toolset: registries: {
 		// A token with the packages scope only.
 		username: "me"
 		password: from: command: "fnox get GHCR_TOKEN"
-		push: ["me/shop-*"]
+		push: "me/shop-*": true
 	}
 }

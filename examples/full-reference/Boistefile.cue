@@ -11,7 +11,6 @@
 package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -22,10 +21,10 @@ name: "my-project"
 
 // Your own variables must start with "_" or "#". The schema refuses
 // any other unknown key.
-_github: ["github.com", "api.github.com"]
+_github: {"github.com": true, "api.github.com": true}
 
 // Added to the sandbox and to every MCP server. It does not apply to the build.
-allowOutbound: ["otel.example.com"]
+allowOutbound: {"otel.example.com": true}
 
 // One build list for the sandbox and the servers that have a Dockerfile: a
 // different list recreates the builder and loses its layer cache. A list is
@@ -33,11 +32,16 @@ allowOutbound: ["otel.example.com"]
 // below. dl.google.com: the Go of "tools". Docker Hub: the pull of the base
 // image of the memory server.
 // Not verified with a build of this list: see docs/verification.md.
-_build: list.Concat([boiste.mise.base, boiste.mise.tools, boiste.mise.npm, [
-	"dl.google.com:443",
-	"registry-1.docker.io:443", "auth.docker.io:443",
-	"production.cloudfront.docker.com:443",
-]])
+_build:
+	boiste.mise.base &
+		boiste.mise.tools &
+		boiste.mise.npm &
+		{
+			"dl.google.com:443":                    true
+			"registry-1.docker.io:443":             true
+			"auth.docker.io:443":                   true
+			"production.cloudfront.docker.com:443": true
+		}
 
 // --- Volumes -----------------------------------------------------------------
 
@@ -46,9 +50,9 @@ _build: list.Concat([boiste.mise.base, boiste.mise.tools, boiste.mise.npm, [
 // kind "dir":  a folder that msb manages. It cannot hold the storage of a
 //              container engine.
 volumes: {
-	work:   {kind: "dir"}
+	work: kind: "dir"
 	memory: {kind: "disk", size: "2G"}
-	claude: {kind: "dir"}
+	claude: kind: "dir"
 	docker: {kind: "disk", size: "20G"}
 }
 
@@ -70,10 +74,10 @@ sandbox: {
 			// One engine at most. Or: containerEngine: podman: {} (rootless, as the agent)
 			containerEngine: docker: {}
 
-			tools:    {node: "24", go: "1.26", python: "3.13"} // installed by mise
-			packages: ["openssh-keygen", "jq", "ripgrep"]      // installed by apk
+			tools:    {node: "24", go: "1.26", python: "3.13"}          // installed by mise
+			packages: {"openssh-keygen": true, jq: true, ripgrep: true} // installed by apk
 
-			aliases:  {ll: "ls -la", gs: "git status"}
+			aliases: {ll: "ls -la", gs: "git status"}
 			// dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
 			// With "dotfiles", "tools" and "aliases" are an error: the repository brings them.
 
@@ -95,7 +99,7 @@ sandbox: {
 			// Without "allowOutbound", the build reaches the whole public
 			// Internet. A build script can then send a build secret anywhere.
 			allowOutbound: _build
-			resources: {cpus: 4, memory: "6G"}
+			resources:     {cpus: 4, memory: "6G"}
 
 			// Build secrets support the "env" source only. Only a Dockerfile step
 			// can read one:
@@ -123,8 +127,8 @@ sandbox: {
 	// "sendTo" only, in HTTP headers. A use that is not HTTP gets the
 	// placeholder.
 	secrets: GH_TOKEN: {
-		from: command: "fnox get GITHUB_AGENT_TOKEN"
-		sendTo: ["api.github.com"]
+		from: command:            "fnox get GITHUB_AGENT_TOKEN"
+		sendTo: "api.github.com": true
 	}
 
 	// --- Sandbox: mounts ----------------------------------------------------
@@ -145,16 +149,18 @@ sandbox: {
 	// IP, CIDR and UDP rules work. The behavior of wildcard rules is not known.
 	// A domain rule with a port other than 443, or with /udp, turns strict mode off
 	// (docs/sandbox/network-reference.md#strict-mode).
-	allowOutbound: list.Concat([_github, [
-		"api.anthropic.com",       // domain, all ports
-		"claude.ai",
-		"platform.claude.com",
-		"*.githubusercontent.com", // subdomains: a bare domain does not cover them
-		"gitlab.com:22",           // one TCP port: turns strict mode off
-		"192.168.1.20:5432",       // address of the local network
-		"10.8.0.0/16:443",         // CIDR block
-		"162.159.200.1:123/udp",   // UDP to an IP: strict mode stays on
-	]])
+	allowOutbound:
+		_github &
+			{
+				"api.anthropic.com":       true // domain, all ports
+				"claude.ai":               true
+				"platform.claude.com":     true
+				"*.githubusercontent.com": true // subdomains: a bare domain does not cover them
+				"gitlab.com:22":           true // one TCP port: turns strict mode off
+				"192.168.1.20:5432":       true // address of the local network
+				"10.8.0.0/16:443":         true // CIDR block
+				"162.159.200.1:123/udp":   true // UDP to an IP: strict mode stays on
+			}
 }
 
 // --- Toolset: registries -----------------------------------------------------
@@ -167,12 +173,12 @@ toolset: {
 		"ghcr.io": {
 			username: "me"
 			password: from: command: "fnox get GITHUB_AGENT_TOKEN"
-			push: ["me/*", "my-org/tools-*"] // repositories that accept a push
+			push: {"me/*": true, "my-org/tools-*": true} // repositories that accept a push
 		}
 		"registry.gitlab.com": {
 			username: "me"
 			password: from: command: "fnox get GITLAB_TOKEN"
-			push: ["group/project/*"]
+			push: "group/project/*": true
 		}
 		"registry-1.docker.io": {
 			username: "me"
@@ -185,7 +191,7 @@ toolset: {
 	// Each server runs in its own MicroVM.
 	mcp: {
 		// Common to all MCP servers.
-		allowOutbound: ["sentry.example.com"]
+		allowOutbound: {"sentry.example.com": true}
 
 		// Default for each server: 1 CPU, 512M of memory.
 		servers: {
@@ -198,11 +204,11 @@ toolset: {
 				path: "/mcp" // default: the URL path of the MCP endpoint
 				// Replaces the command of the image. No shell.
 				command: "/app/mcp-grafana -t streamable-http"
-				env: GRAFANA_URL: "https://grafana.example.com"
-				allowOutbound: ["grafana.example.com"]
+				env: GRAFANA_URL:                     "https://grafana.example.com"
+				allowOutbound: "grafana.example.com": true
 				secrets: GRAFANA_TOKEN: {
-					from: command: "fnox get GRAFANA_TOKEN"
-					sendTo: ["grafana.example.com"]
+					from: command:                 "fnox get GRAFANA_TOKEN"
+					sendTo: "grafana.example.com": true
 				}
 			}
 
@@ -211,9 +217,9 @@ toolset: {
 			kubernetes: {
 				transport: "stdio"
 				image: from: "example/mcp-kubernetes:1.0.0"
-				resources:     {cpus: 1, memory: "512M", disk: "2G"}
-				allowOutbound: ["k8s.example.com"]
-				mounts: "/etc/mcp/kubeconfig": {kind: "file", path: "~/.kube/mcp-readonly", mode: "ro"}
+				resources: {cpus: 1, memory: "512M", disk: "2G"}
+				allowOutbound: "k8s.example.com": true
+				mounts: "/etc/mcp/kubeconfig":    {kind: "file", path: "~/.kube/mcp-readonly", mode: "ro"}
 			}
 
 			// Server with a volume, built from a Dockerfile. Same "image" forms

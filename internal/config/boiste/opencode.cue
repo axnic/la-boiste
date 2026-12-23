@@ -5,7 +5,7 @@ opencode: {
 	// The OpenCode Console endpoints. A provider of your own needs its own
 	// hosts, for example boiste.claude.outbounds.
 	// https://opencode.ai/docs/zen/
-	outbounds: ["opencode.ai:443"]
+	outbounds: {"opencode.ai:443": true}
 
 	// Two volumes, so that the data and the settings stay in different
 	// folders. "#state" keeps the data (database, logs), "#config" keeps the

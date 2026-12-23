@@ -17,7 +17,7 @@
 //	sandbox: {
 //		(boiste.claude.#use & {#state: volumes.claude}).out
 //		image: from: mise: knownHosts: boiste.github.knownHosts
-//		allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
+//		allowOutbound: boiste.claude.outbounds & boiste.github.outbounds
 //	}
 //
 // The hosts and the paths come from the documentation of each product. For a
@@ -35,16 +35,15 @@ package boiste
 #OnPort: {
 	#port:  int & >0 & <65536
 	#hosts: [...string]
-	out:    [for h in #hosts {"\(h):\(#port)"}]
+	out:    {for h in #hosts {"\(h):\(#port)": true}}
 }
 
-// Opens each port of the list on each host: the hosts in order, and for each
-// host the ports in order.
+// Opens each port of the list on each host.
 //
 //	(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.example.com"]}).out
-//	// ["git.example.com:22", "git.example.com:443"]
+//	// {"git.example.com:22": true, "git.example.com:443": true}
 #OnPorts: {
 	#ports: [int & >0 & <65536, ...int & >0 & <65536]
 	#hosts: [...string]
-	out:    [for h in #hosts for p in #ports {"\(h):\(p)"}]
+	out:    {for h in #hosts for p in #ports {"\(h):\(p)": true}}
 }

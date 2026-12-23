@@ -4,7 +4,6 @@
 package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -13,13 +12,13 @@ name: "agents"
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
-	work:            {kind: "dir"}
-	claude:          {kind: "dir"}
-	codex:           {kind: "dir"}
-	gemini:          {kind: "dir"}
-	copilot:         {kind: "dir"}
-	opencode:        {kind: "dir"}
-	"opencode-conf": {kind: "dir"}
+	work: kind:            "dir"
+	claude: kind:          "dir"
+	codex: kind:           "dir"
+	gemini: kind:          "dir"
+	copilot: kind:         "dir"
+	opencode: kind:        "dir"
+	"opencode-conf": kind: "dir"
 }
 
 // --- Sandbox -----------------------------------------------------------------
@@ -35,18 +34,15 @@ sandbox: {
 
 	// A closed build: this list is the whole list. base: every image. npm:
 	// the harnesses.
-	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
+	image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
 
-	mounts: {
-		"/home/agent/work": volumes.work
-	}
+	mounts: "/home/agent/work": volumes.work
 
 	// Each harness needs the hosts of its provider.
-	allowOutbound: list.Concat([
-		boiste.claude.outbounds,
-		boiste.codex.outbounds,
-		boiste.gemini.outbounds,
-		boiste.copilot.outbounds,
-		boiste.opencode.outbounds,
-	])
+	allowOutbound:
+		boiste.claude.outbounds &
+			boiste.codex.outbounds &
+			boiste.gemini.outbounds &
+			boiste.copilot.outbounds &
+			boiste.opencode.outbounds
 }

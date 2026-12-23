@@ -4,7 +4,7 @@ package boiste
 copilot: {
 	// The Copilot API and the GitHub sign-in.
 	// https://docs.github.com/en/copilot/reference/allowlist-reference
-	outbounds: ["*.githubcopilot.com:443", "github.com:443", "api.github.com:443"]
+	outbounds: {"*.githubcopilot.com:443": true, "github.com:443": true, "api.github.com:443": true}
 
 	// config.json (sign-in), session-state and command-history-state in
 	// COPILOT_HOME.

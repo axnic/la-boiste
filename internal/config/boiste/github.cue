@@ -5,6 +5,6 @@ package boiste
 // machine (docs/sandbox/network-reference.md#strict-mode). To keep it on, use
 // boiste.#OnPort with port 443 and the hosts of this helper.
 github: {
-	outbounds: ["github.com:443", "api.github.com:443", "github.com:22"]
-	knownHosts: {"github.com": "auto"}
+	outbounds: {"github.com:443": true, "api.github.com:443": true, "github.com:22": true}
+	knownHosts: "github.com": "auto"
 }

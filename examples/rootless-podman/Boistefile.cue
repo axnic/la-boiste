@@ -8,10 +8,7 @@ name: "rl-podman"
 volumes: containers: {kind: "disk", size: "4G"} // a "dir" volume cannot hold images
 
 sandbox: {
-	image: from: mise: {
-		containerEngine: podman: {}
-	}
+	image: from: mise: containerEngine: podman: {}
 	resources: {cpus: 2, memory: "4G"}
 	mounts: "/home/agent/.local/share/containers": volumes.containers
 }
-

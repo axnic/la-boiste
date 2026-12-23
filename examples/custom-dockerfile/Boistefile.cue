@@ -3,7 +3,6 @@
 package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -12,8 +11,8 @@ name: "api-python"
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
-	work:   {kind: "dir"}
-	claude: {kind: "dir"}
+	work: kind:   "dir"
+	claude: kind: "dir"
 }
 
 // --- Sandbox: image ----------------------------------------------------------
@@ -35,15 +34,15 @@ sandbox: {
 
 		// This list closes the build network. It is the whole list.
 		build: {
-			allowOutbound: [
-				"cgr.dev",                    // base image
-				"apk.cgr.dev",                // apk
-				"9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com", // layers and apk files of Chainguard
-				"registry.npmjs.org",         // Claude Code and its native binary
-				"pypi.org",
-				"files.pythonhosted.org",
-				"pypi.example.com",           // your private index
-			]
+			allowOutbound: {
+				"cgr.dev":                                                   true // base image
+				"apk.cgr.dev":                                               true // apk
+				"9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com": true // layers and apk files of Chainguard
+				"registry.npmjs.org":                                        true // Claude Code and its native binary
+				"pypi.org":                                                  true
+				"files.pythonhosted.org":                                    true
+				"pypi.example.com":                                          true // your private index
+			}
 			// URL of your private index, with its token. Optional in the Dockerfile.
 			secrets: PIP_INDEX_URL: from: env: "PIP_INDEX_URL"
 		}
@@ -51,16 +50,16 @@ sandbox: {
 
 	resources: {cpus: 4, memory: "8G"}
 
-	mounts: {
-		"/home/agent/work": volumes.work
-	}
+	mounts: "/home/agent/work": volumes.work
 
 	// --- Sandbox: network ----------------------------------------------------
 
 	// Separate from the build network.
-	allowOutbound: list.Concat([boiste.claude.outbounds, [
-		"github.com",
-		"pypi.org",
-		"files.pythonhosted.org",
-	]])
+	allowOutbound:
+		boiste.claude.outbounds &
+			{
+				"github.com":             true
+				"pypi.org":               true
+				"files.pythonhosted.org": true
+			}
 }

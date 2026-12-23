@@ -3,7 +3,6 @@
 package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -12,9 +11,9 @@ name: "daily"
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
-	work:   {kind: "dir"}
-	claude: {kind: "dir"}
-	codex:  {kind: "dir"}
+	work: kind:   "dir"
+	claude: kind: "dir"
+	codex: kind:  "dir"
 }
 
 // --- Sandbox: image ----------------------------------------------------------
@@ -27,7 +26,7 @@ sandbox: {
 
 	image: from: mise: {
 		shell:    "zsh"
-		packages: ["openssh-keygen", "jq", "ripgrep"] // openssh-keygen signs commits
+		packages: {"openssh-keygen": true, jq: true, ripgrep: true} // openssh-keygen signs commits
 
 		// A public repository of yours. Its mise configuration (config.toml or
 		// mise.toml at its root) brings the tools and the aliases: with
@@ -41,26 +40,22 @@ sandbox: {
 
 	// A closed build: this list is the whole list. base: every image. tools:
 	// the tools of the dotfiles. npm: the harnesses.
-	image: build: allowOutbound: list.Concat([
-		boiste.mise.base,
-		boiste.mise.tools,
-		boiste.mise.npm,
-	])
+	image: build: allowOutbound:
+		boiste.mise.base &
+			boiste.mise.tools &
+			boiste.mise.npm
 
 	resources: {cpus: 4, memory: "8G"}
 
-	mounts: {
-		"/home/agent/work": volumes.work
-	}
+	mounts: "/home/agent/work": volumes.work
 
 	// --- Sandbox: network ----------------------------------------------------
 
 	// GitHub on port 443 only: clone and push over HTTPS. SSH to github.com
 	// has no rule here: boiste.github.outbounds adds port 22, which would turn
 	// strict mode off.
-	allowOutbound: list.Concat([
-		boiste.claude.outbounds,
-		boiste.codex.outbounds,
-		(boiste.#OnPort & {#port: 443, #hosts: ["github.com", "api.github.com", "registry.npmjs.org"]}).out,
-	])
+	allowOutbound:
+		boiste.claude.outbounds &
+			boiste.codex.outbounds &
+			(boiste.#OnPort & {#port: 443, #hosts: ["github.com", "api.github.com", "registry.npmjs.org"]}).out
 }

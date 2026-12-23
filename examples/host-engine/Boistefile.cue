@@ -16,5 +16,5 @@ sandbox: {
 toolset: registries: "registry.example.invalid": {
 	username: "ci"
 	password: from: env: "HOST_FAKE_PW"
-	push: ["team/*"]
+	push: "team/*": true
 }

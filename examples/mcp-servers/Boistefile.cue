@@ -3,7 +3,6 @@
 package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -13,23 +12,27 @@ name: "ops"
 
 // Added to the sandbox and to every MCP server. A domain rule on port 4318 turns
 // strict mode off for all of them (docs/sandbox/network-reference.md#strict-mode).
-allowOutbound: ["otel.example.com:4318"]
+allowOutbound: {"otel.example.com:4318": true}
 
 // One build list for the sandbox and the memory server: a different list
 // recreates the builder and loses its layer cache. base and npm: the managed
 // image with Claude Code. Docker Hub: the pull of node:24-alpine. npm: the
 // npm install of the memory server.
 // Verified with a closed build: see docs/verification.md.
-_build: list.Concat([boiste.mise.base, boiste.mise.npm, [
-	"registry-1.docker.io:443", "auth.docker.io:443",
-	"production.cloudfront.docker.com:443",
-]])
+_build:
+	boiste.mise.base &
+		boiste.mise.npm &
+		{
+			"registry-1.docker.io:443":             true
+			"auth.docker.io:443":                   true
+			"production.cloudfront.docker.com:443": true
+		}
 
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
-	work:   {kind: "dir"}
-	claude: {kind: "dir"}
+	work: kind:   "dir"
+	claude: kind: "dir"
 	memory: {kind: "disk", size: "2G"}
 }
 
@@ -41,18 +44,16 @@ sandbox: {
 
 	image: build: allowOutbound: _build
 
-	mounts: {
-		"/home/agent/work": volumes.work
-	}
+	mounts: "/home/agent/work": volumes.work
 
-	allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com"]])
+	allowOutbound: boiste.claude.outbounds & {"github.com": true}
 }
 
 // --- Toolset: MCP servers ----------------------------------------------------
 
 toolset: mcp: {
 	// Common to all MCP servers.
-	allowOutbound: ["sentry.example.com:443"]
+	allowOutbound: {"sentry.example.com:443": true}
 
 	servers: {
 		// --- GitHub: stdio, token from a command -----------------------------
@@ -65,8 +66,8 @@ toolset: mcp: {
 			allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: ["api.github.com"]}).out
 			secrets: GITHUB_PERSONAL_ACCESS_TOKEN: {
 				// A fine-grained token, read-only, for the repositories of the agent.
-				from: command: "fnox get GITHUB_MCP_TOKEN"
-				sendTo: ["api.github.com"]
+				from: command:            "fnox get GITHUB_MCP_TOKEN"
+				sendTo: "api.github.com": true
 			}
 		}
 
@@ -79,11 +80,11 @@ toolset: mcp: {
 			// Replaces the command of the image, to serve HTTP. The server must listen
 			// on all interfaces: the Daemon reaches the MicroVM, not its loopback.
 			command: "/app/mcp-grafana -t streamable-http -address 0.0.0.0:8000"
-			env: GRAFANA_URL: "https://grafana.example.com"
-			allowOutbound: ["grafana.example.com:443"]
+			env: GRAFANA_URL:                         "https://grafana.example.com"
+			allowOutbound: "grafana.example.com:443": true
 			secrets: GRAFANA_SERVICE_ACCOUNT_TOKEN: {
-				from: env: "GRAFANA_TOKEN"
-				sendTo: ["grafana.example.com"]
+				from: env:                     "GRAFANA_TOKEN"
+				sendTo: "grafana.example.com": true
 			}
 		}
 
@@ -92,7 +93,7 @@ toolset: mcp: {
 		memory: {
 			transport: "stdio"
 			image: {
-				from: dockerfile: {path: "./memory/Dockerfile", context: "./memory"}
+				from: dockerfile:     {path: "./memory/Dockerfile", context: "./memory"}
 				build: allowOutbound: _build
 			}
 			// The state is one file: two processes must not write it. Shared.

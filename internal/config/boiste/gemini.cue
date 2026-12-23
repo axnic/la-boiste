@@ -7,7 +7,7 @@ gemini: {
 	// of the Host.
 	// https://aistudio.google.com/api-reference
 	// https://developers.google.com/gemini-code-assist/docs/network-access
-	outbounds: ["generativelanguage.googleapis.com:443", "cloudcode-pa.googleapis.com:443", "oauth2.googleapis.com:443"]
+	outbounds: {"generativelanguage.googleapis.com:443": true, "cloudcode-pa.googleapis.com:443": true, "oauth2.googleapis.com:443": true}
 
 	// settings.json, the Google sign-in and the history in ~/.gemini.
 	// https://geminicli.com/docs/reference/configuration

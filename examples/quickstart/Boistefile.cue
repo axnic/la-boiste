@@ -4,7 +4,6 @@
 package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -12,8 +11,8 @@ name: "quickstart"
 
 // Only the declared volumes survive a rebuild.
 volumes: {
-	work:   {kind: "dir"} // your clones
-	claude: {kind: "dir"} // sign-in and history of Claude Code
+	work: kind:   "dir" // your clones
+	claude: kind: "dir" // sign-in and history of Claude Code
 }
 
 sandbox: {
@@ -24,9 +23,9 @@ sandbox: {
 	// Everything that is not listed is denied. GitHub is on HTTPS only (clone and
 	// push over HTTPS): boiste.github.outbounds adds port 22, which turns strict
 	// mode off.
-	allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"]])
+	allowOutbound: boiste.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
 
 	// The build of the image reaches only these hosts. Without this list, it
 	// reaches the whole public Internet.
-	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
+	image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
 }

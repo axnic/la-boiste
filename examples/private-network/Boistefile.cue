@@ -3,7 +3,6 @@
 package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -12,8 +11,8 @@ name: "homelab"
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
-	work:   {kind: "dir"}
-	claude: {kind: "dir"}
+	work: kind:   "dir"
+	claude: kind: "dir"
 }
 
 // --- Sandbox -----------------------------------------------------------------
@@ -23,13 +22,13 @@ sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
 	(boiste.claude.#use & {#state: volumes.claude}).out
 
-	mounts: {
-		"/home/agent/work": volumes.work
-	}
+	mounts: "/home/agent/work": volumes.work
 
-	allowOutbound: list.Concat([boiste.claude.outbounds, [
-		"github.com",
-	]])
+	allowOutbound:
+		boiste.claude.outbounds &
+			{
+				"github.com": true
+			}
 }
 
 // --- Toolset: MCP servers ----------------------------------------------------
@@ -41,7 +40,7 @@ toolset: mcp: servers: kubernetes: {
 	env: KUBECONFIG: "/etc/mcp/kubeconfig"
 
 	// A private address opens your local network. "plan" must warn you.
-	allowOutbound: ["192.168.1.20:6443"]
+	allowOutbound: {"192.168.1.20:6443": true}
 
 	// One file of the Host, "ro" by default. A credential, not code.
 	mounts: "/etc/mcp/kubeconfig": {kind: "file", path: "~/.kube/mcp-readonly"}
