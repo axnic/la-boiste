@@ -10,7 +10,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 |---|---|---|---|---|
 | Egress | Sandbox | Internet | msb network filter | Egress allow list, DNS proxy, TLS interception |
 | Egress | MCP Toolset | Internet | msb network filter | Egress allow list of the MCP Toolset |
-| SSH | ADE | Sandbox | SSH client, `ProxyCommand` `la-boiste connect`, msb SSH stream | SSH authentication |
+| SSH | ADE | Sandbox | SSH client, `ProxyCommand` `la-boiste connect`, [msb SSH stream](../glossary.md#ssh-stream) | SSH authentication |
 | Port forwarding | Host | Sandbox | SSH port forwarding of the ADE | SSH authentication |
 | Provisioning and stop | Daemon | Sandbox | Control path of msb: command execution and file write | Daemon only |
 | Registry | Container engine of the sandbox | Registries | Guest relay, vsock channel, registry proxy | Proxy rules, push globs |
@@ -29,9 +29,9 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Unit of the allow list | A rule: `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. |
 | Rule with no port | All ports open |
 | Protocol | No `/udp` means TCP. `/udp` means UDP. |
-| Wildcard | `*.domain` is written `.domain` for msb. |
+| Wildcard | The schema accepts `*.domain`. The CLI gives it to msb as `.domain`. Not verified: which hosts a wildcard rule matches. The helper `copilot` depends on it (`*.githubcopilot.com:443`). This page owns this rule. |
 | Change of the list | msb applies the list when it creates the sandbox. `la-boiste start` creates a new sandbox with the new rules (see [Change of the configuration](../cli/commands.md#change-of-the-configuration)). `stop` then `start` with an unchanged file keeps the old sandbox. |
-| Subdomains | A domain does not cover its subdomains. |
+| Subdomains | A domain with no `*.` does not cover its subdomains. |
 | Allow list of the sandbox | The union of the root `allowOutbound` and `sandbox.allowOutbound` |
 | Private address or CIDR block | Opens the local network. `plan` marks it. The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost` or `.localdomain` has the same mark. |
 | Place of the filter | msb, on the Host side of the MicroVM |
@@ -39,6 +39,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Undeclared name | Not forwarded to the upstream resolver. |
 | Random subdomain of a declared name | Not forwarded to the upstream resolver. |
 | TLS interception | On when the configuration declares at least one domain. The sandbox trusts a CA of msb. |
+| CA of msb on the Host | Seen on the test Host: `ca.crt` and `ca.key` in `~/.microsandbox/sandbox-tls/<id>/`, mode 0600, in a folder with mode 0700. Each process of the Host user can read them. msb does not document this place. Not verified: which process of msb reads the key, and when msb makes a new CA. |
 | HTTPS to an allowed domain without TLS interception | Reset by msb 0.8.5. Seen again in an MCP server MicroVM with no secret. TLS interception on port 443 fixed it. |
 | Denied connection | Reset. msb sends no HTTP 403 page. |
 | Record of denied requests on the Host | None. msb exposes no such record. |
@@ -180,7 +181,6 @@ This table gives only the network items. The global items are in [Known limits](
 |---|---|
 | CA of msb in the containers of the sandbox | Unknown |
 | Remote SSH port forwarding | Unknown |
-| Wildcard domains in the allow list | Unknown |
 | IP, CIDR, UDP and SSH rules | Unknown |
 | A domain that resolves to a private address | Unknown. `plan` cannot mark it. |
 | A domain rule with a port other than 443, over TLS | Unknown |

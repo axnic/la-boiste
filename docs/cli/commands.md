@@ -148,7 +148,9 @@ When nothing fails, the last line is `Result: 8 passed, 1 skipped. <name> is rea
 
 Exit code 1 when a check fails, 0 otherwise: a warning does not fail. The warnings are: a command that asks approval at the first start, an environment variable that is not set, a secret sent to a host with no HTTPS rule (port 443, TCP), and an `"auto"` host key that is not resolved yet.
 
-`check` also verifies that the Host files, the Dockerfiles and the build contexts exist. Each MCP server has a `transport`: `stdio` or `streamable-http`. A `stdio` server has no `port` and no `path`. A `streamable-http` server has a `port`: with no `port`, it is an error.
+The Network line counts the rules and the rules that open the local network, for example `✓ Network        7 rules, 1 opens the local network`. Such a rule does not fail the check: the line keeps `✓`, and the verb agrees with the count (`1 opens`, `2 open`). `plan` marks each of these rules.
+
+`check` also verifies that the Host files, the Dockerfiles and the build contexts exist. A Host file that is a folder is an error (see [Volumes and Host files](../security-model.md#volumes-and-host-files)). Each MCP server has a `transport`: `stdio` or `streamable-http`. A `stdio` server has no `port` and no `path`. A `streamable-http` server has a `port`: with no `port`, it is an error.
 
 ### plan
 
@@ -159,7 +161,7 @@ The output is plain ASCII, in the style of `terraform plan`. It has these parts:
 - The first line, `la-boiste will make these changes to <name>:`, and the legend `Legend: + add  ~ change  - remove`.
 - One block for each resource, in this order: volumes, registries, known hosts, the sandbox, then the MCP servers (by name). Each block starts with a comment: `# <address> will be created`, `will be updated in-place` or `will be destroyed`. The address is `sandbox`, `mcp.<server>`, `volume.<name>`, `registry.<host>` or `known_host.<domain>`.
 - Then the resource, for example `+ mcp "grafana" {`, with its attributes aligned on `=`: `image`, `kind` and `size` (volume), `env`, `secrets` (`"NAME" = { from = ...  send_to = [...] }`), `mounts` (`"/path" = volume.claude   # writable` or `host file ...`, with `# readonly` or `# writable` as the remark), `allow_outbound`, `build_allow_outbound`, `build_secrets`, `git_sign`, `username` and `password_from` (registry), `key` (known host). A new resource shows all its attributes with `+`. An updated resource shows only the changed attributes and a dim `# (N unchanged attribute(s) hidden)`. A list or a map shows only the changed elements and `# (N unchanged element(s) hidden)`.
-- `allow_outbound` is the effective list of that MicroVM (the common lists are merged in). It is a list of quoted rules, sorted by domain, with a comma at the end of each rule. Literal values never show (`literal`). A Dockerfile path is relative to the folder of the Boistefile.
+- `allow_outbound` is the effective list of that MicroVM (the common lists are merged in). `build_allow_outbound` does not show the two Alpine mirrors that the builder adds to a closed build list (see [Builder](../sandbox/reference.md#builder)). It is a list of quoted rules, sorted by domain, with a comma at the end of each rule. Literal values never show (`literal`). A Dockerfile path is relative to the folder of the Boistefile.
 - A change is `~ from = env "OLD" -> command "pass show x"`: the old value in red bold, the new value in green bold.
 - An image that is an existing reference shows as it is: `image = "ghcr.io/x/y:1.2"`. It has no hash and nothing is built.
 - A Dockerfile image or a managed image is an `image = { ... }` block with its structure. It starts with `source` (`"dockerfile"` or `"managed"`). For a Dockerfile: `dockerfile` (the path relative to the folder of the Boistefile, or `"inline"`), `context` (only when it is not the folder of the Dockerfile), `target` and `args`. For a managed image: `harness`, `shell`, `container_engine`, `tools`, `packages`, `aliases`, `dotfiles`, `known_hosts`, `git_name`, `git_email` and `git_sign` (a `from = command` source carries `# needs approval` while the command is not approved). The last attribute is always `hash`.
@@ -431,16 +433,15 @@ Stops the environment. `stop` is the only supported way to stop. If a sandbox st
 
 ### status
 
-`status` shows the state of the environment and of each part that it needs. The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, up 12 minutes, N problem(s)`, `running, up 12 minutes, N change(s) to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. A problem is a service that failed or that does not answer, or an MCP server that is down. Then come one line for each part, with a symbol: `✓` works, `✗` problem, `!` to look at, `–` does not apply or does not run.
+`status` shows the state of the environment and of each part that it needs. The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, up 12 minutes, N problem(s)`, `running, up 12 minutes, N change(s) to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. A problem is a Daemon with an unreadable answer, a sandbox setup that failed, a service that failed or that does not answer, or an MCP server that is down. Then come one line for each part, with a symbol: `✓` works, `✗` problem, `!` to look at, `–` does not apply or does not run.
 
 ```text
 ops  running, up 12 minutes, up to date
   ✓ Daemon              running    pid 4242
   ✓ Service  registry   running    127.0.0.1:5000
   ✓ Service  ssh-agent  running    /run/lb/ssh-agent.sock
-  ✓ Service  provision  running
   ✓ Service  mcp        running    http://127.0.0.1:4483/mcp, 1 client(s)
-  ✓ Sandbox             running
+  ✓ Sandbox             running    ready
   ✓ Image    mcp-github pulled     ghcr.io/github/github-mcp-server:1.0.0, 41.2 MiB
   ✓ Image    sandbox    up to date 9aab8b856538, 307.8 MiB
   ✓ MCP      github     connected  MicroVM running, 51 tools
@@ -451,15 +452,15 @@ ops  running, up 12 minutes, up to date
 
 | Line | Content |
 |---|---|
-| `Daemon` | `running` and its process ID, or `not running`. |
-| `Service <name>` | One line for each service of the Daemon: `registry` (the registry proxy), `ssh-agent` (the SSH agent filter), `provision` (the provisioning of the sandbox) and `mcp` (the MCP aggregator). A service is listed only when the configuration needs it. The state is `running`, `starting`, `failed` with the error, `not running` when the Daemon does not run, or `no answer` when the Daemon does not answer in 2 seconds. The [Daemon reference](../daemon/reference.md#control-socket) gives the details. |
-| `Sandbox` | The state of the MicroVM in msb. `! Sandbox ... its configuration changed: start recreates it` tells that the sandbox is stale. |
+| `Daemon` | `running` and its process ID, or `not running`. `✗ Daemon running pid <pid> unreadable answer` tells that the Daemon is of another version of la boiste (see [Control socket](../daemon/reference.md#control-socket)). |
+| `Service <name>` | One line for each service of the Daemon: `registry` (the registry proxy), `ssh-agent` (the SSH agent filter) and `mcp` (the MCP aggregator). A service is listed only when the configuration needs it. The state is `running`, `starting`, `failed` with the error, `not running` when the Daemon does not run, or `no answer` when the Daemon does not answer in 2 seconds. The [Daemon reference](../daemon/reference.md#control-socket) gives the details. |
+| `Sandbox` | The state of the MicroVM in msb. When it runs, the line also tells the setup of the sandbox by the Daemon (engine, git, volumes, see [Provisioning](../daemon/reference.md#provisioning)): `ready` (the setup is done), `! preparing` (the setup is not done yet), or `✗ setup failed` with the first line of the error. `! Sandbox ... its configuration changed: start recreates it` tells that the sandbox is stale. |
 | `Image <name>` | `up to date` with the hash and the size of a built image, `pulled` with the reference and the size of an existing image that msb holds, `not pulled` for an existing image that msb pulls at the first start, `not built`, or `stale`. |
 | `MCP <server>` | One line for each declared MCP server: `connected` (the aggregator reaches it) with the state of its MicroVM and its number of tools, `idle` (a `perClient` server with no client yet: no MicroVM), `starting`, `down` (the aggregator cannot reach it and starts it again after a delay), or `not running` when the Daemon does not run. |
 | `Volume <env>_<volume>` | `! Volume <env>_<volume> changed` tells that the kind or the size of the volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). |
 | `Config` | `! Config  the file changed since the start`. |
 
-The last lines are the next commands to run. `start` applies each change, so `start` is enough. `rebuild` also works. For a line with `✗`, see [How to troubleshoot la boiste](troubleshooting.md#status-shows-a-failed-service-or-an-mcp-server-that-is-down).
+The last lines are the next commands to run. `start` applies each change, so `start` is enough. `rebuild` also works. For a line with `✗`, see [How to troubleshoot la boiste](troubleshooting.md#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down).
 
 | Option | Meaning |
 |---|---|
@@ -471,9 +472,11 @@ The fields of the JSON are fixed:
 |---|---|
 | `name` | The name of the environment. |
 | `file` | The absolute path of the configuration file. |
-| `daemon` | `{running, pid}`. |
+| `daemon` | `{running, pid, unreadable}`. `unreadable` is `true` when the Daemon answered in a form that the CLI cannot read. |
 | `ready` | `true` when the Daemon wrote its ready file. |
 | `sandbox` | The state of the MicroVM in msb (`running`, `stopped`, `absent`, `unknown`). |
+| `sandboxSetup` | The setup of the sandbox by the Daemon: `done`, `pending`, `failed`, or empty when no Daemon answers. |
+| `sandboxError` | Why the last setup failed. Empty when it did not fail. |
 | `images` | The state of each image, by name: a reference (an existing image), `missing`, `stale` or `current`. |
 | `stale` | A list of `{item, reason}`. `item` is `configuration`, `sandbox`, `image <name>` or `volume <env>_<volume>`. The list is empty when nothing is stale. |
 | `imageRefs` | The image of msb of each image, by name: `{ref, present, bytes}`. `ref` is the reference (empty for an image that is not built), `present` is `true` when msb holds it, and `bytes` is its size (0 when msb does not give it). |

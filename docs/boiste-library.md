@@ -12,7 +12,7 @@ import "la-boiste.dev/boiste"
 
 - The package is plain CUE. It makes no network access and no access to the Host.
 - The CLI embeds the package. No file to copy.
-- A `cue.mod` folder above the Boistefile does not change the import. The module name is a placeholder.
+- A `cue.mod` folder above the Boistefile does not change the import. The module name `la-boiste.dev` is only an import name. The CLI contacts no domain to get the package.
 - `examples/boiste` is a link to the folder of the package.
 
 ## Patterns
@@ -369,7 +369,7 @@ Source file: `mise.cue`. Use these lists in `image.build.allowOutbound` of a man
 | `mise.tools` | `mise-versions.jdx.dev:443`, `nodejs.org:443`, `tuf-repo-cdn.sigstore.dev:443` | The tools that mise installs: `tools`, or a mise configuration in the `dotfiles`. mise reads the version lists from `mise-versions.jdx.dev`, Node from `nodejs.org`, and the trust root of the GitHub attestations from `tuf-repo-cdn.sigstore.dev`. A tool from a different source needs its own hosts. |
 | `mise.npm` | `registry.npmjs.org:443` | The harnesses from npm. The native binaries of Claude Code and OpenCode are npm packages too. |
 
-The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself. They are not in a list.
+The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in a list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not verified. See [Builder](sandbox/reference.md#builder).
 
 ```cue
 import (

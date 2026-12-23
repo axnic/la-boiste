@@ -44,7 +44,7 @@ The list below comes from `go list -f '{{.ImportPath}}: {{join .Imports " "}}' .
 - `render` imports `config`, `diagnostic`, `environment` and `plan`. Only `cli` and `approval` import `render`.
 - `render` is the only package that formats output for the terminal. `cli` also tests if stdin is a terminal, to decide whether to ask the user.
 - `internal/runtime/msb` is the only package that imports the microsandbox SDK. It imports no package of la boiste.
-- The services (`mcp`, `registry`, `sshagent`, and the `Provisioner` of `sandbox`) do not import `internal/runtime/daemon`. They meet the Daemon through the `daemon.Service` interface. Only `environment` imports `daemon`.
+- The services (`mcp`, `registry`, `sshagent`) do not import `internal/runtime/daemon`. They meet the Daemon through the `daemon.Service` interface. The `Provisioner` of `sandbox` is not a service: it is the setup step, a `daemon.Setup` that runs after the services. Only `environment` imports `daemon`.
 - `lockfile`, `state`, `guestproto`, `msb`, `proxy` and `sh` import no other package of la boiste.
 
 If you add an import that breaks one of these rules, you change the design. Discuss it first.

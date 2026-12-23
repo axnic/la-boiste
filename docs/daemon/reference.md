@@ -39,7 +39,7 @@ The directory holds these files.
 | `daemon.lock` | The lock of the Daemon, and its process ID. |
 | `ready` | Written when the provisioning succeeds. Removed when the sandbox does not run, and when the Daemon stops. |
 | Host sockets, `*.sock` | One Unix socket for each service. Mode 0600. |
-| `daemon.sock` | The control socket. `status` asks the state of the services on it. Mode 0600. See [Control socket](#control-socket). |
+| `daemon.sock` | The control socket. `status` asks the setup of the sandbox and the state of the services on it. Mode 0600. See [Control socket](#control-socket). |
 | Proxy state | The proxy token, the CA certificate and the CA key of the registry proxy. Mode 0600. The Daemon keeps them between restarts, so the sandbox keeps trusting the CA. |
 | `daemon.log` | The log of the Daemon. |
 | `ssh_config`, `login_key` | The SSH settings and the login key for the environment. Written by the CLI. |
@@ -122,8 +122,10 @@ The Daemon opens the control socket `daemon.sock` in the state directory after t
 | Item | Value |
 |---|---|
 | Request | Open a connection. No request text. |
-| Answer | One JSON list, then the Daemon closes the connection. The list has one item for each service, in the order of start: `name`, `state`, `detail`, `error`, and `servers` for the MCP aggregator. |
+| Answer | One JSON object, then the Daemon closes the connection. `setup` is `{state, error}`: the outcome of the [provisioning](#provisioning) steps that prepare the sandbox. `services` is a list with one item for each service, in the order of start: `name`, `state`, `detail`, `error`, and `servers` for the MCP aggregator. |
 | Time bound | 2 seconds for the connection and the answer. After 2 seconds, `status` shows `no answer` for each service. `status` never waits longer. |
+| Unreadable answer | The Daemon answered, but `status` cannot read the answer: the Daemon is of another version of la boiste. `status` shows `✗ Daemon running pid <pid> unreadable answer` on the Daemon line, and no line for the services. It counts as one problem. `status` also reads the answer of an older Daemon: a JSON list of the services, where the service `provision` is the setup. |
+| `state` of `setup` | `done`: the last setup succeeded. `pending`: the sandbox is not set up in the current MicroVM yet. `failed`: the last setup failed, and `error` tells why. When the MicroVM stops, it goes back to `pending`. |
 | `state` of a service | `running`: its last provisioning succeeded. `starting`: it is not provisioned in the current MicroVM yet. `failed`: its last provisioning failed, and `error` tells why. When the MicroVM stops, each service goes back to `starting`. |
 | `detail` | Registry proxy: the address in the sandbox, and the number of registries skipped because their password has no value. SSH agent filter: the socket in the sandbox, or `SSH_AUTH_SOCK is not set in the daemon: signing fails`. MCP aggregator: its URL in the sandbox and the number of connected clients. |
 | `servers` | For each MCP server: `name`, `state` and `tools`. `state` is `up` (a session or the HTTP process of the server is up), `starting`, `dead` (the aggregator waits before it starts the server again), or `idle` (a `perClient` server with no client: it starts at the first client). `tools` is the number of tools of the server, or 0 when no client has listed them. |
@@ -137,11 +139,11 @@ The Daemon opens the control socket `daemon.sock` in the state directory after t
 
 ## Provisioning
 
-After the MicroVM runs, the Daemon makes sure that the services work in the sandbox. Each step checks first, so the Daemon can repair a sandbox that it takes back.
+After the MicroVM runs, the Daemon makes sure that the services work in the sandbox, then it sets up the sandbox: container engine, git configuration, owner of the volumes. Provisioning is a step of the sandbox, not a service. Each step checks first, so the Daemon can repair a sandbox that it takes back.
 
 | Step | Check |
 |---|---|
-| Guest relay program | The size of the file in the sandbox equals the size of the file on the Host. The Daemon writes a new file, runs `sync`, then renames it. |
+| Guest relay program | The size of the file in the sandbox equals the size of the file on the Host. The Daemon writes a new file, runs `sync`, then renames it. The check is the size only, not the content. This has no effect on security: the sandbox is not trusted, and a changed relay gets no more than the routes above. |
 | Guest relays | A PID file and the command line of the process in `/proc`. |
 | Container engine | `docker info` answers. If not, the Daemon installs the proxy CA and the proxy settings, mounts `cgroup2`, and starts the engine. The engine is `dockerd`, or else `podman` with the user `agent`. For `podman`, the Daemon prepares the user namespace of `agent`: runtime directory, storage and proxy settings. |
 | SSH agent socket | The socket belongs to the agent user. |
@@ -221,12 +223,12 @@ With msb 0.8.5 and the default resources.
 | Provisioning fails | The Daemon does not write `ready`. It tries again. |
 | The CLI waits too long for `ready` | The CLI reports an error and points to the log. |
 
-For the exit codes of the CLI, see [CLI and the Host](../cli/host-integration.md#exit-codes).
+For the exit codes of the CLI, see [Exit codes](../cli/commands.md#exit-codes).
 
 ## Known limits
 
 - A connection from the sandbox stays blocked between the death of the Daemon and the start of the new one.
 - The sandbox has no services while no Daemon runs. This does not leak anything.
-- A client in the sandbox that opens vsock directly, not through a relay, sees nothing.
+- A process in the sandbox, for example root, can open a vsock port directly, not through a guest relay. On a port with a route, it reaches the same service as the relay, with no more rights. On a port with no route, it reaches nothing.
 - The network filter can block a `git push` over SSH to a forge.
 - The other limits are in [Known limits](../security-model.md#known-limits).

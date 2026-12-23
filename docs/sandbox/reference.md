@@ -10,9 +10,21 @@ The values come from an Apple Silicon Host, with msb 0.8.5. The measures are app
 |---|---|---|---|
 | Sandbox | 1 | While the environment runs | The agents, the ADE server, the container engine |
 | MCP Toolset | 1 for each MCP server | While the environment runs | One MCP server, its `env` values, its Host files and its secret placeholders |
-| Builder | 1 | During an image build only | BuildKit |
+| Builder | 1 for the Host, shared by all the environments | From the first build. It stays on after the build. | BuildKit and its layer cache |
 
 The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daemon. See the [Daemon reference](../daemon/reference.md).
+
+### Builder
+
+| Item | Value |
+|---|---|
+| Name in msb | `lb-builder` |
+| Image | `alpine:3.21`. msb pulls it on the Host. It is a tag, not pinned by digest. |
+| Start | At the first build. The builder installs BuildKit from the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`. |
+| After a build | It stays on, so that the next build uses its layer cache. |
+| Created again | When `build.allowOutbound` or `build.resources` differ from the last build, also between two environments. The layer cache is then lost. This takes about 1 minute. |
+| Network | The `build.allowOutbound` of the image, plus the two Alpine mirrors on all ports. With no `build.allowOutbound`, the whole public Internet. `la-boiste plan` does not show the Alpine mirrors. |
+| Stop or removal | La boiste has no command for it. Use msb: `msb stop lb-builder` stops it, and `msb remove --force lb-builder` removes it. The next build creates it again. Not verified: these two commands on the builder. |
 
 ## Image
 
@@ -160,6 +172,7 @@ A mount of kind `file` gives one file of the Host to one MicroVM. It is not a vo
 |---|---|
 | Default mode | `ro`, read-only |
 | `rw` | The MicroVM can change the file on the Host. |
+| A folder | Refused by `check`. See [Volumes and Host files](../security-model.md#volumes-and-host-files). |
 | Special paths | None. The CLI has no special rule for any path, `.ssh` included. |
 | Owner in the MicroVM | Root. The schema has no owner field. See [Secrets reference](secrets.md#host-files). |
 
@@ -244,6 +257,19 @@ This section is the single place for the measures of la boiste. Other pages link
 | Root disk | Size in `M` or `G`. Optional. |
 
 The defaults of la boiste replace the defaults of msb. A heavy use, such as the server of an ADE or an agent CLI in a build, can need more than the default of 2G.
+
+### Budget of the Host
+
+This table adds the defaults for one environment. The memory of a MicroVM is its upper limit, not the memory that it uses: the measures below give the use at idle.
+
+| Item | Memory | Disk of the Host |
+|---|---:|---|
+| Sandbox | 2G (3G or more with Orca, see [How to connect an ADE](how-to-connect-an-ade.md)) | The image, see [Image sizes](#image-sizes), and the volumes |
+| Each MCP server | 512M | Its image |
+| Builder | 4G, also after the build | A sparse disk of 16 GiB that grows and does not shrink |
+| First build, total | | About 12 GB free, see [Requirements](../../README.md#requirements) |
+
+The builder stays on after a build. To get its memory back, stop it as [Builder](#builder) says.
 
 ### Measures
 

@@ -86,7 +86,9 @@ Give each token the fewest rights that the task needs. The detail of each source
 
 ### Volumes and Host files
 
-La boiste cannot mount a folder of the Host that the user chooses. But a `dir` volume is a folder that msb keeps on the Host, under `~/.microsandbox`. A Host file with `rw` is a file of the Host. The agent can write any content in them.
+La boiste does not mount a folder of the Host. A mount of kind `file` gives one file of the Host to a MicroVM, and `check` refuses a folder with the message `<path> is a directory; only a file of the Host can be mounted`. A mounted folder would look safe, but the agent could write in it files that the Host runs later. This page owns this rule.
+
+But a `dir` volume is a folder that msb keeps on the Host, at `~/.microsandbox/volumes/<name>_<volume>/`. A Host file with `rw` is a file of the Host. The agent can write any content in them.
 
 A file that the agent wrote can run code on the Host when a tool of the Host opens it. Examples: `.git/hooks` and `.git/config` for `git`, `.envrc` for direnv, `.vscode/tasks.json` for an editor, a task or a configuration of mise. Do not run `git`, an editor or another tool of the Host in the folder of a volume. Get the work out through a forge, and read it before you run it. See [How to work on one of your projects](sandbox/how-to-work-on-a-project.md).
 
@@ -140,7 +142,7 @@ Each limit below is a choice or a known gap. None is a defect that la boiste hid
 
 - **Root in the sandbox.** The agent can be root through the group `docker`. It can read the token of the registry proxy. The MicroVM is the boundary.
 - **TLS interception.** msb decrypts the HTTPS of the sandbox. A client that pins a certificate can fail.
-- **Secret placeholders.** An allowed host that sends the header back gives the real value to the MicroVM. The action of msb on a refused secret is not decided, and HTTP/2 is not known. See [Secrets reference](sandbox/secrets.md#limits).
+- **Secret placeholders.** An allowed host that sends the header back gives the real value to the MicroVM. On a refused secret, la boiste keeps the default of msb, which is not guaranteed. HTTP/2 is not known. See [Secrets reference](sandbox/secrets.md#limits).
 - **Sign-in of an agent CLI.** The token is in the volume of the agent, readable by the agent.
 - **Values in `env` and Host files.** They are readable in their MicroVM.
 - **Signatures while the environment runs.** A compromised sandbox can ask the SSH agent filter to sign any data with a declared key, also to authenticate an SSH connection. It cannot get the private key.
@@ -197,7 +199,7 @@ A rule of `allowOutbound` has a host and a port only. It cannot select a path or
 | `api.anthropic.com`, `claude.ai`, `platform.claude.com` | `claude` | A | Any account: Files API (`/v1/files`), conversations. |
 | `api.openai.com`, `chatgpt.com` | `codex` | A | Any account: Files API (`/v1/files`), conversations. |
 | `generativelanguage.googleapis.com`, `cloudcode-pa.googleapis.com` | `gemini` | A | Any account: Files API (`/upload/v1beta/files`), prompts. |
-| `*.githubcopilot.com:443` | `copilot` | A | Any account with Copilot. The wildcard matches all the hosts of the plans. |
+| `*.githubcopilot.com:443` | `copilot` | A | Any account with Copilot. The wildcard is for the hosts of all the plans. What a wildcard matches is not verified: see [Network reference](sandbox/network-reference.md#rules). |
 | `chat.qwen.ai`, `dashscope.aliyuncs.com` | `qwen` | A | Any account: file upload of DashScope, conversations. |
 | `opencode.ai:443` | `opencode` | A | Any key of OpenCode Zen. |
 | `auth.openai.com`, `oauth2.googleapis.com` | `codex`, `gemini` | B | Sign-in and tokens only. |

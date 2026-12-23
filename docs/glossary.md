@@ -82,6 +82,10 @@ The agent CLIs that the managed image contains, from a closed catalog of eight (
 
 One file of the Host that a mount of kind `file` gives to one MicroVM. It is read-only by default. With `rw`, the MicroVM can change the file on the Host. Also called a single-file mount.
 
+### Host socket
+
+A Unix socket of the Host, in the state directory, for one service of the Daemon: the registry proxy, the SSH agent filter or the MCP aggregator. Mode 0600. A route links it to one vsock port of the sandbox. See [Daemon reference](daemon/reference.md#services).
+
 ### Image
 
 The OCI image of the sandbox or of an MCP server. It is an existing image, or the CLI builds it from a Dockerfile, or it is the managed image.
@@ -113,6 +117,10 @@ A copy that msb makes of the disk of a sandbox. With the full mode, the copy als
 ### SSH agent filter
 
 A part of the Daemon. It exposes to the sandbox only the declared key of the Host SSH agent (`git.sign` of the managed image). It signs any data with this key, so the key can also authenticate an SSH connection. The private keys never enter the sandbox. The rules are in [Daemon reference](daemon/reference.md#ssh-agent-filter).
+
+### SSH stream
+
+The SSH connection from the Host to the sandbox. `la-boiste connect` runs `msb ssh serve --stdio <name>`, which links the input and output of the SSH client to the SSH server of the MicroVM. It does not use the vsock channel of the Daemon. Also called the msb SSH stream.
 
 ### State directory
 

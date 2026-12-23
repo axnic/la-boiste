@@ -9,8 +9,6 @@
 
 <p align="center"><strong>Run Claude Code and other AI coding agents in an isolated virtual machine on your Host.</strong></p>
 
-<p align="center"><em>AI coding agents keep watch in a closed box. Free of tribute, free and local.</em></p>
-
 <p align="center">
 <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/axnic/la-boiste"></a>
 <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/axnic/la-boiste"></a>
@@ -38,8 +36,8 @@ on a remote machine, for example Orca). The agent works in the sandbox. The toke
 registry credentials and your SSH private keys stay on the Host.
 
 - **A kernel boundary.** Each sandbox is a MicroVM with its own kernel, not a container. Its network is deny by
-  default: it reaches only the rules that you list. If the image has a container engine, the registry proxy is a second
-  channel out, for registry API paths only.
+  default: it reaches only the rules that you list. IPv6 is not verified. If the image has a container engine, the
+  registry proxy is a second channel out, for registry API paths only.
 - **Secrets stay on the Host.** An API token in `secrets` enters the sandbox as a placeholder. msb adds the real value
   to the HTTP headers outside the sandbox, and only for the hosts that you name. The sign-in of the agent CLI is not
   protected in this way: see [What stays open](#what-stays-open).
@@ -105,9 +103,9 @@ output is in the [quick start](#quick-start).
 
 ## Compatibility
 
-| la boiste | msb 0.8.5        |
-| --------- | ---------------- |
-| v0.0.x    | Built and tested |
+| la boiste | msb 0.8.5        | Other msb 0.8.x      |
+| --------- | ---------------- | -------------------- |
+| v0.0.x    | Built and tested | Targeted, not tested |
 
 | la boiste | macOS arm64 | macOS x64        | Linux arm64  | Linux x64    | Windows arm64    | Windows x64      |
 | --------- | ----------- | ---------------- | ------------ | ------------ | ---------------- | ---------------- |
@@ -119,12 +117,22 @@ output is in the [quick start](#quick-start).
 
 [^unsupported]: Not supported. It does not work on this Host. [Verification status](docs/verification.md#platforms-and-resources) gives the reasons.
 
-La boiste uses the msb Go SDK 0.8.5. It is built and tested with msb 0.8.5 only. The behavior with another version of
-msb is not known. `la-boiste check` shows the version of `msb` on the Host, but it does not compare it with 0.8.5:
-another version passes the check.
+msb (microsandbox) is the program that makes the virtual machines. La boiste is built on it, with the msb Go SDK 0.8.5.
+It is tested with msb 0.8.5. The aim is compatibility with all the msb 0.8.x versions, but only 0.8.5 is tested. The
+behavior with msb 0.9 or later is not known. `la-boiste check` shows the version of `msb` on the Host, but it does not
+compare it: each version passes the check. This section owns the msb version rule.
 
 "Tested" means the unit tests in CI, and the VM tests, the end-to-end tests and the manual runs on one Mac.
 [Verification status](docs/verification.md#how-la-boiste-is-tested) gives each kind of test and its Host.
+
+## Your projects go through Git
+
+The sandbox does not see the folders of your Host (your Mac). A project goes in and out through a Git repository on a
+forge, for example GitHub or GitLab: the agent clones the repository in the sandbox, and pushes a branch to the forge.
+
+For a project that is only on your Host, first create a private repository on the forge and push the folder to it.
+[GitHub Desktop](https://desktop.github.com) can do this for you. The steps are in
+[How to work on one of your projects](docs/sandbox/how-to-work-on-a-project.md).
 
 ## Install
 
@@ -134,17 +142,28 @@ another version passes the check.
 
 ### Requirements
 
-- msb (microsandbox) 0.8.5 exactly. See [Compatibility](#compatibility). On Linux, msb needs KVM.
+- msb (microsandbox) 0.8.x, the program that makes the virtual machines. See [Compatibility](#compatibility). On
+  Linux, msb needs KVM.
 - An SSH client (`ssh`) in the `PATH`.
-- About 12 GB of free disk space for the first build.
+- About 12 GB of free disk space for the first build. The memory and disk budget of one environment is in
+  [Budget of the Host](docs/sandbox/reference.md#budget-of-the-host).
 - An Internet connection for the first build. A firewall or a proxy between the Host and the Internet must let the
   builder MicroVM reach the build domains. The domains are in [Build hosts](docs/boiste-library.md#build-hosts-mise).
+- To verify a release archive: [cosign](https://docs.sigstore.dev) and the [GitHub CLI](https://cli.github.com)
+  (`gh`).
 
 ### Procedure
 
-1. Install msb 0.8.5. Follow the install instructions in the
-   [msb repository](https://github.com/superradcompany/microsandbox). The version must be 0.8.5. A package manager
-   installs the latest version, which is not tested with la boiste. Check the version:
+1. Install msb 0.8.5 with the install script of msb. The script installs msb in `~/.microsandbox` and puts a link to
+   `msb` in `~/.local/bin`. With no `--version`, it installs the latest stable release.
+
+   ```sh
+   curl -fsSL https://install.microsandbox.dev | sh -s -- --version 0.8.5
+   ```
+
+   Homebrew (`brew install superradcompany/tap/microsandbox`) installs the latest release of msb, which can be a
+   version that is not tested. The other ways are in the [msb repository](https://github.com/superradcompany/microsandbox).
+   Check the version:
 
    ```sh
    msb --version
@@ -154,10 +173,22 @@ another version passes the check.
 
    - **Release archive.** Each release has three archives: `la-boiste-<tag>-darwin-arm64.tar.gz`,
      `la-boiste-<tag>-linux-arm64.tar.gz` and `la-boiste-<tag>-linux-amd64.tar.gz`. A Linux archive needs glibc 2.28
-     or later. Download the archive from the [releases page](https://github.com/axnic/la-boiste/releases). Verify it
-     as [SECURITY.md](SECURITY.md#verify-a-release) describes. Extract it, and copy the `la-boiste` binary to a
-     folder of your `PATH`.
-   - **mise.** This uses the same release archives.
+     or later. Download the archive and `checksums.txt` from the
+     [releases page](https://github.com/axnic/la-boiste/releases), and verify the archive as
+     [SECURITY.md](SECURITY.md#verify-a-release) describes. Then extract it, and copy the `la-boiste` binary to a
+     folder of your `PATH`, for example `~/.local/bin`:
+
+     ```sh
+     tar -xzf la-boiste-<tag>-darwin-arm64.tar.gz
+     mkdir -p ~/.local/bin && mv la-boiste ~/.local/bin/
+     ```
+
+     On macOS, the binary is signed ad hoc and it is not notarized by Apple. A web browser marks a downloaded file
+     with the quarantine attribute, and macOS can then refuse to open `la-boiste`. To remove the attribute, run
+     `xattr -d com.apple.quarantine ~/.local/bin/la-boiste`. A file that `gh release download` or `curl` downloads
+     does not get this attribute.
+
+   - **mise.** This uses the same release archives, and it does not use a web browser.
 
      ```sh
      mise use -g github:axnic/la-boiste@latest
@@ -179,12 +210,23 @@ another version passes the check.
 This is the short path. The tutorial [Your first sandbox with Claude Code](docs/getting-started.md) goes slower and
 says what to look for at each step.
 
-1. Make a folder for the environment, and save the file above as `Boistefile.cue` in it. It is the same file as
-   [`examples/quickstart/Boistefile.cue`](examples/quickstart/Boistefile.cue).
+In these steps, the Host is your computer, for example your Mac.
+
+1. Make a folder for the environment, and get the file
+   [`examples/quickstart/Boistefile.cue`](examples/quickstart/Boistefile.cue) in it:
 
    ```sh
    mkdir ~/quickstart && cd ~/quickstart
+   curl -fsSL -o Boistefile.cue https://raw.githubusercontent.com/axnic/la-boiste/v0.0.2/examples/quickstart/Boistefile.cue
    ```
+
+   You can also copy the file above with an editor. With TextEdit, select **Format > Make Plain Text** first, and make
+   sure that the name is `Boistefile.cue`, not `Boistefile.cue.txt`.
+
+   The image of this file holds Claude Code, with the Node.js and npm that Claude Code needs, and `git`. To run
+   `npm install` in the sandbox, add `boiste.mise.npm` (`registry.npmjs.org:443`) to `allowOutbound`. For other tools,
+   add them in `image: from: mise: tools` and add `boiste.mise.tools` to the build list. See
+   [Build hosts](docs/boiste-library.md#build-hosts-mise).
 
 2. Check the file and the Host.
 
@@ -269,8 +311,9 @@ says what to look for at each step.
    ```
 
    `start` builds the image on the first run, which takes some minutes. Before it builds, it shows the changes and asks
-   `Validate N change(s) and 1 build(s)? [y/N]`. Answer `y`. It then starts the Daemon, and the Daemon starts the
-   sandbox. To run `start` in a script, see [Validation of changes](docs/cli/commands.md#validation-of-changes).
+   `Validate N change(s) and 1 build(s)? [y/N]`. This question asks if you approve the changes of the plan above and
+   the build of the image. Answer `y`. It then starts the Daemon, and the Daemon starts the sandbox. To run `start` in
+   a script, see [Validation of changes](docs/cli/commands.md#validation-of-changes).
 
 5. Open a shell in the sandbox.
 
@@ -297,7 +340,8 @@ says what to look for at each step.
 - **The CLI.** Download the new release archive and verify it, or run
   `mise use -g github:axnic/la-boiste@latest` again. Then follow
   [Apply a change after an update of the CLI](docs/cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
-- **msb.** Keep the version that [Compatibility](#compatibility) gives. La boiste is not tested with another version.
+- **msb.** Stay in the versions that [Compatibility](#compatibility) gives. `msb update` installs the latest release
+  of msb, which can be out of them.
 - **The image.** The agent CLIs and the base image are not pinned (see
   [Sandbox reference](docs/sandbox/reference.md#image)). Run `la-boiste rebuild` to build the image again.
 - **Security fixes.** A fix comes in a new release. [SECURITY.md](SECURITY.md#how-fixes-are-announced) says how a fix
@@ -326,41 +370,50 @@ put in the sandbox, and it does not check what the agent sends to an allowed hos
 
 ### What stays open
 
+These items apply to the quickstart:
+
 - **Declared domains are trusted.** The filter does not read the content of requests to a domain you declare. Many
   hosts that helpers declare (a forge, a model API) let any other person keep data with an account of their own.
   [The table of these hosts](docs/security-model.md#hosts-of-the-helpers-that-any-third-party-can-use) classifies them.
 - **The sign-in of the agent CLI is in the sandbox.** Claude Code and the other agent CLIs keep their sign-in token in
   the files of their volume. The agent can read it and send it to an allowed host. See
   [Sign-in of an agent CLI](docs/sandbox/secrets.md#sign-in-of-an-agent-cli).
-- **A secret is usable while the environment runs.** An attacker in the sandbox can send a request with the token to
-  the declared host. If that host sends the header back, the sandbox reads the real value. The attacker can also ask
-  the SSH agent filter to sign any data with the declared key, for example to log in to a forge over SSH where this key
-  is registered. A placeholder works in HTTP headers only, so `git` over SSH cannot use one. The action on a refused
-  secret is not decided, and the behavior over HTTP/2 is not known: see
-  [Secrets reference](docs/sandbox/secrets.md#limits).
 - **No audit log.** There is no record of the network requests, allowed or denied. The Daemon log has one line for
   each signature request of the SSH agent filter.
-- **The build is open by default.** With no `build.allowOutbound`, the build of an image reaches the whole public
-  Internet. It is not known if it can reach the Host or the local network. Set the list, as in the example above.
-- **Values in `env` and mounted Host files are readable** in their MicroVM. With `rw`, a mount can change the file on
-  the Host.
 - **A volume is a folder of the Host.** A `dir` volume is a folder that msb keeps on the Host. The agent can write
   any file in it, for example `.git/hooks`, `.git/config`, `.envrc`, `.vscode/tasks.json` or a mise task. Do not run
   `git`, an editor or a tool of the Host in this folder: these files can run code on the Host. See
   [About the security model](docs/security-model.md#volumes-and-host-files).
+- **msb decrypts the HTTPS of the sandbox** to check the domain. A client that pins a certificate can fail.
+- **Local access.** msb binds the SSH port of each sandbox on `127.0.0.1`. Each local process can try it, but msb
+  accepts only its registered keys. The port of each HTTP MCP server is also on
+  `127.0.0.1` of the Host, with no authentication: each local process can call the server.
+- **Git over SSH is not verified.** The egress filter works on HTTP and TLS. A clone or a push over SSH can fail.
+- **The build list has two more hosts.** The builder adds the Alpine mirrors `cdn.alpinelinux.org` and
+  `dl-cdn.alpinelinux.org`, on all ports, to each closed build list. `la-boiste plan` does not show them.
+
+These items apply only if you use the feature in the title:
+
+- **A secret is usable while the environment runs.** An attacker in the sandbox can send a request with the token to
+  the declared host. If that host sends the header back, the sandbox reads the real value. The attacker can also ask
+  the SSH agent filter to sign any data with the declared key, for example to log in to a forge over SSH where this key
+  is registered. A placeholder works in HTTP headers only, so `git` over SSH cannot use one. On a refused secret, la
+  boiste keeps the default of msb: the sandbox gets a connection reset. This is not guaranteed. The behavior over
+  HTTP/2 is not known: see
+  [Secrets reference](docs/sandbox/secrets.md#limits).
+- **The build is open by default.** With no `build.allowOutbound`, the build of an image reaches the whole public
+  Internet. It is not known if it can reach the Host or the local network. Set the list, as in the example above.
+- **Values in `env` and mounted Host files are readable** in their MicroVM. With `rw`, a mount can change the file on
+  the Host.
 - **Root in the sandbox, if Docker is installed.** Through the group `docker`, the agent can become root in the
   sandbox. Root can read and change all the files of the sandbox, for example the token of the registry proxy. Root
   does not get more access to the Host: the MicroVM is the boundary, not the user rights.
-- **msb decrypts the HTTPS of the sandbox** to check the domain. A client that pins a certificate can fail.
 - **The registry proxy is open to every public registry by default.** This is a product choice. It is a second channel
   out, which accepts only registry API paths. Each process that can use the container engine can push to the declared
   repositories.
 - **The MCP aggregator has no authentication on its URL**, and it does not judge what a server returns. A hostile
   server can put instructions in a tool description or a result. The aggregator runs in the Daemon, which also holds
   the registry credentials.
-- **Local access.** msb binds the SSH port of each sandbox on `127.0.0.1`. Each local process can try it, but msb
-  accepts only its registered keys.
-- **Git over SSH is not verified.** The egress filter works on HTTP and TLS. A clone or a push over SSH can fail.
 
 The decisions, the limits and what is out of scope are in [About the security model](docs/security-model.md). The
 verification status of each statement is in [Verification status](docs/verification.md).
@@ -447,6 +500,12 @@ It is not tested on Linux. The documentation describes the product as it is, and
 [About the security model](docs/security-model.md#known-limits). Two main
 uses are not verified yet: a real sign-in and session of Claude Code, and a clone and a push to a real forge (see
 [Verification status](docs/verification.md#agents-and-mcp)).
+
+La boiste is for one person, on their own Host. It is not designed for several people who work in one environment. It
+has no team deployment and no central policy. You can commit a `Boistefile.cue` in a repository and share it, and
+review the output of `la-boiste plan` in a pull request. But each person starts and approves their own copy on their
+own Host. A corporate HTTP proxy is not supported: msb and the registry proxy connect directly. An ADE other than Orca,
+for example VS Code or JetBrains, is not verified.
 
 ## Alternatives
 

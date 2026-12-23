@@ -47,7 +47,7 @@ A "manual run" is a run on a real MicroVM with no script in the repository. All 
 | [Sandbox reference](sandbox/reference.md), [Daemon reference](daemon/reference.md) | The measures come from one run on one Host, with no statistics. | Verified once: manual runs and [experiments](experimentations/) | Run the measures several times on several Hosts. |
 | [How to troubleshoot](cli/troubleshooting.md) | A full Host disk caused false build failures. | Verified: [experiment 06](experimentations/06-managed-image/RESULT.md) | |
 | [Compatibility](../README.md#compatibility) | More than one Host. | Not verified | Run `mise run test:e2e` on a second Host. |
-| [Compatibility](../README.md#compatibility) | La boiste works with msb 0.8.5. `check` does not compare the version. | Verified for 0.8.5 only. Another version is not verified. | Run `mise run test:e2e` with each new msb release. |
+| [Compatibility](../README.md#compatibility) | La boiste works with msb 0.8.5, and the aim is all the msb 0.8.x versions. `check` does not compare the version. | Verified for 0.8.5 only. The other 0.8.x versions are not verified. | Run `mise run test:e2e` with each new msb release. |
 | [About the technical choices](technical-choices.md) | Each choice comes from one run on one Host. | Verified once: [experiments](experimentations/) | |
 | [About the technical choices](technical-choices.md) | smolvm on Linux. | Not verified | Run [experiment 01](experimentations/01-sandbox-vm/README.md) on a Linux Host. |
 

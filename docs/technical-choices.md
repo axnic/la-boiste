@@ -67,7 +67,7 @@ In an MCP server MicroVM with no secret, a domain rule alone, and a domain rule 
 
 ## The code is cloned in the sandbox, not mounted
 
-The user clones the code in the sandbox. La boiste does not mount a folder of the Host. An agent that could change files on the Host could change files that the Host later runs. The cost: the sandbox needs network access to the forge.
+The user clones the code in the sandbox. La boiste does not mount a folder of the Host (see [Volumes and Host files](security-model.md#volumes-and-host-files)). An agent that could change files on the Host could change files that the Host later runs. The cost: the sandbox needs network access to the forge.
 
 ## The MCP aggregator
 

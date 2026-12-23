@@ -24,6 +24,26 @@ This guide helps you find the cause of a problem and fix it. Find your symptom i
 
 If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md).
 
+## After a sleep or a reboot of the Host
+
+- Cause: the Daemon is not a system service. After a reboot, the Daemon and the MicroVMs do not run.
+- Action: follow [The Host restarted](../sandbox/how-to-recover-after-a-crash.md#the-host-restarted). An SSH connection can also start the Daemon again: see [SSH cannot connect and the Daemon is dead](#ssh-cannot-connect-and-the-daemon-is-dead).
+- Not verified: the effect of a sleep of the Host on a running environment. If `la-boiste status` shows a problem after a sleep, run `la-boiste stop`, then `la-boiste start`.
+
+## What to attach to a bug report
+
+Attach the output of these commands, run in the folder of the configuration file:
+
+```text
+la-boiste --version
+msb --version
+la-boiste check
+la-boiste status --format json
+la-boiste logs -n 200
+```
+
+Add the operating system and the processor of the Host. The Daemon log (`la-boiste logs`) holds no real value of a secret (see [Secrets reference](../sandbox/secrets.md)). It can hold names of environments and services, paths, domains and fingerprints of SSH keys. Read it before you share it. For a vulnerability, do not open a public issue: see [SECURITY.md](../../SECURITY.md).
+
 ## The shell says `la-boiste: command not found`
 
 - Cause: the folder of the `la-boiste` binary is not in the `PATH` of the shell.
@@ -35,7 +55,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 - Cause: the shell cannot run `msb --version`. msb is missing, or its folder is not in the `PATH`.
 - Action: install msb as the [README](../../README.md#install) says, then run `msb --version` and `la-boiste check` again.
 
-`check` shows the version of msb on the `Host` line, for example `msb 0.8.5, ssh, git`. It does not compare this version. If the version is not the one of [Compatibility](../../README.md#compatibility), la boiste is not tested with it.
+`check` shows the version of msb on the `Host` line, for example `msb 0.8.5, ssh, git`. It does not compare this version. The tested and the targeted versions are in [Compatibility](../../README.md#compatibility).
 
 ## The first `start` takes a long time
 
@@ -102,10 +122,12 @@ The sign-in of Claude Code in a sandbox is not verified. See [How to sign in to 
 - Cause: an input of an image changed, or the network, the resources, the mounts or the file changed. `status` shows each stale item and its reason, for example `! Sandbox ... its configuration changed: start recreates it` or `! Config the file changed since the start`.
 - Action: run `la-boiste start`. It rebuilds the images or recreates the sandbox. Until then, the old rules stay. See [How to change an environment](how-to-change-an-environment.md).
 
-## `status` shows a failed service or an MCP server that is down
+## `status` shows a failed setup, a failed service or an MCP server that is down
 
-- Symptom: `status` shows `✗ Service <name> failed <error>`. Cause: the Daemon could not provision this service in the sandbox, for example the container engine did not start. The Daemon tries again every second. Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
+- Symptom: `status` shows `✗ Sandbox running setup failed: <error>`. Cause: the Daemon could not set up the sandbox, for example the container engine did not start. The Daemon tries again every second. Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
+- Symptom: `status` shows `✗ Service <name> failed <error>`. Cause: the Daemon could not provision this service in the sandbox, for example the guest relay did not start. The Daemon tries again every second. Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
 - Symptom: `status` shows `✗ Service <name> no answer`. Cause: the Daemon runs but did not answer in 2 seconds. It is stuck, or it is a Daemon of an older version of la boiste, with no control socket. Action: run `la-boiste logs`, then `la-boiste stop` and `la-boiste start`.
+- Symptom: `status` shows `✗ Daemon running pid <pid> unreadable answer`. Cause: the Daemon answered, but it is of another version of la boiste than the CLI, for example after an update of la boiste. See [Control socket](../daemon/reference.md#control-socket). Action: run `la-boiste stop`, then `la-boiste start`. The new Daemon has the version of the CLI.
 - Symptom: `status` shows `✗ MCP <server> down`. Cause: the server did not start, or it stopped. The Daemon starts it again after a delay that grows up to 30 s. Action: run `la-boiste logs` and look for the lines of the server, for example a missing image or a bad secret. See also [An MCP server shows no tool](#an-mcp-server-shows-no-tool).
 - `– MCP <server> idle` is not a problem: a `perClient` server starts at the first client.
 

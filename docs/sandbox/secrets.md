@@ -39,7 +39,7 @@ The network rules of the proxy are in the [Network reference](network-reference.
 | CA key | Stays in the state directory, mode 0600 |
 | CA certificate | Written in the trust store of the sandbox |
 | Containers and `RUN` steps | Do not get the proxy token |
-| Access to the state directory | Mode 0700. A process of the same Host user can read the token and use the Host socket. |
+| Access to the state directory | Mode 0700. A process of the same Host user can read the token and use the [Host socket](../glossary.md#host-socket). |
 
 The proxy token does not stop a process in the sandbox. Any process that can use the container engine can push to the declared repositories.
 
@@ -102,7 +102,7 @@ msb replaces a secret placeholder with the real value on the way out of a MicroV
 | Query string | The placeholder stays in a query string. The real value goes in headers only. |
 | Local HTTPS endpoint in `sendTo` | Not possible. msb needs port 443 and la-boiste has no option for an upstream CA. |
 | Use at the allowed host | The placeholder hides the value. It does not limit the requests. The agent can use the secret at the allowed host. |
-| Violation action | msb has three actions: block, block and log, block and stop the MicroVM. The action that la boiste uses is not decided. |
+| Violation action | msb has three actions: block, block and log, block and stop the MicroVM. La boiste sets no action, so msb uses its default. With the network configuration of la boiste, the sandbox then gets a connection reset (see [Behavior](#behavior)). This is not guaranteed: a new version of msb can change its default. |
 | Unknown | A wildcard in the declared hosts, HTTP/2 |
 
 ## Host files
@@ -114,12 +114,10 @@ A MicroVM can need a credential file, for example a kubeconfig token for an MCP 
 | Mode | `ro` by default, read-only also for root. With `rw`, the MicroVM can change the file on the Host. Both modes work on msb 0.8.5. |
 | Change on the Host, same file | Visible at once, with no restart |
 | Change on the Host by rename, single-file mount | Visible at once |
-| Change on the Host by rename, directory mount | The file is missing for about 5 s, until a directory listing |
 | Single-file mount | Shows only its file |
 | Owner in the MicroVM | Root by default. A Host file with mode 0600 is then not readable by another user. msb can set the owner, but the schema has no owner field. |
-| Absolute symlink in a mounted directory | Shows its target, a Host path, in the MicroVM |
 
-Mount each credential file alone. A directory mount can miss a file after a rename.
+Mount each credential file alone. `check` refuses a folder: see [Volumes and Host files](../security-model.md#volumes-and-host-files).
 
 ## Sign-in of an agent CLI
 

@@ -45,7 +45,8 @@ to their projects.
 
 ## Supported versions
 
-La boiste is before `v1.0`. Only `main` gets fixes. There is no release branch and no backport.
+La boiste is before `v1.0`. Fixes land on `main` and ship in the next release. There is no release branch and no
+backport to older tags.
 `la-boiste --version` shows the release tag of a release binary and `dev` for a local build.
 
 ## Verify a release
@@ -57,7 +58,8 @@ to the archives:
 
 - `checksums.txt` and `checksums.txt.sigstore.json`: the SHA256 of each archive, signed keyless
   with [cosign](https://docs.sigstore.dev) (Sigstore). The signature is bound to the identity of
-  the workflow, not to a long-lived key.
+  the Release workflow file on `refs/heads/main`, not to a long-lived key and not to the tag: the
+  workflow runs from `main` and checks out the tag that it made.
 - `*.sbom.json`: the SBOM of each archive, made by [syft](https://github.com/anchore/syft).
 - A [SLSA build provenance](https://slsa.dev) attestation for each archive, stored on GitHub.
 
@@ -76,4 +78,23 @@ gh attestation verify la-boiste-<tag>-<os>-<arch>.tar.gz -R axnic/la-boiste \
   --signer-workflow axnic/la-boiste/.github/workflows/workflow_dispatch.release.yaml
 ```
 
+Step 1 needs [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), and step 3
+needs the [GitHub CLI](https://cli.github.com) (`gh`). Step 2 alone checks the archive against
+`checksums.txt`, but it does not prove who made `checksums.txt`. Step 3 binds the archive to this
+repository and to the Release workflow.
+
 Do not use a release that fails one of these steps. Report it as a vulnerability.
+
+## Checks on the repository
+
+These workflows run on GitHub Actions. They come from
+[axnic/.github](https://github.com/axnic/.github), and each caller pins them by commit SHA.
+
+- CodeQL static analysis, on each pull request, on each push to `main` and each day.
+- [OSV-Scanner](https://google.github.io/osv-scanner/) on the lock files, on each pull request, on each
+  push to `main` and each week.
+- `govulncheck` on the Go dependencies (`mise run security:audit`), each day.
+- [OpenSSF Scorecard](https://scorecard.dev), each week.
+- [Renovate](https://docs.renovatebot.com) opens the dependency updates (`renovate.json`).
+
+The Release workflow pins its actions by commit SHA.
