@@ -81,7 +81,7 @@ Notes on the table:
 - A new commit on the dotfiles branch does not make the image stale. Run `la-boiste rebuild` to take it.
 - A rebuild builds again only the image steps that changed.
 - The staleness hash covers the generated files (or the Dockerfile text, the target, the arguments and the context tree) and the known hosts.
-- Builds run one after the other (a lock file). The builder MicroVM `lb-builder` stays on between builds. The CLI creates it again when `build.allowOutbound` or `build.resources` change. See [Builder](../sandbox/reference.md#builder).
+- Builds run one after the other (a lock file). Each build stops the builder MicroVM `lb-builder` at its end, and the next build starts it again. The CLI creates it again when `build.allowOutbound` or `build.resources` change. See [Builder](../sandbox/reference.md#builder).
 
 ## After a rebuild
 

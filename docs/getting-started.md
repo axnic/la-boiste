@@ -126,7 +126,7 @@ la-boiste start
 
 `start` shows the changes and asks `Validate N change(s) and 1 build(s)? [y/N]`. Answer `y`. The first start builds the image, so it takes some minutes. The command returns when the environment runs: it prints `first-sandbox is running` and the way to connect.
 
-On a Mac with 8 GB of memory, close the other applications during the first build. After the build, the builder stays on and keeps up to 4G. To get this memory back, run `msb stop lb-builder`. The next build starts the builder again.
+On a Mac with 8 GB of memory, close the other applications during the first build. The builder uses up to 4G during the build. It stops at the end of the build and gives the memory back.
 
 ## Step 6: Open a session and sign in to Claude Code
 

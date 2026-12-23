@@ -2,7 +2,7 @@
 
 This document describes the sandbox: its image, its users and rights, its paths, its storage, its resources and what an agent sees in it. The terms are in the [Glossary](../glossary.md). For the reasons behind this design, see [About the sandbox and its ecosystem](composition.md).
 
-> **In short.** The sandbox runs one MicroVM, plus one for each MCP server and a shared builder. The managed image is Wolfi with mise and the agent CLIs of the harness, not pinned. The user `agent` (UID 1000) runs the sessions. It is equal to `root` when the image has `docker`. Only volumes stay after a rebuild. Each sandbox has 2 CPUs and 2G of memory by default, and the builder has up to 4G and stays on after a build. This page owns the image pin policy, the builder facts and the measures.
+> **In short.** The sandbox runs one MicroVM, plus one for each MCP server and a shared builder. The managed image is Wolfi with mise and the agent CLIs of the harness, not pinned. The user `agent` (UID 1000) runs the sessions. It is equal to `root` when the image has `docker`. Only volumes stay after a rebuild. Each sandbox has 2 CPUs and 2G of memory by default, and the builder has up to 4G and stops at the end of each build. This page owns the image pin policy, the builder facts and the measures.
 
 The values come from an Apple Silicon Host, with msb 0.8.5. The measures are approximate.
 
@@ -12,7 +12,7 @@ The values come from an Apple Silicon Host, with msb 0.8.5. The measures are app
 |---|---|---|---|
 | Sandbox | 1 | While the environment runs | The agents, the ADE server, the container engine |
 | MCP Toolset | 1 for each MCP server | While the environment runs | One MCP server, its `env` values, its Host files and its secret placeholders |
-| Builder | 1 for the Host, shared by all the environments | From the first build. It stays on after the build. | BuildKit and its layer cache |
+| Builder | 1 for the Host, shared by all the environments | From the first build. Each build stops it at its end. Its root disk stays. | BuildKit and its layer cache |
 
 The sandbox and each MCP Toolset have a field `strict`, which sets the strict mode of their network filter: see [Strict mode](network-reference.md#strict-mode).
 
@@ -24,14 +24,17 @@ The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daem
 |---|---|
 | Name in msb | `lb-builder` |
 | Image | `alpine:3.21`. msb pulls it on the Host. It is a tag, not pinned by digest. |
-| Start | At the first build. The builder installs BuildKit from the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`. |
-| After a build | It stays on, so that the next build uses its layer cache. |
-| Created again | When `build.allowOutbound` or `build.resources` differ from the last build, also between two environments. The layer cache is then lost. This takes about 1 minute. |
+| Start | At the first build, the CLI creates the builder and installs BuildKit from the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`. At a later build, the CLI starts the stopped builder again (about 0.5 s) and starts only `buildkitd` (about 3 s). It runs no `apk add`. The published port of the Host stays the same. |
+| After a build | The CLI stops the builder (it does not remove it). Its root disk keeps BuildKit and the layer cache (3.0 G in `/var/lib/buildkit` on the test Host), so the next build uses the cache. The log shows `builder: stop lb-builder`. |
+| Restart | `builder: start lb-builder again` in the log. If the builder is still on (for example, after a crash of the CLI), the log shows `builder: reuse lb-builder`. |
+| Lock | A lock serializes the builds. Each image of one command stops and starts the builder again. |
+| Created again | `builder: recreate lb-builder` in the log. It happens when `build.allowOutbound` or `build.resources` differ from the last build, also between two environments. The layer cache is then lost. This takes about 1 minute. |
 | Network | The `build.allowOutbound` of the image, plus the two Alpine mirrors on all ports. With no `build.allowOutbound`, the whole public Internet. `la-boiste plan` does not show the Alpine mirrors. |
 | CA in a `RUN` step | With a closed set, the builder gives each `RUN` step its CA bundle, which holds the CA of msb, and sets `NODE_EXTRA_CA_CERTS`, for the managed image and for a Dockerfile. A Dockerfile does not set it. Verified with the Dockerfile of [Building your own sandbox image](tutorial-custom-image.md). Also verified with the Dockerfile of the `memory` MCP server (`node:24-alpine`, `RUN npm install -g`), with the closed list `boiste.mise.base`, `boiste.mise.npm` and the three Docker Hub hosts (see [Verification](../verification.md)). Not known with other base images. |
 | Several images | Each image builds with its own `build` block. An MCP server with a Dockerfile whose `build.allowOutbound` or `build.resources` differs from the sandbox thus creates the builder again at each build of the two images. Prefer one common set for the sandbox and the servers: put it in one field, for example `_build`, and use it in each `build`. Write it with `&`: two sets merge with `&` and each rule stays once (see [Sets](../configuration.md#sets)). The order of the rules has no effect. |
 | Hosts of Docker Hub | In [Building your own sandbox image](tutorial-custom-image.md#step-5-declare-the-image-and-its-build-network). |
-| Stop or removal | La boiste has no command for it. Use msb: `msb stop lb-builder` stops it, and `msb remove --force lb-builder` removes it. The next build creates it again. Verified: both commands worked, and the next build created the builder again. |
+| Removal | La boiste has no command for it. Use msb: `msb remove --force lb-builder` removes the builder. The next build creates it again, and the layer cache is lost. Verified: the command worked, and the next build created the builder again. |
+| Stop by hand | Rarely needed, because each build stops the builder. `msb stop lb-builder` also works. |
 
 ## Image
 
@@ -292,10 +295,10 @@ On a Mac with 8 GB (not tested), close the other applications during the first b
 |---|---:|---|
 | Sandbox | 2G (3G or more with Orca, see [How to connect an ADE](how-to-connect-an-ade.md)) | The image, see [Image sizes](#image-sizes), and the volumes |
 | Each MCP server | 512M | Its image |
-| Builder | 4G, also after the build | A sparse disk of 16 GiB that grows and does not shrink |
+| Builder | 4G, only during a build | A sparse disk of 16 GiB that grows and does not shrink |
 | First build, total | | About 12 GB free, see [Requirements](../../README.md#requirements) |
 
-The builder stays on after a build. To get its memory back, stop it as [Builder](#builder) says.
+The builder stops at the end of each build and gives its memory back. The peak memory of the builder is not measured, so it is not known if a smaller builder is enough.
 
 ### Measures
 
