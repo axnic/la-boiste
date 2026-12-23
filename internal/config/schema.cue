@@ -194,7 +194,8 @@ _workload: {
 #GuestFile: {
 	content!: string
 	values?: {[#EnvName]: #Value}
-	mode: *"0644" | =~"^0[0-7]{3}$"
+	// Four octal digits. The default, 0644, is in the Go code (one copy).
+	mode?: =~"^0[0-7]{3}$"
 }
 
 // A shell command of the MicroVM. "optional": a failure is a warning, not an

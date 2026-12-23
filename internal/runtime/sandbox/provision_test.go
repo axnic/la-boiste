@@ -120,8 +120,54 @@ func TestJavaCAParses(t *testing.T) {
 
 	_, rest, _ := strings.Cut(string(b), `run: #"""`)
 	script, _, _ := strings.Cut(rest, `"""#`)
+	script = strings.ReplaceAll(script, `\#(#msbCA)`, "/.msb/tls/ca.pem") // the interpolation of CUE
 
 	if out, err := exec.Command("sh", "-n", "-c", script).CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
+	}
+}
+
+// A folder that is created under /home/agent goes to the agent user, from the
+// outside in, and only when it does not exist; the file too. Elsewhere nothing
+// is chowned.
+func TestMkParentsAndChown(t *testing.T) {
+	got := mkParents("/home/agent/.cargo/config.toml")
+	for _, want := range []string{
+		"{ [ -d '/home/agent/.cargo' ] || { mkdir '/home/agent/.cargo' && { ! id agent >/dev/null 2>&1 || chown agent:agent '/home/agent/.cargo'; }; }; }",
+	} {
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+
+	deep := mkParents("/home/agent/.config/a/b.toml")
+	if strings.Contains(deep, "'/home/agent' ") || strings.Index(deep, "'/home/agent/.config'") > strings.Index(deep, "'/home/agent/.config/a'") {
+		t.Errorf("order or scope: %q", deep)
+	}
+
+	if got := mkParents("/etc/x/y"); got != "mkdir -p '/etc/x'" {
+		t.Errorf("outside the home: %q", got)
+	}
+
+	if got := mkParents("/home/agent/f"); got != "mkdir -p '/home/agent'" {
+		t.Errorf("a file at the root of the home has no folder to create: %q", got)
+	}
+
+	if got := chmodChown("/home/agent/.npmrc", "0600"); !strings.Contains(got, "chmod 0600 '/home/agent/.npmrc'") || !strings.Contains(got, "chown agent:agent '/home/agent/.npmrc'") {
+		t.Errorf("file under the home: %q", got)
+	}
+
+	if got := chmodChown("/etc/x", "0644"); strings.Contains(got, "chown") {
+		t.Errorf("file outside the home: %q", got)
+	}
+}
+
+// The mode is checked in Go too: the frozen copy is not trusted.
+func TestWriteFileRefusesMode(t *testing.T) {
+	p := &Provisioner{spec: &config.Spec{}}
+	for _, bad := range []string{"644", "0644; rm -rf /", "0888", "0644\n", "'0644'", "0o644", "00644"} {
+		if err := p.writeFile(context.Background(), nil, "/etc/x", "x", bad); err == nil {
+			t.Errorf("mode %q must be refused", bad)
+		}
 	}
 }

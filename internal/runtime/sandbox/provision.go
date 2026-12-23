@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"maps"
 	pathpkg "path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -61,7 +62,7 @@ func (p *Provisioner) Provision(ctx context.Context, g *Guest) error {
 	}
 
 	if p.knownHosts != "" {
-		if err := p.writeFile(ctx, g, "/etc/ssh/ssh_known_hosts", p.knownHosts, "0644"); err != nil {
+		if err := p.writeFile(ctx, g, "/etc/ssh/ssh_known_hosts", p.knownHosts, ""); err != nil {
 			return err
 		}
 	}
@@ -91,13 +92,28 @@ func (p *Provisioner) files(ctx context.Context, g *Guest) error {
 	return nil
 }
 
-// writeFile writes a file of the MicroVM, with its folder and its mode.
+// DefaultFileMode is the mode of a file with no "mode" field: the only copy of
+// the default (the schema has none).
+const DefaultFileMode = "0644"
+
+var fileMode = regexp.MustCompile(`^0[0-7]{3}$`)
+
+// writeFile writes a file of the MicroVM, with its folder and its mode. An empty
+// mode is DefaultFileMode.
 func (p *Provisioner) writeFile(ctx context.Context, g *Guest, path, content, mode string) error {
 	if !strings.HasPrefix(path, "/") || strings.Contains(path, "..") {
 		return fmt.Errorf("file %q: the path must be absolute, with no \"..\"", path)
 	}
 
-	if err := g.Sh(ctx, "mkdir -p "+sh.Quote(pathpkg.Dir(path))); err != nil {
+	if mode == "" {
+		mode = DefaultFileMode
+	}
+
+	if !fileMode.MatchString(mode) {
+		return fmt.Errorf("file %q: the mode must be 4 octal digits, like 0644", path)
+	}
+
+	if err := g.Sh(ctx, mkParents(path)); err != nil {
 		return err
 	}
 
@@ -105,11 +121,47 @@ func (p *Provisioner) writeFile(ctx context.Context, g *Guest, path, content, mo
 		return err
 	}
 
-	if mode == "" {
-		mode = "0644"
+	return g.Sh(ctx, chmodChown(path, mode))
+}
+
+// noAgent is a shell test that is true when the agent user does not exist: the
+// guard of every chown, so an image without that user stays untouched. Use it
+// as "noAgent || chown ...".
+const noAgent = "! id agent >/dev/null 2>&1"
+
+// mkParents is the shell command that creates the folders of a file. Under
+// /home/agent each folder that it creates goes to the agent user, from the
+// outside in: a root-owned ~/.cargo would stop cargo from making ~/.cargo/registry.
+// A folder that exists is left as it is.
+func mkParents(path string) string {
+	dir := pathpkg.Dir(path)
+	if !config.InAgentHome(path) {
+		return "mkdir -p " + sh.Quote(dir)
 	}
 
-	return g.Sh(ctx, "chmod "+mode+" "+sh.Quote(path))
+	var steps []string
+
+	for d := dir; config.InAgentHome(d); d = pathpkg.Dir(d) {
+		q := sh.Quote(d)
+		steps = append([]string{fmt.Sprintf("{ [ -d %[1]s ] || { mkdir %[1]s && { %[2]s || chown agent:agent %[1]s; }; }; }", q, noAgent)}, steps...)
+	}
+
+	if len(steps) == 0 { // the file is in /home/agent itself
+		return "mkdir -p " + sh.Quote(dir)
+	}
+
+	return strings.Join(steps, " && ")
+}
+
+// chmodChown sets the mode of a file, and gives a file under /home/agent to the
+// agent user (a 0600 file of root would be unreadable for the agent).
+func chmodChown(path, mode string) string {
+	cmd := "chmod " + mode + " " + sh.Quote(path)
+	if config.InAgentHome(path) {
+		cmd += fmt.Sprintf(" && { %s || chown agent:agent %s; }", noAgent, sh.Quote(path))
+	}
+
+	return cmd
 }
 
 // steps runs the commands of "provision", in the order of their names. A
