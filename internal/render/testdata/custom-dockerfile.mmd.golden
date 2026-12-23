@@ -9,9 +9,6 @@ flowchart LR
   subgraph n_g_Host["`Host`"]
     n_ade@{ shape: stadium, label: "`**ADE** / ssh client`" }
     n_builder@{ shape: lin-rect, label: "`**Image builder**`" }
-    subgraph n_g_Daemon["`Daemon`"]
-      n_supervisor@{ shape: lin-rect, label: "`**Supervisor**`" }
-    end
   end
   n_sb@{ shape: fr-rect, label: "`**Sandbox**
 api-python`" }
@@ -55,7 +52,6 @@ files.pythonhosted.org`" }
   n_sb -->|"`**allow**`"| n_net_pythonhosted_org
   n_sb ==>|"`**(RW)** /home/agent/.claude`"| n_vol_claude
   n_sb ==>|"`**(RW)** /home/agent/work`"| n_vol_work
-  n_supervisor -->|"`supervises`"| n_sb
   classDef net font-size:12px
   classDef added fill:#dafbe1,stroke:#2da44e,stroke-width:2px
   classDef changed fill:#fff1d6,stroke:#d97706,stroke-width:2px
@@ -73,7 +69,6 @@ files.pythonhosted.org`" }
   class n_net_pypi_org added
   class n_net_pythonhosted_org added
   class n_sb added
-  class n_supervisor added
   class n_vol_claude added
   class n_vol_work added
   class n_net_anthropic_com,n_net_cgr_dev,n_net_claude_ai,n_net_claude_com,n_net_cloudflarestorage_com,n_net_example_com,n_net_github_com,n_net_npmjs_org,n_net_pypi_org,n_net_pythonhosted_org net
@@ -93,4 +88,3 @@ files.pythonhosted.org`" }
   linkStyle 12 stroke:#2da44e,stroke-width:3px
   linkStyle 13 stroke:#2da44e,stroke-width:3px
   linkStyle 14 stroke:#2da44e,stroke-width:3px
-  linkStyle 15 stroke:#2da44e,stroke-width:3px

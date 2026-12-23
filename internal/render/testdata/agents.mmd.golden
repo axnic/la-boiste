@@ -8,9 +8,7 @@ config:
 flowchart LR
   subgraph n_g_Host["`Host`"]
     n_ade@{ shape: stadium, label: "`**ADE** / ssh client`" }
-    subgraph n_g_Daemon["`Daemon`"]
-      n_supervisor@{ shape: lin-rect, label: "`**Supervisor**`" }
-    end
+    n_builder@{ shape: lin-rect, label: "`**Image builder**`" }
   end
   n_sb@{ shape: fr-rect, label: "`**Sandbox**
 agents`" }
@@ -26,21 +24,30 @@ agents`" }
   subgraph n_g_Network_out["`Network out`"]
     n_net_anthropic_com@{ shape: curv-trap, label: "`**anthropic.com**
 api.anthropic.com:443`" }
+    n_net_cgr_dev@{ shape: curv-trap, label: "`**cgr.dev**
+apk.cgr.dev:443
+cgr.dev:443`" }
     n_net_chatgpt_com@{ shape: curv-trap, label: "`**chatgpt.com**
 chatgpt.com:443`" }
     n_net_claude_ai@{ shape: curv-trap, label: "`**claude.ai**
 claude.ai:443`" }
     n_net_claude_com@{ shape: curv-trap, label: "`**claude.com**
 platform.claude.com:443`" }
+    n_net_cloudflarestorage_com@{ shape: curv-trap, label: "`**cloudflarestorage.com**
+9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`" }
     n_net_github_com@{ shape: curv-trap, label: "`**github.com**
 api.github.com:443
 github.com:443`" }
     n_net_githubcopilot_com@{ shape: curv-trap, label: "`**githubcopilot.com**
 *.githubcopilot.com:443`" }
+    n_net_githubusercontent_com@{ shape: curv-trap, label: "`**githubusercontent.com**
+release-assets.githubusercontent.com:443`" }
     n_net_googleapis_com@{ shape: curv-trap, label: "`**googleapis.com**
 cloudcode-pa.googleapis.com:443
 generativelanguage.googleapis.com:443
 oauth2.googleapis.com:443`" }
+    n_net_npmjs_org@{ shape: curv-trap, label: "`**npmjs.org**
+registry.npmjs.org:443`" }
     n_net_openai_com@{ shape: curv-trap, label: "`**openai.com**
 api.openai.com:443
 auth.openai.com:443`" }
@@ -48,6 +55,11 @@ auth.openai.com:443`" }
 opencode.ai:443`" }
   end
   n_ade -->|"`ssh through connect`"| n_sb
+  n_builder -->|"`**build** sandbox`"| n_net_cgr_dev
+  n_builder -->|"`**build** sandbox`"| n_net_cloudflarestorage_com
+  n_builder -->|"`**(build)** sandbox github.com:443`"| n_net_github_com
+  n_builder -->|"`**build** sandbox`"| n_net_githubusercontent_com
+  n_builder -->|"`**build** sandbox`"| n_net_npmjs_org
   n_sb -->|"`**allow**`"| n_net_anthropic_com
   n_sb -->|"`**allow**`"| n_net_chatgpt_com
   n_sb -->|"`**allow**`"| n_net_claude_ai
@@ -64,23 +76,26 @@ opencode.ai:443`" }
   n_sb ==>|"`**(RW)** /home/agent/.config/opencode`"| n_vol_opencode_conf
   n_sb ==>|"`**(RW)** /home/agent/.local/share/opencode`"| n_vol_opencode
   n_sb ==>|"`**(RW)** /home/agent/work`"| n_vol_work
-  n_supervisor -->|"`supervises`"| n_sb
   classDef net font-size:12px
   classDef added fill:#dafbe1,stroke:#2da44e,stroke-width:2px
   classDef changed fill:#fff1d6,stroke:#d97706,stroke-width:2px
   classDef removed fill:#ffebe9,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3
   class n_ade added
+  class n_builder added
   class n_net_anthropic_com added
+  class n_net_cgr_dev added
   class n_net_chatgpt_com added
   class n_net_claude_ai added
   class n_net_claude_com added
+  class n_net_cloudflarestorage_com added
   class n_net_github_com added
   class n_net_githubcopilot_com added
+  class n_net_githubusercontent_com added
   class n_net_googleapis_com added
+  class n_net_npmjs_org added
   class n_net_openai_com added
   class n_net_opencode_ai added
   class n_sb added
-  class n_supervisor added
   class n_vol_claude added
   class n_vol_codex added
   class n_vol_copilot added
@@ -88,7 +103,7 @@ opencode.ai:443`" }
   class n_vol_opencode added
   class n_vol_opencode_conf added
   class n_vol_work added
-  class n_net_anthropic_com,n_net_chatgpt_com,n_net_claude_ai,n_net_claude_com,n_net_github_com,n_net_githubcopilot_com,n_net_googleapis_com,n_net_openai_com,n_net_opencode_ai net
+  class n_net_anthropic_com,n_net_cgr_dev,n_net_chatgpt_com,n_net_claude_ai,n_net_claude_com,n_net_cloudflarestorage_com,n_net_github_com,n_net_githubcopilot_com,n_net_githubusercontent_com,n_net_googleapis_com,n_net_npmjs_org,n_net_openai_com,n_net_opencode_ai net
   style n_sb font-size:28px,stroke-width:4px
   linkStyle 0 stroke:#2da44e,stroke-width:3px
   linkStyle 1 stroke:#2da44e,stroke-width:3px
@@ -108,3 +123,7 @@ opencode.ai:443`" }
   linkStyle 15 stroke:#2da44e,stroke-width:3px
   linkStyle 16 stroke:#2da44e,stroke-width:3px
   linkStyle 17 stroke:#2da44e,stroke-width:3px
+  linkStyle 18 stroke:#2da44e,stroke-width:3px
+  linkStyle 19 stroke:#2da44e,stroke-width:3px
+  linkStyle 20 stroke:#2da44e,stroke-width:3px
+  linkStyle 21 stroke:#2da44e,stroke-width:3px

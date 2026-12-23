@@ -10,7 +10,10 @@
 
 package lb
 
-import "list"
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
 
 // Name of the environment. It prefixes the volumes on the Host.
 name: "my-project"
@@ -23,6 +26,18 @@ _github: ["github.com", "api.github.com"]
 
 // Added to the sandbox and to every MCP server. It does not apply to the build.
 allowOutbound: ["otel.example.com"]
+
+// One build list for the sandbox and the servers that have a Dockerfile: a
+// different list recreates the builder and loses its layer cache. A list is
+// the whole list: nothing is added. base, tools and npm: the managed image
+// below. dl.google.com: the Go of "tools". Docker Hub: the pull of the base
+// image of the memory server.
+// Not verified with a build: see docs/sandbox/reference.md#builder.
+_build: list.Concat([boiste.mise.base, boiste.mise.tools, boiste.mise.npm, [
+	"dl.google.com:443",
+	"registry-1.docker.io:443", "auth.docker.io:443",
+	"production.cloudfront.docker.com:443",
+]])
 
 // --- Volumes -----------------------------------------------------------------
 
@@ -60,7 +75,7 @@ sandbox: {
 
 			aliases:  {ll: "ls -la", gs: "git status"}
 			// dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
-			// "dotfiles" replaces "tools" and "aliases": the repository brings them.
+			// With "dotfiles", "tools" and "aliases" are an error: the repository brings them.
 
 			// SSH host keys of the Git forges.
 			knownHosts: {
@@ -79,13 +94,7 @@ sandbox: {
 		build: {
 			// Without "allowOutbound", the build reaches the whole public
 			// Internet. A build script can then send a build secret anywhere.
-			// A list is the whole list: nothing is added. For a "mise" image, use
-			// the helpers of the build domains. See the "daily-driver" example.
-			//
-			//	allowOutbound: list.Concat([
-			//		boiste.mise.base, boiste.mise.tools,
-			//		boiste.mise.npm,
-			//	])
+			allowOutbound: _build
 			resources: {cpus: 4, memory: "6G"}
 
 			// Build secrets support the "env" source only. Only a Dockerfile step
@@ -133,16 +142,18 @@ sandbox: {
 
 	// One string for each rule: target[:port][/udp].
 	// Without a port, all ports are open.
-	// The behavior of wildcard, CIDR, SSH and UDP rules is not known.
+	// IP, CIDR and UDP rules work. The behavior of wildcard rules is not known.
+	// A domain rule with a port other than 443, or with /udp, turns strict mode off
+	// (docs/sandbox/network-reference.md#strict-mode).
 	allowOutbound: list.Concat([_github, [
 		"api.anthropic.com",       // domain, all ports
 		"claude.ai",
 		"platform.claude.com",
 		"*.githubusercontent.com", // subdomains: a bare domain does not cover them
-		"gitlab.com:22",           // one TCP port
+		"gitlab.com:22",           // one TCP port: turns strict mode off
 		"192.168.1.20:5432",       // address of the local network
 		"10.8.0.0/16:443",         // CIDR block
-		"162.159.200.1:123/udp",   // UDP
+		"162.159.200.1:123/udp",   // UDP to an IP: strict mode stays on
 	]])
 }
 
@@ -210,9 +221,9 @@ toolset: {
 			memory: {
 				transport: "stdio"
 				image: {
-					from: dockerfile:     {path: "../mcp-servers/memory/Dockerfile", context: "../mcp-servers/memory"}
-					// The pull of the base image follows this list too (Docker Hub).
-					build: allowOutbound: ["registry.npmjs.org", "registry-1.docker.io", "auth.docker.io", "production.cloudfront.docker.com"]
+					from: dockerfile: {path: "../mcp-servers/memory/Dockerfile", context: "../mcp-servers/memory"}
+					// The pull of the base image follows this list too.
+					build: allowOutbound: _build
 				}
 				// "perClient" (default): one session, and one stdio process, for
 				// each client session. The processes share the files of the

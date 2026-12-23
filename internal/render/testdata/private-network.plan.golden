@@ -20,6 +20,10 @@ Legend: + add  ~ change  - remove
             ]
           + shell   = "zsh"
         }
+      + resources      = {
+          + cpus   = 2
+          + memory = "2G"
+        }
       + env            = {
           + "CLAUDE_CONFIG_DIR" = literal
         }
@@ -38,6 +42,10 @@ Legend: + add  ~ change  - remove
   # mcp.kubernetes will be created
   + mcp "kubernetes" {
       + image          = "example/mcp-kubernetes:<version>"
+      + resources      = {
+          + cpus   = 1
+          + memory = "512M"
+        }
       + env            = {
           + "KUBECONFIG" = literal
         }
@@ -72,6 +80,10 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
             ]
             shell   = "zsh"
         }
+        resources      = {
+            cpus   = 2
+            memory = "2G"
+        }
         env            = {
             "CLAUDE_CONFIG_DIR" = literal
         }
@@ -90,6 +102,10 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
   [1m# mcp.kubernetes is unchanged[0m
     mcp [1m"kubernetes"[0m {
         image          = "example/mcp-kubernetes:<version>"
+        resources      = {
+            cpus   = 1
+            memory = "512M"
+        }
         env            = {
             "KUBECONFIG" = literal
         }

@@ -19,7 +19,6 @@ type NodeKind int
 const (
 	NodeUnknown       NodeKind = iota
 	NodeHost                   // the ADE or the ssh client, outside of la boiste
-	NodeSupervisor             // the process of the Daemon that supervises the sandbox
 	NodeSandbox                // the MicroVM of the sandbox: Name is the name of the environment
 	NodeRegistryProxy          // the registry proxy of the Daemon
 	NodeRegistry               // a registry: Name is its host
@@ -58,7 +57,7 @@ func (k NodeKind) Group() Group {
 	switch k {
 	case NodeHost, NodeBuilder:
 		return GroupHost
-	case NodeSupervisor, NodeRegistryProxy, NodeSSHAgent, NodeAggregator:
+	case NodeRegistryProxy, NodeSSHAgent, NodeAggregator:
 		return GroupDaemon
 	case NodeSandbox:
 		return GroupSandbox
@@ -99,7 +98,6 @@ type EdgeKind int
 const (
 	EdgeUnknown     EdgeKind = iota
 	EdgeSSH                  // the Host reaches the sandbox through connect
-	EdgeSupervises           // the Daemon supervises the sandbox
 	EdgeAllow                // a MicroVM may reach a target
 	EdgeSend                 // a secret is sent only to a target
 	EdgeBuild                // the image builder downloads for a MicroVM: Detail is the MCP server, empty for the sandbox
@@ -253,11 +251,9 @@ func (g *graph) flush() {
 func build(s *config.Spec) *graph {
 	g := newGraph()
 	g.node("ade", NodeHost, "")
-	g.node("supervisor", NodeSupervisor, "")
 	g.node("sb", NodeSandbox, s.Name)
 	g.withSignature("sb", s.SandboxHash()) // image, resources, mounts, env, secrets, network
 	g.edge(Edge{From: "ade", To: "sb", Kind: EdgeSSH})
-	g.edge(Edge{From: "supervisor", To: "sb", Kind: EdgeSupervises})
 
 	g.allow("sb", s.Allow())
 	g.mounts("sb", s.Sandbox.Mounts)

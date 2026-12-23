@@ -3,7 +3,7 @@ Legend: + add  ~ change  - remove
 
   # sandbox will be created
   + sandbox {
-      + image = {
+      + image     = {
           + source  = "managed"
           + shell   = "fish"
           + tools   = {
@@ -14,6 +14,10 @@ Legend: + add  ~ change  - remove
               + "ll"    = "ls -la"
             }
         }
+      + resources = {
+          + cpus   = 2
+          + memory = "2G"
+        }
     }
 
 Plan: 1 to add, 0 to change, 0 to remove, 0 to build.
@@ -22,7 +26,7 @@ Plan: 1 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# sandbox is unchanged[0m
     sandbox {
-        image = {
+        image     = {
             source  = "managed"
             shell   = "fish"
             tools   = {
@@ -32,6 +36,10 @@ Plan: 1 to add, 0 to change, 0 to remove, 0 to build.
                 "greet" = "echo hello-from-alias"
                 "ll"    = "ls -la"
             }
+        }
+        resources = {
+            cpus   = 2
+            memory = "2G"
         }
     }
 

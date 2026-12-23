@@ -16,35 +16,32 @@ Legend: + add  ~ change  - remove
       + kind = "dir"
     }
 
-  # known_host.github.com will be created
-  + known_host "github.com" {
-      + key = (known after start)   # la-boiste start or la-boiste lock resolves it
-    }
-
   # sandbox will be created
   + sandbox {
       + image                = {
-          + source      = "managed"
-          + harness     = [
+          + source    = "managed"
+          + harness   = [
               + "claude",
               + "codex",
             ]
-          + shell       = "zsh"
-          + packages    = [
+          + shell     = "zsh"
+          + packages  = [
               + "jq",
               + "openssh-keygen",
               + "ripgrep",
             ]
-          + dotfiles    = "https://github.com/me/dotfiles@main"
-          + known_hosts = {
-              + "github.com" = "auto"
-            }
-          + git_name    = "Me"
-          + git_email   = "me@example.org"
-          + git_sign    = file "~/.ssh/id_ed25519.pub"
+          + dotfiles  = "https://github.com/me/dotfiles@main"
+          + git_name  = "Me"
+          + git_email = "me@example.org"
+          + git_sign  = file "~/.ssh/id_ed25519.pub"
+        }
+      + resources            = {
+          + cpus   = 4
+          + memory = "8G"
         }
       + env                  = {
           + "CLAUDE_CONFIG_DIR" = literal
+          + "CODEX_HOME"        = literal
         }
       + mounts               = {
           + "/home/agent/.claude" = volume.claude   # writable
@@ -53,11 +50,14 @@ Legend: + add  ~ change  - remove
         }
       + allow_outbound       = [
           + "api.anthropic.com:443",
+          + "chatgpt.com:443",
           + "claude.ai:443",
           + "platform.claude.com:443",
-          + "github.com",
-          + "registry.npmjs.org",
-          + "api.openai.com",
+          + "api.github.com:443",
+          + "github.com:443",
+          + "registry.npmjs.org:443",
+          + "api.openai.com:443",
+          + "auth.openai.com:443",
         ]
       + build_allow_outbound = [
           + "apk.cgr.dev:443",
@@ -72,7 +72,7 @@ Legend: + add  ~ change  - remove
         ]
     }
 
-Plan: 5 to add, 0 to change, 0 to remove, 0 to build.
+Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
 [1mla-boiste will make these changes to daily:[0m
 [2mLegend:[0m [32m+ add[0m  [33m~ change[0m  [31m- remove[0m
 
@@ -91,35 +91,32 @@ Plan: 5 to add, 0 to change, 0 to remove, 0 to build.
         kind = "dir"
     }
 
-  [1m# known_host.github.com is unchanged[0m
-    known_host [1m"github.com"[0m {
-        key = (known after start)   [2m# la-boiste start or la-boiste lock resolves it[0m
-    }
-
   [1m# sandbox is unchanged[0m
     sandbox {
         image                = {
-            source      = "managed"
-            harness     = [
+            source    = "managed"
+            harness   = [
                 "claude",
                 "codex",
             ]
-            shell       = "zsh"
-            packages    = [
+            shell     = "zsh"
+            packages  = [
                 "jq",
                 "openssh-keygen",
                 "ripgrep",
             ]
-            dotfiles    = "https://github.com/me/dotfiles@main"
-            known_hosts = {
-                "github.com" = "auto"
-            }
-            git_name    = "Me"
-            git_email   = "me@example.org"
-            git_sign    = file "~/.ssh/id_ed25519.pub"
+            dotfiles  = "https://github.com/me/dotfiles@main"
+            git_name  = "Me"
+            git_email = "me@example.org"
+            git_sign  = file "~/.ssh/id_ed25519.pub"
+        }
+        resources            = {
+            cpus   = 4
+            memory = "8G"
         }
         env                  = {
             "CLAUDE_CONFIG_DIR" = literal
+            "CODEX_HOME"        = literal
         }
         mounts               = {
             "/home/agent/.claude" = volume.claude   [2m# writable[0m
@@ -128,11 +125,14 @@ Plan: 5 to add, 0 to change, 0 to remove, 0 to build.
         }
         allow_outbound       = [
             "api.anthropic.com:443",
+            "chatgpt.com:443",
             "claude.ai:443",
             "platform.claude.com:443",
-            "github.com",
-            "registry.npmjs.org",
-            "api.openai.com",
+            "api.github.com:443",
+            "github.com:443",
+            "registry.npmjs.org:443",
+            "api.openai.com:443",
+            "auth.openai.com:443",
         ]
         build_allow_outbound = [
             "apk.cgr.dev:443",

@@ -9,9 +9,6 @@ flowchart LR
   subgraph n_g_Host["`Host`"]
     n_ade@{ shape: stadium, label: "`**ADE** / ssh client`" }
     n_builder@{ shape: lin-rect, label: "`**Image builder**`" }
-    subgraph n_g_Daemon["`Daemon`"]
-      n_supervisor@{ shape: lin-rect, label: "`**Supervisor**`" }
-    end
   end
   n_sb@{ shape: fr-rect, label: "`**Sandbox**
 quickstart`" }
@@ -33,7 +30,6 @@ platform.claude.com:443`" }
 9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`" }
     n_net_github_com@{ shape: curv-trap, label: "`**github.com**
 api.github.com:443
-github.com:22
 github.com:443`" }
     n_net_githubusercontent_com@{ shape: curv-trap, label: "`**githubusercontent.com**
 release-assets.githubusercontent.com:443`" }
@@ -52,7 +48,6 @@ registry.npmjs.org:443`" }
   n_sb -->|"`**allow**`"| n_net_github_com
   n_sb ==>|"`**(RW)** /home/agent/.claude`"| n_vol_claude
   n_sb ==>|"`**(RW)** /home/agent/work`"| n_vol_work
-  n_supervisor -->|"`supervises`"| n_sb
   classDef net font-size:12px
   classDef added fill:#dafbe1,stroke:#2da44e,stroke-width:2px
   classDef changed fill:#fff1d6,stroke:#d97706,stroke-width:2px
@@ -68,7 +63,6 @@ registry.npmjs.org:443`" }
   class n_net_githubusercontent_com added
   class n_net_npmjs_org added
   class n_sb added
-  class n_supervisor added
   class n_vol_claude added
   class n_vol_work added
   class n_net_anthropic_com,n_net_cgr_dev,n_net_claude_ai,n_net_claude_com,n_net_cloudflarestorage_com,n_net_github_com,n_net_githubusercontent_com,n_net_npmjs_org net
@@ -85,4 +79,3 @@ registry.npmjs.org:443`" }
   linkStyle 9 stroke:#2da44e,stroke-width:3px
   linkStyle 10 stroke:#2da44e,stroke-width:3px
   linkStyle 11 stroke:#2da44e,stroke-width:3px
-  linkStyle 12 stroke:#2da44e,stroke-width:3px

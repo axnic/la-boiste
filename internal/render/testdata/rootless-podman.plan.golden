@@ -9,12 +9,16 @@ Legend: + add  ~ change  - remove
 
   # sandbox will be created
   + sandbox {
-      + image  = {
+      + image     = {
           + source           = "managed"
           + shell            = "zsh"
           + container_engine = "podman"
         }
-      + mounts = {
+      + resources = {
+          + cpus   = 2
+          + memory = "4G"
+        }
+      + mounts    = {
           + "/home/agent/.local/share/containers" = volume.containers   # writable
         }
     }
@@ -31,12 +35,16 @@ Plan: 2 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# sandbox is unchanged[0m
     sandbox {
-        image  = {
+        image     = {
             source           = "managed"
             shell            = "zsh"
             container_engine = "podman"
         }
-        mounts = {
+        resources = {
+            cpus   = 2
+            memory = "4G"
+        }
+        mounts    = {
             "/home/agent/.local/share/containers" = volume.containers   [2m# writable[0m
         }
     }

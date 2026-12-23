@@ -25,7 +25,6 @@ var groupTitles = map[plan.Group]string{
 // Mermaid shape of each kind of node (flowchart shapes, Mermaid 11.3 or later).
 var nodeShapes = map[plan.NodeKind]string{
 	plan.NodeHost:          "stadium",   // the ADE or ssh client, outside of la boiste
-	plan.NodeSupervisor:    "lin-rect",  // a process of the Daemon
 	plan.NodeRegistryProxy: "lin-rect",  // a process of the Daemon
 	plan.NodeSSHAgent:      "lin-rect",  // a process of the Daemon
 	plan.NodeAggregator:    "lin-rect",  // a process of the Daemon
@@ -57,7 +56,6 @@ func boldPrefixLabel(prefix string) func(plan.Node) string {
 // **bold** and new lines. A kind that is not here is a network target.
 var nodeLabels = map[plan.NodeKind]func(plan.Node) string{
 	plan.NodeHost:          fixedLabel("**ADE** / ssh client"),
-	plan.NodeSupervisor:    fixedLabel("**Supervisor**"),
 	plan.NodeSandbox:       func(n plan.Node) string { return "**Sandbox**\n" + n.Name },
 	plan.NodeRegistryProxy: fixedLabel("**Registry proxy**"),
 	plan.NodeRegistry:      boldPrefixLabel("registry"),
@@ -105,7 +103,6 @@ func fixedEdge(label string) func(plan.Edge) string {
 // kind that is not here has no text.
 var edgeLabels = map[plan.EdgeKind]func(plan.Edge) string{
 	plan.EdgeSSH:         fixedEdge("ssh through connect"),
-	plan.EdgeSupervises:  fixedEdge("supervises"),
 	plan.EdgeAllow:       fixedEdge("**allow**"),
 	plan.EdgeSend:        fixedEdge("value sent only on"),
 	plan.EdgeBuild:       buildEdgeLabel,

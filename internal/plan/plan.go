@@ -13,6 +13,7 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"la-boiste/internal/config"
@@ -38,11 +39,12 @@ type Section string
 
 // The sections of the plan.
 const (
-	SectionImages   Section = "images"
-	SectionVolumes  Section = "volumes"
-	SectionNetwork  Section = "network"
-	SectionValues   Section = "values"
-	SectionHostKeys Section = "hostkeys"
+	SectionImages    Section = "images"
+	SectionVolumes   Section = "volumes"
+	SectionNetwork   Section = "network"
+	SectionResources Section = "resources"
+	SectionValues    Section = "values"
+	SectionHostKeys  Section = "hostkeys"
 )
 
 // ResourceType is the kind of resource that owns an entry.
@@ -207,6 +209,7 @@ func sections(s *config.Spec, lk *lockfile.Lock, hashes map[string]ImageHash, di
 	var out []Entry
 
 	out = append(out, imageEntries(s, hashes, dir)...)
+	out = append(out, resourceEntries(s)...)
 	out = append(out, volumeEntries(s)...)
 	out = append(out, networkEntries(s)...)
 	out = append(out, valueEntries(s)...)
@@ -407,6 +410,29 @@ func volumeEntries(s *config.Spec) []Entry {
 			e.Mount = mode
 			out = append(out, e)
 		}
+	}
+
+	return out
+}
+
+// resourceEntries: the CPUs, the memory and the disk of each MicroVM, as the
+// daemon asks msb for them.
+func resourceEntries(s *config.Spec) []Entry {
+	var out []Entry
+
+	for m := range s.Machines() {
+		r := m.Workload.Resources
+		add := func(sub string, v Value) {
+			if v.Text != "" {
+				e := ownerOf(m).entry(SectionResources, "resources", ShapeBlock, "", sub, v)
+				e.SubShape = ShapeScalar
+				out = append(out, e)
+			}
+		}
+
+		add("cpus", raw(strconv.Itoa(r.CPUs)))
+		add("memory", text(r.Memory))
+		add("disk", text(r.Disk))
 	}
 
 	return out

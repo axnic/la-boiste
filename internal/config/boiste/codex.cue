@@ -10,7 +10,7 @@ codex: {
 	// auth.json, config.toml and history.jsonl in CODEX_HOME.
 	// https://learn.chatgpt.com/docs/config-file/config-advanced
 	#use: {
-		#state:   _
+		#state:   _ // a volume for this harness only; do not share it with another harness
 		#install: *true | bool // false: an image that is not "mise"
 		out: {
 			env:    {CODEX_HOME: "/home/agent/.codex", ...}

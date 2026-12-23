@@ -21,6 +21,10 @@ Legend: + add  ~ change  - remove
               + "PYTHON" = "3.13"
             }
         }
+      + resources            = {
+          + cpus   = 4
+          + memory = "8G"
+        }
       + env                  = {
           + "CLAUDE_CONFIG_DIR" = literal
         }
@@ -73,6 +77,10 @@ Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
             args       = {
                 "PYTHON" = "3.13"
             }
+        }
+        resources            = {
+            cpus   = 4
+            memory = "8G"
         }
         env                  = {
             "CLAUDE_CONFIG_DIR" = literal

@@ -40,7 +40,7 @@ func TestCheck(t *testing.T) {
 			Detail:  "the file does not parse",
 			Excerpt: &diagnostic.Excerpt{File: "B.cue", Line: 2, Col: 5, Message: "bad", First: 1, Lines: []string{"a", "b"}},
 		},
-		{Name: "Secrets", Status: diagnostic.Passed, Detail: "1 source, files exist", Warnings: []string{"the variable X is not set"}},
+		{Name: "Secrets", Status: diagnostic.Passed, Detail: "1 source: 1 variable", Warnings: []string{"the variable X is not set"}},
 		{Name: "Image", Status: diagnostic.Passed, Problems: []diagnostic.Problem{{Path: []string{"sandbox"}, Line: "l", Message: "m"}}, Tip: "pass t."},
 		{Name: "Other checks", Status: diagnostic.Skipped, Detail: "needs a valid configuration"},
 	}}
@@ -54,7 +54,7 @@ func TestCheck(t *testing.T) {
       B.cue:2:5
       1 |  a
   ✗   2 |  b   # bad
-  ! Secrets        1 source, files exist
+  ! Secrets        1 source: 1 variable
       the variable X is not set
   ✗ Image          1 error
       sandbox {

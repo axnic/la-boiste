@@ -6,7 +6,7 @@ claude: {
 
 	// Sign-in, settings and history.
 	#use: {
-		#state:   _
+		#state:   _ // a volume for this harness only; do not share it with another harness
 		#install: *true | bool // false: an image that is not "mise"
 		out: {
 			env:    {CLAUDE_CONFIG_DIR: "/home/agent/.claude", ...}

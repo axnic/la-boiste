@@ -11,8 +11,19 @@ name: "ops"
 
 // --- Network common to everything --------------------------------------------
 
-// Added to the sandbox and to every MCP server.
+// Added to the sandbox and to every MCP server. A domain rule on port 4318 turns
+// strict mode off for all of them (docs/sandbox/network-reference.md#strict-mode).
 allowOutbound: ["otel.example.com:4318"]
+
+// One build list for the sandbox and the memory server: a different list
+// recreates the builder and loses its layer cache. base and npm: the managed
+// image with Claude Code. Docker Hub: the pull of node:24-alpine. npm: the
+// npm install of the memory server.
+// Not verified with a build: see docs/sandbox/reference.md#builder.
+_build: list.Concat([boiste.mise.base, boiste.mise.npm, [
+	"registry-1.docker.io:443", "auth.docker.io:443",
+	"production.cloudfront.docker.com:443",
+]])
 
 // --- Volumes -----------------------------------------------------------------
 
@@ -27,6 +38,8 @@ volumes: {
 sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
 	(boiste.claude.#use & {#state: volumes.claude}).out
+
+	image: build: allowOutbound: _build
 
 	mounts: {
 		"/home/agent/work": volumes.work
@@ -78,7 +91,10 @@ toolset: mcp: {
 
 		memory: {
 			transport: "stdio"
-			image: from: dockerfile: {path: "./memory/Dockerfile", context: "./memory"}
+			image: {
+				from: dockerfile: {path: "./memory/Dockerfile", context: "./memory"}
+				build: allowOutbound: _build
+			}
 			// The state is one file: two processes must not write it. Shared.
 			sessions: "shared"
 			env: MEMORY_FILE_PATH: "/data/memory.json"

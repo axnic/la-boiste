@@ -47,6 +47,8 @@ sandbox: {
 
 	secrets: {
 		// A fine-grained token, limited to the repositories of the agent.
+		// "api.github.com" serves gh. git over HTTPS needs "github.com" in sendTo
+		// and the credential helper (docs/sandbox/how-to-work-on-a-project.md).
 		GH_TOKEN: {
 			from: command: "fnox get GITHUB_AGENT_TOKEN"
 			sendTo: ["api.github.com"]
@@ -65,14 +67,22 @@ sandbox: {
 		"/home/agent/work": volumes.work
 	}
 
-	// A server in "sendTo" must also be allowed here.
-	allowOutbound: list.Concat([boiste.claude.outbounds, [
+	// A closed build: base and npm for the harness, tools for gh.
+	image: build: allowOutbound: list.Concat([
+		boiste.mise.base,
+		boiste.mise.tools,
+		boiste.mise.npm,
+	])
+
+	// A server in "sendTo" must also be allowed here. Port 443 only: a rule
+	// with no port opens all ports.
+	allowOutbound: list.Concat([boiste.claude.outbounds, (boiste.#OnPort & {#port: 443, #hosts: [
 		"github.com",
 		"api.github.com",
 		"api.stripe.com",
 		"api.openai.com",
 		"registry.npmjs.org",
-	]])
+	]}).out])
 }
 
 // --- Registries: the value stays on the Host ---------------------------------
@@ -93,6 +103,9 @@ toolset: {
 		// Not a msb secret: PostgreSQL does not use HTTP headers.
 		mounts: "/etc/mcp/pgpass": {kind: "file", path: "~/.config/mcp/pgpass"}
 
+		// A domain rule on a port other than 443 turns strict mode off for this
+		// server, and `check` warns (docs/sandbox/network-reference.md#strict-mode).
+		// The rule opens the port. A real PostgreSQL connection is not tested.
 		allowOutbound: ["db.example.com:5432"]
 	}
 }

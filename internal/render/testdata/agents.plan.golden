@@ -38,7 +38,7 @@ Legend: + add  ~ change  - remove
 
   # sandbox will be created
   + sandbox {
-      + image          = {
+      + image                = {
           + source  = "managed"
           + harness = [
               + "claude",
@@ -49,12 +49,16 @@ Legend: + add  ~ change  - remove
             ]
           + shell   = "zsh"
         }
-      + env            = {
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
           + "CLAUDE_CONFIG_DIR" = literal
           + "CODEX_HOME"        = literal
           + "COPILOT_HOME"      = literal
         }
-      + mounts         = {
+      + mounts               = {
           + "/home/agent/.claude"               = volume.claude   # writable
           + "/home/agent/.codex"                = volume.codex   # writable
           + "/home/agent/.config/opencode"      = volume.opencode-conf   # writable
@@ -63,7 +67,7 @@ Legend: + add  ~ change  - remove
           + "/home/agent/.local/share/opencode" = volume.opencode   # writable
           + "/home/agent/work"                  = volume.work   # writable
         }
-      + allow_outbound = [
+      + allow_outbound       = [
           + "api.anthropic.com:443",
           + "chatgpt.com:443",
           + "claude.ai:443",
@@ -77,6 +81,14 @@ Legend: + add  ~ change  - remove
           + "api.openai.com:443",
           + "auth.openai.com:443",
           + "opencode.ai:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "registry.npmjs.org:443",
         ]
     }
 
@@ -121,7 +133,7 @@ Plan: 8 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# sandbox is unchanged[0m
     sandbox {
-        image          = {
+        image                = {
             source  = "managed"
             harness = [
                 "claude",
@@ -132,12 +144,16 @@ Plan: 8 to add, 0 to change, 0 to remove, 0 to build.
             ]
             shell   = "zsh"
         }
-        env            = {
+        resources            = {
+            cpus   = 2
+            memory = "2G"
+        }
+        env                  = {
             "CLAUDE_CONFIG_DIR" = literal
             "CODEX_HOME"        = literal
             "COPILOT_HOME"      = literal
         }
-        mounts         = {
+        mounts               = {
             "/home/agent/.claude"               = volume.claude   [2m# writable[0m
             "/home/agent/.codex"                = volume.codex   [2m# writable[0m
             "/home/agent/.config/opencode"      = volume.opencode-conf   [2m# writable[0m
@@ -146,7 +162,7 @@ Plan: 8 to add, 0 to change, 0 to remove, 0 to build.
             "/home/agent/.local/share/opencode" = volume.opencode   [2m# writable[0m
             "/home/agent/work"                  = volume.work   [2m# writable[0m
         }
-        allow_outbound = [
+        allow_outbound       = [
             "api.anthropic.com:443",
             "chatgpt.com:443",
             "claude.ai:443",
@@ -160,6 +176,14 @@ Plan: 8 to add, 0 to change, 0 to remove, 0 to build.
             "api.openai.com:443",
             "auth.openai.com:443",
             "opencode.ai:443",
+        ]
+        build_allow_outbound = [
+            "apk.cgr.dev:443",
+            "cgr.dev:443",
+            "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+            "github.com:443",
+            "release-assets.githubusercontent.com:443",
+            "registry.npmjs.org:443",
         ]
     }
 

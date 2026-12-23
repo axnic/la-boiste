@@ -15,8 +15,12 @@ Legend: + add  ~ change  - remove
 
   # sandbox will be created
   + sandbox {
-      + image  = "docker:27-dind"
-      + mounts = {
+      + image     = "docker:27-dind"
+      + resources = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + mounts    = {
           + "/var/lib/docker" = volume.docker   # writable
         }
     }
@@ -39,8 +43,12 @@ Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# sandbox is unchanged[0m
     sandbox {
-        image  = "docker:27-dind"
-        mounts = {
+        image     = "docker:27-dind"
+        resources = {
+            cpus   = 2
+            memory = "2G"
+        }
+        mounts    = {
             "/var/lib/docker" = volume.docker   [2m# writable[0m
         }
     }

@@ -33,6 +33,10 @@ sandbox: {
 	(boiste.copilot.#use & {#state: volumes.copilot}).out
 	(boiste.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
 
+	// A closed build: this list is the whole list. base: every image. npm:
+	// the harnesses.
+	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
+
 	mounts: {
 		"/home/agent/work": volumes.work
 	}

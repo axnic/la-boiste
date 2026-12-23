@@ -20,6 +20,10 @@ Legend: + add  ~ change  - remove
             ]
           + shell   = "zsh"
         }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
       + env                  = {
           + "CLAUDE_CONFIG_DIR" = literal
         }
@@ -32,7 +36,6 @@ Legend: + add  ~ change  - remove
           + "claude.ai:443",
           + "platform.claude.com:443",
           + "api.github.com:443",
-          + "github.com:22",
           + "github.com:443",
         ]
       + build_allow_outbound = [
@@ -68,6 +71,10 @@ Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
             ]
             shell   = "zsh"
         }
+        resources            = {
+            cpus   = 2
+            memory = "2G"
+        }
         env                  = {
             "CLAUDE_CONFIG_DIR" = literal
         }
@@ -80,7 +87,6 @@ Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
             "claude.ai:443",
             "platform.claude.com:443",
             "api.github.com:443",
-            "github.com:22",
             "github.com:443",
         ]
         build_allow_outbound = [

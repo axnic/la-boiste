@@ -10,7 +10,6 @@ flowchart LR
     n_ade@{ shape: stadium, label: "`**ADE** / ssh client`" }
     subgraph n_g_Daemon["`Daemon`"]
       n_regproxy@{ shape: lin-rect, label: "`**Registry proxy**`" }
-      n_supervisor@{ shape: lin-rect, label: "`**Supervisor**`" }
     end
   end
   n_sb@{ shape: fr-rect, label: "`**Sandbox**
@@ -46,7 +45,6 @@ platform.claude.com:443`" }
   n_sb ==>|"`**(RW)** /home/agent/.claude`"| n_vol_claude
   n_sb ==>|"`**(RW)** /var/lib/docker`"| n_vol_docker
   n_sb ==>|"`**(RW)** /home/agent/work`"| n_vol_work
-  n_supervisor -->|"`supervises`"| n_sb
   classDef net font-size:12px
   classDef added fill:#dafbe1,stroke:#2da44e,stroke-width:2px
   classDef changed fill:#fff1d6,stroke:#d97706,stroke-width:2px
@@ -61,7 +59,6 @@ platform.claude.com:443`" }
   class n_reg_registry_1_docker_io added
   class n_regproxy added
   class n_sb added
-  class n_supervisor added
   class n_vol_claude added
   class n_vol_docker added
   class n_vol_work added
@@ -79,4 +76,3 @@ platform.claude.com:443`" }
   linkStyle 9 stroke:#2da44e,stroke-width:3px
   linkStyle 10 stroke:#2da44e,stroke-width:3px
   linkStyle 11 stroke:#2da44e,stroke-width:3px
-  linkStyle 12 stroke:#2da44e,stroke-width:3px

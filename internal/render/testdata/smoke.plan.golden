@@ -9,6 +9,10 @@ Legend: + add  ~ change  - remove
   # sandbox will be created
   + sandbox {
       + image          = "alpine:3.21"
+      + resources      = {
+          + cpus   = 1
+          + memory = "512M"
+        }
       + mounts         = {
           + "/work" = volume.work   # writable
         }
@@ -29,6 +33,10 @@ Plan: 2 to add, 0 to change, 0 to remove, 0 to build.
   [1m# sandbox is unchanged[0m
     sandbox {
         image          = "alpine:3.21"
+        resources      = {
+            cpus   = 1
+            memory = "512M"
+        }
         mounts         = {
             "/work" = volume.work   [2m# writable[0m
         }
