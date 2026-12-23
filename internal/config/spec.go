@@ -19,7 +19,7 @@ import (
 // value, only the names of the sources.
 type Spec struct {
 	Name          string            `json:"name"`
-	AllowOutbound []string          `json:"allowOutbound"`
+	AllowOutbound Set               `json:"allowOutbound"`
 	Volumes       map[string]Volume `json:"volumes"`
 	Sandbox       Sandbox           `json:"sandbox"`
 	Toolset       Toolset           `json:"toolset"`
@@ -30,7 +30,7 @@ type Workload struct {
 	Env           map[string]Value  `json:"env"`
 	Secrets       map[string]Secret `json:"secrets"`
 	Mounts        map[string]Volume `json:"mounts"` // by path in the MicroVM
-	AllowOutbound []string          `json:"allowOutbound"`
+	AllowOutbound Set               `json:"allowOutbound"`
 	Strict        *bool             `json:"strict,omitempty"` // nil: auto (see Relaxed)
 	Resources     Resources         `json:"resources"`
 }
@@ -52,7 +52,7 @@ type Resources struct {
 type Toolset struct {
 	Registries map[string]Registry `json:"registries"` // key: registry host
 	MCP        struct {
-		AllowOutbound []string             `json:"allowOutbound"`
+		AllowOutbound Set                  `json:"allowOutbound"`
 		Servers       map[string]MCPServer `json:"servers"`
 	} `json:"mcp"`
 }
@@ -61,7 +61,7 @@ type Toolset struct {
 // toolset. Push lists the repositories (globs) that the agent may push to.
 type Registry struct {
 	Username string     `json:"username"`
-	Push     []string   `json:"push"`
+	Push     Set        `json:"push"`
 	Password FromSource `json:"password"`
 }
 
@@ -139,7 +139,7 @@ type Dockerfile struct {
 // secrets that the build can read.
 type Build struct {
 	Resources     Resources             `json:"resources"`
-	AllowOutbound []string              `json:"allowOutbound"`
+	AllowOutbound Set                   `json:"allowOutbound"`
 	Secrets       map[string]FromSource `json:"secrets"`
 }
 
@@ -152,7 +152,7 @@ type Mise struct {
 		Podman *struct{} `json:"podman"`
 	} `json:"containerEngine"`
 	Tools    map[string]string `json:"tools"`
-	Packages []string          `json:"packages"`
+	Packages Set               `json:"packages"`
 	Aliases  map[string]string `json:"aliases"`
 	Dotfiles *struct {
 		Repository string `json:"repository"`
@@ -166,18 +166,25 @@ type Mise struct {
 	} `json:"git"`
 }
 
-// Harnesses are the names of the harnesses to install, sorted. JSON writes
-// them as a set ({"claude": true}).
-type Harnesses []string
+// Set is a set of strings, sorted. JSON writes it as an object of true values
+// ({"claude": true}). A set that is present and empty ({}) is not nil: for
+// "allowOutbound" of a build, it means "closed", and a nil set means "open".
+type Set []string
+
+// Harnesses are the names of the harnesses to install.
+type Harnesses = Set
 
 // UnmarshalJSON reads the set.
-func (h *Harnesses) UnmarshalJSON(b []byte) error {
+func (h *Set) UnmarshalJSON(b []byte) error {
 	var set map[string]bool
 	if err := json.Unmarshal(b, &set); err != nil {
 		return err
 	}
 
 	*h = nil
+	if set != nil {
+		*h = Set{} // present, maybe empty
+	}
 
 	for n, on := range set {
 		if on {
@@ -190,9 +197,9 @@ func (h *Harnesses) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// MarshalJSON writes the set that UnmarshalJSON reads (null when empty).
-func (h Harnesses) MarshalJSON() ([]byte, error) {
-	if len(h) == 0 {
+// MarshalJSON writes the set that UnmarshalJSON reads (null when nil).
+func (h Set) MarshalJSON() ([]byte, error) {
+	if h == nil {
 		return []byte("null"), nil
 	}
 
@@ -261,8 +268,8 @@ func (v Value) MarshalJSON() ([]byte, error) {
 // Secret is a msb secret: the MicroVM holds a placeholder, and only the SendTo
 // hosts receive the value.
 type Secret struct {
-	From   Source   `json:"from"`
-	SendTo []string `json:"sendTo"`
+	From   Source `json:"from"`
+	SendTo Set    `json:"sendTo"`
 }
 
 // Runner runs a command of the configuration on the Host and returns its

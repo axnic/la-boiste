@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -48,7 +49,7 @@ func TestConfigurationValid(t *testing.T) {
 
 // Every schema error is reported, in its check, with the line that is wrong.
 func TestConfigurationSchema(t *testing.T) {
-	spec, checks := configuration(t, "package lb\nname: \"x\"\nsandbox: {image: from: \"i\", allowOutbound: [\"a.example.com:99999\", 3]}\n")
+	spec, checks := configuration(t, "package lb\nname: \"x\"\nsandbox: {image: from: \"i\", allowOutbound: {\"a.example.com:99999\": true, \"b.example.com:0\": true}}\n")
 	if spec != nil {
 		t.Fatal("an invalid file has no spec")
 	}
@@ -56,8 +57,8 @@ func TestConfigurationSchema(t *testing.T) {
 	network := checkNamed(t, checks, "Network")
 
 	want := []Problem{
-		{Path: []string{"sandbox", "allowOutbound"}, Leaf: "0", Line: `"a.example.com:99999",`, Message: invalidRule},
-		{Path: []string{"sandbox", "allowOutbound"}, Leaf: "1", Line: "3,", Message: invalidRule},
+		{Path: []string{"sandbox", "allowOutbound"}, Leaf: `"a.example.com:99999"`, Line: `"a.example.com:99999"`, Message: invalidRule},
+		{Path: []string{"sandbox", "allowOutbound"}, Leaf: `"b.example.com:0"`, Line: `"b.example.com:0"`, Message: invalidRule},
 	}
 	if len(network.Problems) != len(want) {
 		t.Fatalf("both rules must be reported: %+v", network.Problems)
@@ -83,7 +84,7 @@ func TestConfigurationSchema(t *testing.T) {
 
 // The schema refuses IPv6 on purpose: an IPv6 rule says so, not "invalid rule".
 func TestConfigurationIPv6Rule(t *testing.T) {
-	_, checks := configuration(t, "package lb\nname: \"x\"\nsandbox: {image: from: \"i\", allowOutbound: [\"::1\", \"fe80::/10\", \"[::1]:443\", \"a.example.com:0\"]}\n")
+	_, checks := configuration(t, "package lb\nname: \"x\"\nsandbox: {image: from: \"i\", allowOutbound: {\"::1\": true, \"fe80::/10\": true, \"[::1]:443\": true, \"a.example.com:0\": true}}\n")
 	network := checkNamed(t, checks, "Network")
 
 	want := []string{ipv6Rule, ipv6Rule, ipv6Rule, invalidRule}
@@ -195,10 +196,10 @@ func TestConfigurationMCPServer(t *testing.T) {
 		name, body, check string
 		want              Problem
 	}{
-		{"bad rule, stdio", "\ttransport: \"stdio\"\n\tallowOutbound: [\"a.example.com:99999\"]\n}\n", "Network",
-			Problem{Leaf: "0", Line: `"a.example.com:99999",`, Message: invalidRule}},
-		{"bad rule, http", "\ttransport: \"streamable-http\"\n\tport: 80\n\tallowOutbound: [\"a.example.com:99999\"]\n}\n", "Network",
-			Problem{Leaf: "0", Line: `"a.example.com:99999",`, Message: invalidRule}},
+		{"bad rule, stdio", "\ttransport: \"stdio\"\n\tallowOutbound: {\"a.example.com:99999\": true}\n}\n", "Network",
+			Problem{Leaf: `"a.example.com:99999"`, Line: `"a.example.com:99999"`, Message: invalidRule}},
+		{"bad rule, http", "\ttransport: \"streamable-http\"\n\tport: 80\n\tallowOutbound: {\"a.example.com:99999\": true}\n}\n", "Network",
+			Problem{Leaf: `"a.example.com:99999"`, Line: `"a.example.com:99999"`, Message: invalidRule}},
 		{"port of stdio", "\ttransport: \"stdio\"\n\tport: 80\n}\n", "MCP servers",
 			Problem{Leaf: "port", Line: "port: 80", Message: "field not allowed"}},
 		{"no port", "\ttransport: \"streamable-http\"\n}\n", "MCP servers",
@@ -231,16 +232,16 @@ func TestConfigurationRulesAcrossFields(t *testing.T) {
 		name, body, check string
 		want              Problem
 	}{
-		{"sendTo not open", "sandbox: {image: from: \"i\", allowOutbound: [\"github.com:443\"], " +
-			"secrets: T: {from: env: \"T\", sendTo: [\"api.github.com\"]}}\n", "Secrets",
+		{"sendTo not open", "sandbox: {image: from: \"i\", allowOutbound: {\"github.com:443\": true}, " +
+			"secrets: T: {from: env: \"T\", sendTo: {\"api.github.com\": true}}}\n", "Secrets",
 			Problem{Path: []string{"sandbox"}, Leaf: "secrets", Line: "secrets",
 				Message: "a sendTo host must also be open in allowOutbound: no rule opens api.github.com"}},
 		{"sendTo of an MCP server", "sandbox: image: from: \"i\"\ntoolset: mcp: servers: s: {transport: \"stdio\", image: from: \"i\", " +
-			"secrets: T: {from: env: \"T\", sendTo: [\"db.example.com\"]}}\n", "Secrets",
+			"secrets: T: {from: env: \"T\", sendTo: {\"db.example.com\": true}}}\n", "Secrets",
 			Problem{Path: []string{"toolset", "mcp", "servers", "s"}, Leaf: "secrets", Line: "secrets",
 				Message: "a sendTo host must also be open in allowOutbound: no rule opens db.example.com"}},
-		{"env and secret", "sandbox: {image: from: \"i\", allowOutbound: [\"a.example.com\"], env: T: \"v\", " +
-			"secrets: T: {from: env: \"T\", sendTo: [\"a.example.com\"]}}\n", "Secrets",
+		{"env and secret", "sandbox: {image: from: \"i\", allowOutbound: {\"a.example.com\": true}, env: T: \"v\", " +
+			"secrets: T: {from: env: \"T\", sendTo: {\"a.example.com\": true}}}\n", "Secrets",
 			Problem{Path: []string{"sandbox"}, Leaf: "secrets", Line: "secrets",
 				Message: "a name is in env or in secrets, not in both: T"}},
 		{"undeclared volume", "sandbox: {image: from: \"i\", mounts: \"/a\": {kind: \"dir\", name: \"nope\"}}\n", "Volumes",
@@ -277,5 +278,31 @@ func TestFriendlyMessageImage(t *testing.T) {
 
 	if got := friendlyMessage("Image", "from", "short", `"app"`); got != "short" {
 		t.Errorf("short message changed: %q", got)
+	}
+}
+
+// The old list form of a field that is a set now gets a hint, and a secret
+// with no "sendTo" domain is refused.
+func TestConfigurationSets(t *testing.T) {
+	for _, tt := range []struct{ name, src, check, want string }{
+		{"old list", "sandbox: {image: from: \"i\", allowOutbound: [\"a.example.com\"]}\n", "Network", listToSet},
+		{"old list of packages", "sandbox: image: from: mise: packages: [\"jq\"]\n", "Image", listToSet},
+		{"empty sendTo", "sandbox: {image: from: \"i\", secrets: T: {from: env: \"T\", sendTo: {}}}\n", "Secrets", "sendTo needs at least one domain"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			spec, checks := configuration(t, "package lb\nname: \"x\"\n"+tt.src)
+			if spec != nil {
+				t.Fatal("an invalid file has no spec")
+			}
+
+			var got []string
+			for _, p := range checkNamed(t, checks, tt.check).Problems {
+				got = append(got, p.Message)
+			}
+
+			if !slices.Contains(got, tt.want) {
+				t.Errorf("messages %q; want one %q", got, tt.want)
+			}
+		})
 	}
 }

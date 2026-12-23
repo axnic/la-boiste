@@ -126,7 +126,7 @@ func TestSemanticMissingFiles(t *testing.T) {
 		},
 		{
 			name:    "file secret",
-			cue:     `sandbox: {image: from: "i", allowOutbound: ["api.github.com"], secrets: GH_TOKEN: {from: file: "~/nope", sendTo: ["api.github.com"]}}`,
+			cue:     `sandbox: {image: from: "i", allowOutbound: {"api.github.com": true}, secrets: GH_TOKEN: {from: file: "~/nope", sendTo: {"api.github.com": true}}}`,
 			check:   "Secrets",
 			path:    "sandbox secrets",
 			line:    `"GH_TOKEN" = { from = file "~/nope"`,

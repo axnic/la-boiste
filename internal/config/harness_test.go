@@ -20,7 +20,6 @@ func TestHarnessHelpers(t *testing.T) {
 	const src = `package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -44,8 +43,13 @@ sandbox: {
 	(boiste.qwen.#use & {#state: volumes.qwen}).out
 	(boiste.opencode.#use & {#state: volumes.oc, #config: volumes.occ}).out
 	(boiste.goose.#use & {#state: volumes.goose, #config: volumes.goosec}).out
-	allowOutbound: list.Concat([boiste.codex.outbounds, boiste.gemini.outbounds, boiste.copilot.outbounds,
-		boiste.qwen.outbounds, boiste.opencode.outbounds, boiste.claude.outbounds])
+	allowOutbound: 
+		boiste.codex.outbounds &
+		boiste.gemini.outbounds &
+		boiste.copilot.outbounds &
+		boiste.qwen.outbounds &
+		boiste.opencode.outbounds &
+		boiste.claude.outbounds
 }
 `
 
@@ -115,7 +119,7 @@ sandbox: {
 		"opencode.ai:443",
 		"api.anthropic.com:443", "claude.ai:443", "platform.claude.com:443",
 	}
-	if got := s.Sandbox.AllowOutbound; !slices.Equal(got, wantRules) {
+	if got := s.Sandbox.AllowOutbound; !slices.Equal(got, slices.Sorted(slices.Values(wantRules))) {
 		t.Errorf("allowOutbound %v, want %v", got, wantRules)
 	}
 }

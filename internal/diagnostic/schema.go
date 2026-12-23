@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"la-boiste/internal/config"
@@ -41,6 +42,9 @@ const invalidImage = "invalid image reference: expected [host[:port]/]path[:tag]
 // ipv6Rule replaces it for an IPv6 rule: the schema refuses IPv6 on purpose
 // (docs/sandbox/network-reference.md#rules).
 const ipv6Rule = "IPv6 rules are not supported"
+
+// listToSet is the message for the old list form of a field that is a set now.
+const listToSet = `this field is a set: write {"value": true} instead of ["value"]`
 
 // Configuration checks the syntax and the schema of the configuration file.
 // doc and loadErr are the result of config.Load(file).
@@ -128,6 +132,15 @@ func schemaProblems(err error, file string) (map[string][]Problem, []string) {
 
 		name := checkOf(append(append([]string{}, path...), leaf))
 		msg = friendlyMessage(name, leaf, msg, d.Tok)
+
+		if strings.Contains(d.Msg, "mismatched types list and struct") {
+			msg = listToSet
+		}
+
+		// A rule is the key of a set: CUE refuses the key as "field not allowed".
+		if r, ok := badRuleKey(path, leaf, d.Msg); ok {
+			line, msg = leaf, ruleMessage(r)
+		}
 
 		// CUE reports the same error once for each branch of a disjunction.
 		key := strings.Join(path, ".") + "|" + line + "|" + msg
@@ -275,16 +288,34 @@ func excerpt(err error, file string) *Excerpt {
 	return &Excerpt{Message: err.Error()}
 }
 
+// badRuleKey reports whether the error is a key of a set of rules that the
+// schema refuses, and gives the rule.
+func badRuleKey(path []string, leaf, msg string) (string, bool) {
+	rule, err := strconv.Unquote(leaf)
+	if err != nil || msg != "field not allowed" || len(path) == 0 || path[len(path)-1] != "allowOutbound" {
+		return "", false
+	}
+
+	return rule, true
+}
+
+// ruleMessage is the message for a wrong rule or token of a rule.
+func ruleMessage(rule string) string {
+	if strings.Count(rule, ":") >= 2 { // "::1", "fe80::/10", "[::1]:443": no domain or IPv4 rule has two
+		return ipv6Rule
+	}
+
+	return invalidRule
+}
+
 // friendlyMessage replaces the long message of CUE for a wrong rule or a wrong
 // image reference.
 func friendlyMessage(name, leaf, msg, tok string) string {
 	switch {
 	case len(msg) <= 40:
 		return msg
-	case name == "Network" && strings.Count(tok, ":") >= 2: // "::1", "fe80::/10", "[::1]:443": no domain or IPv4 rule has two
-		return ipv6Rule
 	case name == "Network":
-		return invalidRule
+		return ruleMessage(tok)
 	case name == "Image" && leaf == "from" && strings.HasPrefix(tok, `"`):
 		return invalidImage
 	}

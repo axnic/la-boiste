@@ -90,10 +90,10 @@ import (
 
 	// A "sendTo" host of a secret is also reachable. The rules add up, from the
 	// root to the machine.
-	_rootAllow: *allowOutbound | []
+	_rootAllow: *allowOutbound | {}
 	_sandboxSendTo: (#SendTo & {
 		secrets: sandbox.secrets
-		rules:   list.Concat([_rootAllow, *sandbox.allowOutbound | []])
+		rules:   _rootAllow & (*sandbox.allowOutbound | {})
 	}).missing
 	if len(_sandboxSendTo) > 0 {
 		sandbox: _sendToError: error(#SendToMessage + strings.Join(_sandboxSendTo, ", "))
@@ -101,7 +101,7 @@ import (
 	for n, s in toolset.mcp.servers
 	let missing = (#SendTo & {
 		secrets: s.secrets
-		rules:   list.Concat([_rootAllow, *toolset.mcp.allowOutbound | [], *s.allowOutbound | []])
+		rules:   _rootAllow & (*toolset.mcp.allowOutbound | {}) & (*s.allowOutbound | {})
 	}).missing
 	if len(missing) > 0 {
 		toolset: mcp: servers: (n): _sendToError: error(#SendToMessage + strings.Join(missing, ", "))
@@ -115,14 +115,14 @@ import (
 // one machine. "missing" lists the "sendTo" hosts that no rule opens.
 #SendTo: {
 	secrets: _
-	rules:   [...string]
+	rules: {[string]: true}
 
 	// The host part of each rule: no port, no "/udp".
-	_hosts: [for r in rules {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
+	_hosts: [for r, _ in rules {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
 
 	// A host is open if a rule has the same host, or a "*.domain" rule covers it.
 	missing: [
-		for _, s in secrets for h in s.sendTo
+		for _, s in secrets for h, _ in s.sendTo
 		if len([for a in _hosts if a == h || (strings.HasPrefix(a, "*.") && strings.HasSuffix(h, strings.TrimPrefix(a, "*"))) {a}]) == 0 {h},
 	]
 }
@@ -289,7 +289,7 @@ _mcpServer: {
 	tools?: {[#NonEmpty]: #NonEmpty}
 
 	// System packages to install.
-	packages?: [...#NonEmpty]
+	packages?: {[#NonEmpty]: true}
 
 	// Shell aliases: name to command.
 	aliases?: {[#NonEmpty]: #NonEmpty}
@@ -350,7 +350,17 @@ _mcpServer: {
 // msb secrets, by variable name. The MicroVM holds a placeholder. Only the
 // hosts in "sendTo" receive the real value, so each one must be open in the
 // outbound rules (see "_sandboxSendToError" and "_mcpSendToError").
-#Secrets: {[#EnvName]: {from!: #Source, sendTo!: [#Domain, ...#Domain]}}
+#Secrets: {[#EnvName]: #Secret}
+
+// One secret. "sendTo" is a set of domains, not empty.
+#Secret: {
+	from!:   #Source
+	sendTo!: {[#Domain]: true}
+
+	if len(sendTo) == 0 {
+		sendTo: error("sendTo needs at least one domain")
+	}
+}
 
 // Credentials of one registry.
 #RegistryAccess: {
@@ -360,7 +370,7 @@ _mcpServer: {
 	// Password or token, read from a source on the Host.
 	password!: from!: #Source
 	// Repositories that accept a push.
-	push?: [...#NonEmpty]
+	push?: {[#NonEmpty]: true}
 }
 
 // --- Storage -----------------------------------------------------------------
@@ -401,9 +411,10 @@ _mcpServer: {
 
 // --- Network -----------------------------------------------------------------
 
-// List of rules that open the network. Each rule: target[:port][/udp]. Without
-// a port, all ports are open.
-#Outbound: [...#Rule]
+// Set of rules that open the network, like {"example.org:443": true}. Each
+// rule: target[:port][/udp]. Without a port, all ports are open. A set, not a
+// list: two sets merge with "&".
+#Outbound: {[#Rule]: true}
 
 // A target is a domain (with an optional "*." wildcard), or an IPv4 address with
 // an optional prefix length (/0 to /32). The port and "/udp" are optional.

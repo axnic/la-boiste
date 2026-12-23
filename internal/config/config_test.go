@@ -33,24 +33,24 @@ func TestExamples(t *testing.T) {
 func TestInvalid(t *testing.T) {
 	const base = "package lb\nname: \"x\"\n" +
 		"volumes: {d: {kind: \"disk\", size: \"1G\"}, w: kind: \"dir\"}\n" +
-		"sandbox: {image: from: \"img:1\", allowOutbound: [\"a.example.com\"]}\n"
+		"sandbox: {image: from: \"img:1\", allowOutbound: {\"a.example.com\": true}}\n"
 
 	cases := map[string]string{
 		"name":               `volumes: "Bad_": kind: "dir"`,
 		"zero size":          `volumes: z: {kind: "disk", size: "0M"}`,
-		"rule with scheme":   `allowOutbound: ["http://a.example.com"]`,
-		"rule port":          `allowOutbound: ["a.example.com:70000"]`,
+		"rule with scheme":   `allowOutbound: {"http://a.example.com"}`,
+		"rule port":          `allowOutbound: {"a.example.com:70000": true}`,
 		"relative mount":     `sandbox: mounts: "rel/path": volumes.w`,
 		"reserved mount":     `sandbox: mounts: "/etc/docker/x": volumes.w`,
 		"disk mounted twice": `sandbox: mounts: {"/a": volumes.d, "/b": volumes.d}`,
 		"undeclared volume":  `sandbox: mounts: "/a": {name: "nope", kind: "dir"}`,
 		"bad signing key":    `sandbox: image: from: mise: git: {name: "a", email: "a@b.c", sign: "nope"}`,
 		"dotfiles and tools": `sandbox: image: from: mise: {tools: node: "22", dotfiles: repository: "https://x.example/d"}`,
-		"sendTo not allowed": `sandbox: secrets: T: {from: env: "T", sendTo: ["b.example.com"]}`,
-		"env and secret":     `sandbox: {env: T: "v", secrets: T: {from: env: "T", sendTo: ["a.example.com"]}}`,
+		"sendTo not allowed": `sandbox: secrets: T: {from: env: "T", sendTo: {"b.example.com": true}}`,
+		"env and secret":     `sandbox: {env: T: "v", secrets: T: {from: env: "T", sendTo: {"a.example.com": true}}}`,
 		"command as list":    `sandbox: env: T: from: command: ["gh"]`,
 		"build of an image":  `sandbox: image: build: {}`,
-		"mcp sendTo":         `toolset: mcp: servers: s: {transport: "stdio", image: from: "i", secrets: T: {from: env: "T", sendTo: ["b.example.com"]}}`,
+		"mcp sendTo":         `toolset: mcp: servers: s: {transport: "stdio", image: from: "i", secrets: T: {from: env: "T", sendTo: {"b.example.com": true}}}`,
 		"path on stdio":      `toolset: mcp: servers: s: {transport: "stdio", image: from: "i", path: "/mcp"}`,
 		"no transport":       `toolset: mcp: servers: s: {image: from: "i"}`,
 		"http without port":  `toolset: mcp: servers: s: {transport: "streamable-http", image: from: "i"}`,
@@ -288,8 +288,8 @@ name: "x"
 sandbox: {
 	image: {from: mise: git: {name: "a", email: "a@b.c", sign: from: file: "./k.pub"}}
 	env: {E: from: file: "./e", H: from: file: "~/h", A: from: file: "/a"}
-	allowOutbound: ["a.example.com"]
-	secrets: S: {from: file: "./s/t", sendTo: ["a.example.com"]}
+	allowOutbound: {"a.example.com": true}
+	secrets: S: {from: file: "./s/t", sendTo: {"a.example.com": true}}
 }
 toolset: {
 	registries: "ghcr.io": {username: "u", password: from: file: "./pw"}

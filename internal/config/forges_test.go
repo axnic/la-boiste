@@ -14,7 +14,6 @@ func TestForgeHelpers(t *testing.T) {
 	const src = `package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
@@ -27,8 +26,13 @@ sandbox: {
 		boiste.codeberg.knownHosts
 		boiste.sourcehut.knownHosts
 	}
-	allowOutbound: list.Concat([boiste.github.outbounds, boiste.gitlab.outbounds, boiste.bitbucket.outbounds,
-		boiste.codeberg.outbounds, boiste.azuredevops.outbounds, boiste.sourcehut.outbounds])
+	allowOutbound: 
+		boiste.github.outbounds &
+		boiste.gitlab.outbounds &
+		boiste.bitbucket.outbounds &
+		boiste.codeberg.outbounds &
+		boiste.azuredevops.outbounds &
+		boiste.sourcehut.outbounds
 }
 `
 
@@ -65,7 +69,7 @@ sandbox: {
 		"dev.azure.com:443", "ssh.dev.azure.com:22",
 		"git.sr.ht:443", "git.sr.ht:22",
 	}
-	if got := s.Sandbox.AllowOutbound; !slices.Equal(got, wantRules) {
+	if got := s.Sandbox.AllowOutbound; !slices.Equal(got, slices.Sorted(slices.Values(wantRules))) {
 		t.Errorf("allowOutbound %v, want %v", got, wantRules)
 	}
 }
@@ -112,14 +116,13 @@ func TestMiseHelpers(t *testing.T) {
 	s, _, _ := decodeSrc(t, `package lb
 
 import (
-	"list"
 	"la-boiste.dev/boiste"
 )
 
 name: "mise"
 sandbox: image: {
 	from: mise: harness: {claude: true}
-	build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.tools, boiste.mise.npm])
+	build: allowOutbound: boiste.mise.base & boiste.mise.tools & boiste.mise.npm
 }
 `)
 
@@ -130,7 +133,7 @@ sandbox: image: {
 		"mise-versions.jdx.dev:443", "nodejs.org:443", "tuf-repo-cdn.sigstore.dev:443",
 		"registry.npmjs.org:443",
 	}
-	if got := s.Sandbox.Image.Build.AllowOutbound; !slices.Equal(got, want) {
+	if got := s.Sandbox.Image.Build.AllowOutbound; !slices.Equal(got, slices.Sorted(slices.Values(want))) {
 		t.Errorf("build allowOutbound %v, want %v", got, want)
 	}
 }

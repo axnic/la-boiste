@@ -215,7 +215,7 @@ func TestDiffEntries(t *testing.T) {
 					"harness": {"claude": true}, "shell": "fish",
 					"containerEngine": {"podman": {}},
 					"tools": {"go": "1.26", "node": "24"},
-					"packages": ["git"],
+					"packages": {"git": true},
 					"dotfiles": {"repository": "https://example.com/dots", "ref": "main"},
 					"knownHosts": {"auto.example.com": "auto", "given.example.com": "ssh-ed25519 AAAA"},
 					"git": {"name": "A", "email": "a@example.com", "sign": {"from": {"command": "cat key"}}}
@@ -223,7 +223,7 @@ func TestDiffEntries(t *testing.T) {
 				"build": {"secrets": {"NPM": {"from": {"env": "NPM_TOKEN"}}}}
 			},
 			"env": {"TOKEN": {"from": {"env": "TOKEN"}}, "MODE": "dev"},
-			"secrets": {"API": {"from": {"file": "/k"}, "sendTo": ["api.example.com"]}},
+			"secrets": {"API": {"from": {"file": "/k"}, "sendTo": {"api.example.com": true}}},
 			"mounts": {"/data": {"name": "data", "kind": "disk", "mode": "ro"}, "/etc/x": {"kind": "file", "path": "/host/x"}}
 		},
 		"toolset": {"registries": {"ghcr.io": {"username": "me", "password": {"from": {"command": "gh auth token"}}}}}
@@ -405,10 +405,10 @@ func TestNewDiagramParts(t *testing.T) {
 			"sandbox": {
 				"image": {"from": "alpine", "build": {}},
 				"mounts": {"/data": {"name": "data", "kind": "disk", "size": "` + size + `"}, "/etc/x": {"kind": "file", "path": "/host/x"}},
-				"secrets": {"API": {"from": {"env": "API"}, "sendTo": ["api.example.com"]}}
+				"secrets": {"API": {"from": {"env": "API"}, "sendTo": {"api.example.com": true}}}
 			},
 			"toolset": {
-				"registries": {"ghcr.io": {"username": "me", "push": ["me/*"]}},
+				"registries": {"ghcr.io": {"username": "me", "push": {"me/*": true}}},
 				"mcp": {"servers": {"git": {"port": 8080}}}
 			}
 		}`
