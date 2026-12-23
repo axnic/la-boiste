@@ -120,8 +120,12 @@ The private SSH keys are never in the sandbox. The sandbox has no file of allowe
 | `PATH` | Includes `/home/agent/.local/bin` | Always |
 | `MISE_ENV` | `lb` | Always |
 | `MISE_YES` | `1` | Always |
+| `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE` | `/etc/ssl/certs/ca-certificates.crt` (one file for all three) | Set by msb in the MicroVM; seen with a closed network |
+| `NODE_EXTRA_CA_CERTS` | `/.msb/tls/ca.pem` | Set by msb in the MicroVM; seen with a closed network |
 
-A session through `su - agent` has no `SSH_AUTH_SOCK`.
+A session through `su - agent` has no `SSH_AUTH_SOCK`. La boiste sets none of the four CA variables: msb sets them (seen 2026-12-23, msb 0.8.5, in the guest of an environment with a closed network, where TLS interception is on). Not tested: whether an image of your own gets the same variables.
+
+Python tools (verified 2026-12-23, msb 0.8.5, managed image with `tools: {python: "3.12", uv: "latest"}`, uv 0.14.0): `pip install` works with or without `SSL_CERT_FILE`, because pip uses the system store. `uv pip install` works because msb sets `SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE`. Without them, `uv` fails with `invalid peer certificate: UnknownIssuer` and prints a hint to use `--tls-ca-store system`, which works. `--native-tls` does not exist in this version of uv. PyPI needs the rules `pypi.org:443` and `files.pythonhosted.org:443` (both worked). `uv python install 3.13` downloads from `https://github.com/astral-sh/python-build-standalone/releases/...`: it needs `github.com:443`. Not tested for uv: the redirect to `release-assets.githubusercontent.com` (the build list of mise has both).
 
 `msb ssh` starts `/bin/sh` and sets no `SHELL`. The image sets `SHELL` and hands an interactive session over to the login shell of `agent`. A command that you pass, `la-boiste ssh -- <cmd>`, runs as `sh -c`: it has no `SSH_AUTH_SOCK` and no alias. Its `PATH` has the mise shims, because the image sets `ENV PATH` (verified 2026-12-23, msb 0.8.5). Use `la-boiste ssh -- zsh -lic '<command line>'` to get `SSH_AUTH_SOCK` and the aliases (see [ssh](../cli/commands.md#ssh)).
 

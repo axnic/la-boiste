@@ -117,6 +117,19 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 - Cause: the disk of the Host is full. A full disk makes builds fail with errors that do not name the disk. The builder MicroVM has a sparse disk of 16 GiB that grows and does not shrink.
 - Action: free disk space on the Host. La boiste needs about 12 GB. `la-boiste image prune` and `la-boiste volume prune` remove the images and the volumes that no environment uses. Then run `start` again.
 
+## `uv` fails with `UnknownIssuer`, or `uv python install` fails with a DNS error
+
+- Symptom 1: `uv pip install` fails with `invalid peer certificate: UnknownIssuer`.
+- Cause 1: `uv` does not use the system store, and `SSL_CERT_FILE` is not set. msb sets it in the MicroVM (seen with a closed network). A shell that clears it does not have it. Not tested: an image of your own.
+- Action 1: set `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`, or run `uv` with `--tls-ca-store system`. `pip` is not affected.
+- Symptom 2: `uv python install 3.13` fails with "Name or service not known".
+- Cause 2: `github.com` is not in `allowOutbound`.
+- Action 2: add `github.com:443`. Not tested for uv: the redirect to `release-assets.githubusercontent.com`. See [Python tools in the sandbox reference](../sandbox/reference.md#environment-variables).
+
+## `ssh-add -L` says `Permission denied` after `stop` and `start`
+
+- Seen once, not reproduced: `/run/lb/ssh-agent.sock` was owned by root with mode 0600. Run `la-boiste stop` and `la-boiste start` again. The cause is not known. See [How to sign commits](../sandbox/how-to-sign-commits.md#limits).
+
 ## The sign-in of Claude Code fails
 
 - Cause 1: the URL does not open. The sandbox has no web browser, so Claude Code cannot open the URL itself.
