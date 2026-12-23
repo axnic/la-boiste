@@ -116,7 +116,7 @@ The MCP names follow the OpenTelemetry conventions for MCP (semconv 1.39). When 
 |---|---|---|---|
 | `la_boiste.build.duration` | Histogram | s | `failed` |
 | `la_boiste.registry.requests` | Counter | | The attributes of the registry span |
-| `la_boiste.registry.response.bytes` | Counter | By | The attributes of the registry span |
+| `la_boiste.registry.bytes` | Counter | By | The attributes of the registry span, and `direction`: `request` (body of the request of the sandbox, a push) or `response` (answer sent to the sandbox) |
 | `mcp.server.operation.duration` | Histogram | s | The attributes of the MCP span, except `mcp.session.id` |
 
 ### Never exported

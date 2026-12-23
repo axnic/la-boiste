@@ -394,7 +394,7 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 
 	defer stopBuilder(o.logf) // after b.close, before unlock: a deferred call runs last in, first out
 
-	b, err := ensureBuilder(ctx, netOf(j.img.Build), o.logf, &waited)
+	b, err := ensureBuilder(ctx, builderCall{n: netOf(j.img.Build), logf: o.logf, waited: &waited})
 	if err != nil {
 		return "", err
 	}

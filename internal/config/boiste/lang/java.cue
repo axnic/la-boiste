@@ -17,12 +17,12 @@ java: {
 	provision: "java-ca": {
 		optional: true
 		run: #"""
-			[ -f /.msb/tls/ca.pem ] || exit 0
+			[ -f \#(#msbCA) ] || exit 0
 			for k in /home/agent/.local/share/mise/installs/java/*/lib/security/cacerts; do
 			  [ -f "$k" ] || continue
 			  kt=${k%/lib/security/cacerts}/bin/keytool
 			  "$kt" -delete -alias lb-msb -keystore "$k" -storepass changeit >/dev/null 2>&1
-			  "$kt" -importcert -noprompt -alias lb-msb -file /.msb/tls/ca.pem -keystore "$k" -storepass changeit >/dev/null || exit 1
+			  "$kt" -importcert -noprompt -alias lb-msb -file \#(#msbCA) -keystore "$k" -storepass changeit >/dev/null || exit 1
 			done
 			"""#
 	}
@@ -38,10 +38,10 @@ java: {
 		// Maven is downloaded from archive.apache.org.
 		buildOutbounds: java.buildOutbounds & {"archive.apache.org:443": true}
 
-		#version:     *"21" | string
-		#maven:       *"latest" | string
-		#tools:       {java: #version, maven: #maven}
-		#provision:   java.provision
+		#version:   *"21" | string
+		#maven:     *"latest" | string
+		#tools:     {java: #version, maven: #maven}
+		#provision: java.provision
 	}
 
 	// Gradle.
@@ -52,9 +52,9 @@ java: {
 
 		buildOutbounds: java.buildOutbounds
 
-		#version:     *"21" | string
-		#gradle:      *"latest" | string
-		#tools:       {java: #version, gradle: #gradle}
-		#provision:   java.provision
+		#version:   *"21" | string
+		#gradle:    *"latest" | string
+		#tools:     {java: #version, gradle: #gradle}
+		#provision: java.provision
 	}
 }

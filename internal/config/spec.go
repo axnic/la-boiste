@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -375,10 +376,86 @@ func Decode(v cue.Value, dir string) (*Spec, []byte, error) {
 		return nil, nil, err
 	}
 
+	if err := s.resolveOutbound(v); err != nil {
+		return nil, nil, err
+	}
+
 	s.rebase(dir)
 	b, err := json.Marshal(&s)
 
 	return &s, b, err
+}
+
+// resolveOutbound gives each machine its effective outbound rules and empties
+// the sets of the upper levels. The levels are, from the widest: root, "mcp"
+// (MCP servers only), the machine. For a rule (the same key), the level nearest
+// to the machine that writes it decides: a machine that writes "h:443": false
+// closes what the root opens, and a machine that writes true opens what the
+// root closes. A set drops its false entries when it is read, so the levels are
+// read again here from the value.
+func (s *Spec) resolveOutbound(v cue.Value) error {
+	level := func(path ...cue.Selector) (map[string]bool, error) {
+		set := map[string]bool{}
+
+		f := v.LookupPath(cue.MakePath(path...))
+		if !f.Exists() {
+			return set, nil
+		}
+
+		return set, f.Decode(&set)
+	}
+
+	root, err := level(cue.Str("allowOutbound"))
+	if err != nil {
+		return err
+	}
+
+	mcp, err := level(cue.Str("toolset"), cue.Str("mcp"), cue.Str("allowOutbound"))
+	if err != nil {
+		return err
+	}
+
+	sb, err := level(cue.Str("sandbox"), cue.Str("allowOutbound"))
+	if err != nil {
+		return err
+	}
+
+	s.Sandbox.AllowOutbound = effective(root, sb)
+
+	for n, m := range s.Toolset.MCP.Servers {
+		own, err := level(cue.Str("toolset"), cue.Str("mcp"), cue.Str("servers"), cue.Str(n), cue.Str("allowOutbound"))
+		if err != nil {
+			return err
+		}
+
+		m.AllowOutbound = effective(root, mcp, own)
+		s.Toolset.MCP.Servers[n] = m
+	}
+
+	s.AllowOutbound, s.Toolset.MCP.AllowOutbound = nil, nil
+
+	return nil
+}
+
+// effective is the sorted set of the rules that are true at the last level
+// that writes them. No rule gives nil.
+func effective(levels ...map[string]bool) Set {
+	last := map[string]bool{}
+	for _, l := range levels {
+		maps.Copy(last, l)
+	}
+
+	var out Set
+
+	for r, on := range last {
+		if on {
+			out = append(out, r)
+		}
+	}
+
+	slices.Sort(out)
+
+	return out
 }
 
 // rebase makes the paths of the file absolute: they start at its folder.
@@ -479,7 +556,7 @@ func ReadFrozen(path string) (*Spec, []byte, error) {
 	return &s, b, nil
 }
 
-// Allow is the union of the root and sandbox outbound rules.
+// Allow is the outbound rules of the sandbox: Decode merged the root rules in.
 func (s *Spec) Allow() []string {
 	return append(append([]string{}, s.AllowOutbound...), s.Sandbox.AllowOutbound...)
 }

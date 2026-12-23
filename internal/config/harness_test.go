@@ -4,12 +4,12 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"cuelang.org/go/cue"
-	"cuelang.org/go/cue/cuecontext"
 )
 
 // TestHarnessHelpers unifies the "#use" of every harness product in one
@@ -143,24 +143,8 @@ sandbox: {
 }
 
 // TestHarnessCatalog checks that each harness of the library catalog
-// (mise.#catalog) has a product agentic.<harness> with a #use function. auggie
-// is exempt: the image installs it, but it has no CUE helper (the helper only
-// added one mount).
+// (mise.#catalog) has a product agentic.<harness> with a #use function.
 func TestHarnessCatalog(t *testing.T) {
-	ctx := cuecontext.New()
-
-	pkg := ctx.CompileString("")
-	files, _ := boiste.ReadDir("boiste/agentic")
-
-	for _, f := range files {
-		b, _ := boiste.ReadFile("boiste/agentic/" + f.Name())
-		pkg = pkg.Unify(ctx.CompileBytes(b, cue.Filename(f.Name())))
-	}
-
-	if err := pkg.Err(); err != nil {
-		t.Fatal(err)
-	}
-
 	it, err := miseLibrary(t).LookupPath(cue.MakePath(cue.Def("catalog"))).Fields()
 	if err != nil {
 		t.Fatal(err)
@@ -172,12 +156,11 @@ func TestHarnessCatalog(t *testing.T) {
 		name := it.Selector().Unquoted()
 		n++
 
-		if name == "auggie" {
-			continue
-		}
-
-		if !pkg.LookupPath(cue.ParsePath(name + ".#use")).Exists() {
-			t.Errorf("harness %q: no agentic.%s.#use", name, name)
+		// The package is compiled whole by Load (the tests of the products
+		// use it): here the file of the product names its harness.
+		b, err := boiste.ReadFile("boiste/agentic/" + name + ".cue")
+		if err != nil || !regexp.MustCompile(`#harness:\s+"`+name+`"`).Match(b) || !strings.Contains(string(b), "#use:") {
+			t.Errorf("harness %q: no agentic.%s with #harness and #use (%v)", name, name, err)
 		}
 	}
 

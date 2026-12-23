@@ -1,0 +1,53 @@
+{
+  "containerEngine": "docker",
+  "files": {
+    "/etc/gitconfig": {
+      "content": "[init]\n\tdefaultBranch = main\n[user]\n\tname = \"Ada\"\n\temail = \"ada@example.com\"\n\tsigningkey = \"key::{{key}}\"\n[gpg]\n\tformat = ssh\n[commit]\n\tgpgsign = true\n",
+      "values": {
+        "key": {
+          "from": {
+            "command": "cat ~/.ssh/id.pub"
+          }
+        }
+      }
+    }
+  },
+  "image": {
+    "build": {
+      "allowOutbound": {
+        "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443": true,
+        "apk.cgr.dev:443": true,
+        "cgr.dev:443": true,
+        "example.com:443": true,
+        "github.com:443": true,
+        "mise-versions.jdx.dev:443": true,
+        "nodejs.org:443": true,
+        "registry.npmjs.org:443": true,
+        "release-assets.githubusercontent.com:443": true,
+        "tuf-repo-cdn.sigstore.dev:443": true
+      },
+      "secrets": {
+        "A": {
+          "from": {
+            "env": "A"
+          }
+        }
+      }
+    }
+  },
+  "knownHosts": {
+    "github.com": "auto"
+  },
+  "provision": {
+    "docker-start": {
+      "run": "docker info >/dev/null 2>&1 && exit 0\nmkdir -p /sys/fs/cgroup; grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup\nmkdir -p /var/lib/docker && { grep -q ' /var/lib/docker ' /proc/mounts || mount -t tmpfs -o size=2g tmpfs /var/lib/docker; }\nalive=; for p in /proc/[0-9]*/comm; do [ \"$(cat $p 2>/dev/null)\" = dockerd ] && alive=1; done; [ -n \"$alive\" ] || { rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid; (dockerd > /var/log/dockerd.log 2>&1 &); }\ni=0; while [ $i -lt 90 ]; do docker info >/dev/null 2>&1 && exit 0; sleep 1; i=$((i+1)); done\necho \"dockerd not up: $(tail -n 5 /var/log/dockerd.log)\"; exit 1"
+    }
+  },
+  "sshAgent": {
+    "key": {
+      "from": {
+        "command": "cat ~/.ssh/id.pub"
+      }
+    }
+  }
+}

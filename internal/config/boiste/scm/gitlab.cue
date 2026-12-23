@@ -7,19 +7,18 @@ package scm
 gitlab: {
 	outbounds:    {"gitlab.com:443": true}
 	sshOutbounds: {"gitlab.com:22": true}
-
 	// The host key, for git over SSH: the CLI reads it once.
 	knownHosts: "gitlab.com": "auto"
 
 	// true: git over SSH.
-	#ssh: *false | bool
+	#ssh:  *false | bool
 	_keys: knownHosts
 
 	#use: {
 		allowOutbound: {for h, _ in outbounds {(h): *true | bool}, ...}
 		if #ssh {
 			allowOutbound: {for h, _ in sshOutbounds {(h): *true | bool}, ...}
-			knownHosts: {_keys, ...}
+			knownHosts:    {_keys, ...}
 		}
 		...
 	}

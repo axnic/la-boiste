@@ -16,8 +16,8 @@ python: #Product & {
 	buildOutbounds: {"mise-versions.jdx.dev:443": true, "tuf-repo-cdn.sigstore.dev:443": true}
 
 	// Python and pip. #version: a version of Python ("3.13"...).
-	#version:     *"3.13" | string
-	#tools:       {python: #version}
+	#version:      *"3.13" | string
+	#tools:        {python: #version}
 	#registryTool: "pip"
 
 	// uv.
@@ -26,11 +26,11 @@ python: #Product & {
 		outbounds:      python.outbounds
 		buildOutbounds: python.buildOutbounds
 
-		#version:     *"3.13" | string
-		#uv:          *"latest" | string
-		#tools:       {python: #version, uv: #uv}
+		#version:      *"3.13" | string
+		#uv:           *"latest" | string
+		#tools:        {python: #version, uv: #uv}
 		#registryTool: "uv"
-		#caEnv:       {SSL_CERT_FILE: "/etc/ssl/certs/ca-certificates.crt"}
+		#caEnv:        {SSL_CERT_FILE: "/etc/ssl/certs/ca-certificates.crt"}
 	}
 
 	// Poetry. No "#registries" (an error): Poetry reads its repositories from the
@@ -39,8 +39,8 @@ python: #Product & {
 		outbounds:      python.outbounds
 		buildOutbounds: python.buildOutbounds & {"install.python-poetry.org:443": true}
 
-		#version:     *"3.13" | string
-		#poetry:      *"latest" | string
-		#tools:       {python: #version, poetry: #poetry}
+		#version: *"3.13" | string
+		#poetry:  *"latest" | string
+		#tools:   {python: #version, poetry: #poetry}
 	}
 }

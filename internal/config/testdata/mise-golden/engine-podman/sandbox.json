@@ -1,0 +1,19 @@
+{
+  "containerEngine": "podman",
+  "image": {
+    "build": {
+      "allowOutbound": {
+        "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443": true,
+        "apk.cgr.dev:443": true,
+        "cgr.dev:443": true,
+        "github.com:443": true,
+        "release-assets.githubusercontent.com:443": true
+      }
+    }
+  },
+  "provision": {
+    "podman-prepare": {
+      "run": "{ grep -q ' /var/tmp ' /proc/mounts || mount -t tmpfs -o size=1g,mode=1777 tmpfs /var/tmp; } && u=$(id -u agent) &&\nmkdir -p /sys/fs/cgroup /run/user/$u /home/agent/.local/share/containers /home/agent/.config/containers/containers.conf.d &&\n{ grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; } &&\n{ grep -q \" /run/user/$u \" /proc/mounts || mount -t tmpfs -o size=64m,mode=700,uid=$u,gid=$(id -g agent) tmpfs /run/user/$u; } &&\n{ grep -q ' /home/agent/.local/share/containers ' /proc/mounts || mount -t tmpfs -o size=2g,mode=700,uid=$u,gid=$(id -g agent) tmpfs /home/agent/.local/share/containers; } &&\nchown -R agent:agent /home/agent/.local /home/agent/.config"
+    }
+  }
+}

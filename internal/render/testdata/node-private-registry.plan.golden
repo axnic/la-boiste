@@ -54,7 +54,7 @@ Legend: + add  ~ change  - remove
         ]
       + files                = {
           + "/home/agent/.npmrc" = {
-              + content = "28a49b7fbb93"
+              + content = "a384c504f575"
             }
         }
     }
@@ -116,7 +116,7 @@ Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
         ]
         files                = {
             "/home/agent/.npmrc" = {
-                content = "28a49b7fbb93"
+                content = "a384c504f575"
             }
         }
     }

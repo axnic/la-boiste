@@ -1,0 +1,46 @@
+package agentic
+
+import (
+	"list"
+
+	"la-boiste.dev/boiste"
+)
+
+// What every harness shares. A product is "name: #Harness & {...}".
+#Harness: {
+	// The hosts of the service of the harness. "#use" opens them (a rule set to
+	// false closes one).
+	outbounds: {[string]: true}
+
+	// The name of the harness in the set "harness" of the managed image.
+	#harness: string
+
+	// false: do not add this harness to the managed image (the "mise" package).
+	#install: *true | bool
+
+	// The npm registry that installs the harness in the image (a step of the
+	// build, not of the run): one default entry, with no scope and no token. The
+	// build then reaches that host and not registry.npmjs.org. Empty: the public
+	// registry. See "boiste.#Registries".
+	#registries: boiste.#Registries
+
+	let _entries = [for n, e in #registries {e & {name: n}}]
+	let _default = [for e in _entries if e.default {e}]
+
+	#use: {
+		allowOutbound: {for h, _ in outbounds {(h): *true | bool}, ...}
+
+		if #install {#mise: {harness: {(#harness): true, ...}, ...}}
+		if #install && len(#registries) > 0 {
+			#mise: {npmRegistry: _default[0].url, ...}
+		}
+		if len(#registries) > 0 {
+			if len(_default) != 1 {_defaultError: error("#registries of a harness: one default entry, not \(len(_default))")}
+			if len(_entries) != len(_default) {_scopeError: error("#registries of a harness: the default entry only, no scope")}
+			if list.Contains([for e in _entries {e.token != _|_}], true) {
+				_tokenError: error("#registries of a harness: no token, the install of the image has no secret for it")
+			}
+		}
+		...
+	}
+}

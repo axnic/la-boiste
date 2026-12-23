@@ -76,9 +76,9 @@ package boiste
 #Registries: {[=~"^[a-z][a-z0-9_-]{0,31}$"]: #Registry}
 
 #Registry: {
-	url!:     =~"^(sparse\\+)?https://[A-Za-z0-9._~:/?&=%+-]+$"
-	host!:    =~"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
-	default:  *false | bool
-	scope?:   =~"^@[a-z0-9][a-z0-9._~-]*$"
-	token?: {env!: string} | {command!: string} | {file!: string}
+	url!:    =~"^(sparse\\+)?https://[A-Za-z0-9._~:/?&=%+-]+$"
+	host!:   =~"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
+	default: *false | bool
+	scope?:  =~"^@[a-z0-9][a-z0-9._~-]*$"
+	token?:  {env!: string} | {command!: string} | {file!: string}
 }

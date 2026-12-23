@@ -7,19 +7,18 @@ package scm
 sourcehut: {
 	outbounds:    {"git.sr.ht:443": true}
 	sshOutbounds: {"git.sr.ht:22": true}
-
 	// The host key, for git over SSH: the CLI reads it once.
 	knownHosts: "git.sr.ht": "auto"
 
 	// true: git over SSH.
-	#ssh: *false | bool
+	#ssh:  *false | bool
 	_keys: knownHosts
 
 	#use: {
 		allowOutbound: {for h, _ in outbounds {(h): *true | bool}, ...}
 		if #ssh {
 			allowOutbound: {for h, _ in sshOutbounds {(h): *true | bool}, ...}
-			knownHosts: {_keys, ...}
+			knownHosts:    {_keys, ...}
 		}
 		...
 	}

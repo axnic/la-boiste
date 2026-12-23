@@ -428,13 +428,18 @@ sandbox: {
 		t.Errorf("files %v, secrets %+v", s.Sandbox.Files, s.Sandbox.Secrets)
 	}
 
-	if _, err := loadSrc(t, langHead+`
+	// A name is one host in the sandbox: the same token never goes to two hosts.
+	// Each pair of tools that share the variable REGISTRY_<NAME>_TOKEN is refused.
+	for _, pair := range [][2]string{{"node", "node.yarn"}, {"node", "node.bun"}, {"node.yarn", "node.bun"}} {
+		_, err := loadSrc(t, langHead+`
 sandbox: {
 	image: from: "i"
-	(lang.node & {#install: false, #registries: `+one("a.example.com")+`}).#use
-	(lang.node.yarn & {#install: false, #registries: `+one("b.example.com")+`}).#use
+	(lang.`+pair[0]+` & {#install: false, #registries: `+one("a.example.com")+`}).#use
+	(lang.`+pair[1]+` & {#install: false, #registries: `+one("b.example.com")+`}).#use
 }
-`); err == nil {
-		t.Error("one token variable for two hosts must be refused")
+`)
+		if err == nil || !strings.Contains(err.Error(), "REGISTRY_C_TOKEN") {
+			t.Errorf("%v: one token variable for two hosts must be refused, got %v", pair, err)
+		}
 	}
 }

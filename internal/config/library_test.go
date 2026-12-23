@@ -105,7 +105,12 @@ func miseResult(t testing.TB, in string) (dockerfile, rest string, err error) {
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
 
-	return dockerfile, b.String(), enc.Encode(m)
+	// Encode first: the operands of a return are evaluated left to right, and
+	// b.String() before the encoding was always empty (the sandbox.json goldens
+	// held nothing).
+	err = enc.Encode(m)
+
+	return dockerfile, b.String(), err
 }
 
 const allHarness = `{"auggie":true,"claude":true,"codex":true,"copilot":true,"gemini":true,"goose":true,"opencode":true,"qwen":true}`
@@ -262,6 +267,8 @@ func TestMiseOutbound(t *testing.T) {
 		{"extra hosts", `{"buildOutbound": {"example.org:443": true}}`, []string{"example.org:443", "cgr.dev:443"}, nil},
 		{"dotfiles https", `{"dotfiles": {"repository": "https://git.example.com/me/dots"}}`, []string{"git.example.com:443", "nodejs.org:443"}, nil},
 		{"dotfiles https with port", `{"dotfiles": {"repository": "https://git@git.example.com:8443/me/dots"}}`, []string{"git.example.com:8443"}, []string{"git.example.com:443"}},
+		{"close a base host", `{"buildOutbound": {"cgr.dev:443": false}}`, []string{"github.com:443"}, []string{"cgr.dev:443"}},
+		{"close a tool host", `{"tools": {"node": "24"}, "buildOutbound": {"nodejs.org:443": false}}`, []string{"mise-versions.jdx.dev:443"}, []string{"nodejs.org:443"}},
 		{"dotfiles ssh", `{"dotfiles": {"repository": "git@example.com:me/dots.git"}}`, nil, []string{"example.com:443"}},
 	}
 

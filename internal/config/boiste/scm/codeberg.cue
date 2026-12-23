@@ -7,19 +7,18 @@ package scm
 codeberg: {
 	outbounds:    {"codeberg.org:443": true}
 	sshOutbounds: {"codeberg.org:22": true}
-
 	// The host key, for git over SSH: the CLI reads it once.
 	knownHosts: "codeberg.org": "auto"
 
 	// true: git over SSH.
-	#ssh: *false | bool
+	#ssh:  *false | bool
 	_keys: knownHosts
 
 	#use: {
 		allowOutbound: {for h, _ in outbounds {(h): *true | bool}, ...}
 		if #ssh {
 			allowOutbound: {for h, _ in sshOutbounds {(h): *true | bool}, ...}
-			knownHosts: {_keys, ...}
+			knownHosts:    {_keys, ...}
 		}
 		...
 	}

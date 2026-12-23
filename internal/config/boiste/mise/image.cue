@@ -50,12 +50,12 @@ import (
 // it.
 #Image: {
 	// The agents to install: a set, like {claude: true, codex: true}.
-	harness: {for k, _ in #catalog {(k)?: true}}
+	harness:         {for k, _ in #catalog {(k)?: true}}
 	shell:           *"zsh" | "bash" | "fish"
 	containerEngine: *null | "docker" | "podman"
-	tools: {[=~#noControl]: =~#noControl}
-	packages: {[=~#package]: true}
-	aliases: {[=~#noControl]: =~#noControl}
+	tools: [=~#noControl]:   =~#noControl
+	packages: [=~#package]:  true
+	aliases: [=~#noControl]: =~#noControl
 	dotfiles: *null | {
 		repository!: =~"^(https://|git@|ssh://)" & =~#url
 		// Default: "main". No default value here: a default would add a field to
@@ -76,6 +76,10 @@ import (
 	// "auto" with the lock file.
 	knownHosts: {[=~#domain]: =~#noControl}
 
+	// The npm registry that installs the harnesses (an https URL), instead of
+	// the public one: the build then reaches its host and not registry.npmjs.org.
+	npmRegistry: *null | (=~#url & =~"^https://")
+
 	// More hosts for the build, like the ones of a tool that mise installs from
 	// another source. The hosts that the content needs are already in the build.
 	// A rule set to false is not in the build.
@@ -83,7 +87,7 @@ import (
 
 	// The secrets of the build, by name: the same field as "image.build.secrets".
 	// They are mounted as environment variables in the "mise install" step.
-	buildSecrets: {[=~#envName]: {from!: env!: =~#envName}}
+	buildSecrets: {[=~#envName]: from!: env!: =~#envName}
 
 	// The result, to embed in "sandbox": the image (a Dockerfile written
 	// inline, with the generated files as BuildKit heredocs), the closed network
@@ -103,7 +107,7 @@ import (
 		}
 		if containerEngine != null {
 			"containerEngine": containerEngine
-			provision: {for n, p in engine[containerEngine].sandbox.provision {(n): {run: p.run, ...}}, ...}
+			provision:         {for n, p in engine[containerEngine].sandbox.provision {(n): {run: p.run, ...}}, ...}
 		}
 		if len(knownHosts) > 0 {"knownHosts": {knownHosts, ...}}
 
@@ -112,15 +116,17 @@ import (
 		if git != null {
 			let signKey = git.sign
 			let sign = git.sign != _|_ && (git.sign & null) == _|_
-			files: "/etc/gitconfig": {
-				content: strings.Join(list.Concat([
-					["[init]", "\tdefaultBranch = main", "[user]", "\tname = \"\(git.name)\"", "\temail = \"\(git.email)\""],
-					[if sign {"\tsigningkey = \"key::{{key}}\""}],
-					[if sign {"[gpg]"}], [if sign {"\tformat = ssh"}],
-					[if sign {"[commit]"}], [if sign {"\tgpgsign = true"}],
-				]), "\n") + "\n"
-				if sign {values: key: signKey}
-				...
+			files: {
+				"/etc/gitconfig": {
+					content: strings.Join(list.Concat([
+						["[init]", "\tdefaultBranch = main", "[user]", "\tname = \"\(git.name)\"", "\temail = \"\(git.email)\""],
+						[if sign {"\tsigningkey = \"key::{{key}}\""}],
+						[if sign {"[gpg]"}], [if sign {"\tformat = ssh"}],
+						[if sign {"[commit]"}], [if sign {"\tgpgsign = true"}],
+					]), "\n") + "\n"
+					if sign {values: key: signKey}
+					...
+				}, ...
 			}
 			if sign {sshAgent: {key: signKey, ...}}
 		}
@@ -133,6 +139,15 @@ import (
 			_aliasesError: error("dotfiles and aliases cannot be set together: the aliases come from the mise configuration of the dotfiles")
 		}
 		...
+	}
+
+	// The "host:port" of an https URL: port 443 when there is none.
+	_hostPort: {[string]: string}
+	_hostPort: {
+		if npmRegistry != null {
+			let hp = strings.Split(strings.Split(npmRegistry, "/")[2], "@")
+			(npmRegistry): [if strings.Contains(hp[len(hp)-1], ":") {hp[len(hp)-1]}, hp[len(hp)-1] + ":443"][0]
+		}
 	}
 
 	_login:      shell
@@ -232,7 +247,7 @@ import (
 					// npm 12 blocks install scripts by default; allow only the
 					// harness packages (claude and opencode fetch their native
 					// binary there).
-					"npm install -g --no-fund --no-audit --cache /tmp/lb-npm --allow-scripts=\(strings.Join(_npm, ",")) \(strings.Join(_npm, " "))"
+					"npm install -g --no-fund --no-audit --cache /tmp/lb-npm" + [if npmRegistry != null {" --registry=\((#sq & {in: npmRegistry}).out)"}, ""][0] + " --allow-scripts=\(strings.Join(_npm, ",")) \(strings.Join(_npm, " "))"
 				},
 				if len(_npm) > 0 {"rm -rf /tmp/lb-npm"},
 			]
@@ -263,16 +278,21 @@ import (
 		},
 	], 1)
 
+	// Every host of the library is "*true | bool": a user rule set to false (in
+	// "buildOutbound" or in "image.build.allowOutbound") closes it, and the build
+	// then fails at that host. That is the choice of the user.
 	_outbound: {
-		for h, _ in #buildHosts.base {(h): true}
-		if _hasInstall {for h, _ in #buildHosts.tools {(h): true}}
-		if len(_npm) > 0 {for h, _ in #buildHosts.npm {(h): true}}
-		for h, on in buildOutbound if on {(h): true}
+		for h, _ in #buildHosts.base {(h): *true | bool}
+		if _hasInstall {for h, _ in #buildHosts.tools {(h): *true | bool}}
+		if len(_npm) > 0 && npmRegistry == null {for h, _ in #buildHosts.npm {(h): *true | bool}}
+		if len(_npm) > 0 && npmRegistry != null {(_hostPort[npmRegistry]): *true | bool}
+		for h, on in buildOutbound {(h): on}
+
 		// A dotfiles repository over https: its host.
 		if dotfiles != null if strings.HasPrefix(dotfiles.repository, "https://") {
 			let h = strings.Split(strings.Split(dotfiles.repository, "/")[2], "@")
 			let hp = h[len(h)-1]
-			([if strings.Contains(hp, ":") {hp}, hp + ":443"][0]): true
+			([if strings.Contains(hp, ":") {hp}, hp + ":443"][0]): *true | bool
 		}
 	}
 }
@@ -286,7 +306,7 @@ import (
 //
 // It is open ("..."): the root schema still refuses an unknown field.
 #Sandbox: {
-	#mise: {...}
+	#mise:  {...}
 	_image: #Image & #mise
 	_image.out
 	...
@@ -295,7 +315,7 @@ import (
 // _table: the lines of a TOML table from a map, with a blank line before.
 _table: {
 	#t: string
-	#v: {[string]: string}
+	#v: [string]: string
 	out: [
 		if len(#v) > 0 {""},
 		if len(#v) > 0 {"[\(#t)]"},
