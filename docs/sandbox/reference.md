@@ -2,7 +2,7 @@
 
 This document describes the sandbox: its image, its users and rights, its paths, its storage, its resources and what an agent sees in it. The terms are in the [Glossary](../glossary.md). For the reasons behind this design, see [About the sandbox and its ecosystem](composition.md).
 
-> **In short.** The sandbox runs one MicroVM, plus one for each MCP server and a shared builder. The CLI builds a Dockerfile and does not know what it holds. A managed image is an image that the library `mise` describes: Wolfi with mise and the agent CLIs of the harness, not pinned. The user `agent` (UID 1000) runs the sessions. It is equal to `root` when the image has `docker`. Only volumes stay after a rebuild. Each sandbox has 2 CPUs and 2G of memory by default, and the builder has up to 4G and stops at the end of each build. This page owns the image pin policy, the sandbox fields written at each start, the builder facts and the measures.
+> **In short.** The sandbox runs one MicroVM, plus one for each MCP server and a shared builder. The CLI builds a Dockerfile and does not know what it holds. A managed image is an image that the library `mise` describes: Wolfi with mise and the agent CLIs of the harness. The base has a digest. The agent CLIs are not pinned. The user `agent` (UID 1000) runs the sessions. It is equal to `root` when the image has `docker`. Only volumes stay after a rebuild. Each sandbox has 2 CPUs and 2G of memory by default, and the builder has up to 4G and stops at the end of each build. This page owns the image pin policy, the sandbox fields written at each start, the builder facts and the measures.
 
 The values come from an Apple Silicon Host, with msb 0.8.5. The measures are approximate.
 
@@ -44,7 +44,7 @@ The CLI builds an image from a Dockerfile (inline or in a file) and the build ru
 |---|---|
 | Image reference | The `from` of an existing image has the form `[host[:port]/]path[:tag][@digest]`, for example `alpine:3` or `ghcr.io/org/app:1`. `check` tests only this form, offline: it does not ask the registry if the image exists. A placeholder such as `app:<version>` fails with `invalid image reference: expected ...`. |
 | Architecture | The architecture of the Host: `arm64` or `amd64` (x64). A custom image must be for this architecture too. |
-| Base | Wolfi (`cgr.dev/chainguard/wolfi-base:latest`), glibc, `apk`. Not pinned: each build uses the image of the tag `latest` at that time. |
+| Base | Wolfi (`cgr.dev/chainguard/wolfi-base:latest`), glibc, `apk`. Pinned by digest: `cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc` (index of 2026-12-22, amd64 and arm64), set as `#base` in `catalog.cue` of the library `mise`. The public registry has only the tag `latest`, so the digest is the only pin. To get a newer base, change the digest in the library. Get it with `crane digest cgr.dev/chainguard/wolfi-base:latest`. |
 | Base packages | `git`, `bash`, `libstdc++`, `openssh-client`, `curl`, `ca-certificates` and the shell of the user |
 | `mise` | Release binary, version pinned by SHA-256 in the library `mise` |
 | Node.js of a harness | A harness that installs from npm (`claude`, `codex`, `gemini`, `opencode`, `copilot`, `qwen`, `auggie`) adds the Wolfi packages `nodejs-24` and `npm`. A `node` in `tools` installs with mise, and the mise shims come first in the `PATH` of the sandbox, so `node` is then the version of `tools`. |

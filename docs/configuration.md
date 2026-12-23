@@ -83,7 +83,7 @@ The configuration and the CLI have versions that change over time. These facts h
 
 - The CLI embeds the schema. It is strict and refuses a field that it does not know. A CLI refuses a configuration that uses a field that it does not have.
 - The library pins the version of `mise` that goes in the image. A new CLI has a new library, so it can build a different image from the same configuration.
-- The CLI does not pin the base image, the system packages and the `latest` version of an agent CLI. A new build can give a different image from the same configuration and the same CLI.
+- The CLI does not pin the system packages and the `latest` version of an agent CLI. The library `mise` pins the Wolfi base image by digest. A new build can give a different image from the same configuration and the same CLI.
 - The program that the Daemon installs in the sandbox for the guest relays comes with the CLI. A new CLI installs its own version.
 - When an input of an image changes, `status` reports a stale image, and `start` rebuilds it. `rebuild` forces a rebuild. See [How to change an environment](cli/how-to-change-an-environment.md).
 
