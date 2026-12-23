@@ -12,6 +12,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"slices"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -85,7 +86,6 @@ func (f *front) trace(next mcp.MethodHandler) mcp.MethodHandler {
 
 		attrs := []attribute.KeyValue{
 			attribute.String("mcp.method.name", method),
-			attribute.String("mcp.session.id", f.id),
 		}
 
 		target := ""
@@ -108,7 +108,7 @@ func (f *front) trace(next mcp.MethodHandler) mcp.MethodHandler {
 			name += " " + target
 		}
 
-		ctx, span := telemetry.Tracer().Start(ctx, name, trace.WithSpanKind(trace.SpanKindServer), trace.WithAttributes(attrs...))
+		ctx, span := telemetry.Tracer().Start(ctx, name, trace.WithSpanKind(trace.SpanKindServer), trace.WithAttributes(append(slices.Clone(attrs), attribute.String("mcp.session.id", f.id))...))
 		defer span.End()
 
 		started := time.Now()
@@ -129,6 +129,8 @@ func (f *front) trace(next mcp.MethodHandler) mcp.MethodHandler {
 			}
 		}
 
+		// The session id is on the span only: a label with one value for each
+		// session would make unbounded series.
 		h, _ := otel.Meter(telemetry.Scope).Float64Histogram("mcp.server.operation.duration", metric.WithUnit("s"), metric.WithDescription("Duration of one MCP request of a client"))
 		h.Record(ctx, time.Since(started).Seconds(), metric.WithAttributes(attrs...))
 
