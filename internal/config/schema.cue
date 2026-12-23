@@ -89,7 +89,7 @@ import (
 	}
 
 	// A "sendTo" host of a secret is also reachable. The rules add up, from the
-	// root to the machine.
+	// root to the machine; for one rule, the level nearest to the machine decides.
 	_rootAllow: *allowOutbound | {}
 	_sandboxSendTo: (#SendTo & {
 		secrets: sandbox.secrets
@@ -117,8 +117,13 @@ import (
 	secrets: _
 	rules: [...{[string]: bool}]
 
+	// A rule (the same key) is open if the last level that writes it sets it to
+	// true: the nearest level to the machine decides, as in Go (Decode).
+	_keys: {for set in rules for r, _ in set {(r): _}}
+	_open: [for r, _ in _keys let last = [for set in list.Reverse(rules) if set[r] != _|_ {set[r]}][0] if last {r}]
+
 	// The host part of each open rule: no port, no "/udp".
-	_hosts: [for set in rules for r, on in set if on {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
+	_hosts: [for r in _open {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
 
 	// A host is open if a rule has the same host, or a "*.domain" rule covers it.
 	missing: [
