@@ -62,13 +62,13 @@ A helper opens network access: read `la-boiste plan` to see the final list of ru
 
 ## Forges
 
-Each forge has `outbounds`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). The sandbox has no key for the push over SSH, which is not tested. `boiste.github.outbounds` holds `github.com:22`, so a list with it turns strict mode off. To keep strict mode on, use HTTPS only: write `["github.com:443", "api.github.com:443"]`. To open port 443 only for another forge, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
+Each forge has `outbounds`. A forge with a source of host keys also has `knownHosts`. The port 22 rule of a forge is for git over SSH. A domain rule on port 22 turns the strict mode of the filter off, and `check` says so (see [Strict mode](sandbox/network-reference.md#strict-mode)). For a push over SSH, see [Push the commit](sandbox/how-to-sign-commits.md#push-the-commit). `boiste.github.outbounds` holds `github.com:22`, so a list with it turns strict mode off. To keep strict mode on, use HTTPS only: write `["github.com:443", "api.github.com:443"]`. To open port 443 only for another forge, write the hosts with `#OnPort`, for example `(boiste.#OnPort & {#port: 443, #hosts: ["gitlab.com"]}).out`.
 
 With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that the forge gives over HTTPS. It records them in `Boistefile.lock`. `azuredevops` has no `knownHosts`: its keys come from a scan of its SSH server (trust on first use).
 
 | Product | `outbounds` | `knownHosts` | Source |
 |---|---|---|---|
-| `github` | `github.com:443`, `api.github.com:443` | `{"github.com": "auto"}` | None in the source |
+| `github` | `github.com:443`, `api.github.com:443`, `github.com:22` | `{"github.com": "auto"}` | None in the source |
 | `gitlab` | `gitlab.com:443`, `gitlab.com:22` | `{"gitlab.com": "auto"}` | `docs.gitlab.com/user/gitlab_com/` |
 | `bitbucket` | `bitbucket.org:443`, `api.bitbucket.org:443`, `bitbucket.org:22` | `{"bitbucket.org": "auto"}` | `support.atlassian.com/bitbucket-cloud/docs/what-are-the-bitbucket-cloud-ip-addresses-i-should-use-to-configure-my-corporate-firewall/` |
 | `codeberg` | `codeberg.org:443`, `codeberg.org:22` | `{"codeberg.org": "auto"}` | `docs.codeberg.org/security/ssh-fingerprint/` |

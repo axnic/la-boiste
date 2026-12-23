@@ -1,6 +1,6 @@
 # How to work on one of your projects
 
-> **In short.** Put the project on GitHub, make a token for this repository only, save it in a file of the Host, and declare it in `secrets` with `sendTo: ["github.com"]`. In the sandbox, set a credential helper, clone over HTTPS, let the agent push a branch, and review it on the Host. Over SSH, Git did not work. Other forges work the same way. For a project only on your Mac, Git with no forge is simpler.
+> **In short.** Put the project on GitHub, make a token for this repository only, save it in a file of the Host, and declare it in `secrets` with `sendTo: ["github.com"]`. In the sandbox, set a credential helper, clone over HTTPS, let the agent push a branch, and review it on the Host. A push over SSH is possible (see [Push the commit](how-to-sign-commits.md#push-the-commit)), but HTTPS is easier. Other forges work the same way. For a project only on your Mac, Git with no forge is simpler.
 >
 > Sections: [put the project on the forge](#put-a-project-of-the-host-on-the-forge) · [make a token](#make-a-token-for-one-repository) · [public repository](#clone-a-public-repository) · [give the token](#give-a-token-for-a-private-repository-and-a-push) · [work](#work-and-see-the-result) · [get the work out](#get-the-work-out) · [another forge](#use-another-forge) · [keep in mind](#what-to-keep-in-mind)
 
