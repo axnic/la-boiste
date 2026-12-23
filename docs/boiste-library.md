@@ -1,6 +1,6 @@
 # Reference of the boiste library
 
-This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/agentic`, `la-boiste.dev/boiste/scm` and `la-boiste.dev/boiste/lang`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`. `mise/` holds the managed image.
+This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm` and `la-boiste.dev/boiste/mise/lang`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`. `mise/` holds the managed image.
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
@@ -12,17 +12,18 @@ Import the packages that the file uses. Do not import a package that no field us
 
 | Import | Prefix | Content | Section |
 |---|---|---|---|
-| `la-boiste.dev/boiste/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
-| `la-boiste.dev/boiste/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose` | [Harnesses](#harnesses) |
-| `la-boiste.dev/boiste/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
+| `la-boiste.dev/boiste/mise/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
+| `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose` | [Harnesses](#harnesses) |
+| `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
+| `la-boiste.dev/boiste/mise/hosts` | `hosts` | The outbound hosts of all products (data; no product needs your import) | [The package hosts](#the-package-hosts) |
 | `la-boiste.dev/boiste/mise` | `mise` | The managed image: `#Sandbox` (and `#Image`, its function) | [The package mise](#the-package-mise) |
 | `la-boiste.dev/boiste` | `boiste` | `#OnPort`, `#OnPorts` | [Functions](#functions-of-the-package-boiste) |
 
 ```cue
 import (
 	"la-boiste.dev/boiste"
-	"la-boiste.dev/boiste/agentic"
-	"la-boiste.dev/boiste/scm"
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise/scm"
 )
 ```
 
@@ -79,9 +80,9 @@ A complete file:
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
-	"la-boiste.dev/boiste/scm"
+	"la-boiste.dev/boiste/mise/scm"
 )
 
 name: "patterns"
@@ -93,7 +94,7 @@ sandbox: mise.#Sandbox &
 
 ## Forges
 
-Package `la-boiste.dev/boiste/scm`, prefix `scm`. The source file of a forge is `scm/<forge>.cue`. A forge has:
+Package `la-boiste.dev/boiste/mise/scm`, prefix `scm`. The source file of a forge is `scm/<forge>.cue`. A forge has:
 
 - `outbounds`: the HTTPS hosts (port 443). `#use` opens them.
 - `sshOutbounds`: the host of git over SSH (port 22). `#use` opens it only with `#ssh: true`.
@@ -114,7 +115,7 @@ With `"auto"` in `knownHosts`, the CLI reads the host keys from a source that th
 | `sourcehut` | `git.sr.ht:443` | `git.sr.ht:22` | `{"git.sr.ht": "auto"}` | `man.sr.ht/git.sr.ht/` |
 
 ```cue
-import "la-boiste.dev/boiste/scm"
+import "la-boiste.dev/boiste/mise/scm"
 
 name: "forges"
 sandbox: (scm.github & {#ssh: true}).#use &
@@ -126,7 +127,7 @@ sandbox: (scm.github & {#ssh: true}).#use &
 
 ## Harnesses
 
-Package `la-boiste.dev/boiste/agentic`, prefix `agentic`. Each harness of the catalog has one product with the same name. The name is also a key of the set `harness` of `#mise`.
+Package `la-boiste.dev/boiste/mise/agentic`, prefix `agentic`. Each harness has one product with the same name. The name is also a key of the map `harness` of `#mise`.
 
 - `outbounds` holds the hosts of the service of the harness. `#use` opens them. goose has none.
 - `#use` configures the harness in the sandbox. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild. Its `#mise` adds the name to the set `harness` of the managed image: that installs the harness.
@@ -143,12 +144,12 @@ Parameters of the product:
 | `#config` | A volume of `volumes` | Yes, for `opencode` and `goose` only | Keeps the settings folder, which is apart from the data folder |
 | `#install` | `bool`. Default: `true` | No | `true`: `#use` adds the harness to `#mise`. `false`: `#use` adds nothing to `#mise`. |
 
-Result: `#use` holds `mounts` and `env` where the product gives a variable, the rules of `outbounds` (open, each one can be closed with `false`) and `#mise: harness: {<name>: true}` when `#install` is `true`. The fields are open: you can add other fields.
+Result: `#use` holds `mounts` and `env` where the product gives a variable, the rules of `outbounds` (open, each one can be closed with `false`) and `#mise: harness: {<name>: {npm, cmds}}` (the install data of the harness: `#npm` and `#cmds` of the product) when `#install` is `true`. The fields are open: you can add other fields.
 
 A sandbox with a Dockerfile image or a reference image does not need `mise.#Sandbox`: without it, nothing reads `#mise`, and you install the harness in that image yourself. `#install: false` leaves `#mise` out of the product, for an image of your own that uses `mise.#Sandbox` for the other content.
 
 ```cue
-import "la-boiste.dev/boiste/agentic"
+import "la-boiste.dev/boiste/mise/agentic"
 
 name: "own-image"
 volumes: claude: {kind: "dir"}
@@ -169,13 +170,13 @@ Claude Code. Source file: `agentic/claude.cue`.
 | Parameters of the product | `#state` |
 | `#use` `env` | `CLAUDE_CONFIG_DIR=/home/agent/.claude` |
 | `#use` `mounts` | `/home/agent/.claude`: `#state` |
-| `#use` `#mise` | `harness: claude: true` |
+| `#use` `#mise` | `harness: claude: {npm: ["@anthropic-ai/claude-code"]}` |
 | Files in the volumes | Sign-in, settings, history. |
 | Sources | None in the source |
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -194,7 +195,7 @@ Codex. Source file: `agentic/codex.cue`.
 | Parameters of the product | `#state` |
 | `#use` `env` | `CODEX_HOME=/home/agent/.codex` |
 | `#use` `mounts` | `/home/agent/.codex`: `#state` |
-| `#use` `#mise` | `harness: codex: true` |
+| `#use` `#mise` | `harness: codex: {npm: ["@openai/codex"]}` |
 | Files in the volumes | `auth.json`, `config.toml`, `history.jsonl`. |
 | Sources | `help.openai.com/en/articles/9247338`, `learn.chatgpt.com/docs/config-file/config-advanced` |
 
@@ -203,7 +204,7 @@ Codex. Source file: `agentic/codex.cue`.
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -222,7 +223,7 @@ Gemini CLI. Source file: `agentic/gemini.cue`.
 | Parameters of the product | `#state` |
 | `#use` `env` | None |
 | `#use` `mounts` | `/home/agent/.gemini`: `#state` |
-| `#use` `#mise` | `harness: gemini: true` |
+| `#use` `#mise` | `harness: gemini: {npm: ["@google/gemini-cli"]}` |
 | Files in the volumes | `settings.json`, the Google sign-in, history. |
 | Sources | `aistudio.google.com/api-reference`, `developers.google.com/gemini-code-assist/docs/network-access`, `geminicli.com/docs/reference/configuration` |
 
@@ -230,7 +231,7 @@ Gemini CLI. Source file: `agentic/gemini.cue`.
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -249,7 +250,7 @@ GitHub Copilot CLI. Source file: `agentic/copilot.cue`.
 | Parameters of the product | `#state` |
 | `#use` `env` | `COPILOT_HOME=/home/agent/.copilot` |
 | `#use` `mounts` | `/home/agent/.copilot`: `#state` |
-| `#use` `#mise` | `harness: copilot: true` |
+| `#use` `#mise` | `harness: copilot: {npm: ["@github/copilot"]}` |
 | Files in the volumes | `config.json` (sign-in), `session-state`, `command-history-state`. |
 | Sources | `docs.github.com/en/copilot/reference/allowlist-reference`, `docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
 
@@ -257,7 +258,7 @@ GitHub Copilot CLI. Source file: `agentic/copilot.cue`.
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -276,7 +277,7 @@ Qwen Code. Source file: `agentic/qwen.cue`.
 | Parameters of the product | `#state` |
 | `#use` `env` | None |
 | `#use` `mounts` | `/home/agent/.qwen`: `#state` |
-| `#use` `#mise` | `harness: qwen: true` |
+| `#use` `#mise` | `harness: qwen: {npm: ["@qwen-code/qwen-code"]}` |
 | Files in the volumes | `settings.json`, session backups. |
 | Sources | `qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/`, `qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/` |
 
@@ -285,7 +286,7 @@ Qwen Code. Source file: `agentic/qwen.cue`.
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -304,7 +305,7 @@ OpenCode. Source file: `agentic/opencode.cue`.
 | Parameters of the product | `#state`, `#config` |
 | `#use` `env` | None |
 | `#use` `mounts` | `/home/agent/.local/share/opencode`: `#state`; `/home/agent/.config/opencode`: `#config` |
-| `#use` `#mise` | `harness: opencode: true` |
+| `#use` `#mise` | `harness: opencode: {npm: ["opencode-ai"]}` |
 | Files in the volumes | Data: database, logs. Settings: `opencode.json`. |
 | Sources | `opencode.ai/docs/zen/`, `opencode.ai/docs/troubleshooting/`, `opencode.ai/docs/config/` |
 
@@ -313,7 +314,7 @@ OpenCode. Source file: `agentic/opencode.cue`.
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -335,7 +336,7 @@ goose. Source file: `agentic/goose.cue`.
 | Parameters of the product | `#state`, `#config` |
 | `#use` `env` | None |
 | `#use` `mounts` | `/home/agent/.local/share/goose`: `#state`; `/home/agent/.config/goose`: `#config` |
-| `#use` `#mise` | `harness: goose: true` |
+| `#use` `#mise` | `harness: goose: {cmds: [...]}` (the release binary from GitHub, in `~/.local/bin`) |
 | Files in the volumes | Data: `sessions.db`, logs. Settings: `config.yaml`, `secrets.yaml`. |
 | Sources | `goose-docs.ai/docs/guides/config-files`, `goose-docs.ai/docs/guides/sessions/session-management` |
 
@@ -343,7 +344,7 @@ goose. Source file: `agentic/goose.cue`.
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -357,11 +358,11 @@ sandbox: mise.#Sandbox & (agentic.goose & {#state: volumes.goose, #config: volum
 
 ### Several harnesses
 
-The set `harness` of the managed image of this sandbox is `{claude: true, codex: true}`, and the hosts of both are open.
+The map `harness` of the managed image of this sandbox has the entries `claude` and `codex`, and the hosts of both are open.
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -377,7 +378,7 @@ sandbox: mise.#Sandbox &
 
 ## Languages
 
-Package `la-boiste.dev/boiste/lang`, prefix `lang`. Each language is a product. A tool of a language (`pnpm`, `uv`, `maven`...) is a field of the product, with the same names as the product. Source files: `lang/<language>.cue`; `lang/use.cue` holds the function that all products share.
+Package `la-boiste.dev/boiste/mise/lang`, prefix `lang`. Each language is a product. A tool of a language (`pnpm`, `uv`, `maven`...) is a field of the product, with the same names as the product. Source files: `lang/<language>.cue`; `lang/use.cue` holds the function that all products share.
 
 The lists of `outbounds` and `buildOutbounds` come from tests on a MicroVM with a closed network (msb 0.8.5, 2026-12-23). Use a product only for what you need, and read `la-boiste check` and `la-boiste plan`.
 
@@ -480,7 +481,7 @@ Notes from the tests:
 
 ```cue
 import (
-	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -496,7 +497,7 @@ Two registries for npm. The `corp` registry is the default, with a token. The sc
 
 ```cue
 import (
-	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -524,7 +525,7 @@ Several tools: give each product its own entries. A python registry has no `toke
 
 ```cue
 import (
-	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -550,7 +551,7 @@ Tested for `#registries` on a MicroVM (msb 0.8.5, 2026-12-23, the CLI code that 
 
 ## The package mise
 
-Package `la-boiste.dev/boiste/mise`, prefix `mise`. Source files: `mise/image.cue` (the function) and `mise/catalog.cue` (the data: the pinned mise release, the harnesses, the container engines and the build hosts).
+Package `la-boiste.dev/boiste/mise`, prefix `mise`. Source files: `mise/image.cue` (the function) and `mise/catalog.cue` (the data: the pinned mise release, the container engines and the build hosts). The install data of a harness is in its product (`agentic`), and the hosts of the products are in the package `hosts`.
 
 La boiste (the CLI) does not know what an image contains. `mise.#Sandbox` is a definition that writes the Dockerfile of the managed image, the closed network of its build, and the sandbox fields that the image needs. You unify it into `sandbox` with the `#use` of the products, and you set the image options in `#mise`:
 
@@ -568,7 +569,7 @@ The inputs are the fields of `#mise`. Every input has a value. A set is empty an
 
 | Input | Type | Default | Meaning |
 |---|---|---|---|
-| `harness` | Set of the names of the catalog: `auggie`, `claude`, `codex`, `copilot`, `gemini`, `goose`, `opencode`, `qwen` | Empty | The agent CLIs to install. A product adds its name. |
+| `harness` | Map of a name to `{npm, cmds}`: `npm` is a list of npm packages, `cmds` a list of shell commands (run after npm) | Empty | The agent CLIs to install. The `#use` of an `agentic` product adds its entry: write it by hand only for a CLI that has no product. |
 | `shell` | `"zsh"`, `"bash"` or `"fish"` | `"zsh"` | The login shell of `agent`. |
 | `containerEngine` | `null`, `"docker"` or `"podman"` | `null` | The container engine in the image. |
 | `tools` | Map of a tool to a version | Empty | The tools that mise installs. |
@@ -629,7 +630,7 @@ The Dockerfile of the library is the same for `mise.#Sandbox` and for `mise.#Ima
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -641,6 +642,16 @@ sandbox: mise.#Sandbox &
 	#mise: tools: node: "22"
 }
 ```
+
+## The package hosts
+
+Package `la-boiste.dev/boiste/mise/hosts`, source file `mise/hosts/hosts.cue`. It is the only place of the outbound hosts of the products. A product reads its set from here, and `#use` opens it (see `outbounds` in [Patterns](#patterns)). Do not import it in a Boistefile: read `outbounds` of the product.
+
+| Field | Content |
+|---|---|
+| `agentic.<harness>` | The hosts of the service of a harness. |
+| `lang.<tool>.run`, `lang.<tool>.build` | The hosts of a package manager at run time, and of the build of an image that installs the tool with mise. |
+| `scm.<forge>.https`, `scm.<forge>.ssh` | The hosts of git over HTTPS, and of git over SSH. |
 
 ## Functions of the package boiste
 
@@ -696,6 +707,6 @@ sandbox: {
 - A volume that `#use` mounts must exist in `volumes`.
 - A rule of `allowOutbound` is `true` or `false`. `false` closes a rule that a product opened; it is not a rule. A `sendTo` host must be open: a rule set to `false` does not open it.
 - A mount path must not be one of the paths that the schema reserves.
-- `harness` of `#mise` is a set. Each key is a name of the catalog, and each value is `true`.
+- `harness` of `#mise` is a map. Each key is the name of a harness, and each value is its install data (`npm`, `cmds`). Use the `#use` of the `agentic` product: it writes the entry.
 
 See [About the configuration](configuration.md) and [Sandbox reference](sandbox/reference.md#storage).

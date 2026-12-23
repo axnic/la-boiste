@@ -14,15 +14,15 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
 
 If your `Boistefile.cue` comes from the [quickstart example](../../examples/quickstart/Boistefile.cue), it already holds these lines. Go to [Sign in](#sign-in).
 
-1. In `Boistefile.cue`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste/agentic`:
+1. In `Boistefile.cue`, declare a volume for Claude Code, and use the helpers of the package `la-boiste.dev/boiste/mise/agentic`:
 
    ```cue
    package lb
 
    import (
-       "la-boiste.dev/boiste/agentic"
+       "la-boiste.dev/boiste/mise/agentic"
        "la-boiste.dev/boiste/mise"
-       "la-boiste.dev/boiste/scm"
+       "la-boiste.dev/boiste/mise/scm"
    )
 
    name: "claude"
