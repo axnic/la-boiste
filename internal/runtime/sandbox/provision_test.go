@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -101,5 +102,11 @@ func TestLbguestFile(t *testing.T) {
 		if got := lbguestFile(goarch); got != want {
 			t.Errorf("%s: %s, want %s", goarch, got, want)
 		}
+	}
+}
+
+func TestJavaTrustParses(t *testing.T) {
+	if out, err := exec.Command("sh", "-n", "-c", javaTrust).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
 	}
 }

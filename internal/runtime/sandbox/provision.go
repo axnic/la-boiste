@@ -48,6 +48,12 @@ func (p *Provisioner) Provision(ctx context.Context, g *Guest) error {
 		}
 	}
 
+	// A failed import leaves Maven and Gradle without the CA: not worth a
+	// MicroVM that does not come up.
+	if err := g.Sh(ctx, javaTrust); err != nil {
+		slog.Warn("java trust store", "err", err)
+	}
+
 	conf, err := p.gitConfig()
 	if err != nil {
 		return err
@@ -69,6 +75,19 @@ func (p *Provisioner) Provision(ctx context.Context, g *Guest) error {
 
 	return nil
 }
+
+// javaTrust imports the CA of the msb network filter into the trust store of
+// each JDK that mise installed for agent. The JVM reads no PEM file and no
+// variable for this (only a JKS or PKCS12 file), and msb writes the CA when the
+// MicroVM boots, so no image step knows it. Without a CA file (open network),
+// it does nothing. The alias is replaced, so a restart does not pile up CAs.
+const javaTrust = `[ -f /.msb/tls/ca.pem ] || exit 0
+for k in /home/agent/.local/share/mise/installs/java/*/lib/security/cacerts; do
+  [ -f "$k" ] || continue
+  kt=${k%/lib/security/cacerts}/bin/keytool
+  "$kt" -delete -alias lb-msb -keystore "$k" -storepass changeit >/dev/null 2>&1
+  "$kt" -importcert -noprompt -alias lb-msb -file /.msb/tls/ca.pem -keystore "$k" -storepass changeit >/dev/null || exit 1
+done`
 
 // chowns gives the disk volumes under /home/agent to the agent user: an ext4
 // volume is root-owned, and msb sets the owner of dir volumes only

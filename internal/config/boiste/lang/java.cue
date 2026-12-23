@@ -3,9 +3,9 @@ package lang
 // Java with Maven or Gradle. The hosts were tested with a closed network on a
 // MicroVM (msb 0.8.5); join boiste.mise.base for the build. No registry
 // parameter: Maven and Gradle read their repositories from settings files.
-// Maven and Gradle do not trust the CA of the msb network filter, so HTTPS
-// fails with "PKIX path building failed" until a trust store that holds
-// /.msb/tls/ca.pem is set (MAVEN_OPTS, GRADLE_OPTS): see the reference.
+// The JVM trusts the CA of the msb network filter because the daemon imports it
+// into the JDK trust store at each start of the MicroVM: no variable can do
+// this (see the reference).
 java: {
 	// Hosts of the build of an image that installs Java with mise.
 	buildOutbounds: {"mise-versions.jdx.dev:443": true, "mise-java.jdx.dev:443": true}
