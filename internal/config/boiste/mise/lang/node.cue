@@ -1,6 +1,9 @@
 package lang
 
-import "la-boiste.dev/boiste/mise"
+import (
+	"la-boiste.dev/boiste/mise"
+	"la-boiste.dev/boiste/mise/hosts"
+)
 
 // Node.js with npm, and the other package managers of Node.js. Each #use
 // installs its tools with mise. The hosts of each product were tested with a
@@ -15,10 +18,10 @@ _nodeCA: {#caEnv: NODE_EXTRA_CA_CERTS: #msbCA}
 
 node: #Product & _nodeCA & {
 	// Hosts of "npm install": the public registry.
-	outbounds: {"registry.npmjs.org:443": true}
+	outbounds: hosts.lang.node.run
 
 	// Hosts of the build of an image that installs Node.js with mise.
-	buildOutbounds: {"nodejs.org:443": true}
+	buildOutbounds: hosts.lang.node.build
 
 	// Node.js and npm. #version: a version of Node.js ("22", "lts"...).
 	#version:      *"lts" | string
@@ -27,7 +30,7 @@ node: #Product & _nodeCA & {
 
 	// pnpm. It reads the .npmrc of npm.
 	pnpm: #Product & _nodeCA & {
-		outbounds: node.outbounds
+		outbounds: hosts.lang.pnpm.run
 
 		// Node.js, the version list and the attestations of pnpm.
 		buildOutbounds: mise.#buildHosts.tools
@@ -41,8 +44,8 @@ node: #Product & _nodeCA & {
 	// Yarn (Berry).
 	yarn: #Product & _nodeCA & {
 		// The default registry of Yarn is registry.yarnpkg.com.
-		outbounds:      node.outbounds & {"registry.yarnpkg.com:443": true}
-		buildOutbounds: node.buildOutbounds & {"repo.yarnpkg.com:443": true}
+		outbounds:      hosts.lang.yarn.run
+		buildOutbounds: hosts.lang.yarn.build
 
 		#version:      *"lts" | string
 		#yarn:         *"latest" | string
@@ -52,8 +55,8 @@ node: #Product & _nodeCA & {
 
 	// Bun.
 	bun: #Product & _nodeCA & {
-		outbounds:      node.outbounds
-		buildOutbounds: {"mise-versions.jdx.dev:443": true}
+		outbounds:      hosts.lang.bun.run
+		buildOutbounds: hosts.lang.bun.build
 		#version:       *"latest" | string
 		#tools:         {bun: #version}
 		#registryTool:  "bun"

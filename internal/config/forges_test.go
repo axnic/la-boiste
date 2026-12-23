@@ -15,7 +15,7 @@ func TestForgeHelpers(t *testing.T) {
 	const src = `package lb
 
 import (
-	"la-boiste.dev/boiste/scm"
+	"la-boiste.dev/boiste/mise/scm"
 )
 
 name: "forges"
@@ -112,7 +112,7 @@ import "la-boiste.dev/boiste/mise"
 
 name: "mise"
 sandbox: {
-	(mise.#Image & {harness: claude: true}).out
+	(mise.#Image & {harness: claude: npm: ["@anthropic-ai/claude-code"]}).out
 	image: build: allowOutbound: "example.org:443": true
 }
 `)

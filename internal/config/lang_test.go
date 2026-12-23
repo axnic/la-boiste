@@ -10,7 +10,7 @@ import (
 
 const langHead = `package lb
 
-import "la-boiste.dev/boiste/lang"
+import "la-boiste.dev/boiste/mise/lang"
 
 name: "langs"
 `
@@ -23,7 +23,7 @@ func TestLangUse(t *testing.T) {
 	s, _, _ := decodeSrc(t, `package lb
 
 import (
-	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -59,7 +59,7 @@ func TestLangVersionConflict(t *testing.T) {
 	_, err := loadSrc(t, `package lb
 
 import (
-	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -338,7 +338,7 @@ func TestLangHostSets(t *testing.T) {
 	s, _, _ := decodeSrc(t, `package lb
 
 import (
-	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -380,7 +380,7 @@ func TestLangCAEnv(t *testing.T) {
 
 	s, _, _ := decodeSrc(t, `package lb
 
-import "la-boiste.dev/boiste/lang"
+import "la-boiste.dev/boiste/mise/lang"
 
 name: "langs"
 sandbox: {

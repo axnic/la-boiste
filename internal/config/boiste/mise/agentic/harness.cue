@@ -15,6 +15,12 @@ import (
 	// The name of the harness in the set "harness" of the managed image.
 	#harness: string
 
+	// How the managed image installs the harness: "#npm" are the packages of the
+	// npm global prefix (/usr/local on Wolfi, root owned), "#cmds" are other shell
+	// commands, run after npm.
+	#npm:  *[] | [...string]
+	#cmds: *[] | [...string]
+
 	// false: do not add this harness to the managed image (the "mise" package).
 	#install: *true | bool
 
@@ -30,7 +36,7 @@ import (
 	#use: {
 		allowOutbound: {for h, _ in outbounds {(h): *true | bool}, ...}
 
-		if #install {#mise: {harness: {(#harness): true, ...}, ...}}
+		if #install {#mise: {harness: {(#harness): {npm: #npm, cmds: #cmds}, ...}, ...}}
 		if #install && len(#registries) > 0 {
 			#mise: {npmRegistry: _default[0].url, ...}
 		}

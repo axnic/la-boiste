@@ -14,10 +14,10 @@ package lb
 
 import (
 	"la-boiste.dev/boiste"
-	"la-boiste.dev/boiste/agentic"
-	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
-	"la-boiste.dev/boiste/scm"
+	"la-boiste.dev/boiste/mise/scm"
 )
 
 // Name of the environment. It prefixes the volumes on the Host.

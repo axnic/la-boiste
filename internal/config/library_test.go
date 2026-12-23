@@ -12,6 +12,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -64,11 +65,31 @@ func miseLibrary(t testing.TB) cue.Value {
 	return libVal
 }
 
+// harnessData is the install data of the harnesses, as the products of agentic
+// write it in "#mise". The tests write {"claude": true} and miseOut expands it.
+var harnessData = map[string]string{
+	"auggie":   `{"npm": ["@augmentcode/auggie"]}`,
+	"claude":   `{"npm": ["@anthropic-ai/claude-code"]}`,
+	"codex":    `{"npm": ["@openai/codex"]}`,
+	"copilot":  `{"npm": ["@github/copilot"]}`,
+	"gemini":   `{"npm": ["@google/gemini-cli"]}`,
+	"opencode": `{"npm": ["opencode-ai"]}`,
+	"qwen":     `{"npm": ["@qwen-code/qwen-code"]}`,
+	"goose":    `{"cmds": ["mkdir -p /home/agent/.local/bin && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2 | tar -xj -C /home/agent/.local/bin && chown -R agent:agent /home/agent/.local"]}`,
+}
+
+var harnessShort = regexp.MustCompile(`"(auggie|claude|codex|copilot|gemini|goose|opencode|qwen)":\s*true`)
+
 // miseOut gives the "out" of (mise.#Image & in), where in is CUE or JSON.
 func miseOut(t testing.TB, in string) (cue.Value, error) {
 	t.Helper()
 
 	lib := miseLibrary(t)
+	in = harnessShort.ReplaceAllStringFunc(in, func(m string) string {
+		name := harnessShort.FindStringSubmatch(m)[1]
+
+		return `"` + name + `": ` + harnessData[name]
+	})
 	v := lib.LookupPath(cue.MakePath(cue.Def("Image"))).Unify(libCtx.CompileString(in))
 
 	if err := v.Validate(); err != nil {
@@ -336,7 +357,8 @@ func TestMiseRefusesInjection(t *testing.T) {
 		{"git email newline", `{"git": {"name": "a", "email": "a@b.c\nRUN evil"}}`},
 		{"git key quote", `{"git": {"name": "a", "email": "a@b.c", "sign": "ssh-ed25519 A\"B"}}`},
 		{"git key newline", `{"git": {"name": "a", "email": "a@b.c", "sign": "ssh-ed25519 A\nB"}}`},
-		{"harness unknown", `{"harness": {"evil": true}}`},
+		{"harness npm package", `{"harness": {"evil": {"npm": ["x; evil"]}}}`},
+		{"harness no data", `{"harness": {"evil": true}}`},
 		{"shell unknown", `{"shell": "sh; evil"}`},
 		{"engine unknown", `{"containerEngine": "lxc"}`},
 		{"secret id", `{"buildSecrets": {"A,env=B": {"from": {"env": "A"}}}}`},

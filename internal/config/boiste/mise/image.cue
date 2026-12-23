@@ -49,8 +49,10 @@ import (
 // tool) then stays an error of "out", where an absent optional field would hide
 // it.
 #Image: {
-	// The agents to install: a set, like {claude: true, codex: true}.
-	harness:         {for k, _ in #catalog {(k)?: true}}
+	// The agents to install, by name, with their install data: "npm" are the
+	// packages of the npm global prefix, "cmds" are other shell commands, run
+	// after npm. The "#use" of an agentic product writes its own entry.
+	harness:         {[string]: {npm: *[] | [...=~#url], cmds: *[] | [...=~#noControl]}}
 	shell:           *"zsh" | "bash" | "fish"
 	containerEngine: *null | "docker" | "podman"
 	tools: [=~#noControl]:   =~#noControl
@@ -159,8 +161,8 @@ import (
 	_hasInstall: len(tools) > 0 || dotfiles != null
 
 	_names: list.SortStrings([for k, _ in _harness {k}])
-	_npm:   list.FlattenN([for n in _names {#catalog[n].npm}], 1)
-	_cmds:  list.FlattenN([for n in _names {#catalog[n].cmds}], 1)
+	_npm:   list.FlattenN([for n in _names {_harness[n].npm}], 1)
+	_cmds:  list.FlattenN([for n in _names {_harness[n].cmds}], 1)
 
 	_lines: list.FlattenN([
 		_miseStages,

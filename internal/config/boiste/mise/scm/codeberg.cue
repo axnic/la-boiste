@@ -1,14 +1,16 @@
 package scm
 
-// Bitbucket Cloud: git over HTTPS, the API, and git over SSH.
-// https://support.atlassian.com/bitbucket-cloud/docs/what-are-the-bitbucket-cloud-ip-addresses-i-should-use-to-configure-my-corporate-firewall/
+import "la-boiste.dev/boiste/mise/hosts"
+
+// Codeberg: git over HTTPS, the API, and git over SSH.
+// https://docs.codeberg.org/security/ssh-fingerprint/
 // "#use" opens the HTTPS hosts only. Git over SSH needs "#ssh: true": a rule on
 // port 22 turns the strict mode of the network filter off for the whole machine.
-bitbucket: {
-	outbounds:    {"bitbucket.org:443": true, "api.bitbucket.org:443": true}
-	sshOutbounds: {"bitbucket.org:22": true}
+codeberg: {
+	outbounds:    hosts.scm.codeberg.https
+	sshOutbounds: hosts.scm.codeberg.ssh
 	// The host key, for git over SSH: the CLI reads it once.
-	knownHosts: "bitbucket.org": "auto"
+	knownHosts: "codeberg.org": "auto"
 
 	// true: git over SSH.
 	#ssh:  *false | bool

@@ -146,7 +146,7 @@ func TestConfigurationOldMise(t *testing.T) {
 // A #use with an image of your own (#install: false) is valid: the product
 // never sets the image.
 func TestConfigurationUseWithOwnImage(t *testing.T) {
-	const body = "package lb\nimport \"la-boiste.dev/boiste/agentic\"\nname: \"x\"\nvolumes: claude: kind: \"dir\"\n" +
+	const body = "package lb\nimport \"la-boiste.dev/boiste/mise/agentic\"\nname: \"x\"\nvolumes: claude: kind: \"dir\"\n" +
 		"sandbox: (agentic.claude & {#state: volumes.claude, #install: false}).#use\n" +
 		"sandbox: image: from: \"alpine:3.21\"\n"
 

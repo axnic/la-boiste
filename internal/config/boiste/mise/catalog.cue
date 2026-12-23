@@ -1,7 +1,8 @@
 package mise
 
-// The data of the managed image: the pinned mise release, the harnesses and
-// the container engines. A new harness or a new release is a change here.
+// The data of the managed image: the pinned mise release and the container
+// engines. A new release is a change here. The install data of a harness is in
+// its product (agentic).
 
 // Base image (multi-architecture), pinned by digest (index of 2026-12-22, amd64 and arm64). Wolfi has no mise apk.
 #base: "cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc"
@@ -21,26 +22,6 @@ package mise
 
 #home:    "/home/agent"
 #miseDir: #home + "/.config/mise"
-
-// The harnesses. Each goes where its own install method puts it: "npm" are the
-// packages of the npm global prefix (/usr/local on Wolfi, root owned), "cmds"
-// are other shell commands, run after npm.
-#catalog: [string]: {npm: *[] | [...string], cmds: *[] | [...string]}
-#catalog: {
-	auggie: npm:   ["@augmentcode/auggie"]
-	claude: npm:   ["@anthropic-ai/claude-code"]
-	codex: npm:    ["@openai/codex"]
-	copilot: npm:  ["@github/copilot"]
-	gemini: npm:   ["@google/gemini-cli"]
-	opencode: npm: ["opencode-ai"]
-	qwen: npm:     ["@qwen-code/qwen-code"]
-
-	// The release binary of goose from GitHub (glibc), in ~/.local/bin of the
-	// agent: uname -m gives aarch64 or x86_64, the words of the release names.
-	goose: cmds: [
-		"mkdir -p \(#home)/.local/bin && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2 | tar -xj -C \(#home)/.local/bin && chown -R agent:agent \(#home)/.local",
-	]
-}
 
 // A system-wide mise activation for the login shell, so that a shell rc file
 // from the dotfiles does not remove it.

@@ -4,7 +4,7 @@ package lb
 
 import (
 	"la-boiste.dev/boiste"
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 

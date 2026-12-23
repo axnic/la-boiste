@@ -1,13 +1,16 @@
 package agentic
 
+import "la-boiste.dev/boiste/mise/hosts"
+
 // OpenCode (opencode).
 opencode: #Harness & {
 	#harness: "opencode"
+	#npm:     ["opencode-ai"]
 
 	// The OpenCode Console endpoints. A provider of your own needs its own
 	// hosts, for example agentic.claude.outbounds.
 	// https://opencode.ai/docs/zen/
-	outbounds: {"opencode.ai:443": true}
+	outbounds: hosts.agentic.opencode
 
 	// Two volumes, so that the data and the settings stay in different
 	// folders. "#state" keeps the data (database, logs), "#config" keeps the

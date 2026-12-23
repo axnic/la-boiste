@@ -3,7 +3,7 @@
 package lb
 
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 )
 
 name: "api-python"

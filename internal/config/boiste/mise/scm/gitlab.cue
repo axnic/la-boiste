@@ -1,12 +1,14 @@
 package scm
 
+import "la-boiste.dev/boiste/mise/hosts"
+
 // GitLab.com: git over HTTPS, the API, and git over SSH.
 // https://docs.gitlab.com/user/gitlab_com/
 // "#use" opens the HTTPS hosts only. Git over SSH needs "#ssh: true": a rule on
 // port 22 turns the strict mode of the network filter off for the whole machine.
 gitlab: {
-	outbounds:    {"gitlab.com:443": true}
-	sshOutbounds: {"gitlab.com:22": true}
+	outbounds:    hosts.scm.gitlab.https
+	sshOutbounds: hosts.scm.gitlab.ssh
 	// The host key, for git over SSH: the CLI reads it once.
 	knownHosts: "gitlab.com": "auto"
 

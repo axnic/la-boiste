@@ -1,12 +1,14 @@
 package scm
 
+import "la-boiste.dev/boiste/mise/hosts"
+
 // SourceHut: git over HTTPS, and git over SSH.
 // https://man.sr.ht/git.sr.ht/
 // "#use" opens the HTTPS hosts only. Git over SSH needs "#ssh: true": a rule on
 // port 22 turns the strict mode of the network filter off for the whole machine.
 sourcehut: {
-	outbounds:    {"git.sr.ht:443": true}
-	sshOutbounds: {"git.sr.ht:22": true}
+	outbounds:    hosts.scm.sourcehut.https
+	sshOutbounds: hosts.scm.sourcehut.ssh
 	// The host key, for git over SSH: the CLI reads it once.
 	knownHosts: "git.sr.ht": "auto"
 

@@ -81,8 +81,8 @@ func TestLibraryPackagesLoad(t *testing.T) {
 
 import (
 	"la-boiste.dev/boiste"
-	"la-boiste.dev/boiste/agentic"
-	"la-boiste.dev/boiste/scm"
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise/scm"
 )
 
 name: "pkgs"

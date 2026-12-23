@@ -1,5 +1,7 @@
 package lang
 
+import "la-boiste.dev/boiste/mise/hosts"
+
 // Java with Maven or Gradle. The hosts were tested with a closed network on a
 // MicroVM (msb 0.8.5); the build hosts are in the image (the "mise" package). "#registries" is an
 // error (not supported yet): Maven and Gradle read their repositories from settings files.
@@ -28,15 +30,15 @@ java: {
 	}
 
 	// Hosts of the build of an image that installs Java with mise.
-	buildOutbounds: {"mise-versions.jdx.dev:443": true, "mise-java.jdx.dev:443": true}
+	buildOutbounds: hosts.lang.java.build
 
 	// Maven.
 	maven: #Product & {
 		// Hosts of "mvn": Maven Central.
-		outbounds: {"repo.maven.apache.org:443": true}
+		outbounds: hosts.lang.maven.run
 
 		// Maven is downloaded from archive.apache.org.
-		buildOutbounds: java.buildOutbounds & {"archive.apache.org:443": true}
+		buildOutbounds: hosts.lang.maven.build
 
 		#version:   *"21" | string
 		#maven:     *"latest" | string
@@ -48,9 +50,9 @@ java: {
 	gradle: #Product & {
 		// Hosts of "gradle": Maven Central, the plugin portal and its artifacts.
 		// services.gradle.org (the wrapper distributions) was not tested.
-		outbounds: {"repo.maven.apache.org:443": true, "plugins.gradle.org:443": true, "plugins-artifacts.gradle.org:443": true, "services.gradle.org:443": true}
+		outbounds: hosts.lang.gradle.run
 
-		buildOutbounds: java.buildOutbounds
+		buildOutbounds: hosts.lang.gradle.build
 
 		#version:   *"21" | string
 		#gradle:    *"latest" | string
