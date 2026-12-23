@@ -56,7 +56,12 @@ package boiste
 // A package registry of your own, for the "#registry" parameter of the
 // functions of the "lang" package. "url" is what the tool reads, "host" is the
 // domain of that URL: the function opens "<host>:443" in "allowOutbound".
+// "token" is a source on the Host (same forms as "from" of a secret): the
+// function makes a secret of it, sent to "host" only, so the real token stays
+// on the Host. Only the products that read a bearer token from a variable
+// accept it.
 #Registry: {
 	url!:  string
 	host!: string
+	token?: {env!: string} | {command!: string} | {file!: string}
 }

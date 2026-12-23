@@ -20,6 +20,7 @@ node: {
 		#version:     *"lts" | string
 		#tools:       {node: #version}
 		#registryEnv: ["NPM_CONFIG_REGISTRY"]
+		#tokenError:    "npm reads its token from the variable npm_config_//<host>/:_authToken, a name that a secret cannot have, or from an .npmrc file that this helper cannot write"
 	}
 
 	// pnpm. It reads NPM_CONFIG_REGISTRY too.
@@ -34,6 +35,7 @@ node: {
 			#pnpm:        *"latest" | string
 			#tools:       {node: #version, pnpm: #pnpm}
 			#registryEnv: ["NPM_CONFIG_REGISTRY"]
+			#tokenError:    "npm reads its token from the variable npm_config_//<host>/:_authToken, a name that a secret cannot have, or from an .npmrc file that this helper cannot write"
 		}
 	}
 
@@ -48,6 +50,9 @@ node: {
 			#yarn:        *"latest" | string
 			#tools:       {node: #version, yarn: #yarn}
 			#registryEnv: ["YARN_NPM_REGISTRY_SERVER"]
+			#tokenEnv:      "YARN_NPM_AUTH_TOKEN"
+			// Yarn sends the token on a read request only with this.
+			#tokenEnvExtra: {YARN_NPM_ALWAYS_AUTH: "true"}
 		}
 	}
 
@@ -60,6 +65,7 @@ node: {
 			#version:     *"latest" | string
 			#tools:       {bun: #version}
 			#registryEnv: ["BUN_CONFIG_REGISTRY"]
+			#tokenEnv:    "BUN_CONFIG_TOKEN"
 		}
 	}
 }

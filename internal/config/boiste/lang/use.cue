@@ -11,6 +11,13 @@ import "la-boiste.dev/boiste"
 	// Names of the environment variables that hold the URL of the registry.
 	#registryEnv: [...string]
 
+	// The variable that the tool reads for a bearer token, and the other
+	// variables that it needs to send it. "": the tool cannot take a token
+	// from a variable, "token" of a registry is then an error.
+	#tokenEnv:      *"" | string
+	#tokenEnvExtra: {[string]: string}
+	#tokenError:    *"" | string
+
 	// false: the image is not a "mise" image, or it has "dotfiles" (they bring
 	// the tools): "out" has no "tools".
 	#install: *true | bool
@@ -26,6 +33,18 @@ import "la-boiste.dev/boiste"
 		if #registry != null {
 			env: {for n in #registryEnv {(n): #registry.url}}
 			allowOutbound: {"\(#registry.host):443": true}
+
+			// The MicroVM holds a placeholder: msb puts the token in the
+			// headers of the requests to the host only.
+			if #registry.token != _|_ {
+				if #tokenEnv == "" {
+					_tokenError: error("registry.token: \(#tokenError)")
+				}
+				if #tokenEnv != "" {
+					env: #tokenEnvExtra
+					secrets: (#tokenEnv): {from: #registry.token, sendTo: {(#registry.host): true}}
+				}
+			}
 		}
 
 		...

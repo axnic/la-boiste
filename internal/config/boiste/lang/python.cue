@@ -20,6 +20,7 @@ python: {
 		#version:     *"3.13" | string
 		#tools:       {python: #version}
 		#registryEnv: ["PIP_INDEX_URL"]
+		#tokenError:    "the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header"
 	}
 
 	// uv.
@@ -33,6 +34,7 @@ python: {
 			#uv:          *"latest" | string
 			#tools:       {python: #version, uv: #uv}
 			#registryEnv: ["UV_DEFAULT_INDEX"]
+			#tokenError:    "the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header"
 		}
 	}
 

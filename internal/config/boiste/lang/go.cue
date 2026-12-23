@@ -17,5 +17,6 @@ go: {
 		#version:     *"latest" | string
 		#tools:       {go: #version}
 		#registryEnv: ["GOPROXY"]
+		#tokenError:    "the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header"
 	}
 }

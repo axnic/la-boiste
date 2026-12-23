@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -109,6 +110,65 @@ sandbox: {
 
 	if !slices.Equal(s.Sandbox.AllowOutbound, Set{"artifactory.example.com:443"}) {
 		t.Errorf("rules %v, want only artifactory.example.com:443", s.Sandbox.AllowOutbound)
+	}
+}
+
+// A token of the registry becomes a secret that only the registry host gets.
+// A product that cannot read a token from a variable refuses it.
+func TestLangRegistryToken(t *testing.T) {
+	t.Parallel()
+
+	reg := func(string) string {
+		return `{url: "https://artifactory.example.com/x/", host: "artifactory.example.com", token: env: "ART_TOKEN"}`
+	}
+
+	s, _, _ := decodeSrc(t, langHead+`
+sandbox: {
+	image: from: "i"
+	(lang.node.bun.#use & {#install: false, #registry: `+reg("")+`}).out
+}
+`)
+
+	sec := s.Sandbox.Secrets["BUN_CONFIG_TOKEN"]
+	if sec.From.Env != "ART_TOKEN" || !slices.Equal(sec.SendTo, Set{"artifactory.example.com"}) {
+		t.Errorf("secret = %+v", sec)
+	}
+
+	if len(s.Sandbox.Secrets) != 1 {
+		t.Errorf("secrets = %v, want one", s.Sandbox.Secrets)
+	}
+
+	s, _, _ = decodeSrc(t, langHead+`
+sandbox: {
+	image: from: "i"
+	(lang.node.yarn.#use & {#install: false, #registry: `+reg("")+`}).out
+}
+`)
+	if s.Sandbox.Secrets["YARN_NPM_AUTH_TOKEN"].From.Env != "ART_TOKEN" || s.Sandbox.Env["YARN_NPM_ALWAYS_AUTH"].Literal != "true" {
+		t.Errorf("yarn: secrets %v, env %v", s.Sandbox.Secrets, s.Sandbox.Env)
+	}
+
+	for _, p := range []string{"node", "node.pnpm", "python", "python.uv", "go"} {
+		_, err := loadSrc(t, langHead+`
+sandbox: {
+	image: from: "i"
+	(lang.`+p+`.#use & {#install: false, #registry: `+reg("")+`}).out
+}
+`)
+		if err == nil || !strings.Contains(err.Error(), "registry.token") {
+			t.Errorf("%s: err = %v, want registry.token", p, err)
+		}
+	}
+
+	// No token: no secret.
+	s, _, _ = decodeSrc(t, langHead+`
+sandbox: {
+	image: from: "i"
+	(lang.node.bun.#use & {#install: false, #registry: {url: "https://a.example.com/", host: "a.example.com"}}).out
+}
+`)
+	if len(s.Sandbox.Secrets) != 0 {
+		t.Errorf("secrets = %v, want none", s.Sandbox.Secrets)
 	}
 }
 
