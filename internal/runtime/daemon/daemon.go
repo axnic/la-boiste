@@ -80,7 +80,7 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, setu
 	log.Info("daemon starts", "env", spec.Name)
 	logSigningKey(log, spec)
 
-	wait := retryMin // delay before the next try; grows while the tries fail
+	wait := retryFirst // delay before the next try; grows while the tries fail
 
 	for {
 		g, err := sandbox.Ensure(ctx, d, spec, run, routes)
@@ -102,7 +102,7 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, setu
 		if err == nil { // the MicroVM stopped by itself: provision again
 			h.reset()
 
-			wait = retryMin
+			wait = retryFirst
 		}
 
 		select {
@@ -114,16 +114,16 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, setu
 		// A failure like a refused Keychain read repeats at each try, and
 		// each try asks the user again: back off.
 		if err != nil {
-			wait = min(wait*2, retryMax)
+			wait = min(wait*2, retryLast)
 		}
 	}
 }
 
-// The delay between two tries of the daemon loop: it starts at retryMin and
-// doubles after each failure, up to retryMax.
+// The delay between two tries of the daemon loop: it starts at retryFirst and
+// doubles after each failure, up to retryLast.
 const (
-	retryMin = time.Second
-	retryMax = time.Minute
+	retryFirst = time.Second
+	retryLast  = time.Minute
 )
 
 // release closes the handle of a MicroVM that the daemon will not use again.
