@@ -34,6 +34,6 @@ Stop with `la-boiste stop`.
 
 ## Limits
 
-The three Claude hosts come from the Claude Code documentation. The sign-in is not verified. See [How to sign in](../../docs/sandbox/how-to-sign-in-to-claude-code.md).
+The three Claude hosts come from the Claude Code documentation. The sign-in and a session with a prompt are verified. See [How to sign in](../../docs/sandbox/how-to-sign-in-to-claude-code.md).
 
 GitHub and the Claude hosts accept data for any account. See [Hosts that any third party can use](../../docs/security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).

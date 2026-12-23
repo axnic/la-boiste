@@ -56,7 +56,7 @@ For the file of [Your first sandbox with Claude Code](../getting-started.md#step
 | Channels outside the list | Registry proxy, MCP aggregator, SSH agent filter: none. The builder (build only), the control path of msb and the SSH port on the loopback exist for each file. |
 | Keys | None: the file has no `secrets`. |
 | Tokens that the agent can read | The sign-in token of Claude Code, in the volume `claude`. |
-| Not verified | The end of the sign-in of Claude Code, and a real agent session with a prompt ([Agents and MCP](../verification.md#agents-and-mcp)). |
+| Not verified | That the sign-in of Claude Code stays after a new `la-boiste ssh` ([Agents and MCP](../verification.md#agents-and-mcp)). |
 
 ## Related
 

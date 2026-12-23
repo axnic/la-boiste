@@ -139,7 +139,7 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 - Cause 3: Claude Code shows a connection error. A domain that Claude Code needs is not in the allow list.
 - Action 3: see [How to allow a domain](../sandbox/how-to-allow-a-domain.md#diagnose-a-denied-request).
 
-The sign-in of Claude Code in a sandbox is not verified. See [How to sign in to Claude Code in a sandbox](../sandbox/how-to-sign-in-to-claude-code.md).
+The sign-in of Claude Code in a sandbox is verified in the quickstart. See [How to sign in to Claude Code in a sandbox](../sandbox/how-to-sign-in-to-claude-code.md).
 
 ## `start` fails: the Daemon is not ready
 

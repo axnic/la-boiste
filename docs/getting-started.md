@@ -1,6 +1,6 @@
 # Your first sandbox with Claude Code
 
-> **In short.** In this tutorial, we install la boiste on a Mac, start a sandbox with Claude Code, and sign in. Then we copy a project of the Mac into the sandbox with Git and no forge, see its website in the browser of the Mac, and get the work of the agent back. It takes about 30 minutes, plus some minutes for the first build. It is tested on macOS with Apple Silicon. Verified: the copy in and out with Git and no forge, and the port forward of step 9 (with a Python web server). Not verified: the end of the sign-in of Claude Code (see [Verification status](verification.md#network)). To work through GitHub or another forge, see [How to work on one of your projects](sandbox/how-to-work-on-a-project.md).
+> **In short.** In this tutorial, we install la boiste on a Mac, start a sandbox with Claude Code, and sign in. Then we copy a project of the Mac into the sandbox with Git and no forge, see its website in the browser of the Mac, and get the work of the agent back. It takes about 30 minutes, plus some minutes for the first build. It is tested on macOS with Apple Silicon. Verified: the copy in and out with Git and no forge, and the port forward of step 9 (with a Python web server). Verified: the sign-in of Claude Code and a session with a prompt. Not verified: that the sign-in stays after a new `la-boiste ssh` (see [Verification status](verification.md#agents-and-mcp)). To work through GitHub or another forge, see [How to work on one of your projects](sandbox/how-to-work-on-a-project.md).
 >
 > Steps: [1 Check the tools](#step-1-check-the-tools) · [2 Write the configuration](#step-2-write-the-configuration) · [3 Check](#step-3-check-the-configuration) · [4 Plan](#step-4-read-the-plan) · [5 Start](#step-5-start-the-environment) · [6 Sign in](#step-6-open-a-session-and-sign-in-to-claude-code) · [7 Prepare the project](#step-7-make-the-project-a-git-repository) · [8 Copy it in](#step-8-copy-the-project-into-the-sandbox) · [9 See the site](#step-9-see-the-website-in-the-browser-of-the-mac) · [10 Get the work back](#step-10-get-the-work-back) · [11 Stop](#step-11-stop-the-environment)
 
@@ -126,7 +126,7 @@ la-boiste start
 
 `start` shows the changes and asks `Validate N change(s) and 1 build(s)? [y/N]`. Answer `y`. The first start builds the image, so it takes some minutes. The command returns when the environment runs: it prints `first-sandbox is running` and the way to connect.
 
-On a Mac with 8 GB of memory, close the other applications during the first build. After the build, the builder stays on and keeps up to 4G. To get this memory back, run `msb stop lb-builder`. The next build starts the builder again. This command is not verified on the builder (see [Builder](sandbox/reference.md#builder)).
+On a Mac with 8 GB of memory, close the other applications during the first build. After the build, the builder stays on and keeps up to 4G. To get this memory back, run `msb stop lb-builder`. The next build starts the builder again.
 
 ## Step 6: Open a session and sign in to Claude Code
 

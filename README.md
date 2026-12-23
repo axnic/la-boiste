@@ -57,7 +57,7 @@ version rule.
 - msb 0.8.5. On Linux, msb needs KVM.
 - `ssh` and `git` in the `PATH`. If `git --version` asks you to install the command line developer tools, accept.
 - Memory: the sandbox has 2G and the builder 4G, and the builder stays on after a build. A Mac with 8 GB is not tested:
-  close the other applications during the first build, then run `msb stop lb-builder` (not verified on the builder).
+  close the other applications during the first build, then run `msb stop lb-builder`.
   See [Budget of the Host](docs/sandbox/reference.md#budget-of-the-host).
 - About 12 GB of free disk space and an Internet connection for the first build. A corporate HTTP proxy is not
   supported.
@@ -204,8 +204,8 @@ _La boiste_ is pre-1.0: the configuration and the CLI can change between version
 reviewed a good part of the code, but not all of it.
 
 Each MicroVM run used one Mac with msb 0.8.5. Verified: the ways around the network filter fail, no route to the Host,
-the secret placeholders, a clone and a push to GitHub over HTTPS, the start of the sign-in of Claude Code. Not
-verified: the end of the sign-in and a real session of Claude Code, its API key mode (a key in `secrets`), Linux, an ADE
+the secret placeholders, a clone and a push to GitHub over HTTPS, the sign-in and a session of Claude Code. Not
+verified: that the sign-in stays after a new `ssh`, its API key mode (a key in `secrets`), Linux, an ADE
 other than Orca. Details: [Verification status](docs/verification.md).
 
 La boiste is for one person, on their own Host. You can share a `Boistefile.cue`, but each person approves their own
