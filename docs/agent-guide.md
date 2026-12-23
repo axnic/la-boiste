@@ -63,7 +63,7 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 |---|---|
 | An agent CLI | see [helpers](#catalog-helpers). Several agents: one `#use` and one volume each, unified with `&`. |
 | OpenCode, goose | `(agentic.opencode & {#state: volumes.a, #config: volumes.b}).#use`. goose opens no host: add its provider hosts. |
-| Auggie | no helper: `#mise: harness: auggie: true` |
+| Auggie | `agentic.auggie`: no host is opened, add the hosts that you use |
 | An API key, a token | `secrets: NAME: {from: file: "~/f", sendTo: {"host": true}}` |
 | An MCP server | `toolset.mcp.servers.<name>`: see [mcp-servers](../examples/mcp-servers/Boistefile.cue) |
 | A private registry | `toolset.registries: "ghcr.io": {username: "me", password: from: file: "~/f", push: {"me/app": true}}`. The credential stays on the Host. |
@@ -71,14 +71,14 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 
 ## Catalog fields
 
-[`schema.cue`](../internal/config/schema.cue) is the source. Start the file with `package lb`, then import one package for each family of helpers that the file uses: `la-boiste.dev/boiste` (`#OnPort`, `#OnPorts`), `la-boiste.dev/boiste/mise` (`mise.#Sandbox`: the managed image), `la-boiste.dev/boiste/agentic` (agent CLIs), `la-boiste.dev/boiste/scm` (Git forges) and `la-boiste.dev/boiste/lang` (programming languages). An import that no field uses makes `check` fail, so import only what the file names. Lists of rules are sets: write `{"a.org:443": true}` and join with `&`. See [Sets](configuration.md#sets).
+[`schema.cue`](../internal/config/schema.cue) is the source. Start the file with `package lb`, then import one package for each family of helpers that the file uses: `la-boiste.dev/boiste` (`#OnPort`, `#OnPorts`), `la-boiste.dev/boiste/mise` (`mise.#Sandbox`: the managed image), `la-boiste.dev/boiste/mise/agentic` (agent CLIs), `la-boiste.dev/boiste/mise/scm` (Git forges) and `la-boiste.dev/boiste/mise/lang` (programming languages). An import that no field uses makes `check` fail, so import only what the file names. Lists of rules are sets: write `{"a.org:443": true}` and join with `&`. See [Sets](configuration.md#sets).
 
 | Field | Type | Default | Use when | Trap |
 |---|---|---|---|---|
 | `name` | `[a-z0-9-]` | required | always | identifies the environment |
 | `volumes.<n>` | `{kind: "dir"}` or `{kind: "disk", size: "4G"}` | none | files must survive a rebuild | `dir` as container storage fails: use `disk` |
 | `sandbox.image.from` | `dockerfile: {path\|inline}`, or string. For a managed image, write `sandbox: mise.#Sandbox & ...`: it sets `dockerfile.inline`. | required | always | string must be a real image reference |
-| `#mise.harness` | `{claude: true}` | none | agent CLI without `#use` | names: claude, codex, gemini, opencode, copilot, qwen, auggie, goose |
+| `#mise.harness` | `{claude: {npm: ["@anthropic-ai/claude-code"]}}` | none | agent CLI without `#use` | npm: npm packages; cmds: shell commands run after npm |
 | `#mise.tools` | `{node: "22"}` | none | language or tool | `"22"`, `"latest"` do not pin; only an exact version pins |
 | `#mise.packages`, `#mise.shell` | Wolfi names; `"zsh"\|"bash"\|"fish"` | none; `"zsh"` | package; shell | |
 | `#mise.aliases` | name: command | none | aliases | error with `dotfiles` |
@@ -129,9 +129,9 @@ Needs `~/.config/la-boiste/github-token`. After `start`, the user runs one comma
 package lb
 
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
-	"la-boiste.dev/boiste/scm"
+	"la-boiste.dev/boiste/mise/scm"
 )
 
 name: "claude-github"
@@ -159,9 +159,9 @@ Needs `~/.ssh/id_ed25519_signing.pub` (signatures only). The private key stays i
 package lb
 
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
-	"la-boiste.dev/boiste/scm"
+	"la-boiste.dev/boiste/mise/scm"
 )
 
 name: "codex-gitlab"
@@ -196,8 +196,8 @@ package lb
 
 import (
 	"la-boiste.dev/boiste"
-	"la-boiste.dev/boiste/agentic"
-	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
 )
 

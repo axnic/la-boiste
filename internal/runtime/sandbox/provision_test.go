@@ -113,7 +113,7 @@ func TestLbguestFile(t *testing.T) {
 
 // The "java-ca" step of the library is a shell script: it must parse.
 func TestJavaCAParses(t *testing.T) {
-	b, err := os.ReadFile("../../config/boiste/lang/java.cue")
+	b, err := os.ReadFile("../../config/boiste/mise/lang/java.cue")
 	if err != nil {
 		t.Fatal(err)
 	}

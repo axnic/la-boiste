@@ -18,7 +18,7 @@ The products are in the [Reference of the boiste library](../boiste-library.md#l
    package lb
 
    import (
-       "la-boiste.dev/boiste/lang"
+       "la-boiste.dev/boiste/mise/lang"
        "la-boiste.dev/boiste/mise"
    )
 
@@ -62,7 +62,7 @@ Add one entry for each registry. An entry that is not the default is:
 package lb
 
 import (
-	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -98,7 +98,7 @@ Add `token` to an entry: a source on the Host, with the same forms as `from` of 
 package lb
 
 import (
-	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
 )
 

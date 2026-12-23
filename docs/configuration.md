@@ -33,7 +33,7 @@ The base of the managed image is Wolfi. The library installs `mise` in the image
 
 La boiste has one file for each environment, and no merge. Levels (user, project and environment) would need merge rules. With them, a file in a repository could widen the network or run a command on the Host.
 
-CUE does the reuse inside one file. A file can join sets with `&` (see [Sets](#sets)), and it can keep shared values in variables that start with `_` or `#`. The CLI loads only the configuration file: another `.cue` file in the same folder, also with `package lb`, is not loaded (`check` says `reference "_corp" not found`). A file in a CUE module of your own (a `cue.mod` folder) can import a package of this module, but then it cannot also import `la-boiste.dev/boiste`: `check` says `import failed` on your import. To use the same sets in several environments with the helpers, copy the sets into each file. The helper packages cover the frequent cases: `la-boiste.dev/boiste` (`boiste.#OnPort`, `boiste.#OnPorts`), `la-boiste.dev/boiste/mise` (`mise.#Sandbox`), `la-boiste.dev/boiste/agentic` (`agentic.claude.#use`), `la-boiste.dev/boiste/scm` (`scm.github.#use`) and `la-boiste.dev/boiste/lang` (`lang.node.#use`). The CLI always embeds these packages, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. See the [reference of the boiste library](boiste-library.md).
+CUE does the reuse inside one file. A file can join sets with `&` (see [Sets](#sets)), and it can keep shared values in variables that start with `_` or `#`. The CLI loads only the configuration file: another `.cue` file in the same folder, also with `package lb`, is not loaded (`check` says `reference "_corp" not found`). A file in a CUE module of your own (a `cue.mod` folder) can import a package of this module, but then it cannot also import `la-boiste.dev/boiste`: `check` says `import failed` on your import. To use the same sets in several environments with the helpers, copy the sets into each file. The helper packages cover the frequent cases: `la-boiste.dev/boiste` (`boiste.#OnPort`, `boiste.#OnPorts`), `la-boiste.dev/boiste/mise` (`mise.#Sandbox`), `la-boiste.dev/boiste/mise/agentic` (`agentic.claude.#use`), `la-boiste.dev/boiste/mise/scm` (`scm.github.#use`) and `la-boiste.dev/boiste/mise/lang` (`lang.node.#use`). The CLI always embeds these packages, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. See the [reference of the boiste library](boiste-library.md).
 
 The network has levels inside the file. A level adds rules. No level can remove a rule of another level.
 
@@ -100,14 +100,14 @@ Release 0.1.0 has three breaking changes. The lists of the file are sets (see [S
 
 ### Names of the helpers
 
-The package `la-boiste.dev/boiste` keeps `#OnPort` and `#OnPorts`. The harnesses move to `la-boiste.dev/boiste/agentic`, and the Git forges move to `la-boiste.dev/boiste/scm`. Each package is its own import.
+The package `la-boiste.dev/boiste` keeps `#OnPort` and `#OnPorts`. The harnesses move to `la-boiste.dev/boiste/mise/agentic`, and the Git forges move to `la-boiste.dev/boiste/mise/scm`. Each package is its own import.
 
 | Old name | New name | Import |
 |---|---|---|
-| `boiste.<harness>.#use` | `(agentic.<harness> & {...}).#use` (see [Products](#products)) | `la-boiste.dev/boiste/agentic` |
-| `boiste.<harness>.outbounds` | No longer needed: `#use` opens the hosts. The data stays in `agentic.<harness>.outbounds`. | `la-boiste.dev/boiste/agentic` |
-| `boiste.<forge>.knownHosts` | `scm.<forge>.knownHosts` (data), or `#ssh: true` on the product | `la-boiste.dev/boiste/scm` |
-| `boiste.<forge>.outbounds` | `scm.<forge>.#use` (HTTPS only), or `(scm.<forge> & {#ssh: true}).#use` for SSH | `la-boiste.dev/boiste/scm` |
+| `boiste.<harness>.#use` | `(agentic.<harness> & {...}).#use` (see [Products](#products)) | `la-boiste.dev/boiste/mise/agentic` |
+| `boiste.<harness>.outbounds` | No longer needed: `#use` opens the hosts. The data stays in `agentic.<harness>.outbounds`. | `la-boiste.dev/boiste/mise/agentic` |
+| `boiste.<forge>.knownHosts` | `scm.<forge>.knownHosts` (data), or `#ssh: true` on the product | `la-boiste.dev/boiste/mise/scm` |
+| `boiste.<forge>.outbounds` | `scm.<forge>.#use` (HTTPS only), or `(scm.<forge> & {#ssh: true}).#use` for SSH | `la-boiste.dev/boiste/mise/scm` |
 | `boiste.#OnPort`, `boiste.#OnPorts` | No change | `la-boiste.dev/boiste` |
 | `boiste.mise.base`, `.tools`, `.npm` | Removed: see [The managed image is a library](#the-managed-image-is-a-library) | `la-boiste.dev/boiste/mise` |
 
@@ -120,9 +120,9 @@ The package `la-boiste.dev/boiste` keeps `#OnPort` and `#OnPorts`. The harnesses
 ```cue
 import (
 	"la-boiste.dev/boiste"
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
-	"la-boiste.dev/boiste/scm"
+	"la-boiste.dev/boiste/mise/scm"
 )
 
 volumes: claude: kind: "dir"
@@ -197,9 +197,9 @@ After:
 
 ```cue
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
-	"la-boiste.dev/boiste/scm"
+	"la-boiste.dev/boiste/mise/scm"
 )
 
 volumes: claude: kind: "dir"

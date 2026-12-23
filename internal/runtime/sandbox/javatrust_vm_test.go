@@ -69,7 +69,7 @@ func TestVMJavaTrust(t *testing.T) {
 func javaCAScript(t *testing.T) string {
 	t.Helper()
 
-	b, err := os.ReadFile("../../config/boiste/lang/java.cue")
+	b, err := os.ReadFile("../../config/boiste/mise/lang/java.cue")
 	if err != nil {
 		t.Fatal(err)
 	}

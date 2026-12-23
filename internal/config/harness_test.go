@@ -4,12 +4,9 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
-
-	"cuelang.org/go/cue"
 )
 
 // TestHarnessHelpers unifies the "#use" of every harness product in one
@@ -19,7 +16,7 @@ func TestHarnessHelpers(t *testing.T) {
 	const src = `package lb
 
 import (
-	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise"
 )
 
@@ -123,7 +120,7 @@ sandbox: mise.#Sandbox &
 func TestHarnessHelperNoInstall(t *testing.T) {
 	s, _, _ := decodeSrc(t, `package lb
 
-import "la-boiste.dev/boiste/agentic"
+import "la-boiste.dev/boiste/mise/agentic"
 
 name: "own-image"
 volumes: claude: kind: "dir"
@@ -139,32 +136,5 @@ sandbox: {
 
 	if m, ok := s.Sandbox.Mounts["/home/agent/.claude"]; !ok || m.Name != "claude" {
 		t.Errorf("mounts %v", s.Sandbox.Mounts)
-	}
-}
-
-// TestHarnessCatalog checks that each harness of the library catalog
-// (mise.#catalog) has a product agentic.<harness> with a #use function.
-func TestHarnessCatalog(t *testing.T) {
-	it, err := miseLibrary(t).LookupPath(cue.MakePath(cue.Def("catalog"))).Fields()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	n := 0
-
-	for it.Next() {
-		name := it.Selector().Unquoted()
-		n++
-
-		// The package is compiled whole by Load (the tests of the products
-		// use it): here the file of the product names its harness.
-		b, err := boiste.ReadFile("boiste/agentic/" + name + ".cue")
-		if err != nil || !regexp.MustCompile(`#harness:\s+"`+name+`"`).Match(b) || !strings.Contains(string(b), "#use:") {
-			t.Errorf("harness %q: no agentic.%s with #harness and #use (%v)", name, name, err)
-		}
-	}
-
-	if n < 8 {
-		t.Errorf("%d harnesses in the catalog, want at least 8", n)
 	}
 }

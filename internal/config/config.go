@@ -66,7 +66,7 @@ func Load(path string) (cue.Value, error) {
 // ponytail: a file with its own module AND the helpers import loses its other
 // imports; give the module the helpers by hand if you need both.
 func needsEmbedded(dir, src string) bool {
-	if !strings.Contains(src, `"la-boiste.dev/boiste`) { // also "la-boiste.dev/boiste/agentic" ...
+	if !strings.Contains(src, `"la-boiste.dev/boiste`) { // also "la-boiste.dev/boiste/mise/agentic" ...
 		return !hasModule(dir)
 	}
 

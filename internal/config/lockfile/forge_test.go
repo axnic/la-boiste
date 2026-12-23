@@ -1,6 +1,7 @@
 package lockfile
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -182,6 +184,9 @@ func TestForgeRegistry(t *testing.T) {
 	}
 }
 
+// hostsRef is a read of the hosts package in a product of scm.
+var hostsRef = regexp.MustCompile(`hosts\.scm\.\w+\.(https|ssh)`)
+
 // TestForgeLibrary checks that the knownHosts of the products of the boiste
 // library and the forges map name the same domains: "auto" on a domain
 // without a source falls back to a scan of its SSH server.
@@ -189,9 +194,9 @@ func TestForgeLibrary(t *testing.T) {
 	ctx := cuecontext.New()
 	pkg := ctx.CompileString("")
 
-	files, err := filepath.Glob(filepath.Join("..", "boiste", "scm", "*.cue"))
+	files, err := filepath.Glob(filepath.Join("..", "boiste", "mise", "scm", "*.cue"))
 	if err != nil || len(files) == 0 {
-		t.Fatalf("no file in ../boiste/scm: %v", err)
+		t.Fatalf("no file in ../boiste/mise/scm: %v", err)
 	}
 
 	for _, f := range files {
@@ -199,6 +204,11 @@ func TestForgeLibrary(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+
+		// The file stands alone here: its import of the hosts package and the
+		// sets that it reads are not needed for knownHosts.
+		b = hostsRef.ReplaceAll(b, []byte("{}"))
+		b = bytes.Replace(b, []byte(`import "la-boiste.dev/boiste/mise/hosts"`), nil, 1)
 
 		pkg = pkg.Unify(ctx.CompileBytes(b, cue.Filename(f)))
 	}

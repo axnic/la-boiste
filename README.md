@@ -112,9 +112,9 @@ into the sandbox.
    package lb
 
    import (
-       "la-boiste.dev/boiste/agentic"
+       "la-boiste.dev/boiste/mise/agentic"
        "la-boiste.dev/boiste/mise"
-       "la-boiste.dev/boiste/scm"
+       "la-boiste.dev/boiste/mise/scm"
    )
 
    name: "quickstart"
