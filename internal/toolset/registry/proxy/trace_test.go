@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -73,5 +74,22 @@ func TestTrafficCounts(t *testing.T) {
 
 	if tr.Requests.Load() != 20 || tr.Bytes.Load() != 100 {
 		t.Errorf("requests %d, bytes %d, want 20 and 100", tr.Requests.Load(), tr.Bytes.Load())
+	}
+}
+
+// A push counts: the body of the request and the answer go into the same
+// number, and the metric has one point for each direction.
+func TestTrafficCountsRequestBody(t *testing.T) {
+	tr := new(Traffic)
+	h := traced(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		_, _ = w.Write([]byte("ok"))
+	}), tr)
+
+	r := httptest.NewRequest(http.MethodPut, "/v2/team/app/blobs/uploads/x", strings.NewReader("0123456789"))
+	h.ServeHTTP(httptest.NewRecorder(), r.WithContext(withHost(r.Context(), "ghcr.io")))
+
+	if tr.Requests.Load() != 1 || tr.Bytes.Load() != 12 {
+		t.Errorf("requests %d, bytes %d, want 1 and 12", tr.Requests.Load(), tr.Bytes.Load())
 	}
 }

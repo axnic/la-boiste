@@ -27,6 +27,7 @@ import (
 )
 
 // metaCarrier reads and writes the trace context in the "_meta" of a request.
+// It is not propagation.MapCarrier: "_meta" is a map[string]any, not a map[string]string.
 type metaCarrier map[string]any
 
 func (c metaCarrier) Get(k string) string {
@@ -47,7 +48,8 @@ func (c metaCarrier) Keys() []string {
 
 var propagator = propagation.TraceContext{}
 
-// isNil reports whether p is nil, or a nil pointer in the interface.
+// isNil reports whether p is nil, or a nil pointer in the interface (a request
+// without params holds a typed nil: only reflect sees it).
 func isNil(p mcp.Params) bool {
 	if p == nil {
 		return true
