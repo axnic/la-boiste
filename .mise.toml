@@ -39,7 +39,7 @@ go = "latest"                                     # la-boiste is implemented in 
 golangci-lint = "2.16.0"         # Go lint with .golangci.yml (`ci:lint`): rtunk cannot type-check cgo
 node = "lts"                     # Runtime for commitlint and pele
 "npm:@commitlint/cli" = "latest" # Commit convention check, drives .commitlintrc.js (`ci:commitlint`)
-"npm:pele" = "latest"            # SVG diagrams: `la-boiste plan --format svg` and the README (`docs:diagram`)
+"npm:pele" = "latest"            # SVG diagrams: `la-boiste plan --format svg` and docs/assets/diagrams (`docs:diagram`)
 
 # -----------------------------------------------------------------------------
 # Release Tools
@@ -71,8 +71,8 @@ run = [
 ]
 
 [tasks."docs:diagram"]
-description = "Draw docs/assets/how-it-works.mmd as light and dark SVG files with Pele (README, How it works)"
-run = 'node build/diagram.mjs "$(mise where npm:pele)/node_modules" docs/assets/how-it-works.mmd docs/assets/how-it-works'
+description = "Draw every docs/assets/diagrams/*.mmd file as an SVG file with Pele, on a white background"
+run = 'node build/diagram.mjs "$(mise where npm:pele)/node_modules" docs/assets/diagrams'
 
 [tasks.test]
 description = "Unit tests of the product (no VM)"

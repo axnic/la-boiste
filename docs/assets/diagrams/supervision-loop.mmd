@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Lock: Daemon starts
+    Lock --> Sockets: lock held
+    Sockets --> Check: host sockets open
+    Check --> Provision: MicroVM runs, or is created or started
+    Provision --> Ready: success, write ready
+    Provision --> Check: failure, try again after a delay
+    Ready --> Check: MicroVM stopped, remove ready
+    Ready --> [*]: stop signal

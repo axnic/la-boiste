@@ -1,0 +1,38 @@
+flowchart LR
+    User["User"]
+    ADE["ADE"]
+    Internet["Internet<br/>declared domains,<br/>public registries,<br/>git forge"]
+
+    subgraph Host["Host"]
+        CLI["CLI"]
+        SSHA["Host SSH agent"]
+        subgraph Daemon["Daemon"]
+            RP["Registry proxy"]
+            AF["SSH agent filter"]
+            AGG["MCP aggregator"]
+        end
+        subgraph MSB["msb (microsandbox runtime)"]
+            NF["Network filter<br/>TLS interception<br/>DNS proxy<br/>Secret substitution"]
+        end
+        subgraph AVM["Sandbox (MicroVM)"]
+            SSHD["sshd"]
+            GR["Guest relays"]
+            CE["Container engine"]
+            AG["Agents"]
+        end
+        MVM["MCP Toolsets<br/>(one MicroVM each)"]
+    end
+
+    User -->|"commands"| CLI
+    CLI -->|"builds images"| MSB
+    CLI -->|"starts it,<br/>asks it to stop"| Daemon
+    Daemon -->|"creates, starts,<br/>stops the sandbox"| MSB
+    ADE -->|"SSH (ProxyCommand calls the CLI,<br/>msb SSH stream)"| SSHD
+    CLI -.->|"restarts a dead Daemon<br/>if the file is unchanged"| Daemon
+    GR <-->|"vsock channel:<br/>registry, SSH agent signing, MCP"| Daemon
+    AF -->|"declared keys only"| SSHA
+    RP -->|"registry credentials<br/>added on the Host"| Internet
+    AGG -->|"stdio through msb,<br/>or HTTP"| MVM
+    AVM -->|"declared domains only"| NF
+    MVM -->|"declared domains only"| NF
+    NF --> Internet

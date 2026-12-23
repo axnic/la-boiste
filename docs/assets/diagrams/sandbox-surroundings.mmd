@@ -1,0 +1,18 @@
+flowchart LR
+    ADE["ADE"]
+    subgraph Host["Host"]
+        CLI["CLI"]
+        subgraph Daemon["Daemon (one per environment)"]
+            RP["Registry proxy (Toolset)"]
+            AF["SSH agent filter"]
+            AGG["MCP aggregator"]
+        end
+        SB["Sandbox (MicroVM)"]
+        MCP1["MCP Toolset (MicroVM)"]
+        BLD["Builder (MicroVM, only during a build)"]
+    end
+    ADE -->|"SSH"| SB
+    CLI -->|"starts"| Daemon
+    CLI -->|"builds the image"| BLD
+    SB <-->|"vsock channel"| Daemon
+    AGG -->|"MCP calls"| MCP1

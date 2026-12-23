@@ -1,0 +1,24 @@
+flowchart LR
+    subgraph Host["Host"]
+        ADE["ADE"]
+        CLI["CLI (ProxyCommand)"]
+        subgraph Daemon["Daemon"]
+            RP["Registry proxy"]
+            AF["SSH agent filter"]
+            MR["MCP aggregator"]
+        end
+        MSB["msb network filter"]
+        SB["Sandbox (MicroVM)"]
+        MCP["MCP Toolset (MicroVM)"]
+    end
+    NET["Internet"]
+
+    ADE -->|"inbound: SSH"| CLI
+    CLI -->|"msb SSH stream"| SB
+    Daemon -.->|"inbound: provisioning and stop, msb control path"| SB
+    SB <-->|"Toolsets: vsock channel"| Daemon
+    MR --> MCP
+    RP -->|"public registries"| NET
+    SB -->|"outbound: declared domains"| MSB
+    MCP -->|"outbound: declared domains"| MSB
+    MSB --> NET

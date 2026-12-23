@@ -1,0 +1,20 @@
+flowchart LR
+    subgraph Host["Host"]
+        subgraph D["Daemon"]
+            RP["Registry proxy"]
+            AF["SSH agent filter"]
+            MR["MCP aggregator"]
+        end
+        SA["Host SSH agent"]
+        MCP["MCP Toolsets (one MicroVM each)"]
+    end
+    subgraph S["Sandbox (MicroVM)"]
+        GR["Guest relays"]
+        T["Container engine, git, agents"]
+    end
+    T --> GR
+    GR <-->|"vsock channel"| D
+    RP -->|"adds credentials"| Reg["Registries"]
+    AF -->|"declared keys only"| SA
+    MR --> MCP
+    D -.->|"starts, repairs"| S

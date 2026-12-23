@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Running: start
+    Running --> Stopped: stop
+    Stopped --> Running: start
+    Running --> Running: rebuild (new sandbox, same volumes)
+    Stopped --> [*]: remove
