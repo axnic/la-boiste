@@ -41,8 +41,8 @@ cat > Boistefile.cue <<'EOF'
 package lb
 
 import (
-    "la-boiste.dev/boiste"
     "la-boiste.dev/boiste/agentic"
+    "la-boiste.dev/boiste/mise"
 )
 
 name: "first-sandbox"
@@ -54,22 +54,24 @@ volumes: {
 
 sandbox: {
     // Claude Code in the image. Its sign-in stays in the volume "claude".
-    (agentic.claude.#use & {#state: volumes.claude}).out
+    _claude: agentic.claude.#use & {#state: volumes.claude}
+    _claude.out
     mounts: "/home/agent/work": volumes.work
 
-    // The name and email of the commits in the sandbox.
-    image: from: mise: git: {name: "Your Name", email: "you@example.com"}
+    // The image. The library "mise" writes it, and the build reaches only the
+    // hosts that the image needs. The name and email are for the commits in
+    // the sandbox.
+    (mise.#Image & _claude.#mise & {
+        git: {name: "Your Name", email: "you@example.com"}
+    }).out
 
     // The sandbox reaches only these hosts: Claude, and npm for "npm install".
-    allowOutbound: agentic.claude.outbounds & boiste.mise.npm
-
-    // The build of the image reaches only these hosts.
-    image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
+    allowOutbound: agentic.claude.outbounds & {"registry.npmjs.org:443": true}
 }
 EOF
 ```
 
-The file is the [quickstart example](../examples/quickstart/Boistefile.cue) with three changes. It has no GitHub hosts, because our project goes in with no forge. It adds `boiste.mise.npm` (`registry.npmjs.org`), so that `npm install` works in the sandbox. It gives a name and an email to the commits of the agent: replace `Your Name` and `you@example.com` with your own values if you want. Nothing runs yet.
+The file is the [quickstart example](../examples/quickstart/Boistefile.cue) with three changes. It has no GitHub hosts, because our project goes in with no forge. It adds `registry.npmjs.org` to `allowOutbound`, so that `npm install` works in the sandbox. It gives a name and an email to the commits of the agent: replace `Your Name` and `you@example.com` with your own values if you want. Nothing runs yet.
 
 To change the file later, use a code editor. With TextEdit, select **Format > Make Plain Text** first, and keep the name `Boistefile.cue`, not `Boistefile.cue.txt`. To write your own file, see [About the configuration](configuration.md).
 
@@ -89,7 +91,7 @@ Checking first-sandbox  Boistefile.cue
   ✓ Network        4 rules, none opens the local network
   ✓ Secrets        none
   ✓ Commands       none
-  ✓ Image          sandbox: managed (claude)
+  ✓ Image          sandbox: Dockerfile
   ✓ MCP servers    none
   – Host keys      no "auto" host key
   ✓ Host           msb 0.8.5, ssh, git
@@ -105,7 +107,7 @@ If a check fails (`✗`), `check` shows the faulty line and the reason, for all 
 la-boiste plan
 ```
 
-The plan shows what `start` will do: two volumes, then the sandbox with its image, its mounts and its two lists of hosts. Find this part:
+The plan shows what `start` will do: two volumes, then the sandbox with its image, its mounts, its two lists of hosts and the file `/etc/gitconfig` (the plan shows a hash of its content only). Find this part:
 
 ```text
       + allow_outbound       = [

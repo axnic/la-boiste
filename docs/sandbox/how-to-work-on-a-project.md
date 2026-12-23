@@ -72,13 +72,15 @@ Use a fine-grained token limited to the repository. The test run of these steps 
 
    ```cue
    sandbox: {
-       (agentic.claude.#use & {#state: volumes.claude}).out
+       _claude: agentic.claude.#use & {#state: volumes.claude}
+       _claude.out
        mounts: "/home/agent/work": volumes.work
-       allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true} & boiste.mise.npm
-       image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
+       allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true, "registry.npmjs.org:443": true}
 
-       // The name and email of the commits. The image keeps them after a rebuild.
-       image: from: mise: git: {name: "Your Name", email: "you@example.com"}
+       // The image, and the name and email of the commits. The CLI writes them at each start.
+       (mise.#Image & _claude.#mise & {
+           git: {name: "Your Name", email: "you@example.com"}
+       }).out
 
        // The sandbox gets a placeholder. msb puts the real token in the HTTP
        // headers to github.com only.

@@ -41,7 +41,7 @@ You find one trace for the command. Its spans are:
 
 | Span | What it shows |
 |---|---|
-| `la_boiste.build` | The build of one image (`image.name`, `image.kind`). |
+| `la_boiste.build` | The build of one image (`image.name`). |
 | `la_boiste.builder.ensure` | Whether the builder was reused, started or recreated. |
 | `la_boiste.build.step` | One step of the build, with its own start and end times and whether it came from the cache. |
 

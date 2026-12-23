@@ -30,7 +30,7 @@ Package registries that a tool uses in the sandbox, when it runs:
 | Registry | Hosts |
 |---|---|
 | PyPI (`pip`, `uv`) | `pypi.org`, `files.pythonhosted.org` |
-| npm | `registry.npmjs.org` (`boiste.mise.npm`) |
+| npm | `registry.npmjs.org` |
 
 When `uv` downloads a Python, it needs `github.com` and `release-assets.githubusercontent.com`. See [Python tools](reference.md#environment-variables).
 

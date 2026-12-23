@@ -10,39 +10,39 @@ The mechanism is in [About the components and how they communicate](../architect
 - The signing key is a key for signatures only. Make a new key for it. Do not register it as an access key (an authentication key) on a forge or a server. The SSH agent filter signs any data with this key, so the sandbox can also use it to log in where it is registered.
 - You know the public key of the signing key.
 - Git signs with SSH keys only. GPG and X.509 signing are not supported.
-- The sandbox uses the managed image (`image: from: mise`). The Git identity and the signing key are system configuration of this image.
+- The sandbox uses the managed image (`(mise.#Image & ...).out`). The library builds `/etc/gitconfig` from `git`, and the CLI writes it at each start. It is not in the image.
 
 ## Declare the key
 
-In `Boistefile.cue`, declare these items in `sandbox.image.from.mise`:
+In `Boistefile.cue`, declare these items in the inputs of `mise.#Image` (import `la-boiste.dev/boiste/mise`, and see the [daily-driver example](../../examples/daily-driver/Boistefile.cue) for the wiring of a product):
 
 ```cue
-sandbox: image: from: mise: {
+sandbox: (mise.#Image & {
 	packages: {"openssh-keygen": true}
 
 	// The CLI reads the key once and records it in Boistefile.lock.
 	knownHosts: "github.com": "auto"
 
-	// The CLI reads the public key when it builds the image. The private key stays on the Host.
+	// The CLI reads the public key at each start. The private key stays on the Host.
 	// Or write the key: sign: "ssh-ed25519 AAAA..."
 	git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
-}
+}).out
 ```
 
 1. `git.name` and `git.email` give the identity of the commits.
-2. `git.sign` is the public key that signs the commits. The SSH agent filter shows only this key to the sandbox. Read it from the Host with `from`, as in `env`: `file`, `env` or `command`. The CLI reads a `from` source when it builds the image, and writes the key in the image. The key is public, so it can be in the image. As an alternative, write the key in the file. Without `git.sign`, the commits are not signed.
-3. The package `openssh-keygen` goes in the image. Git calls `ssh-keygen` to sign. Without it, the commit fails with "cannot run ssh-keygen".
-4. `knownHosts` gives the SSH host key of the forge to the image. With `"auto"`, the CLI resolves the key once and records it and its fingerprint in `Boistefile.lock`. Commit this file. For GitHub, GitLab.com, Bitbucket Cloud, SourceHut and Codeberg, the CLI reads the key from a source of the forge over HTTPS. For another forge, it reads the key from the SSH server: check the fingerprint that `start` or `lock` shows. The helpers `scm.<forge>.knownHosts` and `scm.<forge>.outbounds` give the values for the main forges, for example `scm.github.knownHosts` (see the [reference of the boiste library](../boiste-library.md#forges)).
+2. `git.sign` is the public key that signs the commits. The SSH agent filter shows only this key to the sandbox. Read it from the Host with `from`, as in `env`: `file`, `env` or `command`. The CLI reads a `from` source on the Host at each start, and writes the key in `/etc/gitconfig` of the sandbox. The key is public. The library also sets `sshAgent` to this key. As an alternative, write the key in the file. Without `git.sign`, the commits are not signed.
+3. The package `openssh-keygen` goes in the image (`packages`). Git calls `ssh-keygen` to sign. Without it, the commit fails with "cannot run ssh-keygen".
+4. `knownHosts` gives the SSH host key of the forge to the sandbox: the CLI writes `/etc/ssh/ssh_known_hosts` at each start. With `"auto"`, the CLI resolves the key once and records it and its fingerprint in `Boistefile.lock`. Commit this file. For GitHub, GitLab.com, Bitbucket Cloud, SourceHut and Codeberg, the CLI reads the key from a source of the forge over HTTPS. For another forge, it reads the key from the SSH server: check the fingerprint that `start` or `lock` shows. The helpers `scm.<forge>.knownHosts` and `scm.<forge>.outbounds` give the values for the main forges, for example `scm.github.knownHosts` (see the [reference of the boiste library](../boiste-library.md#forges)).
 
 The [daily-driver example](../../examples/daily-driver/Boistefile.cue) holds a full file.
 
 ### If the sandbox uses a Dockerfile or an existing image
 
-A sandbox from a Dockerfile or from an existing image has no `git` setting. The configuration declares no signing key, so the SSH agent filter shows no key to the sandbox. To sign commits from the sandbox, use the managed image. See [Building your own sandbox image](tutorial-custom-image.md) for the parts of an image of your own.
+A sandbox from a Dockerfile or from an existing image has no `git` setting, because `git` is an input of `mise.#Image`. The configuration declares no signing key, so the SSH agent filter shows no key to the sandbox. To sign commits from the sandbox, use the managed image, or write the sandbox fields yourself: `files` for `/etc/gitconfig`, and `sshAgent` for the key (see [Sandbox fields written at each start](reference.md#sandbox-fields-written-at-each-start)). See [Building your own sandbox image](tutorial-custom-image.md) for the parts of an image of your own.
 
 ## Apply the change
 
-Run `la-boiste start`. The identity, the signing key, the package and the host keys are in the image block. The CLI writes them in the image when it builds it. A change in the file makes the image stale, and `start` rebuilds it. A new value of a `from` source, for example a new key in the file of the Host, also needs `la-boiste rebuild`. See [How to change an environment](../cli/how-to-change-an-environment.md).
+Run `la-boiste start`. The package is in the image: a change of `packages` makes the image stale, and `start` rebuilds it. The identity, the signing key and the host keys are not in the image: the CLI writes them at each start, so a change does not rebuild the image. Not tested: which command applies a change of these fields to a sandbox that runs. See [How to change an environment](../cli/how-to-change-an-environment.md).
 
 ## Sign a commit
 

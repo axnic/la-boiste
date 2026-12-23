@@ -2,7 +2,7 @@
 
 This document describes the sandbox: its image, its users and rights, its paths, its storage, its resources and what an agent sees in it. The terms are in the [Glossary](../glossary.md). For the reasons behind this design, see [About the sandbox and its ecosystem](composition.md).
 
-> **In short.** The sandbox runs one MicroVM, plus one for each MCP server and a shared builder. The managed image is Wolfi with mise and the agent CLIs of the harness, not pinned. The user `agent` (UID 1000) runs the sessions. It is equal to `root` when the image has `docker`. Only volumes stay after a rebuild. Each sandbox has 2 CPUs and 2G of memory by default, and the builder has up to 4G and stops at the end of each build. This page owns the image pin policy, the builder facts and the measures.
+> **In short.** The sandbox runs one MicroVM, plus one for each MCP server and a shared builder. The CLI builds a Dockerfile and does not know what it holds. A managed image is an image that the library `mise` describes: Wolfi with mise and the agent CLIs of the harness, not pinned. The user `agent` (UID 1000) runs the sessions. It is equal to `root` when the image has `docker`. Only volumes stay after a rebuild. Each sandbox has 2 CPUs and 2G of memory by default, and the builder has up to 4G and stops at the end of each build. This page owns the image pin policy, the sandbox fields written at each start, the builder facts and the measures.
 
 The values come from an Apple Silicon Host, with msb 0.8.5. The measures are approximate.
 
@@ -29,8 +29,8 @@ The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daem
 | Restart | `builder: start lb-builder again` in the log. If the builder is still on (for example, after a crash of the CLI), the log shows `builder: reuse lb-builder`. |
 | Lock | A lock serializes the builds. Each image of one command stops and starts the builder again. A second build, also from another process, waits for the first and logs `builder: another build is running, waiting`. Before the CLI starts or creates the builder, it waits until the Host has free memory for the builder (4G by default) plus 1 GiB. It checks every 2 s and logs at most once every 30 s. After 10 minutes it logs `builder: still short of memory, starting anyway` and starts. If the CLI cannot read the free memory, it does not wait. The span `la_boiste.build` has the wait in `builder.wait_seconds`. Verified only with unit tests. Not tested with two real processes. |
 | Created again | `builder: recreate lb-builder` in the log. It happens when `build.allowOutbound` or `build.resources` differ from the last build, also between two environments. The layer cache is then lost. This takes about 1 minute. |
-| Network | The `build.allowOutbound` of the image, plus the two Alpine mirrors on all ports. With no `build.allowOutbound`, the whole public Internet. `la-boiste plan` does not show the Alpine mirrors. |
-| CA in a `RUN` step | With a closed set, the builder gives each `RUN` step its CA bundle, which holds the CA of msb, and sets `NODE_EXTRA_CA_CERTS`, for the managed image and for a Dockerfile. A Dockerfile does not set it. Verified with the Dockerfile of [Building your own sandbox image](tutorial-custom-image.md). Also verified with the Dockerfile of the `memory` MCP server (`node:24-alpine`, `RUN npm install -g`), with the closed list `boiste.mise.base`, `boiste.mise.npm` and the three Docker Hub hosts (see [Verification](../verification.md)). Not known with other base images. |
+| Network | The `build.allowOutbound` of the image, plus the two Alpine mirrors on all ports. With no `build.allowOutbound`, the whole public Internet. The library `mise` always sets a closed list. An empty set is closed too. `la-boiste plan` does not show the Alpine mirrors. |
+| CA in a `RUN` step | With a closed set, the builder gives each `RUN` step its CA bundle, which holds the CA of msb, and sets `NODE_EXTRA_CA_CERTS`, for the managed image and for a Dockerfile. A Dockerfile does not set it. Verified with the Dockerfile of [Building your own sandbox image](tutorial-custom-image.md). Also verified with the Dockerfile of the `memory` MCP server (`node:24-alpine`, `RUN npm install -g`), with a closed list of the build hosts of the library `mise` and the three Docker Hub hosts (see [Verification](../verification.md)). Not known with other base images. |
 | Several images | Each image builds with its own `build` block. An MCP server with a Dockerfile whose `build.allowOutbound` or `build.resources` differs from the sandbox thus creates the builder again at each build of the two images. Prefer one common set for the sandbox and the servers: put it in one field, for example `_build`, and use it in each `build`. Write it with `&`: two sets merge with `&` and each rule stays once (see [Sets](../configuration.md#sets)). The order of the rules has no effect. |
 | Hosts of Docker Hub | In [Building your own sandbox image](tutorial-custom-image.md#step-5-declare-the-image-and-its-build-network). |
 | Removal | La boiste has no command for it. Use msb: `msb remove --force lb-builder` removes the builder. The next build creates it again, and the layer cache is lost. Verified: the command worked, and the next build created the builder again. |
@@ -38,26 +38,28 @@ The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daem
 
 ## Image
 
+The CLI builds an image from a Dockerfile (inline or in a file) and the build rules: `build.allowOutbound`, `build.secrets` and the resources. It hashes the inputs and keeps the layer cache. It does not know what the image holds. The table below describes the managed image: the image that the CUE library `mise` writes (see [The package mise](../boiste-library.md#the-package-mise)).
+
 | Item | Value |
 |---|---|
 | Image reference | The `from` of an existing image has the form `[host[:port]/]path[:tag][@digest]`, for example `alpine:3` or `ghcr.io/org/app:1`. `check` tests only this form, offline: it does not ask the registry if the image exists. A placeholder such as `app:<version>` fails with `invalid image reference: expected ...`. |
 | Architecture | The architecture of the Host: `arm64` or `amd64` (x64). A custom image must be for this architecture too. |
 | Base | Wolfi (`cgr.dev/chainguard/wolfi-base:latest`), glibc, `apk`. Not pinned: each build uses the image of the tag `latest` at that time. |
 | Base packages | `git`, `bash`, `libstdc++`, `openssh-client`, `curl`, `ca-certificates` and the shell of the user |
-| `mise` | Release binary, version pinned by SHA-256 in the CLI |
+| `mise` | Release binary, version pinned by SHA-256 in the library `mise` |
 | Node.js of a harness | A harness that installs from npm (`claude`, `codex`, `gemini`, `opencode`, `copilot`, `qwen`, `auggie`) adds the Wolfi packages `nodejs-24` and `npm`. A `node` in `tools` installs with mise, and the mise shims come first in the `PATH` of the sandbox, so `node` is then the version of `tools`. |
-| Agent CLI versions | Not pinned. A build installs the latest version from npm (`goose`: the latest GitHub release). The schema has no version field for a harness. To pin a version, use a Dockerfile image. |
+| Agent CLI versions | Not pinned. A build installs the latest version from npm (`goose`: the latest GitHub release). The library has no version field for a harness. To pin a version, use a Dockerfile image. |
 | `tools` versions | mise gets the version string of `tools`. An exact version, for example `"0.5.11"`, pins the tool. `"latest"` or a prefix such as `"22"` does not: the build takes the newest matching version. |
 | Build cache | The builder MicroVM keeps a layer cache. A step whose text did not change can come from the cache. So a `rebuild` can keep an older version of an agent CLI. La boiste has no option to build with no cache. Not verified: when the cache gives a new version. |
 | Default shell of `agent` | `zsh`. The other values of `shell` are `bash` and `fish`. |
 | Final image user | `root` |
 | Harness self-update | Off. The image is immutable. |
-| Container engine | None, `docker`, or `podman`. One engine at most. |
-| Git identity and signing key | `git` of the managed image only. A Dockerfile image or an existing image has none. |
+| Container engine | None, `docker`, or `podman` (`containerEngine` of `mise.#Image`). One engine at most. |
+| Git identity and signing key | `git` of `mise.#Image`. The library writes `/etc/gitconfig` as a `files` entry at each start: it is not in the image. A Dockerfile image has none unless you write the `files` entry yourself. |
 
 ### Harness catalog
 
-The harness is a closed catalog of 8 agent CLIs. `mise` does not install them.
+The harness is a closed catalog of 8 agent CLIs, in the library `mise`. `mise` does not install them.
 
 | CLI | Install location |
 |---|---|
@@ -66,7 +68,7 @@ The harness is a closed catalog of 8 agent CLIs. `mise` does not install them.
 
 `cursor` is not in the catalog. The IDE installs its own CLI.
 
-The package `la-boiste.dev/boiste/agentic` has one product for each harness, except `auggie`: `agentic.<harness>`. Its `outbounds` gives the hosts of the harness. Its function `#use` installs the harness in the managed image and keeps the state of the harness in a volume. See the [reference of the boiste library](../boiste-library.md#harnesses).
+The package `la-boiste.dev/boiste/agentic` has one product for each harness, except `auggie`: `agentic.<harness>`. Its `outbounds` gives the hosts of the harness. Its function `#use` gives `#mise` (the harness for the managed image) and keeps the state of the harness in a volume. See the [reference of the boiste library](../boiste-library.md#harnesses).
 
 ### Image sizes
 
@@ -78,6 +80,26 @@ The package `la-boiste.dev/boiste/agentic` has one product for each harness, exc
 | With `podman` and no agent CLI | 173.0 MiB |
 
 To build a custom image, see [Building your own sandbox image](tutorial-custom-image.md).
+
+## Sandbox fields written at each start
+
+The CLI does not know what the image holds. It writes these fields in the MicroVM at each start, after the image is built. They are not in the image hash: a change does not rebuild the image. The library `mise` sets them for a managed image. You can also set them for an image of your own.
+
+| Field | Content | Rule |
+|---|---|---|
+| `knownHosts` | Map of a domain to `"auto"` or to `"type key"` | The CLI writes `/etc/ssh/ssh_known_hosts`. It resolves `"auto"` on the Host with `ssh-keyscan` and records the key in `Boistefile.lock`. The daemon reads the result from the state file `guest_known_hosts` (see [Daemon reference](../daemon/reference.md)). |
+| `files` | Map of an absolute guest path to `{content, values, mode}` | The CLI writes the file as `root`. `mode` is `"0644"` by default. The path has no `..`. `{{name}}` in `content` is replaced by the value `name` of `values`, read on the Host (a literal, or a source `env`, `command` or `file`). A value has no control character, no double quote and no backslash. |
+| `sshAgent` | `key`: a public key, as text or from a source | The filter of the SSH agent signs only with this key. See [How to sign commits](how-to-sign-commits.md). |
+| `containerEngine` | `"docker"` or `"podman"` | The CLI connects the engine of the image to the registry proxy of the Host. See [Container engines](#container-engines). |
+| `provision` | Map of a name to `{run, optional}` | The CLI runs each `run` as `root` in a shell, at each start, in the sorted order of the names. A failed step with `optional: true` is a warning. A failed step with `optional: false` is an error. |
+
+Order at each start: the owner of the volumes, the engine, `knownHosts`, `files`, then `provision`. A file that comes from `files` is thus on disk when a `provision` step runs.
+
+`la-boiste plan` shows `container_engine`, `ssh_agent_key`, `files` and `provision`. It shows a hash of the content of a file, never the content or a value.
+
+The library declares these steps: `docker-start` (starts the Docker daemon), `podman-prepare` (tmpfs for the storage of Podman) and `java-ca` (the CA of msb in the JDKs of mise).
+
+Tested on a MicroVM (msb 0.8.5, 2026-12-23) with a managed image that the library built: `/etc/gitconfig` with the signing key, `/etc/ssh/ssh_known_hosts`, the step `podman-prepare` and `podman --version`. Not run: the Docker variant on a real build, and the registry proxy wiring end to end after this change.
 
 ## Users and rights
 
@@ -112,7 +134,8 @@ To build a custom image, see [Building your own sandbox image](tutorial-custom-i
 | `/home/agent` | Home of `agent` |
 | `/run/lb/ssh-agent.sock` | Filtered SSH agent of the Host. Value of `SSH_AUTH_SOCK` in an SSH session. |
 | `http://127.0.0.1:4483/mcp` | The one URL of the MCP aggregator, for all MCP servers, relayed to the Daemon. Present when the file declares an MCP server. |
-| `/etc/gitconfig` | Git name, email and signing setup, written in the image at build |
+| `/etc/gitconfig` | Git name, email and signing setup. The CLI writes it at each start (`files`), when `git` is set in `mise.#Image`. |
+| `/etc/ssh/ssh_known_hosts` | The SSH host keys of `knownHosts`, written at each start |
 
 The private SSH keys are never in the sandbox. The sandbox has no file of allowed signers, so `git log --format=%G?` in the sandbox gives `N`. The Host verifies the signatures. See [How to sign commits from the sandbox](how-to-sign-commits.md).
 
@@ -137,7 +160,7 @@ Python tools (verified 2026-12-23, msb 0.8.5, managed image with `tools: {python
 
 The JVM reads neither `SSL_CERT_FILE` nor `NODE_EXTRA_CA_CERTS`. It reads only a Java key store (JKS or PKCS12). Without a fix, every HTTPS request of Maven and Gradle failed in the test (msb 0.8.5, 2026-12-23) and `curl` worked. A variable cannot fix this. In the test, the JDK of the managed image (Temurin 21) did not accept a PEM file with `-Djavax.net.ssl.trustStore`, with the type `PKCS12`, `JKS` or `PEM`, nor with the system bundle. The image build cannot import the CA: msb makes it when the MicroVM boots (before the first process), and it adds the CA to `/etc/ssl/certs/ca-certificates.crt` at the same time.
 
-So the daemon imports the CA at each start of the MicroVM, in the provisioning step. For each JDK that mise installed for `agent`, it runs `keytool -importcert` on `lib/security/cacerts` with the alias `lb-msb`. It removes this alias first, so a restart does not add the CA twice. With no `/.msb/tls/ca.pem` (open network) or no JDK, the step does nothing. A failed import is a warning in the daemon log, and the MicroVM starts. Maven, Gradle, and any other program on the JDK then work with no option (verified 2026-12-23, msb 0.8.5, managed image with `lang.java.maven.#use` and with `lang.java.gradle.#use`: before the step `mvn dependency:get` and a Gradle dependency resolution failed, after it both worked, and a second run of the step was harmless). A JDK that is not in the mise directory of `agent` (a JDK of your own, or a Gradle toolchain that Gradle downloads) is not known: import the CA yourself.
+So a `provision` step imports the CA at each start of the MicroVM. The product `lang.java.maven` and `lang.java.gradle` declare it (step `java-ca`, optional). For each JDK that mise installed for `agent`, it runs `keytool -importcert` on `lib/security/cacerts` with the alias `lb-msb`. It removes this alias first, so a restart does not add the CA twice. With no `/.msb/tls/ca.pem` (open network) or no JDK, the step does nothing. A failed import is a warning in the daemon log, because the step is optional, and the MicroVM starts. Maven, Gradle, and any other program on the JDK then work with no option (verified 2026-12-23, msb 0.8.5, managed image with `lang.java.maven.#use` and with `lang.java.gradle.#use`: before the step `mvn dependency:get` and a Gradle dependency resolution failed, after it both worked, and a second run of the step was harmless). A JDK that is not in the mise directory of `agent` (a JDK of your own, or a Gradle toolchain that Gradle downloads) is not known: import the CA yourself.
 
 The hosts of the Java tools are in [Languages](../boiste-library.md#languages).
 

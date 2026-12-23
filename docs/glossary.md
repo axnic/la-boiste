@@ -80,7 +80,7 @@ A small program in the sandbox. It maps a local socket or a local port to one vs
 
 ### Harness
 
-The agent CLIs that the managed image contains, from a closed catalog of eight (field `harness`). The catalog is in [Sandbox reference](sandbox/reference.md#harness-catalog).
+The agent CLIs that the managed image contains, from a closed catalog of eight (input `harness` of `mise.#Image`). The catalog is in [Sandbox reference](sandbox/reference.md#harness-catalog).
 
 ### Host file
 
@@ -92,7 +92,7 @@ A Unix socket of the Host, in the state directory, for one service of the Daemon
 
 ### Image
 
-The OCI image of the sandbox or of an MCP server. It is an existing image, or the CLI builds it from a Dockerfile, or it is the managed image.
+The OCI image of the sandbox or of an MCP server. It is an existing image, or a Dockerfile that the CLI builds. The CLI does not know what the image holds. A library can write the Dockerfile: see [Managed image](#managed-image).
 
 ### Lock file
 
@@ -100,7 +100,7 @@ The file `Boistefile.lock`, next to the configuration file, whatever its name. I
 
 ### Managed image
 
-The sandbox image that the CLI builds from the field `image.from.mise`: Wolfi, mise, the harness, the tools and the packages. The CLI writes its Dockerfile. Do not call it "the mise image".
+An image that the CUE library `mise` describes (`mise.#Image`): Wolfi, mise, the harness, the tools and the packages. The library writes its Dockerfile, and the CLI builds it like any Dockerfile. The CLI does not know the term. Do not call it "the mise image".
 
 ### Rebuild
 
@@ -120,7 +120,7 @@ A copy that msb makes of the disk of a sandbox. With the full mode, the copy als
 
 ### SSH agent filter
 
-A part of the Daemon. It exposes to the sandbox only the declared key of the Host SSH agent (`git.sign` of the managed image). It signs any data with this key, so the key can also authenticate an SSH connection. The private keys never enter the sandbox. The rules are in [Daemon reference](daemon/reference.md#ssh-agent-filter).
+A part of the Daemon. It exposes to the sandbox only the declared key of the Host SSH agent (`sshAgent`, which `git.sign` of `mise.#Image` sets). It signs any data with this key, so the key can also authenticate an SSH connection. The private keys never enter the sandbox. The rules are in [Daemon reference](daemon/reference.md#ssh-agent-filter).
 
 ### SSH stream
 
