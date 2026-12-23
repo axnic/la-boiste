@@ -115,9 +115,20 @@ type vmInfo struct {
 	Port uint16 `json:"port"`
 }
 
+// builderCall is what the steps of ensureBuilder share: the wanted network, the
+// log, and the total of the waits for the memory of the Host (added to by each
+// wait).
+type builderCall struct {
+	n      network
+	logf   func(string, ...any)
+	waited *time.Duration
+}
+
 // ensureBuilder takes back the running builder VM when its configuration is
 // the wanted one, and creates it otherwise.
-func ensureBuilder(ctx context.Context, n network, logf func(string, ...any), waited *time.Duration) (b *builder, err error) {
+func ensureBuilder(ctx context.Context, c builderCall) (b *builder, err error) {
+	logf := c.logf
+
 	ctx, span := telemetry.Tracer().Start(ctx, "la_boiste.builder.ensure")
 	action := "recreate"
 
@@ -141,7 +152,7 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any), wa
 	}
 
 	if vm, err := msb.Get(ctx, BuilderName); err == nil {
-		existing, started := reuseBuilder(ctx, kv, n, vm, logf, waited)
+		existing, started := reuseBuilder(ctx, kv, c, vm)
 		vm.Close() //nolint:errcheck // release only
 
 		if existing != nil {
@@ -161,13 +172,15 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any), wa
 		logf("builder: recreate %s", BuilderName)
 	}
 
-	return bootBuilder(ctx, kv, n, logf, waited)
+	return bootBuilder(ctx, kv, c)
 }
 
 // reuseBuilder connects to the builder VM when it has the wanted configuration
 // and buildkitd answers. A stopped VM starts again first, and buildkitd with it:
 // started tells it. It returns nil when the VM cannot be reused.
-func reuseBuilder(ctx context.Context, kv state.Dir, n network, vm *msb.Sandbox, logf func(string, ...any), waited *time.Duration) (b *builder, started bool) {
+func reuseBuilder(ctx context.Context, kv state.Dir, c builderCall, vm *msb.Sandbox) (b *builder, started bool) {
+	n, logf := c.n, c.logf
+
 	var info vmInfo
 
 	raw, _ := os.ReadFile(kv.Path(builderKV))
@@ -176,7 +189,7 @@ func reuseBuilder(ctx context.Context, kv state.Dir, n network, vm *msb.Sandbox,
 	}
 
 	if !vm.IsRunning(ctx) {
-		if waitHost(ctx, n, logf, waited) != nil {
+		if c.waitHost(ctx) != nil {
 			return nil, false // the context ends: the next step reports it
 		}
 
@@ -251,8 +264,10 @@ func stopBuilder(logf func(string, ...any)) {
 	logf("builder: stop %s", BuilderName)
 }
 
-func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string, ...any), waited *time.Duration) (*builder, error) {
-	if err := waitHost(ctx, n, logf, waited); err != nil {
+func bootBuilder(ctx context.Context, kv state.Dir, c builderCall) (*builder, error) {
+	n, logf := c.n, c.logf
+
+	if err := c.waitHost(ctx); err != nil {
 		return nil, err
 	}
 
@@ -410,15 +425,15 @@ func lockBuilder(ctx context.Context, logf func(string, ...any)) (unlock func(),
 }
 
 // waitHost waits for the memory of the Host before the builder VM starts or
-// is created. It adds the wait to *waited.
-func waitHost(ctx context.Context, n network, logf func(string, ...any), waited *time.Duration) error {
-	mib, err := config.MiB(n.Mem)
+// is created. It adds the wait to *c.waited.
+func (c builderCall) waitHost(ctx context.Context) error {
+	mib, err := config.MiB(c.n.Mem)
 	if err != nil {
 		return nil //nolint:nilerr // no number to wait for: go on
 	}
 
-	d, err := waitMemory(ctx, uint64(mib)<<20+memMargin, availableMemory, logf, memPoll, memTimeout)
-	*waited += d
+	d, err := waitMemory(ctx, uint64(mib)<<20+memMargin, availableMemory, c.logf, memPoll, memTimeout)
+	*c.waited += d
 
 	return err
 }
