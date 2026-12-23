@@ -172,7 +172,9 @@ func secrets(spec *config.Spec, in Inputs) Check {
 	}
 
 	c.Detail = "none"
-	if count > 0 {
+	if count == 1 {
+		c.Detail = "1 source, files exist"
+	} else if count > 1 {
 		c.Detail = fmt.Sprintf("%d sources, files exist", count)
 	}
 
