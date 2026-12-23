@@ -28,7 +28,18 @@ If the agents use `docker compose`, give each worktree its own project name. Two
 
 ## Limits
 
-All agents of one sandbox share the files, the network rules and the secrets. Several environments that run at the same time are not defined yet. The reasons for one sandbox for all agents are in [About the sandbox and its ecosystem](composition.md#how-many-microvms-and-why).
+All agents of one sandbox share the files, the network rules and the secrets. To keep two projects apart, for example two clients, use one environment for each project, not two agents in one sandbox.
+
+Several environments can run at the same time. The code gives each environment its own parts, from its `name`:
+
+- Its own state directory, its own Daemon and its own approved commands.
+- Its own MicroVMs: the sandbox, and one MicroVM for each MCP server (`<name>-mcp-<server>`).
+- Its own volumes (`<name>_<volume>`) and its own images (`lb-<name>-...`).
+- Two files with the same `name` are one environment: `start` refuses the second file.
+
+Shared by all environments: the builder. It builds one image at a time, and a different build list makes it start again (see [Builder](reference.md#builder)).
+
+Not verified: two environments that run at the same time on a MicroVM, and that a sandbox cannot reach the MicroVMs of another environment. A sandbox cannot reach an MCP Toolset MicroVM of its own environment (verified). The reasons for one sandbox for all agents are in [About the sandbox and its ecosystem](composition.md#how-many-microvms-and-why).
 
 ## Related
 

@@ -54,7 +54,7 @@ The SSH agent socket is in the SSH session. `la-boiste ssh -- <cmd>` runs `sh -c
 
 ## Push the commit
 
-- A push over SSH is not verified. The egress filter checks HTTP and TLS, and it can block SSH to the forge.
+- Push over HTTPS. A push over SSH is not tested: the sandbox has no key for it, and the SSH agent filter signs commits only (see [Known limits](../security-model.md#known-limits)).
 - A push over HTTPS needs the domain of the forge in the egress allow list and a token. See [How to work on one of your projects](how-to-work-on-a-project.md).
 - A token in `secrets` does not work for a push over SSH. A placeholder works in HTTP headers only. See [Secrets reference](secrets.md#constraints).
 
@@ -74,7 +74,7 @@ In the sandbox, `git log --format=%G?` shows `N`. This is normal: the sandbox ha
 ## Limits
 
 - Each signature uses the key on the Host. A compromised sandbox can ask for signatures of any data while the environment runs. It cannot copy the key. Use a key that signs only.
-- A push over SSH is not verified. See [Push the commit](#push-the-commit).
+- A push over SSH is not tested. See [Push the commit](#push-the-commit).
 
 ## Related
 

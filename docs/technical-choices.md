@@ -1,5 +1,9 @@
 # About the technical choices
 
+> **In short.** La boiste uses msb for the MicroVMs, BuildKit in a MicroVM for the images, Wolfi and mise for the managed image, one vsock channel to the Host, and one Daemon for each environment. Each choice comes from an experiment on one Mac. Two similar projects, coop and paddock, are compared at the end.
+>
+> Sections: [msb](#the-microvm-manager-msb), [BuildKit](#the-image-builder-buildkit-in-a-microvm), [build network](#the-build-network-is-not-the-sandbox-network), [managed image](#the-managed-image-wolfi-and-mise), [container engines](#the-container-engines-in-the-sandbox), [one channel](#one-channel-not-a-network), [Daemon](#a-daemon-for-each-environment-not-a-system-service), [TLS interception](#tls-interception), [code cloned](#the-code-is-cloned-in-the-sandbox-not-mounted), [MCP aggregator](#the-mcp-aggregator), [alternatives that stay open](#alternatives-that-stay-open), [other projects](#other-projects).
+
 This document explains why la boiste uses its main technologies, and which alternatives the author did not keep. The terms are in the [Glossary](glossary.md). The way the parts communicate is in [About the components and how they communicate](architecture.md).
 
 Each choice comes from an [experimentation](experimentations/). In two cases, the data did not force the choice, and the author decided. This document says where.
@@ -67,7 +71,7 @@ In an MCP server MicroVM with no secret, a domain rule alone, and a domain rule 
 
 ## The code is cloned in the sandbox, not mounted
 
-The user clones the code in the sandbox. La boiste does not mount a folder of the Host (see [Volumes and Host files](security-model.md#volumes-and-host-files)). An agent that could change files on the Host could change files that the Host later runs. The cost: the sandbox needs network access to the forge.
+The user clones the code in the sandbox. La boiste does not mount a folder of the Host (see [Volumes and Host files](security-model.md#volumes-and-host-files)). An agent that could change files on the Host could change files that the Host later runs. The cost: the code goes in and out with Git, through a forge in the allow list, or with no forge through the SSH path of the sandbox (see [Code in and out with no forge](cli/commands.md#code-in-and-out-with-no-forge)).
 
 ## The MCP aggregator
 
@@ -88,6 +92,43 @@ The behavior is in [About the components and how they communicate](architecture.
 - **smolvm** stays the alternative MicroVM manager. See [Compatibility](../README.md#compatibility) for the Hosts of msb.
 - **The aggregator in a separate process.** It can move out of the Daemon, so that the code that parses untrusted output holds no credential. This is not decided.
 - **A pinned base image and pinned agent CLIs.** The Wolfi base image is not pinned by digest, and the agent CLIs are not pinned. A new base image or a new agent CLI changes the build. See [Sandbox reference](sandbox/reference.md#image).
+
+## Other projects
+
+Two projects do a similar job. They do not aim at the same need. The facts below come from their repositories on 2026-12-22.
+
+| | **la boiste** | [coop](https://github.com/trailofbits/coop) | [paddock](https://github.com/vakovalskii/paddock) |
+|---|---|---|---|
+| Licence | MIT | Apache-2.0 | MIT |
+| Isolation | MicroVM (msb), network closed by default | One VM for each project (Lima on macOS, Firecracker on Linux) | One container for each user, `cap_drop: ALL`, no direct Internet |
+| Where it runs | Your UNIX machine (macOS or Linux). Tested on macOS with Apple Silicon only. | Your machine (macOS or Linux) | A server, used from a browser |
+| How you connect | SSH from any client, `la-boiste ssh` | `coop claude`, `coop codex`, `coop grok` | Web UI with password and 2FA |
+| Credentials | Placeholders for secrets, registry proxy, SSH agent filter | Optional proxy that keeps Anthropic and OpenAI keys on the host. Otherwise, direct forwarding | One harness token for each user, egress through a proxy chain |
+| Several people | No | Several VMs, one for each project | Yes |
+| Agents | Claude Code, Codex, Gemini CLI, Copilot CLI, Qwen Code, OpenCode, goose, auggie | Claude Code, Codex, Grok Build | Codex today, others announced |
+| MCP servers | One MicroVM each, one aggregator | Not documented in its README | Tools built in (a CLI and a skill) |
+
+What they do better:
+
+- **coop** supports Linux with Firecracker, and its VMs are disposable. Its credential proxy is optional and covers the Anthropic and OpenAI keys.
+- **paddock** serves several people from one server, with a browser UI, 2FA and a proxy chain for networks where AI APIs are blocked.
+
+A container is the other common way to isolate an agent. The table compares the two patterns. A pattern can be set up in many ways, so the cells give the usual setup. The products in the third column were not checked.
+
+| | **la boiste** | A container behind an egress proxy | A dev container, Docker Sandboxes |
+|---|---|---|---|
+| Kernel | Its own, in a MicroVM | Shared with the other containers of the same Linux kernel (on macOS, the Linux VM of the container engine) | Dev container: as a container. Docker Sandboxes: not checked |
+| Network filter | msb, outside the MicroVM, on domain names | The proxy, outside the container, when the container has no other route out. You set up this network. | Not checked |
+| Secrets | Placeholders: the real value stays on the Host | In the container, unless the proxy adds them | Not checked |
+| Configuration | One `Boistefile.cue`. `plan` shows it before `start`, and you approve each change by ID. | The files of the container engine and of the proxy | `devcontainer.json` for a dev container. Docker Sandboxes: not checked |
+
+What a container does better:
+
+- A proxy that supports `CONNECT` or SOCKS can carry any TCP protocol, for example a database. With la boiste, SSH and telnet to a domain rule work when strict mode is off, and the other TCP protocols are not tested (see [Strict mode](sandbox/network-reference.md#strict-mode)).
+- The ecosystem: images, tools and editors that already work with containers.
+- Linux: containers run on Linux every day. La boiste is not tested on Linux.
+
+_La boiste_ adds a closed network with a domain list, secrets of any HTTP service as placeholders, approval of each change by ID, and MCP servers in their own MicroVM. In return, it is tested only on macOS with Apple Silicon, and it relies on msb, which is a 0.8 version.
 
 ## See also
 

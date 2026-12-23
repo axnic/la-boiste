@@ -1,9 +1,15 @@
 # How to work on one of your projects
 
-This guide shows how to bring a project of a Git forge into the sandbox, and how to get the work of the agent out. The examples use GitHub over HTTPS and the [quickstart example](../../examples/quickstart/Boistefile.cue).
+> **In short.** Put the project on GitHub, make a token for this repository only, save it in a file of the Host, and declare it in `secrets` with `sendTo: ["github.com"]`. In the sandbox, set a credential helper, clone over HTTPS, let the agent push a branch, and review it on the Host. Over SSH, Git did not work. Other forges work the same way. For a project only on your Mac, Git with no forge is simpler.
+>
+> Sections: [put the project on the forge](#put-a-project-of-the-host-on-the-forge) · [make a token](#make-a-token-for-one-repository) · [public repository](#clone-a-public-repository) · [give the token](#give-a-token-for-a-private-repository-and-a-push) · [work](#work-and-see-the-result) · [get the work out](#get-the-work-out) · [another forge](#use-another-forge) · [keep in mind](#what-to-keep-in-mind)
+
+This guide shows how to bring a project of a Git forge into the sandbox, and how to get the work of the agent out. The examples use GitHub over HTTPS, the most common case. The steps work with any forge that accepts a token over HTTPS, for example GitLab, Codeberg or a forge of your own: [Use another forge](#use-another-forge) says what changes.
 
 > [!NOTE]
-> The verification status of the clone and the push over HTTPS and over SSH, and of the token in `secrets`, is in [Verification status](../verification.md#network).
+> A project that is only on your Mac, or code that you do not trust, does not need a forge. Git with no forge is the simplest path, and the most closed one: the sandbox needs no forge in its allow list and no token. [Your first sandbox with Claude Code](../getting-started.md#step-7-make-the-project-a-git-repository) does it step by step, and [Code in and out with no forge](../cli/commands.md#code-in-and-out-with-no-forge) gives the commands.
+
+The verification status of the clone and the push over HTTPS, and of the token in `secrets`, is in [Verification status](../verification.md#network).
 
 ## Why the sandbox does not see your folders
 
@@ -17,16 +23,16 @@ So the project goes in and out through the forge:
 
 ## Before you start
 
-- You have an environment from the [quickstart](../getting-started.md). It has the volume `work` on `/home/agent/work`, and the GitHub rules of `boiste.github.outbounds`.
+- You have an environment from the [quickstart example](../../examples/quickstart/Boistefile.cue). It has the volume `work` on `/home/agent/work`, and the GitHub hosts of `boiste.github.outbounds`.
 - The project is in a repository on the forge. For a project that is only on your Host, see [Put a project of the Host on the forge](#put-a-project-of-the-host-on-the-forge).
 - For a private repository or a push: a GitHub fine-grained personal access token. See [Make a token for one repository](#make-a-token-for-one-repository).
 
 ## Put a project of the Host on the forge
 
-The sandbox cannot read a folder of the Host. So a project that is only on your Host must go to the forge first.
-
 1. On GitHub, create a new repository. Select **Private**.
-2. Push the folder of the project to this repository. GitHub Desktop can do this: **File > Add Local Repository**, then **Publish repository**. With `git` on the Host, follow the commands that GitHub shows on the page of the new repository.
+2. Push the folder of the project to this repository. With GitHub Desktop: **File > Add Local Repository**, and select the folder. If Desktop says that the folder is not a repository, click **create a repository**, and select a **Git ignore** template for your language, for example **Node**. Then click **Publish repository**. With `git` on the Host, follow the commands that GitHub shows on the page of the new repository.
+
+Before the first push, make sure that the repository does not hold `node_modules`, a `.env` file or another file with a password or a token. The `.gitignore` file lists the files that Git ignores.
 
 ## Make a token for one repository
 
@@ -53,23 +59,26 @@ Put the clone under `~/work`. Only the declared volumes stay after a rebuild.
 
 Use a fine-grained token limited to the repository. The test run of these steps used a token with broad scopes. A run with a fine-grained token is not verified yet. See [Verification status](../verification.md#network).
 
-1. Save the token in a file of the Host that only you can read, for example `~/.config/la-boiste/github-token`:
+1. Save the token in a file of the Host that only you can read. On a Mac, copy the token, then run:
 
    ```text
-   mkdir -p ~/.config/la-boiste
-   chmod 700 ~/.config/la-boiste
+   mkdir -p ~/.config/la-boiste && chmod 700 ~/.config/la-boiste
+   pbpaste > ~/.config/la-boiste/github-token && chmod 600 ~/.config/la-boiste/github-token
    ```
 
-   Write the token in the file `github-token` with your editor, then run `chmod 600 ~/.config/la-boiste/github-token`.
+   `pbpaste` writes the clipboard as plain text. Do not use TextEdit for this file: it can save rich text. A new line at the end of the file is ignored.
 
-2. In `Boistefile.cue`, add the secret to `sandbox`:
+2. In `Boistefile.cue`, add the secret and the identity of the commits to `sandbox`. This example also allows npm, for a project that runs `npm install`:
 
    ```cue
    sandbox: {
        (boiste.claude.#use & {#state: volumes.claude}).out
        mounts: "/home/agent/work": volumes.work
-       allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds])
+       allowOutbound: list.Concat([boiste.claude.outbounds, boiste.github.outbounds, boiste.mise.npm])
        image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
+
+       // The name and email of the commits. The image keeps them after a rebuild.
+       image: from: mise: git: {name: "Your Name", email: "you@example.com"}
 
        // The sandbox gets a placeholder. msb puts the real token in the HTTP
        // headers to github.com only.
@@ -80,7 +89,9 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    }
    ```
 
-   A `sendTo` host must also be in the allow list. `boiste.github.outbounds` holds `github.com:443`. The [Secrets reference](secrets.md) gives the rules of a placeholder.
+   A `sendTo` host must also be in the allow list. `boiste.github.outbounds` holds `github.com:443` and also `api.github.com:443`. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. For the narrowest list, with no `gh`, write `"github.com:443"` in place of `boiste.github.outbounds`.
+
+   The file can also be next to the Boistefile, for example `from: file: "./gh-token"`. A `./` path starts at the folder of the Boistefile, not at the current folder: see [Value sources](../cli/host-integration.md#value-sources). Do not commit this file. The [Secrets reference](secrets.md) gives the rules of a placeholder. For the email, GitHub gives a `noreply` address in **Settings > Emails**.
 
 3. Check the file, read the plan, and apply the change:
 
@@ -90,7 +101,7 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    la-boiste start
    ```
 
-   `plan` shows the secret by name and source, never its value. `start` creates a new sandbox for a new secret. The volumes stay. See [How to change an environment](../cli/how-to-change-an-environment.md).
+   `check` fails if the file of the token does not exist. `plan` shows the secret by name and source, never its value. `start` creates a new sandbox for a new secret. The volumes stay. See [How to change an environment](../cli/how-to-change-an-environment.md).
 
 4. In the sandbox, tell `git` to send the token for `github.com`. Replace `me` with your GitHub user name. The helper gives the placeholder of `GH_TOKEN` as the password, and msb puts the real token in its place:
 
@@ -106,26 +117,45 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    git clone https://github.com/<owner>/<project> ~/work/<project>
    ```
 
+## Work and see the result
+
+In the sandbox, run `cd ~/work/<project>`, `npm install` if the project uses npm, then `claude`. Ask the agent to work on a branch, not on the main branch.
+
+To open a server of the sandbox, for example `npm run dev`, in the browser of the Host, forward its port: [Step 9 of the tutorial](../getting-started.md#step-9-see-the-website-in-the-browser-of-the-mac) shows how.
+
 ## Get the work out
 
-1. Ask the agent to work on a branch, not on the main branch.
-2. In the sandbox, commit and push the branch:
+1. In the sandbox, commit and push the branch:
 
    ```text
    cd ~/work/<project>
    git push origin <branch>
    ```
 
-3. On the Host, review the branch on the forge or fetch it into your own clone. Read the changes before you run them on the Host.
+2. On the Host, review the branch on the forge, or fetch it into your own clone (GitHub Desktop: **Fetch origin**, then select the branch). Read the changes before you run them on the Host.
 
 To sign the commits with a key of the Host, see [How to sign commits from the sandbox](how-to-sign-commits.md). To copy one file without a forge, run `la-boiste ssh -- cat <path in the sandbox> > <file on the Host>`.
+
+## Use another forge
+
+The same steps work with another forge over HTTPS. Change these items:
+
+| Item | GitHub | Another forge |
+|---|---|---|
+| Hosts in `allowOutbound` | `boiste.github.outbounds` | The helper of the forge, for example `boiste.gitlab.outbounds` or `boiste.codeberg.outbounds` (see [Forges](../boiste-library.md#forges)), or the domain of your forge, for example `"git.example.org:443"` |
+| `sendTo` of the secret | `["github.com"]` | The domain of the forge, for example `["gitlab.com"]` |
+| URL of the credential helper | `credential.https://github.com.helper` | `credential.https://<domain>.helper` |
+| User name in the helper | Your GitHub user name | The user name that the documentation of the forge gives for a token over HTTPS |
+| Token | Fine-grained personal access token | A token of the forge with read and write access to the repository only |
+
+Not verified: a clone and a push with a forge other than GitHub. A `sendTo` host that is a local HTTPS endpoint, for example a forge on your local network, is not possible: see [Known limits](../security-model.md#known-limits).
 
 ## What to keep in mind
 
 - The token works for each process in the sandbox, at `github.com`. Limit it to the repository.
 - GitHub accepts data for any account. An agent that follows hostile instructions can push your code to an account of an attacker. See [Hosts of the helpers that any third party can use](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
 - Do not open the folder of a volume on the Host with Finder, `git`, an editor such as VS Code, or another tool. The folder of the volume `work` is `~/.microsandbox/volumes/<name>_work/`, where `<name>` is the name of the environment. The agent can write files there, for example `.git/hooks` or `.vscode/tasks.json`, that run code on the Host when a tool opens them, or when you open them with a double-click. Get the work out through the forge. See [Volumes and Host files](../security-model.md#volumes-and-host-files).
-- Git over SSH is not verified. The egress filter works on HTTP and TLS. A placeholder does not work over SSH. Use HTTPS.
+- The push over SSH is not tested (the sandbox has no key for it), and a placeholder does not work over SSH. Use HTTPS.
 
 ## Related
 

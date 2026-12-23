@@ -4,6 +4,8 @@ This document lists the secrets of an environment, the place where each secret l
 
 All facts are for an Apple Silicon Host and msb 0.8.5. No real value is in the frozen copy, the Daemon log, the state of msb, the `/proc` of the MicroVM or its files.
 
+> **In short.** A value in `secrets` enters the MicroVM as a placeholder, `LB_PH_<NAME>`. msb puts the real value in the HTTP headers of requests to the hosts in `sendTo` only. Root in the sandbox finds no real value. The agent can still use the secret at the declared host, and a host that sends a header back gives the real value to the MicroVM. A value in the `env` field, a Host file and the sign-in token of an agent CLI are readable in the MicroVM. The `env` source of a secret (`from: env:`) is different: the secret stays a placeholder. Registry credentials and SSH private keys stay on the Host. The fields are in [The `secrets` field](#the-secrets-field).
+
 ## Summary
 
 | Secret | Real value lives in | The MicroVM holds | Used by |
@@ -61,7 +63,32 @@ The rules of the filter are in the [Daemon reference](../daemon/reference.md#ssh
 | `env` | The value | Each process in the MicroVM, the agent included |
 | `secrets` | An msb placeholder | The hosts in `sendTo`, in HTTP headers only |
 
-A value in `env` can be a secret or not. The user decides. A name cannot be in `env` and in `secrets` of the same MicroVM. `sendTo` does not open the network: the host must also be in an allow list. Give each token the fewest rights that the task needs.
+A value in `env` can be a secret or not. The user decides. Give each token the fewest rights that the task needs.
+
+### The `secrets` field
+
+`secrets` is a field of `sandbox` and of each MCP server (`toolset.mcp.servers.<name>`). Each key is the name of the variable in the MicroVM. The schema is `#Secrets` in [`schema.cue`](../../internal/config/schema.cue).
+
+| Field | Required | Value |
+|---|---|---|
+| The key | Yes | A variable name: a letter or `_`, then letters, digits or `_`. A name cannot be in `env` and in `secrets` of the same MicroVM. |
+| `from` | Yes | One source: `env`, `command` or `file`. See [Value sources](../cli/host-integration.md#value-sources). |
+| `sendTo` | Yes | A list of at least one domain. An empty list is an error. A port or an IP address is an error. `*.domain` is accepted: what it matches is not verified. |
+
+Rules:
+
+- `sendTo` does not open the network. Each host of `sendTo` must also be in the allow list of the same MicroVM, on any port. Else the configuration is refused: `check` fails on the Secrets line with `a sendTo host must also be open in allowOutbound: no rule opens <host>`.
+- `check` gives a warning for a `sendTo` host with no HTTPS rule (port 443, TCP).
+- `plan` shows each secret by name, source and `send_to`, never its value.
+
+A key that only an MCP server uses goes in the `secrets` of that server (`toolset.mcp.servers.<name>.secrets`). Then the sandbox holds no placeholder of the key: the agent uses the key only through the tools of the server. A key in `sandbox.secrets` is a placeholder in the sandbox: the agent can send any request with it to the hosts in `sendTo`.
+
+```cue
+sandbox: secrets: GH_TOKEN: {
+	from: file: "~/.config/la-boiste/github-token"
+	sendTo: ["github.com"]
+}
+```
 
 ## Secret placeholders
 
@@ -79,7 +106,7 @@ msb replaces a secret placeholder with the real value on the way out of a MicroV
 | Shaped placeholder | A placeholder with the prefix and the length of a real key works, for example `sk-ant-api03-` and 40 `X`. |
 | Placeholder in a query string or a body | Sent unchanged. The real value does not leave. |
 | Requirement | TLS interception, so that msb can read the headers |
-| Placeholder sent to an undeclared host | With msb alone, msb refuses the request with HTTP 403 and the code `secret_policy_denied`. With the network configuration of la boiste (`HTTPConfig{}`), the sandbox gets a connection reset and no 403. The other host gets nothing. |
+| Placeholder sent to an undeclared host | With msb alone, msb refuses the request with HTTP 403 and the code `secret_policy_denied`. With the network configuration of la boiste (`HTTPConfig{}`), the sandbox gets a connection reset and no 403. An MCP server MicroVM keeps the HTTP 403 of msb: la boiste turns on the answer of msb for it (from the code, not verified on a MicroVM). The other host gets nothing. |
 | Redirect to another host | Refused (403 with msb alone, a reset with la boiste). |
 | Plain HTTP with the placeholder | Refused in the same way |
 | HTTPS with a certificate that msb does not trust | Connection reset. No real value leaves. |
@@ -98,12 +125,13 @@ msb replaces a secret placeholder with the real value on the way out of a MicroV
 
 | Limit | Effect |
 |---|---|
-| Reflection | If the declared host sends the `Authorization` header back in its answer, the MicroVM reads the real value. |
+| Reflection | If the declared host sends a request header back in its answer, the MicroVM reads the real value. La boiste gives msb no list of header names, so msb replaces the placeholder in every header, not only `Authorization`. An attacker can put the placeholder in any header that the host echoes. To check one URL of a host, run in the sandbox `curl -sS -i -H "X-Lb-Check: $NAME" https://<host>/<path> \| grep -i x-lb-check`, where `NAME` is the name of the secret. A line in the output shows that the host sends the header back. The command uses `curl` of the managed image. It checks one URL only. Not verified on a MicroVM. |
 | Query string | The placeholder stays in a query string. The real value goes in headers only. |
 | Local HTTPS endpoint in `sendTo` | Not possible. msb needs port 443 and la-boiste has no option for an upstream CA. |
 | Use at the allowed host | The placeholder hides the value. It does not limit the requests. The agent can use the secret at the allowed host. |
 | Violation action | msb has three actions: block, block and log, block and stop the MicroVM. La boiste sets no action, so msb uses its default. With the network configuration of la boiste, the sandbox then gets a connection reset (see [Behavior](#behavior)). This is not guaranteed: a new version of msb can change its default. |
-| Unknown | A wildcard in the declared hosts, HTTP/2 |
+| HTTP/2 | Not verified. msb does not document the substitution in HTTP/2, or which HTTP versions its TLS interception offers. The expected failure is a request that keeps the placeholder, and the server refuses it. The real value is in msb only, and msb adds it only for a host in `sendTo`: a real value sent to another host would need a defect of msb. To exclude HTTP/2 for a test, use `curl --http1.1`. |
+| Unknown | A wildcard in the declared hosts |
 
 ## Host files
 
@@ -130,7 +158,14 @@ An agent CLI signs in with an OAuth flow: you open a URL in the browser of the H
 | Risk | An agent that follows hostile instructions can send the token to an allowed host. The hosts of the harness accept data for any account (class A in [About the security model](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use)). |
 | Revocation | In the account of the provider. A new sign-in replaces the token. |
 
-An alternative is an API key in `secrets`, if the agent CLI reads its key from a variable. For example, Claude Code reads `ANTHROPIC_API_KEY`: declare it in `secrets` with `sendTo: ["api.anthropic.com"]`. The sandbox then holds a placeholder only. Not verified: la boiste did not test an agent CLI with a placeholder, and an agent CLI can refuse a key that does not look like a real key.
+An alternative is an API key in `secrets`, if the agent CLI reads its key from a variable. The sandbox then holds a placeholder only. Not verified: la boiste did not test an agent CLI with a placeholder, and an agent CLI can refuse a key that does not look like a real key. A [shaped placeholder](#behavior) can pass such a check.
+
+| Agent CLI | Sign-in without a browser in the sandbox | API key mode | Status |
+|---|---|---|---|
+| Claude Code | `claude auth login` shows a URL. Open it on the Host and paste the code. See [How to sign in to Claude Code](how-to-sign-in-to-claude-code.md). | Declare `ANTHROPIC_API_KEY` in `secrets` with `sendTo: ["api.anthropic.com"]`. The documentation of Claude Code gives these hosts: `api.anthropic.com` for the API requests, the feature flags and the telemetry; `claude.ai` and `platform.claude.com` for the sign-in of an account. Its first-run check tests `api.anthropic.com` and `platform.claude.com`. | The URL of the sign-in is verified. The API key mode with `api.anthropic.com` only is not verified. |
+| Codex | `codex login --device-auth` (device code; turn it on first in the security settings of ChatGPT). Or forward the callback port: `la-boiste ssh <name> -L 1455:localhost:1455`, then `codex login` in that session, and open the printed URL on the Host. | `printenv OPENAI_API_KEY \| codex login --with-api-key`. Codex keeps its credentials in `auth.json`, in its volume. In API key mode, `auth.json` holds the key that `codex login` reads, in the field `OPENAI_API_KEY`. With a key in `secrets`, this is the placeholder (from the [source of Codex](https://github.com/openai/codex/blob/main/codex-rs/login/src/auth/manager.rs), read on 2026-12-23). | Not verified. The commands come from the [authentication page of Codex](https://learn.chatgpt.com/docs/auth), read on 2026-12-23. |
+
+Sources: [Network access requirements of Claude Code](https://code.claude.com/docs/en/network-config#network-access-requirements), read on 2026-12-23.
 
 ## OAuth of MCP servers
 

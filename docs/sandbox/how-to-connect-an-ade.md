@@ -41,11 +41,22 @@ You do not give a key to the ADE. At `start`, the CLI makes one login key for th
 ## Connect a generic ADE
 
 1. In the ADE, add a remote machine over SSH.
-2. Give the ADE the `ssh_config` file of the state directory and the host name. Do not copy the entry into `~/.ssh/config`.
+2. Give the ADE the `ssh_config` file of the state directory and the host name. Do not copy the entry into `~/.ssh/config`: there, it gets the options of your other entries, for example `ForwardAgent yes` in `Host *`. The options of the file are in [CLI and the Host](../cli/host-integration.md#files-that-the-cli-writes).
 3. Connect. The ADE opens a session as `agent`.
 4. To reach a server in the sandbox, for example a web application, use the port forwarding of the ADE. La boiste has no port forwarding feature. Without an ADE, see [Reach a server in the sandbox without an ADE](#reach-a-server-in-the-sandbox-without-an-ade).
 
 If the connection fails and the message tells you to run `start`, you edited the file since the last `start`. Run `la-boiste start` on the Host, then connect again. The rule is in [Daemon reference](../daemon/reference.md#process).
+
+### VS Code Remote-SSH
+
+Not verified. These settings come from the [VS Code Remote Development FAQ](https://code.visualstudio.com/docs/remote/faq), read on 2026-12-23.
+
+- Set `remote.SSH.configFile` to `<state directory>/ssh_config`, and connect to the host name of the environment.
+- VS Code downloads its server on the remote machine by default. The documentation gives the hosts `update.code.visualstudio.com` and `vscode.download.prss.microsoft.com`, on port 443. Two choices:
+  - Set `remote.SSH.localServerDownload` to `always`. VS Code downloads the server on the Host and copies it over SSH. The sandbox needs no rule for it.
+  - Or add the two hosts to `allowOutbound`, with port 443.
+- Not verified: the memory that the VS Code server needs. The value for Orca is in [Give the sandbox enough memory](#give-the-sandbox-enough-memory).
+- Extensions from the Marketplace need `marketplace.visualstudio.com` and `*.gallerycdn.vsassets.io`. What a wildcard rule matches is not verified. An extension can also come from a VSIX file.
 
 ## Connect Orca
 
@@ -74,7 +85,7 @@ Use the local port forwarding of SSH. For example, a web server listens on port 
 ssh -F <state directory>/ssh_config -L 8080:localhost:80 <host name>
 ```
 
-Then open `http://localhost:8080` on the Host. The forward stays open while the SSH session stays open.
+Then open `http://localhost:8080` on the Host. The forward stays open while the SSH session stays open. The short form is `la-boiste ssh <name> -L 8080:localhost:80`: see [`ssh`](../cli/commands.md#ssh).
 
 - By default, the SSH client listens on the loopback addresses of the Host only (`127.0.0.1` and `::1`). Other machines cannot reach port 8080.
 - The forward is an inbound flow. It needs no `allowOutbound` rule.
@@ -87,7 +98,7 @@ A rebuild gives the sandbox a new SSH host key. The client accepts the new key w
 ## Check the result
 
 - The ADE shows a session in the sandbox as `agent`.
-- In a terminal of the ADE, `echo $SSH_AUTH_SOCK` shows `/run/lb/ssh-agent.sock`.
+- If the file declares a signing key (`git.sign`), `echo $SSH_AUTH_SOCK` in a terminal of the ADE shows `/run/lb/ssh-agent.sock`. With no signing key, the sandbox has no SSH agent, and the variable is empty.
 
 ## Related
 

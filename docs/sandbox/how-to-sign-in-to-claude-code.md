@@ -1,6 +1,6 @@
 # How to sign in to Claude Code in a sandbox
 
-> **Note:** Not verified: the end of a real sign-in of Claude Code in a sandbox (the code pasted) and a first task. The three Claude domains come from the documentation of Claude Code. If a step fails, the cause can be a missing domain. See [Verification status](../verification.md#agents-and-mcp).
+> **Note:** Verified: the start of the sign-in (the URL shows, the Claude domains answer). Not verified: the end of a real sign-in of Claude Code in a sandbox (the code pasted) and a first task. The three Claude domains come from the documentation of Claude Code. If a step fails, the cause can be a missing domain. See [Verification status](../verification.md#agents-and-mcp).
 
 This guide shows how to connect Claude Code in the sandbox to your Claude account, and how to check it with a first task.
 
@@ -101,6 +101,23 @@ The sign-in token is in the files of the volume `claude`. The agent and each pro
    ```
 
    The output is `Hello from the sandbox`. Claude Code wrote this file in the sandbox, not on the Host.
+
+## Choose a permission mode
+
+By default, Claude Code asks you before it edits a file or runs a command. La boiste does not change this: the sandbox sets no permission mode and no option of Claude Code.
+
+The [documentation of Claude Code on permission modes](https://code.claude.com/docs/en/permission-modes), read on 2026-12-23, says this:
+
+- `--dangerously-skip-permissions` (the mode `bypassPermissions`) turns off most permission prompts and safety checks. Use it "only in isolated environments like containers, VMs, or dev containers without internet access", and as a user that is not root.
+- For fewer prompts with checks in the background, it proposes the auto mode. It says that the auto mode does not guarantee safety.
+
+What this means in a sandbox:
+
+- The sandbox is a MicroVM, and Claude Code runs as the user `agent`, not as root.
+- The sandbox is not "without internet access": it reaches the hosts of `allowOutbound`. In each mode, the agent can send data to these hosts, use the declared secrets with their hosts, and read its sign-in token. See [What stays open](../../README.md#what-stays-open).
+- So the mode changes what the agent does with no question to you. It does not change what the sandbox can reach.
+
+La boiste does not choose a mode for you. Not verified: a session of Claude Code with `--dangerously-skip-permissions` in a sandbox.
 
 ## If the sign-in fails
 
