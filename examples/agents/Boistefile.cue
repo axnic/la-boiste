@@ -4,8 +4,8 @@
 package lb
 
 import (
-	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
 )
 
 name: "agents"
@@ -25,17 +25,22 @@ volumes: {
 // --- Sandbox -----------------------------------------------------------------
 
 sandbox: {
-	// Each #use installs its harness in the managed image and keeps its state
-	// in its volumes.
-	(agentic.claude.#use & {#state: volumes.claude}).out
-	(agentic.codex.#use & {#state: volumes.codex}).out
-	(agentic.gemini.#use & {#state: volumes.gemini}).out
-	(agentic.copilot.#use & {#state: volumes.copilot}).out
-	(agentic.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
+	// Each #use keeps the state of its harness in its volumes, and its "#mise"
+	// adds the harness to the managed image.
+	_claude: agentic.claude.#use & {#state: volumes.claude}
+	_codex: agentic.codex.#use & {#state: volumes.codex}
+	_gemini: agentic.gemini.#use & {#state: volumes.gemini}
+	_copilot: agentic.copilot.#use & {#state: volumes.copilot}
+	_opencode: agentic.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}
+	_claude.out
+	_codex.out
+	_gemini.out
+	_copilot.out
+	_opencode.out
 
-	// A closed build: this list is the whole list. base: every image. npm:
-	// the harnesses.
-	image: build: allowOutbound: boiste.mise.base & boiste.mise.npm
+	// The managed image, with the five harnesses. The library closes the build
+	// network to the hosts that the content needs.
+	(mise.#Image & _claude.#mise & _codex.#mise & _gemini.#mise & _copilot.#mise & _opencode.#mise).out
 
 	mounts: "/home/agent/work": volumes.work
 

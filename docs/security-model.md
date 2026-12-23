@@ -70,7 +70,7 @@ A secret that enters the sandbox can leak. So la boiste keeps each credential ou
 
 With these ways, an attacker in the sandbox can use a secret while the environment runs. The attacker can ask for a signature, or send a request with the token to the declared host. The attacker cannot copy the private key or the registry credentials. The attacker cannot copy the value of a secret either, unless the declared host sends the value back in its answer (see [Limits of secret placeholders](sandbox/secrets.md#limits)). When the environment stops, the access stops.
 
-The SSH agent filter signs any data with a declared key. It does not check that the data is a commit. So the key can also authenticate an SSH connection, for example to a forge where the key is registered. The filter exists only when the file declares a signing key (`git.sign` of the managed image). With no signing key, the Daemon starts no SSH agent filter, and the sandbox has no access to an SSH agent of the Host. Use a key that signs only: do not register it as an access key on a forge. See [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md).
+The SSH agent filter signs any data with a declared key. It does not check that the data is a commit. So the key can also authenticate an SSH connection, for example to a forge where the key is registered. The filter exists only when the file declares a signing key (`sshAgent`, which `git.sign` of `mise.#Image` sets). With no signing key, the Daemon starts no SSH agent filter, and the sandbox has no access to an SSH agent of the Host. Use a key that signs only: do not register it as an access key on a forge. See [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md).
 
 msb puts the real value in `Authorization: Bearer`, in a custom header and in `Authorization: Basic`, where it replaces the placeholder inside the base64 text. Root finds no real value in the MicroVM. An `msb ssh` session holds the same placeholder. Another host gets no request: msb alone answers HTTP 403 `secret_policy_denied`, and the sandbox gets a connection reset with the network configuration of la boiste.
 
@@ -203,7 +203,7 @@ The egress allow list is not the only path between the sandbox and the outside. 
 
 | Channel | Exists when | What it reaches | What it means for you |
 |---|---|---|---|
-| Registry proxy | The managed image declares `containerEngine`, or the file declares a registry in `toolset.registries`. The managed image has no container engine unless you add one. | A tunnel to any public host on port 443, for the registry API paths only. Push to the declared repositories only. See [Network reference](sandbox/network-reference.md#registry-proxy). | An attacker can pull from a registry that the attacker controls, and the requests can carry data. |
+| Registry proxy | The sandbox declares `containerEngine` (`mise.#Image` sets it), or the file declares a registry in `toolset.registries`. The managed image has no container engine unless you add one. | A tunnel to any public host on port 443, for the registry API paths only. Push to the declared repositories only. See [Network reference](sandbox/network-reference.md#registry-proxy). | An attacker can pull from a registry that the attacker controls, and the requests can carry data. |
 | MCP aggregator | `toolset.mcp.servers` is not empty | Each tool of each MCP server, with no authentication. Each server reaches the hosts of its own allow list. The port of an HTTP server is on `127.0.0.1` of the Host. | The agent reaches the hosts of each MCP server through its tools. `plan` shows these hosts under `mcp`, not under `sandbox`. |
 | SSH agent filter | The file declares a signing key (`git.sign`) | Signatures of any data with the declared key | No signing key: no filter, and no SSH agent in the sandbox. |
 | Builder | A build runs | `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` on all ports, added to each closed build list. msb pulls `alpine:3.21` on the Host. See [Builder](sandbox/reference.md#builder). | The sandbox does not use this path. The build does. |
@@ -230,9 +230,9 @@ A rule of `allowOutbound` has a host and a port only. It cannot select a path or
 
 | Hosts | Helpers | Class | Evidence |
 |---|---|---|---|
-| `github.com:443`, `api.github.com:443` | `github`, `copilot`, `mise.base` | A | Git push, gists, issues and releases to any account. |
+| `github.com:443`, `api.github.com:443` | `github`, `copilot`, `mise` (base hosts) | A | Git push, gists, issues and releases to any account. |
 | `gitlab.com`, `bitbucket.org`, `api.bitbucket.org`, `codeberg.org`, `git.sr.ht`, `dev.azure.com`, `ssh.dev.azure.com` | Forges | A | Git push and the API of the forge, to any account. |
-| `registry.npmjs.org:443` | `mise.npm` | A | `npm publish` with the token of any account. |
+| `registry.npmjs.org:443` | `mise` (npm hosts) | A | `npm publish` with the token of any account. |
 | `api.anthropic.com`, `claude.ai`, `platform.claude.com` | `claude` | A | Any account: Files API (`/v1/files`), conversations. |
 | `api.openai.com`, `chatgpt.com` | `codex` | A | Any account: Files API (`/v1/files`), conversations. |
 | `generativelanguage.googleapis.com`, `cloudcode-pa.googleapis.com` | `gemini` | A | Any account: Files API (`/upload/v1beta/files`), prompts. |
@@ -240,16 +240,16 @@ A rule of `allowOutbound` has a host and a port only. It cannot select a path or
 | `chat.qwen.ai`, `dashscope.aliyuncs.com` | `qwen` | A | Any account: file upload of DashScope, conversations. |
 | `opencode.ai:443` | `opencode` | A | Any key of OpenCode Zen. |
 | `auth.openai.com`, `oauth2.googleapis.com` | `codex`, `gemini` | B | Sign-in and tokens only. |
-| `cgr.dev`, `apk.cgr.dev`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com` | `mise.base` | B | Read only for users: a user pushes to `cgruser.dev`, a different host. The R2 host is the bucket of Chainguard. |
-| `release-assets.githubusercontent.com` | `mise.base` | B | Downloads only. Uploads go to `uploads.github.com`, which is not in a list. |
-| `mise-versions.jdx.dev`, `nodejs.org`, `tuf-repo-cdn.sigstore.dev` | `mise.tools` | B | Vendor downloads. |
+| `cgr.dev`, `apk.cgr.dev`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com` | `mise` (base hosts) | B | Read only for users: a user pushes to `cgruser.dev`, a different host. The R2 host is the bucket of Chainguard. |
+| `release-assets.githubusercontent.com` | `mise` (base hosts) | B | Downloads only. Uploads go to `uploads.github.com`, which is not in a list. |
+| `mise-versions.jdx.dev`, `nodejs.org`, `tuf-repo-cdn.sigstore.dev` | `mise` (tools hosts) | B | Vendor downloads. |
 
-The builder adds `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`, on all ports, to each closed build network. It installs BuildKit from these Alpine mirrors when it starts. They are not in a helper. A harness-only image needs `mise.base` and `mise.npm`. `mise.tools` is necessary only when mise installs tools.
+The builder adds `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`, on all ports, to each closed build network. It installs BuildKit from these Alpine mirrors when it starts. They are not in the list of the library. The library adds the tools hosts only when mise installs tools.
 
 What the user can do:
 
 - Do not add a class A host to the list of the sandbox if the agent does not need it. For example, keep a forge in the build list only.
-- Give the build only the hosts that the image needs. Write the list, or use one helper of `boiste.mise`.
+- Give the build only the hosts that the image needs. The library `mise` sets a closed list for a managed image, with the hosts that its content needs. Read it with `la-boiste plan`.
 - Send the requests through a proxy on the private network that refuses the accounts of other users, for example an npm mirror that refuses `publish` or a model gateway that keeps the key. La boiste does not supply this proxy.
 - Read `la-boiste plan` before each approval.
 

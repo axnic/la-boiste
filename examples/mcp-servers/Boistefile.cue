@@ -5,6 +5,7 @@ package lb
 import (
 	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
 )
 
 name: "ops"
@@ -15,20 +16,6 @@ name: "ops"
 // strict mode off for all of them (docs/sandbox/network-reference.md#strict-mode).
 allowOutbound: {"otel.example.com:4318": true}
 
-// One build list for the sandbox and the memory server: a different list
-// recreates the builder and loses its layer cache. base and npm: the managed
-// image with Claude Code. Docker Hub: the pull of node:24-alpine. npm: the
-// npm install of the memory server.
-// Verified with a closed build: see docs/verification.md.
-_build:
-	boiste.mise.base &
-		boiste.mise.npm &
-		{
-			"registry-1.docker.io:443":             true
-			"auth.docker.io:443":                   true
-			"production.cloudfront.docker.com:443": true
-		}
-
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
@@ -37,13 +24,31 @@ volumes: {
 	memory: {kind: "disk", size: "2G"}
 }
 
+// --- Image -------------------------------------------------------------------
+
+// The managed image with Claude Code. Its "out" holds the closed build network
+// that the image needs (the hosts of the base image, mise and npm).
+_claude: agentic.claude.#use & {#state: volumes.claude}
+_image: mise.#Image & _claude.#mise
+
+// Docker Hub: the pull of node:24-alpine for the memory server. The sandbox and
+// the memory server build with one list: a different list recreates the builder
+// and loses its layer cache. The list is the one of the image, plus Docker Hub.
+// The memory server also runs npm install: registry.npmjs.org is in the list.
+_dockerHub: {
+	"registry-1.docker.io:443":             true
+	"auth.docker.io:443":                   true
+	"production.cloudfront.docker.com:443": true
+}
+_build: _image.out.image.build.allowOutbound & _dockerHub
+
 // --- Sandbox -----------------------------------------------------------------
 
 sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	(agentic.claude.#use & {#state: volumes.claude}).out
-
-	image: build: allowOutbound: _build
+	_claude.out
+	_image.out
+	image: build: allowOutbound: _dockerHub
 
 	mounts: "/home/agent/work": volumes.work
 

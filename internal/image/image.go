@@ -1,10 +1,11 @@
 // Package image builds the images of an environment and hands them to msb.
 //
-// An image is an existing reference (nothing to build), a Dockerfile, or a
-// managed image generated from the "mise" block. A built image is loaded in
-// msb under the tag lb-<environment>-<name>:<hash>, and its reference is
-// recorded in the state directory. The hash covers every input: the
-// generated Dockerfile, the Dockerfile and its build context, the lock file.
+// An image is an existing reference (nothing to build) or a Dockerfile, written
+// inline or in a file. This package knows nothing else about an image: it
+// builds the Dockerfile with its build rules. A built image is loaded in msb
+// under the tag lb-<environment>-<name>:<hash>, and its reference is recorded
+// in the state directory. The hash covers every input: the Dockerfile, its
+// build context, its target and its arguments.
 package image
 
 import (
@@ -16,11 +17,9 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -34,7 +33,6 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"la-boiste/internal/config"
-	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/telemetry"
@@ -46,9 +44,8 @@ const Sandbox = "sandbox"
 
 // Options of the functions of this package.
 type Options struct {
-	ConfigFile string        // Boistefile.cue: the lock file is next to it
-	Log        io.Writer     // progress and warnings. Default: stderr
-	Run        config.Runner // runs the approved commands of the values
+	Log io.Writer     // progress and warnings. Default: stderr
+	Run config.Runner // runs the approved commands of the build secrets
 }
 
 func (o Options) logf(f string, a ...any) {
@@ -74,7 +71,7 @@ func Ensure(ctx context.Context, dir state.Dir, name string, img config.Image, o
 		return img.Ref, nil
 	}
 
-	j, err := prepare(img, o)
+	j, err := prepare(img)
 	if err != nil {
 		return "", err
 	}
@@ -101,7 +98,7 @@ func Rebuild(ctx context.Context, dir state.Dir, name string, img config.Image, 
 		return img.Ref, nil
 	}
 
-	j, err := prepare(img, o)
+	j, err := prepare(img)
 	if err != nil {
 		return "", err
 	}
@@ -111,7 +108,7 @@ func Rebuild(ctx context.Context, dir state.Dir, name string, img config.Image, 
 
 // Stale reports whether a built image no longer matches its inputs. An image
 // that is not built, or that is an existing reference, is not stale.
-func Stale(dir state.Dir, name string, img config.Image, o Options) (bool, error) {
+func Stale(dir state.Dir, name string, img config.Image) (bool, error) {
 	if img.Ref != "" {
 		return false, nil
 	}
@@ -120,7 +117,7 @@ func Stale(dir state.Dir, name string, img config.Image, o Options) (bool, error
 		return false, nil
 	}
 
-	j, err := prepare(img, o)
+	j, err := prepare(img)
 	if err != nil {
 		return false, err
 	}
@@ -132,7 +129,7 @@ func Stale(dir state.Dir, name string, img config.Image, o Options) (bool, error
 
 // State tells what Build must do for an image: "reference" (an existing
 // reference: nothing to build), "missing", "stale" or "current".
-func State(dir state.Dir, name string, img config.Image, o Options) (string, error) {
+func State(dir state.Dir, name string, img config.Image) (string, error) {
 	if img.Ref != "" {
 		return "reference", nil
 	}
@@ -141,7 +138,7 @@ func State(dir state.Dir, name string, img config.Image, o Options) (string, err
 		return "missing", nil
 	}
 
-	stale, err := Stale(dir, name, img, o)
+	stale, err := Stale(dir, name, img)
 	if stale {
 		return "stale", err
 	}
@@ -150,12 +147,12 @@ func State(dir state.Dir, name string, img config.Image, o Options) (string, err
 }
 
 // Hash is the hash of the inputs of a built image (empty for an existing reference).
-func Hash(img config.Image, o Options) (string, error) {
+func Hash(img config.Image) (string, error) {
 	if img.Ref != "" {
 		return "", nil
 	}
 
-	j, err := prepare(img, o)
+	j, err := prepare(img)
 	if err != nil {
 		return "", err
 	}
@@ -199,27 +196,19 @@ func recorded(dir state.Dir, name string) (string, bool) {
 type job struct {
 	hash       string
 	img        config.Image
-	managed    files  // managed image: the generated context
-	dockerfile []byte // Dockerfile image: its text
+	dockerfile []byte // its text
 }
 
 // prepare reads every input, and computes the hash. It builds nothing.
-func prepare(img config.Image, o Options) (*job, error) {
+func prepare(img config.Image) (*job, error) {
+	if img.Dockerfile == nil {
+		return nil, errors.New("image: nothing to build")
+	}
+
 	j := &job{img: img}
 	h := sha256.New()
 
-	var err error
-
-	switch {
-	case img.Mise != nil:
-		err = j.prepareManaged(h, o)
-	case img.Dockerfile != nil:
-		err = j.prepareDockerfile(h)
-	default:
-		err = errors.New("image: nothing to build")
-	}
-
-	if err != nil {
+	if err := j.prepareDockerfile(h); err != nil {
 		return nil, err
 	}
 
@@ -228,34 +217,7 @@ func prepare(img config.Image, o Options) (*job, error) {
 	return j, nil
 }
 
-// prepareManaged generates the build context of a managed image and hashes it.
-func (j *job) prepareManaged(h io.Writer, o Options) error {
-	m := j.img.Mise
-
-	hosts, err := knownHosts(m.KnownHosts, lockfile.Path(o.ConfigFile))
-	if err != nil {
-		return err
-	}
-
-	var signKey string
-	if g := m.Git; g != nil && g.Sign != nil {
-		if signKey, err = g.Sign.Read(o.Run); err != nil {
-			return fmt.Errorf("git.sign: %w", err)
-		}
-	}
-
-	if j.managed, err = generate(m, hosts, signKey, secretIDs(j.img.Build)); err != nil {
-		return err
-	}
-
-	for _, n := range slices.Sorted(maps.Keys(j.managed)) {
-		hashf(h, "file %s %d\n%s\n", n, len(j.managed[n]), j.managed[n])
-	}
-
-	return nil
-}
-
-// prepareDockerfile reads the Dockerfile of a user image and hashes its inputs.
+// prepareDockerfile reads the Dockerfile and hashes its inputs.
 func (j *job) prepareDockerfile(h io.Writer) error {
 	d := j.img.Dockerfile
 
@@ -278,14 +240,6 @@ func (j *job) prepareDockerfile(h io.Writer) error {
 	}
 
 	return nil
-}
-
-func secretIDs(b *config.Build) []string {
-	if b == nil {
-		return nil
-	}
-
-	return slices.Sorted(maps.Keys(b.Secrets))
 }
 
 // contextFS is the build context: the directory less what its .dockerignore
@@ -364,37 +318,6 @@ func hashContext(h io.Writer, dir string) error {
 	})
 }
 
-// knownHosts resolves "auto" with the lock file (internal/lock): one key per
-// domain, "type key". A value that is not "auto" is the key itself.
-func knownHosts(in map[string]string, path string) (map[string]string, error) {
-	out := map[string]string{}
-
-	var locked *lockfile.Lock
-	for d, v := range in {
-		if v != "auto" {
-			out[d] = v
-
-			continue
-		}
-
-		if locked == nil {
-			var err error
-			if locked, err = lockfile.Load(path); err != nil {
-				return nil, err
-			}
-		}
-
-		k, ok := locked.Key(d)
-		if !ok {
-			return nil, fmt.Errorf("known host %s is \"auto\" and not in the lock file: run `la-boiste lock`", d)
-		}
-
-		out[d] = k
-	}
-
-	return out, nil
-}
-
 // ref is the msb tag of the image: one tag for each content.
 func (j *job) ref(dir state.Dir, name string) string {
 	return fmt.Sprintf("lb-%s-%s:%s", filepath.Base(string(dir)), name, j.hash[:12])
@@ -425,7 +348,6 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 
 	ctx, span := telemetry.Tracer().Start(ctx, "la_boiste.build", trace.WithAttributes(
 		attribute.String("image.name", name),
-		attribute.String("image.kind", j.kind()),
 	))
 	started := time.Now()
 
@@ -490,15 +412,6 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 	return ref, j.record(dir, name, ref) // record removes the image it replaces
 }
 
-// kind is "managed" for an image that the CLI generates, "dockerfile" otherwise.
-func (j *job) kind() string {
-	if j.managed != nil {
-		return "managed"
-	}
-
-	return "dockerfile"
-}
-
 // withBuildHint tells why a build may fail when its network is closed.
 func (j *job) withBuildHint(err error) error {
 	if j.img.Build == nil || j.img.Build.AllowOutbound == nil {
@@ -517,32 +430,22 @@ func (j *job) withBuildHint(err error) error {
 func (j *job) request(tmp, ref string, run config.Runner) (request, error) {
 	r := request{Tag: ref, Secrets: map[string][]byte{}, Dockerfile: "Dockerfile"}
 
-	switch {
-	case j.managed != nil:
-		r.ContextDir = filepath.Join(tmp, "ctx")
+	d := j.img.Dockerfile
+	r.Target, r.Args = d.Target, d.Args
 
-		r.DockerfileDir = r.ContextDir
-		if err := j.managed.write(r.ContextDir); err != nil {
+	r.DockerfileDir = filepath.Join(tmp, "df")
+	if err := os.MkdirAll(r.DockerfileDir, 0o755); err != nil {
+		return r, err
+	}
+
+	if err := os.WriteFile(filepath.Join(r.DockerfileDir, "Dockerfile"), j.dockerfile, 0o644); err != nil {
+		return r, err
+	}
+
+	if r.ContextDir = d.Context; r.ContextDir == "" {
+		r.ContextDir = filepath.Join(tmp, "empty")
+		if err := os.MkdirAll(r.ContextDir, 0o755); err != nil {
 			return r, err
-		}
-	default:
-		d := j.img.Dockerfile
-		r.Target, r.Args = d.Target, d.Args
-
-		r.DockerfileDir = filepath.Join(tmp, "df")
-		if err := os.MkdirAll(r.DockerfileDir, 0o755); err != nil {
-			return r, err
-		}
-
-		if err := os.WriteFile(filepath.Join(r.DockerfileDir, "Dockerfile"), j.dockerfile, 0o644); err != nil {
-			return r, err
-		}
-
-		if r.ContextDir = d.Context; r.ContextDir == "" {
-			r.ContextDir = filepath.Join(tmp, "empty")
-			if err := os.MkdirAll(r.ContextDir, 0o755); err != nil {
-				return r, err
-			}
 		}
 	}
 

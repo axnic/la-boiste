@@ -359,12 +359,12 @@ func TestNetworkDetail(t *testing.T) {
 	}
 }
 
-// The Image line names the harnesses and the tools of a managed image.
+// The Image line names the kind of each image.
 func TestImagesDetail(t *testing.T) {
 	spec := &config.Spec{}
-	spec.Sandbox.Image.Mise = &config.Mise{Harness: config.Harnesses{"claude"}, Tools: map[string]string{"python": "3.12", "node": "22"}}
+	spec.Sandbox.Image.Dockerfile = &config.Dockerfile{Inline: "FROM scratch"}
 
-	if got, want := images(spec, Inputs{Host: fakeHost{}}).Detail, "sandbox: managed (claude), tools: node, python"; got != want {
+	if got, want := images(spec, Inputs{Host: fakeHost{}}).Detail, "sandbox: Dockerfile"; got != want {
 		t.Errorf("Image detail = %q; want %q", got, want)
 	}
 }

@@ -9,17 +9,27 @@ Legend: + add  ~ change  - remove
 
   # sandbox will be created
   + sandbox {
-      + image     = {
-          + source           = "managed"
-          + shell            = "zsh"
-          + container_engine = "podman"
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
         }
-      + resources = {
+      + container_engine     = "podman"
+      + resources            = {
           + cpus   = 2
           + memory = "4G"
         }
-      + mounts    = {
+      + mounts               = {
           + "/home/agent/.local/share/containers" = volume.containers   # writable
+        }
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+        ]
+      + provision            = {
+          + "podman-prepare" = "4997dc404f77"
         }
     }
 
@@ -35,17 +45,27 @@ Plan: 2 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# sandbox is unchanged[0m
     sandbox {
-        image     = {
-            source           = "managed"
-            shell            = "zsh"
-            container_engine = "podman"
+        image                = {
+            source     = "dockerfile"
+            dockerfile = "inline"
         }
-        resources = {
+        container_engine     = "podman"
+        resources            = {
             cpus   = 2
             memory = "4G"
         }
-        mounts    = {
+        mounts               = {
             "/home/agent/.local/share/containers" = volume.containers   [2m# writable[0m
+        }
+        build_allow_outbound = [
+            "apk.cgr.dev:443",
+            "cgr.dev:443",
+            "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+            "github.com:443",
+            "release-assets.githubusercontent.com:443",
+        ]
+        provision            = {
+            "podman-prepare" = "4997dc404f77"
         }
     }
 

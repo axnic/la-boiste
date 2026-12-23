@@ -23,24 +23,27 @@ func TestLangUse(t *testing.T) {
 	s, _, _ := decodeSrc(t, `package lb
 
 import (
-	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise"
 )
 
 name: "langs"
+_pnpm: lang.node.pnpm.#use & {#version: "22"}
+_uv: lang.python.uv.#use & {#version: "3.13"}
+_go: lang.go.#use
 sandbox: {
-	(lang.node.pnpm.#use & {#version: "22"}).out
-	(lang.python.uv.#use & {#version: "3.13"}).out
-	(lang.go.#use & {}).out
+	_pnpm.out
+	_uv.out
+	_go.out
+	(mise.#Image & _pnpm.#mise & _uv.#mise & _go.#mise).out
 	allowOutbound: lang.node.outbounds & lang.python.outbounds & lang.go.outbounds
-	image: build: allowOutbound: boiste.mise.base & lang.node.buildOutbounds & lang.python.buildOutbounds & lang.go.buildOutbounds
 }
 `)
 
-	tools := s.Sandbox.Image.Mise.Tools
-	for k, want := range map[string]string{"node": "22", "pnpm": "latest", "python": "3.13", "uv": "latest", "go": "latest"} {
-		if tools[k] != want {
-			t.Errorf("tool %s = %q, want %q (tools: %v)", k, tools[k], want, tools)
+	// The tools are in the mise configuration of the Dockerfile.
+	for _, want := range []string{`"node" = "22"`, `"pnpm" = "latest"`, `"python" = "3.13"`, `"uv" = "latest"`, `"go" = "latest"`} {
+		if !strings.Contains(s.Sandbox.Image.Dockerfile.Inline, want) {
+			t.Errorf("no %s in the Dockerfile:\n%s", want, s.Sandbox.Image.Dockerfile.Inline)
 		}
 	}
 
@@ -59,10 +62,16 @@ sandbox: {
 func TestLangVersionConflict(t *testing.T) {
 	t.Parallel()
 
-	_, err := loadSrc(t, langHead+`
+	_, err := loadSrc(t, `package lb
+
+import (
+	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "langs"
 sandbox: {
-	(lang.node.#use & {#version: "22"}).out
-	(lang.node.pnpm.#use & {#version: "20"}).out
+	(mise.#Image & (lang.node.#use & {#version: "22"}).#mise & (lang.node.pnpm.#use & {#version: "20"}).#mise).out
 }
 `)
 	if err == nil {
@@ -70,7 +79,7 @@ sandbox: {
 	}
 }
 
-// "#install: false" leaves the image alone, for an image that is not "mise" or
+// "#install: false" leaves "#mise" empty, for an image that is not "mise" or
 // that has dotfiles.
 func TestLangNoInstall(t *testing.T) {
 	t.Parallel()
@@ -82,7 +91,7 @@ sandbox: {
 }
 `)
 
-	if s.Sandbox.Image.Ref != "node:22" || s.Sandbox.Image.Mise != nil {
+	if s.Sandbox.Image.Ref != "node:22" || s.Sandbox.Image.Dockerfile != nil {
 		t.Errorf("image = %+v, want the reference only", s.Sandbox.Image)
 	}
 }
@@ -193,13 +202,21 @@ func TestLangHostSets(t *testing.T) {
 
 	s, _, _ := decodeSrc(t, `package lb
 
-import "la-boiste.dev/boiste/lang"
+import (
+	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise"
+)
 
 name: "langs"
+_go: lang.go.#use
+_rust: lang.rust.#use
+_poetry: lang.python.poetry.#use
+_maven: lang.java.maven.#use
 sandbox: {
-	(lang.go.#use & {}).out
+	_go.out
+	_maven.out
+	(mise.#Image & _go.#mise & _rust.#mise & _poetry.#mise & _maven.#mise).out
 	allowOutbound: lang.node.yarn.outbounds & lang.java.gradle.outbounds
-	image: build: allowOutbound: lang.go.buildOutbounds & lang.rust.buildOutbounds & lang.python.poetry.buildOutbounds & lang.java.maven.buildOutbounds
 }
 `)
 
@@ -216,7 +233,7 @@ sandbox: {
 		}
 	}
 
-	for _, r := range []string{"api.adoptium.net:443", "nodejs.org:443"} {
+	for _, r := range []string{"api.adoptium.net:443", "registry.npmjs.org:443"} {
 		if slices.Contains(build, r) {
 			t.Errorf("build rule %s is useless for these products: %v", r, build)
 		}
@@ -235,6 +252,7 @@ import "la-boiste.dev/boiste/lang"
 
 name: "langs"
 sandbox: {
+	image: from: "i"
 	(lang.node.#use & {}).out
 	(lang.python.uv.#use & {}).out
 	(lang.go.#use & {}).out

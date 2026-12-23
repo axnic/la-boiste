@@ -1,7 +1,7 @@
 package lang
 
 // Python with pip, and the other tools of Python. The hosts were tested with a
-// closed network on a MicroVM (msb 0.8.5); join boiste.mise.base for the build.
+// closed network on a MicroVM (msb 0.8.5); the build hosts are in the image (the "mise" package).
 // Run time: pip with the path of the interpreter needs only "outbounds". The
 // "python" of the PATH is a mise shim: it needs github.com,
 // mise-versions.jdx.dev, release-assets.githubusercontent.com and
@@ -12,11 +12,12 @@ python: {
 	outbounds: {"pypi.org:443": true, "files.pythonhosted.org:443": true}
 
 	// Hosts of the build of an image that installs Python with mise: the
-	// builds of Python come from GitHub, which "boiste.mise.base" holds.
+	// builds of Python come from GitHub, which the base hosts of the "mise" package hold.
 	buildOutbounds: {"mise-versions.jdx.dev:443": true, "tuf-repo-cdn.sigstore.dev:443": true}
 
 	// Python and pip. #version: a version of Python ("3.13"...).
 	#use: #Use & {
+		#buildOutbounds: buildOutbounds
 		#version:     *"3.13" | string
 		#tools:       {python: #version}
 		#registryEnv: ["PIP_INDEX_URL"]
@@ -30,6 +31,7 @@ python: {
 		buildOutbounds: python.buildOutbounds
 
 		#use: #Use & {
+			#buildOutbounds: buildOutbounds
 			#version:     *"3.13" | string
 			#uv:          *"latest" | string
 			#tools:       {python: #version, uv: #uv}
@@ -46,6 +48,7 @@ python: {
 		buildOutbounds: python.buildOutbounds & {"install.python-poetry.org:443": true}
 
 		#use: #Use & {
+			#buildOutbounds: buildOutbounds
 			#version:     *"3.13" | string
 			#poetry:      *"latest" | string
 			#tools:       {python: #version, poetry: #poetry}

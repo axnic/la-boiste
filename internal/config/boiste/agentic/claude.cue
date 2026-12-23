@@ -7,11 +7,11 @@ claude: {
 	// Sign-in, settings and history.
 	#use: {
 		#state:   _            // a volume for this harness only; do not share it with another harness
-		#install: *true | bool // false: an image that is not "mise"
+		#install: *true | bool // false: do not add this harness to the "mise" image
+		#mise:    {if #install {harness: {claude: true, ...}}, ...} // the inputs of the "mise" image
 		out: {
 			env:    {CLAUDE_CONFIG_DIR: "/home/agent/.claude", ...}
 			mounts: {"/home/agent/.claude": #state, ...}
-			if #install {image: from: mise: harness: claude: true}
 			...
 		}
 	}

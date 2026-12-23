@@ -2,7 +2,7 @@
 
 > **In short.** Find your symptom in the list below. Each entry gives the cause and the action. Start with [First checks](#first-checks). The most common problems of a first install: [`command not found`](#the-shell-says-la-boiste-command-not-found) (the `PATH`), [macOS refuses to open `la-boiste`](#macos-refuses-to-open-la-boiste), [`git` asks for the developer tools](#git-asks-to-install-the-developer-tools), and [`npm install` fails](#npm-install-fails-in-the-sandbox).
 >
-> - **Install and first run:** [no Boistefile](#check-says-that-there-is-no-boistefile), [the file does not parse](#check-says-that-the-file-does-not-parse), [msb not installed](#check-says-that-msb-is-not-installed), [file of a secret](#check-says-that-the-file-of-a-secret-does-not-exist), [Git identity](#git-commit-says-author-identity-unknown), [sign-in of Claude Code](#the-sign-in-of-claude-code-fails), [`import` fails](#import-la-boistedevboiste-fails), [`image.from` with `#use`](#check-reports-an-error-on-imagefrom-of-a-sandbox-that-uses-use).
+> - **Install and first run:** [no Boistefile](#check-says-that-there-is-no-boistefile), [the file does not parse](#check-says-that-the-file-does-not-parse), [msb not installed](#check-says-that-msb-is-not-installed), [file of a secret](#check-says-that-the-file-of-a-secret-does-not-exist), [Git identity](#git-commit-says-author-identity-unknown), [sign-in of Claude Code](#the-sign-in-of-claude-code-fails), [`import` fails](#import-la-boistedevboiste-fails), [`from: mise` removed](#check-says-that-from-mise-does-not-exist-any-more), [`image.from` with `mise.#Image`](#check-reports-an-error-on-imagefrom-of-a-sandbox-that-embeds-miseimage).
 > - **Build:** [first `start` is long](#the-first-start-takes-a-long-time), [full disk](#a-build-fails-with-an-error-that-does-not-name-the-disk), [build exits with code 3](#a-build-exits-with-code-3).
 > - **`start`, `stop` and the Daemon:** [Daemon not ready](#start-fails-the-daemon-is-not-ready), [another daemon](#the-log-says-another-daemon-runs-for-this-environment), [code 3](#start-exits-with-code-3-validation-needed), [name of another file](#start-refuses-the-name-belongs-to-another-file), [volume kind or size](#start-refuses-a-volume-cannot-change-its-kind-or-its-size), [stale image](#status-reports-a-stale-image-or-a-stale-sandbox), [failed setup or service](#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down), [restart after `msb stop`](#the-sandbox-restarts-after-msb-stop), [`stop` fails](#stop-fails), [sleep or reboot](#after-a-sleep-or-a-reboot-of-the-host).
 > - **SSH:** [host identification changed](#ssh-says-that-the-remote-host-identification-changed), [Daemon dead](#ssh-cannot-connect-and-the-daemon-is-dead), [no environment named](#la-boiste-ssh-says-no-environment-named), [`ssh --` and tools](#a-command-with-la-boiste-ssh----cmd-does-not-find-a-tool-or-ssh_auth_sock), [`ssh --` not found](#la-boiste-ssh----command-line-fails-with-not-found), [ADE server](#an-ade-server-does-not-start-after-a-rebuild), [signed commit](#a-signed-commit-fails).
@@ -100,12 +100,12 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 
 - Symptom: `npm install` in the sandbox fails with an error that names `registry.npmjs.org`, for example `ENOTFOUND` or `could not resolve`.
 - Cause: `registry.npmjs.org` is not in `allowOutbound`.
-- Action: add `boiste.mise.npm` to `allowOutbound`, for example `allowOutbound: agentic.claude.outbounds & boiste.mise.npm`. Then run `la-boiste start`: it creates a new sandbox, and the volumes stay.
+- Action: add `registry.npmjs.org:443` to `allowOutbound`, for example `allowOutbound: agentic.claude.outbounds & {"registry.npmjs.org:443": true}`. Then run `la-boiste start`: it creates a new sandbox, and the volumes stay.
 
 ## `git commit` says `Author identity unknown`
 
-- Cause: the image has no Git identity. `~/.gitconfig` is not in a volume, so a `git config --global` in the sandbox is lost at a rebuild.
-- Action: add the identity to the file: `image: from: mise: git: {name: "Your Name", email: "you@example.com"}` in `sandbox`, then run `la-boiste start`. See [How to sign commits from the sandbox](../sandbox/how-to-sign-commits.md).
+- Cause: the sandbox has no Git identity (`/etc/gitconfig`). `~/.gitconfig` is not in a volume, so a `git config --global` in the sandbox is lost at a rebuild.
+- Action: add the identity to the file: `git: {name: "Your Name", email: "you@example.com"}` in the `mise.#Image` of `sandbox`, then run `la-boiste start`. See [How to sign commits from the sandbox](../sandbox/how-to-sign-commits.md).
 
 ## The first `start` takes a long time
 
@@ -275,11 +275,17 @@ The sign-in of Claude Code in a sandbox is verified in the quickstart. See [How 
 - Cause: two sandboxes used the same disk volume, or a crash corrupted the engine cache.
 - Action: use one disk volume for one sandbox only. For the recovery of an engine volume, see [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). For the volumes, see [Sandbox reference](../sandbox/reference.md).
 
-## `check` reports an error on `image.from` of a sandbox that uses `#use`
+## `check` says that `"from: mise"` does not exist any more
 
-- Symptom: the `Image` line of `check` shows `invalid value` on `from`, and the tip `#use installs the harness in the managed image`.
-- Cause: `#use` sets `image.from` to a managed image. The sandbox also sets `image.from` to a reference or a Dockerfile. The two values conflict.
-- Action: add `#install: false` to `#use`. Then install the harness in your image yourself. See [Reference of the boiste library](../boiste-library.md#harnesses).
+- Symptom: the `Image` line of `check` shows `"from: mise" does not exist any more: import "la-boiste.dev/boiste/mise" and embed (mise.#Image & {...}).out in sandbox`.
+- Cause: the file uses the old form `image: from: mise: {...}`. The managed image is now a library.
+- Action: follow [Upgrade to 0.1.0](../configuration.md#the-managed-image-is-a-library).
+
+## `check` reports an error on `image.from` of a sandbox that embeds `mise.#Image`
+
+- Symptom: the `Image` line of `check` shows `invalid image reference` on `from` and `field not allowed` on `build`.
+- Cause: `(mise.#Image & ...).out` sets `image.from` to a Dockerfile and `image.build`. The sandbox also sets `image.from` to a reference. The two values conflict.
+- Action: keep one of the two. For an image of your own, remove `mise.#Image` and do not join the `#mise` of the products. Install the harness in your image yourself. See [Reference of the boiste library](../boiste-library.md#harnesses).
 
 ## A build exits with code 3
 

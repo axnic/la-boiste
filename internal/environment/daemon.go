@@ -38,26 +38,23 @@ func services(d state.Dir, spec *config.Spec, run config.Runner) ([]daemon.Servi
 		proxy = &sandbox.RegistryProxy{CAPEM: reg.CAPEM, URL: func() string { return reg.ProxyURL().Reveal() }}
 	}
 
-	signingKey := ""
-
-	if agent := sshagent.NewService(d, spec, run); agent != nil { // nil without a signing key
+	if agent := sshagent.NewService(d, spec, run); agent != nil { // nil without an SSH agent key
 		svcs = append(svcs, agent)
-		signingKey = agent.Key()
 	}
 
 	if mcp.Needed(spec) { // the MCP aggregator and one MicroVM for each server
 		svcs = append(svcs, mcp.NewService(d, spec, run))
 	}
 
-	return svcs, sandbox.NewProvisioner(spec, proxy, signingKey)
+	knownHosts, _ := d.Read(state.KnownHosts) // written by start; absent: none
+
+	return svcs, sandbox.NewProvisioner(spec, proxy, run, knownHosts)
 }
 
 // needsRegistry reports an environment with registries or a container engine:
 // its daemon runs the registry proxy.
 func needsRegistry(spec *config.Spec) bool {
-	m := spec.Sandbox.Image.Mise
-
-	return len(spec.Toolset.Registries) > 0 || m != nil && m.ContainerEngine != nil
+	return len(spec.Toolset.Registries) > 0 || spec.Sandbox.ContainerEngine != ""
 }
 
 // serviceNames lists the services that the daemon of spec runs, as services
@@ -68,7 +65,7 @@ func serviceNames(spec *config.Spec) []string {
 		names = append(names, "registry")
 	}
 
-	if m := spec.Sandbox.Image.Mise; m != nil && m.Git != nil && m.Git.Sign != nil {
+	if spec.Sandbox.SSHAgent != nil {
 		names = append(names, "ssh-agent")
 	}
 

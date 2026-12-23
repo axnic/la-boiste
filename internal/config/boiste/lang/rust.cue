@@ -1,7 +1,7 @@
 package lang
 
 // Rust with cargo. The hosts were tested with a closed network on a MicroVM
-// (msb 0.8.5); join boiste.mise.base for the build. A git dependency needs the
+// (msb 0.8.5); the build hosts are in the image (the "mise" package). A git dependency needs the
 // host of its forge (not tested). No registry parameter: cargo names its registries in
 // the configuration of the project.
 rust: {
@@ -13,6 +13,7 @@ rust: {
 
 	// Rust. #version: a version of Rust ("stable"...).
 	#use: #Use & {
+		#buildOutbounds: buildOutbounds
 		#version:     *"stable" | string
 		#tools:       {rust: #version}
 		#registryEnv: []

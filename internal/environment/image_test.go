@@ -50,7 +50,7 @@ func fakeImages(t *testing.T, states map[string]ImageState) {
 
 	t.Cleanup(func() { images = saved })
 
-	images.state = func(_ state.Dir, name string, img config.Image, _ image.Options) (string, error) {
+	images.state = func(_ state.Dir, name string, img config.Image) (string, error) {
 		if img.Ref != "" {
 			return string(ImageReference), nil
 		}
@@ -61,7 +61,7 @@ func fakeImages(t *testing.T, states map[string]ImageState) {
 
 		return string(states[name]), nil
 	}
-	images.stale = func(_ state.Dir, name string, _ config.Image, _ image.Options) (bool, error) {
+	images.stale = func(_ state.Dir, name string, _ config.Image) (bool, error) {
 		return states[name] == ImageStale, nil
 	}
 	images.ref = func(_ state.Dir, name string) string {
@@ -91,7 +91,7 @@ func demo(t *testing.T) *Environment {
 	spec := &config.Spec{Name: "demo"}
 	spec.Sandbox.Image = config.Image{Dockerfile: &config.Dockerfile{}}
 	spec.Toolset.MCP.Servers = map[string]config.MCPServer{
-		"git": {Image: config.Image{Mise: &config.Mise{}}},
+		"git": {Image: config.Image{Dockerfile: &config.Dockerfile{}}},
 		"ref": {Image: config.Image{Ref: "alpine:3"}},
 	}
 

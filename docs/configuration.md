@@ -18,22 +18,22 @@ The file has one area for each part of the environment. Each area has its own pa
 
 | Area | What the user declares | Where to read more |
 |---|---|---|
-| Image | One of three forms: an existing image, a Dockerfile, or a managed image (`mise`). The managed image takes the agent CLIs from a closed catalog of eight. It also takes the tools, the packages, the shell, the dotfiles and the SSH host keys of the Git forges. It also holds the Git identity and the signing key. | [Sandbox reference](sandbox/reference.md) |
-| Build | The build network (`build.allowOutbound`), the build secrets and the resources of the builder. With no list, the build reaches the public Internet. | [About the sandbox and its ecosystem](sandbox/composition.md) |
+| Image | An existing image, or a Dockerfile (inline or in a file) with its build rules. The library `mise` writes the Dockerfile of a managed image: the agent CLIs, the tools, the packages, the shell, the dotfiles and the container engine. | [Sandbox reference](sandbox/reference.md), [boiste library](boiste-library.md#the-package-mise) |
+| Build | The build network (`build.allowOutbound`), the build secrets and the resources of the builder. With no list, the build reaches the public Internet. The library `mise` always sets a list. | [About the sandbox and its ecosystem](sandbox/composition.md) |
 | Resources | The CPUs, the memory and the root disk of each MicroVM. | [Sandbox reference](sandbox/reference.md#resources) |
 | Storage | The volumes in `volumes`, and the mounts of each MicroVM. A mount can also give one Host file to a MicroVM. Only volumes stay after a rebuild or a recreated sandbox. | [Sandbox reference](sandbox/reference.md#storage) |
 | Network | The rules that each MicroVM can reach: a domain or an IP address, with an optional port. | [About the network of a sandbox](sandbox/network.md) |
 | Values | `env` gives a value to a MicroVM. `secrets` gives a placeholder, and msb sends the real value to the hosts in `sendTo`. | [Secrets reference](sandbox/secrets.md) |
-| Git and SSH | System configuration of the managed image: the Git identity, and the public key that signs commits (`git.sign`). The CLI writes them in the image at build, so a change needs `rebuild`. The SSH agent filter shows only this key. A sandbox from a Dockerfile or an existing image has no Git and SSH settings. | [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md) |
+| Git and SSH | The fields `knownHosts`, `files` and `sshAgent` of the sandbox. The library `mise` uses them for the Git identity (`/etc/gitconfig`), the SSH host keys and the public key that signs commits. The CLI writes them at each start, so a change needs no rebuild. The SSH agent filter shows only this key. | [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md), [Sandbox reference](sandbox/reference.md#sandbox-fields-written-at-each-start) |
 | Toolsets | The registries with their credentials, and each MCP server with its own image, network, values and mounts. | [Secrets reference](sandbox/secrets.md) |
 
-The base of the managed image is Wolfi. The CLI installs `mise` in the image, and the Host needs no `mise`. The CLI makes the login key of the ADE itself. The file has no field for it.
+The base of the managed image is Wolfi. The library installs `mise` in the image, and the Host needs no `mise`. The CLI makes the login key of the ADE itself. The file has no field for it.
 
 ## One file and no levels
 
 La boiste has one file for each environment, and no merge. Levels (user, project and environment) would need merge rules. With them, a file in a repository could widen the network or run a command on the Host.
 
-CUE does the reuse inside one file. A file can join sets with `&` (see [Sets](#sets)), and it can keep shared values in variables that start with `_` or `#`. The CLI loads only the configuration file: another `.cue` file in the same folder, also with `package lb`, is not loaded (`check` says `reference "_corp" not found`). A file in a CUE module of your own (a `cue.mod` folder) can import a package of this module, but then it cannot also import `la-boiste.dev/boiste`: `check` says `import failed` on your import. To use the same sets in several environments with the helpers, copy the sets into each file. The helper packages cover the frequent cases: `la-boiste.dev/boiste` (`boiste.#OnPort`, `boiste.#OnPorts`, `boiste.mise.base`), `la-boiste.dev/boiste/agentic` (`agentic.claude.outbounds`, `agentic.claude.#use`), `la-boiste.dev/boiste/scm` (`scm.github.outbounds`, `scm.github.knownHosts`) and `la-boiste.dev/boiste/lang` (`lang.node.outbounds`, `lang.node.#use`). The CLI always embeds these packages, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. See the [reference of the boiste library](boiste-library.md).
+CUE does the reuse inside one file. A file can join sets with `&` (see [Sets](#sets)), and it can keep shared values in variables that start with `_` or `#`. The CLI loads only the configuration file: another `.cue` file in the same folder, also with `package lb`, is not loaded (`check` says `reference "_corp" not found`). A file in a CUE module of your own (a `cue.mod` folder) can import a package of this module, but then it cannot also import `la-boiste.dev/boiste`: `check` says `import failed` on your import. To use the same sets in several environments with the helpers, copy the sets into each file. The helper packages cover the frequent cases: `la-boiste.dev/boiste` (`boiste.#OnPort`, `boiste.#OnPorts`), `la-boiste.dev/boiste/mise` (`mise.#Image`), `la-boiste.dev/boiste/agentic` (`agentic.claude.outbounds`, `agentic.claude.#use`), `la-boiste.dev/boiste/scm` (`scm.github.outbounds`, `scm.github.knownHosts`) and `la-boiste.dev/boiste/lang` (`lang.node.outbounds`, `lang.node.#use`). The CLI always embeds these packages, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. See the [reference of the boiste library](boiste-library.md).
 
 The network has levels inside the file. A level adds rules. No level can remove a rule of another level.
 
@@ -49,7 +49,7 @@ The sandbox and each MCP server have a field `strict` (a boolean). It sets the s
 
 ## Sets
 
-A field that holds a list of values is a set, not a list: `allowOutbound` (root, `sandbox`, MCP servers and `image.build`), `image.from.mise.packages`, the `push` of a registry and the `sendTo` of a secret. Each value is a key, and its value is `true`.
+A field that holds a list of values is a set, not a list: `allowOutbound` (root, `sandbox`, MCP servers and `image.build`), `packages` of `mise.#Image`, the `push` of a registry and the `sendTo` of a secret. Each value is a key, and its value is `true`.
 
 ```cue
 allowOutbound: {"github.com:443": true, "api.github.com:443": true}
@@ -82,7 +82,7 @@ Relative paths of mounts, Dockerfiles and `file` sources start at the folder of 
 The configuration and the CLI have versions that change over time. These facts hold:
 
 - The CLI embeds the schema. It is strict and refuses a field that it does not know. A CLI refuses a configuration that uses a field that it does not have.
-- The CLI pins the version of `mise` that goes in the image. A new CLI can build a different image from the same configuration.
+- The library pins the version of `mise` that goes in the image. A new CLI has a new library, so it can build a different image from the same configuration.
 - The CLI does not pin the base image, the system packages and the `latest` version of an agent CLI. A new build can give a different image from the same configuration and the same CLI.
 - The program that the Daemon installs in the sandbox for the guest relays comes with the CLI. A new CLI installs its own version.
 - When an input of an image changes, `status` reports a stale image, and `start` rebuilds it. `rebuild` forces a rebuild. See [How to change an environment](cli/how-to-change-an-environment.md).
@@ -91,7 +91,7 @@ La boiste is in version 0.x. The format of the file can change between two relea
 
 ## Upgrade to 0.1.0
 
-Release 0.1.0 has two breaking changes. The lists of the file are sets (see [Sets](#sets)), and the helper library is split into three packages. The CLI does not read the old list form, and it keeps no alias for the old names.
+Release 0.1.0 has three breaking changes. The lists of the file are sets (see [Sets](#sets)), the helper library is split into packages, and the managed image moves from the CLI to the library `mise` (see [The managed image is a library](#the-managed-image-is-a-library)). The CLI does not read the old list form, and it keeps no alias for the old names.
 
 1. Run `la-boiste check`. It names each field that is still a list.
 2. Write each list as a set: `["a", "b"]` becomes `{"a": true, "b": true}`.
@@ -100,7 +100,7 @@ Release 0.1.0 has two breaking changes. The lists of the file are sets (see [Set
 
 ### Names of the helpers
 
-The package `la-boiste.dev/boiste` keeps `#OnPort`, `#OnPorts` and `mise`. The harnesses move to `la-boiste.dev/boiste/agentic`, and the Git forges move to `la-boiste.dev/boiste/scm`. Each package is its own import.
+The package `la-boiste.dev/boiste` keeps `#OnPort` and `#OnPorts`. The harnesses move to `la-boiste.dev/boiste/agentic`, and the Git forges move to `la-boiste.dev/boiste/scm`. Each package is its own import.
 
 | Old name | New name | Import |
 |---|---|---|
@@ -108,7 +108,8 @@ The package `la-boiste.dev/boiste` keeps `#OnPort`, `#OnPorts` and `mise`. The h
 | `boiste.<harness>.outbounds` | `agentic.<harness>.outbounds` | `la-boiste.dev/boiste/agentic` |
 | `boiste.<forge>.knownHosts` | `scm.<forge>.knownHosts` | `la-boiste.dev/boiste/scm` |
 | `boiste.<forge>.outbounds` | `scm.<forge>.outbounds` | `la-boiste.dev/boiste/scm` |
-| `boiste.#OnPort`, `boiste.#OnPorts`, `boiste.mise.*` | No change | `la-boiste.dev/boiste` |
+| `boiste.#OnPort`, `boiste.#OnPorts` | No change | `la-boiste.dev/boiste` |
+| `boiste.mise.base`, `.tools`, `.npm` | Removed: see [The managed image is a library](#the-managed-image-is-a-library) | `la-boiste.dev/boiste/mise` |
 
 `<harness>` is `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode` or `goose`. `<forge>` is `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops` or `sourcehut`.
 
@@ -126,9 +127,58 @@ import (
 sandbox: allowOutbound: agentic.claude.outbounds & scm.github.outbounds & (boiste.#OnPort & {#port: 443, #hosts: ["pypi.org"]}).out
 ```
 
+### The managed image is a library
+
+La boiste (the CLI) does not know what an image holds. An image is a Dockerfile (inline or in a file) and the build rules: the build network (`allowOutbound`), the `secrets` and the resources. The CLI builds it, hashes it and caches it. The library `la-boiste.dev/boiste/mise` describes the managed image: Wolfi, mise, the tools, the harness, the shell, the container engine and the Git identity. See [The package mise](boiste-library.md#the-package-mise).
+
+Changes that break a file:
+
+1. `image: from: mise: {...}` does not exist any more. `la-boiste check` says so. Write `(mise.#Image & {...}).out` in `sandbox` (see the example below).
+2. `boiste.mise.base`, `.tools` and `.npm` do not exist any more. The library sets the build network: the hosts that the content needs are in `out.image.build.allowOutbound`. Add other hosts in `buildOutbound` of `mise.#Image`, or in your own `image.build.allowOutbound`: it merges with the one of the library with `&`.
+3. The build network of a managed image is always closed. Before, a missing `build.allowOutbound` meant an open build. An empty set still means closed. A missing `build.allowOutbound` in an image with your own Dockerfile still means open.
+4. A product needs the wiring `_x.#mise`: write `_x: agentic.claude.#use & {...}` (a hidden field), then `_x.out` and `_x.#mise` in `mise.#Image & _x.#mise`. The product does not add itself to the image any more. `#install: false` still means: do not add the product to the image.
+5. `knownHosts` and the Git identity apply at each start, not at the build. A change does not rebuild the image. The sandbox has the fields `knownHosts`, `files`, `sshAgent`, `containerEngine` and `provision` for this: see [Sandbox fields written at each start](sandbox/reference.md#sandbox-fields-written-at-each-start).
+6. `la-boiste plan` does not show `source = "managed"`, the harness, the tools and the shell any more. It shows `source = "dockerfile"`, `container_engine`, `build_allow_outbound`, `ssh_agent_key`, `files` and `provision` (a hash of the content, never a secret).
+7. The span attribute `image.kind` of the OpenTelemetry traces does not exist any more.
+8. A Node.js image still needs `packages: {libatomic: true}`. This did not change.
+
+Before:
+
+```cue
+sandbox: {
+	(agentic.claude.#use & {#state: volumes.claude}).out
+	image: from: mise: {
+		tools: {node: "22"}
+		git: {name: "Me", email: "me@example.org"}
+		knownHosts: scm.github.knownHosts
+	}
+	image: build: allowOutbound: boiste.mise.base & boiste.mise.tools & boiste.mise.npm
+}
+```
+
+After:
+
+```cue
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
+	"la-boiste.dev/boiste/scm"
+)
+
+sandbox: {
+	_claude: agentic.claude.#use & {#state: volumes.claude}
+	_claude.out
+	(mise.#Image & _claude.#mise & {
+		tools: {node: "22"}
+		git: {name: "Me", email: "me@example.org"}
+		knownHosts: scm.github.knownHosts
+	}).out
+}
+```
+
 For the steps after an update of the CLI, see [How to change an environment](cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
 
-To make an image more repeatable, give an exact version to each tool in `image.from.mise.tools`, or in the mise configuration of the dotfiles. A prefix such as `"22"` does not pin a tool: see the line `tools` versions of [Image](sandbox/reference.md#image). Set `dotfiles.ref` to a tag or a commit, not to a branch. The managed image has no version field for an agent CLI: to pin one, use a Dockerfile image. See [Sandbox reference](sandbox/reference.md#image).
+To make an image more repeatable, give an exact version to each tool in `tools` of `mise.#Image`, or in the mise configuration of the dotfiles. A prefix such as `"22"` does not pin a tool: see the line `tools` versions of [Image](sandbox/reference.md#image). Set `dotfiles.ref` to a tag or a commit, not to a branch. The managed image has no version field for an agent CLI: to pin one, use a Dockerfile image. See [Sandbox reference](sandbox/reference.md#image).
 
 ## See also
 

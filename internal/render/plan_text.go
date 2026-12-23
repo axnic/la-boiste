@@ -310,13 +310,11 @@ func (pw *planWriter) scalar(e plan.Entry) string {
 
 var attrOrder = map[string]int{
 	"image": 0, "resources": 1, "kind": 1, "size": 1, "username": 2, "password_from": 3, "key": 4, "env": 5, "secrets": 6, "mounts": 7,
-	"allow_outbound": 8, "strict_hostnames": 8, "build_allow_outbound": 9, "build_secrets": 10, "git_sign": 11,
+	"allow_outbound": 8, "strict_hostnames": 8, "build_allow_outbound": 9, "build_secrets": 10, "ssh_agent_key": 11, "files": 12, "provision": 13, "container_engine": 1,
 }
 
 var blockOrder = map[string]int{
-	"source": 0, "dockerfile": 1, "context": 2, "target": 3, "args": 4, "harness": 5, "shell": 6,
-	"container_engine": 7, "tools": 8, "packages": 9, "aliases": 10, "dotfiles": 11, "known_hosts": 12, "git_name": 13,
-	"git_email": 14, "git_sign": 15, "cpus": 20, "memory": 21, "disk": 22, "hash": 99,
+	"source": 0, "dockerfile": 1, "context": 2, "target": 3, "args": 4, "content": 5, "cpus": 20, "memory": 21, "disk": 22, "hash": 99,
 }
 
 // resourceWhy is what happens to a resource, by mark.

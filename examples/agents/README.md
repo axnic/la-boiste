@@ -4,10 +4,10 @@ Five harnesses in one sandbox: `claude`, `codex`, `gemini`, `copilot` and `openc
 
 ## What it shows
 
-- One product of `la-boiste.dev/boiste/agentic` for each harness, for example `agentic.claude`. The function `#use` of the product takes its volume in `#state`, and the sandbox embeds its `out`. The `out` installs the harness in the managed image and mounts the volume. The outputs merge, so one sandbox can embed several products. The file does not write `harness`.
+- One product of `la-boiste.dev/boiste/agentic` for each harness, for example `agentic.claude`. The function `#use` of the product takes its volume in `#state`, and the sandbox embeds its `out`. The `out` mounts the volume. The `#mise` of the product adds the harness to the managed image: the file joins them in `mise.#Image & _claude.#mise & ...`. The outputs merge, so one sandbox can embed several products. The file does not write `harness`.
 - `agentic.opencode.#use` takes two volumes: one for the data, one for the settings.
 - The `outbounds` of each product, joined with `&`.
-- A closed build list: `boiste.mise.base` and `boiste.mise.npm`. All five harnesses install from npm.
+- A closed build list, set by the library `mise` (the base image and npm). All five harnesses install from npm.
 
 ## Run
 

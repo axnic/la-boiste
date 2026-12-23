@@ -14,6 +14,7 @@ package lb
 import (
 	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
 )
 
 name: "secrets"
@@ -29,9 +30,10 @@ volumes: {
 
 sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	(agentic.claude.#use & {#state: volumes.claude}).out
+	_claude: agentic.claude.#use & {#state: volumes.claude}
+	_claude.out
 
-	image: from: mise: tools: gh: "2"
+	(mise.#Image & _claude.#mise & {tools: gh: "2"}).out
 
 	// --- Variables: visible to the agent -------------------------------------
 
@@ -62,12 +64,6 @@ sandbox: {
 	}
 
 	mounts: "/home/agent/work": volumes.work
-
-	// A closed build: base and npm for the harness, tools for gh.
-	image: build: allowOutbound:
-		boiste.mise.base &
-			boiste.mise.tools &
-			boiste.mise.npm
 
 	// A server in "sendTo" must also be allowed here. Port 443 only: a rule
 	// with no port opens all ports.

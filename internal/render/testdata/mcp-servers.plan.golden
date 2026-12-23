@@ -20,11 +20,8 @@ Legend: + add  ~ change  - remove
   # sandbox will be created
   + sandbox {
       + image                = {
-          + source  = "managed"
-          + harness = [
-              + "claude",
-            ]
-          + shell   = "zsh"
+          + source     = "dockerfile"
+          + dockerfile = "inline"
         }
       + resources            = {
           + cpus   = 2
@@ -160,11 +157,8 @@ Plan: 7 to add, 0 to change, 0 to remove, 0 to build.
   [1m# sandbox is unchanged[0m
     sandbox {
         image                = {
-            source  = "managed"
-            harness = [
-                "claude",
-            ]
-            shell   = "zsh"
+            source     = "dockerfile"
+            dockerfile = "inline"
         }
         resources            = {
             cpus   = 2

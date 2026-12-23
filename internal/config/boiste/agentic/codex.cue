@@ -11,11 +11,11 @@ codex: {
 	// https://learn.chatgpt.com/docs/config-file/config-advanced
 	#use: {
 		#state:   _            // a volume for this harness only; do not share it with another harness
-		#install: *true | bool // false: an image that is not "mise"
+		#install: *true | bool // false: do not add this harness to the "mise" image
+		#mise:    {if #install {harness: {codex: true, ...}}, ...} // the inputs of the "mise" image
 		out: {
 			env:    {CODEX_HOME: "/home/agent/.codex", ...}
 			mounts: {"/home/agent/.codex": #state, ...}
-			if #install {image: from: mise: harness: codex: true}
 			...
 		}
 	}

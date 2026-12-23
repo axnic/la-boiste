@@ -11,14 +11,14 @@ goose: {
 	#use: {
 		#state:   _
 		#config:  _
-		#install: *true | bool // false: an image that is not "mise"
+		#install: *true | bool // false: do not add this harness to the "mise" image
+		#mise:    {if #install {harness: {goose: true, ...}}, ...} // the inputs of the "mise" image
 		out: {
 			mounts: {
 				"/home/agent/.local/share/goose": #state
 				"/home/agent/.config/goose":      #config
 				...
 			}
-			if #install {image: from: mise: harness: goose: true}
 			...
 		}
 	}

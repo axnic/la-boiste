@@ -8,6 +8,7 @@ config:
 flowchart LR
   subgraph n_g_Host["`Host`"]
     n_ade@{ shape: stadium, label: "`**ADE** / ssh client`" }
+    n_builder@{ shape: lin-rect, label: "`**Image builder**`" }
     subgraph n_g_Daemon["`Daemon`"]
       n_regproxy@{ shape: lin-rect, label: "`**Registry proxy**`" }
     end
@@ -17,7 +18,22 @@ rl-podman`" }
   subgraph n_g_Volumes["`Volumes`"]
     n_vol_containers@{ shape: lin-cyl, label: "`**disk** containers`" }
   end
+  subgraph n_g_Network_out["`Network out`"]
+    n_net_cgr_dev@{ shape: curv-trap, label: "`**cgr.dev**
+apk.cgr.dev:443
+cgr.dev:443`" }
+    n_net_cloudflarestorage_com@{ shape: curv-trap, label: "`**cloudflarestorage.com**
+9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`" }
+    n_net_github_com@{ shape: curv-trap, label: "`**github.com**
+github.com:443`" }
+    n_net_githubusercontent_com@{ shape: curv-trap, label: "`**githubusercontent.com**
+release-assets.githubusercontent.com:443`" }
+  end
   n_ade -->|"`ssh through connect`"| n_sb
+  n_builder -->|"`**build** sandbox`"| n_net_cgr_dev
+  n_builder -->|"`**build** sandbox`"| n_net_cloudflarestorage_com
+  n_builder -->|"`**build** sandbox`"| n_net_github_com
+  n_builder -->|"`**build** sandbox`"| n_net_githubusercontent_com
   n_regproxy <-->|"`localhost:5000`"| n_sb
   n_sb ==>|"`**(RW)** /home/agent/.local/share/containers`"| n_vol_containers
   classDef net font-size:12px
@@ -25,10 +41,20 @@ rl-podman`" }
   classDef changed fill:#fff1d6,stroke:#d97706,stroke-width:2px
   classDef removed fill:#ffebe9,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3
   class n_ade added
+  class n_builder added
+  class n_net_cgr_dev added
+  class n_net_cloudflarestorage_com added
+  class n_net_github_com added
+  class n_net_githubusercontent_com added
   class n_regproxy added
   class n_sb added
   class n_vol_containers added
+  class n_net_cgr_dev,n_net_cloudflarestorage_com,n_net_github_com,n_net_githubusercontent_com net
   style n_sb font-size:28px,stroke-width:4px
   linkStyle 0 stroke:#2da44e,stroke-width:3px
   linkStyle 1 stroke:#2da44e,stroke-width:3px
   linkStyle 2 stroke:#2da44e,stroke-width:3px
+  linkStyle 3 stroke:#2da44e,stroke-width:3px
+  linkStyle 4 stroke:#2da44e,stroke-width:3px
+  linkStyle 5 stroke:#2da44e,stroke-width:3px
+  linkStyle 6 stroke:#2da44e,stroke-width:3px

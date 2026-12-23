@@ -6,7 +6,7 @@ The helpers are in the [Reference of the boiste library](../boiste-library.md#la
 
 ## Before you start
 
-- The sandbox uses the managed image (`image: from: mise`). For another image, add `#install: false` to each call below.
+- The sandbox uses the managed image (`mise.#Image`). For another image, do not join the `#mise` of the calls below.
 - You know the URL that the tool reads and the domain of that URL. For Artifactory, the URL of a virtual repository is, for example, `https://artifactory.example.com/artifactory/api/npm/npm-virtual/` for npm, and `https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple` for PyPI. Read the exact URL in your Artifactory.
 - The registry is reachable on port 443.
 
@@ -18,21 +18,23 @@ The helpers are in the [Reference of the boiste library](../boiste-library.md#la
    package lb
 
    import (
-   	"la-boiste.dev/boiste"
-   	"la-boiste.dev/boiste/lang"
+       "la-boiste.dev/boiste/lang"
+       "la-boiste.dev/boiste/mise"
    )
 
    name: "private-registry"
    sandbox: {
-   	(lang.node.#use & {#registry: {url: "https://artifactory.example.com/artifactory/api/npm/npm-virtual/", host: "artifactory.example.com"}}).out
-   	(lang.python.uv.#use & {#registry: {url: "https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple", host: "artifactory.example.com"}}).out
-        image: build: allowOutbound: boiste.mise.base & lang.node.buildOutbounds & lang.python.uv.buildOutbounds
+       _node: lang.node.#use & {#registry: {url: "https://artifactory.example.com/artifactory/api/npm/npm-virtual/", host: "artifactory.example.com"}}
+       _uv: lang.python.uv.#use & {#registry: {url: "https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple", host: "artifactory.example.com"}}
+       _node.out
+       _uv.out
+       (mise.#Image & _node.#mise & _uv.#mise & {packages: {libatomic: true}}).out
    }
    ```
 
    `#registry` sets `NPM_CONFIG_REGISTRY` for node, and `UV_DEFAULT_INDEX` for uv. It opens `artifactory.example.com:443` in `allowOutbound`. It does not open the public hosts (`registry.npmjs.org`, `pypi.org`): do not add `lang.node.outbounds`, or the sandbox can reach the public registry too.
 
-2. The two calls install `node`, `python` and `uv` in the managed image. The build list holds `boiste.mise.base`, which every build needs, and the hosts that mise needs to install them. The tools come from their public hosts, not from your registry. The hosts of a build with a private registry are not verified.
+2. The two calls install `node`, `python` and `uv` in the managed image. The library sets the build list: the hosts that every build needs, and the hosts that mise needs to install them (the `#mise` of each call adds its own). The tools come from their public hosts, not from your registry. The hosts of a build with a private registry are not verified.
 
 3. Check the file:
 

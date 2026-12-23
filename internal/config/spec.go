@@ -35,10 +35,37 @@ type Workload struct {
 	Resources     Resources         `json:"resources"`
 }
 
-// Sandbox is the MicroVM of the agent: a workload and its image.
+// Sandbox is the MicroVM of the agent: a workload and its image, and what the
+// CLI writes and runs in it at each start. The CLI does not know what the image
+// holds: a library (la-boiste.dev/boiste/mise) fills these fields.
 type Sandbox struct {
 	Workload
-	Image Image `json:"image"`
+	Image           Image                    `json:"image"`
+	KnownHosts      map[string]string        `json:"knownHosts"` // domain -> "auto" or a public key
+	Files           map[string]GuestFile     `json:"files"`      // by path in the MicroVM
+	SSHAgent        *SSHAgent                `json:"sshAgent"`
+	ContainerEngine string                   `json:"containerEngine"` // "", "docker" or "podman"
+	Provision       map[string]ProvisionStep `json:"provision"`       // by name: run in the order of the names
+}
+
+// GuestFile is a file that the CLI writes in the MicroVM at each start.
+// "{{name}}" in Content is replaced by the value Values[name], read on the Host.
+type GuestFile struct {
+	Content string           `json:"content"`
+	Values  map[string]Value `json:"values"`
+	Mode    string           `json:"mode"`
+}
+
+// SSHAgent is the key that the Host SSH agent signs with, for the MicroVM.
+type SSHAgent struct {
+	Key Value `json:"key"`
+}
+
+// ProvisionStep is a shell command that runs as root in the MicroVM at each
+// start. Optional: a failure is a warning.
+type ProvisionStep struct {
+	Run      string `json:"run"`
+	Optional bool   `json:"optional"`
 }
 
 // Resources is the size of a MicroVM. Memory and Disk are sizes like "512M".
@@ -75,12 +102,12 @@ type MCPServer struct {
 	Sessions string `json:"sessions"` // "perClient" or "shared"
 }
 
-// Image is a reference to an existing image (Ref), or a Dockerfile, or a
-// managed image (Mise, sandbox only). Build is set for the last two.
+// Image is a reference to an existing image (Ref), or a Dockerfile to build.
+// Build is set for a Dockerfile. The CLI builds a Dockerfile with its build
+// rules and nothing else: it does not know what the image holds.
 type Image struct {
 	Ref        string
 	Dockerfile *Dockerfile
-	Mise       *Mise
 	Build      *Build
 }
 
@@ -101,13 +128,12 @@ func (i *Image) UnmarshalJSON(b []byte) error {
 
 	var f struct {
 		Dockerfile *Dockerfile `json:"dockerfile"`
-		Mise       *Mise       `json:"mise"`
 	}
 	if err := json.Unmarshal(raw.From, &f); err != nil {
 		return err
 	}
 
-	i.Dockerfile, i.Mise = f.Dockerfile, f.Mise
+	i.Dockerfile = f.Dockerfile
 
 	return nil
 }
@@ -115,11 +141,8 @@ func (i *Image) UnmarshalJSON(b []byte) error {
 // MarshalJSON writes the form that UnmarshalJSON reads.
 func (i Image) MarshalJSON() ([]byte, error) {
 	var from any = i.Ref
-	switch {
-	case i.Dockerfile != nil:
+	if i.Dockerfile != nil {
 		from = map[string]any{"dockerfile": i.Dockerfile}
-	case i.Mise != nil:
-		from = map[string]any{"mise": i.Mise}
 	}
 
 	return json.Marshal(map[string]any{"from": from, "build": i.Build})
@@ -143,36 +166,10 @@ type Build struct {
 	Secrets       map[string]FromSource `json:"secrets"`
 }
 
-// Mise is the managed image.
-type Mise struct {
-	Harness         Harnesses `json:"harness"`
-	Shell           string    `json:"shell"`
-	ContainerEngine *struct {
-		Docker *struct{} `json:"docker"`
-		Podman *struct{} `json:"podman"`
-	} `json:"containerEngine"`
-	Tools    map[string]string `json:"tools"`
-	Packages Set               `json:"packages"`
-	Aliases  map[string]string `json:"aliases"`
-	Dotfiles *struct {
-		Repository string `json:"repository"`
-		Ref        string `json:"ref"`
-	} `json:"dotfiles"`
-	KnownHosts map[string]string `json:"knownHosts"` // domain -> "auto" or a public key
-	Git        *struct {
-		Name  string `json:"name"`
-		Email string `json:"email"`
-		Sign  *Value `json:"sign"`
-	} `json:"git"`
-}
-
 // Set is a set of strings, sorted. JSON writes it as an object of true values
 // ({"claude": true}). A set that is present and empty ({}) is not nil: for
 // "allowOutbound" of a build, it means "closed", and a nil set means "open".
 type Set []string
-
-// Harnesses are the names of the harnesses to install.
-type Harnesses = Set
 
 // UnmarshalJSON reads the set.
 func (h *Set) UnmarshalJSON(b []byte) error {
@@ -399,6 +396,7 @@ func (s *Spec) rebase(dir string) {
 	// Sandbox.rebase and MCPServer.rebase are Workload.rebase: the mounts and the sources.
 	s.Sandbox.Image.rebase(abs)
 	s.Sandbox.rebase(abs)
+	s.Sandbox.rebaseSources(abs)
 
 	for k, m := range s.Toolset.MCP.Servers {
 		m.Image.rebase(abs)
@@ -412,14 +410,29 @@ func (s *Spec) rebase(dir string) {
 	}
 }
 
-// rebase makes the paths of the signing key and of the Dockerfile absolute
-// with abs (a build secret is an "env" source only). The context is the folder of the Dockerfile
-// when it is not set.
-func (i *Image) rebase(abs func(string) string) {
-	if m := i.Mise; m != nil && m.Git != nil && m.Git.Sign != nil && m.Git.Sign.From != nil {
-		m.Git.Sign.From.File = abs(m.Git.Sign.From.File)
+// rebaseSources makes the paths of the "file" sources of the files and of the
+// SSH agent key absolute with abs.
+func (s *Sandbox) rebaseSources(abs func(string) string) {
+	if a := s.SSHAgent; a != nil && a.Key.From != nil {
+		a.Key.From.File = abs(a.Key.From.File)
 	}
 
+	for p, f := range s.Files {
+		for n, v := range f.Values {
+			if v.From != nil {
+				v.From.File = abs(v.From.File)
+				f.Values[n] = v
+			}
+		}
+
+		s.Files[p] = f
+	}
+}
+
+// rebase makes the paths of the Dockerfile absolute with abs (a build secret
+// is an "env" source only). The context is the folder of the Dockerfile
+// when it is not set.
+func (i *Image) rebase(abs func(string) string) {
 	d := i.Dockerfile
 	if d == nil {
 		return

@@ -3,21 +3,24 @@ Legend: + add  ~ change  - remove
 
   # sandbox will be created
   + sandbox {
-      + image     = {
-          + source  = "managed"
-          + shell   = "fish"
-          + tools   = {
-              + "jq" = "latest"
-            }
-          + aliases = {
-              + "greet" = "echo hello-from-alias"
-              + "ll"    = "ls -la"
-            }
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
         }
-      + resources = {
+      + resources            = {
           + cpus   = 2
           + memory = "2G"
         }
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
     }
 
 Plan: 1 to add, 0 to change, 0 to remove, 0 to build.
@@ -26,21 +29,24 @@ Plan: 1 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# sandbox is unchanged[0m
     sandbox {
-        image     = {
-            source  = "managed"
-            shell   = "fish"
-            tools   = {
-                "jq" = "latest"
-            }
-            aliases = {
-                "greet" = "echo hello-from-alias"
-                "ll"    = "ls -la"
-            }
+        image                = {
+            source     = "dockerfile"
+            dockerfile = "inline"
         }
-        resources = {
+        resources            = {
             cpus   = 2
             memory = "2G"
         }
+        build_allow_outbound = [
+            "apk.cgr.dev:443",
+            "cgr.dev:443",
+            "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+            "github.com:443",
+            "release-assets.githubusercontent.com:443",
+            "mise-versions.jdx.dev:443",
+            "nodejs.org:443",
+            "tuf-repo-cdn.sigstore.dev:443",
+        ]
     }
 
 [1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

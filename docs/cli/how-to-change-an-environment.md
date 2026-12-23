@@ -48,7 +48,7 @@ To see the effect of a change, run `plan`:
 la-boiste plan
 ```
 
-`plan` shows only the changes since the last `start`, in one block for each resource, as `terraform plan` does (`+` add, `~` change, `-` remove), and ends with `Plan: N to add, N to change, N to remove, N to build.` With no change it prints `No changes: <name> is as at the last start.` `plan --all` shows everything. An image that is a Dockerfile or a managed image shows as a block with its `hash` (the first 12 hex digits of the hash of its inputs). A new hash shows as `~ hash = "<built>" -> "<new>"   # start rebuilds it`; a missing image as `+ hash = "<new>"   # to build`. When a command gives an input or an input is not resolved yet, the hash is `(known after start)`. An image with an existing reference shows as `image = "ghcr.io/x/y:1.2"`, with no hash. `NO_COLOR` and `--color auto|always|never` set the colours. To see it as a diagram, choose the format. The plan goes to the standard output, so redirect it to keep it:
+`plan` shows only the changes since the last `start`, in one block for each resource, as `terraform plan` does (`+` add, `~` change, `-` remove), and ends with `Plan: N to add, N to change, N to remove, N to build.` With no change it prints `No changes: <name> is as at the last start.` `plan --all` shows everything. An image that is a Dockerfile (also a managed image) shows as a block with its `hash` (the first 12 hex digits of the hash of its inputs). A new hash shows as `~ hash = "<built>" -> "<new>"   # start rebuilds it`; a missing image as `+ hash = "<new>"   # to build`. When a command gives an input or an input is not resolved yet, the hash is `(known after start)`. An image with an existing reference shows as `image = "ghcr.io/x/y:1.2"`, with no hash. `NO_COLOR` and `--color auto|always|never` set the colours. To see it as a diagram, choose the format. The plan goes to the standard output, so redirect it to keep it:
 
 ```text
 la-boiste plan --format svg > plan.svg
@@ -65,9 +65,10 @@ To build the new images before the restart, run `la-boiste build`. It starts not
 
 | What you changed | What `start` does |
 |---|---|
-| The image: tools, packages, agent CLIs, dotfiles, Git identity and signing key, Dockerfile, build network | Rebuilds the stale images and creates a new sandbox. |
+| The image: tools, packages, agent CLIs, dotfiles (inputs of `mise.#Image`), Dockerfile, build network | Rebuilds the stale images and creates a new sandbox. |
 | The size of the memory, the number of CPUs, the allow list, a volume or a mount, an environment variable of the sandbox | Creates a new sandbox. It does not rebuild the images. |
 | The kind or the size of a volume that exists on the Host | Refuses and changes nothing. Copy the data, then run `la-boiste stop` and `la-boiste volume rm <env>_<volume>`, then `start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime). |
+| The Git identity, the signing key, `knownHosts`, `files`, `sshAgent` or `provision` (see [Sandbox fields written at each start](../sandbox/reference.md#sandbox-fields-written-at-each-start)) | Does not rebuild the image. The CLI writes them at each start, with no new image. |
 | A value that only the Daemon reads: a value source, a registry credential, an MCP server | Restarts the Daemon. |
 | Nothing | Prints `Running already`. |
 
@@ -77,10 +78,10 @@ Notes on the table:
 
 - The Daemon reads the frozen copy of the last `start`. So each change needs a new `start`. Until then, the next SSH connection does not restart a dead Daemon. It tells you to run `start`.
 - msb applies the network, the resources and the mounts when it creates the sandbox. So `start` creates a new sandbox for such a change. Until then, the old rules stay. A rule that you removed stays active. `status` reports `! Sandbox ... its configuration changed: start recreates it` or `! Config the file changed since the start`. Run `start` in both cases.
-- `git` and its signing key are in the image. A new value of the source of `git.sign`, for example a new key in the file of the Host, needs `la-boiste rebuild`.
+- `git` and its signing key are not in the image: the CLI writes `/etc/gitconfig` at each start. A change of `git`, or a new key in the file of `git.sign`, does not rebuild the image. Not tested: which command applies such a change to a sandbox that runs.
 - A new commit on the dotfiles branch does not make the image stale. Run `la-boiste rebuild` to take it.
 - A rebuild builds again only the image steps that changed.
-- The staleness hash covers the generated files (or the Dockerfile text, the target, the arguments and the context tree) and the known hosts.
+- The staleness hash covers the Dockerfile text (written by the library `mise` for a managed image), the target, the arguments, the build rules and the context tree. It does not cover `knownHosts`, `files`, `sshAgent` and `provision`.
 - Builds run one after the other (a lock file). Each build stops the builder MicroVM `lb-builder` at its end, and the next build starts it again. The CLI creates it again when `build.allowOutbound` or `build.resources` change. See [Builder](../sandbox/reference.md#builder).
 
 ## After a rebuild

@@ -1,11 +1,11 @@
 package lang
 
-import "la-boiste.dev/boiste"
+import "la-boiste.dev/boiste/mise"
 
 // Node.js with npm, and the other package managers of Node.js. Each #use
 // installs its tools with mise. The hosts of each product were tested with a
 // closed network on a MicroVM (msb 0.8.5); the base hosts of a mise image
-// (boiste.mise.base) are not in these sets: join them. A Node.js image also
+// (the "mise" package) are not in these sets. A Node.js image also
 // needs the apk package "libatomic" at run time (not a host).
 
 node: {
@@ -17,6 +17,7 @@ node: {
 
 	// Node.js and npm. #version: a version of Node.js ("22", "lts"...).
 	#use: #Use & {
+		#buildOutbounds: buildOutbounds
 		#version:     *"lts" | string
 		#tools:       {node: #version}
 		#registryEnv: ["NPM_CONFIG_REGISTRY"]
@@ -29,9 +30,10 @@ node: {
 		outbounds: node.outbounds
 
 		// Node.js, the version list and the attestations of pnpm.
-		buildOutbounds: boiste.mise.tools
+		buildOutbounds: mise.#buildHosts.tools
 
 		#use: #Use & {
+			#buildOutbounds: buildOutbounds
 			#version:     *"lts" | string
 			#pnpm:        *"latest" | string
 			#tools:       {node: #version, pnpm: #pnpm}
@@ -48,6 +50,7 @@ node: {
 		buildOutbounds: node.buildOutbounds & {"repo.yarnpkg.com:443": true}
 
 		#use: #Use & {
+			#buildOutbounds: buildOutbounds
 			#version:     *"lts" | string
 			#yarn:        *"latest" | string
 			#tools:       {node: #version, yarn: #yarn}
@@ -65,6 +68,7 @@ node: {
 		buildOutbounds: {"mise-versions.jdx.dev:443": true}
 
 		#use: #Use & {
+			#buildOutbounds: buildOutbounds
 			#version:     *"latest" | string
 			#tools:       {bun: #version}
 			#registryEnv: ["BUN_CONFIG_REGISTRY"]

@@ -3,7 +3,9 @@ package environment
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"la-boiste/internal/config/lockfile"
@@ -74,4 +76,30 @@ func (o *operation) resolveHostKeys(ctx context.Context, all bool) error {
 	o.rep.Info(fmt.Sprintf("recorded in %s - check the fingerprints", path))
 
 	return lock.Save(path)
+}
+
+// knownHostsFile is /etc/ssh/ssh_known_hosts of the sandbox: one line "domain
+// type key" for each known host of the configuration, with "auto" resolved by the
+// lock file. "" when the configuration has none.
+func knownHostsFile(known map[string]string, lock *lockfile.Lock) (string, error) {
+	var b strings.Builder
+
+	for _, domain := range slices.Sorted(maps.Keys(known)) {
+		key := known[domain]
+		if key == "auto" {
+			var ok bool
+			if key, ok = lock.Key(domain); !ok {
+				return "", fmt.Errorf("known host %s is \"auto\" and not in the lock file: run `la-boiste lock`", domain)
+			}
+		}
+
+		// A line break would add a host that the file does not declare.
+		if strings.ContainsFunc(domain+key, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+			return "", fmt.Errorf("known host %q: no control character allowed", domain)
+		}
+
+		fmt.Fprintf(&b, "%s %s\n", domain, key)
+	}
+
+	return b.String(), nil
 }

@@ -260,7 +260,7 @@ func build(s *config.Spec) *graph {
 	g.secrets("sb", s.Sandbox.Secrets)
 	g.registryProxy(s)
 
-	if m := s.Sandbox.Image.Mise; m != nil && m.Git != nil && m.Git.Sign != nil {
+	if s.Sandbox.SSHAgent != nil {
 		g.node("agent", NodeSSHAgent, "")
 		g.edge(Edge{From: "agent", To: "sb", Kind: EdgeAgent, Both: true})
 	}
@@ -313,7 +313,7 @@ func (g *graph) secrets(who string, secrets map[string]config.Secret) {
 // registryProxy draws the registry proxy and its registries, when the
 // configuration has a registry or a container engine to serve.
 func (g *graph) registryProxy(s *config.Spec) {
-	if len(s.Toolset.Registries) == 0 && (s.Sandbox.Image.Mise == nil || s.Sandbox.Image.Mise.ContainerEngine == nil) {
+	if len(s.Toolset.Registries) == 0 && s.Sandbox.ContainerEngine == "" {
 		return
 	}
 

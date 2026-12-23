@@ -71,7 +71,7 @@ A `command` source lets the registry proxy renew a credential that expires. The 
 
 ## `start` follows the configuration
 
-The CLI computes a hash of all inputs of each image: the image and build configuration, the lock file, the Dockerfile and the context. When the inputs change, `status` reports a stale image, `plan` shows it as the change of the `hash` of the image (the first 12 hex digits), and `start` rebuilds it. A change of the network, the resources or the mounts makes the sandbox stale. msb applies these values when it creates the sandbox.
+The CLI computes a hash of all inputs of each image: the image and build configuration, the Dockerfile and the context. The lock file and the sandbox fields that the CLI writes at each start (`knownHosts`, `files`, `sshAgent`, `provision`) are not inputs. When the inputs change, `status` reports a stale image, `plan` shows it as the change of the `hash` of the image (the first 12 hex digits), and `start` rebuilds it. A change of the network, the resources or the mounts makes the sandbox stale. msb applies these values when it creates the sandbox.
 
 The context is the folder less the files that its `.dockerignore` excludes, with the Docker syntax (`*`, `**`, a folder, `!` to keep a file again). The build sends this filtered context, and the hash reads the same files: a change of an excluded file does not make the image stale. With no `.dockerignore`, the context is the whole folder.
 
@@ -98,7 +98,7 @@ This is a choice of the product. It removes a false alarm after each rebuild. Th
 
 ## The CLI builds the image on its own
 
-The Host needs no `mise` and no container engine. For a managed image, the CLI writes the Dockerfile from the configuration. For a `dockerfile` image, the CLI builds the Dockerfile of the user. A builder MicroVM runs BuildKit and does the build. The build itself installs the tools of the image.
+The Host needs no `mise` and no container engine. The CLI builds a Dockerfile, inline or from a file, and does not know what it holds. For a managed image, the CUE library `mise` writes the Dockerfile from the inputs. A builder MicroVM runs BuildKit and does the build. The build itself installs the tools of the image.
 
 The build has its own network, separate from the sandbox network. With no build list, the build reaches the public Internet. With a list, the list is the whole list: the CLI adds no domain. A build secret exists only in the one step that needs it. It is not in the image. A rebuild runs again only the steps that changed.
 

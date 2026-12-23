@@ -86,8 +86,9 @@ import (
 name: "pkgs"
 volumes: claude: kind: "dir"
 sandbox: {
-	(agentic.claude.#use & {#state: volumes.claude}).out
-	image: from: mise: knownHosts: scm.github.knownHosts
+	(agentic.claude.#use & {#state: volumes.claude, #install: false}).out
+	image: from: "alpine:3"
+	knownHosts: scm.github.knownHosts
 	allowOutbound: agentic.claude.outbounds & scm.github.outbounds & (boiste.#OnPort & {#port: 443, #hosts: ["example.org"]}).out
 }
 `)

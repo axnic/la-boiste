@@ -4,10 +4,10 @@ Claude Code in an isolated sandbox. This is the smallest useful file, and the ex
 
 ## What it shows
 
-- A managed image (`from: mise`) with one agent CLI.
+- A managed image (`mise.#Image`) with one agent CLI.
 - Two volumes: one for your clones, one for the sign-in of Claude Code.
 - A closed network: the three Claude hosts and the GitHub hosts, each on its port.
-- A closed build: the build reaches only the hosts of a harness-only managed image (`boiste.mise.base` and `boiste.mise.npm`).
+- A closed build: the library `mise` sets the build list: the build reaches only the hosts of a harness-only managed image.
 
 ## Run
 

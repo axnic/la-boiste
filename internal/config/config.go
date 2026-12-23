@@ -41,21 +41,7 @@ func Load(path string) (cue.Value, error) {
 		// A virtual module in the folder holds the embedded helpers, so
 		// `import "la-boiste.dev/boiste"` works whatever cue.mod is above.
 		cfg.ModuleRoot = dir
-		cfg.Overlay = map[string]load.Source{
-			filepath.Join(dir, "cue.mod", "module.cue"): load.FromString("module: \"la-boiste.dev@v0\"\nlanguage: version: \"v0.18.0\"\n"),
-		}
-
-		// Every folder of boiste/ is a package: la-boiste.dev/boiste/<folder>.
-		_ = fs.WalkDir(boiste, "boiste", func(p string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || filepath.Ext(p) != ".cue" {
-				return err
-			}
-
-			b, _ := boiste.ReadFile(p)
-			cfg.Overlay[filepath.Join(dir, filepath.FromSlash(p))] = load.FromBytes(b)
-
-			return nil
-		})
+		cfg.Overlay = libraryOverlay(dir)
 	}
 
 	args := []string{filepath.Base(path)}
@@ -114,4 +100,26 @@ func hasModule(dir string) bool {
 
 		dir = up
 	}
+}
+
+// libraryOverlay is the virtual module "la-boiste.dev" in dir, with the
+// embedded helpers: every folder of boiste/ is a package,
+// la-boiste.dev/boiste/<folder>.
+func libraryOverlay(dir string) map[string]load.Source {
+	ov := map[string]load.Source{
+		filepath.Join(dir, "cue.mod", "module.cue"): load.FromString("module: \"la-boiste.dev@v0\"\nlanguage: version: \"v0.18.0\"\n"),
+	}
+
+	_ = fs.WalkDir(boiste, "boiste", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(p) != ".cue" {
+			return err
+		}
+
+		b, _ := boiste.ReadFile(p)
+		ov[filepath.Join(dir, filepath.FromSlash(p))] = load.FromBytes(b)
+
+		return nil
+	})
+
+	return ov
 }

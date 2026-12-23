@@ -12,7 +12,8 @@ const (
 	FieldEnv          = "env"
 	FieldSecrets      = "secrets"
 	FieldBuildSecrets = "build secrets"
-	FieldGitSign      = "git sign"
+	FieldSSHAgent     = "ssh agent"
+	FieldFiles        = "files"
 	FieldPassword     = "password"
 )
 
@@ -20,14 +21,14 @@ const (
 type HostSource struct {
 	Owner string // "sandbox", "mcp <server>" or "registries"
 	Field string // a Field constant
-	Key   string // the variable, the secret or the registry host; "" for FieldGitSign
+	Key   string // the variable, the secret, the registry host or "path#name" of a file value; "" for FieldSSHAgent
 	From  Source
 }
 
 // String is the place, as `sandbox env "X"`.
 func (h HostSource) String() string {
 	switch h.Field {
-	case FieldGitSign:
+	case FieldSSHAgent:
 		return h.Owner + " " + h.Field
 	case FieldPassword:
 		return h.Owner + " " + strconv.Quote(h.Key) + " " + h.Field
@@ -36,12 +37,17 @@ func (h HostSource) String() string {
 	return h.Owner + " " + h.Field + " " + strconv.Quote(h.Key)
 }
 
-// Sources yields the sources of each machine (env, secrets, build secrets,
-// git sign), then the registry passwords. Keys are in name order.
+// Sources yields the sources of each machine (env, secrets, build secrets), the
+// ones of the sandbox (SSH agent key, values of files), then the registry
+// passwords. Keys are in name order.
 func (s *Spec) Sources() iter.Seq[HostSource] {
 	return func(yield func(HostSource) bool) {
 		for m := range s.Machines() {
 			if !m.Workload.sources(m.Label(), yield) || !m.Image.sources(m.Label(), yield) {
+				return
+			}
+
+			if m.Name == "" && !s.Sandbox.sources(m.Label(), yield) {
 				return
 			}
 		}
@@ -74,8 +80,7 @@ func (w Workload) sources(owner string, yield func(HostSource) bool) bool {
 	return true
 }
 
-// sources yields the build secrets and the git signing key. It returns false
-// when yield stops.
+// sources yields the build secrets. It returns false when yield stops.
 func (i Image) sources(owner string, yield func(HostSource) bool) bool {
 	if i.Build != nil {
 		for _, k := range slices.Sorted(maps.Keys(i.Build.Secrets)) {
@@ -85,8 +90,25 @@ func (i Image) sources(owner string, yield func(HostSource) bool) bool {
 		}
 	}
 
-	if m := i.Mise; m != nil && m.Git != nil && m.Git.Sign != nil && m.Git.Sign.From != nil {
-		return yield(HostSource{Owner: owner, Field: FieldGitSign, From: *m.Git.Sign.From})
+	return true
+}
+
+// sources yields the SSH agent key and the values of the files that come from
+// the Host. It returns false when yield stops.
+func (s Sandbox) sources(owner string, yield func(HostSource) bool) bool {
+	if a := s.SSHAgent; a != nil && a.Key.From != nil {
+		if !yield(HostSource{Owner: owner, Field: FieldSSHAgent, From: *a.Key.From}) {
+			return false
+		}
+	}
+
+	for _, p := range slices.Sorted(maps.Keys(s.Files)) {
+		f := s.Files[p]
+		for _, n := range slices.Sorted(maps.Keys(f.Values)) {
+			if v := f.Values[n]; v.From != nil && !yield(HostSource{Owner: owner, Field: FieldFiles, Key: p + "#" + n, From: *v.From}) {
+				return false
+			}
+		}
 	}
 
 	return true
@@ -158,14 +180,8 @@ func (s *Spec) Machines() iter.Seq[Machine] {
 	}
 }
 
-// KnownHosts is the knownHosts map of the sandbox image (domain -> "auto" or a key).
-func (s *Spec) KnownHosts() map[string]string {
-	if m := s.Sandbox.Image.Mise; m != nil {
-		return m.KnownHosts
-	}
-
-	return nil
-}
+// KnownHosts is the knownHosts map of the sandbox (domain -> "auto" or a key).
+func (s *Spec) KnownHosts() map[string]string { return s.Sandbox.KnownHosts }
 
 // AllowMCP is the effective outbound list of an MCP server: root, MCP-wide
 // and the server's own rules.

@@ -50,6 +50,7 @@ The directory holds these files.
 | `config_file` | The path of the configuration file of the last `start`. Used by `list`. |
 | `stop-error` | Why the last stop sequence failed. The Daemon writes it before it exits, and `stop` reads it. |
 | `stop-report` | The names of the processes that the stop sequence killed after the TERM grace. The Daemon writes it, and `stop` prints it on `stderr` and removes it. |
+| `guest_known_hosts` | The content of `/etc/ssh/ssh_known_hosts` of the sandbox, from `knownHosts` (the key of each `"auto"` domain comes from `Boistefile.lock`). The CLI writes it when it prepares the start. The provisioner of the Daemon reads it and writes the file in the sandbox. See [Sandbox fields written at each start](../sandbox/reference.md#sandbox-fields-written-at-each-start). |
 | `known_hosts` | The SSH host keys of the sandbox. The Daemon removes this file when it provisions a new sandbox. A new sandbox has a new SSH host key. The SSH client uses `accept-new`, so it accepts the new key at the first connection. This page owns this rule. |
 
 The CLI and the Daemon never edit `~/.ssh`. See [CLI and the Host](../cli/host-integration.md) for all files that the product writes.
@@ -61,7 +62,7 @@ Each service is a host socket in the state directory. A route links the host soc
 | Service | Daemon side | Sandbox side |
 |---|---|---|
 | Registry proxy | Runs in the Daemon. HTTPS proxy with its own CA and one token for each sandbox. It exists only when the image has a container engine or `toolset.registries` is not empty. | A guest relay on a local TCP port. The container engine uses it as its HTTP and HTTPS proxy. |
-| SSH agent filter | Lists and signs with the declared keys only. It exists only when the file declares a signing key (`git.sign`). | A guest relay on a Unix socket. The agent user gets `SSH_AUTH_SOCK` for it. |
+| SSH agent filter | Lists and signs with the declared keys only. It exists only when the file declares a signing key (`sshAgent`). | A guest relay on a Unix socket. The agent user gets `SSH_AUTH_SOCK` for it. |
 | MCP aggregator | One MCP server for all the MCP servers. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. It exists only when `toolset.mcp.servers` is not empty. | A guest relay on one local URL: `http://127.0.0.1:4483/mcp`. |
 
 The sandbox has no network route to the Host. The vsock channel is the only path.
@@ -143,13 +144,16 @@ The Daemon opens the control socket `daemon.sock` in the state directory after t
 
 ## Provisioning
 
-After the MicroVM runs, the Daemon makes sure that the services work in the sandbox, then it sets up the sandbox: container engine, git configuration, owner of the volumes. Provisioning is a step of the sandbox, not a service. Each step checks first, so the Daemon can repair a sandbox that it takes back.
+After the MicroVM runs, the Daemon makes sure that the services work in the sandbox, then it sets up the sandbox: owner of the volumes, container engine, known hosts, files and commands. The Daemon does not know what the image holds: it writes and runs what the sandbox declares (see [Sandbox fields written at each start](../sandbox/reference.md#sandbox-fields-written-at-each-start)). Provisioning is a step of the sandbox, not a service. Each step checks first, so the Daemon can repair a sandbox that it takes back.
 
 | Step | Check |
 |---|---|
 | Guest relay program | The size of the file in the sandbox equals the size of the file on the Host. The Daemon writes a new file, runs `sync`, then renames it. The check is the size only, not the content. This has no effect on security: the sandbox is not trusted, and a changed relay gets no more than the routes above. |
 | Guest relays | A PID file and the command line of the process in `/proc`. |
-| Container engine | `docker info` answers. If not, the Daemon installs the proxy CA and the proxy settings, mounts `cgroup2`, and starts the engine. The engine is `dockerd`, or else `podman` with the user `agent`. For `podman`, the Daemon prepares the user namespace of `agent`: runtime directory, storage and proxy settings. |
+| Container engine | Only when `containerEngine` is set. The Daemon installs the proxy CA and the proxy settings of the engine. The engine itself starts in a `provision` step that the library `mise` declares (`docker-start`, or `podman-prepare` for the user `agent`). |
+| Known hosts | The Daemon writes `/etc/ssh/ssh_known_hosts` from the state file `guest_known_hosts`, when the file is not empty. |
+| Files | The Daemon writes each entry of `files` as `root`, after it reads its values on the Host. |
+| Commands | The Daemon runs each `provision` step in the order of the names. A failure of an optional step is a warning in the log. |
 | SSH agent socket | The socket belongs to the agent user. |
 | Volumes under `/home/agent` | Dir volumes belong to the agent user for every image, not only the managed one: msb sets the owner when it mounts them. The Daemon gives the disk volumes to the agent user. |
 

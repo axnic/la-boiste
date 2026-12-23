@@ -10,16 +10,16 @@ The dotfiles of this example are a repository for mise only: it is cloned into `
 - System packages (`apk`): `openssh-keygen`, `jq` and `ripgrep`. The resources of the sandbox: 4 CPUs and 8G of memory.
 - Two agent CLIs with `agentic.claude.#use` and `agentic.codex.#use`, each with its own volume. Give each harness its own volume: two harnesses on one volume write in one folder (see [Harnesses](../../docs/boiste-library.md#harnesses)).
 - GitHub on port 443 only: clone and push over HTTPS.
-- Signed commits with a key that stays on the Host. The public key and the Git identity are in the managed image block.
+- Signed commits with a key that stays on the Host. The public key and the Git identity are inputs of `mise.#Image`. The CLI writes them at each start.
 
 ## Dotfiles
 
-`dotfiles.repository` is a public Git repository. The image build fetches it: nothing is mounted from your machine. The repository brings the `mise` configuration: `config.toml` or `mise.toml` at its root, cloned into `~/.config/mise`. The image build applies the dotfiles with `mise dotfiles apply`. A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone (rare). An `https` URL gets `.git` appended. The default `ref` is `main`: set `ref` for a repository whose branch is `master`. In this file, the tools go in `[tools]` and the aliases in `[shell_alias]`: see the [configuration of mise](https://mise.jdx.dev/configuration.html). `la-boiste plan` shows the URL and the `ref` of the dotfiles, not the tools: the image build reads them. See [the dotfiles tutorial](../../docs/sandbox/tutorial-import-dotfiles.md).
+`dotfiles.repository` is a public Git repository. The image build fetches it: nothing is mounted from your machine. The repository brings the `mise` configuration: `config.toml` or `mise.toml` at its root, cloned into `~/.config/mise`. The image build applies the dotfiles with `mise dotfiles apply`. A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone (rare). An `https` URL gets `.git` appended. The default `ref` is `main`: set `ref` for a repository whose branch is `master`. In this file, the tools go in `[tools]` and the aliases in `[shell_alias]`: see the [configuration of mise](https://mise.jdx.dev/configuration.html). `la-boiste plan` shows a hash of the image, not the URL, the `ref` or the tools: the library writes them in the Dockerfile, and the image build reads them. See [the dotfiles tutorial](../../docs/sandbox/tutorial-import-dotfiles.md).
 
 ## Prepare
 
 1. Create your dotfiles repository, or remove the `dotfiles` line.
-2. In `Boistefile.cue`, set the repository URL, your name and your email. The CLI reads your public key from `~/.ssh/id_ed25519.pub` for `git.sign` when it builds the image. Change the path if your key is in another file.
+2. In `Boistefile.cue`, set the repository URL, your name and your email. The CLI reads your public key from `~/.ssh/id_ed25519.pub` for `git.sign` at each start. Change the path if your key is in another file.
 3. Add the private key to the SSH agent of the Host: `ssh-add ~/.ssh/id_ed25519`.
 
 ## Run

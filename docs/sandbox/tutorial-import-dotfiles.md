@@ -55,16 +55,15 @@ Notice that the file `mise.toml` is at the root of the repository. The managed i
 
 ## Step 2: give the repository to the managed image
 
-In `Boistefile.cue`, give the URL of your repository to the managed image, in `image.from.mise.dotfiles`. Keep the branch `main`:
+In `Boistefile.cue`, give the URL of your repository to the managed image, in the input `dotfiles` of `mise.#Image`. Keep the branch `main`. The file of [Your first sandbox with Claude Code](../getting-started.md#step-2-write-the-configuration) has the line `(mise.#Image & _claude.#mise & {...}).out`: add `dotfiles` in the braces.
 
 ```cue
-sandbox: image: from: mise: {
-	harness: {claude: true}
+(mise.#Image & _claude.#mise & {
 	dotfiles: {repository: "https://github.com/<you>/my-dotfiles", ref: "main"}
-}
+}).out
 ```
 
-Replace `<you>` with your GitHub account. The other fields of the managed image stay as they are.
+Replace `<you>` with your GitHub account. The other inputs of the managed image stay as they are. Remove `tools` and `aliases` if you set them: with `dotfiles`, they are an error.
 
 Notes. The default `ref` is `main`: a repository whose branch is `master` fails until you set `ref`. An `https` URL gets `.git` appended. The image build runs `mise dotfiles apply`. A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone of the repository in `~/.config/mise`. This is rare.
 
@@ -74,7 +73,7 @@ Now run:
 la-boiste plan
 ```
 
-The plan shows the repository and its branch. It also shows the steps of the image build. Notice the step that fetches your repository.
+The plan shows a new `hash` of the image: the Dockerfile changed, so the image is stale. It does not show the repository: the library `mise` writes the repository in the Dockerfile, and the plan shows the hash only. The plan lists the hosts of the build in `build_allow_outbound`.
 
 ## Step 3: build and start
 

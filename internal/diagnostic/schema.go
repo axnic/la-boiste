@@ -19,10 +19,9 @@ func IsListIndex(element string) bool { return listIndex.MatchString(element) }
 // schemaChecks is the checks that a schema error falls in, in the order of the report.
 var schemaChecks = []string{"Configuration", "Volumes", "Network", "Secrets", "Image", "MCP servers"}
 
-// useImageTip explains a conflict on sandbox.image.from: the #use helpers
-// add the managed image, so a reference or a Dockerfile cannot also be set.
-const useImageTip = "#use installs the harness in the managed image. " +
-	"For an image that is a reference or a Dockerfile, pass #install: false."
+// oldMise is the message for "image: from: mise", the form that the "mise"
+// library replaced.
+const oldMise = `"from: mise" does not exist any more: import "la-boiste.dev/boiste/mise" and embed (mise.#Image & {...}).out in sandbox (see "Upgrade to 0.1.0" in docs/configuration.md)`
 
 // ruleFields names the field that a rule across fields of the schema is
 // about, by the hidden field that holds its error().
@@ -68,7 +67,7 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 
 		return nil, append([]Check{syntax}, needsValid("Other checks")...)
 	case loadErr != nil:
-		byCheck, source := schemaProblems(loadErr, file)
+		byCheck, _ := schemaProblems(loadErr, file)
 		if len(byCheck) == 0 {
 			// Never report a file that CUE refuses as valid.
 			byCheck["Configuration"] = []Problem{{Message: shorten(loadErr.Error())}}
@@ -77,12 +76,7 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 		var checks []Check
 
 		for _, n := range schemaChecks {
-			c := Check{Name: n, Status: Passed, Detail: "valid against the schema", Problems: byCheck[n]}
-			if n == "Image" && imageFromConflict(c.Problems, source) {
-				c.Tip = useImageTip
-			}
-
-			checks = append(checks, c)
+			checks = append(checks, Check{Name: n, Status: Passed, Detail: "valid against the schema", Problems: byCheck[n]})
 		}
 
 		return nil, append(checks, needsValid("Commands", "Host keys")...)
@@ -133,9 +127,7 @@ func schemaProblems(err error, file string) (map[string][]Problem, []string) {
 		name := checkOf(append(append([]string{}, path...), leaf))
 		msg = friendlyMessage(name, leaf, msg, d.Tok)
 
-		if strings.Contains(d.Msg, "mismatched types list and struct") {
-			msg = listToSet
-		}
+		msg = specialMessage(d.Msg, path, leaf, msg)
 
 		// A rule is the key of a set: CUE refuses the key as "field not allowed".
 		if r, ok := badRuleKey(path, leaf, d.Msg); ok {
@@ -169,6 +161,19 @@ func schemaProblems(err error, file string) (map[string][]Problem, []string) {
 	return byCheck, lines
 }
 
+// specialMessage replaces the message of two known mistakes: the old
+// "from: mise" form, and a list where a set is needed.
+func specialMessage(raw string, path []string, leaf, msg string) string {
+	switch {
+	case leaf == "mise" && raw == "field not allowed" && len(path) > 0 && path[len(path)-1] == "from":
+		return oldMise
+	case strings.Contains(raw, "mismatched types list and struct"):
+		return listToSet
+	}
+
+	return msg
+}
+
 // lineOf is the line of the configuration that a schema error is on, as the
 // file writes it. leaf is the last element of the path of the error.
 func lineOf(d config.Diagnostic, leaf string) string {
@@ -198,28 +203,6 @@ func holdsDeeper(p Problem, problems []Problem) bool {
 
 	return slices.ContainsFunc(problems, func(o Problem) bool {
 		return len(o.Path) >= len(field) && slices.Equal(o.Path[:len(field)], field)
-	})
-}
-
-// imageFromConflict reports whether the user sets sandbox.image.from in a
-// file that calls a #use helper: #use also sets it, so the frequent cause is
-// a missing #install: false. The problem is on from or on its kind
-// ("dockerfile", "mise"): an error inside the mise object is not a conflict.
-// CUE also reports the from of #use on any error of the image: that line does
-// not count.
-func imageFromConflict(problems []Problem, lines []string) bool {
-	callsUse := slices.ContainsFunc(lines, func(l string) bool { return strings.Contains(l, ".#use") })
-	if !callsUse {
-		return false
-	}
-
-	from := []string{"sandbox", "image", "from"}
-
-	return slices.ContainsFunc(problems, func(p Problem) bool {
-		field := append(slices.Clone(p.Path), p.Leaf)
-		atFrom := len(field) >= len(from) && len(field) <= len(from)+1 && slices.Equal(field[:len(from)], from)
-
-		return atFrom && !strings.Contains(p.Line, "#use")
 	})
 }
 

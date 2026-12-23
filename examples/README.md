@@ -62,7 +62,7 @@ la-boiste lock --update   # renew the values recorded in Boistefile.lock
 
 A value set to `"auto"` is resolved once and recorded in `Boistefile.lock`, next to the configuration. Commit this file. The file is JSON: `{"knownHosts": {"<domain>": [{"type", "key", "fingerprint"}]}}`.
 
-When an input of the image changes (generated files or Dockerfile text, target, arguments, context tree, known hosts), `status` and `start` report a stale image. After a change of the mounts, the resources, the network or the environment variables, `start` recreates the sandbox (`status` reports `! Sandbox ... its configuration changed: start recreates it`). What is not in a volume is lost.
+When an input of the image changes (Dockerfile text, target, arguments, build rules, context tree), `status` and `start` report a stale image. After a change of the mounts, the resources, the network or the environment variables, `start` recreates the sandbox (`status` reports `! Sandbox ... its configuration changed: start recreates it`). What is not in a volume is lost.
 
 ## Helpers
 

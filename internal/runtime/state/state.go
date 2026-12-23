@@ -57,8 +57,9 @@ func (d Dir) Read(name string) (string, error) {
 
 // Files of the directory.
 const (
-	Frozen      = "frozen.json" // resolved configuration of the last start
-	ImageRef    = "image"       // msb reference of the image built by start
+	Frozen      = "frozen.json"       // resolved configuration of the last start
+	ImageRef    = "image"             // msb reference of the image built by start
+	KnownHosts  = "guest_known_hosts" // /etc/ssh/ssh_known_hosts of the sandbox, resolved by start
 	DaemonLog   = "daemon.log"
 	SandboxHash = "sandbox.hash" // hash of the configuration the sandbox was created with
 	Ready       = "ready"

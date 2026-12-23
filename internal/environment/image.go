@@ -65,8 +65,8 @@ type BuildResult struct {
 // images is what this package asks package image about the built images. Its
 // answers need the image store of msb, so a test replaces it.
 var images = struct {
-	state   func(dir state.Dir, name string, img config.Image, o image.Options) (string, error)
-	stale   func(dir state.Dir, name string, img config.Image, o image.Options) (bool, error)
+	state   func(dir state.Dir, name string, img config.Image) (string, error)
+	stale   func(dir state.Dir, name string, img config.Image) (bool, error)
 	built   func(dir state.Dir, name string) string
 	ref     func(dir state.Dir, name string) string
 	list    func() ([]image.Info, error)
@@ -96,12 +96,12 @@ func (e *Environment) targets() []target {
 }
 
 func (e *Environment) imageOptions() image.Options {
-	return image.Options{ConfigFile: e.File, Run: e.run}
+	return image.Options{Run: e.run}
 }
 
 // imageState is the state of one image of the environment.
 func (e *Environment) imageState(t target) (ImageState, error) {
-	st, err := images.state(e.Dir, t.name, t.img, e.imageOptions())
+	st, err := images.state(e.Dir, t.name, t.img)
 
 	return ImageState(st), err
 }
@@ -148,12 +148,11 @@ func (e *Environment) RebuildTargets() []Build {
 	return out
 }
 
-// InputHash is the hash of the current inputs of an image. An input can be the
-// output of a command (the git signing key), so the caller must give the runner first (see WithRunner).
+// InputHash is the hash of the current inputs of an image.
 func (e *Environment) InputHash(name string) (string, error) {
 	for _, t := range e.targets() {
 		if t.name == name {
-			return image.Hash(t.img, e.imageOptions())
+			return image.Hash(t.img)
 		}
 	}
 
@@ -167,7 +166,7 @@ func (e *Environment) staleImages() map[string]bool {
 	out := map[string]bool{}
 
 	for _, t := range e.targets() {
-		if stale, err := images.stale(e.Dir, t.name, t.img, e.imageOptions()); err == nil && stale {
+		if stale, err := images.stale(e.Dir, t.name, t.img); err == nil && stale {
 			out[t.name] = true
 		}
 	}

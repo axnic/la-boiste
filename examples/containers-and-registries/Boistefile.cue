@@ -4,6 +4,7 @@ package lb
 
 import (
 	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
 )
 
 name: "shop"
@@ -20,9 +21,12 @@ volumes: {
 
 sandbox: {
 	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
-	(agentic.claude.#use & {#state: volumes.claude}).out
+	_claude: agentic.claude.#use & {#state: volumes.claude}
+	_claude.out
 
-	image: from: mise: containerEngine: docker: {}
+	// The managed image with Docker. The library also declares the engine: the CLI
+	// starts it behind the registry proxy.
+	(mise.#Image & _claude.#mise & {containerEngine: "docker"}).out
 
 	resources: {cpus: 6, memory: "12G"}
 

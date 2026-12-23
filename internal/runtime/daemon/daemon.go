@@ -166,13 +166,13 @@ func closeServices(svcs []Service) {
 	}
 }
 
-// logSigningKey tells if the SSH agent of the signing key is reachable. The
+// logSigningKey tells if the SSH agent of the declared key is reachable. The
 // daemon keeps the environment of the CLI that started it (ssh/connect: the
 // caller's).
 func logSigningKey(log *slog.Logger, spec *config.Spec) {
-	if m := spec.Sandbox.Image.Mise; m != nil && m.Git != nil && m.Git.Sign != nil {
+	if spec.Sandbox.SSHAgent != nil {
 		_, isSet := os.LookupEnv("SSH_AUTH_SOCK")
-		log.Info("signing key declared", "SSH_AUTH_SOCK set", isSet)
+		log.Info("ssh agent key declared", "SSH_AUTH_SOCK set", isSet)
 	}
 }
 

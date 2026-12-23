@@ -8,7 +8,7 @@ This document lists what the CLI uses on the Host and what it writes there. It i
 |---|---|---|
 | `msb` (microsandbox) | Makes the MicroVMs. It also opens the SSH stream to the sandbox. The CLI must find `msb` in `PATH`. | Yes |
 | SSH client | The ADE and `la-boiste ssh` use it. | Yes |
-| Host SSH agent | Holds the private keys. The SSH agent filter asks it for signatures. | If the configuration declares a signing key (`git.sign`) |
+| Host SSH agent | Holds the private keys. The SSH agent filter asks it for signatures. | If the configuration declares a signing key (`sshAgent`) |
 | `/bin/sh` and the commands of the configuration, for example `gh` or `fnox` | Give a value. See [Value sources](#value-sources). | If a value uses a `command` source |
 
 The CLI does not need a container engine on the Host. The Host needs no root access and no system service.
@@ -30,6 +30,7 @@ The state directory holds these files. Their names and their location are in [Da
 |---|---|
 | `ssh_config` | The SSH configuration of the sandbox. It sets the `ProxyCommand` to `la-boiste -c <file> connect`, with the absolute path of the configuration file, so it works from any folder. It names the login key. The ADE uses it. Its other options are `UserKnownHostsFile` (the `known_hosts` below), `StrictHostKeyChecking accept-new`, `LogLevel ERROR` and `IdentitiesOnly yes`. It sets no `ForwardAgent`, `RemoteForward` or `ForwardX11`: with `ssh -F`, which `la-boiste ssh` runs, ssh reads no other configuration file, so the defaults of OpenSSH apply and nothing is forwarded. An option that you add, for example `-A`, changes this: `-A` gives the sandbox the whole SSH agent of the Host, past the SSH agent filter. |
 | Login key | The private key that the SSH client uses to log in to the sandbox. One key for each environment. See [ADE login key](#ade-login-key). |
+| `guest_known_hosts` | The content of `/etc/ssh/ssh_known_hosts` of the sandbox, from `knownHosts`. See [Daemon reference](../daemon/reference.md#state-directory). |
 | `known_hosts` | The host keys of the sandbox. The Daemon manages it. See [Daemon reference](../daemon/reference.md#state-directory). |
 | Lock file | `daemon.lock`. Shows that the Daemon is alive. It holds the process number for information only. |
 | Ready marker | The Daemon writes it when the sandbox and the services are up. `start` waits for it. |
@@ -100,7 +101,7 @@ OpenTelemetry export, new in 0.1.0. This page owns the names of the spans, the a
 | Span | Attributes |
 |---|---|
 | `la_boiste.<command>` | One for each CLI command. The name has the name of the command only. On failure: `error.type`, the Go type of the error, not its text. |
-| `la_boiste.build` | `image.name`, `image.kind` (`managed` or `dockerfile`), `builder.wait_seconds` (the wait for the builder lock and for free memory of the Host). |
+| `la_boiste.build` | `image.name`, `builder.wait_seconds` (the wait for the builder lock and for free memory of the Host). |
 | `la_boiste.builder.ensure` | `builder.action` (`reuse`, `start` or `recreate`). |
 | `la_boiste.build.step` | `buildkit.step.kind` (`FROM`, `RUN`, `COPY`, ...), `buildkit.step.cached`, `buildkit.step.image` (`FROM` only). The start and end times are those of the step. Never the arguments of a step. |
 | `la_boiste.msb.create`, `la_boiste.msb.start`, `la_boiste.msb.stop` | `vm.name`. |

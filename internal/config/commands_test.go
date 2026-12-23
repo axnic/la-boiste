@@ -8,7 +8,7 @@ import (
 )
 
 // Commands lists every command of the configuration once, sorted: the env and
-// the secrets of each MicroVM, the build secrets, the signing key and the
+// the secrets of each MicroVM, the build secrets, the SSH agent key, the values of the files and the
 // registry passwords. It is the list that the user approves.
 func TestCommands(t *testing.T) {
 	t.Parallel()
@@ -18,9 +18,11 @@ func TestCommands(t *testing.T) {
 	err := json.Unmarshal([]byte(`{
 		"sandbox": {
 			"image": {
-				"from": {"mise": {"git": {"name": "A", "email": "a@example.com", "sign": {"from": {"command": "sign-key"}}}}},
+				"from": {"dockerfile": {"inline": "FROM scratch"}},
 				"build": {"secrets": {"NPM": {"from": {"command": "npm-token"}}}}
 			},
+			"sshAgent": {"key": {"from": {"command": "sign-key"}}},
+			"files": {"/etc/gitconfig": {"content": "{{key}}", "values": {"key": {"from": {"command": "file-key"}}, "lit": "x"}}},
 			"env": {"A": {"from": {"command": "env-a"}}, "B": {"from": {"env": "B"}}, "C": "literal"},
 			"secrets": {"S": {"from": {"command": "secret-s"}}}
 		},
@@ -33,7 +35,7 @@ func TestCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []string{"env-a", "mcp-t", "npm-token", "secret-s", "sign-key"}
+	want := []string{"env-a", "file-key", "mcp-t", "npm-token", "secret-s", "sign-key"}
 	if got := s.Commands(); !slices.Equal(got, want) {
 		t.Errorf("Commands = %q, want %q", got, want)
 	}
@@ -44,7 +46,7 @@ func TestCommands(t *testing.T) {
 }
 
 // Sources yields each source with its place: the machines in order (env,
-// secrets, build secrets, git sign), then the registries.
+// secrets, build secrets, ssh agent, files), then the registries.
 func TestSources(t *testing.T) {
 	t.Parallel()
 
@@ -53,9 +55,11 @@ func TestSources(t *testing.T) {
 	err := json.Unmarshal([]byte(`{
 		"sandbox": {
 			"image": {
-				"from": {"mise": {"git": {"name": "A", "email": "a@example.com", "sign": {"from": {"file": "~/.ssh/k"}}}}},
+				"from": {"dockerfile": {"inline": "FROM scratch"}},
 				"build": {"secrets": {"NPM": {"from": {"command": "npm-token"}}}}
 			},
+			"sshAgent": {"key": {"from": {"file": "~/.ssh/k"}}},
+			"files": {"/etc/gitconfig": {"content": "{{key}}", "values": {"key": {"from": {"command": "file-key"}}, "lit": "x"}}},
 			"env": {"B": {"from": {"env": "B"}}, "A": {"from": {"command": "env-a"}}, "C": "literal"},
 			"secrets": {"S": {"from": {"command": "secret-s"}}}
 		},
@@ -76,7 +80,8 @@ func TestSources(t *testing.T) {
 		{`sandbox env "B"`, Source{Env: "B"}},
 		{`sandbox secrets "S"`, Source{Command: "secret-s"}},
 		{`sandbox build secrets "NPM"`, Source{Command: "npm-token"}},
-		{`sandbox git sign`, Source{File: "~/.ssh/k"}},
+		{`sandbox ssh agent`, Source{File: "~/.ssh/k"}},
+		{`sandbox files "/etc/gitconfig#key"`, Source{Command: "file-key"}},
 		{`mcp git secrets "T"`, Source{File: "t"}},
 		{`registries "ghcr.io" password`, Source{Env: "PW"}},
 	}

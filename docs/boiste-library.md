@@ -1,10 +1,10 @@
 # Reference of the boiste library
 
-This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/agentic`, `la-boiste.dev/boiste/scm` and `la-boiste.dev/boiste/lang`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`, and `mise.cue` holds the build hosts.
+This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/agentic`, `la-boiste.dev/boiste/scm` and `la-boiste.dev/boiste/lang`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`. `mise/` holds the managed image.
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
-> **In short.** Four packages, one import each. `scm` has the Git forges: `scm.<forge>.outbounds` and `scm.<forge>.knownHosts`. `agentic` has the harnesses: `agentic.<harness>.outbounds`, and `agentic.<harness>.#use` installs an agent CLI and keeps its state in a volume (read `.out`). `lang` has the programming languages: `lang.<language>.outbounds`, `lang.<language>.buildOutbounds`, and `lang.<language>.#use` installs the language and its tools with mise and can set a registry of your own (read `.out`). `boiste` has `#OnPort`, `#OnPorts` and the build hosts `boiste.mise.base`, `.tools` and `.npm` for `image.build.allowOutbound`. `outbounds` is a set of `host:port` rules for `allowOutbound`. Each helper opens network access: read `la-boiste plan`.
+> **In short.** Five packages, one import each. `mise` has `mise.#Image`: the managed image. You write `(mise.#Image & {...}).out` in `sandbox`, and `.out` holds the Dockerfile, the closed build network and the sandbox fields that the image needs. The CLI does not know what an image holds: the library does. `scm` has the Git forges: `scm.<forge>.outbounds` and `scm.<forge>.knownHosts`. `agentic` has the harnesses: `agentic.<harness>.outbounds`, and `agentic.<harness>.#use` keeps the state of an agent CLI in a volume (read `.out`) and gives `#mise`: the inputs of `mise.#Image` that install it. `lang` has the programming languages: `lang.<language>.outbounds`, `lang.<language>.buildOutbounds`, and `lang.<language>.#use` can set a registry of your own (read `.out`) and gives `#mise`: the tools to install with mise and their build hosts. `boiste` has `#OnPort` and `#OnPorts`. `outbounds` is a set of `host:port` rules for `allowOutbound`. Each helper opens network access: read `la-boiste plan`.
 
 ## Import
 
@@ -15,7 +15,8 @@ Import the packages that the file uses. Do not import a package that no field us
 | `la-boiste.dev/boiste/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
 | `la-boiste.dev/boiste/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose` | [Harnesses](#harnesses) |
 | `la-boiste.dev/boiste/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
-| `la-boiste.dev/boiste` | `boiste` | `#OnPort`, `#OnPorts`, and the build hosts `mise` | [Build hosts and functions](#build-hosts-and-functions) |
+| `la-boiste.dev/boiste/mise` | `mise` | The managed image: `#Image` | [The package mise](#the-package-mise) |
+| `la-boiste.dev/boiste` | `boiste` | `#OnPort`, `#OnPorts` | [Functions](#functions-of-the-package-boiste) |
 
 ```cue
 import (
@@ -32,41 +33,45 @@ import (
 
 ## Patterns
 
-A product is a field of its package: `scm.<forge>`, `agentic.<harness>`. The build hosts are `boiste.mise.<list>`. A product holds some of these names:
+A product is a field of its package: `scm.<forge>`, `agentic.<harness>`. `mise.#Image` is the managed image. A product holds some of these names:
 
 | Name | Kind | Use |
 |---|---|---|
 | `scm.<forge>.outbounds`, `agentic.<harness>.outbounds` | Set of `host:port` rules | Join sets with `&` in `allowOutbound`. |
-| `scm.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `image.from.mise.knownHosts`. |
-| `agentic.<harness>.#use` | Function | Installs the harness in the managed image and keeps its state in volumes. |
-| `boiste.mise.<list>` | Set of `host:port` rules | Join sets with `&` in `image.build.allowOutbound`. |
+| `scm.<forge>.knownHosts` | Map of one domain to `"auto"` | Unify maps with `&` in `knownHosts` (of the sandbox, or an input of `mise.#Image`). |
+| `agentic.<harness>.#use`, `lang.<language>.#use` | Function | `out` keeps the state in volumes and sets `env`. `#mise` holds the inputs of `mise.#Image` for the managed image. |
 
 ### Functions
 
-A function is a definition. Its parameters start with `#`. Its result is the field `out`.
+A function is a definition. Its parameters start with `#`. Its result is the field `out`. A product that adds to the managed image also has `#mise`.
 
 ```cue
-(agentic.<harness>.#use & {#state: volumes.<name>}).out
+_x: agentic.<harness>.#use & {#state: volumes.<name>}   // hidden field: the product
+_x.out                                                  // embed in sandbox
+(mise.#Image & _x.#mise & {...}).out                    // the managed image
 ```
 
 Rules:
 
-- Call the function in parentheses, with the parameters, and read `.out`.
-- Embed the result in a struct, for example `sandbox`.
-- Each call is independent. One `sandbox` can embed several calls. The `env`, the `mounts` and the `image.from.mise.harness` set of the calls merge.
+- Keep the call in a hidden field (a name that starts with `_`), then embed `_x.out` in a struct, for example `sandbox`. `#mise` and `out` come from the same call.
+- To get only `out`, you can also write the call in parentheses and read `.out`: `(agentic.<harness>.#use & {...}).out`. Do this only when you have no managed image.
+- Each call is independent. One `sandbox` can embed several calls. The `env` and the `mounts` of the calls merge. Join the `#mise` of the calls with `&`: `mise.#Image & _a.#mise & _b.#mise`.
 - Without `.out`, the struct holds the parameters: CUE reports `out: field not allowed`.
 
 ```cue
 import (
 	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
 	"la-boiste.dev/boiste/scm"
 )
 
 name: "patterns"
 volumes: claude: {kind: "dir"}
 sandbox: {
-	(agentic.claude.#use & {#state: volumes.claude}).out
-	image: from: mise: knownHosts: scm.github.knownHosts & scm.gitlab.knownHosts
+	knownHosts: scm.github.knownHosts & scm.gitlab.knownHosts
+	_claude: agentic.claude.#use & {#state: volumes.claude}
+	_claude.out
+	(mise.#Image & _claude.#mise).out
 	allowOutbound: agentic.claude.outbounds & {"github.com:443": true, "api.github.com:443": true}
 }
 ```
@@ -93,22 +98,23 @@ import "la-boiste.dev/boiste/scm"
 
 name: "forges"
 sandbox: {
-	image: from: mise: knownHosts: scm.github.knownHosts & scm.codeberg.knownHosts
+	image: from: "ghcr.io/example/agent:1"
+	knownHosts: scm.github.knownHosts & scm.codeberg.knownHosts
 	allowOutbound: scm.github.outbounds & scm.codeberg.outbounds & scm.azuredevops.outbounds
 }
 ```
 
 ## Harnesses
 
-Package `la-boiste.dev/boiste/agentic`, prefix `agentic`. Each harness of `#Harness` has one product with the same name, except `auggie`. The name is also a key of the set `image.from.mise.harness`.
+Package `la-boiste.dev/boiste/agentic`, prefix `agentic`. Each harness of the catalog has one product with the same name, except `auggie`. The name is also a key of the set `harness` of `mise.#Image`.
 
 - `outbounds` holds the hosts of the service of the harness. Add it to `allowOutbound`.
-- `#use` configures the harness in the sandbox. It installs the harness in the managed image: it adds the name to the set `image.from.mise.harness`. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild.
+- `#use` configures the harness in the sandbox. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild. Its `#mise` adds the name to the set `harness` of `mise.#Image`: that installs the harness in the managed image.
 - `#use` adds no host. Add the `outbounds` to `allowOutbound` yourself.
 - Give each harness its own volume. Two harnesses on one volume share one folder: `check` accepts it, but nothing is tested.
 - The sign-in of a harness opens a URL in the browser of the Host. The commands for Claude Code and Codex, and the API key mode, are in [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
-`auggie` has no product. Add it to the set yourself: `image: from: mise: harness: {auggie: true}`. To keep its state, add the mount yourself: `mounts: "/home/agent/.augment": volumes.auggie`.
+`auggie` has no product. Add it to the set yourself: `mise.#Image & {harness: {auggie: true}}`. To keep its state, add the mount yourself: `mounts: "/home/agent/.augment": volumes.auggie`.
 
 Parameters of `#use`:
 
@@ -116,11 +122,11 @@ Parameters of `#use`:
 |---|---|---|---|
 | `#state` | A volume of `volumes` | Yes | Keeps what the harness writes: sign-in, history, data |
 | `#config` | A volume of `volumes` | Yes, for `opencode` and `goose` only | Keeps the settings folder, which is apart from the data folder |
-| `#install` | `bool`. Default: `true` | No | `true`: `out` adds the harness to `image.from.mise.harness`. `false`: `out` has no `image` field. |
+| `#install` | `bool`. Default: `true` | No | `true`: `#mise` adds the harness to `mise.#Image`. `false`: `#mise` is empty. |
 
-Result: `out` holds `mounts`, `env` where the product gives a variable, and `image` when `#install` is `true`. The fields are open: other fields can be added in the future.
+Result: `out` holds `mounts` and `env` where the product gives a variable. `#mise` holds `harness: {<name>: true}` when `#install` is `true`. The fields are open: other fields can be added in the future.
 
-With `#install: true`, the sandbox image is a managed image. A sandbox with a Dockerfile image or a reference image needs `#install: false`. Install the harness in that image yourself. Without `#install: false`, CUE reports a conflict on `image.from`. Then `la-boiste check` shows a tip under the `Image` line.
+A sandbox with a Dockerfile image or a reference image has no `mise.#Image`: do not join `#mise`, and install the harness in that image yourself. `#install: false` makes `#mise` empty, for an image of your own that you join with `mise.#Image` for the other content.
 
 ```cue
 import "la-boiste.dev/boiste/agentic"
@@ -128,7 +134,7 @@ import "la-boiste.dev/boiste/agentic"
 name: "own-image"
 volumes: claude: {kind: "dir"}
 sandbox: {
-	(agentic.claude.#use & {#state: volumes.claude, #install: false}).out
+	(agentic.claude.#use & {#state: volumes.claude}).out
 	image: from: "ghcr.io/example/agent:1"
 }
 ```
@@ -145,17 +151,22 @@ Claude Code. Source file: `agentic/claude.cue`.
 | `#use` parameters | `#state` |
 | `out.env` | `CLAUDE_CONFIG_DIR=/home/agent/.claude` |
 | `out.mounts` | `/home/agent/.claude`: `#state` |
-| `out.image` | `from: mise: harness: claude: true` |
+| `#mise` | `harness: claude: true` |
 | Files in the volumes | Sign-in, settings, history. |
 | Sources | None in the source |
 
 ```cue
-import "la-boiste.dev/boiste/agentic"
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
+)
 
 name: "claude"
 volumes: claude: {kind: "dir"}
 sandbox: {
-	(agentic.claude.#use & {#state: volumes.claude}).out
+	_claude: agentic.claude.#use & {#state: volumes.claude}
+	_claude.out
+	(mise.#Image & _claude.#mise).out
 	allowOutbound: agentic.claude.outbounds
 }
 ```
@@ -170,7 +181,7 @@ Codex. Source file: `agentic/codex.cue`.
 | `#use` parameters | `#state` |
 | `out.env` | `CODEX_HOME=/home/agent/.codex` |
 | `out.mounts` | `/home/agent/.codex`: `#state` |
-| `out.image` | `from: mise: harness: codex: true` |
+| `#mise` | `harness: codex: true` |
 | Files in the volumes | `auth.json`, `config.toml`, `history.jsonl`. |
 | Sources | `help.openai.com/en/articles/9247338`, `learn.chatgpt.com/docs/config-file/config-advanced` |
 
@@ -178,12 +189,17 @@ Codex. Source file: `agentic/codex.cue`.
 - Sign-in with no browser in the sandbox: `codex login --device-auth`, or a forwarded callback port, or an API key. Not verified. See [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
 ```cue
-import "la-boiste.dev/boiste/agentic"
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
+)
 
 name: "codex"
 volumes: codex: {kind: "dir"}
 sandbox: {
-	(agentic.codex.#use & {#state: volumes.codex}).out
+	_codex: agentic.codex.#use & {#state: volumes.codex}
+	_codex.out
+	(mise.#Image & _codex.#mise).out
 	allowOutbound: agentic.codex.outbounds
 }
 ```
@@ -198,19 +214,24 @@ Gemini CLI. Source file: `agentic/gemini.cue`.
 | `#use` parameters | `#state` |
 | `out.env` | None |
 | `out.mounts` | `/home/agent/.gemini`: `#state` |
-| `out.image` | `from: mise: harness: gemini: true` |
+| `#mise` | `harness: gemini: true` |
 | Files in the volumes | `settings.json`, the Google sign-in, history. |
 | Sources | `aistudio.google.com/api-reference`, `developers.google.com/gemini-code-assist/docs/network-access`, `geminicli.com/docs/reference/configuration` |
 
 - `outbounds` covers the Gemini API (API key), Gemini Code Assist (sign-in with Google) and the token endpoint. The sign-in page opens in the browser of the Host.
 
 ```cue
-import "la-boiste.dev/boiste/agentic"
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
+)
 
 name: "gemini"
 volumes: gemini: {kind: "dir"}
 sandbox: {
-	(agentic.gemini.#use & {#state: volumes.gemini}).out
+	_gemini: agentic.gemini.#use & {#state: volumes.gemini}
+	_gemini.out
+	(mise.#Image & _gemini.#mise).out
 	allowOutbound: agentic.gemini.outbounds
 }
 ```
@@ -225,19 +246,24 @@ GitHub Copilot CLI. Source file: `agentic/copilot.cue`.
 | `#use` parameters | `#state` |
 | `out.env` | `COPILOT_HOME=/home/agent/.copilot` |
 | `out.mounts` | `/home/agent/.copilot`: `#state` |
-| `out.image` | `from: mise: harness: copilot: true` |
+| `#mise` | `harness: copilot: true` |
 | Files in the volumes | `config.json` (sign-in), `session-state`, `command-history-state`. |
 | Sources | `docs.github.com/en/copilot/reference/allowlist-reference`, `docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
 
 - `outbounds` covers the Copilot API and the GitHub sign-in.
 
 ```cue
-import "la-boiste.dev/boiste/agentic"
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
+)
 
 name: "copilot"
 volumes: copilot: {kind: "dir"}
 sandbox: {
-	(agentic.copilot.#use & {#state: volumes.copilot}).out
+	_copilot: agentic.copilot.#use & {#state: volumes.copilot}
+	_copilot.out
+	(mise.#Image & _copilot.#mise).out
 	allowOutbound: agentic.copilot.outbounds
 }
 ```
@@ -252,7 +278,7 @@ Qwen Code. Source file: `agentic/qwen.cue`.
 | `#use` parameters | `#state` |
 | `out.env` | None |
 | `out.mounts` | `/home/agent/.qwen`: `#state` |
-| `out.image` | `from: mise: harness: qwen: true` |
+| `#mise` | `harness: qwen: true` |
 | Files in the volumes | `settings.json`, session backups. |
 | Sources | `qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/`, `qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/` |
 
@@ -260,12 +286,17 @@ Qwen Code. Source file: `agentic/qwen.cue`.
 - The documentation does not give the file of the sign-in.
 
 ```cue
-import "la-boiste.dev/boiste/agentic"
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
+)
 
 name: "qwen"
 volumes: qwen: {kind: "dir"}
 sandbox: {
-	(agentic.qwen.#use & {#state: volumes.qwen}).out
+	_qwen: agentic.qwen.#use & {#state: volumes.qwen}
+	_qwen.out
+	(mise.#Image & _qwen.#mise).out
 	allowOutbound: agentic.qwen.outbounds
 }
 ```
@@ -280,7 +311,7 @@ OpenCode. Source file: `agentic/opencode.cue`.
 | `#use` parameters | `#state`, `#config` |
 | `out.env` | None |
 | `out.mounts` | `/home/agent/.local/share/opencode`: `#state`; `/home/agent/.config/opencode`: `#config` |
-| `out.image` | `from: mise: harness: opencode: true` |
+| `#mise` | `harness: opencode: true` |
 | Files in the volumes | Data: database, logs. Settings: `opencode.json`. |
 | Sources | `opencode.ai/docs/zen/`, `opencode.ai/docs/troubleshooting/`, `opencode.ai/docs/config/` |
 
@@ -288,7 +319,10 @@ OpenCode. Source file: `agentic/opencode.cue`.
 - The documentation does not give the file of the sign-in.
 
 ```cue
-import "la-boiste.dev/boiste/agentic"
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
+)
 
 name: "opencode"
 volumes: {
@@ -296,7 +330,9 @@ volumes: {
 	"opencode-conf": {kind: "dir"}
 }
 sandbox: {
-	(agentic.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}).out
+	_opencode: agentic.opencode.#use & {#state: volumes.opencode, #config: volumes["opencode-conf"]}
+	_opencode.out
+	(mise.#Image & _opencode.#mise).out
 	allowOutbound: agentic.opencode.outbounds
 }
 ```
@@ -311,14 +347,17 @@ goose. Source file: `agentic/goose.cue`.
 | `#use` parameters | `#state`, `#config` |
 | `out.env` | None |
 | `out.mounts` | `/home/agent/.local/share/goose`: `#state`; `/home/agent/.config/goose`: `#config` |
-| `out.image` | `from: mise: harness: goose: true` |
+| `#mise` | `harness: goose: true` |
 | Files in the volumes | Data: `sessions.db`, logs. Settings: `config.yaml`, `secrets.yaml`. |
 | Sources | `goose-docs.ai/docs/guides/config-files`, `goose-docs.ai/docs/guides/sessions/session-management` |
 
 - No `outbounds` field. goose uses the provider that you select. Add the `outbounds` of that provider.
 
 ```cue
-import "la-boiste.dev/boiste/agentic"
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
+)
 
 name: "goose"
 volumes: {
@@ -326,16 +365,21 @@ volumes: {
 	"goose-conf": {kind: "dir"}
 }
 sandbox: {
-	(agentic.goose.#use & {#state: volumes.goose, #config: volumes["goose-conf"]}).out
+	_goose: agentic.goose.#use & {#state: volumes.goose, #config: volumes["goose-conf"]}
+	_goose.out
+	(mise.#Image & _goose.#mise).out
 }
 ```
 
 ### Several harnesses
 
-The set `image.from.mise.harness` of this sandbox is `{claude: true, codex: true}`.
+The set `harness` of the managed image of this sandbox is `{claude: true, codex: true}`.
 
 ```cue
-import "la-boiste.dev/boiste/agentic"
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
+)
 
 name: "two"
 volumes: {
@@ -343,8 +387,11 @@ volumes: {
 	codex:  {kind: "dir"}
 }
 sandbox: {
-	(agentic.claude.#use & {#state: volumes.claude}).out
-	(agentic.codex.#use & {#state: volumes.codex}).out
+	_claude: agentic.claude.#use & {#state: volumes.claude}
+	_codex: agentic.codex.#use & {#state: volumes.codex}
+	_claude.out
+	_codex.out
+	(mise.#Image & _claude.#mise & _codex.#mise).out
 	allowOutbound: agentic.claude.outbounds & agentic.codex.outbounds
 }
 ```
@@ -355,7 +402,7 @@ Package `la-boiste.dev/boiste/lang`, prefix `lang`. Each language is a product. 
 
 The lists of `outbounds` and `buildOutbounds` come from tests on a MicroVM with a closed network (msb 0.8.5, 2026-12-23). Use a helper only for what you need, and read `la-boiste check` and `la-boiste plan`.
 
-| Product | `#use` installs (`image.from.mise.tools`) | Extra parameter | `#version` default | Variable of `#registry` |
+| Product | `#mise` holds the tools (`tools` of `mise.#Image`) | Extra parameter | `#version` default | Variable of `#registry` |
 |---|---|---|---|---|
 | `lang.node` | `node` | | `"lts"` | `NPM_CONFIG_REGISTRY` |
 | `lang.node.pnpm` | `node`, `pnpm` | `#pnpm` | `"lts"` | `NPM_CONFIG_REGISTRY` |
@@ -377,14 +424,15 @@ The extra parameter defaults to `"latest"`. Poetry, Rust, Maven and Gradle read 
 |---|---|---|---|
 | `#version` | `string` | See the table | Version of the language. |
 | `#pnpm`, `#yarn`, `#uv`, `#poetry`, `#maven`, `#gradle` | `string` | `"latest"` | Version of the extra tool. |
-| `#install` | `bool` | `true` | `false`: `out` has no `tools`. Use it for an image that is not a managed image, or that has `dotfiles` (`dotfiles` and `tools` cannot be set together). |
+| `#install` | `bool` | `true` | `false`: `#mise` has no `tools` and no `buildOutbound`. Use it for an image that has `dotfiles` (`dotfiles` and `tools` cannot be set together). |
 | `#registry` | `boiste.#Registry` or `null` | `null` | A registry of your own: `{url: "...", host: "...", token: ...}`. `url` is what the tool reads. `host` is the domain of that URL. `token` is optional: a source on the Host (`env: "NAME"`, `command: "..."` or `file: "..."`, as `from` of a secret). |
 
 ### Result
 
-`out` is a struct to embed in `sandbox`:
+`out` is a struct to embed in `sandbox`. `#mise` is the part for `mise.#Image`:
 
-- `image.from.mise.tools` holds the tools. Two calls merge. The same tool with two versions is an error that CUE reports.
+- `#mise.tools` holds the tools, and `#mise.buildOutbound` holds the build hosts of the tools (the table below). Two calls merge. The same tool with two versions is an error that CUE reports.
+- With a language that has a `provision` step, `out.provision` holds it. `lang.java.maven` and `lang.java.gradle` declare the step `java-ca` (optional): it makes the JDKs of mise trust the CA of msb at each start.
 - With `#registry`, `env` holds the variable of the table with the `url`, and `allowOutbound` holds `<host>:443`.
 - With `#registry.token`, `secrets` also holds the variable of the table "Variable of `token`", with `from` set to the token and `sendTo` set to the `host`. The MicroVM holds a placeholder. msb puts the token in the headers of the requests to the `host` only. Yarn gets `YARN_NPM_ALWAYS_AUTH: "true"` in `env` too: without it, Yarn sends no token on a read request.
 - `token` is an error for `node`, `node.pnpm`, `python`, `python.uv` and `go`. npm reads its token from `npm_config_//<host>/:_authToken` (a name that a secret cannot have) or from a `.npmrc` file, which a helper cannot write. pip, uv and Go take credentials in the URL as basic auth, and msb does not replace a placeholder inside a base64 header.
@@ -394,12 +442,12 @@ The extra parameter defaults to `"latest"`. Poetry, Rust, Maven and Gradle read 
 | `node.bun` | `BUN_CONFIG_TOKEN` | `Authorization: Bearer <token>` |
 | `node.yarn` | `YARN_NPM_AUTH_TOKEN` | `Authorization: Bearer <token>` |
 
-The helper adds no other host. Add `outbounds` and `buildOutbounds` yourself. `outbounds` is a set of `host:port` rules of the tool at run time, for `allowOutbound`. `buildOutbounds` is the set of hosts of the image build that installs the tool with mise, for `image.build.allowOutbound`. Every build needs `boiste.mise.base` too: no `buildOutbounds` set holds it. Join it: `boiste.mise.base & lang.node.buildOutbounds`. Each tool has its own sets (`lang.node.pnpm.outbounds`, `lang.python.uv.buildOutbounds`, `lang.java.maven.buildOutbounds`...); the table below lists them.
+The helper adds no host to `allowOutbound`. Add `outbounds` yourself. `outbounds` is a set of `host:port` rules of the tool at run time, for `allowOutbound`. `buildOutbounds` is the set of hosts of the image build that installs the tool with mise. `#mise` puts it in `buildOutbound` of `mise.#Image`: do not add it yourself. The library adds the hosts of the base image, and the hosts of mise when the image installs tools (see [The package mise](#the-package-mise)). Each tool has its own sets (`lang.node.pnpm.outbounds`, `lang.python.uv.buildOutbounds`, `lang.java.maven.buildOutbounds`...); the table below lists them.
 
-| Product | `outbounds` (run time) | `buildOutbounds` (besides `boiste.mise.base`) |
+| Product | `outbounds` (run time) | `buildOutbounds` (besides the hosts that the library adds) |
 |---|---|---|
 | `node` | `registry.npmjs.org` | `nodejs.org` |
-| `node.pnpm` | `registry.npmjs.org` | `boiste.mise.tools` (`nodejs.org`, `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev`) |
+| `node.pnpm` | `registry.npmjs.org` | `nodejs.org`, `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev` |
 | `node.yarn` | `registry.npmjs.org`, `registry.yarnpkg.com` (the default registry of Yarn) | `nodejs.org`, `repo.yarnpkg.com` |
 | `node.bun` | `registry.npmjs.org` | `mise-versions.jdx.dev` |
 | `python`, `python.uv` | `pypi.org`, `files.pythonhosted.org` | `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev` |
@@ -418,61 +466,122 @@ Notes from the tests:
 - Node.js: the image needs the apk package `libatomic` at run time (`packages: {libatomic: true}`). It did not work in the test without it.
 - CA of the msb filter: `#use` sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` in `.out.env` for `node`, `node.pnpm`, `node.yarn` and `node.bun`, and `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` for `python.uv`. A session through `su - agent` does not keep the variables that msb sets, and Node.js and `uv` did not work in the test without them. `pip`, Go and `cargo` use the system store and need no variable, so `python`, `python.poetry`, `go` and `rust` set none. Only `node` and `python.uv` were tested; `node.pnpm`, `node.yarn`, `node.bun` and `python.poetry` are not known (see [Verification](verification.md)).
 - Rust: `cargo` is in `/home/agent/.cargo/bin`, not in the `PATH` without the mise activation. Git dependencies (`github.com`): not known.
-- Java: the daemon makes the JDK trust the CA of the msb network filter. See [Java tools and the CA of msb](sandbox/reference.md#java-tools-and-the-ca-of-msb).
+- Java: a `provision` step (`java-ca`) makes the JDK trust the CA of the msb network filter. See [Java tools and the CA of msb](sandbox/reference.md#java-tools-and-the-ca-of-msb).
 
 ```cue
 import (
-	"la-boiste.dev/boiste"
 	"la-boiste.dev/boiste/lang"
+	"la-boiste.dev/boiste/mise"
 )
 
 name: "node-app"
 sandbox: {
-	(lang.node.#use & {#version: "22"}).out
-	image: build: allowOutbound: boiste.mise.base & lang.node.buildOutbounds
+	_node: lang.node.#use & {#version: "22"}
+	_node.out
+	(mise.#Image & _node.#mise & {packages: {libatomic: true}}).out
 	allowOutbound: lang.node.outbounds
 }
 ```
 
 `pnpm` installs Node.js and pnpm and sets the registry variable. It does not block `npm`: there is no enforcement.
 
-Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` removes the tools, and `#registry` sets the variable and the host. Verified on a MicroVM with a closed network: the hosts of the table. Tested for `token`: see [How to use a private registry](sandbox/how-to-use-a-private-registry.md#authenticate-to-the-registry). Not verified:
+Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` removes the tools from `#mise`, and `#registry` sets the variable and the host. Verified on a MicroVM with a closed network: the hosts of the table. Tested for `token`: see [How to use a private registry](sandbox/how-to-use-a-private-registry.md#authenticate-to-the-registry). Not verified:
 
 - Authentication with a real private registry, and `token` with Bun or Yarn run inside a MicroVM.
 - A tool in a MicroVM uses the registry variable. The variables come from the documentation of each tool.
 - The hosts of a build with a private registry.
 - Two real processes that build at the same time.
 
-## Build hosts and functions
+## The package mise
 
-Package `la-boiste.dev/boiste`, prefix `boiste`. It holds the build hosts of a managed image and two functions.
+Package `la-boiste.dev/boiste/mise`, prefix `mise`. Source files: `mise/image.cue` (the function) and `mise/catalog.cue` (the data: the pinned mise release, the harnesses, the container engines and the build hosts).
 
-### Build hosts (`mise`)
-
-Source file: `mise.cue`. These lists are build hosts: use them in `image.build.allowOutbound` of a managed image. Do not confuse `boiste.mise.tools`, a list of hosts, with `image.from.mise.tools`, the field that names the tools and their versions, for example `tools: {python: "3.13", uv: "latest"}`. Join the lists that the image needs. A harness-only image needs `mise.base` and `mise.npm`.
-
-| Name | Hosts | For |
-|---|---|---|
-| `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`, `github.com:443`, `release-assets.githubusercontent.com:443` | Each managed image: the Wolfi base image, the `apk` packages and the mise release from GitHub. This list is sufficient for `packages`, and for `dotfiles` from a public `https` repository. Chainguard sends its image layers and apk files to one Cloudflare R2 host. The first label of the host is the Cloudflare account of Chainguard. |
-| `mise.tools` | `mise-versions.jdx.dev:443`, `nodejs.org:443`, `tuf-repo-cdn.sigstore.dev:443` | The tools that mise installs: `tools`, or a mise configuration in the `dotfiles`. mise reads the version lists from `mise-versions.jdx.dev`, Node from `nodejs.org`, and the trust root of the GitHub attestations from `tuf-repo-cdn.sigstore.dev`. A tool from GitHub releases, for example `gh`, `uv` or `ripgrep`, needs `mise.base` and `mise.tools` only (verified). mise installs Python from the precompiled builds of `astral-sh/python-build-standalone` on GitHub ([mise documentation](https://mise.jdx.dev/lang/python.html)), `python` needs `mise.base`, `mise-versions.jdx.dev` and `tuf-repo-cdn.sigstore.dev` (verified: see [Languages](#languages)). A tool from a different source needs its own hosts. |
-| `mise.npm` | `registry.npmjs.org:443` | The harnesses from npm. The native binaries of Claude Code and OpenCode are npm packages too. |
-
-The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in a list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not verified. See [Builder](sandbox/reference.md#builder).
+La boiste (the CLI) does not know what an image contains. `mise.#Image` is a function that writes the Dockerfile of the managed image, the closed network of its build, and the sandbox fields that the image needs. You embed its `out` in `sandbox`:
 
 ```cue
-import "la-boiste.dev/boiste"
+sandbox: (mise.#Image & {...}).out
+```
 
-name: "build"
-sandbox: image: {
-	from: mise: {
-		harness: {claude: true}
-		tools: {node: "22"}
-	}
-	build: allowOutbound: boiste.mise.base & boiste.mise.tools & boiste.mise.npm
+### Inputs
+
+Every input has a value. A set is empty and an optional value is `null` when you give nothing.
+
+| Input | Type | Default | Meaning |
+|---|---|---|---|
+| `harness` | Set of the names of the catalog: `auggie`, `claude`, `codex`, `copilot`, `gemini`, `goose`, `opencode`, `qwen` | Empty | The agent CLIs to install. A product gives its name in `#mise`. |
+| `shell` | `"zsh"`, `"bash"` or `"fish"` | `"zsh"` | The login shell of `agent`. |
+| `containerEngine` | `null`, `"docker"` or `"podman"` | `null` | The container engine in the image. |
+| `tools` | Map of a tool to a version | Empty | The tools that mise installs. |
+| `packages` | Set of apk package names | Empty | The system packages. A Node.js image needs `libatomic: true`. |
+| `aliases` | Map of an alias to a command | Empty | The shell aliases. |
+| `dotfiles` | `null`, or `{repository, ref}` | `null` | A repository of dotfiles. `ref` is `"main"` by default. `dotfiles` excludes `tools` and `aliases`: the repository brings them. |
+| `git` | `null`, or `{name, email, sign}` | `null` | The Git identity. `sign` is a public key as text, or a source of the Host (`from: {env \| command \| file}`). |
+| `knownHosts` | Map of a domain to `"auto"` or `"type key"` | Empty | The SSH host keys to trust. Joins with `scm.<forge>.knownHosts`. |
+| `buildOutbound` | Set of `host:port` rules | Empty | More hosts for the build, for a tool that mise installs from another source. |
+| `buildSecrets` | Map of a name to `{from: env: "NAME"}` | Empty | The secrets of the build. Same field as `image.build.secrets`. They are mounted as environment variables in the `mise install` step. |
+
+The library refuses a value with another shape than the one the Dockerfile text needs (for example a control character in a package name).
+
+### Result (`out`)
+
+| Field of `out` | Content |
+|---|---|
+| `image.from.dockerfile.inline` | The Dockerfile. |
+| `image.build.allowOutbound` | The closed build network. It holds the hosts of the base image, the hosts of mise when `tools` or `dotfiles` is set, the hosts of npm when a harness needs them, the hosts of `buildOutbound` and the host of an `https` dotfiles repository. The builder adds the Alpine mirrors itself. |
+| `image.build.secrets` | `buildSecrets`, when it is not empty. |
+| `containerEngine`, `provision` | The engine that the CLI wires to the registry proxy, and the step that starts it (`docker-start` or `podman-prepare`). |
+| `knownHosts` | The `knownHosts` input, when it is not empty. |
+| `files."/etc/gitconfig"` | The Git identity, when `git` is set. The key of `sign` goes in as `{{key}}`. |
+| `sshAgent.key` | The key of `git.sign`, when it is set. |
+
+The image does not hold the Git identity and the known hosts: the CLI writes them at each start, so a change does not rebuild the image. See [Sandbox fields written at each start](sandbox/reference.md#sandbox-fields-written-at-each-start).
+
+Your own `image.build.allowOutbound` merges with the one of the library (`&`).
+
+### The wiring of a product
+
+A product gives its part of the image in `#mise` (a harness, tools, build hosts). Join it with the function:
+
+```cue
+sandbox: {
+	_claude: agentic.claude.#use & {#state: volumes.claude}
+	_node: lang.node.#use & {#version: "22"}
+	_claude.out
+	_node.out
+	(mise.#Image & _claude.#mise & _node.#mise & {packages: {libatomic: true}}).out
 }
 ```
 
-A harness that installs from npm already brings Node.js 24 and `npm`. Add `node` to `tools` only for another version, and then add `boiste.mise.tools` to the build list. See [Image](sandbox/reference.md#image).
+The product is a hidden field (`_claude`), so `out` and `#mise` come from the same call. `#install: false` in the product makes its `#mise` empty.
+
+The build hosts are data of the library (`mise.#buildHosts`: `base`, `tools`, `npm`). You do not join them: `out.image.build.allowOutbound` holds the ones that the content needs. Use `plan` to read the result. The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in the list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not verified. See [Builder](sandbox/reference.md#builder).
+
+A harness that installs from npm already brings Node.js 24 and `npm`. Add `node` to `tools` only for another version. See [Image](sandbox/reference.md#image).
+
+### Tested
+
+Tested on a real MicroVM (msb 0.8.5, 2026-12-23): a managed image built with BuildKit on a closed build network (Node.js with mise, the `claude` harness, a Git identity, Podman) from this library. In the started sandbox, these worked: the tools and the shell activation (the mise shim for `node`, `claude`, the Podman wrapper, `NODE_EXTRA_CA_CERTS`), `/etc/gitconfig` with the signing key, `/etc/ssh/ssh_known_hosts`, the step `podman-prepare` (tmpfs on the storage of containers) and `podman --version`. A Java image with Maven: `mvn dependency:get` failed before the step `java-ca` and worked after it, and the step is idempotent (run twice). 24 golden Dockerfiles check the output of the library (`internal/config/testdata/mise-golden`).
+
+Not run: the Docker variant on a real build, the signing test `TestVMSigning` (it needs the `lbguest` binary), and the registry proxy wiring end to end after this change.
+
+```cue
+import (
+	"la-boiste.dev/boiste/agentic"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "build"
+volumes: claude: {kind: "dir"}
+sandbox: {
+	_claude: agentic.claude.#use & {#state: volumes.claude}
+	_claude.out
+	(mise.#Image & _claude.#mise & {tools: {node: "22"}}).out
+}
+```
+
+## Functions of the package boiste
+
+Package `la-boiste.dev/boiste`, prefix `boiste`. It holds two functions and the type of a registry.
 
 ### `#OnPort`
 
@@ -490,7 +599,7 @@ import "la-boiste.dev/boiste"
 
 name: "onport"
 sandbox: {
-	image: from: mise: harness: {claude: true}
+	image: from: "ghcr.io/example/agent:1"
 	allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org", "pypi.org"]}).out
 }
 ```
@@ -511,7 +620,7 @@ import "la-boiste.dev/boiste"
 
 name: "onports"
 sandbox: {
-	image: from: mise: harness: {claude: true}
+	image: from: "ghcr.io/example/agent:1"
 	allowOutbound: (boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.example.com"]}).out
 }
 ```
@@ -523,6 +632,6 @@ sandbox: {
 - A rule of `allowOutbound` has the form `domain[:port][/udp]`. A domain can start with `*.`. Without a port, all ports are open.
 - A volume that `#use` mounts must exist in `volumes`.
 - A mount path must not be one of the paths that the schema reserves.
-- `harness` is a set. Each key is a name of `#Harness`, and each value is `true`.
+- `harness` of `mise.#Image` is a set. Each key is a name of the catalog, and each value is `true`.
 
 See [About the configuration](configuration.md) and [Sandbox reference](sandbox/reference.md#storage).

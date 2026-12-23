@@ -1,6 +1,6 @@
 # About the technical choices
 
-> **In short.** La boiste uses msb for the MicroVMs, BuildKit in a MicroVM for the images, Wolfi and mise for the managed image, one vsock channel to the Host, and one Daemon for each environment. Each choice comes from an experiment on one Mac. Two similar projects, coop and paddock, are compared at the end.
+> **In short.** La boiste uses msb for the MicroVMs, BuildKit in a MicroVM for the images, Wolfi and mise for the managed image (a CUE library), one vsock channel to the Host, and one Daemon for each environment. Each choice comes from an experiment on one Mac. Two similar projects, coop and paddock, are compared at the end.
 >
 > Sections: [msb](#the-microvm-manager-msb), [BuildKit](#the-image-builder-buildkit-in-a-microvm), [build network](#the-build-network-is-not-the-sandbox-network), [managed image](#the-managed-image-wolfi-and-mise), [container engines](#the-container-engines-in-the-sandbox), [one channel](#one-channel-not-a-network), [Daemon](#a-daemon-for-each-environment-not-a-system-service), [TLS interception](#tls-interception), [code cloned](#the-code-is-cloned-in-the-sandbox-not-mounted), [MCP aggregator](#the-mcp-aggregator), [alternatives that stay open](#alternatives-that-stay-open), [other projects](#other-projects).
 
@@ -45,9 +45,9 @@ With no build list, the build reaches the whole public Internet. It is not known
 
 ## The managed image: Wolfi and mise
 
-The user describes the image in the configuration. La boiste writes the Dockerfile. The base is Wolfi, a small distribution with glibc and `apk`.
+The CLI builds a Dockerfile and does not know what it holds. The CUE library `mise` writes the Dockerfile of the managed image from the inputs of the user. The base is Wolfi, a small distribution with glibc and `apk`.
 
-The tools and runtimes come from mise, but mise runs only in the build. The Host does not need mise. The CLI writes the Dockerfile in Go, so the same configuration gives the same Dockerfile.
+The tools and runtimes come from mise, but mise runs only in the build. The Host does not need mise. The library is plain CUE with no access to the Host, so the same inputs give the same Dockerfile.
 
 The agent CLIs are not installed with mise. They come from a closed catalog of eight agent CLIs. Each one installs where its own install method puts it. The catalog is in [Sandbox reference](sandbox/reference.md). The steps that install them are last in the Dockerfile. A large layer early in the build made each later step copy it, and the builder disk grew too much.
 
