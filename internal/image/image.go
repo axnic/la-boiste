@@ -423,19 +423,17 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 	buildMu.Lock()
 	defer buildMu.Unlock()
 
-	unlock, err := lockBuilder()
-	if err != nil {
-		return "", err
-	}
-	defer unlock()
-
 	ctx, span := telemetry.Tracer().Start(ctx, "la_boiste.build", trace.WithAttributes(
 		attribute.String("image.name", name),
 		attribute.String("image.kind", j.kind()),
 	))
 	started := time.Now()
 
+	var waited time.Duration // for the lock and for the memory of the Host
+
 	defer func() {
+		span.SetAttributes(attribute.Float64("builder.wait_seconds", waited.Seconds()))
+
 		if err != nil {
 			span.SetStatus(codes.Error, "build failed") // the text of the error stays in the log
 		}
@@ -443,6 +441,15 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 		span.End()
 		telemetry.BuildDuration().Record(ctx, time.Since(started).Seconds(), metric.WithAttributes(attribute.Bool("failed", err != nil)))
 	}()
+
+	unlock, w, err := lockBuilder(ctx, o.logf)
+	waited += w
+
+	if err != nil {
+		return "", err
+	}
+
+	defer unlock()
 
 	ref = j.ref(dir, name)
 	if err := dir.Create(); err != nil {
@@ -465,7 +472,7 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 
 	defer stopBuilder(o.logf) // after b.close, before unlock: a deferred call runs last in, first out
 
-	b, err := ensureBuilder(ctx, netOf(j.img.Build), o.logf)
+	b, err := ensureBuilder(ctx, netOf(j.img.Build), o.logf, &waited)
 	if err != nil {
 		return "", err
 	}

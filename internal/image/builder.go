@@ -117,7 +117,7 @@ type vmInfo struct {
 
 // ensureBuilder takes back the running builder VM when its configuration is
 // the wanted one, and creates it otherwise.
-func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (b *builder, err error) {
+func ensureBuilder(ctx context.Context, n network, logf func(string, ...any), waited *time.Duration) (b *builder, err error) {
 	ctx, span := telemetry.Tracer().Start(ctx, "la_boiste.builder.ensure")
 	action := "recreate"
 
@@ -141,7 +141,7 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (b
 	}
 
 	if vm, err := msb.Get(ctx, BuilderName); err == nil {
-		existing, started := reuseBuilder(ctx, kv, n, vm, logf)
+		existing, started := reuseBuilder(ctx, kv, n, vm, logf, waited)
 		vm.Close() //nolint:errcheck // release only
 
 		if existing != nil {
@@ -161,13 +161,13 @@ func ensureBuilder(ctx context.Context, n network, logf func(string, ...any)) (b
 		logf("builder: recreate %s", BuilderName)
 	}
 
-	return bootBuilder(ctx, kv, n, logf)
+	return bootBuilder(ctx, kv, n, logf, waited)
 }
 
 // reuseBuilder connects to the builder VM when it has the wanted configuration
 // and buildkitd answers. A stopped VM starts again first, and buildkitd with it:
 // started tells it. It returns nil when the VM cannot be reused.
-func reuseBuilder(ctx context.Context, kv state.Dir, n network, vm *msb.Sandbox, logf func(string, ...any)) (b *builder, started bool) {
+func reuseBuilder(ctx context.Context, kv state.Dir, n network, vm *msb.Sandbox, logf func(string, ...any), waited *time.Duration) (b *builder, started bool) {
 	var info vmInfo
 
 	raw, _ := os.ReadFile(kv.Path(builderKV))
@@ -176,6 +176,10 @@ func reuseBuilder(ctx context.Context, kv state.Dir, n network, vm *msb.Sandbox,
 	}
 
 	if !vm.IsRunning(ctx) {
+		if waitHost(ctx, n, logf, waited) != nil {
+			return nil, false // the context ends: the next step reports it
+		}
+
 		bctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		defer cancel()
 
@@ -247,7 +251,11 @@ func stopBuilder(logf func(string, ...any)) {
 	logf("builder: stop %s", BuilderName)
 }
 
-func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string, ...any)) (*builder, error) {
+func bootBuilder(ctx context.Context, kv state.Dir, n network, logf func(string, ...any), waited *time.Duration) (*builder, error) {
+	if err := waitHost(ctx, n, logf, waited); err != nil {
+		return nil, err
+	}
+
 	cfg, port, err := builderConfig(n)
 	if err != nil {
 		return nil, err
@@ -370,22 +378,49 @@ func waitBuildkit(ctx context.Context, vm *msb.Sandbox, port uint16) (*client.Cl
 // lockBuilder takes the lock of the builder VM, shared by every process: one
 // build at a time (two environments share the VM, and a build may recreate
 // it). It waits for the holder. The returned function releases it.
-func lockBuilder() (func(), error) {
+func lockBuilder(ctx context.Context, logf func(string, ...any)) (unlock func(), waited time.Duration, err error) {
 	kv, err := state.Open("_builder")
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
 	if err := kv.Create(); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
 	fl := flock.New(kv.Path("build.lock"))
-	if err := fl.Lock(); err != nil {
-		return nil, err
+
+	got, err := fl.TryLock()
+	if err != nil {
+		return nil, 0, err
 	}
 
-	return func() { fl.Unlock() }, nil //nolint:errcheck // release only
+	if !got {
+		logf("builder: another build is running, waiting")
+
+		start := time.Now()
+		if _, err := fl.TryLockContext(ctx, 500*time.Millisecond); err != nil {
+			return nil, time.Since(start), err
+		}
+
+		waited = time.Since(start)
+	}
+
+	return func() { fl.Unlock() }, waited, nil //nolint:errcheck // release only
+}
+
+// waitHost waits for the memory of the Host before the builder VM starts or
+// is created. It adds the wait to *waited.
+func waitHost(ctx context.Context, n network, logf func(string, ...any), waited *time.Duration) error {
+	mib, err := config.MiB(n.Mem)
+	if err != nil {
+		return nil //nolint:nilerr // no number to wait for: go on
+	}
+
+	d, err := waitMemory(ctx, uint64(mib)<<20+memMargin, availableMemory, logf, memPoll, memTimeout)
+	*waited += d
+
+	return err
 }
 
 // request is one build.
