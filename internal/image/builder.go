@@ -338,14 +338,14 @@ func builderConfig(n network) (msb.Config, uint16, error) {
 	}
 
 	return msb.Config{
-		Image:       "alpine:3.21",
-		MemoryMiB:   mem,
-		CPUs:        uint8(n.CPUs), //nolint:gosec // the schema bounds the CPUs
-		RootDiskMiB: disk,
-		Network:     n.policy(),
-		Ports:       map[uint16]uint16{port: guestPort},
-		Replace:     true,
-		Detached:    true,
+		Image:         "alpine:3.21",
+		MemoryMiB:     mem,
+		CPUs:          uint8(n.CPUs), //nolint:gosec // the schema bounds the CPUs
+		RootDiskMiB:   disk,
+		Network:       n.policy(),
+		LoopbackPorts: map[uint16]uint16{port: guestPort},
+		Replace:       true,
+		Detached:      true,
 	}, port, nil
 }
 
