@@ -1,4 +1,4 @@
-la-boiste will make these changes to api-python:
+la-boiste will make these changes to monorepo:
 Legend: + add  ~ change  - remove
 
   # volume.claude will be created
@@ -18,7 +18,7 @@ Legend: + add  ~ change  - remove
           + dockerfile = "../../examples/custom-dockerfile/image/Dockerfile"
           + target     = "dev"
           + args       = {
-              + "PYTHON" = "3.13"
+              + "NODE" = "22"
             }
         }
       + resources            = {
@@ -36,26 +36,20 @@ Legend: + add  ~ change  - remove
           + "api.anthropic.com:443",
           + "claude.ai:443",
           + "platform.claude.com:443",
-          + "github.com",
-          + "pypi.org",
-          + "files.pythonhosted.org",
+          + "api.github.com:443",
+          + "github.com:443",
+          + "registry.npmjs.org:443",
         ]
       + build_allow_outbound = [
           + "apk.cgr.dev",
           + "cgr.dev",
           + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com",
-          + "pypi.example.com",
           + "registry.npmjs.org",
-          + "pypi.org",
-          + "files.pythonhosted.org",
         ]
-      + build_secrets        = {
-          + "PIP_INDEX_URL" = env "PIP_INDEX_URL"
-        }
     }
 
 Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
-[1mla-boiste will make these changes to api-python:[0m
+[1mla-boiste will make these changes to monorepo:[0m
 [2mLegend:[0m [32m+ add[0m  [33m~ change[0m  [31m- remove[0m
 
   [1m# volume.claude is unchanged[0m
@@ -75,7 +69,7 @@ Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
             dockerfile = "../../examples/custom-dockerfile/image/Dockerfile"
             target     = "dev"
             args       = {
-                "PYTHON" = "3.13"
+                "NODE" = "22"
             }
         }
         resources            = {
@@ -93,22 +87,16 @@ Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
             "api.anthropic.com:443",
             "claude.ai:443",
             "platform.claude.com:443",
-            "github.com",
-            "pypi.org",
-            "files.pythonhosted.org",
+            "api.github.com:443",
+            "github.com:443",
+            "registry.npmjs.org:443",
         ]
         build_allow_outbound = [
             "apk.cgr.dev",
             "cgr.dev",
             "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com",
-            "pypi.example.com",
             "registry.npmjs.org",
-            "pypi.org",
-            "files.pythonhosted.org",
         ]
-        build_secrets        = {
-            "PIP_INDEX_URL" = env "PIP_INDEX_URL"
-        }
     }
 
 [1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

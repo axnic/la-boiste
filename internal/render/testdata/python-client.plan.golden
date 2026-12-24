@@ -1,4 +1,4 @@
-la-boiste will make these changes to ssh-forge:
+la-boiste will make these changes to acme:
 Legend: + add  ~ change  - remove
 
   # volume.claude will be created
@@ -6,19 +6,14 @@ Legend: + add  ~ change  - remove
       + kind = "dir"
     }
 
-  # volume.work will be created
-  + volume "work" {
+  # volume.codex will be created
+  + volume "codex" {
       + kind = "dir"
     }
 
-  # known_host.git.corp.example.com will be created
-  + known_host "git.corp.example.com" {
-      + key = (known after start)   # la-boiste start or la-boiste lock resolves it
-    }
-
-  # known_host.github.com will be created
-  + known_host "github.com" {
-      + key = (known after start)   # la-boiste start or la-boiste lock resolves it
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
     }
 
   # sandbox will be created
@@ -33,40 +28,52 @@ Legend: + add  ~ change  - remove
         }
       + env                  = {
           + "CLAUDE_CONFIG_DIR" = literal
+          + "CODEX_HOME"        = literal
+          + "SSL_CERT_FILE"     = literal
+        }
+      + secrets              = {
+          + "ACME_API_KEY" = {
+              + from    = file "~/.config/acme/api-key"
+              + send_to = ["api.client-example.com"]
+            }
+          + "GH_TOKEN" = {
+              + from    = file "~/.config/acme/github-token"
+              + send_to = ["github.com"]
+            }
         }
       + mounts               = {
           + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/.codex"  = volume.codex   # writable
           + "/home/agent/work"    = volume.work   # writable
         }
       + allow_outbound       = [
           + "api.anthropic.com:443",
+          + "chatgpt.com:443",
           + "claude.ai:443",
           + "platform.claude.com:443",
-          + "git.corp.example.com:22",   # needs strict off
-          + "git.corp.example.com:443",
-          + "github.com:22",   # needs strict off
+          + "api.client-example.com:443",
+          + "api.github.com:443",
           + "github.com:443",
+          + "api.openai.com:443",
+          + "auth.openai.com:443",
+          + "pypi.org:443",
+          + "files.pythonhosted.org:443",
         ]
-      + strict_hostnames     = false
       + build_allow_outbound = [
           + "apk.cgr.dev:443",
           + "cgr.dev:443",
           + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
           + "github.com:443",
           + "release-assets.githubusercontent.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
           + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
         ]
-      + ssh_agent_key        = file "~/.ssh/id_ed25519.pub"
-      + files                = {
-          + "/etc/gitconfig" = {
-              + content = "61b87c63d7cc"
-              + key     = file "~/.ssh/id_ed25519.pub"
-            }
-        }
     }
 
-Plan: 5 to add, 0 to change, 0 to remove, 0 to build.
-[1mla-boiste will make these changes to ssh-forge:[0m
+Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
+[1mla-boiste will make these changes to acme:[0m
 [2mLegend:[0m [32m+ add[0m  [33m~ change[0m  [31m- remove[0m
 
   [1m# volume.claude is unchanged[0m
@@ -74,19 +81,14 @@ Plan: 5 to add, 0 to change, 0 to remove, 0 to build.
         kind = "dir"
     }
 
-  [1m# volume.work is unchanged[0m
-    volume [1m"work"[0m {
+  [1m# volume.codex is unchanged[0m
+    volume [1m"codex"[0m {
         kind = "dir"
     }
 
-  [1m# known_host.git.corp.example.com is unchanged[0m
-    known_host [1m"git.corp.example.com"[0m {
-        key = (known after start)   [2m# la-boiste start or la-boiste lock resolves it[0m
-    }
-
-  [1m# known_host.github.com is unchanged[0m
-    known_host [1m"github.com"[0m {
-        key = (known after start)   [2m# la-boiste start or la-boiste lock resolves it[0m
+  [1m# volume.work is unchanged[0m
+    volume [1m"work"[0m {
+        kind = "dir"
     }
 
   [1m# sandbox is unchanged[0m
@@ -101,36 +103,48 @@ Plan: 5 to add, 0 to change, 0 to remove, 0 to build.
         }
         env                  = {
             "CLAUDE_CONFIG_DIR" = literal
+            "CODEX_HOME"        = literal
+            "SSL_CERT_FILE"     = literal
+        }
+        secrets              = {
+            "ACME_API_KEY" = {
+                from    = file "~/.config/acme/api-key"
+                send_to = ["api.client-example.com"]
+            }
+            "GH_TOKEN" = {
+                from    = file "~/.config/acme/github-token"
+                send_to = ["github.com"]
+            }
         }
         mounts               = {
             "/home/agent/.claude" = volume.claude   [2m# writable[0m
+            "/home/agent/.codex"  = volume.codex   [2m# writable[0m
             "/home/agent/work"    = volume.work   [2m# writable[0m
         }
         allow_outbound       = [
             "api.anthropic.com:443",
+            "chatgpt.com:443",
             "claude.ai:443",
             "platform.claude.com:443",
-            "git.corp.example.com:22",   [2m# needs strict off[0m
-            "git.corp.example.com:443",
-            "github.com:22",   [2m# needs strict off[0m
+            "api.client-example.com:443",
+            "api.github.com:443",
             "github.com:443",
+            "api.openai.com:443",
+            "auth.openai.com:443",
+            "pypi.org:443",
+            "files.pythonhosted.org:443",
         ]
-        strict_hostnames     = false
         build_allow_outbound = [
             "apk.cgr.dev:443",
             "cgr.dev:443",
             "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
             "github.com:443",
             "release-assets.githubusercontent.com:443",
+            "mise-versions.jdx.dev:443",
+            "nodejs.org:443",
             "registry.npmjs.org:443",
+            "tuf-repo-cdn.sigstore.dev:443",
         ]
-        ssh_agent_key        = file "~/.ssh/id_ed25519.pub"
-        files                = {
-            "/etc/gitconfig" = {
-                content = "61b87c63d7cc"
-                key     = file "~/.ssh/id_ed25519.pub"
-            }
-        }
     }
 
 [1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

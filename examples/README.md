@@ -17,17 +17,10 @@ Install the CLI and msb as [Install in the README](../README.md#install) says. T
 | Example | Scenario | What you learn |
 |---|---|---|
 | [quickstart](quickstart) | Claude Code, driven from an ADE | The smallest file, clone and sign-in |
-| [daily-driver](daily-driver) | A Node project you use every day | Products (`agentic`, `lang`, `scm`), dotfiles, shell, signed commits |
-| [custom-dockerfile](custom-dockerfile) | A Python API with its own image | Dockerfile, build network, build secret |
-| [containers-and-registries](containers-and-registries) | An app and a database with Compose | Container engine, registries, push, a rule set to `false` |
-| [rootless-podman](rootless-podman) | Podman as the container engine | Podman as `agent`, the registry proxy, `acceptance.sh` |
-| [node-private-registry](node-private-registry) | A private npm registry | `#registries`, a token that the agent never sees |
-| [ssh-forge](ssh-forge) | Git over SSH to GitHub and a self-hosted forge | `#ssh`, `knownHosts`, strict mode |
-| [observability](observability) | A plain image for a CI job | OpenTelemetry `env`, sandbox `files` and `provision`, no harness |
+| [custom-dockerfile](custom-dockerfile) | A Node.js monorepo with the Dockerfile of its dev container | Dockerfile, build network, `check` and `plan` |
+| [python-client](python-client) | Work for a client: Python, two agents, a private repository, an API key | Secrets (`sendTo`), the narrowest network, a forge on the local network, one environment for each client |
 | [mcp-servers](mcp-servers) | GitHub, Grafana and memory MCP servers | MCP isolation, the aggregator, sessions, secrets, network levels |
-| [secrets](secrets) | Tokens for the agent, the registries and the MCP servers | `env`, msb secrets, file mounts |
-| [private-network](private-network) | A cluster on your local network | Private addresses, credential files |
-| [Python with uv](../docs/agent-guide.md#preset-3-python-with-uv-postgresql-over-tcp) (a preset, not a folder) | A Python project with PostgreSQL | Python and uv in the managed image |
+| [daily-driver](daily-driver) | Your whole setup: dotfiles, shell, two agents, signed commits | Products (`agentic`, `lang`, `scm`), mise, SSH |
 | [full-reference](full-reference) | Not a scenario | Every option in one file |
 | [host-engine](host-engine) | Test fixture | The registry proxy, the relays and the stop sequence on a real MicroVM, with `acceptance.sh` |
 | [smoke](smoke) | Test fixture | A plain image, one volume and one open domain, for the tests of the CLI (`mise run test`, `mise run test:e2e`) |

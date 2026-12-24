@@ -1,0 +1,10 @@
+# Dummy values, so that "fnox get" works when you run the example. Replace the
+# provider and the values with your own (https://fnox.jdx.dev). Run la-boiste
+# from this folder: fnox reads fnox.toml from the current folder.
+default_provider = "plain"
+
+[providers]
+plain = { type = "plain" }
+
+[secrets]
+GITHUB_MCP_TOKEN = { provider = "plain", value = "dummy-GITHUB_MCP_TOKEN" }

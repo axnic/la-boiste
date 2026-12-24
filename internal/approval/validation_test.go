@@ -41,7 +41,7 @@ func kinds(items []Item) []Kind {
 // With no terminal, the commands come first, with the changes; the builds wait
 // for the next run, because a build can take the output of a command.
 func TestValidationRunDefersBuilds(t *testing.T) {
-	env := loadExample(t, "secrets")
+	env := loadExample(t, "mcp-servers")
 	v := Validation{Env: env, Allowed: Allowed{}, WithChanges: true}
 	_, err := v.Run(func(*environment.Environment) []environment.Build {
 		t.Error("builds called before the commands are approved")
@@ -61,7 +61,7 @@ func TestValidationRunDefersBuilds(t *testing.T) {
 
 // A refusal of the user stops the run, and approves no command.
 func TestValidationRunRefused(t *testing.T) {
-	env := loadExample(t, "secrets")
+	env := loadExample(t, "mcp-servers")
 	refused := errors.New("refused")
 
 	v := Validation{Env: env, Allowed: Allowed{}, Ask: func([]Item) error { return refused }}
@@ -105,7 +105,7 @@ func TestValidationRunBuilds(t *testing.T) {
 
 // check lists the commands that are not approved yet, and none once approved.
 func TestUnapproved(t *testing.T) {
-	env := loadExample(t, "secrets")
+	env := loadExample(t, "mcp-servers")
 	if got := Unapproved(env.Spec); !slices.Equal(got, env.Spec.Commands()) || len(got) == 0 {
 		t.Fatalf("Unapproved = %q, want every command", got)
 	}
@@ -167,7 +167,7 @@ func TestPendingErrorMessage(t *testing.T) {
 // With no terminal, the IDs of --allow-<id> validate: the commands are
 // approved and saved, and the runner runs them.
 func TestValidationRunAllowedByID(t *testing.T) {
-	env := loadExample(t, "secrets")
+	env := loadExample(t, "mcp-servers")
 
 	first := Validation{Env: env, Allowed: Allowed{}, WithChanges: true}
 	_, err := first.Run(func(*environment.Environment) []environment.Build { return nil })
@@ -195,7 +195,7 @@ func TestValidationRunAllowedByID(t *testing.T) {
 // What the user accepts in the terminal is recorded in Allowed, and the
 // commands are saved.
 func TestValidationRunAsk(t *testing.T) {
-	env := loadExample(t, "secrets")
+	env := loadExample(t, "mcp-servers")
 
 	var asked [][]Kind
 

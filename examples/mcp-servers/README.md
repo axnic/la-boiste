@@ -42,7 +42,7 @@ An allowed domain over HTTPS needs TLS interception in msb 0.8.5. Without it, ms
 ```sh
 cp .env.example .env         # then fill it in
 set -a; . ./.env; set +a
-# The fnox secret GITHUB_MCP_TOKEN: a fine-grained, read-only token.
+# fnox.toml holds a dummy GITHUB_MCP_TOKEN (needs fnox: mise use -g fnox). Replace it with a fine-grained, read-only token.
 la-boiste check
 la-boiste plan
 la-boiste start
