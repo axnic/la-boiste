@@ -4,7 +4,7 @@ description: Review the la boiste documentation with simulated readers (personas
 argument-hint: "[names|all] [--dry-run] [--no-assist] [resume YYYYMMDDHHmm]"
 disable-model-invocation: true
 metadata:
-  version: 2.0.0
+  version: 3.0.0
 ---
 
 # Documentation review
@@ -12,6 +12,17 @@ metadata:
 The user starts this skill with `/documentation-review`. It measures if real types of readers can find, understand and trust the documentation of la boiste. Each persona is an agent that plays one reader with a time budget and reading habits. The main output is the list of findings, routed into actions. The scores show the trend only: each persona runs once in each round, so one point is noise.
 
 A run is one start of the skill. It holds one or more rounds: a round runs the personas and consolidates their reports, then the fixes, then the next round of the same run checks them.
+
+## Goals of the documentation
+
+La boiste is a pet project: one person made it during the holidays. It is not of professional quality, and it is not made for a wide distribution. But a person who finds it must not be lost. The documentation has four goals. Their order is their importance:
+
+1. Tell what the project does: what it is for.
+2. Tell how to use it. This is the priority.
+3. Tell its limits: what it does not do, and what it does not protect.
+4. Explain how it works: its components, and how they fit together.
+
+Each persona tests some of these goals, and each finding has a goal tag. A limit that the documentation states clearly and in time is not a finding: the persona writes it in the section "Out of scope" of its report. A limit that is not stated, is unclear, or that the reader finds too late is a `doc` finding for goal 3, never a request for a feature. `agents/persona.md` (section "Judgement context") owns these rules.
 
 In this file, `$S` is `.claude/skills/documentation-review`. Run the scripts from the root of the repository.
 
@@ -21,7 +32,7 @@ The version of the skill is `metadata.version` in the header of this file. Each 
 
 | Argument | Effect |
 |---|---|
-| `thomas,ines` or `all` | Select these personas. Do not ask. |
+| `ana,ines` or `all` | Select these personas. Do not ask. |
 | `--dry-run` | Do steps 1 and 2 with no reports folder, show the agents that the first round would start, and stop. |
 | `--no-assist` | Do not run the assistant test. |
 | `resume [YYYYMMDDHHmm]` | Continue a run, by default the newest. See "Resume a run". |
@@ -121,6 +132,7 @@ Then read only `<OUT>/consolidation.md`. Tell the user, in the language of the u
 - The scores against the last round, and the result of the stop rule.
 - The counts of findings by type and severity against the last round.
 - The fix list, the questions for the maintainer, the number of replay gaps.
+- The limits that the readers met, and the limits that they learned late.
 - The personas whose context check says "yes": their findability data is not reliable.
 
 ### 7. Decide the next step
@@ -155,6 +167,10 @@ Stage B of each scenario compares the docs with real runs, recorded on a real Ho
 ## Add or change a persona
 
 A persona is one file in `personas/`. Copy an existing file and keep its sections: Focus, Profile, Parameters, Reading habits, Scenario (stage A, stage B), Questions to answer in the report, Assistant request.
+
+- The Focus names the goals of the documentation that the persona tests.
+- Each persona has a minimum technical background: terminal, shell, virtual machines, containers, git.
+- The main goal of the scenario is inside the scope of la boiste. The scenario makes the persona meet at least one real limit of the project, as a natural need. It does not say that this is a limit, or where the documentation states it: the persona must find it, so that the review measures goal 3. Take the limits from the documentation (`README.md`, `docs/security-model.md#known-limits`) and from `decisions.md`. Do not use a platform that will never be supported.
 
 - The header has `name`, `group`, `focus` and `pages`. `pages` is a list of globs, separated by spaces, that `personas.sh --changed` compares with the changed paths.
 - Keep 4 groups or fewer: `AskUserQuestion` accepts 4 options at most.

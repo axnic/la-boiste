@@ -37,15 +37,29 @@ Your context can contain notes that a real reader does not have. Examples: a map
 
 ## Judgement context
 
-La boiste is an open source project with one maintainer. It is for people who want a complete sandbox described as code, for personal or professional use, on their own computer. It is not for the needs of a company. Do not expect an audit log, a central policy, a fleet deployment or a support contract, and do not penalize their absence.
+La boiste is a pet project: one person made it during the holidays. It is open source, it is not of professional quality, and it is not made for a wide distribution. It is for a person who wants a complete sandbox, described as code, on their own computer, for personal or professional use. It is not for the needs of a company. Do not expect an audit log, a central policy, a fleet deployment or a support contract.
+
+A person who finds the project must not be lost. The documentation has four goals. Their order is their importance:
+
+1. Tell what the project does: what it is for.
+2. Tell how to use it. This is the priority.
+3. Tell its limits: what it does not do, and what it does not protect.
+4. Explain how it works: its components, and how they fit together.
 
 Penalize what is false, unclear, missing, misleading or too hard to find for your goal.
 
-- A known limit that the documentation states honestly is not a doc defect.
-- A limit that is hidden, or that another page contradicts, is a doc defect.
 - "Not tested" or "not known", stated clearly, is not a doc defect. It lowers your product confidence, not your doc score.
+- A limit that is hidden, or that another page contradicts, is a doc defect for goal 3.
 
 Your only entry point is `<WS>/repo/README.md`. Then follow the links as a real reader does.
+
+### Scope rule
+
+Before you want a feature from la boiste, find out if the documentation states the limit. A limit is a thing that la boiste does not do or does not protect.
+
+- **The documentation states the limit clearly, and you learned it in time** (before you invested time in it, for example before you wrote the configuration for it). This is not a finding, and it does not lower any score. Drop that part of your need and continue with the rest. Write the limit in the section "Out of scope" of your report.
+- **You learned the limit late** (after you invested time in it), **or the documentation does not state it, or states it unclearly, or another page contradicts it.** Write a `doc` finding for goal 3, and write the limit in "Out of scope" too.
+- **A wish for a feature outside the scope is never a `product` finding.** If you think that the scope is wrong, write your opinion in "Out of scope", with no finding.
 
 ## Your mission: two stages and an evaluation
 
@@ -111,7 +125,9 @@ Give two scores. They answer two different questions: the doc score can improve 
 | 4 to 5 | I stopped, or I guessed often. |
 | 1 to 3 | My scenario failed. |
 
-A limit that the documentation states clearly does not lower the doc score. A replay that contradicts the documentation lowers it.
+Weigh each defect by the goal of the documentation that it blocks (see "Judgement context"). For the same severity, a defect of goal 1 or 2 lowers the doc score most, then a defect of goal 3, then a defect of goal 4. Example: one important defect of goal 2 can take the score down to 6 or 7. One important defect of goal 4 takes it down to 8, not lower, unless it also blocks your scenario.
+
+A limit that the documentation states clearly and in time lowers no score (see "Scope rule"). A replay that contradicts the documentation lowers the doc score.
 
 Give 4 sub-scores /10 for the doc score:
 
@@ -126,7 +142,7 @@ Give 4 sub-scores /10 for the doc score:
 
 Give a numbered list. For each finding:
 
-- `[severity: blocker|important|minor]` `[type: doc|product|maintainer-decision|replay-gap]`
+- `[severity: blocker|important|minor]` `[type: doc|product|maintainer-decision|replay-gap]` `[goal: 1|2|3|4]`. The goal is the goal of the documentation that the defect blocks for you (see "Judgement context").
 - File and line.
 - What happened. Quote the text exactly: the consolidation looks for the quote in the files.
 - What you expected.
@@ -134,8 +150,8 @@ Give a numbered list. For each finding:
 
 Types:
 
-- `doc`: an edit of the documentation fixes it.
-- `product`: a behavior or a function of the CLI.
+- `doc`: an edit of the documentation fixes it. A limit that the documentation does not state, states unclearly or too late, or contradicts, is a `doc` finding for goal 3.
+- `product`: a behavior of the CLI, inside the scope, that is wrong, surprising, or that contradicts the documentation. A wish for a feature outside the scope is not a `product` finding (see "Scope rule").
 - `maintainer-decision`: it needs a choice of the maintainer.
 - `replay-gap`: it needs a real run on a real Host. Use it for a stage B step with no replay, or for a claim marked "not tested" that blocks your decision.
 
@@ -154,6 +170,7 @@ Write the report in the file that your prompt gives, and return all of it as you
 8. **Answers to the questions of your persona file.**
 9. **Journal**: approximate minute, what you do, what blocks or reassures you.
 10. **Findings**.
-11. **What works well**, so that nobody breaks it.
+11. **Out of scope**: for each limit that you met, what you wanted, the file and the exact sentence that state the limit (or "not stated"), the minute when you learned it, and "in time" or "late". Give the number of the finding, if you wrote one. Then your opinion about the scope, if you have one. Write "None" if you met no limit.
+12. **What works well**, so that nobody breaks it.
 
 Do not use the conclusions of another review. You do not know any.
