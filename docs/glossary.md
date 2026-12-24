@@ -60,7 +60,7 @@ The CUE file of an environment, `Boistefile.cue`. The search rules are in [Globa
 
 ### Egress allow list
 
-The rules that a MicroVM can reach. Each rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. A domain with no port opens all ports. A domain does not cover its subdomains. msb applies the list outside the MicroVM. msb uses TLS interception and a DNS proxy. The DNS proxy answers only for the declared names.
+The rules that a MicroVM can reach. Each rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. What a rule with no port opens is in [Rules](sandbox/network-reference.md#rules). A domain does not cover its subdomains. msb applies the list outside the MicroVM. msb uses TLS interception and a DNS proxy. The DNS proxy answers only for the declared names.
 
 ### Environment
 
@@ -68,7 +68,7 @@ One sandbox, plus its Toolsets and its Daemon, made from one configuration file.
 
 ### Forge
 
-A Git hosting service, such as GitHub or GitLab. The library has the hosts of some forges, for example `boiste.github.outbounds`. Code can also go in and out with no forge: see [Code in and out with no forge](cli/commands.md#code-in-and-out-with-no-forge).
+A Git hosting service, such as GitHub or GitLab. The library has the hosts of some forges, for example `boiste.github.outbounds`. Code can also go in and out with no forge: see [Files and code in and out with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge).
 
 ### Frozen copy
 

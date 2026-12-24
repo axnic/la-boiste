@@ -7,7 +7,7 @@ Along the way, we will meet the managed image, the `plan` of the CLI and the reb
 ## Before we start
 
 - You completed [Your first sandbox with Claude Code](../getting-started.md). You have an environment that starts, with a managed image.
-- You can push to a public git repository on GitHub over HTTPS. The build can reach GitHub with no change.
+- You can push to a public git repository on GitHub over HTTPS. Step 2 adds the hosts of mise to the list of the build.
 - You know the basics of git.
 
 You do not need `mise` on the Host. `mise` runs only inside the image build.
@@ -64,9 +64,15 @@ sandbox: image: from: mise: {
 }
 ```
 
+The repository has `[tools]`, so the build also needs the hosts of `boiste.mise.tools` (see [mise](../boiste-library.md#build-hosts-mise)). In the file of the first tutorial, replace the line `image: build: allowOutbound: ...` with this line. Do not keep the two lines: CUE refuses two different lists.
+
+```cue
+sandbox: image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm, boiste.mise.tools])
+```
+
 Replace `<you>` with your GitHub account. The other fields of the managed image stay as they are.
 
-Notes. The default `ref` is `main`: a repository whose branch is `master` fails until you set `ref`. An `https` URL gets `.git` appended. The image build runs `mise dotfiles apply`. A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone of the repository in `~/.config/mise`. This is rare.
+Notes. The default `ref` is `main`: a repository whose branch is `master` fails until you set `ref`. An `https` URL gets `.git` appended. The image build runs `mise dotfiles apply`. A dotfiles package that ships its own `home/.config/mise/config.toml` conflicts with the clone of the repository in `~/.config/mise`. This is rare. Not verified: a build where `tools` or aliases come from the repository (see [Verification status](../verification.md#build-and-image)).
 
 Now run:
 
@@ -74,7 +80,7 @@ Now run:
 la-boiste plan
 ```
 
-The plan shows the repository and its branch. It also shows the steps of the image build. Notice the step that fetches your repository.
+In the `image` block, the plan shows the repository and its branch: `dotfiles = "https://github.com/<you>/my-dotfiles@main"`.
 
 ## Step 3: build and start
 

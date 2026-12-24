@@ -27,7 +27,8 @@ ADE (for example Orca).
 - **What it is.** A command, `la-boiste`, built on msb (microsandbox). Pre-1.0, tested on one Mac with Apple Silicon
   only.
 - **What it protects.** The agent does not see your files, your SSH keys or your local network. It reaches only the
-  hosts that you list, plus the [channels that stay open](#what-stays-open). A token in `secrets` is a placeholder: the real value stays on the Host.
+  hosts that you list, plus [some other ways out](#what-stays-open). A token in `secrets` enters as a placeholder, with
+  [limits](#what-stays-open).
 - **What stays open.** An allowed host, for example GitHub or the Claude API, accepts data for any account. A hostile
   agent can send your code there. See [What stays open](#what-stays-open).
 - **Your projects.** The sandbox does not see your folders. Code goes in and out with Git, through a forge (GitHub, GitLab)
@@ -55,10 +56,9 @@ version rule.
 ## Requirements
 
 - msb 0.8.5. On Linux, msb needs KVM.
-- `ssh` and `git` in the `PATH`. If `git --version` asks you to install the command line developer tools, accept.
-- Memory: the sandbox has 2G and the builder 4G, and the builder stays on after a build. A Mac with 8 GB is not tested:
-  close the other applications during the first build, then run `msb stop lb-builder`.
-  See [Budget of the Host](docs/sandbox/reference.md#budget-of-the-host).
+- `ssh` and `git` in the `PATH`.
+- Memory: 2G for the sandbox and 4G for the builder. A Mac with 8 GB is not tested. See
+  [Budget of the Host](docs/sandbox/reference.md#budget-of-the-host).
 - About 12 GB of free disk space and an Internet connection for the first build. A corporate HTTP proxy is not
   supported.
 
@@ -71,6 +71,8 @@ On a Mac with Apple Silicon, in a terminal:
    ```sh
    curl -fsSL https://install.microsandbox.dev | sh -s -- --version 0.8.5
    ```
+
+   You can [verify the script first](docs/cli/how-to-install.md#verify-the-msb-install-script).
 
 2. Add `~/.local/bin` to the `PATH` of `zsh`, the shell of macOS:
 
@@ -97,8 +99,7 @@ Linux, cosign, mise and the removal: [How to install la boiste](docs/cli/how-to-
 
 ## Quick start
 
-To work on a project of your Mac, follow the [tutorial](docs/getting-started.md) instead. It also brings the project
-into the sandbox.
+To work on a project of your Mac, follow the [tutorial](docs/getting-started.md) instead.
 
 1. Get [`examples/quickstart/Boistefile.cue`](examples/quickstart/Boistefile.cue) in a new folder:
 
@@ -133,28 +134,11 @@ into the sandbox.
    }
    ```
 
-2. Check the file and the Host. It starts nothing:
-
-   ```console
-   $ la-boiste check
-   Checking quickstart  Boistefile.cue
-
-     ✓ Configuration  parsed, valid against the schema
-     ✓ Volumes        2 declared, 2 mounted
-     ✓ Network        5 rules, none opens the local network
-     ✓ Secrets        none
-     ✓ Commands       none
-     ✓ Image          sandbox: managed (claude)
-     ✓ MCP servers    none
-     – Host keys      no "auto" host key
-     ✓ Host           msb 0.8.5, ssh, git
-
-   Result: 8 passed, 1 skipped. quickstart is ready: la-boiste start
-   ```
-
+2. Run `la-boiste check`. It checks the file and the Host, and starts nothing. See [check](docs/cli/commands.md#check).
 3. Run `la-boiste plan`. It shows what `start` will do and ends with
    `Plan: 3 to add, 0 to change, 0 to remove, 1 to build.`
-4. Run `la-boiste start`, read the changes, and answer `y`. The first build takes some minutes.
+4. Run `la-boiste start`, read the changes, and answer `y`. The first build takes some minutes. If you add `secrets`, see
+   [Keychain item of msb](docs/sandbox/secrets.md#keychain-item-of-msb).
 5. Run `la-boiste ssh`, then `claude`. Open the URL that `claude` shows in the browser of the Host, and paste the code
    back.
 6. Run `exit`, then `la-boiste stop`.
@@ -165,39 +149,45 @@ The agent runs commands that nobody reads first. A file, a web page or a depende
 _La boiste_ does not make the agent safe. It limits what it can reach:
 
 - **Your files.** The MicroVM has its own kernel. It sees only its volumes and the Host files that you mount.
+  msb and the hypervisor are trusted, and no test tries an escape (see
+  [The MicroVM boundary](docs/security-model.md#the-microvm-boundary)).
 - **The network.** Deny by default. msb filters it outside the MicroVM, so root in the sandbox cannot change the filter.
   The sandbox has no route to the Host, and no private address unless a rule opens it (such a rule is not verified).
+  Tested with a prototype only: see [Verification](docs/verification.md#network).
 - **Tokens and keys.** A token in `secrets` enters as a placeholder. SSH keys and registry logins stay on the Host.
 - **The configuration.** `start` shows each command, build and network change, and asks you to approve them.
 
 ### What stays open
 
-The eight main limits. The full list is in [About the security model](docs/security-model.md#known-limits).
+The main limits follow; [Known limits](docs/security-model.md#known-limits) lists all. See also
+[How to describe the access of an environment](docs/sandbox/how-to-describe-the-access-of-an-environment.md).
 
 - **Allowed hosts are trusted.** GitHub, npm and the Claude hosts accept data for any account. Add only the hosts the
   agent needs. See
   [Hosts that any third party can use](docs/security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
 - **The agent can read the sign-in token of its CLI** and send it to an allowed host. See
   [Sign-in of an agent CLI](docs/sandbox/secrets.md#sign-in-of-an-agent-cli).
-- **A secret is usable while the sandbox runs**, with the declared host. Give each token the fewest rights. See
+- **A secret is usable while the sandbox runs**, with the declared host. Give each token the fewest rights. A
+  host that sends the header back gives the real value to the sandbox. See
   [Secrets reference](docs/sandbox/secrets.md#limits).
-- **A domain rule on a port other than 443, or on UDP, turns the strict mode of the filter off.** Use an IP or CIDR rule to keep it on. See [Strict mode](docs/sandbox/network-reference.md#strict-mode).
-- **`allowOutbound` is not the only path out.** See
+- **Some rules turn the strict mode of the filter off.** See [Strict mode](docs/sandbox/network-reference.md#strict-mode).
+- **`allowOutbound` is not the only path out**, for example the MCP aggregator, with no authentication. See
   [Channels that are not in `allowOutbound`](docs/security-model.md#channels-that-are-not-in-allowoutbound).
-- **A volume is a folder of the Host.** The agent can write files there that run code on the Host, for example
-  `.git/hooks`. Do not open this folder (`~/.microsandbox/volumes/<name>_<volume>/`) with `git`, an editor or Finder.
-  See [Volumes and Host files](docs/security-model.md#volumes-and-host-files).
-- **The Daemon is code of la boiste on the Host** that the sandbox reaches over vsock. A defect in it would run with your
-  rights. See [Known limits](docs/security-model.md#known-limits).
-- **Two environments at the same time**: tested for files and networks only. See
-  [Known limits](docs/security-model.md#known-limits).
+- **A volume is a folder of the Host.** The agent can write files there that run code on the Host. Do not open it. See
+  [Volumes and Host files](docs/security-model.md#volumes-and-host-files).
+  Volumes keep these files for the next sessions. See
+  [How to work on a repository that you do not trust](docs/sandbox/how-to-work-on-an-untrusted-repository.md).
+- **The Daemon**, on the Host, gets requests from the sandbox, and **two environments at once** are tested for files and
+  networks only. See [Known limits](docs/security-model.md#known-limits).
 
 ## Update
 
 - **The CLI.** Install the new release as in [Install](#install), then follow
   [Apply a change after an update of the CLI](docs/cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
-- **msb.** Stay in the versions of [Compatibility](#compatibility). `msb update` can go out of them.
-- **The image.** The agent CLIs are not pinned. `la-boiste rebuild` builds the image again.
+- **msb.** [Update msb](docs/cli/how-to-install.md#update-msb) gives the version rule and the order with a new CLI. Do
+  not use `msb update`.
+- **The image.** The agent CLIs are not pinned, and `rebuild` can keep a cached version: see
+  [Build cache](docs/sandbox/reference.md#image).
 - **Security fixes.** See [SECURITY.md](SECURITY.md#how-fixes-are-announced).
 
 ## Status
@@ -205,30 +195,26 @@ The eight main limits. The full list is in [About the security model](docs/secur
 _La boiste_ is pre-1.0: the configuration and the CLI can change between versions. It is largely vibe-coded: I
 reviewed a good part of the code, but not all of it.
 
-Each MicroVM run used one Mac with msb 0.8.5. Verified: the ways around the network filter fail, no route to the Host,
-the secret placeholders, a clone and a push to GitHub over HTTPS, the sign-in and a session of Claude Code. Not
-verified: that the sign-in stays after a new `ssh`, its API key mode (a key in `secrets`), Linux, an ADE
-other than Orca. Details: [Verification status](docs/verification.md).
+Each MicroVM run used one Mac with msb 0.8.5. Not verified, among others: Linux, an ADE other than Orca, the sign-in of
+Codex, a real agent session with a placeholder. See [Verification status](docs/verification.md).
 
 La boiste is for one person, on their own Host. You can share a `Boistefile.cue`, but each person approves their own
-copy.
+copy ([apply a file from another person](docs/cli/how-to-change-an-environment.md#apply-a-boistefile-from-another-person)).
 
 ## Why la boiste
 
 I use Orca, which connects to remote machines over SSH. _La boiste_ keeps this model. Also, I found no tool that
 manages the tools of an agent (MCP servers, proxies) as code.
 
-Other tools also isolate an agent. La boiste puts four points together: a kernel of its own, a filter outside the sandbox that root in it cannot change, secrets as
-placeholders, and one configuration file that `plan` shows before `start`. The reasons are in
-[About the technical choices](docs/technical-choices.md).
+For other tools and the design, see
+[About the technical choices](docs/technical-choices.md#other-projects).
 
 ## Documentation
 
 All the documentation is in [docs/](docs/README.md). Start with
 [Your first sandbox with Claude Code](docs/getting-started.md),
-[How to troubleshoot la boiste](docs/cli/troubleshooting.md) and the [examples](examples/README.md). What the agent can
-reach with your file:
-[How to describe the access of an environment](docs/sandbox/how-to-describe-the-access-of-an-environment.md).
+[How to troubleshoot la boiste](docs/cli/troubleshooting.md) and the [examples](examples/README.md). To write a Boistefile for a user, an AI agent reads
+[the agent guide](docs/agent-guide.md) first.
 
 ## Contributing
 

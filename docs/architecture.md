@@ -20,7 +20,7 @@ The ADE connects with SSH. The `ProxyCommand` of the SSH client calls the CLI. T
 
 Inside the sandbox, the guest relays connect the tools to the vsock channel. The container engine uses the channel for registry traffic. The SSH client uses it to ask for signatures. The agents use it to call the MCP aggregator on one URL.
 
-The sandbox reaches the Internet only for the declared domains, through msb. A git push to a real forge also uses this path. The egress filter is for HTTP and TLS, so it can block SSH to the forge.
+The sandbox reaches the Internet only for the declared domains, through msb. Where the TLS of the sandbox ends is in [The cost of TLS interception](sandbox/network.md#the-cost-of-tls-interception). A git push to a real forge also uses this path. SSH to a forge needs a domain rule on port 22, which turns strict mode off (see [Strict mode](sandbox/network-reference.md#strict-mode)).
 
 The signature of a commit is a different path. `git` in the sandbox asks the SSH agent filter, over the vsock channel, to sign the commit with the declared key of the Host. The signature happens before the push, and it does not use the network.
 
@@ -85,7 +85,7 @@ The registry proxy adds the registry credentials on the Host. The SSH agent filt
 
 ## Limits
 
-The limits of this design are in [About the security model](security-model.md#accepted-choices-and-limits). The main ones are these:
+The limits of this design are in [About the security model](security-model.md#known-limits). The main ones are these:
 
 - The agent can be root in its sandbox.
 - msb decrypts the HTTPS traffic of the sandbox.

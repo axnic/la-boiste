@@ -97,7 +97,7 @@ sandbox: {
 Each harness of `#Harness` has one product with the same name, except `auggie`. The name is also a key of the set `image.from.mise.harness`.
 
 - `outbounds` holds the hosts of the service of the harness. Add it to `allowOutbound`.
-- `#use` configures the harness in the sandbox. It installs the harness in the managed image: it adds the name to the set `image.from.mise.harness`. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild.
+- `#use` configures the harness in the sandbox. It installs the harness in the managed image: it adds the name to the set `image.from.mise.harness`. It puts the state of the harness in volumes. Expected, not verified: the sign-in, the settings and the history stay after a rebuild.
 - `#use` adds no host. Add the `outbounds` to `allowOutbound` yourself.
 - Give each harness its own volume. Two harnesses on one volume share one folder: `check` accepts it, but nothing is tested.
 - The sign-in of a harness opens a URL in the browser of the Host. The commands for Claude Code and Codex, and the API key mode, are in [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
@@ -371,7 +371,7 @@ Source file: `mise.cue`. These lists are build hosts: use them in `image.build.a
 | Name | Hosts | For |
 |---|---|---|
 | `mise.base` | `cgr.dev:443`, `apk.cgr.dev:443`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`, `github.com:443`, `release-assets.githubusercontent.com:443` | Each managed image: the Wolfi base image, the `apk` packages and the mise release from GitHub. This list is sufficient for `packages`, and for `dotfiles` from a public `https` repository. Chainguard sends its image layers and apk files to one Cloudflare R2 host. The first label of the host is the Cloudflare account of Chainguard. |
-| `mise.tools` | `mise-versions.jdx.dev:443`, `nodejs.org:443`, `tuf-repo-cdn.sigstore.dev:443` | The tools that mise installs: `tools`, or a mise configuration in the `dotfiles`. mise reads the version lists from `mise-versions.jdx.dev`, Node from `nodejs.org`, and the trust root of the GitHub attestations from `tuf-repo-cdn.sigstore.dev`. A tool from GitHub releases, for example `gh`, `uv` or `ripgrep`, needs `mise.base` and `mise.tools` only (verified). mise installs Python from the precompiled builds of `astral-sh/python-build-standalone` on GitHub ([mise documentation](https://mise.jdx.dev/lang/python.html)), so `python` needs the same two lists: not verified. A tool from a different source needs its own hosts. |
+| `mise.tools` | `mise-versions.jdx.dev:443`, `nodejs.org:443`, `tuf-repo-cdn.sigstore.dev:443` | The tools that mise installs: `tools`, or a mise configuration in the `dotfiles`. mise reads the version lists from `mise-versions.jdx.dev`, Node from `nodejs.org`, and the trust root of the GitHub attestations from `tuf-repo-cdn.sigstore.dev`. A tool from GitHub releases, for example `gh`, `uv` or `ripgrep`, needs `mise.base` and `mise.tools` only (verified). mise installs Python from the precompiled builds of `astral-sh/python-build-standalone` on GitHub ([mise documentation](https://mise.jdx.dev/lang/python.html)), so `python` needs the same two lists: a closed build with `python` is not verified. A tool from a different source needs its own hosts. |
 | `mise.npm` | `registry.npmjs.org:443` | The harnesses from npm. The native binaries of Claude Code and OpenCode are npm packages too. |
 
 The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in a list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not verified. See [Builder](sandbox/reference.md#builder).
@@ -449,7 +449,7 @@ sandbox: {
 
 ## Schema rules that affect helpers
 
-- A rule of `allowOutbound` has the form `domain[:port][/udp]`. A domain can start with `*.`. Without a port, all ports are open.
+- A rule of `allowOutbound` has the form `domain[:port][/udp]`. A domain can start with `*.`. What a rule without a port opens is in [Rules](sandbox/network-reference.md#rules).
 - A volume that `#use` mounts must exist in `volumes`.
 - A mount path must not be one of the paths that the schema reserves.
 - `harness` is a set. Each key is a name of `#Harness`, and each value is `true`.

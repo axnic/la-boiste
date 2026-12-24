@@ -1,5 +1,7 @@
 # AGENTS.md
 
+To write a Boistefile for a user, read [docs/agent-guide.md](docs/agent-guide.md) first.
+
 This file orients a human or an AI coding agent in this repository. The product, its terms and
 its documents start at [docs/README.md](docs/README.md). The contribution rules are in
 [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,6 +1,6 @@
 # About the configuration
 
-This document explains what the user can configure in la boiste and why one file holds all of it. It also explains how the configuration changes with the versions of the CLI. It does not list the fields. The schema [`internal/config/schema.cue`](../internal/config/schema.cue) gives each field, type and default. The file [`examples/full-reference/Boistefile.cue`](../examples/full-reference/Boistefile.cue) shows each option.
+This document explains what the user can configure in la boiste and why one file holds all of it. It also explains how the configuration changes with the versions of the CLI. It does not list the fields. To write a Boistefile, read the [agent guide](agent-guide.md) first: it lists the fields, the helpers and the traps. The schema [`internal/config/schema.cue`](../internal/config/schema.cue) gives each field, type and default. The file [`examples/full-reference/Boistefile.cue`](../examples/full-reference/Boistefile.cue) shows each option.
 
 The terms are in the [Glossary](glossary.md). The commands that read the configuration are in [CLI commands](cli/commands.md).
 
@@ -24,7 +24,7 @@ The file has one area for each part of the environment. Each area has its own pa
 | Storage | The volumes in `volumes`, and the mounts of each MicroVM. A mount can also give one Host file to a MicroVM. Only volumes stay after a rebuild or a recreated sandbox. | [Sandbox reference](sandbox/reference.md#storage) |
 | Network | The rules that each MicroVM can reach: a domain or an IP address, with an optional port. | [About the network of a sandbox](sandbox/network.md) |
 | Values | `env` gives a value to a MicroVM. `secrets` gives a placeholder, and msb sends the real value to the hosts in `sendTo`. | [Secrets reference](sandbox/secrets.md) |
-| Git and SSH | System configuration of the managed image: the Git identity, and the public key that signs commits (`git.sign`). The CLI writes them in the image at build, so a change needs `rebuild`. The SSH agent filter shows only this key. A sandbox from a Dockerfile or an existing image has no Git and SSH settings. | [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md) |
+| Git and SSH | System configuration of the managed image: the Git identity, and the public key that signs commits (`git.sign`). The CLI writes them in the image at build. `start` applies a change in the file. A new key in the same file of the Host needs `rebuild`. See [Which command applies the change](cli/how-to-change-an-environment.md#which-command-applies-the-change). The SSH agent filter shows only this key. A sandbox from a Dockerfile or an existing image has no Git and SSH settings. | [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md) |
 | Toolsets | The registries with their credentials, and each MCP server with its own image, network, values and mounts. | [Secrets reference](sandbox/secrets.md) |
 
 The base of the managed image is Wolfi. The CLI installs `mise` in the image, and the Host needs no `mise`. The CLI makes the login key of the ADE itself. The file has no field for it.
@@ -58,7 +58,7 @@ A file can also open the local network with a private IP address or a CIDR block
 | File | Content | Who writes it |
 |---|---|---|
 | The configuration (`Boistefile.cue`) | The configuration | The user. Start from an [example](../examples/README.md). |
-| `Boistefile.lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints | The CLI. The user commits this file, so that builds stay reproducible and a changed host key is noticed. For GitHub, GitLab.com, Bitbucket Cloud, SourceHut and Codeberg, the CLI reads the keys from a source of the forge over HTTPS. If that source fails, the CLI scans the server and gives a warning. For another domain, the first resolution is trust on first use (see [`lock`](cli/commands.md#lock)). `stop` and `remove` never delete it. Delete it, or run `la-boiste lock --update`, to resolve the keys again. |
+| `Boistefile.lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints | The CLI. The user commits this file, so that each build trusts the same host keys and a changed host key is noticed. It does not pin the image. For GitHub, GitLab.com, Bitbucket Cloud, SourceHut and Codeberg, the CLI reads the keys from a source of the forge over HTTPS. If that source fails, the CLI scans the server and gives a warning. For another domain, the first resolution is trust on first use (see [`lock`](cli/commands.md#lock)). `stop` and `remove` never delete it. Delete it, or run `la-boiste lock --update`, to resolve the keys again. |
 
 Relative paths of mounts, Dockerfiles and `file` sources start at the folder of the file. See [Value sources](cli/host-integration.md#value-sources).
 
@@ -68,7 +68,7 @@ The configuration and the CLI have versions that change over time. These facts h
 
 - The CLI embeds the schema. It is strict and refuses a field that it does not know. A CLI refuses a configuration that uses a field that it does not have.
 - The CLI pins the version of `mise` that goes in the image. A new CLI can build a different image from the same configuration.
-- The CLI does not pin the base image, the system packages and the `latest` version of an agent CLI. A new build can give a different image from the same configuration and the same CLI.
+- The CLI does not pin the base image, the system packages and the `latest` version of an agent CLI. A new build can give a different image from the same configuration and the same CLI. What is pinned is in [Image](sandbox/reference.md#image).
 - The program that the Daemon installs in the sandbox for the guest relays comes with the CLI. A new CLI installs its own version.
 - When an input of an image changes, `status` reports a stale image, and `start` rebuilds it. `rebuild` forces a rebuild. See [How to change an environment](cli/how-to-change-an-environment.md).
 

@@ -14,7 +14,7 @@ For the terms, see the [Glossary](../glossary.md). For the way the commands work
 | Approve a change from a script or an agent | [Validation of changes](#validation-of-changes), [With no terminal](#with-no-terminal) |
 | Open a shell or run one command in the sandbox | [`ssh`](#ssh) |
 | Open a server of the sandbox in the browser of the Host | [`ssh`](#ssh) |
-| Copy code in or out with no forge | [Code in and out with no forge](#code-in-and-out-with-no-forge) |
+| Copy files or code in or out with no forge | [Files and code in and out with no forge](#files-and-code-in-and-out-with-no-forge) |
 | Know if the environment runs, and what is stale | [`status`](#status), [`list`](#list) |
 | Stop, rebuild or remove | [`stop`](#stop), [`rebuild`](#rebuild), [`remove`](#remove) |
 | Build the images with no start | [`build`](#build) |
@@ -390,7 +390,7 @@ la-boiste start --allow-3fa91c0b5d7e2a84 --allow-a81d09e4c2b7f65d --allow-0c5e7b
 
 Each line has `<id>  <kind> <what>`, with the kind `command`, `build` or `change`. The change item gives the counts of `+`, `~` and `-` of its section, for example `values (~1)`, `network (+2 -1)` or `images (~1)`. The colours follow the rules of `plan` (on `stderr`). The user (or the agent, after the user said yes) runs the last line. The line names the command that was run: `start`, `build` or `rebuild`.
 
-A partial validation works. If the user passes only some IDs, the command prints the IDs that remain, with the same blocks, and exits with code 3 again.
+`start` applies nothing until each ID is given. If the user passes only some IDs, the command prints the IDs that remain, with the same blocks, and exits with code 3 again. The approval of the commands is kept when all the command IDs are given. To refuse a change, edit the file.
 
 #### Two rounds when a command feeds an image
 
@@ -454,7 +454,7 @@ The approved set holds the exact command strings. The CLI keeps it in the state 
 
 Stops the environment. `stop` is the only supported way to stop. If a sandbox stops another way, the Daemon starts it again. `stop` keeps the approval of the commands.
 
-`stop` asks the Daemon to stop the sandbox, and the Daemon runs the whole sequence. If a process survives, `stop` exits with a non-zero code and names the processes. A process of the agent user that ignores `TERM` is killed after 30 seconds. `stop` prints it on `stderr` and does not fail. The MicroVM is stopped in all cases. If the Daemon is dead, the CLI starts it first, then the Daemon runs the sequence. For the sequence and the failure case, see [Daemon reference](../daemon/reference.md#stop-sequence).
+`stop` asks the Daemon to stop the sandbox, and the Daemon runs the whole sequence. If a process survives, `stop` exits with a non-zero code and names the processes. A process of the agent user that ignores `TERM` is killed after 30 seconds. `stop` prints it on `stderr` and does not fail. The MicroVM is stopped in all cases. If the Daemon is dead, the CLI runs the stop sequence itself. For the sequence and the failure case, see [Daemon reference](../daemon/reference.md#stop-sequence).
 
 `stop` prints `✓ Sandbox <name> Stopped 0.4s` and `✓ Daemon <name> Stopped`. If the environment does not run, it prints `– Sandbox <name> Stopped it was not running`.
 
@@ -540,9 +540,9 @@ To open a server of the sandbox in the browser of the Host, forward its port: `l
 
 `ssh -- <cmd>` returns the exit code of the remote command, because `ssh` replaces the CLI process. The command runs as `sh -c` with a non-login shell: there is no `SSH_AUTH_SOCK` and no alias. The `PATH` has the mise shims, because the image sets `ENV PATH` (verified 2026-12-23, msb 0.8.5). To get `SSH_AUTH_SOCK` and the aliases, run the command line in a login shell of the `shell` of the image: `la-boiste ssh -- zsh -lic '<command line>'` (or `bash -lic`, `fish -lic`).
 
-#### Code in and out with no forge
+#### Files and code in and out with no forge
 
-These flows move code between the Host and the sandbox with no forge, so the sandbox needs no forge in its allow list. They use the `ssh_config` of the [state directory](../glossary.md#state-directory), for example `~/.local/state/la-boiste/<name>/ssh_config` on macOS. Its host name is the name of the environment. Verified: manual run on 2026-12-23 (see [Verification status](../verification.md#daemon-storage-and-ade)).
+These flows move code and files between the Host and the sandbox with no forge, so the sandbox needs no forge in its allow list. They use the `ssh_config` of the [state directory](../glossary.md#state-directory), for example `~/.local/state/la-boiste/<name>/ssh_config` on macOS. Its host name is the name of the environment. Verified: manual run on 2026-12-23 (see [Verification status](../verification.md#network)).
 
 With `git`, on the Host. The sandbox holds a bare repository, the agent clones it and pushes a branch, and the Host fetches the branch:
 
@@ -551,16 +551,22 @@ la-boiste ssh <name> -- git init --bare /home/agent/work/proj.git
 cd <project on the Host>
 GIT_SSH_COMMAND="ssh -F <state directory>/ssh_config" git push ssh://<name>/home/agent/work/proj.git main
 # in the sandbox: git clone ~/work/proj.git ~/work/proj, commit, git push origin agent-work
-GIT_SSH_COMMAND="ssh -F <state directory>/ssh_config" git fetch ssh://<name>/home/agent/work/proj.git agent-work:agent-work
+GIT_SSH_COMMAND="ssh -F <state directory>/ssh_config" git fetch --no-tags ssh://<name>/home/agent/work/proj.git agent-work:agent-work
 ```
 
-For code that you do not trust, prefer `git fetch` to `tar -x`. The archive comes from the sandbox, so it can hold paths, links and file modes that the agent chose. `git fetch` writes only the objects and the branch in your repository, and you read the changes before you check them out.
+For code that you do not trust, prefer `git fetch` to `tar -x`. The archive comes from the sandbox, so it can hold paths, links and file modes that the agent chose. `git fetch --no-tags` writes only the objects and the branch in your repository, and you read the changes before you check them out.
 
 With `tar`, on the Host. Copy a folder in, then copy it out:
 
 ```sh
 tar -c . | ssh -F <state directory>/ssh_config <name> 'mkdir -p ~/work/dir && tar -x -C ~/work/dir'
 ssh -F <state directory>/ssh_config <name> 'tar -c -C ~/work/dir .' | tar -x -C <empty folder>
+```
+
+To copy the data of a volume out, give its mount path, for example `~/data`. The environment must run, and the copy needs the same free space on the Host:
+
+```sh
+ssh -F <state directory>/ssh_config <name> 'tar -c -C ~/data .' | tar -x -C <empty folder>
 ```
 
 The image has no `rsync`. Read the code that comes out before you run it on the Host: see [Volumes and Host files](../security-model.md#volumes-and-host-files).

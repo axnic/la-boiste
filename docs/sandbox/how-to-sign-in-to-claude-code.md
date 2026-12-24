@@ -71,7 +71,7 @@ If your `Boistefile.cue` comes from the [quickstart example](../../examples/quic
 3. Claude Code asks you to connect your account and shows a URL. Open this URL in the web browser of the Host and accept the access.
 4. If the page shows a code, copy it and paste it in the sandbox terminal.
 
-Claude Code shows its prompt. Exit it with `/exit`. The sign-in is in the volume, so a rebuild keeps it.
+Claude Code shows its prompt. Exit it with `/exit`. Expected, not verified: the sign-in is in the volume, so a rebuild keeps it.
 
 The sign-in token is in the files of the volume `claude`. The agent and each process in the sandbox can read it. See [Sign-in of an agent CLI](secrets.md#sign-in-of-an-agent-cli) for the risk and for an alternative with an API key.
 

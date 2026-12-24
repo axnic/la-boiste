@@ -6,6 +6,7 @@
 
 - [Agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md): read this first. Protocol, interview, catalog of fields and helpers, presets, traps, output contract.
 - [Skill configure-sandbox](https://raw.githubusercontent.com/axnic/la-boiste/main/skills/configure-sandbox/SKILL.md): the dialogue that builds a Boistefile, runs `check` and `plan`, and hands `start` to the human.
+- [Your first sandbox with Claude Code](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/getting-started.md): the path for a beginner, with no forge.
 - [README](https://raw.githubusercontent.com/axnic/la-boiste/main/README.md): overview, compatibility, install, quick start.
 
 ## Reference

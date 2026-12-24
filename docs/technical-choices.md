@@ -61,7 +61,7 @@ The sandbox reaches the Host through one vsock channel, not through a network ro
 
 ## A Daemon for each environment, not a system service
 
-The Daemon lives only while its environment runs. It is not a `launchd` or `systemd` service. So the Host needs no root access and no change to a system file. When the environment stops, no process of it stays on the Host. The MicroVMs of the MCP Toolsets stop with the environment. msb keeps its own state on the Host as files, as [About the security model](security-model.md#accepted-choices-and-limits) explains. The detail is in [About the Daemon](daemon/about.md).
+The Daemon lives only while its environment runs. It is not a `launchd` or `systemd` service. So the Host needs no root access and no change to a system file. When the environment stops, no process of it stays on the Host. The MicroVMs of the MCP Toolsets stop with the environment. msb keeps its own state on the Host as files, as [About the security model](security-model.md#known-limits) explains. The detail is in [About the Daemon](daemon/about.md).
 
 ## TLS interception
 
@@ -71,7 +71,7 @@ In an MCP server MicroVM with no secret, a domain rule alone, and a domain rule 
 
 ## The code is cloned in the sandbox, not mounted
 
-The user clones the code in the sandbox. La boiste does not mount a folder of the Host (see [Volumes and Host files](security-model.md#volumes-and-host-files)). An agent that could change files on the Host could change files that the Host later runs. The cost: the code goes in and out with Git, through a forge in the allow list, or with no forge through the SSH path of the sandbox (see [Code in and out with no forge](cli/commands.md#code-in-and-out-with-no-forge)).
+The user clones the code in the sandbox. La boiste does not mount a folder of the Host (see [Volumes and Host files](security-model.md#volumes-and-host-files)). An agent that could change files on the Host could change files that the Host later runs. The cost: the code goes in and out with Git, through a forge in the allow list, or with no forge through the SSH path of the sandbox (see [Files and code in and out with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge)).
 
 ## The MCP aggregator
 
@@ -124,7 +124,7 @@ A container is the other common way to isolate an agent. The table compares the 
 
 What a container does better:
 
-- A proxy that supports `CONNECT` or SOCKS can carry any TCP protocol, for example a database. With la boiste, SSH and telnet to a domain rule work when strict mode is off, and the `SSLRequest` of PostgreSQL got an answer too (a full SQL login is not tested; see [Strict mode](sandbox/network-reference.md#strict-mode)).
+- A proxy that supports `CONNECT` or SOCKS can carry any TCP protocol, for example a database. With la boiste, a protocol that is not HTTP needs strict mode off or an IP rule (see [Strict mode](sandbox/network-reference.md#strict-mode)).
 - The ecosystem: images, tools and editors that already work with containers.
 - Linux: containers run on Linux every day. La boiste is not tested on Linux.
 

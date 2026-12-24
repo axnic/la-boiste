@@ -52,10 +52,11 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 | Token, any forge | HTTPS: token in `secrets` with `sendTo` the forge host (it is in `allowOutbound` already). SSH: no token secret: the placeholder works in HTTP headers only, so the key pushes. | HTTPS: the user makes the token: [Make a token](sandbox/how-to-work-on-a-project.md#make-a-token-for-one-repository). `check` fails until the file exists. |
 | SSH, signing | `boiste.<forge>.knownHosts`, `packages: ["openssh-keygen"]`, `git.sign` | Key for signatures only. Strict mode is off. Push over SSH is verified for GitHub only. |
 | Python, uv | `tools: {python: "3.13", uv: "latest"}`, `boiste.mise.tools` in the build list. `sandbox.allowOutbound` on 443: `pypi.org`, `files.pythonhosted.org` (`pip` and `uv` need both, verified), `github.com`, `release-assets.githubusercontent.com` (`uv python install`) | Ask: pin `uv` and `python` to an exact version, or accept `latest`? |
+| Node, npm | `boiste.mise.npm` in `sandbox.allowOutbound` for `npm install`. An npm harness brings Node.js 24 and `npm`: [Image](sandbox/reference.md#image) | `npm publish` can send data to any account. |
 | Own forge host (`git.corp.example`) | No helper. Write the rules by hand: `(boiste.#OnPort & {#port: 443, #hosts: ["git.corp.example"]}).out` for HTTPS (strict stays on). SSH: `(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.corp.example"]}).out` and `knownHosts: {"git.corp.example": "auto"}` | Port 22 turns strict mode off. Both checked with `check`. Token: `sendTo: ["git.corp.example"]`. A forge on the local network cannot receive a `sendTo` secret ([Known limits](security-model.md#known-limits)). |
 | A database on port N | rule `host:N` | A domain rule on a port other than 443 turns strict mode off. An IP rule `10.0.0.5:N` keeps it on, opens the local network, and `check` warns. |
 | Docker, containers | `mise.containerEngine`, `disk` volume | [example](../examples/containers-and-registries/Boistefile.cue) |
-| No forge | no forge host | [Code in and out with no forge](cli/commands.md#code-in-and-out-with-no-forge) |
+| No forge | no forge host | [Files and code in and out with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge) |
 
 ## Emit
 
@@ -82,7 +83,7 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 | `…mise.tools` | `{node: "22"}` | none | language or tool | `"22"`, `"latest"` do not pin; only an exact version pins |
 | `…mise.packages`, `…mise.shell` | Wolfi names; `"zsh"\|"bash"\|"fish"` | none; `"zsh"` | package; shell | |
 | `…mise.aliases` | name: command | none | aliases | error with `dotfiles` |
-| `…mise.dotfiles` | `{repository: "https://…", ref}` | `ref: "main"` | the user has dotfiles | use `https://`; error with `tools`, `aliases` |
+| `…mise.dotfiles` | `{repository: "https://…", ref}` | `ref: "main"` | the user has a mise configuration repository ([`dotfiles` row](sandbox/reference.md#image)) | use `https://`; error with `tools`, `aliases` |
 | `…mise.containerEngine` | `{docker: {}}` or `{podman: {}}` | none | containers | one engine; podman rootless |
 | `…mise.git` | `{name, email, sign?}` | none | commit identity or signing | `sign`: public key string or `from: file: "~/.ssh/k.pub"` |
 | `…mise.knownHosts` | `{"host": "auto"\|key}` | none | Git over SSH | `start` resolves a missing `"auto"` after approval and records it in `Boistefile.lock`; `check` warns until then. Optional: the user runs `la-boiste lock` first |
@@ -124,7 +125,7 @@ Each file passes `la-boiste check`. Change `name`, `git` and paths.
 
 ### Preset 1: Claude Code, GitHub over HTTPS
 
-Needs `~/.config/la-boiste/github-token`. After `start`, the user runs one command so that `git` sends the token ([step 4](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push)). A rebuild loses it. Result: `Result: 8 passed, 1 skipped. claude-github is ready: la-boiste start`.
+Needs `~/.config/la-boiste/github-token`. After `start`, the user runs one command so that `git` sends the token ([step 4](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push)). Run it again after each `start` that rebuilds or recreates the sandbox. Result: `Result: 8 passed, 1 skipped. claude-github is ready: la-boiste start`.
 
 ```cue
 package lb
@@ -194,6 +195,8 @@ sandbox: {
 
 Result: `Result: 7 passed, 1 warning, 1 skipped. python-db can start.` Warning: strict mode is off (`db.example.com:5432`).
 
+Not verified: a closed build with `python` ([mise](boiste-library.md#build-hosts-mise)), and a full SQL login ([Test results](sandbox/network-reference.md#test-results)).
+
 ```cue
 package lb
 
@@ -218,6 +221,9 @@ sandbox: {
 		(boiste.#OnPort & {#port: 443, #hosts: ["pypi.org", "files.pythonhosted.org", "github.com", "release-assets.githubusercontent.com"]}).out,
 		["db.example.com:5432"],
 	])
+	// A database password cannot be a placeholder: the agent can read it.
+	// Use an account with few rights, and make this file before "check".
+	env: PGPASSWORD: from: file: "~/.config/la-boiste/db-password"
 	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.tools, boiste.mise.npm])
 }
 ```
@@ -264,7 +270,7 @@ Hand over: `cd <folder> && la-boiste start`. The user reads the changes, answers
 
 Then the steps after `start`, in 2 to 3 lines:
 
-1. HTTPS token: in the sandbox, once (rebuild loses it): `git config --global credential.https://<forge-host>.helper '!f() { echo username=<user>; echo "password=$GH_TOKEN"; }; f'`. Use the variable name of your `secrets`. [Step 4](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push).
+1. HTTPS token: in the sandbox (again after each `start` that rebuilds or recreates the sandbox): `git config --global credential.https://<forge-host>.helper '!f() { echo username=<user>; echo "password=$GH_TOKEN"; }; f'`. Use the variable name of your `secrets`. [Step 4](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push).
 2. Enter the sandbox: `la-boiste ssh`.
 3. Sign in to the agent CLI, for example `claude auth login` ([Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli)).
 

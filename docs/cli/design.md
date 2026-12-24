@@ -26,7 +26,7 @@ The cost: the SSH client does not know the sandbox by default. The user, or the 
 
 The `ssh_config` of the state directory sets a `ProxyCommand`. The command is `la-boiste connect`. The ADE, the `la-boiste ssh` command and a plain `ssh` use the same path.
 
-The sandbox has no network route to the Host, and the CLI opens no port. The `ProxyCommand` gives the SSH client a stream through msb. msb binds the SSH port of the sandbox on `127.0.0.1` of the Host. No port is open outside the Host. Any local process can reach the loopback port, and the authentication is by key. The CLI generates one login key for each environment. See [ADE login key](host-integration.md#ade-login-key).
+The sandbox has no network route to the Host, and the CLI opens no port. The `ProxyCommand` gives the SSH client a stream through msb. La boiste publishes no SSH port, and the authentication is by key. The loopback ports of an environment are in [No route to the Host](../security-model.md#no-route-to-the-host). The CLI generates one login key for each environment. See [ADE login key](host-integration.md#ade-login-key).
 
 The path has one more use. Before it opens the stream, `connect` checks the Daemon, and restarts a dead Daemon (the rule is in [Daemon reference](../daemon/reference.md#process)). A dead Daemon does not stop the ADE for long. `connect` does not restart a Daemon when the file changed since the last `start`. Thus an edit of the file never reaches the Daemon without `start` and its approval.
 
