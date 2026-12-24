@@ -54,7 +54,7 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 | Python, uv | `lang.python.uv.#use`: it adds the tools, the build hosts and the run hosts `pypi.org` and `files.pythonhosted.org`. `uv python install` also needs `github.com` and `release-assets.githubusercontent.com` on 443 in `allowOutbound` | Ask: pin `uv` and `python` to an exact version, or accept `latest`? |
 | Own forge host (`git.corp.example`) | No helper. Write the rules by hand: `(boiste.#OnPort & {#port: 443, #hosts: ["git.corp.example"]}).out` for HTTPS (strict stays on). SSH: `(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.corp.example"]}).out` and `knownHosts: {"git.corp.example": "auto"}` | Port 22 turns strict mode off. Both checked with `check`. Token: `sendTo: ["git.corp.example"]`. A forge on the local network cannot receive a `sendTo` secret ([Known limits](security-model.md#known-limits)). |
 | A database on port N | rule `host:N` | A domain rule on a port other than 443 turns strict mode off. An IP rule `10.0.0.5:N` keeps it on, opens the local network, and `check` warns. |
-| Docker, containers | `#mise.containerEngine`, `disk` volume | [example](../examples/containers-and-registries/Boistefile.cue) |
+| Docker, containers | `#mise.containerEngine`, `disk` volume | [Sandbox reference](sandbox/reference.md#engine-storage) |
 | No forge | no forge host | [Files and code in and out with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge) |
 
 ## Emit

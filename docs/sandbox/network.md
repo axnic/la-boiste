@@ -55,7 +55,7 @@ For a protocol that is not HTTP or TLS, msb has no name to check in the connecti
 
 For a remote database, use a domain rule on its port (strict mode off, `check` warns) or an IP rule (strict mode on; then [connect by address](network-reference.md#rules)). A full SQL session is not known. To need no rule, run the database in the sandbox. `ssh -R` does not work (see [Network reference](network-reference.md#unknown)), so a service of the Host stays out of reach. To test a rule, see [How to allow a domain](how-to-allow-a-domain.md#open-a-port-that-is-not-https-ssh-imaps-udp). A database password cannot be a secret placeholder (HTTP headers only: see [Behavior](secrets.md#behavior)). Put it in `env` or in a file mount. The agent can read it, so use an account with few rights. An example file with a database is [preset 3 of the agent guide](../agent-guide.md#preset-3-python-with-uv-postgresql-over-tcp).
 
-To run a database or another TCP service in the sandbox, use for example a container (see the [containers-and-registries example](../../examples/containers-and-registries/README.md)). By default, the engine keeps its storage in the memory of the sandbox, and a stop loses it. To keep the database, declare a `disk` volume on the path of the engine (see [Engine storage](reference.md#engine-storage)).
+To run a database or another TCP service in the sandbox, use for example a container (see [Engine storage](reference.md#engine-storage)). By default, the engine keeps its storage in the memory of the sandbox, and a stop loses it. To keep the database, declare a `disk` volume on the path of the engine (see [Engine storage](reference.md#engine-storage)).
 
 ### The cost of TLS interception
 
