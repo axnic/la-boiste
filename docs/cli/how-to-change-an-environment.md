@@ -14,6 +14,8 @@ This guide shows how to apply a change of the configuration to an environment th
 
 ## Steps
 
+An AI agent shows you the plan before it says that the change is done: [Agent guide](../agent-guide.md#protocol).
+
 1. Edit the configuration of the environment, `Boistefile.cue`.
 
 2. Check the configuration.

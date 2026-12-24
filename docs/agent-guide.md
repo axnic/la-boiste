@@ -7,9 +7,14 @@ For an AI agent. Read it once. Terms: [Glossary](glossary.md).
 1. Run the [interview](#interview): one message with what you understood, the open questions only, and a pre-filled proposal. `ok` accepts it.
 2. Write `Boistefile.cue` in the folder that the user names. Start from a [preset](#presets). Use [infer](#infer) and [emit](#emit). Spell names as in the [catalog](#catalog-fields).
 3. Run `la-boiste check` in that folder. Fix each `✗`. Report each `!`.
-4. Run `la-boiste plan`. Show it as in the [output contract](#output).
+4. Run `la-boiste plan`. Show it in the chat as in the [output contract](#output), before you say that the work is done.
 5. Give the user the `start` line. The user runs it in a separate terminal.
 6. Tell the user the [steps after `start`](#after-start).
+
+Do steps 3 and 4 each time `Boistefile.cue` changes: a new file, or a change of an existing environment. The user builds the sandbox with you, and sees each change before it applies:
+
+1. A request such as "do it for me" asks for the change. It does not validate the plan. Say that the user validated only when the user said yes after the plan.
+2. For an existing environment, show first the lines that were added or changed since the last plan that you showed. Name each choice that the user did not make (a plugin, an MCP server, a host). List them as questions or as "assumed", in the same message as the plan, not after the work. With many choices, propose a list and let the user remove items.
 
 ## After start
 
@@ -22,10 +27,10 @@ The sandbox is empty after `start`. Tell the user these steps, in this order. Ea
 
 Hard rules:
 
-1. Never run `rebuild`, `remove`, `volume rm`, `volume prune`, `image prune`. Run `start` only as [Output](#output) says. Never pass an `--allow-<id>` that the user did not validate.
+1. Never run `rebuild`, `remove`, `volume rm`, `volume prune`, `image prune`. Run `start` only as [Output](#output) says. Never pass an `--allow-<id>` that the user did not validate. Run no `start`, and no command that reads a credential (`gh auth token`, `fnox get`), before the user said yes to the plan. `check` and `plan` run no command and read no secret: they need no approval ([check](cli/commands.md#check), [plan](cli/commands.md#plan)).
 2. Never print or ask for a secret value. Use `secrets` with a source. Ask for a variable name or a file path. If the user pastes a token, tell them to revoke it.
 3. Read nothing on the Host to guess habits: no `~/.gitconfig`, mise file, `~/.claude`, shell history. You may use what your own context or memory holds: say so and ask to confirm.
-4. Write only in the folder that the user names. Open the fewest hosts.
+4. Write only in the folder that the user names (and `plan.html`, see [Output](#output)). Open the fewest hosts.
 5. List each default that you used.
 
 No shell on the Host: give the file; the user runs `check` and pastes the output. CLI missing: [Install](../README.md#install), or [How to install](cli/how-to-install.md) for Linux.
@@ -260,7 +265,7 @@ Not known: `uv sync` in the sandbox. `uv pip install` works. Not known: that a `
 
 ## Output
 
-After `plan`, show at most 8 lines:
+After `plan`, show the text plan in at most 8 lines:
 
 1. Hosts the agent can reach (`allow_outbound`): list them, grouped by harness or forge when more than 8 (`Claude: 3 hosts`). Each accepts data. Hosts of the build only (`build_allow_outbound`).
 2. Secrets: variable, source, `send_to` hosts. The sandbox holds a placeholder.
@@ -269,6 +274,8 @@ After `plan`, show at most 8 lines:
 5. `# needs approval`: show each Host command string.
 6. Warnings (`# opens the local network`, `strict_hostnames = false`): say what each means.
 7. Defaults that you assumed.
+
+Then offer the graphical plan. In the folder of the `Boistefile.cue`, run `la-boiste plan --format html > plan.html`, then `open plan.html` on a Mac. The page needs no network, Node or npm ([plan](cli/commands.md#plan)). Say that `plan.html` is generated and the user can delete it.
 
 Use plain words. Never name this guide, the skill, a preset or a section. Say the advice itself ("use a key for signatures only") or leave it out.
 
