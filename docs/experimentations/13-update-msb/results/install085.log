@@ -1,0 +1,27 @@
+
+$ sh /private/tmp/x13.06RMdr/installer/install.sh --version 0.8.5
+
+  Microsandbox Installer
+
+info Detected platform: darwin-aarch64
+info Selected version: v0.8.5
+info Downloading microsandbox...
+info Verifying checksum...
+done Checksum verified
+info Extracting...
+done Installed msb to /private/tmp/x13.06RMdr/msb/bin/msb
+done Linked microsandbox -> msb in /private/tmp/x13.06RMdr/msb/bin/
+done Installed libkrunfw to /private/tmp/x13.06RMdr/msb/lib/
+done Linked /private/tmp/x13.06RMdr/home/.local/bin/msb -> /private/tmp/x13.06RMdr/msb/bin/msb
+done Linked /private/tmp/x13.06RMdr/home/.local/bin/microsandbox -> /private/tmp/x13.06RMdr/msb/bin/microsandbox
+
+  Note: /private/tmp/x13.06RMdr/home/.local/bin is not on your PATH.
+  Add it to your shell profile if you want to run msb directly:
+
+    export PATH="/private/tmp/x13.06RMdr/home/.local/bin:$PATH"
+
+done Installation complete! Run '/private/tmp/x13.06RMdr/home/.local/bin/msb --help' to get started.
+
+[exit 0]
+msb 0.8.5
+fded4dd9bfd43f029b627fc3579809b9fc755db2918e6f17f94e381e6e6910cc  /private/tmp/x13.06RMdr/msb/bin/msb

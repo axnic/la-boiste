@@ -1,0 +1,22 @@
+msb 0.8.5
+
+$ la-boiste stop quickstart
+  ✓ Sandbox  quickstart     Stopped    0.4s
+  ✓ Daemon   quickstart     Stopped
+[exit 0]
+
+$ msb stop lb-builder
+  ✓ Stopped             lb-builder
+[exit 0]
+
+$ msb remove --force quickstart
+  ✓ Removed             quickstart
+[exit 0]
+
+$ msb remove --force lb-builder
+  ✓ Removed             lb-builder
+[exit 0]
+
+$ msb list
+No sandboxes found.
+[exit 0]
