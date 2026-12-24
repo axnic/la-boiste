@@ -40,7 +40,7 @@ func TestCommandTree(t *testing.T) {
 		{"remove", []string{"rm"}, name, nil},
 		{"list", []string{"ls"}, 0, []fl{format("human", "json"), {"quiet", "q", "false", nil}}},
 		{"status", nil, name, []fl{format("human", "json")}},
-		{"plan", nil, name, []fl{format("human", "mermaid", "svg"), {"dark", "", "false", nil}, {"light", "", "false", nil}, {"all", "", "false", nil}}},
+		{"plan", nil, name, []fl{format("human", "mermaid", "html"), {"dark", "", "false", nil}, {"light", "", "false", nil}, {"all", "", "false", nil}}},
 		{"check", nil, 0, nil},
 		{"logs", nil, -1, nil},
 		{"ssh", nil, -1, nil},

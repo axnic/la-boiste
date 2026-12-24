@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"context"
-	"errors"
 	"io"
 	"strings"
 
@@ -22,24 +20,24 @@ type planOptions struct {
 }
 
 func newPlanCmd(a *app) *cobra.Command {
-	o := &planOptions{format: formatChoice("human", "mermaid", "svg")}
+	o := &planOptions{format: formatChoice("human", "mermaid", "html")}
 	cmd := &cobra.Command{
 		Use:     "plan [NAME] [OPTIONS]",
 		GroupID: "inspect",
 		Short:   "Show what start would change",
-		Long:    "Show what start would change: the changes since the last start, or all of it\nwith --all. --format mermaid or svg draws them as a diagram.",
-		Example: "  la-boiste plan --all\n  la-boiste plan --format svg --dark > plan.svg",
+		Long:    "Show what start would change: the changes since the last start, or all of it\nwith --all. --format mermaid or html draws them as a diagram.",
+		Example: "  la-boiste plan --all\n  la-boiste plan --format html > plan.html",
 		Args:    maxArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, args []string) error {
 			env, _, err := a.environment(args, fromFile)
 			if err != nil {
 				return err
 			}
 
-			return o.run(cmd.Context(), env, a.ui())
+			return o.run(env, a.ui())
 		},
 	}
-	cmd.Flags().Var(&o.format, "format", "Output format: human, mermaid or svg")
+	cmd.Flags().Var(&o.format, "format", "Output format: human, mermaid or html")
 	cmd.Flags().BoolVar(&o.dark, "dark", false, "Draw the diagram for a dark background")
 	cmd.Flags().BoolVar(&o.light, "light", false, "Draw the diagram for a light background")
 	cmd.Flags().BoolVar(&o.all, "all", false, "Show all of the plan, not only the changes")
@@ -48,18 +46,18 @@ func newPlanCmd(a *app) *cobra.Command {
 }
 
 // run shows what start would change: the text of the plan, or the diagram in
-// Mermaid or SVG.
-func (o *planOptions) run(ctx context.Context, env *environment.Environment, u *render.Terminal) error {
+// Mermaid or HTML.
+func (o *planOptions) run(env *environment.Environment, u *render.Terminal) error {
 	if o.dark && o.light {
 		return badUsage("plan: --dark and --light exclude each other")
 	}
 
 	if o.format.v != "human" { // a drawing, with the changes since the last start
-		return o.diagram(ctx, env, u)
+		return o.diagram(env, u)
 	}
 
 	if o.dark || o.light {
-		return usageErr("la-boiste plan [NAME] [OPTIONS]", "'--dark' and '--light' draw a diagram", "", "use them with '--format mermaid' or '--format svg'")
+		return usageErr("la-boiste plan [NAME] [OPTIONS]", "'--dark' and '--light' draw a diagram", "", "use them with '--format mermaid' or '--format html'")
 	}
 
 	lock, err := env.LockFile()
@@ -77,31 +75,18 @@ func (o *planOptions) run(ctx context.Context, env *environment.Environment, u *
 	return nil
 }
 
-// diagram writes the plan graph on the standard output: Mermaid text, or the
-// SVG that Pele draws from it (Pele needs Node). --dark: for a dark
-// background.
-func (o *planOptions) diagram(ctx context.Context, env *environment.Environment, u *render.Terminal) error {
+// diagram writes the plan graph on the standard output: Mermaid text, or a
+// web page that draws it (Pele is in the page). --dark: for a dark background.
+func (o *planOptions) diagram(env *environment.Environment, u *render.Terminal) error {
 	var buf strings.Builder
 	render.Mermaid(&buf, env.Diagram(), o.dark)
 
-	if o.format.v == "mermaid" {
-		_, err := io.WriteString(u.Out, buf.String())
-
-		return err
+	out := buf.String()
+	if o.format.v == "html" {
+		out = render.HTML(out, o.dark)
 	}
 
-	svg, err := render.SVG(ctx, buf.String(), o.dark)
-
-	switch {
-	case errors.Is(err, render.ErrNoNode):
-		return cliError("svg needs Node (it draws with Pele)", "", "install Node, or use '--format mermaid'")
-	case errors.Is(err, render.ErrNoPele):
-		return cliError("svg needs the npm package pele", "", "run 'npm install -g pele', or use '--format mermaid'")
-	case err != nil:
-		return err
-	}
-
-	_, err = io.WriteString(u.Out, svg)
+	_, err := io.WriteString(u.Out, out)
 
 	return err
 }

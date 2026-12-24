@@ -77,15 +77,15 @@ func TestVisualDark(t *testing.T) {
 	}
 }
 
-// forPele and peleTheme adapt the text and the SVG for Pele.
+// forPele adapts the text for Pele, and HTML holds the page.
 func TestPele(t *testing.T) {
 	d := forPele("flowchart LR\n  a@{ shape: x, label: \"`**a**`\" }\n  a -->|\"`**(allow)**`\"| b")
 	if strings.Contains(d, "label: \"`") || !strings.Contains(d, "|\"`**(allow)**`\"|") || !strings.Contains(d, "interpolate step") {
 		t.Errorf("forPele:\n%s", d)
 	}
 
-	svg := peleTheme(`<svg style="max-width:100%"><g class="pele-edge-label" data-id="x"><rect x="1" rx="3" fill="var(--_bg)"/></g>`, true)
-	if !strings.Contains(svg, "--pele-bg:#1c1c1c") || !strings.Contains(svg, `rx="9" fill="var(--_bg)" stroke="var(--_b)"`) {
-		t.Errorf("peleTheme:\n%s", svg)
+	page := HTML("flowchart LR\n  a --> b", true)
+	if !strings.Contains(page, "--pele-bg:#1c1c1c") || !strings.Contains(page, "a --&gt; b") || !strings.Contains(page, "Pele 1.13.0") || strings.Contains(page, "<script src") {
+		t.Errorf("HTML:\n%.600s", page)
 	}
 }
