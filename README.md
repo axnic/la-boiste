@@ -10,11 +10,15 @@
 <p align="center"><strong>Run Claude Code and other AI coding agents in an isolated virtual machine on your Host.</strong></p>
 
 <p align="center">
-<a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/axnic/la-boiste"></a>
-<a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/axnic/la-boiste"></a>
-<a href="https://github.com/axnic/la-boiste/actions/workflows/merge_group%2Cpull_request%2Cpush.qa.yaml"><img alt="CI: Quality Assurance" src="https://img.shields.io/github/actions/workflow/status/axnic/la-boiste/merge_group%2Cpull_request%2Cpush.qa.yaml?label=CI"></a>
-<a href="https://github.com/axnic/la-boiste/releases"><img alt="Release" src="https://img.shields.io/github/v/release/axnic/la-boiste?include_prereleases"></a>
-<a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/docs-docs%2F-blue"></a>
+  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/axnic/la-boiste"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/axnic/la-boiste"></a>
+  <a href="https://github.com/axnic/la-boiste/actions/workflows/merge_group%2Cpull_request%2Cpush.qa.yaml"><img alt="CI: Quality Assurance" src="https://img.shields.io/github/actions/workflow/status/axnic/la-boiste/merge_group%2Cpull_request%2Cpush.qa.yaml?label=CI"></a>
+  <a href="https://github.com/axnic/la-boiste/releases"><img alt="Release" src="https://img.shields.io/github/v/release/axnic/la-boiste?include_prereleases"></a>
+  <a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/docs-docs%2F-blue"></a>
+</p>
+<p align="center">
+  <a href="#compatibility">Compatibility</a> · <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> ·
+  <a href="#what-it-protects">What it protects</a> · <a href="#update">Update</a> · <a href="#status">Status</a> · <a href="#why-la-boiste">Why</a>
 </p>
 
 _La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM: a small virtual
@@ -32,9 +36,6 @@ ADE (for example Orca).
   agent can send your code there.
 - **Your projects.** The sandbox does not see your folders. Code goes in and out with Git, through a forge (GitHub, GitLab)
   or with no forge. The [tutorial](docs/getting-started.md) goes from the install to your project.
-
-Sections: [Compatibility](#compatibility) · [Install](#install) · [Quick start](#quick-start) ·
-[What it protects](#what-it-protects) · [Update](#update) · [Status](#status) · [Why](#why-la-boiste)
 
 ## Compatibility
 
