@@ -196,6 +196,7 @@ var noteTexts = map[plan.Note]string{
 	plan.NoteInputsChanged: "to build: its inputs changed since the last build",
 	plan.NoteRebuilds:      "start rebuilds it",
 	plan.NoteResolveKey:    "la-boiste start or la-boiste lock resolves it",
+	plan.NoteNoNetwork:     "no network",
 }
 
 // noteText is the reason of a change, when there is one.
@@ -405,19 +406,31 @@ func (pw *planWriter) shows(e plan.Entry) bool { return e.Mark != plan.Unchanged
 func (pw *planWriter) attribute(depth int, name string, entries []plan.Entry, width int) {
 	label := fmt.Sprintf("%-*s", width, name)
 
-	switch entries[0].Shape {
-	case plan.ShapeScalar:
-		for _, e := range entries {
+	// A list can become a scalar ("allow_outbound = []"): a scalar gets its own line.
+	var rest []plan.Entry
+
+	for _, e := range entries {
+		if e.Shape == plan.ShapeScalar {
 			pw.line(depth, e.Mark, label+" = "+pw.scalar(e), pw.remark(e))
+		} else {
+			rest = append(rest, e)
 		}
+	}
+
+	if len(rest) == 0 {
+		return
+	}
+
+	switch rest[0].Shape {
+	case plan.ShapeScalar: // written above
 	case plan.ShapeList:
-		pw.listAttribute(depth, label, entries)
+		pw.listAttribute(depth, label, rest)
 	case plan.ShapeMap:
-		pw.mapAttribute(depth, label, entries)
+		pw.mapAttribute(depth, label, rest)
 	case plan.ShapeBlock:
-		pw.blockAttribute(depth, label, entries)
+		pw.blockAttribute(depth, label, rest)
 	case plan.ShapeNested:
-		pw.nestedAttribute(depth, label, entries)
+		pw.nestedAttribute(depth, label, rest)
 	}
 }
 

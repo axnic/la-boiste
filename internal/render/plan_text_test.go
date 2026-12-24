@@ -101,6 +101,20 @@ func TestRenderDiff(t *testing.T) {
 		}
 	}
 
+	// An empty list says that there is no network, also when it was not empty.
+	empty := &config.Spec{Name: "x"}
+	empty.Toolset.MCP.Servers = map[string]config.MCPServer{"m": {}}
+
+	b.Reset()
+	PlanText(&b, plan.Diff(empty, spec("b.old.org:443", "x"), &lockfile.Lock{}, nil, ""), Pen(false), PlanOptions{})
+	for _, want := range []string{
+		"  + mcp \"m\" {", "+ allow_outbound = []   # no network\n      - allow_outbound = [\n          - \"b.old.org:443\",\n        ]",
+	} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, b.String())
+		}
+	}
+
 	b.Reset()
 	PlanText(&b, plan.Diff(spec("a.com", "x"), spec("a.com", "x"), &lockfile.Lock{}, nil, ""), Pen(false), PlanOptions{})
 	if !strings.Contains(b.String(), "No changes") {

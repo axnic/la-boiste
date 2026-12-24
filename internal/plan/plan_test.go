@@ -258,6 +258,7 @@ func TestDiffEntries(t *testing.T) {
 		{name: "file mount", owner: sb, attr: "mounts", key: "/etc/x", value: Value{Kind: ValueHostFile, Text: "/host/x"}},
 		{name: "build secret", owner: sb, attr: "build_secrets", key: "NPM", value: Value{Kind: ValueSource, Source: config.Source{Env: "NPM_TOKEN"}}},
 		{name: "build network", owner: sb, attr: "build_allow_outbound", value: Value{Kind: ValueWholeInternet}},
+		{name: "no network", owner: sb, attr: "allow_outbound", value: Value{Kind: ValueStrings}},
 		{name: "disk size", owner: Owner{ResourceVolume, "data"}, attr: "size", value: text("2G")},
 		{name: "registry user", owner: Owner{ResourceRegistry, "ghcr.io"}, attr: "username", value: text("me")},
 		{
@@ -285,6 +286,10 @@ func TestDiffEntries(t *testing.T) {
 
 	if e := find(t, entries, Owner{ResourceKnownHost, "auto.example.com"}, "key", "", ""); e.Note != NoteResolveKey {
 		t.Errorf("note %v, want NoteResolveKey", e.Note)
+	}
+
+	if e := find(t, entries, sb, "allow_outbound", "", ""); e.Note != NoteNoNetwork || e.Shape != ShapeScalar {
+		t.Errorf("entry %+v, want a scalar with NoteNoNetwork", e)
 	}
 }
 

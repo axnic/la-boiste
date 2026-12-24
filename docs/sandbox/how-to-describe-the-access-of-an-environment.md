@@ -21,7 +21,7 @@
            ]
    ```
 
-   The agent can send data to these four hosts, and to no other host through this list. The order of the list is not the order of the file (see [plan](../cli/commands.md#plan)). `build_allow_outbound` is for the build of the image only. The agent does not reach it.
+   The agent can send data to these four hosts, and to no other host through this list. The order of the list is not the order of the file (see [plan](../cli/commands.md#plan)). `build_allow_outbound` is for the build of the image only. The agent does not reach it. The line `allow_outbound = []   # no network` shows an empty list (see [plan](../cli/commands.md#plan)).
 
 3. Find the class of each host in [Hosts of the helpers that any third party can use](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use). A class A host accepts data for any account, also the account of an attacker. In the example, all four hosts are class A. For a host of your own, ask its owner if a third party can keep data on it.
 
