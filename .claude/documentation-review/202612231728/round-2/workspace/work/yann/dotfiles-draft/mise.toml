@@ -1,0 +1,15 @@
+# Root of https://github.com/yann/dotfiles (cloned into ~/.config/mise by the image build).
+# Exact versions: a prefix like "24" does not pin (docs/sandbox/reference.md#image).
+[tools]
+node = "24.11.1"
+ripgrep = "14.1.1"
+gh = "2.83.0"
+uv = "0.9.17"
+
+[shell_alias]
+ll = "ls -la"
+gs = "git status"
+
+[dotfiles]
+"~/.config/fish/config.fish" = { source = "fish/config.fish", mode = "copy" }
+"~/.gitconfig" = { source = "git/config", mode = "copy" }  # holds the GH_TOKEN credential helper

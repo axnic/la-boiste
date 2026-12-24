@@ -12,6 +12,7 @@ internal/runtime/sandbox/lbguest/*.bin
 .mise/*
 !.mise/locks/
 
-# Reports, replays and decisions of the documentation review skill (/documentation-review):
-# local data of each maintainer.
-/.claude/documentation-review/
+# Documentation review skill (/documentation-review): each run folder (YYYYMMDDHHmm/) holds the
+# whole review and is tracked. The replays and the other local data stay out.
+/.claude/documentation-review/*
+!/.claude/documentation-review/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]/
