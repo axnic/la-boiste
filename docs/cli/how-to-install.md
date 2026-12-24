@@ -17,6 +17,24 @@ This guide gives the other ways to install la boiste: on Linux, with a full chec
 
 2. On Linux, msb needs KVM. The other ways to install msb are in the [msb repository](https://github.com/superradcompany/microsandbox). Homebrew (`brew install superradcompany/tap/microsandbox`) installs the latest release of msb, which can be a version that is not tested.
 
+## Verify the msb install script
+
+Use these steps in place of the `curl` command of step 1 to check the script before you run it. You need the [GitHub CLI](https://cli.github.com) (`gh`). msb 0.8.5 is an immutable GitHub release of `superradcompany/microsandbox` with signed release attestations. On 2026-12-23, its `install.sh` was byte-identical to `https://install.microsandbox.dev`.
+
+```sh
+cd "$(mktemp -d)"
+gh release download v0.8.5 -R superradcompany/microsandbox -p install.sh
+gh release verify-asset v0.8.5 install.sh -R superradcompany/microsandbox
+```
+
+The output of the last command includes `✓ Verification succeeded! install.sh is present in release v0.8.5`. Only then, run the script:
+
+```sh
+sh install.sh --version 0.8.5
+```
+
+The script checks the SHA-256 of the msb archive against `checksums.sha256` of the same release. It has no signature check of its own.
+
 ## Add `~/.local/bin` to the `PATH`
 
 The install script of msb and the steps below put the programs in `~/.local/bin`. A new Mac does not have this folder in the `PATH`. Add it in the configuration file of your shell, then open a new terminal:
@@ -66,8 +84,10 @@ Check: `msb --version` shows `0.8.5`.
 This uses the same release archives, with no web browser:
 
 ```sh
-mise use -g github:axnic/la-boiste@latest
+mise use -g github:axnic/la-boiste@<tag>
 ```
+
+Replace `<tag>` with a release tag. msb must still match [Compatibility](../../README.md#compatibility).
 
 The shell must activate mise. If `la-boiste` is not found, run `mise doctor`.
 
@@ -84,6 +104,25 @@ git --version
 ```
 
 Each command prints a version. On macOS, if `git --version` opens a window that asks to install the command line developer tools, accept it. You can also run `xcode-select --install`. If the shell says `command not found`, see [How to troubleshoot la boiste](troubleshooting.md#the-shell-says-la-boiste-command-not-found).
+
+## Update msb
+
+Do not use `msb update`: it has no version option, and it can install a version that is not tested. The tested versions are in [Compatibility](../../README.md#compatibility). Install an msb version only when the Compatibility table of your release of la boiste lists it as tested.
+
+When a new CLI and a new msb are both out, this order applies: stop, msb, CLI, then `check`, `plan` and `rebuild`.
+
+1. Run `la-boiste list`, then `la-boiste stop <name>` for each environment that runs. Stop the builder with `msb stop lb-builder`. Its layer cache is then lost (see [Builder](../sandbox/reference.md#builder)).
+2. Install the version with the install script. Replace `<n>`. To check the script first, see [Verify the msb install script](#verify-the-msb-install-script), with this version:
+
+   ```sh
+   curl -fsSL https://install.microsandbox.dev | sh -s -- --version 0.8.<n>
+   ```
+
+3. Run `msb --version`.
+4. To update the CLI too, install the new release as in [Install in the README](../../README.md#install).
+5. In the folder of each environment, run `la-boiste check`. After an update of the CLI, then run `la-boiste plan` and `la-boiste rebuild` (see [Apply a change after an update of the CLI](how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli)). If macOS asks for the keychain password, click **Always Allow** (see [troubleshooting](troubleshooting.md#macos-asks-for-the-keychain-password-at-each-start)).
+
+An update from msb 0.8.5 to 0.8.7, and the return to 0.8.5, kept the data of the volumes and of the root disk of the sandbox (see [experiment 13](../experimentations/13-update-msb/README.md)). Large volumes and other version pairs are not tested. This result does not make 0.8.7 a tested version of la boiste.
 
 ## Remove la boiste
 

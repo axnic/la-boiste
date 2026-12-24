@@ -44,4 +44,4 @@ The command starts the Daemon if it is not running, and it waits until the Daemo
 For the causes and the actions, see [How to troubleshoot la boiste](../cli/troubleshooting.md).
 
 > [!WARNING]
-> Do not stop the MicroVM with `msb stop`, and do not kill the Daemon to stop an environment. The Daemon starts the MicroVM again. A stop without the clean sequence can corrupt the cache of the container engine. Use `la-boiste stop`. See [Daemon reference](reference.md#stop-sequence).
+> Do not stop the MicroVM with `msb stop`, and do not kill the Daemon to stop an environment. The Daemon starts the MicroVM again. A stop without the clean sequence can corrupt the cache of the container engine. Use `la-boiste stop`. The one exception is a `stop` that fails because [the Daemon does not stop](../cli/troubleshooting.md#stop-fails-the-daemon-does-not-stop). See [Daemon reference](reference.md#stop-sequence).
