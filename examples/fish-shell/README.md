@@ -26,7 +26,7 @@ Stop with `la-boiste stop`, then `la-boiste remove`.
 - `la-boiste ssh` opens fish as a login shell: `status is-login` is true, and `greet` works.
 - `la-boiste ssh -- cmd` runs `cmd` with `sh -c`, not with the login shell. In the second command, `echo $0` prints `sh`, and `greet` fails with `greet: not found`, because an alias exists only in an interactive shell. Call the shell yourself: `fish -ic 'greet'`. Each argument after `--` reaches the sandbox as one word, so the command line of `fish -ic` or `sh -c` is one argument.
 - `$SHELL` is `/bin/fish` even in `sh -c`. It is the login shell of the user, not the shell that runs.
-- The `PATH` of `sh -c` is in [Environment variables](../../docs/sandbox/reference.md#environment-variables). To get the tools of `mise`, call the shell: `fish -ic 'jq --version'`.
+- The mise tools work in `sh -c` (see [Environment variables](../../docs/sandbox/reference.md#environment-variables)). Only the aliases and `SSH_AUTH_SOCK` need the login shell: `fish -ic 'greet'`.
 
 ## Try bash
 

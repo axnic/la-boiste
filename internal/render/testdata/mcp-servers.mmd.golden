@@ -49,7 +49,7 @@ registry-1.docker.io:443`" }
     n_net_example_com@{ shape: curv-trap, label: "`**example.com**
 grafana.example.com
 grafana.example.com:443
-otel.example.com:4318
+otel.example.com:443
 sentry.example.com:443`" }
     n_net_github_com@{ shape: curv-trap, label: "`**github.com**
 api.github.com
@@ -81,18 +81,18 @@ registry.npmjs.org:443`" }
   n_builder -->|"`**build** MCP memory`"| n_net_npmjs_org
   n_builder -->|"`**build** sandbox`"| n_net_npmjs_org
   n_mcp_github -.->|"`placeholder`"| n_mcp_github_secret_GITHUB_PERSONAL_ACCESS_TOKEN
-  n_mcp_github -->|"`**(allow)** otel.example.com:4318, sentry.example.com:443`"| n_net_example_com
+  n_mcp_github -->|"`**(allow)** otel.example.com:443, sentry.example.com:443`"| n_net_example_com
   n_mcp_github -->|"`**(allow)** api.github.com:443`"| n_net_github_com
   n_mcp_github_secret_GITHUB_PERSONAL_ACCESS_TOKEN -.->|"`value sent only on api.github.com`"| n_net_github_com
   n_mcp_grafana -.->|"`placeholder`"| n_mcp_grafana_secret_GRAFANA_SERVICE_ACCOUNT_TOKEN
-  n_mcp_grafana -->|"`**(allow)** grafana.example.com:443, otel.example.com:4318, sentry.example.com:443`"| n_net_example_com
+  n_mcp_grafana -->|"`**(allow)** grafana.example.com:443, otel.example.com:443, sentry.example.com:443`"| n_net_example_com
   n_mcp_grafana_secret_GRAFANA_SERVICE_ACCOUNT_TOKEN -.->|"`value sent only on grafana.example.com`"| n_net_example_com
-  n_mcp_memory -->|"`**(allow)** otel.example.com:4318, sentry.example.com:443`"| n_net_example_com
+  n_mcp_memory -->|"`**(allow)** otel.example.com:443, sentry.example.com:443`"| n_net_example_com
   n_mcp_memory ==>|"`**(RW)** /data`"| n_vol_memory
   n_sb -->|"`**allow**`"| n_net_anthropic_com
   n_sb -->|"`**allow**`"| n_net_claude_ai
   n_sb -->|"`**allow**`"| n_net_claude_com
-  n_sb -->|"`**(allow)** otel.example.com:4318`"| n_net_example_com
+  n_sb -->|"`**(allow)** otel.example.com:443`"| n_net_example_com
   n_sb -->|"`**(allow)** github.com`"| n_net_github_com
   n_sb ==>|"`**(RW)** /home/agent/.claude`"| n_vol_claude
   n_sb ==>|"`**(RW)** /home/agent/work`"| n_vol_work

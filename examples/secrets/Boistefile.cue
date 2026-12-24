@@ -43,7 +43,9 @@ sandbox: {
 		SENTRY_DSN: from: command: "fnox get SENTRY_DSN"
 	}
 
-	// --- msb secrets: the agent never sees the value -------------------------
+	// --- msb secrets: the MicroVM holds a placeholder ------------------------
+	// The agent cannot read the value, unless a host in "sendTo" sends the
+	// header back (docs/sandbox/secrets.md#limits).
 
 	secrets: {
 		// A fine-grained token, limited to the repositories of the agent.
@@ -74,8 +76,8 @@ sandbox: {
 		boiste.mise.npm,
 	])
 
-	// A server in "sendTo" must also be allowed here. Port 443 only: a rule
-	// with no port opens all ports.
+	// A server in "sendTo" must also be allowed here. Port 443 only (for a
+	// rule with no port, see docs/sandbox/network-reference.md#rules).
 	allowOutbound: list.Concat([boiste.claude.outbounds, (boiste.#OnPort & {#port: 443, #hosts: [
 		"github.com",
 		"api.github.com",

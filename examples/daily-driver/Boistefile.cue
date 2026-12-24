@@ -36,7 +36,7 @@ sandbox: {
 		dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
 
 		// The public key that signs the commits. The private key stays on the Host.
-		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
+		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/lb_signing.pub"} // a new key: see how-to-sign-commits.md#push-the-commit
 	}
 
 	// A closed build: this list is the whole list. base: every image. tools:

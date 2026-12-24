@@ -1,6 +1,6 @@
 // Full reference
 //
-// Every option of the draft schema, with several entries where an option
+// Every option of the schema, with several entries where an option
 // accepts more than one.
 //
 //	Check: cue vet -c ../../internal/config/schema.cue Boistefile.cue
@@ -86,7 +86,7 @@ sandbox: {
 			// "sign" is the public key that signs the commits, read from a source
 			// like "env". The private key stays on the Host.
 			// Or write the key: sign: "ssh-ed25519 AAAA..."
-			git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
+			git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/lb_signing.pub"} // a new key: see how-to-sign-commits.md#push-the-commit
 		}
 
 		// --- Sandbox: build --------------------------------------------------
@@ -141,12 +141,13 @@ sandbox: {
 	// --- Sandbox: network ----------------------------------------------------
 
 	// One string for each rule: target[:port][/udp].
-	// Without a port, all ports are open.
+	// A domain rule without a port does not turn strict mode off
+	// (docs/sandbox/network-reference.md#rules).
 	// IP, CIDR and UDP rules work. The behavior of wildcard rules is not known.
 	// A domain rule with a port other than 443, or with /udp, turns strict mode off
 	// (docs/sandbox/network-reference.md#strict-mode).
 	allowOutbound: list.Concat([_github, [
-		"api.anthropic.com",       // domain, all ports
+		"api.anthropic.com",       // domain, no port: see the Rules table
 		"claude.ai",
 		"platform.claude.com",
 		"*.githubusercontent.com", // subdomains: a bare domain does not cover them
@@ -155,13 +156,16 @@ sandbox: {
 		"10.8.0.0/16:443",         // CIDR block
 		"162.159.200.1:123/udp",   // UDP to an IP: strict mode stays on
 	]])
+	// Not set: auto. true keeps strict mode on, and a rule that needs it off
+	// does not work. false turns it off.
+	// strict: true
 }
 
 // --- Toolset: registries -----------------------------------------------------
 
 // Credentials stay on the Host. The registry proxy adds them to the requests.
-// A secret value comes from "env" (variable of the Host) or from "command"
-// (run on the Host, the value is its output).
+// A secret value comes from "env" (variable of the Host), from "command"
+// (run on the Host, the value is its output) or from "file" (file of the Host).
 toolset: {
 	registries: {
 		"ghcr.io": {
@@ -196,11 +200,12 @@ toolset: {
 				image: from: "grafana/mcp-grafana:2.10.0"
 				port: 8000
 				path: "/mcp" // default: the URL path of the MCP endpoint
-				// Replaces the command of the image. No shell.
-				command: "/app/mcp-grafana -t streamable-http"
+				// Replaces the command of the image. No shell. The server must listen
+				// on all interfaces: the Daemon does not reach its loopback.
+				command: "/app/mcp-grafana -t streamable-http -address 0.0.0.0:8000"
 				env: GRAFANA_URL: "https://grafana.example.com"
 				allowOutbound: ["grafana.example.com"]
-				secrets: GRAFANA_TOKEN: {
+				secrets: GRAFANA_SERVICE_ACCOUNT_TOKEN: {
 					from: command: "fnox get GRAFANA_TOKEN"
 					sendTo: ["grafana.example.com"]
 				}

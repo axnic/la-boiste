@@ -33,7 +33,7 @@ Legend: + add  ~ change  - remove
           + dotfiles  = "https://github.com/me/dotfiles@main"
           + git_name  = "Me"
           + git_email = "me@example.org"
-          + git_sign  = file "~/.ssh/id_ed25519.pub"
+          + git_sign  = file "~/.ssh/lb_signing.pub"
         }
       + resources            = {
           + cpus   = 4
@@ -108,7 +108,7 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
             dotfiles  = "https://github.com/me/dotfiles@main"
             git_name  = "Me"
             git_email = "me@example.org"
-            git_sign  = file "~/.ssh/id_ed25519.pub"
+            git_sign  = file "~/.ssh/lb_signing.pub"
         }
         resources            = {
             cpus   = 4

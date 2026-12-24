@@ -17,7 +17,8 @@ volumes: {
 }
 
 sandbox: {
-	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
+	// Claude Code in the managed image. Expected, not verified: its sign-in and
+	// history survive a rebuild. If it asks you to sign in again, do it again.
 	(boiste.claude.#use & {#state: volumes.claude}).out
 	mounts: "/home/agent/work": volumes.work
 
@@ -27,6 +28,6 @@ sandbox: {
 	allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"]])
 
 	// The build of the image reaches only these hosts. Without this list, it
-	// reaches the whole public Internet.
+	// reaches the whole public Internet. Add boiste.mise.tools if you add tools.
 	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
 }

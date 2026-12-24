@@ -21,8 +21,9 @@
 //	}
 //
 // The hosts and the paths come from the documentation of each product. For a
-// forge, port 22 is for git over SSH: the egress filter works on HTTP and TLS,
-// so it can block SSH. A forge without
+// forge, port 22 is for git over SSH: SSH to a forge needs a domain rule on port
+// 22, which turns strict mode off (see Strict mode in
+// docs/sandbox/network-reference.md). A forge without
 // knownHosts (azuredevops) gets its keys from a scan of its SSH server (trust
 // on first use).
 package boiste

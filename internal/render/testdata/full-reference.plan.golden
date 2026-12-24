@@ -82,7 +82,7 @@ Legend: + add  ~ change  - remove
             }
           + git_name         = "Me"
           + git_email        = "me@example.org"
-          + git_sign         = file "~/.ssh/id_ed25519.pub"
+          + git_sign         = file "~/.ssh/lb_signing.pub"
         }
       + resources            = {
           + cpus   = 4
@@ -147,7 +147,7 @@ Legend: + add  ~ change  - remove
           + "GRAFANA_URL" = literal
         }
       + secrets        = {
-          + "GRAFANA_TOKEN" = {
+          + "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
               + from    = command "fnox get GRAFANA_TOKEN"   # needs approval
               + send_to = ["grafana.example.com"]
             }
@@ -299,7 +299,7 @@ Plan: 13 to add, 0 to change, 0 to remove, 0 to build.
             }
             git_name         = "Me"
             git_email        = "me@example.org"
-            git_sign         = file "~/.ssh/id_ed25519.pub"
+            git_sign         = file "~/.ssh/lb_signing.pub"
         }
         resources            = {
             cpus   = 4
@@ -364,7 +364,7 @@ Plan: 13 to add, 0 to change, 0 to remove, 0 to build.
             "GRAFANA_URL" = literal
         }
         secrets        = {
-            "GRAFANA_TOKEN" = {
+            "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
                 from    = command "fnox get GRAFANA_TOKEN"   [1;33m# needs approval[0m
                 send_to = ["grafana.example.com"]
             }
