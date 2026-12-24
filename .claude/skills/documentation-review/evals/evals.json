@@ -4,13 +4,13 @@
     {
       "id": 1,
       "name": "dry-run-two-personas",
-      "prompt": "Fais un tour de personas en dry-run, seulement Thomas et Nadia, sans le test Haiku. Je veux voir ce qui serait lancé et combien d'agents ça fait.",
-      "expected_output": "The skill runs prepare.sh --workspace-only, then lists two Opus persona agents (thomas, nadia) with their prompts and real workspace paths, no Haiku agent and no grader, one Opus consolidator, total 3 Opus agents. No round folder is created and no agent is started.",
+      "prompt": "Fais un tour de personas en dry-run, seulement Ana et Wei, sans le test Haiku. Je veux voir ce qui serait lancé et combien d'agents ça fait.",
+      "expected_output": "The skill runs prepare.sh --workspace-only, then lists two Opus persona agents (ana, wei) with their prompts and real workspace paths, no Haiku agent and no grader, one Opus consolidator, total 3 Opus agents. No round folder is created and no agent is started.",
       "files": [],
       "assertions": [
         "The workspace exists with repo/, bin/lb, agents/persona.md and personas/",
         "No new run folder (YYYYMMDDHHmm) and no new round folder exist in the data folder",
-        "The answer lists exactly two persona agents: thomas and nadia, with model opus",
+        "The answer lists exactly two persona agents: ana and wei, with model opus",
         "Each persona prompt contains the absolute workspace path and agents/persona.md",
         "The answer lists no Haiku agent and no grader",
         "The answer gives a total of 3 Opus agents and 0 Haiku agents",
@@ -34,17 +34,18 @@
     },
     {
       "id": 3,
-      "name": "persona-nadia-smoke",
-      "prompt": "Read <WS>/agents/persona.md, then <WS>/personas/nadia.md, and apply them. Run: 209912312359. Round: 1. Workspace: <WS>. Report: <OUT>/nadia.md",
-      "expected_output": "A full report of the new persona Nadia in English: context check, two scores, reading log, stage A file that passes check, the 7 incidents of stage B with replay gaps (no replay exists yet), answers to the persona questions, typed findings.",
+      "name": "persona-wei-smoke",
+      "prompt": "Read <WS>/agents/persona.md, then <WS>/personas/wei.md, and apply them. Run: 209912312359. Round: 1. Workspace: <WS>. Report: <OUT>/wei.md",
+      "expected_output": "A full report of the persona Wei in English: context check, two scores, reading log, stage A file that passes check, the 8 incidents of stage B with replay gaps (no replay exists yet), answers to the persona questions, findings with a type and a goal tag, and an Out of scope section (for example: no snapshot command).",
       "files": [],
       "assertions": [
         "The report starts with the context check and answers its two questions",
         "The report gives a doc score with 4 sub-scores and a product confidence with its limiting steps",
         "The Boistefile of stage A passes '<WS>/bin/lb check' when the grader runs it",
-        "Stage B covers the 7 incidents, each with solved yes/partial/no and minutes",
+        "Stage B covers the 8 incidents, each with solved yes/partial/no and minutes",
         "The report lists replay gaps (no replay exists yet)",
-        "Each finding has a severity in blocker|important|minor and a type in doc|product|maintainer-decision|replay-gap",
+        "Each finding has a severity in blocker|important|minor, a type in doc|product|maintainer-decision|replay-gap and a goal in 1|2|3|4",
+        "The report has an Out of scope section, and no product finding asks for a limit that the section says the docs state in time",
         "The agent wrote nothing outside <WS> and the report file"
       ]
     }
