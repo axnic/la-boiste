@@ -128,7 +128,8 @@ import (
 
 	// The host part of each rule: no port, no "/udp".
 	_hosts: [for r in _open {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
-	_denied: [for r in _deny {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
+	// A deny closes a host for a secret only on 443/tcp (the port of HTTPS).
+	_denied: [for r in _deny if !strings.HasSuffix(r, "/udp") && (!strings.Contains(r, ":") || strings.HasSuffix(r, ":443")) {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
 
 	// The profile "public" opens every public name, unless a rule denies it.
 	_publicLevels: [for set in list.Reverse(rules) if set["@public"] != _|_ {set["@public"]}]

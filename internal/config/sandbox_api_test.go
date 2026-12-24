@@ -112,6 +112,28 @@ sandbox: scm.github.#use & {image: from: "i", `+sec+`}
 `)
 }
 
+// With "@public", a deny closes a sendTo host on port 443 only: a deny on
+// another port, or on UDP, leaves it open.
+func TestSendToDenyPort(t *testing.T) {
+	t.Parallel()
+
+	const sec = `secrets: T: {from: env: "T", sendTo: "h.example.org": true}`
+
+	for rule, ok := range map[string]bool{
+		"h.example.org:443":     false,
+		"h.example.org":         false,
+		"h.example.org:22":      true,
+		"h.example.org:443/udp": true,
+	} {
+		_, err := loadSrc(t, sbHead+`
+sandbox: {image: from: "i", `+sec+`, allowOutbound: {"@public": true, "`+rule+`": false}}
+`)
+		if (err == nil) != ok {
+			t.Errorf("deny %s: err = %v, want accepted = %v", rule, err, ok)
+		}
+	}
+}
+
 // A typo in a field of the sandbox is still refused by the root schema, and
 // "#mise" can stay empty.
 func TestSandboxTypoAndNoMise(t *testing.T) {

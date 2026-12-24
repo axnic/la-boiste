@@ -99,7 +99,7 @@ func network(spec *config.Spec) Check {
 
 	// Each rule is counted as local and warned once, for all the machines.
 	for m := range spec.Machines() {
-		rules += len(m.Allow)
+		rules += len(m.Allow) + len(m.Workload.DenyOutbound) + len(m.Workload.Profiles)
 
 		for _, r := range m.Allow {
 			if warned[r] || !config.OpensLocalNetwork(r) {

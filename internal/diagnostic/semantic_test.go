@@ -392,3 +392,16 @@ func TestImagesDetail(t *testing.T) {
 		t.Errorf("Image detail = %q; want %q", got, want)
 	}
 }
+
+// A deny and a group are rules too: "@private" alone gives 1 rule that opens the
+// local network, not 0 rules.
+func TestNetworkCountsDenyAndGroups(t *testing.T) {
+	var spec config.Spec
+
+	spec.Sandbox.Profiles = config.Set{"private"}
+	spec.Sandbox.DenyOutbound = config.Set{"a.example.com"}
+
+	if c := network(&spec); c.Detail != "2 rules, 1 opens the local network" {
+		t.Errorf("detail = %q", c.Detail)
+	}
+}
