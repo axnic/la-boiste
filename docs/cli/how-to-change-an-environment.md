@@ -77,11 +77,11 @@ la-boiste plan
 `plan` shows only the changes since the last `start`, in one block for each resource, as `terraform plan` does (`+` add, `~` change, `-` remove), and ends with `Plan: N to add, N to change, N to remove, N to build.` With no change it prints `No changes: <name> is as at the last start.` `plan --all` shows everything. An image that is a Dockerfile (also a managed image) shows as a block with its `hash` (the first 12 hex digits of the hash of its inputs). A new hash shows as `~ hash = "<built>" -> "<new>"   # start rebuilds it`; a missing image as `+ hash = "<new>"   # to build`. When a command gives an input or an input is not resolved yet, the hash is `(known after start)`. An image with an existing reference shows as `image = "ghcr.io/x/y:1.2"`, with no hash. `NO_COLOR` and `--color auto|always|never` set the colours. To see it as a diagram, choose the format. The plan goes to the standard output, so redirect it to keep it:
 
 ```text
-la-boiste plan --format svg > plan.svg
+la-boiste plan --format html > plan.html
 la-boiste plan --format mermaid > plan.mmd
 ```
 
-The forms are `human` (default), `mermaid` and `svg`. Use `--dark` or `--light` to match your terminal. Green is added, orange is changed, and red with a dashed line is removed. Check that each new network opening and each new secret destination is expected. The [`plan` reference](commands.md#plan) lists the forms, what they need and what the diagram shows. `svg` needs Node and the npm package `pele`.
+The forms are `human` (default), `mermaid` and `html` (a web page: open the file in a browser). Use `--dark` or `--light` to match your terminal. Green is added, orange is changed, and red with a dashed line is removed. Check that each new network opening and each new secret destination is expected. The [`plan` reference](commands.md#plan) lists the forms and what the diagram shows.
 
 To build the new images before the restart, run `la-boiste build`. It starts nothing.
 

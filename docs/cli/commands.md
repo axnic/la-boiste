@@ -120,7 +120,7 @@ For more information, try '--help'.
 | Command | Purpose |
 |---|---|
 | `check` | Checks the configuration, as a checklist. |
-| `plan [<name>] [--format human\|mermaid\|svg] [--all] [--dark\|--light]` | Shows what `start` will do, as text or a diagram, on the standard output. |
+| `plan [<name>] [--format human\|mermaid\|html] [--all] [--dark\|--light]` | Shows what `start` will do, as text or a diagram, on the standard output. |
 | `start [<name>] [--allow-<id>...]` | Starts the environment. |
 | `stop [<name>]` | Stops the environment. |
 | `status [<name>] [--format human\|json]` | Shows the state of the environment. |
@@ -250,11 +250,11 @@ Colours: green `+`, yellow `~`, red `-`. There is no colour when the output is n
 
 | Option | Meaning |
 |---|---|
-| `--format human\|mermaid\|svg` | The form of the plan. `human` (default) is the text above. `mermaid` is the text of a diagram. `svg` is the picture, drawn by Pele, an npm package that renders Mermaid diagrams. The result is always on the standard output: to keep it, redirect it, for example `la-boiste plan --format svg > plan.svg`. |
+| `--format human\|mermaid\|html` | The form of the plan. `human` (default) is the text above. `mermaid` is the text of a diagram. `html` is one web page that draws the diagram in the browser. The result is always on the standard output: to keep it, redirect it, for example `la-boiste plan --format html > plan.html`, then open the file in a browser. |
 | `--all` | Shows everything, the unchanged entries too, not only the changes since the last start. |
-| `--dark`, `--light` | Colours for a dark or a light terminal or page, with no background. They need `--format mermaid` or `--format svg`, and exclude each other. With `human`, the command fails and gives a tip. |
+| `--dark`, `--light` | Colours for a dark or a light terminal or page (default light). With `html`, they also set the background of the page. They need `--format mermaid` or `--format html`, and exclude each other. With `human`, the command fails and gives a tip. |
 
-`--format svg` needs Node and the npm package `pele` (`npm install -g pele`), or the variable `LB_PELE_ROOT` set to a `node_modules` folder. Without them, the command fails and gives a tip. There is no other output form.
+`--format html` holds the Pele script (Mermaid renderer, version 1.13.0) that is embedded in the CLI, and the text of the diagram. It needs no Node, no npm package and no network: nothing is loaded from a CDN. There is no other output form.
 
 See [See a change before start](how-to-change-an-environment.md#see-a-change-before-start). The diagram is a [Mermaid](https://mermaid.js.org/) flowchart (left to right). Its syntax needs Mermaid 11.3 or later. It shows:
 
