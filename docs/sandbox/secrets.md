@@ -2,7 +2,7 @@
 
 This document lists the secrets of an environment, the place where each secret lives, and the limits of each mechanism. The terms are in the [Glossary](../glossary.md). The sources of a value (`env`, `command`, `file`) are in [CLI and the Host](../cli/host-integration.md#value-sources).
 
-All facts are for an Apple Silicon Host and msb 0.8.5. No real value is in the frozen copy, the Daemon log, the state of msb, the `/proc` of the MicroVM or its files.
+All facts are for an Apple Silicon Host and msb 0.8.5. The product tests found no real value in the frozen copy, the Daemon log, the state of msb, the `/proc` of the MicroVM or its files. They did not search the cache, the binaries and the SSH files of msb (see [Unknown](#unknown)). msb keeps the real values in the login keychain of the Host (see [Keychain item of msb](#keychain-item-of-msb)).
 
 > **In short.** A value in `secrets` enters the MicroVM as a placeholder, `LB_PH_<NAME>`. msb puts the real value in the HTTP headers of requests to the hosts in `sendTo` only. Root in the sandbox finds no real value. The agent can still use the secret at the declared host, and a host that sends a header back gives the real value to the MicroVM. A value in the `env` field, a Host file and the sign-in token of an agent CLI are readable in the MicroVM. The `env` source of a secret (`from: env:`) is different: the secret stays a placeholder. Registry credentials and SSH private keys stay on the Host. The fields are in [The `secrets` field](#the-secrets-field).
 
@@ -19,6 +19,22 @@ All facts are for an Apple Silicon Host and msb 0.8.5. No real value is in the f
 | Host file | A Host file | A mount of the file, `ro` by default or `rw` | Each process in the MicroVM |
 | OAuth secret of an MCP server | The MCP Toolset MicroVM | The secret | Out of scope |
 | Sign-in of an agent CLI (OAuth token of Claude Code, Codex and others) | The files of the volume of the agent, in the sandbox, and in the folder of that volume on the Host | The token, readable | The agent CLI, and each process in the sandbox |
+
+### Keychain item of msb
+
+msb writes generic password items in the login keychain of the Host: service `dev.microsandbox.managed-secret`, account `msb-managed/<uuid>/<uuid>/<uuid>`. msb 0.8.5 does not document them. Verified with msb 0.8.5 ([experiment 14](../experimentations/14-keychain-item/RESULT.md)):
+
+| Case | Items |
+|---|---|
+| A Boistefile with no `secrets` | No item and no dialog |
+| `start` that creates the sandbox | One item for each secret. It holds the value of that secret. |
+| `stop`, then `start` of the same sandbox | No item added or changed |
+| `start` that replaces the sandbox | The old items are deleted, with no dialog. |
+| `msb remove` | One dialog for each item. **Allow** deletes the item. **Deny** keeps it, and the command still prints `Removed` with exit code 0. See [Remove the keychain items](how-to-remove-a-sandbox.md#remove-the-keychain-items-that-stay). |
+
+Not tested: `la-boiste remove`, and a change of the value of a secret with no other change.
+
+macOS can ask for the keychain password for `la-boiste` and an item. Click **Always Allow**, once for each version of la boiste (cause given by the maintainer, not verified: each new binary has a new code signature). The prompt after a new binary is not tested.
 
 ## Registry credentials
 
@@ -81,13 +97,31 @@ Rules:
 - `check` gives a warning for a `sendTo` host with no HTTPS rule (port 443, TCP).
 - `plan` shows each secret by name, source and `send_to`, never its value.
 
-A key that only an MCP server uses goes in the `secrets` of that server (`toolset.mcp.servers.<name>.secrets`). Then the sandbox holds no placeholder of the key: the agent uses the key only through the tools of the server. A key in `sandbox.secrets` is a placeholder in the sandbox: the agent can send any request with it to the hosts in `sendTo`.
+A key that only an MCP server uses goes in the `secrets` of that server (`toolset.mcp.servers.<name>.secrets`). Then the sandbox holds no placeholder of the key: the agent uses the key only through the tools of the server. Each process in the sandbox can call these tools: the aggregator has no authentication (see [Channels](../security-model.md#channels-that-are-not-in-allowoutbound)). A key in `sandbox.secrets` is a placeholder in the sandbox: the agent can send any request with it to the hosts in `sendTo`.
 
 ```cue
 sandbox: secrets: GH_TOKEN: {
 	from: file: "~/.config/la-boiste/github-token"
 	sendTo: ["github.com"]
 }
+```
+
+A key for an API of your own has the same form. Its host is in `sendTo` and in the allow list:
+
+```cue
+sandbox: {
+	allowOutbound: ["api.example.com:443"]
+	secrets: API_KEY: {
+		from: file: "~/.config/la-boiste/api-key"
+		sendTo: ["api.example.com"]
+	}
+}
+```
+
+A program reads the placeholder from the environment (for example `process.env.API_KEY`) and sends it in a header. msb replaces it in the header. In the sandbox:
+
+```sh
+curl -sS -H "Authorization: Bearer $API_KEY" https://api.example.com/<path>
 ```
 
 ## Secret placeholders
@@ -103,7 +137,7 @@ msb replaces a secret placeholder with the real value on the way out of a MicroV
 | Value for root in the sandbox | The placeholder. Root finds no real value in the environment, the command lines or the files of the MicroVM. |
 | Value on the Host | The real value, held by msb |
 | Substitution | In the HTTP headers of requests to the declared host only: for example `Authorization: Bearer`, a custom header (`x-api-key`), and `Authorization: Basic`, where msb replaces the placeholder inside the base64 text. |
-| Shaped placeholder | A placeholder with the prefix and the length of a real key works, for example `sk-ant-api03-` and 40 `X`. |
+| Shaped placeholder | msb accepts a placeholder of another shape, for example `sk-ant-api03-` and 40 `X`, but la boiste always sets `LB_PH_<NAME>` and has no field for it. |
 | Placeholder in a query string or a body | Sent unchanged. The real value does not leave. |
 | Requirement | TLS interception, so that msb can read the headers |
 | Placeholder sent to an undeclared host | With msb alone, msb refuses the request with HTTP 403 and the code `secret_policy_denied`. With the network configuration of la boiste (`HTTPConfig{}`), the sandbox gets a connection reset and no 403. An MCP server MicroVM keeps the HTTP 403 of msb: la boiste turns on the answer of msb for it (from the code, not verified on a MicroVM). The other host gets nothing. |
@@ -117,7 +151,7 @@ msb replaces a secret placeholder with the real value on the way out of a MicroV
 
 - The placeholder must be safe in a URL. A client that encodes a `$` as `%24` breaks the substitution. The placeholder `LB_PH_<NAME>` holds no `$`.
 - The placeholder works only in HTTP headers. A use of the secret that is not HTTP, for example `git` over SSH or a signature, gets the placeholder and fails.
-- A tool that checks the format of a key sees the placeholder. A shaped placeholder can pass such a check.
+- A tool that checks the format of a key sees the placeholder, and can refuse it (see [Behavior](#behavior)).
 - `Authorization: Basic` is the header that `git` builds over HTTPS.
 - The real value of a secret from the `env` source is gone after a reboot of the Host. A process that starts without that environment has no value. A `command` or `file` source avoids this.
 
@@ -129,7 +163,7 @@ msb replaces a secret placeholder with the real value on the way out of a MicroV
 | Query string | The placeholder stays in a query string. The real value goes in headers only. |
 | Local HTTPS endpoint in `sendTo` | Not possible. msb needs port 443 and la-boiste has no option for an upstream CA. |
 | Use at the allowed host | The placeholder hides the value. It does not limit the requests. The agent can use the secret at the allowed host. |
-| Violation action | msb has three actions: block, block and log, block and stop the MicroVM. La boiste sets no action, so msb uses its default. With the network configuration of la boiste, the sandbox then gets a connection reset (see [Behavior](#behavior)). This is not guaranteed: a new version of msb can change its default. |
+| Violation action | msb has three actions: block, block and log, block and stop the MicroVM. La boiste sets block and log, the default of msb 0.8.5, so that a new version of msb cannot change it. With the network configuration of la boiste, the sandbox then gets a connection reset (see [Behavior](#behavior)). The reset was seen with the default of msb 0.8.5. A unit test checks the setting. |
 | HTTP/2 | Not verified. msb does not document the substitution in HTTP/2, or which HTTP versions its TLS interception offers. The expected failure is a request that keeps the placeholder, and the server refuses it. The real value is in msb only, and msb adds it only for a host in `sendTo`: a real value sent to another host would need a defect of msb. To exclude HTTP/2 for a test, use `curl --http1.1`. |
 | Unknown | A wildcard in the declared hosts |
 
@@ -158,7 +192,7 @@ An agent CLI signs in with an OAuth flow: you open a URL in the browser of the H
 | Risk | An agent that follows hostile instructions can send the token to an allowed host. The hosts of the harness accept data for any account (class A in [About the security model](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use)). |
 | Revocation | In the account of the provider. A new sign-in replaces the token. |
 
-An alternative is an API key in `secrets`, if the agent CLI reads its key from a variable. The sandbox then holds a placeholder only. Not verified: la boiste did not test an agent CLI with a placeholder, and an agent CLI can refuse a key that does not look like a real key. A [shaped placeholder](#behavior) can pass such a check.
+An alternative is an API key in `secrets`, if the agent CLI reads its key from a variable. The sandbox then holds a placeholder only. Not verified: la boiste did not test an agent CLI with a placeholder, and an agent CLI can refuse a key that does not look like a real key. La boiste cannot set a [shaped placeholder](#behavior).
 
 | Agent CLI | Sign-in without a browser in the sandbox | API key mode | Status |
 |---|---|---|---|
