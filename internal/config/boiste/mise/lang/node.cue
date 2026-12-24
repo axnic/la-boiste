@@ -9,12 +9,13 @@ import (
 // installs its tools with mise. The hosts of each product were tested with a
 // closed network on a MicroVM (msb 0.8.5); the base hosts of a mise image
 // (the "mise" package) are not in these sets. A Node.js image also
-// needs the apk package "libatomic" at run time (not a host).
+// needs the apk package "libatomic" at run time (not a host): "#packages"
+// adds it.
 
 // The CA of the msb filter, for the Node.js tools: one file (see "#msbCA").
 // The tool and the variable are the same for every Node.js product but the
 // package manager, which each product sets.
-_nodeCA: {#caEnv: NODE_EXTRA_CA_CERTS: #msbCA}
+_nodeCA: {#caEnv: NODE_EXTRA_CA_CERTS: #msbCA, #packages: {libatomic: true}}
 
 node: #Product & _nodeCA & {
 	// Hosts of "npm install": the public registry.

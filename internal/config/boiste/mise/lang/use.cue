@@ -27,6 +27,9 @@ import (
 	// mise tools to install, by name, with their version.
 	#tools: {[string]: string}
 
+	// apk packages that the tools need at run time (a name: true set).
+	#packages: *{} | {[string]: true}
+
 	// How the tool reads its registries: a key of "#registryTools" (registries.cue).
 	// "": not supported yet, "#registries" is then an error.
 	#registryTool: *"" | or([for k, _ in #registryTools if k != "" {k}])
@@ -75,6 +78,7 @@ import (
 		if #install {
 			#mise: {
 				tools:         {#tools, ...}
+				if len(#packages) > 0 {packages: {#packages, ...}}
 				buildOutbound: {for h, _ in buildOutbounds {(h): *true | bool}, ...}
 				...
 			}
@@ -104,7 +108,7 @@ import (
 					_kindError: error("registries.\(e.name): set default: true or a scope, one of the two")
 				}
 				if e.token != _|_ && !_tool.token {
-					_tokenError: error("registries.\(e.name).token: the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header")
+					_tokenError: error("registries.\(e.name).token: the credentials go in the URL as basic auth, and a placeholder in that URL is not known to work")
 				}
 
 				// The MicroVM holds a placeholder: msb puts the token in the
