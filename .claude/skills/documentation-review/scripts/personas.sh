@@ -3,7 +3,7 @@
 #
 # Usage: sh personas.sh            Table of the personas: name, group, focus.
 #        sh personas.sh --changed  Names of the personas whose pages changed since the newest
-#                                  round that has a meta.md. Prints nothing if there is none.
+#                                  round that has a meta.json. Prints nothing if there is none.
 # DOCUMENTATION_REVIEW_DATA changes the data folder (default: .claude/documentation-review).
 set -eu
 
@@ -25,18 +25,18 @@ fi
 
 meta=""
 # The run folders are named YYYYMMDDHHmm: the glob sorts them, the last one is the newest.
-# In a run, the highest round with a meta.md is the newest.
+# In a run, the highest round with a meta.json is the newest.
 for r in "$data"/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]; do
-	n=$(find "$r" -maxdepth 2 -path '*/round-*/meta.md' 2>/dev/null | sed 's#.*/round-\([0-9]*\)/meta.md#\1#' | sort -n | tail -n 1)
-	if [ -n "$n" ]; then meta="$r/round-$n/meta.md"; fi
+	n=$(find "$r" -maxdepth 2 -path '*/round-*/meta.json' 2>/dev/null | sed 's#.*/round-\([0-9]*\)/meta.json#\1#' | sort -n | tail -n 1)
+	if [ -n "$n" ]; then meta="$r/round-$n/meta.json"; fi
 done
 if [ -z "$meta" ]; then
-	echo "no round with a meta.md: no recommendation" >&2
+	echo "no round with a meta.json: no recommendation" >&2
 	exit 0
 fi
 
-value() { sed -n "s/^| $1 | \(.*\) |\$/\1/p" "$meta"; }
-old_tree=$(value Tree)
+value() { jq -r ".$1 // empty" "$meta"; }
+old_tree=$(value tree)
 if [ -n "$old_tree" ] && git cat-file -e "$old_tree" 2>/dev/null; then
 	index="$(mktemp -d)/index"
 	new_tree=$(GIT_INDEX_FILE="$index" git add -A && GIT_INDEX_FILE="$index" git write-tree)
@@ -44,7 +44,7 @@ if [ -n "$old_tree" ] && git cat-file -e "$old_tree" 2>/dev/null; then
 	changed=$(git diff --name-only "$old_tree" "$new_tree")
 else
 	# ponytail: without the tree, uncommitted changes from before the round count as changed.
-	changed=$({ git diff --name-only "$(value Commit)"; git ls-files -o --exclude-standard; } | sort -u)
+	changed=$({ git diff --name-only "$(value commit)"; git ls-files -o --exclude-standard; } | sort -u)
 fi
 
 for f in "$dir"/*.md; do

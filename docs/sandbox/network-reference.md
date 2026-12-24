@@ -29,7 +29,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 |---|---|
 | Default | Deny |
 | Unit of the allow list | A rule: `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. |
-| Rule with no port | All ports open |
+| Rule with no port | An IP or CIDR rule opens all ports. A domain rule does not turn [strict mode](#strict-mode) off: with strict mode on, only TLS and HTTP pass. With strict mode off, it opens all ports of the resolved addresses (not known). This page owns this rule. |
 | Protocol | No `/udp` means TCP. `/udp` means UDP. |
 | Wildcard | The schema accepts `*.domain`. The CLI gives it to msb as `.domain`. Not known: which hosts a wildcard rule matches. The helper `copilot` depends on it (`*.githubcopilot.com:443`). This page owns this rule. |
 | Change of the list | msb applies the list when it creates the sandbox. `la-boiste start` creates a new sandbox with the new rules (see [Change of the configuration](../cli/commands.md#change-of-the-configuration)). `stop` then `start` with an unchanged file keeps the old sandbox. |
@@ -39,6 +39,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Private address or CIDR block | Opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10` (shared address space, used by Tailscale), `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost`, `.localdomain` or `.ts.net` has the same mark. This page owns this list. |
 | Place of the filter | msb, on the Host side of the MicroVM |
 | DNS | The DNS proxy of msb answers only the declared names. |
+| Name of a server with an IP rule | An IP rule declares no name, so the DNS proxy does not answer for the name of the server: connect by address. For `libpq`, `hostaddr=<ip>` with `host=<name>` keeps the check of the certificate name. Not known. |
 | Undeclared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM and in the image of a sandbox (see [Verification status](../verification.md#network)). |
 | Random subdomain of a declared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM and in the image of a sandbox. |
 | TLS interception | On when the configuration declares at least one domain. The sandbox trusts a CA of msb. |
@@ -89,14 +90,15 @@ The strict mode of msb (`--net-strict`) requires "inspectable request authority 
 
 | Mode | What a domain rule does |
 |---|---|
-| Strict on | The rule applies to a request whose name msb can read: TLS and HTTP. A rule with a TCP port other than 443, or with `/udp`, does not work (SSH, IMAPS, telnet, NTP). |
-| Strict off | The rule applies to the addresses that the domain resolved to, for every protocol. Another name that shares an address with the domain (CDN, shared hosting) passes too. |
+| Strict on | The rule applies to a request whose name msb can read: TLS and HTTP. A rule with a TCP port other than 443, or with `/udp`, does not work (SSH, IMAPS, telnet, NTP). For port 80, see the table below. |
+| Strict off | The rule applies to the addresses that the domain resolved to, for every protocol. Another name that shares an address with the domain (CDN, shared hosting) passes too, on ports other than 80 and 443. |
 
 The mode applies to the whole machine (the sandbox, or one MCP server), not to one rule.
 
 | Protocol | Rule | Strict on | Strict off |
 |---|---|---|---|
 | HTTPS, port 443 | Domain, with no port or on 443 | Works | Works |
+| HTTP, port 80 | Domain on port 80: the CLI then turns strict mode off | msb checks the name in the `Host` header | msb checks the name in the `Host` header |
 | TCP other than 443 (SSH, telnet) | Domain with a port | Does not work | Works |
 | TLS other than 443 (IMAPS) | Domain with a port | Does not work | Works |
 | UDP (NTP) | Domain with `/udp` | Does not work | Works |
@@ -152,7 +154,7 @@ Git over SSH: the authentication and the push work with the declared key (see [H
 | Configuration | The SSH configuration in the state directory |
 | User | `agent` |
 | Transport | `ProxyCommand` `la-boiste connect`, then the msb SSH stream into the sandbox |
-| Port on the Host | No port open outside the Host. msb binds one SSH port for each sandbox on `127.0.0.1`. Any local process can reach this port. |
+| Port on the Host | None for SSH: see [No route to the Host](../security-model.md#no-route-to-the-host). |
 | Authentication | By key, in the `authorized_keys` file of msb (`~/.microsandbox/ssh/authorized_keys`) |
 | Dead Daemon | `la-boiste connect` starts the Daemon again, then opens the stream. |
 | Host key | New for each new sandbox. The client accepts the new key (`accept-new`). See the [Daemon reference](../daemon/reference.md#state-directory). |
@@ -167,7 +169,7 @@ Git over SSH: the authentication and the push work with the declared key (see [H
 | Owner | The ADE |
 | Mechanism | SSH local port forwarding, from the Host to a port of the sandbox |
 | Feature of la boiste | None. Without an ADE, pass `-L` to `la-boiste ssh`: see [`ssh`](../cli/commands.md#ssh). |
-| Remote forwarding, from the sandbox to the Host | Unknown |
+| Remote forwarding, from the sandbox to the Host | Does not work. See [Unknown](#unknown). |
 
 ### Actions of the Daemon
 
@@ -249,7 +251,7 @@ This table gives only the network items. The global items are in [Known limits](
 |---|---|
 | CA of msb in the containers of the sandbox | Unknown |
 | Remote SSH port forwarding (`ssh -R`) | Does not work: the msb SSH server answers "remote port forwarding failed" (verified 2026-12-23, msb 0.8.5). Only `-L` works. |
-| TCP protocols other than SSH and telnet, to a domain rule | Not known. SSH and telnet work with strict off (see [Strict mode](#strict-mode)). |
+| TCP protocols that are not HTTP, to a domain rule | A full SQL session from a la boiste sandbox is not known. The tested protocols are in [Test results](#test-results). |
 | A domain that resolves to a private address | Unknown. `plan` cannot mark it. |
 
 ## See also

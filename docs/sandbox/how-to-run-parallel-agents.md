@@ -28,7 +28,17 @@ If the agents use `docker compose`, give each worktree its own project name. Two
 
 ## Limits
 
-All agents of one sandbox share the files, the network rules and the secrets. To keep two projects apart, for example two clients, use one environment for each project, not two agents in one sandbox.
+All agents of one sandbox share the files, the network rules and the secrets.
+
+## Keep two projects apart
+
+To keep two projects apart, for example two clients, use one environment for each project, not two agents in one sandbox. For the second project:
+
+1. Make a second folder with its own `Boistefile.cue`.
+2. In that file, give another `name`.
+3. In `secrets`, give the sources of this project only, for example the file of a token for its repository only.
+
+If you sign in to the same agent account in the two environments, read the row "Two environments at the same time" of [Known limits](../security-model.md#known-limits).
 
 Several environments can run at the same time. The code gives each environment its own parts, from its `name`:
 

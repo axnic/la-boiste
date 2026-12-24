@@ -80,6 +80,8 @@ func TestCheckReady(t *testing.T) {
 	}{
 		{"all passed", []diagnostic.Check{{Name: "Host", Status: diagnostic.Passed}}, "Result: 1 passed. x is ready: la-boiste start\n"},
 		{"a warning", []diagnostic.Check{{Name: "Host", Status: diagnostic.Warning}}, "Result: 0 passed, 1 warning. x can start.\n"},
+		{"a rule that does not work", []diagnostic.Check{{Name: "Network", Status: diagnostic.Passed, Warnings: []string{"w"}, DeadRules: 1}}, "Result: 0 passed, 1 warning. x can start, 1 rule does not work.\n"},
+		{"rules that do not work", []diagnostic.Check{{Name: "Network", Status: diagnostic.Passed, Warnings: []string{"w", "v"}, DeadRules: 2}}, "Result: 0 passed, 1 warning. x can start, 2 rules do not work.\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer

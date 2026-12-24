@@ -10,6 +10,10 @@ Orca is the only ADE that is verified, through its server and its `orca` CLI. Th
 - The ADE can connect to a remote machine over SSH, and it can use an SSH configuration file.
 - The sandbox has enough memory for the server of the ADE. See [Give the sandbox enough memory](#give-the-sandbox-enough-memory).
 
+> **In short.** Give the sandbox 3G of memory or more, take the SSH target from the `ssh_config` file of the state directory, and add it in the ADE as a remote machine. Put the data of the ADE server and the worktrees in volumes. Only Orca is verified.
+>
+> Sections: [memory](#give-the-sandbox-enough-memory) · [SSH target](#find-the-ssh-target) · [Orca](#connect-orca) · [shell without the ADE](#open-a-shell-without-the-ade)
+
 ## Give the sandbox enough memory
 
 The Orca server uses about 520 MB of memory. It ran with 3G and with 4G. The default of la boiste, 2G, is not known to work with Orca. Set 3G or more in `Boistefile.cue`:
@@ -51,7 +55,7 @@ If the connection fails and the message tells you to run `start`, you edited the
 
 Not known. These settings come from the [VS Code Remote Development FAQ](https://code.visualstudio.com/docs/remote/faq), read on 2026-12-23.
 
-- Set `remote.SSH.configFile` to `<state directory>/ssh_config`, and connect to the host name of the environment.
+- Set `remote.SSH.configFile` to `<state directory>/ssh_config`, and connect to the host name of the environment. VS Code then reads this file only: your other SSH hosts and other environments are not in its list. To keep them, do not set it, and put the line `Include <state directory>/ssh_config` at the top of `~/.ssh/config` (one line for each environment).
 - VS Code downloads its server on the remote machine by default. The documentation gives the hosts `update.code.visualstudio.com` and `vscode.download.prss.microsoft.com`, on port 443. Two choices:
   - Set `remote.SSH.localServerDownload` to `always`. VS Code downloads the server on the Host and copies it over SSH. The sandbox needs no rule for it.
   - Or add the two hosts to `allowOutbound`, with port 443.
@@ -63,6 +67,19 @@ Not known. These settings come from the [VS Code Remote Development FAQ](https:/
 Orca is the example ADE. It copies its Linux server into the remote machine, starts it, and reaches it through an SSH port forward.
 
 1. Declare a volume for the data of the Orca server and a volume for the worktrees. Orca puts its worktrees in `~/orca/workspaces`, so mount a volume on `/home/agent/orca`. A rebuild then keeps them. See [Sandbox reference](reference.md#storage).
+
+   ```cue
+   volumes: {
+       orca:  {kind: "dir"} // worktrees
+       orcad: {kind: "dir"} // data of the Orca server
+   }
+   sandbox: mounts: {
+       "/home/agent/orca":   volumes.orca
+       "/home/agent/.orcad": volumes.orcad
+   }
+   ```
+
+   The path `/home/agent/.orcad` comes from [experiment 09](../experimentations/09-end-to-end/DESIGN.md), where the test set `ORCA_USER_DATA`. The path that the Orca application uses is not known.
 2. In the Orca application, open Settings, then Hosts, and add an SSH remote machine. Use the environment name as the host name, the file `<state directory>/ssh_config` as the SSH config file (not `~/.ssh/config`), and `agent` as the user.
 3. Connect. Orca deploys its server in the sandbox and opens the port forward. The install needs no `allowOutbound` entry: Orca copies the server over `scp`.
 4. Add a repository under `/home/agent/work`, then create the worktrees and the agent sessions in Orca.

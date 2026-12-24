@@ -1,12 +1,12 @@
 # How to troubleshoot la boiste
 
-> **In short.** Find your symptom in the list below. Each entry gives the cause and the action. Start with [First checks](#first-checks). The most common problems of a first install: [`command not found`](#the-shell-says-la-boiste-command-not-found) (the `PATH`), [macOS refuses to open `la-boiste`](#macos-refuses-to-open-la-boiste), [`git` asks for the developer tools](#git-asks-to-install-the-developer-tools), and [`npm install` fails](#npm-install-fails-in-the-sandbox).
+> **In short.** Find your symptom in the list below. Each entry gives the cause and the action. Start with [First checks](#first-checks). The most common problems of a first install: [`command not found`](#the-shell-says-la-boiste-command-not-found) (the `PATH`), [macOS refuses to open `la-boiste`](#macos-refuses-to-open-la-boiste), [`git` asks for the developer tools](#git-asks-to-install-the-developer-tools), [a keychain password](#macos-asks-for-the-keychain-password-at-each-start), and [`npm install` fails](#npm-install-fails-in-the-sandbox).
 >
 > - **Install and first run:** [no Boistefile](#check-says-that-there-is-no-boistefile), [the file does not parse](#check-says-that-the-file-does-not-parse), [msb not installed](#check-says-that-msb-is-not-installed), [file of a secret](#check-says-that-the-file-of-a-secret-does-not-exist), [Git identity](#git-commit-says-author-identity-unknown), [sign-in of Claude Code](#the-sign-in-of-claude-code-fails), [`import` fails](#import-la-boistedevboiste-fails), [`from: mise` removed](#check-says-that-from-mise-does-not-exist-any-more), [`image.from` with `mise.#Image`](#check-reports-an-error-on-imagefrom-of-a-sandbox-that-unifies-misesandbox).
-> - **Build:** [first `start` is long](#the-first-start-takes-a-long-time), [full disk](#a-build-fails-with-an-error-that-does-not-name-the-disk), [build exits with code 3](#a-build-exits-with-code-3).
-> - **`start`, `stop` and the Daemon:** [Daemon not ready](#start-fails-the-daemon-is-not-ready), [another daemon](#the-log-says-another-daemon-runs-for-this-environment), [code 3](#start-exits-with-code-3-validation-needed), [name of another file](#start-refuses-the-name-belongs-to-another-file), [volume kind or size](#start-refuses-a-volume-cannot-change-its-kind-or-its-size), [stale image](#status-reports-a-stale-image-or-a-stale-sandbox), [failed setup or service](#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down), [restart after `msb stop`](#the-sandbox-restarts-after-msb-stop), [`stop` fails](#stop-fails), [sleep or reboot](#after-a-sleep-or-a-reboot-of-the-host).
+> - **Build:** [first `start` is long](#the-first-start-takes-a-long-time), [full disk](#the-disk-of-the-host-is-full-or-almost-full), [build exits with code 3](#a-build-exits-with-code-3).
+> - **`start`, `stop` and the Daemon:** [Daemon not ready](#start-fails-the-daemon-is-not-ready), [another daemon](#the-log-says-another-daemon-runs-for-this-environment), [code 3](#start-exits-with-code-3-validation-needed), [name of another file](#start-refuses-the-name-belongs-to-another-file), [volume kind or size](#start-refuses-a-volume-cannot-change-its-kind-or-its-size), [stale image](#status-reports-a-stale-image-or-a-stale-sandbox), [failed setup or service](#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down), [restart after `msb stop`](#the-sandbox-restarts-after-msb-stop), [`stop` fails](#stop-fails), [keychain password](#macos-asks-for-the-keychain-password-at-each-start), [sleep or reboot](#after-a-sleep-or-a-reboot-of-the-host).
 > - **SSH:** [host identification changed](#ssh-says-that-the-remote-host-identification-changed), [Daemon dead](#ssh-cannot-connect-and-the-daemon-is-dead), [no environment named](#la-boiste-ssh-says-no-environment-named), [`ssh --` and tools](#a-command-with-la-boiste-ssh----cmd-does-not-find-a-tool-or-ssh_auth_sock), [`ssh --` not found](#la-boiste-ssh----command-line-fails-with-not-found), [ADE server](#an-ade-server-does-not-start-after-a-rebuild), [signed commit](#a-signed-commit-fails).
-> - **Network and registries:** [a domain](#the-sandbox-cannot-reach-a-domain), [pulls hang](#image-pulls-hang-for-a-short-time-then-fail), [no credential](#a-pull-or-push-to-a-registry-fails-with-no-credential), [`407`](#a-pull-through-the-registry-proxy-fails-with-407-or-fails-for-every-image), [MCP server with no tool](#an-mcp-server-shows-no-tool).
+> - **Network and registries:** [a domain](#the-sandbox-cannot-reach-a-domain), [`git push` over SSH](#git-push-over-ssh-fails), [pulls hang](#image-pulls-hang-for-a-short-time-then-fail), [no credential](#a-pull-or-push-to-a-registry-fails-with-no-credential), [`407`](#a-pull-through-the-registry-proxy-fails-with-407-or-fails-for-every-image), [MCP server with no tool](#an-mcp-server-shows-no-tool).
 > - **Memory and files:** [out of memory](#the-agent-process-stops-with-an-out-of-memory-error), [corrupt volume](#a-volume-is-corrupt), [file lost after a rebuild](#a-file-in-the-sandbox-disappeared-after-a-rebuild), [bug report](#what-to-attach-to-a-bug-report).
 
 This guide helps you find the cause of a problem and fix it. Find your symptom in the list. Each entry gives the cause and the action.
@@ -64,6 +64,16 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 - Cause: a web browser downloaded the archive and marked it with the quarantine attribute. The binary is signed ad hoc and it is not notarized by Apple.
 - Action: run `xattr -d com.apple.quarantine ~/.local/bin/la-boiste`. See [How to install la boiste](how-to-install.md#install-la-boiste-from-a-release-archive).
 
+## macOS asks for the keychain password at each `start`
+
+- Symptom: at each `start`, macOS asks for the keychain password, for `la-boiste` and the item `dev.microsandbox.managed-secret`.
+- Cause: macOS, on the Host and not the sandbox, asks for access to an item that msb writes in the login keychain. msb writes an item only for a Boistefile with `secrets` (see [Keychain item of msb](../sandbox/secrets.md#keychain-item-of-msb)). There are two cases:
+  - You clicked **Allow**, which gives one access only: macOS asks at each `start`.
+  - This is a new binary of la boiste, with a new code signature: one prompt for each version (cause given by the maintainer, not known).
+- Action: click **Always Allow**, once for each version of la boiste. This binary then reads the msb item with no prompt. **Allow** asks again at each `start`.
+- If the prompt comes back after **Always Allow** with the same version, attach `daemon.log` to a bug report (see [What to attach](#what-to-attach-to-a-bug-report)).
+- If you refuse the access, the Daemon tries again, and each try can ask again. The delay is in [Supervision loop](../daemon/reference.md#supervision-loop).
+
 ## `git` asks to install the developer tools
 
 - Symptom: on macOS, `git --version` or `la-boiste check` opens a window that asks to install the command line developer tools.
@@ -112,10 +122,15 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 - Cause: the first `start` builds the image. It also creates the builder MicroVM, which downloads BuildKit. The next starts use the built image.
 - Action: wait. `start` shows a spinner with the step and the time in a terminal. The measured build times are in [Sandbox reference](../sandbox/reference.md#measures). If the build stops, read the log: `start` prints its path.
 
-## A build fails with an error that does not name the disk
+## The disk of the Host is full or almost full
 
+- Symptom: a build fails with an error that does not name the disk.
 - Cause: the disk of the Host is full. A full disk makes builds fail with errors that do not name the disk. The builder MicroVM has a sparse disk of 16 GiB that grows and does not shrink.
-- Action: free disk space on the Host. La boiste needs about 12 GB. `la-boiste image prune` and `la-boiste volume prune` remove the images and the volumes that no environment uses. Then run `start` again.
+- Action: free disk space on the Host. La boiste needs about 12 GB. Then run `start` again. These items take space:
+  - Volumes (they hold your data): `la-boiste volume ls` lists them. `la-boiste volume prune` removes the volumes that no environment declares, with their data.
+  - Images (can be made again): `la-boiste image prune` removes the images that no environment uses.
+  - The builder disk (can be made again): `msb remove --force lb-builder`. The next build creates the builder again, and takes about 1 minute more. See [Builder](../sandbox/reference.md#builder).
+  - Other data of msb: `du -sh ~/.microsandbox` gives the total. See [Files of msb](host-integration.md#files-of-msb).
 
 ## `uv` fails with `UnknownIssuer`, or `uv python install` fails with a DNS error
 
@@ -184,7 +199,7 @@ The sign-in of Claude Code in a sandbox is verified in the quickstart. See [How 
 
 - Symptom: `start` or `rebuild` fails with `a volume cannot change its kind or its size: '<env>_<volume>' is dir on the Host, the file declares disk 512 MiB`. `status` shows `! Volume <env>_<volume> changed`.
 - Cause: the Boistefile changed the kind or the size of a volume that exists on the Host. msb keeps a volume as it created it, and `rebuild` keeps the volumes. Nothing was changed.
-- Action: copy the data of the volume that you must keep. Then run `la-boiste stop`, `la-boiste volume rm <env>_<volume>` and `la-boiste start`. `start` creates the volume again with the declared kind and size. To keep the old volume, put back its kind and size in the Boistefile. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
+- Action: copy the data of the volume that you must keep (see [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge)). Then run `la-boiste stop`, `la-boiste volume rm <env>_<volume>` and `la-boiste start`. `start` creates the volume again with the declared kind and size. To keep the old volume, put back its kind and size in the Boistefile. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
 
 ## `status` reports a stale image or a stale sandbox
 
@@ -195,10 +210,16 @@ The sign-in of Claude Code in a sandbox is verified in the quickstart. See [How 
 
 - Symptom: `status` shows `✗ Sandbox running setup failed: <error>`. Cause: the Daemon could not set up the sandbox, for example the container engine did not start. The Daemon tries again after a delay that grows (see [Supervision loop](../daemon/reference.md#supervision-loop)). Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
 - Symptom: `status` shows `✗ Service <name> failed <error>`. Cause: the Daemon could not provision this service in the sandbox, for example the guest relay did not start. The Daemon tries again after a delay that grows (see [Supervision loop](../daemon/reference.md#supervision-loop)). Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
-- Symptom: `status` shows `✗ Service <name> no answer`. Cause: the Daemon runs but did not answer in 2 seconds. It is stuck, or it is a Daemon of an older version of la boiste, with no control socket. Action: run `la-boiste logs`, then `la-boiste stop` and `la-boiste start`.
+- Symptom: `status` shows `✗ Service <name> no answer`. Cause: the Daemon runs but did not answer in 2 seconds. It is stuck, or it is a Daemon of an older version of la boiste, with no control socket. Action: run `la-boiste logs`, then `la-boiste stop` and `la-boiste start`. If `stop` fails, see [`stop` fails: the Daemon does not stop](#stop-fails-the-daemon-does-not-stop).
 - Symptom: `status` shows `✗ Daemon running pid <pid> unreadable answer`. Cause: the Daemon answered, but it is of another version of la boiste than the CLI, for example after an update of la boiste. See [Control socket](../daemon/reference.md#control-socket). Action: run `la-boiste stop`, then `la-boiste start`. The new Daemon has the version of the CLI.
 - Symptom: `status` shows `✗ MCP <server> down`. Cause: the server did not start, or it stopped. The Daemon starts it again after a delay that grows up to 30 s. Action: run `la-boiste logs` and look for the lines of the server, for example a missing image or a bad secret. See also [An MCP server shows no tool](#an-mcp-server-shows-no-tool).
 - `– MCP <server> idle` is not a problem: a `perClient` server starts at the first client.
+
+## `git push` over SSH fails
+
+- Symptom: in the sandbox, `git push` to a forge over SSH fails, for example with `Connection closed`.
+- Cause: the [quickstart file](../../examples/quickstart/Boistefile.cue) opens GitHub on port 443 only. SSH needs a `github.com:22` rule, which turns [strict mode](../sandbox/network-reference.md#strict-mode) off, and a key that is registered on the forge (see [Push the commit](../sandbox/how-to-sign-commits.md#push-the-commit)).
+- Action: push over HTTPS with a token. See [Give a token for a private repository and a push](../sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push). For an existing clone with an SSH remote, also run `git remote set-url origin https://github.com/<owner>/<project>.git` in the clone.
 
 ## The sandbox restarts after `msb stop`
 
@@ -234,6 +255,13 @@ The sign-in of Claude Code in a sandbox is verified in the quickstart. See [How 
 
 - Cause: a process did not stop, or an engine did not stop cleanly. The Daemon stops the MicroVM anyway. `stop` fails by design, so that you can see the problem.
 - Action: read the names of the processes in the output of `stop`. If the Daemon is dead, `stop` runs the same sequence itself. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). For the sequence, see [Daemon reference](../daemon/reference.md#stop-sequence).
+
+## `stop` fails: the Daemon does not stop
+
+- Symptom: after 3 minutes, `stop` fails with `the daemon does not stop (see <state directory>/daemon.log)`.
+- Cause: the Daemon did not exit after the request to stop. Read the log with `la-boiste logs`. The line `signal` shows that the Daemon got the request. The line `stop failed` gives an error of the stop sequence.
+- Action (from the code, not known): get the pid of the Daemon from `la-boiste status`, run `kill <pid>`, then run `la-boiste stop` again. With no Daemon, `stop` stops the sandbox itself.
+- If the problem stays, or to report it, see [What to attach to a bug report](#what-to-attach-to-a-bug-report).
 
 ## `import "la-boiste.dev/boiste"` fails
 

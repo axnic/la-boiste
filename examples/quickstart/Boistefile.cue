@@ -22,7 +22,8 @@ volumes: {
 // denied, and the build reaches only the hosts that its content needs.
 sandbox: mise.#Sandbox &
 
-	// Claude Code. Its sign-in and history survive a rebuild.
+	// Claude Code. Expected, not verified: its sign-in and history survive a
+	// rebuild. If it asks you to sign in again, do it again.
 	(agentic.claude & {#state: volumes.claude}).#use &
 
 	// GitHub on HTTPS only (clone and push over HTTPS). SSH needs

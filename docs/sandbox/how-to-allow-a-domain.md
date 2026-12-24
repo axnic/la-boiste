@@ -31,6 +31,7 @@ Package registries that a tool uses in the sandbox, when it runs:
 |---|---|
 | PyPI (`pip`, `uv`) | `pypi.org`, `files.pythonhosted.org` |
 | npm | `registry.npmjs.org` |
+| Hugging Face (`huggingface_hub`) | `huggingface.co`. The file downloads use other hosts: not known. |
 
 When `uv` downloads a Python, it needs `github.com` and `release-assets.githubusercontent.com`. See [Python tools](reference.md#environment-variables).
 
@@ -48,7 +49,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
 
    The build has its own list, `build.allowOutbound`. The root list does not apply to a build.
 
-2. Add the rule to the list, in `Boistefile.cue`. A rule is `target[:port][/udp]`. A domain with no port opens all ports. To open one port, add it:
+2. Add the rule to the list, in `Boistefile.cue`. A rule is `target[:port][/udp]`. What a rule with no port opens is in [Rules](network-reference.md#rules). To open one port, add it:
 
    ```cue
    sandbox: allowOutbound: {"pypi.org:443": true, "files.pythonhosted.org:443": true}
@@ -88,13 +89,13 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
 
 A domain rule on a port other than 443, or with `/udp`, needs the strict mode of the filter off. See [Strict mode](network-reference.md#strict-mode). Choose one way.
 
-- **IP or CIDR rule.** Strict mode stays on. The address can change, and then the rule is out of date.
+- **IP or CIDR rule.** Strict mode stays on. The address can change, and then the rule is out of date. The name of the server [does not resolve](network-reference.md#rules).
 
   ```cue
   allowOutbound: {"104.131.112.139:22": true}
   ```
 
-- **Domain rule.** In auto mode, strict mode goes off for this machine. A name that shares an address with the domain then passes too.
+- **Domain rule.** In auto mode, strict mode goes off for this machine. A name that shares an address with the domain then passes too, on ports other than 80 and 443.
 
   ```cue
   allowOutbound: {"chat.shazow.net:22": true}
@@ -103,12 +104,12 @@ A domain rule on a port other than 443, or with `/udp`, needs the strict mode of
   `check` shows the cause:
 
   ```text
-  sandbox: strict is off, because of these rules: chat.shazow.net:22. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too. Use an IP or a CIDR rule to keep strict on (docs/sandbox/network-reference.md#strict-mode)
+  sandbox: strict is off, because of these rules: chat.shazow.net:22. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. Use an IP or a CIDR rule to keep strict on (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)
   ```
 
-To refuse every rule that needs strict mode off, set `strict: true` on the sandbox. `check` then lists the rules that do not work.
+To refuse every rule that needs strict mode off, set `strict: true` on the sandbox. `check` then lists the rules that do not work, and its result line counts them (see [check](../cli/commands.md#check)).
 
-The image has no `nc` and no `openssl`. To test a protocol, use `curl telnet://<host>:<port>`, `curl imaps://<host>:993`, or `ssh <host>`.
+The image has no `nc` and no `openssl`. To test a protocol, use `curl telnet://<host>:<port>`, `curl imaps://<host>:993`, or `ssh <host>`. A TCP connection that opens proves nothing: with strict mode on, it can open, then close before the first data.
 
 ## Check the result
 

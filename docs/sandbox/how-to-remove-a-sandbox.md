@@ -67,6 +67,23 @@ Total reclaimed space: 307.8 MiB
 1. Remove the declaration of the volume from the configuration, then run `la-boiste start`: the volume becomes `undeclared`.
 2. Run `la-boiste volume prune`.
 
+## Remove the keychain items that stay
+
+If you deny a keychain dialog of `msb remove`, the value of the secret stays in the keychain, although the command prints `Removed` ([experiment 14](../experimentations/14-keychain-item/RESULT.md)). The facts are in [Keychain item of msb](secrets.md#keychain-item-of-msb).
+
+1. List the accounts and the creation dates (`cdat`, UTC). This command shows no secret value.
+
+   ```text
+   security dump-keychain login.keychain-db | grep -B14 '"svce"<blob>="dev.microsandbox.managed-secret"' | grep -E '"(acct|cdat)"'
+   ```
+
+2. Find the items of sandboxes that do not exist. The account does not name the sandbox. The creation date is the time of the `start` that created the sandbox.
+3. Delete each of these items.
+
+   ```text
+   security delete-generic-password -s dev.microsandbox.managed-secret -a <account>
+   ```
+
 ## Clean the Host fully
 
 The CLI writes the state of an environment only in the state directory. `remove` deletes the images built for the environment, but does not touch the files next to the configuration, `Boistefile.cue` and `Boistefile.lock`. msb keeps its own state under `~/.microsandbox`: the pulled images, volumes, snapshots and the builder disk. `remove` does not clean all of it. A full cleanup also needs msb, and the product does not define a purge command yet. See [CLI and the Host](../cli/host-integration.md#files-of-msb).

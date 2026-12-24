@@ -14,7 +14,7 @@ For the terms, see the [Glossary](../glossary.md). For the way the commands work
 | Approve a change from a script or an agent | [Validation of changes](#validation-of-changes), [With no terminal](#with-no-terminal) |
 | Open a shell or run one command in the sandbox | [`ssh`](#ssh) |
 | Open a server of the sandbox in the browser of the Host | [`ssh`](#ssh) |
-| Copy code in or out with no forge | [Code in and out with no forge](#code-in-and-out-with-no-forge) |
+| Copy files or code in or out with no forge | [Files and code in and out with no forge](#files-and-code-in-and-out-with-no-forge) |
 | Know if the environment runs, and what is stale | [`status`](#status), [`list`](#list) |
 | Stop, rebuild or remove | [`stop`](#stop), [`rebuild`](#rebuild), [`remove`](#remove) |
 | Build the images with no start | [`build`](#build) |
@@ -165,12 +165,14 @@ Result: 6 passed, 1 failed, 2 skipped (1 error). Nothing was started.
 Fix the lines marked ✗ and run la-boiste check again.
 ```
 
-When nothing fails, the last line is `Result: 8 passed, 1 skipped. <name> is ready: la-boiste start`.
+When nothing fails, the last line is `Result: 8 passed, 1 skipped. <name> is ready: la-boiste start`. With warnings and no failure, the line ends with `<name> can start.`. With `strict: true` and rules that cannot work, it ends with `<name> can start, 1 rule does not work.` (or `2 rules do not work.`). The exit code stays 0.
 
 Exit code 1 when a check fails, 0 otherwise: a warning does not fail. The warnings are: a command that asks approval at the first start, an environment variable that is not set, a secret sent to a host with no HTTPS rule (port 443, TCP), a rule that needs strict mode off, a rule that opens the local network, and an `"auto"` host key that is not resolved yet. The two rule warnings are on the Network line:
 
-- Strict mode: one warning for each machine (the sandbox, or `mcp <name>`) with rules that need strict mode off, that is a domain rule with `/udp` or with a port other than 443. With `strict` not set: `sandbox: strict is off, because of these rules: db.example.com:5432. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too. Use an IP or a CIDR rule to keep strict on (docs/sandbox/network-reference.md#strict-mode)`. With `strict: true`: `sandbox: strict is true, so these rules do not work: db.example.com:5432 (a domain with a port other than 443, or UDP, needs strict off) (docs/sandbox/network-reference.md#strict-mode)`. A rule with no port, an IP, a CIDR block and a rule on 443 give no such warning.
-- A rule that opens the local network (the ranges and the suffixes are in [Rules](../sandbox/network-reference.md#rules)): `"192.168.1.20:6443": opens the local network, and the behavior of such a rule is not known (docs/security-model.md#known-limits)`.
+- Strict mode: one warning for each machine (the sandbox, or `mcp <name>`) with rules that need strict mode off, that is a domain rule with `/udp` or with a port other than 443. With `strict` not set: `sandbox: strict is off, because of these rules: db.example.com:5432. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. Use an IP or a CIDR rule to keep strict on (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)`. With `strict: true`: `sandbox: strict is true, so these rules do not work: db.example.com:5432 (a domain with a port other than 443, or UDP, needs strict off) (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)`. A rule with no port, an IP, a CIDR block and a rule on 443 give no such warning.
+- A rule that opens the local network (the ranges and the suffixes are in [Rules](../sandbox/network-reference.md#rules)): `"192.168.1.20:6443": opens the local network, and the behavior of such a rule is not known (https://github.com/axnic/la-boiste/blob/main/docs/security-model.md#known-limits)`.
+
+In a release binary, the `main` in these URLs is the release tag. A local build keeps `main`.
 
 This page owns these two warnings. The facts of strict mode are in [Strict mode](../sandbox/network-reference.md#strict-mode).
 
@@ -187,7 +189,7 @@ The output is plain ASCII, in the style of `terraform plan`. It has these parts:
 - The first line, `la-boiste will make these changes to <name>:`, and the legend `Legend: + add  ~ change  - remove`.
 - One block for each resource, in this order: volumes, registries, known hosts, the sandbox, then the MCP servers (by name). Each block starts with a comment: `# <address> will be created`, `will be updated in-place` or `will be destroyed`. The address is `sandbox`, `mcp.<server>`, `volume.<name>`, `registry.<host>` or `known_host.<domain>`.
 - Then the resource, for example `+ mcp "grafana" {`, with its attributes aligned on `=`: `image`, `resources`, `kind` and `size` (volume), `env`, `secrets` (`"NAME" = { from = ...  send_to = [...] }`), `mounts` (`"/path" = volume.claude   # writable` or `host file ...`, with `# readonly` or `# writable` as the remark), `allow_outbound`, `build_allow_outbound`, `build_secrets`, `container_engine`, `ssh_agent_key`, `files`, `provision`, `username` and `password_from` (registry), `key` (known host). `files` shows the hash of the content of each file (12 hex digits) and its values, never a secret. `provision` shows the hash of each step. A new resource shows all its attributes with `+`. An updated resource shows only the changed attributes and a dim `# (N unchanged attribute(s) hidden)`. A list or a map shows only the changed elements and `# (N unchanged element(s) hidden)`.
-- `allow_outbound` is the effective list of that MicroVM (the common lists are merged in). `build_allow_outbound` does not show the two Alpine mirrors that the builder adds to a closed build list (see [Builder](../sandbox/reference.md#builder)). It is a list of quoted rules, with a comma at the end of each rule. The order is not the order of the file: it is a chosen order, as predictable as the order of Terraform. A rule that needs strict mode off has the remark `# needs strict off`, or `# does not work: strict is true` when `strict: true` forces strict mode on. A machine with strict mode off gets the line `strict_hostnames = false` after `allow_outbound`. Nothing shows when strict mode is on. `plan` sorts the rules by the last two labels of the host, then by the whole rule: `apk.cgr.dev` and `cgr.dev` both sort as `cgr.dev`, before `cloudflarestorage.com`. An IP address or a CIDR block sorts by the whole rule. The rules that open the local network sort under the one key `local network`. This page owns this order. Literal values never show (`literal`). A Dockerfile path is relative to the folder of the Boistefile.
+- `allow_outbound` is the effective list of that MicroVM (the common lists are merged in). `build_allow_outbound` does not show the two Alpine mirrors that the builder adds to a closed build list (see [Builder](../sandbox/reference.md#builder)). It is a list of quoted rules, with a comma at the end of each rule. A MicroVM with an empty list shows `allow_outbound = []   # no network`. A change between a list and an empty list shows both lines. The order is not the order of the file: it is a chosen order, as predictable as the order of Terraform. A rule that needs strict mode off has the remark `# needs strict off`, or `# does not work: strict is true` when `strict: true` forces strict mode on. A machine with strict mode off gets the line `strict_hostnames = false` after `allow_outbound`. Nothing shows when strict mode is on. `plan` sorts the rules by the last two labels of the host, then by the whole rule: `apk.cgr.dev` and `cgr.dev` both sort as `cgr.dev`, before `cloudflarestorage.com`. An IP address or a CIDR block sorts by the whole rule. The rules that open the local network sort under the one key `local network`. This page owns this order. Literal values never show (`literal`). A Dockerfile path is relative to the folder of the Boistefile.
 - `resources` is a block: `cpus` (a number), `memory` and, when the file sets it, `disk`. It shows for the sandbox and for each MCP server, with the values after the defaults (see [Budget of the Host](../sandbox/reference.md#budget-of-the-host)). A change of it needs your validation, as any other change does, and recreates the MicroVM.
 - A change is `~ from = env "OLD" -> command "pass show x"`: the old value in red bold, the new value in green bold.
 - An image that is an existing reference shows as it is: `image = "ghcr.io/x/y:1.2"`. It has no hash and nothing is built.
@@ -390,7 +392,7 @@ la-boiste start --allow-3fa91c0b5d7e2a84 --allow-a81d09e4c2b7f65d --allow-0c5e7b
 
 Each line has `<id>  <kind> <what>`, with the kind `command`, `build` or `change`. The change item gives the counts of `+`, `~` and `-` of its section, for example `values (~1)`, `network (+2 -1)` or `images (~1)`. The colours follow the rules of `plan` (on `stderr`). The user (or the agent, after the user said yes) runs the last line. The line names the command that was run: `start`, `build` or `rebuild`.
 
-A partial validation works. If the user passes only some IDs, the command prints the IDs that remain, with the same blocks, and exits with code 3 again.
+`start` applies nothing until each ID is given. If the user passes only some IDs, the command prints the IDs that remain, with the same blocks, and exits with code 3 again. The approval of the commands is kept when all the command IDs are given. To refuse a change, edit the file.
 
 #### Two rounds when a command feeds an image
 
@@ -454,7 +456,7 @@ The approved set holds the exact command strings. The CLI keeps it in the state 
 
 Stops the environment. `stop` is the only supported way to stop. If a sandbox stops another way, the Daemon starts it again. `stop` keeps the approval of the commands.
 
-`stop` asks the Daemon to stop the sandbox, and the Daemon runs the whole sequence. If a process survives, `stop` exits with a non-zero code and names the processes. A process of the agent user that ignores `TERM` is killed after 30 seconds. `stop` prints it on `stderr` and does not fail. The MicroVM is stopped in all cases. If the Daemon is dead, the CLI starts it first, then the Daemon runs the sequence. For the sequence and the failure case, see [Daemon reference](../daemon/reference.md#stop-sequence).
+`stop` asks the Daemon to stop the sandbox, and the Daemon runs the whole sequence. If a process survives, `stop` exits with a non-zero code and names the processes. A process of the agent user that ignores `TERM` is killed after 30 seconds. `stop` prints it on `stderr` and does not fail. The MicroVM is stopped in all cases. If the Daemon is dead, the CLI runs the stop sequence itself. For the sequence and the failure case, see [Daemon reference](../daemon/reference.md#stop-sequence).
 
 `stop` prints `✓ Sandbox <name> Stopped 0.4s` and `✓ Daemon <name> Stopped`. If the environment does not run, it prints `– Sandbox <name> Stopped it was not running`.
 
@@ -542,9 +544,9 @@ To open a server of the sandbox in the browser of the Host, forward its port: `l
 
 `ssh -- <cmd>` returns the exit code of the remote command, because `ssh` replaces the CLI process. The command runs as `sh -c` with a non-login shell: there is no `SSH_AUTH_SOCK` and no alias. The `PATH` has the mise shims, because the image sets `ENV PATH` (verified 2026-12-23, msb 0.8.5). To get `SSH_AUTH_SOCK` and the aliases, run the command line in a login shell of the `shell` of the image: `la-boiste ssh -- zsh -lic '<command line>'` (or `bash -lic`, `fish -lic`).
 
-#### Code in and out with no forge
+#### Files and code in and out with no forge
 
-These flows move code between the Host and the sandbox with no forge, so the sandbox needs no forge in its allow list. They use the `ssh_config` of the [state directory](../glossary.md#state-directory), for example `~/.local/state/la-boiste/<name>/ssh_config` on macOS. Its host name is the name of the environment. Verified: manual run on 2026-12-23 (see [Verification status](../verification.md#daemon-storage-and-ade)).
+These flows move code and files between the Host and the sandbox with no forge, so the sandbox needs no forge in its allow list. They use the `ssh_config` of the [state directory](../glossary.md#state-directory), for example `~/.local/state/la-boiste/<name>/ssh_config` on macOS. Its host name is the name of the environment. Verified: manual run on 2026-12-23 (see [Verification status](../verification.md#network)).
 
 With `git`, on the Host. The sandbox holds a bare repository, the agent clones it and pushes a branch, and the Host fetches the branch:
 
@@ -553,16 +555,22 @@ la-boiste ssh <name> -- git init --bare /home/agent/work/proj.git
 cd <project on the Host>
 GIT_SSH_COMMAND="ssh -F <state directory>/ssh_config" git push ssh://<name>/home/agent/work/proj.git main
 # in the sandbox: git clone ~/work/proj.git ~/work/proj, commit, git push origin agent-work
-GIT_SSH_COMMAND="ssh -F <state directory>/ssh_config" git fetch ssh://<name>/home/agent/work/proj.git agent-work:agent-work
+GIT_SSH_COMMAND="ssh -F <state directory>/ssh_config" git fetch --no-tags ssh://<name>/home/agent/work/proj.git agent-work:agent-work
 ```
 
-For code that you do not trust, prefer `git fetch` to `tar -x`. The archive comes from the sandbox, so it can hold paths, links and file modes that the agent chose. `git fetch` writes only the objects and the branch in your repository, and you read the changes before you check them out.
+For code that you do not trust, prefer `git fetch` to `tar -x`. The archive comes from the sandbox, so it can hold paths, links and file modes that the agent chose. `git fetch --no-tags` writes only the objects and the branch in your repository, and you read the changes before you check them out.
 
 With `tar`, on the Host. Copy a folder in, then copy it out:
 
 ```sh
 tar -c . | ssh -F <state directory>/ssh_config <name> 'mkdir -p ~/work/dir && tar -x -C ~/work/dir'
 ssh -F <state directory>/ssh_config <name> 'tar -c -C ~/work/dir .' | tar -x -C <empty folder>
+```
+
+To copy the data of a volume out, give its mount path, for example `~/data`. The environment must run, and the copy needs the same free space on the Host:
+
+```sh
+ssh -F <state directory>/ssh_config <name> 'tar -c -C ~/data .' | tar -x -C <empty folder>
 ```
 
 The image has no `rsync`. Read the code that comes out before you run it on the Host: see [Volumes and Host files](../security-model.md#volumes-and-host-files).

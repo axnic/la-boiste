@@ -224,11 +224,14 @@ func (n *Network) config() *ms.NetworkConfig {
 	// its default does not turn it off.
 	rebind := true
 
+	// The same for a placeholder sent to a host that is not in its sendTo: say
+	// the current default of msb, so that a change of it does not weaken it.
 	c := &ms.NetworkConfig{
-		DNS:            &ms.DNSConfig{RebindProtection: &rebind},
-		DefaultEgress:  ms.PolicyActionDeny,
-		DefaultIngress: ms.PolicyActionAllow,
-		DisableStrict:  n.IsRelaxed,
+		DNS:                   &ms.DNSConfig{RebindProtection: &rebind},
+		DefaultEgress:         ms.PolicyActionDeny,
+		DefaultIngress:        ms.PolicyActionAllow,
+		DisableStrict:         n.IsRelaxed,
+		SecretViolationAction: ms.ViolationActionBlockAndLog,
 	}
 	for _, r := range n.Allow {
 		c.Rules = append(c.Rules, rule(r))

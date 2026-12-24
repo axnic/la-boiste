@@ -38,10 +38,9 @@ Legend: + add  ~ change  - remove
           + "api.anthropic.com:443",
           + "claude.ai:443",
           + "platform.claude.com:443",
-          + "otel.example.com:4318",   # needs strict off
+          + "otel.example.com:443",
           + "github.com",
         ]
-      + strict_hostnames     = false
       + build_allow_outbound = [
           + "apk.cgr.dev:443",
           + "cgr.dev:443",
@@ -57,47 +56,45 @@ Legend: + add  ~ change  - remove
 
   # mcp.github will be created
   + mcp "github" {
-      + image            = "ghcr.io/github/github-mcp-server:v0.20.1"
-      + resources        = {
+      + image          = "ghcr.io/github/github-mcp-server:v0.20.1"
+      + resources      = {
           + cpus   = 1
           + memory = "512M"
         }
-      + secrets          = {
+      + secrets        = {
           + "GITHUB_PERSONAL_ACCESS_TOKEN" = {
               + from    = command "fnox get GITHUB_MCP_TOKEN"   # needs approval
               + send_to = ["api.github.com"]
             }
         }
-      + allow_outbound   = [
-          + "otel.example.com:4318",   # needs strict off
+      + allow_outbound = [
+          + "otel.example.com:443",
           + "sentry.example.com:443",
           + "api.github.com:443",
         ]
-      + strict_hostnames = false
     }
 
   # mcp.grafana will be created
   + mcp "grafana" {
-      + image            = "grafana/mcp-grafana:2.10.0"
-      + resources        = {
+      + image          = "grafana/mcp-grafana:2.10.0"
+      + resources      = {
           + cpus   = 1
           + memory = "512M"
         }
-      + env              = {
+      + env            = {
           + "GRAFANA_URL" = literal
         }
-      + secrets          = {
+      + secrets        = {
           + "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
               + from    = env "GRAFANA_TOKEN"
               + send_to = ["grafana.example.com"]
             }
         }
-      + allow_outbound   = [
+      + allow_outbound = [
           + "grafana.example.com:443",
-          + "otel.example.com:4318",   # needs strict off
+          + "otel.example.com:443",
           + "sentry.example.com:443",
         ]
-      + strict_hostnames = false
     }
 
   # mcp.memory will be created
@@ -117,10 +114,9 @@ Legend: + add  ~ change  - remove
           + "/data" = volume.memory   # writable
         }
       + allow_outbound       = [
-          + "otel.example.com:4318",   # needs strict off
+          + "otel.example.com:443",
           + "sentry.example.com:443",
         ]
-      + strict_hostnames     = false
       + build_allow_outbound = [
           + "apk.cgr.dev:443",
           + "cgr.dev:443",
@@ -175,10 +171,9 @@ Plan: 7 to add, 0 to change, 0 to remove, 0 to build.
             "api.anthropic.com:443",
             "claude.ai:443",
             "platform.claude.com:443",
-            "otel.example.com:4318",   [2m# needs strict off[0m
+            "otel.example.com:443",
             "github.com",
         ]
-        strict_hostnames     = false
         build_allow_outbound = [
             "apk.cgr.dev:443",
             "cgr.dev:443",
@@ -194,47 +189,45 @@ Plan: 7 to add, 0 to change, 0 to remove, 0 to build.
 
   [1m# mcp.github is unchanged[0m
     mcp [1m"github"[0m {
-        image            = "ghcr.io/github/github-mcp-server:v0.20.1"
-        resources        = {
+        image          = "ghcr.io/github/github-mcp-server:v0.20.1"
+        resources      = {
             cpus   = 1
             memory = "512M"
         }
-        secrets          = {
+        secrets        = {
             "GITHUB_PERSONAL_ACCESS_TOKEN" = {
                 from    = command "fnox get GITHUB_MCP_TOKEN"   [1;33m# needs approval[0m
                 send_to = ["api.github.com"]
             }
         }
-        allow_outbound   = [
-            "otel.example.com:4318",   [2m# needs strict off[0m
+        allow_outbound = [
+            "otel.example.com:443",
             "sentry.example.com:443",
             "api.github.com:443",
         ]
-        strict_hostnames = false
     }
 
   [1m# mcp.grafana is unchanged[0m
     mcp [1m"grafana"[0m {
-        image            = "grafana/mcp-grafana:2.10.0"
-        resources        = {
+        image          = "grafana/mcp-grafana:2.10.0"
+        resources      = {
             cpus   = 1
             memory = "512M"
         }
-        env              = {
+        env            = {
             "GRAFANA_URL" = literal
         }
-        secrets          = {
+        secrets        = {
             "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
                 from    = env "GRAFANA_TOKEN"
                 send_to = ["grafana.example.com"]
             }
         }
-        allow_outbound   = [
+        allow_outbound = [
             "grafana.example.com:443",
-            "otel.example.com:4318",   [2m# needs strict off[0m
+            "otel.example.com:443",
             "sentry.example.com:443",
         ]
-        strict_hostnames = false
     }
 
   [1m# mcp.memory is unchanged[0m
@@ -254,10 +247,9 @@ Plan: 7 to add, 0 to change, 0 to remove, 0 to build.
             "/data" = volume.memory   [2m# writable[0m
         }
         allow_outbound       = [
-            "otel.example.com:4318",   [2m# needs strict off[0m
+            "otel.example.com:443",
             "sentry.example.com:443",
         ]
-        strict_hostnames     = false
         build_allow_outbound = [
             "apk.cgr.dev:443",
             "cgr.dev:443",

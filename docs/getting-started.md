@@ -1,6 +1,6 @@
 # Your first sandbox with Claude Code
 
-> **In short.** In this tutorial, we install la boiste on a Mac, start a sandbox with Claude Code, and sign in. Then we copy a project of the Mac into the sandbox with Git and no forge, see its website in the browser of the Mac, and get the work of the agent back. It takes about 30 minutes, plus some minutes for the first build. It is tested on macOS with Apple Silicon. Verified: the copy in and out with Git and no forge, and the port forward of step 9 (with a Python web server). Verified: the sign-in of Claude Code and a session with a prompt. Not known: that the sign-in stays after a new `la-boiste ssh` (see [Verification status](verification.md#agents-and-mcp)). To work through GitHub or another forge, see [How to work on one of your projects](sandbox/how-to-work-on-a-project.md).
+> **In short.** In this tutorial, we install la boiste on a Mac, start a sandbox with Claude Code, and sign in. Then we copy a project of the Mac into the sandbox with Git and no forge, see its website in the browser of the Mac, and get the work of the agent back. It takes about 30 minutes after [Install](../README.md#install), the first build included. It is tested on macOS with Apple Silicon. Verified: the copy in and out with Git and no forge, and the port forward of step 9 (with a Python web server). Verified: the sign-in of Claude Code and a session with a prompt. Not known: that the sign-in stays after a new `la-boiste ssh` (see [Verification status](verification.md#agents-and-mcp)). To work through GitHub or another forge, see [How to work on one of your projects](sandbox/how-to-work-on-a-project.md).
 >
 > Steps: [1 Check the tools](#step-1-check-the-tools) · [2 Write the configuration](#step-2-write-the-configuration) · [3 Check](#step-3-check-the-configuration) · [4 Plan](#step-4-read-the-plan) · [5 Start](#step-5-start-the-environment) · [6 Sign in](#step-6-open-a-session-and-sign-in-to-claude-code) · [7 Prepare the project](#step-7-make-the-project-a-git-repository) · [8 Copy it in](#step-8-copy-the-project-into-the-sandbox) · [9 See the site](#step-9-see-the-website-in-the-browser-of-the-mac) · [10 Get the work back](#step-10-get-the-work-back) · [11 Stop](#step-11-stop-the-environment)
 
@@ -33,10 +33,10 @@ Each command prints a version. msb must be 0.8.5. If one of them fails:
 
 ## Step 2: Write the configuration
 
-An environment is one folder with one file, `Boistefile.cue`. Make the folder and write the file. Copy the whole block below and paste it in the terminal:
+An environment is one folder with one file, `Boistefile.cue`. Make the folder and write the file. Copy the whole block and paste it in the terminal:
 
 ```sh
-mkdir ~/first-sandbox && cd ~/first-sandbox
+mkdir -p ~/first-sandbox && cd ~/first-sandbox
 cat > Boistefile.cue <<'EOF'
 package lb
 
@@ -69,7 +69,9 @@ EOF
 
 The file is the [quickstart example](../examples/quickstart/Boistefile.cue) with three changes. It has no `scm.github.#use`, so no GitHub hosts are open, because our project goes in with no forge. It adds `registry.npmjs.org` to `allowOutbound`, so that `npm install` works in the sandbox. It gives a name and an email to the commits of the agent: replace `Your Name` and `you@example.com` with your own values if you want. Nothing runs yet.
 
-To change the file later, use a code editor. With TextEdit, select **Format > Make Plain Text** first, and keep the name `Boistefile.cue`, not `Boistefile.cue.txt`. To write your own file, see [About the configuration](configuration.md).
+Open the file with `open -e Boistefile.cue`, replace `Your Name` and `you@example.com`, and save. If you keep them, the commits of the agent have the name `Your Name`.
+
+To change the file later, use a code editor or TextEdit. With TextEdit, keep the straight quotes, and keep the name `Boistefile.cue`, not `Boistefile.cue.txt`. To write your own file, see [About the configuration](configuration.md).
 
 ## Step 3: Check the configuration
 
@@ -122,9 +124,11 @@ The plan shows what `start` will do: two volumes, then the sandbox with its imag
 la-boiste start
 ```
 
-`start` shows the changes and asks `Validate N change(s) and 1 build(s)? [y/N]`. Answer `y`. The first start builds the image, so it takes some minutes. The command returns when the environment runs: it prints `first-sandbox is running` and the way to connect.
+`start` shows the changes and asks `Validate N change(s) and 1 build(s)? [y/N]`. Answer `y`. The first start builds the image. On the test Mac, this build took about 1 minute (see [Measures](sandbox/reference.md#measures)). A slower network or Mac takes longer. The command returns when the environment runs: it prints `first-sandbox is running` and the way to connect.
 
-On a Mac with 8 GB of memory, close the other applications during the first build. The builder uses up to 4G during the build. It stops at the end of the build and gives the memory back.
+This file has no `secrets`, so msb writes no item in your keychain. If you add a secret, see [Keychain item of msb](sandbox/secrets.md#keychain-item-of-msb).
+
+Not known ([Requirements](../README.md#requirements)): on a Mac with 8 GB of memory, close the other applications during the first build (see [Budget of the Host](sandbox/reference.md#budget-of-the-host)). The builder uses up to 4G during the build. It stops at the end of the build and gives the memory back.
 
 ## Step 6: Open a session and sign in to Claude Code
 
@@ -150,7 +154,7 @@ On a Mac with 8 GB of memory, close the other applications during the first buil
    claude
    ```
 
-   Claude Code shows a URL. Open it in the web browser of the Mac and accept the access. If the page shows a code, paste it in the terminal. Exit Claude Code with `/exit`. The sign-in stays in the volume `claude`, also after a rebuild. If the sign-in fails, see [The sign-in of Claude Code fails](cli/troubleshooting.md#the-sign-in-of-claude-code-fails). The permission mode of Claude Code in a sandbox is in [How to sign in to Claude Code](sandbox/how-to-sign-in-to-claude-code.md#choose-a-permission-mode).
+   Claude Code shows a URL. Open it in the web browser of the Mac and accept the access. If the page shows a code, paste it in the terminal. Exit Claude Code with `/exit`. Expected, not known: the sign-in stays in the volume `claude`, also after a rebuild. If Claude Code asks you to sign in again, do it again. If the sign-in fails, see [The sign-in of Claude Code fails](cli/troubleshooting.md#the-sign-in-of-claude-code-fails). The permission mode of Claude Code in a sandbox is in [How to sign in to Claude Code](sandbox/how-to-sign-in-to-claude-code.md#choose-a-permission-mode).
 
 4. Run `exit` to go back to the Mac.
 
@@ -230,14 +234,14 @@ Open `http://localhost:5173` in the browser of the Mac. If `npm run dev` shows a
 
    ```sh
    cd ~/my-site
-   GIT_SSH_COMMAND="ssh -F $HOME/.local/state/la-boiste/first-sandbox/ssh_config" git fetch ssh://first-sandbox/home/agent/work/site.git agent-work:agent-work
+   GIT_SSH_COMMAND="ssh -F $HOME/.local/state/la-boiste/first-sandbox/ssh_config" git fetch --no-tags ssh://first-sandbox/home/agent/work/site.git agent-work:agent-work
    ```
 
-   Replace `~/my-site` with the folder of your project. To fetch again later, first select `main` in GitHub Desktop (or run `git switch main`): `git fetch` refuses to update the branch that is selected.
+   Replace `~/my-site` with the folder of your project. To send later changes of the Mac into the sandbox, see [Files and code in and out with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge). To fetch again later, first select `main` in GitHub Desktop (or run `git switch main`): `git fetch` refuses to update the branch that is selected.
 
-3. In GitHub Desktop, select the branch `agent-work` in **Current Branch**, and read each change in **History**. To keep the changes, select `main` and use **Branch > Merge into Current Branch**. With `git`: `git log -p main..agent-work`, then `git merge agent-work`.
+3. Read each change before you select the branch: in GitHub Desktop, use the branch compare view (**History** tab) to compare `agent-work` with `main`, or run `git log -p main..agent-work`. Then select the branch `agent-work` in **Current Branch** if you want to try it. To keep the changes, select `main` and use **Branch > Merge into Current Branch**, or run `git merge agent-work`.
 
-Read the changes before you run them on the Mac. A change to `package.json` can run code at the next `npm install` or `npm run`. In `package.json`, read each changed line of `scripts`, and each new dependency. Do not open the folder of a volume on the Mac, `~/.microsandbox/volumes/first-sandbox_work/` for the volume `work`: see [Volumes and Host files](security-model.md#volumes-and-host-files).
+Read the changes before you run them on the Mac. A change to `package.json` can run code at the next `npm install` or `npm run`, and the files in `.vscode/`, `.envrc` and the configuration of mise can also run code (see [Volumes and Host files](security-model.md#volumes-and-host-files)). In `package.json`, read each changed line of `scripts`, and each new dependency. Do not open the folder of a volume on the Mac, `~/.microsandbox/volumes/first-sandbox_work/` for the volume `work`.
 
 ## Step 11: Stop the environment
 
@@ -249,7 +253,7 @@ la-boiste stop first-sandbox
 
 With no name, `la-boiste stop` uses the `Boistefile.cue` of the current folder, so it works only in `~/first-sandbox`.
 
-The next `la-boiste start` in `~/first-sandbox` does not build the image again. Claude Code keeps its sign-in, and the volume `work` keeps the project.
+The next `la-boiste start` in `~/first-sandbox` does not build the image again. The volume `work` keeps the project. Expected, not known: Claude Code keeps its sign-in. If Claude Code asks you to sign in again, do it again.
 
 ## What we built
 

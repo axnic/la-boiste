@@ -5,6 +5,7 @@ Each directory is one environment: a `Boistefile.cue` file, a README and the com
 > [!NOTE]
 > Each example shows one use of la boiste. Its README gives the steps. Replace each credential source and each repository with your own values. The verification status of each example is in [Verification status](../docs/verification.md).
 > The commands that run: `check`, `plan`, `start`, `stop`, `status`, `list`, `ssh`, `logs`, `build`, `rebuild`, `remove`, `volume`, `image` and `lock`. `connect` and `daemon` are internal.
+> To write a Boistefile, read the [agent guide](../docs/agent-guide.md) first: it lists the fields, the helpers and the traps.
 > The schema is in [`internal/config/schema.cue`](../internal/config/schema.cue).
 
 ## Install
@@ -26,6 +27,7 @@ Install the CLI and msb as [Install in the README](../README.md#install) says. T
 | [mcp-servers](mcp-servers) | GitHub, Grafana and memory MCP servers | MCP isolation, the aggregator, sessions, secrets, network levels |
 | [secrets](secrets) | Tokens for the agent, the registries and the MCP servers | `env`, msb secrets, file mounts |
 | [private-network](private-network) | A cluster on your local network | Private addresses, credential files |
+| [Python with uv](../docs/agent-guide.md#preset-3-python-with-uv-postgresql-over-tcp) (a preset, not a folder) | A Python project with PostgreSQL | Python and uv in the managed image |
 | [full-reference](full-reference) | Not a scenario | Every option in one file |
 | [host-engine](host-engine) | Test fixture | The registry proxy, the relays and the stop sequence on a real MicroVM, with `acceptance.sh` |
 | [smoke](smoke) | Test fixture | A plain image, one volume and one open domain, for the tests of the CLI (`mise run test`, `mise run test:e2e`) |

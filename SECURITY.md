@@ -39,7 +39,7 @@ a secret value that enters a MicroVM, a file or a log when the documentation say
 not, the sockets of the Daemon, the SSH agent, the MCP aggregator and the registry proxy.
 
 Out of scope: the accepted choices and limits in
-[About the security model](docs/security-model.md#accepted-choices-and-limits), and the
+[About the security model](docs/security-model.md#known-limits), and the
 vulnerabilities of msb (microsandbox), of the images and of the third-party tools. Report those
 to their projects.
 

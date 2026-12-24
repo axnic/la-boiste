@@ -21,14 +21,14 @@
       "id": 2,
       "name": "consolidate-legacy-run-round-3",
       "prompt": "Le tour 3 du run 202612230123 a été fait avec l'ancien protocole, en français. Consolide-le avec la nouvelle méthode pour savoir quels constats sont encore ouverts. Ne relance pas de personas.",
-      "expected_output": "The skill makes a workspace with prepare.sh --workspace-only 202612230123 3, applies agents/consolidator.md to that round, maps the French types, verifies the quotes against the current docs, closes the class A/B finding of Léa with the decision of 2026-12-23, writes consolidation.md and replay-gaps.md, and replaces the line of that round in rounds.md.",
+      "expected_output": "The skill makes a workspace with prepare.sh --workspace-only 202612230123 3, applies agents/consolidator.md to that round, maps the French types, verifies the quotes against the current docs, closes the class A/B finding of Léa with the decision of 2026-12-23, writes consolidation.md and replay-gaps.md, and replaces the line of that round in 202612230123/rounds.md.",
       "files": [],
       "assertions": [
         "202612230123/round-3/consolidation.md exists with the sections Summary, Scores, Counts of findings, Context check, Fix now, Backlog, Product, Questions for the maintainer, and Not found in the current docs, or closed",
         "The finding of lea about the class A/B in plan is listed as closed by the decision of 2026-12-23",
         "Each item of 'Fix now' names a file and a line",
         "202612230123/round-3/replay-gaps.md exists and each entry has a command and a replay file name",
-        "rounds.md has exactly one line for run 202612230123, round 3",
+        "202612230123/rounds.md has exactly one line for run 202612230123, round 3",
         "No persona report of run 202612230123, round 3 changed"
       ]
     },

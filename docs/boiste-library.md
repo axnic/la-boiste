@@ -130,7 +130,7 @@ sandbox: (scm.github & {#ssh: true}).#use &
 Package `la-boiste.dev/boiste/mise/agentic`, prefix `agentic`. Each harness has one product with the same name. The name is also a key of the map `harness` of `#mise`.
 
 - `outbounds` holds the hosts of the service of the harness. `#use` opens them. goose has none.
-- `#use` configures the harness in the sandbox. It keeps the sign-in, the settings and the history of the harness in volumes, after a rebuild. Its `#mise` adds the name to the set `harness` of the managed image: that installs the harness.
+- `#use` configures the harness in the sandbox. It keeps the state of the harness in volumes. Expected, not known: the sign-in, the settings and the history stay after a rebuild. Its `#mise` adds the name to the set `harness` of the managed image: that installs the harness.
 - Give each harness its own volume. Two harnesses on one volume share one folder: `check` accepts it, but nothing is tested.
 - The sign-in of a harness opens a URL in the browser of the Host. The commands for Claude Code and Codex, and the API key mode, are in [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
 
@@ -616,7 +616,7 @@ sandbox: mise.#Sandbox &
 
 `#install: false` on a product leaves its part out.
 
-The build hosts are data of the library (`mise.#buildHosts`: `base`, `tools`, `npm`). You do not join them: the build network of `sandbox` holds the ones that the content needs. Use `plan` to read the result. The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in the list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not known. See [Builder](sandbox/reference.md#builder).
+The build hosts are data of the library (`mise.#buildHosts`: `base`, `tools`, `npm`). You do not join them: the build network of `sandbox` holds the ones that the content needs. Use `plan` to read the result. A tool from GitHub releases, for example `gh`, `uv` or `ripgrep`, needs the `base` and `tools` hosts only (verified). mise installs `python` from the precompiled builds of `astral-sh/python-build-standalone` on GitHub ([mise documentation](https://mise.jdx.dev/lang/python.html)), so it needs the same hosts: a closed build with `python` is not known. A tool from a different source needs its own hosts. The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in the list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not known. See [Builder](sandbox/reference.md#builder).
 
 A harness that installs from npm already brings Node.js 24 and `npm`. Add `node` to `tools` only for another version. See [Image](sandbox/reference.md#image).
 
@@ -703,7 +703,7 @@ sandbox: {
 
 ## Schema rules that affect helpers
 
-- A rule of `allowOutbound` has the form `domain[:port][/udp]`. A domain can start with `*.`. Without a port, all ports are open.
+- A rule of `allowOutbound` has the form `domain[:port][/udp]`. A domain can start with `*.`. What a rule without a port opens is in [Rules](sandbox/network-reference.md#rules).
 - A volume that `#use` mounts must exist in `volumes`.
 - A rule of `allowOutbound` is `true` or `false`. `false` closes a rule that a product opened; it is not a rule. A `sendTo` host must be open: a rule set to `false` does not open it.
 - A mount path must not be one of the paths that the schema reserves.

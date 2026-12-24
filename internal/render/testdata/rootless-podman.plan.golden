@@ -21,6 +21,7 @@ Legend: + add  ~ change  - remove
       + mounts               = {
           + "/home/agent/.local/share/containers" = volume.containers   # writable
         }
+      + allow_outbound       = []   # no network
       + build_allow_outbound = [
           + "apk.cgr.dev:443",
           + "cgr.dev:443",
@@ -57,6 +58,7 @@ Plan: 2 to add, 0 to change, 0 to remove, 0 to build.
         mounts               = {
             "/home/agent/.local/share/containers" = volume.containers   [2m# writable[0m
         }
+        allow_outbound       = []   [2m# no network[0m
         build_allow_outbound = [
             "apk.cgr.dev:443",
             "cgr.dev:443",

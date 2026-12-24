@@ -7,7 +7,7 @@ The mechanism is in [About the components and how they communicate](../architect
 ## What you need
 
 - An SSH agent runs on the Host and holds the signing key.
-- The signing key is a key for signatures only. Make a new key for it. Do not register it as an access key (an authentication key) on a forge or a server. The SSH agent filter signs any data with this key, so the sandbox can also use it to log in where it is registered.
+- A signing key that is new: make a new key for it. Register it as an access key (an authentication key) only if you want to push over SSH: see [Push the commit](#push-the-commit).
 - You know the public key of the signing key.
 - Git signs with SSH keys only. GPG and X.509 signing are not supported.
 - The sandbox uses the managed image (`mise.#Sandbox`). The library builds `/etc/gitconfig` from `git`, and the CLI writes it at each start. It is not in the image.
@@ -26,7 +26,7 @@ sandbox: mise.#Sandbox & {
 
 		// The CLI reads the public key at each start. The private key stays on the Host.
 		// Or write the key: sign: "ssh-ed25519 AAAA..."
-		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
+		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/lb_signing.pub"}
 	}
 }
 ```
@@ -56,8 +56,8 @@ The SSH agent socket is in the SSH session. `la-boiste ssh -- <cmd>` runs `sh -c
 
 ## Push the commit
 
-- Push over HTTPS. This is the documented and easiest way.
-- A push over SSH also works (verified 2026-12-23, msb 0.8.5). The declared key authenticates through the SSH agent filter, on a server where the key is registered. The test used a deploy key with write access on GitHub, a rule `github.com:22` (with `(scm.github & {#ssh: true}).#use`, which also gives the host key of GitHub) (it turns strict mode off, see [Strict mode](network-reference.md#strict-mode)), `git clone`, a commit and `git push` over SSH. A key on a user account uses the same mechanism (not known). Not known: other forges, and a push through a rule by IP.
+- Push over HTTPS with a token. This is the recommended way.
+- A push over SSH also works, through the SSH agent of la boiste, with the key of `git.sign` (verified 2026-12-23, msb 0.8.5). You must register this key on the forge. Risk: the sandbox can log in everywhere that this key is registered. So register it only where the agent must push. The test used a deploy key with write access on GitHub, a rule `github.com:22` (with `(scm.github & {#ssh: true}).#use`, which also gives the host key of GitHub) (it turns strict mode off, see [Strict mode](network-reference.md#strict-mode)), `git clone`, a commit and `git push` over SSH. A key on a user account uses the same mechanism (not known). Not known: other forges, and a push through a rule by IP.
 - A push over HTTPS needs the domain of the forge in the egress allow list and a token. See [How to work on one of your projects](how-to-work-on-a-project.md).
 - A token in `secrets` does not work for a push over SSH. A placeholder works in HTTP headers only. See [Secrets reference](secrets.md#constraints).
 
@@ -76,7 +76,7 @@ In the sandbox, `git log --format=%G?` shows `N`. This is normal: the sandbox ha
 
 ## Limits
 
-- Each signature uses the key on the Host. A compromised sandbox can ask for signatures of any data while the environment runs. It cannot copy the key. Use a key for signatures only. Never use a key that is registered as an access key: the filter signs any data, so this key authenticates on every server where it is registered.
+- Each signature uses the key on the Host. A compromised sandbox can ask for signatures of any data while the environment runs. It cannot copy the key. Use a key that you made for la boiste (see [Push the commit](#push-the-commit)). Never use a key that you use for other access, for example your personal key: the filter signs any data, so the key authenticates on every server where it is registered.
 - Seen once, not reproduced: after `stop` then `start`, `/run/lb/ssh-agent.sock` was owned by root with mode 0600, and `ssh-add -L` answered "Error connecting to agent: Permission denied". A second `stop` and `start` gave `agent:agent`. The cause is not known.
 
 ## Related

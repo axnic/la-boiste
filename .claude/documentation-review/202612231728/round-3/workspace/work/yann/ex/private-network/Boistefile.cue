@@ -1,0 +1,48 @@
+// Private network: an MCP server that reads a cluster on your local network.
+
+package lb
+
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
+
+name: "homelab"
+
+// --- Volumes -----------------------------------------------------------------
+
+volumes: {
+	work:   {kind: "dir"}
+	claude: {kind: "dir"}
+}
+
+// --- Sandbox -----------------------------------------------------------------
+
+// The sandbox has no access to the cluster. Only the MCP server has it.
+sandbox: {
+	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
+	(boiste.claude.#use & {#state: volumes.claude}).out
+
+	mounts: {
+		"/home/agent/work": volumes.work
+	}
+
+	allowOutbound: list.Concat([boiste.claude.outbounds, [
+		"github.com",
+	]])
+}
+
+// --- Toolset: MCP servers ----------------------------------------------------
+
+toolset: mcp: servers: kubernetes: {
+	transport: "stdio"
+	image: from: "example/mcp-kubernetes:1.0.0"
+	resources: {cpus: 1, memory: "512M"}
+	env: KUBECONFIG: "/etc/mcp/kubeconfig"
+
+	// A private address opens your local network. "plan" must warn you.
+	allowOutbound: ["192.168.1.20:6443"]
+
+	// One file of the Host, "ro" by default. A credential, not code.
+	mounts: "/etc/mcp/kubeconfig": {kind: "file", path: "~/.kube/mcp-readonly"}
+}

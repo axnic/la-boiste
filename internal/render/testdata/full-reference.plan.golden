@@ -147,7 +147,7 @@ Legend: + add  ~ change  - remove
           + "GRAFANA_URL" = literal
         }
       + secrets        = {
-          + "GRAFANA_TOKEN" = {
+          + "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
               + from    = command "fnox get GRAFANA_TOKEN"   # needs approval
               + send_to = ["grafana.example.com"]
             }
@@ -367,7 +367,7 @@ Plan: 14 to add, 0 to change, 0 to remove, 0 to build.
             "GRAFANA_URL" = literal
         }
         secrets        = {
-            "GRAFANA_TOKEN" = {
+            "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
                 from    = command "fnox get GRAFANA_TOKEN"   [1;33m# needs approval[0m
                 send_to = ["grafana.example.com"]
             }

@@ -52,6 +52,8 @@ type Check struct {
 	Excerpt  *Excerpt // set only for a syntax error
 	// Tip tells how to correct a frequent cause of the problems, or is "".
 	Tip string
+	// DeadRules counts the outbound rules that cannot work (strict: true).
+	DeadRules int
 }
 
 // Result is the status that the check reports: a problem makes it fail, and a
@@ -78,6 +80,8 @@ type Counts struct {
 	// Errors counts the problems of the failed checks; a failed check with no
 	// problem counts as one error.
 	Errors int
+	// DeadRules counts the outbound rules that cannot work.
+	DeadRules int
 }
 
 // Counts counts the checks by result.
@@ -85,6 +89,8 @@ func (r Report) Counts() Counts {
 	var n Counts
 
 	for _, c := range r.Checks {
+		n.DeadRules += c.DeadRules
+
 		switch c.Result() {
 		case Passed:
 			n.Passed++
@@ -99,6 +105,16 @@ func (r Report) Counts() Counts {
 	}
 
 	return n
+}
+
+// DocsRef is the Git ref of the docs that a message links: the release tag of
+// the binary (cmd/la-boiste sets it), or main for a local build.
+var DocsRef = "main"
+
+// docURL is the address of a page of the docs ("security-model.md#known-limits")
+// for DocsRef: an installed binary has no docs folder.
+func docURL(page string) string {
+	return "https://github.com/axnic/la-boiste/blob/" + DocsRef + "/docs/" + page
 }
 
 // Failed reports whether a check failed: then nothing must start.

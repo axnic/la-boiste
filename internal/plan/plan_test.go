@@ -142,6 +142,16 @@ func TestNewDiagram(t *testing.T) {
 	if targets != 1 {
 		t.Errorf("%d network nodes, want 1", targets)
 	}
+
+	// A sendTo host shows in its node only when no rule names it.
+	s := specWith("github.com:443")
+	s.Sandbox.Secrets = map[string]config.Secret{"T": {SendTo: []string{"github.com", "api.github.com"}}}
+
+	for _, n := range NewDiagram(s, nil, nil).Nodes {
+		if n.ID == "net_github.com" && !slices.Equal(n.Rules, []string{"api.github.com", "github.com:443"}) {
+			t.Errorf("rules of the node: %v, want the rule and the sendTo host that no rule names", n.Rules)
+		}
+	}
 }
 
 func TestDomain(t *testing.T) {
@@ -258,6 +268,7 @@ func TestDiffEntries(t *testing.T) {
 		{name: "file mount", owner: sb, attr: "mounts", key: "/etc/x", value: Value{Kind: ValueHostFile, Text: "/host/x"}},
 		{name: "build secret", owner: sb, attr: "build_secrets", key: "NPM", value: Value{Kind: ValueSource, Source: config.Source{Env: "NPM_TOKEN"}}},
 		{name: "build network", owner: sb, attr: "build_allow_outbound", value: Value{Kind: ValueWholeInternet}},
+		{name: "no network", owner: sb, attr: "allow_outbound", value: Value{Kind: ValueStrings}},
 		{name: "disk size", owner: Owner{ResourceVolume, "data"}, attr: "size", value: text("2G")},
 		{name: "registry user", owner: Owner{ResourceRegistry, "ghcr.io"}, attr: "username", value: text("me")},
 		{
@@ -285,6 +296,10 @@ func TestDiffEntries(t *testing.T) {
 
 	if e := find(t, entries, Owner{ResourceKnownHost, "auto.example.com"}, "key", "", ""); e.Note != NoteResolveKey {
 		t.Errorf("note %v, want NoteResolveKey", e.Note)
+	}
+
+	if e := find(t, entries, sb, "allow_outbound", "", ""); e.Note != NoteNoNetwork || e.Shape != ShapeScalar {
+		t.Errorf("entry %+v, want a scalar with NoteNoNetwork", e)
 	}
 }
 

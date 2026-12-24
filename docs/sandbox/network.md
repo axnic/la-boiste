@@ -28,7 +28,7 @@ The flows of a sandbox are in three groups. Each group has its own path and its 
 
 The default answer is "no". The user declares the rules that the sandbox can reach. msb refuses every other destination.
 
-A rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. A domain with no port opens all ports. This is an explicit choice. The allow list of the sandbox is the union of the root `allowOutbound` and `sandbox.allowOutbound`. A level adds rules. No level can remove a rule of another level.
+A rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. A rule can have no port: this is an explicit choice (see [Rules](network-reference.md#rules)). The allow list of the sandbox is the union of the root `allowOutbound` and `sandbox.allowOutbound`. A level adds rules. No level can remove a rule of another level.
 
 The filter is outside the sandbox. The agent can be root in its sandbox, for example through the docker group. A root user can change the routes, `/etc/hosts`, `/etc/resolv.conf` and the firewall of the sandbox. A filter in the sandbox is thus not a boundary. msb applies the filter on the Host side, where the agent has no access.
 
@@ -51,15 +51,22 @@ IP, CIDR and UDP rules work (verified 2026-12-23, msb 0.8.5).
 
 ### Protocols that are not HTTP
 
-For a protocol that is not HTTP or TLS, msb has no name to check in the connection. msb reads a name only in TLS (SNI) and in HTTP (`Host`). A domain rule on another port or on UDP works only when the strict mode of the filter is off: SSH, telnet, IMAPS and NTP worked (verified 2026-12-23, msb 0.8.5). See [Strict mode](network-reference.md#strict-mode). msb intercepts TLS on port 443 only. A TLS protocol on another port, for example IMAPS, is not intercepted and not inspected. A database protocol worked in a test: the `SSLRequest` of PostgreSQL got the answer of a real server through a domain rule with strict mode off, and through an IP rule in both modes. A full SQL login is not known (see [Strict mode](network-reference.md#strict-mode)). `check` gives a warning for a rule that turns strict mode off (see [check](../cli/commands.md#check)).
+For a protocol that is not HTTP or TLS, msb has no name to check in the connection. msb reads a name only in TLS (SNI) and in HTTP (`Host`). So a domain rule on another port or on UDP works only when the strict mode of the filter is off: see [Strict mode](network-reference.md#strict-mode), with the protocols that were tested. msb intercepts TLS on port 443 only. A TLS protocol on another port, for example IMAPS, is not intercepted and not inspected. `check` gives a warning for a rule that turns strict mode off (see [check](../cli/commands.md#check)).
 
-A remote database is not known to work. A domain rule or an IP rule can open the port, and a forward from the sandbox to the Host (`ssh -R`) does not work (see [Network reference](network-reference.md#unknown)). The documented way is a database in the sandbox. The managed image holds no client for such a test (no `nc`, no `openssl`, no `pg_isready`): use `curl telnet://<host>:<port>` or `ssh`. A TCP connection that opens proves nothing: with strict mode on, it opened, then closed before the first data. See the tests in [Verification status](../verification.md#network).
+For a remote database, use a domain rule on its port (strict mode off, `check` warns) or an IP rule (strict mode on; then [connect by address](network-reference.md#rules)). A full SQL session is not known. To need no rule, run the database in the sandbox. `ssh -R` does not work (see [Network reference](network-reference.md#unknown)), so a service of the Host stays out of reach. To test a rule, see [How to allow a domain](how-to-allow-a-domain.md#open-a-port-that-is-not-https-ssh-imaps-udp). A database password cannot be a secret placeholder (HTTP headers only: see [Behavior](secrets.md#behavior)). Put it in `env` or in a file mount. The agent can read it, so use an account with few rights. An example file with a database is [preset 3 of the agent guide](../agent-guide.md#preset-3-python-with-uv-postgresql-over-tcp).
 
-For a database or another TCP service, run the service in the sandbox, for example in a container (see the [containers-and-registries example](../../examples/containers-and-registries/README.md)). By default, the engine keeps its storage in the memory of the sandbox, and a stop loses it. To keep the database, declare a `disk` volume on the path of the engine (see [Engine storage](reference.md#engine-storage)). A password for such a service cannot be a secret placeholder, because a placeholder works in HTTP headers only. It goes in `env`, and the agent can read it.
+To run a database or another TCP service in the sandbox, use for example a container (see the [containers-and-registries example](../../examples/containers-and-registries/README.md)). By default, the engine keeps its storage in the memory of the sandbox, and a stop loses it. To keep the database, declare a `disk` volume on the path of the engine (see [Engine storage](reference.md#engine-storage)).
 
 ### The cost of TLS interception
 
 msb decrypts the HTTPS traffic of the sandbox. The sandbox trusts a CA of msb. Thus msb, a component on the Host, sees the requests and the headers in clear text.
+
+One HTTPS request on port 443 takes this path:
+
+1. The DNS proxy of msb answers only the declared names.
+2. TLS ends in msb. The client trusts the CA of msb, for example through `SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE` (see [Environment variables](reference.md#environment-variables)).
+3. msb checks the name in the SNI and in the `Host` header.
+4. msb opens a new TLS session to the server and checks its certificate. The trust store that msb uses for this check is not known.
 
 The project accepts this cost for three reasons. msb is already in the trusted base, because it runs the MicroVM. With msb 0.8.5, the interception is the only way to filter HTTPS on names: without it, msb resets HTTPS to an allowed domain. And the secret substitution needs it anyway: msb can put a real secret value in a header only if it can read the header. The [Secrets reference](secrets.md) describes this mechanism.
 
@@ -79,7 +86,7 @@ The ADE connects with a normal SSH client. The SSH configuration in the state di
 
 This design has three effects:
 
-- msb binds one SSH port for each sandbox, on `127.0.0.1` of the Host. No port is open outside the Host. But any local process can reach this loopback port. msb authenticates the client with a key in its own `authorized_keys` file.
+- La boiste publishes no SSH port: the SSH client reaches the sandbox through a stream of msb (see [No route to the Host](../security-model.md#no-route-to-the-host)). msb authenticates the client with a key in its own `authorized_keys` file.
 - Each SSH connection is also a health check. If the Daemon is dead, `la-boiste connect` can start it again before it opens the stream (see [Daemon reference](../daemon/reference.md#process)).
 - The ADE needs only standard SSH. It does not need a plugin for la boiste.
 

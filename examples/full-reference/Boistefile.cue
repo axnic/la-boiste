@@ -1,6 +1,6 @@
 // Full reference
 //
-// Every option in one file, with several entries where an option accepts
+// Every option of the schema in one file, with several entries where an option accepts
 // more than one. It is not a scenario: start with the quickstart.
 //
 //	Check: la-boiste check, then la-boiste plan
@@ -117,7 +117,7 @@ sandbox: mise.#Sandbox &
 		// The git identity and the signing key: see daily-driver. It writes
 		// /etc/gitconfig, and a sandbox with "git" refuses its own "files" in
 		// this version, so the line stays a comment here.
-		// git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/id_ed25519.pub"}
+		// git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/lb_signing.pub"} // a new key: see how-to-sign-commits.md#push-the-commit
 		// "sign" is the public key, read from a source ("env", "command" or
 		// "file"), or written: sign: "ssh-ed25519 AAAA...". The private key stays
 		// on the Host.
@@ -188,8 +188,9 @@ sandbox: mise.#Sandbox &
 
 	// --- Network -------------------------------------------------------------
 
-	// One entry for each rule: target[:port][/udp]. Without a port, all ports
-	// are open. IP, CIDR and UDP rules work. The behavior of wildcard rules is
+	// One entry for each rule: target[:port][/udp]. An IP or CIDR rule without
+	// a port opens all ports. A domain rule without a port does not turn strict
+	// mode off (docs/sandbox/network-reference.md#rules). IP, CIDR and UDP rules work. The behavior of wildcard rules is
 	// not known. A domain rule with a port other than 443, or with /udp, turns
 	// strict mode off.
 	//
@@ -204,13 +205,18 @@ sandbox: mise.#Sandbox &
 		"*.githubusercontent.com": true  // subdomains: a bare domain does not cover them
 		"platform.claude.com:443": false // closes a host that a product opened
 	}
+
+	// Not set: auto. true keeps strict mode on, and a rule that needs it off
+	// does not work. false turns it off.
+	// strict: true
 }
 
 // --- Toolset: registries -----------------------------------------------------
 
 // Registries of the container engine. Credentials stay on the Host: the
 // registry proxy adds them to the requests. A value comes from "env"
-// (variable of the Host) or "command" (run on the Host, the value is its output).
+// (variable of the Host), "command" (run on the Host, the value is its
+// output) or "file" (file of the Host).
 toolset: {
 	registries: {
 		"ghcr.io": {
@@ -244,11 +250,12 @@ toolset: {
 				image: from: "grafana/mcp-grafana:2.10.0"
 				port: 8000
 				path: "/mcp" // default: the URL path of the MCP endpoint
-				// Replaces the command of the image. No shell.
-				command: "/app/mcp-grafana -t streamable-http"
+				// Replaces the command of the image. No shell. The server must listen
+				// on all interfaces: the Daemon does not reach its loopback.
+				command: "/app/mcp-grafana -t streamable-http -address 0.0.0.0:8000"
 				env: GRAFANA_URL:                     "https://grafana.example.com"
 				allowOutbound: "grafana.example.com": true
-				secrets: GRAFANA_TOKEN: {
+				secrets: GRAFANA_SERVICE_ACCOUNT_TOKEN: {
 					from: command:                 "fnox get GRAFANA_TOKEN"
 					sendTo: "grafana.example.com": true
 				}

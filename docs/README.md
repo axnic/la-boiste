@@ -42,7 +42,8 @@ Sandbox:
 - [How to recover after a crash](sandbox/how-to-recover-after-a-crash.md): bring an environment back to a working state.
 - [How to remove a sandbox](sandbox/how-to-remove-a-sandbox.md): remove a sandbox and its unused volumes.
 - [How to describe the access of an environment](sandbox/how-to-describe-the-access-of-an-environment.md): list what the agent can reach with your file.
-- [How to run parallel agents](sandbox/how-to-run-parallel-agents.md): run several agents in one sandbox.
+- [How to run parallel agents](sandbox/how-to-run-parallel-agents.md): run several agents in one sandbox, or keep two clients apart.
+- [How to work on a repository that you do not trust](sandbox/how-to-work-on-an-untrusted-repository.md): the most closed path, step by step.
 - [How to sign in to Claude Code in a sandbox](sandbox/how-to-sign-in-to-claude-code.md): connect Claude Code to your Claude account.
 - [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md): sign git commits with a key of the Host.
 - [How to start and stop a sandbox](sandbox/how-to-start-and-stop-a-sandbox.md): start, check and stop a sandbox.
@@ -62,6 +63,7 @@ Daemon:
 
 General:
 
+- Fields of a Boistefile: [Catalog fields](agent-guide.md#catalog-fields).
 - [Glossary](glossary.md): the terms of la boiste.
 - [Reference of the boiste library](boiste-library.md): the CUE helpers that a Boistefile imports: hosts, host keys and harness volumes.
 - [Verification status](verification.md): the verification status of each statement about tests, and how to verify the open ones.

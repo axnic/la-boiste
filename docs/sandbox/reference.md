@@ -49,9 +49,11 @@ The CLI builds an image from a Dockerfile (inline or in a file) and the build ru
 | `mise` | Release binary, version pinned by SHA-256 in the library `mise` |
 | Node.js of a harness | A harness that installs from npm (`claude`, `codex`, `gemini`, `opencode`, `copilot`, `qwen`, `auggie`) adds the Wolfi packages `nodejs-24` and `npm`. A `node` in `tools` installs with mise, and the mise shims come first in the `PATH` of the sandbox, so `node` is then the version of `tools`. |
 | Agent CLI versions | Not pinned. A build installs the latest version from npm (`goose`: the latest GitHub release). The library has no version field for a harness. To pin a version, use a Dockerfile image. |
-| `tools` versions | mise gets the version string of `tools`. An exact version, for example `"0.5.11"`, pins the tool. `"latest"` or a prefix such as `"22"` does not: the build takes the newest matching version. |
-| Build cache | The builder MicroVM keeps a layer cache. A step whose text did not change can come from the cache. So a `rebuild` can keep an older version of an agent CLI. La boiste has no option to build with no cache. Not known: when the cache gives a new version. |
+| `dotfiles` | A git repository with a mise configuration (`config.toml` or `mise.toml` at its root). The build clones it into `~/.config/mise` and runs `mise dotfiles apply`. It brings `tools`, the aliases and the `[dotfiles]` of mise. It is not a stow or chezmoi repository. With `dotfiles`, `tools` and `aliases` are schema errors. Not known: a build where `tools` or aliases come from the repository (see [Verification status](../verification.md#build-and-image)). |
+| `tools` | Each key is a mise tool name, with an optional backend prefix, for example `"pipx:jupyterlab"`. `check` does not check the names, so a wrong name fails at the build. mise gets the version string: an exact version, for example `"0.5.11"`, pins the tool. `"latest"` or a prefix such as `"22"` does not: the build takes the newest matching version. With `mise.#Sandbox`, the library adds the build hosts of `tools` (see [mise](../boiste-library.md#the-products)). With your own build list, add `boiste.mise.tools`. A tool from PyPI also needs `pypi.org:443` and `files.pythonhosted.org:443` in the build list (not known). A `pipx:` tool also needs `uv` (or `pipx`) and `python` in `tools`, for example `{python: "3.13.1", uv: "0.5.11", "pipx:jupyterlab": "4.3.4"}` (not known). |
+| Build cache | The builder MicroVM keeps a layer cache. A step whose text did not change can come from the cache. So a `rebuild` can keep an older version of an agent CLI. La boiste has no option to build with no cache. To get the newest agent CLIs, remove the builder with `msb remove --force lb-builder`, then run `rebuild`. The layer cache is lost (see [Builder](#builder)). Not known: that this gives the newest version, or when the cache gives a new version. The planned version field for each harness will replace this workaround. |
 | Default shell of `agent` | `zsh`. The other values of `shell` are `bash` and `fish`. |
+| Shell startup | The image writes the `mise activate` line of the shell in system files. `zsh`: `/etc/zsh/zshrc` and `/etc/zshrc`. `bash`: `/etc/profile.d/mise.sh`, `/etc/bash.bashrc` and `/etc/bash/bashrc`. `fish`: `/etc/fish/conf.d/mise.fish`. A dotfile in your home (`~/.zshrc`, `~/.bashrc`, `~/.config/fish`) does not replace these files (from the code; not known on a MicroVM). For a `msb ssh` session and a command passed to SSH, see [Environment variables](#environment-variables). |
 | Final image user | `root` |
 | Harness self-update | Off. The image is immutable. |
 | Container engine | None, `docker`, or `podman` (`containerEngine` of `#mise`). One engine at most. |
@@ -154,7 +156,7 @@ A session through `su - agent` has no `SSH_AUTH_SOCK`. La boiste sets none of th
 
 Environment variables do not reach a login shell as `agent`. A test on 2026-12-23 (msb 0.8.5, `alpine:3.21`, a MicroVM made by a throwaway test) gave this. The placeholder `REGISTRY_X_TOKEN=LB_PH_REGISTRY_X_TOKEN` was in a process that inherits the guest environment and in `su agent -c env`. It was lost in `su - agent -c env` and in `su -l agent -c 'sh -lc env'`. A plain msb `env` variable was lost the same way. So the four CA variables, the CA variable that `#use` sets, and the token variables of `#registries` do not reach a login shell as `agent`: this did not work in the test. In `su - agent`, Node.js (`fetch`, `npm`) and `uv` did not work in the test without the CA variable (see [Verification](../verification.md#build-and-image)). `pip`, Go and `cargo` use the system store and worked with no variable. Whether the image of the library differs is not known. Whether a session of `la-boiste ssh` has the variables is not known: `su agent -c` stood in for it, and the exact environment of that session was not reproduced. A possible fix, not done: an export in `/etc/profile.d`. It does not cover a login shell of zsh. The `#use` of the Node.js products (`node`, `node.pnpm`, `node.yarn`, `node.bun`) sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem`, and `python.uv` sets `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`, in the `env` of the sandbox. Without TLS interception, `/.msb/tls` is empty. Node.js 26 with `NODE_EXTRA_CA_CERTS` that points to the missing file prints no warning (exit code 0).
 
-Python tools (verified 2026-12-23, msb 0.8.5, managed image with `tools: {python: "3.12", uv: "latest"}`, uv 0.14.0): `pip install` works with or without `SSL_CERT_FILE`, because pip uses the system store. `uv pip install` works because msb sets `SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE`. Without them, `uv` fails with `invalid peer certificate: UnknownIssuer` and prints a hint to use `--tls-ca-store system`, which works. `--native-tls` does not exist in this version of uv. PyPI needs the rules `pypi.org:443` and `files.pythonhosted.org:443` (both worked). `uv python install 3.13` downloads from `https://github.com/astral-sh/python-build-standalone/releases/...`: uv tries `releases.astral.sh:443` first, then falls back to `github.com:443`, which redirects to `release-assets.githubusercontent.com:443` (verified 2026-12-23, msb 0.8.5, uv 0.14.0, Python 3.13.18). With only `github.com:443`, it failed ("Failed to fetch"). With `github.com:443` and `release-assets.githubusercontent.com:443`, it installed. `releases.astral.sh:443` is optional.
+Python tools (verified 2026-12-23, msb 0.8.5, managed image with `tools: {python: "3.12", uv: "latest"}`, uv 0.14.0). The Python runtime is verified. A closed build is not known. In that run, `pip install` works with or without `SSL_CERT_FILE`, because pip uses the system store. `uv pip install` works because msb sets `SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE`. Without them, `uv` fails with `invalid peer certificate: UnknownIssuer` and prints a hint to use `--tls-ca-store system`, which works. `uv sync` uses the same settings (not run). `--native-tls` does not exist in this version of uv. PyPI needs the rules `pypi.org:443` and `files.pythonhosted.org:443` (both worked). `uv python install 3.13` downloads from `https://github.com/astral-sh/python-build-standalone/releases/...`: uv tries `releases.astral.sh:443` first, then falls back to `github.com:443`, which redirects to `release-assets.githubusercontent.com:443` (verified 2026-12-23, msb 0.8.5, uv 0.14.0, Python 3.13.18). With only `github.com:443`, it failed ("Failed to fetch"). With `github.com:443` and `release-assets.githubusercontent.com:443`, it installed. `releases.astral.sh:443` is optional.
 
 #### Java tools and the CA of msb
 
@@ -164,7 +166,7 @@ So a `provision` step imports the CA at each start of the MicroVM. The product `
 
 The hosts of the Java tools are in [Languages](../boiste-library.md#languages).
 
-`msb ssh` starts `/bin/sh` and sets no `SHELL`. The image sets `SHELL` and hands an interactive session over to the login shell of `agent`. A command that you pass, `la-boiste ssh -- <cmd>`, runs as `sh -c`: it has no `SSH_AUTH_SOCK` and no alias. Its `PATH` has the mise shims, because the image sets `ENV PATH` (verified 2026-12-23, msb 0.8.5). Use `la-boiste ssh -- zsh -lic '<command line>'` to get `SSH_AUTH_SOCK` and the aliases (see [ssh](../cli/commands.md#ssh)).
+`msb ssh` starts `/bin/sh` and sets no `SHELL`. The image sets `SHELL` and hands an interactive session over to the login shell of `agent`. A command that you pass, `la-boiste ssh -- <cmd>`, runs as `sh -c`: it has no `SSH_AUTH_SOCK` and no alias. Its `PATH` has the mise shims, because the image sets `ENV PATH` (verified 2026-12-23, msb 0.8.5). Use `la-boiste ssh -- <login shell> -lic '<command line>'` to get `SSH_AUTH_SOCK` and the aliases. The login shell is the `shell` of the image (see [ssh](../cli/commands.md#ssh)).
 
 ### Per-instance files
 
@@ -197,6 +199,8 @@ The user declares each volume in `volumes`, then mounts it by reference. msb man
 | `dir` | A folder that msb keeps, shared with virtiofs | Size of the folder | Not supported. `dockerd` starts, but the first container fails. |
 | `disk` | An ext4 disk image, sparse file | Fixed capacity | Supported (`overlayfs` for `docker`, `overlay` for `podman`) |
 
+Use `dir` for files and datasets, and `disk` for engine storage. The speed of the two kinds is not measured.
+
 ### Volume lifetime
 
 | Volume | Lifetime |
@@ -207,7 +211,7 @@ The user declares each volume in `volumes`, then mounts it by reference. msb man
 
 A named volume keeps the kind and the size that it had when msb created it. `start` and `rebuild` compare each declared volume with the volume on the Host (the kind, and the capacity of a `disk` in msb). If the kind or the size is different, they fail before they stop, build or start anything. The error names the volume, the kind and size on the Host, and the declared kind and size. `rebuild` keeps the volumes, so it cannot apply the change. To apply it:
 
-1. Copy the data of the volume that you must keep.
+1. Copy the data of the volume that you must keep (see [Files and code in and out with no forge](../cli/commands.md#files-and-code-in-and-out-with-no-forge)).
 2. Run `la-boiste stop`.
 3. Run `la-boiste volume rm <env>_<volume>`. This removes the data of the volume.
 4. Run `la-boiste start`. It creates the volume again with the declared kind and size.
@@ -312,8 +316,6 @@ The defaults of la boiste replace the defaults of msb. A heavy use, such as the 
 
 This table adds the defaults for one environment. The memory of a MicroVM is its upper limit, not the memory that it uses: the measures below give the use at idle.
 
-On a Mac with 8 GB (not known), close the other applications during the first build, then run `msb stop lb-builder`.
-
 | Item | Memory | Disk of the Host |
 |---|---:|---|
 | Sandbox | 2G (3G or more with Orca, see [How to connect an ADE](how-to-connect-an-ade.md)) | The image, see [Image sizes](#image-sizes), and the volumes |
@@ -322,6 +324,8 @@ On a Mac with 8 GB (not known), close the other applications during the first bu
 | First build, total | | About 12 GB free, see [Requirements](../../README.md#requirements) |
 
 The builder stops at the end of each build and gives its memory back. The peak memory of the builder is not measured, so it is not known if a smaller builder is enough.
+
+A Mac with 8 GB of memory is not known to work. On such a Mac, close the other applications during the first build.
 
 ### Measures
 

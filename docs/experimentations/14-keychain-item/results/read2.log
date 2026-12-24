@@ -1,0 +1,8 @@
+
+# read msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/199cba42-3e0e-47cd-9d5e-8d7dbdfc14f6
+read returned in 0 s
+length 28: same as the dummy value of dummy2 (dummy length 28)
+
+# read msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501
+read returned in 0 s
+length 28: same as the dummy value of dummy1 (dummy length 28)

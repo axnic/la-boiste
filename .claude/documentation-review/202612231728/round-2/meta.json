@@ -1,0 +1,32 @@
+{
+  "run": "202612231728",
+  "round": 2,
+  "date": "2026-12-23",
+  "commit": "8b2da7d",
+  "tree": "ab9b6e09073e498e48ce2ef04dd85500791b9f2d",
+  "uncommitted_files": 35,
+  "skill": {
+    "version": "1.0.0",
+    "commit": "882d1f5",
+    "uncommitted_files": 0
+  },
+  "replays": 0,
+  "workspace": "$TMPDIR/lb-documentation-review/202612231728/round-2",
+  "personas": [
+    "thomas",
+    "ines",
+    "lea",
+    "karim",
+    "yann",
+    "nadia"
+  ],
+  "assistant_test": true,
+  "models": {
+    "persona": "opus",
+    "assistant": "haiku",
+    "grader": "opus",
+    "consolidator": "opus"
+  },
+  "runner": "Agent tool: subagents of the session (skill 1.0.0). The project instructions, the memory and notes of the session reached the agents (see the context check).",
+  "converted_from": "meta.md (skill 1.0.0), by skill 2.0.0"
+}

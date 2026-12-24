@@ -1,0 +1,16 @@
+# Root of my public dotfiles repository (cloned into ~/.config/mise by the image build).
+[settings]
+experimental = true
+
+[tools]
+node = "24.11.1"
+ripgrep = "14.1.1"
+gh = "2.83.1"
+uv = "0.9.17"
+
+[shell_alias]
+ll = "ls -la"
+gs = "git status"
+
+[dotfiles]
+"~/.config/fish/config.fish" = { source = "fish/config.fish", mode = "copy" }

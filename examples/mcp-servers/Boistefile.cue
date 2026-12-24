@@ -12,9 +12,10 @@ name: "ops"
 
 // --- Network common to everything --------------------------------------------
 
-// Added to the sandbox and to every MCP server. A domain rule on port 4318 turns
-// strict mode off for all of them (docs/sandbox/network-reference.md#strict-mode).
-allowOutbound: {"otel.example.com:4318": true}
+// Added to the sandbox and to every MCP server. Port 443 keeps strict mode on. A
+// collector on another port, for example 4318, turns strict mode off for all of
+// them (docs/sandbox/network-reference.md#strict-mode).
+allowOutbound: {"otel.example.com:443": true}
 
 // --- Volumes -----------------------------------------------------------------
 

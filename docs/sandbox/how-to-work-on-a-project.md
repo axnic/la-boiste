@@ -7,7 +7,7 @@
 This guide shows how to bring a project of a Git forge into the sandbox, and how to get the work of the agent out. The examples use GitHub over HTTPS, the most common case. The steps work with any forge that accepts a token over HTTPS, for example GitLab, Codeberg or a forge of your own: [Use another forge](#use-another-forge) says what changes.
 
 > [!NOTE]
-> A project that is only on your Mac, or code that you do not trust, does not need a forge. Git with no forge is the simplest path, and the most closed one: the sandbox needs no forge in its allow list and no token. [Your first sandbox with Claude Code](../getting-started.md#step-7-make-the-project-a-git-repository) does it step by step, and [Code in and out with no forge](../cli/commands.md#code-in-and-out-with-no-forge) gives the commands.
+> A project that is only on your Mac, or code that you do not trust, does not need a forge. Git with no forge is the simplest path, and the most closed one: the sandbox needs no forge in its allow list and no token. [Your first sandbox with Claude Code](../getting-started.md#step-7-make-the-project-a-git-repository) does it step by step, and [Files and code in and out with no forge](../cli/commands.md#files-and-code-in-and-out-with-no-forge) gives the commands.
 
 The verification status of the clone and the push over HTTPS, and of the token in `secrets`, is in [Verification status](../verification.md#network).
 
@@ -92,6 +92,8 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    }
    ```
 
+   A harness that installs from npm, such as Claude Code, brings Node.js 24 and `npm` (see [Node.js of a harness](reference.md#image)).
+
    A `sendTo` host must also be open in the allow list. `scm.github.#use` opens `github.com:443` and `api.github.com:443`. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. `scm.github.#use` opens no SSH rule: `#ssh: true` adds `github.com:22`, which turns strict mode off. A host that you set to `false` in `allowOutbound` is not open, and `check` refuses the `sendTo`.
 
    The file can also be next to the Boistefile, for example `from: file: "./gh-token"`. A `./` path starts at the folder of the Boistefile, not at the current folder: see [Value sources](../cli/host-integration.md#value-sources). Do not commit this file. The [Secrets reference](secrets.md) gives the rules of a placeholder. For the email, GitHub gives a `noreply` address in **Settings > Emails**.
@@ -112,7 +114,9 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    git config --global credential.https://github.com.helper '!f() { echo username=me; echo "password=$GH_TOKEN"; }; f'
    ```
 
-   The file `~/.gitconfig` is not in a volume, so run this command again after a rebuild.
+   The file `~/.gitconfig` is not in a volume, so run this command again after each `start` that rebuilds or recreates the sandbox. Not known: a `credential` line in the git configuration of your dotfiles.
+
+   Check the result: in the sandbox, `echo $GH_TOKEN` prints `LB_PH_GH_TOKEN`, not the token.
 
 5. Clone the project:
 

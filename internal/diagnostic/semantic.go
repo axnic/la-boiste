@@ -91,7 +91,7 @@ func volumes(spec *config.Spec, in Inputs) Check {
 }
 
 func network(spec *config.Spec) Check {
-	rules, local := 0, 0
+	rules, local, dead := 0, 0, 0
 
 	var warnings []string
 
@@ -109,18 +109,20 @@ func network(spec *config.Spec) Check {
 			warned[r] = true
 			local++
 
-			warnings = append(warnings, fmt.Sprintf("%q: opens the local network, and the behavior of such a rule is not known (docs/security-model.md#known-limits)", r))
+			warnings = append(warnings, fmt.Sprintf("%q: opens the local network, and the behavior of such a rule is not known (%s)", r, docURL("security-model.md#known-limits")))
 		}
 
-		warnings = append(warnings, strictWarning(m)...)
+		w, n := strictWarning(m)
+		warnings, dead = append(warnings, w...), dead+n
 	}
 
-	return Check{Name: "Network", Status: Passed, Detail: networkDetail(rules, local), Warnings: warnings}
+	return Check{Name: "Network", Status: Passed, Detail: networkDetail(rules, local), Warnings: warnings, DeadRules: dead}
 }
 
 // strictWarning tells what the strict mode of msb does to a machine: the rules
-// that need it off, and whether it is off (auto) or on (the file says so).
-func strictWarning(m config.Machine) []string {
+// that need it off, and whether it is off (auto) or on (the file says so). It
+// also returns the number of rules that do not work: those rules when it is on.
+func strictWarning(m config.Machine) ([]string, int) {
 	var need []string
 
 	for _, r := range m.Allow {
@@ -130,16 +132,16 @@ func strictWarning(m config.Machine) []string {
 	}
 
 	if len(need) == 0 {
-		return nil
+		return nil, 0
 	}
 
-	list := strings.Join(need, ", ")
+	list, doc := strings.Join(need, ", "), docURL("sandbox/network-reference.md#strict-mode")
 
 	if s := m.Workload.Strict; s != nil && *s {
-		return []string{fmt.Sprintf("%s: strict is true, so these rules do not work: %s (a domain with a port other than 443, or UDP, needs strict off) (docs/sandbox/network-reference.md#strict-mode)", m.Label(), list)}
+		return []string{fmt.Sprintf("%s: strict is true, so these rules do not work: %s (a domain with a port other than 443, or UDP, needs strict off) (%s)", m.Label(), list, doc)}, len(need)
 	}
 
-	return []string{fmt.Sprintf("%s: strict is off, because of these rules: %s. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too. Use an IP or a CIDR rule to keep strict on (docs/sandbox/network-reference.md#strict-mode)", m.Label(), list)}
+	return []string{fmt.Sprintf("%s: strict is off, because of these rules: %s. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. Use an IP or a CIDR rule to keep strict on (%s)", m.Label(), list, doc)}, 0
 }
 
 // networkDetail counts the rules and the rules that open the local network.

@@ -2,11 +2,15 @@
 
 This guide shows how to apply a change of the configuration to an environment that already exists.
 
+> **In short.** Edit `Boistefile.cue`, run `la-boiste check` and `la-boiste plan`, then `la-boiste start`. `start` shows the changes, asks you to approve them, and rebuilds the images or creates a new sandbox when it must. Only the declared volumes keep their files.
+>
+> Sections: [steps](#steps) · [add a tool](#add-a-tool-to-the-image) · [a file from another person](#apply-a-boistefile-from-another-person) · [see a change](#see-a-change-before-start) · [which command](#which-command-applies-the-change) · [after a rebuild](#after-a-rebuild) · [after a CLI update](#apply-a-change-after-an-update-of-the-cli)
+
 ## Before you start
 
 - You have an environment that runs. See [Your first sandbox with Claude Code](../getting-started.md).
 - You know which part of the configuration to change. See [About the configuration](../configuration.md).
-- Files outside the declared volumes are lost when `start` rebuilds an image or recreates the sandbox. Copy anything that you need.
+- Files outside the declared volumes are lost when `start` rebuilds an image or recreates the sandbox. Copy anything that you need (see [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge)). Or move the files into a declared volume (`mv` in the sandbox) before the change.
 
 ## Steps
 
@@ -28,7 +32,7 @@ This guide shows how to apply a change of the configuration to an environment th
 
    Make sure that the plan shows the change that you want. The plan shows each value by name and source, not by value, and each command as written.
 
-4. Optional. Copy the data of your volumes that you cannot get back. La boiste has no snapshot command.
+4. Optional. Copy the data of your volumes that you cannot get back. La boiste has no snapshot command. See [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge).
 
 5. Apply the change with `la-boiste start`. It follows the change, as the table below shows. It stops a running environment first when it must, so you do not need `stop` before it. If the change adds or changes a `from: command:` value, `start` asks you to approve it.
 
@@ -39,6 +43,19 @@ This guide shows how to apply a change of the configuration to an environment th
    ```
 
    `status` shows no stale item when `start` applied the change.
+
+## Add a tool to the image
+
+1. In `Boistefile.cue`, add the tool to `tools`. The key format is in the `tools` row of the [Sandbox reference](../sandbox/reference.md#image). With `dotfiles`, add the tool to `[tools]` of the mise configuration of the repository instead. Then set `ref` to the new tag and run `start`, or run `rebuild` for a branch.
+2. If the tool comes from a source other than GitHub releases, add its hosts to `#mise.buildOutbound`: the library adds the hosts of mise itself.
+3. Run `la-boiste check`, `la-boiste plan`, then `la-boiste start`. `start` rebuilds the image.
+
+## Apply a Boistefile from another person
+
+1. Keep a copy of your file: `cp Boistefile.cue Boistefile.cue.bak`.
+2. Put the new file in its place, as `Boistefile.cue`.
+3. In the new file, keep your `name`, your `volumes` and your `mounts`. A volume that the new file does not declare becomes `undeclared`, and `la-boiste volume prune` deletes its data (see [Volume lifetime](../sandbox/reference.md#volume-lifetime)).
+4. Run `la-boiste check`, then `la-boiste plan`. Read each change (see [How to describe the access of an environment](../sandbox/how-to-describe-the-access-of-an-environment.md)). Then run `la-boiste start`.
 
 ## See a change before start
 
@@ -67,7 +84,7 @@ To build the new images before the restart, run `la-boiste build`. It starts not
 |---|---|
 | The image: tools, packages, agent CLIs, dotfiles (`#mise` of `mise.#Sandbox`), Dockerfile, build network | Rebuilds the stale images and creates a new sandbox. |
 | The size of the memory, the number of CPUs, the allow list, a volume or a mount, an environment variable of the sandbox | Creates a new sandbox. It does not rebuild the images. |
-| The kind or the size of a volume that exists on the Host | Refuses and changes nothing. Copy the data, then run `la-boiste stop` and `la-boiste volume rm <env>_<volume>`, then `start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime). |
+| The kind or the size of a volume that exists on the Host | Refuses and changes nothing. [Copy the data](commands.md#files-and-code-in-and-out-with-no-forge), then run `la-boiste stop` and `la-boiste volume rm <env>_<volume>`, then `start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime). |
 | The Git identity, the signing key, `knownHosts`, `files`, `sshAgent` or `provision` (see [Sandbox fields written at each start](../sandbox/reference.md#sandbox-fields-written-at-each-start)) | Does not rebuild the image. The CLI writes them at each start, with no new image. |
 | A value that only the Daemon reads: a value source, a registry credential, an MCP server | Restarts the Daemon. |
 | Nothing | Prints `Running already`. |
@@ -98,6 +115,9 @@ The CLI is strict. An update can refuse a field that it removed, and a new build
 1. Run `la-boiste check`. It tells you which fields the new CLI refuses.
 2. Run `la-boiste plan`. It shows what the new CLI will do.
 3. Run `la-boiste rebuild` to apply the new version to the sandbox. `start` does it only if an input of an image changed.
+4. If you ran `rebuild` in step 3, the Daemon has the new version. If not, run `la-boiste stop`, then `la-boiste start`.
+
+If you also update msb, stop each environment before you install. The order is in [Update msb](how-to-install.md#update-msb).
 
 ## If something fails
 

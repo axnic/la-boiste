@@ -335,7 +335,7 @@ _mcpServer: {
 
 // msb secrets, by variable name. The MicroVM holds a placeholder. Only the
 // hosts in "sendTo" receive the real value, so each one must be open in the
-// outbound rules (see "_sandboxSendToError" and "_mcpSendToError").
+// outbound rules (see "_sendToError").
 #Secrets: {[#EnvName]: #Secret}
 
 // One secret. "sendTo" is a set of domains, not empty.
@@ -398,7 +398,9 @@ _mcpServer: {
 // --- Network -----------------------------------------------------------------
 
 // Set of rules that open the network, like {"example.org:443": true}. Each
-// rule: target[:port][/udp]. Without a port, all ports are open. A set, not a
+// rule: target[:port][/udp]. An IP or CIDR rule without a port opens all ports.
+// A domain rule without a port does not turn strict mode off
+// (docs/sandbox/network-reference.md#rules). A set, not a
 // list: two sets merge with "&". "false" closes a rule that a library opened
 // by default; it is not a rule.
 #Outbound: {[#Rule]: bool}

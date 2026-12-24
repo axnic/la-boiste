@@ -140,6 +140,7 @@ const (
 	NoteInputsChanged      // an image built before, whose inputs changed since
 	NoteRebuilds           // an image that the next start rebuilds
 	NoteResolveKey         // a host key that start or lock resolves
+	NoteNoNetwork          // an empty allow_outbound: the MicroVM has no network
 )
 
 // An Entry is one value of one attribute of one resource. The plan is a list of
@@ -389,6 +390,12 @@ func networkEntries(s *config.Spec) []Entry {
 
 	for m := range s.Machines() {
 		open(ownerOf(m), "allow_outbound", m.Allow, m.Workload.Strict)
+
+		if len(m.Allow) == 0 { // deny by default: the line says it
+			e := ownerOf(m).entry(SectionNetwork, "allow_outbound", ShapeScalar, "", "", Value{Kind: ValueStrings})
+			e.Note = NoteNoNetwork
+			out = append(out, e)
+		}
 
 		// Shown only when it is off: a strict machine keeps the plan it always had.
 		if config.Relaxed(m.Allow, m.Workload.Strict) {

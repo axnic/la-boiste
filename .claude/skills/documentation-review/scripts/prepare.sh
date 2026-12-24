@@ -1,7 +1,8 @@
 #!/bin/sh
 # Prepares one round of the documentation review: a clean copy of the repository, the CLI
 # binary, the agent prompts, the personas, the replays and the meta file of the round.
-# A run is one start of the skill. It holds one or more rounds: <data>/<run>/round-<N>/.
+# A run is one start of the skill. Its folder <data>/<run>/ holds the whole review: decisions.md,
+# rounds.md and one round-<N>/ folder for each round.
 #
 # Usage: sh prepare.sh [--workspace-only] [run [round]]
 #   (no run)          New run: the run ID is now (YYYYMMDDHHmm), and the round is 1.
@@ -10,9 +11,14 @@
 #   --workspace-only  Makes the workspace only, for a dry run or to resume a round. Writes
 #                     nothing in the reports folder.
 # Prints RUN=, ROUND=, WS= (workspace of the agents), OUT= (reports of the round) and DATA=.
-# DOCUMENTATION_REVIEW_DATA changes the data folder (default: .claude/documentation-review,
-# which the .gitignore of the repository ignores).
+# DOCUMENTATION_REVIEW_DATA changes the data folder (default: .claude/documentation-review; git
+# tracks its run folders, and ignores the replays).
 set -eu
+
+command -v jq >/dev/null || {
+	echo "jq is needed to write meta.json" >&2
+	exit 1
+}
 
 only_ws=""
 if [ "${1:-}" = --workspace-only ]; then
@@ -25,11 +31,6 @@ skill="$repo/.claude/skills/documentation-review"
 data=${DOCUMENTATION_REVIEW_DATA:-$repo/.claude/documentation-review}
 
 mkdir -p "$data/replays"
-[ -f "$data/decisions.md" ] || printf '%s\n\n%s\n%s\n' "# Decisions of the maintainer" \
-	"| Date | Decision | Consequence for the documentation |" "|---|---|---|" >"$data/decisions.md"
-[ -f "$data/rounds.md" ] || printf '%s\n%s\n' \
-	"| Run | Round | Date | Commit | Personas | Doc scores | Product confidence | Doc blocker + important | Doc total | Replay gaps |" \
-	"|---|---|---|---|---|---|---|---|---|---|" >"$data/rounds.md"
 
 run=${1:-$(date +%Y%m%d%H%M)}
 case $run in
@@ -95,24 +96,43 @@ for f in "$skill"/personas/*.md; do
 done
 
 if [ -z "$only_ws" ]; then
+	# The decisions stay valid from one run to the next: a new run starts with the decisions of
+	# the newest earlier run (or of the shared file of skill 1.x).
+	if [ ! -f "$data/$run/decisions.md" ]; then
+		mkdir -p "$data/$run"
+		last=$(find "$data" -mindepth 2 -maxdepth 2 -name decisions.md -path "$data/[0-9]*" | sort | tail -n 1)
+		if [ -n "$last" ]; then
+			cp "$last" "$data/$run/decisions.md"
+		elif [ -f "$data/decisions.md" ]; then
+			cp "$data/decisions.md" "$data/$run/decisions.md"
+		else
+			printf '%s\n\n%s\n%s\n' "# Decisions of the maintainer" \
+				"| Date | Decision | Consequence for the documentation |" "|---|---|---|" >"$data/$run/decisions.md"
+		fi
+	fi
+	[ -f "$data/$run/rounds.md" ] || printf '%s\n%s\n' \
+		"| Run | Round | Date | Commit | Personas | Doc scores | Product confidence | Doc blocker + important | Doc total | Replay gaps |" \
+		"|---|---|---|---|---|---|---|---|---|---|" >"$data/$run/rounds.md"
+
 	# A tree of the whole working tree, uncommitted files included, written with a temporary
 	# index: personas.sh --changed compares the next state with it.
 	index="$(mktemp -d)/index"
 	tree=$(GIT_INDEX_FILE="$index" git add -A && GIT_INDEX_FILE="$index" git write-tree)
 	rm -rf "$(dirname "$index")"
 	mkdir -p "$out/assist"
-	{
-		echo "| Field | Value |"
-		echo "|---|---|"
-		echo "| Run | $run |"
-		echo "| Round | $round |"
-		echo "| Date | $(date +%F) |"
-		echo "| Commit | $(git rev-parse --short HEAD) |"
-		echo "| Tree | $tree |"
-		echo "| Uncommitted files | $(git status --porcelain | wc -l | tr -d ' ') |"
-		echo "| Replays | $(find "$data/replays" -name '*.md' | wc -l | tr -d ' ') |"
-		echo "| Workspace | $ws |"
-	} >"$out/meta.md"
+	# run-round.sh adds the personas, the models and the runner.
+	jq -n --arg run "$run" --argjson round "$round" --arg date "$(date +%Y-%m-%dT%H:%M:%S%z)" \
+		--arg commit "$(git rev-parse --short HEAD)" --arg tree "$tree" \
+		--argjson uncommitted "$(git status --porcelain | wc -l | tr -d ' ')" \
+		--arg version "$(sed -n '2,/^---$/s/^  version: //p' "$skill/SKILL.md")" \
+		--arg skill_commit "$(git log -1 --format=%h -- "$skill")" \
+		--argjson skill_uncommitted "$(git status --porcelain -- "$skill" | wc -l | tr -d ' ')" \
+		--argjson replays "$(find "$data/replays" -name '*.md' | wc -l | tr -d ' ')" \
+		--arg ws "\$TMPDIR/lb-documentation-review/$run/round-$round" \
+		'{run: $run, round: $round, date: $date, commit: $commit, tree: $tree,
+		  uncommitted_files: $uncommitted,
+		  skill: {version: $version, commit: $skill_commit, uncommitted_files: $skill_uncommitted},
+		  replays: $replays, workspace: $ws}' >"$out/meta.json"
 fi
 
 echo "RUN=$run"

@@ -179,12 +179,7 @@ func Domain(rule string) string {
 		return localNetwork
 	}
 
-	h := strings.TrimSuffix(rule, "/udp")
-	if i := strings.LastIndex(h, ":"); i >= 0 {
-		h = h[:i]
-	}
-
-	h = strings.TrimPrefix(h, "*.")
+	h := strings.TrimPrefix(ruleHost(rule), "*.")
 	if _, err := netip.ParseAddr(strings.SplitN(h, "/", 2)[0]); err == nil {
 		return rule
 	}
@@ -195,6 +190,16 @@ func Domain(rule string) string {
 	}
 
 	return strings.Join(labels, ".")
+}
+
+// ruleHost is the target of a rule "target[:port][/udp]".
+func ruleHost(rule string) string {
+	h := strings.TrimSuffix(rule, "/udp")
+	if i := strings.LastIndex(h, ":"); i >= 0 {
+		h = h[:i]
+	}
+
+	return h
 }
 
 // use records that from opens rule, with an edge of this kind. flush draws it.
@@ -213,13 +218,30 @@ func (g *graph) use(from string, kind EdgeKind, detail, rule string) {
 // lists its rules when the source uses only a part of the rules of the node.
 func (g *graph) flush() {
 	all := map[string]map[string]bool{}
-	for _, u := range g.uses {
+	hosts := map[string]bool{} // the targets of the rules
+	add := func(u *use, send bool) {
 		if all[u.group] == nil {
 			all[u.group] = map[string]bool{}
 		}
 
 		for r := range u.rules {
-			all[u.group][r] = true
+			if !send {
+				all[u.group][r], hosts[ruleHost(r)] = true, true
+			} else if !hosts[r] { // a send_to host shows only when no rule names it
+				all[u.group][r] = true
+			}
+		}
+	}
+
+	for _, u := range g.uses {
+		if u.kind != EdgeSend {
+			add(u, false)
+		}
+	}
+
+	for _, u := range g.uses {
+		if u.kind == EdgeSend {
+			add(u, true)
 		}
 	}
 

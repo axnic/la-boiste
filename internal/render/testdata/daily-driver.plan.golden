@@ -58,11 +58,11 @@ Legend: + add  ~ change  - remove
           + "registry.npmjs.org:443",
           + "tuf-repo-cdn.sigstore.dev:443",
         ]
-      + ssh_agent_key        = file "~/.ssh/id_ed25519.pub"
+      + ssh_agent_key        = file "~/.ssh/lb_signing.pub"
       + files                = {
           + "/etc/gitconfig" = {
               + content = "61b87c63d7cc"
-              + key     = file "~/.ssh/id_ed25519.pub"
+              + key     = file "~/.ssh/lb_signing.pub"
             }
         }
     }
@@ -128,11 +128,11 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
             "registry.npmjs.org:443",
             "tuf-repo-cdn.sigstore.dev:443",
         ]
-        ssh_agent_key        = file "~/.ssh/id_ed25519.pub"
+        ssh_agent_key        = file "~/.ssh/lb_signing.pub"
         files                = {
             "/etc/gitconfig" = {
                 content = "61b87c63d7cc"
-                key     = file "~/.ssh/id_ed25519.pub"
+                key     = file "~/.ssh/lb_signing.pub"
             }
         }
     }

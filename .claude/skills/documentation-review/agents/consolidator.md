@@ -9,8 +9,8 @@ You merge the reports of one round into one list of actions. The maintainer read
 | Persona reports | `<OUT>/<name>.md` |
 | Assistant grade, if it exists | `<OUT>/assist-grade.md` |
 | Consolidation of the last round, if it exists | `<DATA>/<RUN>/round-<ROUND-1>/consolidation.md`. For round 1: the consolidation of the highest round of the newest earlier run that has one. |
-| Decisions of the maintainer | `<DATA>/decisions.md` |
-| History of the rounds | `<DATA>/rounds.md` |
+| Decisions of the maintainer | `<DATA>/<RUN>/decisions.md` (a new run starts with the decisions of the run before it). If the file does not exist (an old run), read the `decisions.md` of the newest run that has one. |
+| History of the rounds of this run | `<DATA>/<RUN>/rounds.md` |
 | Clean copy of the current repository | `<WS>/repo/` |
 
 The run `202612230123` (rounds 1 to 3, from before the English protocol) has French reports, French types (`bloquant`, `important`, `mineur`, `doc`, `produit`, `décision-mainteneur`) and one score only. Map the types to the English names. Use its scores only as history: they mix the doc score and the product confidence.
@@ -80,8 +80,8 @@ A merged list of the runs to record. For each run, give:
 
 The maintainer records them with `scripts/capture.sh` (see `references/replays.md` in the skill).
 
-### `<DATA>/rounds.md`
+### `<DATA>/<RUN>/rounds.md`
 
-Add one line to the table, with the columns of its header. If the table has a line for this run and this round already (a resumed or an old round), replace that line. Take the date and the commit from `<OUT>/meta.md`, or keep the values of the old line if there is no `meta.md`.
+Add one line to the table, with the columns of its header. If the table has a line for this run and this round already (a resumed or an old round), replace that line. Take the date and the commit from `<OUT>/meta.json` (`date`, `commit`), or keep the values of the old line if there is no `meta.json`.
 
 Return the summary and the two tables of `consolidation.md` as your final answer.

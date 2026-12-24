@@ -25,7 +25,6 @@ cgr.dev:443`" }
     n_net_cloudflarestorage_com@{ shape: curv-trap, label: "`**cloudflarestorage.com**
 9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`" }
     n_net_example_com@{ shape: curv-trap, label: "`**example.com**
-otel.example.com
 otel.example.com:443`" }
     n_net_github_com@{ shape: curv-trap, label: "`**github.com**
 github.com:443`" }
@@ -52,7 +51,7 @@ tuf-repo-cdn.sigstore.dev:443`" }
   n_builder -->|"`**build** sandbox`"| n_net_jdx_dev
   n_builder -->|"`**build** sandbox`"| n_net_nodejs_org
   n_builder -->|"`**build** sandbox`"| n_net_sigstore_dev
-  n_sb -->|"`**(allow)** otel.example.com:443`"| n_net_example_com
+  n_sb -->|"`**allow**`"| n_net_example_com
   n_sb -->|"`**allow**`"| n_net_golang_org
   n_sb -.->|"`placeholder`"| n_sb_secret_OTEL_TOKEN
   n_sb ==>|"`**(RW)** /home/agent/work`"| n_vol_work

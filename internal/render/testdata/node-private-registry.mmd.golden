@@ -32,7 +32,6 @@ platform.claude.com:443`" }
     n_net_cloudflarestorage_com@{ shape: curv-trap, label: "`**cloudflarestorage.com**
 9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`" }
     n_net_example_com@{ shape: curv-trap, label: "`**example.com**
-npm.example.com
 npm.example.com:443`" }
     n_net_github_com@{ shape: curv-trap, label: "`**github.com**
 github.com:443`" }
@@ -59,7 +58,7 @@ tuf-repo-cdn.sigstore.dev:443`" }
   n_sb -->|"`**allow**`"| n_net_anthropic_com
   n_sb -->|"`**allow**`"| n_net_claude_ai
   n_sb -->|"`**allow**`"| n_net_claude_com
-  n_sb -->|"`**(allow)** npm.example.com:443`"| n_net_example_com
+  n_sb -->|"`**allow**`"| n_net_example_com
   n_sb -.->|"`placeholder`"| n_sb_secret_REGISTRY_CORP_TOKEN
   n_sb ==>|"`**(RW)** /home/agent/.claude`"| n_vol_claude
   n_sb ==>|"`**(RW)** /home/agent/work`"| n_vol_work

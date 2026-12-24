@@ -1,0 +1,36 @@
+msb 0.8.5
+
+$ la-boiste stop quickstart
+  ✓ Sandbox  quickstart     Stopped    3.4s
+  ✓ Daemon   quickstart     Stopped
+[exit 0]
+# start at 20261224091406Z
+# SecurityAgent before: no
+
+$ la-boiste start --allow-a946a4b5e21ca3a4
+ [+] Updating quickstart
+  ✓ Sandbox  quickstart     Removed    its configuration changed
+  ✓ Sandbox  quickstart     Created
+  ✓ Daemon   quickstart     Ready      4.4s
+
+quickstart is running (4.5s).
+  la-boiste ssh   open a shell in the sandbox
+  la-boiste stop  stop it
+  ssh config: /private/tmp/x14.KJzjxn/state/la-boiste/quickstart/ssh_config
+[exit 0]
+# start returned at 20261224091417Z
+# samples with SecurityAgent during start: 0
+
+# keychain: 8 item(s) now, 2 of them made by the test (account cdat mdat)
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/199cba42-3e0e-47cd-9d5e-8d7dbdfc14f6 20261224091408Z 20261224091408Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501 20261224091408Z 20261224091408Z
+# msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/199cba42-3e0e-47cd-9d5e-8d7dbdfc14f6: UUID 016bbc72-c03e-4fcc-855e-1101ed9ad619 is in the msb home of the test
+# msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501: UUID 016bbc72-c03e-4fcc-855e-1101ed9ad619 is in the msb home of the test
+
+# read msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/199cba42-3e0e-47cd-9d5e-8d7dbdfc14f6
+read returned in 10 s
+length 28: same as the dummy value of dummy2 (dummy length 28)
+
+# read msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501
+read returned in 7 s
+length 28: same as the dummy value of dummy1 (dummy length 28)

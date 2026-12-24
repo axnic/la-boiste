@@ -17,7 +17,7 @@ The agent connects to one URL: the aggregator of the Daemon. The names of tools,
 
 ## Network of a server
 
-An allowed domain over HTTPS needs TLS interception in msb 0.8.5. Without it, msb resets the connection. La boiste turns it on, on port 443, for each MicroVM with a domain rule, the MCP servers included. You do not configure it. The behavior of a domain rule with another port is not known.
+An allowed domain over HTTPS needs TLS interception in msb 0.8.5. Without it, msb resets the connection. La boiste turns it on, on port 443, for each MicroVM with a domain rule, the MCP servers included. You do not configure it. A domain rule on a port other than 443 changes the mode of the filter: see [Strict mode](../../docs/sandbox/network-reference.md#strict-mode).
 
 ## State of a server for each session
 

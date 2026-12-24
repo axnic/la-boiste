@@ -41,7 +41,7 @@ echo "$SENTRY_DSN"          # the real value
 ## Limits of `secrets`
 
 - msb replaces the value in HTTP headers only. A query string, a body or a protocol that is not HTTP keeps the placeholder. Git over SSH, a signature or a database protocol cannot use a secret. Use `env` or a file mount for them.
-- The agent cannot read the value, but it can use the secret at each host in `sendTo`.
+- The agent cannot read the value, unless a host in `sendTo` sends the header back (see [Limits](../../docs/sandbox/secrets.md#limits)). It can use the secret at each of these hosts.
 - If the declared host sends the header back, the sandbox reads the value.
 - The placeholder is `LB_PH_<NAME>`, with no `$`. A tool that checks the format of a key sees `LB_PH_<NAME>`, not a real key shape.
 - A placeholder in a query string stays a placeholder. The real value goes in headers only.

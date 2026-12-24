@@ -1,0 +1,28 @@
+msb 0.8.5
+
+$ la-boiste stop quickstart
+  ✓ Sandbox  quickstart     Stopped    2.0s
+  ✓ Daemon   quickstart     Stopped
+[exit 0]
+
+# keychain: 8 item(s) now, 2 of them made by the test (account cdat mdat)
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/199cba42-3e0e-47cd-9d5e-8d7dbdfc14f6 20261224091408Z 20261224091408Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501 20261224091408Z 20261224091408Z
+# start at 20261224091548Z
+# SecurityAgent before: no
+
+$ la-boiste start
+ [+] Starting quickstart
+  ✓ Sandbox  quickstart     Started
+  ✓ Daemon   quickstart     Ready      0.6s
+
+quickstart is running (0.6s).
+  la-boiste ssh   open a shell in the sandbox
+  la-boiste stop  stop it
+  ssh config: /private/tmp/x14.KJzjxn/state/la-boiste/quickstart/ssh_config
+# start returned at 20261224091554Z
+# samples with SecurityAgent during start: 0
+
+# keychain: 8 item(s) now, 2 of them made by the test (account cdat mdat)
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/199cba42-3e0e-47cd-9d5e-8d7dbdfc14f6 20261224091408Z 20261224091408Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501 20261224091408Z 20261224091408Z

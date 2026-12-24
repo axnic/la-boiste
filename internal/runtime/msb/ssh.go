@@ -31,12 +31,17 @@ func ForgetKey(pub []byte) error {
 		return nil
 	}
 
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return fmt.Errorf("find the home directory: %w", err)
+	dir := os.Getenv("MSB_HOME") // msb writes the key there too
+	if dir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return fmt.Errorf("find the home directory: %w", err)
+		}
+
+		dir = filepath.Join(home, ".microsandbox")
 	}
 
-	path := filepath.Join(home, ".microsandbox", "ssh", "authorized_keys")
+	path := filepath.Join(dir, "ssh", "authorized_keys")
 
 	authorized, err := os.ReadFile(path)
 	if err != nil {

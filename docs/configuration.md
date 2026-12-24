@@ -1,6 +1,6 @@
 # About the configuration
 
-This document explains what the user can configure in la boiste and why one file holds all of it. It also explains how the configuration changes with the versions of the CLI. It does not list the fields. The schema [`internal/config/schema.cue`](../internal/config/schema.cue) gives each field, type and default. The file [`examples/full-reference/Boistefile.cue`](../examples/full-reference/Boistefile.cue) shows each option.
+This document explains what the user can configure in la boiste and why one file holds all of it. It also explains how the configuration changes with the versions of the CLI. It does not list the fields. To write a Boistefile, read the [agent guide](agent-guide.md) first: it lists the fields, the helpers and the traps. The schema [`internal/config/schema.cue`](../internal/config/schema.cue) gives each field, type and default. The file [`examples/full-reference/Boistefile.cue`](../examples/full-reference/Boistefile.cue) shows each option.
 
 The terms are in the [Glossary](glossary.md). The commands that read the configuration are in [CLI commands](cli/commands.md).
 
@@ -73,7 +73,7 @@ A file can also open the local network with a private IP address or a CIDR block
 | File | Content | Who writes it |
 |---|---|---|
 | The configuration (`Boistefile.cue`) | The configuration | The user. Start from an [example](../examples/README.md). |
-| `Boistefile.lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints | The CLI. The user commits this file, so that builds stay reproducible and a changed host key is noticed. For GitHub, GitLab.com, Bitbucket Cloud, SourceHut and Codeberg, the CLI reads the keys from a source of the forge over HTTPS. If that source fails, the CLI scans the server and gives a warning. For another domain, the first resolution is trust on first use (see [`lock`](cli/commands.md#lock)). `stop` and `remove` never delete it. Delete it, or run `la-boiste lock --update`, to resolve the keys again. |
+| `Boistefile.lock` | The host keys that the CLI resolved for `knownHosts: "auto"`, with their fingerprints | The CLI. The user commits this file, so that each build trusts the same host keys and a changed host key is noticed. It does not pin the image. For GitHub, GitLab.com, Bitbucket Cloud, SourceHut and Codeberg, the CLI reads the keys from a source of the forge over HTTPS. If that source fails, the CLI scans the server and gives a warning. For another domain, the first resolution is trust on first use (see [`lock`](cli/commands.md#lock)). `stop` and `remove` never delete it. Delete it, or run `la-boiste lock --update`, to resolve the keys again. |
 
 Relative paths of mounts, Dockerfiles and `file` sources start at the folder of the file. See [Value sources](cli/host-integration.md#value-sources).
 
@@ -83,7 +83,7 @@ The configuration and the CLI have versions that change over time. These facts h
 
 - The CLI embeds the schema. It is strict and refuses a field that it does not know. A CLI refuses a configuration that uses a field that it does not have.
 - The library pins the version of `mise` that goes in the image. A new CLI has a new library, so it can build a different image from the same configuration.
-- The CLI does not pin the system packages and the `latest` version of an agent CLI. The library `mise` pins the Wolfi base image by digest. A new build can give a different image from the same configuration and the same CLI.
+- The CLI does not pin the system packages and the `latest` version of an agent CLI. The library `mise` pins the Wolfi base image by digest. A new build can give a different image from the same configuration and the same CLI. What is pinned is in [Image](sandbox/reference.md#image).
 - The program that the Daemon installs in the sandbox for the guest relays comes with the CLI. A new CLI installs its own version.
 - When an input of an image changes, `status` reports a stale image, and `start` rebuilds it. `rebuild` forces a rebuild. See [How to change an environment](cli/how-to-change-an-environment.md).
 
