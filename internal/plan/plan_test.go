@@ -141,6 +141,16 @@ func TestNewDiagram(t *testing.T) {
 	if targets != 1 {
 		t.Errorf("%d network nodes, want 1", targets)
 	}
+
+	// A sendTo host shows in its node only when no rule names it.
+	s := specWith("github.com:443")
+	s.Sandbox.Secrets = map[string]config.Secret{"T": {SendTo: []string{"github.com", "api.github.com"}}}
+
+	for _, n := range NewDiagram(s, nil, nil).Nodes {
+		if n.ID == "net_github.com" && !slices.Equal(n.Rules, []string{"api.github.com", "github.com:443"}) {
+			t.Errorf("rules of the node: %v, want the rule and the sendTo host that no rule names", n.Rules)
+		}
+	}
 }
 
 func TestDomain(t *testing.T) {

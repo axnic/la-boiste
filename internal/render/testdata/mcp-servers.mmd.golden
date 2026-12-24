@@ -47,12 +47,10 @@ production.cloudfront.docker.com:443`" }
 auth.docker.io:443
 registry-1.docker.io:443`" }
     n_net_example_com@{ shape: curv-trap, label: "`**example.com**
-grafana.example.com
 grafana.example.com:443
 otel.example.com:443
 sentry.example.com:443`" }
     n_net_github_com@{ shape: curv-trap, label: "`**github.com**
-api.github.com
 api.github.com:443
 github.com
 github.com:443`" }
@@ -85,7 +83,7 @@ registry.npmjs.org:443`" }
   n_mcp_github -->|"`**(allow)** api.github.com:443`"| n_net_github_com
   n_mcp_github_secret_GITHUB_PERSONAL_ACCESS_TOKEN -.->|"`value sent only on api.github.com`"| n_net_github_com
   n_mcp_grafana -.->|"`placeholder`"| n_mcp_grafana_secret_GRAFANA_SERVICE_ACCOUNT_TOKEN
-  n_mcp_grafana -->|"`**(allow)** grafana.example.com:443, otel.example.com:443, sentry.example.com:443`"| n_net_example_com
+  n_mcp_grafana -->|"`**allow**`"| n_net_example_com
   n_mcp_grafana_secret_GRAFANA_SERVICE_ACCOUNT_TOKEN -.->|"`value sent only on grafana.example.com`"| n_net_example_com
   n_mcp_memory -->|"`**(allow)** otel.example.com:443, sentry.example.com:443`"| n_net_example_com
   n_mcp_memory ==>|"`**(RW)** /data`"| n_vol_memory
