@@ -114,6 +114,7 @@ var edgeLabels = map[plan.EdgeKind]func(plan.Edge) string{
 	plan.EdgeAgent:       fixedEdge("vsock 6000: one declared key"),
 	plan.EdgeAggregator:  fixedEdge("**http** 127.0.0.1:4483/mcp"),
 	plan.EdgeServer:      serverEdgeLabel,
+	plan.EdgeDeny:        fixedEdge("✕ **deny**"),
 }
 
 // buildEdgeLabel names the MicroVM that a build is for: Detail is the MCP
@@ -169,6 +170,10 @@ func arrow(e plan.Edge, kinds map[string]plan.NodeKind) string {
 		l, r = "==>", "<==>"
 	case from == plan.NodeSecret || to == plan.NodeSecret:
 		l, r = "-.->", "<-.->"
+	}
+
+	if e.Kind == plan.EdgeDeny {
+		return "-.->"
 	}
 
 	if e.Both {
@@ -316,6 +321,8 @@ func (m mermaidWriter) links() []string {
 
 		if style, ok := linkStyles[l.edge.Mark]; ok {
 			colors = append(colors, fmt.Sprintf("  linkStyle %d %s", i, style))
+		} else if l.edge.Kind == plan.EdgeDeny { // a kept deny: a dotted red line, to tell it from an allow
+			colors = append(colors, fmt.Sprintf("  linkStyle %d stroke:#cf222e", i))
 		}
 	}
 

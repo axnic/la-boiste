@@ -275,8 +275,12 @@ func (pw *planWriter) remark(e plan.Entry) string {
 	switch note := noteText(e); {
 	case note != "":
 		return pw.pen.Dim("# " + note)
+	case e.Denied:
+		return pw.pen.Dim("# denied: wins over an allowed rule")
 	case e.OpensLocalNetwork:
 		return pw.pen.Warning("# opens the local network")
+	case e.OpensInternet:
+		return pw.pen.Warning("# opens every public address and name, not the local network")
 	case e.BlockedByStrict:
 		return pw.pen.Warning("# does not work: strict is true")
 	case e.NeedsRelaxed:

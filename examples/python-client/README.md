@@ -6,7 +6,7 @@ A freelance setup: one environment for each client, with Claude Code, Codex, Pyt
 
 - Two agents, each with its own sign-in volume.
 - A token for `git` and an API key in `secrets`: the sandbox holds a placeholder, and msb puts the value in the request to the `sendTo` host only.
-- A small network: the hosts of the products, and one domain of the client on port 443. The rule for `api.github.com` is set to `false`, because `git` over HTTPS does not use it.
+- A small network: the hosts of the products, and one domain of the client on port 443. The rule for `api.github.com` is denied with `false`, because `git` over HTTPS does not use it.
 - `strict: true`: a rule on a port other than 443 does not work, and `check` lists it ([Strict mode](../../docs/sandbox/network-reference.md#strict-mode)). For a database rule on another port, remove `strict: true` (see the presets in the [agent guide](../../docs/agent-guide.md)).
 - One name, and one set of volumes, for each client: the data of two clients is never in the same volume.
 

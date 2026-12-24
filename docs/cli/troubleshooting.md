@@ -170,8 +170,9 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 
 ## SSH says that the remote host identification changed
 
-- Cause: the sandbox is new, and the SSH client uses an old `known_hosts` file. This happens after `rebuild` when the client does not use the SSH configuration of the state directory.
+- Cause: the client has an old key for this host. A rebuild keeps the host key, so this happens only for a sandbox that was created before the `host_key` file existed (its first rebuild gives one new key), after `remove` then `start`, or when the client does not use the SSH configuration of the state directory.
 - Action: make the client use the `ssh_config` of the state directory. Do not edit `~/.ssh/known_hosts`: the CLI does not write there. For the rule, see [Daemon reference](../daemon/reference.md#state-directory).
+- Case: an ADE says that it is not the same machine, or loses the connection after a rebuild. The ADE keeps its own record of the host. This is expected after the first rebuild that follows an upgrade, and after `remove`. Action: see [After a rebuild](../sandbox/how-to-connect-an-ade.md#after-a-rebuild).
 
 ## SSH cannot connect and the Daemon is dead
 

@@ -112,6 +112,22 @@ func network(spec *config.Spec) Check {
 			warnings = append(warnings, fmt.Sprintf("%q: opens the local network, and the behavior of such a rule is not known (%s)", r, docURL("security-model.md#known-limits")))
 		}
 
+		for _, g := range m.Workload.Profiles {
+			if warned["profile "+g] {
+				continue
+			}
+
+			warned["profile "+g] = true
+
+			if g == "private" {
+				local++
+
+				warnings = append(warnings, fmt.Sprintf("profile private: opens the local network, and the behavior of such a rule is not known (%s)", docURL("security-model.md#known-limits")))
+			} else {
+				warnings = append(warnings, fmt.Sprintf("profile public: opens every public address and name, so the agent can send data to any server (%s)", docURL("security-model.md#known-limits")))
+			}
+		}
+
 		w, n := strictWarning(m)
 		warnings, dead = append(warnings, w...), dead+n
 	}
@@ -207,7 +223,7 @@ func secrets(spec *config.Spec, in Inputs) Check {
 	for m := range spec.Machines() {
 		for _, n := range slices.Sorted(maps.Keys(m.Workload.Secrets)) {
 			for _, host := range m.Workload.Secrets[n].SendTo {
-				if !opensHTTPS(m.Allow, host) {
+				if !opensHTTPS(m.Allow, m.Workload.DenyOutbound, m.Workload.Profiles, host) {
 					c.Warnings = append(c.Warnings, fmt.Sprintf("%s secret %s is sent to %s, but no rule opens HTTPS (port 443, tcp) to it", m.Label(), n, host))
 				}
 			}
@@ -262,8 +278,18 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// opensHTTPS reports whether a rule lets host be reached on port 443/tcp.
-func opensHTTPS(rules []string, host string) bool {
+// opensHTTPS reports whether the rules let host be reached on port 443/tcp: an
+// allow rule or the public profile opens it, and a deny rule closes it.
+func opensHTTPS(allow, deny, profiles []string, host string) bool {
+	if matchesHTTPS(deny, host) {
+		return false
+	}
+
+	return matchesHTTPS(allow, host) || slices.Contains(profiles, "public")
+}
+
+// matchesHTTPS reports whether a rule of the list applies to host on 443/tcp.
+func matchesHTTPS(rules []string, host string) bool {
 	for _, r := range rules {
 		if strings.HasSuffix(r, "/udp") {
 			continue

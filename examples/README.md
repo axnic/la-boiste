@@ -21,6 +21,7 @@ Install the CLI and msb as [Install in the README](../README.md#install) says. T
 | [python-client](python-client) | Work for a client: Python, two agents, a private repository, an API key | Secrets (`sendTo`), the narrowest network, a forge on the local network, one environment for each client |
 | [mcp-servers](mcp-servers) | GitHub, Grafana and memory MCP servers | MCP isolation, the aggregator, sessions, secrets, network levels |
 | [daily-driver](daily-driver) | Your whole setup: dotfiles, shell, two agents, signed commits | Products (`agentic`, `lang`, `scm`), mise, SSH |
+| [open-internet](open-internet) | Every public site except a few | `"@public"`, deny, `null`, the local network closed |
 | [full-reference](full-reference) | Not a scenario | Every option in one file |
 | [host-engine](host-engine) | Test fixture | The registry proxy, the relays and the stop sequence on a real MicroVM, with `acceptance.sh` |
 | [smoke](smoke) | Test fixture | A plain image, one volume and one open domain, for the tests of the CLI (`mise run test`, `mise run test:e2e`) |

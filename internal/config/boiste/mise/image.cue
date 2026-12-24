@@ -84,8 +84,8 @@ import (
 
 	// More hosts for the build, like the ones of a tool that mise installs from
 	// another source. The hosts that the content needs are already in the build.
-	// A rule set to false is not in the build.
-	buildOutbound: {[string]: bool}
+	// A rule set to false denies the host: the build fails at this host.
+	buildOutbound: {[string]: bool | null}
 
 	// The secrets of the build, by name: the same field as "image.build.secrets".
 	// They are mounted as environment variables in the "mise install" step.
@@ -280,21 +280,21 @@ import (
 		},
 	], 1)
 
-	// Every host of the library is "*true | bool": a user rule set to false (in
-	// "buildOutbound" or in "image.build.allowOutbound") closes it, and the build
-	// then fails at that host. That is the choice of the user.
+	// Every host of the library is "*true | bool | null": a user rule set to false (in
+	// "buildOutbound" or in "image.build.allowOutbound") denies it, and the build
+	// then fails at that host. null (in "image.build.allowOutbound") removes it. That is the choice of the user.
 	_outbound: {
-		for h, _ in #buildHosts.base {(h): *true | bool}
-		if _hasInstall {for h, _ in #buildHosts.tools {(h): *true | bool}}
-		if len(_npm) > 0 && npmRegistry == null {for h, _ in #buildHosts.npm {(h): *true | bool}}
-		if len(_npm) > 0 && npmRegistry != null {(_hostPort[npmRegistry]): *true | bool}
+		for h, _ in #buildHosts.base {(h): *true | bool | null}
+		if _hasInstall {for h, _ in #buildHosts.tools {(h): *true | bool | null}}
+		if len(_npm) > 0 && npmRegistry == null {for h, _ in #buildHosts.npm {(h): *true | bool | null}}
+		if len(_npm) > 0 && npmRegistry != null {(_hostPort[npmRegistry]): *true | bool | null}
 		for h, on in buildOutbound {(h): on}
 
 		// A dotfiles repository over https: its host.
 		if dotfiles != null if strings.HasPrefix(dotfiles.repository, "https://") {
 			let h = strings.Split(strings.Split(dotfiles.repository, "/")[2], "@")
 			let hp = h[len(h)-1]
-			([if strings.Contains(hp, ":") {hp}, hp + ":443"][0]): *true | bool
+			([if strings.Contains(hp, ":") {hp}, hp + ":443"][0]): *true | bool | null
 		}
 	}
 }

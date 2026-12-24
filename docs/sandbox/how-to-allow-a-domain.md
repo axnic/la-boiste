@@ -55,7 +55,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    sandbox: allowOutbound: {"pypi.org:443": true, "files.pythonhosted.org:443": true}
    ```
 
-   The products that you use (`agentic.claude.#use`, `scm.github.#use`) open their own hosts: do not repeat them. To close one of them, set it to `false`, for example `"claude.ai:443": false` (see [Rules](network-reference.md#rules)).
+   The products that you use (`agentic.claude.#use`, `scm.github.#use`) open their own hosts: do not repeat them. To remove one of them, set it to `null`, for example `"claude.ai:443": null`. To deny it, set it to `false` (see [Values of a rule](network-reference.md#values-of-a-rule)).
 
    The helper `boiste.#OnPort` limits a list of hosts to one port (see the [reference of the boiste library](../boiste-library.md#onport)):
 

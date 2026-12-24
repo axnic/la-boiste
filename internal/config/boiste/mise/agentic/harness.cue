@@ -9,7 +9,7 @@ import (
 // What every harness shares. A product is "name: #Harness & {...}".
 #Harness: {
 	// The hosts of the service of the harness. "#use" opens them (a rule set to
-	// false closes one).
+	// null removes one, false denies it).
 	outbounds: {[string]: true}
 
 	// The name of the harness in the set "harness" of the managed image.
@@ -34,7 +34,7 @@ import (
 	let _default = [for e in _entries if e.default {e}]
 
 	#use: {
-		allowOutbound: {for h, _ in outbounds {(h): *true | bool}, ...}
+		allowOutbound: {for h, _ in outbounds {(h): *true | bool | null}, ...}
 
 		if #install {#mise: {harness: {(#harness): {npm: #npm, cmds: #cmds}, ...}, ...}}
 		if #install && len(#registries) > 0 {

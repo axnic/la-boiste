@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -32,7 +31,9 @@ type Workload struct {
 	Secrets       map[string]Secret `json:"secrets"`
 	Mounts        map[string]Volume `json:"mounts"` // by path in the MicroVM
 	AllowOutbound Set               `json:"allowOutbound"`
-	Strict        *bool             `json:"strict,omitempty"` // nil: auto (see Relaxed)
+	DenyOutbound  Set               `json:"denyOutbound,omitempty"` // rules at false: they win over the allowed ones
+	Profiles      Set               `json:"profiles,omitempty"`     // "public", "private": groups of addresses that are open
+	Strict        *bool             `json:"strict,omitempty"`       // nil: auto (see Relaxed)
 	Resources     Resources         `json:"resources"`
 }
 
@@ -167,6 +168,10 @@ type Build struct {
 	Secrets       map[string]FromSource `json:"secrets"`
 }
 
+// profilePrefix starts the key of an outbound set that opens a profile (a group
+// of addresses: "@public", "@private"): it is not a rule.
+const profilePrefix = "@"
+
 // Set is a set of strings, sorted. JSON writes it as an object of true values
 // ({"claude": true}). A set that is present and empty ({}) is not nil: for
 // "allowOutbound" of a build, it means "closed", and a nil set means "open".
@@ -174,7 +179,9 @@ type Set []string
 
 // UnmarshalJSON reads the set.
 func (h *Set) UnmarshalJSON(b []byte) error {
-	var set map[string]bool
+	// A value is a bool, or null; a key "@public" or "@private" is not a
+	// rule (resolveOutbound reads them).
+	var set map[string]json.RawMessage
 	if err := json.Unmarshal(b, &set); err != nil {
 		return err
 	}
@@ -184,8 +191,9 @@ func (h *Set) UnmarshalJSON(b []byte) error {
 		*h = Set{} // present, maybe empty
 	}
 
-	for n, on := range set {
-		if on {
+	for n, raw := range set {
+		var on bool
+		if !strings.HasPrefix(n, profilePrefix) && json.Unmarshal(raw, &on) == nil && on {
 			*h = append(*h, n)
 		}
 	}
@@ -394,8 +402,8 @@ func Decode(v cue.Value, dir string) (*Spec, []byte, error) {
 // root closes. A set drops its false entries when it is read, so the levels are
 // read again here from the value.
 func (s *Spec) resolveOutbound(v cue.Value) error {
-	level := func(path ...cue.Selector) (map[string]bool, error) {
-		set := map[string]bool{}
+	level := func(path ...cue.Selector) (map[string]any, error) {
+		set := map[string]any{}
 
 		f := v.LookupPath(cue.MakePath(path...))
 		if !f.Exists() {
@@ -420,7 +428,11 @@ func (s *Spec) resolveOutbound(v cue.Value) error {
 		return err
 	}
 
-	s.Sandbox.AllowOutbound = effective(root, sb)
+	apply := func(w *Workload, levels ...map[string]any) {
+		w.AllowOutbound, w.DenyOutbound, w.Profiles = effective(levels...)
+	}
+
+	apply(&s.Sandbox.Workload, root, sb)
 
 	for n, m := range s.Toolset.MCP.Servers {
 		own, err := level(cue.Str("toolset"), cue.Str("mcp"), cue.Str("servers"), cue.Str(n), cue.Str("allowOutbound"))
@@ -428,7 +440,7 @@ func (s *Spec) resolveOutbound(v cue.Value) error {
 			return err
 		}
 
-		m.AllowOutbound = effective(root, mcp, own)
+		apply(&m.Workload, root, mcp, own)
 		s.Toolset.MCP.Servers[n] = m
 	}
 
@@ -437,25 +449,48 @@ func (s *Spec) resolveOutbound(v cue.Value) error {
 	return nil
 }
 
-// effective is the sorted set of the rules that are true at the last level
-// that writes them. No rule gives nil.
-func effective(levels ...map[string]bool) Set {
+// effective reads the levels, from the widest. A rule is what the last level
+// that writes it says: true allows, false denies, null erases what the wider
+// levels say. A key "@public" or "@private" follows the same rule for a group
+// of addresses. The three results are sorted.
+func effective(levels ...map[string]any) (allow, deny, profiles Set) {
 	last := map[string]bool{}
+	prof := map[string]bool{}
+
 	for _, l := range levels {
-		maps.Copy(last, l)
-	}
+		for r, val := range l {
+			set := last
+			if g, ok := strings.CutPrefix(r, profilePrefix); ok {
+				set, r = prof, g
+			}
 
-	var out Set
-
-	for r, on := range last {
-		if on {
-			out = append(out, r)
+			if on, ok := val.(bool); ok {
+				set[r] = on
+			} else if val == nil {
+				delete(set, r)
+			}
 		}
 	}
 
-	slices.Sort(out)
+	for r, on := range last {
+		if on {
+			allow = append(allow, r)
+		} else {
+			deny = append(deny, r)
+		}
+	}
 
-	return out
+	for g, on := range prof {
+		if on {
+			profiles = append(profiles, g)
+		}
+	}
+
+	slices.Sort(allow)
+	slices.Sort(deny)
+	slices.Sort(profiles)
+
+	return allow, deny, profiles
 }
 
 // rebase makes the paths of the file absolute: they start at its folder.
@@ -556,6 +591,12 @@ func ReadFrozen(path string) (*Spec, []byte, error) {
 	return &s, b, nil
 }
 
+// Deny is the denied outbound rules of the sandbox: Decode merged the root in.
+func (s *Spec) Deny() []string { return s.Sandbox.DenyOutbound }
+
+// Profiles is the groups of addresses that are open for the sandbox.
+func (s *Spec) Profiles() []string { return s.Sandbox.Profiles }
+
 // Allow is the outbound rules of the sandbox: Decode merged the root rules in.
 func (s *Spec) Allow() []string {
 	return append(append([]string{}, s.AllowOutbound...), s.Sandbox.AllowOutbound...)
@@ -572,9 +613,11 @@ func (s *Spec) SandboxHash() string {
 		Env       map[string]Value
 		Secrets   map[string]Secret
 		Allow     []string
+		Deny      []string
+		Profiles  []string
 		Volumes   map[string]Volume
 		Relaxed   bool `json:",omitempty"` // the strict mode of msb is off: a sandbox keeps the mode of its creation
-	}{s.Sandbox.Image, s.Sandbox.Resources, s.Sandbox.Mounts, s.Sandbox.Env, s.Sandbox.Secrets, s.Allow(), s.Volumes,
+	}{s.Sandbox.Image, s.Sandbox.Resources, s.Sandbox.Mounts, s.Sandbox.Env, s.Sandbox.Secrets, s.Allow(), s.Deny(), s.Profiles(), s.Volumes,
 		Relaxed(s.Allow(), s.Sandbox.Strict)})
 
 	return fmt.Sprintf("%x", sha256.Sum256(b))

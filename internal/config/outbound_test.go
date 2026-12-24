@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestOpensLocalNetwork(t *testing.T) {
 	t.Parallel()
@@ -61,5 +64,19 @@ func TestRelaxed(t *testing.T) {
 		if got := Relaxed(tt.rules, tt.strict); got != tt.want {
 			t.Errorf("%s: Relaxed = %v, want %v", tt.name, got, tt.want)
 		}
+	}
+}
+
+// The last level that writes a rule decides: true allows, false denies, null
+// erases what the wider levels say. The keys "@public" and "@private" do the same by group.
+func TestEffective(t *testing.T) {
+	t.Parallel()
+
+	root := map[string]any{"a.com": true, "b.com": true, "c.com": false, "@public": true, "@private": true}
+	own := map[string]any{"a.com": false, "b.com": nil, "c.com": true, "d.com": true, "@private": nil}
+
+	allow, deny, prof := effective(root, own)
+	if !slices.Equal(allow, Set{"c.com", "d.com"}) || !slices.Equal(deny, Set{"a.com"}) || !slices.Equal(prof, Set{"public"}) {
+		t.Errorf("allow %v, deny %v, profiles %v", allow, deny, prof)
 	}
 }

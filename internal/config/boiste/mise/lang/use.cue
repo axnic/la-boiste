@@ -62,7 +62,7 @@ import (
 	_others:  [for e in _entries if !e.default {e}]
 
 	// The result to unify into "sandbox". Every host is open (a rule set to
-	// false closes it), except the public registry when a "#registries" entry
+	// null removes it, false denies it), except the public registry when a "#registries" entry
 	// is the default. The tools and the build hosts join "#mise". The registries
 	// become the files and the variables that the tool reads (see "#registryTool").
 	#use: {
@@ -73,13 +73,13 @@ import (
 		if len(#provision) > 0 {provision: {#provision, ...}}
 
 		// With a default registry of your own, the public one stays closed.
-		allowOutbound: {if len(_default) == 0 {for h, _ in outbounds {(h): *true | bool}}, ...}
+		allowOutbound: {if len(_default) == 0 {for h, _ in outbounds {(h): *true | bool | null}}, ...}
 
 		if #install {
 			#mise: {
 				tools:         {#tools, ...}
 				if len(#packages) > 0 {packages: {#packages, ...}}
-				buildOutbound: {for h, _ in buildOutbounds {(h): *true | bool}, ...}
+				buildOutbound: {for h, _ in buildOutbounds {(h): *true | bool | null}, ...}
 				...
 			}
 		}
@@ -91,7 +91,7 @@ import (
 		_check: {(#registryTool): #registries, ...}
 
 		if len(#registries) > 0 {
-			allowOutbound: {for e in _entries {"\(e.host):443": *true | bool}, ...}
+			allowOutbound: {for e in _entries {"\(e.host):443": *true | bool | null}, ...}
 
 			if len(_default) > 1 {_defaultError: error("#registries: one default entry at most, not \(len(_default))")}
 			if #registryTool == "" {_toolError: error("#registries: not supported yet for this product")}

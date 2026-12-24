@@ -54,7 +54,7 @@ volumes: {
 // identity, the known hosts, the container engine and its start).
 //
 // Each "#use" is a product of the library. It opens the hosts of the product
-// (a rule set to false closes one), and adds to "#mise" what the product
+// (a rule set to null removes one, false denies it), and adds to "#mise" what the product
 // installs. Unify them with "&".
 //
 // Another image, without "mise.#Sandbox": see custom-dockerfile.
@@ -102,8 +102,8 @@ sandbox: mise.#Sandbox &
 		// dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
 
 		// More hosts for the build: dl.google.com serves the Go of "tools". A
-		// tool from another source needs its own hosts. A rule set to false is
-		// removed from the build.
+		// tool from another source needs its own hosts. A rule set to false
+		// denies the host, so the build fails at this host.
 		buildOutbound: {"dl.google.com:443": true}
 
 		// Build secrets: "env" source only. Only a Dockerfile step can read one.
@@ -201,7 +201,7 @@ sandbox: mise.#Sandbox &
 		"10.8.0.0/16:443":         true  // CIDR block
 		"162.159.200.1:123/udp":   true  // UDP to an IP: strict mode stays on
 		"*.githubusercontent.com": true  // subdomains: a bare domain does not cover them
-		"platform.claude.com:443": false // closes a host that a product opened
+		"platform.claude.com:443": false // denies a host that a product opened
 	}
 
 	// Not set: auto. true keeps strict mode on, and a rule that needs it off

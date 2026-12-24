@@ -54,6 +54,11 @@ func Ensure(ctx context.Context, d state.Dir, spec *config.Spec, run config.Runn
 		return nil, err
 	}
 
+	// The same host key as the sandbox before it: an ADE keeps its record of the host.
+	if err := msb.InstallHostKey(spec.Name, d.Path(state.HostKey)); err != nil {
+		slog.Warn("keep the SSH host key", "error", err) // the sandbox works, with a new key
+	}
+
 	d.WriteFile(state.SandboxHash, []byte(spec.SandboxHash())) //nolint:errcheck // best effort: no file, no stale mark
 
 	return &Guest{VM: vm}, nil
@@ -122,8 +127,9 @@ func imageRef(d state.Dir, spec *config.Spec) (string, error) {
 
 // network is the outbound policy: the declared rules only.
 func network(spec *config.Spec) *msb.Network {
-	net := &msb.Network{Allow: spec.Allow(), IsRelaxed: config.Relaxed(spec.Allow(), spec.Sandbox.Strict)}
-	if len(net.Allow) > 0 {
+	net := &msb.Network{Allow: spec.Allow(), Deny: spec.Deny(), Profiles: spec.Profiles(),
+		IsRelaxed: config.Relaxed(spec.Allow(), spec.Sandbox.Strict)}
+	if len(net.Allow) > 0 || len(net.Profiles) > 0 {
 		// Without TLS interception msb 0.8.5 resets HTTPS to an allowed domain.
 		net.TLS = &msb.TLS{}
 	}

@@ -72,6 +72,7 @@ tuf-repo-cdn.sigstore.dev:443`" }
   n_sb -->|"`**allow**`"| n_net_claude_com
   n_sb -->|"`**allow**`"| n_net_client_example_com
   n_sb -->|"`**allow**`"| n_net_github_com
+  n_sb -.->|"`✕ **deny** api.github.com:443`"| n_net_github_com
   n_sb -->|"`**allow**`"| n_net_openai_com
   n_sb -->|"`**allow**`"| n_net_pypi_org
   n_sb -->|"`**allow**`"| n_net_pythonhosted_org
@@ -137,3 +138,4 @@ tuf-repo-cdn.sigstore.dev:443`" }
   linkStyle 22 stroke:#2da44e,stroke-width:3px
   linkStyle 23 stroke:#2da44e,stroke-width:3px
   linkStyle 24 stroke:#2da44e,stroke-width:3px
+  linkStyle 25 stroke:#2da44e,stroke-width:3px

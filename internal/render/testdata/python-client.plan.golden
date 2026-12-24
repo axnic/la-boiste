@@ -22,6 +22,9 @@ Legend: + add  ~ change  - remove
           + source     = "dockerfile"
           + dockerfile = "inline"
         }
+      + deny_outbound        = [
+          + "api.github.com:443",   # denied: wins over an allowed rule
+        ]
       + resources            = {
           + cpus   = 2
           + memory = "2G"
@@ -102,6 +105,9 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
             source     = "dockerfile"
             dockerfile = "inline"
         }
+        deny_outbound        = [
+            "api.github.com:443",   [2m# denied: wins over an allowed rule[0m
+        ]
         resources            = {
             cpus   = 2
             memory = "2G"

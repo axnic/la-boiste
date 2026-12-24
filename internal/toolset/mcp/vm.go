@@ -149,9 +149,10 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 // gets a JSON answer that names the policy.
 func (v *vmServer) network() *msb.Network {
 	allow := append(append([]string{}, v.root...), v.cfg.AllowOutbound...)
-	net := &msb.Network{Allow: allow, HasDenyResponse: true, IsRelaxed: config.Relaxed(allow, v.cfg.Strict)}
+	net := &msb.Network{Allow: allow, Deny: v.cfg.DenyOutbound, Profiles: v.cfg.Profiles, HasDenyResponse: true,
+		IsRelaxed: config.Relaxed(allow, v.cfg.Strict)}
 
-	if len(net.Allow) > 0 {
+	if len(net.Allow) > 0 || len(net.Profiles) > 0 {
 		net.TLS = &msb.TLS{}
 	}
 

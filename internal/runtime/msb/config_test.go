@@ -16,10 +16,31 @@ func TestRule(t *testing.T) {
 		"10.0.0.0/8:80/udp": {"10.0.0.0/8", "80", "udp"},
 		"192.168.1.5":       {"192.168.1.5", "", "tcp"},
 	} {
-		got := rule(in)
+		got := rule(ms.PolicyActionAllow, in)
 		if got.Destination != want.dest || got.Port != want.port || string(got.Protocols[0]) != want.proto {
 			t.Errorf("%s: got %+v", in, got)
 		}
+	}
+}
+
+// A profile opens a group; a denied rule comes before the allowed ones (msb
+// applies the first match).
+func TestProfilesAndDeny(t *testing.T) {
+	t.Parallel()
+
+	pub := profile("public")
+	if len(pub) != 2 || pub[0].Destination != "host" || pub[0].Port != "53" || pub[1].Destination != "public" || pub[1].Port != "" {
+		t.Errorf("public: %+v", pub)
+	}
+
+	if p := profile("private"); len(p) != 1 || p[0].Destination != "private" {
+		t.Errorf("private: %+v", p)
+	}
+
+	c := (&Network{Allow: []string{"a.example.com"}, Deny: []string{"b.example.com"}, Profiles: []string{"public"}}).config()
+	if len(c.Rules) != 4 || c.Rules[0].Action != ms.PolicyActionDeny || c.Rules[0].Destination != "b.example.com" ||
+		c.Rules[1].Action != ms.PolicyActionAllow || c.Rules[3].Destination != "public" {
+		t.Errorf("rules: %+v", c.Rules)
 	}
 }
 

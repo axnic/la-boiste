@@ -16,7 +16,7 @@
 //   - outbounds: the "host:443" rules of the product, as data.
 //   - #use: the result, to unify into "sandbox". It holds no parameter: select
 //     it from the product with its parameters, "(agentic.claude & {#state: v}).#use".
-//     It opens the hosts of the product (a rule set to false closes one), keeps
+//     It opens the hosts of the product (a rule set to null removes one, false denies it), keeps
 //     the state of a harness in volumes, and adds to "#mise" (the inputs of
 //     "mise.#Sandbox"): the harness, the tools, the build hosts.
 //
@@ -25,7 +25,7 @@
 //		scm.github.#use &
 //	{
 //		#mise: shell: "zsh"
-//		allowOutbound: "claude.ai:443": false // closes one rule
+//		allowOutbound: "claude.ai:443": null // removes one rule
 //	}
 //
 // This package holds the functions of every package ("#OnPort", "#OnPorts").

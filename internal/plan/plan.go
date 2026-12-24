@@ -160,6 +160,8 @@ type Entry struct {
 	WasMount MountMode // for a mount that changed only its mode: the last one
 
 	OpensLocalNetwork bool   // a rule that opens the local network
+	OpensInternet     bool   // the profile public: every public address and name
+	Denied            bool   // the rule is denied: it wins over an allowed one
 	NeedsRelaxed      bool   // a domain rule that works only with the strict mode off
 	BlockedByStrict   bool   // the same rule, while the file forces the strict mode on: it does not work
 	Command           string // the command that gives Value, if any: its approval is a remark
@@ -378,6 +380,7 @@ func networkEntries(s *config.Spec) []Entry {
 		for _, rule := range rules {
 			e := owner.entry(SectionNetwork, attr, ShapeList, rule, "", Value{})
 			e.OpensLocalNetwork = config.OpensLocalNetwork(rule)
+			e.Denied = attr == "deny_outbound"
 
 			if attr == "allow_outbound" && config.NeedsRelaxed(rule) {
 				e.BlockedByStrict = strict != nil && *strict
@@ -390,8 +393,15 @@ func networkEntries(s *config.Spec) []Entry {
 
 	for m := range s.Machines() {
 		open(ownerOf(m), "allow_outbound", m.Allow, m.Workload.Strict)
+		open(ownerOf(m), "deny_outbound", m.Workload.DenyOutbound, nil)
 
-		if len(m.Allow) == 0 { // deny by default: the line says it
+		for _, g := range m.Workload.Profiles {
+			e := ownerOf(m).entry(SectionNetwork, "outbound_profile", ShapeList, g, "", Value{})
+			e.OpensInternet, e.OpensLocalNetwork = g == "public", g == "private"
+			out = append(out, e)
+		}
+
+		if len(m.Allow) == 0 && len(m.Workload.Profiles) == 0 { // deny by default: the line says it
 			e := ownerOf(m).entry(SectionNetwork, "allow_outbound", ShapeScalar, "", "", Value{Kind: ValueStrings})
 			e.Note = NoteNoNetwork
 			out = append(out, e)

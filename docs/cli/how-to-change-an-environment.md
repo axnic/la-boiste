@@ -115,9 +115,9 @@ Notes on the table:
 ## After a rebuild
 
 - Only the declared volumes keep their files. This holds for `rebuild` and for a `start` that rebuilds or recreates the sandbox. The rest of the root file system is new.
-- The sandbox has a new SSH host key. The Daemon handles the `known_hosts` file. See [Daemon reference](../daemon/reference.md#state-directory).
-- The ADE must use the `ssh_config` of the state directory. If it uses another SSH configuration, the client can refuse the new key.
-- The first connection accepts the new host key. See [About the design of the CLI](design.md#rebuild-gives-a-new-sandbox-identity).
+- The sandbox keeps the SSH host key of the environment (the file `host_key` of the state directory). The first rebuild after an upgrade from a version with no `host_key` gives one new key. See [Daemon reference](../daemon/reference.md#state-directory).
+- The ADE must use the `ssh_config` of the state directory. If it uses another SSH configuration, the client can refuse the key.
+- The Daemon deletes `known_hosts`, and the client accepts the same key again. See [About the design of the CLI](design.md#rebuild-gives-a-new-sandbox-identity).
 
 ## Apply a change after an update of the CLI
 

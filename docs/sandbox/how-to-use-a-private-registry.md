@@ -82,7 +82,7 @@ registry=https://artifactory.example.com/artifactory/api/npm/npm-virtual/
 @tools:registry=https://npm.tools.example.com/
 ```
 
-Write a name with `-` between quotes (`"my-reg": {...}`). Close one host with `allowOutbound: "pypi.extra.example.com:443": false`. With no `default: true` entry, the public registry stays the default and stays open.
+Write a name with `-` between quotes (`"my-reg": {...}`). Remove one host with `allowOutbound: "pypi.extra.example.com:443": null`. With no `default: true` entry, the public registry stays the default and stays open.
 
 ## Authenticate to a registry
 

@@ -62,6 +62,9 @@ Legend: + add  ~ change  - remove
           + source     = "dockerfile"
           + dockerfile = "inline"
         }
+      + deny_outbound        = [
+          + "platform.claude.com:443",   # denied: wins over an allowed rule
+        ]
       + container_engine     = "docker"
       + resources            = {
           + cpus   = 4
@@ -288,6 +291,9 @@ Plan: 14 to add, 0 to change, 0 to remove, 0 to build.
             source     = "dockerfile"
             dockerfile = "inline"
         }
+        deny_outbound        = [
+            "platform.claude.com:443",   [2m# denied: wins over an allowed rule[0m
+        ]
         container_engine     = "docker"
         resources            = {
             cpus   = 4

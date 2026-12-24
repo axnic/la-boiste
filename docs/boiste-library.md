@@ -66,11 +66,11 @@ Rules:
 - A sandbox that has an image of your own (`image: from: ...`) does not need `mise.#Sandbox`. Without it, nothing reads `#mise`, so the harness is not installed: install it in your image. `#install: false` also leaves `#mise` out of a product.
 - `#mise` and `#use` are definitions: a typo in a field of `sandbox` is still an error of the schema.
 
-Every product opens its own hosts. Close one with `false`:
+Every product opens its own hosts. Remove one with `null` (`false` denies it):
 
 ```cue
 sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
-	allowOutbound: "claude.ai:443": false
+	allowOutbound: "claude.ai:443": null
 }
 ```
 
@@ -144,7 +144,7 @@ Parameters of the product:
 | `#config` | A volume of `volumes` | Yes, for `opencode` and `goose` only | Keeps the settings folder, which is apart from the data folder |
 | `#install` | `bool`. Default: `true` | No | `true`: `#use` adds the harness to `#mise`. `false`: `#use` adds nothing to `#mise`. |
 
-Result: `#use` holds `mounts` and `env` where the product gives a variable, the rules of `outbounds` (open, each one can be closed with `false`) and `#mise: harness: {<name>: {npm, cmds}}` (the install data of the harness: `#npm` and `#cmds` of the product) when `#install` is `true`. The fields are open: you can add other fields.
+Result: `#use` holds `mounts` and `env` where the product gives a variable, the rules of `outbounds` (open, each one can be removed with `null` or denied with `false`) and `#mise: harness: {<name>: {npm, cmds}}` (the install data of the harness: `#npm` and `#cmds` of the product) when `#install` is `true`. The fields are open: you can add other fields.
 
 A sandbox with a Dockerfile image or a reference image does not need `mise.#Sandbox`: without it, nothing reads `#mise`, and you install the harness in that image yourself. `#install: false` leaves `#mise` out of the product, for an image of your own that uses `mise.#Sandbox` for the other content.
 
@@ -415,8 +415,8 @@ The parameters are fields of the product: `(lang.node.pnpm & {#version: "22"}).#
 
 - `#mise.tools` (the tools) and `#mise.buildOutbound` (the build hosts of the tools, the table below). Two products merge. The same tool with two versions is an error that CUE reports.
 - With a language that has a `provision` step, `provision` holds it. `lang.java.maven` and `lang.java.gradle` declare the step `java-ca` (optional): it makes the JDKs of mise trust the CA of msb at each start.
-- `allowOutbound` holds the rules of `outbounds` (the public registry and the other hosts of the tool). Each one can be closed with `false`.
-- With `#registries`, `allowOutbound` holds `<host>:443` of each entry (a rule set to `false` closes it), and `files` or `env` hold what the tool reads (the table in [The registries](#the-registries)). With an entry that has `default: true`, the public hosts of the product stay closed. With none, they stay open.
+- `allowOutbound` holds the rules of `outbounds` (the public registry and the other hosts of the tool). Each one can be removed with `null` or denied with `false`.
+- With `#registries`, `allowOutbound` holds `<host>:443` of each entry (a rule set to `null` removes it), and `files` or `env` hold what the tool reads (the table in [The registries](#the-registries)). With an entry that has `default: true`, the public hosts of the product stay closed. With none, they stay open.
 - With the `token` of an entry, `secrets` holds a variable with `from` set to the token and `sendTo` set to the `host` of that entry only. The MicroVM holds a placeholder. msb puts the token in the headers of the requests to that `host` only.
 
 ### The registries
@@ -534,7 +534,7 @@ sandbox: mise.#Sandbox &
 
 `pnpm` installs Node.js and pnpm and writes the `.npmrc`. It does not block `npm`: there is no enforcement.
 
-Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` leaves `#mise` out, `#registries` writes the files and the variables of the table, a hostile name, URL, host or scope is refused, a rule set to `false` closes a host, and every product opens `:443` rules only. Verified on a MicroVM with a closed network: the hosts of the table.
+Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` leaves `#mise` out, `#registries` writes the files and the variables of the table, a hostile name, URL, host or scope is refused, a rule set to `null` removes a host, a rule set to `false` denies it, and every product opens `:443` rules only. Verified on a MicroVM with a closed network: the hosts of the table.
 
 Tested for `#registries` on a MicroVM (msb 0.8.5, 2026-12-23, the CLI code that writes the files, npm 11, Yarn 4.19, pnpm 12, cargo): see [How to use a private registry](sandbox/how-to-use-a-private-registry.md#what-was-tested). Not known:
 
@@ -572,7 +572,7 @@ The inputs are the fields of `#mise`. Every input has a value. A set is empty an
 | `dotfiles` | `null`, or `{repository, ref}` | `null` | A repository of dotfiles. `ref` is `"main"` by default. `dotfiles` excludes `tools` and `aliases`: the repository brings them. |
 | `git` | `null`, or `{name, email, sign}` | `null` | The Git identity. `sign` is a public key as text, or a source of the Host (`from: {env \| command \| file}`). |
 | `knownHosts` | Map of a domain to `"auto"` or `"type key"` | Empty | The SSH host keys to trust. Joins with the `knownHosts` that a forge adds with `#ssh: true`. |
-| `buildOutbound` | Set of `host:port` rules | Empty | More hosts for the build, for a tool that mise installs from another source. The products add the hosts of their tools here. A rule set to `false` is not in the build. |
+| `buildOutbound` | Set of `host:port` rules | Empty | More hosts for the build, for a tool that mise installs from another source. The products add the hosts of their tools here. A rule set to `false` denies the host, so the build fails at this host. To remove a host of the library, set it to `null` in `image.build.allowOutbound`. |
 | `buildSecrets` | Map of a name to `{from: env: "NAME"}` | Empty | The secrets of the build. Same field as `image.build.secrets`. They are mounted as environment variables in the `mise install` step. |
 
 The library refuses a value with another shape than the one the Dockerfile text needs (for example a control character in a package name).
@@ -697,7 +697,7 @@ sandbox: {
 
 - A rule of `allowOutbound` has the form `domain[:port][/udp]`. A domain can start with `*.`. What a rule without a port opens is in [Rules](sandbox/network-reference.md#rules).
 - A volume that `#use` mounts must exist in `volumes`.
-- A rule of `allowOutbound` is `true` or `false`. `false` closes a rule that a product opened; it is not a rule. A `sendTo` host must be open: a rule set to `false` does not open it.
+- A rule of `allowOutbound` is `true`, `false` or `null`. `null` removes a rule that a product opened. `false` denies it, and a deny rule wins over every allow rule. A `sendTo` host must be open: a rule set to `false` or `null` does not open it.
 - A mount path must not be one of the paths that the schema reserves.
 - `harness` of `#mise` is a map. Each key is the name of a harness, and each value is its install data (`npm`, `cmds`). Use the `#use` of the `agentic` product: it writes the entry.
 

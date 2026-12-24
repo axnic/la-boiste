@@ -42,6 +42,11 @@ type Network struct {
 	// Allow lists the only outbound destinations, as "target[:port][/udp]"
 	// (see rule). Everything else is denied.
 	Allow []string
+	// Deny lists destinations that stay closed even when Allow or Profiles opens
+	// them (same format as Allow).
+	Deny []string
+	// Profiles are groups of addresses that are open: "public" or "private".
+	Profiles []string
 	// TLS intercepts TLS: msb then reads the headers (secrets) and lets HTTPS
 	// reach an allowed domain (msb 0.8.5 resets it without interception). nil:
 	// no interception.
@@ -100,12 +105,12 @@ type Route struct {
 	Port       uint32
 }
 
-// rule maps "target[:port][/udp]" to an allow rule of msb. No port: all
+// rule maps "target[:port][/udp]" to a rule of msb with the action. No port: all
 // ports. No "/udp": TCP. msb writes a wildcard as a leading dot:
 // "*.example.org" is ".example.org".
-func rule(r string) ms.PolicyRule {
+func rule(action ms.PolicyAction, r string) ms.PolicyRule {
 	p := ms.PolicyRule{
-		Action:    ms.PolicyActionAllow,
+		Action:    action,
 		Direction: ms.PolicyDirectionEgress,
 		Protocols: []ms.PolicyProtocol{ms.PolicyProtocolTCP},
 	}
@@ -121,6 +126,25 @@ func rule(r string) ms.PolicyRule {
 	p.Destination = strings.TrimPrefix(r, "*")
 
 	return p
+}
+
+// profile maps a group of addresses ("public" or "private") to the allow rules
+// of msb. "public" is every public address and, with the DNS gateway of the
+// MicroVM, every name; the local network, loopback, link-local, metadata and
+// the Host stay closed. "private" is the local network.
+func profile(name string) []ms.PolicyRule {
+	allow := func(dest string) ms.PolicyRule {
+		return ms.PolicyRule{Action: ms.PolicyActionAllow, Direction: ms.PolicyDirectionEgress, Destination: dest}
+	}
+
+	if name == "private" {
+		return []ms.PolicyRule{allow("private")}
+	}
+
+	dns := allow("host")
+	dns.Protocols, dns.Port = []ms.PolicyProtocol{ms.PolicyProtocolUDP, ms.PolicyProtocolTCP}, "53"
+
+	return []ms.PolicyRule{dns, allow("public")}
 }
 
 // options maps the Config to the options of the SDK.
@@ -233,8 +257,17 @@ func (n *Network) config() *ms.NetworkConfig {
 		DisableStrict:         n.IsRelaxed,
 		SecretViolationAction: ms.ViolationActionBlockAndLog,
 	}
+	// msb applies the first rule that matches: the denied rules come first.
+	for _, r := range n.Deny {
+		c.Rules = append(c.Rules, rule(ms.PolicyActionDeny, r))
+	}
+
 	for _, r := range n.Allow {
-		c.Rules = append(c.Rules, rule(r))
+		c.Rules = append(c.Rules, rule(ms.PolicyActionAllow, r))
+	}
+
+	for _, g := range n.Profiles {
+		c.Rules = append(c.Rules, profile(g)...)
 	}
 
 	if n.TLS != nil {

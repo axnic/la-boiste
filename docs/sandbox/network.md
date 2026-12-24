@@ -28,7 +28,7 @@ The flows of a sandbox are in three groups. Each group has its own path and its 
 
 The default answer is "no". The user declares the rules that the sandbox can reach. msb refuses every other destination.
 
-A rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. A rule can have no port: this is an explicit choice (see [Rules](network-reference.md#rules)). The allow list of the sandbox is the union of the root `allowOutbound` and `sandbox.allowOutbound`. A level adds rules.
+A rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. A rule can have no port: this is an explicit choice (see [Rules](network-reference.md#rules)). The allow list of the sandbox is the union of the root `allowOutbound` and `sandbox.allowOutbound`. A level adds rules, denies a rule (`false`) or erases one (`null`). The key `"@public"` can open every public address. The values and the groups are in [Rules](network-reference.md#rules).
 
 The filter is outside the sandbox. The agent can be root in its sandbox, for example through the docker group. A root user can change the routes, `/etc/hosts`, `/etc/resolv.conf` and the firewall of the sandbox. A filter in the sandbox is thus not a boundary. msb applies the filter on the Host side, where the agent has no access.
 
@@ -90,7 +90,7 @@ This design has three effects:
 - Each SSH connection is also a health check. If the Daemon is dead, `la-boiste connect` can start it again before it opens the stream (see [Daemon reference](../daemon/reference.md#process)).
 - The ADE needs only standard SSH. It does not need a plugin for la boiste.
 
-Each new sandbox gets a new SSH host key. The [Daemon reference](../daemon/reference.md#state-directory) describes how the Daemon handles the `known_hosts` file.
+Each environment has one SSH host key, and each new sandbox gets it. The [Daemon reference](../daemon/reference.md#state-directory) describes how the Daemon handles the `host_key` and `known_hosts` files.
 
 ### Port forwarding
 

@@ -33,9 +33,12 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Protocol | No `/udp` means TCP. `/udp` means UDP. |
 | Wildcard | The schema accepts `*.domain`. The CLI gives it to msb as `.domain`. Not known: which hosts a wildcard rule matches. The helper `copilot` depends on it (`*.githubcopilot.com:443`). This page owns this rule. |
 | Change of the list | msb applies the list when it creates the sandbox. `la-boiste start` creates a new sandbox with the new rules (see [Change of the configuration](../cli/commands.md#change-of-the-configuration)). `stop` then `start` with an unchanged file keeps the old sandbox. |
-| Rule of a product | The `#use` of a product of the library opens its own hosts in `allowOutbound`, on port 443 only. A rule that you set to `false` closes it: `"claude.ai:443": false`. Two products can open the same host. A `false` rule is not an open rule: it does not satisfy a `sendTo` host. Git over SSH (port 22) is not a default: see `#ssh` in [Forges](../boiste-library.md#forges). |
+| Rule of a product | The `#use` of a product of the library opens its own hosts in `allowOutbound`, on port 443 only. To remove one, set it to `null`: `"claude.ai:443": null`. To deny it, set it to `false` (see [Values of a rule](#values-of-a-rule)). Two products can open the same host. Git over SSH (port 22) is not a default: see `#ssh` in [Forges](../boiste-library.md#forges). |
 | Subdomains | A domain with no `*.` does not cover its subdomains. |
-| Allow list of the sandbox | The rules of the root `allowOutbound` and of `sandbox.allowOutbound`. For one rule (the same text, like `"h.example.com:443"`), the level nearest to the machine that writes it decides: `false` in `sandbox` closes a rule that the root opens, and `true` in `sandbox` opens a rule that the root closes. An MCP server follows the same order: root, `toolset.mcp.allowOutbound`, then its own `allowOutbound`. A rule with another port or another text is another rule. The `sendTo` check uses the same decision. |
+| Profile | The keys `"@public"` and `"@private"` of an `allowOutbound` set (root, sandbox, MCP toolset or MCP server) open a group of addresses (a profile). See [Profile](#profile). |
+| Values of a rule | `true` allows, `false` denies, `null` erases. See [Values of a rule](#values-of-a-rule). |
+| Order of the rules | msb checks the deny rules first, then the allow rules, then the profile keys (`@public`, `@private`). The first match wins. A deny rule wins over every allow rule and over a profile. This page owns this order. |
+| Allow list of the sandbox | The rules of the root `allowOutbound` and of `sandbox.allowOutbound`. For one rule (the same text, like `"h.example.com:443"`), the level nearest to the machine that writes it decides: `false` in `sandbox` denies a rule that the root opens, `null` erases it, and `true` in `sandbox` allows a rule that the root denies. An MCP server follows the same order: root, `toolset.mcp.allowOutbound`, then its own `allowOutbound`. A rule with another port or another text is another rule. The `sendTo` check uses the same decision. The set of `image.build.allowOutbound` has rules only: it accepts no `@` key. |
 | Private address or CIDR block | Opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10` (shared address space, used by Tailscale), `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost`, `.localdomain` or `.ts.net` has the same mark. This page owns this list. |
 | Place of the filter | msb, on the Host side of the MicroVM |
 | DNS | The DNS proxy of msb answers only the declared names. |
@@ -147,6 +150,39 @@ The strict-on failure also happens with the bare msb CLI (`msb run <image> --no-
 
 Git over SSH: the authentication and the push work with the declared key (see [How to sign commits](how-to-sign-commits.md#push-the-commit)). PostgreSQL (port 5432, `SSLRequest` message to `hh-pgsql-public.ebi.ac.uk`) is verified 2026-12-23, msb 0.8.5: with a domain rule, the server answers `N` with strict off and the connection is closed with strict on. `N` means that this server has no TLS: PostgreSQL with TLS is not known. An IP rule (`193.62.192.243:tcp:5432`) gets the answer with strict on. A full SQL login is not known. Only `#ssh: true` of a forge helper adds port 22 (strict mode off). The helper alone opens HTTPS only. HTTPS with a token is the documented and easiest path for `git`.
 
+### Values of a rule
+
+| Value | Meaning |
+|---|---|
+| `true` | Allow the rule. |
+| `false` | Deny the rule. It is a real deny rule: it wins over every allow rule and over a profile. A `false` rule does not satisfy a `sendTo` host. |
+| `null` | Erase the rule that a wider level wrote (root, MCP toolset or library). The rule is then not in the list. |
+
+The level nearest to the machine decides for each key. The library hosts accept `null` and `false`: `null` removes the host, and `false` denies it. For a host of the build (`#mise.buildOutbound` or `image.build.allowOutbound`), `false` makes the build fail at this host. This page owns these values.
+
+### Profile
+
+A profile is a group of addresses. It is a key of the set, with a name that starts with `@`: `"@public"` and `"@private"`. A profile key takes the same values as a rule (`true`, `false`, `null`), and the same levels decide (the level nearest to the machine wins; `null` erases). So the two groups are keys of the same set as the rules, not a separate field: one set, one syntax, one way to deny or to erase. The rules refine a profile: `{"@public": true, "evil.example.org": false}`. A set of a build (`image.build.allowOutbound`, `buildOutbound`) accepts no `@` key.
+
+| Key | Opens | Does not open |
+|---|---|---|
+| `"@public": true` | Every public address and, through the DNS gateway of the MicroVM, every DNS name. | The local network, loopback, link-local addresses, cloud metadata and the Host. |
+| `"@private": true` | The local network. Not known: the behavior was not tested. | Not known. |
+
+The key `"@public"` maps to the `public` group of msb 0.8.5, with an allow rule to the DNS gateway of msb (`host`, port 53, UDP and TCP). Without the DNS rule, every name gives NXDOMAIN. A profile does not turn [strict mode](#strict-mode) off. A `sendTo` host counts as open with `"@public": true`, unless a deny rule covers it. With this profile the allow list protects nothing against exfiltration: see [Known limits](../security-model.md#known-limits). `check` and `plan` mark it: see [check](../cli/commands.md#check) and [plan](../cli/commands.md#plan).
+
+Verified 2026-12-24, msb 0.8.5 SDK, Alpine 3.21, on a real MicroVM with the msb layer of la boiste, TLS interception on, no `secrets`. Only the msb layer ran, not the full sandbox of la boiste.
+
+| Test with `"@public": true` | Result |
+|---|---|
+| Name that no rule declares (`www.wikipedia.org`) | Resolved |
+| HTTPS to `example.org`, HTTP to `example.com` | Work |
+| `192.168.1.1`, `10.0.0.1`, `host.microsandbox.internal` | Refused |
+| TCP to `1.1.1.1` port 22 | Closed (not a result of the filter) |
+| Only the `public` group rule, no DNS rule | Every name gave NXDOMAIN |
+
+Not known: `"@private": true`, `secrets` with a profile, strict mode, UDP outside DNS, IPv6, an MCP server with a profile, SSH to a public host, and the sandbox of la boiste from start to end. See [Verification status](../verification.md#network).
+
 ## Inbound flows
 
 ### SSH
@@ -160,7 +196,7 @@ Git over SSH: the authentication and the push work with the declared key (see [H
 | Port on the Host | None for SSH: see [No route to the Host](../security-model.md#no-route-to-the-host). |
 | Authentication | By key, in the `authorized_keys` file of msb (`~/.microsandbox/ssh/authorized_keys`) |
 | Dead Daemon | `la-boiste connect` starts the Daemon again, then opens the stream. |
-| Host key | New for each new sandbox. The client accepts the new key (`accept-new`). See the [Daemon reference](../daemon/reference.md#state-directory). |
+| Host key | One for each environment, kept after a rebuild. The client accepts it at the first connection (`accept-new`). See the [Daemon reference](../daemon/reference.md#state-directory). |
 | Files outside the state directory | The CLI does not edit `~/.ssh`. |
 
 `connect` is an internal command. The user does not type it. See [CLI commands](../cli/commands.md#internal-commands).

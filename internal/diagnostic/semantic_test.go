@@ -300,17 +300,22 @@ func TestOpensHTTPS(t *testing.T) {
 	for _, tt := range []struct {
 		name  string
 		rules []string
+		deny  []string
+		prof  []string
 		host  string
 		want  bool
 	}{
-		{"same host", []string{"a.example.com"}, "a.example.com", true},
-		{"port 443", []string{"a.example.com:443"}, "a.example.com", true},
-		{"other port", []string{"a.example.com:80"}, "a.example.com", false},
-		{"udp", []string{"a.example.com:443/udp"}, "a.example.com", false},
-		{"wildcard", []string{"*.example.com"}, "a.example.com", true},
-		{"other host", []string{"b.example.com"}, "a.example.com", false},
+		{"same host", []string{"a.example.com"}, nil, nil, "a.example.com", true},
+		{"port 443", []string{"a.example.com:443"}, nil, nil, "a.example.com", true},
+		{"other port", []string{"a.example.com:80"}, nil, nil, "a.example.com", false},
+		{"udp", []string{"a.example.com:443/udp"}, nil, nil, "a.example.com", false},
+		{"wildcard", []string{"*.example.com"}, nil, nil, "a.example.com", true},
+		{"other host", []string{"b.example.com"}, nil, nil, "a.example.com", false},
+		{"public profile", nil, nil, []string{"public"}, "a.example.com", true},
+		{"public profile, host denied", nil, []string{"a.example.com"}, []string{"public"}, "a.example.com", false},
+		{"allow, same host denied", []string{"a.example.com"}, []string{"a.example.com"}, nil, "a.example.com", false},
 	} {
-		if got := opensHTTPS(tt.rules, tt.host); got != tt.want {
+		if got := opensHTTPS(tt.rules, tt.deny, tt.prof, tt.host); got != tt.want {
 			t.Errorf("%s: opensHTTPS(%q, %q) = %v", tt.name, tt.rules, tt.host, got)
 		}
 	}

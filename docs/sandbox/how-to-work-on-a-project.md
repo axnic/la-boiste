@@ -96,7 +96,7 @@ The placeholder can be missing in a session of `la-boiste ssh`: not known. At st
 
    A harness that installs from npm, such as Claude Code, brings Node.js 24 and `npm` (see [Node.js of a harness](reference.md#image)).
 
-   A `sendTo` host must also be open in the allow list. `scm.github.#use` opens `github.com:443` and `api.github.com:443`. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. `scm.github.#use` opens no SSH rule: `#ssh: true` adds `github.com:22`, which turns strict mode off. A host that you set to `false` in `allowOutbound` is not open, and `check` refuses the `sendTo`.
+   A `sendTo` host must also be open in the allow list. `scm.github.#use` opens `github.com:443` and `api.github.com:443`. `git` sends the token to `github.com` only. `api.github.com` is for `gh`, the GitHub CLI: add it to `sendTo` only if the agent uses `gh`. `scm.github.#use` opens no SSH rule: `#ssh: true` adds `github.com:22`, which turns strict mode off. A host that you set to `false` or `null` in `allowOutbound` is not open, and `check` refuses the `sendTo`.
 
    The file can also be next to the Boistefile, for example `from: file: "./gh-token"`. A `./` path starts at the folder of the Boistefile, not at the current folder: see [Value sources](../cli/host-integration.md#value-sources). Do not commit this file. The [Secrets reference](secrets.md) gives the rules of a placeholder. For the email, GitHub gives a `noreply` address in **Settings > Emails**.
 

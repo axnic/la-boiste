@@ -17,9 +17,9 @@ gitlab: {
 	_keys: knownHosts
 
 	#use: {
-		allowOutbound: {for h, _ in outbounds {(h): *true | bool}, ...}
+		allowOutbound: {for h, _ in outbounds {(h): *true | bool | null}, ...}
 		if #ssh {
-			allowOutbound: {for h, _ in sshOutbounds {(h): *true | bool}, ...}
+			allowOutbound: {for h, _ in sshOutbounds {(h): *true | bool | null}, ...}
 			knownHosts:    {_keys, ...}
 		}
 		...

@@ -109,6 +109,7 @@ const (
 	EdgeAgent                // the ssh agent filter reaches the sandbox
 	EdgeAggregator           // the MCP aggregator reaches the sandbox
 	EdgeServer               // the MCP aggregator reaches a server: Detail is its port, empty for stdio
+	EdgeDeny                 // a MicroVM may not reach a target, even when an allowed rule or a profile opens it
 )
 
 // An Edge is a flow between two nodes.
@@ -214,24 +215,33 @@ func (g *graph) use(from string, kind EdgeKind, detail, rule string) {
 	g.uses[key].rules[rule] = true
 }
 
+// collect adds the rules of a use to the rules of its domain, and their hosts to
+// hosts. A denied rule draws its domain but is not one of its rules; a send_to
+// host shows only when no rule names it.
+func collect(all map[string]map[string]bool, hosts map[string]bool, u *use, send bool) {
+	if all[u.group] == nil {
+		all[u.group] = map[string]bool{}
+	}
+
+	if u.kind == EdgeDeny {
+		return
+	}
+
+	for r := range u.rules {
+		if !send {
+			all[u.group][r], hosts[ruleHost(r)] = true, true
+		} else if !hosts[r] {
+			all[u.group][r] = true
+		}
+	}
+}
+
 // flush draws the targets: one node by domain that lists its rules, and one edge by source that
 // lists its rules when the source uses only a part of the rules of the node.
 func (g *graph) flush() {
 	all := map[string]map[string]bool{}
 	hosts := map[string]bool{} // the targets of the rules
-	add := func(u *use, send bool) {
-		if all[u.group] == nil {
-			all[u.group] = map[string]bool{}
-		}
-
-		for r := range u.rules {
-			if !send {
-				all[u.group][r], hosts[ruleHost(r)] = true, true
-			} else if !hosts[r] { // a send_to host shows only when no rule names it
-				all[u.group][r] = true
-			}
-		}
-	}
+	add := func(u *use, send bool) { collect(all, hosts, u, send) }
 
 	for _, u := range g.uses {
 		if u.kind != EdgeSend {
@@ -259,7 +269,7 @@ func (g *graph) flush() {
 
 	for _, u := range g.uses {
 		e := Edge{From: u.from, To: "net_" + u.group, Kind: u.kind, Detail: u.detail}
-		if u.kind == EdgeSend || len(u.rules) != len(all[u.group]) { // a partial use names its rules
+		if u.kind == EdgeSend || u.kind == EdgeDeny || len(u.rules) != len(all[u.group]) { // a partial use names its rules
 			e.Rules = slices.Sorted(maps.Keys(u.rules))
 		}
 
@@ -277,7 +287,7 @@ func build(s *config.Spec) *graph {
 	g.withSignature("sb", s.SandboxHash()) // image, resources, mounts, env, secrets, network
 	g.edge(Edge{From: "ade", To: "sb", Kind: EdgeSSH})
 
-	g.allow("sb", s.Allow())
+	g.outbound("sb", s.Sandbox.Workload)
 	g.mounts("sb", s.Sandbox.Mounts)
 	g.secrets("sb", s.Sandbox.Secrets)
 	g.registryProxy(s)
@@ -294,10 +304,27 @@ func build(s *config.Spec) *graph {
 	return g
 }
 
-// allow records that who may reach each of the rules.
-func (g *graph) allow(who string, rules []string) {
-	for _, r := range rules {
+// outbound records what w may reach (the allowed rules and the profiles) and
+// what it may not (the denied rules).
+func (g *graph) outbound(who string, w config.Workload) {
+	for _, r := range w.AllowOutbound {
 		g.use(who, EdgeAllow, "", r)
+	}
+
+	for _, r := range w.DenyOutbound {
+		g.use(who, EdgeDeny, "", r)
+	}
+
+	for _, p := range w.Profiles {
+		if p == "private" {
+			g.node("net_"+localNetwork, NodeLocalNetwork, localNetwork)
+			g.edge(Edge{From: who, To: "net_" + localNetwork, Kind: EdgeAllow})
+
+			continue
+		}
+
+		g.node("net_*public", NodeInternet, "")
+		g.edge(Edge{From: who, To: "net_*public", Kind: EdgeAllow})
 	}
 }
 
@@ -368,7 +395,7 @@ func (g *graph) aggregator(s *config.Spec) {
 	for name, srv := range s.Toolset.MCP.Servers {
 		id := "mcp_" + name
 		g.node(id, NodeMCPServer, name)
-		g.withSignature(id, srv.Signature()+strings.Join(s.AllowMCP(name), " ")) // all that defines the server
+		g.withSignature(id, srv.Signature()+strings.Join(s.AllowMCP(name), " ")+"|"+strings.Join(srv.DenyOutbound, " ")+"|"+strings.Join(srv.Profiles, " ")) // all that defines the server
 
 		detail := ""
 		if srv.Port != 0 {
@@ -376,7 +403,7 @@ func (g *graph) aggregator(s *config.Spec) {
 		}
 
 		g.edge(Edge{From: "agg", To: id, Kind: EdgeServer, Detail: detail, Both: true})
-		g.allow(id, s.AllowMCP(name))
+		g.outbound(id, srv.Workload)
 		g.mounts(id, srv.Mounts)
 		g.secrets(id, srv.Secrets)
 	}

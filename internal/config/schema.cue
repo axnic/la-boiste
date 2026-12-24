@@ -112,23 +112,34 @@ import (
 #SendToMessage: "a sendTo host must also be open in allowOutbound: no rule opens "
 
 // Helper for the "sendTo" rule. Give it the secrets and the outbound rule sets
-// of one machine (the sets of each level). A rule set to false is not open. "missing" lists the "sendTo" hosts that no rule opens.
+// of one machine (the sets of each level). A rule set to false (deny) or null
+// (removed) is not open. "missing" lists the "sendTo" hosts that no rule opens.
 #SendTo: {
 	secrets: _
-	rules: [...{[string]: bool}]
+	rules: [...{...}]
 
 	// A rule (the same key) is open if the last level that writes it sets it to
-	// true: the nearest level to the machine decides, as in Go (Decode).
-	_keys: {for set in rules for r, _ in set {(r): _}}
-	_open: [for r, _ in _keys let last = [for set in list.Reverse(rules) if set[r] != _|_ {set[r]}][0] if last {r}]
+	// true; denied if it sets it to false. The nearest level to the machine
+	// decides, as in Go (Decode).
+	_keys: {for set in rules for r, _ in set if !strings.HasPrefix(r, "@") {(r): _}}
+	_last: {for r, _ in _keys {(r): list.Concat([[for set in list.Reverse(rules) if set[r] != _|_ {set[r]}], [null]])[0]}}
+	_open: [for r, v in _last if v == true {r}]
+	_deny: [for r, v in _last if v == false {r}]
 
-	// The host part of each open rule: no port, no "/udp".
+	// The host part of each rule: no port, no "/udp".
 	_hosts: [for r in _open {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
+	_denied: [for r in _deny {strings.Split(strings.Split(r, "/")[0], ":")[0]}]
 
-	// A host is open if a rule has the same host, or a "*.domain" rule covers it.
+	// The profile "public" opens every public name, unless a rule denies it.
+	_publicLevels: [for set in list.Reverse(rules) if set["@public"] != _|_ {set["@public"]}]
+	_public: list.Concat([_publicLevels, [null]])[0] == true
+
+	// A host is open if a rule has the same host, or a "*.domain" rule covers it,
+	// or the profile "public" is on and no deny rule covers it.
 	missing: [
 		for _, s in secrets for h, _ in s.sendTo
-		if len([for a in _hosts if a == h || (strings.HasPrefix(a, "*.") && strings.HasSuffix(h, strings.TrimPrefix(a, "*"))) {a}]) == 0 {h},
+		if len([for a in _hosts if a == h || (strings.HasPrefix(a, "*.") && strings.HasSuffix(h, strings.TrimPrefix(a, "*"))) {a}]) == 0
+		if !_public || len([for a in _denied if a == h || (strings.HasPrefix(a, "*.") && strings.HasSuffix(h, strings.TrimPrefix(a, "*"))) {a}]) > 0 {h},
 	]
 }
 
@@ -309,7 +320,7 @@ _mcpServer: {
 
 	// Outbound rules of the build. Without it, the build reaches the whole
 	// public Internet.
-	allowOutbound?: #Outbound
+	allowOutbound?: #BuildOutbound
 
 	// Secrets of the build, by name. The source is "env" only.
 	secrets?: {[#EnvName]: {from!: env!: #EnvName}}
@@ -397,13 +408,21 @@ _mcpServer: {
 
 // --- Network -----------------------------------------------------------------
 
-// Set of rules that open the network, like {"example.org:443": true}. Each
-// rule: target[:port][/udp]. An IP or CIDR rule without a port opens all ports.
+// The outbound rules of a machine. Each rule: target[:port][/udp]. A value:
+// true allows it, false denies it (a deny wins over an allow), null removes the
+// rule that a level above or a library set. The key "@public" opens every public
+// address, with the names that resolve; "@private" opens the local network. The
+// rules refine them, like {"@public": true, "evil.example.org": false}. An IP or CIDR rule without a port opens all ports.
 // A domain rule without a port does not turn strict mode off
 // (docs/sandbox/network-reference.md#rules). A set, not a
-// list: two sets merge with "&". "false" closes a rule that a library opened
-// by default; it is not a rule.
-#Outbound: {[#Rule]: bool}
+// list: two sets merge with "&". "null" removes a rule that a library opened
+// by default; "false" denies it.
+#Outbound: {
+	[#Rule | "@public" | "@private"]: bool | null
+}
+
+// The rules of a build: no "@public", no "@private" (a build with no rule is open).
+#BuildOutbound: {[#Rule]: bool | null}
 
 // A target is a domain (with an optional "*." wildcard), or an IPv4 address with
 // an optional prefix length (/0 to /32). The port and "/udp" are optional.

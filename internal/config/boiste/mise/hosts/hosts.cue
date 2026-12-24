@@ -1,8 +1,8 @@
 // Package hosts is the one place of the outbound hosts of the products:
 // agentic (the service of a harness), lang (the registries at run time and the
 // hosts of the build of the tools) and scm (the forges). A product reads its
-// hosts from here; "#use" opens them as "*true | bool", so that
-// "host:443": false in "allowOutbound" closes one. The build hosts that every
+// hosts from here; "#use" opens them as "*true | bool | null", so that
+// "host:443": null in "allowOutbound" removes one (false denies it). The build hosts that every
 // managed image needs are in the "mise" package ("#buildHosts").
 //
 // The hosts and the paths come from the documentation of each product (the
