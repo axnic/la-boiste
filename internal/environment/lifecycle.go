@@ -434,6 +434,14 @@ func (e *Environment) loginKey(ctx context.Context) error {
 		return err
 	}
 
+	// The host key of the msb SSH server: made once, put in each new sandbox.
+	if !e.Dir.Exists(state.HostKey) {
+		keygen := exec.CommandContext(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "la-boiste-host:"+e.Spec.Name, "-f", e.Dir.Path(state.HostKey))
+		if out, err := keygen.CombinedOutput(); err != nil {
+			return fmt.Errorf("ssh-keygen: %w: %s", err, out)
+		}
+	}
+
 	exe, err := os.Executable()
 	if err != nil {
 		return err

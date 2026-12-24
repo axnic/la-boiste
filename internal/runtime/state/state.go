@@ -66,6 +66,7 @@ const (
 	lockFile    = "daemon.lock"
 	SSHConfig   = "ssh_config"
 	LoginKey    = "login_key"
+	HostKey     = "host_key"    // private host key of the msb SSH server: kept across a rebuild, see msb.InstallHostKey
 	Control     = "daemon.sock" // the daemon answers the setup of the sandbox and the state of its services here
 )
 

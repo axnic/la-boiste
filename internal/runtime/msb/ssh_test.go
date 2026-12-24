@@ -49,3 +49,55 @@ func TestForgetKey(t *testing.T) {
 		})
 	}
 }
+
+// InstallHostKey puts the key where msb reads it, keeps an existing key, and
+// ignores a missing source.
+func TestInstallHostKey(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("MSB_HOME", home)
+
+	src := filepath.Join(t.TempDir(), "host_key")
+	if err := InstallHostKey("a", src); err != nil { // no source: nothing
+		t.Fatal(err)
+	}
+
+	if _, err := os.Stat(filepath.Join(home, "sandboxes", "a")); err == nil {
+		t.Error("a missing source made a folder")
+	}
+
+	if err := os.WriteFile(src, []byte("KEY1"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := InstallHostKey("a", src); err != nil {
+		t.Fatal(err)
+	}
+
+	dst := filepath.Join(home, "sandboxes", "a", "ssh", "host_ed25519")
+
+	got, err := os.ReadFile(dst)
+	if err != nil || string(got) != "KEY1" {
+		t.Fatalf("key = %q, %v", got, err)
+	}
+
+	if fi, _ := os.Stat(dst); fi.Mode().Perm() != 0o600 {
+		t.Errorf("mode = %v, want 0600", fi.Mode().Perm())
+	}
+
+	if fi, _ := os.Stat(filepath.Dir(dst)); fi.Mode().Perm() != 0o700 {
+		t.Errorf("folder mode = %v, want 0700", fi.Mode().Perm())
+	}
+
+	// A key that msb has made already stays.
+	if err := os.WriteFile(src, []byte("KEY2"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := InstallHostKey("a", src); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, _ := os.ReadFile(dst); string(got) != "KEY1" {
+		t.Errorf("an existing key was replaced: %q", got)
+	}
+}

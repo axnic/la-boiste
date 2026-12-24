@@ -90,11 +90,13 @@ So `stop` reports a failure, with a non-zero exit code, if a process survives or
 
 ## Rebuild gives a new sandbox identity
 
-A rebuild creates a new sandbox. msb gives a new SSH host key to each new sandbox. The old key in `known_hosts` then makes the SSH client refuse the connection.
+A rebuild creates a new sandbox. The new sandbox has the same name, the same SSH host key and the same volumes. The new root file system, the new MicroVM and the new image are the only changes.
 
-The Daemon handles this in the state directory. See [Daemon reference](../daemon/reference.md#state-directory).
+msb keeps the SSH host key of a sandbox as a file in the sandbox folder on the Host, and `msb remove` deletes that folder. So `start` makes one host key for the environment, in the state directory, and the Daemon copies it into each new sandbox before the first `ssh serve`. The SSH client and the ADE see the same key after a rebuild. The key stays on the Host: the agent cannot read it. `remove` of the environment deletes the state directory, and the key with it. See [Daemon reference](../daemon/reference.md#state-directory).
 
-This is a choice of the product. It removes a false alarm after each rebuild. The cost is that the first connection to a new sandbox has no host key check.
+The `known_hosts` file of the state directory is still deleted at each new sandbox. The client uses `accept-new` and accepts the same key again, so there is no false alarm.
+
+A sandbox that was created before this change keeps its msb key until it is created again. The first rebuild after the upgrade gives one new key. If the copy fails, the Daemon logs a warning and the sandbox works with a new msb key. See [Verification](../verification.md#daemon-storage-and-ade).
 
 ## The CLI builds the image on its own
 
@@ -108,7 +110,7 @@ The output follows the style of `msb`, `docker compose`, `clap` and `terraform p
 
 - Colours use the 16 ANSI colours, so the theme of the terminal applies. Titles are bold, comments and legends are dim. There is no tree glyph and no emoji.
 - A usage error shows the error and the wrong word in bold red, the tip in bold green, `Usage:` in bold yellow and the command in bold blue. A tip names the similar names whose Jaro similarity is above 0.7, three at most.
-- The diagram of `plan --format mermaid|html` uses one shape for each kind of item: ADE (stadium), Daemon process (shaded rectangle), sandbox (framed rectangle), MCP server (horizontal cylinder), folder volume (stack of documents), disk volume (disk cylinder), Host file mount (document), registry (database cylinder, with its push rules in a node next to it, shaped like a network target), secret (parallelogram), network target (curved trapezoid, small font) and the whole public Internet of an open build (cloud). A network target has one node for each domain, which holds its subdomains and ports, and one node "local network" for every address, range or local domain that opens the local network. A node lists its rules. It lists a `sendTo` host only when no rule names that host. An edge names its rules only when the source uses a part of them.
+- The diagram of `plan --format mermaid|html` uses one shape for each kind of item: ADE (stadium), Daemon process (shaded rectangle), sandbox (framed rectangle), MCP server (horizontal cylinder), folder volume (stack of documents), disk volume (disk cylinder), Host file mount (document), registry (database cylinder, with its push rules in a node next to it, shaped like a network target), secret (parallelogram), network target (curved trapezoid, small font) and the whole public Internet (cloud: an open build or `"@public"`). A rule set to `false` is a red dotted line with the label `✕ deny`. A network target has one node for each domain, which holds its subdomains and ports, and one node "local network" for every address, range or local domain that opens the local network. A node lists its rules. It lists a `sendTo` host only when no rule names that host. An edge names its rules only when the source uses a part of them.
 - The labels of the diagram are Mermaid markdown strings (bold type word, italic note). A mount shows its mode in bold before its path, "(RW)" or "(RO)". The sandbox name is not bold. An edge of the image builder says which image it downloads for.
 - In the diagram, green is added, orange is changed (the node or what it holds differs: a stale image turns its node orange) and red with a dashed line is removed. Edges follow the same colours. A thick line is a volume, a dotted line is a secret, and a plain line is the rest. With no previous `start`, everything is green.
 
@@ -118,4 +120,4 @@ The CLI has four exit codes, listed in [CLI commands](commands.md#exit-codes). A
 
 ## Limits
 
-- The first connection to a new sandbox accepts its host key without a check.
+- The first connection to an environment accepts its host key without a check (`accept-new`).

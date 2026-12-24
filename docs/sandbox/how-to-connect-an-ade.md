@@ -12,7 +12,7 @@ Orca is the only ADE that is verified, through its server and its `orca` CLI. Th
 
 > **In short.** Give the sandbox 3G of memory or more, take the SSH target from the `ssh_config` file of the state directory, and add it in the ADE as a remote machine. Put the data of the ADE server and the worktrees in volumes. Only Orca is verified.
 >
-> Sections: [memory](#give-the-sandbox-enough-memory) · [SSH target](#find-the-ssh-target) · [Orca](#connect-orca) · [shell without the ADE](#open-a-shell-without-the-ade)
+> Sections: [memory](#give-the-sandbox-enough-memory) · [SSH target](#find-the-ssh-target) · [Orca](#connect-orca) · [after a rebuild](#after-a-rebuild) · [shell without the ADE](#open-a-shell-without-the-ade)
 
 ## Give the sandbox enough memory
 
@@ -110,7 +110,21 @@ Then open `http://localhost:8080` on the Host. The forward stays open while the 
 
 ## After a rebuild
 
-A rebuild gives the sandbox a new SSH host key. The client accepts the new key when the ADE uses the `ssh_config` of the state directory. See the [Daemon reference](../daemon/reference.md#state-directory).
+After `rebuild`, or after `remove` then `start`, the sandbox has the same name and the same SSH host key: the CLI keeps one key for each environment. The reason is in [Rebuild gives a new sandbox identity](../cli/design.md#rebuild-gives-a-new-sandbox-identity). The ADE must keep working with no step. The steps below are for two cases that give a new key: the first rebuild after an upgrade (the sandbox was created before the CLI kept the key), and `remove` of the environment. An ADE that keeps its own record of the host can then say that this is not the same machine, and refuse the connection or lose it. The CLI cannot change a record that the ADE owns.
+
+1. Check if the ADE reads the `ssh_config` of the state directory (see [Find the SSH target](#find-the-ssh-target)). If it does, the client accepts the key and you do nothing. See the [Daemon reference](../daemon/reference.md#state-directory).
+2. If the ADE keeps its own record of the host (its own `known_hosts`, a stored fingerprint or a remote id), remove the old entry for this host in the ADE.
+3. Connect again. The ADE accepts the new key and keeps it.
+
+The volumes stay after a rebuild, so the data of the ADE server and the worktrees stay (see [Connect Orca](#connect-orca)).
+
+| ADE | How it keeps the record of the host |
+|---|---|
+| Orca | Not known |
+| VS Code Remote-SSH | Not known |
+| Other ADEs | Not known |
+
+Status: [Verification status](../verification.md#daemon-storage-and-ade). For the message of the SSH client, see [Troubleshooting](../cli/troubleshooting.md#ssh-says-that-the-remote-host-identification-changed).
 
 ## Check the result
 
