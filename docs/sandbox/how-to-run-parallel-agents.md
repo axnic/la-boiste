@@ -1,6 +1,6 @@
 # How to run parallel agents
 
-This guide shows how to run several agents at the same time in one sandbox. Each agent works in its own git worktree. The ADE creates the worktrees and the sessions. La boiste gives the SSH target and nothing more.
+This guide shows how to run several agents at the same time in one sandbox. Not known: no run used two agents at once. Each agent works in its own git worktree. The ADE creates the worktrees and the sessions. La boiste gives the SSH target and nothing more.
 
 ## Before you start
 
@@ -13,6 +13,11 @@ This guide shows how to run several agents at the same time in one sandbox. Each
 1. In the ADE, add the repository.
 2. Create one worktree for each agent. Give each worktree its own branch.
 3. Start one agent session in each worktree.
+
+### Without an ADE
+
+1. In the sandbox, in the repository, run `git worktree add ../<name> -b <branch>` for each agent.
+2. Open one terminal for each agent, run `la-boiste ssh` in it, go to the worktree with `cd`, and start the agent.
 
 ## Give each worktree its own compose project
 
@@ -28,7 +33,7 @@ If the agents use `docker compose`, give each worktree its own project name. Two
 
 ## Limits
 
-All agents of one sandbox share the files, the network rules and the secrets.
+All agents of one sandbox share the files, the network rules and the secrets. They also share the MCP servers when the server has `sessions: "shared"`.
 
 ## Keep two projects apart
 
@@ -49,7 +54,7 @@ Several environments can run at the same time. The code gives each environment i
 
 Shared by all environments: the builder. It builds one image at a time, and a different build list makes the CLI create it again (see [Builder](reference.md#builder)).
 
-Verified (verified 2026-12-23, msb 0.8.5): two environments, `quickstart` and `second`, in two folders, ran at once with the same volume names (`work` and `claude`). The files were isolated (the `~/work` of the second was empty while the first held its files). The networks were isolated (the first reached GitHub over SSH and not PyPI, the second reached PyPI and not GitHub). The host names differed, there was one Daemon for each environment, and a stop of the first left the second running. Not known: the memory pressure of two machines of 4G, the same Boistefile name in two folders, and a hostile agent that tries to reach the other environment (the MicroVMs share the Host). A sandbox cannot reach an MCP Toolset MicroVM of its own environment (verified). The reasons for one sandbox for all agents are in [About the sandbox and its ecosystem](composition.md#how-many-microvms-and-why).
+Verified (verified 2026-12-23, msb 0.8.5): two environments, `quickstart` and `second`, in two folders, ran at once with the same volume names (`work` and `claude`). The files were isolated (the `~/work` of the second was empty while the first held its files). The networks were isolated (the first reached GitHub over SSH and not PyPI, the second reached PyPI and not GitHub). The host names differed, there was one Daemon for each environment, and a stop of the first left the second running. Not known: the memory pressure of two machines of 2G (the default), the same Boistefile name in two folders, and a hostile agent that tries to reach the other environment (the MicroVMs share the Host). A sandbox cannot reach an MCP Toolset MicroVM of its own environment (verified). The reasons for one sandbox for all agents are in [About the sandbox and its ecosystem](composition.md#how-many-microvms-and-why).
 
 ## Related
 

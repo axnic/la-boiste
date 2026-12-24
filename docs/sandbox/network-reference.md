@@ -42,11 +42,11 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Name of a server with an IP rule | An IP rule declares no name, so the DNS proxy does not answer for the name of the server: connect by address. For `libpq`, `hostaddr=<ip>` with `host=<name>` keeps the check of the certificate name. Not known. |
 | Undeclared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM and in the image of a sandbox (see [Verification status](../verification.md#network)). |
 | Random subdomain of a declared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM and in the image of a sandbox. |
-| TLS interception | On when the configuration declares at least one domain. The sandbox trusts a CA of msb. |
+| TLS interception | On when the allow list has at least one rule, an IP rule included. The sandbox trusts a CA of msb. |
 | CA of msb on the Host | Seen on the test Host: `ca.crt` and `ca.key` in `~/.microsandbox/sandbox-tls/<id>/`, mode 0600, in a folder with mode 0700. Each process of the Host user can read them. msb does not document this place. Not known: which process of msb reads the key, and when msb makes a new CA. |
 | HTTPS to an allowed domain without TLS interception | Reset by msb 0.8.5. Seen again in an MCP server MicroVM with no secret. TLS interception on port 443 fixed it. |
 | Denied connection | Reset. msb sends no HTTP 403 page. |
-| Record of denied requests on the Host | None. msb exposes no such record. |
+| Record of denied requests on the Host | None, except a placeholder sent to a wrong host (msb logs it: see [Violation action](secrets.md#limits)), and the registry proxy, which writes a log line for each `CONNECT` host and each refusal (`internal/toolset/registry/proxy/connect.go`). |
 | Changes made as root in the sandbox | No effect on the filter, for example a change of `/etc/resolv.conf` or `/etc/hosts`. |
 | IPv6 | No egress seen (manual run, 2026-12-23). The interface `eth0` of the sandbox has a link-local address only (`fe80::…` in `/proc/net/if_inet6`), and `net.ipv6.conf.all.disable_ipv6` is `0`. `curl -6` to a public IPv6 literal (`https://[2606:4700:4700::1111]/`) failed with curl exit 7. `curl -6 https://github.com` failed with curl exit 6 (no address). The schema refuses IPv6 rules: `check` says `IPv6 rules are not supported`. Not known on Linux, or on a Host with an IPv6 network. |
 | Strict mode | A field `strict` on the sandbox and on each MCP server. It sets the strict mode of msb. See [Strict mode](#strict-mode). |
@@ -67,9 +67,11 @@ The table gives the result of `curl` in the sandbox. Each case had the same resu
 | DNS query to a public resolver, UDP 53 | No address |
 | HTTPS to an IP address | TLS reset (curl exit 35) |
 | Secret placeholder sent to a host that is not declared for that secret | Connection reset with la boiste. With msb alone, msb answers HTTP 403 with the code `secret_policy_denied`. See the [Secrets reference](secrets.md#secret-placeholders). |
-| HTTPS from a tool that does not trust the CA of msb | Certificate error in the tool. `curl` of the managed image trusts it. `pip` trusts it. `uv` needs `SSL_CERT_FILE`, which msb sets. See [Environment variables](reference.md#environment-variables). |
+| HTTPS from a tool that does not trust the CA of msb | Certificate error in the tool. `curl` of the managed image trusts it. `pip` trusts it. `uv` needs `SSL_CERT_FILE`, which msb sets. A session of `la-boiste ssh` may not have it: see [Environment variables](reference.md#environment-variables). |
 
 ### Blocked paths
+
+The results below were tested once with a prototype, not with `la-boiste` (see [Verification status](../verification.md#network)).
 
 | Path | User | Result |
 |---|---|---|
@@ -130,6 +132,7 @@ Verified 2026-12-23, msb 0.8.5, Apple Silicon Host. The sandbox was built from t
 | HTTPS `api.github.com` | Yes | HTTP 200 | HTTP 200 |
 | HTTPS `example.org` | No | Refused (curl exit 6) | Refused |
 | SSH to `chat.shazow.net:22` and `git@github.com:22` | Yes | The server answers and the handshake starts (`Permission denied (publickey)`: the sandbox has no key) | `Connection established`, then `Connection closed by remote host` (`kex_exchange_identification`) |
+| PostgreSQL `hh-pgsql-public.ebi.ac.uk:5432` (`SSLRequest`) | Yes (domain rule) | The server answers `N` | The connection is closed |
 | SSH to `gitlab.com` | No | `Could not resolve hostname` | Same |
 | Telnet `towel.blinkenlights.nl:23` | Yes | The stream arrives | No data |
 | Port 80 on the same host | No | No data | No data |
@@ -142,7 +145,7 @@ Verified 2026-12-23, msb 0.8.5, Apple Silicon Host. The sandbox was built from t
 
 The strict-on failure also happens with the bare msb CLI (`msb run <image> --no-net --net-rule "allow@chat.shazow.net:tcp:22"`), so it is a behaviour of msb, not of la boiste. `--no-dns-rebind-protection` changes nothing for it.
 
-Git over SSH: the authentication and the push work with the declared key (see [How to sign commits](how-to-sign-commits.md#push-the-commit)). PostgreSQL (port 5432, `SSLRequest` message to `hh-pgsql-public.ebi.ac.uk`) is verified 2026-12-23, msb 0.8.5: with a domain rule, the server answers `N` with strict off and the connection is closed with strict on. An IP rule (`193.62.192.243:tcp:5432`) gets the answer with strict on. A full SQL login is not known. Not known: the forge helpers with `:22`, `scm.github.outbounds` included. HTTPS with a token is the documented and easiest path for `git`.
+Git over SSH: the authentication and the push work with the declared key (see [How to sign commits](how-to-sign-commits.md#push-the-commit)). PostgreSQL (port 5432, `SSLRequest` message to `hh-pgsql-public.ebi.ac.uk`) is verified 2026-12-23, msb 0.8.5: with a domain rule, the server answers `N` with strict off and the connection is closed with strict on. `N` means that this server has no TLS: PostgreSQL with TLS is not known. An IP rule (`193.62.192.243:tcp:5432`) gets the answer with strict on. A full SQL login is not known. Only `#ssh: true` of a forge helper adds port 22 (strict mode off). The helper alone opens HTTPS only. HTTPS with a token is the documented and easiest path for `git`.
 
 ## Inbound flows
 

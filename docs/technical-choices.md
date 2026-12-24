@@ -65,7 +65,7 @@ The Daemon lives only while its environment runs. It is not a `launchd` or `syst
 
 ## TLS interception
 
-With domain rules and no TLS interception, msb resets HTTPS to an allowed domain. HTTP passes. So la boiste enables the TLS interception of msb when the allow list of a MicroVM contains domains. msb can then read the domain name of each HTTPS request. The cost is in [About the security model](security-model.md).
+With domain rules and no TLS interception, msb resets HTTPS to an allowed domain. HTTP passes. So la boiste enables the TLS interception of msb when the allow list of a MicroVM has at least one rule (an IP rule too). msb can then read the domain name of each HTTPS request. The cost is in [About the security model](security-model.md).
 
 In an MCP server MicroVM with no secret, a domain rule alone, and a domain rule with a published port, reset HTTPS too. A domain rule with TLS interception on port 443 works. A secret also turns on the interception. The cause in msb 0.8.5 is not known.
 
@@ -113,14 +113,14 @@ What they do better:
 - **coop** supports Linux with Firecracker, and its VMs are disposable. Its credential proxy is optional and covers the Anthropic and OpenAI keys.
 - **paddock** serves several people from one server, with a browser UI, 2FA and a proxy chain for networks where AI APIs are blocked.
 
-A container is the other common way to isolate an agent. The table compares the two patterns. A pattern can be set up in many ways, so the cells give the usual setup. The products in the third column were not checked.
+A container is the other common way to isolate an agent. The table compares the two patterns. A pattern can be set up in many ways, so the cells give the usual setup. Docker Sandboxes was not checked.
 
-| | **la boiste** | A container behind an egress proxy | A dev container, Docker Sandboxes |
-|---|---|---|---|
-| Kernel | Its own, in a MicroVM | Shared with the other containers of the same Linux kernel (on macOS, the Linux VM of the container engine) | Dev container: as a container. Docker Sandboxes: not checked |
-| Network filter | msb, outside the MicroVM, on domain names | The proxy, outside the container, when the container has no other route out. You set up this network. | Not checked |
-| Secrets | Placeholders: the real value stays on the Host | In the container, unless the proxy adds them | Not checked |
-| Configuration | One `Boistefile.cue`. `plan` shows it before `start`, and you approve each change by ID. | The files of the container engine and of the proxy | `devcontainer.json` for a dev container. Docker Sandboxes: not checked |
+| | **la boiste** | A container behind an egress proxy | A dev container | Docker Sandboxes |
+|---|---|---|---|---|
+| Kernel | Its own, in a MicroVM | Shared with the other containers of the same Linux kernel (on macOS, the Linux VM of the container engine) | As a container | Not checked |
+| Network filter | msb, outside the MicroVM, on domain names | The proxy, outside the container, when the container has no other route out. You set up this network. | Only if you set it up | Not checked |
+| Secrets | Placeholders: the real value stays on the Host | In the container, unless the proxy adds them | Only if you set it up | Not checked |
+| Configuration | One `Boistefile.cue`. `plan` shows it before `start`, and you approve each change by ID. | The files of the container engine and of the proxy | `devcontainer.json` | Not checked |
 
 What a container does better:
 

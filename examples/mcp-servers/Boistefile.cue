@@ -20,8 +20,8 @@ allowOutbound: {"otel.example.com:443": true}
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
-	work: kind:   "dir"
-	claude: kind: "dir"
+	work: {kind: "dir"}
+	claude: {kind: "dir"}
 	memory: {kind: "disk", size: "2G"}
 }
 

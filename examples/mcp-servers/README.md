@@ -84,3 +84,4 @@ A variable is lost after a reboot of the Host. A `command` source is better for 
 - A perClient server starts at the first session: the first `tools/list` right after `initialize` can be empty.
 - A failing server is retried with a growing delay (1 s, doubling up to 30 s), and the log shows each try.
 - OAuth sign-in of an MCP server is out of scope.
+- `toolset.mcp` runs local servers only: each server needs an `image` and runs in its own MicroVM. A hosted server has no place in it. A hosted server that you declare in the agent CLI, with its domain in `allowOutbound`: not known.

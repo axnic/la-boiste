@@ -12,8 +12,8 @@ name: "monorepo"
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
-	work: kind:   "dir"
-	claude: kind: "dir"
+	work: {kind: "dir"}
+	claude: {kind: "dir"}
 }
 
 // --- Sandbox: image ----------------------------------------------------------

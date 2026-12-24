@@ -35,7 +35,7 @@ La boiste has one file for each environment, and no merge. Levels (user, project
 
 CUE does the reuse inside one file. A file can join sets with `&` (see [Sets](#sets)), and it can keep shared values in variables that start with `_` or `#`. The CLI loads only the configuration file: another `.cue` file in the same folder, also with `package lb`, is not loaded (`check` says `reference "_corp" not found`). A file in a CUE module of your own (a `cue.mod` folder) can import a package of this module, but then it cannot also import `la-boiste.dev/boiste`: `check` says `import failed` on your import. To use the same sets in several environments with the helpers, copy the sets into each file. The helper packages cover the frequent cases: `la-boiste.dev/boiste` (`boiste.#OnPort`, `boiste.#OnPorts`), `la-boiste.dev/boiste/mise` (`mise.#Sandbox`), `la-boiste.dev/boiste/mise/agentic` (`agentic.claude.#use`), `la-boiste.dev/boiste/mise/scm` (`scm.github.#use`) and `la-boiste.dev/boiste/mise/lang` (`lang.node.#use`). The CLI always embeds these packages, so the user needs no `cue.mod`. A `cue.mod` folder above the folder of the file does not change this. See the [reference of the boiste library](boiste-library.md).
 
-The network has levels inside the file. A level adds rules. No level can remove a rule of another level.
+The network has levels inside the file. A level adds rules. For the rule that closes one, see [Rules](sandbox/network-reference.md#rules).
 
 | MicroVM | Its allow list is the union of |
 |---|---|
@@ -89,9 +89,9 @@ The configuration and the CLI have versions that change over time. These facts h
 
 La boiste is in version 0.x. The format of the file can change between two releases. The release workflow generates the notes of each release, and the maintainer reviews them before publication. They are on the [releases page](https://github.com/axnic/la-boiste/releases). A commit that breaks compatibility has the type `+!`, `~!` or `-!` (see [CONTRIBUTING](../CONTRIBUTING.md#commit-conventions)). There is no `CHANGELOG.md` file. Before an update, read the notes, then run `la-boiste check`: it names each field that the new CLI refuses.
 
-## Upgrade to 0.1.0
+## Upgrade from lists to sets
 
-Release 0.1.0 has three breaking changes. The lists of the file are sets (see [Sets](#sets)), the helper library is split into packages, and the managed image moves from the CLI to the library `mise` (see [The managed image is a library](#the-managed-image-is-a-library)). The CLI does not read the old list form, and it keeps no alias for the old names.
+The latest release has three breaking changes. The lists of the file are sets (see [Sets](#sets)), the helper library is split into packages, and the managed image moves from the CLI to the library `mise` (see [The managed image is a library](#the-managed-image-is-a-library)). The CLI does not read the old list form, and it keeps no alias for the old names.
 
 1. Run `la-boiste check`. It names each field that is still a list.
 2. Write each list as a set: `["a", "b"]` becomes `{"a": true, "b": true}`.
@@ -125,7 +125,7 @@ import (
 	"la-boiste.dev/boiste/mise/scm"
 )
 
-volumes: claude: kind: "dir"
+volumes: claude: {kind: "dir"}
 
 sandbox: mise.#Sandbox &
 	(agentic.claude & {#state: volumes.claude}).#use &
@@ -177,7 +177,7 @@ Changes that break a file:
 5. `knownHosts` and the Git identity apply at each start, not at the build. A change does not rebuild the image. The sandbox has the fields `knownHosts`, `files`, `sshAgent`, `containerEngine` and `provision` for this: see [Sandbox fields written at each start](sandbox/reference.md#sandbox-fields-written-at-each-start).
 6. `la-boiste plan` does not show `source = "managed"`, the harness, the tools and the shell any more. It shows `source = "dockerfile"`, `container_engine`, `build_allow_outbound`, `ssh_agent_key`, `files` and `provision` (a hash of the content, never a secret).
 7. The span attribute `image.kind` of the OpenTelemetry traces does not exist any more.
-8. A Node.js image still needs `packages: {libatomic: true}`. This did not change.
+8. A `node` in `#mise.tools` still needs `packages: {libatomic: true}`. This did not change. The Node.js products of the library add it themselves.
 
 Before:
 
@@ -202,11 +202,12 @@ import (
 	"la-boiste.dev/boiste/mise/scm"
 )
 
-volumes: claude: kind: "dir"
+volumes: claude: {kind: "dir"}
 
 sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
 	#mise: {
 		tools: {node: "22"}
+		packages: {libatomic: true}
 		git: {name: "Me", email: "me@example.org"}
 		knownHosts: scm.github.knownHosts
 	}

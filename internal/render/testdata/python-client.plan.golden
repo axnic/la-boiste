@@ -27,9 +27,10 @@ Legend: + add  ~ change  - remove
           + memory = "2G"
         }
       + env                  = {
-          + "CLAUDE_CONFIG_DIR" = literal
-          + "CODEX_HOME"        = literal
-          + "SSL_CERT_FILE"     = literal
+          + "CLAUDE_CONFIG_DIR"   = literal
+          + "CODEX_HOME"          = literal
+          + "SSL_CERT_FILE"       = literal
+          + "UV_PYTHON_DOWNLOADS" = literal
         }
       + secrets              = {
           + "ACME_API_KEY" = {
@@ -52,7 +53,6 @@ Legend: + add  ~ change  - remove
           + "claude.ai:443",
           + "platform.claude.com:443",
           + "api.client-example.com:443",
-          + "api.github.com:443",
           + "github.com:443",
           + "api.openai.com:443",
           + "auth.openai.com:443",
@@ -70,6 +70,11 @@ Legend: + add  ~ change  - remove
           + "registry.npmjs.org:443",
           + "tuf-repo-cdn.sigstore.dev:443",
         ]
+      + files                = {
+          + "/etc/gitconfig" = {
+              + content = "c6fa08fcee06"
+            }
+        }
     }
 
 Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
@@ -102,9 +107,10 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
             memory = "2G"
         }
         env                  = {
-            "CLAUDE_CONFIG_DIR" = literal
-            "CODEX_HOME"        = literal
-            "SSL_CERT_FILE"     = literal
+            "CLAUDE_CONFIG_DIR"   = literal
+            "CODEX_HOME"          = literal
+            "SSL_CERT_FILE"       = literal
+            "UV_PYTHON_DOWNLOADS" = literal
         }
         secrets              = {
             "ACME_API_KEY" = {
@@ -127,7 +133,6 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
             "claude.ai:443",
             "platform.claude.com:443",
             "api.client-example.com:443",
-            "api.github.com:443",
             "github.com:443",
             "api.openai.com:443",
             "auth.openai.com:443",
@@ -145,6 +150,11 @@ Plan: 4 to add, 0 to change, 0 to remove, 0 to build.
             "registry.npmjs.org:443",
             "tuf-repo-cdn.sigstore.dev:443",
         ]
+        files                = {
+            "/etc/gitconfig" = {
+                content = "c6fa08fcee06"
+            }
+        }
     }
 
 [1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

@@ -546,7 +546,7 @@ To open a server of the sandbox in the browser of the Host, forward its port: `l
 
 #### Files and code in and out with no forge
 
-These flows move code and files between the Host and the sandbox with no forge, so the sandbox needs no forge in its allow list. They use the `ssh_config` of the [state directory](../glossary.md#state-directory), for example `~/.local/state/la-boiste/<name>/ssh_config` on macOS. Its host name is the name of the environment. Verified: manual run on 2026-12-23 (see [Verification status](../verification.md#network)).
+These flows move code and files between the Host and the sandbox with no forge, so the sandbox needs no forge in its allow list. They use the `ssh_config` of the [state directory](../glossary.md#state-directory), for example `~/.local/state/la-boiste/<name>/ssh_config` on macOS. Its host name is the name of the environment. Seen, no command recorded: manual run on 2026-12-23 (see [Verification status](../verification.md#network)).
 
 With `git`, on the Host. The sandbox holds a bare repository, the agent clones it and pushes a branch, and the Host fetches the branch:
 
@@ -555,8 +555,11 @@ la-boiste ssh <name> -- git init --bare /home/agent/work/proj.git
 cd <project on the Host>
 GIT_SSH_COMMAND="ssh -F <state directory>/ssh_config" git push ssh://<name>/home/agent/work/proj.git main
 # in the sandbox: git clone ~/work/proj.git ~/work/proj, commit, git push origin agent-work
+# (the commit needs a Git identity: `#mise: git: {name: ..., email: ...}` in the file)
 GIT_SSH_COMMAND="ssh -F <state directory>/ssh_config" git fetch --no-tags ssh://<name>/home/agent/work/proj.git agent-work:agent-work
 ```
+
+For the next changes of the Host, push again with the same `git push` command. In the clone of the sandbox, run `git pull origin main`.
 
 For code that you do not trust, prefer `git fetch` to `tar -x`. The archive comes from the sandbox, so it can hold paths, links and file modes that the agent chose. `git fetch --no-tags` writes only the objects and the branch in your repository, and you read the changes before you check them out.
 

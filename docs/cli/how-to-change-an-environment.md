@@ -32,7 +32,7 @@ This guide shows how to apply a change of the configuration to an environment th
 
    Make sure that the plan shows the change that you want. The plan shows each value by name and source, not by value, and each command as written.
 
-4. Optional. Copy the data of your volumes that you cannot get back. La boiste has no snapshot command. See [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge).
+4. Optional. Back up the data of your volumes that you cannot get back. La boiste has no snapshot command. With the environment running, copy a volume out with `ssh -F ~/.local/state/la-boiste/<name>/ssh_config <name> 'tar -c -C ~/work .' | tar -x -C <empty folder>`, for the volume `work`. See [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge). Not known: that a copy of the folder `~/.microsandbox/volumes/<name>_<volume>` of a stopped environment is a supported backup.
 
 5. Apply the change with `la-boiste start`. It follows the change, as the table below shows. It stops a running environment first when it must, so you do not need `stop` before it. If the change adds or changes a `from: command:` value, `start` asks you to approve it.
 
@@ -44,10 +44,19 @@ This guide shows how to apply a change of the configuration to an environment th
 
    `status` shows no stale item when `start` applied the change.
 
+## Go back to the previous configuration
+
+La boiste has no undo command. To keep the way back, copy the file before you edit it.
+
+1. Before the change: `cp Boistefile.cue Boistefile.cue.bak`. If the change touches data, copy the volume out as in step 4 above.
+2. To go back, put the old file back: `cp Boistefile.cue.bak Boistefile.cue`. Run `la-boiste check`, then `la-boiste plan`, then `la-boiste start`. Read the plan: it shows what `start` changes to return to the old file. If the change touched an input of the image, `start` builds the image again. This needs the network, and it can give other versions of what the file does not pin (see [Image](../sandbox/reference.md#image)).
+3. If you copied a volume, start the environment, then copy the data back with `tar` (see [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge)): `tar -c -C <folder of the copy> . | ssh -F ~/.local/state/la-boiste/<name>/ssh_config <name> 'tar -x -C <mount path>'`. Not known: no run of this restore was recorded.
+4. A volume that the old file does not declare is `undeclared`: la boiste keeps it and does not mount it. See [Volume lifetime](../sandbox/reference.md#volume-lifetime). A volume that the new file added stays on the Host after you go back: `la-boiste volume ls` shows it, and `la-boiste volume prune` removes it.
+
 ## Add a tool to the image
 
-1. In `Boistefile.cue`, add the tool to `tools`. The key format is in the `tools` row of the [Sandbox reference](../sandbox/reference.md#image). With `dotfiles`, add the tool to `[tools]` of the mise configuration of the repository instead. Then set `ref` to the new tag and run `start`, or run `rebuild` for a branch.
-2. If the tool comes from a source other than GitHub releases, add its hosts to `#mise.buildOutbound`: the library adds the hosts of mise itself.
+1. For a language, add `lang.<language>.#use`, for example `lang.go.#use`: it installs the tool and opens its hosts (see [Languages](../boiste-library.md#languages)). For another tool, add it to `tools`. The key format is in the `tools` row of the [Sandbox reference](../sandbox/reference.md#image). With `dotfiles`, add the tool to `[tools]` of the mise configuration of the repository instead. Then set `ref` to the new tag and run `start`, or run `rebuild` for a branch.
+2. A tool in `tools` opens no download host. Add the hosts of its source to `#mise.buildOutbound`: the library adds the hosts of mise itself only. To find the source, read the entry of the tool in the [mise registry](https://mise.jdx.dev/registry.html) and its backend, for example for `neovim` or `tmux`.
 3. Run `la-boiste check`, `la-boiste plan`, then `la-boiste start`. `start` rebuilds the image.
 
 ## Apply a Boistefile from another person
@@ -55,7 +64,7 @@ This guide shows how to apply a change of the configuration to an environment th
 1. Keep a copy of your file: `cp Boistefile.cue Boistefile.cue.bak`.
 2. Put the new file in its place, as `Boistefile.cue`.
 3. In the new file, keep your `name`, your `volumes` and your `mounts`. A volume that the new file does not declare becomes `undeclared`, and `la-boiste volume prune` deletes its data (see [Volume lifetime](../sandbox/reference.md#volume-lifetime)).
-4. Run `la-boiste check`, then `la-boiste plan`. Read each change (see [How to describe the access of an environment](../sandbox/how-to-describe-the-access-of-an-environment.md)). Then run `la-boiste start`.
+4. Run `la-boiste check`, then `la-boiste plan`. Read each change (see [How to describe the access of an environment](../sandbox/how-to-describe-the-access-of-an-environment.md)). The plan shows a change of the managed image only as a new `hash`. To see the tools and the packages, run `diff Boistefile.cue.bak Boistefile.cue` (see [plan](commands.md#plan)). Then run `la-boiste start`.
 
 ## See a change before start
 
@@ -116,6 +125,8 @@ The CLI is strict. An update can refuse a field that it removed, and a new build
 2. Run `la-boiste plan`. It shows what the new CLI will do.
 3. Run `la-boiste rebuild` to apply the new version to the sandbox. `start` does it only if an input of an image changed.
 4. If you ran `rebuild` in step 3, the Daemon has the new version. If not, run `la-boiste stop`, then `la-boiste start`.
+
+To go back to an older CLI, install the older release with the steps of [Install la-boiste from a release archive](how-to-install.md#install-la-boiste-from-a-release-archive), with the tag of that release. Not known: that an older CLI reads the state directory of a newer one.
 
 If you also update msb, stop each environment before you install. The order is in [Update msb](how-to-install.md#update-msb).
 

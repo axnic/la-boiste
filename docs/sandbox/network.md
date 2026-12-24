@@ -2,7 +2,7 @@
 
 This document explains why the network of a sandbox has its current shape. It answers one question: how can an agent do real work, but reach only what the user declared?
 
-> **In short.** The network of a sandbox is deny by default. msb filters it outside the MicroVM, where a root agent cannot change it. The filter works on names: a DNS proxy that answers only the declared names, and TLS interception that checks the name of each HTTPS connection. So HTTPS to declared domains works, and the usual ways around the filter fail. The cost is that msb reads the HTTPS traffic. The Host has no route from the sandbox: the services of the Host come over one vsock channel. The exact rules are in the [Network reference](network-reference.md).
+> **In short.** The network of a sandbox is deny by default. msb filters it outside the MicroVM, where a root agent cannot change it ([Verification](../verification.md#network)). The filter works on names: a DNS proxy that answers only the declared names, and TLS interception that checks the name of each HTTPS connection. So HTTPS to declared domains works, and the usual ways around the filter fail. The cost is that msb reads the HTTPS traffic. The sandbox cannot reach the Host: the services of the Host come over one vsock channel. The exact rules are in the [Network reference](network-reference.md).
 
 The terms are in the [Glossary](../glossary.md). The general view of the components is in [About the components and how they communicate](../architecture.md). The exact rules and errors are in the [Network reference](network-reference.md).
 
@@ -28,7 +28,7 @@ The flows of a sandbox are in three groups. Each group has its own path and its 
 
 The default answer is "no". The user declares the rules that the sandbox can reach. msb refuses every other destination.
 
-A rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. A rule can have no port: this is an explicit choice (see [Rules](network-reference.md#rules)). The allow list of the sandbox is the union of the root `allowOutbound` and `sandbox.allowOutbound`. A level adds rules. No level can remove a rule of another level.
+A rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. A rule can have no port: this is an explicit choice (see [Rules](network-reference.md#rules)). The allow list of the sandbox is the union of the root `allowOutbound` and `sandbox.allowOutbound`. A level adds rules.
 
 The filter is outside the sandbox. The agent can be root in its sandbox, for example through the docker group. A root user can change the routes, `/etc/hosts`, `/etc/resolv.conf` and the firewall of the sandbox. A filter in the sandbox is thus not a boundary. msb applies the filter on the Host side, where the agent has no access.
 
@@ -41,19 +41,19 @@ msb filters on names with two parts that work together:
 - **A DNS proxy.** It answers only for the declared names. It does not forward other names to an upstream resolver (verified in an MCP server MicroVM and in the image of a sandbox: see [Rules](network-reference.md#rules)). So DNS is not a channel to send data out.
 - **TLS interception.** msb reads the TLS name of each HTTPS connection and checks it against the list.
 
-A filter on DNS alone is weak. An agent can connect to an IP address directly, or put a false entry in `/etc/hosts`. The check of the TLS name closes these paths. A filter on the TLS name alone is weak too, because DNS then leaks names. The two parts together hold. The end-to-end tests tried the usual ways around the filter, as the agent user and as root, and all of them failed. The [Network reference](network-reference.md#blocked-paths) lists each case.
+A filter on DNS alone is weak. An agent can connect to an IP address directly, or put a false entry in `/etc/hosts`. The check of the TLS name closes these paths. A filter on the TLS name alone is weak too, because DNS then leaks names. The two parts together hold. The tests tried the usual ways around the filter, as the agent user and as root, and all of them failed (tested once with a prototype, not with `la-boiste`). The [Network reference](network-reference.md#blocked-paths) lists each case.
 
 ### IP addresses and the local network
 
 Some targets have no name, for example a cluster on the local network. So a rule can also hold an IP address or a CIDR block. A private address or block opens the local network. `plan` marks each such rule, and `check` gives a warning for it (see [check](../cli/commands.md#check)). The ranges and the domain suffixes are in the [Network reference](network-reference.md#rules). A domain that resolves to a private address has no mark, because `plan` does not resolve names.
 
-IP, CIDR and UDP rules work (verified 2026-12-23, msb 0.8.5).
+IP, CIDR and UDP rules worked (seen 2026-12-23, msb 0.8.5, no command recorded). Private addresses: not known.
 
 ### Protocols that are not HTTP
 
 For a protocol that is not HTTP or TLS, msb has no name to check in the connection. msb reads a name only in TLS (SNI) and in HTTP (`Host`). So a domain rule on another port or on UDP works only when the strict mode of the filter is off: see [Strict mode](network-reference.md#strict-mode), with the protocols that were tested. msb intercepts TLS on port 443 only. A TLS protocol on another port, for example IMAPS, is not intercepted and not inspected. `check` gives a warning for a rule that turns strict mode off (see [check](../cli/commands.md#check)).
 
-For a remote database, use a domain rule on its port (strict mode off, `check` warns) or an IP rule (strict mode on; then [connect by address](network-reference.md#rules)). A full SQL session is not known. To need no rule, run the database in the sandbox. `ssh -R` does not work (see [Network reference](network-reference.md#unknown)), so a service of the Host stays out of reach. To test a rule, see [How to allow a domain](how-to-allow-a-domain.md#open-a-port-that-is-not-https-ssh-imaps-udp). A database password cannot be a secret placeholder (HTTP headers only: see [Behavior](secrets.md#behavior)). Put it in `env` or in a file mount. The agent can read it, so use an account with few rights. An example file with a database is [preset 3 of the agent guide](../agent-guide.md#preset-3-python-with-uv-postgresql-over-tcp).
+For a remote database, use a domain rule on its port (strict mode off, `check` warns) or an IP rule (strict mode on; then [connect by address](network-reference.md#rules)). A full SQL session is not known. To need no rule, run the database in the sandbox. `ssh -R` does not work (see [Network reference](network-reference.md#unknown)), so a service of the Host stays out of reach. To test a rule, see [How to allow a domain](how-to-allow-a-domain.md#open-a-port-that-is-not-https-ssh-imaps-udp). A database password cannot be a secret placeholder (HTTP headers only: see [Behavior](secrets.md#behavior)). Put it in `env` or in a file mount. The agent can read it, so use an account with few rights. A session of `la-boiste ssh` may not have the `env` variables: see [Environment variables](reference.md#environment-variables). An example file with a database is [preset 3 of the agent guide](../agent-guide.md#preset-3-python-with-uv-postgresql-over-tcp).
 
 To run a database or another TCP service in the sandbox, use for example a container (see [Engine storage](reference.md#engine-storage)). By default, the engine keeps its storage in the memory of the sandbox, and a stop loses it. To keep the database, declare a `disk` volume on the path of the engine (see [Engine storage](reference.md#engine-storage)).
 

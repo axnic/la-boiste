@@ -9,6 +9,16 @@ For an AI agent. Read it once. Terms: [Glossary](glossary.md).
 3. Run `la-boiste check` in that folder. Fix each `✗`. Report each `!`.
 4. Run `la-boiste plan`. Show it as in the [output contract](#output).
 5. Give the user the `start` line. The user runs it in a separate terminal.
+6. Tell the user the [steps after `start`](#after-start).
+
+## After start
+
+The sandbox is empty after `start`. Tell the user these steps, in this order. Each page owns its facts:
+
+1. Enter the sandbox: `la-boiste ssh`.
+2. Sign in to the agent CLI: [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
+3. Get the code: [clone a public repository](sandbox/how-to-work-on-a-project.md#clone-a-public-repository), [clone a private repository with a token](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push), or [with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge).
+4. With an MCP server, connect the aggregator in each agent CLI: [Connect the agent](../examples/mcp-servers/README.md#connect-the-agent).
 
 Hard rules:
 
@@ -51,11 +61,11 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 | GitHub, HTTPS | `scm.github.#use`, `git` name and email in `#mise` | |
 | Token, any forge | HTTPS: token in `secrets` with `sendTo` the forge host (it is in `allowOutbound` already). SSH: no token secret: the placeholder works in HTTP headers only, so the key pushes. | HTTPS: the user makes the token: [Make a token](sandbox/how-to-work-on-a-project.md#make-a-token-for-one-repository). `check` fails until the file exists. |
 | SSH, signing | `(scm.<forge> & {#ssh: true}).#use` (adds the host key), `#mise.packages: {"openssh-keygen": true}`, `#mise.git.sign` | Key for signatures only. Strict mode is off. Push over SSH is verified for GitHub only. |
-| Python, uv | `lang.python.uv.#use`: it adds the tools, the build hosts and the run hosts `pypi.org` and `files.pythonhosted.org`. `uv python install` also needs `github.com` and `release-assets.githubusercontent.com` on 443 in `allowOutbound` | Ask: pin `uv` and `python` to an exact version, or accept `latest`? |
-| Own forge host (`git.corp.example`) | No helper. Write the rules by hand: `(boiste.#OnPort & {#port: 443, #hosts: ["git.corp.example"]}).out` for HTTPS (strict stays on). SSH: `(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.corp.example"]}).out` and `knownHosts: {"git.corp.example": "auto"}` | Port 22 turns strict mode off. Both checked with `check`. Token: `sendTo: ["git.corp.example"]`. A forge on the local network cannot receive a `sendTo` secret ([Known limits](security-model.md#known-limits)). |
+| Python, uv | `lang.python.uv.#use`: it adds the tools, the build hosts and the run hosts `pypi.org` and `files.pythonhosted.org`. `uv` with no `--python` needs more hosts at run time: add `env: UV_PYTHON_DOWNLOADS: "never"`, or see [Languages](boiste-library.md#languages) | Ask: pin `uv` and `python` to an exact version, or accept `latest`? |
+| Own forge host (`git.corp.example`) | No helper. Write the rules by hand: `(boiste.#OnPort & {#port: 443, #hosts: ["git.corp.example"]}).out` for HTTPS (strict stays on). SSH: `(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["git.corp.example"]}).out` and `knownHosts: {"git.corp.example": "auto"}` | Port 22 turns strict mode off. Both checked with `check`. Token: `sendTo: {"git.corp.example": true}`. A forge on the local network cannot receive a `sendTo` secret ([Known limits](security-model.md#known-limits)). |
 | A database on port N | rule `host:N` | A domain rule on a port other than 443 turns strict mode off. An IP rule `10.0.0.5:N` keeps it on, opens the local network, and `check` warns. |
 | Docker, containers | `#mise.containerEngine`, `disk` volume | [Sandbox reference](sandbox/reference.md#engine-storage) |
-| No forge | no forge host | [Files and code in and out with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge) |
+| No forge | no forge host, and `#mise: git: {name, email}` for the commits of the sandbox | [Files and code in and out with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge) |
 
 ## Emit
 
@@ -78,7 +88,7 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 | `name` | `[a-z0-9-]` | required | always | identifies the environment |
 | `volumes.<n>` | `{kind: "dir"}` or `{kind: "disk", size: "4G"}` | none | files must survive a rebuild | `dir` as container storage fails: use `disk` |
 | `sandbox.image.from` | `dockerfile: {path\|inline}`, or string. For a managed image, write `sandbox: mise.#Sandbox & ...`: it sets `dockerfile.inline`. | required | always | string must be a real image reference |
-| `#mise.harness` | `{claude: {npm: ["@anthropic-ai/claude-code"]}}` | none | agent CLI without `#use` | npm: npm packages; cmds: shell commands run after npm |
+| `#mise.harness` | `{claude: {npm: ["@anthropic-ai/claude-code"], cmds: []}}` | none | agent CLI without `#use` | `npm` and `cmds` are both required: npm packages, then shell commands run after npm (`cmds: []` for none) |
 | `#mise.tools` | `{node: "22"}` | none | language or tool | `"22"`, `"latest"` do not pin; only an exact version pins |
 | `#mise.packages`, `#mise.shell` | Wolfi names; `"zsh"\|"bash"\|"fish"` | none; `"zsh"` | package; shell | |
 | `#mise.aliases` | name: command | none | aliases | error with `dotfiles` |
@@ -86,15 +96,15 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 | `#mise.containerEngine` | `"docker"` or `"podman"` | none | containers | one engine; podman rootless |
 | `#mise.git` | `{name, email, sign?}` | none | commit identity or signing | `sign`: public key string or `from: file: "~/.ssh/k.pub"` |
 | `#mise.knownHosts` (or `sandbox.knownHosts`) | `{"host": "auto"\|key}` | none | Git over SSH | `start` resolves a missing `"auto"` after approval and records it in `Boistefile.lock`; `check` warns until then. Optional: the user runs `la-boiste lock` first |
-| `sandbox.image.build.allowOutbound` | rules | managed image: closed, set by the library. Own Dockerfile: open Internet | own Dockerfile | for a managed image, add hosts in `#mise.buildOutbound`; the final list is `sandbox.image.build.allowOutbound`. Unset with your own Dockerfile means the build reaches everything |
+| `sandbox.image.build.allowOutbound` | rules | managed image: closed, set by the library. Own Dockerfile: open Internet | own Dockerfile | for a managed image, add hosts in `#mise.buildOutbound`; the final list is `sandbox.image.build.allowOutbound`. Unset with your own Dockerfile means the build reaches everything. For a dev container on a Debian or `node` image, see [custom-dockerfile](../examples/custom-dockerfile/README.md#from-a-debian-or-node-image) |
 | `…build.resources`, `…build.secrets` | caps; source `env` only | 2 CPUs, 4G | big build | change recreates the builder |
 | `sandbox.mounts` | path: volume or `{kind: "file", path, mode: "ro"\|"rw"}` | none | volume or Host file | folder of the Host is refused |
 | `sandbox.allowOutbound` | `host[:port][/udp]`, IPv4, CIDR, `*.domain`; `false` closes a rule | the hosts that the products open | other hosts | each host accepts data |
-| `sandbox.secrets` | `NAME: {from: <source>, sendTo: [hosts]}` | none | token for a host | `sendTo` host must be in `allowOutbound` (any port; `check` warns with no 443 rule); placeholder works in HTTP headers only |
+| `sandbox.secrets` | `NAME: {from: <source>, sendTo: {"host": true}}` | none | token for a host | `sendTo` host must be in `allowOutbound` (any port; `check` warns with no 443 rule); placeholder works in HTTP headers only |
 | `sandbox.env` | value or `from: <source>` | none | plain variable | not the same name as a secret; the agent reads it |
 | `sandbox.resources` | `{cpus, memory, disk?}` | 2 CPUs, `"2G"` | size | cpus 1 to 8 |
-| `sandbox.strict` | bool | unset | never | leave unset |
-| `sandbox.files`, `sandbox.sshAgent`, `sandbox.provision`, `sandbox.containerEngine` | see [Sandbox fields written at each start](sandbox/reference.md#sandbox-fields-written-at-each-start) | none | `mise.#Sandbox` sets them | do not write them for a managed image |
+| `sandbox.strict` | bool | unset | the file has only HTTPS or IP rules, and a later rule must not turn strict mode off (untrusted code, client work) | a domain rule on another port then does not work, and `check` still exits with 0 |
+| `sandbox.files`, `sandbox.sshAgent`, `sandbox.provision`, `sandbox.containerEngine` | see [Sandbox fields written at each start](sandbox/reference.md#sandbox-fields-written-at-each-start) | none | `mise.#Sandbox` sets them | do not write them for an entry that the library writes already, for example `/etc/gitconfig` |
 | `allowOutbound` (root) | rules | none | host for sandbox and every MCP server | lists add up |
 | `toolset.mcp.servers.<n>` | `transport: "stdio"\|"streamable-http"` (+ `port`, `path` default `/mcp`), `image`, `command`, `sessions` (`"perClient"` default, `"shared"`), `env`, `secrets`, `mounts`, `allowOutbound`, `resources` | 1 CPU, 512M | MCP server | see [mcp-servers](../examples/mcp-servers/Boistefile.cue) |
 
@@ -110,7 +120,7 @@ Write `sandbox: mise.#Sandbox & P1.#use & P2.#use & {...}`: no `.out`, no hidden
 | `(agentic.opencode & {#state: volumes.a, #config: volumes.b}).#use` | OpenCode. Same for `goose`. | needs two volumes. `goose` opens no host. |
 | `scm.github.#use` | forge, HTTPS. Also `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut`. | opens `host:443` only. It satisfies `sendTo`. |
 | `(scm.github & {#ssh: true}).#use` | Git over SSH. Also the forges above. | adds `host:22` and the host key: strict mode off. `azuredevops` has no host key. |
-| `(lang.node & {#version: "22"}).#use` | Language and tools with mise. Also `lang.node.pnpm`, `.yarn`, `.bun`, `lang.python` (`.uv`, `.poetry`), `lang.go`, `lang.rust`, `lang.java` (`.maven`, `.gradle`). Use it only for what the user asks. | `dotfiles`: add `#install: false`. It opens the registry hosts and adds the build hosts. `#registries: name: {url: "...", host: "...", default: true}` for a registry of the user (several entries are possible, `scope: "@x"` for a scoped one in npm, Yarn and Bun): the public registry then stays closed. `token: env: "NAME"` in an entry authenticates npm, pnpm, Yarn, Bun and cargo with the token kept on the Host: pip, uv, Go, Poetry, Maven and Gradle get an error. Hosts were tested on a closed network: see [Languages](boiste-library.md#languages). |
+| `(lang.node & {#version: "22"}).#use` | Language and tools with mise. Also `lang.node.pnpm`, `.yarn`, `.bun`, `lang.python` (`.uv`, `.poetry`), `lang.go`, `lang.rust`, `lang.java` (`.maven`, `.gradle`). Use it only for what the user asks. It adds `libatomic`. With `#mise.tools: node` of your own, write `packages: {libatomic: true}`. | `dotfiles`: add `#install: false`. It opens the registry hosts and adds the build hosts. `#registries: name: {url: "...", host: "...", default: true}` for a registry of the user (several entries are possible, `scope: "@x"` for a scoped one in npm, Yarn and Bun): the public registry then stays closed. `token: env: "NAME"` in an entry authenticates npm, pnpm, Yarn, Bun and cargo with the token kept on the Host: pip, uv, Go, Poetry, Maven and Gradle get an error. Hosts were tested on a closed network: see [Languages](boiste-library.md#languages). |
 | `(boiste.#OnPort & {#port: 443, #hosts: ["a.org"]}).out` | other hosts, strict mode on | |
 | `(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["a.org"]}).out` | several ports on same hosts | |
 | `mise.#Sandbox & {#mise: {tools: {node: "22"}}}` | the managed image | the library sets the closed build list. Other tool sources: `#mise.buildOutbound: {"host:443": true}`. Node.js: `packages: {libatomic: true}` |
@@ -219,8 +229,12 @@ sandbox: mise.#Sandbox &
 	// A database password cannot be a placeholder: the agent can read it.
 	// Use an account with few rights, and make this file before "check".
 	env: PGPASSWORD: from: file: "~/.config/la-boiste/db-password"
+	// uv uses the Python of mise and downloads none.
+	env: UV_PYTHON_DOWNLOADS: "never"
 }
 ```
+
+Not known: `uv sync` in the sandbox. `uv pip install` works. Not known: that a `la-boiste ssh` session has `PGPASSWORD` (see the [table of variables](sandbox/reference.md#environment-variables)).
 
 ### Merge presets
 
@@ -262,11 +276,7 @@ The `Result` line of a preset is a reference: another count is fine when each wa
 
 Hand over: `cd <folder> && la-boiste start`. The user reads the changes, answers `y`.
 
-Then the steps after `start`, in 2 to 3 lines:
-
-1. HTTPS token: in the sandbox (again after each `start` that rebuilds or recreates the sandbox): `git config --global credential.https://<forge-host>.helper '!f() { echo username=<user>; echo "password=$GH_TOKEN"; }; f'`. Use the variable name of your `secrets`. [Step 4](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push).
-2. Enter the sandbox: `la-boiste ssh`.
-3. Sign in to the agent CLI, for example `claude auth login` ([Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli)).
+Then give the [steps after `start`](#after-start) in 2 to 4 lines. For a token over HTTPS, add the credential helper of step 4 of [Give a token](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push): again after each `start` that rebuilds or recreates the sandbox. Use the variable name of your `secrets`.
 
 With no terminal, `start` prints one ID for each change and exits with code 3: the user gives `--allow-<id>`. You pass an ID only after the user validated, in the chat, the block of that ID. Show each block first, with no summary. Never pass all IDs on a general "ok" ([Validation of changes](cli/commands.md#validation-of-changes)). A change of an existing environment: edit, `check`, `plan`, then the user runs `start`: [How to change an environment](cli/how-to-change-an-environment.md).
 

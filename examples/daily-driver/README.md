@@ -2,7 +2,7 @@
 
 A Node project that you work on every day, with your own tools, dotfiles, shell and signed commits.
 
-The dotfiles of this example are a mise configuration repository, not a stow or chezmoi repository: see the `dotfiles` row of [Image](../../docs/sandbox/reference.md#image).
+The dotfiles of this example are a mise configuration repository, not a stow or chezmoi repository: see the `dotfiles` row of [Image](../../docs/sandbox/reference.md#image). With a chezmoi or stow repository, see [A chezmoi or stow repository](#a-chezmoi-or-stow-repository).
 
 ## What it shows
 
@@ -44,9 +44,24 @@ ssh-add -L   # shows only the declared key
 
 After a change of the configuration, run `la-boiste start`: it rebuilds an image whose inputs changed, and it recreates a stale sandbox. A new commit in the dotfiles repository is not seen: run `la-boiste rebuild`.
 
-`la-boiste ssh` opens the login shell. `la-boiste ssh -- <cmd>` runs `sh -c`: no `SSH_AUTH_SOCK` and no alias, and `$SHELL` is still the login shell. The mise shims are in `PATH`. Use `la-boiste ssh -- zsh -lic '<command line>'` (or `fish -ic`, `bash -ic`, as `shell` says) for `SSH_AUTH_SOCK` and the aliases. The `PATH` of `sh -c` is in [Environment variables](../../docs/sandbox/reference.md#environment-variables).
+`la-boiste ssh` opens the login shell. `la-boiste ssh -- <cmd>` runs `sh -c`: no `SSH_AUTH_SOCK` and no alias, and `$SHELL` is still the login shell. The mise shims are in `PATH`. Use `la-boiste ssh -- zsh -lic '<command line>'` (or `fish -lic`, `bash -lic`, as `shell` says) for `SSH_AUTH_SOCK` and the aliases. The `PATH` of `sh -c` is in [Environment variables](../../docs/sandbox/reference.md#environment-variables).
+
+## A chezmoi or stow repository
+
+Do not write `dotfiles`. Put the tool in `tools`, and run it as `agent` in a `provision` step. `provision` runs as `root` at each start, and the dotfiles belong to `agent`.
+
+```cue
+sandbox: #mise: tools: chezmoi: "latest"
+sandbox: provision: chezmoi: {
+	run:      "su - agent -c 'chezmoi init --apply https://github.com/me/dotfiles'"
+	optional: true
+}
+```
+
+The host of the repository must be open (`scm.github.#use` opens `github.com:443`). Not known: no run did this. A replay (`start-provision-chezmoi`) will settle it.
 
 ## Limits
 
+- The Git credential helper is in `~/.gitconfig`, which is not in a volume. Set it again after each `start` that recreates the sandbox (see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md)).
 - A private repository needs a token: see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md).
 - A push over SSH to `github.com` works with the key of `git.sign`, but the example opens port 443 only, so it uses HTTPS (see [How to sign commits](../../docs/sandbox/how-to-sign-commits.md#push-the-commit)).

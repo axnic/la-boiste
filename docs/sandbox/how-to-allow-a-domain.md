@@ -33,13 +33,13 @@ Package registries that a tool uses in the sandbox, when it runs:
 | npm | `registry.npmjs.org` |
 | Hugging Face (`huggingface_hub`) | `huggingface.co`. The file downloads use other hosts: not known. |
 
-When `uv` downloads a Python, it needs `github.com` and `release-assets.githubusercontent.com`. See [Python tools](reference.md#environment-variables).
+`uv` with no `--python` needs more hosts at run time, and `UV_PYTHON_DOWNLOADS=never` avoids it. See [Languages](../boiste-library.md#languages).
 
 Declare each name. A declared domain does not cover its subdomains: the DNS proxy does not answer a subdomain that is not declared. The behavior of wildcard names is not known.
 
 ## Declare the domain
 
-1. Choose the level of the rule. A level adds rules. No level can remove a rule of another level.
+1. Choose the level of the rule. A level adds rules. For the rule that closes one, see [Rules](network-reference.md#rules).
 
    | Level | Field | Applies to |
    |---|---|---|
@@ -63,7 +63,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    sandbox: allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org"]}).out
    ```
 
-   A private IP address or a CIDR block opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). IP, CIDR and UDP rules work (verified 2026-12-23, msb 0.8.5).
+   A private IP address or a CIDR block opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). IP, CIDR and UDP rules worked (seen 2026-12-23, msb 0.8.5, no command recorded). The behavior of a rule for a private address is not known.
 
 3. Check the configuration:
 
@@ -130,7 +130,7 @@ The first request returns an HTTP status from the real server. The second reques
 
 ## Diagnose a denied request
 
-msb keeps no record of denied requests on the Host, and `la-boiste logs` does not show them. A denied request is a connection error in the tool, not an HTTP status. Read the error in the sandbox:
+msb keeps no record of denied requests on the Host, except a placeholder sent to a wrong host (see [Violation action](secrets.md#limits)). `la-boiste logs` does not show them. A denied request is a connection error in the tool, not an HTTP status. Read the error in the sandbox:
 
 1. Run the request again with `curl -v` in the sandbox. Read each host in the output, for example a redirect to a CDN.
 2. Find the error in the [Network reference](network-reference.md#errors-that-a-client-sees). `Could not resolve host` means that the name is not declared: declare it, then run `la-boiste start`. If the name is declared with a port, make sure that the port is the one that the tool uses.

@@ -65,7 +65,7 @@ Each service is a host socket in the state directory. A route links the host soc
 | SSH agent filter | Lists and signs with the declared keys only. It exists only when the file declares a signing key (`sshAgent`). | A guest relay on a Unix socket. The agent user gets `SSH_AUTH_SOCK` for it. |
 | MCP aggregator | One MCP server for all the MCP servers. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. It exists only when `toolset.mcp.servers` is not empty. | A guest relay on one local URL: `http://127.0.0.1:4483/mcp`. |
 
-The sandbox has no network route to the Host. The vsock channel is the only path.
+The sandbox has no network route to the Host. The vsock channel is the only path to the services of the Daemon.
 
 ### Registry proxy
 

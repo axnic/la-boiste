@@ -3,7 +3,7 @@
 package lb
 
 name: "mvp"
-volumes: work: kind: "dir"
+volumes: work: {kind: "dir"}
 sandbox: {
 	image: from: "alpine:3.21"
 	resources: {cpus: 1, memory: "512M"}

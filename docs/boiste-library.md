@@ -1,6 +1,6 @@
 # Reference of the boiste library
 
-This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm` and `la-boiste.dev/boiste/mise/lang`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort` and `#OnPorts`. `mise/` holds the managed image.
+This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm` and `la-boiste.dev/boiste/mise/lang`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort`, `#OnPorts` and the type `#Registries`. `mise/` holds the managed image.
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
@@ -13,7 +13,7 @@ Import the packages that the file uses. Do not import a package that no field us
 | Import | Prefix | Content | Section |
 |---|---|---|---|
 | `la-boiste.dev/boiste/mise/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
-| `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose` | [Harnesses](#harnesses) |
+| `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose`, `auggie` | [Harnesses](#harnesses) |
 | `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
 | `la-boiste.dev/boiste/mise/hosts` | `hosts` | The outbound hosts of all products (data; no product needs your import) | [The package hosts](#the-package-hosts) |
 | `la-boiste.dev/boiste/mise` | `mise` | The managed image: `#Sandbox` (and `#Image`, its function) | [The package mise](#the-package-mise) |
@@ -30,7 +30,7 @@ import (
 - Each package is plain CUE. It makes no network access and no access to the Host.
 - The CLI embeds the packages. No file to copy.
 - A `cue.mod` folder above the Boistefile does not change the import. The module name `la-boiste.dev` is only an import name. The CLI contacts no domain to get a package.
-- The old names `boiste.claude` and `boiste.github` do not exist any more: see [Upgrade to 0.1.0](configuration.md#upgrade-to-010).
+- The old names `boiste.claude` and `boiste.github` do not exist any more: see [Upgrade from lists to sets](configuration.md#upgrade-from-lists-to-sets).
 
 ## Patterns
 
@@ -448,7 +448,7 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 - npm, pnpm, Yarn and Bun: an entry has `default: true` or a `scope`, one of the two. With scoped entries only, the public registry stays the default.
 - pip and uv: with no default entry, the public index stays and the entries are added to it.
 - Go: with no default entry, `GOPROXY` is the entries, then `https://proxy.golang.org,direct`. The `,` makes Go try the next proxy after a `404` or a `410` only. Go has no scope for a proxy: `scope` is an error. `GONOSUMDB` and the checksum database are not set.
-- A token of pip, uv or Go is an error: the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header.
+- A token of pip, uv or Go is an error: the credentials go in the URL as basic auth. msb replaces a placeholder in a Basic header (verified with `git`), but a placeholder in the URL of pip, uv or Go is not known.
 - The name of an entry is one host in the whole sandbox. Two products with the same name and two hosts are refused (the error names `REGISTRY_<NAME>_TOKEN`). A placeholder `${REGISTRY_<NAME>_TOKEN}` in `~/.npmrc` is read from the environment of the process. A login shell as `agent` (`su - agent`) does not have the variable: this did not work in the test. See [Environment variables](sandbox/reference.md#environment-variables).
 - Two products that write one file (`node` and `node.pnpm`: the `.npmrc`) need the same entries. The same name with two hosts in two products is an error: they would share one token variable.
 - `#registry` (the old parameter) is an error that names `#registries`.
@@ -474,7 +474,7 @@ Notes from the tests:
 
 - Go: `github.com` is for the `direct` fallback only. A module from another forge needs the host of that forge.
 - Python: `pip` with the path of the interpreter needs only `outbounds`. `python` from the `PATH` is a mise shim, and `uv` with no `--python`, and Poetry, need `github.com`, `mise-versions.jdx.dev`, `release-assets.githubusercontent.com` and `tuf-repo-cdn.sigstore.dev` at run time too. Add them only if you need them: it did not work in the test without them. `UV_PYTHON_DOWNLOADS=never` or `--python <interpreter>` avoids it.
-- Node.js: the image needs the apk package `libatomic` at run time (`packages: {libatomic: true}`). It did not work in the test without it.
+- Node.js: the Node.js products (`node` and its variants) add the apk package `libatomic` themselves. A `node` in `#mise.tools` does not: add `packages: {libatomic: true}`. Node.js did not work in the test without it.
 - CA of the msb filter: `#use` sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` in `env` for `node`, `node.pnpm`, `node.yarn` and `node.bun`, and `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` for `python.uv`. `pip`, Go and `cargo` use the system store and need no variable, so `python`, `python.poetry`, `go` and `rust` set none. Only `node` and `python.uv` were tested; `node.pnpm`, `node.yarn`, `node.bun` and `python.poetry` are not known. An `env` variable does not reach a login shell as `agent`: this did not work in the test (see [Environment variables](sandbox/reference.md#environment-variables), [Verification](verification.md)).
 - Rust: `cargo` is in `/home/agent/.cargo/bin`, not in the `PATH` without the mise activation. Git dependencies (`github.com`): not known.
 - Java: a `provision` step (`java-ca`) makes the JDK trust the CA of the msb network filter. See [Java tools and the CA of msb](sandbox/reference.md#java-tools-and-the-ca-of-msb).
@@ -487,10 +487,7 @@ import (
 
 name: "node-app"
 sandbox: mise.#Sandbox &
-	(lang.node & {#version: "22"}).#use &
-{
-	#mise: packages: libatomic: true
-}
+	(lang.node & {#version: "22"}).#use
 ```
 
 Two registries for npm. The `corp` registry is the default, with a token. The scope `@tools` comes from another registry. The public registry stays closed, and each token goes to its own host only:
@@ -515,10 +512,7 @@ sandbox: mise.#Sandbox &
 			host:  "npm.tools.example.com"
 			scope: "@tools"
 		}
-	}}).#use &
-{
-	#mise: packages: libatomic: true
-}
+	}}).#use
 ```
 
 Several tools: give each product its own entries. A python registry has no `token`:
@@ -573,7 +567,7 @@ The inputs are the fields of `#mise`. Every input has a value. A set is empty an
 | `shell` | `"zsh"`, `"bash"` or `"fish"` | `"zsh"` | The login shell of `agent`. |
 | `containerEngine` | `null`, `"docker"` or `"podman"` | `null` | The container engine in the image. |
 | `tools` | Map of a tool to a version | Empty | The tools that mise installs. |
-| `packages` | Set of apk package names | Empty | The system packages. A Node.js image needs `libatomic: true`. |
+| `packages` | Set of apk package names | Empty | The system packages. A `node` in `tools` needs `libatomic: true`. The Node.js products add it. |
 | `aliases` | Map of an alias to a command | Empty | The shell aliases. |
 | `dotfiles` | `null`, or `{repository, ref}` | `null` | A repository of dotfiles. `ref` is `"main"` by default. `dotfiles` excludes `tools` and `aliases`: the repository brings them. |
 | `git` | `null`, or `{name, email, sign}` | `null` | The Git identity. `sign` is a public key as text, or a source of the Host (`from: {env \| command \| file}`). |
@@ -608,15 +602,12 @@ A product adds its part of the image to `#mise` in its `#use`: a harness, tools,
 ```cue
 sandbox: mise.#Sandbox &
 	(agentic.claude & {#state: volumes.claude}).#use &
-	(lang.node & {#version: "22"}).#use &
-{
-	#mise: packages: libatomic: true
-}
+	(lang.node & {#version: "22"}).#use
 ```
 
 `#install: false` on a product leaves its part out.
 
-The build hosts are data of the library (`mise.#buildHosts`: `base`, `tools`, `npm`). You do not join them: the build network of `sandbox` holds the ones that the content needs. Use `plan` to read the result. A tool from GitHub releases, for example `gh`, `uv` or `ripgrep`, needs the `base` and `tools` hosts only (verified). mise installs `python` from the precompiled builds of `astral-sh/python-build-standalone` on GitHub ([mise documentation](https://mise.jdx.dev/lang/python.html)), so it needs the same hosts: a closed build with `python` is not known. A tool from a different source needs its own hosts. The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in the list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not known. See [Builder](sandbox/reference.md#builder).
+The build hosts are data of the library (`mise.#buildHosts`: `base`, `tools`, `npm`). You do not join them: the build network of `sandbox` holds the ones that the content needs. Use `plan` to read the result. A tool from GitHub releases, for example `gh`, `uv` or `ripgrep`, needs the `base` and `tools` hosts only (verified). mise installs `python` from the precompiled builds of `astral-sh/python-build-standalone` on GitHub ([mise documentation](https://mise.jdx.dev/lang/python.html)), so it needs the same hosts: a closed build with `python` is not known. A tool from a different source needs its own hosts: `plan` does not add them for a tool in `tools`. To find the source of a tool, read its entry in the [mise registry](https://mise.jdx.dev/registry.html) (for example `neovim` or `tmux`). The builder adds the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` itself, on all ports. They are not in the list, and `la-boiste plan` does not show them. Before that, msb pulls the image of the builder, `alpine:3.21`, on the Host, outside the build list. The registry hosts of this pull are not known. See [Builder](sandbox/reference.md#builder).
 
 A harness that installs from npm already brings Node.js 24 and `npm`. Add `node` to `tools` only for another version. See [Image](sandbox/reference.md#image).
 
@@ -640,6 +631,7 @@ sandbox: mise.#Sandbox &
 	(agentic.claude & {#state: volumes.claude}).#use &
 {
 	#mise: tools: node: "22"
+	#mise: packages: libatomic: true
 }
 ```
 

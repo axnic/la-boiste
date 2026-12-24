@@ -10,6 +10,7 @@ flowchart LR
     n_ade@{ shape: stadium, label: "`**ADE** / ssh client`" }
     n_builder@{ shape: lin-rect, label: "`**Image builder**`" }
     subgraph n_g_Daemon["`Daemon`"]
+      n_agent@{ shape: lin-rect, label: "`**SSH agent filter**`" }
       n_agg@{ shape: lin-rect, label: "`**MCP aggregator**`" }
       n_regproxy@{ shape: lin-rect, label: "`**Registry proxy**`" }
     end
@@ -93,6 +94,7 @@ auth.openai.com:443`" }
 tuf-repo-cdn.sigstore.dev:443`" }
   end
   n_ade -->|"`ssh through connect`"| n_sb
+  n_agent <-->|"`vsock 6000: one declared key`"| n_sb
   n_agg <-->|"`**http** :8000`"| n_mcp_grafana
   n_agg <-->|"`**stdio**`"| n_mcp_kubernetes
   n_agg <-->|"`**stdio**`"| n_mcp_memory
@@ -154,6 +156,7 @@ tuf-repo-cdn.sigstore.dev:443`" }
   classDef changed fill:#fff1d6,stroke:#d97706,stroke-width:2px
   classDef removed fill:#ffebe9,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3
   class n_ade added
+  class n_agent added
   class n_agg added
   class n_builder added
   class n_file__etc_mcp_kubeconfig added
@@ -252,3 +255,4 @@ tuf-repo-cdn.sigstore.dev:443`" }
   linkStyle 54 stroke:#2da44e,stroke-width:3px
   linkStyle 55 stroke:#2da44e,stroke-width:3px
   linkStyle 56 stroke:#2da44e,stroke-width:3px
+  linkStyle 57 stroke:#2da44e,stroke-width:3px

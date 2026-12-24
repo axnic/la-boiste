@@ -14,9 +14,9 @@ name: "daily"
 // --- Volumes -----------------------------------------------------------------
 
 volumes: {
-	work: kind:   "dir"
-	claude: kind: "dir"
-	codex: kind:  "dir"
+	work: {kind: "dir"}
+	claude: {kind: "dir"}
+	codex: {kind: "dir"}
 }
 
 // --- Sandbox: image ----------------------------------------------------------
@@ -47,7 +47,8 @@ sandbox:
 		// A public repository of yours. Its mise configuration (config.toml or
 		// mise.toml at its root) brings the tools and the aliases: with
 		// "dotfiles", "tools" and "aliases" are an error.
-		// Pin "ref" to a tag or a commit to make the image repeatable.
+		// Pin "ref" to a tag or a commit to pin the dotfiles. The agent CLIs and the
+		// system packages stay unpinned.
 		dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
 
 		// The public key that signs the commits. The private key stays on the Host.

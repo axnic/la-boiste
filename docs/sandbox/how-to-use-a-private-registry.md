@@ -25,10 +25,7 @@ The products are in the [Reference of the boiste library](../boiste-library.md#l
    name: "private-registry"
    sandbox: mise.#Sandbox &
        (lang.node & {#registries: art: {url: "https://artifactory.example.com/artifactory/api/npm/npm-virtual/", host: "artifactory.example.com", default: true}}).#use &
-       (lang.python.uv & {#registries: art: {url: "https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple", host: "artifactory.example.com", default: true}}).#use &
-   {
-       #mise: packages: libatomic: true
-   }
+       (lang.python.uv & {#registries: art: {url: "https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple", host: "artifactory.example.com", default: true}}).#use
    ```
 
    For npm, `#registries` writes `/home/agent/.npmrc` with `registry=`. For uv, it sets `UV_DEFAULT_INDEX`. Each call opens `artifactory.example.com:443` in `allowOutbound`. With a `default: true` entry, the product does not open its public hosts (`registry.npmjs.org`, `pypi.org`). Do not add them, or the sandbox can reach the public registry too.
@@ -75,10 +72,7 @@ sandbox: mise.#Sandbox &
 	(lang.python.uv & {#registries: {
 		corp: {url: "https://artifactory.example.com/artifactory/api/pypi/pypi-virtual/simple", host: "artifactory.example.com", default: true}
 		extra: {url: "https://pypi.extra.example.com/simple", host: "pypi.extra.example.com"}
-	}}).#use &
-{
-	#mise: packages: libatomic: true
-}
+	}}).#use
 ```
 
 The `.npmrc` that `la-boiste plan` hashes then holds:
@@ -128,7 +122,7 @@ sandbox: mise.#Sandbox &
 | Yarn | Yes, through the `.yarnrc.yml` |
 | Bun | Yes, through the `.bunfig.toml` |
 | cargo | Yes, in `CARGO_REGISTRIES_<NAME>_TOKEN` |
-| pip, uv, Go | Error: the credentials go in the URL as basic auth, and msb does not replace a placeholder inside a base64 header |
+| pip, uv, Go | Error: the credentials go in the URL as basic auth. msb replaces a placeholder in a Basic header (verified with `git`), but a placeholder in the URL of pip, uv or Go is not known |
 | Poetry, Maven, Gradle | Error: not supported yet |
 
 For the tools with an error, write the `secrets` field yourself: see [Secrets](secrets.md#the-secrets-field).

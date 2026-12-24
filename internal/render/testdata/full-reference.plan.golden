@@ -75,6 +75,7 @@ Legend: + add  ~ change  - remove
           + "NODE_EXTRA_CA_CERTS"         = literal
           + "OTEL_EXPORTER_OTLP_ENDPOINT" = literal
           + "PIP_INDEX_URL"               = literal
+          + "REGION"                      = env "AWS_REGION"
         }
       + secrets              = {
           + "GH_TOKEN" = {
@@ -123,7 +124,12 @@ Legend: + add  ~ change  - remove
           + "registry.npmjs.org:443",
           + "tuf-repo-cdn.sigstore.dev:443",
         ]
+      + ssh_agent_key        = file "~/.ssh/lb_signing.pub"
       + files                = {
+          + "/etc/gitconfig" = {
+              + content = "61b87c63d7cc"
+              + key     = file "~/.ssh/lb_signing.pub"
+            }
           + "/home/agent/.config/app/settings.toml" = {
               + content = "2b3894d26fb7"
               + region  = file "~/.config/myapp/region"
@@ -295,6 +301,7 @@ Plan: 14 to add, 0 to change, 0 to remove, 0 to build.
             "NODE_EXTRA_CA_CERTS"         = literal
             "OTEL_EXPORTER_OTLP_ENDPOINT" = literal
             "PIP_INDEX_URL"               = literal
+            "REGION"                      = env "AWS_REGION"
         }
         secrets              = {
             "GH_TOKEN" = {
@@ -343,7 +350,12 @@ Plan: 14 to add, 0 to change, 0 to remove, 0 to build.
             "registry.npmjs.org:443",
             "tuf-repo-cdn.sigstore.dev:443",
         ]
+        ssh_agent_key        = file "~/.ssh/lb_signing.pub"
         files                = {
+            "/etc/gitconfig" = {
+                content = "61b87c63d7cc"
+                key     = file "~/.ssh/lb_signing.pub"
+            }
             "/home/agent/.config/app/settings.toml" = {
                 content = "2b3894d26fb7"
                 region  = file "~/.config/myapp/region"

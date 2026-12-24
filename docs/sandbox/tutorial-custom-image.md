@@ -49,7 +49,7 @@ La boiste expects a user with the name `agent`:
 - At a stop, the Daemon stops all the processes of the user `agent`, with the uid 1000.
 - The CLI gives the volumes under `/home/agent` to `agent`.
 
-The first user that `adduser` creates gets the uid 1000. Do not create another user before `agent`.
+The first user that `adduser` creates gets the uid 1000. Do not create another user before `agent`. For a Debian or `node` image, which has a user with the uid 1000 already, see [From a Debian or `node` image](../../examples/custom-dockerfile/README.md#from-a-debian-or-node-image) (not known: no build ran).
 
 ## Step 4: add the harness last
 

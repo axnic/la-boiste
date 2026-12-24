@@ -13,8 +13,8 @@ name: "quickstart"
 
 // Only the declared volumes survive a rebuild.
 volumes: {
-	work: kind:   "dir" // your clones
-	claude: kind: "dir" // sign-in and history of Claude Code
+	work: {kind: "dir"}   // your clones
+	claude: {kind: "dir"} // sign-in and history of Claude Code
 }
 
 // The managed image (mise.#Sandbox) and the products: each "#use" adds its hosts

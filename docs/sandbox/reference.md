@@ -47,10 +47,10 @@ The CLI builds an image from a Dockerfile (inline or in a file) and the build ru
 | Base | Wolfi (`cgr.dev/chainguard/wolfi-base:latest`), glibc, `apk`. Pinned by digest: `cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc` (index of 2026-12-22, amd64 and arm64), set as `#base` in `catalog.cue` of the library `mise`. The public registry has only the tag `latest`, so the digest is the only pin. To get a newer base, change the digest in the library. Get it with `crane digest cgr.dev/chainguard/wolfi-base:latest`. |
 | Base packages | `git`, `bash`, `libstdc++`, `openssh-client`, `curl`, `ca-certificates` and the shell of the user |
 | `mise` | Release binary, version pinned by SHA-256 in the library `mise` |
-| Node.js of a harness | A harness that installs from npm (`claude`, `codex`, `gemini`, `opencode`, `copilot`, `qwen`, `auggie`) adds the Wolfi packages `nodejs-24` and `npm`. A `node` in `tools` installs with mise, and the mise shims come first in the `PATH` of the sandbox, so `node` is then the version of `tools`. |
+| Node.js of a harness | A harness that installs from npm (`claude`, `codex`, `gemini`, `opencode`, `copilot`, `qwen`, `auggie`) adds the Wolfi packages `nodejs-24` and `npm`. A `node` in `tools` installs with mise, and the mise shims come first in the `PATH` of the sandbox, so `node` is then the version of `tools`. A `node` in `tools` also needs `packages: {libatomic: true}` (it did not work in the test without it). The `lang.node` products add `libatomic` themselves. |
 | Agent CLI versions | Not pinned. A build installs the latest version from npm (`goose`: the latest GitHub release). The library has no version field for a harness. To pin a version, use a Dockerfile image. |
-| `dotfiles` | A git repository with a mise configuration (`config.toml` or `mise.toml` at its root). The build clones it into `~/.config/mise` and runs `mise dotfiles apply`. It brings `tools`, the aliases and the `[dotfiles]` of mise. It is not a stow or chezmoi repository. With `dotfiles`, `tools` and `aliases` are schema errors. Not known: a build where `tools` or aliases come from the repository (see [Verification status](../verification.md#build-and-image)). |
-| `tools` | Each key is a mise tool name, with an optional backend prefix, for example `"pipx:jupyterlab"`. `check` does not check the names, so a wrong name fails at the build. mise gets the version string: an exact version, for example `"0.5.11"`, pins the tool. `"latest"` or a prefix such as `"22"` does not: the build takes the newest matching version. With `mise.#Sandbox`, the library adds the build hosts of `tools` (see [mise](../boiste-library.md#the-products)). With your own build list, add `boiste.mise.tools`. A tool from PyPI also needs `pypi.org:443` and `files.pythonhosted.org:443` in the build list (not known). A `pipx:` tool also needs `uv` (or `pipx`) and `python` in `tools`, for example `{python: "3.13.1", uv: "0.5.11", "pipx:jupyterlab": "4.3.4"}` (not known). |
+| `dotfiles` | A git repository with a mise configuration (`config.toml` or `mise.toml` at its root). The build clones it into `~/.config/mise` and runs `mise dotfiles apply`. It brings `tools`, the aliases and the `[dotfiles]` of mise. It is not a stow or chezmoi repository: for these, see [Daily driver](../../examples/daily-driver/README.md). With `dotfiles`, `tools` and `aliases` are schema errors. Not known: a build where `tools` or aliases come from the repository (see [Verification status](../verification.md#build-and-image)). |
+| `tools` | Each key is a mise tool name, with an optional backend prefix, for example `"pipx:jupyterlab"`. `check` does not check the names, so a wrong name fails at the build. mise gets the version string: an exact version, for example `"0.5.11"`, pins the tool. `"latest"` or a prefix such as `"22"` does not: the build takes the newest matching version. With `mise.#Sandbox`, the library adds the hosts of mise itself, not the download hosts of each tool (a `lang.<language>.#use` product adds those: see [Languages](../boiste-library.md#languages)). Add the other hosts to `#mise.buildOutbound`. A tool from PyPI also needs `pypi.org:443` and `files.pythonhosted.org:443` in the build list (not known). A `pipx:` tool also needs `uv` (or `pipx`) and `python` in `tools`, for example `{python: "3.13.1", uv: "0.5.11", "pipx:jupyterlab": "4.3.4"}` (not known). |
 | Build cache | The builder MicroVM keeps a layer cache. A step whose text did not change can come from the cache. So a `rebuild` can keep an older version of an agent CLI. La boiste has no option to build with no cache. To get the newest agent CLIs, remove the builder with `msb remove --force lb-builder`, then run `rebuild`. The layer cache is lost (see [Builder](#builder)). Not known: that this gives the newest version, or when the cache gives a new version. The planned version field for each harness will replace this workaround. |
 | Default shell of `agent` | `zsh`. The other values of `shell` are `bash` and `fish`. |
 | Shell startup | The image writes the `mise activate` line of the shell in system files. `zsh`: `/etc/zsh/zshrc` and `/etc/zshrc`. `bash`: `/etc/profile.d/mise.sh`, `/etc/bash.bashrc` and `/etc/bash/bashrc`. `fish`: `/etc/fish/conf.d/mise.fish`. A dotfile in your home (`~/.zshrc`, `~/.bashrc`, `~/.config/fish`) does not replace these files (from the code; not known on a MicroVM). For a `msb ssh` session and a command passed to SSH, see [Environment variables](#environment-variables). |
@@ -70,7 +70,7 @@ The harness is a closed catalog of 8 agent CLIs, in the library `mise`. `mise` d
 
 `cursor` is not in the catalog. The IDE installs its own CLI.
 
-The package `la-boiste.dev/boiste/mise/agentic` has one product for each harness, except `auggie`: `agentic.<harness>`. Its `#use` opens the hosts of the harness, adds the harness to `#mise` (the managed image) and keeps the state of the harness in a volume. See the [reference of the boiste library](../boiste-library.md#harnesses).
+The package `la-boiste.dev/boiste/mise/agentic` has one product for each harness: `agentic.<harness>`. Its `#use` opens the hosts of the harness, adds the harness to `#mise` (the managed image) and keeps the state of the harness in a volume. See the [reference of the boiste library](../boiste-library.md#harnesses).
 
 ### Image sizes
 
@@ -147,14 +147,26 @@ The private SSH keys are never in the sandbox. The sandbox has no file of allowe
 |---|---|---|
 | `SSH_AUTH_SOCK` | `/run/lb/ssh-agent.sock` | SSH login session of `agent` |
 | `PATH` | Includes `/home/agent/.local/bin` | Always |
-| `MISE_ENV` | `lb` | Always |
+| `MISE_ENV` | `lb`: mise reads `~/.config/mise/config.lb.toml` | Always |
 | `MISE_YES` | `1` | Always |
 | `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE` | `/etc/ssl/certs/ca-certificates.crt` (one file for all three) | Set by msb in the MicroVM; seen with a closed network |
 | `NODE_EXTRA_CA_CERTS` | `/.msb/tls/ca.pem` | Set by msb in the MicroVM; seen with a closed network |
 
-A session through `su - agent` has no `SSH_AUTH_SOCK`. La boiste sets none of the four CA variables itself: msb sets them (seen 2026-12-23, msb 0.8.5, in the guest of an environment with a closed network, where TLS interception is on). An image of your own gets the same variables when the interception is on, and la boiste turns it on (verified 2026-12-23, msb 0.8.5, `msb run` with `alpine:3.21`, `--no-net --net-rule allow@example.com:tcp:443 --tls-intercept`: the three bundle variables and `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` were set, the CA of msb was in the bundle, and `wget https://example.com` worked with no option). Without `--tls-intercept`, msb sets no variable and `/.msb/tls` is empty.
+| Variables of | Session of `la-boiste ssh` | `su - agent` |
+|---|---|---|
+| `secrets` (the placeholder `LB_PH_<NAME>`) | Not known: `su agent -c` stood in for it, and the exact environment of that session was not reproduced | Lost: did not work in the test |
+| `env` of the sandbox, and the token variables of `#registries` | Not known | Lost: did not work in the test |
+| The CA variables | Not known | Lost: did not work in the test |
 
-Environment variables do not reach a login shell as `agent`. A test on 2026-12-23 (msb 0.8.5, `alpine:3.21`, a MicroVM made by a throwaway test) gave this. The placeholder `REGISTRY_X_TOKEN=LB_PH_REGISTRY_X_TOKEN` was in a process that inherits the guest environment and in `su agent -c env`. It was lost in `su - agent -c env` and in `su -l agent -c 'sh -lc env'`. A plain msb `env` variable was lost the same way. So the four CA variables, the CA variable that `#use` sets, and the token variables of `#registries` do not reach a login shell as `agent`: this did not work in the test. In `su - agent`, Node.js (`fetch`, `npm`) and `uv` did not work in the test without the CA variable (see [Verification](../verification.md#build-and-image)). `pip`, Go and `cargo` use the system store and worked with no variable. Whether the image of the library differs is not known. Whether a session of `la-boiste ssh` has the variables is not known: `su agent -c` stood in for it, and the exact environment of that session was not reproduced. A possible fix, not done: an export in `/etc/profile.d`. It does not cover a login shell of zsh. The `#use` of the Node.js products (`node`, `node.pnpm`, `node.yarn`, `node.bun`) sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem`, and `python.uv` sets `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`, in the `env` of the sandbox. Without TLS interception, `/.msb/tls` is empty. Node.js 26 with `NODE_EXTRA_CA_CERTS` that points to the missing file prints no warning (exit code 0).
+Check and repair your session:
+
+1. Run `env` in the session and look for the variable.
+2. If a variable is missing, export it by hand, for example `export NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem`.
+3. A missing placeholder: `export GH_TOKEN=LB_PH_GH_TOKEN` (the value is `LB_PH_<NAME>`). Not known: that this works. No other workaround is known.
+
+A session through `su - agent` has no `SSH_AUTH_SOCK`. La boiste sets none of the four CA variables itself, apart from the two that its products set (see below): msb sets them (seen 2026-12-23, msb 0.8.5, in the guest of an environment with a closed network, where TLS interception is on). An image of your own gets the same variables when the interception is on, and la boiste turns it on (verified 2026-12-23, msb 0.8.5, `msb run` with `alpine:3.21`, `--no-net --net-rule allow@example.com:tcp:443 --tls-intercept`: the three bundle variables and `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` were set, the CA of msb was in the bundle, and `wget https://example.com` worked with no option). Without `--tls-intercept`, msb sets no variable and `/.msb/tls` is empty.
+
+Environment variables do not reach a login shell as `agent` (`su - agent`): this did not work in the test. This holds for the four CA variables, the CA variable that `#use` sets, the token variables of `#registries`, the placeholders and a plain `env` variable. In `su - agent`, Node.js (`fetch`, `npm`) and `uv` did not work in the test without the CA variable. `pip`, Go and `cargo` use the system store and worked with no variable. Whether the image of the library differs is not known. The table above gives the result for each kind of variable. The test record is in [Verification](../verification.md#build-and-image). A possible fix, not done: an export in `/etc/profile.d`. It does not cover a login shell of zsh. The library sets some variables in the `env` of the sandbox: the `#use` of the Node.js products (`node`, `node.pnpm`, `node.yarn`, `node.bun`) sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem`, and `python.uv` sets `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`. Without TLS interception, `/.msb/tls` is empty. Node.js 26 with `NODE_EXTRA_CA_CERTS` that points to the missing file prints no warning (exit code 0).
 
 Python tools (verified 2026-12-23, msb 0.8.5, managed image with `tools: {python: "3.12", uv: "latest"}`, uv 0.14.0). The Python runtime is verified. A closed build is not known. In that run, `pip install` works with or without `SSL_CERT_FILE`, because pip uses the system store. `uv pip install` works because msb sets `SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE`. Without them, `uv` fails with `invalid peer certificate: UnknownIssuer` and prints a hint to use `--tls-ca-store system`, which works. `uv sync` uses the same settings (not run). `--native-tls` does not exist in this version of uv. PyPI needs the rules `pypi.org:443` and `files.pythonhosted.org:443` (both worked). `uv python install 3.13` downloads from `https://github.com/astral-sh/python-build-standalone/releases/...`: uv tries `releases.astral.sh:443` first, then falls back to `github.com:443`, which redirects to `release-assets.githubusercontent.com:443` (verified 2026-12-23, msb 0.8.5, uv 0.14.0, Python 3.13.18). With only `github.com:443`, it failed ("Failed to fetch"). With `github.com:443` and `release-assets.githubusercontent.com:443`, it installed. `releases.astral.sh:443` is optional.
 
@@ -199,6 +211,8 @@ The user declares each volume in `volumes`, then mounts it by reference. msb man
 | `dir` | A folder that msb keeps, shared with virtiofs | Size of the folder | Not supported. `dockerd` starts, but the first container fails. |
 | `disk` | An ext4 disk image, sparse file | Fixed capacity | Supported (`overlayfs` for `docker`, `overlay` for `podman`) |
 
+One line for each kind: `volumes: work: {kind: "dir"}` and `volumes: store: {kind: "disk", size: "10G"}`. `size` is for `disk` only. For a cache or a project, use `dir`. Use `disk` for the storage of a container engine.
+
 Use `dir` for files and datasets, and `disk` for engine storage. The speed of the two kinds is not measured.
 
 ### Volume lifetime
@@ -236,6 +250,7 @@ A mount of kind `file` gives one file of the Host to one MicroVM. It is not a vo
 |---|---|---|
 | Named `dir` | Under `/home/agent` | `agent` (1000:1000) |
 | Owned or `disk` | Under `/home/agent` | `agent`. The runtime runs a `chown` that is not recursive. |
+| Any | Parent folders that the mount creates, for example `/home/agent/go` for a mount on `/home/agent/go/pkg/mod` | Not known. If the owner is `root`, a tool cannot write next to the mount. To avoid it, mount a volume on `/home/agent/go` itself: a `dir` volume under `/home/agent` belongs to `agent` (see the rows above). |
 | `disk` | Outside `/home/agent` | `root` |
 
 ### Reserved paths
@@ -355,6 +370,7 @@ With msb 0.8.5 and the default resources (2 CPUs, 2G).
 | Item | Location |
 |---|---|
 | Named `disk` volume | `~/.microsandbox/volumes/<name>/disk.raw` |
+| Named `dir` volume | Not known |
 | Owned volumes | `~/.microsandbox/sandboxes/<sandbox>/owned-volumes/` |
 
 msb gets each volume as `<name>_<volume>`, where `<name>` is the name of the environment. A name has no `_`, so the prefix is not ambiguous. The naming scheme of the MicroVMs is not defined. msb also keeps images, snapshots and the builder disk on the Host. The full list, and the files that the CLI writes, are in [CLI and the Host](../cli/host-integration.md).

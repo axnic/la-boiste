@@ -40,10 +40,10 @@ allowOutbound: _observability
 //              container engine.
 // kind "disk": a disk image of a fixed size. A container engine needs it.
 volumes: {
-	work: kind: "dir"
+	work: {kind: "dir"}
 	memory: {kind: "disk", size: "2G"}
-	claude: kind: "dir"
-	codex: kind:  "dir"
+	claude: {kind: "dir"}
+	codex: {kind: "dir"}
 	docker: {kind: "disk", size: "20G"}
 }
 
@@ -71,7 +71,7 @@ sandbox: mise.#Sandbox &
 
 	// Languages. "#version" picks a version. "#registries" replaces the public
 	// registry: here the index of Python (pip). A token needs a tool that reads
-	// it from a file: see node-private-registry.
+	// it from a file: see How to use a private registry (docs/sandbox/how-to-use-a-private-registry.md).
 	(lang.node.pnpm & {#version: "24"}).#use &
 	(lang.python & {
 		#version: "3.13"
@@ -115,9 +115,8 @@ sandbox: mise.#Sandbox &
 		knownHosts: "git.corp.lan": "ssh-ed25519 AAAA..."
 
 		// The git identity and the signing key: see daily-driver. It writes
-		// /etc/gitconfig, and a sandbox with "git" refuses its own "files" in
-		// this version, so the line stays a comment here.
-		// git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/lb_signing.pub"} // a new key: see how-to-sign-commits.md#push-the-commit
+		// /etc/gitconfig. A new key: see how-to-sign-commits.md#push-the-commit
+		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/lb_signing.pub"}
 		// "sign" is the public key, read from a source ("env", "command" or
 		// "file"), or written: sign: "ssh-ed25519 AAAA...". The private key stays
 		// on the Host.
@@ -144,10 +143,9 @@ sandbox: mise.#Sandbox &
 	// --- Environment and secrets ---------------------------------------------
 
 	// Plain variables. A value read with "from" (env, command or file) enters
-	// the MicroVM: the agent can read it. The sandbox of this file cannot use
-	// "from" here: a language product (lang) accepts text values only in "env".
-	// The MCP server "kubernetes" below shows it.
+	// the MicroVM: the agent can read it.
 	env: {
+		REGION: from: env: "AWS_REGION"
 		EDITOR:                      "nano"
 		OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel.example.com"
 	}
@@ -273,7 +271,7 @@ toolset: {
 			}
 
 			// Server with a volume, built from a Dockerfile. Same "image" forms
-			// as the sandbox, except "mise".
+			// as the sandbox.
 			memory: {
 				transport: "stdio"
 				image: {

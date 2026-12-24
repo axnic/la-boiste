@@ -69,7 +69,7 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 - Symptom: at each `start`, macOS asks for the keychain password, for `la-boiste` and the item `dev.microsandbox.managed-secret`.
 - Cause: macOS, on the Host and not the sandbox, asks for access to an item that msb writes in the login keychain. msb writes an item only for a Boistefile with `secrets` (see [Keychain item of msb](../sandbox/secrets.md#keychain-item-of-msb)). There are two cases:
   - You clicked **Allow**, which gives one access only: macOS asks at each `start`.
-  - This is a new binary of la boiste, with a new code signature: one prompt for each version (cause given by the maintainer, not known).
+  - This is a new binary of la boiste, with a new code signature: one prompt for each version (cause given by the maintainer, not verified).
 - Action: click **Always Allow**, once for each version of la boiste. This binary then reads the msb item with no prompt. **Allow** asks again at each `start`.
 - If the prompt comes back after **Always Allow** with the same version, attach `daemon.log` to a bug report (see [What to attach](#what-to-attach-to-a-bug-report)).
 - If you refuse the access, the Daemon tries again, and each try can ask again. The delay is in [Supervision loop](../daemon/reference.md#supervision-loop).
@@ -130,7 +130,7 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
   - Volumes (they hold your data): `la-boiste volume ls` lists them. `la-boiste volume prune` removes the volumes that no environment declares, with their data.
   - Images (can be made again): `la-boiste image prune` removes the images that no environment uses.
   - The builder disk (can be made again): `msb remove --force lb-builder`. The next build creates the builder again, and takes about 1 minute more. See [Builder](../sandbox/reference.md#builder).
-  - Other data of msb: `du -sh ~/.microsandbox` gives the total. See [Files of msb](host-integration.md#files-of-msb).
+  - Other data of msb: `msb df` shows the space that msb uses, and `msb image prune` removes the images that no sandbox uses. Warning: both act on the images of msb that la boiste did not make (see [Clean the Host fully](../sandbox/how-to-remove-a-sandbox.md#clean-the-host-fully)). Not known: that a `disk` volume gives space back when its data shrinks. `du -sh ~/.microsandbox` gives the total. See [Files of msb](host-integration.md#files-of-msb).
 
 ## `uv` fails with `UnknownIssuer`, or `uv python install` fails with a DNS error
 
@@ -154,7 +154,7 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 - Cause 3: Claude Code shows a connection error. A domain that Claude Code needs is not in the allow list.
 - Action 3: see [How to allow a domain](../sandbox/how-to-allow-a-domain.md#diagnose-a-denied-request).
 
-The sign-in of Claude Code in a sandbox is verified in the quickstart. See [How to sign in to Claude Code in a sandbox](../sandbox/how-to-sign-in-to-claude-code.md).
+The sign-in of Claude Code in a sandbox was seen in the quickstart (no command recorded). See [How to sign in to Claude Code in a sandbox](../sandbox/how-to-sign-in-to-claude-code.md).
 
 ## `start` fails: the Daemon is not ready
 
@@ -260,7 +260,8 @@ The sign-in of Claude Code in a sandbox is verified in the quickstart. See [How 
 
 - Symptom: after 3 minutes, `stop` fails with `the daemon does not stop (see <state directory>/daemon.log)`.
 - Cause: the Daemon did not exit after the request to stop. Read the log with `la-boiste logs`. The line `signal` shows that the Daemon got the request. The line `stop failed` gives an error of the stop sequence.
-- Action (from the code, not known): get the pid of the Daemon from `la-boiste status`, run `kill <pid>`, then run `la-boiste stop` again. With no Daemon, `stop` stops the sandbox itself.
+- Action (read in the code, not tested): get the pid of the Daemon from `la-boiste status`, run `kill <pid>`, then run `la-boiste stop` again. With no Daemon, `stop` stops the sandbox itself.
+- If `kill <pid>` has no effect (read in the code, not tested): the Daemon is in its stop sequence and does not read the signal. Run `kill -9 <pid>`, then run `la-boiste stop`. Risk: `kill -9` cuts the stop sequence, so a step of it can stay undone. `stop` then stops the sandbox itself. Run `la-boiste status` to check the result.
 - If the problem stays, or to report it, see [What to attach to a bug report](#what-to-attach-to-a-bug-report).
 
 ## `import "la-boiste.dev/boiste"` fails
@@ -307,7 +308,7 @@ The sign-in of Claude Code in a sandbox is verified in the quickstart. See [How 
 
 - Symptom: the `Image` line of `check` shows `"from: mise" does not exist any more: import "la-boiste.dev/boiste/mise" and unify mise.#Sandbox & {#mise: {...}} into sandbox`.
 - Cause: the file uses the old form `image: from: mise: {...}`. The managed image is now a library.
-- Action: follow [Upgrade to 0.1.0](../configuration.md#the-managed-image-is-a-library).
+- Action: follow [Upgrade from lists to sets](../configuration.md#the-managed-image-is-a-library).
 
 ## `check` reports an error on `image.from` of a sandbox that unifies `mise.#Sandbox`
 

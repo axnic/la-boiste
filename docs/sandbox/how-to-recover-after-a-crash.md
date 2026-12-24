@@ -41,7 +41,7 @@ The engine cache is on its `disk` volume. Recreate this volume. All images, cont
    It is not known if `volume prune` works while the stopped sandbox still exists.
 
 4. Declare the engine storage volume again in the configuration.
-5. Rebuild the sandbox. msb attaches the volumes when it creates the sandbox, so `start` does not attach the new volume.
+5. Rebuild the sandbox. msb attaches the volumes when it creates the sandbox, so `start` creates a new sandbox for a new volume (see [How to change an environment](../cli/how-to-change-an-environment.md)).
 
    ```text
    la-boiste rebuild

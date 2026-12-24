@@ -1,6 +1,6 @@
 # How to work on one of your projects
 
-> **In short.** Put the project on GitHub, make a token for this repository only, save it in a file of the Host, and declare it in `secrets` with `sendTo: {"github.com": true}`. In the sandbox, set a credential helper, clone over HTTPS, let the agent push a branch, and review it on the Host. A push over SSH is possible (see [Push the commit](how-to-sign-commits.md#push-the-commit)), but HTTPS is easier. Other forges work the same way. For a project only on your Mac, Git with no forge is simpler.
+> **In short.** Put the project on GitHub, make a token for this repository only, save it in a file of the Host, and declare it in `secrets` with `sendTo: {"github.com": true}`. In the sandbox, set a credential helper, clone over HTTPS, let the agent push a branch, and review it on the Host. A push over SSH is possible (see [Push the commit](how-to-sign-commits.md#push-the-commit)), but HTTPS is easier. Other forges on the Internet work the same way. A forge on your local network cannot use `secrets` (see [Use another forge](#use-another-forge) and [the Gitea variant](../../examples/python-client/README.md#variant-a-forge-on-your-local-network)). For a project only on your Mac, Git with no forge is simpler.
 >
 > Sections: [put the project on the forge](#put-a-project-of-the-host-on-the-forge) · [make a token](#make-a-token-for-one-repository) · [public repository](#clone-a-public-repository) · [give the token](#give-a-token-for-a-private-repository-and-a-push) · [work](#work-and-see-the-result) · [get the work out](#get-the-work-out) · [another forge](#use-another-forge) · [keep in mind](#what-to-keep-in-mind)
 
@@ -59,6 +59,8 @@ Put the clone under `~/work`. Only the declared volumes stay after a rebuild.
 
 Use a fine-grained token limited to the repository. The test run of these steps used a token with broad scopes. A run with a fine-grained token is not known yet. See [Verification status](../verification.md#network).
 
+The placeholder can be missing in a session of `la-boiste ssh`: not known. At step 4, `echo $GH_TOKEN` must print `LB_PH_GH_TOKEN`. If it prints nothing, see [Environment variables](reference.md#environment-variables).
+
 1. Save the token in a file of the Host that only you can read. On a Mac, copy the token, then run:
 
    ```text
@@ -106,7 +108,7 @@ Use a fine-grained token limited to the repository. The test run of these steps 
    la-boiste start
    ```
 
-   `check` fails if the file of the token does not exist. `plan` shows the secret by name and source, never its value. `start` creates a new sandbox for a new secret. The volumes stay. See [How to change an environment](../cli/how-to-change-an-environment.md).
+   `check` fails if the file of the token does not exist. `plan` shows the secret by name and source, never its value. `start` creates a new sandbox for a new secret. The volumes stay. With a secret, macOS can ask for your keychain password at `start` (when it asks is not known): click **Always Allow**. See [Keychain item of msb](secrets.md#keychain-item-of-msb). See [How to change an environment](../cli/how-to-change-an-environment.md).
 
 4. In the sandbox, tell `git` to send the token for `github.com`. Replace `me` with your GitHub user name. The credential helper gives the placeholder of `GH_TOKEN` as the password, and msb puts the real token in its place:
 
@@ -116,13 +118,22 @@ Use a fine-grained token limited to the repository. The test run of these steps 
 
    The file `~/.gitconfig` is not in a volume, so run this command again after each `start` that rebuilds or recreates the sandbox. Not known: a `credential` line in the git configuration of your dotfiles.
 
-   Check the result: in the sandbox, `echo $GH_TOKEN` prints `LB_PH_GH_TOKEN`, not the token.
+   Check the result: in the sandbox, `echo $GH_TOKEN` must print `LB_PH_GH_TOKEN`, not the token. If the variable is empty, the helper sends an empty password.
 
 5. Clone the project:
 
    ```text
    git clone https://github.com/<owner>/<project> ~/work/<project>
    ```
+
+## Protect the main branch
+
+A token limits the repository, not the branch (see [Known limits](../security-model.md#known-limits)). To keep the agent away from `main`, set a rule on the forge. For GitHub, see [About rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
+
+1. In the settings of the repository, add a ruleset for the branch `main` that requires a pull request. The agent then pushes to a branch such as `agent/<task>`.
+2. Check the bypass list of the ruleset. A person or a role on the list can push to `main` and ignore the rule. The GitHub page says that rulesets control how people use branches. It does not say how a rule treats a fine-grained token. Not known: that the rule refuses a push with the token of the sandbox when the owner of the token can bypass the rule.
+3. This ruleset protects `main` only: the token can still push to each other branch. To limit the token to `agent/*`, add a second ruleset for all the branches except `agent/**`. Not known: check this in the GitHub documentation first.
+4. Test it. In the sandbox, run `git push origin HEAD:main` with a harmless commit. The push must fail. If it works, the rule does not protect `main` from this token.
 
 ## Work and see the result
 
@@ -155,13 +166,14 @@ The same steps work with another forge over HTTPS. Change these items:
 | User name in the helper | Your GitHub user name | The user name that the documentation of the forge gives for a token over HTTPS |
 | Token | Fine-grained personal access token | A token of the forge with read and write access to the repository only |
 
-Not known: a clone and a push with a forge other than GitHub. A `sendTo` host that is a local HTTPS endpoint, for example a forge on your local network, is not possible: see [Known limits](../security-model.md#known-limits).
+Not known: a clone and a push with a forge other than GitHub. A `sendTo` host that is a local endpoint (HTTP or HTTPS), for example a forge on your local network, is not possible: see [Known limits](../security-model.md#known-limits).
 
 ## What to keep in mind
 
 - The token works for each process in the sandbox, at `github.com`. Limit it to the repository.
 - GitHub accepts data for any account. An agent that follows hostile instructions can push your code to an account of an attacker. See [Hosts of the helpers that any third party can use](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
 - Do not open the folder of a volume on the Host with Finder, `git`, an editor such as VS Code, or another tool. The folder of the volume `work` is `~/.microsandbox/volumes/<name>_work/`, where `<name>` is the name of the environment. The agent can write files there, for example `.git/hooks` or `.vscode/tasks.json`, that run code on the Host when a tool opens them, or when you open them with a double-click. Get the work out through the forge. See [Volumes and Host files](../security-model.md#volumes-and-host-files).
+- La boiste cannot limit a push to some branches: see [Known limits](../security-model.md#known-limits). Ask the agent to work on a branch, and add a rule on the forge.
 - A placeholder does not work over SSH. A push over SSH works with the signing key (see [Push the commit](how-to-sign-commits.md#push-the-commit)), but HTTPS with a token is the documented and easiest way.
 
 ## Related

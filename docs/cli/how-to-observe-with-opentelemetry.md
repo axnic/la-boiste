@@ -6,7 +6,7 @@ This guide shows how to see the traces of a build in a local collector.
 
 ## Before you start
 
-- You have la-boiste 0.1.0 or later, and msb. See [Install in the README](../../README.md#install).
+- You have the latest release of la-boiste, and msb. See [Install in the README](../../README.md#install).
 - You have a Boistefile with an image to build. See [Your first sandbox with Claude Code](../getting-started.md).
 - You have a container engine on the Host to run the collector, or a collector of your own that accepts OTLP over HTTP. La boiste does not supply one.
 - The protocol is OTLP over HTTP/protobuf. gRPC is not supported.

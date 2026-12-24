@@ -55,7 +55,7 @@ If the connection fails and the message tells you to run `start`, you edited the
 
 Not known. These settings come from the [VS Code Remote Development FAQ](https://code.visualstudio.com/docs/remote/faq), read on 2026-12-23.
 
-- Set `remote.SSH.configFile` to `<state directory>/ssh_config`, and connect to the host name of the environment. VS Code then reads this file only: your other SSH hosts and other environments are not in its list. To keep them, do not set it, and put the line `Include <state directory>/ssh_config` at the top of `~/.ssh/config` (one line for each environment).
+- Set `remote.SSH.configFile` to `<state directory>/ssh_config`, and connect to the host name of the environment. VS Code then reads this file only: your other SSH hosts and other environments are not in its list. Do not add an `Include` line for this file to `~/.ssh/config`: the options of your other entries, for example `ForwardAgent yes` in `Host *`, would apply to it, and the sandbox would get the whole SSH agent of the Host.
 - VS Code downloads its server on the remote machine by default. The documentation gives the hosts `update.code.visualstudio.com` and `vscode.download.prss.microsoft.com`, on port 443. Two choices:
   - Set `remote.SSH.localServerDownload` to `always`. VS Code downloads the server on the Host and copies it over SSH. The sandbox needs no rule for it.
   - Or add the two hosts to `allowOutbound`, with port 443.

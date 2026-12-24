@@ -58,7 +58,7 @@ For the file of [Your first sandbox with Claude Code](../getting-started.md#step
 | Tokens that the agent can read | The sign-in token of Claude Code, in the volume `claude`. |
 | Not known | That the sign-in of Claude Code stays after a new `la-boiste ssh` ([Agents and MCP](../verification.md#agents-and-mcp)). |
 
-A second file uses `boiste.claude` and `boiste.codex`, GitHub over HTTPS (`github.com:443`, `api.github.com:443`), and two entries in `secrets`: `GH_TOKEN` with `sendTo: ["github.com"]`, and `OPENAI_API_KEY` with `sendTo: ["api.openai.com"]`, for Codex in [API key mode](secrets.md#sign-in-of-an-agent-cli). The `secrets` do not change the class of a host.
+A second file uses `agentic.claude` and `agentic.codex`, GitHub over HTTPS (`github.com:443`, `api.github.com:443`), and two entries in `secrets`: `GH_TOKEN` with `sendTo: {"github.com": true}`, and `OPENAI_API_KEY` with `sendTo: {"api.openai.com": true}`, for Codex in [API key mode](secrets.md#sign-in-of-an-agent-cli). The `secrets` do not change the class of a host.
 
 | Item | Result |
 |---|---|
@@ -67,6 +67,8 @@ A second file uses `boiste.claude` and `boiste.codex`, GitHub over HTTPS (`githu
 | Keys | `GH_TOKEN` at `github.com`. `OPENAI_API_KEY` at `api.openai.com`. See [Limits](secrets.md#limits). |
 | Tokens that the agent can read | The sign-in token of Claude Code, in the volume `claude`. In API key mode, `auth.json` of Codex holds the placeholder. See [Sign-in of an agent CLI](secrets.md#sign-in-of-an-agent-cli). |
 | Not known | Codex in API key mode, a real agent session with a placeholder ([Secrets](../verification.md#secrets)). That the sign-in of Claude Code stays after a new `la-boiste ssh` ([Agents and MCP](../verification.md#agents-and-mcp)). |
+
+The [Python client example](../../examples/python-client/README.md) is a third file of the same kind, with one API key for a client. Read its `plan` in the same way.
 
 ## Related
 

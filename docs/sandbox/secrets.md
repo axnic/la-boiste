@@ -110,15 +110,15 @@ A key for an API of your own has the same form. Its host is in `sendTo` and in t
 
 ```cue
 sandbox: {
-	allowOutbound: ["api.example.com:443"]
+	allowOutbound: "api.example.com:443": true
 	secrets: API_KEY: {
 		from: file: "~/.config/la-boiste/api-key"
-		sendTo: ["api.example.com"]
+		sendTo: {"api.example.com": true}
 	}
 }
 ```
 
-A program reads the placeholder from the environment (for example `process.env.API_KEY`) and sends it in a header. msb replaces it in the header. In the sandbox:
+A program reads the placeholder from the environment (for example `process.env.API_KEY`) and sends it in a header. msb replaces it in the header. Not known: that a session of `la-boiste ssh` has the variable. Check it with `echo $API_KEY` first (see [Environment variables](reference.md#environment-variables)). In the sandbox:
 
 ```sh
 curl -sS -H "Authorization: Bearer $API_KEY" https://api.example.com/<path>
@@ -133,7 +133,7 @@ msb replaces a secret placeholder with the real value on the way out of a MicroV
 | Item | Value |
 |---|---|
 | Value in the MicroVM | The placeholder, in an environment variable. La boiste sets the placeholder `LB_PH_<NAME>`, for example `LB_PH_API_TOKEN`. The default placeholder of msb starts with `$` (`$MSB_<NAME>`), and la boiste does not use it. |
-| Value in an `msb ssh` session | The same placeholder. The secret works from the session. |
+| Value in an `msb ssh` session | The same placeholder in a process that inherits the environment of the MicroVM. For a session of `la-boiste ssh`, see [Environment variables](reference.md#environment-variables): not known. |
 | Value for root in the sandbox | The placeholder. Root finds no real value in the environment, the command lines or the files of the MicroVM. |
 | Value on the Host | The real value, held by msb |
 | Substitution | In the HTTP headers of requests to the declared host only: for example `Authorization: Bearer`, a custom header (`x-api-key`), and `Authorization: Basic`, where msb replaces the placeholder inside the base64 text. |
@@ -163,7 +163,7 @@ msb replaces a secret placeholder with the real value on the way out of a MicroV
 | Query string | The placeholder stays in a query string. The real value goes in headers only. |
 | Local HTTPS endpoint in `sendTo` | Not possible. msb needs port 443 and la-boiste has no option for an upstream CA. |
 | Use at the allowed host | The placeholder hides the value. It does not limit the requests. The agent can use the secret at the allowed host. |
-| Violation action | msb has three actions: block, block and log, block and stop the MicroVM. La boiste sets block and log, the default of msb 0.8.5, so that a new version of msb cannot change it. With the network configuration of la boiste, the sandbox then gets a connection reset (see [Behavior](#behavior)). The reset was seen with the default of msb 0.8.5. A unit test checks the setting. |
+| Violation action | msb has three actions: block, block and log, block and stop the MicroVM. La boiste sets block and log, the default of msb 0.8.5, so that a new version of msb cannot change it. With the network configuration of la boiste, the sandbox then gets a connection reset (see [Behavior](#behavior)). The reset was seen with the default of msb 0.8.5. A unit test checks the setting. msb logs a refused placeholder: two WARN lines, read with `msb logs <vm> --source all --debug`, seen in an MCP server MicroVM ([experiment 05](../experimentations/05-mcp-secrets/RESULT.md)). Not known in a sandbox of `la-boiste`. |
 | HTTP/2 | Not known. msb does not document the substitution in HTTP/2, or which HTTP versions its TLS interception offers. The expected failure is a request that keeps the placeholder, and the server refuses it. The real value is in msb only, and msb adds it only for a host in `sendTo`: a real value sent to another host would need a defect of msb. To exclude HTTP/2 for a test, use `curl --http1.1`. |
 | Unknown | A wildcard in the declared hosts |
 
@@ -196,14 +196,14 @@ An alternative is an API key in `secrets`, if the agent CLI reads its key from a
 
 | Agent CLI | Sign-in without a browser in the sandbox | API key mode | Status |
 |---|---|---|---|
-| Claude Code | `claude auth login` shows a URL. Open it on the Host and paste the code. See [How to sign in to Claude Code](how-to-sign-in-to-claude-code.md). | Declare `ANTHROPIC_API_KEY` in `secrets` with `sendTo: {"api.anthropic.com": true}`. The documentation of Claude Code gives these hosts: `api.anthropic.com` for the API requests, the feature flags and the telemetry; `claude.ai` and `platform.claude.com` for the sign-in of an account. Its first-run check tests `api.anthropic.com` and `platform.claude.com`. | The sign-in with the pasted code is verified. The API key mode with `api.anthropic.com` only is not known. |
+| Claude Code | `claude auth login` shows a URL. Open it on the Host and paste the code. See [How to sign in to Claude Code](how-to-sign-in-to-claude-code.md). | Declare `ANTHROPIC_API_KEY` in `secrets` with `sendTo: {"api.anthropic.com": true}`. The documentation of Claude Code gives these hosts: `api.anthropic.com` for the API requests, the feature flags and the telemetry; `claude.ai` and `platform.claude.com` for the sign-in of an account. Its first-run check tests `api.anthropic.com` and `platform.claude.com`. | The sign-in with the pasted code was seen, with no command recorded. The API key mode with `api.anthropic.com` only is not known. |
 | Codex | `codex login --device-auth` (device code; turn it on first in the security settings of ChatGPT). Or forward the callback port: `la-boiste ssh <name> -L 1455:localhost:1455`, then `codex login` in that session, and open the printed URL on the Host. | `printenv OPENAI_API_KEY \| codex login --with-api-key`. Codex keeps its credentials in `auth.json`, in its volume. In API key mode, `auth.json` holds the key that `codex login` reads, in the field `OPENAI_API_KEY`. With a key in `secrets`, this is the placeholder (from the [source of Codex](https://github.com/openai/codex/blob/main/codex-rs/login/src/auth/manager.rs), read on 2026-12-23). | Not known. The commands come from the [authentication page of Codex](https://learn.chatgpt.com/docs/auth), read on 2026-12-23. |
 
 Sources: [Network access requirements of Claude Code](https://code.claude.com/docs/en/network-config#network-access-requirements), read on 2026-12-23.
 
 ## OAuth of MCP servers
 
-The OAuth secrets of an MCP server live in the MCP Toolset MicroVM. This is a technical limit: they are out of the scope of la boiste, and la boiste does not protect them. If you do not want to use OAuth, use an MCP server that you configure in another way. An example is an API token in a secret placeholder.
+The OAuth secrets of an MCP server live in the MCP Toolset MicroVM. This is a technical limit: they are out of the scope of la boiste, and la boiste does not protect them. If you do not want to use OAuth, use an MCP server that you configure in another way. An example is an API token in a secret placeholder. `toolset.mcp` runs local servers only, so a hosted server is not part of it. A hosted server that you declare in the agent CLI, with its domain in `allowOutbound`: not known.
 
 ## Unknown
 

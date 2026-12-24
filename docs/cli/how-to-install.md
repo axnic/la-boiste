@@ -49,7 +49,7 @@ Check: `msb --version` shows `0.8.5`.
 
 ## Install la-boiste from a release archive
 
-1. Find the archive of your Host on the [releases page](https://github.com/axnic/la-boiste/releases). Its name is `la-boiste-<tag>-<os>-<arch>.tar.gz`. The releases `v0.0.1` and `v0.0.2` have the archive `darwin-arm64` only. From `v0.0.3`, the releases also have `linux-arm64` and `linux-amd64` archives, which need glibc 2.28 or later. For the test status of Linux, see [Verification](../verification.md#platforms-and-resources).
+1. Find the archive of your Host on the [releases page](https://github.com/axnic/la-boiste/releases). Its name is `la-boiste-<tag>-<os>-<arch>.tar.gz`. Use the latest release. It has the archives `darwin-arm64`, `linux-arm64` and `linux-amd64`. The Linux archives need glibc 2.28 or later. For the test status of Linux, see [Verification](../verification.md#platforms-and-resources).
 2. Download the archive and `checksums.txt` with `curl`. Replace `<tag>`, `<os>` and `<arch>`:
 
    ```sh
