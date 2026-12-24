@@ -31,7 +31,8 @@ func TestNetworkConfig(t *testing.T) {
 	}
 
 	c := (&Network{Allow: []string{"a.example.com"}, TLS: &TLS{}}).config()
-	if c.DefaultEgress != ms.PolicyActionDeny || len(c.Rules) != 1 || c.TLS == nil || c.HTTP == nil || c.HTTP.DenyResponse {
+	if c.DefaultEgress != ms.PolicyActionDeny || len(c.Rules) != 1 || c.TLS == nil || c.HTTP == nil || c.HTTP.DenyResponse ||
+		c.SecretViolationAction != ms.ViolationActionBlockAndLog {
 		t.Errorf("closed: %+v", c)
 	}
 	// A nil HTTP config keeps the JSON answers of msb (secret_policy_denied).
