@@ -53,17 +53,13 @@ fi
 # Remove the terminal codes, keep what the terminal showed after a carriage return (spinners),
 # then mask the private values.
 clean() {
-	MASK_HOST=$(hostname -s) perl -pe '
+	perl -pe '
 		s/\e\[[0-9;?]*[ -\/]*[@-~]//g;
 		s/\e\][^\a]*\a//g;
 		s/\r\n/\n/g;
 		s/^.*\r(?=[^\n])//;
-		s/\Q$ENV{HOME}\E/~/g if length $ENV{HOME};
-		s/\b\Q$ENV{USER}\E\b/<user>/g if length $ENV{USER};
-		s/\b\Q$ENV{MASK_HOST}\E\b/<host>/g if length $ENV{MASK_HOST};
-		s/\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})/<masked>/g;
-		s/((?:token|secret|password|passwd|api[_-]?key)\s*[:=]\s*)\S+/$1<masked>/gi;
-	'
+	' | MASK_HOST=$(hostname -s) perl "$(dirname "$0")/mask.pl" |
+		perl -pe 's/((?:token|secret|password|passwd|api[_-]?key)\s*[:=]\s*)\S+/$1<masked>/gi'
 }
 
 {
