@@ -1,0 +1,32 @@
+msb 0.8.5
+
+$ la-boiste stop quickstart
+  ✓ Sandbox  quickstart     Stopped    0.8s
+  ✓ Daemon   quickstart     Stopped
+[exit 0]
+# start at 20261224091300Z
+# SecurityAgent before: no
+
+$ la-boiste start --allow-89b1d507a208fe5b
+ [+] Updating quickstart
+  ✓ Sandbox  quickstart     Removed    its configuration changed
+  ✓ Sandbox  quickstart     Created
+  ✓ Daemon   quickstart     Ready      1.0s
+
+quickstart is running (1.0s).
+  la-boiste ssh   open a shell in the sandbox
+  la-boiste stop  stop it
+  ssh config: /private/tmp/x14.KJzjxn/state/la-boiste/quickstart/ssh_config
+[exit 0]
+# start returned at 20261224091306Z
+run.sh: line 77: 87340 Terminated: 15          ( while :; do
+    pgrep -x SecurityAgent > /dev/null && date -u +%H%M%S >> "$E/kc/agent"; sleep 0.5;
+done )
+# samples with SecurityAgent during start: 0
+
+# keychain: 7 item(s) now, 1 of them made by the test (account cdat mdat)
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/d7c266bf-8020-4f0b-ae22-a68323f1e315/a329cd70-9a46-43f3-8258-6b1d94f80565 20261224091300Z 20261224091300Z
+# msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/d7c266bf-8020-4f0b-ae22-a68323f1e315/a329cd70-9a46-43f3-8258-6b1d94f80565: UUID 016bbc72-c03e-4fcc-855e-1101ed9ad619 is in the msb home of the test
+
+# read msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/d7c266bf-8020-4f0b-ae22-a68323f1e315/a329cd70-9a46-43f3-8258-6b1d94f80565
+length 28: same as the dummy value of dummy1 (dummy length 28)
