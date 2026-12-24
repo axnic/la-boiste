@@ -165,12 +165,14 @@ Result: 6 passed, 1 failed, 2 skipped (1 error). Nothing was started.
 Fix the lines marked ✗ and run la-boiste check again.
 ```
 
-When nothing fails, the last line is `Result: 8 passed, 1 skipped. <name> is ready: la-boiste start`.
+When nothing fails, the last line is `Result: 8 passed, 1 skipped. <name> is ready: la-boiste start`. With warnings and no failure, the line ends with `<name> can start.`. With `strict: true` and rules that cannot work, it ends with `<name> can start, 1 rule does not work.` (or `2 rules do not work.`). The exit code stays 0.
 
 Exit code 1 when a check fails, 0 otherwise: a warning does not fail. The warnings are: a command that asks approval at the first start, an environment variable that is not set, a secret sent to a host with no HTTPS rule (port 443, TCP), a rule that needs strict mode off, a rule that opens the local network, and an `"auto"` host key that is not resolved yet. The two rule warnings are on the Network line:
 
-- Strict mode: one warning for each machine (the sandbox, or `mcp <name>`) with rules that need strict mode off, that is a domain rule with `/udp` or with a port other than 443. With `strict` not set: `sandbox: strict is off, because of these rules: db.example.com:5432. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too. Use an IP or a CIDR rule to keep strict on (docs/sandbox/network-reference.md#strict-mode)`. With `strict: true`: `sandbox: strict is true, so these rules do not work: db.example.com:5432 (a domain with a port other than 443, or UDP, needs strict off) (docs/sandbox/network-reference.md#strict-mode)`. A rule with no port, an IP, a CIDR block and a rule on 443 give no such warning.
-- A rule that opens the local network (the ranges and the suffixes are in [Rules](../sandbox/network-reference.md#rules)): `"192.168.1.20:6443": opens the local network, and the behavior of such a rule is not known (docs/security-model.md#known-limits)`.
+- Strict mode: one warning for each machine (the sandbox, or `mcp <name>`) with rules that need strict mode off, that is a domain rule with `/udp` or with a port other than 443. With `strict` not set: `sandbox: strict is off, because of these rules: db.example.com:5432. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. Use an IP or a CIDR rule to keep strict on (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)`. With `strict: true`: `sandbox: strict is true, so these rules do not work: db.example.com:5432 (a domain with a port other than 443, or UDP, needs strict off) (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)`. A rule with no port, an IP, a CIDR block and a rule on 443 give no such warning.
+- A rule that opens the local network (the ranges and the suffixes are in [Rules](../sandbox/network-reference.md#rules)): `"192.168.1.20:6443": opens the local network, and the behavior of such a rule is not known (https://github.com/axnic/la-boiste/blob/main/docs/security-model.md#known-limits)`.
+
+In a release binary, the `main` in these URLs is the release tag. A local build keeps `main`.
 
 This page owns these two warnings. The facts of strict mode are in [Strict mode](../sandbox/network-reference.md#strict-mode).
 

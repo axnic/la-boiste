@@ -96,8 +96,14 @@ func writeResult(w io.Writer, p Pen, name string, n diagnostic.Counts) {
 	}
 
 	tail := fmt.Sprintf("%s is ready: la-boiste start", p.Bold(name))
+
 	if n.Warnings > 0 {
-		tail = fmt.Sprintf("%s can start.", p.Bold(name))
+		dead := ""
+		if n.DeadRules > 0 {
+			dead = ", " + plural(n.DeadRules, "rule does not work", "rules do not work")
+		}
+
+		tail = fmt.Sprintf("%s can start%s.", p.Bold(name), dead)
 	}
 
 	writef(w, "%s %s. %s\n", p.Success("Result:"), strings.Join(stats, ", "), tail)

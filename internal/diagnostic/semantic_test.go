@@ -241,8 +241,14 @@ func TestNetworkStrictWarning(t *testing.T) {
 	}
 
 	if c.Result() != Warning || len(off) != 2 || !strings.Contains(off[0], "db.example.com:5432, github.com:22, dns.example.com:53/udp") ||
-		strings.Contains(off[0], "api.example.com:443") || strings.Contains(off[0], "10.0.0.5") {
+		strings.Contains(off[0], "api.example.com:443") || strings.Contains(off[0], "10.0.0.5") || c.DeadRules != 0 {
 		t.Errorf("network = %+v; want one strict-off warning for each machine, with the 3 domain rules only", c)
+	}
+
+	// The name check stays on 80 and 443; the link is a URL, not a path of the repository.
+	if !strings.Contains(off[0], "passes too, on ports other than 80 and 443.") ||
+		!strings.HasSuffix(off[0], "(https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)") {
+		t.Errorf("warning = %q; want the port limit and the URL of the docs", off[0])
 	}
 
 	// The file forces strict on: the same rules are listed as rules that do not work.
@@ -251,6 +257,10 @@ func TestNetworkStrictWarning(t *testing.T) {
 	c = network(spec)
 	if w := c.Warnings[len(c.Warnings)-2]; !strings.Contains(w, "strict is true, so these rules do not work: db.example.com:5432") {
 		t.Errorf("warnings = %q; want the sandbox strict-true warning", c.Warnings)
+	}
+
+	if c.DeadRules != 3 {
+		t.Errorf("DeadRules = %d; want the 3 rules of the sandbox", c.DeadRules)
 	}
 
 	// HTTPS and IP rules only: no strict warning.
@@ -274,6 +284,15 @@ func TestNetworkLocalWarning(t *testing.T) {
 	if c.Result() != Warning || len(c.Warnings) != 1 || !strings.HasPrefix(c.Warnings[0], `"192.168.1.20:6443": opens the local network`) ||
 		c.Detail != "3 rules, 1 opens the local network" {
 		t.Errorf("network = %+v; want one local-network warning and the count", c)
+	}
+
+	// A release links the docs of its tag.
+	defer func(ref string) { DocsRef = ref }(DocsRef)
+
+	DocsRef = "v1.2.3"
+
+	if w := network(spec).Warnings[0]; !strings.HasSuffix(w, "(https://github.com/axnic/la-boiste/blob/v1.2.3/docs/security-model.md#known-limits)") {
+		t.Errorf("warning = %q; want the URL of the docs of the tag", w)
 	}
 }
 

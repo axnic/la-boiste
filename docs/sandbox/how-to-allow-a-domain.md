@@ -110,10 +110,10 @@ A domain rule on a port other than 443, or with `/udp`, needs the strict mode of
   `check` shows the cause:
 
   ```text
-  sandbox: strict is off, because of these rules: chat.shazow.net:22. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too. Use an IP or a CIDR rule to keep strict on (docs/sandbox/network-reference.md#strict-mode)
+  sandbox: strict is off, because of these rules: chat.shazow.net:22. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. Use an IP or a CIDR rule to keep strict on (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)
   ```
 
-To refuse every rule that needs strict mode off, set `strict: true` on the sandbox. `check` then lists the rules that do not work.
+To refuse every rule that needs strict mode off, set `strict: true` on the sandbox. `check` then lists the rules that do not work, and its result line counts them (see [check](../cli/commands.md#check)).
 
 The image has no `nc` and no `openssl`. To test a protocol, use `curl telnet://<host>:<port>`, `curl imaps://<host>:993`, or `ssh <host>`. A TCP connection that opens proves nothing: with strict mode on, it can open, then close before the first data.
 

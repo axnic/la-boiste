@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"la-boiste/internal/cli"
+	"la-boiste/internal/diagnostic"
 )
 
 // version is the release tag. The release build sets it with
@@ -14,6 +15,9 @@ var version = "dev"
 
 func main() {
 	cli.Version = version
+	if version != "dev" { // a release links the docs of its own tag
+		diagnostic.DocsRef = version
+	}
 
 	os.Exit(cli.Main(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
