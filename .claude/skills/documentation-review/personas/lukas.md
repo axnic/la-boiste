@@ -2,7 +2,7 @@
 name: lukas
 group: Understand
 focus: How it works: components, path of the packets, non-HTTP network, trust of the proxy CA by tools, architecture against the code.
-pages: docs/architecture.md docs/technical-choices.md docs/code-layout.md docs/daemon/about.md docs/sandbox/network.md docs/sandbox/network-reference.md docs/sandbox/reference.md internal/config/outbound* internal/runtime/*
+pages: docs/architecture.md docs/technical-choices.md docs/code-layout.md docs/daemon/about.md docs/sandbox/network.md docs/sandbox/network-reference.md docs/sandbox/reference.md internal/config/outbound* internal/runtime/* examples/python-client/*
 ---
 
 # Lukas, platform engineer who wants to see how it works

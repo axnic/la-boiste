@@ -2,7 +2,7 @@
 name: kenji
 group: Understand
 focus: What it is, if it runs on Linux, how it works under the hood (msb, MicroVM, image build), the local network of a homelab.
-pages: README.md docs/cli/how-to-install.md docs/verification.md docs/architecture.md docs/glossary.md docs/sandbox/composition.md docs/sandbox/reference.md docs/sandbox/network-reference.md docs/sandbox/secrets.md
+pages: README.md docs/cli/how-to-install.md docs/verification.md docs/architecture.md docs/glossary.md docs/sandbox/composition.md docs/sandbox/reference.md docs/sandbox/network-reference.md docs/sandbox/secrets.md  examples/python-client/*
 ---
 
 # Kenji, homelab hobbyist who wants to see under the hood

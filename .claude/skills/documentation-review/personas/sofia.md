@@ -2,7 +2,7 @@
 name: sofia
 group: Limits and security
 focus: What is protected and what is not, for a client: secrets, allow list, client code, two clients at once.
-pages: README.md docs/security-model.md docs/sandbox/secrets.md docs/sandbox/network*.md docs/sandbox/how-to-describe-the-access-of-an-environment.md docs/sandbox/how-to-allow-a-domain.md docs/sandbox/how-to-work-on-a-project.md docs/sandbox/how-to-run-parallel-agents.md examples/agents/*
+pages: README.md docs/security-model.md docs/sandbox/secrets.md docs/sandbox/network*.md docs/sandbox/how-to-describe-the-access-of-an-environment.md docs/sandbox/how-to-allow-a-domain.md docs/sandbox/how-to-work-on-a-project.md docs/sandbox/how-to-run-parallel-agents.md examples/python-client/*
 ---
 
 # Sofia, freelance data engineer who works for clients
