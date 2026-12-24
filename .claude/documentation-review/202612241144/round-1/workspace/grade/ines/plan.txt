@@ -1,0 +1,67 @@
+la-boiste will make these changes to audit-untrusted:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "49efc1e17011"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + secrets              = {
+          + "SERVICE_API_KEY" = {
+              + from    = env "SERVICE_API_KEY"
+              + send_to = ["api.example.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "api.example.com:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "registry.npmjs.org:443",
+        ]
+    }
+
+  # mcp.notes will be created
+  + mcp "notes" {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "mcp/Dockerfile"
+          + hash       = "55af52d1d986"   # to build
+        }
+      + resources            = {
+          + cpus   = 1
+          + memory = "512M"
+        }
+      + allow_outbound       = []   # no network
+      + build_allow_outbound = the whole public Internet (no list)
+    }
+
+Plan: 4 to add, 0 to change, 0 to remove, 2 to build.

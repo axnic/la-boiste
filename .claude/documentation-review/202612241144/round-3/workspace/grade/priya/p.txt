@@ -1,0 +1,107 @@
+la-boiste will make these changes to daily-driver:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.codex will be created
+  + volume "codex" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "e561704fca7b"   # to build
+        }
+      + resources            = {
+          + cpus   = 4
+          + memory = "8G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR"   = literal
+          + "CODEX_HOME"          = literal
+          + "NODE_EXTRA_CA_CERTS" = literal
+        }
+      + secrets              = {
+          + "GH_TOKEN" = {
+              + from    = file "~/.config/la-boiste/github-token"
+              + send_to = ["api.github.com", "github.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/.codex"  = volume.codex   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "chatgpt.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "api.github.com:443",
+          + "github.com:443",
+          + "proxy.golang.org:443",
+          + "sum.golang.org:443",
+          + "registry.npmjs.org:443",
+          + "api.openai.com:443",
+          + "auth.openai.com:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "production.cloudfront.docker.com:443",
+          + "auth.docker.io:443",
+          + "registry-1.docker.io:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "dl.google.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+      + files                = {
+          + "/etc/gitconfig" = {
+              + content = "c6fa08fcee06"
+            }
+        }
+      + provision            = {
+          + "dotfiles" = "6a72ac1d1769"
+        }
+    }
+
+  # mcp.memory will be created
+  + mcp "memory" {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "memory/Dockerfile"
+          + hash       = "1645a6e7d6a1"   # to build
+        }
+      + resources            = {
+          + cpus   = 1
+          + memory = "512M"
+        }
+      + allow_outbound       = []   # no network
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "production.cloudfront.docker.com:443",
+          + "auth.docker.io:443",
+          + "registry-1.docker.io:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "dl.google.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+    }
+
+Plan: 4 to add, 0 to change, 0 to remove, 2 to build.

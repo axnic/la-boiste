@@ -1,0 +1,57 @@
+la-boiste will make these changes to fastify-api:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "d56602d14b01"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR"   = literal
+          + "NODE_EXTRA_CA_CERTS" = literal
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "registry.npmjs.org:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+      + files                = {
+          + "/etc/gitconfig" = {
+              + content = "c6fa08fcee06"
+            }
+        }
+    }
+
+Plan: 3 to add, 0 to change, 0 to remove, 1 to build.

@@ -1,0 +1,85 @@
+la-boiste will make these changes to audit-untrusted:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "disk"
+      + size = "2G"
+    }
+
+  # volume.memory will be created
+  + volume "memory" {
+      + kind = "disk"
+      + size = "1G"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "disk"
+      + size = "4G"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "49efc1e17011"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + secrets              = {
+          + "ANTHROPIC_API_KEY" = {
+              + from    = env "ANTHROPIC_API_KEY"
+              + send_to = ["api.anthropic.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "registry.npmjs.org:443",
+        ]
+    }
+
+  # mcp.memory will be created
+  + mcp "memory" {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "mcp-memory/Dockerfile"
+          + hash       = "1645a6e7d6a1"   # to build
+        }
+      + resources            = {
+          + cpus   = 1
+          + memory = "512M"
+        }
+      + env                  = {
+          + "MEMORY_FILE_PATH" = literal
+        }
+      + mounts               = {
+          + "/data" = volume.memory   # writable
+        }
+      + allow_outbound       = []   # no network
+      + build_allow_outbound = [
+          + "production.cloudfront.docker.com:443",
+          + "auth.docker.io:443",
+          + "registry-1.docker.io:443",
+          + "registry.npmjs.org:443",
+        ]
+    }
+
+Plan: 5 to add, 0 to change, 0 to remove, 2 to build.

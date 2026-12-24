@@ -1,0 +1,62 @@
+la-boiste will make these changes to quickstart:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.gomod will be created
+  + volume "gomod" {
+      + kind = "disk"
+      + size = "10G"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "0ab14ce2c2dd"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/go"      = volume.gomod   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "api.github.com:443",
+          + "github.com:443",
+          + "proxy.golang.org:443",
+          + "sum.golang.org:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "dl.google.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+    }
+
+Plan: 4 to add, 0 to change, 0 to remove, 1 to build.

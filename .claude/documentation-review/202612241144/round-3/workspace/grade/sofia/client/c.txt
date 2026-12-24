@@ -1,0 +1,13 @@
+Checking client  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        3 declared, 3 mounted
+  ✓ Network        10 rules, none opens the local network
+  ✓ Secrets        2 sources: 2 files exist
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. client is ready: la-boiste start

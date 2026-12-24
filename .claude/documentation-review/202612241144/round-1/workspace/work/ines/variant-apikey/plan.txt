@@ -1,0 +1,74 @@
+la-boiste will make these changes to audit-apikey:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "49efc1e17011"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + secrets              = {
+          + "ANTHROPIC_API_KEY" = {
+              + from    = file "$TMPDIR/lb-documentation-review/202612241144/round-1/work/ines/variant-apikey/api-key"
+              + send_to = ["api.anthropic.com"]
+            }
+          + "API_KEY" = {
+              + from    = file "$TMPDIR/lb-documentation-review/202612241144/round-1/work/ines/variant-apikey/api-key"
+              + send_to = ["api.example.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "api.example.com:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "registry.npmjs.org:443",
+        ]
+    }
+
+  # mcp.github will be created
+  + mcp "github" {
+      + image          = "ghcr.io/github/github-mcp-server:v0.20.1"
+      + resources      = {
+          + cpus   = 1
+          + memory = "512M"
+        }
+      + secrets        = {
+          + "GITHUB_PERSONAL_ACCESS_TOKEN" = {
+              + from    = command "fnox get GITHUB_MCP_TOKEN"   # needs approval
+              + send_to = ["api.github.com"]
+            }
+        }
+      + allow_outbound = [
+          + "api.github.com:443",
+        ]
+    }
+
+Plan: 4 to add, 0 to change, 0 to remove, 1 to build.

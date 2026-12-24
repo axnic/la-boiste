@@ -1,0 +1,14 @@
+Checking py-db  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        2 declared, 2 mounted
+  ! Network        8 rules, none opens the local network
+      sandbox: strict is off, because of these rules: db.example.com:5432. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. Use an IP or a CIDR rule to keep strict on (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)
+  ✓ Secrets        1 source: 1 file exists
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 7 passed, 1 warning, 1 skipped. py-db can start.

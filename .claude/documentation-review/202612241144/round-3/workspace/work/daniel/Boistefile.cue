@@ -1,0 +1,43 @@
+package lb
+
+import (
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise/scm"
+)
+
+name: "monorepo"
+
+volumes: {
+	work: kind:   "dir"
+	claude: kind: "dir"
+}
+
+sandbox: (agentic.claude & {#state: volumes.claude, #install: false}).#use &
+	scm.github.#use &
+{
+	image: {
+		from: dockerfile: {
+			path:    "./image/Dockerfile"
+			context: "./image"
+			target:  "agent"
+		}
+		build: allowOutbound: {
+			"deb.debian.org":                       true
+			"registry-1.docker.io":                 true
+			"auth.docker.io":                       true
+			"production.cloudfront.docker.com":     true
+			"registry.npmjs.org":                   true
+		}
+	}
+
+	resources: {cpus: 4, memory: "8G"}
+
+	mounts: "/home/agent/work": volumes.work
+
+	allowOutbound: "registry.npmjs.org:443": true
+
+	secrets: GH_TOKEN: {
+		from: file: "./gh-token"
+		sendTo: {"github.com": true}
+	}
+}

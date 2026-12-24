@@ -1,0 +1,13 @@
+Checking daily-driver  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        2 declared, 2 mounted
+  ✓ Network        11 rules, none opens the local network
+  ✓ Secrets        1 source: 1 file exists
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile, mcp memory: Dockerfile
+  ✓ MCP servers    1 declared
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. daily-driver is ready: la-boiste start

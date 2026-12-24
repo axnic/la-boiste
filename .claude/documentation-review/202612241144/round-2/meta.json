@@ -1,0 +1,31 @@
+{
+  "run": "202612241144",
+  "round": 2,
+  "date": "2026-12-24T12:08:31+0100",
+  "commit": "1c5fafe",
+  "tree": "02c2df5deb115a1cb51226fe7861a810c7fc4e3b",
+  "uncommitted_files": 214,
+  "skill": {
+    "version": "3.0.0",
+    "commit": "1c5fafe",
+    "uncommitted_files": 0
+  },
+  "replays": 0,
+  "workspace": "$TMPDIR/lb-documentation-review/202612241144/round-2",
+  "personas": [
+    "daniel",
+    "ines",
+    "kenji",
+    "lukas",
+    "priya",
+    "wei"
+  ],
+  "assistant_test": true,
+  "models": {
+    "persona": "opus",
+    "assistant": "haiku",
+    "grader": "opus",
+    "consolidator": "opus"
+  },
+  "runner": "scripts/run-round.sh (claude -p from the workspace)"
+}

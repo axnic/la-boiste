@@ -1,0 +1,57 @@
+la-boiste will make these changes to monorepo:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = ".devcontainer/Dockerfile"
+          + target     = "agent"
+          + hash       = "d45a8bf58233"   # to build
+        }
+      + resources            = {
+          + cpus   = 4
+          + memory = "8G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + secrets              = {
+          + "GH_TOKEN" = {
+              + from    = file "~/.config/la-boiste/github-token"
+              + send_to = ["github.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "api.github.com:443",
+          + "github.com:443",
+          + "registry.npmjs.org:443",
+        ]
+      + build_allow_outbound = [
+          + "deb.debian.org:443",
+          + "deb.debian.org:80",
+          + "production.cloudfront.docker.com:443",
+          + "auth.docker.io:443",
+          + "registry-1.docker.io:443",
+          + "registry.npmjs.org:443",
+        ]
+    }
+
+Plan: 3 to add, 0 to change, 0 to remove, 1 to build.

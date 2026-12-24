@@ -1,0 +1,706 @@
+######## ana
+check=0
+Checking first-sandbox  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        2 declared, 2 mounted
+  ✓ Network        4 rules, none opens the local network
+  ✓ Secrets        none
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. first-sandbox is ready: la-boiste start
+plan=0
+la-boiste will make these changes to first-sandbox:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "49efc1e17011"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "registry.npmjs.org:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "registry.npmjs.org:443",
+        ]
+      + files                = {
+          + "/etc/gitconfig" = {
+              + content = "c6fa08fcee06"
+            }
+        }
+    }
+
+Plan: 3 to add, 0 to change, 0 to remove, 1 to build.
+######## daniel
+check=0
+Checking monorepo  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        2 declared, 2 mounted
+  ✓ Network        6 rules, none opens the local network
+  ✓ Secrets        1 source: 1 file exists
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. monorepo is ready: la-boiste start
+plan=0
+la-boiste will make these changes to monorepo:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = ".devcontainer/Dockerfile"
+          + target     = "agent"
+          + hash       = "d45a8bf58233"   # to build
+        }
+      + resources            = {
+          + cpus   = 4
+          + memory = "8G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + secrets              = {
+          + "GH_TOKEN" = {
+              + from    = file "~/.config/la-boiste/github-token"
+              + send_to = ["github.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "api.github.com:443",
+          + "github.com:443",
+          + "registry.npmjs.org:443",
+        ]
+      + build_allow_outbound = [
+          + "deb.debian.org:443",
+          + "deb.debian.org:80",
+          + "production.cloudfront.docker.com:443",
+          + "auth.docker.io:443",
+          + "registry-1.docker.io:443",
+          + "registry.npmjs.org:443",
+        ]
+    }
+
+Plan: 3 to add, 0 to change, 0 to remove, 1 to build.
+######## ines
+check=0
+Checking audit-untrusted  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        3 declared, 3 mounted
+  ✓ Network        1 rule, none opens the local network
+  ! Secrets        1 source: 1 variable
+      the variable ANTHROPIC_API_KEY is not set (sandbox secrets "ANTHROPIC_API_KEY")
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile, mcp memory: Dockerfile
+  ✓ MCP servers    1 declared
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 7 passed, 1 warning, 1 skipped. audit-untrusted can start.
+plan=0
+la-boiste will make these changes to audit-untrusted:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "disk"
+      + size = "2G"
+    }
+
+  # volume.memory will be created
+  + volume "memory" {
+      + kind = "disk"
+      + size = "1G"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "disk"
+      + size = "4G"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "49efc1e17011"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + secrets              = {
+          + "ANTHROPIC_API_KEY" = {
+              + from    = env "ANTHROPIC_API_KEY"
+              + send_to = ["api.anthropic.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "registry.npmjs.org:443",
+        ]
+    }
+
+  # mcp.memory will be created
+  + mcp "memory" {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "mcp-memory/Dockerfile"
+          + hash       = "1645a6e7d6a1"   # to build
+        }
+      + resources            = {
+          + cpus   = 1
+          + memory = "512M"
+        }
+      + env                  = {
+          + "MEMORY_FILE_PATH" = literal
+        }
+      + mounts               = {
+          + "/data" = volume.memory   # writable
+        }
+      + allow_outbound       = []   # no network
+      + build_allow_outbound = [
+          + "production.cloudfront.docker.com:443",
+          + "auth.docker.io:443",
+          + "registry-1.docker.io:443",
+          + "registry.npmjs.org:443",
+        ]
+    }
+
+Plan: 5 to add, 0 to change, 0 to remove, 2 to build.
+######## kenji
+check=0
+Checking gitea-python  Boistefile
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        2 declared, 2 mounted
+  ✓ Network        5 rules, none opens the local network
+  ✓ Secrets        none
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. gitea-python is ready: la-boiste start
+plan=0
+la-boiste will make these changes to gitea-python:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "29b81eca3473"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR"   = literal
+          + "SSL_CERT_FILE"       = literal
+          + "UV_PYTHON_DOWNLOADS" = literal
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "pypi.org:443",
+          + "files.pythonhosted.org:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+    }
+
+Plan: 3 to add, 0 to change, 0 to remove, 1 to build.
+######## lukas
+check=0
+Checking py-db  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        2 declared, 2 mounted
+  ! Network        8 rules, none opens the local network
+      sandbox: strict is off, because of these rules: db.example.com:5432. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. Use an IP or a CIDR rule to keep strict on (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)
+  ✓ Secrets        1 source: 1 file exists
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 7 passed, 1 warning, 1 skipped. py-db can start.
+plan=0
+la-boiste will make these changes to py-db:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "f92ba2144323"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR"   = literal
+          + "SSL_CERT_FILE"       = literal
+          + "UV_PYTHON_DOWNLOADS" = literal
+        }
+      + secrets              = {
+          + "GH_TOKEN" = {
+              + from    = file "~/.config/la-boiste/github-token"
+              + send_to = ["github.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "db.example.com:5432",   # needs strict off
+          + "api.github.com:443",
+          + "github.com:443",
+          + "pypi.org:443",
+          + "files.pythonhosted.org:443",
+        ]
+      + strict_hostnames     = false
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+      + files                = {
+          + "/etc/gitconfig" = {
+              + content = "c6fa08fcee06"
+            }
+          + "/home/agent/.pgpass" = {
+              + content  = "8f4fb4612a93"
+              + password = file "~/.config/la-boiste/db-password"
+              + user     = literal
+            }
+        }
+    }
+
+Plan: 3 to add, 0 to change, 0 to remove, 1 to build.
+######## priya
+check=0
+Checking daily-driver  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        2 declared, 2 mounted
+  ✓ Network        11 rules, none opens the local network
+  ✓ Secrets        1 source: 1 file exists
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile, mcp memory: Dockerfile
+  ✓ MCP servers    1 declared
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. daily-driver is ready: la-boiste start
+plan=0
+la-boiste will make these changes to daily-driver:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.codex will be created
+  + volume "codex" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "e561704fca7b"   # to build
+        }
+      + resources            = {
+          + cpus   = 4
+          + memory = "8G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR"   = literal
+          + "CODEX_HOME"          = literal
+          + "NODE_EXTRA_CA_CERTS" = literal
+        }
+      + secrets              = {
+          + "GH_TOKEN" = {
+              + from    = file "~/.config/la-boiste/github-token"
+              + send_to = ["api.github.com", "github.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/.codex"  = volume.codex   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "chatgpt.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "api.github.com:443",
+          + "github.com:443",
+          + "proxy.golang.org:443",
+          + "sum.golang.org:443",
+          + "registry.npmjs.org:443",
+          + "api.openai.com:443",
+          + "auth.openai.com:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "production.cloudfront.docker.com:443",
+          + "auth.docker.io:443",
+          + "registry-1.docker.io:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "dl.google.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+      + files                = {
+          + "/etc/gitconfig" = {
+              + content = "c6fa08fcee06"
+            }
+        }
+      + provision            = {
+          + "dotfiles" = "6a72ac1d1769"
+        }
+    }
+
+  # mcp.memory will be created
+  + mcp "memory" {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "memory/Dockerfile"
+          + hash       = "1645a6e7d6a1"   # to build
+        }
+      + resources            = {
+          + cpus   = 1
+          + memory = "512M"
+        }
+      + allow_outbound       = []   # no network
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "production.cloudfront.docker.com:443",
+          + "auth.docker.io:443",
+          + "registry-1.docker.io:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "dl.google.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+    }
+
+Plan: 4 to add, 0 to change, 0 to remove, 2 to build.
+######## sofia
+check=0
+Checking client  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        3 declared, 3 mounted
+  ✓ Network        10 rules, none opens the local network
+  ✓ Secrets        2 sources: 2 files exist
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. client is ready: la-boiste start
+plan=0
+la-boiste will make these changes to client:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "disk"
+      + size = "1G"
+    }
+
+  # volume.codex will be created
+  + volume "codex" {
+      + kind = "disk"
+      + size = "1G"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "disk"
+      + size = "10G"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "efad444a33b2"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR"   = literal
+          + "CODEX_HOME"          = literal
+          + "SSL_CERT_FILE"       = literal
+          + "UV_PYTHON_DOWNLOADS" = literal
+        }
+      + secrets              = {
+          + "CLIENT_API_KEY" = {
+              + from    = file "~/.config/client/api-key"
+              + send_to = ["api.client-example.com"]
+            }
+          + "GH_TOKEN" = {
+              + from    = file "~/.config/client/github-token"
+              + send_to = ["github.com"]
+            }
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/.codex"  = volume.codex   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "chatgpt.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "api.client-example.com:443",
+          + "github.com:443",
+          + "api.openai.com:443",
+          + "auth.openai.com:443",
+          + "pypi.org:443",
+          + "files.pythonhosted.org:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+      + files                = {
+          + "/etc/gitconfig" = {
+              + content = "c6fa08fcee06"
+            }
+        }
+    }
+
+Plan: 4 to add, 0 to change, 0 to remove, 1 to build.
+######## wei
+check=0
+Checking quickstart  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        3 declared, 3 mounted
+  ✓ Network        7 rules, none opens the local network
+  ✓ Secrets        none
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. quickstart is ready: la-boiste start
+plan=0
+la-boiste will make these changes to quickstart:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.gomod will be created
+  + volume "gomod" {
+      + kind = "disk"
+      + size = "10G"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source     = "dockerfile"
+          + dockerfile = "inline"
+          + hash       = "689520a862ec"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/go"      = volume.gomod   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "api.github.com:443",
+          + "github.com:443",
+          + "proxy.golang.org:443",
+          + "sum.golang.org:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "dl.google.com:443",
+          + "mise-versions.jdx.dev:443",
+          + "nodejs.org:443",
+          + "registry.npmjs.org:443",
+          + "tuf-repo-cdn.sigstore.dev:443",
+        ]
+    }
+
+Plan: 4 to add, 0 to change, 0 to remove, 1 to build.

@@ -1,0 +1,48 @@
+# Decisions of the maintainer
+
+The consolidation of each persona round reads this file (see `.claude/skills/documentation-review/agents/consolidator.md`). A finding that a decision closes is removed if the documentation states the decision, or changes into a `doc` finding if it does not. Add one line for each new decision.
+
+| Date | Decision | Consequence for the documentation |
+|---|---|---|
+| Before 2026-12-21 | The registry proxy serves every public registry by default. The extra friction of a restriction is not worth the low risk. A restriction list can exist only as an opt-in. | Not a defect and not a bypass to fix. Document it as an accepted channel outside `allowOutbound`. |
+| Before 2026-12-21 | The OAuth sign-in of an MCP server is out of scope: its secrets live in the sandbox. | Tell the user to choose an MCP server that has another way of configuration. |
+| Before 2026-12-21 | A push restricted to some branches is out of scope. | State it as a limit, not as a planned feature. |
+| 2026-12-21 | Two `perClient` processes of one MCP server can share storage. The product does not solve it: the user picks `sessions: "shared"`, or `perClient` only with a server that gives each process its own state. | Documentation only (`examples/mcp-servers/README.md`). No `storage` field. |
+| 2026-12-23 | `plan` shows no class (A/B) of the allowed hosts: the detection is abandoned. | Findings that ask for a class in `plan` are closed. |
+| 2026-12-23 | No Apple notarization of the binary in V1. | Keep the Gatekeeper (quarantine) step in the install docs. |
+| 2026-12-23 | Strict network mode is automatic when the rules are only HTTPS or IP rules. Other rules need strict mode off, with a warning in `plan` and `check`. Implementation in progress on this date. | Findings about non-HTTP TCP (SSH, databases) must check the docs against this rule once it is merged. |
+| Standing | Positioning: one person, on their own Host. A Boistefile can be shared, and each person approves their own copy. | Do not penalize the absence of team or fleet features. |
+| 2026-12-23 | Keychain prompt at each `start` (item `dev.microsandbox.managed-secret`). Cause given by the maintainer, not verified: each new binary of la boiste has a new code signature (no stable signing identity in the release), so macOS asks again. "Always Allow" is needed once for each new version. "Allow" alone asks again at each start. | Troubleshooting entry with this cause marked "not verified" and the action "Always Allow". A stable signing identity for the release binary is a product proposal, not decided. |
+| 2026-12-23 | Push: HTTPS with a token is the recommended push. A push over SSH is allowed through the SSH agent of la boiste (the key of `git.sign`), which needs that key registered on the forge. | `how-to-sign-commits.md#push-the-commit` owns the rule and states the risk: the sandbox can log in where the key is registered. Remove the absolute "do not register it as an access key". Examples use a dedicated key path, not `~/.ssh/id_ed25519`. |
+| 2026-12-23 | Control path of msb: the output of the commands that the Daemon runs in the sandbox comes back to the Daemon and the CLI. It is not cleaned. Accepted. | Doc only: a Known limits row in `security-model.md` ("output that root in the sandbox chooses reaches the Daemon and your terminal") and the channels row says "commands go in, their output comes back". |
+| 2026-12-23 | Review status of the Daemon code that faces the sandbox (MCP aggregator, registry proxy, SSH agent filter): publish the current status. No fuzz test and no move of the aggregator now. | `verification.md`: one row per component with its review status, its unit tests and "no fuzz test". |
+| 2026-12-23 | msb install: document a check. msb 0.8.5 is an immutable GitHub release with signed attestations, and its `install.sh` (the same file as `install.microsandbox.dev`) checks the SHA-256 of the archive against `checksums.sha256` of the release. | `how-to-install.md` (owner of the install variants): verify `install.sh` with `gh release verify-asset v0.8.5 install.sh -R superradcompany/microsandbox`, then run it with `--version 0.8.5`. The README links it, with no new section. |
+| 2026-12-23 | Secret violation action: set explicitly, as for DNS rebind. Value: block and log, the default of msb 0.8.5, so that the behavior does not change (`internal/runtime/msb/config.go`). | `secrets.md` states that la boiste sets it. Findings that ask for it are closed. |
+| 2026-12-23 | Two harnesses on one state volume: the user chooses the configuration. No warning, no error, and no text about it is needed. | Findings that ask for a `check` warning or a doc sentence about a shared harness volume are closed. |
+| 2026-12-23 | Review status of the Daemon code that faces the sandbox: no component (MCP aggregator, registry proxy, SSH agent filter) is reviewed line by line by the maintainer yet. Each has unit tests; none has fuzz tests. | `verification.md` states this status for each component. Not a finding to raise again while the status is stated. |
+| 2026-12-23 | Keep the rule: with `dotfiles`, `tools` and `aliases` are refused (tools go in the mise config of the dotfiles). | No change. Findings that ask to merge them are closed. |
+| 2026-12-23 | A managed image must be rebuildable identically: add a version field for each harness and a digest for the base image. Product work, not done yet. | Until it is done, `reference.md#image` keeps "not pinned". Findings about it are closed as "decided, planned". |
+| 2026-12-24 | The shared builder (one BuildKit builder and layer cache for all the environments) is fixed in a branch in progress, not on `main`. | No doc change on `main` now. Findings about the shared builder are closed as "decided, fixed in a branch". |
+| 2026-12-24 | The Host is trusted and is out of scope: no advice for a separate macOS user account, and the programs of the Host that read `~/.microsandbox/volumes/` (Spotlight, Time Machine, antivirus) are out of scope. The user chooses the defense in depth. | `security-model.md` states that the Host is trusted and that the defense in depth of the Host is the choice of the user. No advice. |
+| 2026-12-24 | An update of msb with existing data (volumes and `lb-builder`) must be tested: record an experiment `update-msb` with volumes and the builder. | After the experiment, `how-to-install.md#update-msb` removes "Not tested" and the step "copy the data", and states the result. Until then, the text stays. |
+| 2026-12-24 | The Git credential helper and the MCP aggregator address in each agent CLI stay manual steps. | Doc only: the lifetime of the helper (set it again after each `start` that rebuilds or recreates the sandbox) is the same on every page; the owner is `how-to-work-on-a-project.md`. No product change. |
+| 2026-12-24 | The keychain item `dev.microsandbox.managed-secret` (written by msb) holds the real values of the `secrets` of a sandbox; the sandbox gets only the placeholder. Given by the maintainer, not verified. | The docs state it as given by the maintainer. |
+| 2026-12-24 | After `the daemon does not stop`, the supported action: `kill <pid>` of the Daemon (pid from `la-boiste status`), then `la-boiste stop` again; with no Daemon, `stop` stops the sandbox itself (`internal/environment/lifecycle.go:261`). | Troubleshooting gives this step, marked "from the code, not tested". |
+| 2026-12-24 | No `rebuild --no-cache` option: the planned version field for each harness (decision of 2026-12-23) will change the build step, so the cache cannot keep an old agent CLI. | The "Build cache" row of `reference.md#image` keeps the workaround (`msb remove --force lb-builder`, then `rebuild`) and says that the version field will replace it. |
+| 2026-12-24 | The content and the lifetime of the keychain item `dev.microsandbox.managed-secret` must be tested first (experiment: `start` with and with no `secrets`, then `remove`; count the items). | Until the experiment, the docs say "not known" for when the prompt comes, what the item holds and how long it stays. This replaces the 2026-12-24 row "holds the real values" as a doc statement. |
+| 2026-12-24 | The review run 202612231728 stops after the fixes of round 4 (no round 5). | — |
+
+## 2026-12-24 (round 1)
+
+- **libatomic.** The Node.js products of the library (`lang.node` and its variants) add `libatomic` themselves (product change in `internal/config/boiste/mise/lang/node.cue`). The docs keep the need only for `#mise.tools: node`.
+- **Stuck Daemon.** Supported action when `kill <pid>` has no effect during a stop: `kill -9 <pid>`, then `la-boiste stop`. Mark it "from the code, not known" until a replay exists. A second signal that ends the Daemon can come later.
+
+## 2026-12-24 (round 2)
+
+- **Builder port.** Bind the BuildKit port to `127.0.0.1` with `LoopbackPorts`, as for the MCP servers (product change in `internal/image/builder.go`). The two "not known" about the listen address in `security-model.md` go away.
+- **`Include` in `~/.ssh/config`.** Remove the option from the VS Code section (doc only). A product change that sets `ForwardAgent no` is not planned.
+- **Session of the verified run of 2026-12-23.** The maintainer does not know which kind of session it was. The docs say "not known" for `la-boiste ssh` (variables `secrets` and `env`) on every page, until the replay `ssh-env-variables`.
+
+## 2026-12-24 (round 3)
+
+- **Version in the docs.** The docs name no version of la boiste. They say "the latest release". The mentions of 0.1.0 (README, tutorial, examples) go away. Not applied yet when this line was written.

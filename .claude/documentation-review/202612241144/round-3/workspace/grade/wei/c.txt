@@ -1,0 +1,13 @@
+Checking quickstart  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        3 declared, 3 mounted
+  ✓ Network        7 rules, none opens the local network
+  ✓ Secrets        none
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. quickstart is ready: la-boiste start

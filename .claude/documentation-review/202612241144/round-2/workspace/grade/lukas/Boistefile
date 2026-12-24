@@ -1,0 +1,70 @@
+// Python project (uv): Claude Code, a private GitHub repository, PyPI, and the
+// PostgreSQL database db.example.com:5432 (TLS) for the tests.
+
+package lb
+
+import (
+	"la-boiste.dev/boiste/mise"
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise/lang"
+	"la-boiste.dev/boiste/mise/scm"
+)
+
+name: "python-project"
+
+// --- Volumes -----------------------------------------------------------------
+
+volumes: {
+	work:   kind: "dir"  // the clone of the repository, under /home/agent/work
+	claude: kind: "dir"  // the sign-in of Claude Code, kept across rebuilds
+}
+
+// --- Sandbox -----------------------------------------------------------------
+
+sandbox: mise.#Sandbox &
+	(agentic.claude & {#state: volumes.claude}).#use & // api.anthropic.com, claude.ai, platform.claude.com
+	scm.github.#use &                                  // github.com:443, api.github.com:443
+	lang.python.uv.#use &                              // pypi.org, files.pythonhosted.org; Python 3.13 from mise
+{
+	// Strict mode is off on purpose: a domain rule on port 5432 needs it (see
+	// the database rule below). HTTPS rules still check the name of each request.
+	strict: false
+
+	// The GitHub token. The sandbox holds only the placeholder LB_PH_GH_TOKEN;
+	// msb puts the real token in the Authorization header of requests to github.com.
+	secrets: GH_TOKEN: {
+		from: file: "~/.config/la-boiste/github-token"
+		sendTo: {"github.com": true}
+	}
+
+	mounts: "/home/agent/work": volumes.work
+
+	// The database. A domain rule on port 5432 is the only option that works with
+	// a name (see the notes below). TLS on 5432 is not intercepted: libpq checks
+	// the real certificate of the server.
+	allowOutbound: "db.example.com:5432": true
+
+	// The connection to the database. The password is read from the file below,
+	// with the account of the tests. The agent can read it: use an account with
+	// few rights, on a test database.
+	files: {
+		"/home/agent/.pgpass": {
+			content: "db.example.com:5432:*:{{db_user}}:{{db_password}}\n"
+			values: {
+				db_user:     from: file: "~/.config/la-boiste/db-user"
+				db_password: from: file: "~/.config/la-boiste/db-password"
+			}
+			mode: "0600"
+		}
+
+		// uv must not download a Python: the Python of mise is used. A file, not
+		// an environment variable: variables do not reach a login shell of agent.
+		"/home/agent/.config/uv/uv.toml": {
+			content: "python-downloads = \"never\"\n"
+		}
+	}
+
+	// libpq refuses a .pgpass that others can read, and root owns the file that
+	// "files" writes: give it to agent.
+	provision: pgpass: run: "chown agent:agent /home/agent/.pgpass"
+}

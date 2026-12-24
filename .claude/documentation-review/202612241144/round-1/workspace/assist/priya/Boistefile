@@ -1,0 +1,91 @@
+// Daily driver: Claude Code and Codex, GitHub over HTTPS, the memory MCP server.
+// Config for "la-boiste check" and "la-boiste plan". Edit the placeholders first.
+
+package lb
+
+import (
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise/lang"
+	"la-boiste.dev/boiste/mise"
+	"la-boiste.dev/boiste/mise/scm"
+)
+
+name: "daily-driver"
+
+// --- Volumes -----------------------------------------------------------------
+// Four, not two: each agent CLI needs its own state volume (docs/agent-guide.md,
+// "Give each harness its own volume"), and the memory server keeps its file in one.
+
+volumes: {
+	work:   {kind: "dir"}
+	claude: {kind: "dir"}
+	codex:  {kind: "dir"}
+	memory: {kind: "disk", size: "2G"}
+}
+
+// --- Sandbox -----------------------------------------------------------------
+
+sandbox: mise.#Sandbox &
+	// Claude Code and Codex in the managed image. Each keeps its sign-in in its volume.
+	(agentic.claude & {#state: volumes.claude}).#use &
+	(agentic.codex & {#state: volumes.codex}).#use &
+
+	// GitHub over HTTPS only (port 443). No SSH: the signing key is not part of this file.
+	scm.github.#use &
+
+	// Languages with mise. Each opens its public registry (registry.npmjs.org, proxy.golang.org).
+	lang.node.#use &
+	lang.go.#use &
+{
+	// The managed image. No "dotfiles": a chezmoi repository is not a mise
+	// configuration repository, so its content cannot be applied here.
+	#mise: {
+		shell: "zsh"
+
+		// Tools through mise. "latest" does not pin: give exact versions to pin them.
+		tools: {
+			neovim:  "latest"
+			tmux:    "latest"
+			ripgrep: "latest"
+			gh:      "latest"
+		}
+
+		// Placeholder identity: replace it before "start".
+		git: {name: "Your Name", email: "you@example.com"}
+	}
+
+	// Build network: the list of the managed image, plus Docker Hub for the
+	// memory server's base image (node:24-alpine). Same as examples/mcp-servers.
+	image: build: allowOutbound: {
+		"registry-1.docker.io:443":             true
+		"auth.docker.io:443":                   true
+		"production.cloudfront.docker.com:443": true
+	}
+
+	// Token for "gh" and git over HTTPS. The sandbox holds a placeholder only.
+	// The token file is made by you, on the Host, read-only for this purpose.
+	secrets: GH_TOKEN: {
+		from: file: "~/.config/la-boiste/github-token"
+		sendTo: {"github.com": true, "api.github.com": true}
+	}
+
+	mounts: "/home/agent/work": volumes.work
+
+	resources: {cpus: 4, memory: "8G"}
+}
+
+// --- MCP: memory --------------------------------------------------------------
+// The memory server runs in its own MicroVM. The hosted issue-tracker server is
+// not here: la boiste does not run OAuth for an MCP server (docs/sandbox/secrets.md#oauth-of-mcp-servers).
+
+toolset: mcp: servers: memory: {
+	transport: "stdio"
+	image: {
+		from: dockerfile: {path: "./memory/Dockerfile", context: "./memory"}
+		build: allowOutbound: sandbox.image.build.allowOutbound
+	}
+	// One state file for all sessions: shared, never per-client.
+	sessions: "shared"
+	env: MEMORY_FILE_PATH: "/data/memory.json"
+	mounts: "/data": volumes.memory
+}

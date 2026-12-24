@@ -1,0 +1,41 @@
+package lb
+
+// Claude Code on a Python project (uv), code on a Gitea server at 192.168.1.20:3000.
+// Run on the Mac mini M2: the only Host tested (Apple Silicon, msb 0.8.5).
+
+import (
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise/lang"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "pyproject"
+
+volumes: {
+	work:   kind: "dir" // the clone of the project, kept across rebuilds
+	claude: kind: "dir" // sign-in and history of Claude Code
+}
+
+sandbox: mise.#Sandbox &
+	(agentic.claude & {#state: volumes.claude}).#use &
+	lang.python.uv.#use &
+{
+	#mise: git: {
+		name:  "Your Name"       // replace before start
+		email: "you@example.com" // replace before start
+	}
+
+	mounts: "/home/agent/work": volumes.work
+
+	// Gitea token. It is an env variable, not a secret: a secret cannot reach
+	// a local server (see the note below). The agent CAN read this value.
+	// Use a token with access to this one repository only.
+	env: GITEA_TOKEN: from: file: "~/.config/gitea/token"
+
+	// uv uses the Python of mise and downloads none.
+	env: UV_PYTHON_DOWNLOADS: "never"
+
+	// The Gitea server on the home network. An IP rule keeps strict mode on.
+	// plan marks it as a local-network rule, and check warns about it.
+	allowOutbound: "192.168.1.20:3000": true
+}

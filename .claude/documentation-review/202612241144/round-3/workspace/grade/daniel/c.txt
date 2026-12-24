@@ -1,0 +1,13 @@
+Checking monorepo  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        2 declared, 2 mounted
+  ✓ Network        6 rules, none opens the local network
+  ✓ Secrets        1 source: 1 file exists
+  ✓ Commands       none
+  ✓ Image          sandbox: Dockerfile
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. monorepo is ready: la-boiste start

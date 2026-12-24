@@ -1,0 +1,10 @@
+# Append at the END of .devcontainer/Dockerfile (after your last RUN; the last user must stay root).
+# la boiste needs a user "agent" with uid 1000 and a login shell. node:22-bookworm names uid 1000 "node",
+# so rename it (uid 1000 is verified in the upstream node:22-bookworm Dockerfile). Adjust if your Dockerfile
+# creates another user at uid 1000 (for example "vscode").
+USER root
+RUN old="$(getent passwd 1000 | cut -d: -f1)"; \
+    if [ -n "$old" ] && [ "$old" != agent ]; then usermod -l agent -d /home/agent -m "$old" && groupmod -n agent "$old"; fi; \
+    id agent >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /bin/bash agent
+# Claude Code must be on the PATH of user agent (global npm install, as root). Skip if your Dockerfile already does it in /usr/local.
+RUN npm install -g @anthropic-ai/claude-code

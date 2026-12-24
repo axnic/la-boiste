@@ -1,0 +1,34 @@
+// FALLBACK, use only if the agent must run git against Gitea itself.
+// The token is an env variable: the agent can read it and send it to any allowed host.
+// Use a token limited to one repository. The LAN address opens the local network.
+
+package lb
+
+import (
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise/lang"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "gitea-python"
+
+volumes: {
+	work:   kind: "dir"
+	claude: kind: "dir"
+}
+
+sandbox: mise.#Sandbox &
+	(agentic.claude & {#state: volumes.claude}).#use &
+	lang.python.uv.#use &
+{
+	strict: true
+
+	// Gitea over plain HTTP on port 3000. An IP rule keeps strict mode on.
+	allowOutbound: "192.168.1.20:3000": true
+
+	// Not a secret: a secret cannot go to an IP address (see docs/sandbox/secrets.md).
+	env: GITEA_TOKEN: from: file: "./gitea-token"
+
+	mounts: "/home/agent/work": volumes.work
+	env: UV_PYTHON_DOWNLOADS: "never"
+}

@@ -1,0 +1,17 @@
+package lb
+
+import (
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "stale"
+volumes: claude: {kind: "dir"}
+sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use
+sandbox: {
+	allowOutbound: ["api.example.com:443"]
+	secrets: API_KEY: {
+		from: file: "./api-key"
+		sendTo: ["api.example.com"]
+	}
+}
