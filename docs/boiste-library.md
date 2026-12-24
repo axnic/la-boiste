@@ -572,7 +572,7 @@ The inputs are the fields of `#mise`. Every input has a value. A set is empty an
 | `dotfiles` | `null`, or `{repository, ref}` | `null` | A repository of dotfiles. `ref` is `"main"` by default. `dotfiles` excludes `tools` and `aliases`: the repository brings them. |
 | `git` | `null`, or `{name, email, sign}` | `null` | The Git identity. `sign` is a public key as text, or a source of the Host (`from: {env \| command \| file}`). |
 | `knownHosts` | Map of a domain to `"auto"` or `"type key"` | Empty | The SSH host keys to trust. Joins with the `knownHosts` that a forge adds with `#ssh: true`. |
-| `buildOutbound` | Set of `host:port` rules | Empty | More hosts for the build, for a tool that mise installs from another source. The products add the hosts of their tools here. A rule set to `false` denies the host, so the build fails at this host. To remove a host of the library, set it to `null` in `image.build.allowOutbound`. |
+| `buildOutbound` | Set of `host:port` rules | Empty | More hosts for the build, for a tool that mise installs from another source. The products add the hosts of their tools here. A rule set to `false` is not a deny rule in a build: it only leaves the host out of the list. To remove a host of the library, set it to `null` in `image.build.allowOutbound`. |
 | `buildSecrets` | Map of a name to `{from: env: "NAME"}` | Empty | The secrets of the build. Same field as `image.build.secrets`. They are mounted as environment variables in the `mise install` step. |
 
 The library refuses a value with another shape than the one the Dockerfile text needs (for example a control character in a package name).

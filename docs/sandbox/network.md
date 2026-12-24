@@ -2,7 +2,7 @@
 
 This document explains why the network of a sandbox has its current shape. It answers one question: how can an agent do real work, but reach only what the user declared?
 
-> **In short.** The network of a sandbox is deny by default. msb filters it outside the MicroVM, where a root agent cannot change it ([Verification](../verification.md#network)). The filter works on names: a DNS proxy that answers only the declared names, and TLS interception that checks the name of each HTTPS connection. So HTTPS to declared domains works, and the usual ways around the filter fail. The cost is that msb reads the HTTPS traffic. The sandbox cannot reach the Host: the services of the Host come over one vsock channel. The exact rules are in the [Network reference](network-reference.md).
+> **In short.** The network of a sandbox is deny by default. msb filters it outside the MicroVM, where a root agent cannot change it ([Verification](../verification.md#network)). The filter works on names: a DNS proxy that answers only the declared names (see [Rules](network-reference.md#rules) for `"@public"`), and TLS interception that checks the name of each HTTPS connection. So HTTPS to declared domains works, and the usual ways around the filter fail. The cost is that msb reads the HTTPS traffic. The sandbox cannot reach the Host: the services of the Host come over one vsock channel. The exact rules are in the [Network reference](network-reference.md).
 
 The terms are in the [Glossary](../glossary.md). The general view of the components is in [About the components and how they communicate](../architecture.md). The exact rules and errors are in the [Network reference](network-reference.md).
 
@@ -38,14 +38,14 @@ A user thinks in names: `api.github.com`, `registry.npmjs.org`. The IP addresses
 
 msb filters on names with two parts that work together:
 
-- **A DNS proxy.** It answers only for the declared names. It does not forward other names to an upstream resolver (verified in an MCP server MicroVM and in the image of a sandbox: see [Rules](network-reference.md#rules)). So DNS is not a channel to send data out.
+- **A DNS proxy.** It answers only for the declared names, unless `"@public"` is set. It does not forward other names to an upstream resolver (verified in an MCP server MicroVM and in the image of a sandbox: see [Rules](network-reference.md#rules)). So DNS is not a channel to send data out.
 - **TLS interception.** msb reads the TLS name of each HTTPS connection and checks it against the list.
 
 A filter on DNS alone is weak. An agent can connect to an IP address directly, or put a false entry in `/etc/hosts`. The check of the TLS name closes these paths. A filter on the TLS name alone is weak too, because DNS then leaks names. The two parts together hold. The tests tried the usual ways around the filter, as the agent user and as root, and all of them failed (tested once with a prototype, not with `la-boiste`). The [Network reference](network-reference.md#blocked-paths) lists each case.
 
 ### IP addresses and the local network
 
-Some targets have no name, for example a cluster on the local network. So a rule can also hold an IP address or a CIDR block. A private address or block opens the local network. `plan` marks each such rule, and `check` gives a warning for it (see [check](../cli/commands.md#check)). The ranges and the domain suffixes are in the [Network reference](network-reference.md#rules). A domain that resolves to a private address has no mark, because `plan` does not resolve names.
+Some targets have no name, for example a cluster on the local network. So a rule can also hold an IP address or a CIDR block. A private address or block, or `"@private": true`, opens the local network. `plan` marks each such rule, and `check` gives a warning for it (see [check](../cli/commands.md#check)). The ranges and the domain suffixes are in the [Network reference](network-reference.md#rules). A domain that resolves to a private address has no mark, because `plan` does not resolve names.
 
 IP, CIDR and UDP rules worked (seen 2026-12-23, msb 0.8.5, no command recorded). Private addresses: not known.
 
@@ -63,7 +63,7 @@ msb decrypts the HTTPS traffic of the sandbox. The sandbox trusts a CA of msb. T
 
 One HTTPS request on port 443 takes this path:
 
-1. The DNS proxy of msb answers only the declared names.
+1. The DNS proxy of msb answers only the declared names (unless `"@public"` is set).
 2. TLS ends in msb. The client trusts the CA of msb, for example through `SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE` (see [Environment variables](reference.md#environment-variables)).
 3. msb checks the name in the SNI and in the `Host` header.
 4. msb opens a new TLS session to the server and checks its certificate. The trust store that msb uses for this check is not known.

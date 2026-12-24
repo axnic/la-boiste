@@ -63,7 +63,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    sandbox: allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: ["files.pythonhosted.org"]}).out
    ```
 
-   A private IP address or a CIDR block opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). IP, CIDR and UDP rules worked (seen 2026-12-23, msb 0.8.5, no command recorded). The behavior of a rule for a private address is not known.
+   A private IP address, a CIDR block or `"@private": true` opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). IP, CIDR and UDP rules worked (seen 2026-12-23, msb 0.8.5, no command recorded). The behavior of a rule for a private address is not known.
 
 3. Check the configuration:
 

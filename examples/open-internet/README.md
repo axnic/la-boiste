@@ -17,7 +17,7 @@ The agent can send data to any server that is not denied. A list of hosts is saf
 
 ```sh
 la-boiste check
-la-boiste plan    # shows the Internet node, and each deny as a red dotted line
+la-boiste plan    # shows the Internet node, and each deny as a dotted line (red when unchanged)
 la-boiste start
 la-boiste ssh
 ```

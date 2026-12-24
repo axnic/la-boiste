@@ -152,8 +152,8 @@ _La boiste_ does not make the agent safe. It limits what it can reach:
   msb and the hypervisor are trusted, and no test tries an escape (see
   [The MicroVM boundary](docs/security-model.md#the-microvm-boundary)).
 - **The network.** Deny by default. msb filters it outside the MicroVM, so root in the sandbox cannot change the filter.
-  The sandbox cannot reach the Host. It cannot reach your local network, unless you write a rule for an address. How
-  such a rule behaves is not known. Both results come from one test with a prototype, not with la boiste
+  The sandbox cannot reach the Host. It cannot reach your local network, unless a rule or `"@private": true`
+  opens it. How such a rule behaves is not known. Both results come from one prototype test
   ([Verification](docs/verification.md#network)).
 - **Tokens and keys.** A token in `secrets` enters as a placeholder. SSH keys and registry logins stay on the Host.
 - **The configuration.** `start` shows each command, build and network change, and asks you to approve them.

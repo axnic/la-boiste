@@ -60,7 +60,7 @@ The CUE file of an environment, `Boistefile.cue`. The search rules are in [Globa
 
 ### Egress allow list
 
-The rules that a MicroVM can reach. Each rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. What a rule with no port opens is in [Rules](sandbox/network-reference.md#rules). A domain does not cover its subdomains. msb applies the list outside the MicroVM. msb uses TLS interception and a DNS proxy. The DNS proxy answers only for the declared names.
+The rules that a MicroVM can reach. Each rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. What a rule with no port opens is in [Rules](sandbox/network-reference.md#rules). A domain does not cover its subdomains. msb applies the list outside the MicroVM. msb uses TLS interception and a DNS proxy. The DNS proxy answers only for the declared names, unless `"@public"` is set.
 
 ### Environment
 

@@ -172,7 +172,7 @@ When the Daemon takes a sandbox back after a restart, it first kills the guest r
 
 The Daemon creates the MicroVM detached. If the Daemon dies, the MicroVM keeps running. The next Daemon takes it back.
 
-A new sandbox gets its network policy from the frozen copy: the union of the root `allowOutbound` and `sandbox.allowOutbound`. The policy denies by default, uses TLS interception, and has a DNS proxy that answers only the declared names. See [Network reference](../sandbox/network-reference.md).
+A new sandbox gets its network policy from the frozen copy: the union of the root `allowOutbound` and `sandbox.allowOutbound`. The policy denies by default, uses TLS interception, and has a DNS proxy that answers only the declared names (unless `"@public"` is set). See [Network reference](../sandbox/network-reference.md).
 
 ## Stop sequence
 

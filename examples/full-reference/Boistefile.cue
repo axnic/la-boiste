@@ -102,8 +102,8 @@ sandbox: mise.#Sandbox &
 		// dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
 
 		// More hosts for the build: dl.google.com serves the Go of "tools". A
-		// tool from another source needs its own hosts. A rule set to false
-		// denies the host, so the build fails at this host.
+		// tool from another source needs its own hosts. In a build, false is not a
+		// deny rule: it only leaves the host out of the list.
 		buildOutbound: {"dl.google.com:443": true}
 
 		// Build secrets: "env" source only. Only a Dockerfile step can read one.

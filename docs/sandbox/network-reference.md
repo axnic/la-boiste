@@ -41,7 +41,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Allow list of the sandbox | The rules of the root `allowOutbound` and of `sandbox.allowOutbound`. For one rule (the same text, like `"h.example.com:443"`), the level nearest to the machine that writes it decides: `false` in `sandbox` denies a rule that the root opens, `null` erases it, and `true` in `sandbox` allows a rule that the root denies. An MCP server follows the same order: root, `toolset.mcp.allowOutbound`, then its own `allowOutbound`. A rule with another port or another text is another rule. The `sendTo` check uses the same decision. The set of `image.build.allowOutbound` has rules only: it accepts no `@` key. |
 | Private address or CIDR block | Opens the local network. `plan` marks it, and `check` gives a warning (see [check](../cli/commands.md#check)). The ranges are `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10` (shared address space, used by Tailscale), `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`. A domain that ends in `.local`, `.internal`, `.lan`, `.home.arpa`, `.localhost`, `.localdomain` or `.ts.net` has the same mark. This page owns this list. |
 | Place of the filter | msb, on the Host side of the MicroVM |
-| DNS | The DNS proxy of msb answers only the declared names. |
+| DNS | The DNS proxy of msb answers only the declared names, unless `"@public"` is set (then every name resolves). |
 | Name of a server with an IP rule | An IP rule declares no name, so the DNS proxy does not answer for the name of the server: connect by address. For `libpq`, `hostaddr=<ip>` with `host=<name>` keeps the check of the certificate name. Not known. |
 | Undeclared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM and in the image of a sandbox (see [Verification status](../verification.md#network)). |
 | Random subdomain of a declared name | Not forwarded to the upstream resolver. Verified in an MCP server MicroVM and in the image of a sandbox. |
@@ -155,10 +155,10 @@ Git over SSH: the authentication and the push work with the declared key (see [H
 | Value | Meaning |
 |---|---|
 | `true` | Allow the rule. |
-| `false` | Deny the rule. It is a real deny rule: it wins over every allow rule and over a profile. A `false` rule does not satisfy a `sendTo` host. |
+| `false` | Deny the rule. In the sandbox it is a real deny rule: it wins over every allow rule and over a profile. A `false` rule does not satisfy a `sendTo` host. In a build, it is not a deny rule (see below). |
 | `null` | Erase the rule that a wider level wrote (root, MCP toolset or library). The rule is then not in the list. |
 
-The level nearest to the machine decides for each key. The library hosts accept `null` and `false`: `null` removes the host, and `false` denies it. For a host of the build (`#mise.buildOutbound` or `image.build.allowOutbound`), `false` makes the build fail at this host. This page owns these values.
+The level nearest to the machine decides for each key. The library hosts accept `null` and `false`: `null` removes the host, and `false` denies it. In a build (`#mise.buildOutbound` or `image.build.allowOutbound`), `false` is not a deny rule: it only leaves the host out of the list. A wildcard, a CIDR or an Alpine mirror can still reach the host. This page owns these values.
 
 ### Profile
 
@@ -166,7 +166,7 @@ A profile is a group of addresses. It is a key of the set, with a name that star
 
 | Key | Opens | Does not open |
 |---|---|---|
-| `"@public": true` | Every public address and, through the DNS gateway of the MicroVM, every DNS name. | The local network, loopback, link-local addresses, cloud metadata and the Host. |
+| `"@public": true` | Every public address and, through the DNS gateway of the MicroVM, every DNS name (the DNS proxy then answers any name). | The local network, loopback, link-local addresses, cloud metadata and the Host. |
 | `"@private": true` | The local network. Not known: the behavior was not tested. | Not known. |
 
 The key `"@public"` maps to the `public` group of msb 0.8.5, with an allow rule to the DNS gateway of msb (`host`, port 53, UDP and TCP). Without the DNS rule, every name gives NXDOMAIN. A profile does not turn [strict mode](#strict-mode) off. A `sendTo` host counts as open with `"@public": true`, unless a deny rule covers it. With this profile the allow list protects nothing against exfiltration: see [Known limits](../security-model.md#known-limits). `check` and `plan` mark it: see [check](../cli/commands.md#check) and [plan](../cli/commands.md#plan).
