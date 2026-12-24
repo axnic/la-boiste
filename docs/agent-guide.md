@@ -25,6 +25,8 @@ The sandbox is empty after `start`. Tell the user these steps, in this order. Ea
 3. Get the code: [clone a public repository](sandbox/how-to-work-on-a-project.md#clone-a-public-repository), [clone a private repository with a token](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push), or [with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge).
 4. With an MCP server, connect the aggregator in each agent CLI: [Connect the agent](../examples/mcp-servers/README.md#connect-the-agent).
 
+With an ADE or IDE (VS Code Remote-SSH, Orca, JetBrains Gateway, Zed), do this before the first `start` and before each `rebuild`. Read the documentation of that tool: how it keeps the connection to an SSH machine (record of the host key, SSH config file, remote id, reconnection after the machine changes). Tell the user in one or two lines what survives a rebuild and what the user must redo. If the documentation says nothing, say "not known" and give the steps of [After a rebuild](sandbox/how-to-connect-an-ade.md#after-a-rebuild). Do not guess.
+
 Hard rules:
 
 1. Never run `rebuild`, `remove`, `volume rm`, `volume prune`, `image prune`. Run `start` only as [Output](#output) says. Never pass an `--allow-<id>` that the user did not validate. Run no `start`, and no command that reads a credential (`gh auth token`, `fnox get`), before the user said yes to the plan. `check` and `plan` run no command and read no secret: they need no approval ([check](cli/commands.md#check), [plan](cli/commands.md#plan)).
@@ -57,6 +59,33 @@ Ask the name and email only when the file needs a commit identity or signing. Ne
 | 6 | Size | 2 CPUs, 2G. Compiler, build tool, container engine: 4 CPUs, 8G ([Budget of the Host](sandbox/reference.md#budget-of-the-host)). | `sandbox.resources` |
 
 Put the name (default: short project name) and the folder (default: `~/<name>`) in the proposal.
+
+## Guided mode
+
+Use it to build the file with the user, step by step, instead of one proposal. Start it when the user asks for it, or when the user has an agent configuration (plugins, MCP servers, rules) to carry over. The [interview](#interview) still gives the first message and the defaults. The rules to [show the plan and to name each choice](#protocol) apply at each step.
+
+1. Start from what your own context holds: the plugins, MCP servers and rules of the agent configuration. Say that you took them from your own context (hard rule 3: read no Host file). Give them as a proposal, and ask the user to keep, drop or change each item.
+2. Build one theme at a time, in this order:
+   1. Image and tools.
+   2. Network and hosts.
+   3. Secrets.
+   4. Agent configuration: plugins, MCP servers, rules.
+   5. Volumes and resources.
+3. At each step, in one message: show the few lines that change, say in one sentence what the step opens or protects, run `check` and `plan`, show the delta of the plan, and ask one question: keep, change, or next.
+4. "Skip" or "go fast": group the remaining steps in one message.
+5. At the end: show the full plan once, offer the graphical plan, and give the `start` line ([Output](#output)). The user runs `start` in a separate terminal.
+
+Example of one step, in the language of the user:
+
+```text
+Step 2 of 5: network and hosts.
+I added the hosts of Claude Code and of GitHub (HTTPS):
+    scm.github.#use
+    (agentic.claude & {#state: volumes.claude}).#use
+This opens N hosts (list them). Each one accepts data from the sandbox. Nothing else is open.
+check: OK. Plan delta: +N allow_outbound, strict mode stays on.
+Keep, change, or next?
+```
 
 ## Infer
 
@@ -104,7 +133,7 @@ Put the name (default: short project name) and the folder (default: `~/<name>`) 
 | `sandbox.image.build.allowOutbound` | rules | managed image: closed, set by the library. Own Dockerfile: open Internet | own Dockerfile | for a managed image, add hosts in `#mise.buildOutbound`; the final list is `sandbox.image.build.allowOutbound`. Unset with your own Dockerfile means the build reaches everything. For a dev container on a Debian or `node` image, see [custom-dockerfile](../examples/custom-dockerfile/README.md#from-a-debian-or-node-image) |
 | `…build.resources`, `…build.secrets` | caps; source `env` only | 2 CPUs, 4G | big build | change recreates the builder |
 | `sandbox.mounts` | path: volume or `{kind: "file", path, mode: "ro"\|"rw"}` | none | volume or Host file | folder of the Host is refused |
-| `sandbox.allowOutbound` | `host[:port][/udp]`, IPv4, CIDR, `*.domain`; `false` closes a rule | the hosts that the products open | other hosts | each host accepts data |
+| `sandbox.allowOutbound` | `host[:port][/udp]`, IPv4, CIDR, `*.domain`; `false` denies a rule, `null` removes one; `"@public": true` opens every public address | the hosts that the products open | other hosts | each host accepts data |
 | `sandbox.secrets` | `NAME: {from: <source>, sendTo: {"host": true}}` | none | token for a host | `sendTo` host must be in `allowOutbound` (any port; `check` warns with no 443 rule); placeholder works in HTTP headers only |
 | `sandbox.env` | value or `from: <source>` | none | plain variable | not the same name as a secret; the agent reads it |
 | `sandbox.resources` | `{cpus, memory, disk?}` | 2 CPUs, `"2G"` | size | cpus 1 to 8 |
@@ -117,7 +146,7 @@ Value source: `{env: "NAME"}`, `{file: "~/p"}` or `{command: "..."}`. A file pat
 
 ## Catalog helpers
 
-Write `sandbox: mise.#Sandbox & P1.#use & P2.#use & {...}`: no `.out`, no hidden field. Parameters go on the product, then `.#use` selects the result. Each `#use` opens the hosts of its product (port 443 only) and adds to `#mise`. Close a host with `"host:443": false` in `allowOutbound`. Join sets with `&` (see [Sets](configuration.md#sets)). The prefix of a helper is its package: `agentic.` for agent CLIs, `scm.` for forges, `lang.` for programming languages, `mise.` for the managed image, `boiste.` for the rest. Each prefix needs its import.
+Write `sandbox: mise.#Sandbox & P1.#use & P2.#use & {...}`: no `.out`, no hidden field. Parameters go on the product, then `.#use` selects the result. Each `#use` opens the hosts of its product (port 443 only) and adds to `#mise`. Remove a host with `"host:443": null` in `allowOutbound` (`false` denies it). Join sets with `&` (see [Sets](configuration.md#sets)). The prefix of a helper is its package: `agentic.` for agent CLIs, `scm.` for forges, `lang.` for programming languages, `mise.` for the managed image, `boiste.` for the rest. Each prefix needs its import.
 
 | Helper (paste as written) | Use when | Trap |
 |---|---|---|
@@ -260,6 +289,7 @@ Not known: `uv sync` in the sandbox. `uv pip install` works. Not known: that a `
 | Signing key | signing fails | `openssh-keygen` in `#mise.packages`; key for signatures only; `#mise.git` only |
 | Daemon keeps `SSH_AUTH_SOCK` of its start; `ssh -R` | wrong SSH agent; `-R` does not work | after an agent change: `la-boiste stop`, then `start` from the right shell. Use `-L`. |
 | Own forge host with `scm.<forge>` helper | the product holds the public hosts only | write the host rules by hand ([infer](#infer)) |
+| `"@public": true` | every public address and name open; no protection against exfiltration; `check` warns | never propose it. Offer it only when the user asks for an open network. Show the `check` warning, and say what it gives up. [Rules](sandbox/network-reference.md#rules) |
 | File of a source missing | `check` fails | the user makes the file |
 | Folder of a volume opened on the Host | agent can plant code | the user must not open it with editor, `git` or Finder |
 
