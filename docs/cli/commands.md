@@ -782,7 +782,7 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 
 ### completion
 
-Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of an environment (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of a volume for `volume rm` (`<env>/<volume>`), and the folder and the values of `--agent` and `--forge` for `init`. The names come from the Host at each completion.
+Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of an environment (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of a volume for `volume rm` (`<env>/<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--agent` and `--forge`. The names come from the Host at each completion.
 
 ```sh
 la-boiste completion zsh > "${fpath[1]}/_la-boiste"   # zsh

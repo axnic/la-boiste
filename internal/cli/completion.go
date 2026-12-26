@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"la-boiste/internal/environment"
 )
@@ -45,8 +46,28 @@ func completeVolumes(cmd *cobra.Command, _ []string, toComplete string) ([]strin
 	return names, cobra.ShellCompDirectiveNoFileComp
 }
 
-// addCompletion sets the completion of the names on the commands of the root.
+// completeChoices completes the values of each choice flag (--format, --color,
+// --agent...) of cmd and of its subcommands.
+func completeChoices(cmd *cobra.Command) {
+	register := func(f *pflag.Flag) {
+		if c, ok := f.Value.(*choice); ok {
+			// It fails only for an unknown flag or a second call.
+			_ = cmd.RegisterFlagCompletionFunc(f.Name, cobra.FixedCompletions(c.allowed, cobra.ShellCompDirectiveNoFileComp))
+		}
+	}
+	cmd.Flags().VisitAll(register)
+	cmd.PersistentFlags().VisitAll(register)
+
+	for _, sub := range cmd.Commands() {
+		completeChoices(sub)
+	}
+}
+
+// addCompletion sets the completion of the names on the commands of the root,
+// and of the values of the flags.
 func addCompletion(root *cobra.Command) {
+	completeChoices(root)
+
 	for _, c := range root.Commands() {
 		switch c.Name() {
 		case "start", "stop", "rebuild", "build", "remove", "status", "plan", "logs", "ssh":

@@ -50,10 +50,7 @@ func newInitCmd(a *app) *cobra.Command {
 	cmd.Flags().StringVar(&o.name, "name", "", "`NAME` of the environment (default: the name of the folder)")
 
 	cmd.ValidArgsFunction = cobra.FixedCompletions(nil, cobra.ShellCompDirectiveFilterDirs)
-	// The only error is a flag that does not exist: TestInitCompletion sees it.
-	_ = cmd.RegisterFlagCompletionFunc("agent", cobra.FixedCompletions(scaffold.Agents, cobra.ShellCompDirectiveNoFileComp))
-	_ = cmd.RegisterFlagCompletionFunc("forge", cobra.FixedCompletions(scaffold.Forges, cobra.ShellCompDirectiveNoFileComp))
-	_ = cmd.RegisterFlagCompletionFunc("name", cobra.NoFileCompletions)
+	_ = cmd.RegisterFlagCompletionFunc("name", cobra.NoFileCompletions) // fails only for an unknown flag
 
 	return cmd
 }

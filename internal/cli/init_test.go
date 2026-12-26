@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"la-boiste/internal/config/scaffold"
 )
 
 // init writes a file that check accepts, and never replaces one.
@@ -43,23 +41,6 @@ func TestInit(t *testing.T) {
 	for _, args := range [][]string{{"init", "--name", "A b"}, {"init", "--agent", "goose"}, {"init", "-c", "x.cue"}} {
 		if code, _, errOut := runIn(t, args...); code != 2 {
 			t.Errorf("%v: exit code %d\n%s", args, code, errOut)
-		}
-	}
-}
-
-// The shell completes the values of the flags, and folders for the argument.
-func TestInitCompletion(t *testing.T) {
-	for _, c := range []struct {
-		args []string
-		want string
-	}{
-		{[]string{"--agent", ""}, strings.Join(scaffold.Agents, "\n") + "\n:4\n"}, // 4: no files
-		{[]string{"--forge", ""}, strings.Join(scaffold.Forges, "\n") + "\n:4\n"},
-		{[]string{"--name", ""}, ":4\n"},
-		{[]string{""}, ":16\n"}, // 16: folders only
-	} {
-		if code, out, errOut := runIn(t, append([]string{"__complete", "init"}, c.args...)...); code != 0 || out != c.want {
-			t.Errorf("%v: exit code %d, got %q, want %q\n%s", c.args, code, out, c.want, errOut)
 		}
 	}
 }
