@@ -133,6 +133,7 @@ For more information, try '--help'.
 | `volume ls\|rm\|prune` (alias `vol`) | Lists and removes the volumes of the Host. |
 | `image ls\|rm\|prune` | Lists and removes the images that la-boiste built. |
 | `lock [--update]` | Resolves the `"auto"` values of the lock file. |
+| `completion bash\|zsh\|fish\|powershell` | Prints the completion script of the shell. |
 
 There is no `init` command. Start from an [example](../../examples/README.md), or write a Boistefile (see [About the configuration](../configuration.md)).
 
@@ -717,6 +718,16 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 - For another domain, the CLI reads the keys from the SSH server (one handshake per key type, with no authentication). This is trust on first use. Check the fingerprint.
 - The CLI keeps only the key types `ssh-ed25519`, `ecdsa-sha2-nistp256` and `ssh-rsa`.
 - The format of the lock file is JSON: `{"knownHosts": {"<domain>": [{"type", "key", "fingerprint"}]}}`.
+
+### completion
+
+Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of an environment (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`) and the name of a volume for `volume rm` (`<env>/<volume>`). The names come from the Host at each completion.
+
+```sh
+la-boiste completion zsh > "${fpath[1]}/_la-boiste"   # zsh
+la-boiste completion bash > /etc/bash_completion.d/la-boiste   # bash
+la-boiste completion fish > ~/.config/fish/completions/la-boiste.fish   # fish
+```
 
 ## Deferred
 

@@ -89,7 +89,7 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 		TraverseChildren:           true,
 		DisableFlagsInUseLine:      true,
 		SuggestionsMinimumDistance: 2,
-		CompletionOptions:          cobra.CompletionOptions{DisableDefaultCmd: true},
+		CompletionOptions:          cobra.CompletionOptions{HiddenDefaultCmd: false},
 		// Ctrl-C and TERM cancel the calls to the daemon. The first one gives the
 		// signals back, so that a second one stops what does not look at the context.
 		PersistentPreRun: func(cmd *cobra.Command, _ []string) {
@@ -142,6 +142,8 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 	for _, cmd := range root.Commands() {
 		cmd.DisableFlagsInUseLine = true
 	}
+
+	addCompletion(root)
 
 	return root
 }
