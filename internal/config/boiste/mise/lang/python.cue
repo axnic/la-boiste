@@ -1,7 +1,5 @@
 package lang
 
-import "la-boiste.dev/boiste/mise/hosts"
-
 // Python with pip, and the other tools of Python. The hosts were tested with a
 // closed network on a MicroVM (msb 0.8.5); the build hosts are in the image (the "mise" package).
 // Run time: pip with the path of the interpreter needs only "outbounds". The
@@ -11,11 +9,11 @@ import "la-boiste.dev/boiste/mise/hosts"
 // CPython from GitHub) and Poetry do. Add them only if you need that.
 python: #Product & {
 	// Hosts of "pip install": the public index.
-	outbounds: hosts.lang.python.run
+	outbounds: {"pypi.org:443": true, "files.pythonhosted.org:443": true}
 
 	// Hosts of the build of an image that installs Python with mise: the
 	// builds of Python come from GitHub, which the base hosts of the "mise" package hold.
-	buildOutbounds: hosts.lang.python.build
+	buildOutbounds: {"mise-versions.jdx.dev:443": true, "tuf-repo-cdn.sigstore.dev:443": true}
 
 	// Python and pip. #version: a version of Python ("3.13"...).
 	#version:      *"3.13" | string
@@ -25,8 +23,8 @@ python: #Product & {
 	// uv.
 	uv: #Product & {
 		// Hosts of "uv": the same index as pip.
-		outbounds:      hosts.lang.uv.run
-		buildOutbounds: hosts.lang.uv.build
+		outbounds:      python.outbounds
+		buildOutbounds: python.buildOutbounds
 
 		#version:      *"3.13" | string
 		#uv:           *"latest" | string
@@ -38,8 +36,8 @@ python: #Product & {
 	// Poetry. No "#registries" (an error): Poetry reads its repositories from the
 	// pyproject.toml of the project.
 	poetry: #Product & {
-		outbounds:      hosts.lang.poetry.run
-		buildOutbounds: hosts.lang.poetry.build
+		outbounds:      python.outbounds
+		buildOutbounds: python.buildOutbounds & {"install.python-poetry.org:443": true}
 
 		#version: *"3.13" | string
 		#poetry:  *"latest" | string

@@ -1,7 +1,5 @@
 package scm
 
-import "la-boiste.dev/boiste/mise/hosts"
-
 // GitHub: git over HTTPS and the API. "#use" opens "github.com:443" and
 // "api.github.com:443". Git over SSH needs "#ssh: true": it adds the rule
 // "github.com:22" and the host key. A rule on port 22 for a domain turns the
@@ -9,8 +7,8 @@ import "la-boiste.dev/boiste/mise/hosts"
 // (docs/sandbox/network-reference.md#strict-mode).
 github: {
 	// The hosts of HTTPS, and the host of SSH.
-	outbounds:    hosts.scm.github.https
-	sshOutbounds: hosts.scm.github.ssh
+	outbounds:    {"github.com:443": true, "api.github.com:443": true}
+	sshOutbounds: {"github.com:22": true}
 	// The host key, for git over SSH: the CLI reads it once.
 	knownHosts: "github.com": "auto"
 

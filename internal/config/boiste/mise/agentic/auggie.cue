@@ -1,13 +1,11 @@
 package agentic
 
-import "la-boiste.dev/boiste/mise/hosts"
-
 // Auggie (auggie, Augment Code). The hosts of its service are not known: no
 // host is opened. Add the hosts that you use.
 auggie: #Harness & {
 	#harness:  "auggie"
 	#npm:      ["@augmentcode/auggie"]
-	outbounds: hosts.agentic.auggie
+	outbounds: {}
 
 	// The sign-in and the settings in ~/.augment (the folder is not tested).
 	#state: _ // a volume for this harness only; do not share it with another harness

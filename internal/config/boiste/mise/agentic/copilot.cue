@@ -1,7 +1,5 @@
 package agentic
 
-import "la-boiste.dev/boiste/mise/hosts"
-
 // GitHub Copilot CLI (copilot).
 copilot: #Harness & {
 	#harness: "copilot"
@@ -9,7 +7,11 @@ copilot: #Harness & {
 
 	// The Copilot API and the GitHub sign-in.
 	// https://docs.github.com/en/copilot/reference/allowlist-reference
-	outbounds: hosts.agentic.copilot
+	outbounds: {
+		"*.githubcopilot.com:443": true
+		"github.com:443":          true
+		"api.github.com:443":      true
+	}
 
 	// config.json (sign-in), session-state and command-history-state in
 	// COPILOT_HOME.

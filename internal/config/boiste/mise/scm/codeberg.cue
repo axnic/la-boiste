@@ -1,14 +1,12 @@
 package scm
 
-import "la-boiste.dev/boiste/mise/hosts"
-
 // Codeberg: git over HTTPS, the API, and git over SSH.
 // https://docs.codeberg.org/security/ssh-fingerprint/
 // "#use" opens the HTTPS hosts only. Git over SSH needs "#ssh: true": a rule on
 // port 22 turns the strict mode of the network filter off for the whole machine.
 codeberg: {
-	outbounds:    hosts.scm.codeberg.https
-	sshOutbounds: hosts.scm.codeberg.ssh
+	outbounds:    {"codeberg.org:443": true}
+	sshOutbounds: {"codeberg.org:22": true}
 	// The host key, for git over SSH: the CLI reads it once.
 	knownHosts: "codeberg.org": "auto"
 

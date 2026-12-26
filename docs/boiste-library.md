@@ -661,7 +661,7 @@ sandbox: mise.#Sandbox &
 
 ## The package hosts
 
-Package `la-boiste.dev/boiste/mise/hosts`, source file `mise/hosts/hosts.cue`. It is the only place of the outbound hosts of the products. A product reads its set from here, and `#use` opens it (see `outbounds` in [Patterns](#patterns)). Do not import it in a Boistefile: read `outbounds` of the product.
+Package `la-boiste.dev/boiste/mise/hosts`, source file `mise/hosts/hosts.cue`. It lists the outbound hosts of all products in one place. It reads them from the products: each product keeps its hosts in its own file, and `#use` opens them (see `outbounds` in [Patterns](#patterns)). Do not import it in a Boistefile: read `outbounds` of the product.
 
 | Field | Content |
 |---|---|

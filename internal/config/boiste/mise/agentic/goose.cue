@@ -1,7 +1,5 @@
 package agentic
 
-import "la-boiste.dev/boiste/mise/hosts"
-
 // goose (goose). No outbounds: goose uses the provider that you select. Add
 // the outbounds of that provider.
 goose: #Harness & {
@@ -19,7 +17,7 @@ goose: #Harness & {
 	// https://goose-docs.ai/docs/guides/config-files
 	// https://goose-docs.ai/docs/guides/sessions/session-management
 	// No host is opened: goose uses the provider that you select.
-	outbounds: hosts.agentic.goose
+	outbounds: {}
 
 	#state:  _ // a volume for this harness only; do not share it with another harness
 	#config: _ // a second volume, for the settings

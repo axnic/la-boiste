@@ -1,12 +1,14 @@
 package agentic
 
-import "la-boiste.dev/boiste/mise/hosts"
-
 // Claude Code (claude).
 claude: #Harness & {
-	#harness:  "claude"
-	#npm:      ["@anthropic-ai/claude-code"]
-	outbounds: hosts.agentic.claude
+	#harness: "claude"
+	#npm:     ["@anthropic-ai/claude-code"]
+	outbounds: {
+		"api.anthropic.com:443":   true
+		"claude.ai:443":           true
+		"platform.claude.com:443": true
+	}
 
 	// Sign-in, settings and history.
 	#state: _ // a volume for this harness only; do not share it with another harness
