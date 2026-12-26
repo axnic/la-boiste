@@ -231,6 +231,10 @@ func TestBuildStale(t *testing.T) {
 	images.rebuild = func(_ context.Context, _ state.Dir, name string, _ config.Image, o image.Options) (string, error) {
 		o.Log.Write([]byte("step 1\nstep 2\n")) //nolint:errcheck // a fake build log
 
+		if !o.NoCache {
+			t.Error("WithoutCache does not reach the build")
+		}
+
 		if name == "mcp-git" {
 			return "", errors.New("exit status 1")
 		}
@@ -241,7 +245,7 @@ func TestBuildStale(t *testing.T) {
 	rep := &fakeReporter{}
 	env := demo(t)
 
-	result, err := env.Build(t.Context(), rep, false)
+	result, err := env.WithoutCache().Build(t.Context(), rep, false)
 
 	var buildErr *BuildError
 	if !errors.As(err, &buildErr) || buildErr.Image != "mcp-git" || result.Built != 1 {

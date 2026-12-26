@@ -82,6 +82,32 @@ func TestBuildNetwork(t *testing.T) {
 	}
 }
 
+// The cache volume never goes under its default size: a small build.resources.disk
+// must not cost the cache of the other environments.
+func TestBuilderCache(t *testing.T) {
+	small := netOf(&config.Build{Resources: config.Resources{Disk: "16G"}})
+	if small.key() != netOf(nil).key() {
+		t.Error("a disk under the default size recreates the builder")
+	}
+
+	cfg, _, err := builderConfig(netOf(&config.Build{Resources: config.Resources{Disk: "64G"}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if m := cfg.Mounts["/var/lib/buildkit"]; m.Volume != cacheVolume || !m.IsDisk || m.SizeMiB != 64<<10 {
+		t.Errorf("mount of the cache = %+v", m)
+	}
+
+	if _, ok := frontendAttrs(request{})["no-cache"]; ok {
+		t.Error("no-cache without the option")
+	}
+
+	if v, ok := frontendAttrs(request{NoCache: true})["no-cache"]; !ok || v != "" {
+		t.Error("NoCache must send an empty no-cache: a value names the stages")
+	}
+}
+
 // Prune removes the images of this environment that no record names, and
 // nothing else; Remove removes the recorded ones.
 func TestPruneAndRemove(t *testing.T) {

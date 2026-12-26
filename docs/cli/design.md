@@ -18,7 +18,7 @@ The CLI writes the state of an environment only in its state directory. It never
 
 The reason is trust. A tool that edits `~/.ssh/config` can break the SSH access of the user to every other machine. A tool that installs a system service stays on the Host after the user stops using it. With one directory, the user can read everything that the CLI did.
 
-This rule covers the CLI only. msb keeps its own state under `~/.microsandbox`: images, volumes, snapshots and the builder disk. A full cleanup of the Host also needs msb. See [CLI and the Host](host-integration.md#files-of-msb).
+This rule covers the CLI only. msb keeps its own state under `~/.microsandbox`: images, volumes, snapshots and the disks of the builder. A full cleanup of the Host also needs msb. See [CLI and the Host](host-integration.md#files-of-msb).
 
 The cost: the SSH client does not know the sandbox by default. The user, or the ADE, must use the `ssh_config` of the state directory. If a client uses another configuration, it cannot find the sandbox.
 

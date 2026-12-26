@@ -165,6 +165,67 @@ func TestBuilderStopsAfterBuild(t *testing.T) {
 	}
 }
 
+// TestCacheSurvivesBuilder: a build with other resources gets a new builder VM,
+// and still takes the layer cache. NoCache runs every step again.
+//
+//	go test -tags vm -run TestCacheSurvivesBuilder -v -timeout 30m ./internal/image/
+func TestCacheSurvivesBuilder(t *testing.T) {
+	ctx := context.Background()
+	dir := state.Dir(filepath.Join(t.TempDir(), "state", "img-cache"))
+
+	build := func(cpus int, noCache bool) string {
+		t.Helper()
+
+		var log strings.Builder
+
+		ref, err := Rebuild(ctx, dir, Sandbox, config.Image{
+			Dockerfile: &config.Dockerfile{Inline: "FROM alpine:3.21\nRUN apk add --no-cache jq\nRUN echo cache > /marker\n"},
+			Build:      &config.Build{Resources: config.Resources{CPUs: cpus}},
+		}, Options{Log: &log, NoCache: noCache})
+		if err != nil {
+			t.Fatalf("%v\n%s", err, log.String())
+		}
+
+		t.Cleanup(func() { msb.RemoveImage(ctx, ref) }) //nolint:errcheck // cleanup
+		t.Log(log.String())
+
+		return log.String()
+	}
+
+	build(2, false)
+
+	if log := build(3, false); !strings.Contains(log, "builder: recreate") || strings.Count(log, "(cached)") < 2 {
+		t.Error("the new builder did not take the layer cache")
+	}
+
+	for line := range strings.Lines(build(3, true)) {
+		if strings.Contains(line, "] RUN ") && strings.Contains(line, "(cached)") {
+			t.Errorf("no-cache took a step from the cache: %s", line)
+		}
+	}
+}
+
+// TestCacheLargerThanWanted: a build that wants less than the cache volume has
+// mounts the volume as it is (msb refuses another size). The volume of the Host
+// is only read.
+//
+//	go test -tags vm -run TestCacheLargerThanWanted -v ./internal/image/
+func TestCacheLargerThanWanted(t *testing.T) {
+	const have = minCacheMiB
+
+	ref, err := Rebuild(context.Background(), state.Dir(filepath.Join(t.TempDir(), "state", "img-size")), Sandbox,
+		config.Image{Dockerfile: &config.Dockerfile{Inline: "FROM alpine:3.21\nRUN echo size > /marker\n"}}, Options{Log: io.Discard})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer msb.RemoveImage(context.Background(), ref) //nolint:errcheck // cleanup
+
+	got, err := cacheSize(context.Background(), have/2, t.Logf)
+	if err != nil || got < have {
+		t.Errorf("cacheSize = %d, %v, want %d or more", got, err, have)
+	}
+}
+
 // TestBuildExportsTraces: a real build, with an OTLP endpoint set, sends the
 // spans of the build, of the builder and of the steps to the collector. The
 // collector here decodes the protobuf of the export.

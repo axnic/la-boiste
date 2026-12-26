@@ -136,8 +136,8 @@ For more information, try '--help'.
 | `status [<name>] [--format human\|json]` | Shows the state of the environment. |
 | `list [-q] [--format human\|json]` | Lists the environments of the Host. |
 | `ssh [<name>] [-- <cmd>]` | Opens a shell, or runs one command, in the sandbox. |
-| `build [<name>] [--all] [--allow-<id>...]` | Builds the missing and stale images, with no start. |
-| `rebuild [<name>] [--allow-<id>...]` | Creates a new sandbox from rebuilt images. |
+| `build [<name>] [--all] [--no-cache] [--allow-<id>...]` | Builds the missing and stale images, with no start. |
+| `rebuild [<name>] [--no-cache] [--allow-<id>...]` | Creates a new sandbox from rebuilt images. |
 | `remove [<name>]` (alias `rm`) | Removes the environment. |
 | `logs [<name>] [<tail options>]` | Shows the log of the Daemon. |
 | `volume ls\|rm\|prune` (alias `vol`) | Lists and removes the volumes of the Host. |
@@ -409,7 +409,7 @@ The validation has two steps, because the ID of a build comes from the hash of t
 | Kind | What it is | `start` | `build` | `rebuild` |
 |---|---|---|---|---|
 | `command` | A new or changed `from: command:` value. The exact string is validated. | yes | yes | yes |
-| `build` | An image to build: it is missing, or its inputs changed. `build --all` includes the up-to-date images. | yes | yes | yes |
+| `build` | An image to build: it is missing, or its inputs changed. `build --all` and `build --no-cache` include the up-to-date images. | yes | yes | yes |
 | `change` | A change of the plan since the last start, one for each section: images, volumes, network, values. The first start validates everything as new. | yes | no | yes |
 
 The commands and the host keys are not "changes": a command is validated as a `command`, and a host key follows `Boistefile.lock`. A command that was validated once is saved in the approved set and is not asked again, unless its string changes. A build or a change is not saved: if the same thing is still pending at the next run, the command asks again.
@@ -660,6 +660,7 @@ Builds the missing and the stale images and starts nothing: the next `start` use
 | Option | Meaning |
 |---|---|
 | `--all` | Rebuilds every image, even an up-to-date one. It validates the up-to-date images as builds too. |
+| `--no-cache` | Build every image, and run every step again. It includes the up-to-date images, as `--all` does. Nothing comes from the layer cache, and the result goes in the cache. It does not replace a sandbox that exists: the hash of the inputs is the same, so `start` sees no change. To update an environment, use `rebuild --no-cache`. |
 | `--allow-<id>` | Validates the thing that has this ID. See [Validation of changes](#validation-of-changes). |
 
 `rebuild` is different: it builds all the images again, creates a new sandbox and starts.
@@ -669,6 +670,11 @@ Builds the missing and the stale images and starts nothing: the next `start` use
 The explicit forced rebuild. It asks the [validation of the changes](#validation-of-changes) (the commands, the builds and the changes of the plan), stops the environment, removes the sandbox, builds all the images again, then starts with a new sandbox. `start` does the same when an input of an image changed. Use `rebuild` to force it, for example to take a new commit of the dotfiles branch, which `start` does not see. You do not need `stop` before `rebuild`. The root file system is new. Only the declared volumes stay. They keep their kind and size: `rebuild` refuses a volume whose declared kind or size changed (see [start](#start)). A rebuild keeps the SSH host key of the environment (`remove` deletes it). See [How to change an environment](how-to-change-an-environment.md).
 
 `rebuild` applies the network, the resources, the mounts and the environment variables. msb applies these values when it creates the sandbox. `rebuild` prints the header `[+] Rebuilding <name>`, after one space, and ends as `start` does. It accepts `--allow-<id>`. It asks the validation first, so that a refusal does not leave the environment stopped.
+
+| Option | Meaning |
+|---|---|
+| `--no-cache` | Run every step of the builds again. See [Update the tools and the agent CLIs](how-to-change-an-environment.md#update-the-tools-and-the-agent-clis). |
+| `--allow-<id>` | Validates the thing that has this ID. See [Validation of changes](#validation-of-changes). |
 
 ### remove
 
@@ -692,7 +698,7 @@ error: quickstart is running
 
 `remove` keeps the volumes. It does not remove `Boistefile.lock`, which is next to the configuration. Use [`volume ls`](#volume) and `volume rm` to see and remove them, and [`image ls`](#image) for the images.
 
-msb keeps its own state on the Host (the pulled images, volumes, the builder disk). `remove` does not clean all of it. See [CLI and the Host](host-integration.md#files-of-msb).
+msb keeps its own state on the Host (the pulled images, volumes, the builder disk, the build cache). `remove` does not clean all of it. See [CLI and the Host](host-integration.md#files-of-msb).
 
 ### logs
 
@@ -756,7 +762,7 @@ Total reclaimed space: 307.8 MiB
 
 ### system
 
-Works on the Host, like `volume` and `image`, on what la-boiste made. It does not count the disk of the builder.
+Works on the Host, like `volume` and `image`, on what la-boiste made. It does not count the disks of the builder.
 
 | Subcommand | Purpose |
 |---|---|

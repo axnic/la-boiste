@@ -85,7 +85,7 @@ The configuration and the CLI have versions that change over time. These facts h
 - The library pins the version of `mise` that goes in the image. A new CLI has a new library, so it can build a different image from the same configuration.
 - The CLI does not pin the system packages and the `latest` version of an agent CLI. The library `mise` pins the Wolfi base image by digest. A new build can give a different image from the same configuration and the same CLI. What is pinned is in [Image](sandbox/reference.md#image).
 - The program that the Daemon installs in the sandbox for the guest relays comes with the CLI. A new CLI installs its own version.
-- When an input of an image changes, `status` reports a stale image, and `start` rebuilds it. `rebuild` forces a rebuild. See [How to change an environment](cli/how-to-change-an-environment.md).
+- When an input of an image changes, `status` reports a stale image, and `start` rebuilds it. `rebuild` forces a rebuild. To get newer versions of what is not pinned, see [Update the tools and the agent CLIs](cli/how-to-change-an-environment.md#update-the-tools-and-the-agent-clis).
 
 La boiste is in version 0.x. The format of the file can change between two releases. The release workflow generates the notes of each release, and the maintainer reviews them before publication. They are on the [releases page](https://github.com/axnic/la-boiste/releases). A commit that breaks compatibility has the type `+!`, `~!` or `-!` (see [CONTRIBUTING](../CONTRIBUTING.md#commit-conventions)). There is no `CHANGELOG.md` file. Before an update, read the notes, then run `la-boiste check`: it names each field that the new CLI refuses.
 

@@ -280,7 +280,8 @@ _mcpServer: {
 	// Memory, like "512M" or "3G".
 	memory: *#m | #Size
 
-	// Size of the root disk. Without it, the runtime default.
+	// Size of the root disk. Without it, the runtime default. In "build": the
+	// size of the build cache, "32G" at least.
 	disk?: #Size
 }
 

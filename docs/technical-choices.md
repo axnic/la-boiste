@@ -35,7 +35,7 @@ The CLI must build an OCI image from a Dockerfile, then load it in msb. The auth
 
 Only BuildKit and buildah passed all the build needs, with an allow list of hosts for each build. The author chose BuildKit because it has a typed Go client. The Host does not drive a CLI or parse text. BuildKit also gives structured status events and an exact count of cached steps. The data alone did not force this choice.
 
-The cost is real. The BuildKit daemon runs in a builder MicroVM. The Host binary is larger. A change of the build network creates the builder again, and the cache is lost.
+The cost is real. The BuildKit daemon runs in a builder MicroVM. The Host binary is larger. A change of the build network creates the builder again. The layer cache is on its own volume, so it stays.
 
 ## The build network is not the sandbox network
 

@@ -4,7 +4,7 @@ This guide shows how to apply a change of the configuration to an environment th
 
 > **In short.** Edit `Boistefile.cue`, run `la-boiste check` and `la-boiste plan`, then `la-boiste start`. `start` shows the changes, asks you to approve them, and rebuilds the images or creates a new sandbox when it must. Only the declared volumes keep their files.
 >
-> Sections: [steps](#steps) · [add a tool](#add-a-tool-to-the-image) · [a file from another person](#apply-a-boistefile-from-another-person) · [see a change](#see-a-change-before-start) · [which command](#which-command-applies-the-change) · [after a rebuild](#after-a-rebuild) · [after a CLI update](#apply-a-change-after-an-update-of-the-cli)
+> Sections: [steps](#steps) · [add a tool](#add-a-tool-to-the-image) · [a file from another person](#apply-a-boistefile-from-another-person) · [see a change](#see-a-change-before-start) · [which command](#which-command-applies-the-change) · [update the tools](#update-the-tools-and-the-agent-clis) · [after a rebuild](#after-a-rebuild) · [after a CLI update](#apply-a-change-after-an-update-of-the-cli)
 
 ## Before you start
 
@@ -108,9 +108,17 @@ Notes on the table:
 - msb applies the network, the resources and the mounts when it creates the sandbox. So `start` creates a new sandbox for such a change. Until then, the old rules stay. A rule that you removed stays active. `status` reports `! Sandbox ... its configuration changed: start recreates it` or `! Config the file changed since the start`. Run `start` in both cases.
 - `git` and its signing key are not in the image: the CLI writes `/etc/gitconfig` at each start. A change of `git`, or a new key in the file of `git.sign`, does not rebuild the image. Not known: which command applies such a change to a sandbox that runs.
 - A new commit on the dotfiles branch does not make the image stale. Run `la-boiste rebuild` to take it.
-- A rebuild builds again only the image steps that changed.
+- A rebuild without `--no-cache` takes the unchanged image steps from the layer cache.
 - The staleness hash covers the Dockerfile text (written by the library `mise` for a managed image), the target, the arguments, the build rules and the context tree. It does not cover `knownHosts`, `files`, `sshAgent` and `provision`.
 - Builds run one after the other (a lock file). Each build stops the builder MicroVM `lb-builder` at its end, and the next build starts it again. The CLI creates it again when `build.allowOutbound` or `build.resources` change. See [Builder](../sandbox/reference.md#builder).
+
+## Update the tools and the agent CLIs
+
+`start` does not take a newer version of what the file does not pin: see the row `Build cache` of [Image](../sandbox/reference.md#image).
+
+1. Run `la-boiste rebuild --no-cache`. Every step of the builds runs again, so the builds take longer than with the cache. Only the declared volumes keep their files (see [After a rebuild](#after-a-rebuild)).
+
+Do not use `build --no-cache` for this: see [build](commands.md#build).
 
 ## After a rebuild
 

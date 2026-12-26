@@ -3,7 +3,7 @@
 > **In short.** Find your symptom in the list below. Each entry gives the cause and the action. Start with [First checks](#first-checks). The most common problems of a first install: [`command not found`](#the-shell-says-la-boiste-command-not-found) (the `PATH`), [macOS refuses to open `la-boiste`](#macos-refuses-to-open-la-boiste), [`git` asks for the developer tools](#git-asks-to-install-the-developer-tools), [a keychain password](#macos-asks-for-the-keychain-password-at-each-start), and [`npm install` fails](#npm-install-fails-in-the-sandbox).
 >
 > - **Install and first run:** [no Boistefile](#check-says-that-there-is-no-boistefile), [the file does not parse](#check-says-that-the-file-does-not-parse), [msb not installed](#doctor-says-that-msb-is-not-installed), [file of a secret](#check-says-that-the-file-of-a-secret-does-not-exist), [Git identity](#git-commit-says-author-identity-unknown), [sign-in of Claude Code](#the-sign-in-of-claude-code-fails), [`import` fails](#import-la-boistedevboiste-fails), [`from: mise` removed](#check-says-that-from-mise-does-not-exist-any-more), [`image.from` with `mise.#Image`](#check-reports-an-error-on-imagefrom-of-a-sandbox-that-unifies-misesandbox).
-> - **Build:** [first `start` is long](#the-first-start-takes-a-long-time), [full disk](#the-disk-of-the-host-is-full-or-almost-full), [build exits with code 3](#a-build-exits-with-code-3).
+> - **Build:** [first `start` is long](#the-first-start-takes-a-long-time), [full disk](#the-disk-of-the-host-is-full-or-almost-full), [`buildkitd not ready`](#a-build-fails-with-buildkitd-not-ready), [build exits with code 3](#a-build-exits-with-code-3).
 > - **`start`, `stop` and the Daemon:** [Daemon not ready](#start-fails-the-daemon-is-not-ready), [another daemon](#the-log-says-another-daemon-runs-for-this-environment), [code 3](#start-exits-with-code-3-validation-needed), [name of another file](#start-refuses-the-name-belongs-to-another-file), [volume kind or size](#start-refuses-a-volume-cannot-change-its-kind-or-its-size), [stale image](#status-reports-a-stale-image-or-a-stale-sandbox), [failed setup or service](#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down), [restart after `msb stop`](#the-sandbox-restarts-after-msb-stop), [`stop` fails](#stop-fails), [keychain password](#macos-asks-for-the-keychain-password-at-each-start), [sleep or reboot](#after-a-sleep-or-a-reboot-of-the-host).
 > - **SSH:** [host identification changed](#ssh-says-that-the-remote-host-identification-changed), [Daemon dead](#ssh-cannot-connect-and-the-daemon-is-dead), [no environment named](#la-boiste-ssh-says-no-environment-named), [`ssh --` and tools](#a-command-with-la-boiste-ssh----cmd-does-not-find-a-tool-or-ssh_auth_sock), [`ssh --` not found](#la-boiste-ssh----command-line-fails-with-not-found), [ADE server](#an-ade-server-does-not-start-after-a-rebuild), [signed commit](#a-signed-commit-fails).
 > - **Network and registries:** [a domain](#the-sandbox-cannot-reach-a-domain), [`git push` over SSH](#git-push-over-ssh-fails), [pulls hang](#image-pulls-hang-for-a-short-time-then-fail), [no credential](#a-pull-or-push-to-a-registry-fails-with-no-credential), [`407`](#a-pull-through-the-registry-proxy-fails-with-407-or-fails-for-every-image), [MCP server with no tool](#an-mcp-server-shows-no-tool).
@@ -130,13 +130,19 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 ## The disk of the Host is full or almost full
 
 - Symptom: a build fails with an error that does not name the disk.
-- Cause: the disk of the Host is full. A full disk makes builds fail with errors that do not name the disk. The builder MicroVM has a sparse disk of 16 GiB that grows and does not shrink.
+- Cause: the disk of the Host is full. A full disk makes builds fail with errors that do not name the disk. The disks of the builder grow and do not shrink (see [Builder](../sandbox/reference.md#builder)).
 - Action: free disk space on the Host. La boiste needs about 12 GB. Then run `start` again. These items take space:
   - Find what uses the space: [`la-boiste system df`](commands.md#system).
   - Volumes (they hold your data): `la-boiste volume ls` lists them. `la-boiste volume prune` removes the volumes that no environment declares, with their data.
   - Images (can be made again): `la-boiste image prune` removes the images that no environment uses.
-  - The builder disk (can be made again): `msb remove --force lb-builder`. The next build creates the builder again, and takes about 1 minute more. See [Builder](../sandbox/reference.md#builder).
+  - The build cache (can be made again): `msb remove --force lb-builder`, then `msb volume rm lb-builder-cache`. The next build creates both again and runs every step. See [Builder](../sandbox/reference.md#builder).
   - Other data of msb: `msb df` shows the space that msb uses, and `msb image prune` removes the images that no sandbox uses. Warning: both act on the images of msb that la boiste did not make (see [Clean the Host fully](../sandbox/how-to-remove-a-sandbox.md#clean-the-host-fully)). Not known: that a `disk` volume gives space back when its data shrinks. `du -sh ~/.microsandbox` gives the total. See [Files of msb](host-integration.md#files-of-msb).
+
+## A build fails with `buildkitd not ready`
+
+- Symptom: after one minute, a build fails with `buildkitd not ready: ...`. The error holds the end of the log of `buildkitd`.
+- Cause: the build cache can be broken. A new builder takes the same cache.
+- Action: run `msb remove --force lb-builder`, then `msb volume rm lb-builder-cache`. Then run `la-boiste start`. The build creates both again and runs every step.
 
 ## `uv` fails with `UnknownIssuer`, or `uv python install` fails with a DNS error
 

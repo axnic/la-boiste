@@ -63,9 +63,9 @@ ENV NPM_CONFIG_UPDATE_NOTIFIER=false DISABLE_AUTOUPDATER=1
 
 Notice three points:
 
-- The harness is the last large layer. The builder copies the full parent layer for each step. A large layer at the start makes every later step slow and fills the disk of the builder.
+- The harness is the last large layer. A change in an early step runs all later steps again, so put the steps that change less often first.
 - `--allow-scripts` names the Claude Code package only. Claude Code gets its native binary in an install script. The scripts of the other packages stay blocked.
-- The auto-update is off. The image does not change after the build. To get a new version, rebuild the image.
+- The auto-update is off. The image does not change after the build. To get a new version, run `la-boiste rebuild --no-cache`.
 
 Keep the last user of the image as `root`. Do not add a `USER` line at the end.
 

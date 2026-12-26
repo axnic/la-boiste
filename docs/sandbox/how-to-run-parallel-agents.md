@@ -52,7 +52,7 @@ Several environments can run at the same time. The code gives each environment i
 - Its own volumes (`<name>_<volume>`) and its own images (`lb-<name>-...`).
 - Two files with the same `name` are one environment: `start` refuses the second file.
 
-Shared by all environments: the builder. It builds one image at a time, and a different build list makes the CLI create it again (see [Builder](reference.md#builder)).
+Shared by all environments: the builder and its layer cache. It builds one image at a time, and a different build list makes the CLI create it again. The cache stays (see [Builder](reference.md#builder)).
 
 Verified (verified 2026-12-23, msb 0.8.5): two environments, `quickstart` and `second`, in two folders, ran at once with the same volume names (`work` and `claude`). The files were isolated (the `~/work` of the second was empty while the first held its files). The networks were isolated (the first reached GitHub over SSH and not PyPI, the second reached PyPI and not GitHub). The host names differed, there was one Daemon for each environment, and a stop of the first left the second running. Not known: the memory pressure of two machines of 2G (the default), the same Boistefile name in two folders, and a hostile agent that tries to reach the other environment (the MicroVMs share the Host). A sandbox cannot reach an MCP Toolset MicroVM of its own environment (verified). The reasons for one sandbox for all agents are in [About the sandbox and its ecosystem](composition.md#how-many-microvms-and-why).
 

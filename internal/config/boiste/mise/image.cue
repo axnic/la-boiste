@@ -239,8 +239,8 @@ import (
 		(_table & {#t: "shell_alias", #v: _aliases}).out,
 	], 1)
 
-	// The harnesses last: they are the largest layers, and the native
-	// snapshotter of BuildKit copies the full parent for each later step.
+	// The harnesses last: they are the largest layers, and a change of an
+	// earlier step builds them again.
 	// One RUN as root for apk, npm and the other commands.
 	_harnessStep: [
 		if len(_names) > 0 {

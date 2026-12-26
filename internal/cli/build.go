@@ -11,7 +11,8 @@ import (
 
 // buildOptions holds the flags of build.
 type buildOptions struct {
-	all bool // --all
+	all     bool // --all
+	noCache bool // --no-cache
 }
 
 func newBuildCmd(a *app) *cobra.Command {
@@ -27,10 +28,16 @@ func newBuildCmd(a *app) *cobra.Command {
 				return err
 			}
 
+			if o.noCache { // a current image too: its packages can be old
+				o.all, env = true, env.WithoutCache()
+			}
+
 			return o.run(cmd.Context(), a, env)
 		},
 	})
 	cmd.Flags().BoolVar(&o.all, "all", false, "Build every image, not only the missing and stale ones")
+
+	cmd.Flags().BoolVar(&o.noCache, "no-cache", false, "Build every image, and run every step again")
 
 	return cmd
 }

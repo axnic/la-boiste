@@ -86,12 +86,12 @@ If you deny a keychain dialog of `msb remove`, the value of the secret stays in 
 
 ## Clean the Host fully
 
-The CLI writes the state of an environment only in the state directory. `remove` deletes the images built for the environment, but does not touch the files next to the configuration, `Boistefile.cue` and `Boistefile.lock`. msb keeps its own state under `~/.microsandbox`: the pulled images, volumes, snapshots and the builder disk. `remove` does not clean all of it. A full cleanup also needs msb, and the product does not define a purge command yet. See [CLI and the Host](../cli/host-integration.md#files-of-msb).
+The CLI writes the state of an environment only in the state directory. `remove` deletes the images built for the environment, but does not touch the files next to the configuration, `Boistefile.cue` and `Boistefile.lock`. msb keeps its own state under `~/.microsandbox`: the pulled images, volumes, snapshots, the builder disk and the build cache. `remove` does not clean all of it. A full cleanup also needs msb, and the product does not define a purge command yet. See [CLI and the Host](../cli/host-integration.md#files-of-msb).
 
 These msb commands exist in msb 0.8.5 (`msb --help`). Not known: a full cleanup with them. Each one also acts on the sandboxes, images and volumes of msb that la boiste did not make.
 
 1. Run `la-boiste remove` for each environment. `la-boiste list` shows them.
-2. Remove the builder: `msb remove --force lb-builder`. See [Builder](reference.md#builder).
+2. Remove the builder and its build cache: `msb remove --force lb-builder`, then `msb volume rm lb-builder-cache`. See [Builder](reference.md#builder).
 3. List the volumes that stay with `msb volume ls`, and remove each one with `msb volume rm <name>`. This removes the data.
 4. Remove the images that no sandbox uses: `msb image prune`.
 5. Check the space that msb still uses: `msb df`.

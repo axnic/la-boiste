@@ -9,7 +9,9 @@ import (
 )
 
 func newRebuildCmd(a *app) *cobra.Command {
-	return withAllowHelp(&cobra.Command{
+	var noCache bool
+
+	cmd := withAllowHelp(&cobra.Command{
 		Use:     "rebuild [NAME] [OPTIONS]",
 		GroupID: "env",
 		Short:   "Create a new sandbox from rebuilt images",
@@ -20,9 +22,16 @@ func newRebuildCmd(a *app) *cobra.Command {
 				return err
 			}
 
+			if noCache {
+				env = env.WithoutCache()
+			}
+
 			return runRebuild(cmd.Context(), a, env)
 		},
 	})
+	cmd.Flags().BoolVar(&noCache, "no-cache", false, "Run every step of the builds again")
+
+	return cmd
 }
 
 func runRebuild(ctx context.Context, a *app, env *environment.Environment) error {

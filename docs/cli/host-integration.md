@@ -51,10 +51,10 @@ The state directory holds these files. Their names and their location are in [Da
 
 ## Files of msb
 
-msb keeps its own state on the Host, in `~/.microsandbox`. This state holds the images, the volumes (sparse files), the snapshots, the builder disk and the sandboxes. The CLI does not write there, but its commands drive msb, which does.
+msb keeps its own state on the Host, in `~/.microsandbox`. This state holds the images, the volumes (sparse files), the snapshots, the disks of the builder and the sandboxes. The CLI does not write there, but its commands drive msb, which does.
 
 - msb does not write the value of an MCP secret in this state.
-- msb keeps the snapshots, and a builder disk of 16 GiB. The builder disk is a sparse file and does not shrink.
+- msb keeps the snapshots and the two disks of the builder (see [Builder](../sandbox/reference.md#builder)).
 - The SSH access of msb uses the file `~/.microsandbox/ssh/authorized_keys`. The CLI adds one entry for each environment, and removes it with `remove`. See [ADE login key](#ade-login-key).
 - La boiste publishes no SSH port: the `ssh` client reaches the sandbox through a stream of msb (`msb ssh serve --stdio`). The authentication is by key. The loopback ports of an environment are in [No route to the Host](../security-model.md#no-route-to-the-host).
 - `la-boiste remove` does not clean this state, except the login key entry. To see and remove the volumes and the images that la-boiste created there, use `la-boiste volume ls|rm|prune` and `la-boiste image ls|rm|prune` (see [CLI commands](commands.md#volume)). A full cleanup of the Host also needs msb. The product defines no purge command yet.

@@ -1,9 +1,9 @@
 package image
 
 // BuildKit in a MicroVM, driven by the Go client.
-// buildkitd runs in the VM "lb-builder". The VM is kept between builds (the
-// layer cache lives in it) and recreated when the network or the resources
-// of the build change.
+// buildkitd runs in the VM "lb-builder". The VM is kept between builds, and
+// recreated when the network or the resources of the build change. The layer
+// cache is on a volume of its own: a new VM takes it back.
 
 import (
 	"context"
@@ -36,14 +36,21 @@ import (
 )
 
 // BuilderName is the name of the builder VM. It runs during a build only: the
-// build stops it at its end (stopBuilder). Its root disk keeps BuildKit and the
-// layer cache, so the next build starts it again in under a second.
+// build stops it at its end (stopBuilder). Its root disk keeps BuildKit, so the
+// next build starts it again in under a second.
 const BuilderName = "lb-builder"
+
+// cacheVolume is the disk volume of the layer cache. BuildKit frees the old
+// layers itself when the disk fills up.
+const cacheVolume = "lb-builder-cache"
 
 const (
 	guestPort = 1234
 	logTail   = 6000
 	builderKV = "builder.json" // in the state directory of the builder
+
+	minCacheMiB = 32 << 10 // sparse: the Host pays for the used part only
+	rootDiskMiB = 8 << 10  // the packages of BuildKit and its log
 )
 
 // alpineHosts: `apk add buildkit` runs when the builder VM starts.
@@ -57,7 +64,7 @@ type network struct {
 	Rules []string
 	CPUs  int
 	Mem   string
-	Disk  string
+	Disk  uint32 // MiB of cacheVolume, minCacheMiB at least
 }
 
 // key identifies the VM configuration: a different key recreates the VM.
@@ -65,7 +72,7 @@ func (n network) key() string {
 	r := slices.Clone(n.Rules)
 	sort.Strings(r)
 
-	w := sha256.Sum256([]byte(runcWrapper)) // a new wrapper recreates the VM
+	w := sha256.Sum256([]byte(buildkitSetup)) // a new setup recreates the VM
 
 	return fmt.Sprint(n.Open, r, n.CPUs, n.Mem, n.Disk, [4]byte(w[:4]))
 }
@@ -81,7 +88,7 @@ func (n network) policy() *msb.Network {
 
 // netOf maps the build block of an image to the builder VM configuration.
 func netOf(b *config.Build) network {
-	n := network{Open: true, CPUs: 2, Mem: "4G", Disk: "16G"} // schema defaults; disk: claude and its layers need room
+	n := network{Open: true, CPUs: 2, Mem: "4G", Disk: minCacheMiB} // schema defaults
 	if b == nil {
 		return n
 	}
@@ -98,8 +105,8 @@ func netOf(b *config.Build) network {
 		n.Mem = b.Resources.Memory
 	}
 
-	if b.Resources.Disk != "" {
-		n.Disk = b.Resources.Disk
+	if d, err := config.MiB(b.Resources.Disk); err == nil { // the schema checks the format
+		n.Disk = max(n.Disk, d)
 	}
 
 	return n
@@ -237,7 +244,7 @@ func reuseBuilder(ctx context.Context, kv state.Dir, c builderCall, vm *msb.Sand
 }
 
 // stopBuilder stops the builder VM at the end of a build. It does not remove it:
-// the layer cache stays on its disk. A failure is logged, not returned: the
+// the next build starts it again. A failure is logged, not returned: the
 // build is over, and the next build takes a VM that still runs.
 func stopBuilder(logf func(string, ...any)) {
 	// A new context: the one of the build may be cancelled (Ctrl-C).
@@ -271,13 +278,21 @@ func bootBuilder(ctx context.Context, kv state.Dir, c builderCall) (*builder, er
 		return nil, err
 	}
 
-	cfg, port, err := builderConfig(n)
+	bctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+
+	disk, err := cacheSize(bctx, n.Disk, logf)
 	if err != nil {
 		return nil, err
 	}
 
-	bctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
-	defer cancel()
+	key := n.key() // of the wanted size: the next build compares the same one
+	n.Disk = disk
+
+	cfg, port, err := builderConfig(n)
+	if err != nil {
+		return nil, err
+	}
 
 	vm, err := createBuilder(bctx, cfg, logf)
 	if err != nil {
@@ -297,9 +312,45 @@ func bootBuilder(ctx context.Context, kv state.Dir, c builderCall) (*builder, er
 		return nil, err
 	}
 
-	raw, _ := json.Marshal(vmInfo{Key: n.key(), Port: port})
+	raw, _ := json.Marshal(vmInfo{Key: key, Port: port})
 
 	return &builder{cl}, kv.WriteFile(builderKV, raw)
+}
+
+// cacheSize gives the size to mount the cache volume with, for a build that
+// wants mib: msb accepts only the exact size of an existing volume, and cannot
+// grow it. A larger volume stays as it is. A smaller one is removed: its layers
+// are built again once.
+func cacheSize(ctx context.Context, mib uint32, logf func(string, ...any)) (uint32, error) {
+	all, err := msb.Volumes(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	for _, v := range all {
+		if v.Name() != cacheVolume {
+			continue
+		}
+
+		have, ok := v.CapacityMiB(ctx)
+		if !ok {
+			return 0, fmt.Errorf("volume %s: unknown size", cacheVolume)
+		}
+
+		if have >= mib {
+			return have, nil
+		}
+
+		logf("builder: the build cache grows to %d MiB: it starts empty", mib)
+
+		if err := msb.Remove(ctx, BuilderName); err != nil && !msb.IsNotFound(err) { // it holds the volume
+			return 0, err
+		}
+
+		return mib, v.Destroy(ctx)
+	}
+
+	return mib, nil
 }
 
 // buildkitSetup installs BuildKit in the builder VM and starts buildkitd on
@@ -314,7 +365,7 @@ chmod +x /usr/local/bin/runc-ca
 
 // buildkitRun starts buildkitd. A VM that started again runs only this: the
 // packages and the wrapper are on its disk.
-const buildkitRun = `setsid nohup buildkitd --oci-worker-binary /usr/local/bin/runc-ca --addr tcp://0.0.0.0:1234 --root /var/lib/buildkit --oci-worker-snapshotter native >/var/log/buildkitd.log 2>&1 </dev/null &
+const buildkitRun = `setsid nohup buildkitd --oci-worker-binary /usr/local/bin/runc-ca --addr tcp://0.0.0.0:1234 --root /var/lib/buildkit --oci-worker-snapshotter overlayfs >/var/log/buildkitd.log 2>&1 </dev/null &
 `
 
 // builderConfig is the MicroVM of the builder for n. It publishes guestPort on
@@ -332,16 +383,12 @@ func builderConfig(n network) (msb.Config, uint16, error) {
 		return msb.Config{}, 0, err
 	}
 
-	disk, err := config.MiB(n.Disk)
-	if err != nil {
-		return msb.Config{}, 0, err
-	}
-
 	return msb.Config{
 		Image:         "alpine:3.21",
 		MemoryMiB:     mem,
 		CPUs:          uint8(n.CPUs), //nolint:gosec // the schema bounds the CPUs
-		RootDiskMiB:   disk,
+		RootDiskMiB:   rootDiskMiB,
+		Mounts:        map[string]msb.Mount{"/var/lib/buildkit": {Volume: cacheVolume, IsDisk: true, SizeMiB: n.Disk}},
 		Network:       n.policy(),
 		LoopbackPorts: map[uint16]uint16{port: guestPort},
 		Replace:       true,
@@ -368,8 +415,12 @@ func createBuilder(ctx context.Context, cfg msb.Config, logf func(string, ...any
 }
 
 // waitBuildkit connects to buildkitd on the Host port, and waits until it has
-// a worker. On timeout, the error holds the end of the buildkitd log.
+// a worker, for a minute at most. On timeout, the error holds the end of the
+// buildkitd log, and how to drop a broken cache: a new VM takes the same one.
 func waitBuildkit(ctx context.Context, vm *msb.Sandbox, port uint16) (*client.Client, error) {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+
 	cl, err := client.New(ctx, "tcp://127.0.0.1:"+strconv.Itoa(int(port)))
 	if err != nil {
 		return nil, fmt.Errorf("buildkit client: %w", err)
@@ -383,7 +434,7 @@ func waitBuildkit(ctx context.Context, vm *msb.Sandbox, port uint16) (*client.Cl
 		if ctx.Err() != nil {
 			out, _ := vm.Exec(context.Background(), "tail", []string{"-20", "/var/log/buildkitd.log"}, 0) //nolint:errcheck // the log is a hint
 
-			return nil, fmt.Errorf("buildkitd not ready: %s", out.Stdout)
+			return nil, fmt.Errorf("buildkitd not ready: %s\n(if the build cache is broken, remove it: msb rm -f %s && msb volume rm %s)", out.Stdout, BuilderName, cacheVolume)
 		}
 
 		time.Sleep(500 * time.Millisecond)
@@ -447,6 +498,7 @@ type request struct {
 	Args          map[string]string
 	Secrets       map[string][]byte // session secrets, by id: never in a layer
 	Tag           string
+	NoCache       bool // run every step again
 }
 
 // build builds the request and writes a docker archive. Secrets reach a
@@ -507,6 +559,10 @@ func frontendAttrs(r request) map[string]string {
 	attrs := map[string]string{"filename": r.Dockerfile, "build-arg:SOURCE_DATE_EPOCH": "0"}
 	if r.Target != "" {
 		attrs["target"] = r.Target
+	}
+
+	if r.NoCache {
+		attrs["no-cache"] = "" // empty: every stage
 	}
 
 	for k, v := range r.Args {

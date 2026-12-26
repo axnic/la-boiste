@@ -132,7 +132,7 @@ Keep, change, or next?
 | `#mise.git` | `{name, email, sign?}` | none | commit identity or signing | `sign`: public key string or `from: file: "~/.ssh/k.pub"` |
 | `#mise.knownHosts` (or `sandbox.knownHosts`) | `{"host": "auto"\|key}` | none | Git over SSH | `start` resolves a missing `"auto"` after approval and records it in `Boistefile.lock`; `check` warns until then. Optional: the user runs `la-boiste lock` first |
 | `sandbox.image.build.allowOutbound` | rules | managed image: closed, set by the library. Own Dockerfile: open Internet | own Dockerfile | for a managed image, add hosts in `#mise.buildOutbound`; the final list is `sandbox.image.build.allowOutbound`. Unset with your own Dockerfile means the build reaches everything. For a dev container on a Debian or `node` image, see [custom-dockerfile](../examples/custom-dockerfile/README.md#from-a-debian-or-node-image) |
-| `…build.resources`, `…build.secrets` | caps; source `env` only | 2 CPUs, 4G | big build | change recreates the builder |
+| `…build.resources`, `…build.secrets` | caps; source `env` only | 2 CPUs, 4G, disk 32G (the build cache) | big build | change recreates the builder |
 | `sandbox.mounts` | path: volume or `{kind: "file", path, mode: "ro"\|"rw"}` | none | volume or Host file | folder of the Host is refused |
 | `sandbox.allowOutbound` | `host[:port][/udp]`, IPv4, CIDR, `*.domain`; `false` denies a rule, `null` removes one; `"@public": true` opens every public address | the hosts that the products open | other hosts | each host accepts data |
 | `sandbox.secrets` | `NAME: {from: <source>, sendTo: {"host": true}}` | none | token for a host | `sendTo` host must be in `allowOutbound` (any port; `check` warns with no 443 rule); placeholder works in HTTP headers only |
@@ -285,8 +285,8 @@ Not known: `uv sync` in the sandbox. `uv pip install` works. Not known: that a `
 | Domain rule with port other than 443, or `/udp` | strict mode off for the whole machine; another name on the same address passes | prefer 443 with `#OnPort`. `scm.github.#use` opens HTTPS only: `#ssh: true` adds port 22. [Strict mode](sandbox/network-reference.md#strict-mode) |
 | Folder of the Host in a file mount | `check` refuses | mount one file. Code goes in with Git. [Volumes and Host files](security-model.md#volumes-and-host-files) |
 | `image.from` with a placeholder like `app:<version>` | refused | write a real reference: `ghcr.io/org/app:1` |
-| `#mise.tools` with `"22"` or `"latest"` | not pinned (the build takes the newest match); agent CLIs never pinned | exact version pins: ask which the user wants. [Image](sandbox/reference.md#image) |
-| Different `build.allowOutbound` or `build.resources` per image | builder recreated, cache lost (about 1 minute) | one list for all images. [Builder](sandbox/reference.md#builder) |
+| `#mise.tools` with `"22"` or `"latest"` | not pinned (the build takes the newest match, and `start` does not update it); agent CLIs never pinned | exact version pins: ask which the user wants. To upgrade: [Update the tools](cli/how-to-change-an-environment.md#update-the-tools-and-the-agent-clis) |
+| Different `build.allowOutbound` or `build.resources` per image | builder recreated (about 5 s), the cache stays | one list for all images. [Builder](sandbox/reference.md#builder) |
 | Signing key | signing fails | `openssh-keygen` in `#mise.packages`; key for signatures only; `#mise.git` only |
 | Daemon keeps `SSH_AUTH_SOCK` of its start; `ssh -R` | wrong SSH agent; `-R` does not work | after an agent change: `la-boiste stop`, then `start` from the right shell. Use `-L`. |
 | Own forge host with `scm.<forge>` helper | the product holds the public hosts only | write the host rules by hand ([infer](#infer)) |

@@ -46,6 +46,8 @@ const Sandbox = "sandbox"
 type Options struct {
 	Log io.Writer     // progress and warnings. Default: stderr
 	Run config.Runner // runs the approved commands of the build secrets
+
+	NoCache bool // run every step again, and do not read the layer cache
 }
 
 func (o Options) logf(f string, a ...any) {
@@ -389,6 +391,8 @@ func (j *job) build(ctx context.Context, dir state.Dir, name string, o Options) 
 	if err != nil {
 		return "", err
 	}
+
+	r.NoCache = o.NoCache
 
 	o.logf("image %s: build %s", name, ref)
 

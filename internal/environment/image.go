@@ -96,7 +96,7 @@ func (e *Environment) targets() []target {
 }
 
 func (e *Environment) imageOptions() image.Options {
-	return image.Options{Run: e.run}
+	return image.Options{Run: e.run, NoCache: e.noCache}
 }
 
 // imageState is the state of one image of the environment.

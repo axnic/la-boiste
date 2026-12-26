@@ -178,8 +178,8 @@ The main limits follow. [Known limits](docs/security-model.md#known-limits) list
   [Apply a change after an update of the CLI](docs/cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
 - **msb.** [Update msb](docs/cli/how-to-install.md#update-msb) gives the version rule and the order with a new CLI. Do
   not use `msb update`.
-- **The image.** The agent CLIs are not pinned, and `rebuild` can keep a cached version: see
-  [Build cache](docs/sandbox/reference.md#image).
+- **The image.** The agent CLIs are not pinned, and `start` does not update them: see
+  [Update the tools and the agent CLIs](docs/cli/how-to-change-an-environment.md#update-the-tools-and-the-agent-clis).
 - **Lists are sets (breaking change).** `["a"]` becomes `{"a": true}`. See
   [Upgrade from lists to sets](docs/configuration.md#upgrade-from-lists-to-sets).
 - **Security fixes.** See [SECURITY.md](SECURITY.md#how-fixes-are-announced).

@@ -77,6 +77,8 @@ type Environment struct {
 	// that no command can run: the images whose inputs come from a command
 	// then have an unknown hash.
 	run config.Runner
+	// noCache builds the images without the layer cache (see WithoutCache).
+	noCache bool
 
 	json []byte // the frozen form of Spec; nil when it is not known
 }
@@ -89,6 +91,15 @@ func (e *Environment) WithRunner(run config.Runner) *Environment {
 	withRun.run = run
 
 	return &withRun
+}
+
+// WithoutCache returns a copy of e that runs every step of its builds again:
+// a build then reads nothing in the layer cache.
+func (e *Environment) WithoutCache() *Environment {
+	fresh := *e
+	fresh.noCache = true
+
+	return &fresh
 }
 
 // Load reads and decodes the configuration file (an absolute path).
