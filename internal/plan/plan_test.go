@@ -261,7 +261,7 @@ func TestDiffEntries(t *testing.T) {
 		{name: "file value literal", owner: sb, attr: "files", key: "/etc/gitconfig", sub: "lit", value: Value{Kind: ValueLiteral}},
 		{name: "provision step", owner: sb, attr: "provision", key: "10-a", value: text(shortHash("echo a\x00false"))},
 		{name: "env from the Host", owner: sb, attr: "env", key: "TOKEN", value: Value{Kind: ValueSource, Source: config.Source{Env: "TOKEN"}}},
-		{name: "env literal", owner: sb, attr: "env", key: "MODE", value: Value{Kind: ValueLiteral}},
+		{name: "env literal", owner: sb, attr: "env", key: "MODE", value: text("dev")},
 		{name: "secret source", owner: sb, attr: "secrets", key: "API", sub: "from", value: Value{Kind: ValueSource, Source: config.Source{File: "/k"}}},
 		{name: "secret hosts", owner: sb, attr: "secrets", key: "API", sub: "send_to", value: Value{Kind: ValueStrings, Items: []string{"api.example.com"}}},
 		{name: "volume mount", owner: sb, attr: "mounts", key: "/data", value: Value{Kind: ValueVolume, Text: "data"}},

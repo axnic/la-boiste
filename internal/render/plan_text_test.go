@@ -14,6 +14,31 @@ import (
 
 const canary = "CANARY-SECRET-VALUE-9f3a"
 
+// unbox gives back the text of a Plan box as the blocks wrote it: no frame,
+// and the indent of the blocks. A test of a block looks at it, and the golden
+// files look at the box.
+func unbox(s string) string {
+	var out []string
+
+	for _, l := range strings.Split(strings.TrimSuffix(s, "\n"), "\n") {
+		switch {
+		case strings.HasPrefix(l, "┌"):
+		case strings.HasPrefix(l, "└─"):
+			if f := strings.TrimSpace(strings.TrimPrefix(l, "└─")); f != "" {
+				out = append(out, "", f)
+			}
+		case strings.HasPrefix(l, "│  "):
+			out = append(out, "  "+strings.TrimPrefix(l, "│  "))
+		case l == "│":
+			out = append(out, "")
+		default:
+			out = append(out, l)
+		}
+	}
+
+	return strings.Join(out, "\n") + "\n"
+}
+
 // Every example prints a plan, and no secret value shows in it: not the
 // environment variables, and not the literals.
 func TestNoSecretInPlan(t *testing.T) {
@@ -45,7 +70,7 @@ func TestNoSecretInPlan(t *testing.T) {
 			t.Errorf("%s: the plan shows a secret value", f)
 		}
 
-		if !strings.Contains(buf.String(), "changes to "+spec.Name) {
+		if !strings.Contains(buf.String(), "Plan · "+spec.Name) {
 			t.Errorf("%s: no plan", f)
 		}
 	}
@@ -64,14 +89,14 @@ func TestLiteralAndCommands(t *testing.T) {
 	PlanText(&buf, plan.Diff(spec, nil, &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{}}, nil, ""), Pen(false), PlanOptions{Approved: map[string]bool{}})
 
 	out := buf.String()
-	for _, want := range []string{`command "pass show x"`, "# needs approval", `"192.168.0.0/16",`, "# opens the local network", `"TOK" = {`, `env "TOK"`, `send_to = ["a.example.com"]`} {
+	for _, want := range []string{`"LIT" = "literal-canary"`, `command "pass show x"`, "# needs approval", `"192.168.0.0/16",`, "# opens the local network", `"TOK" = {`, `env "TOK"`, `send_to = ["a.example.com"]`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
 	}
 
-	if strings.Contains(out, "literal-canary") {
-		t.Error("a literal value is printed")
+	if strings.Contains(out, "CANARY") {
+		t.Error("a secret value is printed")
 	}
 }
 
@@ -89,6 +114,8 @@ func TestRenderDiff(t *testing.T) {
 
 	hashes := map[string]plan.ImageHash{"sandbox": {Now: "bbbbbbbbbbbbbbbbbb", Built: "aaaaaaaaaaaaaaaaaa"}}
 	PlanText(&b, plan.Diff(spec("a.new.com:443", "pass show v2"), spec("b.old.org:443", "pass show v1"), &lockfile.Lock{}, hashes, ""), Pen(false), PlanOptions{Approved: map[string]bool{"pass show v1": true}})
+	got := unbox(b.String())
+
 	for _, want := range []string{
 		"# sandbox will be updated in-place", "  ~ sandbox {",
 		`~ hash = "aaaaaaaaaaaa" -> "bbbbbbbbbbbb"   # start rebuilds it`,
@@ -96,8 +123,8 @@ func TestRenderDiff(t *testing.T) {
 		`~ "TOK" = {`, `~ from    = command "pass show v1" -> command "pass show v2"   # needs approval`, "# (1 unchanged attribute(s) hidden)",
 		"Plan: 0 to add, 1 to change, 0 to remove, 1 to build.",
 	} {
-		if !strings.Contains(b.String(), want) {
-			t.Errorf("missing %q in:\n%s", want, b.String())
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
 		}
 	}
 
@@ -107,11 +134,13 @@ func TestRenderDiff(t *testing.T) {
 
 	b.Reset()
 	PlanText(&b, plan.Diff(empty, spec("b.old.org:443", "x"), &lockfile.Lock{}, nil, ""), Pen(false), PlanOptions{})
+	got = unbox(b.String())
+
 	for _, want := range []string{
 		"  + mcp \"m\" {", "+ allow_outbound = []   # no network\n      - allow_outbound = [\n          - \"b.old.org:443\",\n        ]",
 	} {
-		if !strings.Contains(b.String(), want) {
-			t.Errorf("missing %q in:\n%s", want, b.String())
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
 		}
 	}
 
@@ -158,5 +187,35 @@ func TestChangeSummary(t *testing.T) {
 				t.Errorf("ChangeSummary = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+// The Host MCP servers that no known sandbox wraps share one box, with their
+// commands in a column and one hint for nono.
+func TestSandboxWarningsBox(t *testing.T) {
+	spec := &config.Spec{Name: "x"}
+	spec.Toolset.MCP.Servers = map[string]config.MCPServer{
+		"kubernetes": {Command: "mise exec github:containers/kubernetes-mcp-server@0.2.0 -- kubernetes-mcp-server"},
+		"grafana":    {Command: "tsh mcp connect grafana-mcp"},
+		"safe":       {Command: "nono run --silent -- tsh mcp connect safe"},
+	}
+
+	var b strings.Builder
+	PlanText(&b, plan.Diff(spec, spec, &lockfile.Lock{}, nil, ""), Pen(false), PlanOptions{Approved: map[string]bool{}})
+
+	expected := `No changes: x is as at the last start.
+
+┌ 2 MCP servers run on the Host · unsandboxed
+│  Your rights, Host files visible, network not filtered.
+│
+│    grafana     tsh mcp connect grafana-mcp
+│    kubernetes  mise exec github:containers/kubernetes-mcp-server@0.2.0 -- kubernetes-mcp-server
+│
+│  → With nono: nono run --silent --allow-cwd -- <command>
+│    (add needed --allow / --profile, and test)
+└─
+`
+	if got := b.String(); got != expected {
+		t.Errorf("got:\n%s\nwant:\n%s", got, expected)
 	}
 }

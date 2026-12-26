@@ -80,23 +80,41 @@ func PlanText(w io.Writer, p plan.Plan, pen Pen, o PlanOptions) {
 		return
 	}
 
-	writef(w, "%s\n%s %s  %s  %s\n", pen.Bold("la-boiste will make these changes to "+p.Name+":"),
-		pen.Dim("Legend:"), pen.Good("+ add"), pen.Caution("~ change"), pen.Bad("- remove"))
+	var body strings.Builder
 
-	pw := &planWriter{w: w, o: o, pen: pen}
+	pw := &planWriter{w: &body, o: o, pen: pen}
 	for _, owner := range blocks {
 		pw.resource(byOwner[owner])
 	}
 
-	if o.Images {
-		writef(w, "\n%s %s.\n", pen.Bold("Plan:"), pen.Warning(fmt.Sprintf("%d to build", build)))
-
-		return
+	g := Grouped{
+		Tone:   ToneDiff,
+		Title:  "Plan · " + p.Name,
+		Detail: pen.Good("+ add") + "  " + pen.Caution("~ change") + "  " + pen.Bad("- remove"),
+		Body:   diffLines(body.String()),
 	}
 
-	writef(w, "\n%s %s, %s, %s, %s.\n", pen.Bold("Plan:"), pen.Success(fmt.Sprintf("%d to add", counts[plan.Added])),
-		pen.Warning(fmt.Sprintf("%d to change", counts[plan.Changed])), pen.Error(fmt.Sprintf("%d to remove", counts[plan.Removed])),
-		pen.Warning(fmt.Sprintf("%d to build", build)))
+	if o.Images {
+		g.Footer = fmt.Sprintf("%s %s.", pen.Bold("Plan:"), pen.Warning(fmt.Sprintf("%d to build", build)))
+	} else {
+		g.Footer = fmt.Sprintf("%s %s, %s, %s, %s.", pen.Bold("Plan:"), pen.Success(fmt.Sprintf("%d to add", counts[plan.Added])),
+			pen.Warning(fmt.Sprintf("%d to change", counts[plan.Changed])), pen.Error(fmt.Sprintf("%d to remove", counts[plan.Removed])),
+			pen.Warning(fmt.Sprintf("%d to build", build)))
+	}
+
+	WriteGrouped(w, pen, g)
+}
+
+// diffLines turns the text of the blocks into the body of the Plan box: the
+// blocks come one after the other, with an empty line between them, and the
+// indent that the box gives replaces their first one.
+func diffLines(text string) []string {
+	lines := strings.Split(strings.Trim(text, "\n"), "\n")
+	for i, l := range lines {
+		lines[i] = strings.TrimPrefix(l, "  ")
+	}
+
+	return lines
 }
 
 // groupByOwner gathers the entries of each resource, and lists the resources in
@@ -144,7 +162,8 @@ func ChangeSummary(c plan.Change) string {
 	return fmt.Sprintf("%s (%s)", c.Section, strings.Join(counts, " "))
 }
 
-// formatValue writes a value as the plan shows it. A literal is never shown:
+// formatValue writes a value as the plan shows it. A hidden literal (ValueLiteral)
+// is never shown:
 // the plan does not hold it.
 func formatValue(v plan.Value) string {
 	switch v.Kind {
@@ -565,12 +584,51 @@ func (pw *planWriter) listItem(e plan.Entry) string {
 	return pw.paintMark(e.Mark, fmt.Sprintf("%q,", e.Key))
 }
 
-// sandboxWarnings writes one warning for each Host command of an MCP server
-// with no known sandbox.
+// sandboxWarnings writes one box for the Host commands of MCP servers with no
+// known sandbox: each server with its command, and how to add nono.
 func sandboxWarnings(w io.Writer, entries []plan.Entry, pen Pen) {
+	var names []string
+
+	commands := map[string]string{}
+
 	for _, e := range entries {
 		if e.Unsandboxed && e.Mark != plan.Removed {
-			writef(w, "%s\n", pen.Warning("Warning: "+config.SandboxWarning(e.Name, e.Command)))
+			names = append(names, e.Name)
+			commands[e.Name] = e.Command
 		}
 	}
+
+	if len(names) == 0 {
+		return
+	}
+
+	slices.Sort(names)
+
+	width := 0
+	for _, n := range names {
+		width = max(width, len(n))
+	}
+
+	writeln(w)
+
+	g := Grouped{Tone: ToneWarning, Title: plural(len(names), "MCP server runs", "MCP servers run") + " on the Host", Detail: "unsandboxed"}
+	g.Body = append(g.Body, "Your rights, Host files visible, network not filtered.", "")
+
+	var hints []string
+
+	for _, n := range names {
+		g.Body = append(g.Body, "  "+pen.Bold(fmt.Sprintf("%-*s", width, n))+"  "+commands[n])
+
+		if hint := config.SandboxHint(commands[n]); !slices.Contains(hints, hint) {
+			hints = append(hints, hint)
+		}
+	}
+
+	g.Body = append(g.Body, "")
+	for _, h := range hints {
+		g.Body = append(g.Body, pen.Command("→ With nono:")+" "+h)
+	}
+
+	g.Body = append(g.Body, pen.Dim("  (add needed --allow / --profile, and test)"))
+	WriteGrouped(w, pen, g)
 }

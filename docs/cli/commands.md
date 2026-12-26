@@ -247,14 +247,14 @@ The Network line counts the rules of the sandbox and of the MCP servers, and the
 
 ### plan
 
-Shows what `start` will do. `plan` runs no command and shows no secret value (the value of a literal never shows). One exception: the text of a Dockerfile shows as it is (see below). `plan` does not read the Host: it does not check that the file of a `file` source exists, and it exits with 0 when the file is missing. `check` reports a missing file. The text output does not show the channels outside the allow lists: see [Channels that are not in `allowOutbound`](../security-model.md#channels-that-are-not-in-allowoutbound). The CLI compares the configuration with the one that the last `start` froze (`frozen.json` in the [state directory](../glossary.md#state-directory)), and shows only the changes since then. With no previous `start`, everything is new (`+`). With no change, the output is one line: `No changes: <name> is as at the last start.`
+Shows what `start` will do. `plan` runs no command and shows no secret value (a value that comes from the Host shows as its source, never as its value; a literal value of `env` is not a secret and shows as the file gives it). One exception: the text of a Dockerfile shows as it is (see below). `plan` does not read the Host: it does not check that the file of a `file` source exists, and it exits with 0 when the file is missing. `check` reports a missing file. The text output does not show the channels outside the allow lists: see [Channels that are not in `allowOutbound`](../security-model.md#channels-that-are-not-in-allowoutbound). The CLI compares the configuration with the one that the last `start` froze (`frozen.json` in the [state directory](../glossary.md#state-directory)), and shows only the changes since then. With no previous `start`, everything is new (`+`). With no change, the output is one line: `No changes: <name> is as at the last start.`
 
-The output is plain ASCII, in the style of `terraform plan`. It has these parts:
+The output is one cyan box (a Grouped box), with the blocks in the style of `terraform plan`. It has these parts:
 
-- The first line, `la-boiste will make these changes to <name>:`, and the legend `Legend: + add  ~ change  - remove`.
+- The title of the box, `Plan · <name>`, and the legend `+ add  ~ change  - remove`.
 - One block for each resource, in this order: volumes, registries, known hosts, the sandbox, then the MCP servers (by name). Each block starts with a comment: `# <address> will be created`, `will be updated in-place` or `will be destroyed`. The address is `sandbox`, `mcp.<server>`, `volume.<name>`, `registry.<host>` or `known_host.<domain>`.
 - Then the resource, for example `+ mcp "grafana" {`, with its attributes aligned on `=`: `image`, `resources`, `kind` and `size` (volume), `env`, `secrets` (`"NAME" = { from = ...  send_to = [...] }`), `mounts` (`"/path" = volume.claude   # writable` or `host file ...`, with `# readonly` or `# writable` as the remark), `allow_outbound`, `build_allow_outbound`, `build_secrets`, `container_engine`, `ssh_agent_key`, `files`, `provision`, `username` and `password_from` (registry), `key` (known host). `files` shows the hash of the content of each file (12 hex digits) and its values, never a secret. `provision` shows the hash of each step. A new resource shows all its attributes with `+`. An updated resource shows only the changed attributes and a dim `# (N unchanged attribute(s) hidden)`. A list or a map shows only the changed elements and `# (N unchanged element(s) hidden)`.
-- `allow_outbound` is the effective list of that MicroVM (the common lists are merged in). `deny_outbound` lists the rules set to `false`, and `outbound_profile` lists the groups that are on (`public`, `private`). The rules and the groups are in [Rules](../sandbox/network-reference.md#rules). `build_allow_outbound` does not show the two Alpine mirrors that the builder adds to a closed build list (see [Builder](../sandbox/reference.md#builder)). It is a list of quoted rules, with a comma at the end of each rule. A MicroVM with an empty list shows `allow_outbound = []   # no network`. A change between a list and an empty list shows both lines. The order is not the order of the file: it is a chosen order, as predictable as the order of Terraform. A rule that needs strict mode off has the remark `# needs strict off`, or `# does not work: strict is true` when `strict: true` forces strict mode on. A machine with strict mode off gets the line `strict_hostnames = false` after `allow_outbound`. Nothing shows when strict mode is on. `plan` sorts the rules by the last two labels of the host, then by the whole rule: `apk.cgr.dev` and `cgr.dev` both sort as `cgr.dev`, before `cloudflarestorage.com`. An IP address or a CIDR block sorts by the whole rule. The rules that open the local network sort under the one key `local network`. This page owns this order. Literal values never show (`literal`). A Dockerfile path is relative to the folder of the Boistefile.
+- `allow_outbound` is the effective list of that MicroVM (the common lists are merged in). `deny_outbound` lists the rules set to `false`, and `outbound_profile` lists the groups that are on (`public`, `private`). The rules and the groups are in [Rules](../sandbox/network-reference.md#rules). `build_allow_outbound` does not show the two Alpine mirrors that the builder adds to a closed build list (see [Builder](../sandbox/reference.md#builder)). It is a list of quoted rules, with a comma at the end of each rule. A MicroVM with an empty list shows `allow_outbound = []   # no network`. A change between a list and an empty list shows both lines. The order is not the order of the file: it is a chosen order, as predictable as the order of Terraform. A rule that needs strict mode off has the remark `# needs strict off`, or `# does not work: strict is true` when `strict: true` forces strict mode on. A machine with strict mode off gets the line `strict_hostnames = false` after `allow_outbound`. Nothing shows when strict mode is on. `plan` sorts the rules by the last two labels of the host, then by the whole rule: `apk.cgr.dev` and `cgr.dev` both sort as `cgr.dev`, before `cloudflarestorage.com`. An IP address or a CIDR block sorts by the whole rule. The rules that open the local network sort under the one key `local network`. This page owns this order. A literal value of `env` shows as the file gives it. The content of a file of the sandbox and a literal SSH agent key show as `literal`. A Dockerfile path is relative to the folder of the Boistefile.
 - `resources` is a block: `cpus` (a number), `memory` and, when the file sets it, `disk`. It shows for the sandbox and for each MCP server with an image, with the values after the defaults (see [Budget of the Host](../sandbox/reference.md#budget-of-the-host)). A change of it needs your validation, as any other change does, and recreates the MicroVM.
 - A change is `~ from = env "OLD" -> command "pass show x"`: the old value in red bold, the new value in green bold.
 - An image that is an existing reference shows as it is: `image = "ghcr.io/x/y:1.2"`. It has no hash and nothing is built.
@@ -268,43 +268,41 @@ The output is plain ASCII, in the style of `terraform plan`. It has these parts:
   - Control characters and other characters that do not print show as `\u{1b}`, so a Dockerfile from another person cannot hide a line.
   - A secret that you write in a Dockerfile shows too. Put it in [`build.secrets`](../sandbox/reference.md#image).
   - Each build records its Dockerfile and the hash of its context in the [state directory](../daemon/reference.md#state-directory). An image built by an older version has no record. The plan then uses the configuration of the last `start`, if it is the one of the build. If not, the line of the Dockerfile ends with `(the one of the last build is not known)`.
-- A Host server has the attributes `host_command` and `env`, and `plan` adds a warning line when it applies (see [Host MCP commands](#host-mcp-commands)).
+- A Host server has the attributes `host_command` and `env`, and `plan` adds a box of warnings after the plan when it applies (see [Host MCP commands](#host-mcp-commands)).
+- A literal value of `env` shows as the file gives it. A value that comes from the Host shows as its source: `env "NAME"`, `command "..."` or `file "..."`.
 - A stale image is not a separate remark: it is the change of its `hash`. It counts as a build, not as a change.
 - A remark in bold yellow at the right of a line: `# needs approval` on a `from = command "..."` line while the command is not approved (nothing once it is approved, and nothing on a removed line), `# opens the local network` on a rule that opens the local network, `# opens every public address and name, not the local network` on `outbound_profile` with `public`, and `# denied: wins over an allowed rule` on a rule of `deny_outbound`. The diagram of `plan` draws an allow rule as a plain line with the label `allow`, and a deny rule as a dotted line with the label `✕ deny` and its rules (red when unchanged, else the colour of the change). The key `"@public"` draws the node "public Internet" (a cloud), and `"@private"` draws the node "local network". There is no block for a command.
-- The last line: `Plan: N to add, N to change, N to remove, N to build.` N counts resources. Each image to build counts in `to build`.
+- The footer of the box: `Plan: N to add, N to change, N to remove, N to build.` N counts resources. Each image to build counts in `to build`.
 
 ```text
-la-boiste will make these changes to ops:
-Legend: + add  ~ change  - remove
-
-  # sandbox will be updated in-place
-  ~ sandbox {
-      ~ allow_outbound = [
-          + "example.org:443",
-          + "example.org:80",
-          - "gitlab.com:22",
-            # (3 unchanged element(s) hidden)
-        ]
-        # (2 unchanged attribute(s) hidden)
-    }
-
-  # mcp.grafana will be updated in-place
-  ~ mcp "grafana" {
-      ~ secrets = {
-          ~ "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
-              ~ from = command "pass show grafana/token" -> command "pass show grafana/token-v2"   # needs approval
-                # (1 unchanged attribute(s) hidden)
-            }
-        }
-        # (3 unchanged attribute(s) hidden)
-    }
-
-Plan: 0 to add, 2 to change, 0 to remove, 0 to build.
+┌ Plan · ops · + add  ~ change  - remove
+│  # sandbox will be updated in-place
+│  ~ sandbox {
+│      ~ allow_outbound = [
+│          + "example.org:443",
+│          + "example.org:80",
+│          - "gitlab.com:22",
+│            # (3 unchanged element(s) hidden)
+│        ]
+│        # (2 unchanged attribute(s) hidden)
+│    }
+│
+│  # mcp.grafana will be updated in-place
+│  ~ mcp "grafana" {
+│      ~ secrets = {
+│          ~ "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
+│              ~ from = command "pass show grafana/token" -> command "pass show grafana/token-v2"   # needs approval
+│                # (1 unchanged attribute(s) hidden)
+│            }
+│        }
+│        # (3 unchanged attribute(s) hidden)
+│    }
+└─ Plan: 0 to add, 2 to change, 0 to remove, 0 to build.
 ```
 
 (The example is illustrative, shaped by the format above.)
 
-An image of the sandbox, built from a Dockerfile, after an edit of the Dockerfile:
+An image of the sandbox, built from a Dockerfile, after an edit of the Dockerfile (the lines are in the box, as above):
 
 ```text
   # sandbox will be updated in-place
@@ -442,7 +440,7 @@ The commands and the host keys are not "changes": a command is validated as a `c
 
 The command of a [Host server](../glossary.md#host-server) is a `command` item. The Daemon runs it only when it is approved, so the approval is asked at the first use and at each change of its text, not at each rebuild. In a terminal and with no terminal, the item is a box. The first box of a run says that la boiste does not filter the network of a Host server, and that its environment is the one of the terminal of `la-boiste start`, not the one of the shell of the agent.
 
-When the command does not start with `nono`, `sandbox-exec`, `docker` or `podman`, its box has the word `unsandboxed` in its title and a warning: the server runs with your rights and sees the files of the Host, not the code of the sandbox. The warning suggests the same command inside nono: `nono run --silent --allow-cwd -- <command>` (with `sh -c '<command>'` for a shell line). `check` and `plan` show this warning too, at each run. la boiste does not judge how strict the sandbox is.
+When the command does not start with `nono`, `sandbox-exec`, `docker` or `podman`, its box has the word `unsandboxed` in its title and a warning: the server runs with your rights and sees the files of the Host, not the code of the sandbox. The warning suggests the same command inside nono: `nono run --silent --allow-cwd -- <command>` (with `sh -c '<command>'` for a shell line). `check` shows this warning too, at each run. `plan` shows one box for all the Host servers with no known sandbox: each server with its command, and the suggestion once. la boiste does not judge how strict the sandbox is.
 
 The suggestion is only a start. The server can need more `--allow` or `--profile` options: test it. For example, on the Mac of the author, an `npx` that mise installed did not run under the suggested command without more options.
 
@@ -481,15 +479,14 @@ Only `y` (or `yes`) validates. Any other answer cancels: `N`, Enter and the end 
 
 #### With no terminal
 
-With no terminal (a script, a CI job, an AI agent), the command prints on `stderr` the changes (the same blocks as `plan`), then `Give each id to start with --allow-<id>:` and one line for each thing, then the line to run. It exits with code 3. It stops, builds and starts nothing. The two steps are two runs: if a command is not validated, the first run lists the commands and the changes of the plan, not the builds (see [the two rounds](#two-rounds-when-a-command-feeds-an-image)).
+With no terminal (a script, a CI job, an AI agent), the command prints on `stderr` the changes (the same blocks as `plan`), then `Give each id to start with --allow-<id>:` and one box for each thing, then the line to run. It exits with code 3. It stops, builds and starts nothing. The two steps are two runs: if a command is not validated, the first run lists the commands and the changes of the plan, not the builds (see [the two rounds](#two-rounds-when-a-command-feeds-an-image)).
 
 ```text
 Validation needed (no terminal): the user must validate these changes.
 
-la-boiste will make these changes to ops:
-<the blocks of the plan, as in plan>
-
-Plan: 1 to add, 0 to change, 0 to remove, 1 to build.
+┌ Plan · ops · + add  ~ change  - remove
+│  <the blocks of the plan, as in plan>
+└─ Plan: 1 to add, 0 to change, 0 to remove, 1 to build.
 
 Give each id to start with --allow-<id>:
 ┌ command

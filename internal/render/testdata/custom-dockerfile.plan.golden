@@ -1,102 +1,96 @@
-la-boiste will make these changes to monorepo:
-Legend: + add  ~ change  - remove
-
-  # volume.claude will be created
-  + volume "claude" {
-      + kind = "dir"
-    }
-
-  # volume.work will be created
-  + volume "work" {
-      + kind = "dir"
-    }
-
-  # sandbox will be created
-  + sandbox {
-      + image                = {
-          + source     = "dockerfile"
-          + dockerfile = "../../examples/custom-dockerfile/image/Dockerfile"
-          + target     = "dev"
-          + args       = {
-              + "NODE" = "22"
-            }
-        }
-      + resources            = {
-          + cpus   = 4
-          + memory = "8G"
-        }
-      + env                  = {
-          + "CLAUDE_CONFIG_DIR" = literal
-        }
-      + mounts               = {
-          + "/home/agent/.claude" = volume.claude   # writable
-          + "/home/agent/work"    = volume.work   # writable
-        }
-      + allow_outbound       = [
-          + "api.anthropic.com:443",
-          + "claude.ai:443",
-          + "platform.claude.com:443",
-          + "api.github.com:443",
-          + "github.com:443",
-          + "registry.npmjs.org:443",
-        ]
-      + build_allow_outbound = [
-          + "apk.cgr.dev",
-          + "cgr.dev",
-          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com",
-          + "registry.npmjs.org",
-        ]
-    }
-
-Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
-[1mla-boiste will make these changes to monorepo:[0m
-[2mLegend:[0m [32m+ add[0m  [33m~ change[0m  [31m- remove[0m
-
-  [1m# volume.claude is unchanged[0m
-    volume [1m"claude"[0m {
-        kind = "dir"
-    }
-
-  [1m# volume.work is unchanged[0m
-    volume [1m"work"[0m {
-        kind = "dir"
-    }
-
-  [1m# sandbox is unchanged[0m
-    sandbox {
-        image                = {
-            source     = "dockerfile"
-            dockerfile = "../../examples/custom-dockerfile/image/Dockerfile"
-            target     = "dev"
-            args       = {
-                "NODE" = "22"
-            }
-        }
-        resources            = {
-            cpus   = 4
-            memory = "8G"
-        }
-        env                  = {
-            "CLAUDE_CONFIG_DIR" = literal
-        }
-        mounts               = {
-            "/home/agent/.claude" = volume.claude   [2m# writable[0m
-            "/home/agent/work"    = volume.work   [2m# writable[0m
-        }
-        allow_outbound       = [
-            "api.anthropic.com:443",
-            "claude.ai:443",
-            "platform.claude.com:443",
-            "api.github.com:443",
-            "github.com:443",
-            "registry.npmjs.org:443",
-        ]
-        build_allow_outbound = [
-            "apk.cgr.dev",
-            "cgr.dev",
-            "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com",
-            "registry.npmjs.org",
-        ]
-    }
-
-[1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.
+┌ Plan · monorepo · + add  ~ change  - remove
+│  # volume.claude will be created
+│  + volume "claude" {
+│      + kind = "dir"
+│    }
+│
+│  # volume.work will be created
+│  + volume "work" {
+│      + kind = "dir"
+│    }
+│
+│  # sandbox will be created
+│  + sandbox {
+│      + image                = {
+│          + source     = "dockerfile"
+│          + dockerfile = "../../examples/custom-dockerfile/image/Dockerfile"
+│          + target     = "dev"
+│          + args       = {
+│              + "NODE" = "22"
+│            }
+│        }
+│      + resources            = {
+│          + cpus   = 4
+│          + memory = "8G"
+│        }
+│      + env                  = {
+│          + "CLAUDE_CONFIG_DIR" = "/home/agent/.claude"
+│        }
+│      + mounts               = {
+│          + "/home/agent/.claude" = volume.claude   # writable
+│          + "/home/agent/work"    = volume.work   # writable
+│        }
+│      + allow_outbound       = [
+│          + "api.anthropic.com:443",
+│          + "claude.ai:443",
+│          + "platform.claude.com:443",
+│          + "api.github.com:443",
+│          + "github.com:443",
+│          + "registry.npmjs.org:443",
+│        ]
+│      + build_allow_outbound = [
+│          + "apk.cgr.dev",
+│          + "cgr.dev",
+│          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com",
+│          + "registry.npmjs.org",
+│        ]
+│    }
+└─ Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
+[36m┌ Plan · monorepo[0m [2m· [32m+ add[0m  [33m~ change[0m  [31m- remove[0m[0m
+[36m│[0m  [1m# volume.claude is unchanged[0m
+[36m│[0m    volume [1m"claude"[0m {
+[36m│[0m        kind = "dir"
+[36m│[0m    }
+[36m│[0m
+[36m│[0m  [1m# volume.work is unchanged[0m
+[36m│[0m    volume [1m"work"[0m {
+[36m│[0m        kind = "dir"
+[36m│[0m    }
+[36m│[0m
+[36m│[0m  [1m# sandbox is unchanged[0m
+[36m│[0m    sandbox {
+[36m│[0m        image                = {
+[36m│[0m            source     = "dockerfile"
+[36m│[0m            dockerfile = "../../examples/custom-dockerfile/image/Dockerfile"
+[36m│[0m            target     = "dev"
+[36m│[0m            args       = {
+[36m│[0m                "NODE" = "22"
+[36m│[0m            }
+[36m│[0m        }
+[36m│[0m        resources            = {
+[36m│[0m            cpus   = 4
+[36m│[0m            memory = "8G"
+[36m│[0m        }
+[36m│[0m        env                  = {
+[36m│[0m            "CLAUDE_CONFIG_DIR" = "/home/agent/.claude"
+[36m│[0m        }
+[36m│[0m        mounts               = {
+[36m│[0m            "/home/agent/.claude" = volume.claude   [2m# writable[0m
+[36m│[0m            "/home/agent/work"    = volume.work   [2m# writable[0m
+[36m│[0m        }
+[36m│[0m        allow_outbound       = [
+[36m│[0m            "api.anthropic.com:443",
+[36m│[0m            "claude.ai:443",
+[36m│[0m            "platform.claude.com:443",
+[36m│[0m            "api.github.com:443",
+[36m│[0m            "github.com:443",
+[36m│[0m            "registry.npmjs.org:443",
+[36m│[0m        ]
+[36m│[0m        build_allow_outbound = [
+[36m│[0m            "apk.cgr.dev",
+[36m│[0m            "cgr.dev",
+[36m│[0m            "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com",
+[36m│[0m            "registry.npmjs.org",
+[36m│[0m        ]
+[36m│[0m    }
+[36m└─[0m [1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

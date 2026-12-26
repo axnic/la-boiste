@@ -72,7 +72,7 @@ For a check of the configuration, add a function that returns a `diagnostic.Chec
 
 ### A kind of change in the plan
 
-The plan is built in `internal/plan/plan.go`. A `Change` groups the new, changed and gone `Entry` values of one `Section`. To add a section, add a `Section` constant and produce its entries where the other sections are produced. Then add the text in `internal/render/plan_text.go` (`ChangeSummary`) and, if the diagram shows it, in `internal/plan/diagram.go`. The approval ID of a change hashes `Change.Canonical`: a new field of `Entry` or `Value` must go into it, and a change of that form asks the user again for every change already approved. Keep `plan` free of formatted text. A secret is a source or `literal`, never its value.
+The plan is built in `internal/plan/plan.go`. A `Change` groups the new, changed and gone `Entry` values of one `Section`. To add a section, add a `Section` constant and produce its entries where the other sections are produced. Then add the text in `internal/render/plan_text.go` (`ChangeSummary`) and, if the diagram shows it, in `internal/plan/diagram.go`. The approval ID of a change hashes `Change.Canonical`: a new field of `Entry` or `Value` must go into it, and a change of that form asks the user again for every change already approved. Keep `plan` free of formatted text. A value that comes from the Host is a source, never its value. A literal value of `env` is plain text in the file, so it shows. What the plan hides (the content of a file, the SSH agent key) is `ValueLiteral`.
 
 ### A service run by the Daemon
 

@@ -31,7 +31,11 @@ func dockerfilePlan(img plan.ImageHash, pen Pen, all bool) string {
 	var b strings.Builder
 	PlanText(&b, plan.Diff(s, s, &lockfile.Lock{}, map[string]plan.ImageHash{"sandbox": img}, ""), pen, PlanOptions{All: all})
 
-	return b.String()
+	if pen {
+		return b.String()
+	}
+
+	return unbox(b.String())
 }
 
 func TestPlanDockerfile(t *testing.T) {

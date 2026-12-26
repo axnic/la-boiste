@@ -4,7 +4,9 @@
 // and short labels (such as "podman"). The diff compares these
 // labels; plan never lays out text. It never holds a secret value in a
 // printable form: a value is its source (an environment variable, a file, a
-// command) or "literal". The package render turns these values into text and
+// command), the text of the file for a literal environment variable (it is not
+// a secret), or "literal" for what the plan hides (the content of a file, the
+// SSH agent key). The package render turns these values into text and
 // diagrams.
 package plan
 
@@ -90,7 +92,7 @@ const (
 	ValueText                           // a string of the file: Text
 	ValueHash                           // the hash of an image: Text, in full
 	ValueSource                         // a value read on the Host: Source
-	ValueLiteral                        // a literal of the file: never kept, so never shown
+	ValueLiteral                        // a literal of the file that the plan hides: the content of a file, the SSH agent key
 	ValueVolume                         // a mount of a named volume: Text is the volume
 	ValueHostFile                       // a mount of a Host file: Text is its path
 	ValueUnknown                        // known after start (a command or a host key to resolve)
@@ -439,7 +441,7 @@ func envEntries(owner Owner, env map[string]config.Value) []Entry {
 		if v := env[name]; v.From != nil {
 			out = append(out, owner.fromHost(SectionValues, "env", ShapeMap, name, "", *v.From))
 		} else {
-			out = append(out, owner.entry(SectionValues, "env", ShapeMap, name, "", Value{Kind: ValueLiteral}))
+			out = append(out, owner.entry(SectionValues, "env", ShapeMap, name, "", text(v.Literal)))
 		}
 	}
 
