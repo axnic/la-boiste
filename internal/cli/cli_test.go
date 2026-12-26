@@ -12,6 +12,7 @@ import (
 
 	"github.com/spf13/pflag"
 
+	"la-boiste/internal/config/scaffold"
 	"la-boiste/internal/render"
 )
 
@@ -33,6 +34,7 @@ func TestCommandTree(t *testing.T) {
 		flags   []fl
 	}{
 		{"", nil, -1, []fl{{"config", "c", "", nil}, {"color", "", "auto", []string{"auto", "always", "never"}}}},
+		{"init", nil, 1, []fl{{"agent", "", "claude", scaffold.Agents}, {"forge", "", "github", scaffold.Forges}, {"name", "", "", nil}}},
 		{"doctor", nil, 0, nil},
 		{"start", nil, name, nil},
 		{"stop", nil, name, nil},
