@@ -580,6 +580,8 @@ sandbox: mise.#Sandbox & P1.#use & P2.#use & {
 
 CUE has no dynamic scope: a function that you call inside `sandbox` cannot see what the other values of `sandbox` hold. So the library does not give a function to call. `mise.#Sandbox` is a value that holds `#mise` and reads it: every `#use` and your own `#mise` add to the same field, CUE merges them, and the image is written from the whole. `mise.#Image` is the function that `mise.#Sandbox` calls (`mise.#Image & #mise`, and its `out` is the result). Use it in a test or to read the result of an input alone.
 
+The Dockerfile is written to be read: a title for each part, comments, and one package or one command on each line. To read it, run `la-boiste plan --all`.
+
 ### Inputs
 
 The inputs are the fields of `#mise`. Every input has a value. A set is empty and an optional value is `null` when you give nothing.

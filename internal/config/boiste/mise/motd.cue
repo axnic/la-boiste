@@ -10,7 +10,7 @@ import "strings"
 // nothing, and the message stays empty.
 #motd: {
 	hasTools: bool
-	npm: [...string]
+	npm:      [...string]
 	registry: null | string
 
 	let from = [if registry != null {" --registry=\((#sq & {in: registry}).out)"}, ""][0]

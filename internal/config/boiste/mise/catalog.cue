@@ -23,12 +23,12 @@ package mise
 #home:    "/home/agent"
 #miseDir: #home + "/.config/mise"
 
-// A system-wide mise activation for the login shell, so that a shell rc file
+// A system-wide mise activation for the login shell (its commands), so that a shell rc file
 // from the dotfiles does not remove it.
 #activation: {
-	bash: #"mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh | tee /etc/bash.bashrc >> /etc/bash/bashrc"#
-	fish: "mkdir -p /etc/fish/conf.d && echo 'mise activate fish | source' > /etc/fish/conf.d/mise.fish"
-	zsh:  #"mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc"#
+	bash: ["mkdir -p /etc/profile.d /etc/bash", #"echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh | tee /etc/bash.bashrc >> /etc/bash/bashrc"#]
+	fish: ["mkdir -p /etc/fish/conf.d", "echo 'mise activate fish | source' > /etc/fish/conf.d/mise.fish"]
+	zsh:  ["mkdir -p /etc/zsh", #"echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc"#]
 }
 
 // The container engines. The image holds no proxy URL, no token and no CA: the
