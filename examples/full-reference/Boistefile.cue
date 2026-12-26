@@ -280,10 +280,6 @@ toolset: {
 					// recreates the builder and loses its layer cache.
 					build: allowOutbound: sandbox.image.build.allowOutbound
 				}
-				// "perClient" (default): one session, and one stdio process, for
-				// each client session. The processes share the files of the
-				// MicroVM. The state here is one file, so "shared".
-				sessions: "shared"
 				env: MEMORY_FILE_PATH: "/data/memory.json"
 				mounts: "/data":       volumes.memory
 			}

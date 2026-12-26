@@ -52,6 +52,12 @@ func (s *Spec) Sources() iter.Seq[HostSource] {
 			}
 		}
 
+		for _, n := range s.HostServers() { // not a Machine: only env
+			if !s.Toolset.MCP.Servers[n].sources("mcp "+n, yield) {
+				return
+			}
+		}
+
 		for _, host := range slices.Sorted(maps.Keys(s.Toolset.Registries)) {
 			h := HostSource{Owner: "registries", Field: FieldPassword, Key: host, From: s.Toolset.Registries[host].Password.From}
 			if !yield(h) {
@@ -114,9 +120,27 @@ func (s Sandbox) sources(owner string, yield func(HostSource) bool) bool {
 	return true
 }
 
-// Commands lists the distinct command strings of the configuration, sorted.
+// HostServers lists the MCP servers that run on the Host, sorted.
+func (s *Spec) HostServers() []string {
+	var out []string
+
+	for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
+		if s.Toolset.MCP.Servers[n].Host() {
+			out = append(out, n)
+		}
+	}
+
+	return out
+}
+
+// Commands lists the distinct command strings of the configuration that run
+// on the Host, sorted: the "command" sources and the Host MCP servers.
 func (s *Spec) Commands() []string {
 	set := map[string]bool{}
+
+	for _, n := range s.HostServers() {
+		set[s.Toolset.MCP.Servers[n].Command] = true
+	}
 
 	for h := range s.Sources() {
 		if h.From.Command != "" {
@@ -164,7 +188,8 @@ func (m Machine) ImageName() string {
 	return MCPImageName(m.Name)
 }
 
-// Machines yields the sandbox, then each MCP server in name order.
+// Machines yields the sandbox, then each MCP server with a MicroVM, in name
+// order.
 func (s *Spec) Machines() iter.Seq[Machine] {
 	return func(yield func(Machine) bool) {
 		if !yield(Machine{"", s.Sandbox.Workload, s.Sandbox.Image, s.Allow()}) {
@@ -173,6 +198,10 @@ func (s *Spec) Machines() iter.Seq[Machine] {
 
 		for _, n := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
 			m := s.Toolset.MCP.Servers[n]
+			if m.Host() {
+				continue
+			}
+
 			if !yield(Machine{n, m.Workload, m.Image, s.AllowMCP(n)}) {
 				return
 			}

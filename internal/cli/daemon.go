@@ -24,7 +24,11 @@ func newDaemonCmd() *cobra.Command {
 
 			dir := state.Dir(args[0])
 
-			return environment.RunDaemon(dir, approval.Runner(dir))
+			return environment.RunDaemon(dir, approval.Runner(dir), func(command string) (bool, error) {
+				pending, err := approval.Pending(dir, []string{command})
+
+				return len(pending) == 0, err
+			})
 		},
 	}
 }

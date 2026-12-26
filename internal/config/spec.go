@@ -94,15 +94,20 @@ type Registry struct {
 	Password FromSource `json:"password"`
 }
 
-// MCPServer is an MCP server that runs in its own MicroVM.
+// MCPServer is an MCP server. With an image, it runs in its own MicroVM.
+// Without one, Command runs on the Host (see Host).
 type MCPServer struct {
 	Workload
-	Image    Image  `json:"image"`
-	Port     int    `json:"port"` // 0: stdio
-	Path     string `json:"path"`
-	Command  string `json:"command"`
-	Sessions string `json:"sessions"` // "perClient" or "shared"
+	Image     Image  `json:"image"`
+	Transport string `json:"transport"` // "stdio" or "streamable-http"
+	Port      int    `json:"port"`      // 0: stdio
+	Path      string `json:"path"`
+	Command   string `json:"command"`
+	Dir       string `json:"dir,omitempty"` // Host servers: the folder of the file, where Command runs
 }
+
+// Host reports a server that runs on the Host: it has no image.
+func (m MCPServer) Host() bool { return m.Image.Ref == "" && m.Image.Dockerfile == nil }
 
 // Image is a reference to an existing image (Ref), or a Dockerfile to build.
 // Build is set for a Dockerfile. The CLI builds a Dockerfile with its build
@@ -440,8 +445,10 @@ func (s *Spec) resolveOutbound(v cue.Value) error {
 			return err
 		}
 
-		apply(&m.Workload, root, mcp, own)
-		s.Toolset.MCP.Servers[n] = m
+		if !m.Host() { // the Host filters nothing for a Host server
+			apply(&m.Workload, root, mcp, own)
+			s.Toolset.MCP.Servers[n] = m
+		}
 	}
 
 	s.AllowOutbound, s.Toolset.MCP.AllowOutbound = nil, nil
@@ -513,6 +520,11 @@ func (s *Spec) rebase(dir string) {
 	for k, m := range s.Toolset.MCP.Servers {
 		m.Image.rebase(abs)
 		m.rebase(abs)
+
+		if m.Host() {
+			m.Dir = dir
+		}
+
 		s.Toolset.MCP.Servers[k] = m
 	}
 

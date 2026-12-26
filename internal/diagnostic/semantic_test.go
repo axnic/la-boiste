@@ -228,7 +228,7 @@ func TestNetworkStrictWarning(t *testing.T) {
 
 	// Auto: one warning for each machine, that lists each rule once and says strict is off.
 	spec := &config.Spec{AllowOutbound: rules}
-	spec.Toolset.MCP.Servers = map[string]config.MCPServer{"s": {}}
+	spec.Toolset.MCP.Servers = map[string]config.MCPServer{"s": {Image: config.Image{Ref: "i"}}}
 
 	c := network(spec)
 
@@ -276,8 +276,8 @@ func TestNetworkLocalWarning(t *testing.T) {
 	spec := &config.Spec{}
 	spec.Sandbox.AllowOutbound = []string{"github.com"}
 	spec.Toolset.MCP.Servers = map[string]config.MCPServer{
-		"a": {Workload: config.Workload{AllowOutbound: []string{"192.168.1.20:6443"}}},
-		"b": {Workload: config.Workload{AllowOutbound: []string{"192.168.1.20:6443"}}},
+		"a": {Image: config.Image{Ref: "i"}, Workload: config.Workload{AllowOutbound: []string{"192.168.1.20:6443"}}},
+		"b": {Image: config.Image{Ref: "i"}, Workload: config.Workload{AllowOutbound: []string{"192.168.1.20:6443"}}},
 	}
 
 	c := network(spec)

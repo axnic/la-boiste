@@ -103,7 +103,7 @@ func TestRenderDiff(t *testing.T) {
 
 	// An empty list says that there is no network, also when it was not empty.
 	empty := &config.Spec{Name: "x"}
-	empty.Toolset.MCP.Servers = map[string]config.MCPServer{"m": {}}
+	empty.Toolset.MCP.Servers = map[string]config.MCPServer{"m": {Image: config.Image{Ref: "i"}}}
 
 	b.Reset()
 	PlanText(&b, plan.Diff(empty, spec("b.old.org:443", "x"), &lockfile.Lock{}, nil, ""), Pen(false), PlanOptions{})

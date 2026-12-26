@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -58,11 +59,16 @@ func TestInvalid(t *testing.T) {
 		"build of an image":  `sandbox: image: build: {}`,
 		"mcp sendTo":         `toolset: mcp: servers: s: {transport: "stdio", image: from: "i", secrets: T: {from: env: "T", sendTo: {"b.example.com": true}}}`,
 		"path on stdio":      `toolset: mcp: servers: s: {transport: "stdio", image: from: "i", path: "/mcp"}`,
-		"no transport":       `toolset: mcp: servers: s: {image: from: "i"}`,
 		"http without port":  `toolset: mcp: servers: s: {transport: "streamable-http", image: from: "i"}`,
 		"port on stdio":      `toolset: mcp: servers: s: {transport: "stdio", image: from: "i", port: 8000}`,
 		"bad transport":      `toolset: mcp: servers: s: {transport: "sse", image: from: "i"}`,
-		"bad sessions":       `toolset: mcp: servers: s: {transport: "stdio", image: from: "i", sessions: "each"}`,
+		"sessions is gone":   `toolset: mcp: servers: s: {image: from: "i", sessions: "shared"}`,
+		"host, no command":   `toolset: mcp: servers: s: {}`,
+		"host secret":        `toolset: mcp: servers: s: {command: "c", secrets: T: {from: env: "T", sendTo: {"a.example.com": true}}}`,
+		"host mount":         `toolset: mcp: servers: s: {command: "c", mounts: "/d": volumes.w}`,
+		"host outbound":      `toolset: mcp: servers: s: {command: "c", allowOutbound: {"a.example.com": true}}`,
+		"host resources":     `toolset: mcp: servers: s: {command: "c", resources: cpus: 2}`,
+		"same port":          `toolset: mcp: servers: {a: {transport: "streamable-http", port: 80, command: "c"}, b: {transport: "streamable-http", port: 80, image: from: "i"}}`,
 		"unknown field":      `sandbox: typo: 1`,
 	}
 	dir := t.TempDir()
@@ -223,7 +229,8 @@ sandbox: {
 toolset: {
 	registries: "ghcr.io": {username: "u", password: from: command: "pw"}
 	mcp: servers: {
-		ref: {transport: "stdio", image: from: "img:1"}
+		ref: {image: from: "img:1"}
+		onhost: {command: "srv --x", env: T: from: command: "tok"}
 		file: {transport: "stdio", image: from: dockerfile: path: "d/Dockerfile"}
 		inline: {transport: "streamable-http", port: 80, image: from: dockerfile: inline: "FROM x"}
 	}
@@ -249,8 +256,13 @@ toolset: {
 	}
 
 	sv := s.Toolset.MCP.Servers
-	if sv["ref"].Image.Ref != "img:1" || sv["ref"].Image.Build != nil || sv["ref"].Sessions != "perClient" {
+	if sv["ref"].Image.Ref != "img:1" || sv["ref"].Image.Build != nil || sv["ref"].Port != 0 || sv["ref"].Host() {
 		t.Errorf("ref: %+v", sv["ref"])
+	}
+
+	if h := sv["onhost"]; !h.Host() || h.Port != 0 || h.Dir != dir ||
+		!slices.Equal(s.HostServers(), []string{"onhost"}) || !slices.Equal(s.Commands(), []string{"pw", "srv --x", "tok"}) {
+		t.Errorf("host server: %+v, commands %v", h, s.Commands())
 	}
 
 	if d := sv["file"].Image.Dockerfile; d == nil || d.Path != filepath.Join(dir, "d/Dockerfile") || d.Context != filepath.Join(dir, "d") {

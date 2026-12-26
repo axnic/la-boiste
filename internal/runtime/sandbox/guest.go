@@ -5,7 +5,9 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"maps"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -132,6 +134,26 @@ func (g *Guest) RelayTCP(ctx context.Context, address string, port uint32, resta
 // the MicroVM to the vsock port. See relay for restart.
 func (g *Guest) RelayUnix(ctx context.Context, path string, port uint32, restart bool) error {
 	return g.relay(ctx, guestproto.RelayUnix, path, port, restart)
+}
+
+// RelayMCP stops the MCP relays of the MicroVM, then starts one relay for each
+// port: `lbguest mcp relay PORT NAME`.
+func (g *Guest) RelayMCP(ctx context.Context, ports map[int]string) error {
+	stop := fmt.Sprintf("mkdir -p %[1]s; for f in %[1]s/mcp-*.pid; do [ -f \"$f\" ] || continue; p=$(cat \"$f\"); "+
+		"grep -q lbguest /proc/$p/cmdline 2>/dev/null && kill $p; i=0; while [ -e /proc/$p/cmdline ] && grep -q lbguest /proc/$p/cmdline && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; rm -f \"$f\"; done; true", runDir)
+	if err := g.Sh(ctx, stop); err != nil {
+		return fmt.Errorf("stop the MCP relays: %w", err)
+	}
+
+	for _, port := range slices.Sorted(maps.Keys(ports)) {
+		start := fmt.Sprintf("%s %s %s %d %s > /var/log/lb-mcp-%d.log 2>&1 & echo $! > %s/mcp-%d.pid",
+			lbguestPath, guestproto.MCP, guestproto.MCPRelay, port, sh.Quote(ports[port]), port, runDir, port)
+		if err := g.Sh(ctx, start); err != nil {
+			return fmt.Errorf("start the relay of the MCP server %s: %w", ports[port], err)
+		}
+	}
+
+	return nil
 }
 
 // relay makes sure that `lbguest command address port` runs in the MicroVM,

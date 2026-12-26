@@ -27,7 +27,7 @@ func TestServices(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			svcs, _ := services(state.Dir(t.TempDir()), tt.spec, nil)
+			svcs, _ := services(state.Dir(t.TempDir()), tt.spec, nil, nil)
 
 			var got []string
 			for _, s := range svcs {
@@ -43,7 +43,7 @@ func TestServices(t *testing.T) {
 
 // The daemon reads the frozen copy only: without it, it does not run.
 func TestRunDaemonNeverStarted(t *testing.T) {
-	if err := RunDaemon(state.Dir(t.TempDir()), nil); err == nil {
+	if err := RunDaemon(state.Dir(t.TempDir()), nil, nil); err == nil {
 		t.Error("RunDaemon with no frozen copy: want an error")
 	}
 }

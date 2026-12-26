@@ -55,8 +55,6 @@ toolset: mcp: {
 		github: {
 			transport: "stdio"
 			image: from: "ghcr.io/github/github-mcp-server:v0.20.1" // runs its own command
-			// No state: one process for all the client sessions.
-			sessions:      "shared"
 			allowOutbound: (boiste.#OnPort & {#port: 443, #hosts: ["api.github.com"]}).out
 			secrets: GITHUB_PERSONAL_ACCESS_TOKEN: {
 				// A fine-grained token, read-only, for the repositories of the agent.
@@ -92,8 +90,8 @@ toolset: mcp: {
 				// recreates the builder and loses its layer cache.
 				build: allowOutbound: sandbox.image.build.allowOutbound
 			}
-			// The state is one file: two processes must not write it. Shared.
-			sessions: "shared"
+			// The state is one file, and each agent session has its own process: two
+			// agents that write at the same time can lose an entry.
 			env: MEMORY_FILE_PATH: "/data/memory.json"
 			mounts: "/data":       volumes.memory
 		}

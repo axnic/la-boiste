@@ -106,6 +106,14 @@ import (
 	if len(missing) > 0 {
 		toolset: mcp: servers: (n): _sendToError: error(#SendToMessage + strings.Join(missing, ", "))
 	}
+
+	// Two HTTP servers cannot share a port: the sandbox reaches each one on
+	// its port.
+	for n, a in toolset.mcp.servers if a.port != _|_
+	for m, b in toolset.mcp.servers if b.port != _|_ && m > n
+	if a.port == b.port {
+		toolset: mcp: servers: (m): _portError: error("port \(b.port) is already the port of the server \(n)")
+	}
 }
 
 // The message of the "sendTo" rule, before the hosts that no rule opens.
@@ -222,48 +230,53 @@ _workload: {
 	optional: *false | bool
 }
 
-// What every MCP server has, whatever its transport.
-_mcpServer: {
+// An MCP server. With "image", it runs in its own MicroVM. Without "image",
+// "command" runs on the Host. The daemon carries its bytes and does not read
+// them: the agent talks to it as if it ran next to it.
+// The fields of each shape come from a condition, not from a disjunction: an
+// error in a server is then reported once, on its field.
+#MCPServer: {
 	_workload
 
 	// Image of the server: an existing image, or one that the CLI builds.
-	image!: #ServerImage
+	image?: #ServerImage
 
-	// Replaces the command of the image. The CLI splits it into arguments, with
-	// no shell.
-	command?: #NonEmpty
+	// "stdio" (the default): the server talks on its standard input and
+	// output. "streamable-http": the server answers HTTP requests on a port.
+	transport?: =~"^(stdio|streamable-http)$"
 
-	// "perClient": one session (and, for stdio, one process) for each client
-	// session. "shared": one session (and, for stdio, one process) for all
-	// clients: use it for a server without state, or with its state in one
-	// file that two processes must not write (the memory server). Default:
-	// "perClient".
-	sessions: *"perClient" | "shared"
-
-	// Default: 1 CPU and 512M of memory.
-	resources: #Caps & {#c: 1, #m: "512M"}
-}
-
-// An MCP server that runs in its own machine. "transport" selects the shape:
-// each transport has its own fields, and a field of the other one is an error.
-// The fields of a transport come from a condition, not from a disjunction: an
-// error in a server is then reported once, on its field.
-#MCPServer: {
-	_mcpServer
-
-	// "stdio": the server talks on its standard input and output. It has no
-	// port. "streamable-http": the server answers HTTP requests on a port of
-	// its machine.
-	transport!: =~"^(stdio|streamable-http)$"
-
-	if transport == "streamable-http" {
-		// Port of the server in its machine.
+	if transport != _|_ if transport == "streamable-http" {
+		// Port of the server: in its MicroVM, or on the Host.
 		port!: #Port
 
 		// URL path of the MCP endpoint. Default: "/mcp".
 		path: *"/mcp" | =~"^/[^ ]*$"
 	}
+
+	if image != _|_ {
+		// Replaces the command of the image. The CLI splits it into arguments,
+		// with no shell.
+		command?: #NonEmpty
+
+		// Default: 1 CPU and 512M of memory.
+		resources: #Caps & {#c: 1, #m: "512M"}
+	}
+
+	if image == _|_ {
+		// Command that the Host runs with /bin/sh, in the folder of the file.
+		command!: #NonEmpty
+
+		// A Host server has no machine: no secret, no mount, no network rule.
+		// Only "env" applies.
+		secrets: [string]:        error(#HostOnlyEnv)
+		mounts: [string]:         error(#HostOnlyEnv)
+		allowOutbound?:           error(#HostOnlyEnv)
+		strict?:                  error(#HostOnlyEnv)
+	}
 }
+
+// The message for a field that only a server with an "image" can have.
+#HostOnlyEnv: "a server with no \"image\" runs on the Host: la boiste cannot apply this field, only \"env\""
 
 // Resources of a machine. The caller sets "#c" and "#m", the defaults of the
 // machine kind: "#Caps & {#c: 2, #m: "2G"}".

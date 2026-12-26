@@ -5,9 +5,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
-	"net/url"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -20,8 +17,7 @@ import (
 )
 
 // vmServer is the MicroVM of one MCP server. It is created on first use, and
-// created again if it is gone (the aggregator restarts the server with a
-// delay that grows).
+// created again if it is gone, at the next start of a process.
 type vmServer struct {
 	dir  state.Dir
 	env  string // name of the environment
@@ -42,15 +38,6 @@ type vmServer struct {
 func VMName(env, server string) string { return env + "-mcp-" + server }
 
 func (v *vmServer) vmName() string { return VMName(v.env, v.name) }
-
-// endpoint is the URL of the MCP endpoint of an HTTP server, seen from the Host.
-func (v *vmServer) endpoint() string {
-	if v.cfg.Port == 0 {
-		return ""
-	}
-
-	return (&url.URL{Scheme: "http", Host: net.JoinHostPort("127.0.0.1", strconv.Itoa(v.hostPort)), Path: v.cfg.Path}).String()
-}
 
 // sandbox returns the running MicroVM, and creates it if needed.
 func (v *vmServer) sandbox(ctx context.Context) (*msb.Sandbox, error) {
@@ -185,62 +172,44 @@ func remove(ctx context.Context, name string) {
 	msb.Remove(ctx, name) //nolint:errcheck // absent is fine
 }
 
-// Start runs the server. It is the Runner of the aggregator. `command` replaces
-// the command of the image, split into arguments, with no shell.
-func (v *vmServer) Start(ctx context.Context, stdio bool, out io.Writer) (Proc, io.WriteCloser, error) {
+// start runs one process of the server in its MicroVM. "command" replaces the
+// command of the image, split into arguments, with no shell.
+func (v *vmServer) start(ctx context.Context, stdio bool) (*process, error) {
 	sb, err := v.sandbox(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	h, err := sb.Stream(ctx, strings.Fields(v.cfg.Command), stdio)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	p := &vmProc{h: h, done: make(chan struct{})}
+	done := make(chan struct{})
+	p := &process{done: done, kill: func() { _ = h.Kill(context.Background()) }} // already dead is fine
 
-	var sink io.WriteCloser
+	var out *io.PipeWriter
+
 	if stdio {
-		sink = h.Stdin()
+		p.stdin = h.Stdin()
+		p.stdout, out = io.Pipe()
 	}
 
-	go p.pump(v.log.With("server", v.name), out)
+	go pump(v.log.With("server", v.name), h, out, done)
 
-	return p, sink, nil
+	return p, nil
 }
 
-// vmProc is one process in a MicroVM, started with Stream.
-type vmProc struct {
-	mu   sync.Mutex
-	h    *msb.Process
-	pid  uint32
-	done chan struct{}
-}
+// pump reads the events of a process until its end.
+func pump(log *slog.Logger, h *msb.Process, out *io.PipeWriter, done chan<- struct{}) {
+	defer close(done)
 
-// PID implements Proc: the PID of the server process in the MicroVM.
-func (p *vmProc) PID() uint32 {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	return p.pid
-}
-
-// Kill implements Proc.
-func (p *vmProc) Kill() { p.h.Kill(context.Background()) } //nolint:errcheck // already dead is fine
-
-// Done implements Proc.
-func (p *vmProc) Done() <-chan struct{} { return p.done }
-
-func (p *vmProc) pump(log *slog.Logger, out io.Writer) {
-	defer close(p.done)
-
-	if c, ok := out.(io.Closer); ok {
-		defer func() { _ = c.Close() }() // tells the reader that the stream ended
+	if out != nil {
+		defer func() { _ = out.Close() }() // tells the reader that the stream ended
 	}
 
 	for {
-		ev, err := p.h.Recv(context.Background())
+		ev, err := h.Recv(context.Background())
 		if err != nil {
 			log.Info("process: recv", "service", "mcp", "err", err)
 
@@ -248,28 +217,24 @@ func (p *vmProc) pump(log *slog.Logger, out io.Writer) {
 		}
 
 		switch ev.Kind {
-		case msb.EventStarted:
-			p.mu.Lock()
-			p.pid = ev.PID
-			p.mu.Unlock()
 		case msb.EventStdout:
 			if out != nil {
-				out.Write(ev.Data) //nolint:errcheck // reader gone
+				_, _ = out.Write(ev.Data) // the reader is gone
 			}
 		case msb.EventStderr:
 			log.Info("process: stderr", "service", "mcp", "line", sandbox.Trunc(string(ev.Data), 160))
 		case msb.EventEnded:
-			log.Info("process: ended", "service", "mcp", "pid", p.PID(), "code", ev.ExitCode)
+			log.Info("process: ended", "service", "mcp", "code", ev.ExitCode)
 
 			return
-		case msb.EventOther:
+		case msb.EventStarted, msb.EventOther:
 			// Nothing to relay.
 		}
 	}
 }
 
 // ensureImage builds the image of a server if needed. A panic in the builder
-// must not kill the daemon: the aggregator tries again later.
+// must not kill the daemon: the next start tries again.
 func ensureImage(ctx context.Context, d state.Dir, server string, img config.Image, run config.Runner) (ref string, err error) {
 	defer func() {
 		if r := recover(); r != nil {

@@ -20,6 +20,14 @@
 //	lbguest relay-tcp ADDRESS PORT    ADDRESS is host:port, for example 127.0.0.1:4483
 //	lbguest relay-unix ADDRESS PORT   ADDRESS is a socket path (mode 0600)
 //
+// The agent and the daemon use the "mcp" command for the MCP servers. Each
+// connection goes to vsock port 7010 and starts with the server name and a
+// newline:
+//
+//	lbguest mcp list                  writes the servers and how to reach them
+//	lbguest mcp connect NAME          links stdin and stdout to a stdio server
+//	lbguest mcp relay PORT NAME       listens on 127.0.0.1:PORT for an HTTP server
+//
 // relay-unix removes a socket file that a dead relay left at ADDRESS. It
 // removes its own socket file when it stops.
 //
@@ -32,7 +40,7 @@
 //
 // Users of the commands:
 //
-//	relay-tcp    internal/toolset/mcp         MCP aggregator
+//	mcp          internal/toolset/mcp         MCP servers
 //	relay-tcp    internal/toolset/registry    registry proxy of the container engine
 //	relay-unix   internal/runtime/sshagent    filtered SSH agent
 //
@@ -75,7 +83,14 @@ func main() {
 	log.SetPrefix("lbguest: ")
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
-	err := run(ctx, os.Args[1:], dialHost)
+
+	var err error
+
+	if args := os.Args[1:]; len(args) > 0 && args[0] == guestproto.MCP {
+		err = runMCP(ctx, args[1:], dialHost, os.Stdin, os.Stdout)
+	} else {
+		err = run(ctx, args, dialHost)
+	}
 
 	stop()
 

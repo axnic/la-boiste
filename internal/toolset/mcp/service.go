@@ -1,46 +1,95 @@
+// Package mcp is the daemon service of the MCP servers of an environment. It
+// does not speak MCP: it carries the bytes between the sandbox and each server,
+// which runs on the Host or in its own MicroVM. So a server behaves as it does
+// when the agent runs it itself.
+//
+// The guest (cmd/lbguest) opens one connection for each process of a stdio
+// server, and for each TCP connection to an HTTP server. A connection starts
+// with the name of the server and a newline, then holds the bytes.
 package mcp
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"maps"
 	"net"
 	"os"
 	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/runtime/guestproto"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 )
 
 const (
-	// VsockPort links the host socket of the aggregator to the MicroVM.
-	VsockPort = 7010
-	// URL is the address of the aggregator in the sandbox. It never changes.
-	URL = "http://127.0.0.1:4483/mcp"
 	// ClientConfig is the MCP client configuration that the agent can read.
 	ClientConfig = "/etc/la-boiste/mcp.json"
 	socketFile   = "mcp.sock"
+	guestBinary  = "/usr/local/bin/lbguest"
 )
 
-// Service is the MCP aggregator, as a daemon service.
+// States of a server.
+const (
+	stateIdle     = "idle" // stdio: no process now
+	stateStarting = "starting"
+	stateUp       = "up"
+	stateDead     = "dead" // the last start failed, or the HTTP process ended
+)
+
+// grace is the time that a stdio process has to end after its input closed.
+var grace = 5 * time.Second
+
+// process is one running server process.
+type process struct {
+	stdin  io.WriteCloser // nil for an HTTP server
+	stdout io.Reader      // nil for an HTTP server; it must be read to its end
+	done   <-chan struct{}
+	kill   func()
+}
+
+// server is one MCP server: how to start it, and how to reach it.
+type server struct {
+	name  string
+	cfg   config.MCPServer
+	start func(ctx context.Context, stdio bool) (*process, error)
+	addr  string    // HTTP: where the Host reaches the server
+	vm    *vmServer // nil for a Host server
+
+	// guarded by Service.mu
+	state string
+	procs int
+}
+
+// Service is the MCP servers, as a daemon service.
 type Service struct {
 	dir  state.Dir
 	spec *config.Spec
 	run  config.Runner
+	ok   Approved
 	log  *slog.Logger
+	tls  *msb.TLS // tests only: trust a local upstream
 
-	agg *Aggregator
-	vms []*vmServer
-	ln  net.Listener
+	servers map[string]*server
+	ln      net.Listener
+	ctx     context.Context //nolint:containedctx // the lifetime of the service: Close cancels it
+	stop    context.CancelFunc
+	wg      sync.WaitGroup
+	mu      sync.Mutex
 }
 
-// NewService returns the service of the environment. It has work to do only when the
-// toolset has MCP servers.
-func NewService(d state.Dir, spec *config.Spec, run config.Runner) *Service {
-	return &Service{dir: d, spec: spec, run: run, log: slog.Default()}
+// NewService returns the service of the environment. It has work to do only when
+// the toolset has MCP servers.
+func NewService(d state.Dir, spec *config.Spec, run config.Runner, ok Approved) *Service {
+	return &Service{dir: d, spec: spec, run: run, ok: ok, log: slog.Default()}
 }
 
 // Needed reports whether the environment has MCP servers.
@@ -49,13 +98,13 @@ func Needed(spec *config.Spec) bool { return len(spec.Toolset.MCP.Servers) > 0 }
 // Name identifies the service in logs.
 func (s *Service) Name() string { return "mcp" }
 
-// Start opens the socket and starts the aggregator. The MicroVMs of the servers
-// start in the background: a server that does not start gives a warning in the
-// log and `start` succeeds (the aggregator tries again with a growing delay).
+// Start opens the socket, then starts the HTTP servers and the MicroVMs in the
+// background: a server that does not start gives a warning in the log and
+// `start` succeeds. A stdio server starts with each connection.
 func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
+	s.ctx, s.stop = context.WithCancel(context.WithoutCancel(ctx))
+	s.servers = map[string]*server{}
 	root := append(append([]string{}, s.spec.AllowOutbound...), s.spec.Toolset.MCP.AllowOutbound...)
-
-	var servers []*Server
 
 	for _, n := range slices.Sorted(maps.Keys(s.spec.Toolset.MCP.Servers)) {
 		srv, err := s.newServer(ctx, n, root)
@@ -63,7 +112,7 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 			return nil, err
 		}
 
-		servers = append(servers, srv)
+		s.servers[n] = srv
 	}
 
 	ln, err := sandbox.ListenUnix(ctx, s.dir.Path(socketFile))
@@ -73,95 +122,335 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 
 	s.ln = ln
 
-	agg, err := NewAggregator(Options{Log: s.log}, servers...)
-	if err != nil {
-		_ = ln.Close() // the start failed: the aggregator error is the one to report
+	s.wg.Go(s.accept)
 
-		return nil, err
+	for _, srv := range s.servers {
+		switch {
+		case srv.addr != "":
+			s.wg.Go(func() { s.runHTTP(srv) })
+		case srv.vm != nil: // so that the first connection does not wait for the MicroVM
+			s.wg.Go(func() {
+				if _, err := srv.vm.sandbox(s.ctx); err != nil {
+					s.log.Warn("create the MicroVM", "server", srv.name, "err", err)
+					s.setState(srv, stateDead)
+				}
+			})
+		}
 	}
 
-	s.agg = agg
-	s.agg.Serve(ln)
-
-	return []sandbox.Route{{HostSocket: s.dir.Path(socketFile), Port: VsockPort}}, nil
+	return []sandbox.Route{{HostSocket: s.dir.Path(socketFile), Port: guestproto.MCPPort}}, nil
 }
 
-// newServer prepares the MicroVM of the server n and returns its aggregator
-// entry.
-func (s *Service) newServer(ctx context.Context, n string, root []string) (*Server, error) {
+// newServer prepares the server n.
+func (s *Service) newServer(ctx context.Context, n string, root []string) (*server, error) {
 	cfg := s.spec.Toolset.MCP.Servers[n]
-	// A MicroVM left by a dead daemon may still run: start from a clean one.
-	remove(ctx, VMName(s.spec.Name, n))
+	srv := &server{name: n, cfg: cfg, state: stateIdle}
+	hostPort := cfg.Port // a Host server listens on its own port
 
-	v := &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, run: s.run, log: s.log}
+	if cfg.Host() {
+		h := &hostServer{name: n, cfg: cfg, run: s.run, ok: s.ok, log: s.log}
+		srv.start = h.start
+	} else {
+		// A MicroVM left by a dead daemon may still run: start from a clean one.
+		remove(ctx, VMName(s.spec.Name, n))
+
+		srv.vm = &vmServer{dir: s.dir, env: s.spec.Name, name: n, cfg: cfg, root: root, run: s.run, log: s.log, tls: s.tls}
+		srv.start = srv.vm.start
+
+		if cfg.Port != 0 {
+			p, err := msb.FreePort()
+			if err != nil {
+				return nil, err
+			}
+
+			srv.vm.hostPort, hostPort = p, p
+		}
+	}
+
 	if cfg.Port != 0 {
-		p, err := msb.FreePort()
+		srv.addr = net.JoinHostPort("127.0.0.1", strconv.Itoa(hostPort))
+		srv.state = stateStarting
+	}
+
+	return srv, nil
+}
+
+// runHTTP runs the process of an HTTP server until the service closes. It is not
+// started again, as when the agent runs it itself.
+func (s *Service) runHTTP(srv *server) {
+	p, err := srv.start(s.ctx, false)
+	if err != nil {
+		s.log.Warn("start", "server", srv.name, "err", err)
+		s.setState(srv, stateDead)
+
+		return
+	}
+
+	s.setState(srv, stateUp)
+
+	select {
+	case <-p.done:
+		s.log.Warn("the server ended", "server", srv.name)
+		s.setState(srv, stateDead)
+	case <-s.ctx.Done():
+		p.kill()
+		<-p.done
+	}
+}
+
+func (s *Service) accept() {
+	for {
+		c, err := s.ln.Accept()
 		if err != nil {
-			return nil, err
+			return // Close closed the listener
 		}
 
-		v.hostPort = p
+		s.wg.Go(func() { s.handle(c) })
 	}
-
-	s.vms = append(s.vms, v)
-
-	mode := Mode(cfg.Sessions)
-	if mode == "" {
-		mode = PerClient
-	}
-
-	return &Server{Name: n, Mode: mode, Runner: v, Endpoint: v.endpoint()}, nil
 }
 
-// Provision makes the aggregator reachable in the sandbox: the relay of the URL
-// and the client configuration for the agent.
-func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool) error {
-	conf := fmt.Sprintf("{\n  \"mcpServers\": {\n    \"la-boiste\": {\"type\": \"http\", \"url\": %q}\n  }\n}\n", URL)
+// handle serves one connection of the guest.
+func (s *Service) handle(c net.Conn) {
+	defer func() { _ = c.Close() }() // the connection is over
 
-	if err := g.Sh(ctx, "mkdir -p /etc/la-boiste"); err != nil {
+	stop := context.AfterFunc(s.ctx, func() { _ = c.Close() })
+	defer stop()
+
+	name, err := readName(c)
+	if err != nil {
+		s.log.Warn("connection", "err", err)
+
+		return
+	}
+
+	srv, ok := s.servers[name]
+	if !ok {
+		s.log.Warn("connection for an unknown server", "server", sandbox.Trunc(name, 80))
+
+		return
+	}
+
+	if srv.addr != "" {
+		s.forward(c, srv)
+
+		return
+	}
+
+	s.attach(c, srv)
+}
+
+// forward links c to the port of an HTTP server.
+func (s *Service) forward(c net.Conn, srv *server) {
+	up, err := new(net.Dialer).DialContext(s.ctx, "tcp", srv.addr)
+	if err != nil {
+		s.log.Info("connect to the server", "server", srv.name, "err", err)
+
+		return
+	}
+
+	defer func() { _ = up.Close() }()
+
+	done := make(chan struct{}, 2)
+
+	for _, p := range [][2]net.Conn{{up, c}, {c, up}} {
+		go func() {
+			_, _ = io.Copy(p[0], p[1])                               // a reset only ends the copy
+			if h, ok := p[0].(interface{ CloseWrite() error }); ok { // the peer can still answer
+				_ = h.CloseWrite()
+			}
+
+			done <- struct{}{}
+		}()
+	}
+
+	<-done
+	<-done
+}
+
+// attach runs one process of a stdio server on c. The end of the input closes
+// the input of the process; a process that stays is killed after grace.
+func (s *Service) attach(c net.Conn, srv *server) {
+	p, err := srv.start(s.ctx, true)
+	if err != nil {
+		s.log.Warn("start", "server", srv.name, "err", err)
+		s.setState(srv, stateDead)
+
+		return
+	}
+
+	s.count(srv, 1)
+	defer s.count(srv, -1)
+
+	s.wg.Go(func() {
+		_, _ = io.Copy(p.stdin, c) // ends with the input, or with the process
+		_ = p.stdin.Close()
+
+		select {
+		case <-p.done:
+		case <-time.After(grace):
+			p.kill()
+		}
+	})
+
+	stop := context.AfterFunc(s.ctx, p.kill)
+	defer stop()
+
+	if _, err := io.Copy(c, p.stdout); err != nil {
+		p.kill() // nobody reads any more
+		_, _ = io.Copy(io.Discard, p.stdout)
+	}
+
+	<-p.done
+}
+
+func (s *Service) setState(srv *server, st string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	srv.state = st
+}
+
+// count adds d to the running processes of a stdio server.
+func (s *Service) count(srv *server, d int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	srv.procs += d
+
+	srv.state = stateIdle
+	if srv.procs > 0 {
+		srv.state = stateUp
+	}
+}
+
+// readName reads the first line of a connection, one byte at a time: the rest
+// belongs to the server.
+func readName(c net.Conn) (string, error) {
+	if err := c.SetReadDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		return "", err
+	}
+
+	var (
+		name []byte
+		b    [1]byte
+	)
+
+	for len(name) <= 128 {
+		if _, err := io.ReadFull(c, b[:]); err != nil {
+			return "", fmt.Errorf("read the server name: %w", err)
+		}
+
+		if b[0] == '\n' {
+			return string(name), c.SetReadDeadline(time.Time{})
+		}
+
+		name = append(name, b[0])
+	}
+
+	return "", fmt.Errorf("the server name is too long")
+}
+
+// clientFiles is what the agent reads: the MCP client configuration (JSON) and
+// the list of `lbguest mcp list`.
+func clientFiles(servers map[string]config.MCPServer) (conf, list []byte) {
+	entries := map[string]any{}
+	lines := &strings.Builder{}
+
+	for _, n := range slices.Sorted(maps.Keys(servers)) {
+		cfg := servers[n]
+		if cfg.Port == 0 {
+			args := []string{"mcp", guestproto.MCPConnect, n}
+			entries[n] = map[string]any{"type": "stdio", "command": guestBinary, "args": args}
+			fmt.Fprintf(lines, "%s\tstdio\t%s %s\n", n, guestBinary, strings.Join(args, " "))
+
+			continue
+		}
+
+		url := fmt.Sprintf("http://127.0.0.1:%d%s", cfg.Port, cfg.Path)
+		entries[n] = map[string]any{"type": "http", "url": url}
+		fmt.Fprintf(lines, "%s\tstreamable-http\t%s\n", n, url)
+	}
+
+	conf, _ = json.MarshalIndent(map[string]any{"mcpServers": entries}, "", "  ") // maps of strings: no error
+
+	return append(conf, '\n'), []byte(lines.String())
+}
+
+// Provision makes the servers reachable in the sandbox: the lbguest command,
+// the client files, and the port of each HTTP server.
+func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, _ bool) error {
+	conf, list := clientFiles(s.spec.Toolset.MCP.Servers)
+
+	if err := g.Sh(ctx, "mkdir -p /etc/la-boiste /usr/local/bin && ln -sf /opt/lb/lbguest "+guestBinary); err != nil {
 		return err
 	}
 
-	if err := g.WriteFile(ctx, ClientConfig, []byte(conf)); err != nil {
+	if err := g.WriteFile(ctx, ClientConfig, conf); err != nil {
 		return err
 	}
 
-	return g.RelayTCP(ctx, "127.0.0.1:4483", VsockPort, restart)
+	if err := g.WriteFile(ctx, guestproto.MCPList, list); err != nil {
+		return err
+	}
+
+	ports := map[int]string{}
+
+	for n, cfg := range s.spec.Toolset.MCP.Servers {
+		if cfg.Port != 0 {
+			ports[cfg.Port] = n
+		}
+	}
+
+	return g.RelayMCP(ctx, ports)
 }
 
-// Report gives the URL of the aggregator in the sandbox, its clients, and the
-// state of each server.
+// Report gives the state of each server.
 func (s *Service) Report() state.Health {
-	if s.agg == nil {
-		return state.Health{Detail: URL}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	h := state.Health{}
+	procs := 0
+
+	for _, n := range slices.Sorted(maps.Keys(s.servers)) {
+		h.Servers = append(h.Servers, state.ServerHealth{Name: n, State: s.servers[n].state})
+		procs += s.servers[n].procs
 	}
 
-	clients, servers := s.agg.Health()
+	h.Detail = fmt.Sprintf("%d server(s), %d stdio process(es)", len(h.Servers), procs)
 
-	return state.Health{Detail: fmt.Sprintf("%s, %d client(s)", URL, clients), Servers: servers}
+	return h
 }
 
-// Close stops the aggregator and removes the MicroVMs of the servers. The
-// state of a server lives in its volumes.
+// Close stops every process and removes the MicroVMs of the servers. The state
+// of a server lives in its volumes, or on the Host.
 func (s *Service) Close() {
-	if s.agg != nil {
-		s.agg.Close()
+	if s.stop == nil {
+		return
 	}
+
+	s.stop()
 
 	if s.ln != nil {
-		_ = s.ln.Close()                      // the aggregator closed it already
+		_ = s.ln.Close()
 		_ = os.Remove(s.dir.Path(socketFile)) // a missing socket is fine
 	}
 
-	for _, v := range s.vms {
-		v.close(context.Background())
+	s.wg.Wait()
+
+	for _, srv := range s.servers {
+		if srv.vm != nil {
+			srv.vm.close(context.Background())
+		}
 	}
 }
 
 // RemoveServers removes the MicroVMs of the servers of an environment, for
 // `la-boiste remove`. A volume stays.
 func RemoveServers(ctx context.Context, spec *config.Spec) {
-	for n := range spec.Toolset.MCP.Servers {
-		remove(ctx, VMName(spec.Name, n))
+	for n, cfg := range spec.Toolset.MCP.Servers {
+		if !cfg.Host() {
+			remove(ctx, VMName(spec.Name, n))
+		}
 	}
 }

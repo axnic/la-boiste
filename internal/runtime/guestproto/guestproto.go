@@ -14,3 +14,23 @@ const (
 	// RelayUnix listens on a Unix socket path of the MicroVM, with mode 0600.
 	RelayUnix = "relay-unix"
 )
+
+// The "mcp" command of lbguest and its subcommands.
+const (
+	// MCP is the command: `lbguest mcp <subcommand>`.
+	MCP = "mcp"
+	// MCPList writes the servers and how to reach them.
+	MCPListCmd = "list"
+	// MCPConnect links the standard input and output to a stdio server.
+	MCPConnect = "connect"
+	// MCPRelay listens on a TCP port of the MicroVM for an HTTP server.
+	MCPRelay = "relay"
+)
+
+const (
+	// MCPPort is the vsock port of the MCP service of the Host. A connection
+	// starts with the name of the server and a newline.
+	MCPPort uint32 = 7010
+	// MCPList is the file that `lbguest mcp list` writes.
+	MCPList = "/etc/la-boiste/mcp.txt"
+)

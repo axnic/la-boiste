@@ -10,8 +10,8 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -55,31 +55,57 @@ func TestVM(t *testing.T) {
 	env := "mcp-vmt"
 	ports := fmt.Sprintf("%d-%d", up.TLSPort, up.BadPort)
 	tlsCfg := &msb.TLS{UpstreamCACerts: []string{up.CAFile}, InterceptedPorts: []uint16{uint16(up.TLSPort), uint16(up.BadPort)}}
-	mk := func(name string, port int, cmd string) *vmServer {
-		return &vmServer{
-			dir: state.Dir(tmp), env: env, name: name, log: slog.Default(), tls: tlsCfg,
-			root: []string{testup.Allowed, "host:" + ports}, // the IP rule opens the gateway: only the secret policy can refuse it
-			cfg: config.MCPServer{
-				Image: config.Image{Ref: "alpine:3.21"}, Port: port, Path: "/mcp", Command: cmd,
-				Workload: config.Workload{
-					Secrets:   map[string]config.Secret{"FAKE_TOKEN": {From: config.Source{Env: "LB_VMTEST_SECRET"}, SendTo: []string{testup.Allowed}}},
-					Resources: config.Resources{CPUs: 1, Memory: "512M"},
-				},
-			},
+	sec := func(sendTo string) map[string]config.Secret {
+		return map[string]config.Secret{"FAKE_TOKEN": {From: config.Source{Env: "LB_VMTEST_SECRET"}, SendTo: []string{sendTo}}}
+	}
+	mk := func(port int, cmd, sendTo string) config.MCPServer {
+		return config.MCPServer{
+			Image: config.Image{Ref: "alpine:3.21"}, Port: port, Path: "/mcp", Command: cmd,
+			Workload: config.Workload{Secrets: sec(sendTo), Resources: config.Resources{CPUs: 1, Memory: "512M"}},
 		}
 	}
-	fh := mk("fh", 3001, fakeBin+" http 0.0.0.0:3001")
-	fh.hostPort, _ = msb.FreePort()
-	fs := mk("fs", 0, fakeBin+" stdio")
-	// The upstream is open in the network, but not in "sendTo" of this secret.
-	fx := mk("fx", 0, fakeBin+" stdio")
 
-	fx.cfg.Secrets = map[string]config.Secret{"FAKE_TOKEN": {From: config.Source{Env: "LB_VMTEST_SECRET"}, SendTo: []string{"example.org"}}}
-	for _, v := range []*vmServer{fh, fs, fx} {
-		remove(ctx, v.vmName())
-		t.Cleanup(func() { v.close(context.Background()) })
+	dir, err := os.MkdirTemp("/tmp", "lbv") // a socket path is short
+	if err != nil {
+		t.Fatal(err)
+	}
 
-		sb, err := v.sandbox(ctx)
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+
+	spec := &config.Spec{Name: env}
+	// The IP rule opens the gateway: only the secret policy can refuse it.
+	spec.AllowOutbound = []string{testup.Allowed, "host:" + ports}
+
+	s := NewService(state.Dir(dir), spec, nil, nil)
+	s.tls = tlsCfg
+
+	routes, err := s.Start(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(s.Close)
+
+	// The servers are added after Start: the binary must be in the MicroVM
+	// before a process starts.
+	spec.Toolset.MCP.Servers = map[string]config.MCPServer{
+		"fh": mk(3001, fakeBin+" http 0.0.0.0:3001", testup.Allowed),
+		"fs": mk(0, fakeBin+" stdio", testup.Allowed),
+		// The upstream is open in the network, but not in "sendTo" of this secret.
+		"fx": mk(0, fakeBin+" stdio", "example.org"),
+	}
+
+	vms := map[string]*vmServer{}
+
+	for name := range spec.Toolset.MCP.Servers {
+		srv, err := s.newServer(ctx, name, spec.AllowOutbound)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		s.servers[name], vms[name] = srv, srv.vm
+
+		sb, err := srv.vm.sandbox(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -93,63 +119,79 @@ func TestVM(t *testing.T) {
 		}
 	}
 
+	fh, fs, fx := vms["fh"], vms["fs"], vms["fx"]
+
 	gw := gateway(t, fs)
 	up.SetOther(gw)
 
-	a, err := NewAggregator(Options{Log: slog.New(slog.NewTextHandler(os.Stderr, nil))},
-		&Server{Name: "fh", Mode: Shared, Runner: fh, Endpoint: fh.endpoint()},
-		&Server{Name: "fs", Mode: PerClient, Runner: fs}, &Server{Name: "fx", Mode: PerClient, Runner: fx})
-	if err != nil {
-		t.Fatal(err)
+	s.wg.Go(func() { s.runHTTP(s.servers["fh"]) })
+
+	// open connects as lbguest does.
+	open := func(name string) (net.Conn, error) {
+		c, err := net.Dial("unix", routes[0].HostSocket)
+		if err == nil {
+			_, err = io.WriteString(c, name+"\n")
+		}
+
+		return c, err
+	}
+	sessions := map[string]*mcp.ClientSession{}
+
+	for name := range spec.Toolset.MCP.Servers {
+		var tr mcp.Transport
+
+		if name == "fh" {
+			tr = &mcp.StreamableClientTransport{Endpoint: "http://fh/mcp", HTTPClient: &http.Client{Transport: &http.Transport{
+				DialContext: func(context.Context, string, string) (net.Conn, error) { return open("fh") },
+			}}}
+		} else {
+			c, err := open(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			tr = &mcp.IOTransport{Reader: c, Writer: c}
+		}
+
+		var cs *mcp.ClientSession
+
+		for range 300 { // the HTTP server needs a moment to listen
+			if cs, err = mcp.NewClient(&mcp.Implementation{Name: "t", Version: "0"}, nil).Connect(ctx, tr, nil); err == nil || name != "fh" {
+				break
+			}
+
+			time.Sleep(200 * time.Millisecond)
+		}
+
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		t.Cleanup(func() { _ = cs.Close() })
+		sessions[name] = cs
 	}
 
-	ln, _ := net.Listen("tcp", "127.0.0.1:0")
-
-	a.Serve(ln)
-	defer a.Close()
-
-	if err := a.WaitUp(0, 60*time.Second); err != nil {
-		t.Fatal(err)
-	}
-
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: "t", Version: "0"}, nil).Connect(ctx,
-		&mcp.StreamableClientTransport{Endpoint: "http://" + ln.Addr().String() + "/mcp"}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cs.Close()
-
-	r := &rig{agg: a}
-
-	waitFor(t, "tools of both servers", func() bool {
-		n := toolNames(t, cs)
-
-		return n["fh_fetch"] && n["fs_fetch"] && n["fx_fetch"]
-	})
-
-	call := func(tool string, args map[string]any) string {
-		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: tool, Arguments: args})
+	call := func(server, tool string, args map[string]any) string {
+		res, err := sessions[server].CallTool(ctx, &mcp.CallToolParams{Name: tool, Arguments: args})
 		if err != nil {
 			t.Fatal(err)
 		}
 
 		return res.Content[0].(*mcp.TextContent).Text
 	}
-	_ = r
-
 	for _, srv := range []string{"fh", "fs"} {
 		// The process holds the placeholder.
-		if tok := call(srv+"_token", nil); !strings.Contains(tok, "LB_PH_FAKE_TOKEN") || strings.Contains(tok, secret) {
+		if tok := call(srv, "token", nil); !strings.Contains(tok, "LB_PH_FAKE_TOKEN") || strings.Contains(tok, secret) {
 			t.Errorf("%s: env of the server: %q", srv, tok)
 		}
 		// The allowed host gets the real value in the header.
 		u := fmt.Sprintf("https://%s:%d/ok", testup.Allowed, up.TLSPort)
-		if out := call(srv+"_fetch", map[string]any{"url": u}); !strings.Contains(out, "status=200") {
+		if out := call(srv, "fetch", map[string]any{"url": u}); !strings.Contains(out, "status=200") {
 			t.Errorf("%s: fetch allowed: %s", srv, out)
 		}
 		// Another name of the same upstream: msb refuses, nothing arrives.
 		u = fmt.Sprintf("https://%s:%d/ok", gw, up.TLSPort)
-		out := call(srv+"_fetch", map[string]any{"url": u})
+		out := call(srv, "fetch", map[string]any{"url": u})
 		t.Logf("%s: fetch the gateway IP: %s", srv, out)
 
 		if strings.Contains(out, "status=200") {
@@ -157,7 +199,7 @@ func TestVM(t *testing.T) {
 		}
 	}
 	// msb refuses the placeholder to a host that is not in "sendTo": 403.
-	if out := call("fx_fetch", map[string]any{"url": fmt.Sprintf("https://%s:%d/ok", testup.Allowed, up.TLSPort)}); !strings.Contains(out, "secret_policy_denied") {
+	if out := call("fx", "fetch", map[string]any{"url": fmt.Sprintf("https://%s:%d/ok", testup.Allowed, up.TLSPort)}); !strings.Contains(out, "secret_policy_denied") {
 		t.Errorf("fx: host outside sendTo: %s", out)
 	}
 
@@ -272,5 +314,3 @@ func sandboxVM(t *testing.T, ctx context.Context, name string, bin []byte, up *t
 
 	return sb
 }
-
-var _ io.Writer
