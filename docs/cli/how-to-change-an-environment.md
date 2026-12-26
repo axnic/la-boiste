@@ -116,6 +116,8 @@ Notes on the table:
 
 `start` does not take a newer version of what the file does not pin: see the row `Build cache` of [Image](../sandbox/reference.md#image).
 
+A new terminal of a managed image can show the updates of the tools and of the agent CLIs (see [Login message](../sandbox/reference.md#login-message)). Optional: for this check, add `mise-versions.jdx.dev:443` and `registry.npmjs.org:443` to `sandbox.allowOutbound`. The sandbox can then send data to these hosts, and the npm registry also accepts publications.
+
 1. Run `la-boiste rebuild --no-cache`. Every step of the builds runs again, so the builds take longer than with the cache. Only the declared volumes keep their files (see [After a rebuild](#after-a-rebuild)).
 
 Do not use `build --no-cache` for this: see [build](commands.md#build).

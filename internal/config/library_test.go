@@ -146,6 +146,7 @@ var goldenCases = []struct{ name, in string }{
 	{"shell-zsh", `{"shell": "zsh"}`},
 	{"shell-bash", `{"shell": "bash"}`},
 	{"shell-fish", `{"shell": "fish"}`},
+	{"motd-off", `{"motd": false, "harness": {"claude": true}, "tools": {"node": "24"}}`},
 	{"packages", `{"packages": {"ripgrep": true, "jq": true}}`},
 	{"tools-aliases", `{"tools": {"node": "24", "pnpm": "10"}, "aliases": {"gs": "git status", "q": "echo \"it's\" \\ done $HOME"}}`},
 	{"dotfiles-https", `{"dotfiles": {"repository": "https://example.com/dots", "ref": "main"}}`},

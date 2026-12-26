@@ -128,6 +128,7 @@ Keep, change, or next?
 | `#mise.packages`, `#mise.shell` | Wolfi names; `"zsh"\|"bash"\|"fish"` | none; `"zsh"` | package; shell | |
 | `#mise.aliases` | name: command | none | aliases | error with `dotfiles` |
 | `#mise.dotfiles` | `{repository: "https://…", ref}` | `ref: "main"` | the user has a mise configuration repository ([`dotfiles` row](sandbox/reference.md#image)) | use `https://`; error with `tools`, `aliases` |
+| `#mise.motd` | bool | `true` | the user does not want the update message in a new terminal ([Login message](sandbox/reference.md#login-message)) | no message does not mean up to date: the check opens no host |
 | `#mise.containerEngine` | `"docker"` or `"podman"` | none | containers | one engine; podman rootless |
 | `#mise.git` | `{name, email, sign?}` | none | commit identity or signing | `sign`: public key string or `from: file: "~/.ssh/k.pub"` |
 | `#mise.knownHosts` (or `sandbox.knownHosts`) | `{"host": "auto"\|key}` | none | Git over SSH | `start` resolves a missing `"auto"` after approval and records it in `Boistefile.lock`; `check` warns until then. Optional: the user runs `la-boiste lock` first |

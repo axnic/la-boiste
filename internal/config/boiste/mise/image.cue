@@ -65,6 +65,9 @@ import (
 		ref?: =~#ref
 	}
 
+	// A message in a new terminal, when a tool or an agent CLI has an update.
+	motd: *true | bool
+
 	// The git identity of the agent: a system gitconfig, written at each
 	// start. "sign": the public key that signs the commits, written here or
 	// read from a source of the Host. The private key stays on the Host.
@@ -172,6 +175,7 @@ import (
 		_miseLayer,
 		_harnessStep,
 		_engine,
+		_motd,
 		// The mise shims come last in the build: the harness steps must use
 		// the npm of apk, not the node of mise.
 		["ENV PATH=\(#home)/.local/share/mise/shims:$PATH"],
@@ -277,6 +281,17 @@ import (
 				// reach the sandbox.
 				[#"RUN apk add --no-cache \#(engine.podman.pkgs) \#(engine.podman.rootlessPkgs) && chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap && echo agent:100000:65536 > /etc/subuid && echo agent:100000:65536 > /etc/subgid && mkdir -p /etc/containers && printf '%s\n' \#((#sq & {in: engine.podman.registries}).out) > /etc/containers/registries.conf"#],
 			], 1)
+		},
+	], 1)
+
+	// The login message, last: to turn it off builds no other step again.
+	_motd: list.FlattenN([
+		if motd && (_hasInstall || len(_npm) > 0) {
+			let m = #motd & {hasTools: _hasInstall, npm: _npm, registry: npmRegistry}
+			[
+				"COPY --chmod=755 <<'LB_MOTD' /etc/la-boiste/motd", m.script, "LB_MOTD",
+				"RUN install -d -o agent -g agent /var/cache/la-boiste && \(m.hook[_login])",
+			]
 		},
 	], 1)
 
