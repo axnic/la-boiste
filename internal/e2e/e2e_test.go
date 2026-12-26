@@ -174,7 +174,7 @@ func TestCLI(t *testing.T) {
 			want(t, c.mustRun("ssh", "--", "sh", "-c", "test ! -e /rootmark && cat /work/m"), "kept")
 		}},
 		{"start refuses a volume of another kind", func(t *testing.T) {
-			disk := strings.Replace(cue, `volumes: work: kind: "dir"`, `volumes: work: {kind: "disk", size: "512M"}`, 1)
+			disk := strings.Replace(cue, `volumes: work: {kind: "dir"}`, `volumes: work: {kind: "disk", size: "512M"}`, 1)
 			if err := os.WriteFile(filepath.Join(dir, "Boistefile.cue"), []byte(disk), 0o600); err != nil {
 				t.Fatal(err)
 			}
