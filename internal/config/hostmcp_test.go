@@ -12,6 +12,8 @@ func TestSandboxSuggestion(t *testing.T) {
 		"nono run -- npx srv":          "",
 		"/usr/bin/sandbox-exec -f p x": "",
 		"docker run -i img":            "",
+		"A=1 npx srv":                  "nono run --silent --allow-cwd -- sh -c 'A=1 npx srv'",
+		"A=1 nono run -- npx srv":      "",
 	} {
 		if got := SandboxSuggestion(command); got != want {
 			t.Errorf("%q: %q, want %q", command, got, want)

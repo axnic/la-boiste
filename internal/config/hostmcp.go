@@ -17,12 +17,18 @@ var sandboxTools = []string{"nono", "sandbox-exec", "docker", "podman"}
 // server can need more folders.
 func SandboxSuggestion(command string) string {
 	words := strings.Fields(command)
+
+	assigned := false
+	for len(words) > 0 && strings.Contains(words[0], "=") { // VAR=value before the program
+		words, assigned = words[1:], true
+	}
+
 	if len(words) > 0 && slices.Contains(sandboxTools, filepath.Base(words[0])) {
 		return ""
 	}
 
 	// nono runs one program: a shell line needs a shell inside the sandbox.
-	if strings.ContainsAny(command, ";&|<>()$`\n") {
+	if assigned || strings.ContainsAny(command, ";&|<>()$`\n") {
 		command = "sh -c " + sh.Quote(command)
 	}
 
