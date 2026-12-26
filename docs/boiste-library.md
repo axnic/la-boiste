@@ -1,10 +1,10 @@
 # Reference of the boiste library
 
-This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm` and `la-boiste.dev/boiste/mise/lang`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort`, `#OnPorts` and the type `#Registries`. `mise/` holds the managed image.
+This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm`, `la-boiste.dev/boiste/mise/lang` and `la-boiste.dev/boiste/mise/ade`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort`, `#OnPorts` and the type `#Registries`. `mise/` holds the managed image.
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
-> **In short.** Five packages, one import each. A product (`agentic.<harness>`, `scm.<forge>`, `lang.<language>`) has a `#use`: a value that you unify into `sandbox` with `&`. It opens the hosts of the product, keeps state in volumes, and adds its part to the managed image. `mise.#Sandbox` is the other part: you unify it into `sandbox` too, and it writes the Dockerfile, the closed build network and the sandbox fields that the image needs, from everything that was merged. You set the image options in `#mise`. A parameter is a field of the product: `(agentic.claude & {#state: volumes.claude}).#use`. The CLI does not know what an image holds: the library does. `"host:port": false` in `allowOutbound` closes a host that a product opened. `boiste` has `#OnPort` and `#OnPorts`. Read `la-boiste plan` for the final rules.
+> **In short.** Six packages, one import each. A product (`agentic.<harness>`, `scm.<forge>`, `lang.<language>`) has a `#use`: a value that you unify into `sandbox` with `&`. It opens the hosts of the product, keeps state in volumes, and adds its part to the managed image. `mise.#Sandbox` is the other part: you unify it into `sandbox` too, and it writes the Dockerfile, the closed build network and the sandbox fields that the image needs, from everything that was merged. You set the image options in `#mise`. A parameter is a field of the product: `(agentic.claude & {#state: volumes.claude}).#use`. The CLI does not know what an image holds: the library does. `"host:port": false` in `allowOutbound` closes a host that a product opened. `boiste` has `#OnPort` and `#OnPorts`. Read `la-boiste plan` for the final rules.
 
 ## Import
 
@@ -15,6 +15,7 @@ Import the packages that the file uses. Do not import a package that no field us
 | `la-boiste.dev/boiste/mise/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
 | `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose`, `auggie` | [Harnesses](#harnesses) |
 | `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
+| `la-boiste.dev/boiste/mise/ade` | `ade` | The ADEs: `orca` | [ADE](#ade) |
 | `la-boiste.dev/boiste/mise/hosts` | `hosts` | The outbound hosts of all products (data; no product needs your import) | [The package hosts](#the-package-hosts) |
 | `la-boiste.dev/boiste/mise` | `mise` | The managed image: `#Sandbox` (and `#Image`, its function) | [The package mise](#the-package-mise) |
 | `la-boiste.dev/boiste` | `boiste` | `#OnPort`, `#OnPorts` | [Functions](#functions-of-the-package-boiste) |
@@ -542,6 +543,28 @@ Tested for `#registries` on a MicroVM (msb 0.8.5, 2026-12-23, the CLI code that 
 - The variables of pip, uv and Go inside a MicroVM, and several entries with them.
 - A real private registry, and the hosts of a build with a private registry.
 - Two real processes that build at the same time.
+
+## ADE
+
+Package `la-boiste.dev/boiste/mise/ade`, prefix `ade`. An ADE has one file, `ade/<ade>.cue`. `ade.orca` mounts the three volumes that Orca needs in the sandbox. It opens no host: the Host uploads the server over SSH. Source: `mise/ade/orca.cue`.
+
+| Parameter | Kind of volume | Mount | Content |
+|---|---|---|---|
+| `#workspaces` | any | `/home/agent/orca` | The worktrees of the workspaces |
+| `#data` | `disk` | `/home/agent/.orca` | The data of the server (SQLite) |
+| `#runtime` | `disk` | `/home/agent/.orca-remote` | The deployed server. A disk has ext4: Orca treats virtiofs as remote and refuses to restart on it. |
+
+A `dir` volume as `#data` or `#runtime` is an error.
+
+```cue
+volumes: {
+	orca:        {kind: "dir"}
+	orcadata:    {kind: "disk", size: "2G"}
+	orcaruntime: {kind: "disk", size: "2G"}
+}
+sandbox: mise.#Sandbox &
+	(ade.orca & {#workspaces: volumes.orca, #data: volumes.orcadata, #runtime: volumes.orcaruntime}).#use & {}
+```
 
 ## The package mise
 

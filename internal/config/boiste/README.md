@@ -17,6 +17,7 @@ import (
 | `.` | `la-boiste.dev/boiste` | `boiste.cue`: `#OnPort`, `#OnPorts` and `#Registries`. |
 | `mise/agentic/` | `la-boiste.dev/boiste/mise/agentic` | The harnesses, one file for each: `auggie.cue`, `claude.cue`, `codex.cue`, `gemini.cue`, `copilot.cue`, `qwen.cue`, `opencode.cue`, `goose.cue`. |
 | `mise/scm/` | `la-boiste.dev/boiste/mise/scm` | The Git forges, one file for each: `github.cue`, `gitlab.cue`, `bitbucket.cue`, `codeberg.cue`, `azuredevops.cue`, `sourcehut.cue`. |
+| `mise/ade/` | `la-boiste.dev/boiste/mise/ade` | The ADE (see the glossary), one file for each: `orca.cue`. |
 | `mise/hosts/` | `la-boiste.dev/boiste/mise/hosts` | The outbound hosts of all products, in `hosts.cue`: one place, read by `agentic`, `scm` and `lang`. |
 | `mise/` | `la-boiste.dev/boiste/mise` | The managed image. `image.cue`: `#Sandbox` (unified into `sandbox` with the `#use` of the products) makes the Dockerfile, the closed build network and the sandbox fields that the image needs; `#Image` is the function that it calls. `catalog.cue`: the data (the pinned mise release, the container engines, the build hosts; the install data of a harness is in its product). The CLI does not know what an image holds. |
 | `mise/lang/` | `la-boiste.dev/boiste/mise/lang` | The programming languages, one file for each: `node.cue` (with pnpm, yarn, bun), `python.cue` (uv, poetry), `go.cue`, `rust.cue`, `java.cue` (maven, gradle). `use.cue`: the product shape that all share. |
