@@ -65,10 +65,15 @@ The CLI builds an image from a Dockerfile (inline or in a file) and the build ru
 A managed image shows a message (MOTD) in a new terminal when a tool or an agent CLI has an update:
 
 ```text
- la boiste · quickstart
- 1 update: @anthropic-ai/claude-code 2.1.0 → 2.1.358
- To update, on the Host: la-boiste rebuild quickstart --no-cache
+ ╭─ la boiste · quickstart ────────────────────────────────────╮
+ │  jq            1.7.1 → 1.8.2                                │
+ │  claude-code   2.1.0 → 2.1.358                              │
+ │                                                             │
+ │  la-boiste rebuild quickstart --no-cache   on the Host      │
+ ╰─────────────────────────────────────────────────────────────╯
 ```
+
+The box has colours. `NO_COLOR` turns them off. A terminal narrower than the box shows the same lines with no frame. A package from npm shows with no scope (`claude-code`). When only mise tools have an update, the box also gives `mise upgrade`, for the sandbox. When an agent CLI has one, it gives only the rebuild, which updates the tools too.
 
 The message updates nothing: see [Update the tools and the agent CLIs](../cli/how-to-change-an-environment.md#update-the-tools-and-the-agent-clis).
 
@@ -77,7 +82,7 @@ The message updates nothing: see [Update the tools and the agent CLIs](../cli/ho
 | Setting | On by default with `mise.#Sandbox`. `#mise: {motd: false}` turns it off. This changes the image, but it is the last step: the build runs no other step again. An image with no tool, no `dotfiles` and no agent CLI from npm has no message. |
 | Covered | The mise tools (`tools` and the mise configuration of a dotfiles repository), with `mise outdated`: an exact version stays pinned, and `"24"` reports the newest 24.x. The agent CLIs from npm, with `npm outdated -g`. |
 | Not covered | `goose` (a GitHub release), the `apk` packages, the base image, mise, and the tools of the mise file of a project (the check runs from `/`). |
-| When it shows | A new terminal shows the result of the last check. The check runs in the background, once a day at most, so the first terminal of a new sandbox shows nothing. Nothing shows when all is up to date. |
+| When it shows | The check finds the new versions in the background, once a day at most, so the first terminal of a new sandbox shows nothing. Each new terminal compares them with the installed versions, with no network: a package that you updated is not in the message any more. Nothing shows when all is up to date. |
 | Who sees it | The user `agent`, in an interactive shell with a terminal, once for each terminal (not in a nested shell). An agent that runs commands does not see it. |
 | Network | The image opens no host for the check. The check needs `mise-versions.jdx.dev:443` for most mise tools (some tools need the host of their own source), and `registry.npmjs.org:443` (or the host of `#mise.npmRegistry`) for the agent CLIs, in `sandbox.allowOutbound`. `agentic.<harness>.#use` does not open the npm registry (the `lang.node` products do). |
 | No message | It does not mean that all is up to date. When the network refuses a check, the check finds nothing and the message does not say that the check failed. |

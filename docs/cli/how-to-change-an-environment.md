@@ -118,7 +118,10 @@ Notes on the table:
 
 A new terminal of a managed image can show the updates of the tools and of the agent CLIs (see [Login message](../sandbox/reference.md#login-message)). Optional: for this check, add `mise-versions.jdx.dev:443` and `registry.npmjs.org:443` to `sandbox.allowOutbound`. The sandbox can then send data to these hosts, and the npm registry also accepts publications.
 
-1. Run `la-boiste rebuild --no-cache`. Every step of the builds runs again, so the builds take longer than with the cache. Only the declared volumes keep their files (see [After a rebuild](#after-a-rebuild)).
+There are two ways to update:
+
+- All, also the agent CLIs: on the Host, run `la-boiste rebuild --no-cache`. Every step of the builds runs again, so the builds take longer than with the cache. Only the declared volumes keep their files (see [After a rebuild](#after-a-rebuild)). The agent cannot update the agent CLIs: `root` installs them in the image.
+- The mise tools only: in the sandbox, run `mise upgrade`. It acts at once, with no rebuild. It needs the download hosts of the tools in `sandbox.allowOutbound`. It changes this sandbox only, not the image: a new sandbox (`rebuild`, or a `start` that recreates it) has the version of the image again.
 
 Do not use `build --no-cache` for this: see [build](commands.md#build).
 
