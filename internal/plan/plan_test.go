@@ -424,7 +424,7 @@ func TestNewDiagramParts(t *testing.T) {
 			},
 			"toolset": {
 				"registries": {"ghcr.io": {"username": "me", "push": {"me/*": true}}},
-				"mcp": {"servers": {"git": {"port": 8080}}}
+				"mcp": {"servers": {"git": {"port": 8080, "image": {"from": "i"}}}}
 			}
 		}`
 	}
@@ -447,7 +447,7 @@ func TestNewDiagramParts(t *testing.T) {
 		{"regproxy", NodeRegistryProxy, GroupDaemon, Unchanged},
 		{"reg_ghcr.io", NodeRegistry, GroupRegistries, Unchanged},
 		{"push_ghcr.io", NodePushRules, GroupRegistries, Unchanged},
-		{"agg", NodeAggregator, GroupDaemon, Unchanged},
+		{"agg", NodeMCPService, GroupDaemon, Unchanged},
 		{"mcp_git", NodeMCPServer, GroupMCPServers, Unchanged},
 		{"builder", NodeBuilder, GroupHost, Unchanged},
 		{"net_*public", NodeInternet, GroupNetwork, Unchanged},

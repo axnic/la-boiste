@@ -11,7 +11,7 @@ flowchart LR
     n_builder@{ shape: lin-rect, label: "`**Image builder**`" }
     subgraph n_g_Daemon["`Daemon`"]
       n_agent@{ shape: lin-rect, label: "`**SSH agent filter**`" }
-      n_agg@{ shape: lin-rect, label: "`**MCP aggregator**`" }
+      n_agg@{ shape: lin-rect, label: "`**MCP service**`" }
       n_regproxy@{ shape: lin-rect, label: "`**Registry proxy**`" }
     end
   end
@@ -99,7 +99,7 @@ tuf-repo-cdn.sigstore.dev:443`" }
   n_agg <-->|"`**http** :8000`"| n_mcp_grafana
   n_agg <-->|"`**stdio**`"| n_mcp_kubernetes
   n_agg <-->|"`**stdio**`"| n_mcp_memory
-  n_agg <-->|"`**http** 127.0.0.1:4483/mcp`"| n_sb
+  n_agg <-->|"`vsock 7010: lbguest mcp`"| n_sb
   n_builder -->|"`**build** MCP memory`"| n_net_cgr_dev
   n_builder -->|"`**build** sandbox`"| n_net_cgr_dev
   n_builder -->|"`**build** MCP memory`"| n_net_cloudflarestorage_com

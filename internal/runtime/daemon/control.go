@@ -16,7 +16,7 @@ import (
 )
 
 // Reporter is a Service that tells more about itself to `status`: a detail,
-// and for the MCP aggregator, its servers. Report must not block: a client
+// and for the MCP service, its servers. Report must not block: a client
 // waits for it.
 type Reporter interface {
 	Report() state.Health

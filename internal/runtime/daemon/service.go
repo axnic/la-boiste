@@ -7,7 +7,7 @@ import (
 )
 
 // Service is one thing the daemon serves to the sandbox: the registry proxy,
-// the SSH agent filter, the MCP aggregator. The daemon calls
+// the SSH agent filter, the MCP service. The daemon calls
 // the methods in this order: Start once, then Provision after every (re)start
 // of the MicroVM, then Close when it exits.
 type Service interface {

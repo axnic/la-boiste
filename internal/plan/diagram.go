@@ -24,8 +24,9 @@ const (
 	NodeRegistry               // a registry: Name is its host
 	NodePushRules              // the push rules of a registry: Rules
 	NodeSSHAgent               // the filter of the ssh agent
-	NodeAggregator             // the MCP aggregator
+	NodeMCPService             // the MCP service of the Daemon
 	NodeMCPServer              // a MicroVM that serves tools: Name is the server
+	NodeMCPHost                // a server that runs on the Host: Name is the server
 	NodeFolder                 // a volume of files: Name
 	NodeDisk                   // a volume of disk: Name
 	NodeHostFile               // a file of the Host: Name is its path
@@ -55,9 +56,9 @@ const (
 // Group is the group of a node of this kind.
 func (k NodeKind) Group() Group {
 	switch k {
-	case NodeHost, NodeBuilder:
+	case NodeHost, NodeBuilder, NodeMCPHost:
 		return GroupHost
-	case NodeRegistryProxy, NodeSSHAgent, NodeAggregator:
+	case NodeRegistryProxy, NodeSSHAgent, NodeMCPService:
 		return GroupDaemon
 	case NodeSandbox:
 		return GroupSandbox
@@ -107,8 +108,8 @@ const (
 	EdgeLogin                // the registry proxy logs in a registry: Detail is the user
 	EdgePush                 // the registry takes pushes under these rules
 	EdgeAgent                // the ssh agent filter reaches the sandbox
-	EdgeAggregator           // the MCP aggregator reaches the sandbox
-	EdgeServer               // the MCP aggregator reaches a server: Detail is its port, empty for stdio
+	EdgeMCPService           // the sandbox reaches the MCP service
+	EdgeServer               // the MCP service reaches a server: Detail is its port, empty for stdio
 	EdgeDeny                 // a MicroVM may not reach a target, even when an allowed rule or a profile opens it
 )
 
@@ -297,7 +298,7 @@ func build(s *config.Spec) *graph {
 		g.edge(Edge{From: "agent", To: "sb", Kind: EdgeAgent, Both: true})
 	}
 
-	g.aggregator(s)
+	g.mcpServers(s)
 	g.builder(s)
 	g.flush()
 
@@ -383,19 +384,18 @@ func (g *graph) registryProxy(s *config.Spec) {
 	}
 }
 
-// aggregator draws the MCP aggregator and the MicroVM of each server.
-func (g *graph) aggregator(s *config.Spec) {
+// mcpServers draws the MCP service and each server: its MicroVM, or its
+// process on the Host.
+func (g *graph) mcpServers(s *config.Spec) {
 	if len(s.Toolset.MCP.Servers) == 0 {
 		return
 	}
 
-	g.node("agg", NodeAggregator, "")
-	g.edge(Edge{From: "agg", To: "sb", Kind: EdgeAggregator, Both: true})
+	g.node("agg", NodeMCPService, "")
+	g.edge(Edge{From: "agg", To: "sb", Kind: EdgeMCPService, Both: true})
 
 	for name, srv := range s.Toolset.MCP.Servers {
 		id := "mcp_" + name
-		g.node(id, NodeMCPServer, name)
-		g.withSignature(id, srv.Signature()+strings.Join(s.AllowMCP(name), " ")+"|"+strings.Join(srv.DenyOutbound, " ")+"|"+strings.Join(srv.Profiles, " ")) // all that defines the server
 
 		detail := ""
 		if srv.Port != 0 {
@@ -403,6 +403,16 @@ func (g *graph) aggregator(s *config.Spec) {
 		}
 
 		g.edge(Edge{From: "agg", To: id, Kind: EdgeServer, Detail: detail, Both: true})
+
+		if srv.Host() { // no rule, no mount: the Host filters nothing
+			g.node(id, NodeMCPHost, name)
+			g.withSignature(id, srv.Signature())
+
+			continue
+		}
+
+		g.node(id, NodeMCPServer, name)
+		g.withSignature(id, srv.Signature()+strings.Join(s.AllowMCP(name), " ")+"|"+strings.Join(srv.DenyOutbound, " ")+"|"+strings.Join(srv.Profiles, " ")) // all that defines the server
 		g.outbound(id, srv.Workload)
 		g.mounts(id, srv.Mounts)
 		g.secrets(id, srv.Secrets)

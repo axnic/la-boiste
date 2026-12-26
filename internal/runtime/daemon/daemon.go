@@ -5,7 +5,7 @@
 //
 // It owns the process only. The MicroVM itself (creation, commands, stop
 // script) is internal/runtime/sandbox; the services (registry proxy, SSH agent
-// filter, MCP aggregator) live in their own packages and meet the daemon
+// filter, MCP service) live in their own packages and meet the daemon
 // through the Service interface, which they satisfy without
 // importing this package. The setup of the sandbox (sandbox.Provisioner) is a
 // step, not a service: Run takes it apart. The CLI (internal/cli) starts Run in
@@ -46,7 +46,7 @@ const StopReportFile = "stop-report"
 // SIGINT exit and leave the MicroVM running: the next daemon takes it back.
 //
 // svcs are the services of the environment (registry proxy, SSH agent filter,
-// MCP aggregator). Their Host sockets open before the MicroVM is created, and
+// MCP service). Their Host sockets open before the MicroVM is created, and
 // they are provisioned, in order, each time it (re)starts. setup then prepares
 // the inside of the sandbox (engine, git, volumes); it may be nil.
 func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, setup Setup) error {

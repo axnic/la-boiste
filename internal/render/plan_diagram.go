@@ -27,10 +27,11 @@ var nodeShapes = map[plan.NodeKind]string{
 	plan.NodeHost:          "stadium",   // the ADE or ssh client, outside of la boiste
 	plan.NodeRegistryProxy: "lin-rect",  // a process of the Daemon
 	plan.NodeSSHAgent:      "lin-rect",  // a process of the Daemon
-	plan.NodeAggregator:    "lin-rect",  // a process of the Daemon
+	plan.NodeMCPService:    "lin-rect",  // a process of the Daemon
 	plan.NodeBuilder:       "lin-rect",  // run by the CLI, not by the Daemon
 	plan.NodeSandbox:       "fr-rect",   // a MicroVM
 	plan.NodeMCPServer:     "h-cyl",     // a MicroVM that serves tools through a channel
+	plan.NodeMCPHost:       "lin-rect",  // a process of the Host
 	plan.NodeFolder:        "docs",      // a dir volume
 	plan.NodeDisk:          "lin-cyl",   // a disk volume
 	plan.NodeHostFile:      "doc",       // a Host file
@@ -61,8 +62,9 @@ var nodeLabels = map[plan.NodeKind]func(plan.Node) string{
 	plan.NodeRegistry:      boldPrefixLabel("registry"),
 	plan.NodePushRules:     func(n plan.Node) string { return strings.Join(n.Rules, "\n") },
 	plan.NodeSSHAgent:      fixedLabel("**SSH agent filter**"),
-	plan.NodeAggregator:    fixedLabel("**MCP aggregator**"),
+	plan.NodeMCPService:    fixedLabel("**MCP service**"),
 	plan.NodeMCPServer:     boldPrefixLabel("MCP"),
+	plan.NodeMCPHost:       func(n plan.Node) string { return "**MCP** " + n.Name + " (Host)" },
 	plan.NodeFolder:        boldPrefixLabel("folder"),
 	plan.NodeDisk:          boldPrefixLabel("disk"),
 	plan.NodeHostFile:      func(n plan.Node) string { return "**file** " + n.Name + " (Host)" },
@@ -112,7 +114,7 @@ var edgeLabels = map[plan.EdgeKind]func(plan.Edge) string{
 	plan.EdgeLogin:       func(e plan.Edge) string { return "login as " + e.Detail },
 	plan.EdgePush:        fixedEdge("push"),
 	plan.EdgeAgent:       fixedEdge("vsock 6000: one declared key"),
-	plan.EdgeAggregator:  fixedEdge("**http** 127.0.0.1:4483/mcp"),
+	plan.EdgeMCPService:  fixedEdge("vsock 7010: lbguest mcp"),
 	plan.EdgeServer:      serverEdgeLabel,
 	plan.EdgeDeny:        fixedEdge("✕ **deny**"),
 }
