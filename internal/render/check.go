@@ -26,6 +26,28 @@ func Check(u *Terminal, name, file string, r diagnostic.Report) {
 	writeResult(u.Out, p, name, r.Counts())
 }
 
+// Doctor writes the report of la-boiste doctor: one line for each check of the
+// Host with its fix under it, then what to do next.
+func Doctor(u *Terminal, r diagnostic.Report) {
+	p := u.Pen
+	writef(u.Out, "%s\n\n", p.Bold("Checking the Host"))
+
+	for _, c := range r.Checks {
+		writeCheck(u.Out, p, c)
+	}
+
+	n := r.Counts()
+
+	switch {
+	case n.Failed > 0:
+		writef(u.Out, "\n%s la-boiste cannot start a sandbox. Fix the lines marked %s and run la-boiste doctor again.\n", p.Error("Result:"), p.Error("✗"))
+	case n.Warnings > 0:
+		writef(u.Out, "\n%s la-boiste can start a sandbox, with %s.\n", p.Success("Result:"), plural(n.Warnings, "warning", "warnings"))
+	default:
+		writef(u.Out, "\n%s the Host is ready.\n", p.Success("Result:"))
+	}
+}
+
 // statusSymbol is the mark of a check status.
 func statusSymbol(s diagnostic.Status) Symbol {
 	switch s {
@@ -58,6 +80,10 @@ func writeCheck(w io.Writer, p Pen, c diagnostic.Check) {
 
 	for _, warning := range c.Warnings {
 		writeln(w, "      "+p.Caution(warning))
+	}
+
+	if c.Fix != "" {
+		writeln(w, "      "+p.Bold("Fix:")+" "+c.Fix)
 	}
 
 	if len(c.Problems) > 0 {

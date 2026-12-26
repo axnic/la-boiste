@@ -7,7 +7,7 @@ import (
 	"la-boiste/internal/config"
 )
 
-// Run names the environment, checks a valid file and ends with the Host.
+// Run names the environment, and checks a valid file. The Host is for Doctor.
 func TestRun(t *testing.T) {
 	file, err := filepath.Abs("../../examples/smoke/Boistefile.cue")
 	if err != nil {
@@ -16,7 +16,7 @@ func TestRun(t *testing.T) {
 
 	asked := false
 
-	name, report := Run(t.Context(), file, func(*config.Spec) []string {
+	name, report := Run(file, func(*config.Spec) []string {
 		asked = true
 
 		return nil
@@ -25,7 +25,7 @@ func TestRun(t *testing.T) {
 		t.Errorf("name %q, pending asked %v", name, asked)
 	}
 
-	if n := len(report.Checks); n < 2 || report.Checks[0].Status != Passed || report.Checks[n-1].Name != "Host" {
+	if n := len(report.Checks); n < 2 || report.Checks[0].Status != Passed || report.Failed() {
 		t.Errorf("checks = %+v", report.Checks)
 	}
 }

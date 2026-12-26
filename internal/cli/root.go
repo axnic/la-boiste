@@ -2,7 +2,7 @@
 //
 //	la-boiste [-c FILE] <COMMAND> [NAME] [OPTIONS]
 //
-// The commands are start, stop, rebuild, build, remove, list, status, plan,
+// The commands are doctor, start, stop, rebuild, build, remove, list, status, plan,
 // check, logs, ssh, lock, volume and image. Two are internal: connect (the SSH
 // ProxyCommand) and daemon (the process that start spawns). Each command has
 // its file.
@@ -115,12 +115,14 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 	// The order of the groups and of the commands is the order of the help
 	// and of the suggestions.
 	root.AddGroup(
+		&cobra.Group{ID: "begin", Title: "Get started:"},
 		&cobra.Group{ID: "env", Title: "Environment:"},
 		&cobra.Group{ID: "inspect", Title: "Inspect:"},
 		&cobra.Group{ID: "use", Title: "Use:"},
 		&cobra.Group{ID: "host", Title: "Host:"},
 	)
 	root.AddCommand(
+		newDoctorCmd(a),
 		newStartCmd(a),
 		newStopCmd(a),
 		newRebuildCmd(a),

@@ -3,6 +3,7 @@ package diagnostic
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -10,7 +11,8 @@ import (
 type fakeHost struct {
 	files map[string]bool
 	env   map[string]string
-	tools map[string]string // the programs in the PATH, and the output of their --version
+	tools map[string]string // the programs in the PATH, and their output
+	free  uint64
 }
 
 func (h fakeHost) Exists(path string) bool { return h.files[path] }
@@ -35,27 +37,73 @@ func (h fakeHost) LookPath(file string) (string, error) {
 		return "", os.ErrNotExist
 	}
 
-	return "/bin/" + file, nil
+	return "/usr/bin/" + file, nil
 }
 
-func TestTools(t *testing.T) {
-	all := map[string]string{"msb": "msb v0.8.5\n", "ssh": "", "git": ""}
+func (h fakeHost) FreeDisk(string) (uint64, error) { return h.free, nil }
+
+func TestDoctor(t *testing.T) {
+	t.Setenv("HOME", "/home/me")
+
 	for _, tt := range []struct {
-		name   string
-		tools  map[string]string
-		status Status
-		detail string
+		name         string
+		goos, goarch string
+		change       func(*fakeHost)
+		check        string // the check that is not Passed; "" for none
+		status       Status
+		detail, fix  string // parts of the check
 	}{
-		{"all installed", all, Passed, "msb 0.8.5, ssh, git"},
-		{"no msb", map[string]string{"ssh": "", "git": ""}, Failed, "msb is not installed (la-boiste needs it to run MicroVMs)"},
-		{"no git", map[string]string{"msb": "msb 1.0", "ssh": ""}, Warning, "git is not installed"},
-		{"empty version", map[string]string{"msb": "", "ssh": "", "git": ""}, Passed, "msb, ssh, git"},
+		{"ready", "darwin", "arm64", func(*fakeHost) {}, "", Passed, "", ""},
+		{"Intel Mac", "darwin", "amd64", func(*fakeHost) {}, "Platform", Failed, "not supported", "Apple Silicon"},
+		{"Linux", "linux", "amd64", func(h *fakeHost) { h.files["/dev/kvm"] = true }, "Platform", Warning, "not known", ""},
+		{"Linux without KVM", "linux", "amd64", func(*fakeHost) {}, "Platform", Failed, "/dev/kvm is missing", "virtualization"},
+		{"no msb", "darwin", "arm64", func(h *fakeHost) { delete(h.tools, "msb") }, "msb", Failed, "not installed", "--version " + testedMsb},
+		{"msb not in the PATH", "darwin", "arm64", func(h *fakeHost) {
+			delete(h.tools, "msb")
+			h.files["/home/me/.local/bin/msb"] = true
+		}, "msb", Failed, "not in the PATH", "how-to-install.md#add-localbin-to-the-path"},
+		{"msb of the same series", "darwin", "arm64", func(h *fakeHost) { h.tools["msb"] = "msb 0.8.7" }, "msb", Warning, "0.8.7: targeted", testedMsb},
+		{"newer msb", "darwin", "arm64", func(h *fakeHost) { h.tools["msb"] = "msb 0.9.0" }, "msb", Warning, "not known to work", testedMsb},
+		{"msb is broken", "darwin", "arm64", func(h *fakeHost) { h.tools["msb"] = "" }, "msb", Failed, "does not work", testedMsb},
+		{"no ssh", "darwin", "arm64", func(h *fakeHost) { delete(h.tools, "ssh") }, "ssh", Warning, "not installed", "OpenSSH"},
+		{"no git", "darwin", "arm64", func(h *fakeHost) { delete(h.tools, "git") }, "git", Warning, "not installed", "git"},
+		{"git is the stub of macOS", "darwin", "arm64", func(h *fakeHost) { delete(h.tools, "xcode-select") }, "git", Warning, "developer tools", "xcode-select --install"},
+		{"8 GB", "darwin", "arm64", func(h *fakeHost) { h.tools["sysctl"] = "8589934592\n" }, "Memory", Warning, "8 GB", "close"},
+		{"full disk", "darwin", "arm64", func(h *fakeHost) { h.free = 3 * gib }, "Disk", Warning, "3 GB free", "image prune"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			c := Tools(t.Context(), fakeHost{tools: tt.tools})
-			if c.Result() != tt.status || c.Detail != tt.detail {
-				t.Errorf("Tools = %v %q; want %v %q", c.Result(), c.Detail, tt.status, tt.detail)
+			h := &fakeHost{
+				files: map[string]bool{"/": true},
+				tools: map[string]string{"msb": "msb v" + testedMsb + "\n", "ssh": "", "git": "", "xcode-select": "", "sysctl": "17179869184\n"},
+				free:  100 * gib,
+			}
+			tt.change(h)
+
+			for _, c := range Doctor(t.Context(), h, tt.goos, tt.goarch).Checks {
+				if c.Name != tt.check {
+					if c.Result() != Passed {
+						t.Errorf("%s: %+v", c.Name, c)
+					}
+
+					continue
+				}
+
+				if c.Result() != tt.status || !strings.Contains(c.Detail, tt.detail) || !strings.Contains(c.Fix, tt.fix) {
+					t.Errorf("%+v", c)
+				}
 			}
 		})
+	}
+}
+
+// The version that doctor accepts is the one of the SDK.
+func TestTestedMsb(t *testing.T) {
+	mod, err := os.ReadFile("../../go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(mod), "microsandbox/sdk/go v"+testedMsb+"\n") {
+		t.Errorf("testedMsb is %s, but go.mod has another version of the SDK", testedMsb)
 	}
 }

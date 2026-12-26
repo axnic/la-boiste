@@ -52,6 +52,8 @@ type Check struct {
 	Excerpt  *Excerpt // set only for a syntax error
 	// Tip tells how to correct a frequent cause of the problems, or is "".
 	Tip string
+	// Fix tells how to correct the Host (Doctor), or is "".
+	Fix string
 	// DeadRules counts the outbound rules that cannot work (strict: true).
 	DeadRules int
 }

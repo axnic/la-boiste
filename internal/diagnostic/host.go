@@ -2,9 +2,11 @@ package diagnostic
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
-	"strings"
+
+	"golang.org/x/sys/unix"
 
 	"la-boiste/internal/config"
 )
@@ -21,6 +23,8 @@ type Host interface {
 	Output(ctx context.Context, name string, args ...string) ([]byte, error)
 	// LookPath finds a program in the PATH, as exec.LookPath does.
 	LookPath(file string) (string, error)
+	// FreeDisk returns the free bytes of the disk that holds path.
+	FreeDisk(path string) (uint64, error)
 }
 
 // Local is the Host that runs this process.
@@ -44,30 +48,14 @@ func (Local) Output(ctx context.Context, name string, args ...string) ([]byte, e
 // LookPath calls exec.LookPath.
 func (Local) LookPath(file string) (string, error) { return exec.LookPath(file) }
 
-// Tools checks the programs that la-boiste needs on the Host: msb runs the
-// MicroVMs, so it must be there; ssh and git are only needed by some commands.
-func Tools(ctx context.Context, host Host) Check {
-	out, err := host.Output(ctx, "msb", "--version")
-	if err != nil {
-		return Check{Name: "Host", Status: Failed, Detail: "msb is not installed (la-boiste needs it to run MicroVMs)"}
+// FreeDisk returns the bytes that the user can still write on the disk of path.
+func (Local) FreeDisk(path string) (uint64, error) {
+	var st unix.Statfs_t
+	if err := unix.Statfs(path, &st); err != nil {
+		return 0, fmt.Errorf("read the free space of %s: %w", path, err)
 	}
 
-	msb := "msb"
-	if fields := strings.Fields(string(out)); len(fields) > 0 {
-		msb += " " + strings.TrimPrefix(fields[len(fields)-1], "v")
-	}
-
-	found := []string{msb}
-
-	for _, tool := range []string{"ssh", "git"} {
-		if _, err := host.LookPath(tool); err != nil {
-			return Check{Name: "Host", Status: Warning, Detail: tool + " is not installed"}
-		}
-
-		found = append(found, tool)
-	}
-
-	return Check{Name: "Host", Status: Passed, Detail: strings.Join(found, ", ")}
+	return st.Bavail * uint64(st.Bsize), nil //nolint:gosec // a block size is never negative
 }
 
 // expand returns the path on the Host of a path of the configuration: "~/" is

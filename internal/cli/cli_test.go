@@ -33,6 +33,7 @@ func TestCommandTree(t *testing.T) {
 		flags   []fl
 	}{
 		{"", nil, -1, []fl{{"config", "c", "", nil}, {"color", "", "auto", []string{"auto", "always", "never"}}}},
+		{"doctor", nil, 0, nil},
 		{"start", nil, name, nil},
 		{"stop", nil, name, nil},
 		{"rebuild", nil, name, nil},

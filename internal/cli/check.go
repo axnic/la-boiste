@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"context"
-
 	"github.com/spf13/cobra"
 
 	"la-boiste/internal/approval"
@@ -14,23 +12,23 @@ func newCheckCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:     "check",
 		GroupID: "inspect",
-		Short:   "Check the configuration and the Host",
+		Short:   "Check the configuration",
 		Args:    maxArgs(0),
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runCheck(cmd.Context(), a.ui(), a.file)
+		RunE: func(_ *cobra.Command, _ []string) error {
+			return runCheck(a.ui(), a.file)
 		},
 	}
 }
 
-// runCheck reports every problem of the configuration and of the Host, and
-// runs nothing. A failed check ends with exit code 1.
-func runCheck(ctx context.Context, u *render.Terminal, file string) error {
+// runCheck reports every problem of the configuration, and runs
+// nothing. doctor checks the Host. A failed check ends with exit code 1.
+func runCheck(u *render.Terminal, file string) error {
 	file, abs, err := configFile(file)
 	if err != nil {
 		return err
 	}
 
-	name, report := diagnostic.Run(ctx, abs, approval.Unapproved)
+	name, report := diagnostic.Run(abs, approval.Unapproved)
 	render.Check(u, name, file, report)
 
 	if report.Failed() {
