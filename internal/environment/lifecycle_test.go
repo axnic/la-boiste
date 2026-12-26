@@ -238,6 +238,64 @@ func TestReviveChangedConfiguration(t *testing.T) {
 	}
 }
 
+// A connection during a rebuild is refused: it would start the old sandbox.
+func TestReviveDuringRebuild(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+
+	env := load(t)
+	dir := mkState(t, env.Spec.Name, env.File)
+
+	unlock, err := dir.LockRebuild(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := env.Revive(); err == nil || !strings.Contains(err.Error(), "a rebuild of this environment runs") {
+		t.Errorf("Revive during a rebuild = %v, want a refusal", err)
+	}
+
+	unlock()
+
+	if unlock, err = dir.LockRevive(); err != nil {
+		t.Fatalf("LockRevive after the rebuild: %v", err)
+	}
+
+	unlock()
+}
+
+// The rebuild holds the lock while it builds, and frees it at its end.
+func TestRebuildHoldsTheLock(t *testing.T) {
+	fakeSandbox(t, "absent")
+	fakeImages(t, map[string]ImageState{"sandbox": ImageCurrent, "mcp-git": ImageCurrent})
+
+	env := demo(t)
+
+	var during error
+
+	images.rebuild = func(context.Context, state.Dir, string, config.Image, image.Options) (string, error) {
+		_, during = env.Dir.LockRevive()
+
+		// the build must fail: a start would run the test binary as daemon
+		return "", errors.New("exit status 1")
+	}
+
+	o := &operation{Environment: env, rep: &fakeReporter{}, verb: "Rebuilding"}
+	if err := o.rebuild(t.Context(), nil, false, ""); err == nil {
+		t.Fatal("want the error of the build")
+	}
+
+	if during == nil {
+		t.Error("the lock was free during the build")
+	}
+
+	unlock, err := env.Dir.LockRevive()
+	if err != nil {
+		t.Fatalf("after the rebuild: %v", err)
+	}
+
+	unlock()
+}
+
 // failBuilds makes every build fail, and records the images built.
 func failBuilds(t *testing.T, built *[]string) {
 	t.Helper()

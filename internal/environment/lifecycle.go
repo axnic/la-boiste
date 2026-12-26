@@ -112,6 +112,14 @@ func (e *Environment) Rebuild(ctx context.Context, rep Reporter) error {
 // server is made again at each start, so a new image of a server needs no new
 // sandbox. why is the detail of the removal of the sandbox.
 func (o *operation) rebuild(ctx context.Context, only map[string]bool, newSandbox bool, why string) error {
+	// A connection between the stop and the start would start the old sandbox
+	// again, and start would keep it.
+	unlock, err := o.Dir.LockRebuild(ctx)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
 	o.head()
 
 	if alive, _ := o.Dir.Alive(); alive || sandboxStatus(ctx, o.Spec.Name) == sandboxRunning {
@@ -381,6 +389,16 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 // restarts a dead daemon only while the configuration file is the one of the
 // last start, then waits until the daemon is ready.
 func (e *Environment) Revive() error {
+	// A state directory that does not exist has no rebuild: the next steps
+	// report what is missing.
+	if e.Dir.Exists("") {
+		unlock, err := e.Dir.LockRevive()
+		if err != nil {
+			return err
+		}
+		defer unlock()
+	}
+
 	if alive, _ := e.Dir.Alive(); !alive {
 		if e.configChanged(true) {
 			return fmt.Errorf("%s changed since the last start: run la-boiste start", e.File)

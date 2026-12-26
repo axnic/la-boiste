@@ -64,6 +64,7 @@ const (
 	SandboxHash = "sandbox.hash" // hash of the configuration the sandbox was created with
 	Ready       = "ready"
 	lockFile    = "daemon.lock"
+	rebuildLock = "rebuild.lock"
 	SSHConfig   = "ssh_config"
 	LoginKey    = "login_key"
 	HostKey     = "host_key"    // private host key of the msb SSH server: kept across a rebuild, see msb.InstallHostKey
@@ -138,6 +139,38 @@ func (d Dir) Lock() error {
 	held = fl
 
 	return nil
+}
+
+// LockRebuild takes the rebuild lock, so that no connection restarts the daemon
+// until unlock. It waits for the connections that hold LockRevive.
+func (d Dir) LockRebuild(ctx context.Context) (unlock func(), err error) {
+	if err := d.Create(); err != nil {
+		return nil, err
+	}
+
+	fl := flock.New(d.Path(rebuildLock))
+	if _, err := fl.TryLockContext(ctx, readyPoll); err != nil {
+		return nil, fmt.Errorf("take the rebuild lock: %w", err)
+	}
+
+	return func() { fl.Unlock() }, nil //nolint:errcheck,gosec // the exit of the process frees it too
+}
+
+// LockRevive takes the shared side of the rebuild lock, for a connection that
+// can restart the daemon. It fails while a rebuild runs.
+func (d Dir) LockRevive() (unlock func(), err error) {
+	fl := flock.New(d.Path(rebuildLock))
+
+	ok, err := fl.TryRLock()
+	if err != nil {
+		return nil, fmt.Errorf("take the rebuild lock: %w", err)
+	}
+
+	if !ok {
+		return nil, errors.New("a rebuild of this environment runs: connect again when it ends")
+	}
+
+	return func() { fl.Unlock() }, nil //nolint:errcheck,gosec // the exit of the process frees it too
 }
 
 // Alive reports whether a daemon holds the lock, and its PID.
