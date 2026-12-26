@@ -90,7 +90,7 @@ func environmentError(err error, name string) error {
 	case errors.As(err, &build):
 		first, _, _ := strings.Cut(build.Err.Error(), "\n")
 
-		return cliError(fmt.Sprintf("the image '%s' did not build (%s). Nothing was started.", build.Image, first), "", "")
+		return cliError(fmt.Sprintf("the image '%s' did not build (%s). Nothing was stopped or started.", build.Image, first), "", "")
 	}
 
 	return err

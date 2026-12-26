@@ -110,9 +110,9 @@ Then open `http://localhost:8080` on the Host. The forward stays open while the 
 
 ## Before a rebuild
 
-Close the ADE and the IDE that connect to the sandbox, or disconnect their SSH host. Close also the open `ssh` sessions. Do this before `rebuild`, and before a `start` that creates a new sandbox. Connect again when the command ends.
+Close the ADE and the IDE that connect to the sandbox, or disconnect their SSH host. Close also the open `ssh` sessions. Do this before `rebuild`, and before a `start` that creates a new sandbox. The environment runs during the build: you can wait for the line `Image` `Built` of the last image. Connect again when the command ends.
 
-An ADE or an IDE connects again by itself. While the command runs, la boiste refuses the new connections, so the ADE can show an error. This refusal needs the new `ssh_config`: an environment that an older CLI started does not refuse them at the first `rebuild`. A new connection can then start the old sandbox again, and the rebuild can end with the old sandbox still in use.
+An ADE or an IDE connects again by itself. From the end of the build to the end of the command, la boiste refuses the new connections, so the ADE can show an error. This refusal needs the new `ssh_config`: an environment that an older CLI started does not refuse them at the first `rebuild`. A new connection can then start the old sandbox again, and the rebuild can end with the old sandbox still in use.
 
 ## After a rebuild
 

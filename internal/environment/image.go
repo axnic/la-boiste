@@ -44,7 +44,7 @@ type Build struct {
 }
 
 // BuildError tells that an image did not build. When it comes from Start or
-// Rebuild, nothing was started.
+// Rebuild, nothing was stopped or started.
 type BuildError struct {
 	Image string // "sandbox" or "mcp-<server>"
 	Err   error  // the error of the build
@@ -238,7 +238,8 @@ func (o *operation) buildMissing(ctx context.Context) error {
 }
 
 // rebuildImages builds again the images built from a file: the ones named in
-// only, or all of them when only is nil.
+// only, or all of them when only is nil. The sandbox of an older image is then
+// stale: if the operation ends before it replaces it, the next start does.
 func (o *operation) rebuildImages(ctx context.Context, only map[string]bool) error {
 	for _, t := range o.targets() {
 		if t.img.Ref != "" || only != nil && !only[t.name] {
@@ -247,6 +248,12 @@ func (o *operation) rebuildImages(ctx context.Context, only map[string]bool) err
 
 		if err := o.buildOne(ctx, t); err != nil {
 			return err
+		}
+
+		if t.name == image.Sandbox {
+			if err := o.Dir.WriteFile(state.SandboxHash, []byte("older image")); err != nil {
+				return err
+			}
 		}
 	}
 

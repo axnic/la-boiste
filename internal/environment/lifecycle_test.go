@@ -263,37 +263,97 @@ func TestReviveDuringRebuild(t *testing.T) {
 	unlock()
 }
 
-// The rebuild holds the lock while it builds, and frees it at its end.
-func TestRebuildHoldsTheLock(t *testing.T) {
+// The environment runs and accepts connections during the build. Then the
+// rebuild takes the lock and stops it. If it ends there, the sandbox is stale.
+func TestRebuildBuildsBeforeStop(t *testing.T) {
 	fakeSandbox(t, "absent")
 	fakeImages(t, map[string]ImageState{"sandbox": ImageCurrent, "mcp-git": ImageCurrent})
 
 	env := demo(t)
+	startDaemon(t, env.Dir)
 
-	var during error
+	probe := func() (alive, free bool) {
+		alive, _ = env.Dir.Alive()
 
+		unlock, err := env.Dir.LockRevive()
+		if err == nil {
+			unlock()
+		}
+
+		return alive, err == nil
+	}
+
+	builds := 0
 	images.rebuild = func(context.Context, state.Dir, string, config.Image, image.Options) (string, error) {
-		_, during = env.Dir.LockRevive()
+		builds++
 
-		// the build must fail: a start would run the test binary as daemon
-		return "", errors.New("exit status 1")
+		if alive, free := probe(); !alive || !free {
+			t.Errorf("during the build: daemon alive %v, lock free %v; want both", alive, free)
+		}
+
+		return "lb-demo:1", nil
+	}
+
+	// Read before the stop, then by the start: there it must fail, or the test
+	// binary runs as daemon.
+	stopped := errors.New("end of the test")
+	images.state = func(state.Dir, string, config.Image) (string, error) {
+		alive, free := probe()
+		if alive && free {
+			return string(ImageCurrent), nil
+		}
+
+		if alive || free {
+			t.Errorf("at the start: daemon alive %v, lock free %v; want neither", alive, free)
+		}
+
+		return "", stopped
 	}
 
 	o := &operation{Environment: env, rep: &fakeReporter{}, verb: "Rebuilding"}
-	if err := o.rebuild(t.Context(), nil, false, ""); err == nil {
-		t.Fatal("want the error of the build")
+	if err := o.rebuild(t.Context(), nil, true, ""); !errors.Is(err, stopped) || builds == 0 {
+		t.Fatalf("rebuild = %v after %d builds, want the error of the start", err, builds)
 	}
 
-	if during == nil {
-		t.Error("the lock was free during the build")
+	if _, free := probe(); !free {
+		t.Error("the lock stays after the rebuild")
 	}
 
-	unlock, err := env.Dir.LockRevive()
-	if err != nil {
-		t.Fatalf("after the rebuild: %v", err)
+	if !env.sandboxStale(sandboxRunning) {
+		t.Error("the sandbox of the older image is not stale")
+	}
+}
+
+// A stale sandbox is replaced also when the image of an MCP server is stale.
+func TestStartStaleSandboxAndServer(t *testing.T) {
+	fakeSandbox(t, "stopped")
+	fakeImages(t, map[string]ImageState{"sandbox": ImageCurrent, "mcp-git": ImageStale})
+
+	env := demo(t)
+	for name, content := range map[string]string{state.SandboxHash: "older image", "known_hosts": "old key"} {
+		if err := env.Dir.WriteFile(name, []byte(content)); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	unlock()
+	images.rebuild = func(context.Context, state.Dir, string, config.Image, image.Options) (string, error) {
+		fakeSandbox(t, sandboxAbsent) // nothing to remove from msb
+
+		return "lb-demo:1", nil
+	}
+
+	stopped := errors.New("end of the test") // before the start: it would run the test binary
+	images.state = func(state.Dir, string, config.Image) (string, error) {
+		if env.Dir.Exists("known_hosts") {
+			return string(ImageCurrent), nil
+		}
+
+		return "", stopped
+	}
+
+	if err := env.Start(t.Context(), &fakeReporter{}); !errors.Is(err, stopped) {
+		t.Errorf("Start = %v, want a new sandbox", err)
+	}
 }
 
 // failBuilds makes every build fail, and records the images built.
@@ -316,7 +376,8 @@ func TestStartFailedBuild(t *testing.T) {
 		run     func(*Environment, Reporter) error
 		header  string
 		builds  []string
-		running bool // a daemon runs before: it is stopped first
+		running bool   // a daemon runs before: it must still run after
+		frozen  string // the configuration of the last start
 	}{
 		{
 			name:   "start builds a missing image",
@@ -333,7 +394,16 @@ func TestStartFailedBuild(t *testing.T) {
 			builds: []string{"mcp-git"},
 		},
 		{
-			name:    "rebuild stops the daemon, then builds every image",
+			name:    "a new image that does not build leaves the daemon running",
+			states:  map[string]ImageState{"sandbox": ImageCurrent, "mcp-git": ImageMissing},
+			run:     func(e *Environment, rep Reporter) error { return e.Start(t.Context(), rep) },
+			header:  "Updating demo",
+			builds:  []string{"mcp-git"},
+			running: true,
+			frozen:  `{"name":"old"}`,
+		},
+		{
+			name:    "a failed rebuild leaves the daemon running",
 			states:  map[string]ImageState{"sandbox": ImageCurrent, "mcp-git": ImageCurrent},
 			run:     func(e *Environment, rep Reporter) error { return e.Rebuild(t.Context(), rep) },
 			header:  "Rebuilding demo",
@@ -355,6 +425,12 @@ func TestStartFailedBuild(t *testing.T) {
 				startDaemon(t, env.Dir)
 			}
 
+			if tt.frozen != "" {
+				if err := env.Dir.WriteFile(state.Frozen, []byte(tt.frozen)); err != nil {
+					t.Fatal(err)
+				}
+			}
+
 			rep := &fakeReporter{}
 
 			var buildErr *BuildError
@@ -362,12 +438,13 @@ func TestStartFailedBuild(t *testing.T) {
 				t.Fatalf("err = %v, want a BuildError", err)
 			}
 
-			if !slices.Equal(built, tt.builds) || !slices.Equal(rep.headers, []string{tt.header}) || env.Dir.Exists(state.Frozen) {
-				t.Errorf("built %q, headers %q, frozen %v", built, rep.headers, env.Dir.Exists(state.Frozen))
+			frozen, _ := env.Dir.Read(state.Frozen)
+			if !slices.Equal(built, tt.builds) || !slices.Equal(rep.headers, []string{tt.header}) || frozen != tt.frozen {
+				t.Errorf("built %q, headers %q, frozen %q", built, rep.headers, frozen)
 			}
 
-			if alive, _ := env.Dir.Alive(); alive {
-				t.Error("the daemon still runs")
+			if alive, _ := env.Dir.Alive(); alive != tt.running {
+				t.Errorf("daemon alive = %v, want %v", alive, tt.running)
 			}
 		})
 	}

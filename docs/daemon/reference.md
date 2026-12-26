@@ -39,7 +39,7 @@ The directory holds these files.
 | File | Content |
 |---|---|
 | `daemon.lock` | The lock of the Daemon, and its process ID. |
-| `rebuild.lock` | Held by `rebuild`, and by a `start` that builds or creates again, until the command ends. While it is held, `connect` refuses the connection, so an SSH client cannot start the old sandbox again. |
+| `rebuild.lock` | Held by `rebuild`, and by a `start` that builds or creates again, from the end of the image builds until the command ends. While it is held, `connect` refuses the connection, so an SSH client cannot start the old sandbox again. |
 | `ready` | Written when the provisioning succeeds. Removed when the sandbox does not run, and when the Daemon stops. |
 | Host sockets, `*.sock` | One Unix socket for each service. Mode 0600. |
 | `daemon.sock` | The control socket. `status` asks the setup of the sandbox and the state of the services on it. Mode 0600. See [Control socket](#control-socket). |
@@ -193,7 +193,7 @@ An agent-user process that ignores TERM is killed after the grace. `stop` prints
 
 If the Daemon is dead when you run `stop`, the CLI runs the stop sequence itself, in its own process.
 
-On `rebuild` of a running environment, the CLI runs `stop` first, which runs this sequence. Then the CLI removes the sandbox and creates the new one. The user does not need `stop` before `rebuild`.
+On `rebuild` of a running environment, the CLI builds the images, then runs `stop`, which runs this sequence. Then the CLI removes the sandbox and creates the new one. The user does not need `stop` before `rebuild`.
 
 During the sequence, the supervision loop does not start the MicroVM again.
 

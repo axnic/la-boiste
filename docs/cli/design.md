@@ -77,6 +77,14 @@ The context is the folder less the files that its `.dockerignore` excludes, with
 
 The user does not need to remember `rebuild`: a stale image or a stale sandbox is a change that the user made in the file, so `start` applies it. The cost is that `start` can remove all that is not in a volume. The CLI asks the approval of the commands first, and it keeps the volumes. A change upstream, for example a new commit on the dotfiles branch, does not change the hash. For this case, `rebuild` is the explicit forced rebuild.
 
+## The build comes before the stop
+
+`rebuild`, and a `start` that follows a changed image, build first. The environment runs and accepts SSH connections during the build. Then the CLI stops it, replaces the sandbox when it must, and starts. The connections are refused only from the end of the build to the end of the command. A build is slow and can fail, so a failed build must not leave the user with a stopped environment.
+
+The new image needs no temporary name. The tag of an image is the hash of its inputs, so the old image and the new image exist together. A forced rebuild with unchanged inputs gives the same tag: it replaces the image while the old sandbox runs, and this works.
+
+The cost is memory: the sandbox and the builder run at the same time (see [Budget of the Host](../sandbox/reference.md#budget-of-the-host)).
+
 ## Stop is strict
 
 `la-boiste stop` asks the Daemon to stop the sandbox. The Daemon runs a fixed sequence. The sequence is in [Daemon reference](../daemon/reference.md#stop-sequence).

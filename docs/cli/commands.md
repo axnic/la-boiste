@@ -400,12 +400,12 @@ quickstart is running (1m17s).
 
 #### Change of the configuration
 
-`start` follows a changed configuration. It compares the file with the last start, then it does the first action of this table that applies:
+`start` follows a changed configuration. It compares the file with the last start, then it does the first action of this table that applies. The environment runs until the images are built (see [The build comes before the stop](design.md#the-build-comes-before-the-stop)):
 
 | What changed | What `start` does |
 |---|---|
-| An input of the sandbox image | The header says `Updating`. It stops the environment, removes the sandbox (with the reason), rebuilds only the stale images and starts. |
-| An input of the image of an MCP server only (a Dockerfile or its context included) | It stops the environment, rebuilds only that image and starts. The sandbox is not removed: the MicroVM of a server is made again at each start. |
+| An input of the sandbox image | The header says `Updating`. It rebuilds only the stale images, stops the environment, removes the sandbox (with the reason) and starts. |
+| An input of the image of an MCP server only (a Dockerfile or its context included) | It rebuilds only that image, stops the environment and starts. The sandbox is not removed: the MicroVM of a server is made again at each start. |
 | The sandbox: the resources, the network, the mounts or the environment variables | The same, but it does not rebuild the images. |
 | Only a value that the Daemon reads (for example the MCP servers or the registry proxy) | It stops the environment and starts it again. The sandbox is not removed. |
 | Nothing, and the Daemon runs | Prints `Running already`. |
@@ -675,7 +675,7 @@ Builds the missing and the stale images and starts nothing: the next `start` use
 1 image(s) built, 1 up to date. la-boiste start uses them.
 ```
 
-(The example is illustrative, shaped by the format above.) A step served from the cache can pass too fast to be seen. The log of each build is the file `build-<image>.log` in the [state directory](../glossary.md#state-directory). The log has `build: <step>` when a step starts (and again when it is once more the step in progress), and `build done: <step>` at the end of a numbered step, followed by `(cached)` for a step from the cache. If a build fails, the command prints `✗ Image sandbox Failed 12s`, the last 10 lines of the log, `full log: <path>`, then `error: the image 'sandbox' did not build (...). Nothing was started.`
+(The example is illustrative, shaped by the format above.) A step served from the cache can pass too fast to be seen. The log of each build is the file `build-<image>.log` in the [state directory](../glossary.md#state-directory). The log has `build: <step>` when a step starts (and again when it is once more the step in progress), and `build done: <step>` at the end of a numbered step, followed by `(cached)` for a step from the cache. If a build fails, the command prints `✗ Image sandbox Failed 12s`, the last 10 lines of the log, `full log: <path>`, then `error: the image 'sandbox' did not build (...). Nothing was stopped or started.`
 
 | Option | Meaning |
 |---|---|
@@ -687,7 +687,7 @@ Builds the missing and the stale images and starts nothing: the next `start` use
 
 ### rebuild
 
-The explicit forced rebuild. It asks the [validation of the changes](#validation-of-changes) (the commands, the builds and the changes of the plan), stops the environment, removes the sandbox, builds all the images again, then starts with a new sandbox. `start` does the same when an input of an image changed. Use `rebuild` to force it, for example to take a new commit of the dotfiles branch, which `start` does not see. You do not need `stop` before `rebuild`. Close the ADE and the IDE that connect to the sandbox before `rebuild`: see [Before a rebuild](../sandbox/how-to-connect-an-ade.md#before-a-rebuild). The root file system is new. Only the declared volumes stay. They keep their kind and size: `rebuild` refuses a volume whose declared kind or size changed (see [start](#start)). A rebuild keeps the SSH host key of the environment (`remove` deletes it). See [How to change an environment](how-to-change-an-environment.md).
+The explicit forced rebuild. It asks the [validation of the changes](#validation-of-changes) (the commands, the builds and the changes of the plan), builds all the images again, stops the environment, removes the sandbox, then starts with a new sandbox. The environment runs during the build. If the build fails, the environment stays as it was. `start` does the same when an input of an image changed. Use `rebuild` to force it, for example to take a new commit of the dotfiles branch, which `start` does not see. You do not need `stop` before `rebuild`. Close the ADE and the IDE that connect to the sandbox before `rebuild`: see [Before a rebuild](../sandbox/how-to-connect-an-ade.md#before-a-rebuild). The root file system is new. Only the declared volumes stay. They keep their kind and size: `rebuild` refuses a volume whose declared kind or size changed (see [start](#start)). A rebuild keeps the SSH host key of the environment (`remove` deletes it). See [How to change an environment](how-to-change-an-environment.md).
 
 `rebuild` applies the network, the resources, the mounts and the environment variables. msb applies these values when it creates the sandbox. `rebuild` prints the header `[+] Rebuilding <name>`, after one space, and ends as `start` does. It accepts `--allow-<id>`. It asks the validation first, so that a refusal does not leave the environment stopped.
 

@@ -368,7 +368,7 @@ This table adds the defaults for one environment. The memory of a MicroVM is its
 | Builder | 4G, only during a build | Two sparse disks that grow and do not shrink: see [Builder](#builder) |
 | First build, total | | About 12 GB free, see [Requirements](../../README.md#requirements) |
 
-The builder stops at the end of each build and gives its memory back. The peak memory of the builder is not measured, so it is not known if a smaller builder is enough.
+The builder stops at the end of each build and gives its memory back. A `rebuild`, or a `start` that follows a changed image, builds while the sandbox runs: the Host then needs memory for the two MicroVMs. The peak memory of the builder is not measured, so it is not known if a smaller builder is enough.
 
 A Mac with 8 GB of memory is not known to work. On such a Mac, close the other applications during the first build.
 

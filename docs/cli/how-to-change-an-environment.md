@@ -36,7 +36,7 @@ An AI agent shows you the plan before it says that the change is done: [Agent gu
 
 4. Optional. Back up the data of your volumes that you cannot get back. La boiste has no snapshot command. With the environment running, copy a volume out with `ssh -F ~/.local/state/la-boiste/<name>/ssh_config <name> 'tar -c -C ~/work .' | tar -x -C <empty folder>`, for the volume `work`. See [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge). Not known: that a copy of the folder `~/.microsandbox/volumes/<name>_<volume>` of a stopped environment is a supported backup.
 
-5. Apply the change with `la-boiste start`. It follows the change, as the table below shows. It stops a running environment first when it must, so you do not need `stop` before it. If the change adds or changes a `from: command:` value, `start` asks you to approve it.
+5. Apply the change with `la-boiste start`. It follows the change, as the table below shows. It stops a running environment when it must, after it builds the changed images, so you do not need `stop` before it. If the change adds or changes a `from: command:` value, `start` asks you to approve it.
 
 6. Check the state.
 
@@ -85,7 +85,7 @@ la-boiste plan --format mermaid > plan.mmd
 
 The forms are `human` (default), `mermaid` and `html` (a web page: open the file in a browser). Use `--dark` or `--light` to match your terminal. Green is added, orange is changed, and red with a dashed line is removed. Check that each new network opening and each new secret destination is expected. The [`plan` reference](commands.md#plan) lists the forms and what the diagram shows.
 
-To build the new images before the restart, run `la-boiste build`. It starts nothing.
+To build the new images with no restart, run `la-boiste build`. It starts nothing.
 
 `start` and `rebuild` show the changes of the plan (the same blocks as `plan`) and the images to build, then ask `Validate N change(s) and N build(s)? [y/N]`. Answer `n` to cancel: nothing is built, stopped or started. With no terminal, the command prints one ID for each thing and exits with code 3: run the `la-boiste ... --allow-<id>` line that it prints. There is no `--yes`. See [Validation of changes](commands.md#validation-of-changes).
 

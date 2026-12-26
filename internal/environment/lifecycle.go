@@ -63,38 +63,35 @@ func (e *Environment) Start(ctx context.Context, rep Reporter) error {
 
 	o := &operation{Environment: e, rep: rep, verb: "Starting"}
 
-	stale := e.staleImages()
+	stale, oldSandbox := e.staleImages(), e.sandboxStale(sandboxStatus(ctx, e.Spec.Name))
 	switch {
 	case stale[image.Sandbox]: // a new image of the sandbox needs a new sandbox
 		o.verb = "Updating"
 
 		return o.rebuild(ctx, stale, true, "its image changed")
-	case len(stale) > 0: // only MCP servers: the sandbox stays
+	case len(stale) > 0 || oldSandbox: // a new image of an MCP server alone: the sandbox stays
 		o.verb = "Updating"
 
-		return o.rebuild(ctx, stale, false, "")
-	case e.sandboxStale(sandboxStatus(ctx, e.Spec.Name)):
-		o.verb = "Updating"
-
-		return o.rebuild(ctx, map[string]bool{}, true, "its configuration changed")
+		return o.rebuild(ctx, stale, oldSandbox, "its configuration changed")
 	}
 
-	if e.configChanged(false) {
-		if alive, _ := e.Dir.Alive(); alive {
-			o.verb = "Updating"
-			o.head()
+	if alive, _ := e.Dir.Alive(); alive && e.configChanged(false) {
+		o.verb = "Updating"
 
-			if err := o.stopSteps(ctx); err != nil {
-				return err
-			}
+		if err := o.buildFirst(ctx, stale); err != nil {
+			return err
+		}
+
+		if err := o.stopSteps(ctx); err != nil {
+			return err
 		}
 	}
 
 	return o.start(ctx)
 }
 
-// Rebuild stops the environment, removes the sandbox, builds every image
-// again and starts with a new sandbox. The volumes stay, so a volume of the
+// Rebuild builds every image again, then stops the environment, removes the
+// sandbox and starts with a new one. The volumes stay, so a volume of the
 // Host with another kind or size stops Rebuild first (see CheckVolumes). The
 // caller checks the owner and validates first (see RebuildTargets).
 func (e *Environment) Rebuild(ctx context.Context, rep Reporter) error {
@@ -107,11 +104,17 @@ func (e *Environment) Rebuild(ctx context.Context, rep Reporter) error {
 	return o.rebuild(ctx, nil, true, "")
 }
 
-// rebuild stops, removes the sandbox when newSandbox is true, builds again the
-// images named in only (nil: all of them) and starts. A MicroVM of an MCP
+// rebuild builds again the images named in only (nil: all of them), then stops,
+// removes the sandbox when newSandbox is true, and starts. The environment runs
+// during the build, and a failed build leaves it as it was. The new image needs
+// no temporary name: its tag is the hash of its inputs. A MicroVM of an MCP
 // server is made again at each start, so a new image of a server needs no new
 // sandbox. why is the detail of the removal of the sandbox.
 func (o *operation) rebuild(ctx context.Context, only map[string]bool, newSandbox bool, why string) error {
+	if err := o.buildFirst(ctx, only); err != nil {
+		return err
+	}
+
 	// A connection between the stop and the start would start the old sandbox
 	// again, and start would keep it.
 	unlock, err := o.Dir.LockRebuild(ctx)
@@ -119,8 +122,6 @@ func (o *operation) rebuild(ctx context.Context, only map[string]bool, newSandbo
 		return err
 	}
 	defer unlock()
-
-	o.head()
 
 	if alive, _ := o.Dir.Alive(); alive || sandboxStatus(ctx, o.Spec.Name) == sandboxRunning {
 		if err := o.stopSteps(ctx); err != nil {
@@ -140,6 +141,14 @@ func (o *operation) rebuild(ctx context.Context, only map[string]bool, newSandbo
 		os.Remove(o.Dir.Path("known_hosts")) //nolint:errcheck // a new sandbox has a new host key; an absent file is fine
 	}
 
+	return o.start(ctx)
+}
+
+// buildFirst does what can fail or last before a stop: the host keys, the
+// images named in only (nil: all of them) and the images never built.
+func (o *operation) buildFirst(ctx context.Context, only map[string]bool) error {
+	o.head()
+
 	if err := o.resolveHostKeys(ctx, false); err != nil {
 		return err
 	}
@@ -148,7 +157,7 @@ func (o *operation) rebuild(ctx context.Context, only map[string]bool, newSandbo
 		return err
 	}
 
-	return o.start(ctx)
+	return o.buildMissing(ctx)
 }
 
 // start builds the missing images, freezes the configuration, makes the login
