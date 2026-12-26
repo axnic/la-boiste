@@ -43,8 +43,14 @@ func (e *Environment) imageHashes() map[string]plan.ImageHash {
 		}
 
 		hash := plan.ImageHash{Built: images.built(e.Dir, t.name)}
-		if now, err := image.Hash(t.img); err == nil {
-			hash.Now = now
+		if now, err := image.Current(t.img); err == nil {
+			hash.Now, hash.Dockerfile = now.Hash, now.Dockerfile
+
+			if last, ok := image.LastBuild(e.Dir, t.name); ok {
+				hash.BuiltDockerfile, hash.ContextChanged = last.Dockerfile, last.Context != now.Context
+			} else if hash.Built != "" {
+				hash.BuiltDockerfile = e.frozenDockerfile(t.name, hash.Built)
+			}
 		} else {
 			hash.Unknown = true // an input is missing (a Dockerfile that cannot be read)
 		}
@@ -53,4 +59,26 @@ func (e *Environment) imageHashes() map[string]plan.ImageHash {
 	}
 
 	return out
+}
+
+// frozenDockerfile is the Dockerfile of the last start, for an image that was
+// built before the builds recorded theirs. "" when it is not the one of the
+// build: its hash tells.
+func (e *Environment) frozenDockerfile(name, built string) string {
+	old := e.frozen()
+	if old == nil {
+		return ""
+	}
+
+	for m := range old.Machines() {
+		if m.ImageName() != name || m.Image.Ref != "" {
+			continue
+		}
+
+		if in, err := image.Current(m.Image); err == nil && in.Hash == built {
+			return in.Dockerfile
+		}
+	}
+
+	return ""
 }

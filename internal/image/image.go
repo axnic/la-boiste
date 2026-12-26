@@ -174,6 +174,40 @@ func Built(dir state.Dir, name string) string {
 	return h
 }
 
+// Inputs is what the plan compares of an image, now and at its build.
+type Inputs struct {
+	Hash       string // the hash of all the inputs
+	Dockerfile string // its text
+	Context    string // the hash of the build context, less the Dockerfile; "": none
+}
+
+// Current reads the inputs of the image as they are now.
+func Current(img config.Image) (Inputs, error) {
+	j, err := prepare(img)
+	if err != nil {
+		return Inputs{}, err
+	}
+
+	return Inputs{Hash: j.hash, Dockerfile: string(j.dockerfile), Context: j.context}, nil
+}
+
+// LastBuild gives the inputs that the last build recorded, without their hash
+// (see Built). ok is false for an image built by a version that did not record them.
+func LastBuild(dir state.Dir, name string) (in Inputs, ok bool) {
+	b, err := os.ReadFile(dir.Path(builtFile(name) + ".dockerfile"))
+	if err != nil {
+		return Inputs{}, false
+	}
+
+	context, _ := dir.Read(builtFile(name) + ".context")
+
+	return Inputs{Dockerfile: string(b), Context: context}, true
+}
+
+// builtFile is the start of the names of the files that record a build. It is
+// not "image...": Remove and Prune read a reference in each of those.
+func builtFile(name string) string { return "built-" + name }
+
 func refFile(name string) string {
 	if name == Sandbox {
 		return state.ImageRef
@@ -197,6 +231,7 @@ func recorded(dir state.Dir, name string) (string, bool) {
 // job is an image to build.
 type job struct {
 	hash       string
+	context    string // the hash of the build context alone, less the Dockerfile
 	img        config.Image
 	dockerfile []byte // its text
 }
@@ -238,7 +273,12 @@ func (j *job) prepareDockerfile(h io.Writer) error {
 	hashf(h, "dockerfile %d\n%s\ntarget %s\nargs %s\n", len(j.dockerfile), j.dockerfile, d.Target, args)
 
 	if d.Context != "" {
-		return hashContext(h, d.Context)
+		alone := sha256.New()
+		if err := hashContext(h, alone, d); err != nil {
+			return err
+		}
+
+		j.context = hex.EncodeToString(alone.Sum(nil))
 	}
 
 	return nil
@@ -270,14 +310,18 @@ func contextFS(dir string) (fsutil.FS, error) {
 }
 
 // hashContext hashes the paths, the modes, the link targets and the content
-// of the build context.
-func hashContext(h io.Writer, dir string) error {
+// of the build context of d. alone gets the same, less the Dockerfile: it says
+// if another file changed.
+func hashContext(main, alone io.Writer, d *config.Dockerfile) error {
+	dir, all := d.Context, io.MultiWriter(main, alone)
+	dockerfile, _ := filepath.Rel(dir, d.Path) // no path: no file has this name
+
 	root, err := os.Lstat(dir)
 	if err != nil {
 		return err
 	}
 
-	hashf(h, "tree . %o\n", root.Mode()) // the walk skips the root
+	hashf(all, "tree . %o\n", root.Mode()) // the walk skips the root
 
 	f, err := contextFS(dir)
 	if err != nil {
@@ -292,6 +336,11 @@ func hashContext(h io.Writer, dir string) error {
 		info, err := e.Info()
 		if err != nil {
 			return err
+		}
+
+		h := all
+		if p == dockerfile {
+			h = main
 		}
 
 		mode := info.Mode()
@@ -338,6 +387,15 @@ func (j *job) record(dir state.Dir, name, ref string) error {
 	// The image this one replaces is no use any more: do not leave it in msb.
 	if old != ref && strings.HasPrefix(old, "lb-") {
 		images.remove(context.Background(), old) //nolint:errcheck // best effort: it may still be in use
+	}
+
+	// What the plan compares at the next change.
+	if err := dir.WriteFile(builtFile(name)+".dockerfile", j.dockerfile); err != nil {
+		return err
+	}
+
+	if err := dir.WriteFile(builtFile(name)+".context", []byte(j.context+"\n")); err != nil {
+		return err
 	}
 
 	return dir.WriteFile(hashFile(name), []byte(j.hash+"\n"))

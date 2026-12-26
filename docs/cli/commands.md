@@ -247,7 +247,7 @@ The Network line counts the rules of the sandbox and of the MCP servers, and the
 
 ### plan
 
-Shows what `start` will do. `plan` runs no command and shows no secret value (the value of a literal never shows). `plan` does not read the Host: it does not check that the file of a `file` source exists, and it exits with 0 when the file is missing. `check` reports a missing file. The text output does not show the channels outside the allow lists: see [Channels that are not in `allowOutbound`](../security-model.md#channels-that-are-not-in-allowoutbound). The CLI compares the configuration with the one that the last `start` froze (`frozen.json` in the [state directory](../glossary.md#state-directory)), and shows only the changes since then. With no previous `start`, everything is new (`+`). With no change, the output is one line: `No changes: <name> is as at the last start.`
+Shows what `start` will do. `plan` runs no command and shows no secret value (the value of a literal never shows). One exception: the text of a Dockerfile shows as it is (see below). `plan` does not read the Host: it does not check that the file of a `file` source exists, and it exits with 0 when the file is missing. `check` reports a missing file. The text output does not show the channels outside the allow lists: see [Channels that are not in `allowOutbound`](../security-model.md#channels-that-are-not-in-allowoutbound). The CLI compares the configuration with the one that the last `start` froze (`frozen.json` in the [state directory](../glossary.md#state-directory)), and shows only the changes since then. With no previous `start`, everything is new (`+`). With no change, the output is one line: `No changes: <name> is as at the last start.`
 
 The output is plain ASCII, in the style of `terraform plan`. It has these parts:
 
@@ -258,8 +258,16 @@ The output is plain ASCII, in the style of `terraform plan`. It has these parts:
 - `resources` is a block: `cpus` (a number), `memory` and, when the file sets it, `disk`. It shows for the sandbox and for each MCP server, with the values after the defaults (see [Budget of the Host](../sandbox/reference.md#budget-of-the-host)). A change of it needs your validation, as any other change does, and recreates the MicroVM.
 - A change is `~ from = env "OLD" -> command "pass show x"`: the old value in red bold, the new value in green bold.
 - An image that is an existing reference shows as it is: `image = "ghcr.io/x/y:1.2"`. It has no hash and nothing is built.
-- A Dockerfile image is an `image = { ... }` block with its structure. It starts with `source` (`"dockerfile"`). Then `dockerfile` (the path relative to the folder of the Boistefile, or `"inline"`), `context` (only when it is not the folder of the Dockerfile), `target` and `args`. The last attribute is always `hash`. A managed image is a Dockerfile image for the CLI: the plan does not show its harness, tools or shell (the library `mise` writes them in the Dockerfile). The fields that the library sets in the sandbox show next to the image: `container_engine`, `build_allow_outbound`, `ssh_agent_key`, `files` and `provision`.
+- A Dockerfile image is an `image = { ... }` block with its structure. It starts with `source` (`"dockerfile"`). Then `dockerfile` (the path relative to the folder of the Boistefile, or `"inline"`), `context` (only when it is not the folder of the Dockerfile), `target` and `args`. Then comes `hash`, and then the changes of the Dockerfile (see below). A managed image is a Dockerfile image for the CLI: the plan does not show its harness, tools or shell (the library `mise` writes them in the Dockerfile). The fields that the library sets in the sandbox show next to the image: `container_engine`, `build_allow_outbound`, `ssh_agent_key`, `files` and `provision`.
 - `hash` is the first 12 hex digits of the hash of the inputs of the image. It is the same hash that decides whether the image is stale. Not built yet: `+ hash = "<new>"   # to build`. Built and unchanged: not shown (`plan --all` shows it). Inputs changed since the build: `~ hash = "<built>" -> "<new>"   # start rebuilds it`. On a first start with an image already built: `# already built` (same hash) or `# to build: its inputs changed since the last build`. `plan` never runs a command and reads no missing input. So when an input is missing (for example a Dockerfile that cannot be read), the hash is `(known after start)`. A value of `files` or `sshAgent` that comes from a command is not an input of the image: it is read at each start, and the hash does not change with it.
+- Under `hash`, the block `Dockerfile { ... }` shows the lines that differ from the Dockerfile of the last build, with 3 lines around each change. It shows for an inline Dockerfile (also a managed image) and for a Dockerfile file. `start`, `build` and `rebuild` show the same block before the validation. The Mermaid and HTML forms do not show it.
+  - `plan --all` shows the whole Dockerfile, with the changes marked.
+  - A new image shows one line: `# Dockerfile: 70 lines, la-boiste plan --all shows it`.
+  - When a file of the build context changed (a file other than the Dockerfile), the line `~ the build context changed` shows. It does not name the files.
+  - In a terminal, the Dockerfile has syntax colours (instructions, flags, strings, variables, comments). A removed line is all red.
+  - Control characters and other characters that do not print show as `\u{1b}`, so a Dockerfile from another person cannot hide a line.
+  - A secret that you write in a Dockerfile shows too. Put it in [`build.secrets`](../sandbox/reference.md#image).
+  - Each build records its Dockerfile and the hash of its context in the [state directory](../daemon/reference.md#state-directory). An image built by an older version has no record. The plan then uses the configuration of the last `start`, if it is the one of the build. If not, the line of the Dockerfile ends with `(the one of the last build is not known)`.
 - A stale image is not a separate remark: it is the change of its `hash`. It counts as a build, not as a change.
 - A remark in bold yellow at the right of a line: `# needs approval` on a `from = command "..."` line while the command is not approved (nothing once it is approved, and nothing on a removed line), `# opens the local network` on a rule that opens the local network, `# opens every public address and name, not the local network` on `outbound_profile` with `public`, and `# denied: wins over an allowed rule` on a rule of `deny_outbound`. The diagram of `plan` draws an allow rule as a plain line with the label `allow`, and a deny rule as a dotted line with the label `✕ deny` and its rules (red when unchanged, else the colour of the change). The key `"@public"` draws the node "public Internet" (a cloud), and `"@private"` draws the node "local network". There is no block for a command.
 - The last line: `Plan: N to add, N to change, N to remove, N to build.` N counts resources. Each image to build counts in `to build`.
@@ -301,13 +309,25 @@ An image of the sandbox, built from a Dockerfile, after an edit of the Dockerfil
   # sandbox will be updated in-place
   ~ sandbox {
       ~ image = {
-            source     = "dockerfile"
-            dockerfile = "image/Dockerfile"
-          ~ hash       = "7bb0882dfedf" -> "41aa21b698a5"   # start rebuilds it
+          ~ hash = "05b75880de60" -> "41aa21b698a5"   # start rebuilds it
+          ~ Dockerfile {
+                # (36 unchanged line(s) hidden)
+                RUN apk add \
+                    zsh \
+                    ripgrep \
+              +     yq \
+                    --no-cache
+
+                # The user of the agents.
+                # (88 unchanged line(s) hidden)
+            }
+            # (2 unchanged attribute(s) hidden)
         }
         # (4 unchanged attribute(s) hidden)
     }
 ```
+
+The package `yq` is the only new line: the other lines give its place. The two hidden attributes are `source` and `dockerfile`.
 
 On a first start, an image that the CLI builds shows `+ hash = "9aab8b856538"   # to build` as its last attribute.
 

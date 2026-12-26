@@ -302,7 +302,7 @@ After `plan`, show the text plan in at most 8 lines:
 1. Hosts the agent can reach (`allow_outbound`): list them, grouped by harness or forge when more than 8 (`Claude: 3 hosts`). Each accepts data. Hosts of the build only (`build_allow_outbound`).
 2. Secrets: variable, source, `send_to` hosts. The sandbox holds a placeholder.
 3. Mounts: what the agent can write, and where.
-4. Builds and the last line `Plan: N to add, … N to build.`
+4. Builds and the last line `Plan: N to add, … N to build.` For a rebuild, say what the changed lines of the Dockerfile do ([plan](cli/commands.md#plan)).
 5. `# needs approval`: show each Host command string.
 6. Warnings (`# opens the local network`, `strict_hostnames = false`): say what each means.
 7. Defaults that you assumed.

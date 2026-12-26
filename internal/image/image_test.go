@@ -230,3 +230,56 @@ func TestPrepareDockerfileOnly(t *testing.T) {
 		t.Error("the text of an inline Dockerfile is not in the hash")
 	}
 }
+
+// A build records its Dockerfile and its context: the plan tells which one
+// changed. The Dockerfile is in its own context: its edit is not a change of
+// the context.
+func TestLastBuild(t *testing.T) {
+	t.Parallel()
+
+	src, dir := t.TempDir(), state.Dir(filepath.Join(t.TempDir(), "e"))
+	df := filepath.Join(src, "Dockerfile")
+	img := config.Image{Dockerfile: &config.Dockerfile{Path: df, Context: src}}
+	write := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(src, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	current := func() Inputs {
+		in, err := Current(img)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return in
+	}
+
+	write("Dockerfile", "FROM a\n")
+	write("app.txt", "1")
+
+	if _, ok := LastBuild(dir, Sandbox); ok {
+		t.Fatal("a record with no build")
+	}
+
+	j, err := prepare(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := j.record(dir, Sandbox, "lb-e-sandbox:1"); err != nil {
+		t.Fatal(err)
+	}
+
+	write("Dockerfile", "FROM b\n")
+
+	last, ok := LastBuild(dir, Sandbox)
+	if now := current(); !ok || last.Dockerfile != "FROM a\n" || now.Dockerfile != "FROM b\n" || last.Context != now.Context {
+		t.Errorf("after an edit of the Dockerfile: last %+v, now %+v", last, now)
+	}
+
+	write("app.txt", "2")
+
+	if last.Context == current().Context {
+		t.Error("a change of the context is not seen")
+	}
+}

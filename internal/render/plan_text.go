@@ -256,7 +256,7 @@ func (pw *planWriter) line(depth int, mark plan.Mark, text, comment string) {
 		text += "   " + comment
 	}
 
-	writef(pw.w, "%s%s %s\n", pad, m, text)
+	writeln(pw.w, strings.TrimRight(pad+m+" "+text, " ")) // an empty line of a Dockerfile
 }
 
 // hidden writes how many attributes or elements a block does not show, if any.
@@ -414,6 +414,10 @@ func (pw *planWriter) attribute(depth int, name string, entries []plan.Entry, wi
 	for _, e := range entries {
 		if e.Shape == plan.ShapeScalar {
 			pw.line(depth, e.Mark, label+" = "+pw.scalar(e), pw.remark(e))
+
+			if e.Image != nil {
+				pw.dockerfile(depth, e)
+			}
 		} else {
 			rest = append(rest, e)
 		}

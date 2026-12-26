@@ -176,6 +176,10 @@ type Entry struct {
 type ImageHash struct {
 	Now, Built string
 	Unknown    bool
+
+	Dockerfile      string // its text now
+	BuiltDockerfile string // its text at the last build; "": not known
+	ContextChanged  bool   // a file of the build context changed since the build
 }
 
 // Plan is the entries of a configuration, compared with the last start.

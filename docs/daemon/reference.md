@@ -49,6 +49,7 @@ The directory holds these files.
 | `frozen.json` | The resolved configuration of the last `start`, with no secret value. Written by the CLI. |
 | `approved.json` | The exact command strings that the user approved. Written by the CLI. |
 | `config_file` | The path of the configuration file of the last `start`. Used by `list`. |
+| `built-<image>.dockerfile`, `built-<image>.context` | The Dockerfile of the last build of an image, and the hash of its build context. `<image>` is `sandbox` or `mcp-<server>`. Written by the CLI at each build. [`plan`](../cli/commands.md#plan) compares them with the current inputs. |
 | `stop-error` | Why the last stop sequence failed. The Daemon writes it before it exits, and `stop` reads it. |
 | `stop-report` | The names of the processes that the stop sequence killed after the TERM grace. The Daemon writes it, and `stop` prints it on `stderr` and removes it. |
 | `guest_known_hosts` | The content of `/etc/ssh/ssh_known_hosts` of the sandbox, from `knownHosts` (the key of each `"auto"` domain comes from `Boistefile.lock`). The CLI writes it when it prepares the start. The provisioner of the Daemon reads it and writes the file in the sandbox. See [Sandbox fields written at each start](../sandbox/reference.md#sandbox-fields-written-at-each-start). |
