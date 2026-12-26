@@ -83,7 +83,7 @@ A value in `env` can be a secret or not. The user decides. Give each token the f
 
 ### The `secrets` field
 
-`secrets` is a field of `sandbox` and of each MCP server (`toolset.mcp.servers.<name>`). Each key is the name of the variable in the MicroVM. The schema is `#Secrets` in [`schema.cue`](../../internal/config/schema.cue).
+`secrets` is a field of `sandbox` and of each MCP server with an image (`toolset.mcp.servers.<name>`). A Host server takes `env` only. Each key is the name of the variable in the MicroVM. The schema is `#Secrets` in [`schema.cue`](../../internal/config/schema.cue).
 
 | Field | Required | Value |
 |---|---|---|
@@ -97,7 +97,7 @@ Rules:
 - `check` gives a warning for a `sendTo` host with no HTTPS rule (port 443, TCP).
 - `plan` shows each secret by name, source and `send_to`, never its value.
 
-A key that only an MCP server uses goes in the `secrets` of that server (`toolset.mcp.servers.<name>.secrets`). Then the sandbox holds no placeholder of the key: the agent uses the key only through the tools of the server. Each process in the sandbox can call these tools: the aggregator has no authentication (see [Channels](../security-model.md#channels-that-are-not-in-allowoutbound)). A key in `sandbox.secrets` is a placeholder in the sandbox: the agent can send any request with it to the hosts in `sendTo`.
+A key that only an MCP server uses goes in the `secrets` of that server (`toolset.mcp.servers.<name>.secrets`). Then the sandbox holds no placeholder of the key: the agent uses the key only through the tools of the server. Each process in the sandbox can call these tools: the MCP servers have no authentication (see [Channels](../security-model.md#channels-that-are-not-in-allowoutbound)). A key in `sandbox.secrets` is a placeholder in the sandbox: the agent can send any request with it to the hosts in `sendTo`.
 
 ```cue
 sandbox: secrets: GH_TOKEN: {

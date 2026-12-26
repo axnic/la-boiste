@@ -231,8 +231,8 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 - Symptom: `status` shows `✗ Service <name> failed <error>`. Cause: the Daemon could not provision this service in the sandbox, for example the guest relay did not start. The Daemon tries again after a delay that grows (see [Supervision loop](../daemon/reference.md#supervision-loop)). Action: read the error and `la-boiste logs`. If the problem stays, run `la-boiste stop`, then `la-boiste start`.
 - Symptom: `status` shows `✗ Service <name> no answer`. Cause: the Daemon runs but did not answer in 2 seconds. It is stuck, or it is a Daemon of an older version of la boiste, with no control socket. Action: run `la-boiste logs`, then `la-boiste stop` and `la-boiste start`. If `stop` fails, see [`stop` fails: the Daemon does not stop](#stop-fails-the-daemon-does-not-stop).
 - Symptom: `status` shows `✗ Daemon running pid <pid> unreadable answer`. Cause: the Daemon answered, but it is of another version of la boiste than the CLI, for example after an update of la boiste. See [Control socket](../daemon/reference.md#control-socket). Action: run `la-boiste stop`, then `la-boiste start`. The new Daemon has the version of the CLI.
-- Symptom: `status` shows `✗ MCP <server> down`. Cause: the server did not start, or it stopped. The Daemon starts it again after a delay that grows up to 30 s. Action: run `la-boiste logs` and look for the lines of the server, for example a missing image or a bad secret. See also [An MCP server shows no tool](#an-mcp-server-shows-no-tool).
-- `– MCP <server> idle` is not a problem: a `perClient` server starts at the first client.
+- Symptom: `status` shows `✗ MCP <server> down`. Cause: the server did not start, or it stopped. The Daemon does not start an HTTP server again. Action: run `la-boiste logs` and look for the lines of the server, for example a missing image, a bad secret or a command that is not approved. Then run `la-boiste stop` and `la-boiste start`. See also [An MCP server shows no tool](#an-mcp-server-shows-no-tool).
+- `– MCP <server> idle` is not a problem: a stdio server has a process only while an agent is connected.
 
 ## `git push` over SSH fails
 
@@ -290,11 +290,10 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 
 ## An MCP server shows no tool
 
-- Cause 1: the server is an HTTP server that listens on `127.0.0.1` in its MicroVM. The aggregator cannot reach it, and shows no tool and no error.
-- Action 1: make the server listen on `0.0.0.0`. See the example [mcp-servers](../../examples/mcp-servers/README.md).
-- Cause 2: the server has `sessions: "perClient"` and the first `tools/list` came right after `initialize`. The server starts at the first session.
-- Action 2: ask for the list again.
-- A failing server is retried every 2 s, and the log shows each try.
+- Cause 1: the agent does not declare the server. Action 1: run `lbguest mcp list` in the sandbox and declare each server: see [Connect the agent](../../examples/mcp-servers/README.md#connect-the-agent).
+- Cause 2: the server is an HTTP server in a MicroVM that listens on `127.0.0.1`. The Daemon cannot reach it.
+- Action 2: make the server listen on `0.0.0.0`. See the example [mcp-servers](../../examples/mcp-servers/README.md).
+- Cause 3: the server does not start, or it needs a file of the sandbox that it cannot see. Action 3: run `la-boiste logs` and look for the lines of the server. See [Differences from a local run](../architecture.md#differences-from-a-local-run).
 
 ## A pull through the registry proxy fails with `407`, or fails for every image
 

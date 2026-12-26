@@ -33,7 +33,7 @@ If the agents use `docker compose`, give each worktree its own project name. Two
 
 ## Limits
 
-All agents of one sandbox share the files, the network rules and the secrets. They also share the MCP servers when the server has `sessions: "shared"`.
+All agents of one sandbox share the files, the network rules and the secrets. They also share the MCP servers: each stdio connection has its own process, but the processes of a server share its storage.
 
 ## Keep two projects apart
 
@@ -48,7 +48,7 @@ If you sign in to the same agent account in the two environments, read the row "
 Several environments can run at the same time. The code gives each environment its own parts, from its `name`:
 
 - Its own state directory, its own Daemon and its own approved commands.
-- Its own MicroVMs: the sandbox, and one MicroVM for each MCP server (`<name>-mcp-<server>`).
+- Its own MicroVMs: the sandbox, and one MicroVM for each MCP server with an image (`<name>-mcp-<server>`).
 - Its own volumes (`<name>_<volume>`) and its own images (`lb-<name>-...`).
 - Two files with the same `name` are one environment: `start` refuses the second file.
 

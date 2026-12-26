@@ -231,7 +231,7 @@ Fix the lines marked ✗ and run la-boiste check again.
 
 When nothing fails, the last line is `Result: 7 passed, 1 skipped. <name> is ready: la-boiste start`. With warnings and no failure, the line ends with `<name> can start.`. With `strict: true` and rules that cannot work, it ends with `<name> can start, 1 rule does not work.` (or `2 rules do not work.`). The exit code stays 0.
 
-Exit code 1 when a check fails, 0 otherwise: a warning does not fail. The warnings are: a command that asks approval at the first start, an environment variable that is not set, a secret sent to a host with no HTTPS rule (port 443, TCP), a rule that needs strict mode off, a rule that opens the local network, a group `@public` or `@private`, and an `"auto"` host key that is not resolved yet. The rule warnings are on the Network line:
+Exit code 1 when a check fails, 0 otherwise: a warning does not fail. The warnings are: a command that asks approval at the first start, an environment variable that is not set, a secret sent to a host with no HTTPS rule (port 443, TCP), a rule that needs strict mode off, a rule that opens the local network, a group `@public` or `@private`, and an `"auto"` host key that is not resolved yet. A Host MCP command with no known sandbox gives a warning on the MCP servers line (see [Host MCP commands](#host-mcp-commands)). The rule warnings are on the Network line:
 
 - Strict mode: one warning for each machine (the sandbox, or `mcp <name>`) with rules that need strict mode off, that is a domain rule with `/udp` or with a port other than 443. With `strict` not set: `sandbox: strict is off, because of these rules: db.example.com:5432. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. Use an IP or a CIDR rule to keep strict on (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)`. With `strict: true`: `sandbox: strict is true, so these rules do not work: db.example.com:5432 (a domain with a port other than 443, or UDP, needs strict off) (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)`. A rule with no port, an IP, a CIDR block and a rule on 443 give no such warning.
 - A rule that opens the local network (the ranges and the suffixes are in [Rules](../sandbox/network-reference.md#rules)): `"192.168.1.20:6443": opens the local network, and the behavior of such a rule is not known (https://github.com/axnic/la-boiste/blob/main/docs/security-model.md#known-limits)`.
@@ -243,7 +243,7 @@ This page owns these three warnings. The facts of strict mode are in [Strict mod
 
 The Network line counts the rules of the sandbox and of the MCP servers, and the rules (and `"@private"`) that open the local network, for example `! Network        5 rules, 1 opens the local network`. Such a rule gives a warning, not an error: the line shows `!`, and the verb agrees with the count (`1 opens`, `2 open`). With no such rule, the line ends with `none opens the local network`. `plan` marks each of these rules.
 
-`check` also verifies that the Host files, the Dockerfiles and the build contexts exist. A Host file that is a folder is an error (see [Volumes and Host files](../security-model.md#volumes-and-host-files)). Each MCP server has a `transport`: `stdio` or `streamable-http`. A `stdio` server has no `port` and no `path`. A `streamable-http` server has a `port`: with no `port`, it is an error.
+`check` also verifies that the Host files, the Dockerfiles and the build contexts exist. A Host file that is a folder is an error (see [Volumes and Host files](../security-model.md#volumes-and-host-files)). The `transport` of an MCP server is `stdio` (the default) or `streamable-http`. A `stdio` server has no `port` and no `path`. A `streamable-http` server has a `port`: with no `port`, it is an error. Two servers cannot share a port. A server with no `image` needs a `command`, and accepts no `secrets`, `mounts`, `resources`, `allowOutbound` or `strict`.
 
 ### plan
 
@@ -255,7 +255,7 @@ The output is plain ASCII, in the style of `terraform plan`. It has these parts:
 - One block for each resource, in this order: volumes, registries, known hosts, the sandbox, then the MCP servers (by name). Each block starts with a comment: `# <address> will be created`, `will be updated in-place` or `will be destroyed`. The address is `sandbox`, `mcp.<server>`, `volume.<name>`, `registry.<host>` or `known_host.<domain>`.
 - Then the resource, for example `+ mcp "grafana" {`, with its attributes aligned on `=`: `image`, `resources`, `kind` and `size` (volume), `env`, `secrets` (`"NAME" = { from = ...  send_to = [...] }`), `mounts` (`"/path" = volume.claude   # writable` or `host file ...`, with `# readonly` or `# writable` as the remark), `allow_outbound`, `build_allow_outbound`, `build_secrets`, `container_engine`, `ssh_agent_key`, `files`, `provision`, `username` and `password_from` (registry), `key` (known host). `files` shows the hash of the content of each file (12 hex digits) and its values, never a secret. `provision` shows the hash of each step. A new resource shows all its attributes with `+`. An updated resource shows only the changed attributes and a dim `# (N unchanged attribute(s) hidden)`. A list or a map shows only the changed elements and `# (N unchanged element(s) hidden)`.
 - `allow_outbound` is the effective list of that MicroVM (the common lists are merged in). `deny_outbound` lists the rules set to `false`, and `outbound_profile` lists the groups that are on (`public`, `private`). The rules and the groups are in [Rules](../sandbox/network-reference.md#rules). `build_allow_outbound` does not show the two Alpine mirrors that the builder adds to a closed build list (see [Builder](../sandbox/reference.md#builder)). It is a list of quoted rules, with a comma at the end of each rule. A MicroVM with an empty list shows `allow_outbound = []   # no network`. A change between a list and an empty list shows both lines. The order is not the order of the file: it is a chosen order, as predictable as the order of Terraform. A rule that needs strict mode off has the remark `# needs strict off`, or `# does not work: strict is true` when `strict: true` forces strict mode on. A machine with strict mode off gets the line `strict_hostnames = false` after `allow_outbound`. Nothing shows when strict mode is on. `plan` sorts the rules by the last two labels of the host, then by the whole rule: `apk.cgr.dev` and `cgr.dev` both sort as `cgr.dev`, before `cloudflarestorage.com`. An IP address or a CIDR block sorts by the whole rule. The rules that open the local network sort under the one key `local network`. This page owns this order. Literal values never show (`literal`). A Dockerfile path is relative to the folder of the Boistefile.
-- `resources` is a block: `cpus` (a number), `memory` and, when the file sets it, `disk`. It shows for the sandbox and for each MCP server, with the values after the defaults (see [Budget of the Host](../sandbox/reference.md#budget-of-the-host)). A change of it needs your validation, as any other change does, and recreates the MicroVM.
+- `resources` is a block: `cpus` (a number), `memory` and, when the file sets it, `disk`. It shows for the sandbox and for each MCP server with an image, with the values after the defaults (see [Budget of the Host](../sandbox/reference.md#budget-of-the-host)). A change of it needs your validation, as any other change does, and recreates the MicroVM.
 - A change is `~ from = env "OLD" -> command "pass show x"`: the old value in red bold, the new value in green bold.
 - An image that is an existing reference shows as it is: `image = "ghcr.io/x/y:1.2"`. It has no hash and nothing is built.
 - A Dockerfile image is an `image = { ... }` block with its structure. It starts with `source` (`"dockerfile"`). Then `dockerfile` (the path relative to the folder of the Boistefile, or `"inline"`), `context` (only when it is not the folder of the Dockerfile), `target` and `args`. Then comes `hash`, and then the changes of the Dockerfile (see below). A managed image is a Dockerfile image for the CLI: the plan does not show its harness, tools or shell (the library `mise` writes them in the Dockerfile). The fields that the library sets in the sandbox show next to the image: `container_engine`, `build_allow_outbound`, `ssh_agent_key`, `files` and `provision`.
@@ -268,6 +268,7 @@ The output is plain ASCII, in the style of `terraform plan`. It has these parts:
   - Control characters and other characters that do not print show as `\u{1b}`, so a Dockerfile from another person cannot hide a line.
   - A secret that you write in a Dockerfile shows too. Put it in [`build.secrets`](../sandbox/reference.md#image).
   - Each build records its Dockerfile and the hash of its context in the [state directory](../daemon/reference.md#state-directory). An image built by an older version has no record. The plan then uses the configuration of the last `start`, if it is the one of the build. If not, the line of the Dockerfile ends with `(the one of the last build is not known)`.
+- A Host server has the attributes `host_command` and `env`, with the remark `# runs on the Host with no known sandbox` when it applies (see [Host MCP commands](#host-mcp-commands)).
 - A stale image is not a separate remark: it is the change of its `hash`. It counts as a build, not as a change.
 - A remark in bold yellow at the right of a line: `# needs approval` on a `from = command "..."` line while the command is not approved (nothing once it is approved, and nothing on a removed line), `# opens the local network` on a rule that opens the local network, `# opens every public address and name, not the local network` on `outbound_profile` with `public`, and `# denied: wins over an allowed rule` on a rule of `deny_outbound`. The diagram of `plan` draws an allow rule as a plain line with the label `allow`, and a deny rule as a dotted line with the label `✕ deny` and its rules (red when unchanged, else the colour of the change). The key `"@public"` draws the node "public Internet" (a cloud), and `"@private"` draws the node "local network". There is no block for a command.
 - The last line: `Plan: N to add, N to change, N to remove, N to build.` N counts resources. Each image to build counts in `to build`.
@@ -343,8 +344,8 @@ Colours: green `+`, yellow `~`, red `-`. There is no colour when the output is n
 
 See [See a change before start](how-to-change-an-environment.md#see-a-change-before-start). The diagram is a [Mermaid](https://mermaid.js.org/) flowchart (left to right). Its syntax needs Mermaid 11.3 or later. It shows:
 
-- On the left, the Host: the ADE or ssh client and the image builder (run by the CLI). Inside it, the Daemon with its services: the registry proxy, the SSH agent filter and the MCP aggregator, each one only when the configuration needs it. Arrows with two heads are flows in both directions.
-- In the middle, the sandbox and the MCP servers (one MicroVM each, linked to the aggregator with their transport, in bold for the MCP protocol), by name only: no image, harness or size.
+- On the left, the Host: the ADE or ssh client, the image builder (run by the CLI) and the Host MCP servers. Inside it, the Daemon with its services: the registry proxy, the SSH agent filter and the MCP service, each one only when the configuration needs it. Arrows with two heads are flows in both directions.
+- In the middle, the sandbox and the MCP servers in MicroVMs, by name only: no image, harness or size. Each MCP server is linked to the MCP service with its transport, in bold.
 - On the right, what they use: the volumes and Host file mounts, the secrets (by name only, never a value, with the one destination that receives it), the registries and the network targets.
 - Each network opening ("Network out"), with the items that use it. A rule that opens the local network has a mark.
 
@@ -428,11 +429,19 @@ The validation has two steps, because the ID of a build comes from the hash of t
 
 | Kind | What it is | `start` | `build` | `rebuild` |
 |---|---|---|---|---|
-| `command` | A new or changed `from: command:` value. The exact string is validated. | yes | yes | yes |
+| `command` | A new or changed command that runs on the Host: a `from: command:` value or the `command` of a [Host MCP server](#host-mcp-commands). The exact string is validated. | yes | yes | yes |
 | `build` | An image to build: it is missing, or its inputs changed. `build --all` and `build --no-cache` include the up-to-date images. | yes | yes | yes |
 | `change` | A change of the plan since the last start, one for each section: images, volumes, network, values. The first start validates everything as new. | yes | no | yes |
 
 The commands and the host keys are not "changes": a command is validated as a `command`, and a host key follows `Boistefile.lock`. A command that was validated once is saved in the approved set and is not asked again, unless its string changes. A build or a change is not saved: if the same thing is still pending at the next run, the command asks again.
+
+#### Host MCP commands
+
+The command of a [Host server](../glossary.md#host-server) is a `command` item. The Daemon runs it only when it is approved, so the approval is asked at the first use and at each change of its text, not at each rebuild. In a terminal and with no terminal, lines above or under the item say that the server runs on the Host with your rights, that it sees the files of the Host and not the code of the sandbox, that la boiste does not filter its network, and that its environment is the one of the Daemon.
+
+When the command does not start with `nono`, `sandbox-exec`, `docker` or `podman`, a warning suggests the same command inside nono: `nono run --silent --allow-cwd -- <command>` (with `sh -c '<command>'` for a shell line). `check` shows this warning too, and `plan` shows `# runs on the Host with no known sandbox`. la boiste does not judge how strict the sandbox is.
+
+The suggestion is only a start. The server can need more `--allow` or `--profile` options: test it. For example, on the Mac of the author, an `npx` that mise installed did not run under the suggested command without more options.
 
 #### The ID
 
@@ -533,7 +542,7 @@ An ID is derived from the thing and printed by the tool. It proves that the thin
 - The CLI runs the commands for the build inputs at `start`: the signing key and the build secrets.
 - The Daemon runs the commands for the environment variables, the secrets, the signing key of the SSH filter and the passwords of the registries at its start. It runs a registry command again at each renewal of a registry token. The Daemon runs no command that is not in the approved set.
 - The CLI runs identical command strings once per process and gives the output to each place that uses it. The CLI and the Daemon are two processes, so each can run the command once. The output stays in memory.
-- A command runs with `/bin/sh -c`, in the working directory of the process. This is the directory where you ran `la-boiste`, not the folder of the configuration file. The Daemon keeps the directory of the CLI that started it. Write a path in an absolute form, or start from the same folder.
+- A `from: command:` value runs with `/bin/sh -c`, in the working directory of the process. This is the directory where you ran `la-boiste`, not the folder of the configuration file. The Daemon keeps the directory of the CLI that started it. Write a path in an absolute form, or start from the same folder. A Host MCP command runs in the folder of the configuration file.
 
 The approved set holds the exact command strings. The CLI keeps it in the state directory (file `approved.json`), never next to the configuration. `stop` does not end the approval.
 
@@ -554,12 +563,12 @@ ops  running, up 12 minutes, up to date
   ✓ Daemon              running    pid 4242
   ✓ Service  registry   running    127.0.0.1:5000, 1.2 MiB sent, 87 requests
   ✓ Service  ssh-agent  running    /run/lb/ssh-agent.sock
-  ✓ Service  mcp        running    http://127.0.0.1:4483/mcp, 1 client(s)
+  ✓ Service  mcp        running    2 server(s), 1 stdio process(es)
   ✓ Sandbox             running    ready
   ✓ Image    mcp-github pulled     ghcr.io/github/github-mcp-server:1.0.0, 41.2 MiB
   ✓ Image    sandbox    up to date 9aab8b856538, 307.8 MiB
-  ✓ MCP      github     connected  MicroVM running, 51 tools, 34 calls (1 error)
-  – MCP      memory     idle       starts at the first client
+  ✓ MCP      github     running    MicroVM running, 1 process
+  – MCP      memory     idle       Host, one process for each connection
 ```
 
 (The example is illustrative, shaped by the format above.) The lines are:
@@ -567,14 +576,14 @@ ops  running, up 12 minutes, up to date
 | Line | Content |
 |---|---|
 | `Daemon` | `running` and its process ID, or `not running`. `✗ Daemon running pid <pid> unreadable answer` tells that the Daemon is of another version of la boiste (see [Control socket](../daemon/reference.md#control-socket)). |
-| `Service <name>` | One line for each service of the Daemon: `registry` (the registry proxy), `ssh-agent` (the SSH agent filter) and `mcp` (the MCP aggregator). A service is listed only when the configuration needs it. For `registry`, a `running` line ends with the bytes that the proxy carried in both directions (bodies of requests and answers) and the number of requests of the sandbox. The state is `running`, `starting`, `failed` with the error, `not running` when the Daemon does not run, or `no answer` when the Daemon does not answer in 2 seconds. The [Daemon reference](../daemon/reference.md#control-socket) gives the details. |
+| `Service <name>` | One line for each service of the Daemon: `registry` (the registry proxy), `ssh-agent` (the SSH agent filter) and `mcp` (the MCP service). A service is listed only when the configuration needs it. For `registry`, a `running` line ends with the bytes that the proxy carried in both directions (bodies of requests and answers) and the number of requests of the sandbox. The state is `running`, `starting`, `failed` with the error, `not running` when the Daemon does not run, or `no answer` when the Daemon does not answer in 2 seconds. The [Daemon reference](../daemon/reference.md#control-socket) gives the details. |
 | `Sandbox` | The state of the MicroVM in msb. When it runs, the line also tells the setup of the sandbox by the Daemon (engine, git, volumes, see [Provisioning](../daemon/reference.md#provisioning)): `ready` (the setup is done), `! preparing` (the setup is not done yet), or `✗ setup failed` with the first line of the error. `! Sandbox ... its configuration changed: start recreates it` tells that the sandbox is stale. |
 | `Image <name>` | `up to date` with the hash and the size of a built image, `pulled` with the reference and the size of an existing image that msb holds, `not pulled` for an existing image that msb pulls at the first start, `not built`, or `stale`. |
-| `MCP <server>` | One line for each declared MCP server: `connected` (the aggregator reaches it) with the state of its MicroVM, its number of tools, and the number of `tools/call` requests that the aggregator made on it, with the number of those that failed (an error, or a tool that answered with an error) when it is not 0, `idle` (a `perClient` server with no client yet: no MicroVM), `starting`, `down` (the aggregator cannot reach it and starts it again after a delay; its line shows `–` in place of the number of tools, which is not known), or `not running` when the Daemon does not run. |
+| `MCP <server>` | One line for each declared MCP server, with where it runs (`Host`, or `MicroVM` and its state): `running` (a stdio server also shows its number of processes), `idle` (a stdio server with no process), `starting`, `down`, or `not running` when the Daemon does not run. |
 | `Volume <env>_<volume>` | `! Volume <env>_<volume> changed` tells that the kind or the size of the volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). |
 | `Config` | `! Config  the file changed since the start`. |
 
-The counters (calls, errors, requests, bytes) are in memory in the Daemon. They count from the start of the Daemon and go back to 0 at its restart. They do not need an OpenTelemetry endpoint, and they hold no name of a tool, no argument and no address.
+The counters (requests, bytes) are in memory in the Daemon. They count from the start of the Daemon and go back to 0 at its restart. They do not need an OpenTelemetry endpoint, and they hold no name and no address.
 
 The last lines are the next commands to run. `start` applies each change, so `start` is enough. `rebuild` also works. For a line with `✗`, see [How to troubleshoot la boiste](troubleshooting.md#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down).
 
@@ -597,7 +606,7 @@ The fields of the JSON are fixed:
 | `stale` | A list of `{item, reason}`. `item` is `configuration`, `sandbox`, `image <name>` or `volume <env>_<volume>`. The list is empty when nothing is stale. |
 | `imageRefs` | The image of msb of each image, by name: `{ref, present, bytes}`. `ref` is the reference (empty for an image that is not built), `present` is `true` when msb holds it, and `bytes` is its size (0 when msb does not give it). |
 | `services` | A list of `{name, state, detail, error, requests, bytes}`, one item for each service of the Daemon, in the order of start. `state` is `running`, `starting`, `failed`, `not-running` or `no-answer`. `requests` and `bytes` are the requests of the sandbox and the bytes in both directions (bodies of requests and answers) since the start of the Daemon; they are not 0 only for `registry`. |
-| `mcpServers` | A list of `{name, microVM, aggregator, tools, calls, errors}`, one item for each declared MCP server, by name. `microVM` is the state of its MicroVM in msb, as `sandbox`. `aggregator` is `up`, `starting`, `dead`, `idle`, or empty when no Daemon answers. `tools` is its number of tools, 0 when it is not known. `calls` is the number of `tools/call` requests since the start of the Daemon, and `errors` is the number of those that failed. |
+| `mcpServers` | A list of `{name, microVM, http, state, processes}`, one item for each declared MCP server, by name. `microVM` is the state of its MicroVM in msb, as `sandbox`; a Host server has no `microVM` field. `http` is `true` for an HTTP server. `state` is `up`, `starting`, `dead`, `idle`, or empty when no Daemon answers. `processes` is the number of stdio processes. |
 
 ### list
 

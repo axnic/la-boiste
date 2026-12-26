@@ -6,10 +6,11 @@ flowchart LR
     subgraph Host["Host"]
         CLI["CLI"]
         SSHA["Host SSH agent"]
+        HSRV["Host MCP servers"]
         subgraph Daemon["Daemon"]
             RP["Registry proxy"]
             AF["SSH agent filter"]
-            AGG["MCP aggregator"]
+            AGG["MCP service"]
         end
         subgraph MSB["msb (microsandbox runtime)"]
             NF["Network filter<br/>TLS interception<br/>DNS proxy<br/>Secret substitution"]
@@ -33,6 +34,7 @@ flowchart LR
     AF -->|"declared keys only"| SSHA
     RP -->|"registry credentials<br/>added on the Host"| Internet
     AGG -->|"stdio through msb,<br/>or HTTP"| MVM
+    AGG -->|"stdio or HTTP"| HSRV
     AVM -->|"declared domains only"| NF
     MVM -->|"declared domains only"| NF
     NF --> Internet

@@ -7,12 +7,13 @@ flowchart TB
         CLI["CLI"]
         subgraph D["Daemon (one per environment)"]
             RP["Registry proxy"]
-            AGG["MCP aggregator"]
+            AGG["MCP service"]
             AF["SSH agent filter"]
         end
         MSB["msb<br/>network filter, secret substitution"]
         SSHA["Host SSH agent"]
         MCPVM["MCP servers<br/>(one MicroVM each)"]
+        MCPH["Host MCP servers"]
         SB["Sandbox (MicroVM)<br/>agents, container engine"]
     end
 
@@ -23,6 +24,7 @@ flowchart TB
     SB <-->|"one vsock channel"| D
     AF --> SSHA
     AGG --> MCPVM
+    AGG --> MCPH
     SB -->|"declared domains only"| MSB
     MSB --> Net["Internet"]
     RP -->|"registry credentials<br/>added on the Host"| Net

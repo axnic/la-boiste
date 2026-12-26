@@ -22,7 +22,7 @@ The flows of a sandbox are in three groups. Each group has its own path and its 
 
 - **Outbound flows** go from the sandbox to the Internet. msb filters them outside the sandbox.
 - **Inbound flows** go from the Host into the sandbox. The ADE uses SSH. The Daemon uses the control path of msb.
-- **Flows with Toolsets** go from the sandbox to the Daemon, over the vsock channel. The Daemon then reaches the registries or the MCP Toolsets.
+- **Flows with Toolsets** go from the sandbox to the Daemon, over the vsock channel. The Daemon then reaches the registries or the MCP servers.
 
 ## Outbound flows: deny by default, filter outside
 
@@ -114,7 +114,7 @@ The containers and the `RUN` steps of an image build do not use the proxy. Their
 
 ### The MCP Toolsets
 
-Each MCP server runs in its own MicroVM. The agent calls one URL in the sandbox. A guest relay and the vsock channel carry the call to the MCP aggregator of the Daemon. The aggregator reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. The sandbox has no network path to the MCP Toolset. The MCP Toolset reaches the Internet through msb. Its allow list is the union of the root `allowOutbound`, `toolset.mcp.allowOutbound` and the list of the server.
+An MCP server with an image runs in its own MicroVM. The agent reaches it through `lbguest`, the vsock channel and the MCP service of the Daemon. The sandbox has no network path to the MCP Toolset. The MCP Toolset reaches the Internet through msb. Its allow list is the union of the root `allowOutbound`, `toolset.mcp.allowOutbound` and the list of the server. A [Host server](../glossary.md#host-server) is not a MicroVM: la boiste does not filter its network.
 
 ## Alternatives, and why not
 
@@ -122,7 +122,7 @@ Each MCP server runs in its own MicroVM. The agent calls one URL in the sandbox.
 
 **The outbound proxy of msb.** msb can send all traffic through an HTTP proxy. With msb 0.8.5, it sends `CONNECT` with the IP address and not the name. The registry proxy needs the name to select the registry and its credential. The test failed, so la boiste does not use this option.
 
-**A network between MicroVMs.** msb 0.8.5 has no object that links two MicroVMs with a rule. The aggregator in the Daemon is the only path. This limit is an advantage: the Daemon controls each path.
+**A network between MicroVMs.** msb 0.8.5 has no object that links two MicroVMs with a rule. The Daemon is the only path. This limit is an advantage: the Daemon controls each path.
 
 **A filter inside the sandbox.** Simple to build, but a root agent can remove it. This is not a boundary.
 

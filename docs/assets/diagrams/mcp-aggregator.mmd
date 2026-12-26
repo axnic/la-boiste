@@ -1,5 +1,0 @@
-flowchart LR
-    A["Agent in the sandbox"] -->|"one URL"| R["Guest relay"]
-    R -->|"vsock"| V["Aggregator (in the Daemon)"]
-    V -->|"stdio, through the msb SDK"| S["MCP server (MicroVM)"]
-    V -->|"HTTP"| H["MCP server (MicroVM)"]

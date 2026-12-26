@@ -1,6 +1,6 @@
 # Daemon reference
 
-This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. > **In short.** One Daemon runs for each running environment. `start` starts it, detached. It holds a lock in the state directory, starts the sandbox, runs only the approved commands, and serves up to three services over the vsock channel: the registry proxy, the SSH agent filter and the MCP aggregator, each one only when the configuration needs it. If it dies, the next SSH connection starts it again, but only while the file equals the frozen copy. `stop` runs the stop sequence. This page owns the state directory files, the restart rule and the stop sequence.
+This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. > **In short.** One Daemon runs for each running environment. `start` starts it, detached. It holds a lock in the state directory, starts the sandbox, runs only the approved commands, and serves up to three services over the vsock channel: the registry proxy, the SSH agent filter and the MCP service, each one only when the configuration needs it. If it dies, the next SSH connection starts it again, but only while the file equals the frozen copy. `stop` runs the stop sequence. This page owns the state directory files, the restart rule and the stop sequence.
 
 For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
 
@@ -66,7 +66,7 @@ Each service is a host socket in the state directory. A route links the host soc
 |---|---|---|
 | Registry proxy | Runs in the Daemon. HTTPS proxy with its own CA and one token for each sandbox. It exists only when the image has a container engine or `toolset.registries` is not empty. | A guest relay on a local TCP port. The container engine uses it as its HTTP and HTTPS proxy. |
 | SSH agent filter | Lists and signs with the declared keys only. It exists only when the file declares a signing key (`sshAgent`). | A guest relay on a Unix socket. The agent user gets `SSH_AUTH_SOCK` for it. |
-| MCP aggregator | One MCP server for all the MCP servers. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. It exists only when `toolset.mcp.servers` is not empty. | A guest relay on one local URL: `http://127.0.0.1:4483/mcp`. |
+| MCP service | Carries the bytes of each MCP server. It exists only when `toolset.mcp.servers` is not empty. | `lbguest mcp`, and a guest relay on `127.0.0.1:<port>` for each HTTP server. |
 
 The sandbox has no network route to the Host. The vsock channel is the only path to the services of the Daemon.
 
@@ -84,31 +84,25 @@ The sandbox has no network route to the Host. The vsock channel is the only path
 
 See [Value sources](../cli/host-integration.md#value-sources) for the sources.
 
-### MCP aggregator
+### MCP service
 
 | Item | Value |
 |---|---|
-| URL in the sandbox | `http://127.0.0.1:4483/mcp`. It does not change when the user adds a server. The service does not exist when the file declares no server. |
-| Features | Tools, prompts, resources, resource templates, completions, logging, progress, cancellation, and `list_changed`. `resources/subscribe` works. A request of a server (sampling, roots, elicitation) goes to the client that owns the call. |
-| Prefix | Tools `<server>_<tool>`, prompts `<server>_<name>`, resources with the URI `boiste://<server>/...`. |
-| Prefix scope | The aggregator prefixes names and URIs only. It does not change a tool name in the text of a prompt or a resource. |
-| Capabilities of a backend session | `perClient`: the capabilities of its client (sampling, elicitation, roots) and only those, so a server sends no request that its client cannot answer. `shared`: all the capabilities that the aggregator can route. |
-| Request of a `shared` server | It goes to the client of the call in progress. It fails with an error that names the server when no call is in progress, when calls of more than one client are in progress, or when that client lacks the capability. `roots/list` follows the same rule. |
-| Subscriptions | `perClient`: `resources/subscribe` goes to the backend session of the client. `shared`: the aggregator counts the subscribed sessions of each URI. `resources/updated` goes to the subscribed sessions only. |
-| Logging | The logger name is `<server>/<logger>`, or `<server>` when the server gives none. `logging/setLevel` goes to the backend sessions of that client, and only to a server that declares `logging`. |
-| Completions | The aggregator finds the server from the prompt name or the resource URI of the reference, removes the prefix and sends the request to that server. |
-| Progress | A server progress goes only to the session that made the call. |
-| Cancellation | A cancellation of the client cancels the call to the server. |
-| `stdio` server (`transport: "stdio"`) | The aggregator runs the command in the MicroVM and uses its input and output through the msb SDK. Without `command`, the server runs the command of its image. |
-| `streamable-http` server (`transport: "streamable-http"`) | The aggregator connects to `port` (required) and `path` (optional, default `/mcp`) of the MicroVM. |
-| Sessions | `sessions` in the configuration: `perClient` (one backend session and, for stdio, one process for each client) or `shared` (one for all clients). A `perClient` server starts at the first session, so the first `tools/list` right after `initialize` can be empty. |
-| Dead server | Its tools leave the list. A call gives a tool error that names the server. The other servers keep working. |
-| Restart of a server | The Daemon starts it again after 1 s, with a delay that doubles up to 30 s. The tools come back in the same session. The aggregator sends `list_changed`. |
-| Server that does not start | A warning. `start` succeeds. The Daemon tries again with the same growing delay, and the log shows each try. |
-| Limits | 2 minutes for each call and 1 MiB for each answer. A call over a limit gives a tool error that names the server. The values are not configurable. |
+| Channel | One vsock port, 7010, for all servers. Each connection starts with the server name and a newline. The bytes follow. |
+| `lbguest mcp list` | The servers: name, transport, and the command or the URL to declare in an agent. |
+| `lbguest mcp connect <name>` | A stdio server. One new process for each connection: two agent sessions have two processes. When the connection closes, the input of the process ends. The process is killed if it still runs 5 s later. |
+| `lbguest mcp --help` | The commands and the rule of `connect`. |
+| HTTP server | `http://127.0.0.1:<port><path>` in the sandbox. One process, started with the environment. `path` is `/mcp` by default. Two servers cannot share a port. |
+| Client configuration | `/etc/la-boiste/mcp.json` lists each server, in the `mcpServers` form. |
+| Server with an image | It runs in its MicroVM. `command` replaces the command of the image. It is split at white space, with no shell and no quotes. The MicroVM is created at the start of the environment, and again at the next process if it is gone. An HTTP server must listen on `0.0.0.0` in its MicroVM. |
+| Host server | The Daemon runs `command` with `/bin/sh -c`, in the folder of the configuration file, in its own process group. The environment is the one of the Daemon, plus `env`. Only an approved command runs. |
+| End of a server | No automatic restart. An HTTP server that ends stays down until the next `start` of the environment. |
+| Server that does not start | A warning in the log. `start` succeeds. |
+| Error output | In the log of the Daemon, one line for each block of output, cut at 160 characters. |
+| Stop | Each process ends. A Host process group gets `SIGTERM`, then `SIGKILL` 5 s later. |
 | Daemon restart | The MicroVMs of the servers do not survive a restart of the Daemon. Their volumes do. |
-| HTTP server | It must listen on `0.0.0.0` in its MicroVM. A server on `127.0.0.1` is not reachable, and the aggregator shows no tool. |
-| Protocol | The aggregator speaks `2025-11-25` to the servers. The stateful HTTP handler of the Go SDK does not serve `2026-07-28`. |
+
+The differences from a local run are in [About the components and how they communicate](../architecture.md#differences-from-a-local-run).
 
 ### SSH agent filter
 
@@ -128,15 +122,15 @@ The Daemon opens the control socket `daemon.sock` in the state directory after t
 | Item | Value |
 |---|---|
 | Request | Open a connection. No request text. |
-| Answer | One JSON object, then the Daemon closes the connection. `setup` is `{state, error}`: the outcome of the [provisioning](#provisioning) steps that prepare the sandbox. `services` is a list with one item for each service, in the order of start: `name`, `state`, `detail`, `error`, `servers` for the MCP aggregator, and `requests` and `bytes` for the registry proxy. |
+| Answer | One JSON object, then the Daemon closes the connection. `setup` is `{state, error}`: the outcome of the [provisioning](#provisioning) steps that prepare the sandbox. `services` is a list with one item for each service, in the order of start: `name`, `state`, `detail`, `error`, `servers` for the MCP service, and `requests` and `bytes` for the registry proxy. |
 | Time bound | 2 seconds for the connection and the answer. After 2 seconds, `status` shows `no answer` for each service. `status` never waits longer. |
 | Unreadable answer | The Daemon answered, but `status` cannot read the answer: the Daemon is of another version of la boiste. `status` shows `✗ Daemon running pid <pid> unreadable answer` on the Daemon line, and no line for the services. It counts as one problem. `status` also reads the answer of an older Daemon: a JSON list of the services, where the service `provision` is the setup. |
 | `state` of `setup` | `done`: the last setup succeeded. `pending`: the sandbox is not set up in the current MicroVM yet. `failed`: the last setup failed, and `error` tells why. When the MicroVM stops, it goes back to `pending`. |
 | `state` of a service | `running`: its last provisioning succeeded. `starting`: it is not provisioned in the current MicroVM yet. `failed`: its last provisioning failed, and `error` tells why. When the MicroVM stops, each service goes back to `starting`. |
-| `detail` | Registry proxy: the address in the sandbox, and the number of registries skipped because their password has no value. SSH agent filter: the socket in the sandbox, or `SSH_AUTH_SOCK is not set in the daemon: signing fails`. MCP aggregator: its URL in the sandbox and the number of connected clients. |
-| `servers` | For each MCP server: `name`, `state` and `tools`. `state` is `up` (a session or the HTTP process of the server is up), `starting`, `dead` (the aggregator waits before it starts the server again), or `idle` (a `perClient` server with no client: it starts at the first client). `tools` is the number of tools of the server, or 0 when no client has listed them. `calls` and `errors` are the `tools/call` requests on the server and those that failed. |
+| `detail` | Registry proxy: the address in the sandbox, and the number of registries skipped because their password has no value. SSH agent filter: the socket in the sandbox, or `SSH_AUTH_SOCK is not set in the daemon: signing fails`. MCP service: the number of servers and of stdio processes. |
+| `servers` | For each MCP server: `name`, `state` and `processes`. `state` is `up` (the HTTP process runs, or at least one stdio process), `starting` (an HTTP server), `dead` (the last start failed, or the HTTP process ended), or `idle` (a stdio server with no process). `processes` is the number of stdio processes. |
 | `requests`, `bytes` | Registry proxy: the requests of the sandbox, and the bytes in both directions (bodies of requests and answers). |
-| Counters | `calls`, `errors`, `requests` and `bytes` live in memory. They count from the start of the Daemon and are 0 after a restart. |
+| Counters | `requests` and `bytes` live in memory. They count from the start of the Daemon and are 0 after a restart. |
 
 ### Limits of the channel
 

@@ -11,12 +11,12 @@ The values come from an Apple Silicon Host, with msb 0.8.5. The measures are app
 | MicroVM | Count | Lifetime | Holds |
 |---|---|---|---|
 | Sandbox | 1 | While the environment runs | The agents, the ADE server, the container engine |
-| MCP Toolset | 1 for each MCP server | While the environment runs | One MCP server, its `env` values, its Host files and its secret placeholders |
+| MCP Toolset | 1 for each MCP server with an image | While the environment runs | One MCP server, its `env` values, its Host files and its secret placeholders |
 | Builder | 1 for the Host, shared by all the environments | From the first build. Each build stops it at its end. Its disks stay. | BuildKit and its layer cache |
 
 The sandbox and each MCP Toolset have a field `strict`, which sets the strict mode of their network filter: see [Strict mode](network-reference.md#strict-mode).
 
-The registry proxy and the MCP aggregator are not MicroVMs. They run in the Daemon. See the [Daemon reference](../daemon/reference.md).
+The registry proxy, the MCP service and the [Host servers](../glossary.md#host-server) are not MicroVMs. The first two run in the Daemon. See the [Daemon reference](../daemon/reference.md).
 
 ### Builder
 
@@ -165,7 +165,9 @@ Tested on a MicroVM (msb 0.8.5, 2026-12-23) with a managed image that the librar
 |---|---|
 | `/home/agent` | Home of `agent` |
 | `/run/lb/ssh-agent.sock` | Filtered SSH agent of the Host. Value of `SSH_AUTH_SOCK` in an SSH session. |
-| `http://127.0.0.1:4483/mcp` | The one URL of the MCP aggregator, for all MCP servers, relayed to the Daemon. Present when the file declares an MCP server. |
+| `/usr/local/bin/lbguest` | The command of the stdio MCP servers: see [Daemon reference](../daemon/reference.md#mcp-service). Present when the file declares an MCP server. |
+| `/etc/la-boiste/mcp.json` | The list of the MCP servers, for an agent |
+| `http://127.0.0.1:<port><path>` | One URL for each HTTP MCP server |
 | `/etc/gitconfig` | Git name, email and signing setup. The CLI writes it at each start (`files`), when `git` is set in `#mise`. |
 | `/etc/ssh/ssh_known_hosts` | The SSH host keys of `knownHosts`, written at each start |
 
@@ -346,7 +348,7 @@ This section is the single place for the measures of la boiste. Other pages link
 | MicroVM | Default CPUs | Default memory |
 |---|---:|---:|
 | Sandbox | 2 | 2G |
-| MCP server | 1 | 512M |
+| MCP server in a MicroVM | 1 | 512M |
 | Builder | 2 | 4G |
 
 | Resource | Range |
@@ -364,7 +366,7 @@ This table adds the defaults for one environment. The memory of a MicroVM is its
 | Item | Memory | Disk of the Host |
 |---|---:|---|
 | Sandbox | 2G (3G or more with Orca, see [How to connect an ADE](how-to-connect-an-ade.md)) | The image, see [Image sizes](#image-sizes), and the volumes |
-| Each MCP server | 512M | Its image |
+| Each MCP server with an image | 512M | Its image |
 | Builder | 4G, only during a build | Two sparse disks that grow and do not shrink: see [Builder](#builder) |
 | First build, total | | About 12 GB free, see [Requirements](../../README.md#requirements) |
 

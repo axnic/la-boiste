@@ -24,7 +24,7 @@ The sandbox is empty after `start`. Tell the user these steps, in this order. Ea
 1. Enter the sandbox: `la-boiste ssh`.
 2. Sign in to the agent CLI: [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
 3. Get the code: [clone a public repository](sandbox/how-to-work-on-a-project.md#clone-a-public-repository), [clone a private repository with a token](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push), or [with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge).
-4. With an MCP server, connect the aggregator in each agent CLI: [Connect the agent](../examples/mcp-servers/README.md#connect-the-agent).
+4. With an MCP server, declare each server in each agent CLI: [Connect the agent](../examples/mcp-servers/README.md#connect-the-agent).
 
 With an ADE or IDE (VS Code Remote-SSH, Orca, JetBrains Gateway, Zed), do this before the first `start` and before each `rebuild`. Read the documentation of that tool: how it keeps the connection to an SSH machine (record of the host key, SSH config file, remote id, reconnection after the machine changes). Tell the user in one or two lines what survives a rebuild and what the user must redo. If the documentation says nothing, say "not known" and give the steps of [After a rebuild](sandbox/how-to-connect-an-ade.md#after-a-rebuild). Do not guess.
 
@@ -142,7 +142,7 @@ Keep, change, or next?
 | `sandbox.strict` | bool | unset | the file has only HTTPS or IP rules, and a later rule must not turn strict mode off (untrusted code, client work) | a domain rule on another port then does not work, and `check` still exits with 0 |
 | `sandbox.files`, `sandbox.sshAgent`, `sandbox.provision`, `sandbox.containerEngine` | see [Sandbox fields written at each start](sandbox/reference.md#sandbox-fields-written-at-each-start) | none | `mise.#Sandbox` sets them | do not write them for an entry that the library writes already, for example `/etc/gitconfig` |
 | `allowOutbound` (root) | rules | none | host for sandbox and every MCP server | lists add up |
-| `toolset.mcp.servers.<n>` | `transport: "stdio"\|"streamable-http"` (+ `port`, `path` default `/mcp`), `image`, `command`, `sessions` (`"perClient"` default, `"shared"`), `env`, `secrets`, `mounts`, `allowOutbound`, `resources` | 1 CPU, 512M | MCP server | see [mcp-servers](../examples/mcp-servers/Boistefile.cue) |
+| `toolset.mcp.servers.<n>` | `transport: "stdio"\|"streamable-http"` (default `"stdio"`; HTTP needs `port`, `path` default `/mcp`, no shared port). With `image` (MicroVM): `command`, `env`, `secrets`, `mounts`, `allowOutbound`, `resources`. With no `image` (Host, unfiltered, rights of the user): `command` (required) and `env` only | 1 CPU, 512M (with `image`) | MCP server or Host | see [mcp-servers](../examples/mcp-servers/Boistefile.cue) |
 
 Value source: `{env: "NAME"}`, `{file: "~/p"}` or `{command: "..."}`. A file path starts with `~/`, `/` or `./` (`./` is the Boistefile folder). A `command` runs on the Host: the user approves it at `start`. Prefer `file` or `env`. [Value sources](cli/host-integration.md#value-sources).
 

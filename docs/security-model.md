@@ -2,9 +2,9 @@
 
 This document explains what la boiste protects, against which threat, and where the protection stops. The parts and their communication are in [About the components and how they communicate](architecture.md). The terms are in the [Glossary](glossary.md).
 
-> **In short.** The code in the sandbox is the attacker. Three boundaries hold it: the MicroVM (its own kernel), the network filter of msb outside the MicroVM (deny by default, domain names checked), and one vsock channel to the Daemon instead of a network route to the Host. Secrets stay on the Host: the sandbox gets a placeholder, a proxy token or signatures. The limits are plain: an allowed host gets everything that the sandbox sends to it, the sign-in token of an agent CLI is readable in the sandbox, and some channels are not in `allowOutbound` (see [Channels that are not in `allowOutbound`](#channels-that-are-not-in-allowoutbound)). The full list is in [Known limits](#known-limits). To list what the agent can reach with your file, see [How to describe the access of an environment](sandbox/how-to-describe-the-access-of-an-environment.md).
+> **In short.** The code in the sandbox is the attacker. Three boundaries hold it: the MicroVM (its own kernel), the network filter of msb outside the MicroVM (deny by default, domain names checked), and one vsock channel to the Daemon instead of a network route to the Host. A [Host MCP server](#host-mcp-servers), when you declare one, is a way through them. Secrets stay on the Host: the sandbox gets a placeholder, a proxy token or signatures. The limits are plain: an allowed host gets everything that the sandbox sends to it, the sign-in token of an agent CLI is readable in the sandbox, and some channels are not in `allowOutbound` (see [Channels that are not in `allowOutbound`](#channels-that-are-not-in-allowoutbound)). The full list is in [Known limits](#known-limits). To list what the agent can reach with your file, see [How to describe the access of an environment](sandbox/how-to-describe-the-access-of-an-environment.md).
 
-Sections: [The threat](#the-threat) · [Out of scope and assumptions](#out-of-scope-and-assumptions) · [Three boundaries](#three-boundaries) · [Secrets stay on the Host](#secrets-stay-on-the-host) · [The configuration file](#the-configuration-file) · [Validation of changes](#validation-of-changes) · [The MCP aggregator](#the-mcp-aggregator) · [The open registry proxy](#the-open-registry-proxy) · [Known limits](#known-limits) · [What la boiste does not do](#what-la-boiste-does-not-do) · [Hosts that any third party can use](#hosts-of-the-helpers-that-any-third-party-can-use)
+Sections: [The threat](#the-threat) · [Out of scope and assumptions](#out-of-scope-and-assumptions) · [Three boundaries](#three-boundaries) · [Secrets stay on the Host](#secrets-stay-on-the-host) · [The configuration file](#the-configuration-file) · [Validation of changes](#validation-of-changes) · [Host MCP servers](#host-mcp-servers) · [The open registry proxy](#the-open-registry-proxy) · [Known limits](#known-limits) · [What la boiste does not do](#what-la-boiste-does-not-do) · [Hosts that any third party can use](#hosts-of-the-helpers-that-any-third-party-can-use)
 
 ## The threat
 
@@ -56,11 +56,11 @@ The filter blocks the usual ways around a domain filter: a direct IP address, a 
 
 The sandbox has no network route to the Host. It has one vsock channel to the Daemon. The Daemon decides which services are at the other end. Each service is an explicit choice. A service on the Host that the Daemon does not relay does not exist for the sandbox. The Daemon itself is code of la boiste that the sandbox reaches: see [Known limits](#known-limits).
 
-The sandbox does not reach the gateway, the Host name of msb, private addresses, the cloud metadata address or the MicroVM of an MCP Toolset. (Tested once with a prototype, not with `la-boiste`: see [Verification status](verification.md#network).)
+The sandbox does not reach the gateway, the Host name of msb, private addresses, the cloud metadata address or the MicroVM of an MCP Toolset. A Host MCP server is an exception that the user declares: see [Host MCP servers](#host-mcp-servers). (Tested once with a prototype, not with `la-boiste`: see [Verification status](verification.md#network).)
 
 In the other direction, no port is open outside the Host. But loopback ports exist, and each local process of the Host can reach them:
 
-- The port of each HTTP MCP server, on `127.0.0.1`.
+- The port of each HTTP MCP server, on `127.0.0.1`: a free port for a server in a MicroVM, the port that the server opens itself for a Host server.
 - The BuildKit port of the builder, during a build, while `lb-builder` runs. It has no TLS and no authentication. The code of la boiste binds the port to `127.0.0.1` with `LoopbackPorts`, as for the MCP servers (from the code, not checked with `lsof` on a Host).
 
 For SSH, la boiste publishes no port: the SSH client reaches the sandbox through a stream of msb (`msb ssh serve --stdio`). Not known: that msb opens no port of its own for it.
@@ -105,7 +105,7 @@ A file that the agent wrote can run code on the Host when a tool of the Host ope
 
 The configuration file is an input that la boiste does not trust fully. A file from a repository, or from another person, can ask for these actions:
 
-- **Run commands on the Host.** A `from: command:` value runs on the Host with the rights of the user. So `plan` shows each command and runs none. `start` asks the user to validate each new or changed command, and no flag validates them all: see [Validation of changes](#validation-of-changes). The CLI records the approved commands in the state directory, never next to the file. The Daemon runs no command that is not in the approved set.
+- **Run commands on the Host.** A `from: command:` value and the `command` of a [Host MCP server](#host-mcp-servers) run on the Host with the rights of the user. So `plan` shows each command and runs none. `start` asks the user to validate each new or changed command, and no flag validates them all: see [Validation of changes](#validation-of-changes). The CLI records the approved commands in the state directory, never next to the file. The Daemon runs no command that is not in the approved set.
 - **Open the local network.** A private IP address, a CIDR block or `"@private": true` in an allow list opens the local network to a MicroVM. `plan` marks each such rule, and `check` gives a warning for it (see [check](cli/commands.md#check)). A domain that resolves to a private address is not marked.
 - **Give a Host file to a MicroVM.** `plan` shows each Host file with its mode.
 
@@ -127,26 +127,28 @@ The validation has two steps: the commands first, then the builds, because the I
 
 The rules, the output and the exit codes are in [CLI commands](cli/commands.md#validation-of-changes).
 
-## The MCP aggregator
+## Host MCP servers
 
-The MCP aggregator runs in the Daemon. It parses the output of MCP servers that nobody trusts, and the requests of the sandbox. The Daemon also holds the registry credentials. A defect in the parser can thus expose the Daemon and these credentials. This is a known limit, and the [review status of the code that reads data from the sandbox](verification.md#daemon-storage-and-ade) is in Verification status. No move of the aggregator to a separate process and no fuzz test are planned now.
+A Host MCP server (a `command` with no `image`) runs on the Host with the rights of the user. It is a way from the sandbox to the Host. Each process in the sandbox can call its tools, with no authentication. A prompt injection can thus use these tools with the rights of the user. For example, a server that reads files gives the agent the files of the Host.
 
-The aggregator carries all MCP features, not only tools. It does not judge the content of tool descriptions, results, prompts, resources or log messages. A hostile MCP server can put instructions for the agent in them. During a call, it can also ask the model for text through sampling, or ask the user for data through elicitation.
+La boiste puts no limit on such a server: no MicroVM, no network filter, no secret placeholder, no mount rule. The user approves its command at the first use and at each change of its text (see [Validation of changes](cli/commands.md#validation-of-changes)). The approval is for the text of the command, not for what the program does, or for a later version of it.
 
-By default, the aggregator opens one session to each server for each agent session. So a server keeps the state of each agent apart, and an agent cannot read through the server what another agent wrote. This is not true for a server that keeps its state in a file: its processes share that file. La boiste does not isolate the storage of a server. The user configures it. A server with `sessions: "shared"` has one session for all agents, and the agents share its state.
+To limit a Host server, run its command in a sandbox tool, for example nono, or give the server an `image` so that it runs in a MicroVM. La boiste does not judge how strict the sandbox of the tool is.
 
-The URL of the aggregator has no authentication. Each process in the sandbox can use each feature of each server. For tools, this is accepted, because the agent can be root in the sandbox. Authentication of the URL is an open point. The port of an HTTP MCP server on `127.0.0.1` of the Host is another open point: each local process can call that server with no authentication.
+A server in a MicroVM also has no authentication. But it reaches only its mounts and its allow list. In each case, la boiste does not read the bytes, so it does not judge what a server sends to the agent. A hostile server can put instructions for the agent in its answers.
+
+The Daemon gives one process to each connection of a stdio server. It does not isolate the storage: two processes that write one file share one state.
 
 ## Telemetry
 
 Telemetry is off by default. It turns on when you set an OTLP endpoint in the standard `OTEL_*` variables. The Boistefile cannot turn it on.
 
-- **What leaves the Host.** Spans and metrics about the commands, the builds, the MicroVM actions, the requests of the registry proxy and the MCP requests: names, durations, status codes, sizes and the identifiers that [the reference](cli/host-integration.md#telemetry) lists.
+- **What leaves the Host.** Spans and metrics about the commands, the builds, the MicroVM actions and the requests of the registry proxy: names, durations, status codes, sizes and the identifiers that [the reference](cli/host-integration.md#telemetry) lists. MCP traffic gives no span.
 - **To where.** To the endpoint that you choose. La boiste sends nothing to another address.
 - **From where.** From the Host process (the CLI and the Daemon), never from a MicroVM.
-- **What never leaves.** Secrets, headers, credentials, the arguments and results of MCP tools, resource URIs, the text of an error and the arguments of a build step.
+- **What never leaves.** Secrets, headers, credentials, the content of MCP traffic, the text of an error and the arguments of a build step.
 
-The names of the registry repositories, the MCP tools and prompts, and the images do leave. Use a collector that you trust. Not known: the export of the MCP and registry spans and of the metrics to a real collector from a running environment. See [Verification status](verification.md#build-and-image).
+The names of the registry repositories and of the images do leave. Use a collector that you trust. Not known: the export of the registry spans and of the metrics to a real collector from a running environment. See [Verification status](verification.md#build-and-image).
 
 ## The open registry proxy
 
@@ -190,7 +192,8 @@ This is the full list of the known limits. The risks that follow from the assump
 | OAuth of MCP servers | `toolset.mcp` | Out of the scope of la boiste. See [Secrets reference](sandbox/secrets.md#oauth-of-mcp-servers). | |
 | State of msb on the Host | Every file | The CLI writes only in the state directory. msb keeps its own state in `~/.microsandbox`: images, volumes, snapshots and the disks of the builder. | A full clean-up of the Host also needs msb. |
 | Two sandboxes on one `disk` volume | A `disk` volume | Not supported. This can corrupt the volume. | |
-| The Daemon | Every file | A process of the Host, with the rights of the user. Over the vsock channel, it gets the requests of the sandbox to the registry proxy, the SSH agent filter and the MCP aggregator. Not all of its code is reviewed (see [Status](../README.md#status)). See [The MCP aggregator](#the-mcp-aggregator). | A defect in the Daemon that the sandbox can use would run with the rights of the user on the Host. |
+| The Daemon | Every file | A process of the Host, with the rights of the user. Over the vsock channel, it gets the requests of the sandbox to the registry proxy, the SSH agent filter and the MCP service. Not all of its code is reviewed (see [Status](../README.md#status)). | A defect in the Daemon that the sandbox can use would run with the rights of the user on the Host. |
+| Host MCP servers | A server with no `image` | Its tools run on the Host with the rights of the user. The sandbox can call them. See [Host MCP servers](#host-mcp-servers). | A prompt injection can act on the Host through these tools. |
 | Two environments at the same time | Two environments that run | Verified for two environments that ran at once with the same volume names (`work`, `claude`) (verified 2026-12-23, msb 0.8.5): the files and the networks were isolated, the host names differed, each had its own Daemon, and a stop of the first left the second running. Not known: the memory pressure of two machines of 2G (the default), the same Boistefile name in two folders, and an agent that tries to reach the other environment (the MicroVMs share the Host). See [How to run parallel agents](sandbox/how-to-run-parallel-agents.md#keep-two-projects-apart). | Only what was tested is known. For two clients, the separation against a hostile agent is not known. One agent account signed in in two environments: a token read in one sandbox acts as that account. What the account shows of the other environment is not known. |
 | Persistence between sessions | Every file | `stop` keeps the sandbox and all its files. A rebuild keeps the volumes: `work`, and the volume of each agent, for example `claude` (sign-in, settings, hooks, MCP configuration). `remove` keeps the volumes too (see [remove](cli/commands.md#remove)). | A hijacked session can leave a hook or a file that acts in the next sessions. For a repository that you do not trust, use one environment for it only. After the work, run `la-boiste remove <name>`, then `la-boiste volume rm` for its volumes. |
 | Group `@public` | A set with `"@public": true` | The allow list protects nothing against exfiltration: the agent can send data to any public server, with any name. It is the least secure setting of the network. The local network and the Host stay closed. The secret `sendTo` protection stays by design (a placeholder goes only to the `sendTo` hosts), but it is not known with this group. A deny rule (`false`) still closes a host. See [Groups `@public` and `@private`](sandbox/network-reference.md#profile). | Use it only when you accept this. Give the agent no data that it must not send out. |
@@ -203,7 +206,7 @@ The egress allow list is not the only path between the sandbox and the outside. 
 | Channel | Exists when | What it reaches | What it means for you |
 |---|---|---|---|
 | Registry proxy | The sandbox declares `containerEngine` (`#mise: containerEngine` of `mise.#Sandbox` sets it), or the file declares a registry in `toolset.registries`. The managed image has no container engine unless you add one. | A tunnel to any public host on port 443, for the registry API paths only. Push to the declared repositories only. See [Network reference](sandbox/network-reference.md#registry-proxy). | An attacker can pull from a registry that the attacker controls, and the requests can carry data. |
-| MCP aggregator | `toolset.mcp.servers` is not empty | Each tool of each MCP server, with no authentication. Each server reaches the hosts of its own allow list. The port of an HTTP server is on `127.0.0.1` of the Host. | The agent reaches the hosts of each MCP server through its tools. `plan` shows these hosts under `mcp`, not under `sandbox`. |
+| MCP service | `toolset.mcp.servers` is not empty | Each MCP server, with no authentication. A server in a MicroVM reaches the hosts of its own allow list. A Host server reaches what the user can reach. | The agent reaches these through the tools of the servers. `plan` shows them under `mcp`, not under `sandbox`. |
 | SSH agent filter | The file declares a signing key (`git.sign`) | Signatures of any data with the declared key | No signing key: no filter, and no SSH agent in the sandbox. |
 | Builder | A build runs | `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org` on all ports, added to each closed build list. msb pulls `alpine:3.21` on the Host. See [Builder](sandbox/reference.md#builder). | The sandbox does not use this path. The build does. |
 | Control path of msb | Always | The Daemon runs commands and writes files in the sandbox. | Commands go in. Their output, which root in the sandbox controls, comes back to the Daemon and to the CLI. |

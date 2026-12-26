@@ -1,0 +1,5 @@
+flowchart LR
+    A["Agent in the sandbox"] -->|"lbguest mcp connect,<br/>or 127.0.0.1:port"| R["lbguest"]
+    R -->|"vsock"| V["MCP service (in the Daemon)"]
+    V -->|"bytes"| S["MCP server (MicroVM)"]
+    V -->|"bytes"| H["MCP server (Host process)"]

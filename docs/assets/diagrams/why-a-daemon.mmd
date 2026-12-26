@@ -3,10 +3,11 @@ flowchart LR
         subgraph D["Daemon"]
             RP["Registry proxy"]
             AF["SSH agent filter"]
-            MR["MCP aggregator"]
+            MR["MCP service"]
         end
         SA["Host SSH agent"]
         MCP["MCP Toolsets (one MicroVM each)"]
+        MCPH["Host MCP servers"]
     end
     subgraph S["Sandbox (MicroVM)"]
         GR["Guest relays"]
@@ -17,4 +18,5 @@ flowchart LR
     RP -->|"adds credentials"| Reg["Registries"]
     AF -->|"declared keys only"| SA
     MR --> MCP
+    MR --> MCPH
     D -.->|"starts, repairs"| S

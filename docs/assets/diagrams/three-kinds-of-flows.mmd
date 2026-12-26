@@ -5,11 +5,12 @@ flowchart LR
         subgraph Daemon["Daemon"]
             RP["Registry proxy"]
             AF["SSH agent filter"]
-            MR["MCP aggregator"]
+            MR["MCP service"]
         end
         MSB["msb network filter"]
         SB["Sandbox (MicroVM)"]
         MCP["MCP Toolset (MicroVM)"]
+        MCPH["Host MCP server"]
     end
     NET["Internet"]
 
@@ -18,7 +19,9 @@ flowchart LR
     Daemon -.->|"inbound: provisioning and stop, msb control path"| SB
     SB <-->|"Toolsets: vsock channel"| Daemon
     MR --> MCP
+    MR --> MCPH
     RP -->|"public registries"| NET
     SB -->|"outbound: declared domains"| MSB
     MCP -->|"outbound: declared domains"| MSB
+    MCPH -->|"outbound: not filtered"| NET
     MSB --> NET

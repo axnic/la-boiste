@@ -4,7 +4,7 @@ This document lists the network flows of a sandbox, the rules that apply to each
 
 All facts are for an Apple Silicon Host and msb 0.8.5.
 
-> **In short.** Egress is deny by default. A rule is a domain or an IP, with an optional port. msb checks the domain name in DNS, TLS and HTTP, outside the sandbox. HTTPS to a declared domain on port 443 works. The usual ways around the filter fail, and no IPv6 egress was seen. A domain rule on a port other than 443, or on UDP, turns the [strict mode](#strict-mode) of the filter off. A denied connection is a reset or an unresolved name, with no record on the Host. The Toolsets (registry proxy, SSH agent filter, MCP aggregator) use one vsock channel, not the network. The channels outside the allow list are in [Channels that are not in `allowOutbound`](../security-model.md#channels-that-are-not-in-allowoutbound).
+> **In short.** Egress is deny by default. A rule is a domain or an IP, with an optional port. msb checks the domain name in DNS, TLS and HTTP, outside the sandbox. HTTPS to a declared domain on port 443 works. The usual ways around the filter fail, and no IPv6 egress was seen. A domain rule on a port other than 443, or on UDP, turns the [strict mode](#strict-mode) of the filter off. A denied connection is a reset or an unresolved name, with no record on the Host. The Toolsets (registry proxy, SSH agent filter, MCP service) use one vsock channel, not the network. The channels outside the allow list are in [Channels that are not in `allowOutbound`](../security-model.md#channels-that-are-not-in-allowoutbound).
 
 ## Flows
 
@@ -17,7 +17,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Provisioning and stop | Daemon | Sandbox | Control path of msb: command execution and file write | Daemon only |
 | Registry | Container engine of the sandbox | Registries | Guest relay, vsock channel, registry proxy | Proxy rules, push globs |
 | SSH agent signing | SSH and git clients of the sandbox | Host SSH agent | Guest relay, vsock channel, SSH agent filter | Declared keys only, signature of any data |
-| MCP | Agent | MCP Toolset | One URL, guest relay, vsock channel, MCP aggregator of the Daemon | The declared MCP servers only |
+| MCP | Agent | MCP server | `lbguest` or a guest relay, vsock channel, MCP service of the Daemon | The declared MCP servers only |
 | Sandbox to Host network | Sandbox | Host | None | No route |
 | Sandbox to MicroVM | Sandbox | Other MicroVM | None | No route |
 
@@ -274,13 +274,14 @@ A git push to a real forge goes through the egress of the sandbox. Use HTTPS. SS
 
 | Item | Value |
 |---|---|
-| Sandbox side | One URL for all servers: `http://127.0.0.1:4483/mcp` |
-| Daemon side | The MCP aggregator. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. |
-| Authentication of the URL | None. Each process in the sandbox can call each tool. |
-| Port of an HTTP MCP server | Published on `127.0.0.1` of the Host, on a free port that the Daemon chooses. Each local process can call the server with no authentication. The server must listen on `0.0.0.0` in its MicroVM, not on `127.0.0.1`. An HTTP server with no `port` is a configuration error. |
+| Sandbox side | `lbguest mcp connect <name>` (stdio), or `http://127.0.0.1:<port><path>` (HTTP). See [Daemon reference](../daemon/reference.md#mcp-service). |
+| Daemon side | The MCP service. It carries the bytes and does not read them. |
+| Authentication | None. Each process in the sandbox can call each server. |
+| Port of an HTTP server in a MicroVM | Published on `127.0.0.1` of the Host, on a free port that the Daemon chooses. Each local process can call the server with no authentication. The server must listen on `0.0.0.0` in its MicroVM. An HTTP server with no `port` is a configuration error. |
 | Direct connection from the sandbox to the MCP Toolset | Fails |
-| Egress of the MCP Toolset | The union of the root `allowOutbound`, `toolset.mcp.allowOutbound` and the list of the server, through msb, with the same DNS rules as the sandbox |
-| Access of the MCP Toolset to the Host | Refused for every address and port that the configuration does not declare |
+| Egress of a server in a MicroVM | The union of the root `allowOutbound`, `toolset.mcp.allowOutbound` and the list of the server, through msb, with the same DNS rules as the sandbox |
+| Access of a server in a MicroVM to the Host | Refused for every address and port that the configuration does not declare |
+| Network of a Host server | Not filtered by la boiste: it uses the network of the Host. |
 
 ## Unknown
 

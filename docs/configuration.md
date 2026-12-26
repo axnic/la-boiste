@@ -25,7 +25,7 @@ The file has one area for each part of the environment. Each area has its own pa
 | Network | The rules that each MicroVM can reach: a domain or an IP address, with an optional port. | [About the network of a sandbox](sandbox/network.md) |
 | Values | `env` gives a value to a MicroVM. `secrets` gives a placeholder, and msb sends the real value to the hosts in `sendTo`. | [Secrets reference](sandbox/secrets.md) |
 | Git and SSH | The fields `knownHosts`, `files` and `sshAgent` of the sandbox. The library `mise` uses them for the Git identity (`/etc/gitconfig`), the SSH host keys and the public key that signs commits. The CLI writes them at each start, so a change needs no rebuild. The SSH agent filter shows only this key. | [How to sign commits from the sandbox](sandbox/how-to-sign-commits.md), [Sandbox reference](sandbox/reference.md#sandbox-fields-written-at-each-start) |
-| Toolsets | The registries with their credentials, and each MCP server with its own image, network, values and mounts. | [Secrets reference](sandbox/secrets.md) |
+| Toolsets | The registries with their credentials, and each MCP server: with its own image, network, values and mounts, or as a command of the Host with its values. | [Secrets reference](sandbox/secrets.md) |
 
 The base of the managed image is Wolfi. The library installs `mise` in the image, and the Host needs no `mise`. The CLI makes the login key of the ADE itself. The file has no field for it.
 
@@ -40,10 +40,10 @@ The network has levels inside the file. A level adds rules. For the values `true
 | MicroVM | Its allow list is the union of |
 |---|---|
 | Sandbox | The root `allowOutbound`, `sandbox.allowOutbound` |
-| MCP server | The root `allowOutbound`, `toolset.mcp.allowOutbound`, the list of the server |
+| MCP server with an image | The root `allowOutbound`, `toolset.mcp.allowOutbound`, the list of the server |
 | Builder | `build.allowOutbound` only |
 
-The sandbox and each MCP server have a field `strict` (a boolean). It sets the strict mode of the network filter: see [Strict mode](sandbox/network-reference.md#strict-mode).
+The sandbox and each MCP server with an image have a field `strict` (a boolean). It sets the strict mode of the network filter: see [Strict mode](sandbox/network-reference.md#strict-mode).
 
 `plan` does not show the rules in the order of the file: see [plan](cli/commands.md#plan).
 

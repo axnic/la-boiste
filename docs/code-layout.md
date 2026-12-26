@@ -31,7 +31,7 @@ Each package has one role. The column "Must not" gives what the package never do
 | `internal/runtime/guestproto` | The names of the commands of `lbguest`, shared by the Host and the guest. | Hold logic. | `sandbox`, `cmd/lbguest` |
 | `internal/runtime/state` | The state directory of one environment and the lock of its Daemon. | Read the configuration. | `cli`, `approval`, `daemon`, `environment`, `image`, `sandbox`, `sshagent`, `mcp`, `registry` |
 | `internal/runtime/sshagent` | The SSH agent that shows only the declared keys, and its Daemon service. | Allow `Add`, `Remove`, `Lock` or `Unlock`. | `environment` |
-| `internal/toolset/mcp` | The MCP aggregator and the MicroVMs of the MCP servers. | Import `daemon`. | `environment` |
+| `internal/toolset/mcp` | The MCP service: the Host servers and the MicroVMs of the MCP servers. It carries bytes and does not speak MCP. | Import `daemon`. | `environment` |
 | `internal/toolset/registry` | The registry proxy service of the Daemon. | Import `daemon`. | `environment` |
 | `internal/toolset/registry/proxy` | The HTTPS forward proxy of one MicroVM that serves only the registry API. | Let the MicroVM hold a registry credential. | `registry` |
 | `internal/testutil/fakeserver`, `fakeup`, `testup` | Fakes for the tests: an MCP server, an OCI registry, an upstream that records requests. | Be used by product code. | tests only |
@@ -121,8 +121,8 @@ mise run ci
 Tests tagged `vm` need real MicroVMs. `go test ./...` does not run them. Run them on a Host with `msb`:
 
 - `mise run test:vm`: the Host services in a MicroVM (signing, volumes, engine, stop sequence).
-- `mise run test:mcp-vm`: the MCP aggregator on real MicroVMs.
-- `mise run test:e2e`: the `la-boiste` binary as a user runs it (`internal/e2e`, tag `e2e`): refusal of `start` without `--allow-<id>`, start, status, ssh, rebuild, stop and remove, and the `status` of an environment with one MCP server. Then it runs `test:vm`.
+- `mise run test:mcp-vm`: the MCP servers on real MicroVMs.
+- `mise run test:e2e`: the `la-boiste` binary as a user runs it (`internal/e2e`, tag `e2e`): refusal of `start` without `--allow-<id>`, start, status, ssh, rebuild, stop and remove, and an environment with MCP servers in a MicroVM and on the Host. Then it runs `test:vm`.
 
 ## Tooling and release
 

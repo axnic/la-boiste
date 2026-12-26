@@ -25,7 +25,7 @@
 
 3. Find the class of each host in [Hosts of the helpers that any third party can use](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use). A class A host accepts data for any account, also the account of an attacker. In the example, all four hosts are class A. For a host of your own, ask its owner if a third party can keep data on it.
 
-4. Read each `mcp "<server>"` block. The agent reaches the `allow_outbound` of each MCP server through the tools of that server.
+4. Read each `mcp "<server>"` block. The agent reaches the `allow_outbound` of a server in a MicroVM through its tools. A block with `host_command` is a Host server: through its tools, the agent can reach all that you can reach on the Host (see [Host MCP servers](../security-model.md#host-mcp-servers)).
 
 5. Find the channels that the plan does not show. Read the column "Exists when" of [Channels that are not in `allowOutbound`](../security-model.md#channels-that-are-not-in-allowoutbound), and compare it with your file: a container engine, `toolset.registries`, MCP servers, a signing key. The control path of msb exists for each file. The builder exists for each image that is built (with the two Alpine mirrors on all ports, which `plan` does not show, and a port on the loopback of the Host). List them too.
 
@@ -53,7 +53,7 @@ For the file of [Your first sandbox with Claude Code](../getting-started.md#step
 | Item | Result |
 |---|---|
 | Hosts | `api.anthropic.com`, `claude.ai`, `platform.claude.com` and `registry.npmjs.org`, port 443. All four are class A. |
-| Channels outside the list | Registry proxy, MCP aggregator, SSH agent filter: none. The builder (build only, with a port on the loopback of the Host) and the control path of msb exist for each file. |
+| Channels outside the list | Registry proxy, MCP service, SSH agent filter: none. The builder (build only, with a port on the loopback of the Host) and the control path of msb exist for each file. |
 | Keys | None: the file has no `secrets`. |
 | Tokens that the agent can read | The sign-in token of Claude Code, in the volume `claude`. |
 | Not known | That the sign-in of Claude Code stays after a new `la-boiste ssh` ([Agents and MCP](../verification.md#agents-and-mcp)). |
@@ -63,7 +63,7 @@ A second file uses `agentic.claude` and `agentic.codex`, GitHub over HTTPS (`git
 | Item | Result |
 |---|---|
 | Hosts | Class A: `api.anthropic.com`, `claude.ai`, `platform.claude.com`, `api.openai.com`, `chatgpt.com`, `github.com` and `api.github.com`. Class B: `auth.openai.com`. All on port 443. See [the classes](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use). |
-| Channels outside the list | Registry proxy, MCP aggregator, SSH agent filter: none. The builder (build only, with a port on the loopback of the Host) and the control path of msb exist for each file. See [Channels](../security-model.md#channels-that-are-not-in-allowoutbound). |
+| Channels outside the list | Registry proxy, MCP service, SSH agent filter: none. The builder (build only, with a port on the loopback of the Host) and the control path of msb exist for each file. See [Channels](../security-model.md#channels-that-are-not-in-allowoutbound). |
 | Keys | `GH_TOKEN` at `github.com`. `OPENAI_API_KEY` at `api.openai.com`. See [Limits](secrets.md#limits). |
 | Tokens that the agent can read | The sign-in token of Claude Code, in the volume `claude`. In API key mode, `auth.json` of Codex holds the placeholder. See [Sign-in of an agent CLI](secrets.md#sign-in-of-an-agent-cli). |
 | Not known | Codex in API key mode, a real agent session with a placeholder ([Secrets](../verification.md#secrets)). That the sign-in of Claude Code stays after a new `la-boiste ssh` ([Agents and MCP](../verification.md#agents-and-mcp)). |

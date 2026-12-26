@@ -45,7 +45,7 @@ You find one trace for the command. Its spans are:
 | `la_boiste.builder.ensure` | Whether the builder was reused, started or recreated. |
 | `la_boiste.build.step` | One step of the build, with its own start and end times and whether it came from the cache. |
 
-The tested export of a build had these three spans, with the gRPC client spans of BuildKit. The tested export of a command, of the MicroVM spans, of the registry proxy and of the MCP aggregator also worked. See [Verification status](../verification.md#build-and-image).
+The tested export of a build had these three spans, with the gRPC client spans of BuildKit. The tested export of a command, of the MicroVM spans, and of the registry proxy also worked. See [Verification status](../verification.md#build-and-image).
 
 To turn the export off, unset the variable or set `OTEL_SDK_DISABLED=true`.
 

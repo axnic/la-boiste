@@ -109,9 +109,8 @@ OpenTelemetry export. This page owns the names of the spans, the attributes, the
 | `la_boiste.build.step` | `buildkit.step.kind` (`FROM`, `RUN`, `COPY`, ...), `buildkit.step.cached`, `buildkit.step.image` (`FROM` only). The start and end times are those of the step. Never the arguments of a step. |
 | `la_boiste.msb.create`, `la_boiste.msb.start`, `la_boiste.msb.stop` | `vm.name`. |
 | `la_boiste.registry.request` | `registry.host`, `registry.repository`, `registry.kind`, `http.request.method`, `http.response.status_code`, `http.response.body.size`. |
-| `<mcp.method.name> <tool or prompt name>` | One for each MCP request of a client, of any kind (tools, prompts, resources, completion). Attributes: `mcp.method.name`, `mcp.session.id`, `gen_ai.tool.name` or `gen_ai.prompt.name`, `la_boiste.mcp.server`, `error.type` (`tool_error` when a tool answers with an error). |
 
-The MCP names follow the OpenTelemetry conventions for MCP (semconv 1.39). When a client sends a trace context (`traceparent` in `_meta`), the MCP span is its child. The aggregator passes the context on to the backend server in `_meta`. The gRPC client spans of BuildKit, for example `moby.buildkit.v1.Control/Solve`, join the builder spans.
+MCP traffic gives no span and no metric: la boiste does not read it. The gRPC client spans of BuildKit, for example `moby.buildkit.v1.Control/Solve`, join the builder spans.
 
 ### Metrics
 
@@ -120,11 +119,10 @@ The MCP names follow the OpenTelemetry conventions for MCP (semconv 1.39). When 
 | `la_boiste.build.duration` | Histogram | s | `failed` |
 | `la_boiste.registry.requests` | Counter | | The attributes of the registry span |
 | `la_boiste.registry.bytes` | Counter | By | The attributes of the registry span, and `direction`: `request` (body of the request of the sandbox, a push) or `response` (answer sent to the sandbox) |
-| `mcp.server.operation.duration` | Histogram | s | The attributes of the MCP span, except `mcp.session.id` |
 
 ### Never exported
 
-Secrets, headers, credentials, the arguments and results of MCP tools, resource URIs, the text of an error, the arguments of a build step. There is no option to export the content.
+Secrets, headers, credentials, the content of MCP traffic, the text of an error, the arguments of a build step. There is no option to export the content.
 
 ## Value sources
 
@@ -147,7 +145,7 @@ Notes:
 - A value of the environment is never read again. Only a 401 answer starts a renewal.
 - The image build supports the `env` source only.
 - The approved commands run once for each process. The CLI and the Daemon are two processes, so each can run the same command once.
-- The `command` of an MCP server is a different field. The CLI splits it into arguments, with quotes and no shell. No variable expands.
+- The `command` of an MCP server is a different field. See [Daemon reference](../daemon/reference.md#mcp-service).
 
 For the secrets that msb replaces in the sandbox, see [Secrets reference](../sandbox/secrets.md).
 

@@ -8,7 +8,7 @@ The sandbox has no network route to the Host. This is a design choice: a route w
 
 The Daemon provides these services. It is a process on the Host. It exists only while the environment runs, and each environment has its own Daemon. The sandbox talks to the Daemon through one vsock channel. The Daemon decides what is at the other end of the channel.
 
-![The Daemon on the Host serves the registry proxy, the SSH agent filter and the MCP aggregator to the sandbox over one vsock channel, and starts and repairs the sandbox.](../assets/diagrams/why-a-daemon.svg)
+![The Daemon on the Host serves the registry proxy, the SSH agent filter and the MCP service to the sandbox over one vsock channel, and starts and repairs the sandbox.](../assets/diagrams/why-a-daemon.svg)
 
 ## What the Daemon does
 
@@ -18,7 +18,7 @@ The Daemon does five jobs. It reads only the frozen copy of the configuration th
 
 **It filters the SSH agent.** The sandbox asks the Daemon to sign with an SSH key. The filter lists and signs with the declared keys only. It refuses all other requests. The private key stays in the SSH agent of the Host. Commit signing uses this path. The filter exists only when the file declares a signing key (`sshAgent`). A `git push` over SSH to GitHub did not work in the one test: push over HTTPS. See [How to sign commits from the sandbox](../sandbox/how-to-sign-commits.md).
 
-**It runs the MCP aggregator.** Each MCP server runs in its own MicroVM. The sandbox cannot reach it over the network. The agent calls one URL in the sandbox, and a guest relay carries the call to the aggregator in the Daemon. The aggregator shows the tools of all the servers, with the prefix `<server>_`. It reaches a stdio server through the msb SDK, and an HTTP server on the port of its MicroVM. If a server dies, the Daemon starts it again after a delay. See [About the components and how they communicate](../architecture.md#why-one-mcp-aggregator).
+**It runs the MCP service.** An agent reaches each MCP server through `lbguest` in the sandbox. The service carries the bytes to the server, in its MicroVM or on the Host, and does not read them. It starts the processes and stops them with the environment. See [About the components and how they communicate](../architecture.md#how-an-agent-reaches-an-mcp-server).
 
 **It keeps the sandbox running.** Every second, the Daemon checks that the MicroVM runs and that its services work. If the MicroVM stops, the Daemon starts it again. If the MicroVM does not exist, the Daemon creates it. If a service in the sandbox is missing, the Daemon installs or restarts it. This is the provisioning.
 
@@ -50,7 +50,7 @@ The guest relays run in the sandbox. A root agent can stop them or change them. 
 | A user stops the MicroVM with `msb stop` | The Daemon starts it again. Use `la-boiste stop` to stop an environment. |
 | The provisioning fails | The Daemon tries again after a delay that grows, see [Supervision loop](reference.md#supervision-loop). The Daemon is not ready until the provisioning succeeds. |
 | A registry secret is not set | The Daemon starts without that registry. Pulls and pushes to it fail. Nothing leaks. |
-| An MCP server dies | The other servers keep working. Its tools leave the list, and a call gives a tool error that names the server. The Daemon starts it again after a delay. `status` shows its state. |
+| An MCP server dies | The other servers keep working. The Daemon does not start it again. A stdio server starts again at the next connection. `status` shows its state. |
 | An MCP server does not start | The Daemon writes a warning, and `start` succeeds. |
 
 While no Daemon runs, a connection from the sandbox stays blocked. Nothing leaks, because the sandbox has no route to the Host.
@@ -61,6 +61,6 @@ While no Daemon runs, a connection from the sandbox stays blocked. Nothing leaks
 - The sandbox has no services between the death of the Daemon and the start of the new one. The times after a stop of the MicroVM are in the [Daemon reference](reference.md#measured-times).
 - If nothing restarts a dead Daemon, the sandbox has no services until the next SSH connection. If the file changed since the last `start`, the SSH connection does not restart it.
 - The Daemon reads `env` values when it starts. A Daemon that an SSH connection starts after a Host reboot does not have the environment variables of the user. A registry is then skipped. Use a `command` or `file` source for a durable value. See [Value sources](../cli/host-integration.md#value-sources).
-- The aggregator parses the output of untrusted MCP servers in the Daemon, next to the registry credentials. See [About the security model](../security-model.md#the-mcp-aggregator).
+- A Host MCP server runs with the rights of the user. See [About the security model](../security-model.md#host-mcp-servers).
 - A process of the same Host user can reach the host sockets of the Daemon. The state directory has mode 0700, so other Host users cannot.
 - The other limits are in [Known limits](../security-model.md#known-limits).

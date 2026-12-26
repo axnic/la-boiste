@@ -2,7 +2,7 @@
 
 > **In short.** La boiste uses msb for the MicroVMs, BuildKit in a MicroVM for the images, Wolfi and mise for the managed image (a CUE library), one vsock channel to the Host, and one Daemon for each environment. Each choice comes from an experiment on one Mac. Two similar projects, coop and paddock, are compared at the end.
 >
-> Sections: [msb](#the-microvm-manager-msb), [BuildKit](#the-image-builder-buildkit-in-a-microvm), [build network](#the-build-network-is-not-the-sandbox-network), [managed image](#the-managed-image-wolfi-and-mise), [container engines](#the-container-engines-in-the-sandbox), [one channel](#one-channel-not-a-network), [Daemon](#a-daemon-for-each-environment-not-a-system-service), [TLS interception](#tls-interception), [code cloned](#the-code-is-cloned-in-the-sandbox-not-mounted), [MCP aggregator](#the-mcp-aggregator), [alternatives that stay open](#alternatives-that-stay-open), [other projects](#other-projects).
+> Sections: [msb](#the-microvm-manager-msb), [BuildKit](#the-image-builder-buildkit-in-a-microvm), [build network](#the-build-network-is-not-the-sandbox-network), [managed image](#the-managed-image-wolfi-and-mise), [container engines](#the-container-engines-in-the-sandbox), [one channel](#one-channel-not-a-network), [Daemon](#a-daemon-for-each-environment-not-a-system-service), [TLS interception](#tls-interception), [code cloned](#the-code-is-cloned-in-the-sandbox-not-mounted), [no MCP aggregator](#no-mcp-aggregator), [alternatives that stay open](#alternatives-that-stay-open), [other projects](#other-projects).
 
 This document explains why la boiste uses its main technologies, and which alternatives the author did not keep. The terms are in the [Glossary](glossary.md). The way the parts communicate is in [About the components and how they communicate](architecture.md).
 
@@ -73,24 +73,20 @@ In an MCP server MicroVM with no secret, a domain rule alone, and a domain rule 
 
 The user clones the code in the sandbox. La boiste does not mount a folder of the Host (see [Volumes and Host files](security-model.md#volumes-and-host-files)). An agent that could change files on the Host could change files that the Host later runs. The cost: the code goes in and out with Git, through a forge in the allow list, or with no forge through the SSH path of the sandbox (see [Files and code in and out with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge)).
 
-## The MCP aggregator
+## No MCP aggregator
 
-The agent reaches all the MCP servers through one aggregator, on one URL. The aggregator carries all MCP features, not only tools. It is in Go, with the official MCP Go SDK, and it runs in the Daemon. The author compared two ways:
+La boiste carries the bytes of each MCP server and does not speak MCP. An earlier version had an aggregator in the Daemon: one URL for all servers, tool names with a prefix, shared sessions, limits, restarts and call statistics.
 
-| Way | Strong point | Weak point |
-|---|---|---|
-| Own aggregator in the Daemon | Takes stdio servers through the msb SDK, with nothing to add in the image | Code to write and to keep. It reads the output of untrusted servers. |
-| `thv vmcp` of ToolHive | Exists | Takes URL backends only, so each stdio server needs an HTTP bridge |
+The author removed it. It was much code for comfort. It also made a server behave differently from a local run, and the Daemon had to read the output of servers that nobody trusts, next to the registry credentials. Now a server behaves as when the agent runs it itself. The cost: the agent declares each server, and la boiste gives no limit and no statistics on the calls.
 
-The author also did not keep an adapter for each agent CLI in the CLI. It conflicts with the dotfiles of the user. The user declares the URL once, in the dotfiles.
+The author also did not keep an adapter for each agent CLI in the CLI. It conflicts with the dotfiles of the user. The user declares each server, once, in the dotfiles.
 
-The behavior is in [About the components and how they communicate](architecture.md#why-one-mcp-aggregator).
+The behavior is in [About the components and how they communicate](architecture.md#how-an-agent-reaches-an-mcp-server).
 
 ## Alternatives that stay open
 
 - **buildah** stays the alternative builder, for its smaller Host binary.
 - **smolvm** stays the alternative MicroVM manager. See [Compatibility](../README.md#compatibility) for the Hosts of msb.
-- **The aggregator in a separate process.** It can move out of the Daemon, so that the code that parses untrusted output holds no credential. This is not decided.
 - **Pinned agent CLIs.** The Wolfi base image has a digest, but the agent CLIs are not pinned. A new agent CLI changes the build. See [Sandbox reference](sandbox/reference.md#image).
 
 ## Other projects
@@ -106,7 +102,7 @@ Two projects do a similar job. They do not aim at the same need. The facts below
 | Credentials | Placeholders for secrets, registry proxy, SSH agent filter | Optional proxy that keeps Anthropic and OpenAI keys on the host. Otherwise, direct forwarding | One harness token for each user, egress through a proxy chain |
 | Several people | No | Several VMs, one for each project | Yes |
 | Agents | Claude Code, Codex, Gemini CLI, Copilot CLI, Qwen Code, OpenCode, goose, auggie | Claude Code, Codex, Grok Build | Codex today, others announced |
-| MCP servers | One MicroVM each, one aggregator | Not documented in its README | Tools built in (a CLI and a skill) |
+| MCP servers | One MicroVM each, or a Host process | Not documented in its README | Tools built in (a CLI and a skill) |
 
 What they do better:
 

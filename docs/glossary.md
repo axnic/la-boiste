@@ -38,7 +38,7 @@ Not to confuse with: a Toolset. A Toolset can also run in its own MicroVM, but i
 
 ### Toolset
 
-A side tool that the agents use but that is not the sandbox. Examples are the registry proxy and an MCP server. A Toolset can be a Host process or run in its own MicroVM. The registry proxy runs in the Daemon. Each MCP server runs in its own MicroVM.
+A side tool that the agents use but that is not the sandbox. Examples are the registry proxy and an MCP server. A Toolset can be a Host process or run in its own MicroVM. The registry proxy runs in the Daemon. An MCP server with an image runs in its own MicroVM. A [Host server](#host-server) runs on the Host.
 
 ## Supporting terms
 
@@ -46,13 +46,17 @@ A side tool that the agents use but that is not the sandbox. Examples are the re
 
 An AI coding CLI, such as Claude Code, that runs in the sandbox. The managed image installs the agents of the [harness](#harness).
 
-### Aggregator
+### Host server
 
-The MCP aggregator. A vMCP server in the Daemon. It is one MCP server that shows all the MCP servers of an environment, on one URL in the sandbox. It carries all MCP features, not only tools. A tool gets the name `<server>_<tool>`. By default, it opens one session to each server for each agent session, unless the server has `sessions: "shared"`.
+An MCP server with a `command` and no `image`. It runs on the Host with the rights of the user. See [Host MCP servers](security-model.md#host-mcp-servers).
+
+### MCP service
+
+The service of the Daemon that carries the bytes between the sandbox and each MCP server. It does not speak MCP.
 
 ### Approved commands
 
-The `from: command:` strings that the user approved at `start`. The CLI records them in the state directory. The Daemon runs no other command.
+The command strings that the user approved: the `from: command:` values and the commands of the [Host servers](#host-server). The CLI records them in the state directory. The Daemon runs no other command.
 
 ### Configuration file
 
@@ -88,11 +92,11 @@ One file of the Host that a mount of kind `file` gives to one MicroVM. It is rea
 
 ### Host socket
 
-A Unix socket of the Host, in the state directory, for one service of the Daemon: the registry proxy, the SSH agent filter or the MCP aggregator. Mode 0600. A route links it to one vsock port of the sandbox. See [Daemon reference](daemon/reference.md#services).
+A Unix socket of the Host, in the state directory, for one service of the Daemon: the registry proxy, the SSH agent filter or the MCP service. Mode 0600. A route links it to one vsock port of the sandbox. See [Daemon reference](daemon/reference.md#services).
 
 ### Image
 
-The OCI image of the sandbox or of an MCP server. It is an existing image, or a Dockerfile that the CLI builds. The CLI does not know what the image holds. A library can write the Dockerfile: see [Managed image](#managed-image).
+The OCI image of the sandbox or of an MCP server in a MicroVM. It is an existing image, or a Dockerfile that the CLI builds. The CLI does not know what the image holds. A library can write the Dockerfile: see [Managed image](#managed-image).
 
 ### Lock file
 
@@ -147,4 +151,4 @@ Engine storage, such as `/var/lib/docker`, needs the kind `disk`.
 
 ### Vsock channel
 
-The path from the sandbox to the services of the Daemon: the registry proxy, the SSH agent filter and the MCP aggregator. The sandbox has no network route to the Host. Two other paths go through msb: the SSH stream of `la-boiste connect`, and the control path of msb that the Daemon uses to run commands and write files in the sandbox. See [Network reference](sandbox/network-reference.md#flows).
+The path from the sandbox to the services of the Daemon: the registry proxy, the SSH agent filter and the MCP service. The sandbox has no network route to the Host. Two other paths go through msb: the SSH stream of `la-boiste connect`, and the control path of msb that the Daemon uses to run commands and write files in the sandbox. See [Network reference](sandbox/network-reference.md#flows).

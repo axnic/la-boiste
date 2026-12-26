@@ -36,7 +36,7 @@ repository on GitHub.
 
 In scope: what goes out of the sandbox MicroVM to the Host, a path around the egress allow list,
 a secret value that enters a MicroVM, a file or a log when the documentation says that it does
-not, the sockets of the Daemon, the SSH agent, the MCP aggregator and the registry proxy.
+not, the sockets of the Daemon, the SSH agent, the MCP service and the registry proxy.
 
 Out of scope: the accepted choices and limits in
 [About the security model](docs/security-model.md#known-limits), and the

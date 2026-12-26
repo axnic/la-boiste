@@ -19,7 +19,7 @@ Install the CLI and msb as [Install in the README](../README.md#install) says. T
 | [quickstart](quickstart) | Claude Code, driven from an ADE | The smallest file, clone and sign-in |
 | [custom-dockerfile](custom-dockerfile) | A Node.js monorepo with the Dockerfile of its dev container | Dockerfile, build network, `check` and `plan` |
 | [python-client](python-client) | Work for a client: Python, two agents, a private repository, an API key | Secrets (`sendTo`), the narrowest network, a forge on the local network, one environment for each client |
-| [mcp-servers](mcp-servers) | GitHub, Grafana and memory MCP servers | MCP isolation, the aggregator, sessions, secrets, network levels |
+| [mcp-servers](mcp-servers) | GitHub, Grafana and memory MCP servers | MCP isolation, stdio and HTTP servers, secrets, network levels |
 | [daily-driver](daily-driver) | Your whole setup: dotfiles, shell, two agents, signed commits | Products (`agentic`, `lang`, `scm`), mise, SSH |
 | [open-internet](open-internet) | Every public site except a few | `"@public"`, deny, `null`, the local network closed |
 | [full-reference](full-reference) | Not a scenario | Every option in one file |

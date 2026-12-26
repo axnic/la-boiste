@@ -18,17 +18,17 @@ The image is immutable. The agent CLIs do not update themselves. A change of a t
 
 The runtime adds at each start what must not be in the image: a new registry proxy token and a new CA for each instance. It writes them in paths that no volume can hold. Thus a token never survives in a volume, and an image never holds a token.
 
-Inside the sandbox, small guest relays connect local sockets and ports to the vsock channel. Through them, the agent signs commits, pulls images and calls MCP servers. The agent sees a local socket or a local port. It does not see the Host.
+Inside the sandbox, small guest relays connect local sockets and ports to the vsock channel. Through them, the agent signs commits, pulls images and reaches MCP servers. The agent sees a local socket or a local port. It does not see the Host.
 
 ## What is around the sandbox
 
-![The parts around the sandbox: the ADE connects by SSH, the CLI starts the Daemon and builds images in the builder, the Daemon serves the sandbox over vsock and calls the MCP servers.](../assets/diagrams/sandbox-surroundings.svg)
+![The parts around the sandbox: the ADE connects by SSH, the CLI starts the Daemon and builds images in the builder, the Daemon serves the sandbox over vsock and reaches the MCP servers.](../assets/diagrams/sandbox-surroundings.svg)
 
 Four kinds of parts surround the sandbox:
 
 - **The CLI.** The user types `la-boiste` commands on the Host. See [About the design of the CLI](../cli/design.md).
 - **The Daemon.** A Host process that lives as long as the environment. It carries the vsock channel and holds the Host-side Toolsets. See [About the Daemon](../daemon/about.md).
-- **The Toolsets.** Side tools that the agents use. The registry proxy runs inside the Daemon. Each MCP server runs in its own MicroVM. The MCP aggregator in the Daemon shows all their tools to the agent on one URL.
+- **The Toolsets.** Side tools that the agents use. The registry proxy runs inside the Daemon. Each MCP server with an image runs in its own MicroVM. A [Host server](../glossary.md#host-server) runs on the Host. The MCP service in the Daemon carries their bytes.
 - **The ADE.** For example Orca. It connects to the sandbox over SSH, creates the worktrees and runs the agent sessions. La boiste gives the SSH target and nothing more.
 
 The flows between these parts are in [About the components and how they communicate](../architecture.md).
@@ -38,7 +38,7 @@ The flows between these parts are in [About the components and how they communic
 Each choice follows the trust of the code:
 
 - **The sandbox gets one MicroVM.** All agents of one environment share it. They work on the same projects and use the same tools, so a split between them gives little.
-- **Each MCP server gets its own MicroVM.** An MCP server is code that the user did not write. In its own MicroVM, a compromised server sees neither the agent nor the other MCP servers. Its secrets also stay out of the sandbox.
+- **Each MCP server with an image gets its own MicroVM.** An MCP server is code that the user did not write. In its own MicroVM, a compromised server sees neither the agent nor the other MCP servers. Its secrets also stay out of the sandbox. A Host server has no such wall: see [Host MCP servers](../security-model.md#host-mcp-servers).
 - **The registry proxy stays in the Daemon.** It must hold the registry credentials, and these credentials must stay on the Host. A MicroVM for the proxy would put them in a guest. The proxy is also small and trusted code of la boiste.
 - **The builder gets a temporary MicroVM.** The build needs another network than the sandbox: package mirrors and release servers, which the agent does not need. A build secret goes to one build step only and never reaches the image.
 

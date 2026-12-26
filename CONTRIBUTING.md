@@ -40,7 +40,7 @@ A green local run is what a pull request goes through. `mise tasks` lists all th
 | `mise run build`          | Builds the two `lbguest` files, then `bin/la-boiste`                           |
 | `mise run test`           | Unit tests (`go test ./...`), no MicroVM                                       |
 | `mise run test:vm`        | The Host services in a real MicroVM, then `examples/host-engine/acceptance.sh` |
-| `mise run test:mcp-vm`    | The MCP aggregator on real MicroVMs                                            |
+| `mise run test:mcp-vm`    | The MCP servers on real MicroVMs                                               |
 | `mise run test:e2e`       | The CLI against a real MicroVM, as a user runs it, then `test:vm`              |
 | `mise run lint`           | `rtunk check .` on every file, then `ci:lint`                                  |
 | `mise run lint:fix`       | `rtunk check --fix .`                                                          |

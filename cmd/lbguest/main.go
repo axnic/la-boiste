@@ -17,7 +17,7 @@
 // bytes in the two directions. When one side closes its write half, lbguest
 // closes the write half of the other side.
 //
-//	lbguest relay-tcp ADDRESS PORT    ADDRESS is host:port, for example 127.0.0.1:4483
+//	lbguest relay-tcp ADDRESS PORT    ADDRESS is host:port, for example 127.0.0.1:5000
 //	lbguest relay-unix ADDRESS PORT   ADDRESS is a socket path (mode 0600)
 //
 // The agent and the daemon use the "mcp" command for the MCP servers. Each
