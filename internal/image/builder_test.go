@@ -3,11 +3,13 @@ package image
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/moby/buildkit/client"
+	"github.com/opencontainers/go-digest"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/codes"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -37,6 +39,44 @@ func TestStatusFail(t *testing.T) {
 
 	if !errors.Is(err, cause) || !strings.Contains(err.Error(), "BOOM-MARKER") {
 		t.Errorf("err = %v; want the cause and the output", err)
+	}
+}
+
+// The log names the step in progress, not the last one that ended. With steps in
+// parallel, it goes back to the one that still runs.
+func TestStatusNamesRunningStep(t *testing.T) {
+	var logged []string
+
+	logf := func(f string, a ...any) {
+		if l := fmt.Sprintf(f, a...); strings.HasPrefix(l, "build: ") {
+			logged = append(logged, strings.TrimPrefix(l, "build: "))
+		}
+	}
+
+	now := time.Now()
+	start := func(n string) *client.Vertex {
+		return &client.Vertex{Digest: digest.FromString(n), Name: n, Started: &now}
+	}
+	end := func(n string) *client.Vertex {
+		v := start(n)
+		v.Completed = &now
+
+		return v
+	}
+
+	var st status
+	for _, v := range []*client.Vertex{
+		start("[internal] load build definition"),
+		start("[1/2] FROM base"), start("[mise 1/1] ADD mise"), end("[mise 1/1] ADD mise"), end("[1/2] FROM base"),
+		start("[2/2] RUN slow"), start("[2/2] RUN slow"), end("[2/2] RUN slow"),
+		start("exporting to image"),
+	} {
+		st.add(&client.SolveStatus{Vertexes: []*client.Vertex{v}}, logf)
+	}
+
+	want := []string{"[1/2] FROM base", "[mise 1/1] ADD mise", "[1/2] FROM base", "[2/2] RUN slow", "exporting to image"}
+	if !slices.Equal(logged, want) {
+		t.Errorf("steps = %q, want %q", logged, want)
 	}
 }
 

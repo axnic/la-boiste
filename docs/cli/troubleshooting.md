@@ -125,7 +125,7 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 ## The first `start` takes a long time
 
 - Cause: the first `start` builds the image. It also creates the builder MicroVM, which downloads BuildKit. The next starts use the built image.
-- Action: wait. `start` shows a spinner with the step and the time in a terminal. The measured build times are in [Sandbox reference](../sandbox/reference.md#measures). If the build stops, read the log: `start` prints its path.
+- Action: wait. `start` shows a spinner with the step in progress and the time in a terminal. The measured build times are in [Sandbox reference](../sandbox/reference.md#measures). If the build stops, read the log: `start` prints its path.
 
 ## The disk of the Host is full or almost full
 

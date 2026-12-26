@@ -608,9 +608,11 @@ func (b *builder) close() { _ = b.cl.Close() }
 
 // status keeps the build output. The progress goes to logf.
 type status struct {
-	span trace.SpanContext // parent of the spans of the steps. Zero: none
-	seen map[string]bool
-	log  strings.Builder
+	span    trace.SpanContext // parent of the spans of the steps. Zero: none
+	seen    map[string]bool
+	running []*client.Vertex // the steps in progress, the last one started at the end
+	current string           // the step that the last "build: " line names
+	log     strings.Builder
 }
 
 // stepSpan records a finished step of BuildKit as a span, with its own start
@@ -667,7 +669,7 @@ func (s *status) add(ss *client.SolveStatus, logf func(string, ...any)) {
 	for _, v := range ss.Vertexes {
 		if strings.HasPrefix(v.Name, "[") && !strings.HasPrefix(v.Name, "[internal]") && v.Completed != nil && !s.seen[v.Digest.String()] {
 			s.seen[v.Digest.String()] = true
-			logf("build: %s%s", v.Name, map[bool]string{true: " (cached)"}[v.Cached])
+			logf("build done: %s%s", v.Name, map[bool]string{true: " (cached)"}[v.Cached])
 		}
 
 		if v.Completed != nil && !s.seen["span:"+v.Digest.String()] {
@@ -680,8 +682,35 @@ func (s *status) add(ss *client.SolveStatus, logf func(string, ...any)) {
 		}
 	}
 
+	s.follow(ss.Vertexes, logf)
+
 	for _, l := range ss.Logs {
 		s.log.Write(l.Data)
+	}
+}
+
+// follow logs "build: <step>" each time the step in progress changes: the
+// spinner shows that line. BuildKit runs steps in parallel: the step in
+// progress is the last one started that did not end.
+func (s *status) follow(vs []*client.Vertex, logf func(string, ...any)) {
+	for _, v := range vs {
+		if strings.HasPrefix(v.Name, "[internal]") {
+			continue
+		}
+
+		i := slices.IndexFunc(s.running, func(r *client.Vertex) bool { return r.Digest == v.Digest })
+
+		switch {
+		case v.Completed != nil && i >= 0:
+			s.running = slices.Delete(s.running, i, i+1)
+		case v.Completed == nil && v.Started != nil && i < 0:
+			s.running = append(s.running, v)
+		}
+	}
+
+	if n := len(s.running); n > 0 && s.running[n-1].Name != s.current {
+		s.current = s.running[n-1].Name
+		logf("build: %s", s.current)
 	}
 }
 

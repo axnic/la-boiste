@@ -10,8 +10,8 @@ import (
 	"golang.org/x/term"
 )
 
-// Spinner is the log of a build: it writes to the log and keeps the last step
-// the builder reported ("[dev 4/5] RUN ..."). On a terminal, Run draws that step
+// Spinner is the log of a build: it writes to the log and keeps the step in
+// progress ("build: [dev 4/5] RUN ..." in the log). On a terminal, Run draws that step
 // with a spinner and the time elapsed on one line.
 type Spinner struct {
 	u    *Terminal
@@ -24,7 +24,7 @@ type Spinner struct {
 // Spinner makes the spinner of a build that logs to w.
 func (u *Terminal) Spinner(w io.Writer) *Spinner { return &Spinner{u: u, w: w} }
 
-// Write passes b to the log, and keeps the last build step that b holds.
+// Write passes b to the log, and keeps the step in progress that b names.
 func (s *Spinner) Write(b []byte) (int, error) {
 	s.mu.Lock()
 
@@ -35,10 +35,10 @@ func (s *Spinner) Write(b []byte) (int, error) {
 			break
 		}
 
-		if _, rest, ok := strings.Cut(s.part[:i], "build: ["); ok {
+		if _, rest, ok := strings.Cut(s.part[:i], "build: "); ok {
 			// A tab or a carriage return would make the line wider than the
 			// terminal and break the redraw: keep single spaces only.
-			s.step = strings.Join(strings.Fields("["+rest), " ")
+			s.step = strings.Join(strings.Fields(rest), " ")
 		}
 
 		s.part = s.part[i+1:]
