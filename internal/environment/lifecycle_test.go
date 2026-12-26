@@ -139,7 +139,7 @@ func TestStopOutcome(t *testing.T) {
 		err   string
 		warn  []string
 	}{
-		{name: "killed processes", files: daemon.StopReportFile + "=msb", warn: []string{"killed after TERM timeout: msb"}},
+		{name: "killed processes", files: daemon.StopReportFile + "=msb", warn: []string{"killed, because they did not exit 30 s after TERM: msb"}},
 		{name: "failed stop", files: daemon.StopErrorFile + "=sandbox did not stop", err: "sandbox did not stop"},
 	}
 

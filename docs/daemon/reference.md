@@ -185,7 +185,7 @@ This page owns the stop sequence. `la-boiste stop` and `la-boiste rebuild` use i
 5. It stops the MicroVM.
 6. The Daemon exits.
 
-The engines get TERM and a stop in the same wait, so there is no separate step that stops them. If an engine ignores TERM, the Daemon waits up to 30 seconds. It never sends KILL to an engine. If an engine or an agent-user process survives, the Daemon stops the MicroVM anyway. `stop` then reports the failure: a non-zero exit code and the names of the processes.
+The engines get TERM and a stop in the same wait, so there is no separate step that stops them. If an engine ignores TERM, the Daemon waits up to 30 seconds. It never sends KILL to an engine. If an engine or a killed process survives, the Daemon stops the MicroVM anyway. `stop` then reports the failure: a non-zero exit code and the names of the processes. An agent-user process that starts after the KILL is not a failure: the stop of the MicroVM ends it.
 
 An agent-user process that ignores TERM is killed after the grace. `stop` prints its name on `stderr`. This is a report, not a failure: `stop` exits with 0. A process that ignores TERM makes `stop` last about 34 s. An ADE server can ignore TERM. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). See [Sandbox reference](../sandbox/reference.md) for what survives a stop.
 

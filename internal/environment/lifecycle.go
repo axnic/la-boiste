@@ -276,6 +276,9 @@ func (o *operation) stopSteps(ctx context.Context) error {
 	return nil
 }
 
+// killedWarning comes before the names of the processes that the stop killed.
+const killedWarning = "killed, because they did not exit 30 s after TERM: "
+
 // stop asks the daemon to run its stop sequence (SIGUSR1) and waits for its
 // end. With no daemon, it stops the sandbox itself.
 func (o *operation) stop(ctx context.Context) error {
@@ -283,7 +286,7 @@ func (o *operation) stop(ctx context.Context) error {
 	if !alive {
 		killed, err := sandbox.Stop(ctx, o.Spec.Name)
 		if killed != "" {
-			o.rep.Warn("killed after TERM timeout: " + killed)
+			o.rep.Warn(killedWarning + killed)
 		}
 
 		return err
@@ -301,7 +304,7 @@ func (o *operation) stop(ctx context.Context) error {
 		}
 
 		if killed, err := o.Dir.Read(daemon.StopReportFile); err == nil {
-			o.rep.Warn("killed after TERM timeout: " + killed)
+			o.rep.Warn(killedWarning + killed)
 			os.Remove(o.Dir.Path(daemon.StopReportFile)) //nolint:errcheck // shown once; a left file shows again at the next stop
 		}
 
