@@ -40,12 +40,14 @@ type Volume struct {
 	ConfigName  string       `json:"volume"` // its name in the configuration
 	Kind        string       `json:"kind"`
 	Status      VolumeStatus `json:"status"`
-	Bytes       int64        `json:"-"` // the space it uses on the Host: see DiskUsage
+	Capacity    int64        `json:"-"` // the size of a disk, as msb gives it; 0 for a dir
+	Used        int64        `json:"-"` // the space it uses on the Host: 0 before Measure
 	handle      *msb.Volume
 }
 
 // Volumes lists the volumes of the environments. The other volumes of msb are
-// not listed.
+// not listed. It reads no file of a volume, so it is fast: see Measure for the
+// space that a volume uses.
 func Volumes(ctx context.Context) ([]Volume, error) {
 	all, err := msb.Volumes(ctx)
 	if err != nil {
@@ -62,10 +64,16 @@ func Volumes(ctx context.Context) ([]Volume, error) {
 			continue
 		}
 
-		out = append(out, Volume{
+		v := Volume{
 			Name: handle.Name(), Environment: env, ConfigName: name, Kind: handle.Kind(),
-			Status: volumeStatus(declared, env, name), Bytes: DiskUsage(handle.Path()), handle: handle,
-		})
+			Status: volumeStatus(declared, env, name), handle: handle,
+		}
+		if v.Kind == "disk" {
+			mib, _ := handle.CapacityMiB(ctx) // an unknown size shows as none
+			v.Capacity = int64(mib) << 20
+		}
+
+		out = append(out, v)
 	}
 
 	return out, nil
@@ -126,14 +134,27 @@ func (v Volume) IsBusy() bool {
 	return alive
 }
 
+// Measure sets Used. It reads the size of each file of the volume: a dir with
+// many files takes seconds or minutes. The end of ctx stops it.
+func (v *Volume) Measure(ctx context.Context) error {
+	used, err := DiskUsage(ctx, v.handle.Path())
+	v.Used = used
+
+	return err
+}
+
 // DiskUsage is the space that path uses on the disk of the Host, as du counts
 // it: the blocks of its files, not their length. A disk volume is a sparse
 // file: a nearly empty 1 GiB disk uses a few MiB. A file that vanishes counts
-// for nothing.
-func DiskUsage(path string) int64 {
+// for nothing. The only error is the end of ctx.
+func DiskUsage(ctx context.Context, path string) (int64, error) {
 	var n int64
 
-	_ = filepath.WalkDir(path, func(_ string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(path, func(_ string, d fs.DirEntry, err error) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+
 		if err != nil || d.IsDir() {
 			return nil
 		}
@@ -147,7 +168,7 @@ func DiskUsage(path string) int64 {
 		return nil
 	})
 
-	return n
+	return n, err
 }
 
 // Remove destroys the volume and its data.

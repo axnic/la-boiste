@@ -30,7 +30,7 @@ With an ADE or IDE (VS Code Remote-SSH, Orca, JetBrains Gateway, Zed), do this b
 
 Hard rules:
 
-1. Never run `rebuild`, `remove`, `volume rm`, `volume prune`, `image prune`. Run `start` only as [Output](#output) says. Never pass an `--allow-<id>` that the user did not validate. Run no `start`, and no command that reads a credential (`gh auth token`, `fnox get`), before the user said yes to the plan. `doctor`, `check` and `plan` run no command of the configuration and read no secret: they need no approval ([check](cli/commands.md#check), [plan](cli/commands.md#plan)).
+1. Never run `rebuild`, `remove`, `volume rm`, `volume prune`, `image prune`, `system prune`. Run `start` only as [Output](#output) says. Never pass an `--allow-<id>` that the user did not validate. Run no `start`, and no command that reads a credential (`gh auth token`, `fnox get`), before the user said yes to the plan. `doctor`, `check` and `plan` run no command of the configuration and read no secret: they need no approval ([check](cli/commands.md#check), [plan](cli/commands.md#plan)).
 2. Never print or ask for a secret value. Use `secrets` with a source. Ask for a variable name or a file path. If the user pastes a token, tell them to revoke it.
 3. Read nothing on the Host to guess habits: no `~/.gitconfig`, mise file, `~/.claude`, shell history. You may use what your own context or memory holds: say so and ask to confirm.
 4. Write only in the folder that the user names (and `plan.html`, see [Output](#output)). Open the fewest hosts.

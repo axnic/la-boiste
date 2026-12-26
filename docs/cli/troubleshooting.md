@@ -132,6 +132,7 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 - Symptom: a build fails with an error that does not name the disk.
 - Cause: the disk of the Host is full. A full disk makes builds fail with errors that do not name the disk. The builder MicroVM has a sparse disk of 16 GiB that grows and does not shrink.
 - Action: free disk space on the Host. La boiste needs about 12 GB. Then run `start` again. These items take space:
+  - Find what uses the space: [`la-boiste system df`](commands.md#system).
   - Volumes (they hold your data): `la-boiste volume ls` lists them. `la-boiste volume prune` removes the volumes that no environment declares, with their data.
   - Images (can be made again): `la-boiste image prune` removes the images that no environment uses.
   - The builder disk (can be made again): `msb remove --force lb-builder`. The next build creates the builder again, and takes about 1 minute more. See [Builder](../sandbox/reference.md#builder).

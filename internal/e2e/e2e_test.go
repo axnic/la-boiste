@@ -198,10 +198,8 @@ func TestCLI(t *testing.T) {
 			c.approve("start")
 			ls := c.mustRun("volume", "ls")
 			want(t, ls, "disk")
-
-			if strings.Contains(ls, "512.0 MiB") { // the SIZE is the space used, not the capacity
-				t.Fatalf("volume ls shows the capacity of the disk:\n%s", ls)
-			}
+			want(t, ls, "512.0 MiB") // the capacity, that msb gives
+			want(t, c.mustRun("system", "df"), "RECLAIMABLE")
 
 			c.mustRun("ssh", "--", "sh", "-c", "test ! -e /work/m && touch /work/new")
 		}},

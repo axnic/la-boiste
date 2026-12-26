@@ -262,16 +262,34 @@ func TestDiskUsage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got := DiskUsage(dir)
+	usage := func(path string) int64 {
+		t.Helper()
+
+		n, err := DiskUsage(t.Context(), path)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return n
+	}
+
+	got := usage(dir)
 	if got < 64<<10 || got > 16<<20 {
 		t.Errorf("DiskUsage = %d; want the blocks used (64 KiB and more), not the length (1 GiB)", got)
 	}
 
-	if file := DiskUsage(filepath.Join(dir, "disk.raw")); file < 64<<10 || file > got {
+	if file := usage(filepath.Join(dir, "disk.raw")); file < 64<<10 || file > got {
 		t.Errorf("DiskUsage of the file = %d; want at most %d", file, got)
 	}
 
-	if DiskUsage(filepath.Join(dir, "gone")) != 0 {
+	if usage(filepath.Join(dir, "gone")) != 0 {
 		t.Error("a missing path uses no space")
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	if _, err := DiskUsage(ctx, dir); !errors.Is(err, context.Canceled) {
+		t.Errorf("DiskUsage after Ctrl-C = %v; want context.Canceled", err)
 	}
 }

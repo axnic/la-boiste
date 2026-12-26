@@ -51,11 +51,27 @@ func (s *Spinner) Write(b []byte) (int, error) {
 // Run draws "Image <name> Building" until the returned function is called. Off a
 // terminal, it draws nothing.
 func (s *Spinner) Run(name string, start time.Time) (stop func()) {
-	if !s.u.tty {
+	return s.u.spin("Image", name, "Building", start, func() string {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		return s.step
+	})
+}
+
+// Progress draws "<kind> <name> <verb>" with a spinner and the time elapsed
+// until the returned function is called. Off a terminal, it draws nothing.
+func (u *Terminal) Progress(kind, name, verb string) (stop func()) {
+	return u.spin(kind, name, verb, time.Now(), func() string { return "" })
+}
+
+// spin draws one line, with what step returns at its end, until stop.
+func (u *Terminal) spin(kind, name, verb string, start time.Time, step func() string) (stop func()) {
+	if !u.tty {
 		return func() {}
 	}
 
-	p := s.u.Pen
+	p := u.Pen
 
 	done, ended := make(chan struct{}), make(chan struct{})
 	go func() {
@@ -64,7 +80,7 @@ func (s *Spinner) Run(name string, start time.Time) (stop func()) {
 		frames := []rune("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
 
 		width := 0
-		if f, ok := s.u.Out.(interface{ Fd() uintptr }); ok {
+		if f, ok := u.Out.(interface{ Fd() uintptr }); ok {
 			width, _, _ = term.GetSize(int(f.Fd()))
 		}
 
@@ -76,23 +92,20 @@ func (s *Spinner) Run(name string, start time.Time) (stop func()) {
 		defer t.Stop()
 
 		for i := 0; ; i++ {
-			s.mu.Lock()
-			step := s.step
-			s.mu.Unlock()
-
+			step := step()
 			frame := string(frames[i%len(frames)])
 			elapsed := time.Since(start).Round(time.Second)
 
-			head := fmt.Sprintf("  %s %-8s %-14s Building   %s  ", frame, "Image", name, elapsed)
+			head := fmt.Sprintf("  %s %-8s %-14s %-10s %s  ", frame, kind, name, verb, elapsed)
 			if r := []rune(step); width > 4 && len([]rune(head))+len(r) > width-1 {
 				step = string(r[:max(0, width-2-len([]rune(head)))]) + "…"
 			}
 
-			writef(s.u.Out, "\r\x1b[2K%s", p.layout(p.Accent(frame), "Image", name, 14, "1;33", "Building", fmt.Sprintf("%s  %s", elapsed, p.Dim(step))))
+			writef(u.Out, "\r\x1b[2K%s", p.layout(p.Accent(frame), kind, name, 14, "1;33", verb, fmt.Sprintf("%s  %s", elapsed, p.Dim(step))))
 
 			select {
 			case <-done:
-				writef(s.u.Out, "\r\x1b[2K")
+				writef(u.Out, "\r\x1b[2K")
 
 				return
 			case <-t.C:

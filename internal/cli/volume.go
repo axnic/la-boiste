@@ -124,7 +124,12 @@ func removeVolumes(ctx context.Context, a *app, u *render.Terminal, prune bool, 
 	}
 
 	if !yes {
-		if err := confirmRemoval(a, u, todo, volumeName); err != nil {
+		names := make([]string, 0, len(todo))
+		for _, v := range todo {
+			names = append(names, v.Name)
+		}
+
+		if err := confirmRemoval(a, u, strings.Join(names, ", ")+" and the data in it"); err != nil {
 			return err
 		}
 	}
@@ -134,6 +139,6 @@ func removeVolumes(ctx context.Context, a *app, u *render.Terminal, prune bool, 
 			return 0, "", err
 		}
 
-		return v.Bytes, render.Bytes(v.Bytes), nil
+		return 0, "", nil // the space is not measured: see system prune
 	})
 }

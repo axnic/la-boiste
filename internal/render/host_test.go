@@ -21,12 +21,12 @@ func TestHostTables(t *testing.T) {
 			name: "volumes",
 			print: func(u *Terminal) {
 				Volumes(u, []environment.Volume{
-					{Name: "demo_work", Environment: "demo", ConfigName: "work", Kind: "dir", Bytes: 4096, Status: environment.VolumeInUse},
-					{Name: "old_data", Environment: "old", ConfigName: "data", Kind: "disk", Bytes: 27 << 20, Status: environment.VolumeOrphan},
+					{Name: "demo_work", Environment: "demo", ConfigName: "work", Kind: "dir", Status: environment.VolumeInUse},
+					{Name: "old_data", Environment: "old", ConfigName: "data", Kind: "disk", Capacity: 27 << 20, Status: environment.VolumeOrphan},
 				})
 			},
 			want: "VOLUME  ENVIRONMENT  KIND  SIZE      STATUS\n" +
-				"work    demo         dir   4.0 KiB   " + string(environment.VolumeInUse) + "\n" +
+				"work    demo         dir   -         " + string(environment.VolumeInUse) + "\n" +
 				"data    old          disk  27.0 MiB  " + string(environment.VolumeOrphan) + "\n",
 		},
 		{
@@ -113,7 +113,7 @@ func TestVolumesJSON(t *testing.T) {
 
 	out.Reset()
 
-	v := environment.Volume{Name: "demo_work", Environment: "demo", ConfigName: "work", Kind: "disk", Bytes: 2048, Status: environment.VolumeInUse}
+	v := environment.Volume{Name: "demo_work", Environment: "demo", ConfigName: "work", Kind: "disk", Capacity: 2048, Status: environment.VolumeInUse}
 	want := `[
   {
     "name": "demo_work",

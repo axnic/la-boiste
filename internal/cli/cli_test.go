@@ -56,6 +56,9 @@ func TestCommandTree(t *testing.T) {
 		{"image ls", []string{"list"}, 0, []fl{format("human", "json"), {"quiet", "q", "false", nil}}},
 		{"image rm", []string{"remove"}, -1, nil},
 		{"image prune", nil, -1, nil},
+		{"system", nil, -1, nil},
+		{"system df", nil, 0, []fl{format("human", "json")}},
+		{"system prune", nil, 0, []fl{{"volumes", "", "false", nil}, {"yes", "y", "false", nil}}},
 		{"connect", nil, -1, nil},
 		{"daemon", nil, -1, nil},
 	} {

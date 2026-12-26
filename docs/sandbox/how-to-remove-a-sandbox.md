@@ -36,13 +36,13 @@ A later `la-boiste start` with the same configuration creates a new sandbox and 
    la-boiste volume prune
    ```
 
-   Each removed volume shows the space that it took, and the last line gives the total:
+   Each removed volume has one line:
 
    ```text
-   ✓ Volume quickstart_work  Removed  12.4 MiB
-
-   Total reclaimed space: 12.4 MiB
+   ✓ Volume quickstart_work  Removed
    ```
+
+   To see the space that each volume uses, run `la-boiste system df` first. To remove the unused volumes and images together, run `la-boiste system prune --volumes` (see [system](../cli/commands.md#system)).
 
 ## Remove the images
 

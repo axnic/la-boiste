@@ -3,7 +3,7 @@
 //	la-boiste [-c FILE] <COMMAND> [NAME] [OPTIONS]
 //
 // The commands are init, doctor, start, stop, rebuild, build, remove, list, status, plan,
-// check, logs, ssh, lock, volume and image. Two are internal: connect (the SSH
+// check, logs, ssh, lock, volume, image and system. Two are internal: connect (the SSH
 // ProxyCommand) and daemon (the process that start spawns). Each command has
 // its file.
 //
@@ -138,6 +138,7 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 		newLockCmd(a),
 		newVolumeCmd(a),
 		newImageCmd(a),
+		newSystemCmd(a),
 		newConnectCmd(a),
 		newDaemonCmd(),
 	)

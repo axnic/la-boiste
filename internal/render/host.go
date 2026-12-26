@@ -9,12 +9,21 @@ var volumeColors = map[environment.VolumeStatus]string{
 	environment.VolumeOrphan:     "33",
 }
 
+// capacity is the size of a disk, or none: msb knows no size for a dir.
+func capacity(v environment.Volume, none string) string {
+	if v.Capacity == 0 {
+		return none
+	}
+
+	return Bytes(v.Capacity)
+}
+
 // Volumes prints the volumes of the Host as a table: name, environment, kind,
-// size, status.
+// size (the capacity of a disk), status.
 func Volumes(u *Terminal, volumes []environment.Volume) {
 	rows := [][][2]string{{{"VOLUME", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"STATUS", "1"}}}
 	for _, v := range volumes {
-		rows = append(rows, [][2]string{{v.ConfigName, ""}, {v.Environment, ""}, {v.Kind, ""}, {Bytes(v.Bytes), ""}, {string(v.Status), volumeColors[v.Status]}})
+		rows = append(rows, [][2]string{{v.ConfigName, ""}, {v.Environment, ""}, {v.Kind, ""}, {capacity(v, "-"), ""}, {string(v.Status), volumeColors[v.Status]}})
 	}
 
 	u.table(rows)
@@ -27,7 +36,7 @@ type volumeJSON struct {
 	Environment string `json:"environment"`
 	Volume      string `json:"volume"` // its name in the configuration
 	Kind        string `json:"kind"`
-	Size        string `json:"size"`
+	Size        string `json:"size"` // the capacity of a disk, "" for a dir
 	Status      string `json:"status"`
 }
 
@@ -36,7 +45,7 @@ type volumeJSON struct {
 func VolumesJSON(u *Terminal, volumes []environment.Volume) error {
 	out := make([]volumeJSON, 0, len(volumes))
 	for _, v := range volumes {
-		out = append(out, volumeJSON{Name: v.Name, Environment: v.Environment, Volume: v.ConfigName, Kind: v.Kind, Size: Bytes(v.Bytes), Status: string(v.Status)})
+		out = append(out, volumeJSON{Name: v.Name, Environment: v.Environment, Volume: v.ConfigName, Kind: v.Kind, Size: capacity(v, ""), Status: string(v.Status)})
 	}
 
 	return u.JSON(out)

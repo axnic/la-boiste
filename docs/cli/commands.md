@@ -96,6 +96,7 @@ Use:
 Host:
   volume      List or remove the volumes (ls, rm, prune)
   image       List or remove the images built by la-boiste (ls, rm, prune)
+  system      Measure or free the disk space (df, prune)
 
 Additional Commands:
   help        Help about any command
@@ -141,6 +142,7 @@ For more information, try '--help'.
 | `logs [<name>] [<tail options>]` | Shows the log of the Daemon. |
 | `volume ls\|rm\|prune` (alias `vol`) | Lists and removes the volumes of the Host. |
 | `image ls\|rm\|prune` | Lists and removes the images that la-boiste built. |
+| `system df\|prune` | Measures or frees the disk space of the images and the volumes. |
 | `lock [--update]` | Resolves the `"auto"` values of the lock file. |
 | `completion bash\|zsh\|fish\|powershell` | Prints the completion script of the shell. |
 
@@ -330,7 +332,7 @@ Green is added, orange is changed, and red with a dashed line is removed. `plan 
 
 ### Feedback
 
-`start`, `stop`, `build`, `rebuild`, `remove`, `volume rm`, `volume prune`, `image rm` and `image prune` print one line for each thing, in the style of `msb` and `docker compose`:
+`start`, `stop`, `build`, `rebuild`, `remove`, `volume rm`, `volume prune`, `image rm`, `image prune` and `system prune` print one line for each thing, in the style of `msb` and `docker compose`:
 
 ```text
   ✓ Image    sandbox   Built    1m16s   9aab8b856538 · 307.8 MiB
@@ -708,7 +710,7 @@ Works on the Host, not on one environment: it needs no Boistefile and no name. A
 | `volume rm <NAME>... [-y]` (alias `remove`) | Removes volumes and the data in them. `-y` (`--yes`) does not ask. |
 | `volume prune [-y]` | Removes every volume that is not `in use`. `-y` (`--yes`) does not ask. |
 
-`volume ls` prints the columns VOLUME (the name in the configuration, with no environment prefix), ENVIRONMENT, KIND, SIZE and STATUS. `-q` and the JSON field `name` give the name in msb. The JSON items have the fields `name`, `environment`, `volume`, `kind`, `size` (in words, for example `27.5 KiB`) and `status`. STATUS is:
+`volume ls` prints the columns VOLUME (the name in the configuration, with no environment prefix), ENVIRONMENT, KIND, SIZE and STATUS. `-q` and the JSON field `name` give the name in msb. The JSON items have the fields `name`, `environment`, `volume`, `kind`, `size` (in words, `""` for a `dir`) and `status`. STATUS is:
 
 | Status | Meaning |
 |---|---|
@@ -716,17 +718,15 @@ Works on the Host, not on one environment: it needs no Boistefile and no name. A
 | `undeclared` | The environment exists, but its last `start` no longer declares the volume. |
 | `orphan` | The environment was removed. |
 
-`volume rm` takes `<env>_<volume>`, `<env>/<volume>`, or the bare name of the column VOLUME when only one environment has it (else it is an error that asks for `<env>/<volume>`). An unknown name is an error with a tip that names a similar volume. It refuses a volume of an environment that runs (tip: stop it first). It asks `Remove <name> and the data in it? [y/N]` in a terminal. With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume with the space that it took (dim), then the total:
+`volume rm` takes `<env>_<volume>`, `<env>/<volume>`, or the bare name of the column VOLUME when only one environment has it (else it is an error that asks for `<env>/<volume>`). An unknown name is an error with a tip that names a similar volume. It refuses a volume of an environment that runs (tip: stop it first). It asks `Remove <name> and the data in it? [y/N]` in a terminal. With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume:
 
 ```text
-✓ Volume lbtest-vr_data  Removed  12.4 MiB
-
-Total reclaimed space: 12.4 MiB
+✓ Volume lbtest-vr_data  Removed
 ```
 
-The size of a volume, in SIZE and in `volume rm`, is the space that it uses on the disk of the Host, as `du` counts it. A disk volume is a sparse file: a disk of `1G` that holds little data uses a few MiB, not 1.0 GiB. Its capacity is the `size` of the volume in the configuration.
+SIZE is the capacity of a `disk`, as msb gives it. msb gives no size for a `dir`: the column shows `-`. For the space that a volume uses, run [`system df`](#system).
 
-`volume prune` removes the `undeclared` and `orphan` volumes, with the same confirmation and the same lines (one for each volume, then `Total reclaimed space`). When there is none, it prints `– Volume Clean nothing to prune: every volume is declared by an environment`.
+`volume prune` removes the `undeclared` and `orphan` volumes, with the same confirmation and the same lines (one for each volume). When there is none, it prints `– Volume Clean nothing to prune: every volume is declared by an environment`.
 
 ### image
 
@@ -753,6 +753,31 @@ Works on the Host, like `volume`. It manages the images that la-boiste built in 
 
 Total reclaimed space: 307.8 MiB
 ```
+
+### system
+
+Works on the Host, like `volume` and `image`, on what la-boiste made. It does not count the disk of the builder.
+
+| Subcommand | Purpose |
+|---|---|
+| `system df [--format human\|json]` | Measures the space of the images and of each volume. |
+| `system prune [--volumes] [-y]` | Removes the images that are not `current`. With `--volumes`, also the volumes that are not `in use`, with their data. `-y` (`--yes`) does not ask. |
+
+`system df` and `system prune --volumes` read each file of the volumes. A `dir` with many files can take some minutes: a spinner shows the volume that is measured. Ctrl-C stops it.
+
+```text
+TYPE     TOTAL  IN USE  SIZE      RECLAIMABLE
+Images   2      1       3.0 MiB   2.0 MiB
+Volumes  2      1       12.0 MiB  8.0 MiB
+
+VOLUME  ENVIRONMENT  KIND  USED     CAPACITY  STATUS
+work    demo         dir   4.0 MiB  -         in use
+data    old          disk  8.0 MiB  1.0 GiB   orphan
+```
+
+USED is the space on the disk of the Host, as `du` counts it. A disk volume is a sparse file: a disk of `1G` that holds little data uses a few MiB. The size of an image is the one that msb gives. RECLAIMABLE is what `system prune --volumes` removes.
+
+`system prune` lists what it removes, with the sizes, and asks. With no terminal, it fails without `-y`. It keeps the volumes of an environment that runs. At the end, it prints `Total reclaimed space`.
 
 ### lock
 

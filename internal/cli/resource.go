@@ -158,20 +158,14 @@ func named[T any](items []T, names []string, name func(T) string, kind, unknown 
 	return todo, nil
 }
 
-// confirmRemoval asks the user before the removal of todo. Without a
+// confirmRemoval asks the user before the removal of what. Without a
 // terminal, it refuses: -y is then the only way to remove.
-func confirmRemoval[T any](a *app, u *render.Terminal, todo []T, name func(T) string) error {
-	names := make([]string, 0, len(todo))
-	for _, it := range todo {
-		names = append(names, name(it))
-	}
-
-	list := strings.Join(names, ", ")
+func confirmRemoval(a *app, u *render.Terminal, what string) error {
 	if !a.isTerminal() {
-		return cliError(fmt.Sprintf("this would remove %s and its data", list), "", "run it in a terminal to confirm, or add '-y'")
+		return cliError(fmt.Sprintf("this would remove %s", what), "", "run it in a terminal to confirm, or add '-y'")
 	}
 
-	if !confirmed(a.in, u.Out, fmt.Sprintf("Remove %s and the data in it? [y/N] ", list)) {
+	if !confirmed(a.in, u.Out, fmt.Sprintf("Remove %s? [y/N] ", what)) {
 		return errors.New("not confirmed: nothing was removed")
 	}
 
@@ -179,7 +173,7 @@ func confirmRemoval[T any](a *app, u *render.Terminal, todo []T, name func(T) st
 }
 
 // removeAll removes todo with remove, which gives the size freed and the note
-// of the step. It shows a step for each one and the space reclaimed. A failure
+// of the step. It shows a step for each one and the space reclaimed, if known. A failure
 // is shown in its step, so the error it returns is silent. stopOnFail ends at
 // the first failure, with no total; otherwise the others are removed and the
 // failure comes at the end.
@@ -207,7 +201,9 @@ func removeAll[T any](u *render.Terminal, kind string, todo []T, name func(T) st
 		u.Steps(render.Step{Sym: render.Done, Kind: kind, Name: name(it), Verb: "Removed", Extra: note})
 	}
 
-	render.Reclaimed(u, total)
+	if total > 0 {
+		render.Reclaimed(u, total)
+	}
 
 	if failed {
 		return silent()

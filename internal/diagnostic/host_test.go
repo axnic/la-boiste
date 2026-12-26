@@ -69,7 +69,7 @@ func TestDoctor(t *testing.T) {
 		{"no git", "darwin", "arm64", func(h *fakeHost) { delete(h.tools, "git") }, "git", Warning, "not installed", "git"},
 		{"git is the stub of macOS", "darwin", "arm64", func(h *fakeHost) { delete(h.tools, "xcode-select") }, "git", Warning, "developer tools", "xcode-select --install"},
 		{"8 GB", "darwin", "arm64", func(h *fakeHost) { h.tools["sysctl"] = "8589934592\n" }, "Memory", Warning, "8 GB", "close"},
-		{"full disk", "darwin", "arm64", func(h *fakeHost) { h.free = 3 * gib }, "Disk", Warning, "3 GB free", "image prune"},
+		{"full disk", "darwin", "arm64", func(h *fakeHost) { h.free = 3 * gib }, "Disk", Warning, "3 GB free", "system prune"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			h := &fakeHost{

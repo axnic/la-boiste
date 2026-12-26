@@ -163,7 +163,7 @@ func disk(host Host) Check {
 	if free < firstBuild {
 		c.Status = Warning
 		c.Detail += fmt.Sprintf(": the first build needs about %d GB", firstBuild/gib)
-		c.Fix = "free some space, or remove what no environment uses: la-boiste image prune"
+		c.Fix = "free some space, or remove what no environment uses: la-boiste system prune"
 	}
 
 	return c

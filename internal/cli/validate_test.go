@@ -81,7 +81,7 @@ func TestConfirmRemovalNoTerminal(t *testing.T) {
 
 	a := newApp(strings.NewReader("y\n"), &bytes.Buffer{}, &bytes.Buffer{})
 
-	err := confirmRemoval(a, a.ui(), []string{"a", "b"}, func(s string) string { return s })
+	err := confirmRemoval(a, a.ui(), "a, b")
 	if err == nil || !strings.Contains(err.Error(), "this would remove a, b") {
 		t.Errorf("confirmRemoval = %v, want a refusal", err)
 	}
