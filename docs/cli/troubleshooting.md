@@ -267,7 +267,7 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 ## `stop` fails
 
 - Cause: a process did not stop, or an engine did not stop cleanly. The Daemon stops the MicroVM anyway. `stop` fails by design, so that you can see the problem.
-- Action: read the names of the processes in the output of `stop`. If the Daemon is dead, `stop` runs the same sequence itself. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). For the sequence, see [Daemon reference](../daemon/reference.md#stop-sequence).
+- Action: read the names of the processes in the output of `stop`. Close the ADE and the IDE that connect to the sandbox (see [Before a rebuild](../sandbox/how-to-connect-an-ade.md#before-a-rebuild)), then run the command again. If the Daemon is dead, `stop` runs the same sequence itself. The next start can find a stale lock in a volume. See [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md). For the sequence, see [Daemon reference](../daemon/reference.md#stop-sequence).
 
 ## `stop` fails: the Daemon does not stop
 

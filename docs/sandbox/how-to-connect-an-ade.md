@@ -12,7 +12,7 @@ Orca is the only ADE that is verified, through its server and its `orca` CLI. Th
 
 > **In short.** Give the sandbox 3G of memory or more, take the SSH target from the `ssh_config` file of the state directory, and add it in the ADE as a remote machine. Put the data of the ADE server and the worktrees in volumes. Only Orca is verified.
 >
-> Sections: [memory](#give-the-sandbox-enough-memory) · [SSH target](#find-the-ssh-target) · [Orca](#connect-orca) · [after a rebuild](#after-a-rebuild) · [shell without the ADE](#open-a-shell-without-the-ade)
+> Sections: [memory](#give-the-sandbox-enough-memory) · [SSH target](#find-the-ssh-target) · [Orca](#connect-orca) · [before a rebuild](#before-a-rebuild) · [after a rebuild](#after-a-rebuild) · [shell without the ADE](#open-a-shell-without-the-ade)
 
 ## Give the sandbox enough memory
 
@@ -107,6 +107,12 @@ Then open `http://localhost:8080` on the Host. The forward stays open while the 
 - By default, the SSH client listens on the loopback addresses of the Host only (`127.0.0.1` and `::1`). Other machines cannot reach port 8080.
 - The forward is an inbound flow. It needs no `allowOutbound` rule.
 - A forward from the sandbox to the Host (`ssh -R`) does not work: the msb SSH server answers "remote port forwarding failed" (verified 2026-12-23, msb 0.8.5). Only `-L` works.
+
+## Before a rebuild
+
+Close the ADE and the IDE that connect to the sandbox, or disconnect their SSH host. Close also the open `ssh` sessions. Do this before `rebuild`, and before a `start` that creates a new sandbox. Connect again when the command ends.
+
+An ADE or an IDE connects again by itself. A new connection starts the Daemon again, so it can start the old sandbox again during the rebuild. Then the rebuild can end with the old sandbox still in use.
 
 ## After a rebuild
 
