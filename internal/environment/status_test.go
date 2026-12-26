@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -300,5 +301,39 @@ func TestStatusJSONCounters(t *testing.T) {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("%s: missing %s", b, want)
 		}
+	}
+}
+
+// status lists the registries of the file, with where each password is read,
+// and tells a Host MCP server that no known sandbox wraps.
+func TestStatusToolsets(t *testing.T) {
+	fakeSandbox(t, "absent")
+	fakeAsk(t, state.Answer{}, errors.New("no daemon"))
+
+	e := demo(t)
+	e.Spec.Toolset.MCP.Servers = map[string]config.MCPServer{
+		"bare":    {Command: "tsh mcp connect x"},
+		"nono":    {Command: "nono run --silent -- tsh mcp connect x"},
+		"microvm": {Image: config.Image{Ref: "ghcr.io/x/y:1"}},
+	}
+	e.Spec.Toolset.Registries = map[string]config.Registry{
+		"ghcr.io": {Username: "me", Push: config.Set{"ghcr.io/acme/*"}, Password: config.FromSource{From: config.Source{Env: "GHCR_TOKEN"}}},
+	}
+
+	s := Status{}
+	e.health(t.Context(), &s)
+
+	got := map[string]bool{}
+	for _, m := range s.MCP {
+		got[m.Name] = m.Unsandboxed
+	}
+
+	if want := map[string]bool{"bare": true, "nono": false, "microvm": false}; !maps.Equal(got, want) {
+		t.Errorf("unsandboxed %v, want %v", got, want)
+	}
+
+	want := []Registry{{Host: "ghcr.io", Username: "me", Push: []string{"ghcr.io/acme/*"}, Password: config.Source{Env: "GHCR_TOKEN"}}}
+	if !reflect.DeepEqual(s.Registries, want) {
+		t.Errorf("registries %+v, want %+v", s.Registries, want)
 	}
 }

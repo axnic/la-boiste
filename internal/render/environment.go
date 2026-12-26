@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"la-boiste/internal/environment"
-	"la-boiste/internal/runtime/state"
 )
 
 // outcomeSymbols gives the mark of each outcome of a step.
@@ -154,7 +153,15 @@ func Status(u *Terminal, s environment.Status) {
 	}
 
 	writef(u.Out, "%s  %s\n\n", p.Bold(s.Name), verdict)
-	u.Steps(statusSteps(s)...)
+	u.statusLines(statusSteps(s))
+
+	if len(s.MCP) > 0 {
+		u.Grouped(mcpGrouped(p, s))
+	}
+
+	if len(s.Registries) > 0 {
+		u.Grouped(registriesGrouped(p, s))
+	}
 
 	switch {
 	case len(s.Stale) > 0:
@@ -164,7 +171,8 @@ func Status(u *Terminal, s environment.Status) {
 	}
 }
 
-// statusSteps is the lines of Status under the verdict.
+// statusSteps is the lines of Status under the verdict, but the toolsets: the
+// MCP servers and the registries have a box of their own.
 func statusSteps(s environment.Status) []Step {
 	steps := []Step{daemonStep(s)}
 	for _, sv := range s.Services {
@@ -175,10 +183,6 @@ func statusSteps(s environment.Status) []Step {
 
 	for _, name := range slices.Sorted(maps.Keys(s.Images)) {
 		steps = append(steps, imageStep(s, name))
-	}
-
-	for _, m := range s.MCP {
-		steps = append(steps, mcpStep(m, s.Daemon.Running))
 	}
 
 	for _, st := range s.Stale {
@@ -285,41 +289,6 @@ func imageStep(s environment.Status, name string) Step {
 	}
 
 	return img
-}
-
-// mcpStep is the line of an MCP server: where it runs and its processes.
-// daemon tells that the daemon runs.
-func mcpStep(m environment.MCPServer, daemon bool) Step {
-	where := "Host"
-	if m.MicroVM != "" {
-		where = "MicroVM " + m.MicroVM
-	}
-
-	st := Step{Kind: "MCP", Name: m.Name}
-
-	switch m.State {
-	case state.ServerUp:
-		st.Sym, st.Verb, st.Extra = Done, "running", where
-		if !m.HTTP {
-			st.Extra += ", " + plural(m.Processes, "process", "processes")
-		}
-	case state.ServerIdle:
-		st.Sym, st.Verb, st.Extra = Skip, "idle", where+", one process for each connection"
-	case state.ServerStarting:
-		st.Sym, st.Verb, st.Extra = Warn, "starting", where
-	case state.ServerDead:
-		st.Sym, st.Verb, st.Extra = Failed, "down", where+": see la-boiste logs"
-		if m.HTTP {
-			st.Extra += ", la-boiste start runs it again"
-		}
-	default:
-		st.Sym, st.Verb = Skip, "not running"
-		if daemon {
-			st.Sym, st.Verb, st.Extra = Warn, "unknown", where
-		}
-	}
-
-	return st
 }
 
 // firstLine is the first line of s.

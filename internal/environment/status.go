@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"la-boiste/internal/config"
 	"la-boiste/internal/runtime/daemon"
 	"la-boiste/internal/runtime/state"
 	"la-boiste/internal/toolset/mcp"
@@ -47,9 +48,10 @@ type Status struct {
 	SetupError string                `json:"sandboxError"` // why the last setup failed
 	Stale      []StaleItem           `json:"stale"`        // never nil: an empty list is "[]"
 
-	ImageRefs map[string]ImageRef `json:"imageRefs"`  // the msb image of each image, by name
-	Services  []Service           `json:"services"`   // the services of the daemon, in order; never nil
-	MCP       []MCPServer         `json:"mcpServers"` // the declared MCP servers, by name; never nil
+	ImageRefs  map[string]ImageRef `json:"imageRefs"`  // the msb image of each image, by name
+	Services   []Service           `json:"services"`   // the services of the daemon, in order; never nil
+	MCP        []MCPServer         `json:"mcpServers"` // the declared MCP servers, by name; never nil
+	Registries []Registry          `json:"registries"` // the declared registries, by host; never nil
 
 	Uptime time.Duration     `json:"-"` // how long the sandbox has run, or UptimeUnknown
 	Built  map[string]string `json:"-"` // the input hash of each built image
@@ -102,6 +104,18 @@ type MCPServer struct {
 	HTTP      bool   `json:"http"`              // one process for all the connections
 	State     string `json:"state"`             // a state.Server constant, or "" when no daemon answered
 	Processes int    `json:"processes"`         // the stdio processes, one for each connection
+
+	// A Host server whose command does not start a known sandbox (see
+	// config.SandboxSuggestion): it runs with the rights of the user.
+	Unsandboxed bool `json:"unsandboxed"`
+}
+
+// Registry is a registry of the proxy, as the configuration declares it.
+type Registry struct {
+	Host     string        `json:"host"`
+	Username string        `json:"username"`
+	Push     []string      `json:"push"`     // the repositories that the agent may push to; empty: none
+	Password config.Source `json:"password"` // where the password is read on the Host: never its value
 }
 
 // Down reports a server that does not run.
@@ -208,7 +222,7 @@ func (e *Environment) health(ctx context.Context, s *Status) {
 		answer, err = askDaemon(ctx, e.Dir)
 	}
 
-	s.Services, s.MCP = []Service{}, []MCPServer{}
+	s.Services, s.MCP, s.Registries = []Service{}, []MCPServer{}, []Registry{}
 	servers := map[string]state.ServerHealth{}
 	s.Daemon.Unreadable = errors.Is(err, daemon.ErrUnreadable)
 
@@ -237,10 +251,16 @@ func (e *Environment) health(ctx context.Context, s *Status) {
 		}
 	}
 
+	for _, host := range slices.Sorted(maps.Keys(e.Spec.Toolset.Registries)) {
+		r := e.Spec.Toolset.Registries[host]
+		s.Registries = append(s.Registries, Registry{Host: host, Username: r.Username, Push: slices.Clone(r.Push), Password: r.Password.From})
+	}
+
 	for _, n := range slices.Sorted(maps.Keys(e.Spec.Toolset.MCP.Servers)) {
 		srv := servers[n]
 		cfg := e.Spec.Toolset.MCP.Servers[n]
 		m := MCPServer{Name: n, HTTP: cfg.HTTP(), State: srv.State, Processes: srv.Processes}
+		m.Unsandboxed = cfg.Host() && config.SandboxSuggestion(cfg.Command) != ""
 
 		if !cfg.Host() {
 			m.MicroVM = sandboxStatus(ctx, mcp.VMName(e.Spec.Name, n))
