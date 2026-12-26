@@ -48,7 +48,7 @@ func (a *app) validate(env *environment.Environment, u *render.Terminal, cmd str
 
 		items := make([]render.Pending, 0, len(pending.Items))
 		for _, it := range pending.Items {
-			items = append(items, render.Pending{ID: it.ID, Kind: string(it.Kind), What: it.What, Notes: it.Notes})
+			items = append(items, render.Pending{ID: it.ID, Kind: string(it.Kind), What: it.What, Host: it.Host})
 		}
 
 		return nil, &needsUserError{render.Validation{
@@ -60,11 +60,12 @@ func (a *app) validate(env *environment.Environment, u *render.Terminal, cmd str
 	return run, err
 }
 
+// errCancelled ends a run that the user refused to validate.
+var errCancelled = errors.New("cancelled: nothing was started")
+
 // ask validates in the terminal: each command, then the changes and the builds
 // together. Anything but "y" cancels the run.
 func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges bool, items []approval.Item) error {
-	cancel := errors.New("cancelled: nothing was started")
-
 	var cmds, rest []approval.Item
 
 	for _, it := range items {
@@ -75,18 +76,8 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 		}
 	}
 
-	if len(cmds) > 0 {
-		u.Info(fmt.Sprintf("%d command(s) run on the Host (sh -c): approve?", len(cmds)))
-
-		for i, c := range cmds {
-			for n := range strings.Lines(c.Notes) {
-				u.Info("  " + strings.TrimSuffix(n, "\n"))
-			}
-
-			if !confirmed(a.in, u.Out, fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.What)) {
-				return cancel
-			}
-		}
+	if err := a.askCommands(u, cmds); err != nil {
+		return err
 	}
 
 	if len(rest) == 0 {
@@ -117,7 +108,34 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 	}
 
 	if !confirmed(a.in, u.Out, fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(counts, " and "))) {
-		return cancel
+		return errCancelled
+	}
+
+	return nil
+}
+
+// askCommands asks the user to approve each command, in a box of its own. The
+// notes that hold for every command come in the first box that needs them.
+func (a *app) askCommands(u *render.Terminal, cmds []approval.Item) error {
+	if len(cmds) == 0 {
+		return nil
+	}
+
+	u.Info(fmt.Sprintf("Need some approval %s\n", u.Pen.Dim(fmt.Sprintf("(%d command(s) run on the Host, sh -c)", len(cmds)))))
+
+	env, advice := true, true
+
+	for i, c := range cmds {
+		box := render.CommandBox{Lead: fmt.Sprintf("%d/%d", i+1, len(cmds)), Command: c.What, Host: c.Host, Env: env && c.Host != nil, Advice: advice && c.Host != nil && c.Host.Unsandboxed}
+		env, advice = env && c.Host == nil, advice && !box.Advice
+
+		render.WriteGrouped(u.Out, u.Pen, render.CommandGrouped(u.Pen, box))
+
+		if !confirmed(a.in, u.Out, "") {
+			return errCancelled
+		}
+
+		u.Info("")
 	}
 
 	return nil

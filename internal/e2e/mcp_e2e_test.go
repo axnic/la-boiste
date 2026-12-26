@@ -146,13 +146,13 @@ func TestMCPStatus(t *testing.T) {
 
 	wantLine(t, c.mustRun("status"),
 		`running, up .*, up to date`,
-		`✓ Service\s+mcp\s+running\s+3 server\(s\)`,
-		`✓ Sandbox\s+running\s+ready`,
-		`✓ Image\s+mcp-fake\s+up to date`,
-		`✓ Image\s+sandbox\s+pulled\s+alpine:3.21`,
-		`– MCP\s+echo\s+idle\s+Host`,
-		`– MCP\s+fake\s+idle\s+MicroVM running`,
-		`✓ MCP\s+web\s+running\s+Host`)
+		`Service\s+mcp\s+running\s+3 server\(s\)`,
+		`Sandbox\s+running\s+ready`,
+		`Image\s+mcp-fake\s+up to date`,
+		`Image\s+sandbox\s+pulled\s+alpine:3.21`,
+		`echo\s+idle\s+Host`,
+		`fake\s+idle\s+MicroVM running`,
+		`web\s+running\s+Host`)
 
 	c.mustRun("stop")
 
@@ -160,7 +160,7 @@ func TestMCPStatus(t *testing.T) {
 		t.Errorf("the Host server still runs: %s", out)
 	}
 
-	wantLine(t, c.mustRun("status"), `– Service\s+mcp\s+not running`, `– MCP\s+fake\s+not running`)
+	wantLine(t, c.mustRun("status"), `– Service\s+mcp\s+not running`, `fake\s+not running\s+MicroVM`)
 }
 
 // waitRunning waits until the HTTP server runs and the MicroVM of "fake" is

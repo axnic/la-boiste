@@ -22,13 +22,22 @@ func (u *Terminal) statusLines(steps []Step) {
 		nameW = max(nameW, len(s.Name))
 	}
 
-	p := u.Pen
-
 	for _, s := range steps {
-		mark := p.paint(s.Sym.code(), statusMarks[s.Sym])
-		line := fmt.Sprintf("%s %s %s %s %s", mark, p.Bold(fmt.Sprintf("%-7s", s.Kind)), fmt.Sprintf("%-*s", nameW, s.Name), p.pad(s.Sym.code(), s.Verb, 10), p.Dim(s.Extra))
-		writeln(u.Out, strings.TrimRight(line, " "))
+		writeln(u.Out, u.Pen.columns(s, nameW))
 	}
+}
+
+// StartStep prints one step of a start, in the columns of status: the steps
+// come one at a time, so the name has the width of 14.
+func (u *Terminal) StartStep(s Step) { writeln(u.Out, u.Pen.columns(s, 14)) }
+
+// columns is the line of a step: the mark (a space for a step that worked), the
+// kind, the name, the verb and the detail.
+func (p Pen) columns(s Step, nameW int) string {
+	mark := p.paint(s.Sym.code(), statusMarks[s.Sym])
+	line := fmt.Sprintf("%s %s %s %s %s", mark, p.Bold(fmt.Sprintf("%-7s", s.Kind)), fmt.Sprintf("%-*s", nameW, s.Name), p.pad(s.Sym.code(), s.Verb, 10), p.Dim(s.Extra))
+
+	return strings.TrimRight(line, " ")
 }
 
 // mcpWhere says where a server runs: "Host" or "MicroVM running".
@@ -60,12 +69,12 @@ func mcpUniform(servers []environment.MCPServer) bool {
 
 // mcpCounts counts the servers that are down, that the daemon does not
 // answer for, and that run on the Host unsandboxed.
-func mcpCounts(s environment.Status) (down, unsure, unsandboxed int) {
-	for _, m := range s.MCP {
+func mcpCounts(servers []environment.MCPServer, daemon bool) (down, unsure, unsandboxed int) {
+	for _, m := range servers {
 		switch {
 		case m.Down():
 			down++
-		case s.Daemon.Running && (m.State == "" || m.State == state.ServerStarting):
+		case daemon && (m.State == "" || m.State == state.ServerStarting):
 			unsure++
 		}
 
@@ -79,12 +88,12 @@ func mcpCounts(s environment.Status) (down, unsure, unsandboxed int) {
 
 // mcpGrouped is the box of the MCP servers: a title that says what they share,
 // one line for each server, and a footer for what to do about the Host ones.
-func mcpGrouped(p Pen, s environment.Status) Grouped {
-	down, unsure, unsandboxed := mcpCounts(s)
+func mcpGrouped(p Pen, servers []environment.MCPServer, daemon bool) Grouped {
+	down, unsure, unsandboxed := mcpCounts(servers, daemon)
 	g := Grouped{Title: "MCP servers", Tone: ToneGood}
 
 	switch {
-	case !s.Daemon.Running:
+	case !daemon:
 		g.Tone = ToneIdle
 	case down > 0:
 		g.Tone = ToneBad
@@ -92,24 +101,24 @@ func mcpGrouped(p Pen, s environment.Status) Grouped {
 		g.Tone = ToneWarning
 	}
 
-	if mcpUniform(s.MCP) {
-		mcpShared(p, s, &g, unsandboxed > 0)
+	if mcpUniform(servers) {
+		mcpShared(p, servers, daemon, &g, unsandboxed > 0)
 
 		return g
 	}
 
-	g.Detail = fmt.Sprint(len(s.MCP))
+	g.Detail = fmt.Sprint(len(servers))
 	if down > 0 {
 		g.Detail += fmt.Sprintf(" · %d down", down)
 	}
 
 	nameW := 0
-	for _, m := range s.MCP {
+	for _, m := range servers {
 		nameW = max(nameW, len(m.Name))
 	}
 
-	for _, m := range s.MCP {
-		g.Body = append(g.Body, mcpLine(p, m, s.Daemon.Running, nameW))
+	for _, m := range servers {
+		g.Body = append(g.Body, mcpLine(p, m, daemon, nameW))
 	}
 
 	switch {
@@ -124,12 +133,12 @@ func mcpGrouped(p Pen, s environment.Status) Grouped {
 
 // mcpShared fills the box of servers that share everything but their name:
 // the title says it once, and the body lists the names.
-func mcpShared(p Pen, s environment.Status, g *Grouped, unsandboxed bool) {
-	g.Detail = fmt.Sprintf("%d on the Host", len(s.MCP))
+func mcpShared(p Pen, servers []environment.MCPServer, daemon bool, g *Grouped, unsandboxed bool) {
+	g.Detail = fmt.Sprintf("%d on the Host", len(servers))
 
 	switch {
-	case !s.Daemon.Running:
-		g.Detail = fmt.Sprintf("%d declared on the Host", len(s.MCP))
+	case !daemon:
+		g.Detail = fmt.Sprintf("%d declared on the Host", len(servers))
 		if unsandboxed {
 			g.Detail += ", unsandboxed"
 		}
@@ -143,7 +152,7 @@ func mcpShared(p Pen, s environment.Status, g *Grouped, unsandboxed bool) {
 		g.Footer = "idle: one process starts for each connection."
 	}
 
-	for _, m := range s.MCP {
+	for _, m := range servers {
 		g.Body = append(g.Body, m.Name)
 	}
 }

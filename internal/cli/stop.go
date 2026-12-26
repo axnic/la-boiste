@@ -16,7 +16,7 @@ func newStopCmd(a *app) *cobra.Command {
 				return err
 			}
 
-			return env.Stop(cmd.Context(), feedback{a.ui()})
+			return env.Stop(cmd.Context(), newFeedback(a.ui()))
 		},
 	}
 }

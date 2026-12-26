@@ -41,7 +41,7 @@ func (f *fakeReporter) Build(_ string, log io.Writer) (io.Writer, func()) {
 func (f *fakeReporter) BuildFailed(logFile string, tail []string) {
 	f.failedLog, f.failedTail = logFile, tail
 }
-func (f *fakeReporter) Started(string, time.Duration, string) {}
+func (f *fakeReporter) Started(string, time.Duration, string, []MCPServer) {}
 
 // With LB_TEST_DAEMON set, the test binary plays a daemon: it holds the lock of
 // the state directory until SIGUSR1, as the real one does. At SIGUSR1, it

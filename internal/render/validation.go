@@ -1,20 +1,20 @@
 package render
 
 import (
-	"fmt"
 	"io"
 	"strings"
 
+	"la-boiste/internal/config"
 	"la-boiste/internal/plan"
 )
 
 // Pending is one thing that the user must validate, as NeedsValidation lists
 // it.
 type Pending struct {
-	ID    string // the user gives it back with --allow-<id>
-	Kind  string // "command", "change" or "build"
-	What  string // the text that the user reads
-	Notes string // lines shown under the item
+	ID   string          // the user gives it back with --allow-<id>
+	Kind string          // "command", "change" or "build"
+	What string          // the text that the user reads
+	Host *config.HostMCP // a command of Host MCP servers: what the user must know
 }
 
 // Validation is what a command needs the user to validate, when there is no
@@ -44,14 +44,22 @@ func NeedsValidation(w io.Writer, p Pen, v Validation, agent bool) {
 	writeln(w, p.Dim("Give each id to "+v.Command+" with --allow-<id>:"))
 
 	flags := make([]string, 0, len(v.Items))
-	for _, it := range v.Items {
-		writef(w, "  %s  %s %s\n", p.Accent(it.ID), p.Dim(fmt.Sprintf("%-7s", it.Kind)), it.What)
+	env, advice := true, true
 
-		for n := range strings.Lines(it.Notes) {
-			writef(w, "      %s\n", p.Warning(strings.TrimSuffix(n, "\n")))
+	for _, it := range v.Items {
+		flags = append(flags, "--allow-"+it.ID)
+
+		if it.Kind != "command" {
+			WriteGrouped(w, p, Grouped{Title: it.Kind + " · " + it.What, Footer: p.Accent(it.ID)})
+			writeln(w)
+
+			continue
 		}
 
-		flags = append(flags, "--allow-"+it.ID)
+		box := CommandBox{Lead: "command", Command: it.What, Host: it.Host, ID: it.ID, Env: env && it.Host != nil, Advice: advice && it.Host != nil && it.Host.Unsandboxed}
+		env, advice = env && it.Host == nil, advice && !box.Advice
+		WriteGrouped(w, p, CommandGrouped(p, box))
+		writeln(w)
 	}
 
 	writef(w, "%s %s\n", p.Bold("la-boiste "+v.Command), strings.Join(flags, " "))

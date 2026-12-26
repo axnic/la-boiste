@@ -91,7 +91,7 @@ func TestStatusMCPMixed(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	WriteGrouped(&out, Pen(false), mcpGrouped(Pen(false), s))
+	WriteGrouped(&out, Pen(false), mcpGrouped(Pen(false), s.MCP, true))
 
 	expected := `┌ MCP servers · 4 · 1 down
 │    github      running      MicroVM running  HTTP, one process

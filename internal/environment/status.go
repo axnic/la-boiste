@@ -256,6 +256,14 @@ func (e *Environment) health(ctx context.Context, s *Status) {
 		s.Registries = append(s.Registries, Registry{Host: host, Username: r.Username, Push: slices.Clone(r.Push), Password: r.Password.From})
 	}
 
+	s.MCP = e.mcpServers(ctx, servers)
+}
+
+// mcpServers lists the declared MCP servers, by name, with what the daemon
+// told of each one (servers, by name). An empty map: no daemon answered.
+func (e *Environment) mcpServers(ctx context.Context, servers map[string]state.ServerHealth) []MCPServer {
+	list := []MCPServer{}
+
 	for _, n := range slices.Sorted(maps.Keys(e.Spec.Toolset.MCP.Servers)) {
 		srv := servers[n]
 		cfg := e.Spec.Toolset.MCP.Servers[n]
@@ -266,8 +274,10 @@ func (e *Environment) health(ctx context.Context, s *Status) {
 			m.MicroVM = sandboxStatus(ctx, mcp.VMName(e.Spec.Name, n))
 		}
 
-		s.MCP = append(s.MCP, m)
+		list = append(list, m)
 	}
+
+	return list
 }
 
 // askDaemon is daemon.Ask. A test replaces it.

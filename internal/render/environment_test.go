@@ -133,9 +133,27 @@ func TestStartedAndBuildFailed(t *testing.T) {
 	}{
 		{
 			name:  "started",
-			print: func(u *Terminal) { Started(u, "demo", 1500*time.Millisecond, "/state/demo/ssh_config") },
+			print: func(u *Terminal) { Started(u, "demo", 1500*time.Millisecond, "/state/demo/ssh_config", nil) },
 			want: "\ndemo is running (1.5s).\n  la-boiste ssh   open a shell in the sandbox\n" +
 				"  la-boiste stop  stop it\n  ssh config: /state/demo/ssh_config\n",
+		},
+		{
+			name: "started with MCP servers",
+			print: func(u *Terminal) {
+				Started(u, "demo", 1500*time.Millisecond, "/state/demo/ssh_config", []environment.MCPServer{{Name: "a", State: "idle"}, {Name: "b", State: "idle"}})
+			},
+			want: "┌ MCP servers · 2 on the Host · all idle\n│  a\n│  b\n└─ idle: one process starts for each connection.\n" +
+				"\ndemo is running (1.5s).\n  la-boiste ssh   open a shell in the sandbox\n" +
+				"  la-boiste stop  stop it\n  ssh config: /state/demo/ssh_config\n",
+		},
+		{
+			name: "start steps",
+			print: func(u *Terminal) {
+				u.StartStep(EnvironmentStep(environment.Step{Outcome: environment.OutcomeDone, Kind: "Image", Name: "sandbox", Action: "Built", Took: 76 * time.Second}))
+				u.StartStep(EnvironmentStep(environment.Step{Outcome: environment.OutcomeSkipped, Kind: "Sandbox", Name: "demo", Action: "Running"}))
+				u.StartStep(EnvironmentStep(environment.Step{Outcome: environment.OutcomeWarned, Kind: "Volume", Name: "v", Action: "Kept"}))
+			},
+			want: "  Image   sandbox        Built      1m16s\n– Sandbox demo           Running\n! Volume  v              Kept\n",
 		},
 		{
 			name:  "build failed",

@@ -42,7 +42,7 @@ func (o *lockOptions) run(ctx context.Context, env *environment.Environment, u *
 		return nil
 	}
 
-	if err := env.Lock(ctx, feedback{u}, o.update); err != nil {
+	if err := env.Lock(ctx, newFeedback(u), o.update); err != nil {
 		return err
 	}
 

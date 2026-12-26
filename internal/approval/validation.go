@@ -3,7 +3,6 @@ package approval
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/environment"
@@ -24,10 +23,10 @@ const (
 // Item is one thing that the user must validate before a command changes an
 // environment.
 type Item struct {
-	Kind  Kind
-	What  string // the text that the user reads
-	Notes string // lines on what the user must know before saying yes: not part of the ID
-	ID    string // see ID: the user gives it back with --allow-<id>
+	Kind Kind
+	What string          // the text that the user reads
+	Host *config.HostMCP // a command of Host MCP servers: what the user must know before saying yes; not part of the ID
+	ID   string          // see ID: the user gives it back with --allow-<id>
 }
 
 // Allowed is the set of the item IDs that the user validated.
@@ -151,7 +150,7 @@ func (v Validation) ask(items []Item) error {
 func commandItems(spec *config.Spec, pending []string) []Item {
 	out := make([]Item, 0, len(pending))
 	for _, c := range pending {
-		out = append(out, Item{Kind: KindCommand, What: c, ID: ID(KindCommand, c), Notes: strings.Join(spec.HostMCPNotes(c), "\n")})
+		out = append(out, Item{Kind: KindCommand, What: c, ID: ID(KindCommand, c), Host: spec.HostMCP(c)})
 	}
 
 	return out

@@ -60,8 +60,9 @@ type Reporter interface {
 	// the path of the full log.
 	BuildFailed(logFile string, tail []string)
 	// Started tells that the environment runs. took is the time that start
-	// took; sshConfig is the SSH configuration file of the environment.
-	Started(name string, took time.Duration, sshConfig string)
+	// took; sshConfig is the SSH configuration file of the environment; mcp
+	// is the state of its MCP servers just after the start.
+	Started(name string, took time.Duration, sshConfig string, mcp []MCPServer)
 }
 
 // operation is one call of Start, Stop, Rebuild or Build. It sends the

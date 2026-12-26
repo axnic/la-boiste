@@ -12,10 +12,13 @@ import (
 // does not judge how strict the sandbox is.
 var sandboxTools = []string{"nono", "sandbox-exec", "docker", "podman"}
 
-// SandboxSuggestion is "" when the command of a Host MCP server starts with a
-// known sandbox tool. Else it is the same command inside nono, as a start: the
-// server can need more folders.
-func SandboxSuggestion(command string) string {
+// nonoRun starts a program in nono, with the folder of the configuration.
+const nonoRun = "nono run --silent --allow-cwd -- "
+
+// sandboxed tells how nono can wrap the command of a Host MCP server: shell
+// is true when it needs a shell inside the sandbox, and ok is false when the
+// command starts a known sandbox tool already.
+func sandboxed(command string) (shell, ok bool) {
 	words := strings.Fields(command)
 
 	assigned := false
@@ -24,15 +27,42 @@ func SandboxSuggestion(command string) string {
 	}
 
 	if len(words) > 0 && slices.Contains(sandboxTools, filepath.Base(words[0])) {
-		return ""
+		return false, false
 	}
 
 	// nono runs one program: a shell line needs a shell inside the sandbox.
-	if assigned || strings.ContainsAny(command, ";&|<>()$`\n") {
+	return assigned || strings.ContainsAny(command, ";&|<>()$`\n"), true
+}
+
+// SandboxSuggestion is "" when the command of a Host MCP server starts with a
+// known sandbox tool. Else it is the same command inside nono, as a start: the
+// server can need more folders.
+func SandboxSuggestion(command string) string {
+	shell, ok := sandboxed(command)
+	if !ok {
+		return ""
+	}
+
+	if shell {
 		command = "sh -c " + sh.Quote(command)
 	}
 
-	return "nono run --silent --allow-cwd -- " + command
+	return nonoRun + command
+}
+
+// SandboxHint is SandboxSuggestion for a view that shows the command next to
+// it: the word <command> stands for the command.
+func SandboxHint(command string) string {
+	shell, ok := sandboxed(command)
+
+	switch {
+	case !ok:
+		return ""
+	case shell:
+		return nonoRun + "sh -c '<command>'"
+	}
+
+	return nonoRun + "<command>"
 }
 
 const noSandbox = "no known sandbox."
@@ -48,9 +78,16 @@ func SandboxWarning(name, command string) string {
 	return "mcp " + name + " runs on the Host with " + noSandbox + " With nono: " + hint
 }
 
-// HostMCPNotes is what the user must know before approving command, when it is
-// the command of Host MCP servers; nil for another command.
-func (s *Spec) HostMCPNotes(command string) []string {
+// HostMCP is what the user must know before approving the command of Host MCP
+// servers.
+type HostMCP struct {
+	Servers     []string // the servers that run this command, by name
+	Unsandboxed bool     // the command does not start a known sandbox: see SandboxHint
+}
+
+// HostMCP gives the Host MCP servers that run command, or nil for another
+// command.
+func (s *Spec) HostMCP(command string) *HostMCP {
 	var names []string
 
 	for _, n := range s.HostServers() {
@@ -63,17 +100,5 @@ func (s *Spec) HostMCPNotes(command string) []string {
 		return nil
 	}
 
-	notes := []string{
-		"MCP server " + strings.Join(names, ", ") + ": runs on this Host with your rights.",
-		"It sees the files of the Host, not the code of the sandbox.",
-		"la boiste does not filter its network.",
-		"Its environment is the one of the terminal of `la-boiste start`, not the one of the shell of the agent.",
-	}
-
-	if hint := SandboxSuggestion(command); hint != "" {
-		notes = append(notes, "WARNING: "+noSandbox+" With nono: "+hint,
-			"(add the --allow or --profile that the server needs, and test it)")
-	}
-
-	return notes
+	return &HostMCP{Servers: names, Unsandboxed: SandboxSuggestion(command) != ""}
 }

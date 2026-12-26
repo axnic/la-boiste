@@ -50,5 +50,5 @@ func runRebuild(ctx context.Context, a *app, env *environment.Environment) error
 		return err
 	}
 
-	return env.WithRunner(run).Rebuild(ctx, feedback{u})
+	return env.WithRunner(run).Rebuild(ctx, newFeedback(u))
 }

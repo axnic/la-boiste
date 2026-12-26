@@ -156,7 +156,7 @@ func TestCLI(t *testing.T) {
 			js := c.mustRun("status", "--format", "json")
 			want(t, js, `"running": true`)
 			want(t, js, `"sandboxSetup": "done"`)
-			wantLine(t, c.mustRun("status"), `running, up .*, up to date`, `✓ Sandbox\s+running\s+ready`)
+			wantLine(t, c.mustRun("status"), `running, up .*, up to date`, `Sandbox\s+running\s+ready`)
 		}},
 		{"list", func(t *testing.T) { want(t, c.mustRun("list"), envName) }},
 		{"ssh", func(*testing.T) { c.mustRun("ssh", "--", "sh", "-c", "touch /rootmark; echo kept > /work/m") }},

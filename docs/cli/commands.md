@@ -377,11 +377,14 @@ While it works, `start` prints one line for each thing, in the style of `docker 
 
 ```text
  [+] Starting quickstart
-  ✓ Image    sandbox   Built     1m16s   9aab8b856538 · 307.8 MiB
-  ✓ Volume   claude    Created
-  ✓ Volume   work      Created
-  ✓ Sandbox  quickstart  Created
-  ✓ Daemon   quickstart  Ready     0.9s
+  Image   sandbox        Built      1m16s   9aab8b856538 · 307.8 MiB
+  Volume  claude         Created
+  Volume  work           Created
+  Sandbox quickstart     Created
+  Daemon  quickstart     Ready      0.9s
+┌ MCP servers · 1 on the Host · all idle
+│  memory
+└─ idle: one process starts for each connection.
 
 quickstart is running (1m17s).
   la-boiste ssh     open a shell in the sandbox
@@ -389,7 +392,7 @@ quickstart is running (1m17s).
   ssh config: ~/.local/state/la-boiste/quickstart/ssh_config
 ```
 
-(The example is illustrative, shaped by the format above.) The `Sandbox` line says `Started` when the sandbox existed already. A start that changes things also prints `Sandbox` and `Daemon` `Stopped`, `Sandbox` `Removed` with the reason, and `Image` `Removed` for an image that a rebuild replaced. At the end, `start` removes from msb the old images that the rebuild replaced.
+In `start` the lines are a list in columns, like `status`: a line that worked has no mark, and `!`, `✗` or `–` marks a line to look at. After the lines, the MCP servers have a box, as in [status](#status). (The example is illustrative, shaped by the format above.) The `Sandbox` line says `Started` when the sandbox existed already. A start that changes things also prints `Sandbox` and `Daemon` `Stopped`, `Sandbox` `Removed` with the reason, and `Image` `Removed` for an image that a rebuild replaced. At the end, `start` removes from msb the old images that the rebuild replaced.
 
 `start` is idempotent. If the environment runs and the configuration did not change, `start` prints `– Sandbox <name> Running already, up N minutes` and does nothing more. `up N minutes` is the uptime of the sandbox, as `status` gives it. It does not start a second Daemon and does not create a second sandbox. The Daemon holds a lock for as long as it lives. `start` reads the lock to know if the Daemon is alive.
 
@@ -437,9 +440,9 @@ The commands and the host keys are not "changes": a command is validated as a `c
 
 #### Host MCP commands
 
-The command of a [Host server](../glossary.md#host-server) is a `command` item. The Daemon runs it only when it is approved, so the approval is asked at the first use and at each change of its text, not at each rebuild. In a terminal and with no terminal, lines above or under the item say that the server runs on the Host with your rights, that it sees the files of the Host and not the code of the sandbox, that la boiste does not filter its network, and that its environment is the one of the terminal of `la-boiste start`, not the one of the shell of the agent.
+The command of a [Host server](../glossary.md#host-server) is a `command` item. The Daemon runs it only when it is approved, so the approval is asked at the first use and at each change of its text, not at each rebuild. In a terminal and with no terminal, the item is a box. The first box of a run says that la boiste does not filter the network of a Host server, and that its environment is the one of the terminal of `la-boiste start`, not the one of the shell of the agent.
 
-When the command does not start with `nono`, `sandbox-exec`, `docker` or `podman`, a warning suggests the same command inside nono: `nono run --silent --allow-cwd -- <command>` (with `sh -c '<command>'` for a shell line). `check` and `plan` show this warning too, at each run. la boiste does not judge how strict the sandbox is.
+When the command does not start with `nono`, `sandbox-exec`, `docker` or `podman`, its box has the word `unsandboxed` in its title and a warning: the server runs with your rights and sees the files of the Host, not the code of the sandbox. The warning suggests the same command inside nono: `nono run --silent --allow-cwd -- <command>` (with `sh -c '<command>'` for a shell line). `check` and `plan` show this warning too, at each run. la boiste does not judge how strict the sandbox is.
 
 The suggestion is only a start. The server can need more `--allow` or `--profile` options: test it. For example, on the Mac of the author, an `npx` that mise installed did not run under the suggested command without more options.
 
@@ -452,9 +455,20 @@ The ID is the first 8 bytes of a SHA-256 of the thing, written as 16 hexadecimal
 `start` asks. It asks each command first:
 
 ```text
-2 command(s) run on the Host (sh -c): approve?
-  [1/2] pass show registry/token   [y/N]
-  [2/2] gpg --export-secret-keys signing   [y/N]
+Need some approval (2 command(s) run on the Host, sh -c)
+
+┌ 1/2
+│  $ pass show registry/token
+└─ Approve? [y/N]
+
+┌ 2/2 · MCP kubernetes · unsandboxed
+│  $ mise exec github:containers/kubernetes-mcp-server@0.2.0 -- kubernetes-mcp-server --read-only
+│
+│  ⚠ Unsandboxed: your rights, sees Host files, not sandbox code
+│  → With nono: nono run --silent --allow-cwd -- <command>
+│    (add needed --allow / --profile, and test)
+│  Not filtered: network · Env from: terminal of `la-boiste start`, not the agent shell
+└─ Approve? [y/N]
 ```
 
 Then, with the commands validated, it shows the changes of the plan (the same blocks as `plan`) and the builds, and asks once:
@@ -478,13 +492,20 @@ la-boiste will make these changes to ops:
 Plan: 1 to add, 0 to change, 0 to remove, 1 to build.
 
 Give each id to start with --allow-<id>:
-  3fa91c0b5d7e2a84  command pass show registry/token
-  a81d09e4c2b7f65d  build   sandbox (not built yet)
-  0c5e7b21d9a4f386  change  network (+1 -0)
+┌ command
+│  $ pass show registry/token
+└─ 3fa91c0b5d7e2a84
+
+┌ build · sandbox (not built yet)
+└─ a81d09e4c2b7f65d
+
+┌ change · network (+1 -0)
+└─ 0c5e7b21d9a4f386
+
 la-boiste start --allow-3fa91c0b5d7e2a84 --allow-a81d09e4c2b7f65d --allow-0c5e7b21d9a4f386
 ```
 
-Each line has `<id>  <kind> <what>`, with the kind `command`, `build` or `change`. The change item gives the counts of `+`, `~` and `-` of its section, for example `values (~1)`, `network (+2 -1)` or `images (~1)`. The colours follow the rules of `plan` (on `stderr`). The user (or the agent, after the user said yes) runs the last line. The line names the command that was run: `start`, `build` or `rebuild`.
+Each thing has a box with its kind and what it is in the title (`command`, `build` or `change`), and its ID in the footer. A command box shows the command, and the notes of a Host server. The change item gives the counts of `+`, `~` and `-` of its section, for example `values (~1)`, `network (+2 -1)` or `images (~1)`. The colours follow the rules of `plan` (on `stderr`). The user (or the agent, after the user said yes) runs the last line. The line names the command that was run: `start`, `build` or `rebuild`.
 
 `start` applies nothing until each ID is given. If the user passes only some IDs, the command prints the IDs that remain, with the same blocks, and exits with code 3 again. The approval of the commands is kept when all the command IDs are given. To refuse a change, edit the file.
 
@@ -493,8 +514,12 @@ Each line has `<id>  <kind> <what>`, with the kind `command`, `build` or `change
 If a command is not validated, the first run lists the commands and the changes of the plan with their IDs, exits with code 3, and ends with this note. The builds are not listed yet:
 
 ```text
-  3fa91c0b5d7e2a84  command gpg --export-secret-keys signing
-  0c5e7b21d9a4f386  change  network (+1 -0)
+┌ command
+│  $ gpg --export-secret-keys signing
+└─ 3fa91c0b5d7e2a84
+
+┌ change · network (+1 -0)
+└─ 0c5e7b21d9a4f386
 
 la-boiste start --allow-3fa91c0b5d7e2a84 --allow-0c5e7b21d9a4f386
 Images to build are listed in the next run, once these commands are validated (a build can depend on a command).
@@ -503,16 +528,20 @@ Images to build are listed in the next run, once these commands are validated (a
 The second run saves the validated command in the approved set, runs it, and lists the builds. It lists only the IDs that this run did not get. With only the ID of the command, it lists the change and the build:
 
 ```text
-  0c5e7b21d9a4f386  change  network (+1 -0)
-  a81d09e4c2b7f65d  build   sandbox (not built yet)
+┌ change · network (+1 -0)
+└─ 0c5e7b21d9a4f386
+
+┌ build · sandbox (not built yet)
+└─ a81d09e4c2b7f65d
 
 la-boiste start --allow-0c5e7b21d9a4f386 --allow-a81d09e4c2b7f65d
 ```
 
-With every ID of the first run (the command and the change), it lists only the build, and its line holds only the build ID:
+With every ID of the first run (the command and the change), it lists only the build, and its box holds only the build ID:
 
 ```text
-  a81d09e4c2b7f65d  build   sandbox (not built yet)
+┌ build · sandbox (not built yet)
+└─ a81d09e4c2b7f65d
 
 la-boiste start --allow-a81d09e4c2b7f65d
 ```

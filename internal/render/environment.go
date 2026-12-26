@@ -106,8 +106,14 @@ func Built(u *Terminal, r environment.BuildResult) {
 }
 
 // Started tells that an environment runs, and gives the commands to use it.
-func Started(u *Terminal, name string, d time.Duration, sshConfig string) {
+// Its MCP servers come first, in the box of status.
+func Started(u *Terminal, name string, d time.Duration, sshConfig string, mcp []environment.MCPServer) {
 	p := u.Pen
+
+	if len(mcp) > 0 {
+		u.Grouped(mcpGrouped(p, mcp, true))
+	}
+
 	writef(u.Out, "\n%s is running (%s).\n  %s   open a shell in the sandbox\n  %s  stop it\n  %s\n",
 		p.Success(name), took(d), p.Command("la-boiste ssh"), p.Command("la-boiste stop"), p.Dim("ssh config: "+Home(sshConfig)))
 }
@@ -156,7 +162,7 @@ func Status(u *Terminal, s environment.Status) {
 	u.statusLines(statusSteps(s))
 
 	if len(s.MCP) > 0 {
-		u.Grouped(mcpGrouped(p, s))
+		u.Grouped(mcpGrouped(p, s.MCP, s.Daemon.Running))
 	}
 
 	if len(s.Registries) > 0 {

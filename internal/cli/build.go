@@ -55,7 +55,7 @@ func (o *buildOptions) run(ctx context.Context, a *app, env *environment.Environ
 		return err
 	}
 
-	result, err := env.WithRunner(run).Build(ctx, feedback{u}, o.all)
+	result, err := env.WithRunner(run).Build(ctx, newFeedback(u), o.all)
 	if err != nil {
 		return err
 	}

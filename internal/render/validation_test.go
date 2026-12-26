@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"la-boiste/internal/config"
 	"la-boiste/internal/plan"
 )
 
@@ -18,6 +19,7 @@ func TestNeedsValidation(t *testing.T) {
 		}}},
 		Items: []Pending{
 			{Kind: "command", What: "fnox get X", ID: "aaaaaaaaaaaaaaaa"},
+			{Kind: "command", What: "tsh mcp connect k", ID: "cccccccccccccccc", Host: &config.HostMCP{Servers: []string{"k"}, Unsandboxed: true}},
 			{Kind: "build", What: "sandbox (not built yet)", ID: "bbbbbbbbbbbbbbbb"},
 		},
 		Command:  "start",
@@ -31,9 +33,10 @@ func TestNeedsValidation(t *testing.T) {
 		s := out.String()
 		for _, want := range []string{
 			`+ "a.com:443"`,
-			"  aaaaaaaaaaaaaaaa  command fnox get X\n",
-			"  bbbbbbbbbbbbbbbb  build   sandbox (not built yet)\n",
-			"la-boiste start --allow-aaaaaaaaaaaaaaaa --allow-bbbbbbbbbbbbbbbb\n",
+			"┌ command\n│  $ fnox get X\n└─ aaaaaaaaaaaaaaaa\n",
+			"┌ command · MCP k · unsandboxed\n│  $ tsh mcp connect k\n│\n│  ⚠ Unsandboxed: your rights, sees Host files, not sandbox code\n│  → With nono: nono run --silent --allow-cwd -- <command>\n│    (add needed --allow / --profile, and test)\n│  Not filtered: network · Env from: terminal of `la-boiste start`, not the agent shell\n└─ cccccccccccccccc\n",
+			"┌ build · sandbox (not built yet)\n└─ bbbbbbbbbbbbbbbb\n",
+			"la-boiste start --allow-aaaaaaaaaaaaaaaa --allow-cccccccccccccccc --allow-bbbbbbbbbbbbbbbb\n",
 			"next run, once these commands are validated",
 		} {
 			if !strings.Contains(s, want) {

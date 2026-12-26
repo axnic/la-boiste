@@ -41,5 +41,5 @@ func runStart(ctx context.Context, a *app, env *environment.Environment) error {
 		return err
 	}
 
-	return env.WithRunner(run).Start(ctx, feedback{u})
+	return env.WithRunner(run).Start(ctx, newFeedback(u))
 }

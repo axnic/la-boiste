@@ -37,6 +37,7 @@ type Grouped struct {
 	Detail string   // after the title, in grey; may be empty
 	Body   []string // lines already painted; an empty one is an empty line
 	Footer string   // after the closing line: a result, a question, a hint; may be empty
+	Ask    bool     // the footer is a question: no end of line after it, the caller reads the answer
 }
 
 // Grouped writes the box on w.
@@ -67,6 +68,12 @@ func WriteGrouped(w io.Writer, p Pen, g Grouped) {
 	foot := p.paint(code, "└─")
 	if g.Footer != "" {
 		foot += " " + g.Footer
+	}
+
+	if g.Ask {
+		writef(w, "%s", foot)
+
+		return
 	}
 
 	writeln(w, foot)

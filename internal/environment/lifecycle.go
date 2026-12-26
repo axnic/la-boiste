@@ -194,9 +194,25 @@ func (o *operation) start(ctx context.Context) error {
 
 	o.reportStart(ctx, before, hadSandbox, spawned)
 
-	o.rep.Started(o.Spec.Name, time.Since(began), o.Dir.Path(state.SSHConfig))
+	o.rep.Started(o.Spec.Name, time.Since(began), o.Dir.Path(state.SSHConfig), o.startedServers(ctx))
 
 	return nil
+}
+
+// startedServers is the state of the MCP servers that the daemon reports just
+// after the start. With no answer, each server has no state.
+func (o *operation) startedServers(ctx context.Context) []MCPServer {
+	servers := map[string]state.ServerHealth{}
+
+	if answer, err := askDaemon(ctx, o.Dir); err == nil {
+		for _, h := range answer.Services {
+			for _, srv := range h.Servers {
+				servers[srv.Name] = srv
+			}
+		}
+	}
+
+	return o.mcpServers(ctx, servers)
 }
 
 // prepare does what the daemon needs before it spawns: the host keys, the
