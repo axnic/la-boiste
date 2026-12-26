@@ -1,14 +1,16 @@
 //go:build vm
 
-// Real MicroVMs: `mise run test:mcp-vm` (go test -tags vm -run VM ./internal/toolset/mcp).
+// Real MicroVMs: `mise run test:mcp-vm` (go test -tags vm -run '^TestVM' ./internal/toolset/mcp).
 // Two servers (HTTP and stdio) of the fake server, a fake secret, and an
 // upstream on the Host that records what it receives.
 
 package mcp
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -169,6 +171,7 @@ func TestVM(t *testing.T) {
 		}
 
 		t.Cleanup(func() { _ = cs.Close() })
+
 		sessions[name] = cs
 	}
 
@@ -267,6 +270,167 @@ func TestVM(t *testing.T) {
 	if strings.TrimSpace(o.Stdout) != "0" {
 		t.Errorf("the value is in the sandbox: %q", o.Stdout)
 	}
+}
+
+// oneShot is a server that answers one call, then ends. With "orphan", it
+// leaves a child that keeps its output open; with "detached", the child is in
+// its own session, out of reach of the kill of the process.
+const oneShot = `#!/bin/sh
+read -r line
+echo "answer: $line"
+if [ "$1" = orphan ]; then sleep 300 & fi
+if [ "$1" = detached ]; then setsid sleep 300 & fi
+`
+
+// A server that ends after its first call: with an output kept open, msb can
+// send no end of the process, and only the time limit of the Daemon ends it.
+func TestVMOneShot(t *testing.T) {
+	ctx := context.Background()
+
+	dir, err := os.MkdirTemp("/tmp", "lbv") // a socket path is short
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+
+	spec := &config.Spec{Name: "mcp-vmt1"}
+	s := NewService(state.Dir(dir), spec, nil, nil)
+
+	routes, err := s.Start(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(s.Close)
+
+	spec.Toolset.MCP.Servers = map[string]config.MCPServer{}
+	for _, name := range []string{"clean", "orphan", "detached"} {
+		spec.Toolset.MCP.Servers[name] = config.MCPServer{
+			Image: config.Image{Ref: "alpine:3.21"}, Command: "/usr/local/bin/oneshot " + name,
+			Workload: config.Workload{Resources: config.Resources{CPUs: 1, Memory: "512M"}},
+		}
+
+		srv, err := s.newServer(ctx, name, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		s.servers[name] = srv
+
+		sb, err := srv.vm.sandbox(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if err := sb.WriteFile(ctx, "/usr/local/bin/oneshot", []byte(oneShot)); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := sb.Exec(ctx, "chmod", []string{"755", "/usr/local/bin/oneshot"}, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	call := func(name string) (*net.UnixConn, *bufio.Reader) {
+		c, err := net.Dial("unix", routes[0].HostSocket)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		t.Cleanup(func() { _ = c.Close() })
+
+		_ = c.SetDeadline(time.Now().Add(time.Minute))
+
+		if _, err := io.WriteString(c, name+"\nfirst\n"); err != nil {
+			t.Fatal(err)
+		}
+
+		r := bufio.NewReader(c)
+		if line, err := r.ReadString('\n'); line != "answer: first\n" {
+			t.Fatalf("%s: %q, %v", name, line, err)
+		}
+
+		return c.(*net.UnixConn), r
+	}
+	// ended waits for the end of the stream and of the process of name.
+	ended := func(name string, r *bufio.Reader, limit time.Duration) {
+		began := time.Now()
+
+		if _, err := r.ReadByte(); err != io.EOF {
+			t.Fatalf("%s: the stream did not end: %v", name, err)
+		}
+
+		if d := time.Since(began); d > limit {
+			t.Errorf("%s: the stream ended after %s", name, d)
+		}
+
+		for range 100 {
+			for _, h := range s.Report().Servers {
+				if h.Name == name && h.Processes == 0 {
+					t.Logf("%s: ended after %s", name, time.Since(began))
+
+					return
+				}
+			}
+
+			time.Sleep(100 * time.Millisecond)
+		}
+
+		t.Fatalf("%s: the process stays: %+v", name, s.Report().Servers)
+	}
+
+	// The server ends by itself: the client sees it, and does nothing.
+	_, r := call("clean")
+	ended("clean", r, 5*time.Second)
+	// A second connection starts a new process.
+	_, r = call("clean")
+	ended("clean", r, 5*time.Second)
+
+	// The output stays open: the client sees no end while it keeps its input,
+	// as with a local server. The end of its input ends the process.
+	for _, name := range []string{"orphan", "detached"} {
+		c, r := call(name)
+
+		_ = c.SetReadDeadline(time.Now().Add(2 * grace))
+
+		if _, err := r.ReadByte(); !errors.Is(err, os.ErrDeadlineExceeded) {
+			t.Logf("%s: the stream ended with the input still open: %v", name, err)
+		}
+
+		_ = c.SetReadDeadline(time.Now().Add(time.Minute))
+
+		if err := c.CloseWrite(); err != nil {
+			t.Fatal(err)
+		}
+
+		ended(name, bufio.NewReader(c), 3*grace)
+
+		sb, err := s.servers[name].vm.sandbox(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		o, err := sb.Exec(ctx, "sh", []string{"-c", "ps | grep -c '[s]leep 300'"}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		t.Logf("%s: children left in the MicroVM: %s", name, strings.TrimSpace(o.Stdout))
+	}
+
+	// Close does not block on a connection that is still open.
+	call("detached")
+
+	began := time.Now()
+
+	s.Close()
+
+	if d := time.Since(began); d > 4*grace {
+		t.Errorf("Close took %s", d)
+	}
+
+	t.Logf("Close with an open connection: %s", time.Since(began))
 }
 
 // msbSandboxes is the folder of the sandboxes of msb: its config.json can move
