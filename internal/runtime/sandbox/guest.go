@@ -165,7 +165,7 @@ func (g *Guest) RelayMCP(ctx context.Context, ports map[int]string) error {
 // stays on the disk after a restart of the MicroVM, and its PID can then belong
 // to another process: only an MCP relay is killed.
 func stopMCPRelays() string {
-	isRelay := fmt.Sprintf("case \"$(tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null)\" in \"%s %s %s \"*) true;; *) false;; esac",
+	isRelay := fmt.Sprintf("case \"$(tr '\\0' ' ' 2>/dev/null < /proc/$p/cmdline)\" in \"%s %s %s \"*) true;; *) false;; esac",
 		lbguestPath, guestproto.MCP, guestproto.MCPRelay)
 
 	return fmt.Sprintf("mkdir -p %[1]s; for f in %[1]s/mcp-*.pid; do [ -f \"$f\" ] || continue; p=$(cat \"$f\"); "+
@@ -179,7 +179,7 @@ func startMCPRelay(port int, name string) string {
 	log := fmt.Sprintf("/var/log/lb-mcp-%d.log", port)
 
 	return fmt.Sprintf("%s %s %s %d %s > %s 2>&1 & p=$!; echo $p > %s/mcp-%d.pid; sleep 0.3; "+
-		"[ -n \"$(tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null)\" ] || { cat %s >&2; exit 1; }",
+		"[ -n \"$(tr '\\0' ' ' 2>/dev/null < /proc/$p/cmdline)\" ] || { cat %s >&2; exit 1; }",
 		lbguestPath, guestproto.MCP, guestproto.MCPRelay, port, sh.Quote(name), log, runDir, port, log)
 }
 
