@@ -37,15 +37,8 @@ const (
 	guestBinary  = "/usr/local/bin/lbguest"
 )
 
-// States of a server.
-const (
-	stateIdle     = "idle" // stdio: no process now
-	stateStarting = "starting"
-	stateUp       = "up"
-	stateDead     = "dead" // the last start failed, or the HTTP process ended
-)
-
-// grace is the time that a stdio process has to end after its input closed.
+// grace is the time that a process has to end: after its input closed, then
+// after it was asked to stop.
 var grace = 5 * time.Second
 
 // process is one running server process.
@@ -126,13 +119,13 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 
 	for _, srv := range s.servers {
 		switch {
-		case srv.addr != "":
+		case srv.cfg.HTTP():
 			s.wg.Go(func() { s.runHTTP(srv) })
 		case srv.vm != nil: // so that the first connection does not wait for the MicroVM
 			s.wg.Go(func() {
 				if _, err := srv.vm.sandbox(s.ctx); err != nil {
 					s.log.Warn("create the MicroVM", "server", srv.name, "err", err)
-					s.setState(srv, stateDead)
+					s.setState(srv, state.ServerDead)
 				}
 			})
 		}
@@ -144,7 +137,7 @@ func (s *Service) Start(ctx context.Context) ([]sandbox.Route, error) {
 // newServer prepares the server n.
 func (s *Service) newServer(ctx context.Context, n string, root []string) (*server, error) {
 	cfg := s.spec.Toolset.MCP.Servers[n]
-	srv := &server{name: n, cfg: cfg, state: stateIdle}
+	srv := &server{name: n, cfg: cfg, state: state.ServerIdle}
 	hostPort := cfg.Port // a Host server listens on its own port
 
 	if cfg.Host() {
@@ -167,9 +160,14 @@ func (s *Service) newServer(ctx context.Context, n string, root []string) (*serv
 		}
 	}
 
-	if cfg.Port != 0 {
-		srv.addr = net.JoinHostPort("127.0.0.1", strconv.Itoa(hostPort))
-		srv.state = stateStarting
+	if cfg.HTTP() {
+		host := "127.0.0.1" // where msb publishes the port of a MicroVM
+		if cfg.Host() {
+			host = "localhost" // a server can listen on ::1 only
+		}
+
+		srv.addr = net.JoinHostPort(host, strconv.Itoa(hostPort))
+		srv.state = state.ServerStarting
 	}
 
 	return srv, nil
@@ -178,23 +176,68 @@ func (s *Service) newServer(ctx context.Context, n string, root []string) (*serv
 // runHTTP runs the process of an HTTP server until the service closes. It is not
 // started again, as when the agent runs it itself.
 func (s *Service) runHTTP(srv *server) {
-	p, err := srv.start(s.ctx, false)
-	if err != nil {
-		s.log.Warn("start", "server", srv.name, "err", err)
-		s.setState(srv, stateDead)
+	// A port of the Host that answers already belongs to another program: the
+	// sandbox must not reach it.
+	if srv.vm == nil && listening(s.ctx, srv.cfg.Port) {
+		s.log.Warn("the port is already used on the Host", "server", srv.name, "port", srv.cfg.Port)
+		s.setState(srv, state.ServerDead)
 
 		return
 	}
 
-	s.setState(srv, stateUp)
+	p, err := srv.start(s.ctx, false)
+	if err != nil {
+		s.log.Warn("start", "server", srv.name, "err", err)
+		s.setState(srv, state.ServerDead)
+
+		return
+	}
+
+	s.setState(srv, state.ServerUp)
 
 	select {
 	case <-p.done:
 		s.log.Warn("the server ended", "server", srv.name)
-		s.setState(srv, stateDead)
+		s.setState(srv, state.ServerDead)
 	case <-s.ctx.Done():
 		p.kill()
 		<-p.done
+	}
+}
+
+// listening reports whether a program of the Host answers on port.
+func listening(ctx context.Context, port int) bool {
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+
+	for _, host := range []string{"127.0.0.1", "::1"} {
+		c, err := new(net.Dialer).DialContext(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+		if err == nil {
+			_ = c.Close()
+
+			return true
+		}
+	}
+
+	return false
+}
+
+// RestartDead runs again each HTTP server that does not run. `la-boiste start`
+// asks for it.
+func (s *Service) RestartDead() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.ctx == nil || s.ctx.Err() != nil {
+		return
+	}
+
+	for _, srv := range s.servers {
+		if srv.cfg.HTTP() && srv.state == state.ServerDead {
+			srv.state = state.ServerStarting
+
+			s.wg.Go(func() { s.runHTTP(srv) })
+		}
 	}
 }
 
@@ -230,7 +273,7 @@ func (s *Service) handle(c net.Conn) {
 		return
 	}
 
-	if srv.addr != "" {
+	if srv.cfg.HTTP() {
 		s.forward(c, srv)
 
 		return
@@ -239,8 +282,19 @@ func (s *Service) handle(c net.Conn) {
 	s.attach(c, srv)
 }
 
-// forward links c to the port of an HTTP server.
+// forward links c to the port of an HTTP server, only while its process runs:
+// without it, the port can belong to another program.
 func (s *Service) forward(c net.Conn, srv *server) {
+	s.mu.Lock()
+	st := srv.state
+	s.mu.Unlock()
+
+	if st != state.ServerUp {
+		s.log.Info("the server does not run", "server", srv.name, "state", st)
+
+		return
+	}
+
 	up, err := new(net.Dialer).DialContext(s.ctx, "tcp", srv.addr)
 	if err != nil {
 		s.log.Info("connect to the server", "server", srv.name, "err", err)
@@ -249,6 +303,11 @@ func (s *Service) forward(c net.Conn, srv *server) {
 	}
 
 	defer func() { _ = up.Close() }()
+
+	// The server can be out of reach of kill (docker run -d): Close ends the
+	// stream.
+	stop := context.AfterFunc(s.ctx, func() { _ = up.Close() })
+	defer stop()
 
 	done := make(chan struct{}, 2)
 
@@ -273,7 +332,7 @@ func (s *Service) attach(c net.Conn, srv *server) {
 	p, err := srv.start(s.ctx, true)
 	if err != nil {
 		s.log.Warn("start", "server", srv.name, "err", err)
-		s.setState(srv, stateDead)
+		s.setState(srv, state.ServerDead)
 
 		return
 	}
@@ -317,9 +376,9 @@ func (s *Service) count(srv *server, d int) {
 
 	srv.procs += d
 
-	srv.state = stateIdle
+	srv.state = state.ServerIdle
 	if srv.procs > 0 {
-		srv.state = stateUp
+		srv.state = state.ServerUp
 	}
 }
 
@@ -358,8 +417,8 @@ func clientFiles(servers map[string]config.MCPServer) (conf, list []byte) {
 
 	for _, n := range slices.Sorted(maps.Keys(servers)) {
 		cfg := servers[n]
-		if cfg.Port == 0 {
-			args := []string{"mcp", guestproto.MCPConnect, n}
+		if !cfg.HTTP() {
+			args := []string{guestproto.MCP, guestproto.MCPConnect, n}
 			entries[n] = map[string]any{"type": "stdio", "command": guestBinary, "args": args}
 			fmt.Fprintf(lines, "%s\tstdio\t%s %s\n", n, guestBinary, strings.Join(args, " "))
 
@@ -381,7 +440,11 @@ func clientFiles(servers map[string]config.MCPServer) (conf, list []byte) {
 func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, _ bool) error {
 	conf, list := clientFiles(s.spec.Toolset.MCP.Servers)
 
-	if err := g.Sh(ctx, "mkdir -p /etc/la-boiste /usr/local/bin && ln -sf /opt/lb/lbguest "+guestBinary); err != nil {
+	if err := g.LinkBinary(ctx, guestBinary); err != nil {
+		return err
+	}
+
+	if err := g.Sh(ctx, "mkdir -p /etc/la-boiste"); err != nil {
 		return err
 	}
 
@@ -396,7 +459,7 @@ func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, _ bool) error
 	ports := map[int]string{}
 
 	for n, cfg := range s.spec.Toolset.MCP.Servers {
-		if cfg.Port != 0 {
+		if cfg.HTTP() {
 			ports[cfg.Port] = n
 		}
 	}
@@ -413,7 +476,7 @@ func (s *Service) Report() state.Health {
 	procs := 0
 
 	for _, n := range slices.Sorted(maps.Keys(s.servers)) {
-		h.Servers = append(h.Servers, state.ServerHealth{Name: n, State: s.servers[n].state, Processes: s.servers[n].procs})
+		h.Servers = append(h.Servers, state.ServerHealth{Name: n, State: s.servers[n].state, HTTP: s.servers[n].cfg.HTTP(), Processes: s.servers[n].procs})
 		procs += s.servers[n].procs
 	}
 
@@ -429,14 +492,27 @@ func (s *Service) Close() {
 		return
 	}
 
+	s.mu.Lock()
 	s.stop()
+	s.mu.Unlock()
 
 	if s.ln != nil {
 		_ = s.ln.Close()
 		_ = os.Remove(s.dir.Path(socketFile)) // a missing socket is fine
 	}
 
-	s.wg.Wait()
+	stopped := make(chan struct{})
+
+	go func() {
+		s.wg.Wait()
+		close(stopped)
+	}()
+
+	select {
+	case <-stopped:
+	case <-time.After(3 * grace): // the daemon stops anyway
+		s.log.Warn("some servers did not stop in time")
+	}
 
 	for _, srv := range s.servers {
 		if srv.vm != nil {

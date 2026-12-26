@@ -25,6 +25,12 @@ type Service interface {
 	Close()
 }
 
+// Restarter is a Service with processes that `start` can run again, when the
+// daemon runs already.
+type Restarter interface {
+	RestartDead()
+}
+
 // Setup prepares the inside of the MicroVM after the services are provisioned
 // (container engine, git, volumes). It is idempotent, as Service.Provision.
 type Setup func(ctx context.Context, g *sandbox.Guest) error

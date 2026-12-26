@@ -7,6 +7,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -31,7 +34,7 @@ toolset: mcp: servers: {
 	echo: command: "cat"
 	web: {
 		transport: "streamable-http"
-		command:   "python3 -m http.server 18931 --bind 127.0.0.1"
+		command:   "echo $$ > web.pid; exec python3 -m http.server 18931 --bind 127.0.0.1"
 		port:      18931
 	}
 }
@@ -107,6 +110,37 @@ func TestMCPStatus(t *testing.T) {
 	want(t, inSandbox("echo ping-host | timeout 20 lbguest mcp connect echo"), "ping-host")
 	want(t, inSandbox("wget -qO- http://127.0.0.1:18931/"), "Boistefile.cue")
 
+	// A killed client leaves no process on the Host.
+	inSandbox("(sleep 120 | nohup lbguest mcp connect echo >/dev/null 2>&1) >/dev/null 2>&1 </dev/null &")
+	waitProcesses(t, c, "echo", 1)
+	inSandbox(`for p in /proc/[0-9]*; do case "$(tr '\0' ' ' <$p/cmdline 2>/dev/null)" in "lbguest mcp connect echo "*) kill -9 ${p#/proc/};; esac; done`)
+	waitProcesses(t, c, "echo", 0)
+
+	// A relay that cannot listen ends at once: the check of the daemon sees it.
+	want(t, inSandbox(`lbguest mcp relay 18931 x >/dev/null 2>&1 & p=$!; sleep 0.3; [ -n "$(tr '\0' ' ' </proc/$p/cmdline 2>/dev/null)" ] || echo DOWN`), "DOWN")
+
+	// `start` runs a dead HTTP server again. The command wrote its PID in the
+	// folder of the file.
+	pid, err := os.ReadFile(filepath.Join(dir, "web.pid"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	n, err := strconv.Atoi(strings.TrimSpace(string(pid)))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := syscall.Kill(n, syscall.SIGKILL); err != nil {
+		t.Fatal(err)
+	}
+
+	waitState(t, c, "web", "dead")
+	c.mustRun("start")
+	waitState(t, c, "web", "up")
+	// "up" comes before the server listens.
+	want(t, inSandbox("sleep 2; wget -qO- http://127.0.0.1:18931/"), "Boistefile.cue")
+
 	initialize := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}`
 	want(t, inSandbox("(echo '"+initialize+"'; sleep 5) | timeout 60 lbguest mcp connect fake"), `"fakeserver"`)
 
@@ -150,4 +184,56 @@ func waitRunning(t *testing.T, c cli) {
 	}
 
 	t.Fatalf("the servers do not run: %+v", s.MCPServers)
+}
+
+// waitProcesses waits until the server name has n stdio processes.
+func waitProcesses(t *testing.T, c cli, name string, n int) {
+	t.Helper()
+
+	var s struct {
+		MCPServers []struct {
+			Name      string
+			Processes int
+		} `json:"mcpServers"`
+	}
+
+	for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(time.Second) {
+		if err := json.Unmarshal([]byte(c.mustRun("status", "--format", "json")), &s); err != nil {
+			t.Fatal(err)
+		}
+
+		for _, m := range s.MCPServers {
+			if m.Name == name && m.Processes == n {
+				return
+			}
+		}
+	}
+
+	t.Fatalf("%s never had %d process(es): %+v", name, n, s.MCPServers)
+}
+
+// waitState waits until the server name is in the state want.
+func waitState(t *testing.T, c cli, name, want string) {
+	t.Helper()
+
+	var s struct {
+		MCPServers []struct {
+			Name  string
+			State string
+		} `json:"mcpServers"`
+	}
+
+	for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(time.Second) {
+		if err := json.Unmarshal([]byte(c.mustRun("status", "--format", "json")), &s); err != nil {
+			t.Fatal(err)
+		}
+
+		for _, m := range s.MCPServers {
+			if m.Name == name && m.State == want {
+				return
+			}
+		}
+	}
+
+	t.Fatalf("%s never was %s: %+v", name, want, s.MCPServers)
 }

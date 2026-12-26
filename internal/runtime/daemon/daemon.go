@@ -76,6 +76,9 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, setu
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGUSR1)
 
+	stopRestart := restartOnSignal(svcs)
+	defer stopRestart()
+
 	log := slog.Default()
 	log.Info("daemon starts", "env", spec.Name)
 	logSigningKey(log, spec)
@@ -275,4 +278,33 @@ func exit(ctx context.Context, d state.Dir, spec *config.Spec, s os.Signal, g *s
 	}
 
 	return err
+}
+
+// restartOnSignal asks each Restarter to run its dead servers again, on each
+// SIGUSR2. The returned function ends it.
+func restartOnSignal(svcs []Service) func() {
+	sig := make(chan os.Signal, 1)
+	end := make(chan struct{})
+
+	signal.Notify(sig, syscall.SIGUSR2)
+
+	go func() {
+		for {
+			select {
+			case <-sig:
+				for _, svc := range svcs {
+					if r, ok := svc.(Restarter); ok {
+						r.RestartDead()
+					}
+				}
+			case <-end:
+				return
+			}
+		}
+	}()
+
+	return func() {
+		signal.Stop(sig)
+		close(end)
+	}
 }

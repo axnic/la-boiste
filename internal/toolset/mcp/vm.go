@@ -186,7 +186,19 @@ func (v *vmServer) start(ctx context.Context, stdio bool) (*process, error) {
 	}
 
 	done := make(chan struct{})
-	p := &process{done: done, kill: func() { _ = h.Kill(context.Background()) }} // already dead is fine
+	recv, giveUp := context.WithCancel(context.Background()) //nolint:contextcheck // the process outlives ctx
+	p := &process{done: done, kill: func() {
+		kctx, cancel := context.WithTimeout(context.Background(), grace)
+		defer cancel()
+
+		_ = h.Kill(kctx) // already dead is fine
+
+		select {
+		case <-done:
+		case <-kctx.Done():
+			giveUp() // no end event: stop waiting for it
+		}
+	}}
 
 	var out *io.PipeWriter
 
@@ -195,21 +207,26 @@ func (v *vmServer) start(ctx context.Context, stdio bool) (*process, error) {
 		p.stdout, out = io.Pipe()
 	}
 
-	go pump(v.log.With("server", v.name), h, out, done)
+	go func() {
+		defer giveUp()
+
+		pump(recv, v.log.With("server", v.name), h, out, done)
+	}()
 
 	return p, nil
 }
 
 // pump reads the events of a process until its end.
-func pump(log *slog.Logger, h *msb.Process, out *io.PipeWriter, done chan<- struct{}) {
+func pump(ctx context.Context, log *slog.Logger, h *msb.Process, out *io.PipeWriter, done chan<- struct{}) {
 	defer close(done)
+	defer func() { _ = h.Close() }() // release the handle
 
 	if out != nil {
 		defer func() { _ = out.Close() }() // tells the reader that the stream ended
 	}
 
 	for {
-		ev, err := h.Recv(context.Background())
+		ev, err := h.Recv(ctx)
 		if err != nil {
 			log.Info("process: recv", "service", "mcp", "err", err)
 

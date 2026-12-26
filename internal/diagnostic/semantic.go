@@ -393,9 +393,9 @@ func mcpServers(spec *config.Spec) Check {
 	c := Check{Name: "MCP servers", Status: Passed, Detail: detail}
 
 	for _, n := range spec.HostServers() {
-		if hint := config.SandboxSuggestion(spec.Toolset.MCP.Servers[n].Command); hint != "" {
+		if w := config.SandboxWarning(n, spec.Toolset.MCP.Servers[n].Command); w != "" {
 			c.Status = Warning
-			c.Warnings = append(c.Warnings, fmt.Sprintf("mcp %s runs on the Host with no known sandbox. With nono: %s", n, hint))
+			c.Warnings = append(c.Warnings, w)
 		}
 	}
 

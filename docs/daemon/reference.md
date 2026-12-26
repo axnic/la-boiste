@@ -95,11 +95,12 @@ See [Value sources](../cli/host-integration.md#value-sources) for the sources.
 | HTTP server | `http://127.0.0.1:<port><path>` in the sandbox. One process, started with the environment. `path` is `/mcp` by default. Two servers cannot share a port. |
 | Client configuration | `/etc/la-boiste/mcp.json` lists each server, in the `mcpServers` form. |
 | Server with an image | It runs in its MicroVM. `command` replaces the command of the image. It is split at white space, with no shell and no quotes. The MicroVM is created at the start of the environment, and again at the next process if it is gone. An HTTP server must listen on `0.0.0.0` in its MicroVM. |
-| Host server | The Daemon runs `command` with `/bin/sh -c`, in the folder of the configuration file, in its own process group. The environment is the one of the Daemon, plus `env`. Only an approved command runs. |
-| End of a server | No automatic restart. An HTTP server that ends stays down until the next `start` of the environment. |
+| Host server | The Daemon runs `command` with `/bin/sh -c`, in the folder of the configuration file, in its own process group. The environment is the one of the Daemon, plus `env`. Only an approved command runs. An HTTP server must stay in the foreground, and its port must be free when it starts. |
+| End of a server | No automatic restart. An HTTP server that ends stays down until the next `la-boiste start`, which starts it again. A running environment does not stop for that. |
+| HTTP server that does not run | The Daemon does not forward a connection to its port. |
 | Server that does not start | A warning in the log. `start` succeeds. |
 | Error output | In the log of the Daemon, one line for each block of output, cut at 160 characters. |
-| Stop | Each process ends. A Host process group gets `SIGTERM`, then `SIGKILL` 5 s later. |
+| Stop | Each process ends. A Host process group gets `SIGTERM`, then `SIGKILL` 5 s later. Each HTTP stream is closed. The Daemon waits 15 s at most for its servers. |
 | Daemon restart | The MicroVMs of the servers do not survive a restart of the Daemon. Their volumes do. |
 
 The differences from a local run are in [About the components and how they communicate](../architecture.md#differences-from-a-local-run).

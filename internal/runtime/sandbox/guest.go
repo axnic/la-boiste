@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -136,24 +137,50 @@ func (g *Guest) RelayUnix(ctx context.Context, path string, port uint32, restart
 	return g.relay(ctx, guestproto.RelayUnix, path, port, restart)
 }
 
+// LinkBinary links lbguest at path, so that the agent finds it in its PATH.
+func (g *Guest) LinkBinary(ctx context.Context, path string) error {
+	return g.Sh(ctx, "mkdir -p "+sh.Quote(filepath.Dir(path))+" && ln -sf "+lbguestPath+" "+sh.Quote(path))
+}
+
 // RelayMCP stops the MCP relays of the MicroVM, then starts one relay for each
-// port: `lbguest mcp relay PORT NAME`.
+// port: `lbguest mcp relay PORT NAME`. A relay that does not stay up is an
+// error, with its log; the other relays start anyway.
 func (g *Guest) RelayMCP(ctx context.Context, ports map[int]string) error {
-	stop := fmt.Sprintf("mkdir -p %[1]s; for f in %[1]s/mcp-*.pid; do [ -f \"$f\" ] || continue; p=$(cat \"$f\"); "+
-		"grep -q lbguest /proc/$p/cmdline 2>/dev/null && kill $p; i=0; while [ -e /proc/$p/cmdline ] && grep -q lbguest /proc/$p/cmdline && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; rm -f \"$f\"; done; true", runDir)
-	if err := g.Sh(ctx, stop); err != nil {
+	if err := g.Sh(ctx, stopMCPRelays()); err != nil {
 		return fmt.Errorf("stop the MCP relays: %w", err)
 	}
 
+	var errs []error
+
 	for _, port := range slices.Sorted(maps.Keys(ports)) {
-		start := fmt.Sprintf("%s %s %s %d %s > /var/log/lb-mcp-%d.log 2>&1 & echo $! > %s/mcp-%d.pid",
-			lbguestPath, guestproto.MCP, guestproto.MCPRelay, port, sh.Quote(ports[port]), port, runDir, port)
-		if err := g.Sh(ctx, start); err != nil {
-			return fmt.Errorf("start the relay of the MCP server %s: %w", ports[port], err)
+		if err := g.Sh(ctx, startMCPRelay(port, ports[port])); err != nil {
+			errs = append(errs, fmt.Errorf("start the relay of the MCP server %s on port %d: %w", ports[port], port, err))
 		}
 	}
 
-	return nil
+	return errors.Join(errs...)
+}
+
+// stopMCPRelays is the shell command that stops the MCP relays. A PID file
+// stays on the disk after a restart of the MicroVM, and its PID can then belong
+// to another process: only an MCP relay is killed.
+func stopMCPRelays() string {
+	isRelay := fmt.Sprintf("case \"$(tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null)\" in \"%s %s %s \"*) true;; *) false;; esac",
+		lbguestPath, guestproto.MCP, guestproto.MCPRelay)
+
+	return fmt.Sprintf("mkdir -p %[1]s; for f in %[1]s/mcp-*.pid; do [ -f \"$f\" ] || continue; p=$(cat \"$f\"); "+
+		"if %[2]s; then kill $p; i=0; while %[2]s && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; fi; rm -f \"$f\"; done", runDir, isRelay)
+}
+
+// startMCPRelay is the shell command that starts one relay, then checks that it
+// stays up: lbguest ends at once when it cannot listen. A process that ended
+// has an empty command line.
+func startMCPRelay(port int, name string) string {
+	log := fmt.Sprintf("/var/log/lb-mcp-%d.log", port)
+
+	return fmt.Sprintf("%s %s %s %d %s > %s 2>&1 & p=$!; echo $p > %s/mcp-%d.pid; sleep 0.3; "+
+		"[ -n \"$(tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null)\" ] || { cat %s >&2; exit 1; }",
+		lbguestPath, guestproto.MCP, guestproto.MCPRelay, port, sh.Quote(name), log, runDir, port, log)
 }
 
 // relay makes sure that `lbguest command address port` runs in the MicroVM,

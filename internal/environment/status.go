@@ -100,12 +100,12 @@ type MCPServer struct {
 	Name      string `json:"name"`
 	MicroVM   string `json:"microVM,omitempty"` // see sandbox.Status; "" for a Host server
 	HTTP      bool   `json:"http"`              // one process for all the connections
-	State     string `json:"state"`             // "up", "starting", "dead", "idle", or "" when no daemon answered
+	State     string `json:"state"`             // a state.Server constant, or "" when no daemon answered
 	Processes int    `json:"processes"`         // the stdio processes, one for each connection
 }
 
 // Down reports a server that does not run.
-func (m MCPServer) Down() bool { return m.State == "dead" }
+func (m MCPServer) Down() bool { return m.State == state.ServerDead }
 
 // Problems counts what does not work: an unreadable daemon, a failed setup
 // of the sandbox, the failed services and the MCP servers that are down.
@@ -240,7 +240,7 @@ func (e *Environment) health(ctx context.Context, s *Status) {
 	for _, n := range slices.Sorted(maps.Keys(e.Spec.Toolset.MCP.Servers)) {
 		srv := servers[n]
 		cfg := e.Spec.Toolset.MCP.Servers[n]
-		m := MCPServer{Name: n, HTTP: cfg.Port != 0, State: srv.State, Processes: srv.Processes}
+		m := MCPServer{Name: n, HTTP: cfg.HTTP(), State: srv.State, Processes: srv.Processes}
 
 		if !cfg.Host() {
 			m.MicroVM = sandboxStatus(ctx, mcp.VMName(e.Spec.Name, n))

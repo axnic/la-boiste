@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"la-boiste/internal/environment"
+	"la-boiste/internal/runtime/state"
 )
 
 // outcomeSymbols gives the mark of each outcome of a step.
@@ -297,17 +298,20 @@ func mcpStep(m environment.MCPServer, daemon bool) Step {
 	st := Step{Kind: "MCP", Name: m.Name}
 
 	switch m.State {
-	case "up":
+	case state.ServerUp:
 		st.Sym, st.Verb, st.Extra = Done, "running", where
 		if !m.HTTP {
 			st.Extra += ", " + plural(m.Processes, "process", "processes")
 		}
-	case "idle":
+	case state.ServerIdle:
 		st.Sym, st.Verb, st.Extra = Skip, "idle", where+", one process for each connection"
-	case "starting":
+	case state.ServerStarting:
 		st.Sym, st.Verb, st.Extra = Warn, "starting", where
-	case "dead":
+	case state.ServerDead:
 		st.Sym, st.Verb, st.Extra = Failed, "down", where+": see la-boiste logs"
+		if m.HTTP {
+			st.Extra += ", la-boiste start runs it again"
+		}
 	default:
 		st.Sym, st.Verb = Skip, "not running"
 		if daemon {

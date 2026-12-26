@@ -28,6 +28,9 @@
 //	lbguest mcp connect NAME          links stdin and stdout to a stdio server
 //	lbguest mcp relay PORT NAME       listens on 127.0.0.1:PORT for an HTTP server
 //
+// The PID of each "mcp relay" goes to /run/lb/mcp-PORT.pid, its output to
+// /var/log/lb-mcp-PORT.log.
+//
 // relay-unix removes a socket file that a dead relay left at ADDRESS. It
 // removes its own socket file when it stops.
 //
@@ -64,6 +67,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"syscall"
 
@@ -82,7 +86,12 @@ func main() {
 	log.SetFlags(0)
 	log.SetPrefix("lbguest: ")
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	// "mcp connect" keeps the default action of the signals: it ends on SIGTERM
+	// and Ctrl-C as a server that runs locally does.
+	ctx, stop := context.Background(), func() {}
+	if !slices.Equal(os.Args[1:min(3, len(os.Args))], []string{guestproto.MCP, guestproto.MCPConnect}) {
+		ctx, stop = signal.NotifyContext(ctx, syscall.SIGTERM, os.Interrupt)
+	}
 
 	var err error
 

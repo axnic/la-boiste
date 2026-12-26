@@ -431,6 +431,21 @@ func networkEntries(s *config.Spec) []Entry {
 	return out
 }
 
+// envEntries: the variables of one machine or Host server.
+func envEntries(owner Owner, env map[string]config.Value) []Entry {
+	var out []Entry
+
+	for _, name := range slices.Sorted(maps.Keys(env)) {
+		if v := env[name]; v.From != nil {
+			out = append(out, owner.fromHost(SectionValues, "env", ShapeMap, name, "", *v.From))
+		} else {
+			out = append(out, owner.entry(SectionValues, "env", ShapeMap, name, "", Value{Kind: ValueLiteral}))
+		}
+	}
+
+	return out
+}
+
 // valueEntries: the values that come from the Host (the environment, the
 // secrets, the registries logins, the build secrets). It does not use
 // Spec.Sources: it also shows the literal env values, the send_to lists and the
@@ -445,24 +460,12 @@ func valueEntries(s *config.Spec) []Entry {
 		e.Command, e.Unsandboxed = srv.Command, config.SandboxSuggestion(srv.Command) != ""
 		out = append(out, e)
 
-		for _, k := range slices.Sorted(maps.Keys(srv.Env)) {
-			if v := srv.Env[k]; v.From != nil {
-				out = append(out, owner.fromHost(SectionValues, "env", ShapeMap, k, "", *v.From))
-			} else {
-				out = append(out, owner.entry(SectionValues, "env", ShapeMap, k, "", Value{Kind: ValueLiteral}))
-			}
-		}
+		out = append(out, envEntries(owner, srv.Env)...)
 	}
 
 	for m := range s.Machines() {
 		owner, workload := ownerOf(m), m.Workload
-		for _, name := range slices.Sorted(maps.Keys(workload.Env)) {
-			if v := workload.Env[name]; v.From != nil {
-				out = append(out, owner.fromHost(SectionValues, "env", ShapeMap, name, "", *v.From))
-			} else {
-				out = append(out, owner.entry(SectionValues, "env", ShapeMap, name, "", Value{Kind: ValueLiteral}))
-			}
-		}
+		out = append(out, envEntries(owner, workload.Env)...)
 
 		for _, name := range slices.Sorted(maps.Keys(workload.Secrets)) {
 			secret := workload.Secrets[name]

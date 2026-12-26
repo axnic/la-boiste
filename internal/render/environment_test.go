@@ -205,7 +205,7 @@ func TestStatusRunning(t *testing.T) {
   ✓ Image    sandbox  up to date 0123456789ab, 300.0 MiB
   ✓ MCP      git      running    MicroVM running, 2 processes
   – MCP      mem      idle       Host, one process for each connection
-  ✗ MCP      web      down       MicroVM absent: see la-boiste logs
+  ✗ MCP      web      down       MicroVM absent: see la-boiste logs, la-boiste start runs it again
 `
 	if got := out.String(); got != expected {
 		t.Errorf("got:\n%s\nwant:\n%s", got, expected)

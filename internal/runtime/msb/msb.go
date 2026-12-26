@@ -17,6 +17,7 @@ import (
 	"context"
 	"io"
 	"strings"
+	"sync"
 	"time"
 
 	ms "github.com/superradcompany/microsandbox/sdk/go"
@@ -210,6 +211,9 @@ func (s *Sandbox) Stream(ctx context.Context, argv []string, hasStdin bool) (*Pr
 // Process is a process started by Sandbox.Stream.
 type Process struct {
 	h *ms.ExecHandle
+
+	mu     sync.Mutex
+	closed bool
 }
 
 // Stdin is the stdin of the process, or nil when it was started without one.
@@ -223,7 +227,30 @@ func (p *Process) Stdin() io.WriteCloser {
 }
 
 // Kill kills the process.
-func (p *Process) Kill(ctx context.Context) error { return p.h.Kill(ctx) }
+func (p *Process) Kill(ctx context.Context) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if p.closed {
+		return nil
+	}
+
+	return p.h.Kill(ctx)
+}
+
+// Close releases the handle of the process: call it once Recv is over.
+func (p *Process) Close() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if p.closed {
+		return nil
+	}
+
+	p.closed = true
+
+	return p.h.Close()
+}
 
 // EventKind tells what an Event carries.
 type EventKind int

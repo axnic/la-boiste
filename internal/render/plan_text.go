@@ -37,6 +37,11 @@ var resourceRank = map[plan.ResourceType]int{plan.ResourceVolume: 0, plan.Resour
 // of terraform plan: one block per resource, "+" new, "~" changed (old -> new),
 // "-" gone. A stale image is a change: start rebuilds it.
 func PlanText(w io.Writer, p plan.Plan, pen Pen, o PlanOptions) {
+	// At each run, also when nothing changed.
+	if !o.Images {
+		defer sandboxWarnings(w, p.Entries, pen)
+	}
+
 	entries := p.Entries
 	if o.Images {
 		entries = slices.DeleteFunc(slices.Clone(entries), func(e plan.Entry) bool { return e.Section != plan.SectionImages })
@@ -289,8 +294,6 @@ func (pw *planWriter) remark(e plan.Entry) string {
 		return pw.pen.Dim("# " + string(e.Mount))
 	case e.Command != "" && e.Mark != plan.Removed && !pw.o.Approved[e.Command]:
 		return pw.pen.Warning("# needs approval")
-	case e.Unsandboxed && e.Mark != plan.Removed:
-		return pw.pen.Warning("# runs on the Host with no known sandbox")
 	}
 
 	return ""
@@ -560,4 +563,14 @@ func (pw *planWriter) nestedAttribute(depth int, label string, entries []plan.En
 // listItem is an element of a list, as terraform writes it: quoted, with a comma.
 func (pw *planWriter) listItem(e plan.Entry) string {
 	return pw.paintMark(e.Mark, fmt.Sprintf("%q,", e.Key))
+}
+
+// sandboxWarnings writes one warning for each Host command of an MCP server
+// with no known sandbox.
+func sandboxWarnings(w io.Writer, entries []plan.Entry, pen Pen) {
+	for _, e := range entries {
+		if e.Unsandboxed && e.Mark != plan.Removed {
+			writef(w, "%s\n", pen.Warning("Warning: "+config.SandboxWarning(e.Name, e.Command)))
+		}
+	}
 }

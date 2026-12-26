@@ -10,7 +10,7 @@ flowchart LR
     n_ade@{ shape: stadium, label: "`**ADE** / ssh client`" }
     n_builder@{ shape: lin-rect, label: "`**Image builder**`" }
     subgraph n_g_Daemon["`Daemon`"]
-      n_agg@{ shape: lin-rect, label: "`**MCP service**`" }
+      n_mcpsvc@{ shape: lin-rect, label: "`**MCP service**`" }
     end
   end
   n_sb@{ shape: fr-rect, label: "`**Sandbox**
@@ -60,10 +60,6 @@ release-assets.githubusercontent.com:443`" }
 registry.npmjs.org:443`" }
   end
   n_ade -->|"`ssh through connect`"| n_sb
-  n_agg <-->|"`**stdio**`"| n_mcp_github
-  n_agg <-->|"`**http** :8000`"| n_mcp_grafana
-  n_agg <-->|"`**stdio**`"| n_mcp_memory
-  n_agg <-->|"`vsock 7010: lbguest mcp`"| n_sb
   n_builder -->|"`**build** MCP memory`"| n_net_cgr_dev
   n_builder -->|"`**build** sandbox`"| n_net_cgr_dev
   n_builder -->|"`**build** MCP memory`"| n_net_cloudflarestorage_com
@@ -87,6 +83,10 @@ registry.npmjs.org:443`" }
   n_mcp_grafana_secret_GRAFANA_SERVICE_ACCOUNT_TOKEN -.->|"`value sent only on grafana.example.com`"| n_net_example_com
   n_mcp_memory -->|"`**(allow)** otel.example.com:443, sentry.example.com:443`"| n_net_example_com
   n_mcp_memory ==>|"`**(RW)** /data`"| n_vol_memory
+  n_mcpsvc <-->|"`**stdio**`"| n_mcp_github
+  n_mcpsvc <-->|"`**http** :8000`"| n_mcp_grafana
+  n_mcpsvc <-->|"`**stdio**`"| n_mcp_memory
+  n_mcpsvc <-->|"`vsock 7010: lbguest mcp`"| n_sb
   n_sb -->|"`**allow**`"| n_net_anthropic_com
   n_sb -->|"`**allow**`"| n_net_claude_ai
   n_sb -->|"`**allow**`"| n_net_claude_com
@@ -99,13 +99,13 @@ registry.npmjs.org:443`" }
   classDef changed fill:#fff1d6,stroke:#d97706,stroke-width:2px
   classDef removed fill:#ffebe9,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3
   class n_ade added
-  class n_agg added
   class n_builder added
   class n_mcp_github added
   class n_mcp_github_secret_GITHUB_PERSONAL_ACCESS_TOKEN added
   class n_mcp_grafana added
   class n_mcp_grafana_secret_GRAFANA_SERVICE_ACCOUNT_TOKEN added
   class n_mcp_memory added
+  class n_mcpsvc added
   class n_net_anthropic_com added
   class n_net_cgr_dev added
   class n_net_claude_ai added

@@ -447,7 +447,7 @@ func TestNewDiagramParts(t *testing.T) {
 		{"regproxy", NodeRegistryProxy, GroupDaemon, Unchanged},
 		{"reg_ghcr.io", NodeRegistry, GroupRegistries, Unchanged},
 		{"push_ghcr.io", NodePushRules, GroupRegistries, Unchanged},
-		{"agg", NodeMCPService, GroupDaemon, Unchanged},
+		{"mcpsvc", NodeMCPService, GroupDaemon, Unchanged},
 		{"mcp_git", NodeMCPServer, GroupMCPServers, Unchanged},
 		{"builder", NodeBuilder, GroupHost, Unchanged},
 		{"net_*public", NodeInternet, GroupNetwork, Unchanged},

@@ -67,7 +67,7 @@ const scopes = [
   { value: "runtime", name: "runtime      — sandbox, msb, state, guestproto" },
   { value: "lbguest", name: "lbguest      — the guest program" },
   { value: "sshagent", name: "sshagent     — the filtered SSH agent" },
-  { value: "mcp", name: "mcp          — the MCP aggregator" },
+  { value: "mcp", name: "mcp          — the MCP service" },
   { value: "registry", name: "registry     — the registry proxy" },
   { value: "e2e", name: "e2e          — end-to-end and VM tests, test fakes" },
   { value: "examples", name: "examples     — examples/" },

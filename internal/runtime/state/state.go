@@ -111,10 +111,19 @@ type Health struct {
 	Bytes    int64 `json:"bytes,omitempty"`    // bytes of the answers sent to the VM
 }
 
+// The states of an MCP server.
+const (
+	ServerIdle     = "idle" // stdio: no process now
+	ServerStarting = "starting"
+	ServerUp       = "up"
+	ServerDead     = "dead" // the last start failed, or the HTTP process ended
+)
+
 // ServerHealth is the state of one MCP server, as the daemon sees it.
 type ServerHealth struct {
 	Name  string `json:"name"`
-	State string `json:"state"` // "up", "starting", "dead", or "idle": no process now
+	State string `json:"state"`          // a Server constant
+	HTTP  bool   `json:"http,omitempty"` // one process for all the connections; `start` runs it again
 
 	// Processes is the running stdio processes, one for each connection.
 	Processes int `json:"processes,omitempty"`

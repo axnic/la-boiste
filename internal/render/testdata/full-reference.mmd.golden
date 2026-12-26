@@ -11,7 +11,7 @@ flowchart LR
     n_builder@{ shape: lin-rect, label: "`**Image builder**`" }
     subgraph n_g_Daemon["`Daemon`"]
       n_agent@{ shape: lin-rect, label: "`**SSH agent filter**`" }
-      n_agg@{ shape: lin-rect, label: "`**MCP service**`" }
+      n_mcpsvc@{ shape: lin-rect, label: "`**MCP service**`" }
       n_regproxy@{ shape: lin-rect, label: "`**Registry proxy**`" }
     end
   end
@@ -96,10 +96,6 @@ tuf-repo-cdn.sigstore.dev:443`" }
   end
   n_ade -->|"`ssh through connect`"| n_sb
   n_agent <-->|"`vsock 6000: one declared key`"| n_sb
-  n_agg <-->|"`**http** :8000`"| n_mcp_grafana
-  n_agg <-->|"`**stdio**`"| n_mcp_kubernetes
-  n_agg <-->|"`**stdio**`"| n_mcp_memory
-  n_agg <-->|"`vsock 7010: lbguest mcp`"| n_sb
   n_builder -->|"`**build** MCP memory`"| n_net_cgr_dev
   n_builder -->|"`**build** sandbox`"| n_net_cgr_dev
   n_builder -->|"`**build** MCP memory`"| n_net_cloudflarestorage_com
@@ -129,6 +125,10 @@ tuf-repo-cdn.sigstore.dev:443`" }
   n_mcp_kubernetes -->|"`**(allow)** k8s.example.com, otel.example.com:443, sentry.example.com`"| n_net_example_com
   n_mcp_memory -->|"`**(allow)** otel.example.com:443, sentry.example.com`"| n_net_example_com
   n_mcp_memory ==>|"`**(RW)** /data`"| n_vol_memory
+  n_mcpsvc <-->|"`**http** :8000`"| n_mcp_grafana
+  n_mcpsvc <-->|"`**stdio**`"| n_mcp_kubernetes
+  n_mcpsvc <-->|"`**stdio**`"| n_mcp_memory
+  n_mcpsvc <-->|"`vsock 7010: lbguest mcp`"| n_sb
   n_reg_ghcr_io -->|"`push`"| n_push_ghcr_io
   n_reg_registry_gitlab_com -->|"`push`"| n_push_registry_gitlab_com
   n_regproxy -->|"`login as me`"| n_reg_ghcr_io
@@ -159,13 +159,13 @@ tuf-repo-cdn.sigstore.dev:443`" }
   classDef removed fill:#ffebe9,stroke:#cf222e,stroke-width:2px,stroke-dasharray:5 3
   class n_ade added
   class n_agent added
-  class n_agg added
   class n_builder added
   class n_file__etc_mcp_kubeconfig added
   class n_mcp_grafana added
   class n_mcp_grafana_secret_GRAFANA_SERVICE_ACCOUNT_TOKEN added
   class n_mcp_kubernetes added
   class n_mcp_memory added
+  class n_mcpsvc added
   class n_net_162_159_200_1_123_udp added
   class n_net_anthropic_com added
   class n_net_cgr_dev added

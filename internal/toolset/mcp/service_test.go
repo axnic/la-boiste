@@ -120,40 +120,155 @@ func TestStdioKilled(t *testing.T) {
 	t.Errorf("the child %d still runs", pid)
 }
 
-func TestHTTPHost(t *testing.T) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0") // stands for the port of the server
+// freePort gives a port of the Host that nothing uses.
+func freePort(t *testing.T) int {
+	t.Helper()
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ln.Close()
 
-	go func() {
-		c, err := ln.Accept()
-		if err != nil {
-			return
-		}
-		defer c.Close()
+	defer func() { _ = ln.Close() }()
 
-		b, _ := io.ReadAll(c)
-		_, _ = c.Write(append([]byte("got "), b...))
-	}()
+	return ln.Addr().(*net.TCPAddr).Port
+}
 
-	port := ln.Addr().(*net.TCPAddr).Port
-	s, sock := startHost(t, map[string]config.MCPServer{"web": {Command: "exec sleep 60", Dir: "/", Port: port}})
+// answer stands for an HTTP server on address: it answers "got " and the input
+// to each connection that sends something.
+func answer(t *testing.T, address string) net.Listener {
+	t.Helper()
 
-	if out := dial(t, sock, "web", "GET"); out != "got GET" {
-		t.Errorf("web = %q", out)
+	ln, err := net.Listen("tcp", address)
+	if err != nil {
+		t.Skipf("listen on %s: %v", address, err)
 	}
 
-	for range 100 {
-		if h := s.Report(); h.Servers[0].State == stateUp {
+	t.Cleanup(func() { _ = ln.Close() })
+
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+
+			go func() {
+				defer func() { _ = c.Close() }()
+
+				if b, _ := io.ReadAll(c); len(b) > 0 {
+					_, _ = c.Write(append([]byte("got "), b...))
+				}
+			}()
+		}
+	}()
+
+	return ln
+}
+
+func waitState(t *testing.T, s *Service, want string) {
+	t.Helper()
+
+	for range 200 {
+		if s.Report().Servers[0].State == want {
 			return
 		}
 
 		time.Sleep(20 * time.Millisecond)
 	}
 
-	t.Errorf("state = %+v", s.Report().Servers)
+	t.Fatalf("state = %+v, want %s", s.Report().Servers, want)
+}
+
+// The port of the server is on ::1 only, as some servers do with "localhost".
+func TestHTTPHost(t *testing.T) {
+	for _, host := range []string{"127.0.0.1", "[::1]"} {
+		port := freePort(t)
+		s, sock := startHost(t, map[string]config.MCPServer{"web": {Command: "exec sleep 60", Dir: "/", Port: port}})
+		waitState(t, s, state.ServerUp)
+		answer(t, host+":"+strconv.Itoa(port))
+
+		if out := dial(t, sock, "web", "GET"); out != "got GET" {
+			t.Errorf("%s: web = %q", host, out)
+		}
+	}
+}
+
+// The sandbox never reaches a port whose server does not run: it can belong to
+// another program of the Host.
+func TestHTTPHostNotRunning(t *testing.T) {
+	for name, command := range map[string]string{"not approved": "forbidden", "ended": "true"} {
+		port := freePort(t)
+		s, sock := startHost(t, map[string]config.MCPServer{"web": {Command: command, Dir: "/", Port: port}})
+		waitState(t, s, state.ServerDead)
+		answer(t, "127.0.0.1:"+strconv.Itoa(port))
+
+		if out := dial(t, sock, "web", "GET"); out != "" {
+			t.Errorf("%s: the port was reached: %q", name, out)
+		}
+	}
+
+	// A port that another program uses before the start.
+	ln := answer(t, "127.0.0.1:0")
+	s, sock := startHost(t, map[string]config.MCPServer{"web": {Command: "exec sleep 60", Dir: "/", Port: ln.Addr().(*net.TCPAddr).Port}})
+	waitState(t, s, state.ServerDead)
+
+	if out := dial(t, sock, "web", "GET"); out != "" {
+		t.Errorf("busy port: the port was reached: %q", out)
+	}
+}
+
+func TestRestartDead(t *testing.T) {
+	flag := t.TempDir() + "/ran"
+	// The first run ends at once, the next one stays.
+	command := "test -e " + flag + " && exec sleep 60; touch " + flag
+	s, _ := startHost(t, map[string]config.MCPServer{"web": {Command: command, Dir: "/", Port: freePort(t)}})
+	waitState(t, s, state.ServerDead)
+	s.RestartDead()
+	waitState(t, s, state.ServerUp)
+}
+
+// Close ends a stream that the server keeps open.
+func TestCloseWithOpenStream(t *testing.T) {
+	port := freePort(t)
+	s, sock := startHost(t, map[string]config.MCPServer{"web": {Command: "exec sleep 60", Dir: "/", Port: port}})
+	waitState(t, s, state.ServerUp)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = ln.Close() }()
+
+	accepted := make(chan net.Conn, 1)
+
+	go func() {
+		c, err := ln.Accept()
+		if err == nil {
+			accepted <- c // and never answer
+		}
+	}()
+
+	c, err := net.Dial("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = c.Close() }()
+
+	_, _ = io.WriteString(c, "web\n")
+
+	up := <-accepted
+	defer func() { _ = up.Close() }()
+
+	began := time.Now()
+
+	s.Close()
+
+	if d := time.Since(began); d > 2*time.Second {
+		t.Errorf("Close took %s", d)
+	}
 }
 
 func TestClientFiles(t *testing.T) {

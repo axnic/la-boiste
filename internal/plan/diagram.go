@@ -384,6 +384,9 @@ func (g *graph) registryProxy(s *config.Spec) {
 	}
 }
 
+// mcpNode is the ID of the node of the MCP service.
+const mcpNode = "mcpsvc"
+
 // mcpServers draws the MCP service and each server: its MicroVM, or its
 // process on the Host.
 func (g *graph) mcpServers(s *config.Spec) {
@@ -391,8 +394,8 @@ func (g *graph) mcpServers(s *config.Spec) {
 		return
 	}
 
-	g.node("agg", NodeMCPService, "")
-	g.edge(Edge{From: "agg", To: "sb", Kind: EdgeMCPService, Both: true})
+	g.node(mcpNode, NodeMCPService, "")
+	g.edge(Edge{From: mcpNode, To: "sb", Kind: EdgeMCPService, Both: true})
 
 	for name, srv := range s.Toolset.MCP.Servers {
 		id := "mcp_" + name
@@ -402,7 +405,7 @@ func (g *graph) mcpServers(s *config.Spec) {
 			detail = strconv.Itoa(srv.Port)
 		}
 
-		g.edge(Edge{From: "agg", To: id, Kind: EdgeServer, Detail: detail, Both: true})
+		g.edge(Edge{From: mcpNode, To: id, Kind: EdgeServer, Detail: detail, Both: true})
 
 		if srv.Host() { // no rule, no mount: the Host filters nothing
 			g.node(id, NodeMCPHost, name)

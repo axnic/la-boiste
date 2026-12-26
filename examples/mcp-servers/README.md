@@ -83,6 +83,6 @@ A variable is lost after a reboot of the Host. A `command` source is better for 
 ## Limits
 
 - Check the default command of the GitHub image and the command of the Grafana image in the documentation of each image.
-- A server that ends is not started again. A stdio server starts at the next connection.
+- A server that ends is not started again by itself. A stdio server starts at the next connection. For an HTTP server, run `la-boiste start`.
 - OAuth sign-in of an MCP server is out of scope.
 - `toolset.mcp` runs local servers only: in a MicroVM, or as a command of the Host. A hosted server has no place in it. A hosted server that you declare in the agent CLI, with its domain in `allowOutbound`: not known.

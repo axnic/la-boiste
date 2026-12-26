@@ -167,8 +167,9 @@ func (o *operation) start(ctx context.Context) error {
 		o.rep.Warn(staleSandbox)
 	}
 
-	if alive, _ := o.Dir.Alive(); alive {
+	if alive, pid := o.Dir.Alive(); alive {
 		o.send(Step{Outcome: OutcomeSkipped, Kind: "Sandbox", Name: o.Spec.Name, Action: "Running", Uptime: uptime(ctx, o.Spec.Name)})
+		o.restartDeadServers(ctx, pid)
 
 		return nil
 	}
@@ -513,4 +514,35 @@ func (e *Environment) volumes(ctx context.Context) map[string]bool {
 	}
 
 	return out
+}
+
+// restartDeadServers asks the daemon pid to run its dead HTTP servers again.
+func (o *operation) restartDeadServers(ctx context.Context, pid int) {
+	answer, err := askDaemon(ctx, o.Dir)
+	if err != nil {
+		return // status tells why the daemon does not answer
+	}
+
+	var dead []string
+
+	for _, h := range answer.Services {
+		for _, srv := range h.Servers {
+			// Only a daemon that knows the signal sets HTTP.
+			if srv.HTTP && srv.State == state.ServerDead {
+				dead = append(dead, srv.Name)
+			}
+		}
+	}
+
+	if len(dead) == 0 || pid <= 0 {
+		return
+	}
+
+	if err := syscall.Kill(pid, syscall.SIGUSR2); err != nil {
+		o.rep.Warn("could not start the MCP servers again: " + err.Error())
+
+		return
+	}
+
+	o.rep.Warn("MCP server(s) " + strings.Join(dead, ", ") + " did not run: starting again (see la-boiste status)")
 }

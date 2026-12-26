@@ -106,6 +106,9 @@ type MCPServer struct {
 	Dir       string `json:"dir,omitempty"` // Host servers: the folder of the file, where Command runs
 }
 
+// HTTP reports a server with the streamable-http transport: it has a port.
+func (m MCPServer) HTTP() bool { return m.Port != 0 }
+
 // Host reports a server that runs on the Host: it has no image.
 func (m MCPServer) Host() bool { return m.Image.Ref == "" && m.Image.Dockerfile == nil }
 
