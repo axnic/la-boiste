@@ -13,8 +13,9 @@ import (
 
 const mcpEnv = "e2e-mcp"
 
-// mcpBoistefile has one stdio MCP server, the fake server of the VM tests,
-// shared, so that the aggregator connects to it at start.
+// mcpBoistefile has three MCP servers: the fake server of the VM tests in its
+// MicroVM, and two Host servers. "echo" gives back its input (stdio), and "web"
+// stands for an HTTP server.
 const mcpBoistefile = `package lb
 
 name: "` + mcpEnv + `"
@@ -22,16 +23,22 @@ sandbox: {
 	image: from: "alpine:3.21"
 	resources: {cpus: 1, memory: "512M"}
 }
-toolset: mcp: servers: fake: {
-	transport: "stdio"
-	image: from: dockerfile: {path: "./fake/Dockerfile", context: "./fake"}
-	sessions: "shared"
-	command:  "/usr/local/bin/fakeserver stdio"
+toolset: mcp: servers: {
+	fake: {
+		image: from: dockerfile: {path: "./fake/Dockerfile", context: "./fake"}
+		command: "/usr/local/bin/fakeserver stdio"
+	}
+	echo: command: "cat"
+	web: {
+		transport: "streamable-http"
+		command:   "python3 -m http.server 18931 --bind 127.0.0.1"
+		port:      18931
+	}
 }
 `
 
-// TestMCPStatus: status shows the services of the Daemon and the MCP server,
-// connected while the environment runs, not running once it stops.
+// TestMCPStatus: the sandbox reaches each MCP server with lbguest, status shows
+// them, and they stop with the environment.
 func TestMCPStatus(t *testing.T) {
 	if _, err := exec.LookPath("msb"); err != nil {
 		t.Skip("msb is not installed")
@@ -81,28 +88,54 @@ func TestMCPStatus(t *testing.T) {
 		c.run("remove")
 	})
 
-	c.approve("start")
+	// Two validations: the commands first, then the builds (an image can read
+	// the output of a command).
+	out, code := c.run("start")
+	if code != 3 {
+		t.Fatalf("start with no ID: exit %d\n%s", code, out)
+	}
 
-	waitConnected(t, c)
+	c.approve(append([]string{"start"}, allowFlag.FindAllString(out, -1)...)...)
+
+	waitRunning(t, c)
+
+	inSandbox := func(script string) string { return c.mustRun("ssh", "--", "sh", "-c", script) }
+
+	want(t, inSandbox("lbguest mcp list"), "lbguest mcp connect echo")
+	want(t, inSandbox("cat /etc/la-boiste/mcp.json"), "http://127.0.0.1:18931/mcp")
+	// The end of the input reaches the process on the Host, which then ends.
+	want(t, inSandbox("echo ping-host | timeout 20 lbguest mcp connect echo"), "ping-host")
+	want(t, inSandbox("wget -qO- http://127.0.0.1:18931/"), "Boistefile.cue")
+
+	initialize := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}`
+	want(t, inSandbox("(echo '"+initialize+"'; sleep 5) | timeout 60 lbguest mcp connect fake"), `"fakeserver"`)
+
 	wantLine(t, c.mustRun("status"),
 		`running, up .*, up to date`,
-		`✓ Service\s+mcp\s+running\s+http://127.0.0.1:4483/mcp`,
+		`✓ Service\s+mcp\s+running\s+3 server\(s\)`,
 		`✓ Sandbox\s+running\s+ready`,
 		`✓ Image\s+mcp-fake\s+up to date`,
 		`✓ Image\s+sandbox\s+pulled\s+alpine:3.21`,
-		`✓ MCP\s+fake\s+connected\s+MicroVM running`)
+		`– MCP\s+echo\s+idle\s+Host`,
+		`– MCP\s+fake\s+idle\s+MicroVM running`,
+		`✓ MCP\s+web\s+running\s+Host`)
 
 	c.mustRun("stop")
+
+	if out, err := exec.Command("pgrep", "-f", "http.server 18931").Output(); err == nil {
+		t.Errorf("the Host server still runs: %s", out)
+	}
+
 	wantLine(t, c.mustRun("status"), `– Service\s+mcp\s+not running`, `– MCP\s+fake\s+not running`)
 }
 
-// waitConnected waits until the aggregator is connected to the server "fake":
-// its MicroVM starts after the Daemon is ready.
-func waitConnected(t *testing.T, c cli) {
+// waitRunning waits until the HTTP server runs and the MicroVM of "fake" is
+// up: both start after the Daemon is ready.
+func waitRunning(t *testing.T, c cli) {
 	t.Helper()
 
 	var s struct {
-		MCPServers []struct{ Name, MicroVM, Aggregator string } `json:"mcpServers"`
+		MCPServers []struct{ Name, MicroVM, State string } `json:"mcpServers"`
 	}
 
 	for end := time.Now().Add(2 * time.Minute); time.Now().Before(end); time.Sleep(time.Second) {
@@ -110,10 +143,11 @@ func waitConnected(t *testing.T, c cli) {
 			t.Fatal(err)
 		}
 
-		if len(s.MCPServers) == 1 && s.MCPServers[0].Aggregator == "up" && s.MCPServers[0].MicroVM == "running" {
+		// by name: echo, fake, web
+		if len(s.MCPServers) == 3 && s.MCPServers[1].MicroVM == "running" && s.MCPServers[2].State == "up" {
 			return
 		}
 	}
 
-	t.Fatalf("the aggregator is not connected to the server: %+v", s.MCPServers)
+	t.Fatalf("the servers do not run: %+v", s.MCPServers)
 }

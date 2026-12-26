@@ -79,7 +79,7 @@ description = "Unit tests of the product (no VM)"
 run = "go test ./..."
 
 [tasks."test:mcp-vm"]
-description = "MCP aggregator on real MicroVMs: fake servers (HTTP, stdio), fake secret, upstream on the Host"
+description = "MCP service on real MicroVMs: fake servers (HTTP, stdio), fake secret, upstream on the Host"
 run = "go test -tags vm -run 'TestVM$' -count=1 -v ./internal/toolset/mcp"
 
 [tasks."test:vm"]
