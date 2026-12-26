@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"os"
@@ -62,8 +63,10 @@ func dial(t *testing.T, sock, name, in string) string {
 
 	_ = c.(*net.UnixConn).CloseWrite()
 
+	// The Daemon can close a connection with input that it did not read: Linux
+	// then reports a reset, not an end.
 	out, err := io.ReadAll(c)
-	if err != nil {
+	if err != nil && !errors.Is(err, syscall.ECONNRESET) {
 		t.Fatal(err)
 	}
 
