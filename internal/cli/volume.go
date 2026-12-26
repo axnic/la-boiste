@@ -46,6 +46,53 @@ func volumeLs(ctx context.Context, u *render.Terminal, o *resourceOptions) error
 	return l.ls(u, volumes, o.format.v, o.quiet)
 }
 
+// bareVolumeName turns the name of a volume in the configuration ("orca") into
+// its name in msb ("daily_orca"), as the table of volume ls shows it. A name
+// that is not a bare name, or that no volume has, stays as it is. Two
+// environments with the same volume make it an error.
+func bareVolumeName(volumes []environment.Volume, n string) (string, error) {
+	var found []string
+
+	for _, v := range volumes {
+		if v.Name == n {
+			return n, nil
+		}
+
+		if v.ConfigName == n {
+			found = append(found, v.Name)
+		}
+	}
+
+	switch len(found) {
+	case 0:
+		return n, nil
+	case 1:
+		return found[0], nil
+	}
+
+	return "", cliError(fmt.Sprintf("the name '%s' is the volume of %d environments", n, len(found)), n, "write <environment>/<volume>, like "+strings.Replace(found[0], "_", "/", 1))
+}
+
+// volumesNamed finds the volumes that "volume rm" names: "<env>_<volume>",
+// "<env>/<volume>" or the bare name of volume ls.
+func volumesNamed(volumes []environment.Volume, names []string) ([]environment.Volume, error) {
+	if len(names) == 0 {
+		return nil, usageErr("la-boiste volume rm <NAME>... [OPTIONS]", "a volume name is required", "", "la-boiste volume ls shows them")
+	}
+
+	for i, n := range names {
+		n = strings.Replace(n, "/", "_", 1) // "quickstart/cache" names the volume "quickstart_cache"
+
+		var err error
+		if names[i], err = bareVolumeName(volumes, n); err != nil {
+			return nil, err
+		}
+	}
+
+	return named(volumes, names, volumeName, "volume", "no volume named '%s'",
+		func(v environment.Volume, n string) bool { return v.Name == n })
+}
+
 // removeVolumes is la-boiste volume rm and prune. The volumes hold the data of
 // the user: it refuses a volume that a running sandbox uses, and asks first
 // unless yes. The first failure ends it.
@@ -65,17 +112,7 @@ func removeVolumes(ctx context.Context, a *app, u *render.Terminal, prune bool, 
 			return nil
 		}
 	} else {
-		if len(names) == 0 {
-			return usageErr("la-boiste volume rm <NAME>... [OPTIONS]", "a volume name is required", "", "la-boiste volume ls shows them")
-		}
-
-		for i, n := range names {
-			names[i] = strings.Replace(n, "/", "_", 1) // "quickstart/cache" names the volume "quickstart_cache"
-		}
-
-		todo, err = named(volumes, names, volumeName, "volume", "no volume named '%s'",
-			func(v environment.Volume, n string) bool { return v.Name == n })
-		if err != nil {
+		if todo, err = volumesNamed(volumes, names); err != nil {
 			return err
 		}
 	}

@@ -647,7 +647,7 @@ Works on the Host, not on one environment: it needs no Boistefile and no name. A
 | `volume rm <NAME>... [-y]` (alias `remove`) | Removes volumes and the data in them. `-y` (`--yes`) does not ask. |
 | `volume prune [-y]` | Removes every volume that is not `in use`. `-y` (`--yes`) does not ask. |
 
-`volume ls` prints the columns VOLUME, ENVIRONMENT, KIND, SIZE and STATUS. The JSON items have the fields `name`, `environment`, `volume`, `kind`, `size` (in words, for example `27.5 KiB`) and `status`. STATUS is:
+`volume ls` prints the columns VOLUME (the name in the configuration, with no environment prefix), ENVIRONMENT, KIND, SIZE and STATUS. `-q` and the JSON field `name` give the name in msb. The JSON items have the fields `name`, `environment`, `volume`, `kind`, `size` (in words, for example `27.5 KiB`) and `status`. STATUS is:
 
 | Status | Meaning |
 |---|---|
@@ -655,7 +655,7 @@ Works on the Host, not on one environment: it needs no Boistefile and no name. A
 | `undeclared` | The environment exists, but its last `start` no longer declares the volume. |
 | `orphan` | The environment was removed. |
 
-`volume rm` takes `<env>_<volume>` or `<env>/<volume>`. An unknown name is an error with a tip that names a similar volume. It refuses a volume of an environment that runs (tip: stop it first). It asks `Remove <name> and the data in it? [y/N]` in a terminal. With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume with the space that it took (dim), then the total:
+`volume rm` takes `<env>_<volume>`, `<env>/<volume>`, or the bare name of the column VOLUME when only one environment has it (else it is an error that asks for `<env>/<volume>`). An unknown name is an error with a tip that names a similar volume. It refuses a volume of an environment that runs (tip: stop it first). It asks `Remove <name> and the data in it? [y/N]` in a terminal. With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume with the space that it took (dim), then the total:
 
 ```text
 ✓ Volume lbtest-vr_data  Removed  12.4 MiB

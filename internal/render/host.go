@@ -14,7 +14,7 @@ var volumeColors = map[environment.VolumeStatus]string{
 func Volumes(u *Terminal, volumes []environment.Volume) {
 	rows := [][][2]string{{{"VOLUME", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"STATUS", "1"}}}
 	for _, v := range volumes {
-		rows = append(rows, [][2]string{{v.Name, ""}, {v.Environment, ""}, {v.Kind, ""}, {Bytes(v.Bytes), ""}, {string(v.Status), volumeColors[v.Status]}})
+		rows = append(rows, [][2]string{{v.ConfigName, ""}, {v.Environment, ""}, {v.Kind, ""}, {Bytes(v.Bytes), ""}, {string(v.Status), volumeColors[v.Status]}})
 	}
 
 	u.table(rows)
