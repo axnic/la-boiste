@@ -11,9 +11,10 @@ import (
 // Pending is one thing that the user must validate, as NeedsValidation lists
 // it.
 type Pending struct {
-	ID   string // the user gives it back with --allow-<id>
-	Kind string // "command", "change" or "build"
-	What string // the text that the user reads
+	ID    string // the user gives it back with --allow-<id>
+	Kind  string // "command", "change" or "build"
+	What  string // the text that the user reads
+	Notes string // lines shown under the item
 }
 
 // Validation is what a command needs the user to validate, when there is no
@@ -45,6 +46,11 @@ func NeedsValidation(w io.Writer, p Pen, v Validation, agent bool) {
 	flags := make([]string, 0, len(v.Items))
 	for _, it := range v.Items {
 		writef(w, "  %s  %s %s\n", p.Accent(it.ID), p.Dim(fmt.Sprintf("%-7s", it.Kind)), it.What)
+
+		for n := range strings.Lines(it.Notes) {
+			writef(w, "      %s\n", p.Warning(strings.TrimSuffix(n, "\n")))
+		}
+
 		flags = append(flags, "--allow-"+it.ID)
 	}
 

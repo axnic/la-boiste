@@ -160,6 +160,7 @@ type Entry struct {
 	WasMount MountMode // for a mount that changed only its mode: the last one
 
 	OpensLocalNetwork bool   // a rule that opens the local network
+	Unsandboxed       bool   // a Host command with no known sandbox
 	OpensInternet     bool   // the profile public: every public address and name
 	Denied            bool   // the rule is denied: it wins over an allowed one
 	NeedsRelaxed      bool   // a domain rule that works only with the strict mode off
@@ -436,6 +437,22 @@ func networkEntries(s *config.Spec) []Entry {
 // registry usernames, and each entry needs its own shape.
 func valueEntries(s *config.Spec) []Entry {
 	var out []Entry
+
+	for _, name := range s.HostServers() {
+		srv, owner := s.Toolset.MCP.Servers[name], Owner{ResourceMCP, name}
+
+		e := owner.entry(SectionValues, "host_command", ShapeScalar, "", "", text(srv.Command))
+		e.Command, e.Unsandboxed = srv.Command, config.SandboxSuggestion(srv.Command) != ""
+		out = append(out, e)
+
+		for _, k := range slices.Sorted(maps.Keys(srv.Env)) {
+			if v := srv.Env[k]; v.From != nil {
+				out = append(out, owner.fromHost(SectionValues, "env", ShapeMap, k, "", *v.From))
+			} else {
+				out = append(out, owner.entry(SectionValues, "env", ShapeMap, k, "", Value{Kind: ValueLiteral}))
+			}
+		}
+	}
 
 	for m := range s.Machines() {
 		owner, workload := ownerOf(m), m.Workload

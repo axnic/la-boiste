@@ -94,19 +94,18 @@ type Service struct {
 // daemon did not answer.
 func (s Service) Failed() bool { return s.State == ServiceFailed || s.State == ServiceNoAnswer }
 
-// MCPServer is one declared MCP server: the state of its MicroVM in msb, and
-// what the aggregator tells of it.
+// MCPServer is one declared MCP server: where it runs, and what the daemon
+// tells of it.
 type MCPServer struct {
-	Name       string `json:"name"`
-	MicroVM    string `json:"microVM"`    // see sandbox.Status: "running", "stopped", "absent"...
-	Aggregator string `json:"aggregator"` // "up", "starting", "dead", "idle", or "" when no daemon answered
-	Tools      int    `json:"tools"`      // the tools that it gives, 0 when unknown
-	Calls      int64  `json:"calls"`      // the tools/call requests since the start of the daemon
-	Errors     int64  `json:"errors"`     // those that failed
+	Name      string `json:"name"`
+	MicroVM   string `json:"microVM,omitempty"` // see sandbox.Status; "" for a Host server
+	HTTP      bool   `json:"http"`              // one process for all the connections
+	State     string `json:"state"`             // "up", "starting", "dead", "idle", or "" when no daemon answered
+	Processes int    `json:"processes"`         // the stdio processes, one for each connection
 }
 
-// Down reports a server that the aggregator cannot reach.
-func (m MCPServer) Down() bool { return m.Aggregator == "dead" }
+// Down reports a server that does not run.
+func (m MCPServer) Down() bool { return m.State == "dead" }
 
 // Problems counts what does not work: an unreadable daemon, a failed setup
 // of the sandbox, the failed services and the MCP servers that are down.
@@ -240,7 +239,14 @@ func (e *Environment) health(ctx context.Context, s *Status) {
 
 	for _, n := range slices.Sorted(maps.Keys(e.Spec.Toolset.MCP.Servers)) {
 		srv := servers[n]
-		s.MCP = append(s.MCP, MCPServer{Name: n, MicroVM: sandboxStatus(ctx, mcp.VMName(e.Spec.Name, n)), Aggregator: srv.State, Tools: srv.Tools, Calls: srv.Calls, Errors: srv.Errors})
+		cfg := e.Spec.Toolset.MCP.Servers[n]
+		m := MCPServer{Name: n, HTTP: cfg.Port != 0, State: srv.State, Processes: srv.Processes}
+
+		if !cfg.Host() {
+			m.MicroVM = sandboxStatus(ctx, mcp.VMName(e.Spec.Name, n))
+		}
+
+		s.MCP = append(s.MCP, m)
 	}
 }
 

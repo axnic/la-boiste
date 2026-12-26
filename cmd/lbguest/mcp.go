@@ -15,6 +15,14 @@ const mcpHelp = `usage: lbguest mcp <command>
   list             the MCP servers, and how to declare each one in an agent
   connect NAME     talk to a stdio server: an agent declares this command
   relay PORT NAME  serve an HTTP server on 127.0.0.1:PORT (run by la boiste)
+
+connect starts one new process of the server, as when the agent runs it
+itself: two agent sessions have two processes. The process runs on the Host, or
+in the MicroVM of the server. When the connection closes, its input ends; it is
+killed if it still runs 5 seconds later.
+
+An HTTP server has one process, started with the environment. Declare its URL:
+connect is not for it.
 `
 
 // listPath is the file of the servers. The daemon writes it. A test changes it.

@@ -232,7 +232,7 @@ func TestStatusHealth(t *testing.T) {
 
 	answer := state.Answer{
 		Setup:    state.Setup{State: SetupFailed, Error: "docker info"},
-		Services: []state.Health{{Name: "registry", State: ServiceRunning, Requests: 3, Bytes: 4096}, {Name: "mcp", State: ServiceRunning, Detail: "url", Servers: []state.ServerHealth{{Name: "git", State: "dead"}, {Name: "ref", State: "up", Tools: 2, Calls: 5, Errors: 1}}}},
+		Services: []state.Health{{Name: "registry", State: ServiceRunning, Requests: 3, Bytes: 4096}, {Name: "mcp", State: ServiceRunning, Detail: "url", Servers: []state.ServerHealth{{Name: "git", State: "dead"}, {Name: "ref", State: "up", Processes: 2}}}},
 	}
 
 	tests := []struct {
@@ -265,7 +265,7 @@ func TestStatusHealth(t *testing.T) {
 			name: "answer", running: true,
 			setup:    state.Setup{State: SetupFailed, Error: "docker info"},
 			services: []Service{{Name: "registry", State: ServiceRunning, Requests: 3, Bytes: 4096}, {Name: "mcp", State: ServiceRunning, Detail: "url"}},
-			mcp:      []MCPServer{{Name: "git", MicroVM: "absent", Aggregator: "dead"}, {Name: "ref", MicroVM: "absent", Aggregator: "up", Tools: 2, Calls: 5, Errors: 1}},
+			mcp:      []MCPServer{{Name: "git", MicroVM: "absent", State: "dead"}, {Name: "ref", MicroVM: "absent", State: "up", Processes: 2}},
 			problems: 2,
 		},
 	}
@@ -290,13 +290,13 @@ func TestStatusHealth(t *testing.T) {
 func TestStatusJSONCounters(t *testing.T) {
 	b, err := json.Marshal(Status{
 		Services: []Service{{Name: "registry", Requests: 87, Bytes: 1258291}},
-		MCP:      []MCPServer{{Name: "git", Tools: 12, Calls: 34, Errors: 1}},
+		MCP:      []MCPServer{{Name: "git", Processes: 12}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	for _, want := range []string{`"requests":87`, `"bytes":1258291`, `"tools":12`, `"calls":34`, `"errors":1`} {
+	for _, want := range []string{`"requests":87`, `"bytes":1258291`, `"processes":12`} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("%s: missing %s", b, want)
 		}

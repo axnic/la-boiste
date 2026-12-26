@@ -5,7 +5,6 @@ import (
 	"maps"
 	"os"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -287,46 +286,36 @@ func imageStep(s environment.Status, name string) Step {
 	return img
 }
 
-// mcpStep is the line of an MCP server: what the aggregator tells of it, and
-// the state of its MicroVM. daemon tells that the daemon runs.
+// mcpStep is the line of an MCP server: where it runs and its processes.
+// daemon tells that the daemon runs.
 func mcpStep(m environment.MCPServer, daemon bool) Step {
-	vm := "MicroVM " + m.MicroVM
+	where := "Host"
+	if m.MicroVM != "" {
+		where = "MicroVM " + m.MicroVM
+	}
+
 	st := Step{Kind: "MCP", Name: m.Name}
 
-	switch m.Aggregator {
+	switch m.State {
 	case "up":
-		st.Sym, st.Verb, st.Extra = Done, "connected", vm
-		st.Extra += ", " + mcpNumbers(m)
+		st.Sym, st.Verb, st.Extra = Done, "running", where
+		if !m.HTTP {
+			st.Extra += ", " + plural(m.Processes, "process", "processes")
+		}
 	case "idle":
-		st.Sym, st.Verb, st.Extra = Skip, "idle", "starts at the first client"
+		st.Sym, st.Verb, st.Extra = Skip, "idle", where+", one process for each connection"
 	case "starting":
-		st.Sym, st.Verb, st.Extra = Warn, "starting", vm
+		st.Sym, st.Verb, st.Extra = Warn, "starting", where
 	case "dead":
-		st.Sym, st.Verb, st.Extra = Failed, "down", vm+", "+mcpNumbers(m)+": see la-boiste logs"
+		st.Sym, st.Verb, st.Extra = Failed, "down", where+": see la-boiste logs"
 	default:
 		st.Sym, st.Verb = Skip, "not running"
 		if daemon {
-			st.Sym, st.Verb, st.Extra = Warn, "unknown", vm
+			st.Sym, st.Verb, st.Extra = Warn, "unknown", where
 		}
 	}
 
 	return st
-}
-
-// mcpNumbers is the tools and the calls of an MCP server. The tools of a
-// server that is not up are not known: "–".
-func mcpNumbers(m environment.MCPServer) string {
-	tools := "–"
-	if m.Aggregator == "up" && m.Tools > 0 {
-		tools = strconv.Itoa(m.Tools)
-	}
-
-	s := tools + " tools, " + plural(int(m.Calls), "call", "calls")
-	if m.Errors > 0 {
-		s += " (" + plural(int(m.Errors), "error", "errors") + ")"
-	}
-
-	return s
 }
 
 // firstLine is the first line of s.

@@ -16,7 +16,7 @@ import (
 type reportingService struct{ fakeService }
 
 func (s *reportingService) Report() state.Health {
-	return state.Health{Detail: "127.0.0.1:5000", Servers: []state.ServerHealth{{Name: "git", State: "up", Tools: 3}}}
+	return state.Health{Detail: "127.0.0.1:5000", Servers: []state.ServerHealth{{Name: "git", State: "up", Processes: 3}}}
 }
 
 // shortDir is a state directory with a short path: a Unix socket path has a
@@ -70,7 +70,7 @@ func TestControl(t *testing.T) {
 	}
 
 	want := []state.Health{
-		{Name: "registry", State: state.ServiceRunning, Detail: "127.0.0.1:5000", Servers: []state.ServerHealth{{Name: "git", State: "up", Tools: 3}}},
+		{Name: "registry", State: state.ServiceRunning, Detail: "127.0.0.1:5000", Servers: []state.ServerHealth{{Name: "git", State: "up", Processes: 3}}},
 		{Name: "ssh-agent", State: state.ServiceFailed, Error: "socket: no answer\nmore"},
 		{Name: "mcp", State: state.ServiceStarting},
 	}

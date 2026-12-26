@@ -413,7 +413,7 @@ func (s *Service) Report() state.Health {
 	procs := 0
 
 	for _, n := range slices.Sorted(maps.Keys(s.servers)) {
-		h.Servers = append(h.Servers, state.ServerHealth{Name: n, State: s.servers[n].state})
+		h.Servers = append(h.Servers, state.ServerHealth{Name: n, State: s.servers[n].state, Processes: s.servers[n].procs})
 		procs += s.servers[n].procs
 	}
 

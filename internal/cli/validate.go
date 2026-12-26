@@ -48,7 +48,7 @@ func (a *app) validate(env *environment.Environment, u *render.Terminal, cmd str
 
 		items := make([]render.Pending, 0, len(pending.Items))
 		for _, it := range pending.Items {
-			items = append(items, render.Pending{ID: it.ID, Kind: string(it.Kind), What: it.What})
+			items = append(items, render.Pending{ID: it.ID, Kind: string(it.Kind), What: it.What, Notes: it.Notes})
 		}
 
 		return nil, &needsUserError{render.Validation{
@@ -79,6 +79,10 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 		u.Info(fmt.Sprintf("%d command(s) run on the Host (sh -c): approve?", len(cmds)))
 
 		for i, c := range cmds {
+			for n := range strings.Lines(c.Notes) {
+				u.Info("  " + strings.TrimSuffix(n, "\n"))
+			}
+
 			if !confirmed(a.in, u.Out, fmt.Sprintf("  [%d/%d] %s   [y/N] ", i+1, len(cmds), c.What)) {
 				return cancel
 			}

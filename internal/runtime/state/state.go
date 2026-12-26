@@ -111,16 +111,13 @@ type Health struct {
 	Bytes    int64 `json:"bytes,omitempty"`    // bytes of the answers sent to the VM
 }
 
-// ServerHealth is the state of one MCP server, as the aggregator sees it.
+// ServerHealth is the state of one MCP server, as the daemon sees it.
 type ServerHealth struct {
 	Name  string `json:"name"`
-	State string `json:"state"` // "up", "starting", "dead", or "idle": no session yet
-	Tools int    `json:"tools"` // the tools it gives, when up and listed
+	State string `json:"state"` // "up", "starting", "dead", or "idle": no process now
 
-	// Counters since the start of the daemon: the tools/call requests, and
-	// those that failed (an error, or a tool that answered with an error).
-	Calls  int64 `json:"calls,omitempty"`
-	Errors int64 `json:"errors,omitempty"`
+	// Processes is the running stdio processes, one for each connection.
+	Processes int `json:"processes,omitempty"`
 }
 
 // held is never read and never unlocked: it keeps the lock file open while the

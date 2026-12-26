@@ -390,7 +390,16 @@ func mcpServers(spec *config.Spec) Check {
 		detail = fmt.Sprintf("%d declared", n)
 	}
 
-	return Check{Name: "MCP servers", Status: Passed, Detail: detail}
+	c := Check{Name: "MCP servers", Status: Passed, Detail: detail}
+
+	for _, n := range spec.HostServers() {
+		if hint := config.SandboxSuggestion(spec.Toolset.MCP.Servers[n].Command); hint != "" {
+			c.Status = Warning
+			c.Warnings = append(c.Warnings, fmt.Sprintf("mcp %s runs on the Host with no known sandbox. With nono: %s", n, hint))
+		}
+	}
+
+	return c
 }
 
 // hostKeys counts the "auto" host keys and the ones that the lock does not

@@ -182,12 +182,12 @@ func TestStatusRunning(t *testing.T) {
 		},
 		Services: []environment.Service{
 			{Name: "registry", State: environment.ServiceRunning, Detail: "127.0.0.1:5000", Requests: 87, Bytes: 1258291},
-			{Name: "mcp", State: environment.ServiceRunning, Detail: "http://127.0.0.1:4483/mcp, 1 client(s)"},
+			{Name: "mcp", State: environment.ServiceRunning, Detail: "3 server(s), 2 stdio process(es)"},
 		},
 		MCP: []environment.MCPServer{
-			{Name: "git", MicroVM: "running", Aggregator: "up", Tools: 9, Calls: 34, Errors: 1},
-			{Name: "mem", MicroVM: "absent", Aggregator: "idle"},
-			{Name: "web", MicroVM: "absent", Aggregator: "dead", Calls: 1},
+			{Name: "git", MicroVM: "running", State: "up", Processes: 2},
+			{Name: "mem", State: "idle"},
+			{Name: "web", MicroVM: "absent", HTTP: true, State: "dead"},
 		},
 		Stale: []environment.StaleItem{},
 	}
@@ -198,14 +198,14 @@ func TestStatusRunning(t *testing.T) {
 
   ✓ Daemon            running    pid 42
   ✓ Service  registry running    127.0.0.1:5000, 1.2 MiB sent, 87 requests
-  ✓ Service  mcp      running    http://127.0.0.1:4483/mcp, 1 client(s)
+  ✓ Service  mcp      running    3 server(s), 2 stdio process(es)
   ✗ Sandbox           running    setup failed: docker info: no answer
   ✓ Image    mcp-git  pulled     alpine/git, 36.0 MiB
   – Image    mcp-web  not pulled web:1: msb pulls it at the first start
   ✓ Image    sandbox  up to date 0123456789ab, 300.0 MiB
-  ✓ MCP      git      connected  MicroVM running, 9 tools, 34 calls (1 error)
-  – MCP      mem      idle       starts at the first client
-  ✗ MCP      web      down       MicroVM absent, – tools, 1 call: see la-boiste logs
+  ✓ MCP      git      running    MicroVM running, 2 processes
+  – MCP      mem      idle       Host, one process for each connection
+  ✗ MCP      web      down       MicroVM absent: see la-boiste logs
 `
 	if got := out.String(); got != expected {
 		t.Errorf("got:\n%s\nwant:\n%s", got, expected)

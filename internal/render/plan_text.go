@@ -289,6 +289,8 @@ func (pw *planWriter) remark(e plan.Entry) string {
 		return pw.pen.Dim("# " + string(e.Mount))
 	case e.Command != "" && e.Mark != plan.Removed && !pw.o.Approved[e.Command]:
 		return pw.pen.Warning("# needs approval")
+	case e.Unsandboxed && e.Mark != plan.Removed:
+		return pw.pen.Warning("# runs on the Host with no known sandbox")
 	}
 
 	return ""
