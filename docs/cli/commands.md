@@ -4,10 +4,12 @@ This document lists the commands of the `la-boiste` CLI. It is a reference.
 
 For the terms, see the [Glossary](../glossary.md). For the way the commands work together, see [About the design of the CLI](design.md).
 
-> **In short.** `check` finds errors, `plan` shows what `start` will change, `start` builds and starts after your approval, `ssh` opens a shell, `stop` stops, `remove` deletes. A command on one environment takes its name, or reads the `Boistefile` of the current folder. With no terminal, `start` prints one ID for each change and exits with code 3: approve with `--allow-<id>`. The exit codes are in [Exit codes](#exit-codes).
+> **In short.** `init` writes a first file, `doctor` checks the Host, `check` finds errors, `plan` shows what `start` will change, `start` builds and starts after your approval, `ssh` opens a shell, `stop` stops, `remove` deletes. A command on one environment takes its name, or reads the `Boistefile` of the current folder. With no terminal, `start` prints one ID for each change and exits with code 3: approve with `--allow-<id>`. The exit codes are in [Exit codes](#exit-codes).
 
 | I want to… | Section |
 |---|---|
+| Write a first Boistefile | [`init`](#init) |
+| Know if the Host can run a sandbox | [`doctor`](#doctor) |
 | Find the errors of a file | [`check`](#check) |
 | See what `start` will change | [`plan`](#plan) |
 | Start an environment, or apply a change of the file | [`start`](#start), [Change of the configuration](#change-of-the-configuration) |
@@ -57,7 +59,7 @@ Relative paths of mounts, Dockerfiles and `file` sources in the configuration st
 
 ## Help and usage errors
 
-`la-boiste` with no command, `la-boiste help` and `la-boiste --help` print the commands in four groups. Aliases: `rm` for `remove`, `ls` for `list`, `vol` for `volume`. `la-boiste <command> --help` prints the description, the usage line, the aliases, an example and the flags of the command.
+`la-boiste` with no command, `la-boiste help` and `la-boiste --help` print the commands in five groups. Aliases: `rm` for `remove`, `ls` for `list`, `vol` for `volume`. `la-boiste <command> --help` prints the description, the usage line, the aliases, an example and the flags of the command.
 
 ```text
 la-boiste: run AI coding agents in a MicroVM sandbox.
@@ -68,6 +70,10 @@ Without a name, they use --config, or the Boistefile of the folder.
 Usage:
   la-boiste [OPTIONS] <COMMAND>
   la-boiste [command]
+
+Get started:
+  init        Write a first Boistefile.cue
+  doctor      Check that the Host can run a sandbox
 
 Environment:
   start       Start the environment (builds, validates, creates the sandbox)
@@ -80,7 +86,7 @@ Inspect:
   list        List the environments of the Host
   status      Show the daemon, its services, the sandbox and what is stale
   plan        Show what start would change
-  check       Check the configuration and the Host
+  check       Check the configuration
   logs        Show the log of the daemon
 
 Use:
@@ -93,6 +99,7 @@ Host:
 
 Additional Commands:
   help        Help about any command
+  completion  Generate the autocompletion script for the specified shell
 
 Flags:
       --color WHEN             When to use colours: auto, always or never (default auto)
@@ -119,6 +126,8 @@ For more information, try '--help'.
 
 | Command | Purpose |
 |---|---|
+| `init [<folder>] [--agent <a>] [--forge <f>] [--name <n>]` | Writes a first `Boistefile.cue`. |
+| `doctor` | Checks that the Host can run a sandbox. |
 | `check` | Checks the configuration, as a checklist. |
 | `plan [<name>] [--format human\|mermaid\|html] [--all] [--dark\|--light]` | Shows what `start` will do, as text or a diagram, on the standard output. |
 | `start [<name>] [--allow-<id>...]` | Starts the environment. |
@@ -135,13 +144,66 @@ For more information, try '--help'.
 | `lock [--update]` | Resolves the `"auto"` values of the lock file. |
 | `completion bash\|zsh\|fish\|powershell` | Prints the completion script of the shell. |
 
-There is no `init` command. Start from an [example](../../examples/README.md), or write a Boistefile (see [About the configuration](../configuration.md)).
+### init
+
+Writes a first `Boistefile.cue` in a folder, by default the current folder. It makes the folder when it is missing. It never replaces a file: with a `Boistefile` or a `Boistefile.cue` in the folder, it fails with exit code 1. It starts nothing. `--config` is a usage error.
+
+| Argument | Values | Default |
+|---|---|---|
+| `<folder>` | a path | the current folder |
+| `--agent` | `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode` | `claude` |
+| `--forge` | `github`, `gitlab`, `codeberg`, `bitbucket`, `sourcehut`, `azuredevops`, `none` | `github` |
+| `--name` | `a-z`, `0-9` and `-` | the name of the folder, in this form |
+
+The author of the commits in the sandbox is `user.name` and `user.email` of the `git` configuration of the Host (`git config`). With no usable value, the file has a comment in its place. For other agents and fields, see [About the configuration](../configuration.md) and the [examples](../../examples/README.md).
+
+```text
+Wrote quickstart/Boistefile.cue
+  name   quickstart
+  agent  claude
+  forge  github
+  git    Your Name <you@example.com>, from the git configuration of the Host
+
+Next:
+  cd 'quickstart'
+  la-boiste start   # shows the changes and asks before it starts
+  la-boiste ssh     # then run the agent: claude
+```
+
+### doctor
+
+Checks the Host, not a configuration. It needs no Boistefile. The checks are:
+
+| Check | Fails (`✗`) | Warns (`!`) |
+|---|---|---|
+| Platform | a platform that is not supported, or Linux with no `/dev/kvm` | Linux |
+| msb | missing, not in the `PATH`, or `msb --version` does not work | a version other than the tested one ([Compatibility](../../README.md#compatibility)) |
+| ssh | | missing |
+| git | | missing, or no developer tools of macOS |
+| Memory (macOS only) | | 8 GB or less |
+| Disk | | not enough free space for the first build ([Requirements](../../README.md#requirements)) |
+
+Each problem has a `Fix:` line. A value that `doctor` cannot read shows `–`. Exit code 1 when a check fails, 0 otherwise, also with warnings.
+
+```text
+Checking the Host
+
+  ✓ Platform       darwin arm64
+  ! msb            0.8.7: targeted, but only 0.8.5 is tested
+      Fix: if a sandbox fails, install msb 0.8.5: https://github.com/axnic/la-boiste/blob/main/docs/cli/how-to-install.md#update-msb
+  ✓ ssh            installed
+  ✓ git            installed
+  ✓ Memory         24 GB
+  ✓ Disk           86 GB free
+
+Result: la-boiste can start a sandbox, with 1 warning.
+```
 
 ### check
 
-Checks the configuration as a checklist. `check` starts nothing, runs no command and uses no network. It needs `msb` on the Host (an error when it is missing). A missing `ssh` or `git` is a warning. It never prints a secret value.
+Checks the configuration as a checklist. `check` starts nothing, runs no command and no program, and uses no network. It does not check the Host: see [`doctor`](#doctor). It never prints a secret value.
 
-One line for each check, with a symbol: `✓` passed, `✗` failed, `!` warning, `–` skipped. The checks are Configuration, Volumes, Network, Secrets, Commands, Image, MCP servers, Host keys and Host. `check` reports all the errors at once, not only the first. For a failing check, it shows the faulty object in the style of `plan` (`sandbox {`, `allow_outbound = [`), with the invalid line in red, a `✗` in the margin and the reason after `#`. For a parse error, it shows the lines around the error, with the line number. It ends with a recap.
+One line for each check, with a symbol: `✓` passed, `✗` failed, `!` warning, `–` skipped. The checks are Configuration, Volumes, Network, Secrets, Commands, Image, MCP servers and Host keys. `check` reports all the errors at once, not only the first. For a failing check, it shows the faulty object in the style of `plan` (`sandbox {`, `allow_outbound = [`), with the invalid line in red, a `✗` in the margin and the reason after `#`. For a parse error, it shows the lines around the error, with the line number. It ends with a recap.
 
 ```text
 Checking quickstart  Boistefile.cue
@@ -160,13 +222,12 @@ Checking quickstart  Boistefile.cue
   ✓ MCP servers    valid against the schema
   – Commands       needs a valid configuration
   – Host keys      needs a valid configuration
-  ✓ Host           msb 0.8.5, ssh, git
 
-Result: 6 passed, 1 failed, 2 skipped (1 error). Nothing was started.
+Result: 5 passed, 1 failed, 2 skipped (1 error). Nothing was started.
 Fix the lines marked ✗ and run la-boiste check again.
 ```
 
-When nothing fails, the last line is `Result: 8 passed, 1 skipped. <name> is ready: la-boiste start`. With warnings and no failure, the line ends with `<name> can start.`. With `strict: true` and rules that cannot work, it ends with `<name> can start, 1 rule does not work.` (or `2 rules do not work.`). The exit code stays 0.
+When nothing fails, the last line is `Result: 7 passed, 1 skipped. <name> is ready: la-boiste start`. With warnings and no failure, the line ends with `<name> can start.`. With `strict: true` and rules that cannot work, it ends with `<name> can start, 1 rule does not work.` (or `2 rules do not work.`). The exit code stays 0.
 
 Exit code 1 when a check fails, 0 otherwise: a warning does not fail. The warnings are: a command that asks approval at the first start, an environment variable that is not set, a secret sent to a host with no HTTPS rule (port 443, TCP), a rule that needs strict mode off, a rule that opens the local network, a group `@public` or `@private`, and an `"auto"` host key that is not resolved yet. The rule warnings are on the Network line:
 
@@ -721,7 +782,7 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 
 ### completion
 
-Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of an environment (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`) and the name of a volume for `volume rm` (`<env>/<volume>`). The names come from the Host at each completion.
+Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of an environment (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of a volume for `volume rm` (`<env>/<volume>`), and the folder and the values of `--agent` and `--forge` for `init`. The names come from the Host at each completion.
 
 ```sh
 la-boiste completion zsh > "${fpath[1]}/_la-boiste"   # zsh

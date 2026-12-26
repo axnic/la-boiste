@@ -6,8 +6,10 @@ This document lists what the CLI uses on the Host and what it writes there. It i
 
 | Program | Use | Required |
 |---|---|---|
-| `msb` (microsandbox) | Makes the MicroVMs. It also opens the SSH stream to the sandbox. The CLI must find `msb` in `PATH`. | Yes |
+| `msb` (microsandbox) | Makes the MicroVMs. It also opens the SSH stream to the sandbox. The CLI must find `msb` in `PATH`. `doctor` runs `msb --version`. | Yes |
 | SSH client | The ADE and `la-boiste ssh` use it. | Yes |
+| `git` | `init` reads the author of the commits with `git config`. Code goes in and out of the sandbox with `git`. | No |
+| `xcode-select`, `sysctl` | `doctor` on macOS: the developer tools and the memory. | No |
 | Host SSH agent | Holds the private keys. The SSH agent filter asks it for signatures. | If the configuration declares a signing key (`sshAgent`) |
 | `/bin/sh` and the commands of the configuration, for example `gh` or `fnox` | Give a value. See [Value sources](#value-sources). | If a value uses a `command` source |
 

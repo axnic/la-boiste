@@ -4,15 +4,17 @@
 
 ## Start here
 
+To configure a sandbox for a user: run `la-boiste doctor` first and show each failure with its fix. Install nothing. Do not run `la-boiste init`: it reads the git identity of the Host. Write the file from a preset of the agent guide.
+
 - [Agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md): read this first. Protocol, interview, catalog of fields and helpers, presets, traps, output contract.
-- [Skill configure-sandbox](https://raw.githubusercontent.com/axnic/la-boiste/main/skills/configure-sandbox/SKILL.md): the dialogue that builds a Boistefile, runs `check` and `plan`, and hands `start` to the human.
+- [Skill configure-sandbox](https://raw.githubusercontent.com/axnic/la-boiste/main/skills/configure-sandbox/SKILL.md): the dialogue that runs `doctor`, builds a Boistefile, runs `check` and `plan`, and hands `start` to the human.
 - [Your first sandbox with Claude Code](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/getting-started.md): the path for a beginner, with no forge.
 - [README](https://raw.githubusercontent.com/axnic/la-boiste/main/README.md): overview, compatibility, install, quick start.
 
 ## Reference
 
 - [Boiste library](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/boiste-library.md): every helper of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise` (the managed image), `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm` and `la-boiste.dev/boiste/mise/lang` and `la-boiste.dev/boiste/mise/hosts` (with `#registries` for the package registries of the user).
-- [CLI commands](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/commands.md): `check`, `plan`, `start`, `ssh`, exit codes, validation of changes.
+- [CLI commands](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/commands.md): `doctor`, `check`, `plan`, `start`, `ssh`, exit codes, validation of changes.
 - [Configuration](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration.md): what the file covers.
 - [Sandbox reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/reference.md): image, storage, resources, builder.
 - [Network reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/network-reference.md): egress rules and strict mode.

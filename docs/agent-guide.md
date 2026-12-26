@@ -4,14 +4,15 @@ For an AI agent. Read it once. Terms: [Glossary](glossary.md).
 
 ## Protocol
 
-1. Run the [interview](#interview): one message with what you understood, the open questions only, and a pre-filled proposal. `ok` accepts it.
-2. Write `Boistefile.cue` in the folder that the user names. Start from a [preset](#presets). Use [infer](#infer) and [emit](#emit). Spell names as in the [catalog](#catalog-fields).
-3. Run `la-boiste check` in that folder. Fix each `✗`. Report each `!`.
-4. Run `la-boiste plan`. Show it in the chat as in the [output contract](#output), before you say that the work is done.
-5. Give the user the `start` line. The user runs it in a separate terminal.
-6. Tell the user the [steps after `start`](#after-start).
+1. Run `la-boiste doctor`. It checks the Host only. Show the user each `✗` and `!` with its `Fix:` line. Install and change nothing yourself.
+2. Run the [interview](#interview): one message with what you understood, the open questions only, and a pre-filled proposal. `ok` accepts it.
+3. Write `Boistefile.cue` in the folder that the user names. Do not run `la-boiste init`: it reads the git identity of the Host (hard rule 3). Start from a [preset](#presets). Use [infer](#infer) and [emit](#emit). Spell names as in the [catalog](#catalog-fields).
+4. Run `la-boiste check` in that folder. Fix each `✗`. Report each `!`.
+5. Run `la-boiste plan`. Show it in the chat as in the [output contract](#output), before you say that the work is done.
+6. Give the user the `start` line. The user runs it in a separate terminal.
+7. Tell the user the [steps after `start`](#after-start).
 
-Do steps 3 and 4 each time `Boistefile.cue` changes: a new file, or a change of an existing environment. The user builds the sandbox with you, and sees each change before it applies:
+Do steps 4 and 5 each time `Boistefile.cue` changes: a new file, or a change of an existing environment. The user builds the sandbox with you, and sees each change before it applies:
 
 1. A request such as "do it for me" asks for the change. It does not validate the plan. Say that the user validated only when the user said yes after the plan.
 2. For an existing environment, show first the lines that were added or changed since the last plan that you showed. Name each choice that the user did not make (a plugin, an MCP server, a host). List them as questions or as "assumed", in the same message as the plan, not after the work. With many choices, propose a list and let the user remove items.
@@ -29,13 +30,13 @@ With an ADE or IDE (VS Code Remote-SSH, Orca, JetBrains Gateway, Zed), do this b
 
 Hard rules:
 
-1. Never run `rebuild`, `remove`, `volume rm`, `volume prune`, `image prune`. Run `start` only as [Output](#output) says. Never pass an `--allow-<id>` that the user did not validate. Run no `start`, and no command that reads a credential (`gh auth token`, `fnox get`), before the user said yes to the plan. `check` and `plan` run no command and read no secret: they need no approval ([check](cli/commands.md#check), [plan](cli/commands.md#plan)).
+1. Never run `rebuild`, `remove`, `volume rm`, `volume prune`, `image prune`. Run `start` only as [Output](#output) says. Never pass an `--allow-<id>` that the user did not validate. Run no `start`, and no command that reads a credential (`gh auth token`, `fnox get`), before the user said yes to the plan. `doctor`, `check` and `plan` run no command of the configuration and read no secret: they need no approval ([check](cli/commands.md#check), [plan](cli/commands.md#plan)).
 2. Never print or ask for a secret value. Use `secrets` with a source. Ask for a variable name or a file path. If the user pastes a token, tell them to revoke it.
 3. Read nothing on the Host to guess habits: no `~/.gitconfig`, mise file, `~/.claude`, shell history. You may use what your own context or memory holds: say so and ask to confirm.
 4. Write only in the folder that the user names (and `plan.html`, see [Output](#output)). Open the fewest hosts.
 5. List each default that you used.
 
-No shell on the Host: give the file; the user runs `check` and pastes the output. CLI missing: [Install](../README.md#install), or [How to install](cli/how-to-install.md) for Linux.
+No shell on the Host: give the file; the user runs `doctor` and `check` and pastes the output. CLI missing: [Install](../README.md#install), or [How to install](cli/how-to-install.md) for Linux.
 
 ## Interview
 
@@ -167,7 +168,7 @@ Each file passes `la-boiste check`. Change `name`, `git` and paths.
 
 ### Preset 1: Claude Code, GitHub over HTTPS
 
-Needs `~/.config/la-boiste/github-token`. After `start`, the user runs one command so that `git` sends the token ([step 4](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push)). Run it again after each `start` that rebuilds or recreates the sandbox. Result: `Result: 8 passed, 1 skipped. claude-github is ready: la-boiste start`.
+Needs `~/.config/la-boiste/github-token`. After `start`, the user runs one command so that `git` sends the token ([step 4](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push)). Run it again after each `start` that rebuilds or recreates the sandbox. Result: `Result: 7 passed, 1 skipped. claude-github is ready: la-boiste start`.
 
 ```cue
 package lb
@@ -197,7 +198,7 @@ sandbox: mise.#Sandbox &
 
 ### Preset 2: Codex, GitLab over SSH, signed commits
 
-Needs `~/.ssh/id_ed25519_signing.pub` (signatures only). The private key stays in the SSH agent of the Host. Result: `Result: 7 passed, 2 warnings. codex-gitlab can start.` [How to sign commits](sandbox/how-to-sign-commits.md).
+Needs `~/.ssh/id_ed25519_signing.pub` (signatures only). The private key stays in the SSH agent of the Host. Result: `Result: 6 passed, 2 warnings. codex-gitlab can start.` [How to sign commits](sandbox/how-to-sign-commits.md).
 
 ```cue
 package lb
@@ -233,7 +234,7 @@ sandbox: mise.#Sandbox &
 
 ### Preset 3: Python with uv, PostgreSQL over TCP
 
-Result: `Result: 7 passed, 1 warning, 1 skipped. python-db can start.` Warning: strict mode is off (`db.example.com:5432`).
+Result: `Result: 6 passed, 1 warning, 1 skipped. python-db can start.` Warning: strict mode is off (`db.example.com:5432`).
 
 Not known: a closed build with `python` ([mise](boiste-library.md#the-products)), and a full SQL login ([Test results](sandbox/network-reference.md#test-results)).
 

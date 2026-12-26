@@ -2,7 +2,7 @@
 
 > **In short.** Find your symptom in the list below. Each entry gives the cause and the action. Start with [First checks](#first-checks). The most common problems of a first install: [`command not found`](#the-shell-says-la-boiste-command-not-found) (the `PATH`), [macOS refuses to open `la-boiste`](#macos-refuses-to-open-la-boiste), [`git` asks for the developer tools](#git-asks-to-install-the-developer-tools), [a keychain password](#macos-asks-for-the-keychain-password-at-each-start), and [`npm install` fails](#npm-install-fails-in-the-sandbox).
 >
-> - **Install and first run:** [no Boistefile](#check-says-that-there-is-no-boistefile), [the file does not parse](#check-says-that-the-file-does-not-parse), [msb not installed](#check-says-that-msb-is-not-installed), [file of a secret](#check-says-that-the-file-of-a-secret-does-not-exist), [Git identity](#git-commit-says-author-identity-unknown), [sign-in of Claude Code](#the-sign-in-of-claude-code-fails), [`import` fails](#import-la-boistedevboiste-fails), [`from: mise` removed](#check-says-that-from-mise-does-not-exist-any-more), [`image.from` with `mise.#Image`](#check-reports-an-error-on-imagefrom-of-a-sandbox-that-unifies-misesandbox).
+> - **Install and first run:** [no Boistefile](#check-says-that-there-is-no-boistefile), [the file does not parse](#check-says-that-the-file-does-not-parse), [msb not installed](#doctor-says-that-msb-is-not-installed), [file of a secret](#check-says-that-the-file-of-a-secret-does-not-exist), [Git identity](#git-commit-says-author-identity-unknown), [sign-in of Claude Code](#the-sign-in-of-claude-code-fails), [`import` fails](#import-la-boistedevboiste-fails), [`from: mise` removed](#check-says-that-from-mise-does-not-exist-any-more), [`image.from` with `mise.#Image`](#check-reports-an-error-on-imagefrom-of-a-sandbox-that-unifies-misesandbox).
 > - **Build:** [first `start` is long](#the-first-start-takes-a-long-time), [full disk](#the-disk-of-the-host-is-full-or-almost-full), [build exits with code 3](#a-build-exits-with-code-3).
 > - **`start`, `stop` and the Daemon:** [Daemon not ready](#start-fails-the-daemon-is-not-ready), [another daemon](#the-log-says-another-daemon-runs-for-this-environment), [code 3](#start-exits-with-code-3-validation-needed), [name of another file](#start-refuses-the-name-belongs-to-another-file), [volume kind or size](#start-refuses-a-volume-cannot-change-its-kind-or-its-size), [stale image](#status-reports-a-stale-image-or-a-stale-sandbox), [failed setup or service](#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down), [restart after `msb stop`](#the-sandbox-restarts-after-msb-stop), [`stop` fails](#stop-fails), [keychain password](#macos-asks-for-the-keychain-password-at-each-start), [sleep or reboot](#after-a-sleep-or-a-reboot-of-the-host).
 > - **SSH:** [host identification changed](#ssh-says-that-the-remote-host-identification-changed), [Daemon dead](#ssh-cannot-connect-and-the-daemon-is-dead), [no environment named](#la-boiste-ssh-says-no-environment-named), [`ssh --` and tools](#a-command-with-la-boiste-ssh----cmd-does-not-find-a-tool-or-ssh_auth_sock), [`ssh --` not found](#la-boiste-ssh----command-line-fails-with-not-found), [ADE server](#an-ade-server-does-not-start-after-a-rebuild), [signed commit](#a-signed-commit-fails).
@@ -13,19 +13,25 @@ This guide helps you find the cause of a problem and fix it. Find your symptom i
 
 ## First checks
 
-1. Check the state.
+1. Check the Host. Do the `Fix:` line of each `✗`.
+
+   ```text
+   la-boiste doctor
+   ```
+
+2. Check the state.
 
    ```text
    la-boiste status
    ```
 
-2. Read the logs.
+3. Read the logs.
 
    ```text
    la-boiste logs
    ```
 
-3. Check the configuration.
+4. Check the configuration.
 
    ```text
    la-boiste check
@@ -46,6 +52,7 @@ Attach the output of these commands, run in the folder of the configuration file
 ```text
 la-boiste --version
 msb --version
+la-boiste doctor
 la-boiste check
 la-boiste status --format json
 la-boiste logs -n 200
@@ -76,17 +83,15 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 
 ## `git` asks to install the developer tools
 
-- Symptom: on macOS, `git --version` or `la-boiste check` opens a window that asks to install the command line developer tools.
-- Cause: macOS has no `git` until these tools are installed. `check` looks for `git` on the Host.
-- Action: click **Install**, or run `xcode-select --install`. Then run `la-boiste check` again.
+- Symptom: on macOS, `git --version` opens a window that asks to install the command line developer tools, or `doctor` shows `the developer tools of macOS are not installed`.
+- Cause: macOS has no `git` until these tools are installed. `/usr/bin/git` is only a stub.
+- Action: click **Install**, or run `xcode-select --install`. Then run `la-boiste doctor` again.
 
-## `check` says that msb is not installed
+## `doctor` says that msb is not installed
 
-- Symptom: the last line of `check` is `✗ Host  msb is not installed (la-boiste needs it to run MicroVMs)`.
-- Cause: the shell cannot run `msb --version`. msb is missing, or `~/.local/bin` is not in the `PATH`.
-- Action: run `ls -l ~/.local/bin/msb`. If the file is there, add the folder to the `PATH` as in [The shell says `la-boiste: command not found`](#the-shell-says-la-boiste-command-not-found). If not, install msb as [Install](../../README.md#install) says. Then run `msb --version` and `la-boiste check` again.
-
-`check` shows the version of msb on the `Host` line, for example `msb 0.8.5, ssh, git`. It does not compare this version. The tested and the targeted versions are in [Compatibility](../../README.md#compatibility).
+- Symptom: `doctor` shows `✗ msb            not installed`, or `installed in ~/.local/bin, which is not in the PATH`.
+- Cause: the shell does not find `msb`.
+- Action: do the `Fix:` line under it, open a new terminal, then run `la-boiste doctor` again.
 
 ## `check` says that there is no Boistefile
 

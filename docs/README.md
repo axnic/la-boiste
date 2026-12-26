@@ -8,15 +8,19 @@ To contribute (tests, lint, commit conventions, release), see [CONTRIBUTING](../
 
 ## Start here
 
-1. [Your first sandbox with Claude Code](getting-started.md)
-2. [How to work on one of your projects](sandbox/how-to-work-on-a-project.md)
-3. [How to connect an ADE to a sandbox](sandbox/how-to-connect-an-ade.md)
-4. [How to allow a domain](sandbox/how-to-allow-a-domain.md)
-5. [About the security model](security-model.md)
+There are two paths to a first sandbox:
+
+- **You do it.** [Your first sandbox with Claude Code](getting-started.md).
+- **Your AI agent does it.** Give it the prompt of [Quick start](../README.md#with-your-ai-agent). It reads [`llms.txt`](../llms.txt) and the [Guide for an AI agent](agent-guide.md). The skill [`skills/configure-sandbox`](../skills/configure-sandbox/SKILL.md) runs the dialogue: copy its folder to the skills folder of your agent.
+
+Then read:
+
+1. [How to work on one of your projects](sandbox/how-to-work-on-a-project.md)
+2. [How to connect an ADE to a sandbox](sandbox/how-to-connect-an-ade.md)
+3. [How to allow a domain](sandbox/how-to-allow-a-domain.md)
+4. [About the security model](security-model.md)
 
 If something does not work: [How to troubleshoot la boiste](cli/troubleshooting.md).
-
-To let an AI agent write your Boistefile, give it the address of this repository. It reads [`llms.txt`](../llms.txt) and the [Guide for an AI agent](agent-guide.md). The skill [`skills/configure-sandbox`](../skills/configure-sandbox/SKILL.md) runs the dialogue: copy its folder to the skills folder of your agent.
 
 Keep the [Glossary](glossary.md) and [About the components and how they communicate](architecture.md) open while you read.
 

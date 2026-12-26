@@ -2,7 +2,7 @@
 
 > **In short.** In this tutorial, we install la boiste on a Mac, start a sandbox with Claude Code, and sign in. Then we copy a project of the Mac into the sandbox with Git and no forge, see its website in the browser of the Mac, and get the work of the agent back. It takes about 30 minutes after [Install](../README.md#install), the first build included. It is tested on macOS with Apple Silicon. The status of the steps is at the [end](#status-of-this-tutorial). To work through GitHub or another forge, see [How to work on one of your projects](sandbox/how-to-work-on-a-project.md).
 >
-> Steps: [1 Check the tools](#step-1-check-the-tools) · [2 Write the configuration](#step-2-write-the-configuration) · [3 Check](#step-3-check-the-configuration) · [4 Plan](#step-4-read-the-plan) · [5 Start](#step-5-start-the-environment) · [6 Sign in](#step-6-open-a-session-and-sign-in-to-claude-code) · [7 Prepare the project](#step-7-make-the-project-a-git-repository) · [8 Copy it in](#step-8-copy-the-project-into-the-sandbox) · [9 See the site](#step-9-see-the-website-in-the-browser-of-the-mac) · [10 Get the work back](#step-10-get-the-work-back) · [11 Stop](#step-11-stop-the-environment)
+> Steps: [1 Check the Host](#step-1-check-the-host) · [2 Write the configuration](#step-2-write-the-configuration) · [3 Check](#step-3-check-the-configuration) · [4 Plan](#step-4-read-the-plan) · [5 Start](#step-5-start-the-environment) · [6 Sign in](#step-6-open-a-session-and-sign-in-to-claude-code) · [7 Prepare the project](#step-7-make-the-project-a-git-repository) · [8 Copy it in](#step-8-copy-the-project-into-the-sandbox) · [9 See the site](#step-9-see-the-website-in-the-browser-of-the-mac) · [10 Get the work back](#step-10-get-the-work-back) · [11 Stop](#step-11-stop-the-environment)
 
 The terms are in the [Glossary](glossary.md). The index of all the documents is in the [La boiste documentation](README.md).
 
@@ -15,74 +15,59 @@ We need these items:
 - A project in a folder of the Mac, for example a website with `npm install` and `npm run dev` in `~/my-site`. [GitHub Desktop](https://desktop.github.com) helps in step 7, but it is optional.
 - The Terminal application (Applications > Utilities > Terminal). We type each command in it. A command "in the sandbox" goes in the shell that `la-boiste ssh` opens.
 
-## Step 1: Check the tools
+## Step 1: Check the Host
 
-Do the four steps of [Install](../README.md#install) first. Then run these commands:
+Do the four steps of [Install](../README.md#install) first. Then run:
 
 ```sh
-msb --version
-la-boiste --version
-git --version
+la-boiste doctor
 ```
 
-Each command prints a version. msb must be 0.8.5. The version of la boiste is the one of the latest release.
+On a ready Mac, the output is:
 
-If one of them fails:
+```text
+Checking the Host
+
+  ✓ Platform       darwin arm64
+  ✓ msb            0.8.5
+  ✓ ssh            installed
+  ✓ git            installed
+  ✓ Memory         24 GB
+  ✓ Disk           86 GB free
+
+Result: the Host is ready.
+```
+
+The values of `Memory` and `Disk` are those of your Mac. A line with `✗` or `!` has a `Fix:` line under it: do it, then run `la-boiste doctor` again (see [`doctor`](cli/commands.md#doctor)).
+
+If the terminal or macOS stops you:
 
 - `command not found`: the folder `~/.local/bin` is not in the `PATH`. Do step 2 of [Install](../README.md#install) again, then open a new terminal window.
-- `git --version` opens a window that asks to install the command line developer tools: click **Install**, wait for the end (this takes some minutes), and run `git --version` again.
+- `doctor` says that the developer tools of macOS are not installed: run `xcode-select --install`, click **Install**, and wait for the end (this takes some minutes).
 - macOS says that it cannot open `la-boiste` because Apple cannot verify it: you downloaded the archive with a web browser. Run `xattr -d com.apple.quarantine ~/.local/bin/la-boiste`. The binary is signed ad hoc and it is not notarized by Apple.
 
 ## Step 2: Write the configuration
 
-An environment is one folder with one file, `Boistefile.cue`. Make the folder and write the file. Copy the whole block and paste it in the terminal:
+An environment is one folder with one file, `Boistefile.cue`. Make both with [`init`](cli/commands.md#init), then go to the folder:
 
 ```sh
-mkdir -p ~/first-sandbox && cd ~/first-sandbox
-cat > Boistefile.cue <<'EOF'
-package lb
-
-import (
-    "la-boiste.dev/boiste/mise/agentic"
-    "la-boiste.dev/boiste/mise"
-)
-
-name: "first-sandbox"
-
-volumes: {
-    work:   {kind: "dir"} // your projects
-    claude: {kind: "dir"} // sign-in and history of Claude Code
-}
-
-// Claude Code in the managed image, with its hosts open. Its sign-in stays in
-// the volume "claude". The library "mise" writes the image, and the build
-// reaches only the hosts that the image needs.
-sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
-    mounts: "/home/agent/work": volumes.work
-
-    // The name and email are for the commits in the sandbox.
-    #mise: git: {name: "Your Name", email: "you@example.com"}
-
-    // For Node.js 22 instead of 24, remove the two // signs below.
-    // #mise: tools: node: "22"
-    // #mise: packages: {libatomic: true}
-
-    // Claude is open already. Add npm for "npm install".
-    allowOutbound: "registry.npmjs.org:443": true
-}
-EOF
+la-boiste init ~/first-sandbox --forge none
+cd ~/first-sandbox
 ```
 
-The file is the [quickstart example](../examples/quickstart/Boistefile.cue) with three changes. It has no `scm.github.#use`, so no GitHub hosts are open, because our project goes in with no forge. It adds `registry.npmjs.org` to `allowOutbound`, so that `npm install` works in the sandbox. It gives a name and an email to the commits of the agent. The sandbox has Node.js 24 by default. For Node.js 22, remove the two `//` signs of the lines that are marked in the `sandbox` block before the build: Node.js from `tools` needs `libatomic` (see [Image](sandbox/reference.md#image)), and the build list then has three more hosts: `mise-versions.jdx.dev`, `nodejs.org` and `tuf-repo-cdn.sigstore.dev`. Nothing runs yet.
+`init` says what it chose: the name `first-sandbox`, the agent Claude Code, no forge, and the name and email of your `git` configuration for the commits of the agent. With `--forge none`, no GitHub host is open, because our project goes in with no forge.
 
-Make two edits in the file. Open it with `open -e Boistefile.cue`, then:
+Make one edit in the file, so that `npm install` works in the sandbox. Open it with `open -e Boistefile.cue`. Find this line, and remove the two `//` signs:
 
-- Replace `Your Name` with your name.
-- Replace `you@example.com` with your email.
+```cue
+// allowOutbound: "registry.npmjs.org:443": true
+```
 
-Save the file. If you keep the values, the commits of the agent have the name `Your Name`.
+If `init` found no author, also remove the `//` signs of the `#mise: git:` line, and write your name and email in it.
 
-To change the file later, use a code editor or TextEdit. With TextEdit, keep the straight quotes, and keep the name `Boistefile.cue`, not `Boistefile.cue.txt`. To write your own file, see [About the configuration](configuration.md).
+Save the file. With TextEdit, keep the straight quotes, and keep the name `Boistefile.cue`, not `Boistefile.cue.txt`. To write your own file, see [About the configuration](configuration.md).
+
+The sandbox has Node.js 24 by default. For Node.js 22, add the lines `#mise: tools: node: "22"` and `#mise: packages: {libatomic: true}` next to the `#mise: git:` line, before the build (see [Image](sandbox/reference.md#image)). The build list then has three more hosts: `mise-versions.jdx.dev`, `nodejs.org` and `tuf-repo-cdn.sigstore.dev`. Nothing runs yet.
 
 ## Step 3: Check the configuration
 
@@ -103,9 +88,8 @@ Checking first-sandbox  Boistefile.cue
   ✓ Image          sandbox: Dockerfile
   ✓ MCP servers    none
   – Host keys      no "auto" host key
-  ✓ Host           msb 0.8.5, ssh, git
 
-Result: 8 passed, 1 skipped. first-sandbox is ready: la-boiste start
+Result: 7 passed, 1 skipped. first-sandbox is ready: la-boiste start
 ```
 
 If a check fails (`✗`), `check` shows the faulty line and the reason, for all the errors at once. Correct the file, then run `la-boiste check` again.

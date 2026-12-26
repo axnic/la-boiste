@@ -92,56 +92,49 @@ On a Mac with Apple Silicon:
    mkdir -p ~/.local/bin && mv la-boiste ~/.local/bin/ && cd
    ```
 
-4. Check that `msb --version`, `la-boiste --version` and `git --version` each print a version: msb 0.8.5, la boiste prints the version of the latest release.
+4. Run `la-boiste doctor`. It checks the Host and gives the fix for each problem. `la-boiste --version` prints the version
+   of the latest release.
 
 Linux, cosign, mise and the removal: [How to install la boiste](docs/cli/how-to-install.md).
 
 ## Quick start
 
-To work on a project of your Mac, follow the [tutorial](docs/getting-started.md) instead.
+To work on a project of your Mac, follow the [tutorial](docs/getting-started.md) instead. Do [Install](#install) first.
 
-1. Get [`examples/quickstart/Boistefile.cue`](examples/quickstart/Boistefile.cue) in a new folder:
+### Do it yourself
+
+1. Check the Host, and fix each `✗`:
 
    ```sh
-   mkdir ~/quickstart && cd ~/quickstart
-   TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/axnic/la-boiste/releases/latest | sed 's#.*/##')
-   curl -fsSL -o Boistefile.cue https://raw.githubusercontent.com/axnic/la-boiste/$TAG/examples/quickstart/Boistefile.cue
+   la-boiste doctor
    ```
 
-   It puts Claude Code in a sandbox that reaches only the hosts of Claude and of GitHub:
+2. Write a first `Boistefile.cue` with [`init`](docs/cli/commands.md#init):
 
-   ```cue
-   package lb
-
-   import (
-       "la-boiste.dev/boiste/mise/agentic"
-       "la-boiste.dev/boiste/mise"
-       "la-boiste.dev/boiste/mise/scm"
-   )
-
-   name: "quickstart"
-
-   volumes: {
-       work:   {kind: "dir"} // your clones
-       claude: {kind: "dir"} // sign-in and history of Claude Code
-   }
-
-   sandbox: mise.#Sandbox &
-       (agentic.claude & {#state: volumes.claude}).#use &
-       scm.github.#use &
-   {
-       mounts: "/home/agent/work": volumes.work
-   }
+   ```sh
+   la-boiste init ~/quickstart
+   cd ~/quickstart
    ```
 
-2. Run `la-boiste check`. It checks the file and the Host, and starts nothing. The output is in
-   [`check`](docs/cli/commands.md#check).
-3. Run `la-boiste plan`. It shows what `start` will do
-4. Run `la-boiste start`, read the changes, and answer `y`. The first build takes some minutes. If you add `secrets`, see
-   [Keychain item of msb](docs/sandbox/secrets.md#keychain-item-of-msb).
-5. Run `la-boiste ssh`, then `claude`. Open the URL that `claude` shows in the browser of the Host, and paste the code
+   The sandbox has Claude Code and reaches only the hosts of Claude and of GitHub, as in
+   [`examples/quickstart`](examples/quickstart/Boistefile.cue).
+
+3. Run `la-boiste start`, read the changes, and answer `y`. The first build takes some minutes. If you add `secrets`,
+   see [Keychain item of msb](docs/sandbox/secrets.md#keychain-item-of-msb).
+4. Run `la-boiste ssh`, then `claude`. Open the URL that `claude` shows in the browser of the Host, and paste the code
    back.
-6. Run `exit`, then `la-boiste stop`.
+5. Run `exit`, then `la-boiste stop`.
+
+### With your AI agent
+
+Paste this prompt into an agent that runs commands on your computer:
+
+```text
+Read https://raw.githubusercontent.com/axnic/la-boiste/main/llms.txt and configure a la boiste sandbox for me.
+```
+
+The agent asks you questions, writes `Boistefile.cue`, then runs `la-boiste check` and `la-boiste plan`. You read the
+plan, and you run `la-boiste start`.
 
 ## What it protects
 
