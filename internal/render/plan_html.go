@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"html"
 	"regexp"
-	"strings"
 )
 
 // Pele (a Mermaid renderer for the browser, MIT) draws the diagram. Its script
@@ -16,13 +15,9 @@ import (
 //go:embed pele.global.js
 var peleJS string
 
-// forPele drops the backticks of the node labels (Pele shows them, and reads
-// the bold without them; a link needs them) and asks for right-angled links.
-func forPele(diagram string) string {
-	d := reNodeLabel.ReplaceAllString(diagram, "$1$2$3")
-
-	return strings.Replace(d, "flowchart LR", "flowchart LR\n  linkStyle default interpolate step", 1)
-}
+// forPele drops the backticks of the node labels: Pele shows them, and reads
+// the bold without them. A link needs them.
+func forPele(diagram string) string { return reNodeLabel.ReplaceAllString(diagram, "$1$2$3") }
 
 var reNodeLabel = regexp.MustCompile("(?s)(label: \")`(.*?)`(\" \\})")
 
@@ -62,7 +57,7 @@ try {
   // the arrowhead larger from its tip, and stop the line at its base.
   for (const edge of document.querySelectorAll("#plan .pele-edge")) {
     const width = parseFloat(edge.style.strokeWidth), [line, head] = edge.querySelectorAll("path");
-    if (!(width > 3) || !head) continue;
+    if (!(width > 3) || !head || !/L[^A-Z]*$/.test(line.getAttribute("d"))) continue; // it must end with a straight segment
     const [x, y, ax, ay, bx, by] = head.getAttribute("d").match(/-?[\d.]+/g).map(Number);
     const dx = x - (ax + bx) / 2, dy = y - (ay + by) / 2, size = Math.hypot(dx, dy);
     const points = line.getAttribute("d"), [px, py, ex, ey] = points.match(/-?[\d.]+/g).slice(-4).map(Number);

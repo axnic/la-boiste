@@ -157,7 +157,7 @@ func TestVisualDark(t *testing.T) {
 // forPele adapts the text for Pele, and HTML holds the page.
 func TestPele(t *testing.T) {
 	d := forPele("flowchart LR\n  a@{ shape: x, label: \"`**a**`\" }\n  a -->|\"`**(allow)**`\"| b")
-	if strings.Contains(d, "label: \"`") || !strings.Contains(d, "|\"`**(allow)**`\"|") || !strings.Contains(d, "interpolate step") {
+	if strings.Contains(d, "label: \"`") || !strings.Contains(d, "|\"`**(allow)**`\"|") {
 		t.Errorf("forPele:\n%s", d)
 	}
 
