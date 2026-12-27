@@ -60,7 +60,7 @@ func TestVolumeStatus(t *testing.T) {
 	}{
 		{"declared", "demo", "data", VolumeInUse},
 		{"no longer declared", "demo", "cache", VolumeUndeclared},
-		{"environment gone", "gone", "data", VolumeOrphan},
+		{"sandbox gone", "gone", "data", VolumeOrphan},
 		{"unreadable frozen copy", "broken", "data", VolumeInUse},
 	}
 
@@ -84,9 +84,9 @@ func TestVolumeIsBusy(t *testing.T) {
 		locked   bool
 		expected bool
 	}{
-		{"stopped environment", Volume{Environment: "demo"}, false, false},
-		{"running environment", Volume{Environment: "demo"}, true, true},
-		{"environment gone", Volume{Environment: "gone"}, false, false},
+		{"stopped sandbox", Volume{Environment: "demo"}, false, false},
+		{"running sandbox", Volume{Environment: "demo"}, true, true},
+		{"sandbox gone", Volume{Environment: "gone"}, false, false},
 	}
 
 	for _, tt := range tests {
@@ -119,10 +119,10 @@ func TestHostImages(t *testing.T) {
 
 	images.list = func() ([]image.Info, error) {
 		return []image.Info{
-			{Ref: "lb-demo-sandbox:aaaa", Bytes: 10},
-			{Ref: "lb-demo-sandbox:bbbb", Bytes: 20},
-			{Ref: "lb-demo-mcp-git:cccc", Bytes: 30},
 			{Ref: "lb-gone-sandbox:dddd", Bytes: 40},
+			{Ref: "lb-demo-sandbox:bbbb", Bytes: 20},
+			{Ref: "lb-demo-sandbox:aaaa", Bytes: 10},
+			{Ref: "lb-demo-mcp-git:cccc", Bytes: 30},
 			{Ref: "alpine:3", Bytes: 50},
 		}, nil
 	}
@@ -135,10 +135,10 @@ func TestHostImages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []HostImage{
+	want := []HostImage{ // by environment, then by name
+		{Ref: "lb-demo-mcp-git:cccc", Environment: "demo", Kind: "mcp-git", Hash: "cccc", Bytes: 30, Status: HostImageCurrent},
 		{Ref: "lb-demo-sandbox:aaaa", Environment: "demo", Kind: "sandbox", Hash: "aaaa", Bytes: 10, Status: HostImageReplaced},
 		{Ref: "lb-demo-sandbox:bbbb", Environment: "demo", Kind: "sandbox", Hash: "bbbb", Bytes: 20, Status: HostImageCurrent},
-		{Ref: "lb-demo-mcp-git:cccc", Environment: "demo", Kind: "mcp-git", Hash: "cccc", Bytes: 30, Status: HostImageCurrent},
 		{Ref: "lb-gone-sandbox:dddd", Environment: "gone", Kind: "sandbox", Hash: "dddd", Bytes: 40, Status: HostImageOrphan},
 	}
 	if !slices.Equal(got, want) {

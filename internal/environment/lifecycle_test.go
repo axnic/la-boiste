@@ -250,7 +250,7 @@ func TestReviveDuringRebuild(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := env.Revive(); err == nil || !strings.Contains(err.Error(), "a rebuild of this environment runs") {
+	if err := env.Revive(); err == nil || !strings.Contains(err.Error(), "a rebuild of this sandbox runs") {
 		t.Errorf("Revive during a rebuild = %v, want a refusal", err)
 	}
 

@@ -264,7 +264,7 @@ func TestStatusUnreadable(t *testing.T) {
 	s := environment.Status{Sandbox: "stopped"}
 	s.Daemon.Running, s.Daemon.PID, s.Daemon.Unreadable = true, 42, true
 
-	want := Step{Sym: Failed, Kind: "Daemon", Verb: "running", Extra: "pid 42   unreadable answer: restart the environment with la-boiste stop, then start"}
+	want := Step{Sym: Failed, Kind: "Daemon", Verb: "running", Extra: "pid 42   unreadable answer: restart the sandbox with la-boiste stop, then start"}
 	if got := statusSteps(s)[0]; got != want || s.Problems() != 1 {
 		t.Errorf("got %+v and %d problem(s), want %+v and 1", got, s.Problems(), want)
 	}

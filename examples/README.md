@@ -1,6 +1,6 @@
 # Examples
 
-Each directory is one environment: a `Boistefile.cue` file, a README and the companion files.
+Each directory is one sandbox: a `Boistefile.cue` file, a README and the companion files.
 
 > [!NOTE]
 > Each example shows one use of la boiste. Its README gives the steps. Replace each credential source and each repository with your own values. The verification status of each example is in [Verification status](../docs/verification.md).
@@ -18,7 +18,7 @@ Install the CLI and msb as [Install in the README](../README.md#install) says. T
 |---|---|---|
 | [quickstart](quickstart) | Claude Code, driven from an ADE | The smallest file, clone and sign-in |
 | [custom-dockerfile](custom-dockerfile) | A Node.js monorepo with the Dockerfile of its dev container | Dockerfile, build network, `check` and `plan` |
-| [python-client](python-client) | Work for a client: Python, two agents, a private repository, an API key | Secrets (`sendTo`), the narrowest network, a forge on the local network, one environment for each client |
+| [python-client](python-client) | Work for a client: Python, two agents, a private repository, an API key | Secrets (`sendTo`), the narrowest network, a forge on the local network, one sandbox for each client |
 | [mcp-servers](mcp-servers) | GitHub, Grafana and memory MCP servers | MCP isolation, stdio and HTTP servers, secrets, network levels |
 | [daily-driver](daily-driver) | Your whole setup: dotfiles, shell, two agents, signed commits | Products (`agentic`, `lang`, `scm`), mise, SSH |
 | [open-internet](open-internet) | Every public site except a few | `"@public"`, deny, `null`, the local network closed |
@@ -59,7 +59,7 @@ la-boiste lock --update   # renew the values recorded in Boistefile.lock
 
 A value set to `"auto"` is resolved once and recorded in `Boistefile.lock`, next to the configuration. Commit this file. The file is JSON: `{"knownHosts": {"<domain>": [{"type", "key", "fingerprint"}]}}`.
 
-When an input of the image changes (Dockerfile text, target, arguments, build rules, context tree), `status` and `start` report a stale image. After a change of the mounts, the resources, the network or the environment variables, `start` recreates the sandbox (`status` reports `! Sandbox ... its configuration changed: start recreates it`). What is not in a volume is lost.
+When an input of the image changes (Dockerfile text, target, arguments, build rules, context tree), `status` and `start` report a stale image. After a change of the mounts, the resources, the network or the environment variables, `start` recreates the main MicroVM (`status` reports `! Sandbox ... its configuration changed: start recreates it`). What is not in a volume is lost.
 
 ## Helpers
 

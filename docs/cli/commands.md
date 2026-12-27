@@ -4,7 +4,7 @@ This document lists the commands of the `la-boiste` CLI. It is a reference.
 
 For the terms, see the [Glossary](../glossary.md). For the way the commands work together, see [About the design of the CLI](design.md).
 
-> **In short.** `init` writes a first file, `doctor` checks the Host, `check` finds errors, `plan` shows what `start` will change, `start` builds and starts after your approval, `ssh` opens a shell, `stop` stops, `remove` deletes. A command on one environment takes its name, or reads the `Boistefile` of the current folder. With no terminal, `start` prints one ID for each change and exits with code 3: approve with `--allow-<id>`. The exit codes are in [Exit codes](#exit-codes).
+> **In short.** `init` writes a first file, `doctor` checks the Host, `check` finds errors, `plan` shows what `start` will change, `start` builds and starts after your approval, `ssh` opens a shell, `stop` stops, `remove` deletes. A command on one sandbox takes its name, or reads the `Boistefile` of the current folder. With no terminal, `start` prints one ID for each change and exits with code 3: approve with `--allow-<id>`. The exit codes are in [Exit codes](#exit-codes).
 
 | I want to… | Section |
 |---|---|
@@ -13,19 +13,19 @@ For the terms, see the [Glossary](../glossary.md). For the way the commands work
 | Know if the Host can run a sandbox | [`doctor`](#doctor) |
 | Find the errors of a file | [`check`](#check) |
 | See what `start` will change | [`plan`](#plan) |
-| Start an environment, or apply a change of the file | [`start`](#start), [Change of the configuration](#change-of-the-configuration) |
+| Start a sandbox, or apply a change of the file | [`start`](#start), [Change of the configuration](#change-of-the-configuration) |
 | Approve a change from a script or an agent | [Validation of changes](#validation-of-changes), [With no terminal](#with-no-terminal) |
 | Open a shell or run one command in the sandbox | [`ssh`](#ssh) |
 | Open a server of the sandbox in the browser of the Host | [`ssh`](#ssh) |
 | Copy files or code in or out with no forge | [Files and code in and out with no forge](#files-and-code-in-and-out-with-no-forge) |
-| Know if the environment runs, and what is stale | [`status`](#status), [`list`](#list) |
+| Know if the sandbox runs, and what is stale | [`status`](#status), [`list`](#list) |
 | Stop, rebuild or remove | [`stop`](#stop), [`rebuild`](#rebuild), [`remove`](#remove) |
 | Build the images with no start | [`build`](#build) |
 | Read the log of the Daemon | [`logs`](#logs) |
 | Clean the volumes and the images of the Host | [`volume`](#volume), [`image`](#image) |
 | Resolve the host keys of the lock file | [`lock`](#lock) |
 | Select a file with another name | [Global options](#global-options) |
-| Run a command from any folder | [Environment name](#environment-name) |
+| Run a command from any folder | [Sandbox name](#sandbox-name) |
 | Read an exit code | [Exit codes](#exit-codes) |
 
 ## Synopsis
@@ -38,23 +38,23 @@ la-boiste [-c <file>] [--color <when>] <command> [arguments]
 
 | Option | Meaning |
 |---|---|
-| `-c <file>`, `--config <file>` | Selects the configuration file of the environment. The file can have any name, and the path can be relative or absolute. |
+| `-c <file>`, `--config <file>` | Selects the configuration file of the sandbox. The file can have any name, and the path can be relative or absolute. |
 | `--color auto\|always\|never` | Colours of the output. `auto` (default) colours a terminal. There is no colour when the output is not a terminal or when `NO_COLOR` is set. `always` and `never` decide otherwise. |
 | `-h`, `--help` | Prints the help. |
 | `-v`, `--version` | Prints `la-boiste version <tag>`. A release binary shows its release tag. A local build shows `dev`. |
 
-Without `--config`, the CLI looks in the current folder for `Boistefile`, then for `Boistefile.cue`. The first file that exists wins. The CLI does not look in the parent folders. If it finds neither file, it fails with `error: no Boistefile or Boistefile.cue in this folder` and a tip: go to the folder of the environment, use `--config <FILE>`, or run `la-boiste list`. With the option, the CLI does not search. It reads a file with no `.cue` extension as CUE.
+Without `--config`, the CLI looks in the current folder for `Boistefile`, then for `Boistefile.cue`. The first file that exists wins. The CLI does not look in the parent folders. If it finds neither file, it fails with `error: no Boistefile or Boistefile.cue in this folder` and a tip: go to the folder of the sandbox, use `--config <FILE>`, or run `la-boiste list`. With the option, the CLI does not search. It reads a file with no `.cue` extension as CUE.
 
 The lock file is `Boistefile.lock`, next to the configuration file, whatever the name of this file.
 
-## Environment name
+## Sandbox name
 
-`start`, `stop`, `remove`, `status`, `build`, `rebuild`, `plan`, `logs` and `ssh` take an optional `<name>`: the first argument, not a flag. With a name, you can run the command from any folder, for example `la-boiste stop quickstart` or `la-boiste ssh quickstart -- ls`. `la-boiste list` shows the names of the environments of this Host.
+`start`, `stop`, `remove`, `status`, `build`, `rebuild`, `plan`, `logs` and `ssh` take an optional `<name>`: the first argument, not a flag. With a name, you can run the command from any folder, for example `la-boiste stop quickstart` or `la-boiste ssh quickstart -- ls`. `la-boiste list` shows the names of the sandboxes of this Host.
 
 - `stop`, `remove`, `logs` and `ssh` use the frozen copy of the last `start`. They work when the Boistefile moved or is gone.
-- `start`, `build`, `rebuild`, `status` and `plan` read the path of the Boistefile that the last `start` recorded (the file `config_file` of the [state directory](../glossary.md#state-directory)). So the environment must have been started once. If the file is gone, the command fails: use `--config` with the new file, or `remove`.
+- `start`, `build`, `rebuild`, `status` and `plan` read the path of the Boistefile that the last `start` recorded (the file `config_file` of the [state directory](../glossary.md#state-directory)). So the sandbox must have been started once. If the file is gone, the command fails: use `--config` with the new file, or `remove`.
 - A name together with `--config` is a usage error.
-- An unknown name is a [usage error](#help-and-usage-errors) (exit code 2): `error: no environment named '<name>'`, a `tip:` that names a similar environment, or says that `la-boiste list` shows the ones of this Host, then the usage line of the command.
+- An unknown name is a [usage error](#help-and-usage-errors) (exit code 2): `error: no sandbox named '<name>'`, a `tip:` that names a similar sandbox, or says that `la-boiste list` shows the ones of this Host, then the usage line of the command.
 
 Relative paths of mounts, Dockerfiles and `file` sources in the configuration start at the folder of the file. See [Value sources](host-integration.md#value-sources). The format is in [About the configuration](../configuration.md).
 
@@ -65,7 +65,7 @@ Relative paths of mounts, Dockerfiles and `file` sources in the configuration st
 ```text
 la-boiste: run AI coding agents in a MicroVM sandbox.
 
-The commands on one environment take its <NAME>: la-boiste stop quickstart.
+The commands on one sandbox take its <NAME>: la-boiste stop quickstart.
 Without a name, they use --config, or the Boistefile of the folder.
 
 Usage:
@@ -76,16 +76,16 @@ Get started:
   init        Write a first Boistefile.cue
   doctor      Check that the Host can run a sandbox
 
-Environment:
-  start       Start the environment (builds, validates, creates the sandbox)
-  stop        Stop the environment
-  rebuild     Create a new sandbox from rebuilt images
+Sandbox:
+  start       Start the sandbox (validates, builds, creates the MicroVMs)
+  stop        Stop the sandbox
+  rebuild     Rebuild the images and replace the main MicroVM
   build       Build the missing and stale images, without starting
   remove      Remove the sandbox, its images and the state
 
 Inspect:
-  list        List the environments of the Host
-  status      Show the daemon, its services, the sandbox and what is stale
+  list        List the sandboxes of the Host
+  status      Show the state of the sandbox and what is stale
   plan        Show what start would change
   check       Check the configuration
   logs        Show the log of the daemon
@@ -112,7 +112,7 @@ Flags:
 Use "la-boiste [command] --help" for more information about a command.
 ```
 
-An unknown command, flag, subcommand, value of `--format` or environment name is a usage error (exit code 2). The CLI prints the error, a tip with the similar names (three at most), the usage line and the pointer to the help:
+An unknown command, flag, subcommand, value of `--format` or sandbox name is a usage error (exit code 2). The CLI prints the error, a tip with the similar names (three at most), the usage line and the pointer to the help:
 
 ```text
 error: unrecognized subcommand 'satus'
@@ -132,14 +132,14 @@ For more information, try '--help'.
 | `doctor` | Checks that the Host can run a sandbox. |
 | `check` | Checks the configuration, as a checklist. |
 | `plan [<name>] [--format human\|mermaid\|html] [--all] [--dark\|--light]` | Shows what `start` will do, as text or a diagram, on the standard output. |
-| `start [<name>] [--allow-<id>...]` | Starts the environment. |
-| `stop [<name>]` | Stops the environment. |
-| `status [<name>] [--format human\|json]` | Shows the state of the environment. |
-| `list [-q] [--format human\|json]` | Lists the environments of the Host. |
+| `start [<name>] [--allow-<id>...]` | Starts the sandbox. |
+| `stop [<name>]` | Stops the sandbox. |
+| `status [<name>] [--format human\|json]` | Shows the state of the sandbox. |
+| `list [-q] [--format human\|json]` | Lists the sandboxes of the Host. |
 | `ssh [<name>] [-- <cmd>]` | Opens a shell, or runs one command, in the sandbox. |
 | `build [<name>] [--all] [--no-cache] [--allow-<id>...]` | Builds the missing and stale images, with no start. |
-| `rebuild [<name>] [--no-cache] [--allow-<id>...]` | Creates a new sandbox from rebuilt images. |
-| `remove [<name>]` (alias `rm`) | Removes the environment. |
+| `rebuild [<name>] [--no-cache] [--allow-<id>...]` | Creates a new main MicroVM from rebuilt images. |
+| `remove [<name>]` (alias `rm`) | Removes the sandbox. |
 | `logs [<name>] [<tail options>]` | Shows the log of the Daemon. |
 | `volume ls\|rm\|prune` (alias `vol`) | Lists and removes the volumes of the Host. |
 | `image ls\|rm\|prune` | Lists and removes the images that la-boiste built. |
@@ -206,7 +206,7 @@ The answers are `key=value` arguments. The command keeps no state: each command 
 - A Git provider that the library does not have is not in the file: the last question names it. An address of a server is refused, because it can be private.
 - For each language, agent or Git provider that the library does not have, the last step gives the agent a title and a text for an issue in the repository of la boiste. The agent looks first for an issue that exists, and opens one only after a yes of the user. The text holds the name (for a language or an agent, also its packages and its hosts), and nothing about the user.
 - The `mcp.<name>` answers are one conversation about all the servers of step 10. The agent proposes a complete setup, the user changes it, and one command takes all the answers. The agent first reads the documentation of the server: who publishes it, its image or its package, its hosts, its secrets and what it needs on the Host. The proposal gives the risks of a [server on the Host](../security-model.md#host-mcp-servers).
-- With `npm:` or `pypi:`, the file has a Dockerfile that installs the package on the Wolfi base image. The registry of the package is then open in the build of all the images, also the image of the sandbox.
+- With `npm:` or `pypi:`, the file has a Dockerfile that installs the package on the Wolfi base image. The registry of the package is then open in the build of all the images, also the image of the main MicroVM.
 - A `remote` server is not in `toolset`: the file opens its hosts for the sandbox, and the agent CLI gets its URL. A token that does not change is a placeholder in the sandbox. With OAuth, the sign-in is a file in the sandbox: to keep it on the Host, the agent proposes a relay (`mcp-remote`) as a `host` server. The command resolves the names on the Host, and writes `allowPrivateDomains: true` when an address is private ([Private domains](../sandbox/network-reference.md#private-domains)).
 - The agent can also add `mcp.<name>.port` (HTTP server), `mcp.<name>.env` (`NAME=value` with commas) and, for an isolated server, `mcp.<name>.command`. The user sees them in the complete file.
 - With `token=yes`, the last step gives the command of the CLI of the Git provider that makes a token with the smallest rights (`glab`, `az`), or its page. See [Make a token for one repository](../sandbox/how-to-work-on-a-project.md#make-a-token-for-one-repository).
@@ -360,7 +360,7 @@ The output is one cyan box (a Grouped box), with the blocks in the style of `ter
 
 (The example is illustrative, shaped by the format above.)
 
-An image of the sandbox, built from a Dockerfile, after an edit of the Dockerfile:
+An image of the main MicroVM, built from a Dockerfile, after an edit of the Dockerfile:
 
 ```text
   # sandbox will be updated in-place
@@ -395,10 +395,10 @@ Colours: green `+`, yellow `~`, red `-`. There is no colour when the output is n
 
 `--format html` holds the Pele script (Mermaid renderer, version 1.13.0) that is embedded in the CLI, and the text of the diagram. It needs no Node, no npm package and no network: nothing is loaded from a CDN. There is no other output form.
 
-See [See a change before start](how-to-change-an-environment.md#see-a-change-before-start). The diagram is a [Mermaid](https://mermaid.js.org/) flowchart (left to right). Its syntax needs Mermaid 11.3 or later. It shows:
+See [See a change before start](how-to-change-a-sandbox.md#see-a-change-before-start). The diagram is a [Mermaid](https://mermaid.js.org/) flowchart (left to right). Its syntax needs Mermaid 11.3 or later. It shows:
 
 - On the left, the Host: the ADE or ssh client, the image builder (run by the CLI) and the Host MCP servers. Inside it, the Daemon with its services: the registry proxy, the SSH agent filter and the MCP service, each one only when the configuration needs it. Arrows with two heads are flows in both directions.
-- In the middle, the sandbox and the MCP servers in MicroVMs, by name only: no image, harness or size. Each MCP server is linked to the MCP service with its transport, in bold.
+- In the middle, the main MicroVM and the MCP servers in MicroVMs, by name only: no image, harness or size. Each MCP server is linked to the MCP service with its transport, in bold.
 - On the right, what they use: the volumes and Host file mounts, the secrets (by name only, never a value, with the one destination that receives it), the registries and the network targets.
 - Each network opening ("Network out"), with the items that use it. A rule that opens the local network has a mark.
 
@@ -416,15 +416,15 @@ The symbol is `✓` done, `✗` failed, `!` warning or `–` nothing to do. The 
 
 ### start
 
-Starts the environment. `start` does these actions:
+Starts the sandbox. `start` does these actions:
 
 1. It asks the user to validate what changes: the new or changed commands, the images to build and the changes of the plan. Nothing is stopped, built or started before the validation. See [Validation of changes](#validation-of-changes).
 2. It resolves a missing `"auto"` host key and shows its fingerprint.
 3. It builds a missing or stale image, once validated. See [Change of the configuration](#change-of-the-configuration) for an image that changed.
 4. It saves a frozen copy of the resolved configuration, with no secret value, in the [state directory](../glossary.md#state-directory). The Daemon reads this copy only. It also records the path of the file in the state directory (file `config_file`), for `list`.
-5. It generates the login key of the environment, and registers its public key in msb. See [ADE login key](host-integration.md#ade-login-key). It writes the SSH configuration in the state directory.
+5. It generates the login key of the sandbox, and registers its public key in msb. See [ADE login key](host-integration.md#ade-login-key). It writes the SSH configuration in the state directory.
 6. It starts the [Daemon](../glossary.md#daemon) in its own session, with no terminal. The Daemon keeps the environment variables of the CLI.
-7. The Daemon creates the sandbox, or takes back a sandbox that already runs.
+7. The Daemon creates the main MicroVM, or takes back one that already runs.
 
 While it works, `start` prints one line for each thing, in the style of `docker compose` (see [Feedback](#feedback)). A header `[+] Starting <name>`, after one space, comes first (`Updating` when the configuration changed). Then come the lines `Image`, `Volume`, `Sandbox` and `Daemon`:
 
@@ -447,27 +447,27 @@ quickstart is running (1m17s).
 
 In `start` the lines are a list in columns, like `status`: a line that worked has no mark, and `!`, `✗` or `–` marks a line to look at. After the lines, the MCP servers have a box, as in [status](#status). (The example is illustrative, shaped by the format above.) The `Sandbox` line says `Started` when the sandbox existed already. A start that changes things also prints `Sandbox` and `Daemon` `Stopped`, `Sandbox` `Removed` with the reason, and `Image` `Removed` for an image that a rebuild replaced. At the end, `start` removes from msb the old images that the rebuild replaced.
 
-`start` is idempotent. If the environment runs and the configuration did not change, `start` prints `– Sandbox <name> Running already, up N minutes` and does nothing more. `up N minutes` is the uptime of the sandbox, as `status` gives it. It does not start a second Daemon and does not create a second sandbox. The Daemon holds a lock for as long as it lives. `start` reads the lock to know if the Daemon is alive.
+`start` is idempotent. If the sandbox runs and the configuration did not change, `start` prints `– Sandbox <name> Running already, up N minutes` and does nothing more. `up N minutes` is the uptime of the sandbox, as `status` gives it. It does not start a second Daemon and does not create a second sandbox. The Daemon holds a lock for as long as it lives. `start` reads the lock to know if the Daemon is alive.
 
-`start` and `rebuild` refuse a second file with the same `name` as an environment that another file owns. The error names the file that owns the environment (the file `config_file` of the state directory). Run `la-boiste remove` with that file, or rename the environment in the new file.
+`start` and `rebuild` refuse a second file with the same `name` as a sandbox that another file owns. The error names the file that owns the sandbox (the file `config_file` of the state directory). Run `la-boiste remove` with that file, or rename the sandbox in the new file.
 
-`start` and `rebuild` refuse a declared volume that exists on the Host with a different kind or size. They refuse it before the validation, and change nothing. The error names each volume, what the Host has and what the file declares, for example `'quickstart_cache' is disk 1024 MiB on the Host, the file declares disk 2048 MiB`. The tip is to copy the data, then run `la-boiste stop`, `la-boiste volume rm <env>_<volume>` and `la-boiste start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
+`start` and `rebuild` refuse a declared volume that exists on the Host with a different kind or size. They refuse it before the validation, and change nothing. The error names each volume, what the Host has and what the file declares, for example `'quickstart_cache' is disk 1024 MiB on the Host, the file declares disk 2048 MiB`. The tip is to copy the data, then run `la-boiste stop`, `la-boiste volume rm <name>_<volume>` and `la-boiste start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
 
 `start` returns when the Daemon is ready. The wait is 180 seconds. If the Daemon is not ready in time, `start` fails.
 
 #### Change of the configuration
 
-`start` follows a changed configuration. It compares the file with the last start, then it does the first action of this table that applies. The environment runs until the images are built (see [The build comes before the stop](design.md#the-build-comes-before-the-stop)):
+`start` follows a changed configuration. It compares the file with the last start, then it does the first action of this table that applies. The sandbox runs until the images are built (see [The build comes before the stop](design.md#the-build-comes-before-the-stop)):
 
 | What changed | What `start` does |
 |---|---|
-| An input of the sandbox image | The header says `Updating`. It rebuilds only the stale images, stops the environment, removes the sandbox (with the reason) and starts. |
-| An input of the image of an MCP server only (a Dockerfile or its context included) | It rebuilds only that image, stops the environment and starts. The sandbox is not removed: the MicroVM of a server is made again at each start. |
-| The sandbox: the resources, the network, the mounts or the environment variables | The same, but it does not rebuild the images. |
-| Only a value that the Daemon reads (for example the MCP servers or the registry proxy) | It stops the environment and starts it again. The sandbox is not removed. |
+| An input of the image of the main MicroVM | The header says `Updating`. It rebuilds only the stale images, stops the sandbox, removes the main MicroVM (with the reason) and starts. |
+| An input of the image of an MCP server only (a Dockerfile or its context included) | It rebuilds only that image, stops the sandbox and starts. The main MicroVM is not removed: the MicroVM of a server is made again at each start. |
+| The main MicroVM: the resources, the network, the mounts or the environment variables | The same, but it does not rebuild the images. |
+| Only a value that the Daemon reads (for example the MCP servers or the registry proxy) | It stops the sandbox and starts it again. The main MicroVM is not removed. |
 | Nothing, and the Daemon runs | Prints `Running already`. |
 
-The declared volumes stay. A file outside a volume is lost in a recreated sandbox. `start` asks the [validation of the changes](#validation-of-changes) first, before it stops, builds or starts anything. See [How to change an environment](how-to-change-an-environment.md).
+The declared volumes stay. A file outside a volume is lost in a recreated main MicroVM. `start` asks the [validation of the changes](#validation-of-changes) first, before it stops, builds or starts anything. See [How to change a sandbox](how-to-change-a-sandbox.md).
 
 | Option | Meaning |
 |---|---|
@@ -631,15 +631,15 @@ The approved set holds the exact command strings. The CLI keeps it in the state 
 
 ### stop
 
-Stops the environment. `stop` is the only supported way to stop. If a sandbox stops another way, the Daemon starts it again. `stop` keeps the approval of the commands.
+Stops the sandbox. `stop` is the only supported way to stop. If the main MicroVM stops another way, the Daemon starts it again. `stop` keeps the approval of the commands.
 
 `stop` asks the Daemon to stop the sandbox, and the Daemon runs the whole sequence. If a process survives, `stop` exits with a non-zero code and names the processes. A process of the agent user that ignores `TERM` is killed after 30 seconds. `stop` prints it on `stderr` and does not fail. The MicroVM is stopped in all cases. If the Daemon is dead, the CLI runs the stop sequence itself. For the sequence and the failure case, see [Daemon reference](../daemon/reference.md#stop-sequence).
 
-`stop` prints `✓ Sandbox <name> Stopped 0.4s` and `✓ Daemon <name> Stopped`. If the environment does not run, it prints `– Sandbox <name> Stopped it was not running`.
+`stop` prints `✓ Sandbox <name> Stopped 0.4s` and `✓ Daemon <name> Stopped`. If the sandbox does not run, it prints `– Sandbox <name> Stopped it was not running`.
 
 ### status
 
-`status` shows the state of the environment and of each part that it needs. The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, up 12 minutes, N problem(s)`, `running, up 12 minutes, N change(s) to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. A problem is a Daemon with an unreadable answer, a sandbox setup that failed, a service that failed or that does not answer, or an MCP server that is down. Then come one line for each part. A line that works has no mark. A mark tells what needs a look: `✗` problem, `!` to look at, `–` does not apply or does not run. The MCP servers and the registries are the toolsets: each one has a box (a Grouped box) directly after the lines.
+`status` shows the state of the sandbox and of each part that it needs. The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, up 12 minutes, N problem(s)`, `running, up 12 minutes, N change(s) to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its main MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. A problem is a Daemon with an unreadable answer, a sandbox setup that failed, a service that failed or that does not answer, or an MCP server that is down. Then come one line for each part. A line that works has no mark. A mark tells what needs a look: `✗` problem, `!` to look at, `–` does not apply or does not run. The MCP servers and the registries are the toolsets: each one has a box (a Grouped box) directly after the lines.
 
 ```text
 ops  running, up 12 minutes, up to date
@@ -665,11 +665,11 @@ ops  running, up 12 minutes, up to date
 |---|---|
 | `Daemon` | `running` and its process ID, or `not running`. `✗ Daemon running pid <pid> unreadable answer` tells that the Daemon is of another version of la boiste (see [Control socket](../daemon/reference.md#control-socket)). |
 | `Service <name>` | One line for each service of the Daemon: `registry` (the registry proxy), `ssh-agent` (the SSH agent filter) and `mcp` (the MCP service). A service is listed only when the configuration needs it. For `registry`, a `running` line ends with the bytes that the proxy carried in both directions (bodies of requests and answers) and the number of requests of the sandbox. The state is `running`, `starting`, `failed` with the error, `not running` when the Daemon does not run, or `no answer` when the Daemon does not answer in 2 seconds. The [Daemon reference](../daemon/reference.md#control-socket) gives the details. |
-| `Sandbox` | The state of the MicroVM in msb. When it runs, the line also tells the setup of the sandbox by the Daemon (engine, git, volumes, see [Provisioning](../daemon/reference.md#provisioning)): `ready` (the setup is done), `! preparing` (the setup is not done yet), or `✗ setup failed` with the first line of the error. `! Sandbox ... its configuration changed: start recreates it` tells that the sandbox is stale. |
-| `Image sandbox` | The image of the sandbox. The images of the MCP servers are in their box. `up to date` with the hash and the size of a built image, `pulled` with the reference and the size of an existing image that msb holds, `not pulled` for an existing image that msb pulls at the first start, `not built`, or `stale`. |
+| `Sandbox` | The state of the main MicroVM in msb. When it runs, the line also tells the setup of the sandbox by the Daemon (engine, git, volumes, see [Provisioning](../daemon/reference.md#provisioning)): `ready` (the setup is done), `! preparing` (the setup is not done yet), or `✗ setup failed` with the first line of the error. `! Sandbox ... its configuration changed: start recreates it` tells that the main MicroVM is stale. |
+| `Image sandbox` | The image of the main MicroVM. The images of the MCP servers are in their box. `up to date` with the hash and the size of a built image, `pulled` with the reference and the size of an existing image that msb holds, `not pulled` for an existing image that msb pulls at the first start, `not built`, or `stale`. |
 | `MCP servers` box | One box for the declared MCP servers. Servers that share their state and their sandbox are in the title, once: `5 on the Host · all idle, all unsandboxed`, and the body lists the names. Else the body has one line for each server, with its state (`running` with its number of processes, `idle`, `starting`, `down`, or `not running` when the Daemon does not run) and where it runs (`Host`, or `MicroVM` and its state). A server that does not run because its image is not there shows this only: `not built  start builds it`, or `not pulled`. `! ... image stale` tells that the inputs of its image changed. An image that is up to date is not shown: see [image](#image). A `✗` or a `!` marks a server that is down or that the Daemon does not answer for. A footer tells how many Host servers run unsandboxed (see [plan](#plan)). |
 | `Registries` box | One box for the registries of the proxy: the host, the user, the repositories that the agent may push to, and where the password is read on the Host (never its value). The footer has the bytes and the requests of the proxy since the start of the Daemon. |
-| `Volume <env>_<volume>` | `! Volume <env>_<volume> changed` tells that the kind or the size of the volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). |
+| `Volume <name>_<volume>` | `! Volume <name>_<volume> changed` tells that the kind or the size of the volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). |
 | `Config` | `! Config  the file changed since the start`. |
 
 The counters (requests, bytes) are in memory in the Daemon. They count from the start of the Daemon and go back to 0 at its restart. They do not need an OpenTelemetry endpoint, and they hold no name and no address.
@@ -684,15 +684,15 @@ The fields of the JSON are fixed:
 
 | Field | Content |
 |---|---|
-| `name` | The name of the environment. |
+| `name` | The name of the sandbox. |
 | `file` | The absolute path of the configuration file. |
 | `daemon` | `{running, pid, unreadable}`. `unreadable` is `true` when the Daemon answered in a form that the CLI cannot read. |
 | `ready` | `true` when the Daemon wrote its ready file. |
-| `sandbox` | The state of the MicroVM in msb (`running`, `stopped`, `absent`, `unknown`). |
+| `sandbox` | The state of the main MicroVM in msb (`running`, `stopped`, `absent`, `unknown`). |
 | `sandboxSetup` | The setup of the sandbox by the Daemon: `done`, `pending`, `failed`, or empty when no Daemon answers. |
 | `sandboxError` | Why the last setup failed. Empty when it did not fail. |
 | `images` | The state of each image, by name: a reference (an existing image), `missing`, `stale` or `current`. |
-| `stale` | A list of `{item, reason}`. `item` is `configuration`, `sandbox`, `image <name>` or `volume <env>_<volume>`. The list is empty when nothing is stale. |
+| `stale` | A list of `{item, reason}`. `item` is `configuration`, `sandbox`, `image <name>` or `volume <name>_<volume>`. The list is empty when nothing is stale. |
 | `imageRefs` | The image of msb of each image, by name: `{ref, present, bytes}`. `ref` is the reference (empty for an image that is not built), `present` is `true` when msb holds it, and `bytes` is its size (0 when msb does not give it). |
 | `services` | A list of `{name, state, detail, error, requests, bytes}`, one item for each service of the Daemon, in the order of start. `state` is `running`, `starting`, `failed`, `not-running` or `no-answer`. `requests` and `bytes` are the requests of the sandbox and the bytes in both directions (bodies of requests and answers) since the start of the Daemon; they are not 0 only for `registry`. |
 | `registries` | A list of `{host, username, push, password}`, one item for each declared registry, by host. `push` lists the repositories that the agent may push to. `password` is the source on the Host (`env`, `command` or `file`), never the value. |
@@ -700,7 +700,7 @@ The fields of the JSON are fixed:
 
 ### list
 
-Lists the environments of the Host as a table. `list` hides the builder environment `_builder`. The file path comes from the state file `config_file`, written by `start`.
+Lists the sandboxes of the Host as a table. `list` hides the builder sandbox `_builder`. The file path comes from the state file `config_file`, written by `start`.
 
 ```text
 NAME        STATUS         CHANGES     FILE
@@ -730,7 +730,7 @@ To open a server of the sandbox in the browser of the Host, forward its port: `l
 
 #### Files and code in and out with no forge
 
-These flows move code and files between the Host and the sandbox with no forge, so the sandbox needs no forge in its allow list. They use the `ssh_config` of the [state directory](../glossary.md#state-directory), for example `~/.local/state/la-boiste/<name>/ssh_config` on macOS. Its host name is the name of the environment. Seen, no command recorded: manual run on 2026-12-23 (see [Verification status](../verification.md#network)).
+These flows move code and files between the Host and the sandbox with no forge, so the sandbox needs no forge in its allow list. They use the `ssh_config` of the [state directory](../glossary.md#state-directory), for example `~/.local/state/la-boiste/<name>/ssh_config` on macOS. Its host name is the name of the sandbox. Seen, no command recorded: manual run on 2026-12-23 (see [Verification status](../verification.md#network)).
 
 With `git`, on the Host. The sandbox holds a bare repository, the agent clones it and pushes a branch, and the Host fetches the branch:
 
@@ -754,7 +754,7 @@ tar -c . | ssh -F <state directory>/ssh_config <name> 'mkdir -p ~/work/dir && ta
 ssh -F <state directory>/ssh_config <name> 'tar -c -C ~/work/dir .' | tar -x -C <empty folder>
 ```
 
-To copy the data of a volume out, give its mount path, for example `~/data`. The environment must run, and the copy needs the same free space on the Host:
+To copy the data of a volume out, give its mount path, for example `~/data`. The sandbox must run, and the copy needs the same free space on the Host:
 
 ```sh
 ssh -F <state directory>/ssh_config <name> 'tar -c -C ~/data .' | tar -x -C <empty folder>
@@ -764,7 +764,7 @@ The image has no `rsync`. Read the code that comes out before you run it on the 
 
 ### build
 
-Builds the missing and the stale images and starts nothing: the next `start` uses them. `build` asks the [validation of the changes](#validation-of-changes) first, for the commands and the builds only (not the changes of the plan). The plan that it shows is limited to the image blocks (`# sandbox image` and the `image` of the sandbox, with its `hash` and `# to build`). Its last line is `Plan: N to build.` With no image to build it prints `No image changes: the images of <name> are up to date.` `start` and `rebuild` show the whole plan. It prints one line by image, then a recap. The diff of `build` covers the images only, not the whole sandbox. On a terminal, one line is redrawn every 100 ms while an image builds: a spinner, the builder step in progress and the time elapsed, for example `[dev 3/5] RUN ...`. With steps in parallel, it is the last one started that still runs. The final export (`exporting to docker image format`) shows too, with no number. The line is cut to the terminal width with an ellipsis. When the image is done, the line is replaced by the result. Off a terminal (a pipe, CI), there is no spinner: only the result lines. The build of `build` is the same as the build of `start`.
+Builds the missing and the stale images and starts nothing: the next `start` uses them. `build` asks the [validation of the changes](#validation-of-changes) first, for the commands and the builds only (not the changes of the plan). The plan that it shows is limited to the image blocks (`# sandbox image` and the `image` of the main MicroVM, with its `hash` and `# to build`). Its last line is `Plan: N to build.` With no image to build it prints `No image changes: the images of <name> are up to date.` `start` and `rebuild` show the whole plan. It prints one line by image, then a recap. The diff of `build` covers the images only, not the whole sandbox. On a terminal, one line is redrawn every 100 ms while an image builds: a spinner, the builder step in progress and the time elapsed, for example `[dev 3/5] RUN ...`. With steps in parallel, it is the last one started that still runs. The final export (`exporting to docker image format`) shows too, with no number. The line is cut to the terminal width with an ellipsis. When the image is done, the line is replaced by the result. Off a terminal (a pipe, CI), there is no spinner: only the result lines. The build of `build` is the same as the build of `start`.
 
 ```text
   ✓ Image  sandbox  Built       1m16s   9aab8b856538 · 307.8 MiB
@@ -779,25 +779,25 @@ Builds the missing and the stale images and starts nothing: the next `start` use
 | Option | Meaning |
 |---|---|
 | `--all` | Rebuilds every image, even an up-to-date one. It validates the up-to-date images as builds too. |
-| `--no-cache` | Build every image, and run every step again. It includes the up-to-date images, as `--all` does. Nothing comes from the layer cache, and the result goes in the cache. It does not replace a sandbox that exists: the hash of the inputs is the same, so `start` sees no change. To update an environment, use `rebuild --no-cache`. |
+| `--no-cache` | Build every image, and run every step again. It includes the up-to-date images, as `--all` does. Nothing comes from the layer cache, and the result goes in the cache. It does not replace a main MicroVM that exists: the hash of the inputs is the same, so `start` sees no change. To update a sandbox, use `rebuild --no-cache`. |
 | `--allow-<id>` | Validates the thing that has this ID. See [Validation of changes](#validation-of-changes). |
 
-`rebuild` is different: it builds all the images again, creates a new sandbox and starts.
+`rebuild` is different: it builds all the images again, creates a new main MicroVM and starts.
 
 ### rebuild
 
-The explicit forced rebuild. It asks the [validation of the changes](#validation-of-changes) (the commands, the builds and the changes of the plan), builds all the images again, stops the environment, removes the sandbox, then starts with a new sandbox. The environment runs during the build. If the build fails, the environment stays as it was. `start` does the same when an input of an image changed. Use `rebuild` to force it, for example to take a new commit of the dotfiles branch, which `start` does not see. You do not need `stop` before `rebuild`. Close the ADE and the IDE that connect to the sandbox before `rebuild`: see [Before a rebuild](../sandbox/how-to-connect-an-ade.md#before-a-rebuild). The root file system is new. Only the declared volumes stay. They keep their kind and size: `rebuild` refuses a volume whose declared kind or size changed (see [start](#start)). A rebuild keeps the SSH host key of the environment (`remove` deletes it). See [How to change an environment](how-to-change-an-environment.md).
+The explicit forced rebuild. It asks the [validation of the changes](#validation-of-changes) (the commands, the builds and the changes of the plan), builds all the images again, stops the sandbox, removes the main MicroVM, then starts with a new main MicroVM. The sandbox runs during the build. If the build fails, the sandbox stays as it was. `start` does the same when an input of an image changed. Use `rebuild` to force it, for example to take a new commit of the dotfiles branch, which `start` does not see. You do not need `stop` before `rebuild`. Close the ADE and the IDE that connect to the sandbox before `rebuild`: see [Before a rebuild](../sandbox/how-to-connect-an-ade.md#before-a-rebuild). The root file system is new. Only the declared volumes stay. They keep their kind and size: `rebuild` refuses a volume whose declared kind or size changed (see [start](#start)). A rebuild keeps the SSH host key of the sandbox (`remove` deletes it). See [How to change a sandbox](how-to-change-a-sandbox.md).
 
-`rebuild` applies the network, the resources, the mounts and the environment variables. msb applies these values when it creates the sandbox. `rebuild` prints the header `[+] Rebuilding <name>`, after one space, and ends as `start` does. It accepts `--allow-<id>`. It asks the validation first, so that a refusal does not leave the environment stopped.
+`rebuild` applies the network, the resources, the mounts and the environment variables. msb applies these values when it creates the main MicroVM. `rebuild` prints the header `[+] Rebuilding <name>`, after one space, and ends as `start` does. It accepts `--allow-<id>`. It asks the validation first, so that a refusal does not leave the sandbox stopped.
 
 | Option | Meaning |
 |---|---|
-| `--no-cache` | Run every step of the builds again. See [Update the tools and the agent CLIs](how-to-change-an-environment.md#update-the-tools-and-the-agent-clis). |
+| `--no-cache` | Run every step of the builds again. See [Update the tools and the agent CLIs](how-to-change-a-sandbox.md#update-the-tools-and-the-agent-clis). |
 | `--allow-<id>` | Validates the thing that has this ID. See [Validation of changes](#validation-of-changes). |
 
 ### remove
 
-Removes the sandbox, the images that la-boiste built for it (the sandbox and the MCP servers) and the state directory of the environment. An existing image reference (`image = "ref"`) is not removed. It also removes the login key and its registration in msb. It uses the frozen copy of the last `start`, so it works when the Boistefile is gone.
+Removes the main MicroVM, the images that la-boiste built for the sandbox (main MicroVM and MCP servers) and the state directory. An existing image reference (`image = "ref"`) is not removed. It also removes the login key and its registration in msb. It uses the frozen copy of the last `start`, so it works when the Boistefile is gone.
 
 ```text
   ✓ Sandbox  quickstart  Removed
@@ -807,7 +807,7 @@ Removes the sandbox, the images that la-boiste built for it (the sandbox and the
   ! Volume   claude, work  Kept  la-boiste volume ls
 ```
 
-(The example is illustrative, shaped by the format above.) `remove` refuses if the environment runs:
+(The example is illustrative, shaped by the format above.) `remove` refuses if the sandbox runs:
 
 ```text
 error: quickstart is running
@@ -827,23 +827,23 @@ There is no option to list the denied network requests. msb keeps no Host record
 
 ### volume
 
-Works on the Host, not on one environment: it needs no Boistefile and no name. Alias `vol`. `remove` keeps the volumes, and these commands manage them. msb names a volume `<environment>_<volume>` (an environment name has no `_`).
+Works on the Host, not on one sandbox: it needs no Boistefile and no name. Alias `vol`. `remove` keeps the volumes, and these commands manage them. msb names a volume `<name>_<volume>`, where `<name>` is the name of the sandbox. A name has no `_`.
 
 | Subcommand | Purpose |
 |---|---|
-| `volume ls [-q] [--format human\|json]` (alias `list`) | Lists every la-boiste volume of msb. `-q` (`--quiet`) prints the names only. |
+| `volume ls [-q] [--format human\|json] [--sort name\|size\|date]` (alias `list`) | Lists every la-boiste volume of msb. `-q` (`--quiet`) prints the names only. |
 | `volume rm <NAME>... [-y]` (alias `remove`) | Removes volumes and the data in them. `-y` (`--yes`) does not ask. |
 | `volume prune [-y]` | Removes every volume that is not `in use`. `-y` (`--yes`) does not ask. |
 
-`volume ls` prints the columns VOLUME (the name in the configuration, with no environment prefix), ENVIRONMENT, KIND, SIZE and STATUS. `-q` and the JSON field `name` give the name in msb. The JSON items have the fields `name`, `environment`, `volume`, `kind`, `size` (in words, `""` for a `dir`) and `status`. STATUS is:
+`volume ls` prints the columns SANDBOX, VOLUME (the name in the configuration, with no sandbox prefix), KIND, SIZE, CREATED (`2 hours ago`) and STATUS. `-q` and the JSON field `name` give the name in msb. The JSON items have the fields `name`, `sandbox`, `volume`, `kind`, `size` (in words, `""` for a `dir`), `createdAt` (RFC 3339, UTC) and `status`. STATUS is:
 
 | Status | Meaning |
 |---|---|
-| `in use` | The frozen copy of the last `start` of an existing environment declares the volume. |
-| `undeclared` | The environment exists, but its last `start` no longer declares the volume. |
-| `orphan` | The environment was removed. |
+| `in use` | The frozen copy of the last `start` of an existing sandbox declares the volume. |
+| `undeclared` | The sandbox exists, but its last `start` no longer declares the volume. |
+| `orphan` | The sandbox was removed. |
 
-`volume rm` takes `<env>_<volume>`, `<env>/<volume>`, or the bare name of the column VOLUME when only one environment has it (else it is an error that asks for `<env>/<volume>`). An unknown name is an error with a tip that names a similar volume. It refuses a volume of an environment that runs (tip: stop it first). It asks `Remove <name> and the data in it? [y/N]` in a terminal. With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume:
+`volume rm` takes `<name>_<volume>`, `<name>/<volume>`, or the bare name of the column VOLUME when only one sandbox has it (else it is an error that asks for `<name>/<volume>`). An unknown name is an error with a tip that names a similar volume. It refuses a volume of a sandbox that runs (tip: stop it first). It asks `Remove <name> and the data in it? [y/N]` in a terminal. With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume:
 
 ```text
 ✓ Volume lbtest-vr_data  Removed
@@ -851,25 +851,35 @@ Works on the Host, not on one environment: it needs no Boistefile and no name. A
 
 SIZE is the capacity of a `disk`, as msb gives it. msb gives no size for a `dir`: the column shows `-`. For the space that a volume uses, run [`system df`](#system).
 
-`volume prune` removes the `undeclared` and `orphan` volumes, with the same confirmation and the same lines (one for each volume). When there is none, it prints `– Volume Clean nothing to prune: every volume is declared by an environment`.
+`volume prune` removes the `undeclared` and `orphan` volumes, with the same confirmation and the same lines (one for each volume). When there is none, it prints `– Volume Clean nothing to prune: every volume is declared by a sandbox`.
+
+`--sort name|size|date` gives the order of `volume ls` and `image ls`, also with `-q` and in the JSON:
+
+| Value | Order |
+|---|---|
+| `name` (default) | By sandbox, then by name. |
+| `size` | The largest first. A `dir` volume has no size: it comes last. |
+| `date` | The newest first. |
+
+Equal items keep the order of `name`.
 
 ### image
 
-Works on the Host, like `volume`. It manages the images that la-boiste built in msb: `lb-<environment>-<sandbox|mcp-<server>>:<hash>`. An image reference (`image = "ref"`) is not one of them.
+Works on the Host, like `volume`. It manages the images that la-boiste built in msb: `lb-<name>-<sandbox|mcp-<server>>:<hash>`. An image reference (`image = "ref"`) is not one of them.
 
 | Subcommand | Purpose |
 |---|---|
-| `image ls [-q] [--format human\|json]` (alias `list`) | Lists the built images. `-q` (`--quiet`) prints the references only. |
-| `image rm <IMAGE\|NAME>...` (alias `remove`) | Removes images by reference, or all the images of an environment by its name. |
+| `image ls [-q] [--format human\|json] [--sort name\|size\|date]` (alias `list`) | Lists the built images. `-q` (`--quiet`) prints the references only. |
+| `image rm <IMAGE\|NAME>...` (alias `remove`) | Removes images by reference, or all the images of a sandbox by its name. |
 | `image prune` | Removes every image that is not `current`. |
 
-`image ls` prints the columns IMAGE, ENVIRONMENT, KIND, SIZE and STATUS. SIZE is the size of the image that msb gives. `remove`, `image rm` and the `Built` line of a build give the same number. The JSON items have the fields `image`, `environment`, `kind`, `hash`, `size` and `status`. STATUS is:
+`image ls` prints the columns SANDBOX, IMAGE, KIND, SIZE, CREATED (`2 hours ago`) and STATUS. SIZE is the size of the image that msb gives. `remove`, `image rm` and the `Built` line of a build give the same number. The JSON items have the fields `image`, `sandbox`, `kind`, `hash`, `size`, `createdAt` (RFC 3339, UTC) and `status`. STATUS is:
 
 | Status | Meaning |
 |---|---|
-| `current` | Recorded as the image of an existing environment. |
-| `replaced` | The environment exists, but a newer build is recorded. |
-| `orphan` | The environment was removed. |
+| `current` | Recorded as the image of an existing sandbox. |
+| `replaced` | The sandbox exists, but a newer build is recorded. |
+| `orphan` | The sandbox was removed. |
 
 `image rm` and `image prune` do not ask: an image can be built again. Removing a `current` image prints a note that the next `start` builds it again. A failure (for example an image that a sandbox still uses) prints `✗ Image <ref> Failed <message>` and exits 1. Messages: `✓ Image <ref> Removed <size>` (size in dim) and `– Image Clean nothing to prune: ...`. After the lines, a line gives the total:
 
@@ -885,7 +895,7 @@ Works on the Host, like `volume` and `image`, on what la-boiste made. It does no
 
 | Subcommand | Purpose |
 |---|---|
-| `system df [--format human\|json]` | Measures the space of the images and of each volume. |
+| `system df [--format human\|json]` | Measures the space of the images and of each volume. It lists the volumes by sandbox, then by name. |
 | `system prune [--volumes] [-y]` | Removes the images that are not `current`. With `--volumes`, also the volumes that are not `in use`, with their data. `-y` (`--yes`) does not ask. |
 
 `system df` and `system prune --volumes` read each file of the volumes. A `dir` with many files can take some minutes: a spinner shows the volume that is measured. Ctrl-C stops it.
@@ -895,14 +905,14 @@ TYPE     TOTAL  IN USE  SIZE      RECLAIMABLE
 Images   2      1       3.0 MiB   2.0 MiB
 Volumes  2      1       12.0 MiB  8.0 MiB
 
-VOLUME  ENVIRONMENT  KIND  USED     CAPACITY  STATUS
-work    demo         dir   4.0 MiB  -         in use
-data    old          disk  8.0 MiB  1.0 GiB   orphan
+SANDBOX  VOLUME  KIND  USED     CAPACITY  STATUS
+demo     work    dir   4.0 MiB  -         in use
+old      data    disk  8.0 MiB  1.0 GiB   orphan
 ```
 
 USED is the space on the disk of the Host, as `du` counts it. A disk volume is a sparse file: a disk of `1G` that holds little data uses a few MiB. The size of an image is the one that msb gives. RECLAIMABLE is what `system prune --volumes` removes.
 
-`system prune` lists what it removes, with the sizes, and asks. With no terminal, it fails without `-y`. It keeps the volumes of an environment that runs. At the end, it prints `Total reclaimed space`.
+`system prune` lists what it removes, with the sizes, and asks. With no terminal, it fails without `-y`. It keeps the volumes of a sandbox that runs. At the end, it prints `Total reclaimed space`.
 
 ### lock
 
@@ -932,7 +942,7 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 
 ### completion
 
-Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of an environment (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of a volume for `volume rm` (`<env>/<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--agent` and `--git-provider`. The names come from the Host at each completion.
+Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of a sandbox (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of a volume for `volume rm` (`<name>/<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--agent` and `--git-provider`. The names come from the Host at each completion.
 
 ```sh
 la-boiste completion zsh > "${fpath[1]}/_la-boiste"   # zsh
@@ -966,6 +976,6 @@ This page owns the exit codes. A warning does not change the exit code. `stop` r
 
 ## See also
 
-- [How to change an environment](how-to-change-an-environment.md)
+- [How to change a sandbox](how-to-change-a-sandbox.md)
 - [How to troubleshoot la boiste](troubleshooting.md)
 - [CLI and the Host](host-integration.md)

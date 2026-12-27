@@ -23,7 +23,7 @@ func TestBareVolumeName(t *testing.T) {
 	}
 
 	if _, err := bareVolumeName(vols, "work"); err == nil {
-		t.Error("bareVolumeName(work): want an error for two environments")
+		t.Error("bareVolumeName(work): want an error for two sandboxes")
 	}
 }
 

@@ -12,7 +12,7 @@ A Node.js monorepo (pnpm) with its own image: the Dockerfile of a dev container.
 
 | File | Use |
 |---|---|
-| `Boistefile.cue` | The environment |
+| `Boistefile.cue` | The sandbox |
 | `image/Dockerfile` | The image, stage `dev` |
 | `image/.dockerignore` | Keeps the context small |
 

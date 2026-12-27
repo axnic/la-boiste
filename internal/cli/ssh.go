@@ -65,7 +65,7 @@ func newSSHCmd(a *app) *cobra.Command {
 func newConnectCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:    "connect",
-		Short:  "The SSH ProxyCommand of an environment",
+		Short:  "The SSH ProxyCommand of a sandbox",
 		Hidden: true,
 		Args:   cobra.ArbitraryArgs,
 		RunE: func(*cobra.Command, []string) error {

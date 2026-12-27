@@ -6,7 +6,7 @@ Along the way, we will meet the managed image, the `plan` of the CLI and the reb
 
 ## Before we start
 
-- You completed [Your first sandbox with Claude Code](../getting-started.md). You have an environment that starts, with a managed image.
+- You completed [Your first sandbox with Claude Code](../getting-started.md). You have a sandbox that starts, with a managed image.
 - You can push to a public git repository on GitHub over HTTPS. Step 2 adds the hosts of mise to the list of the build.
 - You know the basics of git.
 
@@ -81,7 +81,7 @@ Run:
 la-boiste rebuild
 ```
 
-The CLI builds a new image with your repository, then creates a new sandbox. The build takes one or two minutes, because the tools come from the network.
+The CLI builds a new image with your repository, then creates a new main MicroVM. The build takes one or two minutes, because the tools come from the network.
 
 ## Step 4: look at the result
 
@@ -137,15 +137,15 @@ This build is faster. The steps before the repository come from the cache. Only 
 
 Open a shell with `la-boiste ssh` and run `alias gs`. The output is `gs='git status'`.
 
-## Step 6: change one value for this environment only
+## Step 6: change one value for this sandbox only
 
-Sometimes one environment needs a different value than the repository. In `Boistefile.cue`, give the variable `EDITOR` the value `nano` in the `env` of the sandbox:
+Sometimes one sandbox needs a different value than the repository. In `Boistefile.cue`, give the variable `EDITOR` the value `nano` in the `env` of the sandbox:
 
 ```cue
 sandbox: env: EDITOR: "nano"
 ```
 
-Run `la-boiste start`. It creates a new sandbox, because the variables of the sandbox changed, and it does not rebuild the image. Then run `la-boiste ssh`, then:
+Run `la-boiste start`. It creates a new main MicroVM, because the variables of the sandbox changed, and it does not rebuild the image. Then run `la-boiste ssh`, then:
 
 ```text
 echo $EDITOR
@@ -156,13 +156,13 @@ The output is `nano`, then `jq-1.7.1`. The override wins over the repository. Th
 
 ## What we built
 
-We have a sandbox that takes our tools, aliases, variables and dotfiles from one git repository. We changed the repository and saw the change after a rebuild. We also changed one value for one environment, and the other values stayed.
+We have a sandbox that takes our tools, aliases, variables and dotfiles from one git repository. We changed the repository and saw the change after a rebuild. We also changed one value for one sandbox, and the other values stayed.
 
-The same repository can feed all our environments.
+The same repository can feed all our sandboxes.
 
 ## Next steps
 
-- [How to change an environment](../cli/how-to-change-an-environment.md): the rebuild and what it keeps.
+- [How to change a sandbox](../cli/how-to-change-a-sandbox.md): the rebuild and what it keeps.
 - [Building your own sandbox image](tutorial-custom-image.md): when the managed image is not enough.
-- [About the configuration](../configuration.md): all the parts of an environment.
+- [About the configuration](../configuration.md): all the parts of a sandbox.
 - The `mise` documentation at <https://mise.jdx.dev> for the format of `mise.toml`.

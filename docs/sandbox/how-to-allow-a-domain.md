@@ -6,7 +6,7 @@ The reasons for the network design are in [About the network of a sandbox](netwo
 
 ## What you need
 
-- You have an environment that runs.
+- You have a sandbox that runs.
 - You can open a session in the sandbox with `la-boiste ssh`.
 
 ## Decide if you need a domain
@@ -43,7 +43,7 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
 
    | Level | Field | Applies to |
    |---|---|---|
-   | Root | `allowOutbound` | The sandbox and each MCP server |
+   | Root | `allowOutbound` | The main MicroVM and each MCP server |
    | Sandbox | `sandbox.allowOutbound` | The sandbox |
    | MCP servers | `toolset.mcp.allowOutbound`, or `allowOutbound` of one server | The MCP servers, or one server |
 
@@ -77,13 +77,13 @@ Declare each name. A declared domain does not cover its subdomains: the DNS prox
    la-boiste plan
    ```
 
-5. Apply the change with `start`. msb applies the allow list when it creates the sandbox, so `start` creates a new sandbox. It does not build the images again. Until then, `status` reports a stale sandbox and the old rules stay:
+5. Apply the change with `start`. msb applies the allow list when it creates the main MicroVM, so `start` creates a new main MicroVM. It does not build the images again. Until then, `status` reports a stale sandbox and the old rules stay:
 
    ```text
    la-boiste start
    ```
 
-   A recreated sandbox keeps only the declared volumes. See [How to change an environment](../cli/how-to-change-an-environment.md) before you apply the change.
+   A recreated main MicroVM keeps only the declared volumes. See [How to change a sandbox](../cli/how-to-change-a-sandbox.md) before you apply the change.
 
 ## Open a port that is not HTTPS (SSH, IMAPS, UDP)
 
@@ -134,12 +134,12 @@ msb keeps no record of denied requests on the Host, except a placeholder sent to
 
 1. Run the request again with `curl -v` in the sandbox. Read each host in the output, for example a redirect to a CDN.
 2. Find the error in the [Network reference](network-reference.md#errors-that-a-client-sees). `Could not resolve host` means that the name is not declared: declare it, then run `la-boiste start`. If the name is declared with a port, make sure that the port is the one that the tool uses.
-3. If the name is in the plan and the request still fails, run `la-boiste status`. If it reports a stale sandbox, run `la-boiste start`: a change applies only when `start` creates the new sandbox.
+3. If the name is in the plan and the request still fails, run `la-boiste status`. If it reports a stale sandbox, run `la-boiste start`: a change applies only when `start` creates the new main MicroVM.
 
 ## Related
 
 - [Network reference](network-reference.md): the rules, the errors and the blocked paths.
 - [About the network of a sandbox](network.md): why the filter works on names.
-- [How to change an environment](../cli/how-to-change-an-environment.md): which command applies a change.
+- [How to change a sandbox](../cli/how-to-change-a-sandbox.md): which command applies a change.
 - [CLI commands](../cli/commands.md)
 - [How to troubleshoot la boiste](../cli/troubleshooting.md)

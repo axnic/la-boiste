@@ -15,7 +15,7 @@ flowchart LR
         subgraph MSB["msb (microsandbox runtime)"]
             NF["Network filter<br/>TLS interception<br/>DNS proxy<br/>Secret substitution"]
         end
-        subgraph AVM["Sandbox (MicroVM)"]
+        subgraph AVM["Main MicroVM"]
             SSHD["sshd"]
             GR["Guest relays"]
             CE["Container engine"]
@@ -27,7 +27,7 @@ flowchart LR
     User -->|"commands"| CLI
     CLI -->|"builds images"| MSB
     CLI -->|"starts it,<br/>asks it to stop"| Daemon
-    Daemon -->|"creates, starts,<br/>stops the sandbox"| MSB
+    Daemon -->|"creates, starts,<br/>stops the MicroVMs"| MSB
     ADE -->|"SSH (ProxyCommand calls the CLI,<br/>msb SSH stream)"| SSHD
     CLI -.->|"restarts a dead Daemon<br/>if the file is unchanged"| Daemon
     GR <-->|"vsock channel:<br/>registry, SSH agent signing, MCP"| Daemon

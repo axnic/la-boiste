@@ -1,12 +1,12 @@
 # How to connect an ADE to a sandbox
 
-This guide shows how to connect an ADE, for example Orca, to the sandbox of an environment over SSH. La boiste gives the SSH target. The ADE does all the other work: worktrees, agent sessions and port forwarding.
+This guide shows how to connect an ADE, for example Orca, to a sandbox over SSH. La boiste gives the SSH target. The ADE does all the other work: worktrees, agent sessions and port forwarding.
 
 Orca is the only ADE that is verified, through its server and its `orca` CLI. The status of the other ADEs is not known. See [Verification status](../verification.md#platforms-and-resources).
 
 ## Before you start
 
-- The environment runs. See [How to start and stop a sandbox](how-to-start-and-stop-a-sandbox.md).
+- The sandbox runs. See [How to start and stop a sandbox](how-to-start-and-stop-a-sandbox.md).
 - The ADE can connect to a remote machine over SSH, and it can use an SSH configuration file.
 - The sandbox has enough memory for the server of the ADE. See [Give the sandbox enough memory](#give-the-sandbox-enough-memory).
 
@@ -22,14 +22,14 @@ The Orca server uses about 520 MB of memory. It ran with 3G and with 4G. The def
 sandbox: resources: memory: "3G"
 ```
 
-Then run `la-boiste start`. It creates a new sandbox with the new memory. The volumes stay. The other values are in the [Sandbox reference](reference.md#resources).
+Then run `la-boiste start`. It creates a new main MicroVM with the new memory. The volumes stay. The other values are in the [Sandbox reference](reference.md#resources).
 
 ## Find the SSH target
 
-The CLI writes an `ssh_config` file in the [state directory](../glossary.md#state-directory) of the environment. This file holds the host name of the sandbox, the user `agent` and the `ProxyCommand`. The `ProxyCommand` runs `la-boiste -c <file> connect` with the absolute path of the configuration file, so it works from any folder. `connect` opens the msb SSH stream into the sandbox. The CLI does not edit `~/.ssh`.
+The CLI writes an `ssh_config` file in the [state directory](../glossary.md#state-directory) of the sandbox. This file holds the host name of the sandbox, the user `agent` and the `ProxyCommand`. The `ProxyCommand` runs `la-boiste -c <file> connect` with the absolute path of the configuration file, so it works from any folder. `connect` opens the msb SSH stream into the sandbox. The CLI does not edit `~/.ssh`.
 
 1. Find the `ssh_config` file. `start` prints its path on its last line, for example `ssh config: ~/.local/state/la-boiste/quickstart/ssh_config`. On macOS, the path is `~/.local/state/la-boiste/<name>/ssh_config`. The rule is in the [Daemon reference](../daemon/reference.md#state-directory).
-2. Read the host name in the `ssh_config` file. It is the name of the environment.
+2. Read the host name in the `ssh_config` file. It is the name of the sandbox.
 3. Test the target from a terminal of the Host:
 
    ```text
@@ -40,7 +40,7 @@ The CLI writes an `ssh_config` file in the [state directory](../glossary.md#stat
 
 ## Authentication
 
-You do not give a key to the ADE. At `start`, the CLI makes one login key for the environment and registers it in msb. The `ssh_config` of the state directory uses this key. `la-boiste remove` deletes the key and its registration. The files and the registration are in [CLI and the Host](../cli/host-integration.md#ade-login-key).
+You do not give a key to the ADE. At `start`, the CLI makes one login key for the sandbox and registers it in msb. The `ssh_config` of the state directory uses this key. `la-boiste remove` deletes the key and its registration. The files and the registration are in [CLI and the Host](../cli/host-integration.md#ade-login-key).
 
 ## Connect a generic ADE
 
@@ -55,7 +55,7 @@ If the connection fails and the message tells you to run `start`, you edited the
 
 Not known. These settings come from the [VS Code Remote Development FAQ](https://code.visualstudio.com/docs/remote/faq), read on 2026-12-23.
 
-- Set `remote.SSH.configFile` to `<state directory>/ssh_config`, and connect to the host name of the environment. VS Code then reads this file only: your other SSH hosts and other environments are not in its list. Do not add an `Include` line for this file to `~/.ssh/config`: the options of your other entries, for example `ForwardAgent yes` in `Host *`, would apply to it, and the sandbox would get the whole SSH agent of the Host.
+- Set `remote.SSH.configFile` to `<state directory>/ssh_config`, and connect to the host name of the sandbox. VS Code then reads this file only: your other SSH hosts and other sandboxes are not in its list. Do not add an `Include` line for this file to `~/.ssh/config`: the options of your other entries, for example `ForwardAgent yes` in `Host *`, would apply to it, and the sandbox would get the whole SSH agent of the Host.
 - VS Code downloads its server on the remote machine by default. The documentation gives the hosts `update.code.visualstudio.com` and `vscode.download.prss.microsoft.com`, on port 443. Two choices:
   - Set `remote.SSH.localServerDownload` to `always`. VS Code downloads the server on the Host and copies it over SSH. The sandbox needs no rule for it.
   - Or add the two hosts to `allowOutbound`, with port 443.
@@ -80,7 +80,7 @@ Orca is the example ADE. It copies its Linux server into the remote machine, sta
    ```
 
    The path `/home/agent/.orcad` comes from [experiment 09](../experimentations/09-end-to-end/DESIGN.md), where the test set `ORCA_USER_DATA`. The path that the Orca application uses is not known.
-2. In the Orca application, open Settings, then Hosts, and add an SSH remote machine. Use the environment name as the host name, the file `<state directory>/ssh_config` as the SSH config file (not `~/.ssh/config`), and `agent` as the user.
+2. In the Orca application, open Settings, then Hosts, and add an SSH remote machine. Use the sandbox name as the host name, the file `<state directory>/ssh_config` as the SSH config file (not `~/.ssh/config`), and `agent` as the user.
 3. Connect. Orca deploys its server in the sandbox and opens the port forward. The install needs no `allowOutbound` entry: Orca copies the server over `scp`.
 4. Add a repository under `/home/agent/work`, then create the worktrees and the agent sessions in Orca.
 
@@ -110,13 +110,13 @@ Then open `http://localhost:8080` on the Host. The forward stays open while the 
 
 ## Before a rebuild
 
-Close the ADE and the IDE that connect to the sandbox, or disconnect their SSH host. Close also the open `ssh` sessions. Do this before `rebuild`, and before a `start` that creates a new sandbox. The environment runs during the build: you can wait for the line `Image` `Built` of the last image. Connect again when the command ends.
+Close the ADE and the IDE that connect to the sandbox, or disconnect their SSH host. Close also the open `ssh` sessions. Do this before `rebuild`, and before a `start` that creates a new main MicroVM. The sandbox runs during the build: you can wait for the line `Image` `Built` of the last image. Connect again when the command ends.
 
-An ADE or an IDE connects again by itself. From the end of the build to the end of the command, la boiste refuses the new connections, so the ADE can show an error. This refusal needs the new `ssh_config`: an environment that an older CLI started does not refuse them at the first `rebuild`. A new connection can then start the old sandbox again, and the rebuild can end with the old sandbox still in use.
+An ADE or an IDE connects again by itself. From the end of the build to the end of the command, la boiste refuses the new connections, so the ADE can show an error. This refusal needs the new `ssh_config`: a sandbox that an older CLI started does not refuse them at the first `rebuild`. A new connection can then start the old main MicroVM again, and the rebuild can end with the old main MicroVM still in use.
 
 ## After a rebuild
 
-After `rebuild`, the sandbox has the same name and the same SSH host key: the CLI keeps one key for each environment. The reason is in [Rebuild gives a new sandbox identity](../cli/design.md#rebuild-gives-a-new-sandbox-identity). The ADE must keep working with no step. The steps below are for two cases that give a new key: the first rebuild after an upgrade (the sandbox was created before the CLI kept the key), and `remove` of the environment. An ADE that keeps its own record of the host can then say that this is not the same machine, and refuse the connection or lose it. The CLI cannot change a record that the ADE owns.
+After `rebuild`, the sandbox has the same name and the same SSH host key: the CLI keeps one key for each sandbox. The reason is in [Rebuild gives a new main MicroVM identity](../cli/design.md#rebuild-gives-a-new-main-microvm-identity). The ADE must keep working with no step. The steps below are for two cases that give a new key: the first rebuild after an upgrade (the main MicroVM was created before the CLI kept the key), and `remove` of the sandbox. An ADE that keeps its own record of the host can then say that this is not the same machine, and refuse the connection or lose it. The CLI cannot change a record that the ADE owns.
 
 1. Check if the ADE reads the `ssh_config` of the state directory (see [Find the SSH target](#find-the-ssh-target)). If it does, the client accepts the key and you do nothing. See the [Daemon reference](../daemon/reference.md#state-directory).
 2. If the ADE keeps its own record of the host (its own `known_hosts`, a stored fingerprint or a remote id), remove the old entry for this host in the ADE.

@@ -1,7 +1,7 @@
 package mise
 
 // The prompt of the shell in the sandbox: "user@host folder $", with the host
-// name that the CLI gives to the sandbox (the one of the environment). The shell
+// name that the CLI gives to the sandbox. The shell
 // of Wolfi has no prompt of its own that tells where you are: bash shows
 // "bash-5.3$", zsh shows the host name only.
 //

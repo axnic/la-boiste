@@ -212,7 +212,7 @@ func daemonStep(s environment.Status) Step {
 
 	switch {
 	case s.Daemon.Unreadable:
-		return Step{Sym: Failed, Kind: "Daemon", Verb: "running", Extra: pid + "   unreadable answer: restart the environment with la-boiste stop, then start"}
+		return Step{Sym: Failed, Kind: "Daemon", Verb: "running", Extra: pid + "   unreadable answer: restart the sandbox with la-boiste stop, then start"}
 	case s.Daemon.Running:
 		return Step{Sym: Done, Kind: "Daemon", Verb: "running", Extra: pid}
 	default:

@@ -1,6 +1,6 @@
 # Secrets reference
 
-This document lists the secrets of an environment, the place where each secret lives, and the limits of each mechanism. The terms are in the [Glossary](../glossary.md). The sources of a value (`env`, `command`, `file`) are in [CLI and the Host](../cli/host-integration.md#value-sources).
+This document lists the secrets of a sandbox, the place where each secret lives, and the limits of each mechanism. The terms are in the [Glossary](../glossary.md). The sources of a value (`env`, `command`, `file`) are in [CLI and the Host](../cli/host-integration.md#value-sources).
 
 All facts are for an Apple Silicon Host and msb 0.8.5. The product tests found no real value in the frozen copy, the Daemon log, the state of msb, the `/proc` of the MicroVM or its files. They did not search the cache, the binaries and the SSH files of msb (see [Unknown](#unknown)). msb keeps the real values in the login keychain of the Host (see [Keychain item of msb](#keychain-item-of-msb)).
 
@@ -27,9 +27,9 @@ msb writes generic password items in the login keychain of the Host: service `de
 | Case | Items |
 |---|---|
 | A Boistefile with no `secrets` | No item and no dialog |
-| `start` that creates the sandbox | One item for each secret. It holds the value of that secret. |
+| `start` that creates the main MicroVM | One item for each secret. It holds the value of that secret. |
 | `stop`, then `start` of the same sandbox | No item added or changed |
-| `start` that replaces the sandbox | The old items are deleted, with no dialog. |
+| `start` that replaces the main MicroVM | The old items are deleted, with no dialog. |
 | `msb remove` | One dialog for each item. **Allow** deletes the item. **Deny** keeps it, and the command still prints `Removed` with exit code 0. See [Remove the keychain items](how-to-remove-a-sandbox.md#remove-the-keychain-items-that-stay). |
 
 Not known: `la-boiste remove`, and a change of the value of a secret with no other change.
@@ -68,7 +68,7 @@ The proxy token does not stop a process in the sandbox. Any process that can use
 | Place | The Host SSH agent |
 | In the sandbox | Never |
 | Access from the sandbox | Signing requests with the declared keys, through the SSH agent filter. The filter signs any data, so a declared key can also authenticate an SSH connection. |
-| Effect of a compromised sandbox | The attacker can ask for signatures while the environment runs, and log in where the key is registered. The attacker cannot copy the key. |
+| Effect of a compromised sandbox | The attacker can ask for signatures while the sandbox runs, and log in where the key is registered. The attacker cannot copy the key. |
 
 The rules of the filter are in the [Daemon reference](../daemon/reference.md#ssh-agent-filter).
 

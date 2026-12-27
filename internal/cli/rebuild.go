@@ -14,7 +14,7 @@ func newRebuildCmd(a *app) *cobra.Command {
 	cmd := withAllowHelp(&cobra.Command{
 		Use:     "rebuild [NAME] [OPTIONS]",
 		GroupID: "env",
-		Short:   "Create a new sandbox from rebuilt images",
+		Short:   "Rebuild the images and replace the main MicroVM",
 		Args:    maxArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			env, _, err := a.environment(args, fromFile)

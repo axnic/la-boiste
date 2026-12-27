@@ -67,9 +67,9 @@ func SystemDF(u *Terminal, images []environment.HostImage, volumes []environment
 
 	writeln(u.Out)
 
-	rows = [][][2]string{{{"VOLUME", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"USED", "1"}, {"CAPACITY", "1"}, {"STATUS", "1"}}}
+	rows = [][][2]string{{{"SANDBOX", "1"}, {"VOLUME", "1"}, {"KIND", "1"}, {"USED", "1"}, {"CAPACITY", "1"}, {"STATUS", "1"}}}
 	for _, v := range volumes {
-		rows = append(rows, [][2]string{{v.ConfigName, ""}, {v.Environment, ""}, {v.Kind, ""}, {Bytes(v.Used), ""}, {capacity(v, "-"), ""}, {string(v.Status), volumeColors[v.Status]}})
+		rows = append(rows, [][2]string{{v.Environment, ""}, {v.ConfigName, ""}, {v.Kind, ""}, {Bytes(v.Used), ""}, {capacity(v, "-"), ""}, {string(v.Status), volumeColors[v.Status]}})
 	}
 
 	u.table(rows)
@@ -88,7 +88,7 @@ func SystemDFJSON(u *Terminal, images []environment.HostImage, volumes []environ
 
 	for _, v := range volumes {
 		items = append(items, item{
-			volumeJSON{Name: v.Name, Environment: v.Environment, Volume: v.ConfigName, Kind: v.Kind, Size: capacity(v, ""), Status: string(v.Status)},
+			newVolumeJSON(v),
 			Bytes(v.Used),
 		})
 	}

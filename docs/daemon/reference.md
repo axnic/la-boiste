@@ -1,6 +1,6 @@
 # Daemon reference
 
-This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. > **In short.** One Daemon runs for each running environment. `start` starts it, detached. It holds a lock in the state directory, starts the sandbox, runs only the approved commands, and serves up to three services over the vsock channel: the registry proxy, the SSH agent filter and the MCP service, each one only when the configuration needs it. If it dies, the next SSH connection starts it again, but only while the file equals the frozen copy. `stop` runs the stop sequence. This page owns the state directory files, the restart rule and the stop sequence.
+This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. > **In short.** One Daemon runs for each running sandbox. `start` starts it, detached. It holds a lock in the state directory, starts the sandbox, runs only the approved commands, and serves up to three services over the vsock channel: the registry proxy, the SSH agent filter and the MCP service, each one only when the configuration needs it. If it dies, the next SSH connection starts it again, but only while the file equals the frozen copy. `stop` runs the stop sequence. This page owns the state directory files, the restart rule and the stop sequence.
 
 For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
 
@@ -10,7 +10,7 @@ The times are approximate. They come from an Apple Silicon Host and msb 0.8.5.
 
 | Item | Value |
 |---|---|
-| Count | One Daemon for each running environment. |
+| Count | One Daemon for each running sandbox. |
 | Start | `la-boiste start`. The CLI starts the Daemon as a detached process in its own session (`setsid`). It has no terminal. |
 | Restart | The `ProxyCommand` of the SSH client runs the internal command `la-boiste connect`. If the Daemon is dead, this command starts it again. It does this only while the hash of the file equals the hash of the frozen copy of the last `start`. Then it waits until the Daemon is ready. If the file differs, the connection fails and the message tells the user to run `start`. This page owns this rule. |
 | Input | The frozen copy of the resolved configuration, with no secret value. `start` saves it in the state directory. |
@@ -21,11 +21,11 @@ The times are approximate. They come from an Apple Silicon Host and msb 0.8.5.
 
 ## Locks
 
-The Daemon takes an exclusive `flock` on a lock file in the state directory. A held lock means that the process is alive. A second Daemon for the same environment cannot start. The lock file holds the process ID for information only. The CLI removes the lock file after the process stops.
+The Daemon takes an exclusive `flock` on a lock file in the state directory. A held lock means that the process is alive. A second Daemon for the same sandbox cannot start. The lock file holds the process ID for information only. The CLI removes the lock file after the process stops.
 
 ## State directory
 
-The Daemon writes only in the state directory of the environment.
+The Daemon writes only in the state directory of the sandbox.
 
 | Location | Value |
 |---|---|
@@ -39,13 +39,13 @@ The directory holds these files.
 | File | Content |
 |---|---|
 | `daemon.lock` | The lock of the Daemon, and its process ID. |
-| `rebuild.lock` | Held by `rebuild`, and by a `start` that builds or creates again, from the end of the image builds until the command ends. While it is held, `connect` refuses the connection, so an SSH client cannot start the old sandbox again. |
+| `rebuild.lock` | Held by `rebuild`, and by a `start` that builds or creates again, from the end of the image builds until the command ends. While it is held, `connect` refuses the connection, so an SSH client cannot start the old main MicroVM again. |
 | `ready` | Written when the provisioning succeeds. Removed when the sandbox does not run, and when the Daemon stops. |
 | Host sockets, `*.sock` | One Unix socket for each service. Mode 0600. |
 | `daemon.sock` | The control socket. `status` asks the setup of the sandbox and the state of the services on it. Mode 0600. See [Control socket](#control-socket). |
 | Proxy state | The proxy token, the CA certificate and the CA key of the registry proxy. Mode 0600. The Daemon keeps them between restarts, so the sandbox keeps trusting the CA. |
 | `daemon.log` | The log of the Daemon. |
-| `ssh_config`, `login_key` | The SSH settings and the login key for the environment. Written by the CLI. |
+| `ssh_config`, `login_key` | The SSH settings and the login key for the sandbox. Written by the CLI. |
 | `frozen.json` | The resolved configuration of the last `start`, with no secret value. Written by the CLI. |
 | `approved.json` | The exact command strings that the user approved. Written by the CLI. |
 | `config_file` | The path of the configuration file of the last `start`. Used by `list`. |
@@ -53,8 +53,8 @@ The directory holds these files.
 | `stop-error` | Why the last stop sequence failed. The Daemon writes it before it exits, and `stop` reads it. |
 | `stop-report` | The names of the processes that the stop sequence killed after the TERM grace. The Daemon writes it, and `stop` prints it on `stderr` and removes it. |
 | `guest_known_hosts` | The content of `/etc/ssh/ssh_known_hosts` of the sandbox, from `knownHosts` (the key of each `"auto"` domain comes from `Boistefile.lock`). The CLI writes it when it prepares the start. The provisioner of the Daemon reads it and writes the file in the sandbox. See [Sandbox fields written at each start](../sandbox/reference.md#sandbox-fields-written-at-each-start). |
-| `host_key` | The SSH host key of the environment (ed25519, no passphrase, mode 600). `start` makes it once with `ssh-keygen`. Each time the Daemon creates a sandbox, it copies the key to `<sandboxes>/<name>/ssh/host_ed25519` (folder 700, file 600). `<sandboxes>` is `paths.sandboxes` of the `config.json` of msb, or `<MSB_HOME or ~/.microsandbox>/sandboxes`. The copy comes after `msb create` and before the first `ssh serve`. If msb has a key already, the Daemon keeps it. If the copy fails, the Daemon logs a warning and the sandbox works with a new msb key. A sandbox that was created before this change keeps its msb key until it is created again. `remove` deletes the state directory, and the key with it. The key stays on the Host: the agent cannot read it. This page owns this rule. |
-| `known_hosts` | The SSH host keys of the sandbox. The Daemon removes this file when it provisions a new sandbox. The sandbox has the key of `host_key`, so the SSH client accepts it again at the first connection (`accept-new`) with no alarm. This page owns this rule. |
+| `host_key` | The SSH host key of the sandbox (ed25519, no passphrase, mode 600). `start` makes it once with `ssh-keygen`. Each time the Daemon creates a main MicroVM, it copies the key to `<sandboxes>/<name>/ssh/host_ed25519` (folder 700, file 600). `<sandboxes>` is `paths.sandboxes` of the `config.json` of msb, or `<MSB_HOME or ~/.microsandbox>/sandboxes`. The copy comes after `msb create` and before the first `ssh serve`. If msb has a key already, the Daemon keeps it. If the copy fails, the Daemon logs a warning and the sandbox works with a new msb key. A sandbox that was created before this change keeps its msb key until it is created again. `remove` deletes the state directory, and the key with it. The key stays on the Host: the agent cannot read it. This page owns this rule. |
+| `known_hosts` | The SSH host keys of the sandbox. The Daemon removes this file when it provisions a new main MicroVM. The sandbox has the key of `host_key`, so the SSH client accepts it again at the first connection (`accept-new`) with no alarm. This page owns this rule. |
 
 The CLI and the Daemon never edit `~/.ssh`. See [CLI and the Host](../cli/host-integration.md) for all files that the product writes.
 
@@ -92,11 +92,11 @@ See [Value sources](../cli/host-integration.md#value-sources) for the sources.
 | `lbguest mcp list` | The servers: name, transport, and the command or the URL to declare in an agent. |
 | `lbguest mcp connect <name>` | A stdio server. One new process for each connection: two agent sessions have two processes. When the connection closes, the input of the process ends. The process is killed if it still runs 5 s later. |
 | `lbguest mcp --help` | The commands and the rule of `connect`. |
-| HTTP server | `http://127.0.0.1:<port><path>` in the sandbox. One process, started with the environment. `path` is `/mcp` by default. Two servers cannot share a port. |
+| HTTP server | `http://127.0.0.1:<port><path>` in the sandbox. One process, started with the sandbox. `path` is `/mcp` by default. Two servers cannot share a port. |
 | Client configuration | `/etc/la-boiste/mcp.json` lists each server, in the `mcpServers` form. |
-| Server with an image | It runs in its MicroVM. `command` replaces the command of the image. It is split at white space, with no shell and no quotes. The MicroVM is created at the start of the environment, and again at the next process if it is gone. An HTTP server must listen on `0.0.0.0` in its MicroVM. |
+| Server with an image | It runs in its MicroVM. `command` replaces the command of the image. It is split at white space, with no shell and no quotes. The MicroVM is created at the start of the sandbox, and again at the next process if it is gone. An HTTP server must listen on `0.0.0.0` in its MicroVM. |
 | Host server | The Daemon runs `command` with `/bin/sh -c`, in the folder of the configuration file, in its own process group. The environment is the one of the Daemon, plus `env`. Only an approved command runs. An HTTP server must stay in the foreground, and its port must be free when it starts. |
-| End of a server | No automatic restart. An HTTP server that ends stays down until the next `la-boiste start`, which starts it again. A running environment does not stop for that. |
+| End of a server | No automatic restart. An HTTP server that ends stays down until the next `la-boiste start`, which starts it again. A running sandbox does not stop for that. |
 | HTTP server that does not run | The Daemon does not forward a connection to its port. |
 | Server that does not start | A warning in the log. `start` succeeds. |
 | Error output | In the log of the Daemon, one line for each block of output, cut at 160 characters. |
@@ -169,7 +169,7 @@ When the Daemon takes a sandbox back after a restart, it first kills the guest r
 
 The Daemon creates the MicroVM detached. If the Daemon dies, the MicroVM keeps running. The next Daemon takes it back.
 
-A new sandbox gets its network policy from the frozen copy: the union of the root `allowOutbound` and `sandbox.allowOutbound`. The policy denies by default, uses TLS interception, and has a DNS proxy that answers only the declared names (unless `"@public"` is set). See [Network reference](../sandbox/network-reference.md).
+A new main MicroVM gets its network policy from the frozen copy: the union of the root `allowOutbound` and `sandbox.allowOutbound`. The policy denies by default, uses TLS interception, and has a DNS proxy that answers only the declared names (unless `"@public"` is set). See [Network reference](../sandbox/network-reference.md).
 
 ## Stop sequence
 
@@ -188,7 +188,7 @@ An agent-user process that ignores TERM is killed after the grace. `stop` prints
 
 If the Daemon is dead when you run `stop`, the CLI runs the stop sequence itself, in its own process.
 
-On `rebuild` of a running environment, the CLI builds the images, then runs `stop`, which runs this sequence. Then the CLI removes the sandbox and creates the new one. The user does not need `stop` before `rebuild`.
+On `rebuild` of a running sandbox, the CLI builds the images, then runs `stop`, which runs this sequence. Then the CLI removes the main MicroVM and creates the new one. The user does not need `stop` before `rebuild`.
 
 During the sequence, the supervision loop does not start the MicroVM again.
 

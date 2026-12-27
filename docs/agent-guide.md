@@ -75,7 +75,7 @@ No shell on the Host: give the file, from a [preset](#presets); the user runs `d
 
 | Field | Type | Default | Use when | Trap |
 |---|---|---|---|---|
-| `name` | `[a-z0-9-]` | required | always | identifies the environment |
+| `name` | `[a-z0-9-]` | required | always | identifies the sandbox |
 | `volumes.<n>` | `{kind: "dir"}` or `{kind: "disk", size: "4G"}` | none | files must survive a rebuild | `dir` as container storage fails: use `disk` |
 | `sandbox.image.from` | `dockerfile: {path\|inline}`, or string. For a managed image, write `sandbox: mise.#Sandbox & ...`: it sets `dockerfile.inline`. | required | always | string must be a real image reference. Your own Dockerfile, also for an MCP server: prefer `FROM cgr.dev/chainguard/wolfi-base` and `apk` packages (small, few known vulnerabilities). Use Debian or Alpine only for a program that needs it, and say why |
 | `#mise.harness` | `{claude: {npm: ["@anthropic-ai/claude-code"], cmds: []}}` | none | agent CLI without `#use` | `npm` and `cmds` are both required: npm packages, then shell commands run after npm (`cmds: []` for none) |
@@ -126,7 +126,7 @@ Each file passes `la-boiste check`. Change `name`, `git` and paths.
 
 ### Preset 1: Claude Code, GitHub over HTTPS
 
-Needs `~/.config/la-boiste/github-token`. After `start`, the user runs one command so that `git` sends the token ([step 4](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push)). Run it again after each `start` that rebuilds or recreates the sandbox. Result: `Result: 7 passed, 1 skipped. claude-github is ready: la-boiste start`.
+Needs `~/.config/la-boiste/github-token`. After `start`, the user runs one command so that `git` sends the token ([step 4](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push)). Run it again after each `start` that rebuilds or recreates the main MicroVM. Result: `Result: 7 passed, 1 skipped. claude-github is ready: la-boiste start`.
 
 ```cue
 package lb
@@ -243,7 +243,7 @@ Not known: `uv sync` in the sandbox. `uv pip install` works. Not known: that a `
 | Domain rule with port other than 443, or `/udp` | strict mode off for the whole machine; another name on the same address passes, on ports other than 80 and 443 only | tell the user, and keep the name: an IP rule opens the same address. If the service has HTTPS, prefer 443 with `#OnPort`. `scm.github.#use` opens HTTPS only: `#ssh: true` adds port 22. [Strict mode](sandbox/network-reference.md#strict-mode) |
 | Folder of the Host in a file mount | `check` refuses | mount one file. Code goes in with Git. [Volumes and Host files](security-model.md#volumes-and-host-files) |
 | `image.from` with a placeholder like `app:<version>` | refused | write a real reference: `ghcr.io/org/app:1` |
-| `#mise.tools` with `"22"` or `"latest"` | not pinned (the build takes the newest match, and `start` does not update it); agent CLIs never pinned | exact version pins: ask which the user wants. To upgrade: [Update the tools](cli/how-to-change-an-environment.md#update-the-tools-and-the-agent-clis) |
+| `#mise.tools` with `"22"` or `"latest"` | not pinned (the build takes the newest match, and `start` does not update it); agent CLIs never pinned | exact version pins: ask which the user wants. To upgrade: [Update the tools](cli/how-to-change-a-sandbox.md#update-the-tools-and-the-agent-clis) |
 | Different `build.allowOutbound` or `build.resources` per image | builder recreated (about 5 s), the cache stays | one list for all images. [Builder](sandbox/reference.md#builder) |
 | Signing key | signing fails | `openssh-keygen` in `#mise.packages`; key for signatures only; `#mise.git` only |
 | Daemon keeps `SSH_AUTH_SOCK` of its start; `ssh -R` | wrong SSH agent; `-R` does not work | after an agent change: `la-boiste stop`, then `start` from the right shell. Use `-L`. |
@@ -275,9 +275,9 @@ The `Result` line of a preset is a reference: another count is fine when each wa
 
 Hand over, after the yes: `cd <folder> && la-boiste start`. The user reads the changes, answers `y`.
 
-Then give the [steps after `start`](#after-start) in 2 to 4 lines. For a token over HTTPS, add the credential helper of step 4 of [Give a token](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push): again after each `start` that rebuilds or recreates the sandbox. Use the variable name of your `secrets`.
+Then give the [steps after `start`](#after-start) in 2 to 4 lines. For a token over HTTPS, add the credential helper of step 4 of [Give a token](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push): again after each `start` that rebuilds or recreates the main MicroVM. Use the variable name of your `secrets`.
 
-With no terminal, `start`, `build` and `rebuild` print one `--allow-<id>` for each change, no line with all of them, and exit with code 3. Ask the user to run the command in a terminal. If the user wants you to run it, show each block with no summary, ask one question for each ID, and pass only the IDs that got a yes. A general "ok" validates nothing ([Validation of changes](cli/commands.md#validation-of-changes)). A change of an existing environment: the same steps, then the user runs `start`: [How to change an environment](cli/how-to-change-an-environment.md).
+With no terminal, `start`, `build` and `rebuild` print one `--allow-<id>` for each change, no line with all of them, and exit with code 3. Ask the user to run the command in a terminal. If the user wants you to run it, show each block with no summary, ask one question for each ID, and pass only the IDs that got a yes. A general "ok" validates nothing ([Validation of changes](cli/commands.md#validation-of-changes)). A change of an existing sandbox: the same steps, then the user runs `start`: [How to change a sandbox](cli/how-to-change-a-sandbox.md).
 
 ## Verified
 

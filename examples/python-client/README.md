@@ -1,6 +1,6 @@
 # Python client
 
-A freelance setup: one environment for each client, with Claude Code, Codex, Python with uv, a private GitHub repository and an API key.
+A freelance setup: one sandbox for each client, with Claude Code, Codex, Python with uv, a private GitHub repository and an API key.
 
 ## What it shows
 
@@ -23,7 +23,7 @@ la-boiste ssh
 
 In the sandbox, check that `echo $GH_TOKEN` prints `LB_PH_GH_TOKEN`. If it prints nothing, see [Environment variables](../../docs/sandbox/reference.md#environment-variables). Then tell `git` to send the token (see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push)), clone the repository and run `uv sync`. The file sets `UV_PYTHON_DOWNLOADS=never`, so `uv` uses the Python of mise: without it, `uv sync` needs more hosts (see [Languages](../../docs/boiste-library.md#languages)). Not known: `uv sync` in the sandbox. `uv pip install` works.
 
-For a second client, copy the folder and change `name`, the volumes, the files of the secrets (the token of one client must not go to another client) and the host of the API. See [How to run parallel agents](../../docs/sandbox/how-to-run-parallel-agents.md). To answer the questions of a client about the access of the environment, see [How to describe the access of an environment](../../docs/sandbox/how-to-describe-the-access-of-an-environment.md).
+For a second client, copy the folder and change `name`, the volumes, the files of the secrets (the token of one client must not go to another client) and the host of the API. See [How to run parallel agents](../../docs/sandbox/how-to-run-parallel-agents.md). To answer the questions of a client about the access of the sandbox, see [How to describe the access of a sandbox](../../docs/sandbox/how-to-describe-the-access-of-a-sandbox.md).
 
 ## Variant: a forge on your local network
 

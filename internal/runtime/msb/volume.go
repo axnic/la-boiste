@@ -2,6 +2,7 @@ package msb
 
 import (
 	"context"
+	"time"
 
 	ms "github.com/superradcompany/microsandbox/sdk/go"
 )
@@ -38,6 +39,16 @@ func (v *Volume) Kind() string { return string(v.v.Kind()) }
 // Path is where the volume lives on the Host: a folder, or the image file of
 // a disk.
 func (v *Volume) Path() string { return v.v.Path() }
+
+// Created is when msb made the volume, or the zero time when it does not know.
+func (v *Volume) Created(ctx context.Context) time.Time {
+	info, err := v.v.Info(ctx)
+	if err != nil || info.CreatedAt == nil {
+		return time.Time{}
+	}
+
+	return *info.CreatedAt
+}
 
 // CapacityMiB is the size of a disk volume, in MiB. ok is false when msb does
 // not know it (a directory volume).

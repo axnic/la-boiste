@@ -8,11 +8,11 @@ An AI coding agent needs a real machine. It installs packages, runs tests, build
 
 A plain container on the Host shares the kernel of the Host. A full virtual machine is slow to start and heavy to keep. La boiste uses a MicroVM: a small virtual machine with its own kernel, which starts in a few seconds. The reasons for this choice are in [About the technical choices](../technical-choices.md).
 
-The MicroVM is only the isolation technology. The sandbox is the product concept: the place where the agents of one environment do their work. The sandbox needs other parts to be useful. Together, these parts make one environment.
+The MicroVM is only the isolation technology. The sandbox is the product concept: everything that one configuration file makes. The agents work in its main MicroVM. This MicroVM needs other parts to be useful. Together, these parts make the sandbox.
 
-## What is inside the sandbox
+## What is inside the main MicroVM
 
-A sandbox is a MicroVM that runs one image. The image holds the tools. These are a Wolfi base, the agent CLIs (the harness), the tools that `mise` installs and the dotfiles of the user. As an option, the image also holds one container engine.
+The main MicroVM runs one image. The image holds the tools. These are a Wolfi base, the agent CLIs (the harness), the tools that `mise` installs and the dotfiles of the user. As an option, the image also holds one container engine.
 
 The image is immutable. The agent CLIs do not update themselves. A change of a tool means a new image and a rebuild. This rule makes the content of a sandbox predictable. Two sandboxes from one image start with the same tools.
 
@@ -20,14 +20,14 @@ The runtime adds at each start what must not be in the image: a new registry pro
 
 Inside the sandbox, small guest relays connect local sockets and ports to the vsock channel. Through them, the agent signs commits, pulls images and reaches MCP servers. The agent sees a local socket or a local port. It does not see the Host.
 
-## What is around the sandbox
+## What is around the main MicroVM
 
 ![The parts around the sandbox: the ADE connects by SSH, the CLI starts the Daemon and builds images in the builder, the Daemon serves the sandbox over vsock and reaches the MCP servers.](../assets/diagrams/sandbox-surroundings.svg)
 
-Four kinds of parts surround the sandbox:
+Four kinds of parts surround the main MicroVM:
 
 - **The CLI.** The user types `la-boiste` commands on the Host. See [About the design of the CLI](../cli/design.md).
-- **The Daemon.** A Host process that lives as long as the environment. It carries the vsock channel and holds the Host-side Toolsets. See [About the Daemon](../daemon/about.md).
+- **The Daemon.** A Host process that lives as long as the sandbox. It carries the vsock channel and holds the Host-side Toolsets. See [About the Daemon](../daemon/about.md).
 - **The Toolsets.** Side tools that the agents use. The registry proxy runs inside the Daemon. Each MCP server with an image runs in its own MicroVM. A [Host server](../glossary.md#host-server) runs on the Host. The MCP service in the Daemon carries their bytes.
 - **The ADE.** For example Orca. It connects to the sandbox over SSH, creates the worktrees and runs the agent sessions. La boiste gives the SSH target and nothing more.
 
@@ -37,7 +37,7 @@ The flows between these parts are in [About the components and how they communic
 
 Each choice follows the trust of the code:
 
-- **The sandbox gets one MicroVM.** All agents of one environment share it. They work on the same projects and use the same tools, so a split between them gives little.
+- **The agents get one MicroVM, the main MicroVM.** All agents of one sandbox share it. They work on the same projects and use the same tools, so a split between them gives little.
 - **Each MCP server with an image gets its own MicroVM.** An MCP server is code that the user did not write. In its own MicroVM, a compromised server sees neither the agent nor the other MCP servers. Its secrets also stay out of the sandbox. A Host server has no such wall: see [Host MCP servers](../security-model.md#host-mcp-servers).
 - **The registry proxy stays in the Daemon.** It must hold the registry credentials, and these credentials must stay on the Host. A MicroVM for the proxy would put them in a guest. The proxy is also small and trusted code of la boiste.
 - **The builder gets a temporary MicroVM.** The build needs another network than the sandbox: package mirrors and release servers, which the agent does not need. A build secret goes to one build step only and never reaches the image.
@@ -54,7 +54,7 @@ A user who wants an agent that is not root can choose `podman`, which runs rootl
 
 ## Why a rebuild is normal
 
-A rebuild makes a new sandbox from the image. All files outside the declared volumes go away. Only the declared volumes stay.
+A rebuild makes a new main MicroVM from the image. All files outside the declared volumes go away. Only the declared volumes stay.
 
 This design makes the rebuild the normal way to change the tools. The user changes the configuration, the CLI builds a new image, and a rebuild applies it. The projects, the agent data and the engine cache stay, if the user declared them as volumes. Everything else comes back clean. A sandbox thus cannot drift far from its image over time.
 
@@ -62,9 +62,9 @@ The engine cache needs a `disk` volume to survive. Without it, the engine storag
 
 ## Lifecycle
 
-A sandbox is running or stopped. A rebuild replaces it with a new sandbox. A removal ends it. The [CLI commands](../cli/commands.md) give the exact behavior of each step.
+A sandbox is running or stopped. A rebuild replaces its main MicroVM with a new one. A removal ends it. The [CLI commands](../cli/commands.md) give the exact behavior of each step.
 
-![Lifecycle of a sandbox: start gives Running, stop gives Stopped, rebuild replaces the sandbox and keeps the volumes, remove ends it.](../assets/diagrams/sandbox-lifecycle.svg)
+![Lifecycle of a sandbox: start gives Running, stop gives Stopped, rebuild replaces the main MicroVM and keeps the volumes, remove ends it.](../assets/diagrams/sandbox-lifecycle.svg)
 
 ### Why the stop is a procedure
 
@@ -84,7 +84,7 @@ La boiste has no snapshot command. See [CLI commands](../cli/commands.md#deferre
 La boiste knows these limits and accepts them.
 
 - **The agent can be root in its sandbox** when the image has `docker`. The boundary is the MicroVM and the Host controls.
-- **Two mounts of one `disk` volume can corrupt it.** The schema refuses two mounts of one `disk` volume in one file. msb gets each volume as `<name>_<volume>`, so two environments with different names do not share a volume. Two files with the same `name` are the same environment.
+- **Two mounts of one `disk` volume can corrupt it.** The schema refuses two mounts of one `disk` volume in one file. msb gets each volume as `<name>_<volume>`, so two sandboxes with different names do not share a volume. Two files with the same `name` are the same sandbox.
 - **The data after a crash is not guaranteed.** Writes of the last seconds can be lost, and the engine cache can break.
 - **The agent CLIs and the system packages are not pinned.** A new version can change the content of a rebuild. The Wolfi base has a digest.
 - **The `podman` build wrappers protect the build steps, not the agent.** The agent can call the real binary. See the [Secrets reference](secrets.md).

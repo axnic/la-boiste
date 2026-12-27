@@ -46,14 +46,14 @@ func newSystemCmd(a *app) *cobra.Command {
 	o := systemPrune{}
 	prune := &cobra.Command{
 		Use:                   "prune [OPTIONS]",
-		Short:                 "Remove the images that no environment uses",
+		Short:                 "Remove the images that no sandbox uses",
 		Args:                  maxArgs(0),
 		DisableFlagsInUseLine: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return o.run(cmd.Context(), a, a.ui())
 		},
 	}
-	prune.Flags().BoolVar(&o.volumes, "volumes", false, "Remove the volumes that no environment uses too, with their data")
+	prune.Flags().BoolVar(&o.volumes, "volumes", false, "Remove the volumes that no sandbox uses too, with their data")
 	prune.Flags().BoolVarP(&o.yes, "yes", "y", false, "Remove without asking")
 
 	parent.AddCommand(df, prune)

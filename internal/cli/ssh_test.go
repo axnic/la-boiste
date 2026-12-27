@@ -47,7 +47,7 @@ func TestSSHArgv(t *testing.T) {
 // -h after "--" goes to the remote command: it does not show the help.
 func TestSSHHelpAfterDashes(t *testing.T) {
 	code, out, errOut := runIn(t, "ssh", "nosuch", "--", "git", "--help")
-	if code != 2 || strings.Contains(out, "Usage:") || !strings.Contains(errOut, "no environment named 'nosuch'") {
+	if code != 2 || strings.Contains(out, "Usage:") || !strings.Contains(errOut, "no sandbox named 'nosuch'") {
 		t.Errorf("exit code %d, stdout %q, stderr %q", code, out, errOut)
 	}
 }

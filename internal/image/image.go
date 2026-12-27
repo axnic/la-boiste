@@ -603,8 +603,9 @@ func Ref(dir state.Dir, name string) string {
 
 // Info is an image of msb.
 type Info struct {
-	Ref   string
-	Bytes int64
+	Ref     string
+	Bytes   int64
+	Created time.Time
 }
 
 // List gives the images of msb.

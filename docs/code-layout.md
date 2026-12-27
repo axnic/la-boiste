@@ -14,7 +14,7 @@ Each package has one role. The column "Must not" gives what the package never do
 |------|------|----------|-------------|
 | `cmd/la-boiste` | The `main` of the CLI: calls `cli.Main` with the arguments and the standard streams. | Hold anything else. | none |
 | `internal/cli` | The CLI: parses the command line, asks the user, shows the results. One file for each command. | Hold logic. `environment`, `diagnostic` and `approval` do the work. | `cmd/la-boiste` |
-| `internal/approval` | Decides what the user must validate before a command changes an environment, and keeps the approved commands. | Print or ask: the caller asks the user. It is the only code that runs a command of the configuration. | `cli` |
+| `internal/approval` | Decides what the user must validate before a command changes a sandbox, and keeps the approved commands. | Print or ask: the caller asks the user. It is the only code that runs a command of the configuration. | `cli` |
 | `cmd/lbguest` | The guest program: relays connections of the MicroVM to a vsock port of the Host. | Serve a protocol. It copies bytes. | none (copied into the MicroVM) |
 | `internal/config` | Loads and validates `Boistefile.cue`, reads the values of its sources. | Start anything, or run a command of the configuration by itself. The caller gives a `Runner`. | `cli`, `approval`, `diagnostic`, `environment`, `image`, `plan`, `render`, `daemon`, `sandbox`, `sshagent`, `mcp`, `registry` |
 | `internal/config/scaffold` | Writes the text of a first `Boistefile.cue`, for `init` and `onboarding`. It is the only Go code that knows the names of the products of the CUE library. | Read the Host or write files. | `cli` |
@@ -22,14 +22,14 @@ Each package has one role. The column "Must not" gives what the package never do
 | `internal/diagnostic` | Finds what is wrong in a configuration (`check`) or on the Host (`doctor`), before anything starts. Returns typed checks. | Show the checks, run a command in a MicroVM, or use the network. | `cli`, `render` |
 | `internal/plan` | Computes what `start` will do: the entries of the configuration, compared with the last start, and the diagram. Returns typed values. | Format text, or hold a secret value in a printable form. | `approval`, `environment`, `render` |
 | `internal/render` | Turns typed data into text, colour, JSON and diagrams. | Be imported by the logic packages. Data goes in, text comes out. | `cli`, `approval` |
-| `internal/environment` | The use cases of one environment: load, start, stop, rebuild, build, remove, status, host keys, plan, daemon. Also finds the volumes and images left on the Host. | Print. | `cli`, `render`, `approval` |
-| `internal/image` | Builds the images of an environment and hands them to `msb`. | Import the microsandbox SDK. | `environment`, `mcp` |
-| `internal/runtime/daemon` | The process that keeps the MicroVM of one environment running: holds the lock, starts the services, runs the stop sequence. | Own the MicroVM itself, or import a service. | `environment` |
-| `internal/runtime/sandbox` | The MicroVM of an environment (create, take back, stop, remove, status) and the `Guest` that the services use. | Keep the MicroVM alive, or handle a signal. | `environment`, `daemon`, `image`, `mcp`, `registry`, `sshagent` |
+| `internal/environment` | The package holds the sandboxes of the user. The use cases of one sandbox: load, start, stop, rebuild, build, remove, status, host keys, plan, daemon. Also finds the volumes and images left on the Host. | Print. | `cli`, `render`, `approval` |
+| `internal/image` | Builds the images of a sandbox and hands them to `msb`. | Import the microsandbox SDK. | `environment`, `mcp` |
+| `internal/runtime/daemon` | The process that keeps the MicroVM of one sandbox running: holds the lock, starts the services, runs the stop sequence. | Own the MicroVM itself, or import a service. | `environment` |
+| `internal/runtime/sandbox` | The MicroVM of a sandbox (create, take back, stop, remove, status) and the `Guest` that the services use. | Keep the MicroVM alive, or handle a signal. | `environment`, `daemon`, `image`, `mcp`, `registry`, `sshagent` |
 | `internal/runtime/msb` | The only door to the microsandbox SDK. Maps the SDK to plain types. | Know the configuration of la boiste. | `cli`, `environment`, `image`, `sandbox`, `mcp` |
 | `internal/sh` | Quotes a value as one word for the POSIX shell. | Run a command. | `cli`, `image`, `sandbox` |
 | `internal/runtime/guestproto` | The names of the commands of `lbguest`, shared by the Host and the guest. | Hold logic. | `sandbox`, `cmd/lbguest` |
-| `internal/runtime/state` | The state directory of one environment and the lock of its Daemon. | Read the configuration. | `cli`, `approval`, `daemon`, `environment`, `image`, `sandbox`, `sshagent`, `mcp`, `registry` |
+| `internal/runtime/state` | The state directory of one sandbox and the lock of its Daemon. | Read the configuration. | `cli`, `approval`, `daemon`, `environment`, `image`, `sandbox`, `sshagent`, `mcp`, `registry` |
 | `internal/runtime/sshagent` | The SSH agent that shows only the declared keys, and its Daemon service. | Allow `Add`, `Remove`, `Lock` or `Unlock`. | `environment` |
 | `internal/toolset/mcp` | The MCP service: the Host servers and the MicroVMs of the MCP servers. It carries bytes and does not speak MCP. | Import `daemon`. | `environment` |
 | `internal/toolset/registry` | The registry proxy service of the Daemon. | Import `daemon`. | `environment` |
@@ -62,7 +62,7 @@ Add a file in `internal/cli`, named after the command (`stop.go`, `plan.go`). Th
 - If the command has flags, a struct `xxxOptions` that holds them. Bind each flag to a field. A flag with a fixed list of values is a `choice` (`flags.go`).
 - The function that does the work: a `run` method of the options, or a function `runXxx`.
 
-A command on one environment calls `a.environment(args, load)` at the start of its `RunE`. It finds the environment from the name (the first argument, unless it starts with `-`), `--config` or the folder, and returns the other arguments. `load` says if a name loads the recorded file (`fromFile`) or the frozen copy of the last start (`fromFrozen`). A command that validates changes also goes into `validating` in `allow.go`, so that it takes `--allow-<id>`. Put the logic in `internal/environment`, not in the command. Show the result with `internal/render`.
+A command on one sandbox calls `a.environment(args, load)` at the start of its `RunE`. It finds the sandbox from the name (the first argument, unless it starts with `-`), `--config` or the folder, and returns the other arguments. `load` says if a name loads the recorded file (`fromFile`) or the frozen copy of the last start (`fromFrozen`). A command that validates changes also goes into `validating` in `allow.go`, so that it takes `--allow-<id>`. Put the logic in `internal/environment`, not in the command. Show the result with `internal/render`.
 
 ### A diagnostic check
 
@@ -122,7 +122,7 @@ Tests tagged `vm` need real MicroVMs. `go test ./...` does not run them. Run the
 
 - `mise run test:vm`: the Host services in a MicroVM (signing, volumes, engine, stop sequence).
 - `mise run test:mcp-vm`: the MCP servers on real MicroVMs.
-- `mise run test:e2e`: the `la-boiste` binary as a user runs it (`internal/e2e`, tag `e2e`): refusal of `start` without `--allow-<id>`, start, status, ssh, rebuild, stop and remove, and an environment with MCP servers in a MicroVM and on the Host. Then it runs `test:vm`.
+- `mise run test:e2e`: the `la-boiste` binary as a user runs it (`internal/e2e`, tag `e2e`): refusal of `start` without `--allow-<id>`, start, status, ssh, rebuild, stop and remove, and a sandbox with MCP servers in a MicroVM and on the Host. Then it runs `test:vm`.
 
 ## Tooling and release
 

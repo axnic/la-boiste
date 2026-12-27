@@ -81,7 +81,7 @@ func newRoot(a *app) *cobra.Command {
 		Version: Version,
 		Long: `la-boiste: run AI coding agents in a MicroVM sandbox.
 
-The commands on one environment take its <NAME>: la-boiste stop quickstart.
+The commands on one sandbox take its <NAME>: la-boiste stop quickstart.
 Without a name, they use --config, or the Boistefile of the folder.`,
 		Args:                       cobra.ArbitraryArgs,
 		SilenceErrors:              true,
@@ -116,7 +116,7 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 	// and of the suggestions.
 	root.AddGroup(
 		&cobra.Group{ID: "begin", Title: "Get started:"},
-		&cobra.Group{ID: "env", Title: "Environment:"},
+		&cobra.Group{ID: "env", Title: "Sandbox:"},
 		&cobra.Group{ID: "inspect", Title: "Inspect:"},
 		&cobra.Group{ID: "use", Title: "Use:"},
 		&cobra.Group{ID: "host", Title: "Host:"},

@@ -18,27 +18,31 @@ Not to confuse with: the agent CLIs of the harness, such as Claude Code. Those p
 
 ### Daemon
 
-A Host process that exists only while an environment runs. Each environment has its own Daemon. `la-boiste start` starts it. The Daemon starts the sandbox, carries the channel between the Host and the sandbox, and stops the sandbox when `la-boiste stop` asks it to stop. It is not a system service: it does not use `launchd` or `systemd`.
+A Host process that exists only while a sandbox runs. Each sandbox has its own Daemon. `la-boiste start` starts it. The Daemon starts the main MicroVM, carries the channel between the Host and this MicroVM, and stops it when `la-boiste stop` asks it to stop. It is not a system service: it does not use `launchd` or `systemd`.
 
 ### Host
 
 The machine where the sandboxes run. The Host is a UNIX machine (macOS or Linux). [Compatibility](../README.md#compatibility) gives the tested platforms.
 
+### Main MicroVM
+
+The MicroVM of a sandbox in which the agents run. The field `sandbox` of the configuration file describes it. The CLI output names it `sandbox`: in `status` (line `Sandbox`), in the `KIND` of its image and in `plan`.
+
+Not to confuse with: the sandbox, which is all that the file makes.
+
 ### MicroVM
 
-The isolation technology of la boiste. A micro virtual machine with its own kernel. msb (microsandbox) makes it on the hypervisor of the Host. The sandbox and each Toolset that is not a Host process run in a MicroVM.
+The isolation technology of la boiste. A micro virtual machine with its own kernel. msb (microsandbox) makes it on the hypervisor of the Host. The [main MicroVM](#main-microvm) and each Toolset that is not a Host process are MicroVMs.
 
 Not to confuse with: the sandbox. The MicroVM is the technology. The sandbox is the product concept.
 
 ### Sandbox
 
-The isolated place where the agents of one environment run. A sandbox runs in a MicroVM. Its network is deny-by-default. msb filters the network outside the sandbox.
-
-Not to confuse with: a Toolset. A Toolset can also run in its own MicroVM, but it holds no agent.
+Everything that one configuration file makes: the [main MicroVM](#main-microvm) where the agents run, the MCP servers and other Toolsets, the volumes, the secrets, the network openings and its Daemon. The `name` of the file identifies the sandbox on the Host. Its network is deny-by-default. msb filters the network outside the MicroVMs.
 
 ### Toolset
 
-A side tool that the agents use but that is not the sandbox. Examples are the registry proxy and an MCP server. A Toolset can be a Host process or run in its own MicroVM. The registry proxy runs in the Daemon. An MCP server with an image runs in its own MicroVM. A [Host server](#host-server) runs on the Host.
+A side tool that the agents use but that is not in the main MicroVM. Examples are the registry proxy and an MCP server. A Toolset can be a Host process or run in its own MicroVM. The registry proxy runs in the Daemon. An MCP server with an image runs in its own MicroVM. A [Host server](#host-server) runs on the Host.
 
 ## Supporting terms
 
@@ -52,7 +56,7 @@ An MCP server with a `command` and no `image`. It runs on the Host with the righ
 
 ### MCP service
 
-The service of the Daemon that carries the bytes between the sandbox and each MCP server. It does not speak MCP.
+The service of the Daemon that carries the bytes between the main MicroVM and each MCP server. It does not speak MCP.
 
 ### Approved commands
 
@@ -60,15 +64,11 @@ The command strings that the user approved: the `from: command:` values and the 
 
 ### Configuration file
 
-The CUE file of an environment, `Boistefile.cue`. The search rules are in [Global options](cli/commands.md#global-options).
+The CUE file of a sandbox, `Boistefile.cue`. The search rules are in [Global options](cli/commands.md#global-options).
 
 ### Egress allow list
 
 The rules that a MicroVM can reach. Each rule is `target[:port][/udp]`. The target is a domain, an IP address or a CIDR block. What a rule with no port opens is in [Rules](sandbox/network-reference.md#rules). A domain does not cover its subdomains. msb applies the list outside the MicroVM. msb uses TLS interception and a DNS proxy. The DNS proxy answers only for the declared names, unless `"@public"` is set.
-
-### Environment
-
-One sandbox, plus its Toolsets and its Daemon, made from one configuration file. The `name` of the file identifies the environment on the Host.
 
 ### Forge
 
@@ -96,7 +96,7 @@ A Unix socket of the Host, in the state directory, for one service of the Daemon
 
 ### Image
 
-The OCI image of the sandbox or of an MCP server in a MicroVM. It is an existing image, or a Dockerfile that the CLI builds. The CLI does not know what the image holds. A library can write the Dockerfile: see [Managed image](#managed-image).
+The OCI image of the main MicroVM or of an MCP server in a MicroVM. It is an existing image, or a Dockerfile that the CLI builds. The CLI does not know what the image holds. A library can write the Dockerfile: see [Managed image](#managed-image).
 
 ### Lock file
 
@@ -108,7 +108,7 @@ An image that the CUE library `mise` describes (`mise.#Sandbox`): Wolfi, mise, t
 
 ### Rebuild
 
-The creation of a new sandbox from the image. Only the declared volumes stay.
+The removal of the main MicroVM and the creation of a new one from the image. Only the declared volumes stay.
 
 ### Registry proxy
 
@@ -120,7 +120,7 @@ A fake value in a MicroVM, for a value in `secrets`. msb replaces it with the re
 
 ### Snapshot
 
-A copy that msb makes of the disk of a sandbox. With the full mode, the copy also holds the memory and the processes. The Host files that the sandbox mounts are not in the copy. La boiste has no snapshot command.
+A copy that msb makes of the disk of a MicroVM. With the full mode, the copy also holds the memory and the processes. The Host files that the sandbox mounts are not in the copy. La boiste has no snapshot command.
 
 ### SSH agent filter
 
@@ -132,7 +132,7 @@ The SSH connection from the Host to the sandbox. `la-boiste connect` runs `msb s
 
 ### State directory
 
-The Host folder where the CLI keeps the state of an environment, for example the `ssh_config` file, the frozen copy and the approved commands. Outside this folder, the CLI writes only `Boistefile.lock` and one entry in the `authorized_keys` file of msb. The CLI never edits `~/.ssh`. msb keeps its own state in `~/.microsandbox`, out of this folder.
+The Host folder where the CLI keeps the state of a sandbox, for example the `ssh_config` file, the frozen copy and the approved commands. Outside this folder, the CLI writes only `Boistefile.lock` and one entry in the `authorized_keys` file of msb. The CLI never edits `~/.ssh`. msb keeps its own state in `~/.microsandbox`, out of this folder.
 
 ### Strict mode
 

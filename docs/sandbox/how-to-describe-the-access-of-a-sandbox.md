@@ -1,4 +1,4 @@
-# How to describe the access of an environment
+# How to describe the access of a sandbox
 
 > **In short.** This guide answers one question: "What can the agent reach with my file?" Read the output of `la-boiste plan`, then check four items in other pages: the class of each host, the channels outside the allow list, what a key in `secrets` allows, and the sign-in token of the agent. This page holds no fact of its own. It gives the order and the links.
 

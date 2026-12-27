@@ -43,9 +43,9 @@ Sandbox:
 - [How to allow a domain](sandbox/how-to-allow-a-domain.md): let the sandbox reach a domain and diagnose a denial.
 - [How to use a private registry](sandbox/how-to-use-a-private-registry.md): make npm and uv use a registry of your own.
 - [How to connect an ADE to a sandbox](sandbox/how-to-connect-an-ade.md): connect an ADE over SSH.
-- [How to recover after a crash](sandbox/how-to-recover-after-a-crash.md): bring an environment back to a working state.
+- [How to recover after a crash](sandbox/how-to-recover-after-a-crash.md): bring a sandbox back to a working state.
 - [How to remove a sandbox](sandbox/how-to-remove-a-sandbox.md): remove a sandbox and its unused volumes.
-- [How to describe the access of an environment](sandbox/how-to-describe-the-access-of-an-environment.md): list what the agent can reach with your file.
+- [How to describe the access of a sandbox](sandbox/how-to-describe-the-access-of-a-sandbox.md): list what the agent can reach with your file.
 - [How to run parallel agents](sandbox/how-to-run-parallel-agents.md): run several agents in one sandbox, or keep two clients apart.
 - [How to work on a repository that you do not trust](sandbox/how-to-work-on-an-untrusted-repository.md): the most closed path, step by step.
 - [How to sign in to Claude Code in a sandbox](sandbox/how-to-sign-in-to-claude-code.md): connect Claude Code to your Claude account.
@@ -55,7 +55,7 @@ Sandbox:
 CLI:
 
 - [How to install la boiste](cli/how-to-install.md): Linux, a full check of a release, mise, build from the source, removal.
-- [How to change an environment](cli/how-to-change-an-environment.md): apply a configuration change to an existing environment.
+- [How to change a sandbox](cli/how-to-change-a-sandbox.md): apply a configuration change to an existing sandbox.
 - [How to troubleshoot la boiste](cli/troubleshooting.md): find the cause of a problem from its symptom.
 - [How to observe la boiste with OpenTelemetry](cli/how-to-observe-with-opentelemetry.md): send the traces and metrics of a build to a collector.
 

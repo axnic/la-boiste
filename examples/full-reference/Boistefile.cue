@@ -20,7 +20,7 @@ import (
 	"la-boiste.dev/boiste/mise/scm"
 )
 
-// Name of the environment. It prefixes the volumes on the Host.
+// Name of the sandbox. It prefixes the volumes on the Host.
 name: "my-project"
 
 // --- Shared values -----------------------------------------------------------

@@ -32,7 +32,7 @@ All facts are for an Apple Silicon Host and msb 0.8.5.
 | Rule with no port | An IP or CIDR rule opens all ports. A domain rule does not turn [strict mode](#strict-mode) off: with strict mode on, only TLS and HTTP pass. With strict mode off, it opens all ports of the resolved addresses (not known). This page owns this rule. |
 | Protocol | No `/udp` means TCP. `/udp` means UDP. |
 | Wildcard | The schema accepts `*.domain`. The CLI gives it to msb as `.domain`. Not known: which hosts a wildcard rule matches. The helper `copilot` depends on it (`*.githubcopilot.com:443`). This page owns this rule. |
-| Change of the list | msb applies the list when it creates the sandbox. `la-boiste start` creates a new sandbox with the new rules (see [Change of the configuration](../cli/commands.md#change-of-the-configuration)). `stop` then `start` with an unchanged file keeps the old sandbox. |
+| Change of the list | msb applies the list when it creates the main MicroVM. `la-boiste start` creates a new main MicroVM with the new rules (see [Change of the configuration](../cli/commands.md#change-of-the-configuration)). `stop` then `start` with an unchanged file keeps the old main MicroVM. |
 | Rule of a product | The `#use` of a product of the library opens its own hosts in `allowOutbound`, on port 443 only. To remove one, set it to `null`: `"claude.ai:443": null`. To deny it, set it to `false` (see [Values of a rule](#values-of-a-rule)). Two products can open the same host. Git over SSH (port 22) is not a default: see `#ssh` in [Forges](../boiste-library.md#forges). |
 | Subdomains | A domain with no `*.` does not cover its subdomains. |
 | Profile | The keys `"@public"` and `"@private"` of an `allowOutbound` set (root, sandbox, MCP toolset or MCP server) open a group of addresses (a profile). See [Profile](#profile). |
@@ -118,7 +118,7 @@ Verified on 2026-12-27 (msb 0.8.7) with two servers in `10.0.0.0/8`, HTTPS on po
 | The address | Does not resolve. It works if the program gives the address and the name. | Works | Refused |
 | `"@public": true`, protection off, no rule for the name | Refused | Refused | Refused |
 
-So prefer the name and `allowPrivateDomains: true` to an address. The cost: the owner of the DNS of a declared name can point it at a server of your local network. Declare only names that you trust. `plan` shows `allow_private_domains = true`, and `check` gives a warning. A change creates the sandbox again.
+So prefer the name and `allowPrivateDomains: true` to an address. The cost: the owner of the DNS of a declared name can point it at a server of your local network. Declare only names that you trust. `plan` shows `allow_private_domains = true`, and `check` gives a warning. A change creates the main MicroVM again.
 
 ## Strict mode
 
@@ -152,7 +152,7 @@ The mode applies to the whole machine (the sandbox, or one MCP server), not to o
 
 The security cost of strict off (verified 2026-12-23, msb 0.8.5, `msb run`, rule `allow@github.com:tcp:22`, `ssh git@<target>` with `BatchMode`): a domain rule on a port other than 443 acts as an allow of the address that msb resolved for the name, on that port. With strict on, SSH by name, by the resolved address and to another GitHub address (`140.82.121.3`) all ended with "Connection closed". With strict off, SSH by name and by the resolved address got "Permission denied (publickey)" (the server answered), and another address got "Connection closed". Any service on the resolved address and port is reachable, with no check of the name. On port 443 with TLS interception, the name is still checked: `curl --resolve gist.github.com:443:<address>` (other name, same address) got a 403 with strict on and off. On port 80 with HTTP, msb checks the name in the `Host` header in both modes (verified 2026-12-23, msb 0.8.5, rule `example.com:tcp:80`): `curl --resolve example.org:80:<ip>` and a `Host: iana.org` header to the same Cloudflare address got "Empty reply from server" with strict on and off, and the same request from the Host got 200. So the name is checked on port 80 and on port 443 with strict off. A shared address on another port, with a real domain, is not known: the other Cloudflare ports did not answer, even from the Host. An IP rule opens the same address and port, so prefer the domain rule. To keep strict on for another reason, use an IP or a CIDR rule. The address can change, and then the rule is out of date.
 
-msb applies the mode when it creates the sandbox. la boiste adds the mode to the hash of the sandbox when it is off. A change of the mode thus creates the sandbox again at the next `start`, and `start` asks you to validate it.
+msb applies the mode when it creates the main MicroVM. la boiste adds the mode to the hash of the main MicroVM when it is off. A change of the mode thus creates the main MicroVM again at the next `start`, and `start` asks you to validate it.
 
 ### See it in check and plan
 
@@ -231,7 +231,7 @@ Not known: `"@private": true`, UDP outside DNS, IPv6, and an MCP server with a p
 | Port on the Host | None for SSH: see [No route to the Host](../security-model.md#no-route-to-the-host). |
 | Authentication | By key, in the `authorized_keys` file of msb (`~/.microsandbox/ssh/authorized_keys`) |
 | Dead Daemon | `la-boiste connect` starts the Daemon again, then opens the stream. |
-| Host key | One for each environment, kept after a rebuild. The client accepts it at the first connection (`accept-new`). See the [Daemon reference](../daemon/reference.md#state-directory). |
+| Host key | One for each sandbox, kept after a rebuild. The client accepts it at the first connection (`accept-new`). See the [Daemon reference](../daemon/reference.md#state-directory). |
 | Files outside the state directory | The CLI does not edit `~/.ssh`. |
 
 `connect` is an internal command. The user does not type it. See [CLI commands](../cli/commands.md#internal-commands).

@@ -1,6 +1,6 @@
 # Open Internet
 
-An environment with no list of hosts: the sandbox reaches every public address and name, except the sites that you deny. The local network stays closed.
+A sandbox with no list of hosts: the sandbox reaches every public address and name, except the sites that you deny. The local network stays closed.
 
 ## What it shows
 

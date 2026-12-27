@@ -32,10 +32,10 @@ import (
 
 // The whole file.
 #Config: {
-	// Name of the environment.
+	// Name of the sandbox.
 	name!: #Name
 
-	// Outbound rules for every machine of the environment. Without any rule,
+	// Outbound rules for every machine of the sandbox. Without any rule,
 	// nothing leaves.
 	allowOutbound?: #Outbound
 

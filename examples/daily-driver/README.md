@@ -7,7 +7,7 @@ The dotfiles of this example are a mise configuration repository, not a stow or 
 ## What it shows
 
 - Your tools (`mise`) and aliases, which come with your dotfiles from a Git repository. The example sets no `tools` and no `aliases`: with `dotfiles`, they are a schema error.
-- System packages (`apk`): `openssh-keygen`, `jq` and `ripgrep`. The resources of the sandbox: 4 CPUs and 8G of memory.
+- System packages (`apk`): `openssh-keygen`, `jq` and `ripgrep`. The resources of the main MicroVM: 4 CPUs and 8G of memory.
 - Two agent CLIs with `agentic.claude.#use` and `agentic.codex.#use`, each with its own volume. Give each harness its own volume: two harnesses on one volume write in one folder (see [Harnesses](../../docs/boiste-library.md#harnesses)).
 - A Node project: `lang.node.pnpm.#use` opens `registry.npmjs.org`. `#install: false` stops it from adding tools, because the dotfiles bring them.
 - The login shell: `shell` is `zsh`, `bash` or `fish`. The shell also reads the aliases of the dotfiles.
@@ -42,7 +42,7 @@ pnpm install
 ssh-add -L   # shows only the declared key
 ```
 
-After a change of the configuration, run `la-boiste start`: it rebuilds an image whose inputs changed, and it recreates a stale sandbox. A new commit in the dotfiles repository is not seen: run `la-boiste rebuild`.
+After a change of the configuration, run `la-boiste start`: it rebuilds an image whose inputs changed, and it recreates a stale main MicroVM. A new commit in the dotfiles repository is not seen: run `la-boiste rebuild`.
 
 `la-boiste ssh` opens the login shell. `la-boiste ssh -- <cmd>` runs `sh -c`: no `SSH_AUTH_SOCK` and no alias, and `$SHELL` is still the login shell. The mise shims are in `PATH`. Use `la-boiste ssh -- zsh -lic '<command line>'` (or `fish -lic`, `bash -lic`, as `shell` says) for `SSH_AUTH_SOCK` and the aliases. The `PATH` of `sh -c` is in [Environment variables](../../docs/sandbox/reference.md#environment-variables).
 
@@ -62,6 +62,6 @@ The host of the repository must be open (`scm.github.#use` opens `github.com:443
 
 ## Limits
 
-- The Git credential helper is in `~/.gitconfig`, which is not in a volume. Set it again after each `start` that recreates the sandbox (see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md)).
+- The Git credential helper is in `~/.gitconfig`, which is not in a volume. Set it again after each `start` that recreates the main MicroVM (see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md)).
 - A private repository needs a token: see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md).
 - A push over SSH to `github.com` works with the key of `git.sign`, but the example opens port 443 only, so it uses HTTPS (see [How to sign commits](../../docs/sandbox/how-to-sign-commits.md#push-the-commit)).

@@ -137,7 +137,7 @@ var held *flock.Flock //nolint:unused // see above
 func (d Dir) Lock() error {
 	fl := flock.New(d.Path(lockFile))
 	if ok, err := fl.TryLock(); err != nil || !ok {
-		return errors.New("another daemon runs for this environment")
+		return errors.New("another daemon runs for this sandbox")
 	}
 
 	os.WriteFile(d.Path(lockFile), []byte(strconv.Itoa(os.Getpid())), 0o600) //nolint:errcheck // the PID is information only
@@ -173,7 +173,7 @@ func (d Dir) LockRevive() (unlock func(), err error) {
 	}
 
 	if !ok {
-		return nil, errors.New("a rebuild of this environment runs: connect again when it ends")
+		return nil, errors.New("a rebuild of this sandbox runs: connect again when it ends")
 	}
 
 	return func() { fl.Unlock() }, nil //nolint:errcheck,gosec // the exit of the process frees it too

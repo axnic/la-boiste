@@ -1,17 +1,20 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
 	"la-boiste/internal/render"
 )
 
-// volume and image work on the Host, not on one environment: remove keeps the
+// volume and image work on the Host, not on one sandbox: remove keeps the
 // volumes (they hold the data of the user), so they need their own commands.
 // This file holds what they share: the commands ls, rm and prune, and the
 // helpers that list and remove.
@@ -29,6 +32,7 @@ type resourceKind struct {
 // resourceOptions holds the flags of ls, rm and prune.
 type resourceOptions struct {
 	format choice // ls --format
+	sort   choice // ls --sort
 	quiet  bool   // ls -q
 	yes    bool   // rm and prune -y
 }
@@ -50,7 +54,10 @@ func newResourceCmd(a *app, k resourceKind) *cobra.Command {
 			return unknownSub(cmd, args[0])
 		},
 	}
-	o := &resourceOptions{format: formatChoice("human", "json")}
+	o := &resourceOptions{
+		format: formatChoice("human", "json"),
+		sort:   choice{name: "sort", meta: "KEY", v: "name", allowed: []string{"name", "size", "date"}},
+	}
 
 	ls := &cobra.Command{
 		Use:     "ls [OPTIONS]",
@@ -62,6 +69,7 @@ func newResourceCmd(a *app, k resourceKind) *cobra.Command {
 		},
 	}
 	ls.Flags().Var(&o.format, "format", "Output format: human or json")
+	ls.Flags().Var(&o.sort, "sort", "Order: name (by sandbox, then by name), size (largest first) or date (newest first)")
 	ls.Flags().BoolVarP(&o.quiet, "quiet", "q", false, "Print the names only")
 
 	rm := &cobra.Command{
@@ -76,7 +84,7 @@ func newResourceCmd(a *app, k resourceKind) *cobra.Command {
 
 	prune := &cobra.Command{
 		Use:   "prune [OPTIONS]",
-		Short: "Remove the " + k.name + "s that no environment uses",
+		Short: "Remove the " + k.name + "s that no sandbox uses",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return k.remove(cmd.Context(), a.ui(), o, true, args)
@@ -101,16 +109,26 @@ type listing[T any] struct {
 	name  func(T) string                    // what -q prints
 	json  func(*render.Terminal, []T) error // --format json
 	table func(*render.Terminal, []T)       // the default format
+	size  func(T) int64                     // for --sort size
+	date  func(T) time.Time                 // for --sort date
 }
 
-// ls shows items: their names with -q, JSON, or a table.
-func (l listing[T]) ls(u *render.Terminal, items []T, format string, quiet bool) error {
+// ls shows items: their names with -q, JSON, or a table. They come by sandbox
+// and by name: another order keeps it for equal items.
+func (l listing[T]) ls(u *render.Terminal, items []T, o *resourceOptions) error {
+	switch o.sort.v {
+	case "size":
+		slices.SortStableFunc(items, func(a, b T) int { return cmp.Compare(l.size(b), l.size(a)) })
+	case "date":
+		slices.SortStableFunc(items, func(a, b T) int { return l.date(b).Compare(l.date(a)) })
+	}
+
 	switch {
-	case quiet:
+	case o.quiet:
 		for _, it := range items {
 			u.Info(l.name(it))
 		}
-	case format == "json":
+	case o.format.v == "json":
 		if items == nil {
 			items = []T{}
 		}

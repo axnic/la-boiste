@@ -21,7 +21,7 @@ func newListCmd(a *app) *cobra.Command {
 		Use:     "list [OPTIONS]",
 		Aliases: []string{"ls"},
 		GroupID: "inspect",
-		Short:   "List the environments of the Host",
+		Short:   "List the sandboxes of the Host",
 		Args:    maxArgs(0),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return o.run(cmd.Context(), a.ui())

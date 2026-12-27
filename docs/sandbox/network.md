@@ -18,7 +18,7 @@ A second problem is the Host. The Host runs services that the user forgot: a dat
 
 The flows of a sandbox are in three groups. Each group has its own path and its own control.
 
-![The three kinds of flows: inbound SSH from the ADE, provisioning and stop from the Daemon, and outbound traffic from the sandbox and the MCP servers through the msb network filter to declared domains.](../assets/diagrams/three-kinds-of-flows.svg)
+![The three kinds of flows: inbound SSH from the ADE, provisioning and stop from the Daemon, and outbound traffic from the main MicroVM and the MCP servers through the msb network filter to declared domains.](../assets/diagrams/three-kinds-of-flows.svg)
 
 - **Outbound flows** go from the sandbox to the Internet. msb filters them outside the sandbox.
 - **Inbound flows** go from the Host into the sandbox. The ADE uses SSH. The Daemon uses the control path of msb.
@@ -90,7 +90,7 @@ This design has three effects:
 - Each SSH connection is also a health check. If the Daemon is dead, `la-boiste connect` can start it again before it opens the stream (see [Daemon reference](../daemon/reference.md#process)).
 - The ADE needs only standard SSH. It does not need a plugin for la boiste.
 
-Each environment has one SSH host key, and each new sandbox gets it. The [Daemon reference](../daemon/reference.md#state-directory) describes how the Daemon handles the `host_key` and `known_hosts` files.
+Each sandbox has one SSH host key, and each new main MicroVM gets it. The [Daemon reference](../daemon/reference.md#state-directory) describes how the Daemon handles the `host_key` and `known_hosts` files.
 
 ### Port forwarding
 

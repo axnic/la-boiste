@@ -1,12 +1,12 @@
 # How to check and restart the Daemon
 
-Use this guide to check that the Daemon of an environment runs, and to restart it if it is dead. The CLI starts the Daemon. For what the Daemon does, see [About the Daemon](about.md). For its facts, see the [Daemon reference](reference.md). For other problems, see [How to troubleshoot la boiste](../cli/troubleshooting.md).
+Use this guide to check that the Daemon of a sandbox runs, and to restart it if it is dead. The CLI starts the Daemon. For what the Daemon does, see [About the Daemon](about.md). For its facts, see the [Daemon reference](reference.md). For other problems, see [How to troubleshoot la boiste](../cli/troubleshooting.md).
 
 The commands are in [CLI commands](../cli/commands.md).
 
 ## Before you start
 
-- You have an environment that you started with `la-boiste start`.
+- You have a sandbox that you started with `la-boiste start`.
 - You run the commands on the Host.
 
 ## Check that the Daemon runs
@@ -17,11 +17,11 @@ The commands are in [CLI commands](../cli/commands.md).
    la-boiste status
    ```
 
-   The command shows the state of the environment. If the output says that the Daemon runs, each `Service` line shows `✓` and the `Sandbox` line shows `ready`, the check passes. If the Daemon is not ready, the sandbox has no registry, no SSH agent and no MCP services.
+   The command shows the state of the sandbox. If the output says that the Daemon runs, each `Service` line shows `✓` and the `Sandbox` line shows `ready`, the check passes. If the Daemon is not ready, the sandbox has no registry, no SSH agent and no MCP services.
 
    For an end-to-end check, run `la-boiste ssh`. If you get a shell in the sandbox, the Daemon and the sandbox work.
 
-2. To see all environments, run `la-boiste list`.
+2. To see all sandboxes, run `la-boiste list`.
 
 ## Restart a dead Daemon
 
@@ -33,7 +33,7 @@ To restart it at once, run:
 la-boiste start
 ```
 
-The command starts the Daemon if it is not running, and it waits until the Daemon is ready. If the file holds a new or changed command, `start` asks you to approve it. If the environment already runs, nothing changes. The Daemon takes the running sandbox back. It does not restart your agents. The Daemon death closed the open connections. Open them again.
+The command starts the Daemon if it is not running, and it waits until the Daemon is ready. If the file holds a new or changed command, `start` asks you to approve it. If the sandbox already runs, nothing changes. The Daemon takes the running sandbox back. It does not restart your agents. The Daemon death closed the open connections. Open them again.
 
 ## If the Daemon does not become ready
 
@@ -44,4 +44,4 @@ The command starts the Daemon if it is not running, and it waits until the Daemo
 For the causes and the actions, see [How to troubleshoot la boiste](../cli/troubleshooting.md).
 
 > [!WARNING]
-> Do not stop the MicroVM with `msb stop`, and do not kill the Daemon to stop an environment. The Daemon starts the MicroVM again. A stop without the clean sequence can corrupt the cache of the container engine. Use `la-boiste stop`. The one exception is a `stop` that fails because [the Daemon does not stop](../cli/troubleshooting.md#stop-fails-the-daemon-does-not-stop). See [Daemon reference](reference.md#stop-sequence).
+> Do not stop the MicroVM with `msb stop`, and do not kill the Daemon to stop a sandbox. The Daemon starts the MicroVM again. A stop without the clean sequence can corrupt the cache of the container engine. Use `la-boiste stop`. The one exception is a `stop` that fails because [the Daemon does not stop](../cli/troubleshooting.md#stop-fails-the-daemon-does-not-stop). See [Daemon reference](reference.md#stop-sequence).

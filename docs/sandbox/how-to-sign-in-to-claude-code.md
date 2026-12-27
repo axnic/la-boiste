@@ -6,7 +6,7 @@ This guide shows how to connect Claude Code in the sandbox to your Claude accoun
 
 ## Before you start
 
-- You have an environment with Claude Code in its image. See [Your first sandbox with Claude Code](../getting-started.md).
+- You have a sandbox with Claude Code in its image. See [Your first sandbox with Claude Code](../getting-started.md).
 - You have a Claude account that can use Claude Code.
 - You have a web browser on the Host.
 
@@ -41,7 +41,7 @@ If your `Boistefile.cue` comes from the [quickstart example](../../examples/quic
    }
    ```
 
-   `agentic.claude.#use` takes the volume in `#state`. It mounts the volume on `/home/agent/.claude`, sets `CLAUDE_CONFIG_DIR`, and opens the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. It also adds Claude Code to the managed image that `mise.#Sandbox` builds. The volume keeps the sign-in after a rebuild. If the image of the sandbox is a Dockerfile image or a reference image, do not write `mise.#Sandbox`, and install Claude Code in that image. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses.
+   `agentic.claude.#use` takes the volume in `#state`. It mounts the volume on `/home/agent/.claude`, sets `CLAUDE_CONFIG_DIR`, and opens the three hosts `api.anthropic.com`, `claude.ai` and `platform.claude.com`, each limited to port 443. It also adds Claude Code to the managed image that `mise.#Sandbox` builds. The volume keeps the sign-in after a rebuild. If the image of the main MicroVM is a Dockerfile image or a reference image, do not write `mise.#Sandbox`, and install Claude Code in that image. See the [reference of the boiste library](../boiste-library.md#harnesses) for the other harnesses.
 
 2. Check the configuration:
 
@@ -61,7 +61,7 @@ If your `Boistefile.cue` comes from the [quickstart example](../../examples/quic
    la-boiste start
    ```
 
-   `start` builds the image again and creates a new sandbox. Only the declared volumes keep their files. See [How to change an environment](../cli/how-to-change-an-environment.md).
+   `start` builds the image again and creates a new main MicroVM. Only the declared volumes keep their files. See [How to change a sandbox](../cli/how-to-change-a-sandbox.md).
 
 ## Sign in
 
@@ -122,7 +122,7 @@ The [documentation of Claude Code on permission modes](https://code.claude.com/d
 
 What this means in a sandbox:
 
-- The sandbox is a MicroVM, and Claude Code runs as the user `agent`, not as root.
+- Claude Code runs in a MicroVM, as the user `agent`, not as root.
 - The sandbox is not "without internet access": it reaches the hosts of `allowOutbound`. In each mode, the agent can send data to these hosts, use the declared secrets with their hosts, and read its sign-in token. See [What stays open](../../README.md#what-stays-open).
 - So the mode changes what the agent does with no question to you. It does not change what the sandbox can reach.
 

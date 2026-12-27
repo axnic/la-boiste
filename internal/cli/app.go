@@ -136,5 +136,5 @@ func discover() (string, error) {
 		}
 	}
 
-	return "", cliError("no Boistefile or Boistefile.cue in this folder", "", "go to the folder of the environment, use '--config <FILE>', or run 'la-boiste list' to see the environments already started on this Host")
+	return "", cliError("no Boistefile or Boistefile.cue in this folder", "", "go to the folder of the sandbox, use '--config <FILE>', or run 'la-boiste list' to see the sandboxes already started on this Host")
 }

@@ -1,6 +1,10 @@
 package render
 
-import "la-boiste/internal/environment"
+import (
+	"time"
+
+	"la-boiste/internal/environment"
+)
 
 // volumeColors is the colour of each status in the table of the volumes.
 var volumeColors = map[environment.VolumeStatus]string{
@@ -18,12 +22,12 @@ func capacity(v environment.Volume, none string) string {
 	return Bytes(v.Capacity)
 }
 
-// Volumes prints the volumes of the Host as a table: name, environment, kind,
-// size (the capacity of a disk), status.
+// Volumes prints the volumes of the Host as a table: name, sandbox, kind,
+// size (the capacity of a disk), age, status.
 func Volumes(u *Terminal, volumes []environment.Volume) {
-	rows := [][][2]string{{{"VOLUME", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"STATUS", "1"}}}
+	rows := [][][2]string{{{"SANDBOX", "1"}, {"VOLUME", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"CREATED", "1"}, {"STATUS", "1"}}}
 	for _, v := range volumes {
-		rows = append(rows, [][2]string{{v.ConfigName, ""}, {v.Environment, ""}, {v.Kind, ""}, {capacity(v, "-"), ""}, {string(v.Status), volumeColors[v.Status]}})
+		rows = append(rows, [][2]string{{v.Environment, ""}, {v.ConfigName, ""}, {v.Kind, ""}, {capacity(v, "-"), ""}, {ago(v.Created), ""}, {string(v.Status), volumeColors[v.Status]}})
 	}
 
 	u.table(rows)
@@ -33,11 +37,34 @@ func Volumes(u *Terminal, volumes []environment.Volume) {
 // words, as for an image. The fields and their order are the output.
 type volumeJSON struct {
 	Name        string `json:"name"`
-	Environment string `json:"environment"`
+	Environment string `json:"sandbox"`
 	Volume      string `json:"volume"` // its name in the configuration
 	Kind        string `json:"kind"`
 	Size        string `json:"size"` // the capacity of a disk, "" for a dir
+	CreatedAt   string `json:"createdAt"`
 	Status      string `json:"status"`
+}
+
+func newVolumeJSON(v environment.Volume) volumeJSON {
+	return volumeJSON{Name: v.Name, Environment: v.Environment, Volume: v.ConfigName, Kind: v.Kind, Size: capacity(v, ""), CreatedAt: timestamp(v.Created), Status: string(v.Status)}
+}
+
+// ago is the age of t in words, or "-" when msb does not know t.
+func ago(t time.Time) string {
+	if t.IsZero() {
+		return "-"
+	}
+
+	return words(time.Since(t)) + " ago"
+}
+
+// timestamp is t in the JSON output: "" when msb does not know t.
+func timestamp(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+
+	return t.UTC().Format(time.RFC3339)
 }
 
 // VolumesJSON writes the volumes of the environments as JSON, on the
@@ -45,7 +72,7 @@ type volumeJSON struct {
 func VolumesJSON(u *Terminal, volumes []environment.Volume) error {
 	out := make([]volumeJSON, 0, len(volumes))
 	for _, v := range volumes {
-		out = append(out, volumeJSON{Name: v.Name, Environment: v.Environment, Volume: v.ConfigName, Kind: v.Kind, Size: capacity(v, ""), Status: string(v.Status)})
+		out = append(out, newVolumeJSON(v))
 	}
 
 	return u.JSON(out)
@@ -59,11 +86,11 @@ var imageColors = map[environment.HostImageStatus]string{
 }
 
 // Images prints the images that la-boiste built as a table: reference,
-// environment, kind, size, status.
+// sandbox, kind, size, age, status.
 func Images(u *Terminal, images []environment.HostImage) {
-	rows := [][][2]string{{{"IMAGE", "1"}, {"ENVIRONMENT", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"STATUS", "1"}}}
+	rows := [][][2]string{{{"SANDBOX", "1"}, {"IMAGE", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"CREATED", "1"}, {"STATUS", "1"}}}
 	for _, i := range images {
-		rows = append(rows, [][2]string{{i.Ref, ""}, {i.Environment, ""}, {i.Kind, ""}, {Bytes(i.Bytes), ""}, {string(i.Status), imageColors[i.Status]}})
+		rows = append(rows, [][2]string{{i.Environment, ""}, {i.Ref, ""}, {i.Kind, ""}, {Bytes(i.Bytes), ""}, {ago(i.Created), ""}, {string(i.Status), imageColors[i.Status]}})
 	}
 
 	u.table(rows)
@@ -73,10 +100,11 @@ func Images(u *Terminal, images []environment.HostImage) {
 // The fields and their order are the output.
 type imageJSON struct {
 	Ref         string `json:"image"`
-	Environment string `json:"environment"`
+	Environment string `json:"sandbox"`
 	Kind        string `json:"kind"` // sandbox or mcp-<server>
 	Hash        string `json:"hash"`
 	Size        string `json:"size"`
+	CreatedAt   string `json:"createdAt"`
 	Status      string `json:"status"`
 }
 
@@ -85,7 +113,7 @@ type imageJSON struct {
 func ImagesJSON(u *Terminal, images []environment.HostImage) error {
 	out := make([]imageJSON, 0, len(images))
 	for _, i := range images {
-		out = append(out, imageJSON{Ref: i.Ref, Environment: i.Environment, Kind: i.Kind, Hash: i.Hash, Size: Bytes(i.Bytes), Status: string(i.Status)})
+		out = append(out, imageJSON{Ref: i.Ref, Environment: i.Environment, Kind: i.Kind, Hash: i.Hash, Size: Bytes(i.Bytes), CreatedAt: timestamp(i.Created), Status: string(i.Status)})
 	}
 
 	return u.JSON(out)

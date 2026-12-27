@@ -5,7 +5,7 @@ flowchart TB
     subgraph Host["Your machine (Host)"]
         ADE["ADE or terminal"]
         CLI["CLI"]
-        subgraph D["Daemon (one per environment)"]
+        subgraph D["Daemon (one per sandbox)"]
             RP["Registry proxy"]
             AGG["MCP service"]
             AF["SSH agent filter"]
@@ -14,7 +14,7 @@ flowchart TB
         SSHA["Host SSH agent"]
         MCPVM["MCP servers<br/>(one MicroVM each)"]
         MCPH["Host MCP servers"]
-        SB["Sandbox (MicroVM)<br/>agents, container engine"]
+        SB["Main MicroVM<br/>agents, container engine"]
     end
 
     CLI -->|"starts"| D

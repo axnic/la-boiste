@@ -111,7 +111,7 @@ Do not use `msb update`: it has no version option, and it can install a version 
 
 When a new CLI and a new msb are both out, this order applies: stop, msb, CLI, then `check`, `plan` and `rebuild`.
 
-1. Run `la-boiste list`, then `la-boiste stop <name>` for each environment that runs. The CLI stops the builder at the end of each build (see [Builder](../sandbox/reference.md#builder)).
+1. Run `la-boiste list`, then `la-boiste stop <name>` for each sandbox that runs. The CLI stops the builder at the end of each build (see [Builder](../sandbox/reference.md#builder)).
 2. Install the version with the install script. Replace `<n>`. To check the script first, see [Verify the msb install script](#verify-the-msb-install-script), with this version:
 
    ```sh
@@ -120,13 +120,13 @@ When a new CLI and a new msb are both out, this order applies: stop, msb, CLI, t
 
 3. Run `msb --version`.
 4. To update the CLI too, install the new release as in [Install in the README](../../README.md#install).
-5. In the folder of each environment, run `la-boiste check`. After an update of the CLI, then run `la-boiste plan` and `la-boiste rebuild` (see [Apply a change after an update of the CLI](how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli)). If macOS asks for the keychain password, click **Always Allow** (see [troubleshooting](troubleshooting.md#macos-asks-for-the-keychain-password-at-each-start)).
+5. In the folder of each sandbox, run `la-boiste check`. After an update of the CLI, then run `la-boiste plan` and `la-boiste rebuild` (see [Apply a change after an update of the CLI](how-to-change-a-sandbox.md#apply-a-change-after-an-update-of-the-cli)). If macOS asks for the keychain password, click **Always Allow** (see [troubleshooting](troubleshooting.md#macos-asks-for-the-keychain-password-at-each-start)).
 
 An update from msb 0.8.5 to 0.8.7, and the return to 0.8.5, kept the data of the volumes and of the root disk of the sandbox (see [experiment 13](../experimentations/13-update-msb/README.md)). Large volumes and other version pairs are not tested. The tested version is in [Compatibility](../../README.md#compatibility).
 
 ## Remove la boiste
 
-1. Remove each environment and the data of msb, as [Clean the Host fully](../sandbox/how-to-remove-a-sandbox.md#clean-the-host-fully) says.
+1. Remove each sandbox and the data of msb, as [Clean the Host fully](../sandbox/how-to-remove-a-sandbox.md#clean-the-host-fully) says.
 2. Remove the binary: `rm ~/.local/bin/la-boiste`, or `mise unuse -g github:axnic/la-boiste` with mise.
 3. Remove the state of la boiste: `rm -rf ~/.local/state/la-boiste`. The location on Linux is in [State directory](../daemon/reference.md#state-directory).
 

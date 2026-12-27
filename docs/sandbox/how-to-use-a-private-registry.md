@@ -44,7 +44,7 @@ The products are in the [Reference of the boiste library](../boiste-library.md#l
    la-boiste plan
    ```
 
-5. Apply the change with `la-boiste start`. See [How to change an environment](../cli/how-to-change-an-environment.md).
+5. Apply the change with `la-boiste start`. See [How to change a sandbox](../cli/how-to-change-a-sandbox.md).
 
 ## Use several registries
 

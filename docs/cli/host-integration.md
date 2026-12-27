@@ -19,7 +19,7 @@ The versions and the tested platforms are in [Compatibility](../../README.md#com
 
 ## Files that the CLI writes
 
-The CLI writes the state of an environment in its [state directory](../glossary.md#state-directory). The directory is private to the user. Outside it, the CLI writes only these files (it never writes the configuration):
+The CLI writes the state of a sandbox in its [state directory](../glossary.md#state-directory). The directory is private to the user. Outside it, the CLI writes only these files (it never writes the configuration):
 
 | File | Written by | Role |
 |---|---|---|
@@ -31,10 +31,10 @@ The state directory holds these files. Their names and their location are in [Da
 | Content | Role |
 |---|---|
 | `ssh_config` | The SSH configuration of the sandbox. It sets the `ProxyCommand` to `la-boiste -c <file> connect`, with the absolute path of the configuration file, so it works from any folder. It names the login key. The ADE uses it. Its other options are `UserKnownHostsFile` (the `known_hosts` below), `StrictHostKeyChecking accept-new`, `LogLevel ERROR` and `IdentitiesOnly yes`. It sets no `ForwardAgent`, `RemoteForward` or `ForwardX11`: with `ssh -F`, which `la-boiste ssh` runs, ssh reads no other configuration file, so the defaults of OpenSSH apply and nothing is forwarded. An option that you add, for example `-A`, changes this: `-A` gives the sandbox the whole SSH agent of the Host, past the SSH agent filter. |
-| Login key | The private key that the SSH client uses to log in to the sandbox. One key for each environment. See [ADE login key](#ade-login-key). |
+| Login key | The private key that the SSH client uses to log in to the sandbox. One key for each sandbox. See [ADE login key](#ade-login-key). |
 | `guest_known_hosts` | The content of `/etc/ssh/ssh_known_hosts` of the sandbox, from `knownHosts`. See [Daemon reference](../daemon/reference.md#state-directory). |
-| `host_key` | The SSH host key of the environment. `start` makes it. The Daemon copies it to each new sandbox. See [Daemon reference](../daemon/reference.md#state-directory). |
-| `known_hosts` | The host keys of the sandbox. The Daemon deletes it at each new sandbox, and the client writes it again. See [Daemon reference](../daemon/reference.md#state-directory). |
+| `host_key` | The SSH host key of the sandbox. `start` makes it. The Daemon copies it to each new main MicroVM. See [Daemon reference](../daemon/reference.md#state-directory). |
+| `known_hosts` | The host keys of the sandbox. The Daemon deletes it at each new main MicroVM, and the client writes it again. See [Daemon reference](../daemon/reference.md#state-directory). |
 | Lock file | `daemon.lock`. Shows that the Daemon is alive. It holds the process number for information only. |
 | Ready marker | The Daemon writes it when the sandbox and the services are up. `start` waits for it. |
 | Frozen copy | The resolved configuration of the last `start`, with no secret value. The Daemon takes its configuration from this copy only. It also reads the sources of `env` and `secrets` on the Host and gives the values to msb. `connect` compares its hash with the hash of the file. |
@@ -55,13 +55,13 @@ msb keeps its own state on the Host, in `~/.microsandbox`. This state holds the 
 
 - msb does not write the value of an MCP secret in this state.
 - msb keeps the snapshots and the two disks of the builder (see [Builder](../sandbox/reference.md#builder)).
-- The SSH access of msb uses the file `~/.microsandbox/ssh/authorized_keys`. The CLI adds one entry for each environment, and removes it with `remove`. See [ADE login key](#ade-login-key).
-- La boiste publishes no SSH port: the `ssh` client reaches the sandbox through a stream of msb (`msb ssh serve --stdio`). The authentication is by key. The loopback ports of an environment are in [No route to the Host](../security-model.md#no-route-to-the-host).
+- The SSH access of msb uses the file `~/.microsandbox/ssh/authorized_keys`. The CLI adds one entry for each sandbox, and removes it with `remove`. See [ADE login key](#ade-login-key).
+- La boiste publishes no SSH port: the `ssh` client reaches the sandbox through a stream of msb (`msb ssh serve --stdio`). The authentication is by key. The loopback ports of a sandbox are in [No route to the Host](../security-model.md#no-route-to-the-host).
 - `la-boiste remove` does not clean this state, except the login key entry. To see and remove the volumes and the images that la-boiste created there, use `la-boiste volume ls|rm|prune` and `la-boiste image ls|rm|prune` (see [CLI commands](commands.md#volume)). A full cleanup of the Host also needs msb. The product defines no purge command yet.
 
 ## ADE login key
 
-The ADE needs no key from the user. The CLI manages one login key for each environment.
+The ADE needs no key from the user. The CLI manages one login key for each sandbox.
 
 1. At `start`, the CLI generates a login key in the state directory.
 2. The CLI registers the public key in `~/.microsandbox/ssh/authorized_keys`, the file of msb.

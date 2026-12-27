@@ -29,9 +29,9 @@ func TestSystemDF(t *testing.T) {
 Images   2      1       3.0 MiB   2.0 MiB
 Volumes  2      1       12.0 MiB  8.0 MiB
 
-VOLUME  ENVIRONMENT  KIND  USED     CAPACITY  STATUS
-work    demo         dir   4.0 MiB  -         in use
-data    old          disk  8.0 MiB  1.0 GiB   orphan
+SANDBOX  VOLUME  KIND  USED     CAPACITY  STATUS
+demo     work    dir   4.0 MiB  -         in use
+old      data    disk  8.0 MiB  1.0 GiB   orphan
 `
 	if out.String() != want {
 		t.Errorf("got:\n%s\nwant:\n%s", out.String(), want)

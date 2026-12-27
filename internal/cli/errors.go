@@ -69,14 +69,14 @@ func environmentError(err error, name string) error {
 	)
 	switch {
 	case errors.Is(err, environment.ErrNotFound):
-		tip := render.SimilarTip("environment", name, environment.Names())
+		tip := render.SimilarTip("sandbox", name, environment.Names())
 		if tip != "" {
 			tip += "  (la-boiste list shows all of them)"
 		} else {
-			tip = "la-boiste list shows the environments of this Host"
+			tip = "la-boiste list shows the sandboxes of this Host"
 		}
 
-		return usageErr("", fmt.Sprintf("no environment named '%s'", name), name, tip) // flagError adds the usage line
+		return usageErr("", fmt.Sprintf("no sandbox named '%s'", name), name, tip) // flagError adds the usage line
 	case errors.Is(err, environment.ErrNeverStarted):
 		return fmt.Errorf("%s was never started: go to its folder, or use --config <file>", name)
 	case errors.As(err, &gone):
@@ -84,7 +84,7 @@ func environmentError(err error, name string) error {
 	case errors.Is(err, environment.ErrRunning):
 		return cliError(fmt.Sprintf("%s is running", name), name, fmt.Sprintf("run 'la-boiste stop %s' first", name))
 	case errors.As(err, &owner):
-		return fmt.Errorf("%w: run la-boiste remove there, or rename this environment", owner)
+		return fmt.Errorf("%w: run la-boiste remove there, or rename this sandbox", owner)
 	case errors.As(err, &volume):
 		return volumeError(volume)
 	case errors.As(err, &build):

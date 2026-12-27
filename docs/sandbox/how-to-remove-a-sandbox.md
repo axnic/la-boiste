@@ -1,12 +1,12 @@
 # How to remove a sandbox
 
-This guide shows how to remove the sandbox of an environment, and how to remove the volumes that you do not need.
+This guide shows how to remove a sandbox, and how to remove the volumes that you do not need.
 
 ## Before you start
 
-- Know what `remove` does. It removes the sandbox, the images that la-boiste built for it and its state directory. It keeps the named volumes. The behavior is in [CLI commands](../cli/commands.md#remove).
+- Know what `remove` does. It removes the main MicroVM, the images that la-boiste built for the sandbox, and its state directory. It keeps the named volumes. The behavior is in [CLI commands](../cli/commands.md#remove).
 - Copy the files that you need from the sandbox. The files outside the named volumes are lost.
-- Stop the environment with `la-boiste stop`. `remove` refuses an environment that runs.
+- Stop the sandbox with `la-boiste stop`. `remove` refuses a sandbox that runs.
 
 ## Remove the sandbox
 
@@ -14,13 +14,13 @@ This guide shows how to remove the sandbox of an environment, and how to remove 
 la-boiste remove
 ```
 
-From another folder, or when the Boistefile is gone, give the name: `la-boiste remove <name>`. `la-boiste list` shows the names. `remove` prints one line for each step (sandbox, images that la-boiste built, state) and a `! Volume ... Kept` line: the volumes are kept. It refuses while the environment runs: run `la-boiste stop <name>` first.
+From another folder, or when the Boistefile is gone, give the name: `la-boiste remove <name>`. `la-boiste list` shows the names. `remove` prints one line for each step (sandbox, images that la-boiste built, state) and a `! Volume ... Kept` line: the volumes are kept. It refuses while the sandbox runs: run `la-boiste stop <name>` first.
 
-A later `la-boiste start` with the same configuration creates a new sandbox and finds the named volumes again.
+A later `la-boiste start` with the same configuration creates a new main MicroVM and finds the named volumes again.
 
 ## Remove the volumes
 
-`volume` and `image` work on the Host: run them from any folder, with no Boistefile. After a `remove`, the volumes of the environment are `orphan`.
+`volume` and `image` work on the Host: run them from any folder, with no Boistefile. After a `remove`, the volumes of the sandbox are `orphan`.
 
 1. List the volumes.
 
@@ -29,7 +29,7 @@ A later `la-boiste start` with the same configuration creates a new sandbox and 
    ```
 
 2. Read the list. A volume can hold data that you cannot get back.
-3. Remove one volume, or every volume that no environment declares (`undeclared` and `orphan`). The commands ask first. `-y` (`--yes`) does not ask.
+3. Remove one volume, or every volume that no sandbox declares (`undeclared` and `orphan`). The commands ask first. `-y` (`--yes`) does not ask.
 
    ```text
    la-boiste volume rm quickstart_work
@@ -46,7 +46,7 @@ A later `la-boiste start` with the same configuration creates a new sandbox and 
 
 ## Remove the images
 
-`remove` already deletes the images that it built for the environment. To see or remove the others (for example a `replaced` image after a rebuild):
+`remove` already deletes the images that it built for the sandbox. To see or remove the others (for example a `replaced` image after a rebuild):
 
 ```text
 la-boiste image ls
@@ -77,7 +77,7 @@ If you deny a keychain dialog of `msb remove`, the value of the secret stays in 
    security dump-keychain login.keychain-db | grep -B14 '"svce"<blob>="dev.microsandbox.managed-secret"' | grep -E '"(acct|cdat)"'
    ```
 
-2. Find the items of sandboxes that do not exist. The account does not name the sandbox. The creation date is the time of the `start` that created the sandbox.
+2. Find the items of sandboxes that do not exist. The account does not name the sandbox. The creation date is the time of the `start` that created the main MicroVM.
 3. Delete each of these items.
 
    ```text
@@ -86,11 +86,11 @@ If you deny a keychain dialog of `msb remove`, the value of the secret stays in 
 
 ## Clean the Host fully
 
-The CLI writes the state of an environment only in the state directory. `remove` deletes the images built for the environment, but does not touch the files next to the configuration, `Boistefile.cue` and `Boistefile.lock`. msb keeps its own state under `~/.microsandbox`: the pulled images, volumes, snapshots, the builder disk and the build cache. `remove` does not clean all of it. A full cleanup also needs msb, and the product does not define a purge command yet. See [CLI and the Host](../cli/host-integration.md#files-of-msb).
+The CLI writes the state of a sandbox only in the state directory. `remove` deletes the images built for the sandbox, but does not touch the files next to the configuration, `Boistefile.cue` and `Boistefile.lock`. msb keeps its own state under `~/.microsandbox`: the pulled images, volumes, snapshots, the builder disk and the build cache. `remove` does not clean all of it. A full cleanup also needs msb, and the product does not define a purge command yet. See [CLI and the Host](../cli/host-integration.md#files-of-msb).
 
 These msb commands exist in msb 0.8.5 (`msb --help`). Not known: a full cleanup with them. Each one also acts on the sandboxes, images and volumes of msb that la boiste did not make.
 
-1. Run `la-boiste remove` for each environment. `la-boiste list` shows them.
+1. Run `la-boiste remove` for each sandbox. `la-boiste list` shows them.
 2. Remove the builder and its build cache: `msb remove --force lb-builder`, then `msb volume rm lb-builder-cache`. See [Builder](reference.md#builder).
 3. List the volumes that stay with `msb volume ls`, and remove each one with `msb volume rm <name>`. This removes the data.
 4. Remove the images that no sandbox uses: `msb image prune`.
@@ -99,7 +99,7 @@ These msb commands exist in msb 0.8.5 (`msb --help`). Not known: a full cleanup 
 
 ## Check the result
 
-- `la-boiste list` does not show the environment.
+- `la-boiste list` does not show the sandbox.
 - `la-boiste volume ls` shows only the volumes that you keep.
 
 ## Related

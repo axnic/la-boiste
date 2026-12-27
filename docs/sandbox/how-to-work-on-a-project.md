@@ -23,7 +23,7 @@ So the project goes in and out through the forge:
 
 ## Before you start
 
-- You have an environment from the [quickstart example](../../examples/quickstart/Boistefile.cue). It has the volume `work` on `/home/agent/work`, and the GitHub hosts `github.com:443` and `api.github.com:443`.
+- You have a sandbox from the [quickstart example](../../examples/quickstart/Boistefile.cue). It has the volume `work` on `/home/agent/work`, and the GitHub hosts `github.com:443` and `api.github.com:443`.
 - The project is in a repository on the forge. For a project that is only on your Host, see [Put a project of the Host on the forge](#put-a-project-of-the-host-on-the-forge).
 - For a private repository or a push: a GitHub fine-grained personal access token. See [Make a token for one repository](#make-a-token-for-one-repository).
 
@@ -134,7 +134,7 @@ The placeholder can be missing in a session of `la-boiste ssh`: not known. At st
    la-boiste start
    ```
 
-   `check` fails if the file of the token does not exist. `plan` shows the secret by name and source, never its value. `start` creates a new sandbox for a new secret. The volumes stay. With a secret, macOS can ask for your keychain password at `start` (when it asks is not known): click **Always Allow**. See [Keychain item of msb](secrets.md#keychain-item-of-msb). See [How to change an environment](../cli/how-to-change-an-environment.md).
+   `check` fails if the file of the token does not exist. `plan` shows the secret by name and source, never its value. `start` creates a new main MicroVM for a new secret. The volumes stay. With a secret, macOS can ask for your keychain password at `start` (when it asks is not known): click **Always Allow**. See [Keychain item of msb](secrets.md#keychain-item-of-msb). See [How to change a sandbox](../cli/how-to-change-a-sandbox.md).
 
 4. In the sandbox, tell `git` to send the token for `github.com`. Replace `me` with your GitHub user name. The credential helper gives the placeholder of `GH_TOKEN` as the password, and msb puts the real token in its place:
 
@@ -142,7 +142,7 @@ The placeholder can be missing in a session of `la-boiste ssh`: not known. At st
    git config --global credential.https://github.com.helper '!f() { echo username=me; echo "password=$GH_TOKEN"; }; f'
    ```
 
-   The file `~/.gitconfig` is not in a volume, so run this command again after each `start` that rebuilds or recreates the sandbox. Not known: a `credential` line in the git configuration of your dotfiles.
+   The file `~/.gitconfig` is not in a volume, so run this command again after each `start` that rebuilds or recreates the main MicroVM. Not known: a `credential` line in the git configuration of your dotfiles.
 
    Check the result: in the sandbox, `echo $GH_TOKEN` must print `LB_PH_GH_TOKEN`, not the token. If the variable is empty, the helper sends an empty password.
 
@@ -198,7 +198,7 @@ Not known: a clone and a push with a forge other than GitHub. A `sendTo` host th
 
 - The token works for each process in the sandbox, at `github.com`. Limit it to the repository.
 - GitHub accepts data for any account. An agent that follows hostile instructions can push your code to an account of an attacker. See [Hosts of the helpers that any third party can use](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
-- Do not open the folder of a volume on the Host with Finder, `git`, an editor such as VS Code, or another tool. The folder of the volume `work` is `~/.microsandbox/volumes/<name>_work/`, where `<name>` is the name of the environment. The agent can write files there, for example `.git/hooks` or `.vscode/tasks.json`, that run code on the Host when a tool opens them, or when you open them with a double-click. Get the work out through the forge. See [Volumes and Host files](../security-model.md#volumes-and-host-files).
+- Do not open the folder of a volume on the Host with Finder, `git`, an editor such as VS Code, or another tool. The folder of the volume `work` is `~/.microsandbox/volumes/<name>_work/`, where `<name>` is the name of the sandbox. The agent can write files there, for example `.git/hooks` or `.vscode/tasks.json`, that run code on the Host when a tool opens them, or when you open them with a double-click. Get the work out through the forge. See [Volumes and Host files](../security-model.md#volumes-and-host-files).
 - La boiste cannot limit a push to some branches: see [Known limits](../security-model.md#known-limits). Ask the agent to work on a branch, and add a rule on the forge.
 - A placeholder does not work over SSH. A push over SSH works with the signing key (see [Push the commit](how-to-sign-commits.md#push-the-commit)), but HTTPS with a token is the documented and easiest way.
 

@@ -1,6 +1,7 @@
 package environment
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"time"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/image"
@@ -36,16 +38,17 @@ const (
 // "<environment>_<volume>": an environment name holds no "_".
 type Volume struct {
 	Name        string       `json:"name"`
-	Environment string       `json:"environment"`
+	Environment string       `json:"sandbox"`
 	ConfigName  string       `json:"volume"` // its name in the configuration
 	Kind        string       `json:"kind"`
 	Status      VolumeStatus `json:"status"`
 	Capacity    int64        `json:"-"` // the size of a disk, as msb gives it; 0 for a dir
+	Created     time.Time    `json:"-"` // zero when msb does not know it
 	Used        int64        `json:"-"` // the space it uses on the Host: 0 before Measure
 	handle      *msb.Volume
 }
 
-// Volumes lists the volumes of the environments. The other volumes of msb are
+// Volumes lists the volumes of the environments, by environment then by name. The other volumes of msb are
 // not listed. It reads no file of a volume, so it is fast: see Measure for the
 // space that a volume uses.
 func Volumes(ctx context.Context) ([]Volume, error) {
@@ -66,7 +69,7 @@ func Volumes(ctx context.Context) ([]Volume, error) {
 
 		v := Volume{
 			Name: handle.Name(), Environment: env, ConfigName: name, Kind: handle.Kind(),
-			Status: volumeStatus(declared, env, name), handle: handle,
+			Status: volumeStatus(declared, env, name), Created: handle.Created(ctx), handle: handle,
 		}
 		if v.Kind == "disk" {
 			mib, _ := handle.CapacityMiB(ctx) // an unknown size shows as none
@@ -75,6 +78,10 @@ func Volumes(ctx context.Context) ([]Volume, error) {
 
 		out = append(out, v)
 	}
+
+	slices.SortFunc(out, func(a, b Volume) int {
+		return cmp.Or(cmp.Compare(a.Environment, b.Environment), cmp.Compare(a.ConfigName, b.ConfigName))
+	})
 
 	return out, nil
 }
@@ -312,10 +319,11 @@ type HostImage struct {
 	Kind        string // "sandbox" or "mcp-<server>"
 	Hash        string
 	Bytes       int64
+	Created     time.Time // zero when msb does not know it
 	Status      HostImageStatus
 }
 
-// HostImages lists the images that la-boiste built. The other images of msb are
+// HostImages lists the images that la-boiste built, by environment then by name. The other images of msb are
 // not listed.
 func HostImages() ([]HostImage, error) {
 	all, err := images.list()
@@ -336,7 +344,7 @@ func HostImages() ([]HostImage, error) {
 			continue
 		}
 
-		img := HostImage{Ref: info.Ref, Environment: m[1], Kind: m[2], Hash: m[3], Bytes: info.Bytes, Status: HostImageReplaced}
+		img := HostImage{Ref: info.Ref, Environment: m[1], Kind: m[2], Hash: m[3], Bytes: info.Bytes, Created: info.Created, Status: HostImageReplaced}
 		if !envs[img.Environment] {
 			img.Status = HostImageOrphan
 		} else if dir, _ := state.Open(img.Environment); images.ref(dir, img.Kind) == img.Ref {
@@ -345,6 +353,10 @@ func HostImages() ([]HostImage, error) {
 
 		out = append(out, img)
 	}
+
+	slices.SortFunc(out, func(a, b HostImage) int {
+		return cmp.Or(cmp.Compare(a.Environment, b.Environment), cmp.Compare(a.Ref, b.Ref))
+	})
 
 	return out, nil
 }

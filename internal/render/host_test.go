@@ -3,6 +3,7 @@ package render
 import (
 	"bytes"
 	"testing"
+	"time"
 
 	"la-boiste/internal/environment"
 )
@@ -21,13 +22,13 @@ func TestHostTables(t *testing.T) {
 			name: "volumes",
 			print: func(u *Terminal) {
 				Volumes(u, []environment.Volume{
-					{Name: "demo_work", Environment: "demo", ConfigName: "work", Kind: "dir", Status: environment.VolumeInUse},
+					{Name: "demo_work", Environment: "demo", ConfigName: "work", Kind: "dir", Created: time.Now().Add(-150 * time.Minute), Status: environment.VolumeInUse},
 					{Name: "old_data", Environment: "old", ConfigName: "data", Kind: "disk", Capacity: 27 << 20, Status: environment.VolumeOrphan},
 				})
 			},
-			want: "VOLUME  ENVIRONMENT  KIND  SIZE      STATUS\n" +
-				"work    demo         dir   -         " + string(environment.VolumeInUse) + "\n" +
-				"data    old          disk  27.0 MiB  " + string(environment.VolumeOrphan) + "\n",
+			want: "SANDBOX  VOLUME  KIND  SIZE      CREATED      STATUS\n" +
+				"demo     work    dir   -         2 hours ago  " + string(environment.VolumeInUse) + "\n" +
+				"old      data    disk  27.0 MiB  -            " + string(environment.VolumeOrphan) + "\n",
 		},
 		{
 			name: "images",
@@ -36,8 +37,8 @@ func TestHostTables(t *testing.T) {
 					{Ref: "lb-demo-sandbox:abc", Environment: "demo", Kind: "sandbox", Bytes: 2048, Status: environment.HostImageCurrent},
 				})
 			},
-			want: "IMAGE                ENVIRONMENT  KIND     SIZE     STATUS\n" +
-				"lb-demo-sandbox:abc  demo         sandbox  2.0 KiB  " + string(environment.HostImageCurrent) + "\n",
+			want: "SANDBOX  IMAGE                KIND     SIZE     CREATED  STATUS\n" +
+				"demo     lb-demo-sandbox:abc  sandbox  2.0 KiB  -        " + string(environment.HostImageCurrent) + "\n",
 		},
 		{
 			name:  "reclaimed",
@@ -73,14 +74,15 @@ func TestImagesJSON(t *testing.T) {
 		{"no image", nil, "[]\n"},
 		{
 			"one image",
-			[]environment.HostImage{{Ref: "lb-demo-sandbox:abc", Environment: "demo", Kind: "sandbox", Hash: "abc", Bytes: 1024, Status: environment.HostImageReplaced}},
+			[]environment.HostImage{{Ref: "lb-demo-sandbox:abc", Environment: "demo", Kind: "sandbox", Hash: "abc", Bytes: 1024, Created: time.Unix(1700000000, 0), Status: environment.HostImageReplaced}},
 			`[
   {
     "image": "lb-demo-sandbox:abc",
-    "environment": "demo",
+    "sandbox": "demo",
     "kind": "sandbox",
     "hash": "abc",
     "size": "1.0 KiB",
+    "createdAt": "2023-11-14T22:13:20Z",
     "status": "` + string(environment.HostImageReplaced) + `"
   }
 ]
@@ -117,10 +119,11 @@ func TestVolumesJSON(t *testing.T) {
 	want := `[
   {
     "name": "demo_work",
-    "environment": "demo",
+    "sandbox": "demo",
     "volume": "work",
     "kind": "disk",
     "size": "2.0 KiB",
+    "createdAt": "",
     "status": "in use"
   }
 ]

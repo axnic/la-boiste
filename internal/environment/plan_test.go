@@ -78,6 +78,6 @@ func TestWithRunner(t *testing.T) {
 
 	withRun := env.WithRunner(run)
 	if env.run != nil || withRun.run == nil || withRun == env {
-		t.Error("WithRunner changed the environment of the caller")
+		t.Error("WithRunner changed the sandbox of the caller")
 	}
 }

@@ -6,7 +6,7 @@ This document explains what the Daemon does and why it exists. The terms are in 
 
 The sandbox has no network route to the Host. This is a design choice: a route would expose every service that listens on the Host. But the agents need some services of the Host. They need to pull images, to sign commits, and to call MCP servers.
 
-The Daemon provides these services. It is a process on the Host. It exists only while the environment runs, and each environment has its own Daemon. The sandbox talks to the Daemon through one vsock channel. The Daemon decides what is at the other end of the channel.
+The Daemon provides these services. It is a process on the Host. It exists only while the sandbox runs, and each sandbox has its own Daemon. The sandbox talks to the Daemon through one vsock channel. The Daemon decides what is at the other end of the channel.
 
 ![The Daemon on the Host serves the registry proxy, the SSH agent filter and the MCP service to the sandbox over one vsock channel, and starts and repairs the sandbox.](../assets/diagrams/why-a-daemon.svg)
 
@@ -18,7 +18,7 @@ The Daemon does five jobs. It reads only the frozen copy of the configuration th
 
 **It filters the SSH agent.** The sandbox asks the Daemon to sign with an SSH key. The filter lists and signs with the declared keys only. It refuses all other requests. The private key stays in the SSH agent of the Host. Commit signing uses this path. The filter exists only when the file declares a signing key (`sshAgent`). A `git push` over SSH to GitHub did not work in the one test: push over HTTPS. See [How to sign commits from the sandbox](../sandbox/how-to-sign-commits.md).
 
-**It runs the MCP service.** An agent reaches each MCP server through `lbguest` in the sandbox. The service carries the bytes to the server, in its MicroVM or on the Host, and does not read them. It starts the processes and stops them with the environment. See [About the components and how they communicate](../architecture.md#how-an-agent-reaches-an-mcp-server).
+**It runs the MCP service.** An agent reaches each MCP server through `lbguest` in the sandbox. The service carries the bytes to the server, in its MicroVM or on the Host, and does not read them. It starts the processes and stops them with the sandbox. See [About the components and how they communicate](../architecture.md#how-an-agent-reaches-an-mcp-server).
 
 **It keeps the sandbox running.** Every second, the Daemon checks that the MicroVM runs and that its services work. If the MicroVM stops, the Daemon starts it again. If the MicroVM does not exist, the Daemon creates it. If a service in the sandbox is missing, the Daemon installs or restarts it. This is the provisioning.
 
@@ -47,7 +47,7 @@ The guest relays run in the sandbox. A root agent can stop them or change them. 
 |---|---|
 | The Daemon process dies | The sandbox keeps running, without its services. The next Daemon takes the MicroVM back. It kills the old guest relays, which closes the dead connections, and starts new relays. |
 | The MicroVM dies | The Daemon sees it in about one second. It starts the MicroVM and provisions it again. |
-| A user stops the MicroVM with `msb stop` | The Daemon starts it again. Use `la-boiste stop` to stop an environment. |
+| A user stops the MicroVM with `msb stop` | The Daemon starts it again. Use `la-boiste stop` to stop a sandbox. |
 | The provisioning fails | The Daemon tries again after a delay that grows, see [Supervision loop](reference.md#supervision-loop). The Daemon is not ready until the provisioning succeeds. |
 | A registry secret is not set | The Daemon starts without that registry. Pulls and pushes to it fail. Nothing leaks. |
 | An MCP server dies | The other servers keep working. The Daemon does not start it again. A stdio server starts again at the next connection. `status` shows its state. |

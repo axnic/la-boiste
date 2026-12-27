@@ -171,17 +171,17 @@ The main limits follow. [Known limits](docs/security-model.md#known-limits) list
 - **A volume is a folder of the Host.** The agent can write files there that run code on the Host. Do not open the folder of a volume with `git`, an editor or Finder. See
   [Volumes and Host files](docs/security-model.md#volumes-and-host-files) and
   [How to work on a repository that you do not trust](docs/sandbox/how-to-work-on-an-untrusted-repository.md).
-- **The Daemon**, on the Host, gets requests from the sandbox, and **two environments at once** are tested for files and
+- **The Daemon**, on the Host, gets requests from the sandbox, and **two sandboxes at once** are tested for files and
   networks only. See [Known limits](docs/security-model.md#known-limits).
 
 ## Update
 
 - **The CLI.** Install the new release as in [Install](#install), then follow
-  [Apply a change after an update of the CLI](docs/cli/how-to-change-an-environment.md#apply-a-change-after-an-update-of-the-cli).
+  [Apply a change after an update of the CLI](docs/cli/how-to-change-a-sandbox.md#apply-a-change-after-an-update-of-the-cli).
 - **msb.** [Update msb](docs/cli/how-to-install.md#update-msb) gives the version rule and the order with a new CLI. Do
   not use `msb update`.
 - **The image.** The agent CLIs are not pinned, and `start` does not update them: see
-  [Update the tools and the agent CLIs](docs/cli/how-to-change-an-environment.md#update-the-tools-and-the-agent-clis).
+  [Update the tools and the agent CLIs](docs/cli/how-to-change-a-sandbox.md#update-the-tools-and-the-agent-clis).
 - **Lists are sets (breaking change).** `["a"]` becomes `{"a": true}`. See
   [Upgrade from lists to sets](docs/configuration.md#upgrade-from-lists-to-sets).
 - **Security fixes.** See [SECURITY.md](SECURITY.md#how-fixes-are-announced).
@@ -195,7 +195,7 @@ The MicroVM runs used one Mac, with msb 0.8.5 or 0.8.7. Not known, among others:
 [How to connect an ADE](docs/sandbox/how-to-connect-an-ade.md#vs-code-remote-ssh)), the sign-in of Codex, a real agent session with a placeholder. See [Verification status](docs/verification.md).
 
 La boiste is for one person, on their own Host. You can share a `Boistefile.cue`, but each person approves their own
-copy ([apply a file from another person](docs/cli/how-to-change-an-environment.md#apply-a-boistefile-from-another-person)).
+copy ([apply a file from another person](docs/cli/how-to-change-a-sandbox.md#apply-a-boistefile-from-another-person)).
 
 ## Why la boiste
 

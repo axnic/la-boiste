@@ -2,7 +2,7 @@
 
 > **In short.** In this tutorial, we install la boiste on a Mac, start a sandbox with Claude Code, and sign in. Then we copy a project of the Mac into the sandbox with Git and no forge, see its website in the browser of the Mac, and get the work of the agent back. It takes about 30 minutes after [Install](../README.md#install), the first build included. It is tested on macOS with Apple Silicon. The status of the steps is at the [end](#status-of-this-tutorial). To work through GitHub or another forge, see [How to work on one of your projects](sandbox/how-to-work-on-a-project.md).
 >
-> Steps: [1 Check the Host](#step-1-check-the-host) · [2 Write the configuration](#step-2-write-the-configuration) · [3 Check](#step-3-check-the-configuration) · [4 Plan](#step-4-read-the-plan) · [5 Start](#step-5-start-the-environment) · [6 Sign in](#step-6-open-a-session-and-sign-in-to-claude-code) · [7 Prepare the project](#step-7-make-the-project-a-git-repository) · [8 Copy it in](#step-8-copy-the-project-into-the-sandbox) · [9 See the site](#step-9-see-the-website-in-the-browser-of-the-mac) · [10 Get the work back](#step-10-get-the-work-back) · [11 Stop](#step-11-stop-the-environment)
+> Steps: [1 Check the Host](#step-1-check-the-host) · [2 Write the configuration](#step-2-write-the-configuration) · [3 Check](#step-3-check-the-configuration) · [4 Plan](#step-4-read-the-plan) · [5 Start](#step-5-start-the-sandbox) · [6 Sign in](#step-6-open-a-session-and-sign-in-to-claude-code) · [7 Prepare the project](#step-7-make-the-project-a-git-repository) · [8 Copy it in](#step-8-copy-the-project-into-the-sandbox) · [9 See the site](#step-9-see-the-website-in-the-browser-of-the-mac) · [10 Get the work back](#step-10-get-the-work-back) · [11 Stop](#step-11-stop-the-sandbox)
 
 The terms are in the [Glossary](glossary.md). The index of all the documents is in the [La boiste documentation](README.md).
 
@@ -48,7 +48,7 @@ If the terminal or macOS stops you:
 
 ## Step 2: Write the configuration
 
-An environment is one folder with one file, `Boistefile.cue`. Make both with [`init`](cli/commands.md#init), then go to the folder:
+A sandbox is one folder with one file, `Boistefile.cue`. Make both with [`init`](cli/commands.md#init), then go to the folder:
 
 ```sh
 la-boiste init ~/first-sandbox --git-provider none
@@ -113,13 +113,13 @@ The plan shows what `start` will do: two volumes, then the sandbox with its imag
 
 `allow_outbound` is the list of the hosts that the sandbox can reach. Each of them accepts data, so it is a place where the agent can send data. Other channels exist: see [Channels that are not in `allowOutbound`](security-model.md#channels-that-are-not-in-allowoutbound). `build_allow_outbound` lists the hosts of the build of the image only: the Wolfi base and its packages (Chainguard and its Cloudflare storage), mise (GitHub), and the npm packages. The agent does not reach them (see [Builder](sandbox/reference.md#builder)). The last line is `Plan: 3 to add, 0 to change, 0 to remove, 1 to build.`
 
-## Step 5: Start the environment
+## Step 5: Start the sandbox
 
 ```sh
 la-boiste start
 ```
 
-`start` shows the changes and asks `Validate N change(s) and 1 build(s)? [y/N]`. Answer `y`. The first start builds the image. On the test Mac, this build took about 1 minute (see [Measures](sandbox/reference.md#measures)). A slower network or Mac takes longer. The command returns when the environment runs: it prints `first-sandbox is running` and the way to connect.
+`start` shows the changes and asks `Validate N change(s) and 1 build(s)? [y/N]`. Answer `y`. The first start builds the image. On the test Mac, this build took about 1 minute (see [Measures](sandbox/reference.md#measures)). A slower network or Mac takes longer. The command returns when the sandbox runs: it prints `first-sandbox is running` and the way to connect.
 
 This file has no `secrets`, so msb writes no item in your keychain. If you add a secret, see [Keychain item of msb](sandbox/secrets.md#keychain-item-of-msb).
 
@@ -175,7 +175,7 @@ The `.gitignore` file keeps `node_modules` and `.env` (a file of passwords) out 
 
 ## Step 8: Copy the project into the sandbox
 
-The SSH configuration of the environment is in `~/.local/state/la-boiste/first-sandbox/ssh_config`. Git uses it to push to a repository in the sandbox. On the Mac:
+The SSH configuration of the sandbox is in `~/.local/state/la-boiste/first-sandbox/ssh_config`. Git uses it to push to a repository in the sandbox. On the Mac:
 
 ```sh
 la-boiste ssh first-sandbox -- git init --bare /home/agent/work/site.git
@@ -183,7 +183,7 @@ cd ~/my-site
 GIT_SSH_COMMAND="ssh -F $HOME/.local/state/la-boiste/first-sandbox/ssh_config" git push ssh://first-sandbox/home/agent/work/site.git main
 ```
 
-Replace `~/my-site` with the folder of your project. If a command fails, see [`no environment named`](cli/troubleshooting.md#la-boiste-ssh-says-no-environment-named) (a wrong name) or [SSH cannot connect](cli/troubleshooting.md#ssh-cannot-connect-and-the-daemon-is-dead) (the environment does not run). If the branch of your project is not `main`, use its name here and in the `git clone` below (`git branch --show-current` shows it). Then open a session, clone the project, and start Claude Code in it:
+Replace `~/my-site` with the folder of your project. If a command fails, see [`no sandbox named`](cli/troubleshooting.md#la-boiste-ssh-says-no-sandbox-named) (a wrong name) or [SSH cannot connect](cli/troubleshooting.md#ssh-cannot-connect-and-the-daemon-is-dead) (the sandbox does not run). If the branch of your project is not `main`, use its name here and in the `git clone` below (`git branch --show-current` shows it). Then open a session, clone the project, and start Claude Code in it:
 
 ```sh
 la-boiste ssh first-sandbox
@@ -239,7 +239,7 @@ Open `http://localhost:5173` in the browser of the Mac. If `npm run dev` shows a
 
 Read the changes before you run them on the Mac. A change to `package.json` can run code at the next `npm install` or `npm run`, and the files in `.vscode/`, `.envrc` and the configuration of mise can also run code (see [Volumes and Host files](security-model.md#volumes-and-host-files)). In `package.json`, read each changed line of `scripts`, and each new dependency. Do not open the folder of a volume on the Mac, `~/.microsandbox/volumes/first-sandbox_work/` for the volume `work`.
 
-## Step 11: Stop the environment
+## Step 11: Stop the sandbox
 
 In the sandbox, run `exit`. On the Mac, from any folder:
 
@@ -253,7 +253,7 @@ The next `la-boiste start` in `~/first-sandbox` does not build the image again. 
 
 ## What we built
 
-We installed la boiste and made an environment from one file. Its sandbox reaches only Claude and npm. We copied a project into it with Git and no forge, saw the website on the Mac, and got the work of the agent back as a branch to review.
+We installed la boiste and made a sandbox from one file. Its sandbox reaches only Claude and npm. We copied a project into it with Git and no forge, saw the website on the Mac, and got the work of the agent back as a branch to review.
 
 ## Next steps
 

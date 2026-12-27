@@ -12,7 +12,7 @@ func newStartCmd(a *app) *cobra.Command {
 	return withAllowHelp(&cobra.Command{
 		Use:     "start [NAME] [OPTIONS]",
 		GroupID: "env",
-		Short:   "Start the environment (builds, validates, creates the sandbox)",
+		Short:   "Start the sandbox (validates, builds, creates the MicroVMs)",
 		Args:    maxArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			env, _, err := a.environment(args, fromFile)

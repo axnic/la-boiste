@@ -29,7 +29,7 @@ An HTTP server has one process for all sessions.
 
 | File | Use |
 |---|---|
-| `Boistefile.cue` | The environment |
+| `Boistefile.cue` | The sandbox |
 | `memory/Dockerfile` | The image of the memory server |
 | `.env.example` | The variable that the Grafana server needs |
 

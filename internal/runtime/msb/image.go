@@ -2,14 +2,16 @@ package msb
 
 import (
 	"context"
+	"time"
 
 	ms "github.com/superradcompany/microsandbox/sdk/go"
 )
 
 // Image is an image in the store of msb.
 type Image struct {
-	Ref   string
-	Bytes int64 // 0 when msb does not know the size
+	Ref     string
+	Bytes   int64     // 0 when msb does not know the size
+	Created time.Time // zero when msb does not know it
 }
 
 // ImageExists reports whether the store holds ref. An error reads as absent.
@@ -26,7 +28,7 @@ func Images(ctx context.Context) ([]Image, error) {
 	var out []Image // nil when empty, as the callers print it
 
 	for _, h := range handles {
-		img := Image{Ref: h.Reference()}
+		img := Image{Ref: h.Reference(), Created: h.CreatedAt()}
 		if b := h.SizeBytes(); b != nil {
 			img.Bytes = *b
 		}

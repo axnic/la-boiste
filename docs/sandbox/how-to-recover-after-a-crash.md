@@ -1,6 +1,6 @@
 # How to recover after a crash
 
-This guide shows how to bring an environment back to a working state. Use it after a crash of the Daemon, of the MicroVM or of the Host, or after a failed `stop`.
+This guide shows how to bring a sandbox back to a working state. Use it after a crash of the Daemon, of the MicroVM or of the Host, or after a failed `stop`.
 
 ## Before you start
 
@@ -24,14 +24,14 @@ This case occurs after a kill of the MicroVM, a crash of msb or a crash of the H
 
 The engine cache is on its `disk` volume. Recreate this volume. All images, containers and engine volumes on it are lost. The engine pulls the images again.
 
-1. Stop the environment.
+1. Stop the sandbox.
 
    ```text
    la-boiste stop
    ```
 
-2. Remove the declaration of the engine storage volume from the configuration of the environment.
-3. Remove the volumes that no environment declares. `volume prune` asks before it removes a volume.
+2. Remove the declaration of the engine storage volume from the configuration of the sandbox.
+3. Remove the volumes that no sandbox declares. `volume prune` asks before it removes a volume.
 
    ```text
    la-boiste volume ls
@@ -41,7 +41,7 @@ The engine cache is on its `disk` volume. Recreate this volume. All images, cont
    It is not known if `volume prune` works while the stopped sandbox still exists.
 
 4. Declare the engine storage volume again in the configuration.
-5. Rebuild the sandbox. msb attaches the volumes when it creates the sandbox, so `start` creates a new sandbox for a new volume (see [How to change an environment](../cli/how-to-change-an-environment.md)).
+5. Rebuild the sandbox. msb attaches the volumes when it creates the main MicroVM, so `start` creates a new main MicroVM for a new volume (see [How to change a sandbox](../cli/how-to-change-a-sandbox.md)).
 
    ```text
    la-boiste rebuild
@@ -75,7 +75,7 @@ Make sure that the ADE uses the `ssh_config` of the state directory, and not an 
 
 ## Check the result
 
-- `la-boiste status` shows the environment as running.
+- `la-boiste status` shows the sandbox as running.
 - A container starts from the engine cache.
 - The ADE connects and finds its worktrees.
 

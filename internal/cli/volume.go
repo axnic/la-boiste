@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -41,9 +42,10 @@ func volumeLs(ctx context.Context, u *render.Terminal, o *resourceOptions) error
 		return err
 	}
 
-	l := listing[environment.Volume]{name: volumeName, json: render.VolumesJSON, table: render.Volumes}
+	l := listing[environment.Volume]{name: volumeName, json: render.VolumesJSON, table: render.Volumes,
+		size: func(v environment.Volume) int64 { return v.Capacity }, date: func(v environment.Volume) time.Time { return v.Created }}
 
-	return l.ls(u, volumes, o.format.v, o.quiet)
+	return l.ls(u, volumes, o)
 }
 
 // bareVolumeName turns the name of a volume in the configuration ("orca") into
@@ -70,7 +72,7 @@ func bareVolumeName(volumes []environment.Volume, n string) (string, error) {
 		return found[0], nil
 	}
 
-	return "", cliError(fmt.Sprintf("the name '%s' is the volume of %d environments", n, len(found)), n, "write <environment>/<volume>, like "+strings.Replace(found[0], "_", "/", 1))
+	return "", cliError(fmt.Sprintf("the name '%s' is the volume of %d sandboxes", n, len(found)), n, "write <sandbox>/<volume>, like "+strings.Replace(found[0], "_", "/", 1))
 }
 
 // volumesNamed finds the volumes that "volume rm" names: "<env>_<volume>",
@@ -107,7 +109,7 @@ func removeVolumes(ctx context.Context, a *app, u *render.Terminal, prune bool, 
 	if prune {
 		todo = slices.DeleteFunc(volumes, func(v environment.Volume) bool { return v.Status == environment.VolumeInUse })
 		if len(todo) == 0 {
-			u.Steps(render.Step{Sym: render.Skip, Kind: "Volume", Verb: "Clean", Extra: "nothing to prune: every volume is declared by an environment"})
+			u.Steps(render.Step{Sym: render.Skip, Kind: "Volume", Verb: "Clean", Extra: "nothing to prune: every volume is declared by a sandbox"})
 
 			return nil
 		}

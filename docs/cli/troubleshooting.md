@@ -4,8 +4,8 @@
 >
 > - **Install and first run:** [no Boistefile](#check-says-that-there-is-no-boistefile), [the file does not parse](#check-says-that-the-file-does-not-parse), [msb not installed](#doctor-says-that-msb-is-not-installed), [file of a secret](#check-says-that-the-file-of-a-secret-does-not-exist), [Git identity](#git-commit-says-author-identity-unknown), [sign-in of Claude Code](#the-sign-in-of-claude-code-fails), [`import` fails](#import-la-boistedevboiste-fails), [`from: mise` removed](#check-says-that-from-mise-does-not-exist-any-more), [`image.from` with `mise.#Image`](#check-reports-an-error-on-imagefrom-of-a-sandbox-that-unifies-misesandbox).
 > - **Build:** [first `start` is long](#the-first-start-takes-a-long-time), [build waits](#a-build-waits-before-it-starts), [full disk](#the-disk-of-the-host-is-full-or-almost-full), [`buildkitd not ready`](#a-build-fails-with-buildkitd-not-ready), [build exits with code 3](#a-build-exits-with-code-3).
-> - **`start`, `stop` and the Daemon:** [Daemon not ready](#start-fails-the-daemon-is-not-ready), [another daemon](#the-log-says-another-daemon-runs-for-this-environment), [code 3](#start-exits-with-code-3-validation-needed), [name of another file](#start-refuses-the-name-belongs-to-another-file), [volume kind or size](#start-refuses-a-volume-cannot-change-its-kind-or-its-size), [stale image](#status-reports-a-stale-image-or-a-stale-sandbox), [failed setup or service](#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down), [restart after `msb stop`](#the-sandbox-restarts-after-msb-stop), [`stop` fails](#stop-fails), [keychain password](#macos-asks-for-the-keychain-password-at-each-start), [sleep or reboot](#after-a-sleep-or-a-reboot-of-the-host).
-> - **SSH:** [host identification changed](#ssh-says-that-the-remote-host-identification-changed), [Daemon dead](#ssh-cannot-connect-and-the-daemon-is-dead), [no environment named](#la-boiste-ssh-says-no-environment-named), [`ssh --` and tools](#a-command-with-la-boiste-ssh----cmd-does-not-find-a-tool-or-ssh_auth_sock), [`ssh --` not found](#la-boiste-ssh----command-line-fails-with-not-found), [ADE server](#an-ade-server-does-not-start-after-a-rebuild), [signed commit](#a-signed-commit-fails).
+> - **`start`, `stop` and the Daemon:** [Daemon not ready](#start-fails-the-daemon-is-not-ready), [another daemon](#the-log-says-another-daemon-runs-for-this-sandbox), [code 3](#start-exits-with-code-3-validation-needed), [name of another file](#start-refuses-the-name-belongs-to-another-file), [volume kind or size](#start-refuses-a-volume-cannot-change-its-kind-or-its-size), [stale image](#status-reports-a-stale-image-or-a-stale-sandbox), [failed setup or service](#status-shows-a-failed-setup-a-failed-service-or-an-mcp-server-that-is-down), [restart after `msb stop`](#the-sandbox-restarts-after-msb-stop), [`stop` fails](#stop-fails), [keychain password](#macos-asks-for-the-keychain-password-at-each-start), [sleep or reboot](#after-a-sleep-or-a-reboot-of-the-host).
+> - **SSH:** [host identification changed](#ssh-says-that-the-remote-host-identification-changed), [Daemon dead](#ssh-cannot-connect-and-the-daemon-is-dead), [no sandbox named](#la-boiste-ssh-says-no-sandbox-named), [`ssh --` and tools](#a-command-with-la-boiste-ssh----cmd-does-not-find-a-tool-or-ssh_auth_sock), [`ssh --` not found](#la-boiste-ssh----command-line-fails-with-not-found), [ADE server](#an-ade-server-does-not-start-after-a-rebuild), [signed commit](#a-signed-commit-fails).
 > - **Network and registries:** [a domain](#the-sandbox-cannot-reach-a-domain), [`git push` over SSH](#git-push-over-ssh-fails), [pulls hang](#image-pulls-hang-for-a-short-time-then-fail), [no credential](#a-pull-or-push-to-a-registry-fails-with-no-credential), [`407`](#a-pull-through-the-registry-proxy-fails-with-407-or-fails-for-every-image), [MCP server with no tool](#an-mcp-server-shows-no-tool).
 > - **Memory and files:** [out of memory](#the-agent-process-stops-with-an-out-of-memory-error), [corrupt volume](#a-volume-is-corrupt), [file lost after a rebuild](#a-file-in-the-sandbox-disappeared-after-a-rebuild), [bug report](#what-to-attach-to-a-bug-report).
 
@@ -43,7 +43,7 @@ If a crash is the cause, see [How to recover after a crash](../sandbox/how-to-re
 
 - Cause: the Daemon is not a system service. After a reboot, the Daemon and the MicroVMs do not run.
 - Action: follow [The Host restarted](../sandbox/how-to-recover-after-a-crash.md#the-host-restarted). An SSH connection can also start the Daemon again: see [SSH cannot connect and the Daemon is dead](#ssh-cannot-connect-and-the-daemon-is-dead).
-- Not known: the effect of a sleep of the Host on a running environment. If `la-boiste status` shows a problem after a sleep, run `la-boiste stop`, then `la-boiste start`.
+- Not known: the effect of a sleep of the Host on a running sandbox. If `la-boiste status` shows a problem after a sleep, run `la-boiste stop`, then `la-boiste start`.
 
 ## What to attach to a bug report
 
@@ -58,7 +58,7 @@ la-boiste status --format json
 la-boiste logs -n 200
 ```
 
-Add the operating system and the processor of the Host. The Daemon log (`la-boiste logs`) holds no real value of a secret (see [Secrets reference](../sandbox/secrets.md)). It can hold names of environments and services, paths, domains and fingerprints of SSH keys. Read it before you share it. For a vulnerability, do not open a public issue: see [SECURITY.md](../../SECURITY.md).
+Add the operating system and the processor of the Host. The Daemon log (`la-boiste logs`) holds no real value of a secret (see [Secrets reference](../sandbox/secrets.md)). It can hold names of sandboxes and services, paths, domains and fingerprints of SSH keys. Read it before you share it. For a vulnerability, do not open a public issue: see [SECURITY.md](../../SECURITY.md).
 
 ## The shell says `la-boiste: command not found`
 
@@ -96,8 +96,8 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 ## `check` says that there is no Boistefile
 
 - Symptom: `Error: no Boistefile or Boistefile.cue in this folder`.
-- Cause: the terminal is not in the folder of the environment, or the file has another name, for example `Boistefile.cue.txt`.
-- Action: go to the folder (`cd ~/first-sandbox`), and run `ls` to see the name of the file. Rename it with `mv Boistefile.cue.txt Boistefile.cue`. `la-boiste list` shows the environments that already started.
+- Cause: the terminal is not in the folder of the sandbox, or the file has another name, for example `Boistefile.cue.txt`.
+- Action: go to the folder (`cd ~/first-sandbox`), and run `ls` to see the name of the file. Rename it with `mv Boistefile.cue.txt Boistefile.cue`. `la-boiste list` shows the sandboxes that already started.
 
 ## `check` says that the file does not parse
 
@@ -115,7 +115,7 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 
 - Symptom: `npm install` in the sandbox fails with an error that names `registry.npmjs.org`, for example `ENOTFOUND` or `could not resolve`.
 - Cause: `registry.npmjs.org` is not in `allowOutbound`.
-- Action: add `registry.npmjs.org:443` to `allowOutbound`, for example `allowOutbound: "registry.npmjs.org:443": true`. Then run `la-boiste start`: it creates a new sandbox, and the volumes stay.
+- Action: add `registry.npmjs.org:443` to `allowOutbound`, for example `allowOutbound: "registry.npmjs.org:443": true`. Then run `la-boiste start`: it creates a new main MicroVM, and the volumes stay.
 
 ## `git commit` says `Author identity unknown`
 
@@ -130,7 +130,7 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 ## A build waits before it starts
 
 - Symptom: the build log shows `builder: still short of memory, starting anyway`, or `start` or `rebuild` stays a long time before the first step.
-- Cause: the builder waits for free memory (see the row `Lock` of [Builder](../sandbox/reference.md#builder)). When the environment runs, its sandbox uses memory during the build.
+- Cause: the builder waits for free memory (see the row `Lock` of [Builder](../sandbox/reference.md#builder)). When the sandbox runs, its main MicroVM uses memory during the build.
 - Action: wait, or close other applications. To free the memory of the sandbox, run `la-boiste stop` first, then the command again.
 
 ## The disk of the Host is full or almost full
@@ -139,8 +139,8 @@ Add the operating system and the processor of the Host. The Daemon log (`la-bois
 - Cause: the disk of the Host is full. A full disk makes builds fail with errors that do not name the disk. The disks of the builder grow and do not shrink (see [Builder](../sandbox/reference.md#builder)).
 - Action: free disk space on the Host. La boiste needs about 12 GB. Then run `start` again. These items take space:
   - Find what uses the space: [`la-boiste system df`](commands.md#system).
-  - Volumes (they hold your data): `la-boiste volume ls` lists them. `la-boiste volume prune` removes the volumes that no environment declares, with their data.
-  - Images (can be made again): `la-boiste image prune` removes the images that no environment uses.
+  - Volumes (they hold your data): `la-boiste volume ls` lists them. `la-boiste volume prune` removes the volumes that no sandbox declares, with their data.
+  - Images (can be made again): `la-boiste image prune` removes the images that no sandbox uses.
   - The build cache (can be made again): `msb remove --force lb-builder`, then `msb volume rm lb-builder-cache`. The next build creates both again and runs every step. See [Builder](../sandbox/reference.md#builder).
   - Other data of msb: `msb df` shows the space that msb uses, and `msb image prune` removes the images that no sandbox uses. Warning: both act on the images of msb that la boiste did not make (see [Clean the Host fully](../sandbox/how-to-remove-a-sandbox.md#clean-the-host-fully)). Not known: that a `disk` volume gives space back when its data shrinks. `du -sh ~/.microsandbox` gives the total. See [Files of msb](host-integration.md#files-of-msb).
 
@@ -181,10 +181,10 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 
 `la-boiste logs` shows the log of the Daemon (`daemon.log` in the state directory). `la-boiste logs -f` follows it: the options go to `tail`.
 
-## The log says `another daemon runs for this environment`
+## The log says `another daemon runs for this sandbox`
 
-- Cause: another process holds the lock file of the state directory. It can be a second user who runs the same environment, or a process that is not the Daemon.
-- Action: find the process that holds the lock file of the state directory (for example with `lsof` on the file). If it is the Daemon of this environment, nothing is wrong: `start` is idempotent and does not start a second Daemon. If it is another process, stop it, then run `la-boiste start` again.
+- Cause: another process holds the lock file of the state directory. It can be a second user who runs the same sandbox, or a process that is not the Daemon.
+- Action: find the process that holds the lock file of the state directory (for example with `lsof` on the file). If it is the Daemon of this sandbox, nothing is wrong: `start` is idempotent and does not start a second Daemon. If it is another process, stop it, then run `la-boiste start` again.
 
 ## SSH says that the remote host identification changed
 
@@ -194,13 +194,13 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 
 ## SSH cannot connect and the Daemon is dead
 
-- Cause: the Daemon stopped while the environment runs.
+- Cause: the Daemon stopped while the sandbox runs.
 - Action: connect again. The `ProxyCommand` restarts the Daemon if the file did not change since the last `start` (see [Daemon reference](../daemon/reference.md#process)). If the message tells you to run `start`, run `la-boiste start`. To restart the Daemon at once, see [How to check and restart the Daemon](../daemon/how-to-operate.md). If the connection still fails, run `la-boiste logs`.
 
-## `la-boiste ssh` says `no environment named`
+## `la-boiste ssh` says `no sandbox named`
 
-- Symptom: `error: no environment named '<name>'`, then a `tip:` line and the usage line. The exit code is 2.
-- Cause: no environment of this Host has this name. The name is the `name` field of the Boistefile, not the name of its folder.
+- Symptom: `error: no sandbox named '<name>'`, then a `tip:` line and the usage line. The exit code is 2.
+- Cause: no sandbox of this Host has this name. The name is the `name` field of the Boistefile, not the name of its folder.
 - Action: run `la-boiste list`, and use a name that it shows. If the name is not in the list, run `la-boiste start` in the folder of the Boistefile first. The path of the `ssh_config` file also contains the name: `~/.local/state/la-boiste/<name>/ssh_config`.
 
 ## `start` exits with code 3: validation needed
@@ -211,19 +211,19 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 
 ## `start` refuses: the name belongs to another file
 
-- Cause: another configuration file already owns an environment with this `name`. The error names that file.
-- Action: run `la-boiste remove` with that file, or rename the environment in the new file. See [CLI commands](commands.md#start).
+- Cause: another configuration file already owns a sandbox with this `name`. The error names that file.
+- Action: run `la-boiste remove` with that file, or rename the sandbox in the new file. See [CLI commands](commands.md#start).
 
 ## `start` refuses: a volume cannot change its kind or its size
 
-- Symptom: `start` or `rebuild` fails with `a volume cannot change its kind or its size: '<env>_<volume>' is dir on the Host, the file declares disk 512 MiB`. `status` shows `! Volume <env>_<volume> changed`.
+- Symptom: `start` or `rebuild` fails with `a volume cannot change its kind or its size: '<name>_<volume>' is dir on the Host, the file declares disk 512 MiB`. `status` shows `! Volume <name>_<volume> changed`.
 - Cause: the Boistefile changed the kind or the size of a volume that exists on the Host. msb keeps a volume as it created it, and `rebuild` keeps the volumes. Nothing was changed.
-- Action: copy the data of the volume that you must keep (see [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge)). Then run `la-boiste stop`, `la-boiste volume rm <env>_<volume>` and `la-boiste start`. `start` creates the volume again with the declared kind and size. To keep the old volume, put back its kind and size in the Boistefile. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
+- Action: copy the data of the volume that you must keep (see [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge)). Then run `la-boiste stop`, `la-boiste volume rm <name>_<volume>` and `la-boiste start`. `start` creates the volume again with the declared kind and size. To keep the old volume, put back its kind and size in the Boistefile. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
 
 ## `status` reports a stale image or a stale sandbox
 
 - Cause: an input of an image changed, or the network, the resources, the mounts or the file changed. `status` shows each stale item and its reason, for example `! Sandbox ... its configuration changed: start recreates it` or `! Config the file changed since the start`.
-- Action: run `la-boiste start`. It rebuilds the images or recreates the sandbox. Until then, the old rules stay. See [How to change an environment](how-to-change-an-environment.md).
+- Action: run `la-boiste start`. It rebuilds the images or recreates the main MicroVM. Until then, the old rules stay. See [How to change a sandbox](how-to-change-a-sandbox.md).
 
 ## `status` shows a failed setup, a failed service or an MCP server that is down
 
@@ -263,11 +263,11 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 ## The agent process stops with an out-of-memory error
 
 - Cause: the sandbox has too little memory. The default of la boiste is 2G. An ADE server or an agent CLI in a build can need more than 2G.
-- Action: raise `sandbox.resources.memory` in the configuration of the environment, for example `sandbox: resources: memory: "3G"`. Then run `la-boiste start`: it creates a new sandbox with the new memory. See [How to change an environment](how-to-change-an-environment.md).
+- Action: raise `sandbox.resources.memory` in the configuration of the sandbox, for example `sandbox: resources: memory: "3G"`. Then run `la-boiste start`: it creates a new main MicroVM with the new memory. See [How to change a sandbox](how-to-change-a-sandbox.md).
 
 ## An ADE server does not start after a rebuild
 
-- Cause: the processes of the old sandbox did not stop cleanly. The lock of the old server stayed in a volume. `rebuild` reports this failure, as `stop` does.
+- Cause: the processes of the old main MicroVM did not stop cleanly. The lock of the old server stayed in a volume. `rebuild` reports this failure, as `stop` does.
 - Action: see [How to recover after a crash](../sandbox/how-to-recover-after-a-crash.md).
 
 ## `stop` fails

@@ -12,7 +12,7 @@ You do not need Docker on the Host. The CLI builds the image in a builder MicroV
 
 ## Step 1: make the build folder
 
-Go to the folder of the environment, where `Boistefile.cue` is. Create an empty folder `image` in it. Create a file `Dockerfile` in `image`, with this first line:
+Go to the folder of the sandbox, where `Boistefile.cue` is. Create an empty folder `image` in it. Create a file `Dockerfile` in `image`, with this first line:
 
 ```dockerfile
 FROM cgr.dev/chainguard/wolfi-base:latest
@@ -120,7 +120,7 @@ Run:
 la-boiste rebuild
 ```
 
-The CLI builds the image in the builder MicroVM, then creates a new sandbox. The first build takes a few minutes, because Claude Code is large. Later, when you change the Dockerfile, `status` reports a stale image, and `la-boiste start` rebuilds it. `la-boiste rebuild` forces the rebuild.
+The CLI builds the image in the builder MicroVM, then creates a new main MicroVM. The first build takes a few minutes, because Claude Code is large. Later, when you change the Dockerfile, `status` reports a stale image, and `la-boiste start` rebuilds it. `la-boiste rebuild` forces the rebuild.
 
 ## Step 8: check the sandbox
 

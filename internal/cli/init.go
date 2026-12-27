@@ -47,7 +47,7 @@ func newInitCmd(a *app) *cobra.Command {
 	}
 	cmd.Flags().Var(&o.agent, "agent", "Agent CLI to install: "+strings.Join(scaffold.Agents, ", "))
 	cmd.Flags().Var(&o.provider, "git-provider", "Git provider to open: "+strings.Join(scaffold.Forges, ", "))
-	cmd.Flags().StringVar(&o.name, "name", "", "`NAME` of the environment (default: the name of the folder)")
+	cmd.Flags().StringVar(&o.name, "name", "", "`NAME` of the sandbox (default: the name of the folder)")
 
 	cmd.ValidArgsFunction = cobra.FixedCompletions(nil, cobra.ShellCompDirectiveFilterDirs)
 	_ = cmd.RegisterFlagCompletionFunc("name", cobra.NoFileCompletions) // fails only for an unknown flag

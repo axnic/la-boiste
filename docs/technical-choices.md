@@ -1,8 +1,8 @@
 # About the technical choices
 
-> **In short.** La boiste uses msb for the MicroVMs, BuildKit in a MicroVM for the images, Wolfi and mise for the managed image (a CUE library), one vsock channel to the Host, and one Daemon for each environment. Each choice comes from an experiment on one Mac. Two similar projects, coop and paddock, are compared at the end.
+> **In short.** La boiste uses msb for the MicroVMs, BuildKit in a MicroVM for the images, Wolfi and mise for the managed image (a CUE library), one vsock channel to the Host, and one Daemon for each sandbox. Each choice comes from an experiment on one Mac. Two similar projects, coop and paddock, are compared at the end.
 >
-> Sections: [msb](#the-microvm-manager-msb), [BuildKit](#the-image-builder-buildkit-in-a-microvm), [build network](#the-build-network-is-not-the-sandbox-network), [managed image](#the-managed-image-wolfi-and-mise), [container engines](#the-container-engines-in-the-sandbox), [one channel](#one-channel-not-a-network), [Daemon](#a-daemon-for-each-environment-not-a-system-service), [TLS interception](#tls-interception), [code cloned](#the-code-is-cloned-in-the-sandbox-not-mounted), [no MCP aggregator](#no-mcp-aggregator), [guide for AI agents](#one-step-at-a-time-for-an-ai-agent), [alternatives that stay open](#alternatives-that-stay-open), [other projects](#other-projects).
+> Sections: [msb](#the-microvm-manager-msb), [BuildKit](#the-image-builder-buildkit-in-a-microvm), [build network](#the-build-network-is-not-the-sandbox-network), [managed image](#the-managed-image-wolfi-and-mise), [container engines](#the-container-engines-in-the-sandbox), [one channel](#one-channel-not-a-network), [Daemon](#a-daemon-for-each-sandbox-not-a-system-service), [TLS interception](#tls-interception), [code cloned](#the-code-is-cloned-in-the-sandbox-not-mounted), [no MCP aggregator](#no-mcp-aggregator), [guide for AI agents](#one-step-at-a-time-for-an-ai-agent), [alternatives that stay open](#alternatives-that-stay-open), [other projects](#other-projects).
 
 This document explains why la boiste uses its main technologies, and which alternatives the author did not keep. The terms are in the [Glossary](glossary.md). The way the parts communicate is in [About the components and how they communicate](architecture.md).
 
@@ -59,9 +59,9 @@ The agents need to build and run containers. The image can have Docker, with Bui
 
 The sandbox reaches the Host through one vsock channel, not through a network route. A network route exposes each service that listens on the Host. With vsock, the Daemon chooses each service. The reasons are in [About the components and how they communicate](architecture.md).
 
-## A Daemon for each environment, not a system service
+## A Daemon for each sandbox, not a system service
 
-The Daemon lives only while its environment runs. It is not a `launchd` or `systemd` service. So the Host needs no root access and no change to a system file. When the environment stops, no process of it stays on the Host. The MicroVMs of the MCP Toolsets stop with the environment. msb keeps its own state on the Host as files, as [About the security model](security-model.md#known-limits) explains. The detail is in [About the Daemon](daemon/about.md).
+The Daemon lives only while its sandbox runs. It is not a `launchd` or `systemd` service. So the Host needs no root access and no change to a system file. When the sandbox stops, no process of it stays on the Host. The MicroVMs of the MCP Toolsets stop with the sandbox. msb keeps its own state on the Host as files, as [About the security model](security-model.md#known-limits) explains. The detail is in [About the Daemon](daemon/about.md).
 
 ## TLS interception
 

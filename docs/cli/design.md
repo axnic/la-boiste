@@ -2,9 +2,9 @@
 
 This document explains why the CLI works as it does. The terms are in the [Glossary](../glossary.md). The commands are in [CLI commands](commands.md). The Host facts are in [CLI and the Host](host-integration.md).
 
-> **In short.** The CLI reads one strict file, writes only in its state directory, and gives every SSH client the same path. `check` and `plan` come before `start`, and `start` asks before it runs a command or builds an image: no flag approves everything. Secrets have a name and a source, never a value in the output. `stop` is strict, and a rebuild gives a new sandbox identity. The output style and the exit codes are fixed here and in [CLI commands](commands.md).
+> **In short.** The CLI reads one strict file, writes only in its state directory, and gives every SSH client the same path. `check` and `plan` come before `start`, and `start` asks before it runs a command or builds an image: no flag approves everything. Secrets have a name and a source, never a value in the output. `stop` is strict, and a rebuild gives a new main MicroVM identity. The output style and the exit codes are fixed here and in [CLI commands](commands.md).
 
-The CLI is the part of la boiste that the user touches. It has one job: it makes the environment match the configuration, and it never reaches outside its own area.
+The CLI is the part of la boiste that the user touches. It has one job: it makes the sandbox match the configuration, and it never reaches outside its own area.
 
 ## One file, read strictly
 
@@ -14,7 +14,7 @@ The CLI is strict. An unknown field is an error. CUE checks the shape of the fil
 
 ## The CLI writes in one directory
 
-The CLI writes the state of an environment only in its state directory. It never edits `~/.ssh`. It writes no `launchd` or `systemd` file. Next to the configuration, it writes only one file: `Boistefile.lock`. It never writes the configuration.
+The CLI writes the state of a sandbox only in its state directory. It never edits `~/.ssh`. It writes no `launchd` or `systemd` file. Next to the configuration, it writes only one file: `Boistefile.lock`. It never writes the configuration.
 
 The reason is trust. A tool that edits `~/.ssh/config` can break the SSH access of the user to every other machine. A tool that installs a system service stays on the Host after the user stops using it. With one directory, the user can read everything that the CLI did.
 
@@ -26,7 +26,7 @@ The cost: the SSH client does not know the sandbox by default. The user, or the 
 
 The `ssh_config` of the state directory sets a `ProxyCommand`. The command is `la-boiste connect`. The ADE, the `la-boiste ssh` command and a plain `ssh` use the same path.
 
-The sandbox has no network route to the Host, and the CLI opens no port. The `ProxyCommand` gives the SSH client a stream through msb. La boiste publishes no SSH port, and the authentication is by key. The loopback ports of an environment are in [No route to the Host](../security-model.md#no-route-to-the-host). The CLI generates one login key for each environment. See [ADE login key](host-integration.md#ade-login-key).
+The sandbox has no network route to the Host, and the CLI opens no port. The `ProxyCommand` gives the SSH client a stream through msb. La boiste publishes no SSH port, and the authentication is by key. The loopback ports of a sandbox are in [No route to the Host](../security-model.md#no-route-to-the-host). The CLI generates one login key for each sandbox. See [ADE login key](host-integration.md#ade-login-key).
 
 The path has one more use. Before it opens the stream, `connect` checks the Daemon, and restarts a dead Daemon (the rule is in [Daemon reference](../daemon/reference.md#process)). A dead Daemon does not stop the ADE for long. `connect` does not restart a Daemon when the file changed since the last `start`. Thus an edit of the file never reaches the Daemon without `start` and its approval.
 
@@ -42,7 +42,7 @@ The same rule serves `connect`. `connect` runs the same check as `start`. It doe
 
 `start` runs the Daemon in its own session, with no terminal. If the user closes the terminal, the Daemon stays alive. A signal to the terminal does not reach it.
 
-The Daemon exists only while the environment runs. There is one Daemon for each environment. See [About the components and how they communicate](../architecture.md) for the reasons. For the Daemon itself, see [About the Daemon](../daemon/about.md).
+The Daemon exists only while the sandbox runs. There is one Daemon for each sandbox. See [About the components and how they communicate](../architecture.md) for the reasons. For the Daemon itself, see [About the Daemon](../daemon/about.md).
 
 ## Check and plan come before start
 
@@ -71,7 +71,7 @@ A `command` source lets the registry proxy renew a credential that expires. The 
 
 ## `start` follows the configuration
 
-The CLI computes a hash of all inputs of each image: the image and build configuration, the Dockerfile and the context. The lock file and the sandbox fields that the CLI writes at each start (`knownHosts`, `files`, `sshAgent`, `provision`) are not inputs. When the inputs change, `status` reports a stale image, `plan` shows it as the change of the `hash` of the image (the first 12 hex digits), and `start` rebuilds it. A change of the network, the resources or the mounts makes the sandbox stale. msb applies these values when it creates the sandbox.
+The CLI computes a hash of all inputs of each image: the image and build configuration, the Dockerfile and the context. The lock file and the sandbox fields that the CLI writes at each start (`knownHosts`, `files`, `sshAgent`, `provision`) are not inputs. When the inputs change, `status` reports a stale image, `plan` shows it as the change of the `hash` of the image (the first 12 hex digits), and `start` rebuilds it. A change of the network, the resources or the mounts makes the main MicroVM stale. msb applies these values when it creates the main MicroVM.
 
 The context is the folder less the files that its `.dockerignore` excludes, with the Docker syntax (`*`, `**`, a folder, `!` to keep a file again). The build sends this filtered context, and the hash reads the same files: a change of an excluded file does not make the image stale. With no `.dockerignore`, the context is the whole folder.
 
@@ -79,9 +79,9 @@ The user does not need to remember `rebuild`: a stale image or a stale sandbox i
 
 ## The build comes before the stop
 
-`rebuild`, and a `start` that follows a changed image, build first. The environment runs and accepts SSH connections during the build. Then the CLI stops it, replaces the sandbox when it must, and starts. The connections are refused only from the end of the build to the end of the command. A build is slow and can fail, so a failed build must not leave the user with a stopped environment.
+`rebuild`, and a `start` that follows a changed image, build first. The sandbox runs and accepts SSH connections during the build. Then the CLI stops it, replaces the main MicroVM when it must, and starts. The connections are refused only from the end of the build to the end of the command. A build is slow and can fail, so a failed build must not leave the user with a stopped sandbox.
 
-The new image needs no temporary name. The tag of an image is the hash of its inputs, so the old image and the new image exist together. A forced rebuild with unchanged inputs gives the same tag: it replaces the image while the old sandbox runs, and this works.
+The new image needs no temporary name. The tag of an image is the hash of its inputs, so the old image and the new image exist together. A forced rebuild with unchanged inputs gives the same tag: it replaces the image while the old main MicroVM runs, and this works.
 
 The cost is memory: the sandbox and the builder run at the same time (see [Budget of the Host](../sandbox/reference.md#budget-of-the-host)).
 
@@ -96,13 +96,13 @@ Two facts drive this design:
 
 So `stop` reports a failure, with a non-zero exit code, if a process survives or an engine does not stop cleanly. The Daemon stops the MicroVM anyway. A reported failure is better than a quiet corruption. The Daemon never kills the container engine processes. It only kills the processes of the agent user, after a grace period.
 
-## Rebuild gives a new sandbox identity
+## Rebuild gives a new main MicroVM identity
 
-A rebuild creates a new sandbox. The new sandbox has the same name, the same SSH host key and the same volumes. The new root file system, the new MicroVM and the new image are the only changes.
+A rebuild creates a new main MicroVM. The new main MicroVM has the same name, the same SSH host key and the same volumes. The new root file system, the new MicroVM and the new image are the only changes.
 
-msb keeps the SSH host key of a sandbox as a file in the sandbox folder on the Host, and `msb remove` deletes that folder. So `start` makes one host key for the environment, in the state directory, and the Daemon copies it into each new sandbox before the first `ssh serve`. The SSH client and the ADE see the same key after a rebuild. The key stays on the Host: the agent cannot read it. `remove` of the environment deletes the state directory, and the key with it. See [Daemon reference](../daemon/reference.md#state-directory).
+msb keeps the SSH host key of a MicroVM as a file in the sandbox folder on the Host, and `msb remove` deletes that folder. So `start` makes one host key for the sandbox, in the state directory, and the Daemon copies it into each new main MicroVM before the first `ssh serve`. The SSH client and the ADE see the same key after a rebuild. The key stays on the Host: the agent cannot read it. `remove` of the sandbox deletes the state directory, and the key with it. See [Daemon reference](../daemon/reference.md#state-directory).
 
-The `known_hosts` file of the state directory is still deleted at each new sandbox. The client uses `accept-new` and accepts the same key again, so there is no false alarm.
+The `known_hosts` file of the state directory is still deleted at each new main MicroVM. The client uses `accept-new` and accepts the same key again, so there is no false alarm.
 
 A sandbox that was created before this change keeps its msb key until it is created again. The first rebuild after the upgrade gives one new key. If the copy fails, the Daemon logs a warning and the sandbox works with a new msb key. See [Verification](../verification.md#daemon-storage-and-ade).
 
@@ -128,4 +128,4 @@ The CLI has four exit codes, listed in [CLI commands](commands.md#exit-codes). A
 
 ## Limits
 
-- The first connection to an environment accepts its host key without a check (`accept-new`).
+- The first connection to a sandbox accepts its host key without a check (`accept-new`).

@@ -2,19 +2,19 @@
 
 This document describes the sandbox: its image, its users and rights, its paths, its storage, its resources and what an agent sees in it. The terms are in the [Glossary](../glossary.md). For the reasons behind this design, see [About the sandbox and its ecosystem](composition.md).
 
-> **In short.** The sandbox runs one MicroVM, plus one for each MCP server and a shared builder. The CLI builds a Dockerfile and does not know what it holds. A managed image is an image that the library `mise` describes: Wolfi with mise and the agent CLIs of the harness. The base has a digest. The agent CLIs are not pinned. The user `agent` (UID 1000) runs the sessions. It is equal to `root` when the image has `docker`. Only volumes stay after a rebuild. Each sandbox has 2 CPUs and 2G of memory by default, and the builder has up to 4G and stops at the end of each build. This page owns the image pin policy, the sandbox fields written at each start, the builder facts and the measures.
+> **In short.** A sandbox runs its main MicroVM, plus one MicroVM for each MCP server and a shared builder. The CLI builds a Dockerfile and does not know what it holds. A managed image is an image that the library `mise` describes: Wolfi with mise and the agent CLIs of the harness. The base has a digest. The agent CLIs are not pinned. The user `agent` (UID 1000) runs the sessions. It is equal to `root` when the image has `docker`. Only volumes stay after a rebuild. Each main MicroVM has 2 CPUs and 2G of memory by default, and the builder has up to 4G and stops at the end of each build. This page owns the image pin policy, the sandbox fields written at each start, the builder facts and the measures.
 
 The values come from an Apple Silicon Host, with msb 0.8.5. The measures are approximate.
 
-## MicroVMs of an environment
+## MicroVMs of a sandbox
 
 | MicroVM | Count | Lifetime | Holds |
 |---|---|---|---|
-| Sandbox | 1 | While the environment runs | The agents, the ADE server, the container engine |
-| MCP Toolset | 1 for each MCP server with an image | While the environment runs | One MCP server, its `env` values, its Host files and its secret placeholders |
-| Builder | 1 for the Host, shared by all the environments | From the first build. Each build stops it at its end. Its disks stay. | BuildKit and its layer cache |
+| Main MicroVM | 1 | While the sandbox runs | The agents, the ADE server, the container engine |
+| MCP Toolset | 1 for each MCP server with an image | While the sandbox runs | One MCP server, its `env` values, its Host files and its secret placeholders |
+| Builder | 1 for the Host, shared by all the sandboxes | From the first build. Each build stops it at its end. Its disks stay. | BuildKit and its layer cache |
 
-The sandbox and each MCP Toolset have a field `strict`, which sets the strict mode of their network filter: see [Strict mode](network-reference.md#strict-mode). The field `allowPrivateDomains` opens the names of the local network: see [Private domains](network-reference.md#private-domains).
+The main MicroVM and each MCP Toolset have a field `strict`, which sets the strict mode of their network filter: see [Strict mode](network-reference.md#strict-mode). The field `allowPrivateDomains` opens the names of the local network: see [Private domains](network-reference.md#private-domains).
 
 The registry proxy, the MCP service and the [Host servers](../glossary.md#host-server) are not MicroVMs. The first two run in the Daemon. See the [Daemon reference](../daemon/reference.md).
 
@@ -26,13 +26,13 @@ The registry proxy, the MCP service and the [Host servers](../glossary.md#host-s
 | Image | `alpine:3.21`. msb pulls it on the Host. It is a tag, not pinned by digest. |
 | Start | At the first build, the CLI creates the builder and installs BuildKit from the Alpine mirrors `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`. At a later build, the CLI starts the stopped builder again (about 0.5 s) and starts only `buildkitd` (about 3 s). It runs no `apk add`. The published port of the Host stays the same. |
 | After a build | The CLI stops the builder (it does not remove it). Its root disk keeps BuildKit, and the layer cache stays on its volume, so the next build uses the cache. The log shows `builder: stop lb-builder`. |
-| Disks | The root disk is 8 GiB. The layer cache is on the msb disk volume `lb-builder-cache`, mounted at `/var/lib/buildkit`, 32 GiB. Both are sparse: the Host pays for the used part only, and the files do not shrink. BuildKit frees old layers when the volume fills up (its default garbage collection, not verified on a full disk). `build.resources.disk` sets the size of the volume. The default and the minimum are `32G`: a smaller value has no effect. If a build wants a larger volume than the one that exists, the CLI removes it and creates a larger one. The cache then starts empty one time, and the log shows `builder: the build cache grows to N MiB: it starts empty`. The volume never shrinks. One cache serves all environments (see [Known limits](../security-model.md#known-limits)). `la-boiste volume ls` and `volume prune` do not show or remove this volume, and `system df` does not count it. |
+| Disks | The root disk is 8 GiB. The layer cache is on the msb disk volume `lb-builder-cache`, mounted at `/var/lib/buildkit`, 32 GiB. Both are sparse: the Host pays for the used part only, and the files do not shrink. BuildKit frees old layers when the volume fills up (its default garbage collection, not verified on a full disk). `build.resources.disk` sets the size of the volume. The default and the minimum are `32G`: a smaller value has no effect. If a build wants a larger volume than the one that exists, the CLI removes it and creates a larger one. The cache then starts empty one time, and the log shows `builder: the build cache grows to N MiB: it starts empty`. The volume never shrinks. One cache serves all sandboxes (see [Known limits](../security-model.md#known-limits)). `la-boiste volume ls` and `volume prune` do not show or remove this volume, and `system df` does not count it. |
 | Restart | `builder: start lb-builder again` in the log. If the builder is still on (for example, after a crash of the CLI), the log shows `builder: reuse lb-builder`. |
 | Lock | A lock serializes the builds. Each image of one command stops and starts the builder again. A second build, also from another process, waits for the first and logs `builder: another build is running, waiting`. Before the CLI starts or creates the builder, it waits until the Host has free memory for the builder (4G by default) plus 1 GiB. It checks every 2 s and logs at most once every 30 s. After 10 minutes it logs `builder: still short of memory, starting anyway` and starts. If the CLI cannot read the free memory, it does not wait. The span `la_boiste.build` has the wait in `builder.wait_seconds`. Verified only with unit tests. Not known with two real processes. |
-| Created again | `builder: recreate lb-builder` in the log. It happens when `build.allowOutbound` or `build.resources` differ from the last build, also between two environments. The layer cache stays. This takes about 5 s (measured on the test Host). |
+| Created again | `builder: recreate lb-builder` in the log. It happens when `build.allowOutbound` or `build.resources` differ from the last build, also between two sandboxes. The layer cache stays. This takes about 5 s (measured on the test Host). |
 | Network | The `build.allowOutbound` of the image, plus the two Alpine mirrors on all ports. With no `build.allowOutbound`, the whole public Internet. The library `mise` always sets a closed list. An empty set is closed too. The set has rules only: it accepts no `@` key. A rule set to `false` only leaves the host out of the list: it is not a deny rule in a build, so a wildcard, a CIDR or an Alpine mirror can still reach the host. `null` erases a rule of the library (see [Values of a rule](network-reference.md#values-of-a-rule)). `la-boiste plan` does not show the Alpine mirrors. |
 | CA in a `RUN` step | With a closed set, the builder gives each `RUN` step its CA bundle, which holds the CA of msb, and sets `NODE_EXTRA_CA_CERTS`, for the managed image and for a Dockerfile. A Dockerfile does not set it. Verified with the Dockerfile of [Building your own sandbox image](tutorial-custom-image.md). Also verified with the Dockerfile of the `memory` MCP server (`node:24-alpine`, `RUN npm install -g`), with a closed list of the build hosts of the library `mise` and the three Docker Hub hosts (see [Verification](../verification.md)). Not known with other base images. |
-| Several images | Each image builds with its own `build` block. An MCP server with a Dockerfile whose `build.allowOutbound` or `build.resources` differs from the sandbox thus creates the builder again at each build of the two images. Prefer one common set for the sandbox and the servers: put it in one field, for example `_build`, and use it in each `build`. Write it with `&`: two sets merge with `&` and each rule stays once (see [Sets](../configuration.md#sets)). The order of the rules has no effect. |
+| Several images | Each image builds with its own `build` block. An MCP server with a Dockerfile whose `build.allowOutbound` or `build.resources` differs from the sandbox thus creates the builder again at each build of the two images. Prefer one common set for the main MicroVM and the servers: put it in one field, for example `_build`, and use it in each `build`. Write it with `&`: two sets merge with `&` and each rule stays once (see [Sets](../configuration.md#sets)). The order of the rules has no effect. |
 | Hosts of Docker Hub | In [Building your own sandbox image](tutorial-custom-image.md#step-5-declare-the-image-and-its-build-network). |
 | Removal | La boiste has no command for it. Use msb. `msb remove --force lb-builder` removes the builder and keeps the layer cache. To free the cache, then run `msb volume rm lb-builder-cache`. The next build creates both again. |
 | Stop by hand | Rarely needed, because each build stops the builder. `msb stop lb-builder` also works. |
@@ -52,7 +52,7 @@ The CLI builds an image from a Dockerfile (inline or in a file) and the build ru
 | Agent CLI versions | Not pinned. A build installs the latest version from npm (`goose`: the latest GitHub release). The library has no version field for a harness. To pin a version, use a Dockerfile image. |
 | `dotfiles` | A git repository with a mise configuration (`config.toml` or `mise.toml` at its root). The build clones it into `~/.config/mise` and runs `mise dotfiles apply`. It brings `tools`, the aliases and the `[dotfiles]` of mise. It is not a stow or chezmoi repository: for these, see [Daily driver](../../examples/daily-driver/README.md). With `dotfiles`, `tools` and `aliases` are schema errors. Not known: a build where `tools` or aliases come from the repository (see [Verification status](../verification.md#build-and-image)). |
 | `tools` | Each key is a mise tool name, with an optional backend prefix, for example `"pipx:jupyterlab"`. `check` does not check the names, so a wrong name fails at the build. mise gets the version string: an exact version, for example `"0.5.11"`, pins the tool. `"latest"` or a prefix such as `"22"` does not: the build takes the newest matching version, and the image keeps it (see the row `Build cache`). With `mise.#Sandbox`, the library adds the hosts of mise itself, not the download hosts of each tool (a `lang.<language>.#use` product adds those: see [Languages](../boiste-library.md#languages)). Add the other hosts to `#mise.buildOutbound`. A tool from PyPI also needs `pypi.org:443` and `files.pythonhosted.org:443` in the build list (not known). A `pipx:` tool also needs `uv` (or `pipx`) and `python` in `tools`, for example `{python: "3.13.1", uv: "0.5.11", "pipx:jupyterlab": "4.3.4"}` (not known). |
-| Build cache | The builder keeps a layer cache (see [Builder](#builder)). A step whose text did not change can come from the cache. The staleness hash covers the text of the inputs (the Dockerfile text, the target, the arguments, the context), not what they resolve to. So a new version of an agent CLI, of an `apk` package, or of a tool with `"latest"` or `"22"` (in `tools`, or in the mise configuration of a dotfiles repository) does not change the hash. `start` and `status` report nothing, and the image keeps the version of the day of its build. A `rebuild` without `--no-cache` can take that version from the cache. To upgrade, see [Update the tools and the agent CLIs](../cli/how-to-change-an-environment.md#update-the-tools-and-the-agent-clis). |
+| Build cache | The builder keeps a layer cache (see [Builder](#builder)). A step whose text did not change can come from the cache. The staleness hash covers the text of the inputs (the Dockerfile text, the target, the arguments, the context), not what they resolve to. So a new version of an agent CLI, of an `apk` package, or of a tool with `"latest"` or `"22"` (in `tools`, or in the mise configuration of a dotfiles repository) does not change the hash. `start` and `status` report nothing, and the image keeps the version of the day of its build. A `rebuild` without `--no-cache` can take that version from the cache. To upgrade, see [Update the tools and the agent CLIs](../cli/how-to-change-a-sandbox.md#update-the-tools-and-the-agent-clis). |
 | Default shell of `agent` | `zsh`. The other values of `shell` are `bash` and `fish`. |
 | Shell startup | The image writes the `mise activate` line of the shell in system files. `zsh`: `/etc/zsh/zshrc` and `/etc/zshrc`. `bash`: `/etc/profile.d/mise.sh`, `/etc/bash.bashrc` and `/etc/bash/bashrc`. `fish`: `/etc/fish/conf.d/mise.fish`. A dotfile in your home (`~/.zshrc`, `~/.bashrc`, `~/.config/fish`) does not replace these files (from the code; not known on a MicroVM). For a `msb ssh` session and a command passed to SSH, see [Environment variables](#environment-variables). |
 | Final image user | `root` |
@@ -75,14 +75,14 @@ A managed image shows a message (MOTD) in a new terminal when a tool or an agent
 
 The box has colours. `NO_COLOR` turns them off. A terminal narrower than the box shows the same lines with no frame. A package from npm shows with no scope (`claude-code`). When only mise tools have an update, the box also gives `mise upgrade`, for the sandbox. When an agent CLI has one, it gives only the rebuild, which updates the tools too.
 
-The message updates nothing: see [Update the tools and the agent CLIs](../cli/how-to-change-an-environment.md#update-the-tools-and-the-agent-clis).
+The message updates nothing: see [Update the tools and the agent CLIs](../cli/how-to-change-a-sandbox.md#update-the-tools-and-the-agent-clis).
 
 | Item | Value |
 |---|---|
 | Setting | On by default with `mise.#Sandbox`. `#mise: {motd: false}` turns it off. This changes the image, but it is the last step: the build runs no other step again. An image with no tool, no `dotfiles` and no agent CLI from npm has no message. |
 | Covered | The mise tools (`tools` and the mise configuration of a dotfiles repository), with `mise outdated`: an exact version stays pinned, and `"24"` reports the newest 24.x. The agent CLIs from npm, with `npm outdated -g`. |
 | Not covered | `goose` (a GitHub release), the `apk` packages, the base image, mise, and the tools of the mise file of a project (the check runs from `/`). |
-| When it shows | The check finds the new versions in the background, once a day at most, so the first terminal of a new sandbox shows nothing. Each new terminal compares them with the installed versions, with no network: a package that you updated is not in the message any more. Nothing shows when all is up to date. |
+| When it shows | The check finds the new versions in the background, once a day at most, so the first terminal of a new main MicroVM shows nothing. Each new terminal compares them with the installed versions, with no network: a package that you updated is not in the message any more. Nothing shows when all is up to date. |
 | Who sees it | The user `agent`, in an interactive shell with a terminal, once for each terminal (not in a nested shell). An agent that runs commands does not see it. |
 | Network | The image opens no host for the check. The check needs `mise-versions.jdx.dev:443` for most mise tools (some tools need the host of their own source), and `registry.npmjs.org:443` (or the host of `#mise.npmRegistry`) for the agent CLIs, in `sandbox.allowOutbound`. `agentic.<harness>.#use` does not open the npm registry (the `lang.node` products do). |
 | No message | It does not mean that all is up to date. When the network refuses a check, the check finds nothing and the message does not say that the check failed. |
@@ -91,7 +91,7 @@ The message updates nothing: see [Update the tools and the agent CLIs](../cli/ho
 
 ### Prompt
 
-The shell of a managed image has a prompt that tells who and where you are: `agent@demo ~/work $`, with the user in green and the folder in blue. `demo` is the name of the environment. Without it, bash shows `bash-5.3$` and zsh shows the host name only.
+The shell of a managed image has a prompt that tells who and where you are: `agent@demo ~/work $`, with the user in green and the folder in blue. `demo` is the name of the sandbox. Without it, bash shows `bash-5.3$` and zsh shows the host name only.
 
 | Item | Value |
 |---|---|
@@ -211,7 +211,7 @@ Check and repair your session:
 2. If a variable is missing, export it by hand, for example `export NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem`.
 3. A missing placeholder: `export GH_TOKEN=LB_PH_GH_TOKEN` (the value is `LB_PH_<NAME>`). Not known: that this works. No other workaround is known.
 
-A session through `su - agent` has no `SSH_AUTH_SOCK`. La boiste sets none of the four CA variables itself, apart from the two that its products set (see below): msb sets them (seen 2026-12-23, msb 0.8.5, in the guest of an environment with a closed network, where TLS interception is on). An image of your own gets the same variables when the interception is on, and la boiste turns it on (verified 2026-12-23, msb 0.8.5, `msb run` with `alpine:3.21`, `--no-net --net-rule allow@example.com:tcp:443 --tls-intercept`: the three bundle variables and `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` were set, the CA of msb was in the bundle, and `wget https://example.com` worked with no option). Without `--tls-intercept`, msb sets no variable and `/.msb/tls` is empty.
+A session through `su - agent` has no `SSH_AUTH_SOCK`. La boiste sets none of the four CA variables itself, apart from the two that its products set (see below): msb sets them (seen 2026-12-23, msb 0.8.5, in the guest of a sandbox with a closed network, where TLS interception is on). An image of your own gets the same variables when the interception is on, and la boiste turns it on (verified 2026-12-23, msb 0.8.5, `msb run` with `alpine:3.21`, `--no-net --net-rule allow@example.com:tcp:443 --tls-intercept`: the three bundle variables and `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` were set, the CA of msb was in the bundle, and `wget https://example.com` worked with no option). Without `--tls-intercept`, msb sets no variable and `/.msb/tls` is empty.
 
 Environment variables do not reach a login shell as `agent` (`su - agent`): this did not work in the test. This holds for the four CA variables, the CA variable that `#use` sets, the token variables of `#registries`, the placeholders and a plain `env` variable. In `su - agent`, Node.js (`fetch`, `npm`) and `uv` did not work in the test without the CA variable. `pip`, Go and `cargo` use the system store and worked with no variable. Whether the image of the library differs is not known. The table above gives the result for each kind of variable. The test record is in [Verification](../verification.md#build-and-image). A possible fix, not done: an export in `/etc/profile.d`. It does not cover a login shell of zsh. The library sets some variables in the `env` of the sandbox: the `#use` of the Node.js products (`node`, `node.pnpm`, `node.yarn`, `node.bun`) sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem`, and `python.uv` sets `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`. Without TLS interception, `/.msb/tls` is empty. Node.js 26 with `NODE_EXTRA_CA_CERTS` that points to the missing file prints no warning (exit code 0).
 
@@ -268,16 +268,16 @@ Use `dir` for files and datasets, and `disk` for engine storage. The speed of th
 |---|---|
 | Named volume | Lives after the sandbox. Survives a rebuild. |
 | Owned volume | Private to one sandbox. Removed with the sandbox. Does not survive a rebuild. |
-| Orphan volume | A named volume that its environment no longer declares (`undeclared`), or whose environment was removed (`orphan`). La boiste does not remove it automatically. `la-boiste volume ls` shows it, and `la-boiste volume prune` removes it. |
+| Orphan volume | A named volume that its sandbox no longer declares (`undeclared`), or whose sandbox was removed (`orphan`). La boiste does not remove it automatically. `la-boiste volume ls` shows it, and `la-boiste volume prune` removes it. |
 
 A named volume keeps the kind and the size that it had when msb created it. `start` and `rebuild` compare each declared volume with the volume on the Host (the kind, and the capacity of a `disk` in msb). If the kind or the size is different, they fail before they stop, build or start anything. The error names the volume, the kind and size on the Host, and the declared kind and size. `rebuild` keeps the volumes, so it cannot apply the change. To apply it:
 
 1. Copy the data of the volume that you must keep (see [Files and code in and out with no forge](../cli/commands.md#files-and-code-in-and-out-with-no-forge)).
 2. Run `la-boiste stop`.
-3. Run `la-boiste volume rm <env>_<volume>`. This removes the data of the volume.
+3. Run `la-boiste volume rm <name>_<volume>`. This removes the data of the volume.
 4. Run `la-boiste start`. It creates the volume again with the declared kind and size.
 
-`la-boiste status` shows the volume as `! Volume <env>_<volume> changed`, with the two values and the command to run.
+`la-boiste status` shows the volume as `! Volume <name>_<volume> changed`, with the two values and the command to run.
 
 ### Host files
 
@@ -376,7 +376,7 @@ The defaults of la boiste replace the defaults of msb. A heavy use, such as the 
 
 ### Budget of the Host
 
-This table adds the defaults for one environment. The memory of a MicroVM is its upper limit, not the memory that it uses: the measures below give the use at idle.
+This table adds the defaults for one sandbox. The memory of a MicroVM is its upper limit, not the memory that it uses: the measures below give the use at idle.
 
 | Item | Memory | Disk of the Host |
 |---|---:|---|
@@ -420,7 +420,7 @@ With msb 0.8.5 and the default resources (2 CPUs, 2G).
 | Named `dir` volume | Not known |
 | Owned volumes | `~/.microsandbox/sandboxes/<sandbox>/owned-volumes/` |
 
-msb gets each volume as `<name>_<volume>`, where `<name>` is the name of the environment. A name has no `_`, so the prefix is not ambiguous. The naming scheme of the MicroVMs is not defined. msb also keeps images, snapshots and the disks of the builder on the Host. The full list, and the files that the CLI writes, are in [CLI and the Host](../cli/host-integration.md).
+msb gets each volume as `<name>_<volume>`, where `<name>` is the name of the sandbox. A name has no `_`, so the prefix is not ambiguous. The naming scheme of the MicroVMs is not defined. msb also keeps images, snapshots and the disks of the builder on the Host. The full list, and the files that the CLI writes, are in [CLI and the Host](../cli/host-integration.md).
 
 ## See also
 

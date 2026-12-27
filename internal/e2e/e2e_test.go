@@ -204,7 +204,7 @@ func TestCLI(t *testing.T) {
 			c.mustRun("ssh", "--", "sh", "-c", "test ! -e /work/m && touch /work/new")
 		}},
 		{"stop", func(*testing.T) { c.mustRun("stop") }},
-		{"status of a stopped environment", func(t *testing.T) {
+		{"status of a stopped sandbox", func(t *testing.T) {
 			wantLine(t, c.mustRun("status"), `stopped`, `– Sandbox\s+stopped`)
 		}},
 		{"remove", func(*testing.T) { c.mustRun("remove") }},

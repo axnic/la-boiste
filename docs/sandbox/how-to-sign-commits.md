@@ -44,7 +44,7 @@ A sandbox from a Dockerfile or from an existing image has no `git` setting, beca
 
 ## Apply the change
 
-Run `la-boiste start`. The package is in the image: a change of `packages` makes the image stale, and `start` rebuilds it. The identity, the signing key and the host keys are not in the image: the CLI writes them at each start, so a change does not rebuild the image. Not known: which command applies a change of these fields to a sandbox that runs. See [How to change an environment](../cli/how-to-change-an-environment.md).
+Run `la-boiste start`. The package is in the image: a change of `packages` makes the image stale, and `start` rebuilds it. The identity, the signing key and the host keys are not in the image: the CLI writes them at each start, so a change does not rebuild the image. Not known: which command applies a change of these fields to a sandbox that runs. See [How to change a sandbox](../cli/how-to-change-a-sandbox.md).
 
 ## Sign a commit
 
@@ -76,7 +76,7 @@ In the sandbox, `git log --format=%G?` shows `N`. This is normal: the sandbox ha
 
 ## Limits
 
-- Each signature uses the key on the Host. A compromised sandbox can ask for signatures of any data while the environment runs. It cannot copy the key. Use a key that you made for la boiste (see [Push the commit](#push-the-commit)). Never use a key that you use for other access, for example your personal key: the filter signs any data, so the key authenticates on every server where it is registered.
+- Each signature uses the key on the Host. A compromised sandbox can ask for signatures of any data while the sandbox runs. It cannot copy the key. Use a key that you made for la boiste (see [Push the commit](#push-the-commit)). Never use a key that you use for other access, for example your personal key: the filter signs any data, so the key authenticates on every server where it is registered.
 - Seen once, not reproduced: after `stop` then `start`, `/run/lb/ssh-agent.sock` was owned by root with mode 0600, and `ssh-add -L` answered "Error connecting to agent: Permission denied". A second `stop` and `start` gave `agent:agent`. The cause is not known.
 
 ## Related
