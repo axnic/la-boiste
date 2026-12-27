@@ -30,7 +30,19 @@ import (
 func (a *app) validate(env *environment.Environment, u *render.Terminal, cmd string, withChanges bool, skip *bool, builds func(*environment.Environment) []environment.Build) (config.Runner, error) {
 	v := approval.Validation{Env: env, Allowed: a.allowed, WithChanges: withChanges}
 	if a.canAsk() {
-		v.Ask = func(items []approval.Item) error { return a.ask(env, u, withChanges, skip, items) }
+		// Counted before Run, which adds what the user approves now. With
+		// unreadable approvals, the count is 0 and Run reports the error.
+		approved := 0
+
+		if set, err := approval.Load(env.Dir); err == nil {
+			for _, c := range env.Spec.Commands() {
+				if set[c] {
+					approved++
+				}
+			}
+		}
+
+		v.Ask = func(items []approval.Item) error { return a.ask(env, u, withChanges, skip, approved, items) }
 	}
 
 	run, err := v.Run(builds)
@@ -56,8 +68,9 @@ var errCancelled = errors.New("cancelled: nothing was started")
 
 // ask validates in the terminal: each command, then the changes and the builds
 // together. "s" validates the changes only, when skip is not nil. "n" and the
-// end of the input cancel the run.
-func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges bool, skip *bool, items []approval.Item) error {
+// end of the input cancel the run. approved is the number of commands that need
+// no question.
+func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges bool, skip *bool, approved int, items []approval.Item) error {
 	var cmds, rest []approval.Item
 
 	for _, it := range items {
@@ -68,7 +81,7 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 		}
 	}
 
-	if err := a.askCommands(u, cmds); err != nil {
+	if err := a.askCommands(u, approved, cmds); err != nil {
 		return err
 	}
 
@@ -139,9 +152,13 @@ func validated(in *bufio.Reader, w io.Writer, question string, skip *bool) error
 
 // askCommands asks the user to approve each command, in a box of its own. The
 // notes that hold for every command come in the first box that needs them.
-func (a *app) askCommands(u *render.Terminal, cmds []approval.Item) error {
+func (a *app) askCommands(u *render.Terminal, approved int, cmds []approval.Item) error {
 	if len(cmds) == 0 {
 		return nil
+	}
+
+	if approved > 0 {
+		u.Info(fmt.Sprintf("✔ %d command(s) already approved for this sandbox", approved))
 	}
 
 	u.Info(fmt.Sprintf("Need some approval %s\n", u.Pen.Dim(fmt.Sprintf("(%d command(s) run on the Host, sh -c)", len(cmds)))))

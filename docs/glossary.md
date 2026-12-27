@@ -60,7 +60,7 @@ The service of the Daemon that carries the bytes between the main MicroVM and ea
 
 ### Approved commands
 
-The command strings that the user approved: the `from: command:` values and the commands of the [Host servers](#host-server). The CLI records them in the state directory. The Daemon runs no other command.
+The command strings that the user approved: the `from: command:` values and the commands of the [Host servers](#host-server). The CLI records them in the state directory. The Daemon runs no other command. See [Approval of commands](cli/commands.md#approval-of-commands).
 
 ### Configuration file
 

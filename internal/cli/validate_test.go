@@ -77,7 +77,7 @@ func TestAskCommands(t *testing.T) {
 
 			a := newApp(strings.NewReader(tt.answers), &out, &out)
 
-			err := a.ask(nil, render.New(&out, &out, "never"), true, nil, cmds)
+			err := a.ask(nil, render.New(&out, &out, "never"), true, nil, 0, cmds)
 			if (err != nil) != tt.cancelled || strings.Count(out.String(), "[y/N]") != tt.prompts {
 				t.Errorf("ask = %v, output:\n%s", err, out.String())
 			}
@@ -101,6 +101,24 @@ func TestConfirmRemovalNoTerminal(t *testing.T) {
 	}
 }
 
+// The commands that are approved already are counted before the questions.
+func TestAskCommandsAlreadyApproved(t *testing.T) {
+	t.Parallel()
+
+	var out bytes.Buffer
+
+	a := newApp(strings.NewReader("y\n"), &out, &out)
+	cmds := []approval.Item{{Kind: approval.KindCommand, What: "echo b"}}
+
+	if err := a.ask(nil, render.New(&out, &out, "never"), true, nil, 2, cmds); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.HasPrefix(out.String(), "✔ 2 command(s) already approved for this sandbox\n") {
+		t.Errorf("output:\n%s", out.String())
+	}
+}
+
 // A Host MCP server that no known sandbox wraps gets the warning, and the
 // notes that hold for every command come once.
 func TestAskHostMCP(t *testing.T) {
@@ -115,7 +133,7 @@ func TestAskHostMCP(t *testing.T) {
 		{Kind: approval.KindCommand, What: "tsh mcp connect b", Host: host("b")},
 	}
 
-	if err := a.ask(nil, render.New(&out, &out, "never"), true, nil, items); err != nil {
+	if err := a.ask(nil, render.New(&out, &out, "never"), true, nil, 0, items); err != nil {
 		t.Fatal(err)
 	}
 

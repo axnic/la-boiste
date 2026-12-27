@@ -332,7 +332,7 @@ The output is one cyan box (a Grouped box), with the blocks in the style of `ter
 - A Host server has the attributes `host_command` and `env`, and `plan` adds a box of warnings after the plan when it applies (see [Host MCP commands](#host-mcp-commands)).
 - A literal value of `env` shows as the file gives it. A value that comes from the Host shows as its source: `env "NAME"`, `command "..."` or `file "..."`.
 - A stale image is not a separate remark: it is the change of its `hash`. It counts as a build, not as a change.
-- A remark in bold yellow at the right of a line: `# needs approval` on a `from = command "..."` line while the command is not approved (nothing once it is approved, and nothing on a removed line), `# opens the local network` on a rule that opens the local network, `# opens every public address and name, not the local network` on `outbound_profile` with `public`, and `# denied: wins over an allowed rule` on a rule of `deny_outbound`. The diagram of `plan` draws an allow rule as a plain line with the label `allow`, and a deny rule as a dotted line with the label `✕ deny` and its rules (red when unchanged, else the colour of the change). The key `"@public"` draws the node "public Internet" (a cloud), and `"@private"` draws the node "local network". There is no block for a command.
+- A remark in bold yellow at the right of a line: `# needs approval` on a `from = command "..."` line while the command is not [approved](#approval-of-commands) (when it is approved, the remark is `# approved`, not bold yellow; a removed line has no remark), `# opens the local network` on a rule that opens the local network, `# opens every public address and name, not the local network` on `outbound_profile` with `public`, and `# denied: wins over an allowed rule` on a rule of `deny_outbound`. The diagram of `plan` draws an allow rule as a plain line with the label `allow`, and a deny rule as a dotted line with the label `✕ deny` and its rules (red when unchanged, else the colour of the change). The key `"@public"` draws the node "public Internet" (a cloud), and `"@private"` draws the node "local network". There is no block for a command.
 - The footer of the box: `Plan: N to add, N to change, N to remove, N to build.` N counts resources. Each image to build counts in `to build`.
 
 ```text
@@ -518,7 +518,7 @@ The ID is the first 8 bytes of a SHA-256 of the thing, written as 16 hexadecimal
 
 #### In a terminal
 
-`start` asks. It asks each command first:
+`start` asks. It asks each command first. When some commands are [approved](#approval-of-commands) already, the line `✔ 2 command(s) already approved for this sandbox` comes before the questions:
 
 ```text
 Need some approval (2 command(s) run on the Host, sh -c)
@@ -659,7 +659,16 @@ An ID is derived from the thing and printed by the tool. It proves that the thin
 - The CLI runs identical command strings once per process and gives the output to each place that uses it. The CLI and the Daemon are two processes, so each can run the command once. The output stays in memory.
 - A `from: command:` value runs with `/bin/sh -c`, in the working directory of the process. This is the directory where you ran `la-boiste`, not the folder of the configuration file. The Daemon keeps the directory of the CLI that started it. Write a path in an absolute form, or start from the same folder. A Host MCP command runs in the folder of the configuration file.
 
-The approved set holds the exact command strings. The CLI keeps it in the state directory (file `approved.json`), never next to the configuration. `stop` does not end the approval.
+#### Approval of commands
+
+The approved set is the file `approved-commands.json` in the [state directory](../daemon/reference.md#state-directory) of the sandbox. It is a JSON list of exact command strings: the `from: command:` values and the commands of the Host servers.
+
+- **Never next to the configuration, never in `Boistefile.lock`.** These files are shared. A pulled change could then approve its own command before you see it.
+- **When it is written.** `start`, `build` and `rebuild` save the commands when every command of the run is validated, before the changes and the builds. So a `n` to a later question keeps them. A `n` to one command saves none of the run.
+- **How an approval ends.** A changed string is not in the set, so the CLI asks again. The old string stays in the file: if the configuration goes back to it, it is approved. `stop` does not end an approval.
+- **How to remove one.** No command removes an entry, and `--allow-<id>` only adds. Delete the string from the list in the file. [`remove`](#remove) deletes the state directory, and the whole set with it.
+
+An older version named the file `approved.json`. The CLI renames it at the first read.
 
 ### stop
 

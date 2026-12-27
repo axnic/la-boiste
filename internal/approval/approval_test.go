@@ -50,6 +50,26 @@ func TestLoad(t *testing.T) {
 	}
 }
 
+// Load moves a set with the former name to the new one, and keeps a new file.
+func TestLoadMigrates(t *testing.T) {
+	d := dir(t)
+	if err := d.WriteFile(oldFile, []byte(`["echo a"]`)); err != nil {
+		t.Fatal(err)
+	}
+
+	if set, err := Load(d); err != nil || !set["echo a"] || d.Exists(oldFile) || !d.Exists(File) {
+		t.Fatalf("Load = %v, %v; old file %v, new file %v", set, err, d.Exists(oldFile), d.Exists(File))
+	}
+
+	if err := d.WriteFile(oldFile, []byte(`["echo old"]`)); err != nil {
+		t.Fatal(err)
+	}
+
+	if set, err := Load(d); err != nil || set["echo old"] || !set["echo a"] || !d.Exists(oldFile) {
+		t.Errorf("Load = %v, %v: the old file must not replace the new one", set, err)
+	}
+}
+
 // Add keeps the approved set sorted and with no duplicates.
 func TestAddSaves(t *testing.T) {
 	d := dir(t)

@@ -16,7 +16,7 @@ import (
 type PlanOptions struct {
 	All      bool            // the entries that did not change too
 	Images   bool            // only the images (build): what start would build, nothing else
-	Approved map[string]bool // the commands the user approved, by command: the others get a "needs approval" remark
+	Approved map[string]bool // the commands the user approved, by command: a command gets an "approved" or a "needs approval" remark
 }
 
 // markSymbols is how the plan writes a mark: "+", "~" or "-". A kept entry has none.
@@ -311,7 +311,11 @@ func (pw *planWriter) remark(e plan.Entry) string {
 		return pw.pen.Dim("# needs strict off")
 	case e.Mount != "":
 		return pw.pen.Dim("# " + string(e.Mount))
-	case e.Command != "" && e.Mark != plan.Removed && !pw.o.Approved[e.Command]:
+	case e.Command != "" && e.Mark != plan.Removed:
+		if pw.o.Approved[e.Command] {
+			return pw.pen.Dim("# approved")
+		}
+
 		return pw.pen.Warning("# needs approval")
 	}
 

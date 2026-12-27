@@ -152,7 +152,7 @@ func TestRenderDiff(t *testing.T) {
 
 	b.Reset()
 	PlanText(&b, plan.Diff(spec("a.com", "x"), nil, &lockfile.Lock{}, nil, ""), Pen(false), PlanOptions{Approved: map[string]bool{"x": true}})
-	if !strings.Contains(b.String(), "# sandbox will be created") || strings.Contains(b.String(), "needs approval") {
+	if !strings.Contains(b.String(), "# sandbox will be created") || !strings.Contains(b.String(), "# approved") || strings.Contains(b.String(), "needs approval") {
 		t.Errorf("a first start creates; an approved command has no remark:\n%s", b.String())
 	}
 }

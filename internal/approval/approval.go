@@ -24,13 +24,26 @@ import (
 )
 
 // File is the approved set, in the state directory: exact command strings.
-const File = "approved.json"
+const File = "approved-commands.json"
+
+// oldFile is the former name of File. Load renames it.
+const oldFile = "approved.json"
 
 // Load reads the approved set. A missing file is an empty set.
 func Load(d state.Dir) (map[string]bool, error) {
 	set := map[string]bool{}
 
 	b, err := os.ReadFile(d.Path(File))
+	if errors.Is(err, os.ErrNotExist) {
+		// The format did not change: a rename migrates, and is atomic. When
+		// another process renamed first, the read below finds the new file.
+		if err := os.Rename(d.Path(oldFile), d.Path(File)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+
+		b, err = os.ReadFile(d.Path(File))
+	}
+
 	if errors.Is(err, os.ErrNotExist) {
 		return set, nil
 	}
