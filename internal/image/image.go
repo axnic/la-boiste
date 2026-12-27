@@ -552,7 +552,7 @@ func Remove(dir state.Dir) ([]string, error) {
 		}
 
 		if err := images.remove(ctx, ref); err != nil && images.exists(ctx, ref) {
-			errs = append(errs, fmt.Errorf("remove image %s: %w", ref, err))
+			errs = append(errs, fmt.Errorf("remove image %s: %w", Name(dir, ref), err))
 		} else {
 			gone = append(gone, ref)
 		}
@@ -592,6 +592,13 @@ func Prune(dir state.Dir) (gone []string) {
 	}
 
 	return gone
+}
+
+// Name is the image ref of dir as the user sees it: "<environment>@<image>:<hash>".
+func Name(dir state.Dir, ref string) string {
+	env := filepath.Base(string(dir))
+
+	return env + "@" + strings.TrimPrefix(ref, "lb-"+env+"-")
 }
 
 // Ref is the reference of the image built for name, or "" when there is none.

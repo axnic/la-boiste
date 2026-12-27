@@ -822,8 +822,8 @@ Removes the main MicroVM, the images that la-boiste built for the sandbox (main 
 
 ```text
   ✓ Sandbox  quickstart  Removed
-  ✓ Image    lb-quickstart-sandbox:9aab8b856538  Removed  307.8 MiB
-  ✓ Image    lb-quickstart-mcp-fs:3f2a91c0d4e7   Removed  10.3 MiB
+  ✓ Image    quickstart@sandbox:9aab8b856538  Removed  307.8 MiB
+  ✓ Image    quickstart@mcp-fs:3f2a91c0d4e7   Removed  10.3 MiB
   ✓ State    quickstart  Removed
   ! Volume   claude, work  Kept  la-boiste volume ls
 ```

@@ -589,7 +589,7 @@ func TestRemoveImageSizes(t *testing.T) {
 		}
 	}
 
-	want := map[string]int64{"lb-x-sandbox:1": 300 << 20, "lb-x-mcp-git:2": 10 << 20, "lb-x-sandbox:0": 5 << 20}
+	want := map[string]int64{"x@sandbox:1": 300 << 20, "x@mcp-git:2": 10 << 20, "x@sandbox:0": 5 << 20}
 	if !maps.Equal(got, want) {
 		t.Errorf("image sizes %v; want %v", got, want)
 	}

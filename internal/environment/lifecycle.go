@@ -349,7 +349,7 @@ func (o *operation) reportStart(ctx context.Context, before map[string]bool, had
 	o.send(Step{Outcome: OutcomeDone, Kind: "Daemon", Name: o.Spec.Name, Action: "Ready", Took: time.Since(spawned)})
 
 	for _, old := range images.prune(o.Dir) { // the sandbox runs the new image: the one it replaced can go
-		o.say(OutcomeDone, "Image", old, "Removed", "replaced")
+		o.say(OutcomeDone, "Image", image.Name(o.Dir, old), "Removed", "replaced")
 	}
 }
 
@@ -454,7 +454,7 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 
 	refs, err := images.remove(e.Dir)
 	for _, ref := range refs {
-		done("Image", ref, "Removed", "", size[ref])
+		done("Image", image.Name(e.Dir, ref), "Removed", "", size[ref])
 	}
 
 	if err != nil {
@@ -468,7 +468,7 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 	}
 
 	for _, ref := range images.prune(e.Dir) {
-		done("Image", ref, "Removed", "left by a rebuild", size[ref])
+		done("Image", image.Name(e.Dir, ref), "Removed", "left by a rebuild", size[ref])
 	}
 
 	done("State", e.Spec.Name, "Removed", "", 0)

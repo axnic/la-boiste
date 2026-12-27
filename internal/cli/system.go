@@ -89,7 +89,7 @@ func systemDF(ctx context.Context, u *render.Terminal, format string) error {
 // ponytail: one volume and one file at a time; walk in parallel if it is too slow.
 func measure(ctx context.Context, u *render.Terminal, volumes []environment.Volume) error {
 	for i := range volumes {
-		stop := u.Progress("Volume", volumes[i].Name, "Measuring")
+		stop := u.Progress("Volume", volumeName(volumes[i]), "Measuring")
 		err := volumes[i].Measure(ctx)
 
 		stop()
