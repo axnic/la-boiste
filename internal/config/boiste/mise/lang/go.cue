@@ -16,4 +16,9 @@ go: #Product & {
 	#version:      *"latest" | string
 	#tools:        {go: #version}
 	#registryTool: "go"
+	#pkgEnv: {
+		GOPATH:     "\(#pkgMount)/go"
+		GOMODCACHE: "\(#pkgMount)/go/pkg/mod"
+		GOCACHE:    "\(#pkgMount)/go-build"
+	}
 }

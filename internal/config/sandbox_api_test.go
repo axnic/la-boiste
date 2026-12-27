@@ -154,7 +154,7 @@ func TestProductsOpenPort443Only(t *testing.T) {
 	for _, p := range []string{
 		"agentic.claude", "agentic.codex", "agentic.copilot", "agentic.gemini", "agentic.qwen", "agentic.opencode", "agentic.goose",
 		"scm.github", "scm.gitlab", "scm.bitbucket", "scm.codeberg", "scm.azuredevops", "scm.sourcehut",
-		"lang.node", "lang.node.pnpm", "lang.node.yarn", "lang.node.bun", "lang.python", "lang.python.uv", "lang.python.poetry",
+		"lang.node", "lang.node.pnpm", "lang.node.yarn", "lang.node.bun", "lang.node.aube", "lang.python", "lang.python.uv", "lang.python.poetry",
 		"lang.go", "lang.rust", "lang.java.maven", "lang.java.gradle",
 	} {
 		s, _, _ := decodeSrc(t, sbHead+`

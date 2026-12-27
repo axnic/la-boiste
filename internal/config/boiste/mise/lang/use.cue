@@ -16,6 +16,10 @@ import (
 // interception is on). The only copy of the path.
 #msbCA: "/.msb/tls/ca.pem"
 
+// Where "#use" mounts the "#runtime" volume. All products use the same path, so
+// that they share the one volume. The only copy of the path.
+#pkgMount: "/home/agent/.runtime"
+
 #Product: {
 	// The hosts of the run time, "host:443". "#use" opens them.
 	outbounds: {[string]: true}
@@ -38,6 +42,15 @@ import (
 	// (name: value). A "su - agent" session does not keep the variables that
 	// msb sets in the guest, so each tool that needs one gets it in the image.
 	#caEnv: *{} | {[string]: string}
+
+	// A volume of "volumes" for the downloaded packages: they stay after a
+	// rebuild. "#use" mounts it at "#pkgMount" and sets "#pkgEnv". null: the
+	// packages stay in the root disk.
+	#runtime: *null | {kind: "dir" | "disk", ...}
+
+	// The variables that move the package stores and caches into "#pkgMount"
+	// (name: value). "#use" sets them only with "#runtime".
+	#pkgEnv: *{} | {[string]: string}
 
 	// false: the image is not a managed image, or it has "dotfiles" (they bring
 	// the tools): "#use" adds no "#mise".
@@ -68,7 +81,13 @@ import (
 	#use: {
 		// Copied key by key: "#caEnv" has a pattern for strings, and "env" also takes
 		// {from: ...} values.
-		env: {for k, v in #caEnv {(k): v}, ...}
+		env: {
+			for k, v in #caEnv {(k): v}
+			if #runtime != null for k, v in #pkgEnv {(k): v}
+			...
+		}
+
+		if #runtime != null {mounts: {(#pkgMount): #runtime, ...}}
 
 		if len(#provision) > 0 {provision: {#provision, ...}}
 
@@ -107,7 +126,7 @@ import (
 					_hostError: error("registries.\(e.name): host must be the domain of the url (\(urlHost)), no port, no credential")
 				}
 				if e.scope != _|_ && !_tool.scoped {
-					_scopeError: error("registries.\(e.name).scope: only npm, pnpm, Yarn and Bun have scoped registries")
+					_scopeError: error("registries.\(e.name).scope: only npm, pnpm, aube, Yarn and Bun have scoped registries")
 				}
 				if _tool.scoped && (e.default == (e.scope != _|_)) {
 					_kindError: error("registries.\(e.name): set default: true or a scope, one of the two")

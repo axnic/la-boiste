@@ -41,6 +41,7 @@ java: {
 		#version:   *"21" | string
 		#maven:     *"latest" | string
 		#tools:     {java: #version, maven: #maven}
+		#pkgEnv:    MAVEN_OPTS: "-Dmaven.repo.local=\(#pkgMount)/maven"
 		#provision: java.provision
 	}
 
@@ -60,6 +61,7 @@ java: {
 		#version:   *"21" | string
 		#gradle:    *"latest" | string
 		#tools:     {java: #version, gradle: #gradle}
+		#pkgEnv:    GRADLE_USER_HOME: "\(#pkgMount)/gradle"
 		#provision: java.provision
 	}
 }

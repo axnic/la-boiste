@@ -117,7 +117,7 @@ func fileOf(t *testing.T, src, path string) (*Spec, string) {
 func TestLangRegistriesNpm(t *testing.T) {
 	t.Parallel()
 
-	for _, p := range []string{"node", "node.pnpm"} {
+	for _, p := range []string{"node", "node.pnpm", "node.aube"} {
 		s, got := fileOf(t, regSrc(p, regArt+"\n"+regPriv[:len(regPriv)-1]+regTok+"}"), "/home/agent/.npmrc")
 
 		want := "registry=https://artifactory.example.com/api/npm/npm/\n@corp:registry=https://npm.corp.example.com/\n//npm.corp.example.com/:_authToken=${REGISTRY_CORP_TOKEN}\n"

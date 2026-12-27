@@ -25,6 +25,7 @@ node: #Product & _nodeCA & {
 	#version:      *"lts" | string
 	#tools:        {node: #version}
 	#registryTool: "npm"
+	#pkgEnv:       npm_config_cache: "\(#pkgMount)/npm"
 
 	// pnpm. It reads the .npmrc of npm.
 	pnpm: #Product & _nodeCA & {
@@ -37,6 +38,11 @@ node: #Product & _nodeCA & {
 		#pnpm:         *"latest" | string
 		#tools:        {node: #version, pnpm: #pnpm}
 		#registryTool: "npm"
+		// pnpm 11 reads "pnpm_config_*", older versions read "npm_config_*".
+		#pkgEnv: {
+			pnpm_config_store_dir: "\(#pkgMount)/pnpm"
+			npm_config_store_dir:  "\(#pkgMount)/pnpm"
+		}
 	}
 
 	// Yarn (Berry).
@@ -49,6 +55,8 @@ node: #Product & _nodeCA & {
 		#yarn:         *"latest" | string
 		#tools:        {node: #version, yarn: #yarn}
 		#registryTool: "yarn"
+		// The global folder holds the cache of Yarn.
+		#pkgEnv: YARN_GLOBAL_FOLDER: "\(#pkgMount)/yarn"
 	}
 
 	// Bun.
@@ -58,5 +66,30 @@ node: #Product & _nodeCA & {
 		#version:       *"latest" | string
 		#tools:         {bun: #version}
 		#registryTool:  "bun"
+		#pkgEnv:        BUN_INSTALL_CACHE_DIR: "\(#pkgMount)/bun"
+	}
+
+	// aube. https://aube.sh. It reads the .npmrc of npm, and it trusts the
+	// system store.
+	aube: #Product & _nodeCA & {
+		// "aube add" asks OSV for malicious packages and api.npmjs.org for the
+		// download count. Without them it goes on, with no check.
+		outbounds: node.outbounds & {"api.osv.dev:443": true, "api.npmjs.org:443": true}
+
+		// mise reads the skill of aube from the source repository.
+		buildOutbounds: {
+			for h, v in mise.#buildHosts.tools {(h): v}
+			"raw.githubusercontent.com:443": true
+		}
+
+		#version:      *"lts" | string
+		#aube:         *"latest" | string
+		#tools:        {node: #version, aube: #aube}
+		#registryTool: "npm"
+		// "AUBE_*" wins over the "npm_config_*" that pnpm sets.
+		#pkgEnv: {
+			AUBE_STORE_DIR: "\(#pkgMount)/aube/store"
+			AUBE_CACHE_DIR: "\(#pkgMount)/aube/cache"
+		}
 	}
 }

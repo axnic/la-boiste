@@ -19,6 +19,7 @@ python: #Product & {
 	#version:      *"3.13" | string
 	#tools:        {python: #version}
 	#registryTool: "pip"
+	#pkgEnv:       PIP_CACHE_DIR: "\(#pkgMount)/pip"
 
 	// uv.
 	uv: #Product & {
@@ -30,6 +31,7 @@ python: #Product & {
 		#uv:           *"latest" | string
 		#tools:        {python: #version, uv: #uv}
 		#registryTool: "uv"
+		#pkgEnv:       UV_CACHE_DIR: "\(#pkgMount)/uv"
 		#caEnv:        {SSL_CERT_FILE: "/etc/ssl/certs/ca-certificates.crt"}
 	}
 
@@ -42,5 +44,11 @@ python: #Product & {
 		#version: *"3.13" | string
 		#poetry:  *"latest" | string
 		#tools:   {python: #version, poetry: #poetry}
+		// The virtualenvs stay out of the volume: they point to the interpreter
+		// of the image.
+		#pkgEnv: {
+			POETRY_CACHE_DIR:        "\(#pkgMount)/poetry"
+			POETRY_VIRTUALENVS_PATH: "/home/agent/.cache/pypoetry/virtualenvs"
+		}
 	}
 }

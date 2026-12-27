@@ -18,4 +18,25 @@ rust: #Product & {
 	#version:      *"stable" | string
 	#tools:        {rust: #version}
 	#registryTool: "cargo"
+
+	// No CARGO_HOME: the "cargo" of mise is in CARGO_HOME/bin, so a CARGO_HOME
+	// in an empty volume would lose it. Only the downloads move, with links.
+	// "rmdir" keeps a folder that is not empty: the step then fails, with a warning.
+	#runtime: _
+	if #runtime != null {
+		#provision: "cargo-cache": {
+			optional: true
+			run: #"""
+				h=/home/agent/.cargo
+				c=\#(#pkgMount)/cargo
+				mkdir -p "$h" "$c/registry" "$c/git" || exit 1
+				chown agent:agent "$h" "$c" "$c/registry" "$c/git" || exit 1
+				for d in registry git; do
+				  [ -L "$h/$d" ] && continue
+				  [ ! -d "$h/$d" ] || rmdir "$h/$d" || exit 1
+				  ln -s "$c/$d" "$h/$d" || exit 1
+				done
+				"""#
+		}
+	}
 }

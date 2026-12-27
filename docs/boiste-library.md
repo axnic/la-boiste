@@ -14,7 +14,7 @@ Import the packages that the file uses. Do not import a package that no field us
 |---|---|---|---|
 | `la-boiste.dev/boiste/mise/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
 | `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose`, `auggie` | [Harnesses](#harnesses) |
-| `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
+| `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`, `aube`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
 | `la-boiste.dev/boiste/mise/ade` | `ade` | The ADEs: `orca` | [ADE](#ade) |
 | `la-boiste.dev/boiste/mise/hosts` | `hosts` | The outbound hosts of all products (data; no product needs your import) | [The package hosts](#the-package-hosts) |
 | `la-boiste.dev/boiste/mise` | `mise` | The managed image: `#Sandbox` (and `#Image`, its function) | [The package mise](#the-package-mise) |
@@ -389,6 +389,7 @@ The lists of `outbounds` and `buildOutbounds` come from tests on a MicroVM with 
 | `lang.node.pnpm` | `node`, `pnpm` | `#pnpm` | `"lts"` | `.npmrc` |
 | `lang.node.yarn` | `node`, `yarn` | `#yarn` | `"lts"` | `.yarnrc.yml` |
 | `lang.node.bun` | `bun` | | `"latest"` | `.bunfig.toml` |
+| `lang.node.aube` | `node`, `aube` | `#aube` | `"lts"` | `.npmrc` |
 | `lang.python` | `python` | | `"3.13"` | `PIP_INDEX_URL`, `PIP_EXTRA_INDEX_URL` |
 | `lang.python.uv` | `python`, `uv` | `#uv` | `"3.13"` | `UV_DEFAULT_INDEX`, `UV_INDEX` |
 | `lang.python.poetry` | `python`, `poetry` | `#poetry` | `"3.13"` | Not supported yet |
@@ -406,9 +407,10 @@ The parameters are fields of the product: `(lang.node.pnpm & {#version: "22"}).#
 | Parameter | Type | Default | Use |
 |---|---|---|---|
 | `#version` | `string` | See the table | Version of the language. |
-| `#pnpm`, `#yarn`, `#uv`, `#poetry`, `#maven`, `#gradle` | `string` | `"latest"` | Version of the extra tool. |
+| `#pnpm`, `#yarn`, `#aube`, `#uv`, `#poetry`, `#maven`, `#gradle` | `string` | `"latest"` | Version of the extra tool. |
 | `#install` | `bool` | `true` | `false`: `#use` adds no `#mise` (no `tools`, no `buildOutbound`). Use it for an image that has `dotfiles` (`dotfiles` and `tools` cannot be set together). |
 | `#registries` | `boiste.#Registries` | `{}` | The registries of your own, by name. See [The registries](#the-registries). |
+| `#runtime` | A volume of `volumes`, or `null` | `null` | Keeps the downloaded packages. See [Packages in the runtime volume](#packages-in-the-runtime-volume). |
 
 ### Result
 
@@ -429,14 +431,14 @@ The parameters are fields of the product: `(lang.node.pnpm & {#version: "22"}).#
 | `url` | `string` | What the tool reads. `https://` (cargo: `sparse+https://` too), with no credential in it and no character outside letters, digits and `._~:/?&=%+-`. |
 | `host` | `string` | The domain of the `url`, in lower case, with no port. A `host` that is not the domain of the `url` is an error. |
 | `default` | `bool`, `false` | `true`: this registry replaces the public one. One entry at most. |
-| `scope` | `string` | `"@name"`: the packages of this scope come from this registry. npm, pnpm, Yarn and Bun only. |
+| `scope` | `string` | `"@name"`: the packages of this scope come from this registry. npm, pnpm, aube, Yarn and Bun only. |
 | `token` | source | A source on the Host: `env: "NAME"`, `command: "..."` or `file: "..."` (as `from` of a secret). The token stays on the Host. |
 
 Each product writes what its tool reads. A product that cannot say it with a token refuses it with an error.
 
 | Product | Default entry | Other entries | `scope` | `token` |
 |---|---|---|---|---|
-| `node`, `node.pnpm` | `registry=` in `/home/agent/.npmrc` | `@scope:registry=` | Yes (the other entry needs one) | `//<url>:_authToken=${REGISTRY_<NAME>_TOKEN}` in the `.npmrc` |
+| `node`, `node.pnpm`, `node.aube` | `registry=` in `/home/agent/.npmrc` | `@scope:registry=` | Yes (the other entry needs one) | `//<url>:_authToken=${REGISTRY_<NAME>_TOKEN}` in the `.npmrc` |
 | `node.yarn` | `npmRegistryServer` in `/home/agent/.yarnrc.yml` | `npmScopes` | Yes (the other entry needs one) | `npmAuthToken: "${REGISTRY_<NAME>_TOKEN}"` and `npmAlwaysAuth: true` |
 | `node.bun` | `[install] registry` in `/home/agent/.bunfig.toml` | `[install.scopes]` | Yes (the other entry needs one) | `token = "$REGISTRY_<NAME>_TOKEN"` |
 | `python` | `PIP_INDEX_URL` | `PIP_EXTRA_INDEX_URL` (space between URLs) | Error | Error |
@@ -446,12 +448,12 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 | `python.poetry`, `java.maven`, `java.gradle` | Error: not supported yet | | | |
 
 - `<NAME>` is the name in capitals, with `_` for `-`. The variable holds the placeholder of the secret.
-- npm, pnpm, Yarn and Bun: an entry has `default: true` or a `scope`, one of the two. With scoped entries only, the public registry stays the default.
+- npm, pnpm, aube, Yarn and Bun: an entry has `default: true` or a `scope`, one of the two. With scoped entries only, the public registry stays the default.
 - pip and uv: with no default entry, the public index stays and the entries are added to it.
 - Go: with no default entry, `GOPROXY` is the entries, then `https://proxy.golang.org,direct`. The `,` makes Go try the next proxy after a `404` or a `410` only. Go has no scope for a proxy: `scope` is an error. `GONOSUMDB` and the checksum database are not set.
 - A token of pip, uv or Go is an error: the credentials go in the URL as basic auth. msb replaces a placeholder in a Basic header (verified with `git`), but a placeholder in the URL of pip, uv or Go is not known.
 - The name of an entry is one host in the whole sandbox. Two products with the same name and two hosts are refused (the error names `REGISTRY_<NAME>_TOKEN`). A placeholder `${REGISTRY_<NAME>_TOKEN}` in `~/.npmrc` is read from the environment of the process. A login shell as `agent` (`su - agent`) does not have the variable: this did not work in the test. See [Environment variables](sandbox/reference.md#environment-variables).
-- Two products that write one file (`node` and `node.pnpm`: the `.npmrc`) need the same entries. The same name with two hosts in two products is an error: they would share one token variable.
+- Two products that write one file (`node`, `node.pnpm` and `node.aube`: the `.npmrc`) need the same entries. The same name with two hosts in two products is an error: they would share one token variable.
 - `#registry` (the old parameter) is an error that names `#registries`.
 
 `outbounds` is a set of `host:port` rules of the tool at run time: `#use` opens them. `buildOutbounds` is the set of hosts of the image build that installs the tool with mise. `#use` puts it in `#mise.buildOutbound`: do not add it yourself, and close one with `#mise: buildOutbound: "host:443": false`. The library adds the hosts of the base image, and the hosts of mise when the image installs tools (see [The package mise](#the-package-mise)). Each tool has its own sets (`lang.node.pnpm.outbounds`, `lang.python.uv.buildOutbounds`, `lang.java.maven.buildOutbounds`...); the table below lists them.
@@ -462,6 +464,7 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 | `node.pnpm` | `registry.npmjs.org` | `nodejs.org`, `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev` |
 | `node.yarn` | `registry.npmjs.org`, `registry.yarnpkg.com` (the default registry of Yarn) | `nodejs.org`, `repo.yarnpkg.com` |
 | `node.bun` | `registry.npmjs.org` | `mise-versions.jdx.dev` |
+| `node.aube` | `registry.npmjs.org`, `api.osv.dev`, `api.npmjs.org` | `nodejs.org`, `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev`, `raw.githubusercontent.com` |
 | `python`, `python.uv` | `pypi.org`, `files.pythonhosted.org` | `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev` |
 | `python.poetry` | The same as `python` | The same as `python`, and `install.python-poetry.org` |
 | `go` | `proxy.golang.org`, `sum.golang.org` | `dl.google.com` |
@@ -476,7 +479,8 @@ Notes from the tests:
 - Go: `github.com` is for the `direct` fallback only. A module from another forge needs the host of that forge.
 - Python: `pip` with the path of the interpreter needs only `outbounds`. `python` from the `PATH` is a mise shim, and `uv` with no `--python`, and Poetry, need `github.com`, `mise-versions.jdx.dev`, `release-assets.githubusercontent.com` and `tuf-repo-cdn.sigstore.dev` at run time too. Add them only if you need them: it did not work in the test without them. `UV_PYTHON_DOWNLOADS=never` or `--python <interpreter>` avoids it.
 - Node.js: the Node.js products (`node` and its variants) add the apk package `libatomic` themselves. A `node` in `#mise.tools` does not: add `packages: {libatomic: true}`. Node.js did not work in the test without it.
-- CA of the msb filter: `#use` sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` in `env` for `node`, `node.pnpm`, `node.yarn` and `node.bun`, and `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` for `python.uv`. `pip`, Go and `cargo` use the system store and need no variable, so `python`, `python.poetry`, `go` and `rust` set none. Only `node` and `python.uv` were tested; `node.pnpm`, `node.yarn`, `node.bun` and `python.poetry` are not known. An `env` variable does not reach a login shell as `agent`: this did not work in the test (see [Environment variables](sandbox/reference.md#environment-variables), [Verification](verification.md)).
+- aube (msb 0.8.7, 2026-12-27, arm64, `msb` MicroVMs with TLS interception and a closed network, not `la-boiste start`): mise installed `node` and `aube` with the build hosts of the table, and not without `raw.githubusercontent.com`. `aube add` and `aube install` worked with `registry.npmjs.org` only, and with no CA variable. Without `api.osv.dev`, `aube add` warned and went on: the check for malicious packages did not run. aube read the `registry` of the `.npmrc`. The `token` of an entry with aube is not known.
+- CA of the msb filter: `#use` sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` in `env` for `node`, `node.pnpm`, `node.yarn`, `node.bun` and `node.aube`, and `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` for `python.uv`. `pip`, Go and `cargo` use the system store and need no variable, so `python`, `python.poetry`, `go` and `rust` set none. Only `node` and `python.uv` were tested; `node.pnpm`, `node.yarn`, `node.bun` and `python.poetry` are not known (`node.aube`: see above). An `env` variable does not reach a login shell as `agent`: this did not work in the test (see [Environment variables](sandbox/reference.md#environment-variables), [Verification](verification.md)).
 - Rust: `cargo` is in `/home/agent/.cargo/bin`, not in the `PATH` without the mise activation. Git dependencies (`github.com`): not known.
 - Java: a `provision` step (`java-ca`) makes the JDK trust the CA of the msb network filter. See [Java tools and the CA of msb](sandbox/reference.md#java-tools-and-the-ca-of-msb).
 
@@ -543,6 +547,41 @@ Tested for `#registries` on a MicroVM (msb 0.8.5, 2026-12-23, the CLI code that 
 - The variables of pip, uv and Go inside a MicroVM, and several entries with them.
 - A real private registry, and the hosts of a build with a private registry.
 - Two real processes that build at the same time.
+
+### Packages in the runtime volume
+
+`#runtime` is a volume for the downloaded packages. They stay after a rebuild, and all the languages share them.
+
+```cue
+volumes: runtime: {kind: "disk", size: "20G"}
+sandbox: mise.#Sandbox &
+	(lang.node.pnpm & {#runtime: volumes.runtime}).#use &
+	(lang.go & {#runtime: volumes.runtime}).#use
+```
+
+With `#runtime`, `#use` mounts the volume at `/home/agent/.runtime` and sets the variables of the product. Without it, `#use` adds no mount and no variable. Set `#runtime` on each product that must use the volume, with the same volume: two volumes at one path are an error.
+
+| Product | What moves into `/home/agent/.runtime` |
+|---|---|
+| `node` | `npm_config_cache` → `npm` |
+| `node.pnpm` | `pnpm_config_store_dir`, `npm_config_store_dir` → `pnpm` |
+| `node.yarn` | `YARN_GLOBAL_FOLDER` → `yarn` |
+| `node.bun` | `BUN_INSTALL_CACHE_DIR` → `bun` |
+| `node.aube` | `AUBE_STORE_DIR` → `aube/store`, `AUBE_CACHE_DIR` → `aube/cache` |
+| `python` | `PIP_CACHE_DIR` → `pip` |
+| `python.uv` | `UV_CACHE_DIR` → `uv` |
+| `python.poetry` | `POETRY_CACHE_DIR` → `poetry`. `POETRY_VIRTUALENVS_PATH` keeps the virtualenvs out of the volume, in `/home/agent/.cache/pypoetry/virtualenvs`. |
+| `go` | `GOPATH` → `go`, `GOMODCACHE` → `go/pkg/mod`, `GOCACHE` → `go-build` |
+| `rust` | No variable. The optional step `cargo-cache` of `provision` links `~/.cargo/registry` and `~/.cargo/git` into `cargo`. |
+| `java.maven` | `MAVEN_OPTS` = `-Dmaven.repo.local=` → `maven` |
+| `java.gradle` | `GRADLE_USER_HOME` → `gradle` |
+
+- Use a disk volume. A disk can be mounted one time only: do not give this volume to another mount (an MCP server, or `#runtime` of `ade.orca`, which is a different volume).
+- The variables are in `env` of the sandbox, with the limit of [Environment variables](sandbox/reference.md#environment-variables).
+- `CARGO_HOME` is not set: the `cargo` of mise is in `CARGO_HOME`.
+- Not known: this was not tested on a MicroVM.
+
+A new language product follows the same convention. It puts its variables in `#pkgEnv` (name: a value with `\(#pkgMount)/<folder>`); `#use` does the rest. If a tool has no variable for its cache, or if its variable also moves the tool itself, link the folders with a `provision` step, as `lang/rust.cue` does.
 
 ## ADE
 

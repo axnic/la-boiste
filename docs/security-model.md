@@ -250,6 +250,7 @@ A product of the library opens its own hosts in `allowOutbound` when you use its
 | `index.crates.io`, `static.crates.io` | `lang.rust` (run time) | B (not tested) | Package index and files. A publish uses the API of `crates.io`, which is not in a list. |
 | `repo.maven.apache.org` | `lang.java.maven`, `lang.java.gradle` (run time) | B (not tested) | Maven Central download host. |
 | `registry.yarnpkg.com:443` | `lang.node.yarn` (run time) | A (not tested) | A mirror of the npm registry. Treat it as class A. |
+| `api.osv.dev`, `api.npmjs.org` | `lang.node.aube` (run time) | B (not tested) | Vulnerability database and download counts. aube sends the names of the packages. |
 | `plugins.gradle.org`, `plugins-artifacts.gradle.org`, `services.gradle.org` | `lang.java.gradle` (run time) | Not known | Plugin portal and wrapper downloads. Whether an account can keep data there was not tested. |
 | `repo.yarnpkg.com`, `dl.google.com`, `static.rust-lang.org`, `sh.rustup.rs`, `install.python-poetry.org`, `mise-java.jdx.dev`, `archive.apache.org` | `lang` products (build) | B (not tested) | Vendor downloads for the build of an image. |
 

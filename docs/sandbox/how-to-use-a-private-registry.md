@@ -118,7 +118,7 @@ sandbox: mise.#Sandbox &
 
 | Tool | `token` |
 |---|---|
-| npm, pnpm | Yes, through the `.npmrc` |
+| npm, pnpm, aube | Yes, through the `.npmrc` |
 | Yarn | Yes, through the `.yarnrc.yml` |
 | Bun | Yes, through the `.bunfig.toml` |
 | cargo | Yes, in `CARGO_REGISTRIES_<NAME>_TOKEN` |

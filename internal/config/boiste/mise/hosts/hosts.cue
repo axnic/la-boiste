@@ -33,6 +33,7 @@ lang: {
 	pnpm:   {run: languages.node.pnpm.outbounds, build: languages.node.pnpm.buildOutbounds}
 	yarn:   {run: languages.node.yarn.outbounds, build: languages.node.yarn.buildOutbounds}
 	bun:    {run: languages.node.bun.outbounds, build: languages.node.bun.buildOutbounds}
+	aube:   {run: languages.node.aube.outbounds, build: languages.node.aube.buildOutbounds}
 	python: {run: languages.python.outbounds, build: languages.python.buildOutbounds}
 	uv:     {run: languages.python.uv.outbounds, build: languages.python.uv.buildOutbounds}
 	poetry: {run: languages.python.poetry.outbounds, build: languages.python.poetry.buildOutbounds}
