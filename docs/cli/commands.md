@@ -549,9 +549,9 @@ When `start` has a build and every image exists, the question offers a third ans
 Validate 1 change(s) and 1 build(s)? [y/n/(S)kip build]
 ```
 
-`s` (or `skip`) validates the changes and skips the builds (see [Start with no build](#start-with-no-build)). `build` and `rebuild` do not offer it.
+`s`, `skip` or Enter (the default) validates the changes and skips the builds (see [Start with no build](#start-with-no-build)). `build` and `rebuild` do not offer it.
 
-Only `y` (or `yes`) validates all, and `s` where the question offers it. Any other answer cancels: `N`, Enter and the end of the input. The command prints `cancelled: nothing was started`. There is no `q`.
+Only `y` (or `yes`) validates all. Any other answer cancels: `n`, the end of the input, and Enter where the question does not offer `s`. The command prints `cancelled: nothing was started`. There is no `q`.
 
 #### With no terminal
 

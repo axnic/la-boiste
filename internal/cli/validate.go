@@ -32,8 +32,12 @@ func confirmed(in *bufio.Reader, w io.Writer, prompt string) bool {
 
 // answer asks a question on w and reads a line on in, in lowercase.
 func answer(in *bufio.Reader, w io.Writer, prompt string) string {
-	_, _ = fmt.Fprint(w, prompt)   // a lost question gets no answer: a no
-	line, _ := in.ReadString('\n') // no answer is a no
+	_, _ = fmt.Fprint(w, prompt) // a lost question gets no answer: a no
+
+	line, err := in.ReadString('\n')
+	if err != nil && line == "" {
+		return "n" // the end of the input is a no, and not Enter
+	}
 
 	return strings.ToLower(strings.TrimSpace(line))
 }
@@ -125,12 +129,13 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 	return validated(a.in, u.Out, question, skip)
 }
 
-// validated asks the question. "s" or "skip" sets skip, when it is not nil.
+// validated asks the question. "s", "skip" or Enter, the default, sets skip when
+// it is not nil.
 func validated(in *bufio.Reader, w io.Writer, question string, skip *bool) error {
 	switch got := answer(in, w, question); {
 	case got == "y" || got == "yes":
 		return nil
-	case (got == "s" || got == "skip") && skip != nil:
+	case (got == "" || got == "s" || got == "skip") && skip != nil:
 		*skip = true
 
 		return nil

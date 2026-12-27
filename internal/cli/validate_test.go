@@ -41,7 +41,8 @@ func TestConfirmed(t *testing.T) {
 	}
 }
 
-// "s" skips the builds, only where the question offers it.
+// "s" and Enter skip the builds, only where the question offers it. The end of the
+// input is a no.
 func TestValidatedSkip(t *testing.T) {
 	t.Parallel()
 
@@ -53,7 +54,10 @@ func TestValidatedSkip(t *testing.T) {
 		{"S\n", true, true, true},
 		{"skip\n", true, true, true},
 		{"y\n", true, false, true},
-		{"\n", true, false, false},
+		{"\n", true, true, true},
+		{"", true, false, false},
+		{"n\n", true, false, false},
+		{"\n", false, false, false},
 		{"s\n", false, false, false},
 	} {
 		var skip bool
