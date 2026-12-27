@@ -20,7 +20,7 @@ func TestInit(t *testing.T) {
 	file := filepath.Join(dir, "Boistefile.cue")
 
 	code, out, errOut := runIn(t, "init", dir)
-	if code != 0 || !strings.Contains(out, "name   my-site") || !strings.Contains(out, "Zoé <z@example.com>") {
+	if code != 0 || !strings.Contains(out, "name          my-site") || !strings.Contains(out, "Zoé <z@example.com>") {
 		t.Fatalf("exit code %d\n%s%s", code, out, errOut)
 	}
 

@@ -72,7 +72,7 @@ One sandbox, plus its Toolsets and its Daemon, made from one configuration file.
 
 ### Forge
 
-A Git hosting service, such as GitHub or GitLab. The library has the hosts of some forges: `scm.github.#use` opens the HTTPS hosts of GitHub. Code can also go in and out with no forge: see [Files and code in and out with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge).
+A Git hosting service, such as GitHub or GitLab. The option `--git-provider` of `init` selects it. The library has the hosts of some forges: `scm.github.#use` opens the HTTPS hosts of GitHub. Code can also go in and out with no forge: see [Files and code in and out with no forge](cli/commands.md#files-and-code-in-and-out-with-no-forge).
 
 ### Frozen copy
 

@@ -127,7 +127,7 @@ For more information, try '--help'.
 
 | Command | Purpose |
 |---|---|
-| `init [<folder>] [--agent <a>] [--forge <f>] [--name <n>]` | Writes a first `Boistefile.cue`. |
+| `init [<folder>] [--agent <a>] [--git-provider <p>] [--name <n>]` | Writes a first `Boistefile.cue`. |
 | `doctor` | Checks that the Host can run a sandbox. |
 | `check` | Checks the configuration, as a checklist. |
 | `plan [<name>] [--format human\|mermaid\|html] [--all] [--dark\|--light]` | Shows what `start` will do, as text or a diagram, on the standard output. |
@@ -154,17 +154,17 @@ Writes a first `Boistefile.cue` in a folder, by default the current folder. It m
 |---|---|---|
 | `<folder>` | a path | the current folder |
 | `--agent` | `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode` | `claude` |
-| `--forge` | `github`, `gitlab`, `codeberg`, `bitbucket`, `sourcehut`, `azuredevops`, `none` | `github` |
+| `--git-provider` | `github`, `gitlab`, `codeberg`, `bitbucket`, `sourcehut`, `azuredevops`, `none` | `github` |
 | `--name` | `a-z`, `0-9` and `-` | the name of the folder, in this form |
 
 The author of the commits in the sandbox is `user.name` and `user.email` of the `git` configuration of the Host (`git config`). With no usable value, the file has a comment in its place. For other agents and fields, see [About the configuration](../configuration.md) and the [examples](../../examples/README.md).
 
 ```text
 Wrote quickstart/Boistefile.cue
-  name   quickstart
-  agent  claude
-  forge  github
-  git    Your Name <you@example.com>, from the git configuration of the Host
+  name          quickstart
+  agent         claude
+  git provider  github
+  author        Your Name <you@example.com>, from the git configuration of the Host
 
 Next:
   cd 'quickstart'
@@ -878,7 +878,7 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 
 ### completion
 
-Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of an environment (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of a volume for `volume rm` (`<env>/<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--agent` and `--forge`. The names come from the Host at each completion.
+Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of an environment (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of a volume for `volume rm` (`<env>/<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--agent` and `--git-provider`. The names come from the Host at each completion.
 
 ```sh
 la-boiste completion zsh > "${fpath[1]}/_la-boiste"   # zsh

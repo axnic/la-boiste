@@ -18,14 +18,14 @@ import (
 
 // initOptions holds the flags of init.
 type initOptions struct {
-	agent, forge choice
-	name         string
+	agent, provider choice
+	name            string
 }
 
 func newInitCmd(a *app) *cobra.Command {
 	o := &initOptions{
-		agent: choice{name: "agent", meta: "AGENT", v: scaffold.Agents[0], allowed: scaffold.Agents},
-		forge: choice{name: "forge", meta: "FORGE", v: scaffold.Forges[0], allowed: scaffold.Forges},
+		agent:    choice{name: "agent", meta: "AGENT", v: scaffold.Agents[0], allowed: scaffold.Agents},
+		provider: choice{name: "git-provider", meta: "PROVIDER", v: scaffold.Forges[0], allowed: scaffold.Forges},
 	}
 	cmd := &cobra.Command{
 		Use:     "init [FOLDER] [OPTIONS]",
@@ -46,7 +46,7 @@ func newInitCmd(a *app) *cobra.Command {
 		},
 	}
 	cmd.Flags().Var(&o.agent, "agent", "Agent CLI to install: "+strings.Join(scaffold.Agents, ", "))
-	cmd.Flags().Var(&o.forge, "forge", "Git forge to open: "+strings.Join(scaffold.Forges, ", "))
+	cmd.Flags().Var(&o.provider, "git-provider", "Git provider to open: "+strings.Join(scaffold.Forges, ", "))
 	cmd.Flags().StringVar(&o.name, "name", "", "`NAME` of the environment (default: the name of the folder)")
 
 	cmd.ValidArgsFunction = cobra.FixedCompletions(nil, cobra.ShellCompDirectiveFilterDirs)
@@ -70,7 +70,7 @@ func (o *initOptions) run(ctx context.Context, u *render.Terminal, folder string
 	}
 
 	opts := scaffold.Options{
-		Name: name, Agent: o.agent.v, Forge: o.forge.v,
+		Name: name, Agent: o.agent.v, Forge: o.provider.v,
 		GitName: gitConfig(ctx, "user.name"), GitEmail: gitConfig(ctx, "user.email"),
 	}
 
@@ -84,12 +84,12 @@ func (o *initOptions) run(ctx context.Context, u *render.Terminal, folder string
 	}
 
 	u.Info("Wrote " + filepath.Join(folder, "Boistefile.cue"))
-	u.Info(fmt.Sprintf("  name   %s\n  agent  %s\n  forge  %s", opts.Name, opts.Agent, opts.Forge))
+	u.Info(fmt.Sprintf("  name          %s\n  agent         %s\n  git provider  %s", opts.Name, o.agent.v, opts.Forge))
 
 	if opts.HasGit() {
-		u.Info(fmt.Sprintf("  git    %s <%s>, from the git configuration of the Host", opts.GitName, opts.GitEmail))
+		u.Info(fmt.Sprintf("  author        %s <%s>, from the git configuration of the Host", opts.GitName, opts.GitEmail))
 	} else {
-		u.Info("  git    no author: git has no usable user.name and user.email. Set #mise.git in the file")
+		u.Info("  author        none: git has no usable user.name and user.email. Set #mise.git in the file")
 	}
 
 	u.Info("\nNext:")
@@ -98,7 +98,7 @@ func (o *initOptions) run(ctx context.Context, u *render.Terminal, folder string
 		u.Info("  cd " + sh.Quote(folder))
 	}
 
-	u.Info("  la-boiste start   # shows the changes and asks before it starts\n  la-boiste ssh     # then run the agent: " + opts.Agent)
+	u.Info("  la-boiste start   # shows the changes and asks before it starts\n  la-boiste ssh     # then run the agent: " + o.agent.v)
 
 	return nil
 }

@@ -16,7 +16,7 @@ func TestFlagCompletion(t *testing.T) {
 		want string
 	}{
 		{"init --agent ", values(scaffold.Agents...)},
-		{"init --forge ", values(scaffold.Forges...)},
+		{"init --git-provider ", values(scaffold.Forges...)},
 		{"init --name ", ":4\n"},
 		{"init ", ":16\n"}, // 16: folders only
 		{"list --format ", values("human", "json")},

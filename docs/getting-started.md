@@ -51,11 +51,11 @@ If the terminal or macOS stops you:
 An environment is one folder with one file, `Boistefile.cue`. Make both with [`init`](cli/commands.md#init), then go to the folder:
 
 ```sh
-la-boiste init ~/first-sandbox --forge none
+la-boiste init ~/first-sandbox --git-provider none
 cd ~/first-sandbox
 ```
 
-`init` says what it chose: the name `first-sandbox`, the agent Claude Code, no forge, and the name and email of your `git` configuration for the commits of the agent. With `--forge none`, no GitHub host is open, because our project goes in with no forge.
+`init` says what it chose: the name `first-sandbox`, the agent Claude Code, no Git provider, and the name and email of your `git` configuration for the commits of the agent. With `--git-provider none`, no GitHub host is open, because our project goes in with no forge.
 
 Make one edit in the file, so that `npm install` works in the sandbox. Open it with `open -e Boistefile.cue`. Find this line, and remove the two `//` signs:
 
