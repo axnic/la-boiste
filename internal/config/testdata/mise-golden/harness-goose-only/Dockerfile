@@ -69,7 +69,9 @@ USER root
 
 # ---- Agents, from npm and other sources ----
 RUN apk add --no-cache curl bzip2 \
- && mkdir -p /home/agent/.local/bin && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2 | tar -xj -C /home/agent/.local/bin && chown -R agent:agent /home/agent/.local
+ && mkdir -p /home/agent/.local/bin \
+ && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2 | tar -xj -C /home/agent/.local/bin \
+ && chown -R agent:agent /home/agent/.local
 
 # The tools of mise come first in the PATH.
 ENV PATH=/home/agent/.local/share/mise/shims:$PATH

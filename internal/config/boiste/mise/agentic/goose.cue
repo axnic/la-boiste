@@ -8,7 +8,9 @@ goose: #Harness & {
 	// The release binary of goose from GitHub (glibc), in ~/.local/bin of the
 	// agent: uname -m gives aarch64 or x86_64, the words of the release names.
 	#cmds: [
-		"mkdir -p /home/agent/.local/bin && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2 | tar -xj -C /home/agent/.local/bin && chown -R agent:agent /home/agent/.local",
+		"mkdir -p /home/agent/.local/bin",
+		"curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2 | tar -xj -C /home/agent/.local/bin",
+		"chown -R agent:agent /home/agent/.local",
 	]
 
 	// Two volumes, so that the data and the settings stay in different

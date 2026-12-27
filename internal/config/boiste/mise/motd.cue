@@ -20,13 +20,17 @@ import "strings"
 	let checks = strings.Join([
 		if hasTools {#"timeout 60 mise outdated --no-header | awk '$3 !~ /^\[/ {print $1, $3, $4, "mise"}'"#},
 		// The npm of apk, with its own node: a node of mise has another global folder.
-		if len(npm) > 0 {#"PATH=/usr/bin:/bin timeout 60 /usr/bin/npm outdated -g --parseable --fetch-retries=0\#(from) \#(strings.Join(npm, " ")) | awk -F: '{n = l = $4; c = $3; sub(/@[^@]*$/, "", n); sub(/.*@/, "", l); sub(/.*@/, "", c); if (c != "MISSING") print n, c, l, "npm"}'"#},
+		if len(npm) > 0 {#"PATH=/usr/bin:/bin timeout 60 /usr/bin/npm outdated -g --parseable --fetch-retries=0\#(from) \"# + "\n\t\t\t" + strings.Join(npm, " \\\n\t\t\t") + " \\\n\t\t\t" + #"| awk -F: '{n = l = $4; c = $3; sub(/@[^@]*$/, "", n); sub(/.*@/, "", l); sub(/.*@/, "", c); if (c != "MISSING") print n, c, l, "npm"}'"#},
 	], "\n\t\t")
+
+	// The packages of the loop: on one line for one package, else one on each line, so
+	// that a line stays short and one more agent changes one line.
+	let forList = [if len(npm) == 1 {npm[0]}, "\\\n\t\t\t" + strings.Join(npm, " \\\n\t\t\t")][0]
 
 	// What is installed now, as "name version": from the disk, no network.
 	let installed = strings.Join([
 		if hasTools {"(cd / && mise ls --current --no-header 2>/dev/null)"},
-		if len(npm) > 0 {#"for p in \#(strings.Join(npm, " ")); do echo "$p $(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' /usr/local/lib/node_modules/$p/package.json 2>/dev/null)"; done"#},
+		if len(npm) > 0 {#"for p in \#(forList); do echo "$p $(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' /usr/local/lib/node_modules/$p/package.json 2>/dev/null)"; done"#},
 	], "\n\t\t")
 
 	script: #"""
@@ -84,7 +88,7 @@ import "strings"
 	// says nothing.
 	let posix = "case $- in *i*) [ -n \"$LB_MOTD\" ] || { export LB_MOTD=1; /etc/la-boiste/motd; };; esac"
 	hook: {
-		bash: "echo '\(posix)' | tee -a /etc/profile.d/mise.sh /etc/bash.bashrc >> /etc/bash/bashrc"
+		bash: "echo '\(posix)' \\\n    | tee -a /etc/profile.d/mise.sh /etc/bash.bashrc >> /etc/bash/bashrc"
 		zsh:  "echo '\(posix)' | tee -a /etc/zsh/zshrc >> /etc/zshrc"
 		fish: "echo 'status is-interactive; and not set -q LB_MOTD; and set -gx LB_MOTD 1; and /etc/la-boiste/motd' >> /etc/fish/conf.d/mise.fish"
 	}

@@ -85,7 +85,9 @@ dir=/var/cache/la-boiste
 if [ -s $dir/updates ]; then
 	cols=$(stty size 2>/dev/null | cut -d' ' -f2) # not in the pipe: it reads its input
 	{
-		for p in @anthropic-ai/claude-code @openai/codex; do echo "$p $(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' /usr/local/lib/node_modules/$p/package.json 2>/dev/null)"; done
+		for p in \
+			@anthropic-ai/claude-code \
+			@openai/codex; do echo "$p $(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' /usr/local/lib/node_modules/$p/package.json 2>/dev/null)"; done
 	} | awk -v host="$(hostname)" -v cols="$cols" -v plain="$NO_COLOR" '
 		function pad(n, c,  s) { while (n-- > 0) s = s c; return s }
 		function max(a, b) { return a > b ? a : b }
@@ -121,7 +123,10 @@ fi
 	trap '' HUP
 	cd /
 	{
-		PATH=/usr/bin:/bin timeout 60 /usr/bin/npm outdated -g --parseable --fetch-retries=0 @anthropic-ai/claude-code @openai/codex | awk -F: '{n = l = $4; c = $3; sub(/@[^@]*$/, "", n); sub(/.*@/, "", l); sub(/.*@/, "", c); if (c != "MISSING") print n, c, l, "npm"}'
+		PATH=/usr/bin:/bin timeout 60 /usr/bin/npm outdated -g --parseable --fetch-retries=0 \
+			@anthropic-ai/claude-code \
+			@openai/codex \
+			| awk -F: '{n = l = $4; c = $3; sub(/@[^@]*$/, "", n); sub(/.*@/, "", l); sub(/.*@/, "", c); if (c != "MISSING") print n, c, l, "npm"}'
 	} | LC_ALL=C tr -cd ' -~\n' >$dir/new
 	mv $dir/new $dir/updates
 ) </dev/null >/dev/null 2>&1 &

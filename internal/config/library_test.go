@@ -23,6 +23,12 @@ import (
 	"cuelang.org/go/cue/load"
 )
 
+// maxDockerfileLine is the length of the longest line of a generated Dockerfile:
+// the loop of the message of the updates, for one agent CLI, with its 2 tabs. A
+// command with more packages goes on many lines, so that the plan shows it
+// without scrolling.
+const maxDockerfileLine = 159
+
 var update = flag.Bool("update", false, "rewrite the golden files")
 
 var (
@@ -75,7 +81,7 @@ var harnessData = map[string]string{
 	"gemini":   `{"npm": ["@google/gemini-cli"]}`,
 	"opencode": `{"npm": ["opencode-ai"]}`,
 	"qwen":     `{"npm": ["@qwen-code/qwen-code"]}`,
-	"goose":    `{"cmds": ["mkdir -p /home/agent/.local/bin && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2 | tar -xj -C /home/agent/.local/bin && chown -R agent:agent /home/agent/.local"]}`,
+	"goose":    `{"cmds": ["mkdir -p /home/agent/.local/bin", "curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2 | tar -xj -C /home/agent/.local/bin", "chown -R agent:agent /home/agent/.local"]}`,
 }
 
 var harnessShort = regexp.MustCompile(`"(auggie|claude|codex|copilot|gemini|goose|opencode|qwen)":\s*true`)
@@ -201,6 +207,12 @@ func TestMiseGolden(t *testing.T) {
 				}
 
 				return
+			}
+
+			for i, l := range strings.Split(df, "\n") {
+				if len(l) > maxDockerfileLine {
+					t.Errorf("%s/Dockerfile line %d has %d characters, the limit is %d: %.60s...", c.name, i+1, len(l), maxDockerfileLine, l)
+				}
 			}
 
 			for n, got := range map[string]string{"Dockerfile": df, "sandbox.json": rest} {

@@ -85,7 +85,9 @@ RUN apk add --no-cache curl bzip2 nodejs-24 npm \
         opencode-ai \
         @qwen-code/qwen-code \
  && rm -rf /tmp/lb-npm \
- && mkdir -p /home/agent/.local/bin && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2 | tar -xj -C /home/agent/.local/bin && chown -R agent:agent /home/agent/.local
+ && mkdir -p /home/agent/.local/bin \
+ && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-$(uname -m)-unknown-linux-gnu.tar.bz2 | tar -xj -C /home/agent/.local/bin \
+ && chown -R agent:agent /home/agent/.local
 
 # ---- Container engine: docker ----
 RUN apk add --no-cache docker-29 mount \
@@ -103,7 +105,14 @@ if [ -s $dir/updates ]; then
 	cols=$(stty size 2>/dev/null | cut -d' ' -f2) # not in the pipe: it reads its input
 	{
 		(cd / && mise ls --current --no-header 2>/dev/null)
-		for p in @augmentcode/auggie @anthropic-ai/claude-code @openai/codex @github/copilot @google/gemini-cli opencode-ai @qwen-code/qwen-code; do echo "$p $(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' /usr/local/lib/node_modules/$p/package.json 2>/dev/null)"; done
+		for p in \
+			@augmentcode/auggie \
+			@anthropic-ai/claude-code \
+			@openai/codex \
+			@github/copilot \
+			@google/gemini-cli \
+			opencode-ai \
+			@qwen-code/qwen-code; do echo "$p $(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' /usr/local/lib/node_modules/$p/package.json 2>/dev/null)"; done
 	} | awk -v host="$(hostname)" -v cols="$cols" -v plain="$NO_COLOR" '
 		function pad(n, c,  s) { while (n-- > 0) s = s c; return s }
 		function max(a, b) { return a > b ? a : b }
@@ -140,13 +149,22 @@ fi
 	cd /
 	{
 		timeout 60 mise outdated --no-header | awk '$3 !~ /^\[/ {print $1, $3, $4, "mise"}'
-		PATH=/usr/bin:/bin timeout 60 /usr/bin/npm outdated -g --parseable --fetch-retries=0 @augmentcode/auggie @anthropic-ai/claude-code @openai/codex @github/copilot @google/gemini-cli opencode-ai @qwen-code/qwen-code | awk -F: '{n = l = $4; c = $3; sub(/@[^@]*$/, "", n); sub(/.*@/, "", l); sub(/.*@/, "", c); if (c != "MISSING") print n, c, l, "npm"}'
+		PATH=/usr/bin:/bin timeout 60 /usr/bin/npm outdated -g --parseable --fetch-retries=0 \
+			@augmentcode/auggie \
+			@anthropic-ai/claude-code \
+			@openai/codex \
+			@github/copilot \
+			@google/gemini-cli \
+			opencode-ai \
+			@qwen-code/qwen-code \
+			| awk -F: '{n = l = $4; c = $3; sub(/@[^@]*$/, "", n); sub(/.*@/, "", l); sub(/.*@/, "", c); if (c != "MISSING") print n, c, l, "npm"}'
 	} | LC_ALL=C tr -cd ' -~\n' >$dir/new
 	mv $dir/new $dir/updates
 ) </dev/null >/dev/null 2>&1 &
 LB_MOTD
 RUN install -d -o agent -g agent /var/cache/la-boiste \
- && echo 'case $- in *i*) [ -n "$LB_MOTD" ] || { export LB_MOTD=1; /etc/la-boiste/motd; };; esac' | tee -a /etc/profile.d/mise.sh /etc/bash.bashrc >> /etc/bash/bashrc
+ && echo 'case $- in *i*) [ -n "$LB_MOTD" ] || { export LB_MOTD=1; /etc/la-boiste/motd; };; esac' \
+    | tee -a /etc/profile.d/mise.sh /etc/bash.bashrc >> /etc/bash/bashrc
 
 # The tools of mise come first in the PATH.
 ENV PATH=/home/agent/.local/share/mise/shims:$PATH
