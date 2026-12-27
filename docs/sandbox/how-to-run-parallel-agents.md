@@ -49,7 +49,7 @@ Several sandboxes can run at the same time. The code gives each sandbox its own 
 
 - Its own state directory, its own Daemon and its own approved commands.
 - Its own MicroVMs: the sandbox, and one MicroVM for each MCP server with an image (`<name>-mcp-<server>`).
-- Its own volumes (`<name>_<volume>`) and its own images (`lb-<name>-...`).
+- Its own volumes (`<name>@<volume>`) and its own images (`<name>@<image>:<hash>`).
 - Two files with the same `name` are one sandbox: `start` refuses the second file.
 
 Shared by all sandboxes: the builder and its layer cache. It builds one image at a time, and a different build list makes the CLI create it again. The cache stays (see [Builder](reference.md#builder)).

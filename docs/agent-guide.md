@@ -6,7 +6,7 @@ For an AI agent. Read it once. Terms: [Glossary](glossary.md).
 
 **New sandbox: run `la-boiste onboarding` and do what it prints** ([reference](cli/commands.md#onboarding)). Do this also when the user wants more than its questions cover: it proposes the rest at the end.
 
-The rest of this page is for a change of `Boistefile.cue`, and for what its questions do not cover: exact versions, system packages, other hosts, an own forge host, Git over SSH, signatures, registries, goose and Auggie. The user sees each change and says yes before it applies.
+The rest of this page is for a change of `Boistefile.cue`, and for what its questions do not cover: exact versions, system packages, other hosts, an own forge host, signatures, registries, goose and Auggie. The user sees each change and says yes before it applies.
 
 1. Ask what the user wants to change. Change this only, in small steps.
 2. Use [infer](#infer) and [emit](#emit). Spell names as in the [catalog](#catalog-fields). The [presets](#presets) show complete files.
@@ -99,7 +99,7 @@ No shell on the Host: give the file, from a [preset](#presets); the user runs `d
 | `sandbox.allowPrivateDomains` | bool | `false` | a declared name has a private address (local network, VPN) | without it, the name does not resolve. Prefer it to an IP rule, which opens every name behind the address: [Choose a rule](sandbox/network-reference.md#choose-a-rule) |
 | `sandbox.files`, `sandbox.sshAgent`, `sandbox.provision`, `sandbox.containerEngine` | see [Sandbox fields written at each start](sandbox/reference.md#sandbox-fields-written-at-each-start) | none | `mise.#Sandbox` sets them | do not write them for an entry that the library writes already, for example `/etc/gitconfig` |
 | `allowOutbound` (root) | rules | none | host for sandbox and every MCP server | lists add up |
-| `toolset.mcp.servers.<n>` | `transport: "stdio"\|"streamable-http"` (default `"stdio"`; HTTP needs `port`, `path` default `/mcp`, no shared port). With `image` (MicroVM): `command`, `env`, `secrets`, `mounts`, `allowOutbound`, `resources`. With no `image` (Host, unfiltered, rights of the user): `command` (required) and `env` only | 1 CPU, 512M (with `image`) | MCP server or Host | see [mcp-servers](../examples/mcp-servers/Boistefile.cue) |
+| `toolset.mcp.servers.<n>` | `transport: "stdio"\|"streamable-http"` (default `"stdio"`; HTTP needs `port`, `path` default `/mcp`, no shared port). With `image` (MicroVM): `command`, `env`, `secrets`, `mounts`, `allowOutbound`, `allowPrivateDomains`, `resources`. With no `image` (Host, unfiltered, rights of the user): `command` (required) and `env` only | 1 CPU, 512M (with `image`) | MCP server or Host | see [mcp-servers](../examples/mcp-servers/Boistefile.cue) |
 
 Value source: `{env: "NAME"}`, `{file: "~/p"}` or `{command: "..."}`. A file path starts with `~/`, `/` or `./` (`./` is the Boistefile folder). A `command` runs on the Host: the user approves it at `start`. Prefer `file` or `env`. [Value sources](cli/host-integration.md#value-sources).
 

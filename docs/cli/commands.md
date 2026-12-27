@@ -132,7 +132,7 @@ For more information, try '--help'.
 | `doctor` | Checks that the Host can run a sandbox. |
 | `check` | Checks the configuration, as a checklist. |
 | `plan [<name>] [--format human\|mermaid\|html] [--all] [--dark\|--light]` | Shows what `start` will do, as text or a diagram, on the standard output. |
-| `start [<name>] [--allow-<id>...]` | Starts the sandbox. |
+| `start [<name>] [--skip-build] [--allow-<id>...]` | Starts the sandbox. |
 | `stop [<name>]` | Stops the sandbox. |
 | `status [<name>] [--format human\|json]` | Shows the state of the sandbox. |
 | `list [-q] [--format human\|json]` | Lists the sandboxes of the Host. |
@@ -739,7 +739,7 @@ demo        Never started  -
 
 ### ssh
 
-Opens an SSH session in the sandbox. The command uses the SSH configuration of the state directory. It is the same path that the ADE uses. A connection to a stopped sandbox starts it, also when you changed the file (see [Daemon reference](../daemon/reference.md#process)).
+Opens an SSH session in the sandbox. The command uses the SSH configuration of the state directory. It is the same path that the ADE uses. A connection to a stopped sandbox starts it as the last `start` left it, also when you changed the file, and says so (see [Daemon reference](../daemon/reference.md#process)).
 
 `la-boiste ssh <name>` works from any folder. With nothing after `--`, `ssh` opens a shell. The arguments before `--` go to `ssh`. `ssh` reads only the `ssh_config` of the state directory: its options are in [Files that the CLI writes](host-integration.md#files-that-the-cli-writes).
 
@@ -974,7 +974,7 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 
 ### completion
 
-Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of a sandbox (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of an image for `image rm` (`<sandbox>@<image>:<hash>`), the name of a volume for `volume rm` (`<sandbox>@<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--agent` and `--git-provider`. The names come from the Host at each completion.
+Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of a sandbox (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of an image for `image rm` (`<sandbox>@<image>:<hash>`), the name of a volume for `volume rm` (`<sandbox>@<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--sort`, `--agent` and `--git-provider`. The names come from the Host at each completion.
 
 ```sh
 la-boiste completion zsh > "${fpath[1]}/_la-boiste"   # zsh

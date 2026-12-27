@@ -96,7 +96,7 @@ A Unix socket of the Host, in the state directory, for one service of the Daemon
 
 ### Image
 
-The OCI image of the main MicroVM or of an MCP server in a MicroVM. It is an existing image, or a Dockerfile that the CLI builds. The CLI does not know what the image holds. A library can write the Dockerfile: see [Managed image](#managed-image).
+The OCI image of the main MicroVM or of an MCP server in a MicroVM. It is an existing image, or a Dockerfile that the CLI builds. The CLI names a built image `<sandbox>@<image>:<hash>` (see [image](cli/commands.md#image)). The CLI does not know what the image holds. A library can write the Dockerfile: see [Managed image](#managed-image).
 
 ### Lock file
 
@@ -140,7 +140,7 @@ A mode of the network filter of msb (`--net-strict`). With strict mode on, a dom
 
 ### Volume
 
-Storage that stays after a rebuild. The user declares it in `volumes`, then mounts it by reference. msb manages the volume on the Host, with the name `<name>_<volume>`. There are two kinds:
+Storage that stays after a rebuild. The user declares it in `volumes`, then mounts it by reference. The CLI names it `<sandbox>@<volume>`. msb manages the volume on the Host, with the name `<name>_<volume>`. There are two kinds:
 
 | Kind | Meaning |
 |---|---|

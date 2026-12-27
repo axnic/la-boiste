@@ -362,7 +362,7 @@ This section is the single place for the measures of la boiste. Other pages link
 
 | MicroVM | Default CPUs | Default memory |
 |---|---:|---:|
-| Sandbox | 2 | 2G |
+| Main MicroVM | 2 | 2G |
 | MCP server in a MicroVM | 1 | 512M |
 | Builder | 2 | 4G |
 
@@ -380,7 +380,7 @@ This table adds the defaults for one sandbox. The memory of a MicroVM is its upp
 
 | Item | Memory | Disk of the Host |
 |---|---:|---|
-| Sandbox | 2G (3G or more with Orca, see [How to connect an ADE](how-to-connect-an-ade.md)) | The image, see [Image sizes](#image-sizes), and the volumes |
+| Main MicroVM | 2G (3G or more with Orca, see [How to connect an ADE](how-to-connect-an-ade.md)) | The image, see [Image sizes](#image-sizes), and the volumes |
 | Each MCP server with an image | 512M | Its image |
 | Builder | 4G, only during a build | Two sparse disks that grow and do not shrink: see [Builder](#builder) |
 | First build, total | | About 12 GB free, see [Requirements](../../README.md#requirements) |

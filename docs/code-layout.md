@@ -12,43 +12,44 @@ Each package has one role. The column "Must not" gives what the package never do
 
 | Path | Role | Must not | Imported by |
 |------|------|----------|-------------|
-| `cmd/la-boiste` | The `main` of the CLI: calls `cli.Main` with the arguments and the standard streams. | Hold anything else. | none |
+| `cmd/la-boiste` | The `main` of the CLI: sets the version and the tag of the documentation links (`diagnostic.DocsRef`), then calls `cli.Main` with the arguments and the standard streams. | Hold anything else. | none |
 | `internal/cli` | The CLI: parses the command line, asks the user, shows the results. One file for each command. | Hold logic. `environment`, `diagnostic` and `approval` do the work. | `cmd/la-boiste` |
 | `internal/approval` | Decides what the user must validate before a command changes a sandbox, and keeps the approved commands. | Print or ask: the caller asks the user. It is the only code that runs a command of the configuration. | `cli` |
 | `cmd/lbguest` | The guest program: relays connections of the MicroVM to a vsock port of the Host. | Serve a protocol. It copies bytes. | none (copied into the MicroVM) |
 | `internal/config` | Loads and validates `Boistefile.cue`, reads the values of its sources. | Start anything, or run a command of the configuration by itself. The caller gives a `Runner`. | `cli`, `approval`, `diagnostic`, `environment`, `image`, `plan`, `render`, `daemon`, `sandbox`, `sshagent`, `mcp`, `registry` |
 | `internal/config/scaffold` | Writes the text of a first `Boistefile.cue`, for `init` and `onboarding`. It is the only Go code that knows the names of the products of the CUE library. | Read the Host or write files. | `cli` |
-| `internal/config/lockfile` | Reads and writes `Boistefile.lock` (the resolved host keys). | Do more than read and write the file. | `diagnostic`, `environment`, `image`, `plan` |
-| `internal/diagnostic` | Finds what is wrong in a configuration (`check`) or on the Host (`doctor`), before anything starts. Returns typed checks. | Show the checks, run a command in a MicroVM, or use the network. | `cli`, `render` |
-| `internal/plan` | Computes what `start` will do: the entries of the configuration, compared with the last start, and the diagram. Returns typed values. | Format text, or hold a secret value in a printable form. | `approval`, `environment`, `render` |
+| `internal/config/lockfile` | Reads and writes `Boistefile.lock` (the resolved host keys). | Do more than read and write the file. | `diagnostic`, `environment`, `plan` |
+| `internal/diagnostic` | Finds what is wrong in a configuration (`check`) or on the Host (`doctor`), before anything starts. Returns typed checks. | Show the checks, run a command in a MicroVM, or use the network. | `cli`, `render`, `cmd/la-boiste` |
+| `internal/plan` | Computes what `start` will do: the entries of the configuration, compared with the last start, and the diagram. Returns typed values. | Format text, or hold a secret value in a printable form. | `approval`, `cli`, `environment`, `render` |
 | `internal/render` | Turns typed data into text, colour, JSON and diagrams. | Be imported by the logic packages. Data goes in, text comes out. | `cli`, `approval` |
 | `internal/environment` | The package holds the sandboxes of the user. The use cases of one sandbox: load, start, stop, rebuild, build, remove, status, host keys, plan, daemon. Also finds the volumes and images left on the Host. | Print. | `cli`, `render`, `approval` |
 | `internal/image` | Builds the images of a sandbox and hands them to `msb`. | Import the microsandbox SDK. | `environment`, `mcp` |
 | `internal/runtime/daemon` | The process that keeps the MicroVM of one sandbox running: holds the lock, starts the services, runs the stop sequence. | Own the MicroVM itself, or import a service. | `environment` |
 | `internal/runtime/sandbox` | The MicroVM of a sandbox (create, take back, stop, remove, status) and the `Guest` that the services use. | Keep the MicroVM alive, or handle a signal. | `environment`, `daemon`, `image`, `mcp`, `registry`, `sshagent` |
 | `internal/runtime/msb` | The only door to the microsandbox SDK. Maps the SDK to plain types. | Know the configuration of la boiste. | `cli`, `environment`, `image`, `sandbox`, `mcp` |
-| `internal/sh` | Quotes a value as one word for the POSIX shell. | Run a command. | `cli`, `image`, `sandbox` |
+| `internal/sh` | Quotes a value as one word for the POSIX shell. | Run a command. | `cli`, `config`, `sandbox` |
 | `internal/runtime/guestproto` | The names of the commands of `lbguest`, shared by the Host and the guest. | Hold logic. | `sandbox`, `cmd/lbguest` |
-| `internal/runtime/state` | The state directory of one sandbox and the lock of its Daemon. | Read the configuration. | `cli`, `approval`, `daemon`, `environment`, `image`, `sandbox`, `sshagent`, `mcp`, `registry` |
+| `internal/runtime/state` | The state directory of one sandbox and the lock of its Daemon. | Read the configuration. | `cli`, `approval`, `daemon`, `environment`, `image`, `render`, `sandbox`, `sshagent`, `mcp`, `registry` |
 | `internal/runtime/sshagent` | The SSH agent that shows only the declared keys, and its Daemon service. | Allow `Add`, `Remove`, `Lock` or `Unlock`. | `environment` |
 | `internal/toolset/mcp` | The MCP service: the Host servers and the MicroVMs of the MCP servers. It carries bytes and does not speak MCP. | Import `daemon`. | `environment` |
 | `internal/toolset/registry` | The registry proxy service of the Daemon. | Import `daemon`. | `environment` |
 | `internal/toolset/registry/proxy` | The HTTPS forward proxy of one MicroVM that serves only the registry API. | Let the MicroVM hold a registry credential. | `registry` |
+| `internal/telemetry` | Sets up OpenTelemetry for the CLI and the Daemon. Off until an OTLP endpoint is set. | Import another package of la boiste. | `cli`, `image`, `msb`, `proxy` |
 | `internal/testutil/fakeserver`, `fakeup`, `testup` | Fakes for the tests: an MCP server, an OCI registry, an upstream that records requests. | Be used by product code. | tests only |
 
 ## Dependency direction
 
 The list below comes from `go list -f '{{.ImportPath}}: {{join .Imports " "}}' ./...`. It covers non-test imports.
 
-- `cmd/la-boiste` imports only `cli`. It is the top of the tree: no package imports it.
-- `cli` imports `approval`, `environment`, `diagnostic`, `render`, `config`, `scaffold`, `msb`, `state` and `sh`. Only `cmd/la-boiste` imports it.
+- `cmd/la-boiste` imports only `cli` and `diagnostic`. It is the top of the tree: no package imports it.
+- `cli` imports `approval`, `environment`, `diagnostic`, `plan`, `render`, `config`, `scaffold`, `msb`, `state`, `sh` and `telemetry`. Only `cmd/la-boiste` imports it.
 - `environment` imports `config`, `lockfile`, `image`, `plan`, `daemon`, `msb`, `sandbox`, `sshagent`, `state`, `mcp` and `registry`. It does not import `diagnostic` or `render`: the CLI calls them.
 - `diagnostic` and `plan` import only `config` and `lockfile`.
-- `render` imports `config`, `diagnostic`, `environment` and `plan`. Only `cli` and `approval` import `render`.
+- `render` imports `config`, `diagnostic`, `environment`, `plan` and `state`. Only `cli` and `approval` import `render`.
 - `render` is the only package that formats output for the terminal. `cli` also tests if stdin is a terminal, to decide whether to ask the user.
-- `internal/runtime/msb` is the only package that imports the microsandbox SDK. It imports no package of la boiste.
+- `internal/runtime/msb` is the only package that imports the microsandbox SDK. Its only import of la boiste is `telemetry`.
 - The services (`mcp`, `registry`, `sshagent`) do not import `internal/runtime/daemon`. They meet the Daemon through the `daemon.Service` interface. The `Provisioner` of `sandbox` is not a service: it is the setup step, a `daemon.Setup` that runs after the services. Only `environment` imports `daemon`.
-- `lockfile`, `state`, `guestproto`, `msb`, `proxy`, `scaffold` and `sh` import no other package of la boiste.
+- `lockfile`, `state`, `guestproto`, `scaffold`, `sh` and `telemetry` import no other package of la boiste. `msb` and `proxy` import only `telemetry`, and `config` imports only `sh`.
 
 If you add an import that breaks one of these rules, you change the design. Discuss it first.
 

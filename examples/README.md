@@ -4,7 +4,7 @@ Each directory is one sandbox: a `Boistefile.cue` file, a README and the compani
 
 > [!NOTE]
 > Each example shows one use of la boiste. Its README gives the steps. Replace each credential source and each repository with your own values. The verification status of each example is in [Verification status](../docs/verification.md).
-> The commands that run: `check`, `plan`, `start`, `stop`, `status`, `list`, `ssh`, `logs`, `build`, `rebuild`, `remove`, `volume`, `image` and `lock`. `connect` and `daemon` are internal.
+> The commands that run: `init`, `doctor`, `check`, `plan`, `start`, `stop`, `status`, `list`, `ssh`, `logs`, `build`, `rebuild`, `remove`, `volume`, `image`, `system` and `lock`. `connect` and `daemon` are internal.
 > To write a Boistefile, read the [agent guide](../docs/agent-guide.md) first: it lists the fields, the helpers and the traps.
 > The schema is in [`internal/config/schema.cue`](../internal/config/schema.cue).
 
