@@ -73,12 +73,13 @@
 │        ]
 │      + files                = {
 │          + "/etc/gitconfig" = {
-│              + content = "c6fa08fcee06"
+│              + content = <<c6fa08fcee06
 │                  + [init]
 │                  +     defaultBranch = main
 │                  + [user]
 │                  +     name = "Your Name"
 │                  +     email = "you@example.com"
+│                c6fa08fcee06
 │            }
 │        }
 │    }
@@ -158,12 +159,13 @@
 [36m│[0m        ]
 [36m│[0m        files                = {
 [36m│[0m            "/etc/gitconfig" = {
-[36m│[0m                content = "c6fa08fcee06"
+[36m│[0m                content = <<c6fa08fcee06
 [36m│[0m                    [init]
 [36m│[0m                        defaultBranch = main
 [36m│[0m                    [user]
 [36m│[0m                        name = "Your Name"
 [36m│[0m                        email = "you@example.com"
+[36m│[0m                c6fa08fcee06
 [36m│[0m            }
 [36m│[0m        }
 [36m│[0m    }

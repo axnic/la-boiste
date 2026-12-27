@@ -187,6 +187,8 @@ type Content struct {
 	Binary bool   // not a text: the plan shows its size only
 	Size   int
 	Sum    string // a short hash of the content: it tells a binary that changed
+	Name   string // the name that gives the language of its colours: a path, or "Dockerfile"
+	NoDiff bool   // the text at the last start is not known: no line is marked
 
 	// The content at the last start, when the entry changed.
 	WasBinary bool
@@ -196,12 +198,12 @@ type Content struct {
 
 // contentOf is the Content of a text. A text with a NUL or with bytes that are
 // not UTF-8 is binary: it holds no text.
-func contentOf(s string) *Content {
+func contentOf(name, s string) *Content {
 	if strings.ContainsRune(s, 0) || !utf8.ValidString(s) {
-		return &Content{Binary: true, Size: len(s), Sum: shortHash(s)}
+		return &Content{Binary: true, Size: len(s), Sum: shortHash(s), Name: name}
 	}
 
-	return &Content{Text: s, Size: len(s), Sum: shortHash(s)}
+	return &Content{Text: s, Size: len(s), Sum: shortHash(s), Name: name}
 }
 
 // ImageHash is what the plan knows of the hash of an image: the hash of its
@@ -282,6 +284,13 @@ func imageEntries(s *config.Spec, hashes map[string]ImageHash, dir string) []Ent
 			e := owner.entry(SectionImages, "image", ShapeBlock, "", "hash", value)
 			e.SubShape = ShapeScalar
 			e.Image = &h
+
+			if !h.Unknown && h.Dockerfile != "" {
+				e.Content = contentOf("Dockerfile", h.Dockerfile)
+				e.Content.Was, e.Content.NoDiff = h.BuiltDockerfile, h.BuiltDockerfile == ""
+				e.Content.WasSum = shortHash(h.BuiltDockerfile)
+			}
+
 			out = append(out, e)
 		}
 	}
@@ -545,7 +554,7 @@ func sandboxEntries(sb config.Sandbox) []Entry {
 	for _, path := range slices.Sorted(maps.Keys(sb.Files)) {
 		f := sb.Files[path]
 		e := owner.entry(SectionValues, "files", ShapeNested, path, "content", text(shortHash(f.Content+"\x00"+f.Mode)))
-		e.Content = contentOf(f.Content)
+		e.Content = contentOf(path, f.Content)
 		out = append(out, e)
 
 		for _, name := range slices.Sorted(maps.Keys(f.Values)) {
