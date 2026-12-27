@@ -73,10 +73,16 @@ func (q Question) Ask(in *bufio.Reader, w io.Writer) string {
 	return q.Read(in, w)
 }
 
-// Read reads the answer on in: a choice, by its first letter, its first word or
-// all its words, in any case. Enter gives the default. After another answer, it
-// asks again on w. The end of the input gives "", which is no choice.
+// Read reads the answer to the question that is on w. On a terminal, the
+// selector takes the place of the prompt (see selectOn). Else it reads a line: a
+// choice, by its first letter, its first word or all its words, in any case.
+// Enter gives the default. After another answer, it asks again on w. The end of
+// the input gives "", which is no choice.
 func (q Question) Read(in *bufio.Reader, w io.Writer) string {
+	if answer, ok := q.selectOn(in, w); ok {
+		return answer
+	}
+
 	for {
 		line, err := in.ReadString('\n')
 		if err != nil && line == "" {

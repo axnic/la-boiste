@@ -525,7 +525,7 @@ Need some approval (2 command(s) run on the Host, sh -c)
 
 ┌ 1/2
 │  $ pass show registry/token
-└─ Approve? [y/N]
+└─ Approve?  yes  [no]
 
 ┌ 2/2 · MCP kubernetes · unsandboxed
 │  $ mise exec github:containers/kubernetes-mcp-server@0.2.0 -- kubernetes-mcp-server --read-only
@@ -534,35 +534,52 @@ Need some approval (2 command(s) run on the Host, sh -c)
 │  → With nono: nono run --silent --allow-cwd -- <command>
 │    (add needed --allow / --profile, and test)
 │  Not filtered: network · Env from: terminal of `la-boiste start`, not the agent shell
-└─ Approve? [y/N]
+└─ Approve?  yes  [no]
 ```
 
 Then, with the commands validated, it shows the changes of the plan (the same blocks as `plan`) and the builds, and asks once:
 
 ```text
-Validate 4 change(s) and 1 build(s)? [y/N]
+Validate 4 change(s) and 1 build(s)?  yes  [no]
 ```
 
-When `start` has a build and every image exists, the question offers a third answer:
+When `start` has a build and every image exists, the question offers a third answer, `skip build`, which is selected first:
 
 ```text
-Validate 1 change(s) and 1 build(s)? [y/n/(S)kip build]
+Validate 1 change(s) and 1 build(s)?  yes   no  [skip build]
 ```
 
-`s`, `skip` or Enter (the default) validates the changes and skips the builds (see [Start with no build](#start-with-no-build)). `build` and `rebuild` do not offer it.
+| Answer | Effect |
+| --- | --- |
+| `yes` | Validates the changes and builds. |
+| `skip build` | Validates the changes and keeps the current images (see [Start with no build](#start-with-no-build)). |
+| `no` | Cancels. The command prints `cancelled: nothing was started`. |
 
-Where the question offers `s`, three lines before it say what each answer does:
+`build` and `rebuild` do not offer `skip build`.
+
+##### The selector
+
+Each yes/no question of the CLI shows its choices on its own line. The selected choice is between brackets. At the start, it is `no`, or `skip build` where the question offers it. So, at the question above:
 
 ```text
-  y      apply the changes and build
-  Enter  apply the changes, keep the current images (s)
-  n      cancel, change nothing
-Validate 1 change(s) and 1 build(s)? [y/n/(S)kip build]
+Validate 1 change(s) and 1 build(s)?  yes   no  [skip build]     Enter: skip the build
+Validate 1 change(s) and 1 build(s)?  yes  [no]  skip build      after Left
+Validate 1 change(s) and 1 build(s)? [yes]  no   skip build      after Left again
 ```
 
-Only `y` (or `yes`) validates all. `n`, the end of the input, and Enter where the question does not offer `s` cancel. The command prints `cancelled: nothing was started`. There is no `q`. After an answer that is not a choice, the CLI asks again, for example `Type y or n. Approve? [y/N]`. This applies to all the yes/no questions of the CLI.
+| Key | Effect |
+| --- | --- |
+| Right, Tab, `l` | Selects the next choice. After the last one comes the first one. |
+| Left, Shift-Tab, `h` | Selects the previous choice. |
+| Enter | Confirms the selected choice. |
+| `y`, `n`, `s` | Selects and confirms `yes`, `no` or `skip build`, with no Enter. An Enter in the half second that follows does nothing, so that `y` then Enter does not answer the next question. |
+| Ctrl-C, Esc, Ctrl-D | Answers `no`. |
+
+After the answer, the line shows the question and the answer only, for example `Validate 1 change(s) and 1 build(s)?  skip build`. There is no `q`.
 
 The CLI asks a question only when the standard input and the standard output are terminals. Else it acts as [with no terminal](#with-no-terminal): the user cannot see a question that goes to a file or to a pipe, for example with `la-boiste start > start.log`. The removal commands then fail without `-y`.
+
+If the terminal cannot give each key at once, the CLI asks for a line, for example `Approve? [y/N]`. The answer is `y`, `n`, `s` or the whole word, then Enter. Enter alone gives the choice in capitals. The end of the input cancels. After an answer that is not a choice, the CLI asks again, for example `Type y or n. Approve? [y/N]`.
 
 #### With no terminal
 
@@ -884,7 +901,7 @@ Works on the Host, not on one sandbox: it needs no Boistefile and no name. Alias
 | `undeclared` | The sandbox exists, but its last `start` no longer declares the volume. |
 | `orphan` | The sandbox was removed. |
 
-`volume rm` takes `<sandbox>@<volume>`, or the bare name of the column VOLUME when only one sandbox has it (else it is an error that asks for `<sandbox>@<volume>`). It also takes `<sandbox>/<volume>` and the name in msb, `<name>_<volume>`. An unknown name is an error with a tip that names a similar volume. It refuses a volume of a sandbox that runs (tip: stop it first). It asks `Remove <name> and the data in it? [y/N]` in a terminal. With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume:
+`volume rm` takes `<sandbox>@<volume>`, or the bare name of the column VOLUME when only one sandbox has it (else it is an error that asks for `<sandbox>@<volume>`). It also takes `<sandbox>/<volume>` and the name in msb, `<name>_<volume>`. An unknown name is an error with a tip that names a similar volume. It refuses a volume of a sandbox that runs (tip: stop it first). It asks `Remove <name> and the data in it?` in a terminal (see [The selector](#the-selector)). With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume:
 
 ```text
 ✓ Volume lbtest-vr@data  Removed

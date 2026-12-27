@@ -44,10 +44,6 @@ func TestValidatedSkip(t *testing.T) {
 		if err := validated(bufio.NewReader(strings.NewReader(tt.answer)), &out, "", to); (err == nil) != tt.accepted || skip != tt.skip {
 			t.Errorf("%q, offered %v: %v, skip %v", tt.answer, tt.offered, err, skip)
 		}
-
-		if help := strings.Contains(out.String(), "  Enter  apply the changes, keep the current images (s)\n"); help != tt.offered {
-			t.Errorf("%q, offered %v: output %q", tt.answer, tt.offered, out.String())
-		}
 	}
 }
 

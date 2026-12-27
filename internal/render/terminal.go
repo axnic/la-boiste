@@ -38,6 +38,8 @@ type Terminal struct {
 
 // New makes the Terminal of two outputs; mode is --color: auto, always or never.
 func New(out, err io.Writer, mode string) *Terminal {
+	colorMode.Store(mode)
+
 	return &Terminal{Out: out, Err: err, Pen: PenFor(out, mode), ErrPen: PenFor(err, mode), tty: isTerminal(out)}
 }
 

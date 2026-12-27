@@ -124,18 +124,13 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 }
 
 // validated asks the question. When skip is not nil, the question offers to skip
-// the builds, which is then the default, and skip gets the answer. Lines before
-// the question then say what each answer does.
+// the builds, which is then the default, and skip gets the answer.
 func validated(in *bufio.Reader, w io.Writer, question string, skip *bool) error {
 	const skipBuild = "skip build"
 
 	q := render.Confirmation(question)
 	if skip != nil {
 		q = render.NewQuestion(question, []string{render.Yes, render.No, skipBuild}, skipBuild)
-
-		_, _ = fmt.Fprint(w, "  y      apply the changes and build\n"+
-			"  Enter  apply the changes, keep the current images (s)\n"+
-			"  n      cancel, change nothing\n")
 	}
 
 	switch q.Ask(in, w) {
