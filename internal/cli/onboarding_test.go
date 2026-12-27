@@ -57,6 +57,11 @@ func TestOnboard(t *testing.T) {
 		t.Fatalf("write=yes: exit code %d\n%s%s", code, out, errOut)
 	}
 
+	// The build comes after the steps, and its yes gives no new access.
+	if build := strings.Index(out, "la-boiste build -c '"+filepath.Join(folder, "Boistefile.cue")+"'"); build < strings.Index(out, "la-boiste start") || !strings.Contains(out, "Ask first, with the reason, for a new host") {
+		t.Errorf("no build proposed after the steps:\n%s", out)
+	}
+
 	// check fails on the token only: the user makes its file.
 	if !strings.Contains(out, "run the agent (claude, then opencode)") {
 		t.Errorf("not all the agents:\n%s", out)

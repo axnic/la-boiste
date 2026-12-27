@@ -489,6 +489,7 @@ func onboardEnd(u *render.Terminal, o *onboarding, answers map[string]string, co
 		researchServers(o)+
 		onboardShow("The file is written: "+filepath.Join(o.folder, "Boistefile.cue")+"\n\nDo these steps in a terminal:\n\n"+userSteps(o))+
 		installReminder(o)+
+		offerBuild(o)+
 		onboardIssues(o)+
 		checkAgain(o)+
 		"THEN STOP. Do not run start, and do not offer it: the user reads the changes and answers there.\n"+
@@ -509,6 +510,25 @@ func finalCheck(o *onboarding) string {
 
 	return text + "- Another error: correct the file, show the change to the user, and run the check again. Do not show the steps before.\n" +
 		"Run it again after each change of the file.\n\n"
+}
+
+// offerBuild makes the agent propose the build, and repair the file when it
+// fails. The yes of the user covers the builds and no new access: a build ID
+// changes with each correction, so the question says what the yes accepts.
+func offerBuild(o *onboarding) string {
+	build := "la-boiste build -c " + sh.Quote(filepath.Join(o.folder, "Boistefile.cue"))
+
+	return "PROPOSE THE BUILD, at the end of the same message, as one question:\n\n" +
+		"  Do you want me to build the images now? It takes some minutes and starts nothing. If a build fails, I correct the file and build again. I ask you first for a new host, a command on this computer or another base image.\n\n" +
+		"Then END YOUR TURN and wait. The secrets are not necessary for this. For a no, go on: the first start builds the images.\n" +
+		"For a yes:\n\n" +
+		"1. Run: " + build + "\n" +
+		"   It exits with code 3 and gives an ID for each thing. The yes covers each box \"build\", also after a correction: run the command again with their --allow-<id>, and do not ask again. It does not cover a box \"command\": show it and ask.\n" +
+		"   A build is long: run it in the background, or with the longest time limit of your tool. Do not stop it because it is slow.\n" +
+		"2. It fails: read the error, find the cause in the documentation of the package or of the tool, and correct Boistefile.cue only. A wrong name or version of a package, a missing package: correct it. Ask first, with the reason, for a new host in any list, a command on this computer, another base image, a secret, or to remove what the user asked for. Never open the network to make a build pass.\n" +
+		"   Then run the check again, and the build again. A new build has a new ID.\n" +
+		"3. STOP after 3 corrections, or when the cause is not in the file (disk, network of this computer, msb): show the error and what you tried.\n" +
+		"4. It passes: say it in one line, and show each change of the file as a diff. If you changed nothing, say so. The step \"Start the sandbox\" is then fast.\n\n"
 }
 
 // checkAgain is the check with the files of the secrets.

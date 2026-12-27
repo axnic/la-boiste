@@ -277,7 +277,7 @@ func onboardIssues(o *onboarding) string {
 
 	var b strings.Builder
 
-	b.WriteString("THEN, propose to tell the maintainers what la-boiste does not have. For each issue below:\n\n" +
+	b.WriteString("THEN, after the build or its no, propose to tell the maintainers what la-boiste does not have. If the build changed packages or hosts, correct them in the text. If it passed, say so in place of \"It was not tested\". For each issue below:\n\n" +
 		"1. Look for one that exists, open or closed, with its search command. With no gh: https://github.com/" + repository + "/issues\n" +
 		"2. There is one: give its link to the user, and open nothing.\n" +
 		"3. There is none: show its title and its text to the user, say that an issue is public, and ask if you open it. Only for a yes, run its create command. With no gh, or if the user prefers to send it, give its link: it fills the form, and the user sends it.\n\n" +

@@ -211,6 +211,7 @@ The answers are `key=value` arguments. The command keeps no state: each command 
 - The agent can also add `mcp.<name>.port` (HTTP server), `mcp.<name>.env` (`NAME=value` with commas) and, for an isolated server, `mcp.<name>.command`. The user sees them in the complete file.
 - With `token=yes`, the last step gives the command of the CLI of the Git provider that makes a token with the smallest rights (`glab`, `az`), or its page. See [Make a token for one repository](../sandbox/how-to-work-on-a-project.md#make-a-token-for-one-repository).
 - After it writes the file, the agent always runs [`check`](#check). When the file needs secrets, it runs `check` again after the user saves them.
+- At the end, the agent proposes to [build](#build) the images. After a yes, if a build fails, it corrects the file and builds again, three corrections at most. It asks first for a new host, a command on the Host, another base image or a secret. It starts nothing.
 - For each secret, the last step gives the command that saves it in a file. The onboarding never asks for a value. The last step also gives the commands that declare the servers in Claude Code, Codex and Gemini CLI. For each other agent, the agent of the onboarding reads the documentation of this agent and writes its commands.
 - With no answer, it runs the checks of [`doctor`](#doctor). If one fails, it prints them, tells the agent to stop, and exits with code 1.
 - With no answer, in a folder that has a `Boistefile` or a `Boistefile.cue`, it prints the steps to change this file.
