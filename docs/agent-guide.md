@@ -275,7 +275,7 @@ The `Result` line of a preset is a reference: another count is fine when each wa
 
 Hand over, after the yes: `cd <folder> && la-boiste start`. The user reads the changes, answers `y`.
 
-Then give the [steps after `start`](#after-start) in 2 to 4 lines. For a token over HTTPS, add the credential helper of step 4 of [Give a token](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push): again after each `start` that rebuilds or recreates the main MicroVM. Use the variable name of your `secrets`.
+Then give the [steps after `start`](#after-start) in 2 to 4 lines. For a token over HTTPS, the Boistefile must set the credential helper of git in `env`: see step 2 of [Give a token](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push). Use the variable name of your `secrets`.
 
 With no terminal, `start`, `build` and `rebuild` print one `--allow-<id>` for each change, no line with all of them, and exit with code 3. Ask the user to run the command in a terminal. If the user wants you to run it, show each block with no summary, ask one question for each ID, and pass only the IDs that got a yes. A general "ok" validates nothing ([Validation of changes](cli/commands.md#validation-of-changes)). A change of an existing sandbox: the same steps, then the user runs `start`: [How to change a sandbox](cli/how-to-change-a-sandbox.md).
 

@@ -188,7 +188,7 @@ The answers are `key=value` arguments. The command keeps no state: each command 
 | 5 | `build-hosts` | hosts with commas, `none`. Only with a `mise:` tool. | what the agent finds |
 | 6 | `hosts` | hosts with commas, `none` | what the agent finds |
 | 7 | `git-provider` | `github`, `gitlab`, `codeberg`, `bitbucket`, `sourcehut`, `azuredevops`, `none`, or the name of another public service | `github` |
-| 8 | `token` | `no`, `yes`. No question with no Git provider of the library, or with `sourcehut`: its HTTPS is read-only. | `no` |
+| 8 | `git-access` | `public` (public repositories, no push, no sign-in), `https` (private repositories and pushes, with a token), `ssh` (private repositories and pushes, with an SSH key for this sandbox). No question with no Git provider of the library. With `sourcehut`: `public` or `ssh`, because its HTTPS is read-only. A new `git-provider` clears the answer. | `public` |
 | 9 | `author` | `'Name <email>'`, `none` | `user.name` and `user.email` of git on the Host. Without them, `none`. |
 | 10 | `mcp` | `none`, or the names of MCP servers with commas | `none` |
 | | `mcp.<name>.where` | `remote` (a URL that the agents call), `isolated` (its own MicroVM), `host` | `remote` for a server that has a URL, or `isolated` |
@@ -209,8 +209,10 @@ The answers are `key=value` arguments. The command keeps no state: each command 
 - With `npm:` or `pypi:`, the file has a Dockerfile that installs the package on the Wolfi base image. The registry of the package is then open in the build of all the images, also the image of the main MicroVM.
 - A `remote` server is not in `toolset`: the file opens its hosts for the sandbox, and the agent CLI gets its URL. A token that does not change is a placeholder in the sandbox. With OAuth, the sign-in is a file in the sandbox: to keep it on the Host, the agent proposes a relay (`mcp-remote`) as a `host` server. The command resolves the names on the Host, and writes `allowPrivateDomains: true` when an address is private ([Private domains](../sandbox/network-reference.md#private-domains)).
 - The agent can also add `mcp.<name>.port` (HTTP server), `mcp.<name>.env` (`NAME=value` with commas) and, for an isolated server, `mcp.<name>.command`. The user sees them in the complete file.
-- With `token=yes`, the last step gives the command of the CLI of the Git provider that makes a token with the smallest rights (`glab`, `az`), or its page. See [Make a token for one repository](../sandbox/how-to-work-on-a-project.md#make-a-token-for-one-repository).
-- After it writes the file, the agent always runs [`check`](#check). When the file needs secrets, it runs `check` again after the user saves them.
+- With `git-access=https`, the file has the secret and the [credential helper of git](../sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push). The last step gives the command (`glab`, `az`) or the page that [makes a token](../sandbox/how-to-work-on-a-project.md#make-a-token-for-one-repository) with the smallest rights.
+- With `git-access=ssh`, the last step gives the commands that [make the SSH key](../sandbox/how-to-work-on-a-project.md#use-an-ssh-key), and where to register it.
+- With `https` or `ssh`, a last step clones the repository.
+- After it writes the file, the agent always runs [`check`](#check). When the file needs secrets or an SSH key, it runs `check` again after the user saves them.
 - At the end, the agent proposes to [build](#build) the images. After a yes, if a build fails, it corrects the file and builds again, three corrections at most. It asks first for a new host, a command on the Host, another base image or a secret. It starts nothing.
 - For each secret, the last step gives the command that saves it in a file. The onboarding never asks for a value. The last step also gives the commands that declare the servers in Claude Code, Codex and Gemini CLI. For each other agent, the agent of the onboarding reads the documentation of this agent and writes its commands.
 - With no answer, it runs the checks of [`doctor`](#doctor). If one fails, it prints them, tells the agent to stop, and exits with code 1.
@@ -224,7 +226,7 @@ When the user says "do it all", the agent can take the recommended answers, but 
 
 ```sh
 la-boiste onboarding                                          # first question
-la-boiste onboarding agent=claude network=closed lang=node git-provider=github   # next question: token
+la-boiste onboarding agent=claude network=closed lang=node git-provider=github   # next question: git-access
 ```
 
 ### doctor

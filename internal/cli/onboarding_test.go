@@ -24,8 +24,8 @@ func TestOnboard(t *testing.T) {
 		{"agent=claude,opencode", "HIGH RISK"},
 		{"network=closed", "The user can take several values"},
 		{"lang=node,python.uv", "gitlab: GitLab\n"},
-		{"git-provider=github", "yes: a token for your repository only"},
-		{"token=yes", "Which name and email"},
+		{"git-provider=github", "https: private repositories and pushes"},
+		{"git-access=https", "Which name and email"},
 		{"author=Zoé O'Neil <z@example.com>", "Which MCP servers"},
 		{"mcp=none", "large: 4 CPUs and 8G"},
 		{"size=large", "the current folder (recommended)"},
@@ -53,7 +53,7 @@ func TestOnboard(t *testing.T) {
 	}
 
 	code, out, errOut := runIn(t, append(args, "write=yes")...)
-	if code != 0 || !strings.Contains(out, "la-boiste start") || !strings.Contains(out, `"password=$GH_TOKEN"`) {
+	if code != 0 || !strings.Contains(out, "la-boiste start") || !strings.Contains(out, "github-token") {
 		t.Fatalf("write=yes: exit code %d\n%s%s", code, out, errOut)
 	}
 
@@ -80,7 +80,7 @@ func TestOnboard(t *testing.T) {
 // provider, there is no question about a token.
 func TestOnboardChangesAnAnswer(t *testing.T) {
 	_, out, _ := runIn(t, "onboarding", "agent=claude", "network=closed", "lang=node", "git-provider=github", "lang=go")
-	for _, want := range []string{"la-boiste onboarding agent=claude network=closed lang=go git-provider=github token=<answer>"} {
+	for _, want := range []string{"la-boiste onboarding agent=claude network=closed lang=go git-provider=github git-access=<answer>"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in\n%s", want, out)
 		}
@@ -131,23 +131,42 @@ func TestOnboardAnotherLanguage(t *testing.T) {
 	}
 }
 
-// The last step makes the token with the smallest rights: with the CLI of the
-// Git host, or on its page. A token is no use with SourceHut.
-func TestOnboardToken(t *testing.T) {
-	for _, c := range []struct{ provider, want, not string }{
-		{"github", "personal-access-tokens/new?name=la-boiste&description=Clone+and+push+from+a+sandbox&contents=write", "It needs"},
-		{"gitlab", "--scope write_repository --duration 30d > ~/.config/la-boiste/gitlab-token\n", "FILE"},
-		{"azuredevops", `"scope": "vso.code_write", "validTo": "20`, "DATE"},
-		{"bitbucket", "echo username=x-token-auth;", "Replace me"},
+// The last step makes the token or the SSH key with the smallest rights, and
+// the file signs git in with it. With SourceHut, a push needs SSH.
+func TestOnboardGitAccess(t *testing.T) {
+	for _, c := range []struct{ provider, access, want, not, file string }{
+		{"github", "https", "personal-access-tokens/new?name=la-boiste&description=Clone+and+push+from+a+sandbox&contents=write", "It needs", `echo username=git; echo \"password=$GH_TOKEN\"`},
+		{"gitlab", "https", "--scope write_repository --duration 30d > ~/.config/la-boiste/gitlab-token\n", "FILE", `credential.https://gitlab.com.helper`},
+		{"azuredevops", "https", `"scope": "vso.code_write", "validTo": "20`, "DATE", "AZURE_DEVOPS_TOKEN"},
+		{"bitbucket", "https", "clone your repository with its HTTPS address", "ssh-keygen", "echo username=x-token-auth;"},
+		{"github", "ssh", "ssh-keygen -t ed25519 -C la-boiste-x -f ~/.ssh/la-boiste-x\n", "github-token", `"~/.ssh/la-boiste-x.pub"`},
+		{"azuredevops", "ssh", "ssh-keygen -t rsa -b 4096", "-token", `"ssh.dev.azure.com": "auto"`},
+		{"sourcehut", "ssh", "meta.sr.ht/keys", "-token", "(scm.sourcehut & {#ssh: true}).#use"},
+		{"github", "public", "la-boiste start", "ssh-keygen", "scm.github.#use & // HTTPS only"},
 	} {
-		_, out, errOut := runIn(t, "onboarding", "agent=claude", "network=closed", "lang=none", "git-provider="+c.provider, "token=yes", "author=none", "mcp=none", "size=small", "folder="+filepath.Join(t.TempDir(), "x"), "write=yes")
+		folder := filepath.Join(t.TempDir(), "x")
+		_, out, errOut := runIn(t, "onboarding", "agent=claude", "network=closed", "lang=none", "git-provider="+c.provider, "git-access="+c.access, "author=none", "mcp=none", "size=small", "folder="+folder, "write=yes")
+
 		if !strings.Contains(out, c.want) || strings.Contains(out, c.not) {
-			t.Errorf("%s: want %q, not %q\n%s%s", c.provider, c.want, c.not, out, errOut)
+			t.Errorf("%s %s: want %q, not %q\n%s%s", c.provider, c.access, c.want, c.not, out, errOut)
+		}
+
+		if src, _ := os.ReadFile(filepath.Join(folder, "Boistefile.cue")); !strings.Contains(string(src), c.file) {
+			t.Errorf("%s %s: no %q in\n%s", c.provider, c.access, c.file, src)
+		}
+
+		if _, out, errOut := runIn(t, "plan", "-c", filepath.Join(folder, "Boistefile.cue")); !strings.Contains(out, "Plan · x") {
+			t.Errorf("%s %s: plan:\n%s%s", c.provider, c.access, out, errOut)
 		}
 	}
 
-	if _, out, _ := runIn(t, "onboarding", "agent=claude", "network=closed", "lang=none", "git-provider=sourcehut"); !strings.Contains(out, " author=<answer>") {
-		t.Errorf("sourcehut: a question about a token\n%s", out)
+	if _, out, _ := runIn(t, "onboarding", "agent=claude", "network=closed", "lang=none", "git-provider=sourcehut"); strings.Contains(out, "- https:") || !strings.Contains(out, "- ssh:") {
+		t.Errorf("sourcehut: a push over HTTPS is not possible\n%s", out)
+	}
+
+	// The access is the one of the last Git host.
+	if _, out, _ := runIn(t, "onboarding", "agent=claude", "network=closed", "lang=none", "git-provider=github", "git-access=https", "git-provider=gitlab"); !strings.Contains(out, " git-access=<answer>") {
+		t.Errorf("no question for the new Git host:\n%s", out)
 	}
 }
 
@@ -370,7 +389,7 @@ func TestOnboardRefuses(t *testing.T) {
 		}
 	}
 
-	for _, answer := range []string{"claude", "x=y", "agent=goose", "agent=claude,goose", "agent=", "agent=claude-code", "install=apk:x,state:../y", "install=apk:x,state:/etc", "git-provider=git.corp.example", "git-provider=azure-devops", "network=air-gapped", "lang=Cobol", "lang=python", "install=elixir", "install=mise:elixir", "install=ca:HEX_CACERTS_PATH", "install=apk:x,ca:PATH", `install=apk:a"b`, "hosts=http://a.com", "hosts=a.com:22", "lang=java.maven,java.gradle", "author=Zoé", `author=a"b <z@example.com>`, "token=maybe", "size=huge", "folder="} {
+	for _, answer := range []string{"claude", "x=y", "agent=goose", "agent=claude,goose", "agent=", "agent=claude-code", "install=apk:x,state:../y", "install=apk:x,state:/etc", "git-provider=git.corp.example", "git-provider=azure-devops", "network=air-gapped", "lang=Cobol", "lang=python", "install=elixir", "install=mise:elixir", "install=ca:HEX_CACERTS_PATH", "install=apk:x,ca:PATH", `install=apk:a"b`, "hosts=http://a.com", "hosts=a.com:22", "lang=java.maven,java.gradle", "author=Zoé", `author=a"b <z@example.com>`, "git-access=token", "size=huge", "folder="} {
 		if code, _, errOut := runIn(t, "onboarding", answer); code != 2 {
 			t.Errorf("%s: exit code %d\n%s", answer, code, errOut)
 		}

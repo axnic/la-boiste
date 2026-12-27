@@ -62,6 +62,6 @@ The host of the repository must be open (`scm.github.#use` opens `github.com:443
 
 ## Limits
 
-- The Git credential helper is in `~/.gitconfig`, which is not in a volume. Set it again after each `start` that recreates the main MicroVM (see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md)).
+- A credential helper in `~/.gitconfig` is lost when `start` recreates the main MicroVM, because the file is not in a volume. Set the helper in `env` (see [Give a token](../../docs/sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push)).
 - A private repository needs a token: see [How to work on one of your projects](../../docs/sandbox/how-to-work-on-a-project.md).
 - A push over SSH to `github.com` works with the key of `git.sign`, but the example opens port 443 only, so it uses HTTPS (see [How to sign commits](../../docs/sandbox/how-to-sign-commits.md#push-the-commit)).

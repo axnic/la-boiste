@@ -108,7 +108,7 @@ const (
 // allSteps are the questions, in their order. The answers add the ones about each
 // MCP server.
 func allSteps(o *onboarding) []onboardStep {
-	steps := slices.Concat(firstSteps[:3], otherSteps(o), firstSteps[3:len(firstSteps)-3], []onboardStep{mcpStep})
+	steps := slices.Concat(firstSteps[:3], otherSteps(o), firstSteps[3:4], []onboardStep{accessStep(o)}, firstSteps[4:len(firstSteps)-3], []onboardStep{mcpStep})
 	for i, s := range o.Servers {
 		steps = append(steps, serverSteps(i, s)...)
 	}
@@ -154,13 +154,8 @@ var firstSteps = []onboardStep{
 		key: "git-provider", ask: "Where is your code?",
 		options: []string{"github: GitHub", "gitlab: GitLab", "codeberg: Codeberg", "bitbucket: Bitbucket", "sourcehut: SourceHut", "azuredevops: Azure DevOps", "none: no Git host"},
 		hint:    "another public service: its name, for example gitea. You come back to it at the end. A server of the user or of a company: none, and never its address",
+		clears:  "git-access",
 		set:     setForge,
-	},
-	{
-		key: "token", ask: "Does the agent need a private repository, or to push? It then needs a token that you make for it.",
-		options: []string{"no: public repositories only, no token", "yes: a token for your repository only, in a file of your computer. At the end, you get the command or the page that makes it. The agent in the sandbox can use it, but cannot read it"},
-		when:    func(o *onboarding) bool { return o.TakesToken() },
-		set:     func(o *onboarding, v string) error { return yesNo(&o.Token, v) },
 	},
 	{
 		key: "author", ask: "Which name and email do the commits made in the sandbox get?",
@@ -193,6 +188,36 @@ var firstSteps = []onboardStep{
 		options: []string{"yes: write the file. Nothing starts", "no: change an answer first"},
 		set:     func(o *onboarding, v string) error { return yesNo(&o.write, v) },
 	},
+}
+
+// accessStep asks how git signs in to the Git host. SourceHut has no HTTPS
+// choice: a push needs SSH there.
+func accessStep(o *onboarding) onboardStep {
+	s := onboardStep{
+		key: "git-access", ask: "How does git in the sandbox reach your repositories? A private repository, or a push, needs a sign-in.",
+		options: []string{"public: public repositories only, and no push. No sign-in"},
+		when:    func(o *onboarding) bool { return o.HasForge() },
+		set:     setAccess,
+	}
+
+	if o.TakesToken() {
+		s.options = append(s.options, "https: private repositories and pushes. The file sets a git helper that signs in with a token. At the end, you get the command or the page that makes this token, with the smallest rights. It stays on your computer: the agent can use it, but cannot read it")
+	}
+
+	s.options = append(s.options, "ssh: private repositories and pushes, with an SSH key made for this sandbox. At the end, you make the key and register it. The private key stays in the SSH agent of your computer, which must run at each start. It opens port 22 to your Git host: there, the network filter checks the address of the server and not its name")
+
+	return s
+}
+
+func setAccess(o *onboarding, v string) error {
+	allowed := []string{"public", "https", "ssh"}
+	if o.HasForge() && !o.TakesToken() {
+		allowed = []string{"public", "ssh"}
+	}
+
+	o.Token, o.SSH = v == "https", v == "ssh"
+
+	return oneOf(new(string), v, allowed)
 }
 
 func oneOf(to *string, v string, allowed []string) error {
@@ -505,7 +530,7 @@ func finalCheck(o *onboarding) string {
 	text := "ALWAYS RUN THE CHECK, before you show the steps. Run this now:\n\n  " + checkCommand(o) + "\n\n" +
 		"- Exit code 0: tell the user in one line that the check passes. The user accepted the plan already: do not show it again, even if check asks for it.\n"
 	if hasSecrets(o) {
-		text += "- The only errors are \"the file does not exist\", under Secrets: this is normal now, the steps below make these files. Tell the user which ones are missing. Do not make them yourself.\n"
+		text += "- The only errors are \"the file does not exist\", for a secret or for the SSH key: this is normal now, the steps below make these files. Tell the user which ones are missing. Do not make them yourself.\n"
 	}
 
 	return text + "- Another error: correct the file, show the change to the user, and run the check again. Do not show the steps before.\n" +
@@ -537,7 +562,7 @@ func checkAgain(o *onboarding) string {
 		return ""
 	}
 
-	return "Ask the user to tell you when the secrets are saved, BEFORE the start step. Then run the check again: " + checkCommand(o) + "\nIt must exit with code 0. Do not say that the sandbox is ready before that.\n\n"
+	return "Ask the user to tell you when the secrets and the SSH key are saved, BEFORE the start step. Then run the check again: " + checkCommand(o) + "\nIt must exit with code 0. Do not say that the sandbox is ready before that.\n\n"
 }
 
 func checkCommand(o *onboarding) string {
@@ -545,7 +570,7 @@ func checkCommand(o *onboarding) string {
 }
 
 func hasSecrets(o *onboarding) bool {
-	return o.HasToken() || slices.ContainsFunc(o.Servers, func(s scaffold.Server) bool { return len(s.Secrets) > 0 })
+	return o.HasToken() || o.HasSSH() || slices.ContainsFunc(o.Servers, func(s scaffold.Server) bool { return len(s.Secrets) > 0 })
 }
 
 const agentGuideURL = "https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md"
@@ -558,20 +583,21 @@ func userSteps(o *onboarding) string {
 		steps = append(steps, tokenStep(o))
 	}
 
+	if o.HasSSH() {
+		steps = append(steps, sshKeyStep(o))
+	}
+
 	steps = append(steps, secretSteps(o)...)
 
 	steps = append(steps,
 		"Start the sandbox. The first start builds the image: it takes some minutes.\n\n"+fence("sh", "cd "+sh.Quote(o.folder)+" && la-boiste start\n"),
 		"Enter the sandbox, run the agent ("+strings.Join(slices.Concat(o.Agents, o.otherAgents), ", then ")+") and sign in:\n\n"+fence("sh", "la-boiste ssh\n"))
 
-	if o.HasToken() {
-		text, user := "", o.TokenUser()
-		if user == "" {
-			text, user = " Replace me with your user name.", "me"
-		}
-
-		steps = append(steps, "In the sandbox, tell git to use the token."+text+" Do it again after each start that rebuilds or recreates the sandbox:\n\n"+
-			fence("sh", fmt.Sprintf("git config --global credential.https://%s.helper '!f() { echo username=%s; echo \"password=$%s\"; }; f'\n", o.TokenHost(), user, o.TokenVar())))
+	switch {
+	case o.HasToken():
+		steps = append(steps, cloneStep("HTTPS", "The helper of git signs in by itself."))
+	case o.HasSSH():
+		steps = append(steps, cloneStep("SSH", ""))
 	}
 
 	steps = append(steps, declareServers(o)...)
@@ -582,6 +608,25 @@ func userSteps(o *onboarding) string {
 	}
 
 	return b.String()
+}
+
+// cloneStep is the first clone: it shows that the sign-in works.
+func cloneStep(protocol, more string) string {
+	return strings.TrimSpace("In the sandbox, clone your repository with its "+protocol+" address, from its page. "+more) + "\n\n" +
+		fence("sh", "cd ~/work && git clone ADDRESS\n")
+}
+
+// sshKeyStep is how the user makes the key of the sandbox and registers it. The
+// agent of the Host must hold it at each start.
+func sshKeyStep(o *onboarding) string {
+	key, add := o.SSHKeyFile(), "ssh-add "
+	if runtime.GOOS == "darwin" {
+		add = "/usr/bin/ssh-add --apple-use-keychain "
+	}
+
+	return "Make an SSH key for this sandbox only, and give it to the SSH agent of your computer. Give it a passphrase:\n\n" +
+		fence("sh", "ssh-keygen -t "+o.SSHKeyType()+" -C la-boiste-"+o.Name+" -f "+key+"\n"+add+key+"\ncat "+key+".pub\n") +
+		"\nRegister the line that it shows, " + o.SSHKeyPage() + ". After a restart of your computer, run the ssh-add line again, before la-boiste start.\n\n"
 }
 
 // tokenStep is how the user makes the token with the smallest rights: with the

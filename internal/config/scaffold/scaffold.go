@@ -42,7 +42,8 @@ type Options struct {
 	GitName, GitEmail string
 
 	Languages []string // some of Languages
-	Token     bool     // give the token of TokenFile to the forge
+	Token     bool     // git over HTTPS signs in with the token of TokenFile
+	SSH       bool     // git over SSH signs in with the key of SSHKeyFile
 	Large     bool     // 4 CPUs and 8G, not the default size
 
 	// For a language or an agent that the library does not have. The caller checks the
@@ -67,6 +68,9 @@ func (Options) StateVolume(folder string) string { return "state-" + Name(folder
 
 // HasExtra reports whether the file installs what the library does not have.
 func (o Options) HasExtra() bool { return len(o.Packages)+len(o.Tools) > 0 }
+
+// HasForge reports whether the sandbox uses a forge of the library.
+func (o Options) HasForge() bool { return o.Forge != "" && o.Forge != NoForge }
 
 // Has reports whether the user chose the language.
 func (o Options) Has(language string) bool { return slices.Contains(o.Languages, language) }
@@ -116,7 +120,9 @@ sandbox: mise.#Sandbox &
 {{- range .Agents}}
 	(agentic.{{.}} & {#state: volumes.{{.}}{{if eq . "opencode"}}, #config: volumes.config{{end}}}).#use &
 {{- end}}
-{{- if .HasForge}}
+{{- if .HasSSH}}
+	(scm.{{.Forge}} & {#ssh: true}).#use & // HTTPS, and SSH on port 22
+{{- else if .HasForge}}
 	scm.{{.Forge}}.#use & // HTTPS only
 {{- end}}
 {{- range .Languages}}
@@ -138,6 +144,22 @@ sandbox: mise.#Sandbox &
 
 	// The sandbox gets a placeholder. Only {{.TokenHost}} gets the token.
 	secrets: {{.TokenVar}}: {from: file: "{{.TokenFile}}", sendTo: {"{{.TokenHost}}": true}}
+
+	// The credential helper of git: it signs in to {{.TokenHost}} with the token.
+	env: {
+		GIT_CONFIG_COUNT:   "1"
+		GIT_CONFIG_KEY_0:   "credential.https://{{.TokenHost}}.helper"
+		GIT_CONFIG_VALUE_0: "!f() { echo username={{.TokenUser}}; echo \"password=${{.TokenVar}}\"; }; f"
+	}
+{{- end}}
+{{- if .HasSSH}}
+
+	// The SSH agent of this computer signs in with this key only. The private
+	// key never enters the sandbox.
+	sshAgent: key: from: file: "{{.SSHKeyFile}}.pub"
+{{- if eq .Forge "azuredevops"}}
+	knownHosts: "ssh.dev.azure.com": "auto"
+{{- end}}
 {{- end}}
 {{- if .Has "python.uv"}}
 
@@ -216,8 +238,8 @@ func File(o Options) ([]byte, error) {
 	err := file.Execute(&b, struct {
 		Options
 
-		HasForge, HasConfig, HasGit bool
-	}{o, o.Forge != NoForge, slices.Contains(o.Agents, "opencode"), o.HasGit()})
+		HasConfig, HasGit bool
+	}{o, slices.Contains(o.Agents, "opencode"), o.HasGit()})
 	if err != nil {
 		return nil, fmt.Errorf("write the Boistefile: %w", err)
 	}

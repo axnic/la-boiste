@@ -1,8 +1,8 @@
 # How to work on one of your projects
 
-> **In short.** Put the project on GitHub, make a token for this repository only, save it in a file of the Host, and declare it in `secrets` with `sendTo: {"github.com": true}`. In the sandbox, set a credential helper, clone over HTTPS, let the agent push a branch, and review it on the Host. A push over SSH is possible (see [Push the commit](how-to-sign-commits.md#push-the-commit)), but HTTPS is easier. Other forges on the Internet work the same way. A forge on your local network cannot use `secrets` (see [Use another forge](#use-another-forge) and [the Gitea variant](../../examples/python-client/README.md#variant-a-forge-on-your-local-network)). For a project only on your Mac, Git with no forge is simpler.
+> **In short.** Put the project on GitHub, make a token for this repository only, save it in a file of the Host, and declare it in `secrets` with `sendTo: {"github.com": true}`. Set the credential helper of git in `env`. In the sandbox, clone over HTTPS, let the agent push a branch, and review it on the Host. You can also [use an SSH key](#use-an-ssh-key). Other forges on the Internet work the same way. A forge on your local network cannot use `secrets` (see [Use another forge](#use-another-forge) and [the Gitea variant](../../examples/python-client/README.md#variant-a-forge-on-your-local-network)). For a project only on your Mac, Git with no forge is simpler.
 >
-> Sections: [put the project on the forge](#put-a-project-of-the-host-on-the-forge) · [make a token](#make-a-token-for-one-repository) · [public repository](#clone-a-public-repository) · [give the token](#give-a-token-for-a-private-repository-and-a-push) · [work](#work-and-see-the-result) · [get the work out](#get-the-work-out) · [another forge](#use-another-forge) · [keep in mind](#what-to-keep-in-mind)
+> Sections: [put the project on the forge](#put-a-project-of-the-host-on-the-forge) · [make a token](#make-a-token-for-one-repository) · [public repository](#clone-a-public-repository) · [give the token](#give-a-token-for-a-private-repository-and-a-push) · [use an SSH key](#use-an-ssh-key) · [work](#work-and-see-the-result) · [get the work out](#get-the-work-out) · [another forge](#use-another-forge) · [keep in mind](#what-to-keep-in-mind)
 
 This guide shows how to bring a project of a Git forge into the sandbox, and how to get the work of the agent out. The examples use GitHub over HTTPS, the most common case. The steps work with any forge that accepts a token over HTTPS, for example GitLab, Codeberg or a forge of your own: [Use another forge](#use-another-forge) says what changes.
 
@@ -65,9 +65,9 @@ It needs the az CLI after az login. The token can use all the repositories of th
 
 **Codeberg.** Open <https://codeberg.org/user/settings/applications>. In the access of the token, take Specific repositories, and select yours. Permission repository: read and write.
 
-**Bitbucket.** Open <https://bitbucket.org>. In the repository: Settings > Security > Access tokens > Create access token. Scope Repositories: Write. The token is for this repository only. The user name of the credential helper is `x-token-auth`.
+**Bitbucket.** Open <https://bitbucket.org>. In the repository: Settings > Security > Access tokens > Create access token. Scope Repositories: Write. The token is for this repository only. The user name of the credential helper is `x-token-auth`, not `git`.
 
-**SourceHut.** A token is no use: HTTPS is read-only, and a push needs SSH.
+**SourceHut.** A token is no use: HTTPS is read-only, and a push needs SSH: [Use an SSH key](#use-an-ssh-key).
 
 The names, the rights and the options come from the documentation of each forge on 2026-12-27. No command and no page was run with an account ([Verification status](../verification.md)).
 
@@ -96,7 +96,7 @@ The placeholder can be missing in a session of `la-boiste ssh`: not known. At st
 
    `pbpaste` writes the clipboard as plain text. Do not use TextEdit for this file: it can save rich text. A new line at the end of the file is ignored.
 
-2. In `Boistefile.cue`, add the secret and the identity of the commits to `sandbox`. This example also allows npm, for a project that runs `npm install`:
+2. In `Boistefile.cue`, add the secret, the credential helper of git and the identity of the commits to `sandbox`. This example also allows npm, for a project that runs `npm install`:
 
    ```cue
    sandbox: mise.#Sandbox &
@@ -117,6 +117,13 @@ The placeholder can be missing in a session of `la-boiste ssh`: not known. At st
            from: file: "~/.config/la-boiste/github-token"
            sendTo: {"github.com": true}
        }
+
+       // The credential helper of git: it signs in to github.com with the token.
+       env: {
+           GIT_CONFIG_COUNT:   "1"
+           GIT_CONFIG_KEY_0:   "credential.https://github.com.helper"
+           GIT_CONFIG_VALUE_0: "!f() { echo username=git; echo \"password=$GH_TOKEN\"; }; f"
+       }
    }
    ```
 
@@ -136,21 +143,54 @@ The placeholder can be missing in a session of `la-boiste ssh`: not known. At st
 
    `check` fails if the file of the token does not exist. `plan` shows the secret by name and source, never its value. `start` creates a new main MicroVM for a new secret. The volumes stay. With a secret, macOS can ask for your keychain password at `start` (when it asks is not known): click **Always Allow**. See [Keychain item of msb](secrets.md#keychain-item-of-msb). See [How to change a sandbox](../cli/how-to-change-a-sandbox.md).
 
-4. In the sandbox, tell `git` to send the token for `github.com`. Replace `me` with your GitHub user name. The credential helper gives the placeholder of `GH_TOKEN` as the password, and msb puts the real token in its place:
+4. In the sandbox, check the placeholder: `echo $GH_TOKEN` must print `LB_PH_GH_TOKEN`, not the token. If the variable is empty, the helper sends an empty password.
 
-   ```text
-   git config --global credential.https://github.com.helper '!f() { echo username=me; echo "password=$GH_TOKEN"; }; f'
-   ```
-
-   The file `~/.gitconfig` is not in a volume, so run this command again after each `start` that rebuilds or recreates the main MicroVM. Not known: a `credential` line in the git configuration of your dotfiles.
-
-   Check the result: in the sandbox, `echo $GH_TOKEN` must print `LB_PH_GH_TOKEN`, not the token. If the variable is empty, the helper sends an empty password.
+   You type no `git config` command: the `env` of step 2 sets the helper. It gives the placeholder as the password, and msb puts the real token in its place. GitHub does not check the user name `git` (from its documentation, 2026-12-27).
 
 5. Clone the project:
 
    ```text
    git clone https://github.com/<owner>/<project> ~/work/<project>
    ```
+
+## Use an SSH key
+
+Use a key in place of the token for a private repository and a push. Make one key for each sandbox: GitHub refuses a deploy key in two repositories. The private key stays in the SSH agent of the Host.
+
+1. In `Boistefile.cue`, use these lines for GitHub and a sandbox with the name `my-site`. In place of `scm.github`, take the product of your forge:
+
+   ```cue
+   sandbox: mise.#Sandbox &
+       (scm.github & {#ssh: true}).#use &
+   {
+       sshAgent: key: from: file: "~/.ssh/la-boiste-my-site.pub"
+   }
+   ```
+
+   With Azure DevOps, add `knownHosts: "ssh.dev.azure.com": "auto"`. `#ssh: true` opens port 22 of the forge. There, the network filter checks the address of the server and not its name: see [Strict mode](network-reference.md#strict-mode). These lines do not sign commits: see [How to sign commits from the sandbox](how-to-sign-commits.md).
+
+2. On the Host, make the key, with a passphrase, and give it to the SSH agent. Azure DevOps documents RSA only: there, use `-t rsa -b 4096` in place of `-t ed25519`.
+
+   ```sh
+   ssh-keygen -t ed25519 -C la-boiste-my-site -f ~/.ssh/la-boiste-my-site
+   ssh-add ~/.ssh/la-boiste-my-site
+   cat ~/.ssh/la-boiste-my-site.pub
+   ```
+
+   On macOS, use `/usr/bin/ssh-add --apple-use-keychain` in place of `ssh-add`. The agent must hold the key at each `start`: after a restart of the Host, run `ssh-add` again.
+
+3. Register the line that `cat` shows:
+
+   - **GitHub**: in the repository: Settings > Deploy keys > Add deploy key, with Allow write access. The key opens this repository only.
+   - **GitLab**: in the project: Settings > Repository > Deploy keys > Add new key, with Grant write permissions to this key. The key opens this project only.
+   - **Codeberg**: in the repository: Settings > Deploy keys, with write access. The key opens this repository only.
+   - **Bitbucket**: in your account: Personal settings > SSH keys. An access key of one repository is read-only on Bitbucket, so this key opens all your account.
+   - **SourceHut**: in your account: meta.sr.ht/keys. SourceHut has no key for one repository: this key opens all your account.
+   - **Azure DevOps**: in your account: User settings > SSH public keys > New key. Azure DevOps has no key for one repository: this key opens all that you can open.
+
+4. Run `la-boiste check`, `la-boiste plan` and `la-boiste start`. In the sandbox, clone with the SSH address from the page of the repository.
+
+The pages come from the documentation of the forges. The status is in [Verification status](../verification.md).
 
 ## Protect the main branch
 
@@ -188,8 +228,8 @@ The same steps work with another forge over HTTPS. Change these items:
 |---|---|---|
 | Hosts in `allowOutbound` | `{"github.com:443": true, "api.github.com:443": true}` | The hosts of the forge, for example `scm.gitlab.#use` or `scm.codeberg.#use` (see [Forges](../boiste-library.md#forges)), or the domain of your forge, for example `"git.example.org:443"` |
 | `sendTo` of the secret | `{"github.com": true}` | The domain of the forge, for example `{"gitlab.com": true}` |
-| URL of the credential helper | `credential.https://github.com.helper` | `credential.https://<domain>.helper` |
-| User name in the helper | Your GitHub user name | The user name that the documentation of the forge gives for a token over HTTPS |
+| `GIT_CONFIG_KEY_0` in `env` | `credential.https://github.com.helper` | `credential.https://<domain>.helper` |
+| User name and variable in `GIT_CONFIG_VALUE_0` | `git`, `$GH_TOKEN` | The variable of your secret. `x-token-auth` for Bitbucket. `git` for GitLab and Azure DevOps, which do not check the name (from their documentation, 2026-12-27). Codeberg: not known |
 | Token | Fine-grained personal access token | A token of the forge with read and write access to the repository only |
 
 Not known: a clone and a push with a forge other than GitHub. A `sendTo` host that is a local endpoint (HTTP or HTTPS), for example a forge on your local network, is not possible: see [Known limits](../security-model.md#known-limits).
@@ -200,7 +240,7 @@ Not known: a clone and a push with a forge other than GitHub. A `sendTo` host th
 - GitHub accepts data for any account. An agent that follows hostile instructions can push your code to an account of an attacker. See [Hosts of the helpers that any third party can use](../security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
 - Do not open the folder of a volume on the Host with Finder, `git`, an editor such as VS Code, or another tool. The folder of the volume `work` is `~/.microsandbox/volumes/<name>_work/`, where `<name>` is the name of the sandbox. The agent can write files there, for example `.git/hooks` or `.vscode/tasks.json`, that run code on the Host when a tool opens them, or when you open them with a double-click. Get the work out through the forge. See [Volumes and Host files](../security-model.md#volumes-and-host-files).
 - La boiste cannot limit a push to some branches: see [Known limits](../security-model.md#known-limits). Ask the agent to work on a branch, and add a rule on the forge.
-- A placeholder does not work over SSH. A push over SSH works with the signing key (see [Push the commit](how-to-sign-commits.md#push-the-commit)), but HTTPS with a token is the documented and easiest way.
+- A placeholder does not work over SSH. For SSH, [use an SSH key](#use-an-ssh-key).
 
 ## Related
 

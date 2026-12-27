@@ -51,6 +51,7 @@ func TestFileOfTheOnboarding(t *testing.T) {
 	for _, forge := range scaffold.Forges {
 		t.Run("token/"+forge, func(t *testing.T) {
 			check(t, scaffold.Options{Name: "x", Agents: []string{"claude"}, Forge: forge, Token: true, Large: true})
+			check(t, scaffold.Options{Name: "x", Agents: []string{"claude"}, Forge: forge, SSH: true})
 		})
 	}
 }
@@ -103,7 +104,7 @@ func TestTokensOfTheGuide(t *testing.T) {
 		command, needs := o.TokenCommand("DATE")
 		page, rights := o.TokenPage()
 
-		for _, want := range []string{command, needs, page, rights} {
+		for _, want := range []string{command, needs, page, rights, o.SSHKeyPage()} {
 			if !strings.Contains(string(guide), want) {
 				t.Errorf("%s: the guide does not have %q", forge, want)
 			}

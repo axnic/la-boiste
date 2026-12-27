@@ -61,6 +61,7 @@ func setAgents(o *onboarding, v string) error {
 // setForge keeps the Git host. With another one, the file opens no Git host.
 func setForge(o *onboarding, v string) error {
 	o.Forge, o.otherForges = v, nil
+	o.Token, o.SSH = false, false // the answer git-access is for another Git host
 
 	if slices.Contains(scaffold.Forges, v) {
 		return nil
