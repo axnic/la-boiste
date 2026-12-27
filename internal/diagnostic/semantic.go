@@ -165,7 +165,7 @@ func strictWarning(m config.Machine) ([]string, int) {
 		return []string{fmt.Sprintf("%s: strict is true, so these rules do not work: %s (a domain with a port other than 443, or UDP, needs strict off) (%s)", m.Label(), list, doc)}, len(need)
 	}
 
-	return []string{fmt.Sprintf("%s: strict is off, because of these rules: %s. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. Use an IP or a CIDR rule to keep strict on (%s)", m.Label(), list, doc)}, 0
+	return []string{fmt.Sprintf("%s: strict is off, because of these rules: %s. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. HTTP and HTTPS still check the name. This is the expected way for SSH or a database (%s)", m.Label(), list, doc)}, 0
 }
 
 // networkDetail counts the rules and the rules that open the local network.
