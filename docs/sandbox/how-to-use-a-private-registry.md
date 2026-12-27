@@ -140,7 +140,7 @@ Not known: the header that pnpm and cargo send with a token, Bun (not installed 
 
 ## Check the result
 
-`la-boiste plan` shows the files (`/home/agent/.npmrc`, `/home/agent/.yarnrc.yml`, `/home/agent/.bunfig.toml`, `/home/agent/.cargo/config.toml`) or the variables (`PIP_INDEX_URL`, `UV_DEFAULT_INDEX`, `GOPROXY`...) and the host rules in `allow_outbound`. The plan shows a hash of a file, not its content. `la-boiste check` ends with `ready`.
+`la-boiste plan` shows the files (`/home/agent/.npmrc`, `/home/agent/.yarnrc.yml`, `/home/agent/.bunfig.toml`, `/home/agent/.cargo/config.toml`) or the variables (`PIP_INDEX_URL`, `UV_DEFAULT_INDEX`, `GOPROXY`...) and the host rules in `allow_outbound`. The plan shows the text of a new or changed file, so do not write the token in it: use a `{{name}}` with a value from `env`, `command` or `file`. `la-boiste check` ends with `ready`.
 
 In the sandbox, run `npm config get registry` (or `printenv UV_DEFAULT_INDEX`), then an install, and read the error if it fails. See [How to allow a domain](how-to-allow-a-domain.md#diagnose-a-denied-request).
 

@@ -127,7 +127,10 @@ The CLI does not know what the image holds. It writes these fields in the MicroV
 
 Order at each start: the owner of the volumes, the engine, `knownHosts`, `files`, then `provision`. A file that comes from `files` is thus on disk when a `provision` step runs.
 
-`la-boiste plan` shows `container_engine`, `ssh_agent_key`, `files` and `provision`. It shows a hash of the content of a file, never the content or a value.
+`la-boiste plan` shows `container_engine`, `ssh_agent_key`, `files` and `provision`. It shows a hash of the content of a file, then the lines of its text that are new or changed (the text as written, with `{{name}}` not replaced), never a value. A binary content shows its size only.
+
+> [!IMPORTANT]
+> The plan, the validation message and the logs of a CI job show the `content` of a file. Never write a secret in `content`: use a `{{name}}` with a value from a secret source (`env`, `command` or `file`).
 
 The library declares these steps: `docker-start` (starts the Docker daemon), `podman-prepare` (tmpfs for the storage of Podman) and `java-ca` (the CA of msb in the JDKs of mise).
 

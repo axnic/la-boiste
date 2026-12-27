@@ -186,16 +186,22 @@ type Content struct {
 	Was    string // the text at the last start, when the entry changed
 	Binary bool   // not a text: the plan shows its size only
 	Size   int
+	Sum    string // a short hash of the content: it tells a binary that changed
+
+	// The content at the last start, when the entry changed.
+	WasBinary bool
+	WasSize   int
+	WasSum    string
 }
 
 // contentOf is the Content of a text. A text with a NUL or with bytes that are
 // not UTF-8 is binary: it holds no text.
 func contentOf(s string) *Content {
 	if strings.ContainsRune(s, 0) || !utf8.ValidString(s) {
-		return &Content{Binary: true, Size: len(s)}
+		return &Content{Binary: true, Size: len(s), Sum: shortHash(s)}
 	}
 
-	return &Content{Text: s, Size: len(s)}
+	return &Content{Text: s, Size: len(s), Sum: shortHash(s)}
 }
 
 // ImageHash is what the plan knows of the hash of an image: the hash of its
@@ -661,7 +667,8 @@ func markEntry(e Entry, prev map[string]Entry) Entry {
 	case !p.Value.equal(e.Value):
 		e.Mark, e.Was = Changed, p.Value
 		if e.Content != nil && p.Content != nil {
-			e.Content.Was = p.Content.Text
+			e.Content.Was, e.Content.WasBinary = p.Content.Text, p.Content.Binary
+			e.Content.WasSize, e.Content.WasSum = p.Content.Size, p.Content.Sum
 		}
 	case p.Mount != e.Mount:
 		e.Mark, e.WasMount = Changed, p.Mount

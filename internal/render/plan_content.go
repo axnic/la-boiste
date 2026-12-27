@@ -2,6 +2,7 @@ package render
 
 import (
 	"fmt"
+	"strings"
 
 	"la-boiste/internal/plan"
 )
@@ -17,33 +18,81 @@ func (pw *planWriter) content(depth int, e plan.Entry) {
 		return
 	}
 
+	changed := e.Mark == plan.Changed
+	if changed && c.Sum == c.WasSum { // only the mode changed
+		return
+	}
+
+	note := func(text string) { pw.line(depth, plan.Unchanged, pw.pen.Dim("# "+text), "") }
+
 	if c.Binary {
-		pw.line(depth, plan.Unchanged, pw.pen.Dim(fmt.Sprintf("# binary content, %d bytes: not shown", c.Size)), "")
+		note(binaryNote(c, changed))
 
 		return
 	}
 
-	old, mark := c.Was, plan.Changed
-	if e.Mark != plan.Changed {
-		old, mark = c.Text, plan.Unchanged // a new text has all its lines marked by the diff below
-	}
-
-	if e.Mark == plan.Added {
+	old := c.Text // an unchanged text: all its lines, with no mark
+	switch {
+	case e.Mark == plan.Added:
 		old = ""
+	case changed && c.WasBinary:
+		old = ""
+
+		note(fmt.Sprintf("was binary content, %d bytes", c.WasSize))
+	case changed:
+		old = c.Was
 	}
 
-	if old == c.Text && mark == plan.Changed { // only the mode changed
-		return
+	if c.Text == "" {
+		note("empty content")
 	}
 
-	for _, l := range foldLines(textLines(old, c.Text), pw.o.All) {
+	pw.textLines(depth, old, c.Text, note)
+
+	if text := endOfFile(old, c.Text, changed); text != "" {
+		note(text)
+	}
+}
+
+// textLines writes the lines of a diff: the marked lines and the number of the
+// others.
+func (pw *planWriter) textLines(depth int, old, text string, note func(string)) {
+	for _, l := range foldLines(textLines(old, text), pw.o.All) {
 		switch {
 		case l.skipped > 0:
-			pw.line(depth, plan.Unchanged, pw.pen.Dim(fmt.Sprintf("# (%d unchanged line(s) hidden)", l.skipped)), "")
+			note(fmt.Sprintf("(%d unchanged line(s) hidden)", l.skipped))
 		case l.mark == plan.Removed:
 			pw.line(depth, l.mark, pw.pen.Bad(visible(l.text)), "")
 		default:
 			pw.line(depth, l.mark, pw.paintMark(l.mark, visible(l.text)), "")
 		}
 	}
+}
+
+// endOfFile says what the line diff does not show: the last line has no newline,
+// or its newline was added or removed.
+func endOfFile(old, text string, changed bool) string {
+	ends, wasEnds := strings.HasSuffix(text, "\n"), strings.HasSuffix(old, "\n")
+
+	switch {
+	case text == "":
+		return ""
+	case changed && old != "" && ends != wasEnds && ends:
+		return "a newline is added at the end of the file"
+	case changed && old != "" && ends != wasEnds:
+		return "the newline at the end of the file is removed"
+	case !ends:
+		return "no newline at the end of the file"
+	}
+
+	return ""
+}
+
+// binaryNote is the line of a binary content: it says when a text became binary.
+func binaryNote(c *plan.Content, changed bool) string {
+	if changed && !c.WasBinary {
+		return fmt.Sprintf("was a text, now binary content, %d bytes: not shown", c.Size)
+	}
+
+	return fmt.Sprintf("binary content, %d bytes: not shown", c.Size)
 }

@@ -110,7 +110,11 @@ func textLines(old, now string) []dockerfileLine {
 	}
 
 	// The lines between two changes are not in the diff: they come from the text.
-	lines := strings.Split(strings.TrimSuffix(now, "\n"), "\n")
+	var lines []string
+	if now != "" {
+		lines = strings.Split(strings.TrimSuffix(now, "\n"), "\n")
+	}
+
 	next := 0
 	keep := func(until int) {
 		for ; next < until && next < len(lines); next++ {
@@ -261,6 +265,9 @@ func (pw *planWriter) highlight(l dockerfileLine) string {
 func visible(s string) string {
 	var out strings.Builder
 
+	// A line ending of Windows is shown, so that a change of line endings is seen.
+	s, crlf := strings.CutSuffix(s, "\r")
+
 	for _, r := range s {
 		switch {
 		case r == '\t':
@@ -270,6 +277,10 @@ func visible(s string) string {
 		default:
 			fmt.Fprintf(&out, "\\u{%x}", r)
 		}
+	}
+
+	if crlf {
+		out.WriteString("\\r")
 	}
 
 	return out.String()

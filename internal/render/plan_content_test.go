@@ -48,6 +48,32 @@ func TestPlanContent(t *testing.T) {
 			nil, []string{"gone-text"}},
 		{"secret stays a reference", one(secret), nil, false,
 			[]string{"+ token={{key}}\n", "+ plain=1\n", `env "TOKEN_VALUE_NAME"`}, []string{"s3cr3t-literal"}},
+		{"empty new content", one(config.GuestFile{Content: "", Mode: "0644"}), nil, false,
+			[]string{"# empty content"}, []string{"unchanged line"}},
+		{"content emptied", one(config.GuestFile{Content: "", Mode: "0644"}), one(config.GuestFile{Content: "a\n", Mode: "0644"}), false,
+			[]string{"- a\n", "# empty content"}, []string{"unchanged line"}},
+		{"crlf shown", one(config.GuestFile{Content: "a\r\nb\r\n", Mode: "0644"}), one(config.GuestFile{Content: "a\nb\n", Mode: "0644"}), false,
+			[]string{"- a\n", "+ a\\r\n", "+ b\\r\n"}, []string{"u{d}"}},
+		{"escapes", one(config.GuestFile{Content: "a\x1b]0;x\x07b\u202eb\n", Mode: "0644"}), nil, false,
+			[]string{`+ a\u{1b}]0;x\u{7}b\u{202e}b`}, []string{"\x1b", "\u202e"}},
+		{"no newline at the end", one(config.GuestFile{Content: "a", Mode: "0644"}), nil, false,
+			[]string{"+ a\n", "# no newline at the end of the file"}, nil},
+		{"newline added at the end", one(config.GuestFile{Content: "a\n", Mode: "0644"}), one(config.GuestFile{Content: "a", Mode: "0644"}), false,
+			[]string{"# a newline is added at the end of the file"}, nil},
+		{"newline removed at the end", one(config.GuestFile{Content: "a", Mode: "0644"}), one(config.GuestFile{Content: "a\n", Mode: "0644"}), false,
+			[]string{"# the newline at the end of the file is removed"}, nil},
+		{"text to binary", one(config.GuestFile{Content: "a\x00", Mode: "0644"}), one(config.GuestFile{Content: "a\n", Mode: "0644"}), false,
+			[]string{"# was a text, now binary content, 2 bytes: not shown"}, []string{"- a"}},
+		{"binary to text", one(config.GuestFile{Content: "a\n", Mode: "0644"}), one(config.GuestFile{Content: "a\x00", Mode: "0644"}), false,
+			[]string{"# was binary content, 2 bytes", "+ a\n"}, nil},
+		{"binary, only the mode", one(config.GuestFile{Content: "a\x00", Mode: "0600"}), one(config.GuestFile{Content: "a\x00", Mode: "0644"}), false,
+			nil, []string{"binary"}},
+		{"binary changed", one(config.GuestFile{Content: "b\x00", Mode: "0644"}), one(config.GuestFile{Content: "a\x00", Mode: "0644"}), false,
+			[]string{"# binary content, 2 bytes: not shown"}, []string{"was a text"}},
+		{"all on a changed file", one(config.GuestFile{Content: "1\n2\n3\n4\n5\n6\n7\n8\n9\nX\n", Mode: "0644"}), one(config.GuestFile{Content: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", Mode: "0644"}), true,
+			[]string{"  1\n", "- 10\n", "+ X\n"}, []string{"unchanged line"}},
+		{"folded without all", one(config.GuestFile{Content: "1\n2\n3\n4\n5\n6\n7\n8\n9\nX\n", Mode: "0644"}), one(config.GuestFile{Content: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", Mode: "0644"}), false,
+			[]string{"# (6 unchanged line(s) hidden)", "- 10\n"}, []string{"  1\n"}},
 	}
 
 	for _, tt := range tests {
@@ -70,5 +96,34 @@ func TestPlanContent(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The no-terminal message shows the same text, and the previous text comes from
+// the old spec.
+func TestNeedsValidationContent(t *testing.T) {
+	t.Parallel()
+
+	file := func(c string) *config.Spec {
+		return filesSpec(map[string]config.GuestFile{"/etc/a": {Content: c, Mode: "0644"}})
+	}
+
+	var b strings.Builder
+
+	NeedsValidation(&b, false, Validation{
+		Plan:    plan.Diff(file("keep\nnew\n"), file("keep\nold\n"), &lockfile.Lock{}, nil, ""),
+		Items:   []Pending{{ID: "abc", Kind: "change", What: "values"}},
+		Command: "start",
+	}, false)
+
+	got := unbox(b.String())
+	for _, w := range []string{"- old\n", "+ new\n"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("missing %q in\n%s", w, got)
+		}
+	}
+
+	if strings.Contains(b.String(), "\x1b[") {
+		t.Errorf("escape code without a terminal:\n%s", b.String())
 	}
 }
