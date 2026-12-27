@@ -39,7 +39,7 @@ A later `la-boiste start` with the same configuration creates a new main MicroVM
    Each removed volume has one line:
 
    ```text
-   ✓ Volume quickstart_work  Removed
+   ✓ Volume quickstart@work  Removed
    ```
 
    To see the space that each volume uses, run `la-boiste system df` first. To remove the unused volumes and images together, run `la-boiste system prune --volumes` (see [system](../cli/commands.md#system)).

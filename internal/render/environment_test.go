@@ -19,7 +19,7 @@ func TestStatus(t *testing.T) {
 		Stale: []environment.StaleItem{
 			{Item: environment.StaleSandbox},
 			{Item: environment.StaleConfiguration},
-			{Item: environment.StaleVolume + "demo_cache", Reason: "dir on the Host, the file declares disk 512 MiB"},
+			{Item: environment.StaleVolume + "demo@cache", Reason: "dir on the Host, the file declares disk 512 MiB"},
 		},
 	}
 	Status(New(&out, &out, "never"), s)
@@ -29,7 +29,7 @@ func TestStatus(t *testing.T) {
 – Daemon             not running
 ! Sandbox            stopped    its configuration changed: start recreates it
 ! Image   sandbox    stale      its inputs changed
-! Volume  demo_cache changed    dir on the Host, the file declares disk 512 MiB
+! Volume  demo@cache changed    dir on the Host, the file declares disk 512 MiB
 ! Config             changed    the file changed since the start
 
   la-boiste plan demo   show the changes

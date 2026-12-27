@@ -228,7 +228,7 @@ var hostVolumes = func(ctx context.Context, env string) (map[string]hostVolume, 
 // VolumeMismatch is a volume of the Host whose kind or size is not the one of
 // the configuration.
 type VolumeMismatch struct {
-	Name string // the name in msb: "<environment>_<volume>"
+	Name string // "<environment>@<volume>"
 	Have string // what the Host holds: "dir" or "disk 512 MiB"
 	Want string // what the configuration declares, in the same form
 }
@@ -291,7 +291,7 @@ func (e *Environment) volumeMismatches(ctx context.Context) []VolumeMismatch {
 		}
 
 		if h.kind != want.kind || h.sizeMiB != 0 && h.sizeMiB != want.sizeMiB {
-			out = append(out, VolumeMismatch{Name: e.Spec.Name + "_" + name, Have: h.String(), Want: want.String()})
+			out = append(out, VolumeMismatch{Name: e.Spec.Name + "@" + name, Have: h.String(), Want: want.String()})
 		}
 	}
 

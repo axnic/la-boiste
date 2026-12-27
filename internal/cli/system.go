@@ -193,7 +193,7 @@ func (o systemPrune) find(ctx context.Context, u *render.Terminal) ([]unused, er
 	}
 
 	for _, v := range volumes {
-		todo = append(todo, unused{"volume", v.Name, v.Used, func() error { return v.Remove(ctx) }})
+		todo = append(todo, unused{"volume", volumeName(v), v.Used, func() error { return v.Remove(ctx) }})
 	}
 
 	return todo, nil

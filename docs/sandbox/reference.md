@@ -274,10 +274,10 @@ A named volume keeps the kind and the size that it had when msb created it. `sta
 
 1. Copy the data of the volume that you must keep (see [Files and code in and out with no forge](../cli/commands.md#files-and-code-in-and-out-with-no-forge)).
 2. Run `la-boiste stop`.
-3. Run `la-boiste volume rm <name>_<volume>`. This removes the data of the volume.
+3. Run `la-boiste volume rm <name>@<volume>`. This removes the data of the volume.
 4. Run `la-boiste start`. It creates the volume again with the declared kind and size.
 
-`la-boiste status` shows the volume as `! Volume <name>_<volume> changed`, with the two values and the command to run.
+`la-boiste status` shows the volume as `! Volume <name>@<volume> changed`, with the two values and the command to run.
 
 ### Host files
 

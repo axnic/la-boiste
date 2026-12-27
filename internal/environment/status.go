@@ -21,7 +21,7 @@ const staleSandbox = "sandbox is stale: la-boiste start recreates it"
 const (
 	StaleConfiguration = "configuration"
 	StaleSandbox       = "sandbox"
-	StaleVolume        = "volume " // the prefix of a volume with another kind or size: "volume <msb name>"
+	StaleVolume        = "volume " // the prefix of a volume with another kind or size: "volume <env>@<volume>"
 )
 
 // StaleItem is a thing that the next start changes, or, for a volume, that

@@ -454,7 +454,7 @@ In `start` the lines are a list in columns, like `status`: a line that worked ha
 
 `start` and `rebuild` refuse a second file with the same `name` as a sandbox that another file owns. The error names the file that owns the sandbox (the file `config_file` of the state directory). Run `la-boiste remove` with that file, or rename the sandbox in the new file.
 
-`start` and `rebuild` refuse a declared volume that exists on the Host with a different kind or size. They refuse it before the validation, and change nothing. The error names each volume, what the Host has and what the file declares, for example `'quickstart_cache' is disk 1024 MiB on the Host, the file declares disk 2048 MiB`. The tip is to copy the data, then run `la-boiste stop`, `la-boiste volume rm <name>_<volume>` and `la-boiste start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
+`start` and `rebuild` refuse a declared volume that exists on the Host with a different kind or size. They refuse it before the validation, and change nothing. The error names each volume, what the Host has and what the file declares, for example `'quickstart@cache' is disk 1024 MiB on the Host, the file declares disk 2048 MiB`. The tip is to copy the data, then run `la-boiste stop`, `la-boiste volume rm <name>@<volume>` and `la-boiste start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
 
 `start` returns when the Daemon is ready. The wait is 180 seconds. If the Daemon is not ready in time, `start` fails.
 
@@ -690,7 +690,7 @@ ops  running, up 12 minutes, up to date
 | `Image sandbox` | The image of the main MicroVM. The images of the MCP servers are in their box. `up to date` with the hash and the size of a built image, `pulled` with the reference and the size of an existing image that msb holds, `not pulled` for an existing image that msb pulls at the first start, `not built`, or `stale`. |
 | `MCP servers` box | One box for the declared MCP servers. Servers that share their state and their sandbox are in the title, once: `5 on the Host · all idle, all unsandboxed`, and the body lists the names. Else the body has one line for each server, with its state (`running` with its number of processes, `idle`, `starting`, `down`, or `not running` when the Daemon does not run) and where it runs (`Host`, or `MicroVM` and its state). A server that does not run because its image is not there shows this only: `not built  start builds it`, or `not pulled`. `! ... image stale` tells that the inputs of its image changed. An image that is up to date is not shown: see [image](#image). A `✗` or a `!` marks a server that is down or that the Daemon does not answer for. A footer tells how many Host servers run unsandboxed (see [plan](#plan)). |
 | `Registries` box | One box for the registries of the proxy: the host, the user, the repositories that the agent may push to, and where the password is read on the Host (never its value). The footer has the bytes and the requests of the proxy since the start of the Daemon. |
-| `Volume <name>_<volume>` | `! Volume <name>_<volume> changed` tells that the kind or the size of the volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). |
+| `Volume <name>@<volume>` | `! Volume <name>@<volume> changed` tells that the kind or the size of the volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). |
 | `Config` | `! Config  the file changed since the start`. |
 
 The counters (requests, bytes) are in memory in the Daemon. They count from the start of the Daemon and go back to 0 at its restart. They do not need an OpenTelemetry endpoint, and they hold no name and no address.
@@ -713,7 +713,7 @@ The fields of the JSON are fixed:
 | `sandboxSetup` | The setup of the sandbox by the Daemon: `done`, `pending`, `failed`, or empty when no Daemon answers. |
 | `sandboxError` | Why the last setup failed. Empty when it did not fail. |
 | `images` | The state of each image, by name: a reference (an existing image), `missing`, `stale` or `current`. |
-| `stale` | A list of `{item, reason}`. `item` is `configuration`, `sandbox`, `image <name>` or `volume <name>_<volume>`. The list is empty when nothing is stale. |
+| `stale` | A list of `{item, reason}`. `item` is `configuration`, `sandbox`, `image <name>` or `volume <name>@<volume>`. The list is empty when nothing is stale. |
 | `imageRefs` | The image of msb of each image, by name: `{ref, present, bytes}`. `ref` is the reference (empty for an image that is not built), `present` is `true` when msb holds it, and `bytes` is its size (0 when msb does not give it). |
 | `services` | A list of `{name, state, detail, error, requests, bytes}`, one item for each service of the Daemon, in the order of start. `state` is `running`, `starting`, `failed`, `not-running` or `no-answer`. `requests` and `bytes` are the requests of the sandbox and the bytes in both directions (bodies of requests and answers) since the start of the Daemon; they are not 0 only for `registry`. |
 | `registries` | A list of `{host, username, push, password}`, one item for each declared registry, by host. `push` lists the repositories that the agent may push to. `password` is the source on the Host (`env`, `command` or `file`), never the value. |
@@ -852,11 +852,11 @@ Works on the Host, not on one sandbox: it needs no Boistefile and no name. Alias
 
 | Subcommand | Purpose |
 |---|---|
-| `volume ls [-q] [--format human\|json] [--sort name\|size\|date]` (alias `list`) | Lists every la-boiste volume of msb. `-q` (`--quiet`) prints the names only. |
+| `volume ls [-q] [--format human\|json] [--sort name\|size\|date]` (alias `list`) | Lists every la-boiste volume of msb. `-q` (`--quiet`) prints the names only (`<sandbox>@<volume>`). |
 | `volume rm <[SANDBOX@]VOLUME>... [-y]` (alias `remove`) | Removes volumes and the data in them. `-y` (`--yes`) does not ask. |
 | `volume prune [-y]` | Removes every volume that is not `in use`. `-y` (`--yes`) does not ask. |
 
-`volume ls` prints the columns SANDBOX, VOLUME (the name in the configuration, with no sandbox prefix), KIND, SIZE, CREATED (`2 hours ago`) and STATUS. `-q` and the JSON field `name` give the name in msb. The JSON items have the fields `name`, `sandbox`, `volume`, `kind`, `size` (in words, `""` for a `dir`), `createdAt` (RFC 3339, UTC) and `status`. STATUS is:
+`volume ls` prints the columns SANDBOX, VOLUME (the name in the configuration, with no sandbox prefix), KIND, SIZE, CREATED (`2 hours ago`) and STATUS. The JSON field `name` gives the name in msb. The JSON items have the fields `name`, `sandbox`, `volume`, `kind`, `size` (in words, `""` for a `dir`), `createdAt` (RFC 3339, UTC) and `status`. STATUS is:
 
 | Status | Meaning |
 |---|---|
@@ -867,7 +867,7 @@ Works on the Host, not on one sandbox: it needs no Boistefile and no name. Alias
 `volume rm` takes `<sandbox>@<volume>`, or the bare name of the column VOLUME when only one sandbox has it (else it is an error that asks for `<sandbox>@<volume>`). It also takes `<sandbox>/<volume>` and the name in msb, `<name>_<volume>`. An unknown name is an error with a tip that names a similar volume. It refuses a volume of a sandbox that runs (tip: stop it first). It asks `Remove <name> and the data in it? [y/N]` in a terminal. With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume:
 
 ```text
-✓ Volume lbtest-vr_data  Removed
+✓ Volume lbtest-vr@data  Removed
 ```
 
 SIZE is the capacity of a `disk`, as msb gives it. msb gives no size for a `dir`: the column shows `-`. For the space that a volume uses, run [`system df`](#system).

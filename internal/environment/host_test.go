@@ -173,14 +173,14 @@ func TestCheckVolumes(t *testing.T) {
 		{
 			name: "other size",
 			have: map[string]hostVolume{"cache": {kind: "disk", sizeMiB: 512}},
-			want: []VolumeMismatch{{Name: "demo_cache", Have: "disk 512 MiB", Want: "disk 1024 MiB"}},
+			want: []VolumeMismatch{{Name: "demo@cache", Have: "disk 512 MiB", Want: "disk 1024 MiB"}},
 		},
 		{
 			name: "other kinds",
 			have: map[string]hostVolume{"data": {kind: "disk", sizeMiB: 512}, "cache": {kind: "dir"}},
 			want: []VolumeMismatch{
-				{Name: "demo_cache", Have: "dir", Want: "disk 1024 MiB"},
-				{Name: "demo_data", Have: "disk 512 MiB", Want: "dir"},
+				{Name: "demo@cache", Have: "dir", Want: "disk 1024 MiB"},
+				{Name: "demo@data", Have: "disk 512 MiB", Want: "dir"},
 			},
 		},
 	}

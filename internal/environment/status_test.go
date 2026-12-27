@@ -189,8 +189,8 @@ func TestStatusVolumeMismatch(t *testing.T) {
 	env.Spec.Volumes = map[string]config.Volume{"cache": {Kind: "disk", Size: "1G"}}
 
 	want := []StaleItem{{
-		Item:   StaleVolume + "demo_cache",
-		Reason: "disk 512 MiB on the Host, the file declares disk 1024 MiB: save its data, then la-boiste volume rm demo_cache",
+		Item:   StaleVolume + "demo@cache",
+		Reason: "disk 512 MiB on the Host, the file declares disk 1024 MiB: save its data, then la-boiste volume rm demo@cache",
 	}}
 	if got := env.Status(t.Context()).Stale; !slices.Equal(got, want) {
 		t.Errorf("Stale = %+v, want %+v", got, want)

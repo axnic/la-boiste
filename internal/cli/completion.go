@@ -38,7 +38,7 @@ func completeVolumes(cmd *cobra.Command, _ []string, toComplete string) ([]strin
 	var names []string
 
 	for _, v := range volumes {
-		if n := v.Environment + "@" + v.ConfigName; strings.HasPrefix(n, toComplete) {
+		if n := volumeName(v); strings.HasPrefix(n, toComplete) {
 			names = append(names, n)
 		}
 	}

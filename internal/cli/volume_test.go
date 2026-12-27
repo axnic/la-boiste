@@ -11,12 +11,12 @@ func TestBareVolumeName(t *testing.T) {
 	t.Parallel()
 
 	vols := []environment.Volume{
-		{Name: "a_orca", ConfigName: "orca"},
-		{Name: "a_work", ConfigName: "work"},
-		{Name: "b_work", ConfigName: "work"},
+		{Name: "a_orca", Environment: "a", ConfigName: "orca"},
+		{Name: "a_work", Environment: "a", ConfigName: "work"},
+		{Name: "b_work", Environment: "b", ConfigName: "work"},
 	}
 
-	for in, want := range map[string]string{"orca": "a_orca", "a_work": "a_work", "nope": "nope"} {
+	for in, want := range map[string]string{"orca": "a@orca", "a_work": "a@work", "a@work": "a@work", "nope": "nope"} {
 		if got, err := bareVolumeName(vols, in); err != nil || got != want {
 			t.Errorf("bareVolumeName(%q) = %q, %v; want %q", in, got, err, want)
 		}

@@ -103,7 +103,7 @@ Use this when a change needs a build and you do not want to wait for it. Every i
 |---|---|
 | The image: tools, packages, agent CLIs, dotfiles (`#mise` of `mise.#Sandbox`), Dockerfile, build network | Rebuilds the stale images and creates a new main MicroVM. |
 | The size of the memory, the number of CPUs, the allow list, a volume or a mount, an environment variable of the sandbox | Creates a new main MicroVM. It does not rebuild the images. |
-| The kind or the size of a volume that exists on the Host | Refuses and changes nothing. [Copy the data](commands.md#files-and-code-in-and-out-with-no-forge), then run `la-boiste stop` and `la-boiste volume rm <name>_<volume>`, then `start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime). |
+| The kind or the size of a volume that exists on the Host | Refuses and changes nothing. [Copy the data](commands.md#files-and-code-in-and-out-with-no-forge), then run `la-boiste stop` and `la-boiste volume rm <name>@<volume>`, then `start`. See [Volume lifetime](../sandbox/reference.md#volume-lifetime). |
 | The Git identity, the signing key, `knownHosts`, `files`, `sshAgent` or `provision` (see [Sandbox fields written at each start](../sandbox/reference.md#sandbox-fields-written-at-each-start)) | Does not rebuild the image. The CLI writes them at each start, with no new image. |
 | A value that only the Daemon reads: a value source, a registry credential, an MCP server | Restarts the Daemon. |
 | Nothing | Prints `Running already`. |

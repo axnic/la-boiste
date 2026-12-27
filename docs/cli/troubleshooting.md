@@ -216,9 +216,9 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 
 ## `start` refuses: a volume cannot change its kind or its size
 
-- Symptom: `start` or `rebuild` fails with `a volume cannot change its kind or its size: '<name>_<volume>' is dir on the Host, the file declares disk 512 MiB`. `status` shows `! Volume <name>_<volume> changed`.
+- Symptom: `start` or `rebuild` fails with `a volume cannot change its kind or its size: '<name>@<volume>' is dir on the Host, the file declares disk 512 MiB`. `status` shows `! Volume <name>@<volume> changed`.
 - Cause: the Boistefile changed the kind or the size of a volume that exists on the Host. msb keeps a volume as it created it, and `rebuild` keeps the volumes. Nothing was changed.
-- Action: copy the data of the volume that you must keep (see [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge)). Then run `la-boiste stop`, `la-boiste volume rm <name>_<volume>` and `la-boiste start`. `start` creates the volume again with the declared kind and size. To keep the old volume, put back its kind and size in the Boistefile. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
+- Action: copy the data of the volume that you must keep (see [Files and code in and out with no forge](commands.md#files-and-code-in-and-out-with-no-forge)). Then run `la-boiste stop`, `la-boiste volume rm <name>@<volume>` and `la-boiste start`. `start` creates the volume again with the declared kind and size. To keep the old volume, put back its kind and size in the Boistefile. See [Volume lifetime](../sandbox/reference.md#volume-lifetime).
 
 ## `status` reports a stale image or a stale sandbox
 

@@ -14,7 +14,7 @@ import (
 )
 
 // A volume is "<environment>_<volume>" in msb (an environment name holds no
-// "_").
+// "_"), and "<environment>@<volume>" for the user.
 
 func newVolumeCmd(a *app) *cobra.Command {
 	cmd := newResourceCmd(a, resourceKind{
@@ -32,8 +32,8 @@ func newVolumeCmd(a *app) *cobra.Command {
 	return cmd
 }
 
-// volumeName is what -q prints and rm names: the name of the volume in msb.
-func volumeName(v environment.Volume) string { return v.Name }
+// volumeName is what -q prints and rm takes.
+func volumeName(v environment.Volume) string { return v.Environment + "@" + v.ConfigName }
 
 // volumeLs is la-boiste volume ls.
 func volumeLs(ctx context.Context, u *render.Terminal, o *resourceOptions) error {
@@ -49,7 +49,7 @@ func volumeLs(ctx context.Context, u *render.Terminal, o *resourceOptions) error
 }
 
 // bareVolumeName turns the name of a volume in the configuration ("orca") into
-// its name in msb ("daily_orca"), as the table of volume ls shows it. A name
+// its full name ("daily@orca"), and also its name in msb ("daily_orca"). A name
 // that is not a bare name, or that no volume has, stays as it is. Two
 // environments with the same volume make it an error.
 func bareVolumeName(volumes []environment.Volume, n string) (string, error) {
@@ -57,11 +57,11 @@ func bareVolumeName(volumes []environment.Volume, n string) (string, error) {
 
 	for _, v := range volumes {
 		if v.Name == n {
-			return n, nil
+			return volumeName(v), nil
 		}
 
 		if v.ConfigName == n {
-			found = append(found, v.Name)
+			found = append(found, volumeName(v))
 		}
 	}
 
@@ -72,22 +72,17 @@ func bareVolumeName(volumes []environment.Volume, n string) (string, error) {
 		return found[0], nil
 	}
 
-	return "", cliError(fmt.Sprintf("the name '%s' is the volume of %d sandboxes", n, len(found)), n, "write <sandbox>@<volume>, like "+strings.Replace(found[0], "_", "@", 1))
+	return "", cliError(fmt.Sprintf("the name '%s' is the volume of %d sandboxes", n, len(found)), n, "write <sandbox>@<volume>, like "+found[0])
 }
 
-// volumesNamed finds the volumes that "volume rm" names: "<env>_<volume>",
-// "<env>@<volume>", "<env>/<volume>" or the bare name of volume ls.
+// volumesNamed finds the volumes that "volume rm" names: "<env>@<volume>",
+// "<env>/<volume>", "<env>_<volume>" or the bare name of volume ls.
 func volumesNamed(volumes []environment.Volume, names []string) ([]environment.Volume, error) {
 	if len(names) == 0 {
 		return nil, usageErr("la-boiste volume rm <[SANDBOX@]VOLUME>... [OPTIONS]", "a volume name is required", "", "la-boiste volume ls shows them")
 	}
 
 	for i, n := range names {
-		// "quickstart@cache" and "quickstart/cache" name the volume "quickstart_cache".
-		if at := strings.IndexAny(n, "@/"); at >= 0 {
-			n = n[:at] + "_" + n[at+1:]
-		}
-
 		var err error
 		if names[i], err = bareVolumeName(volumes, n); err != nil {
 			return nil, err
@@ -95,7 +90,9 @@ func volumesNamed(volumes []environment.Volume, names []string) ([]environment.V
 	}
 
 	return named(volumes, names, volumeName, "volume", "no volume named '%s'",
-		func(v environment.Volume, n string) bool { return v.Name == n })
+		func(v environment.Volume, n string) bool {
+			return volumeName(v) == n || v.Environment+"/"+v.ConfigName == n
+		})
 }
 
 // removeVolumes is la-boiste volume rm and prune. The volumes hold the data of
@@ -124,14 +121,14 @@ func removeVolumes(ctx context.Context, a *app, u *render.Terminal, prune bool, 
 
 	for _, v := range todo {
 		if v.IsBusy() {
-			return cliError(fmt.Sprintf("the volume '%s' belongs to %s, which is running", v.Name, v.Environment), v.Name, fmt.Sprintf("run 'la-boiste stop %s' first", v.Environment))
+			return cliError(fmt.Sprintf("the volume '%s' belongs to %s, which is running", volumeName(v), v.Environment), volumeName(v), fmt.Sprintf("run 'la-boiste stop %s' first", v.Environment))
 		}
 	}
 
 	if !yes {
 		names := make([]string, 0, len(todo))
 		for _, v := range todo {
-			names = append(names, v.Name)
+			names = append(names, volumeName(v))
 		}
 
 		if err := confirmRemoval(a, u, strings.Join(names, ", ")+" and the data in it"); err != nil {

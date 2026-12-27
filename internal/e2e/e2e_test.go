@@ -181,20 +181,20 @@ func TestCLI(t *testing.T) {
 
 			for _, cmd := range []string{"start", "rebuild"} {
 				out, code := c.run(cmd)
-				if code != 1 || !strings.Contains(out, "'e2e-smoke_work' is dir on the Host, the file declares disk 512 MiB") {
+				if code != 1 || !strings.Contains(out, "'e2e-smoke@work' is dir on the Host, the file declares disk 512 MiB") {
 					t.Fatalf("%s: exit %d, want a refusal that names the volume:\n%s", cmd, code, out)
 				}
 
-				want(t, out, "la-boiste volume rm e2e-smoke_work")
+				want(t, out, "la-boiste volume rm e2e-smoke@work")
 			}
 
 			want(t, c.mustRun("status", "--format", "json"), `"running": true`) // nothing was changed
 		}},
-		{"status shows the volume", func(t *testing.T) { want(t, c.mustRun("status"), "e2e-smoke_work") }},
+		{"status shows the volume", func(t *testing.T) { want(t, c.mustRun("status"), "e2e-smoke@work") }},
 		{"plan shows the kind", func(t *testing.T) { want(t, c.mustRun("plan"), "disk") }},
 		{"removing the volume applies the change", func(t *testing.T) {
 			c.mustRun("stop")
-			c.mustRun("volume", "rm", envName+"_work", "-y")
+			c.mustRun("volume", "rm", envName+"@work", "-y")
 			c.approve("start")
 			ls := c.mustRun("volume", "ls")
 			want(t, ls, "disk")
