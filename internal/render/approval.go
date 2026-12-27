@@ -46,7 +46,7 @@ func CommandGrouped(p Pen, c CommandBox) Grouped {
 		return g
 	}
 
-	g.Footer, g.Ask = p.Bold("Approve? [y/N]")+" ", true
+	g.Footer, g.Ask = p.Bold(Approve.String())+" ", true
 
 	return g
 }

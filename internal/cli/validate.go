@@ -22,26 +22,6 @@ import (
 // that nobody validated. approval.Validation decides what to validate; this file
 // asks the user. allow.go reads the --allow-<id> flags.
 
-// confirmed asks a question on w and reads the answer on in: only "y" or
-// "yes" is a yes.
-func confirmed(in *bufio.Reader, w io.Writer, prompt string) bool {
-	got := answer(in, w, prompt)
-
-	return got == "y" || got == "yes"
-}
-
-// answer asks a question on w and reads a line on in, in lowercase.
-func answer(in *bufio.Reader, w io.Writer, prompt string) string {
-	_, _ = fmt.Fprint(w, prompt) // a lost question gets no answer: a no
-
-	line, err := in.ReadString('\n')
-	if err != nil && line == "" {
-		return "n" // the end of the input is a no, and not Enter
-	}
-
-	return strings.ToLower(strings.TrimSpace(line))
-}
-
 // validate gets the validation of the user before cmd (start, build or
 // rebuild) changes env. withChanges: the changes of the plan are validated too.
 // builds gives the images to build. It returns the runner of the approved
@@ -119,23 +99,29 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 		}
 	}
 
-	question := fmt.Sprintf("\nValidate %s? ", strings.Join(counts, " and "))
-	if skip == nil || count[approval.KindBuild] == 0 {
-		skip, question = nil, question+"[y/N] "
-	} else {
-		question += "[y/n/(S)kip build] "
+	question := fmt.Sprintf("\nValidate %s?", strings.Join(counts, " and "))
+
+	if count[approval.KindBuild] == 0 {
+		skip = nil
 	}
 
 	return validated(a.in, u.Out, question, skip)
 }
 
-// validated asks the question. "s", "skip" or Enter, the default, sets skip when
-// it is not nil.
+// validated asks the question. When skip is not nil, the question offers to skip
+// the builds, which is then the default, and skip gets the answer.
 func validated(in *bufio.Reader, w io.Writer, question string, skip *bool) error {
-	switch got := answer(in, w, question); {
-	case got == "y" || got == "yes":
+	const skipBuild = "skip build"
+
+	q := render.Confirmation(question)
+	if skip != nil {
+		q = render.NewQuestion(question, []string{render.Yes, render.No, skipBuild}, skipBuild)
+	}
+
+	switch q.Ask(in, w) {
+	case render.Yes:
 		return nil
-	case (got == "" || got == "s" || got == "skip") && skip != nil:
+	case skipBuild:
 		*skip = true
 
 		return nil
@@ -161,7 +147,7 @@ func (a *app) askCommands(u *render.Terminal, cmds []approval.Item) error {
 
 		render.WriteGrouped(u.Out, u.Pen, render.CommandGrouped(u.Pen, box))
 
-		if !confirmed(a.in, u.Out, "") {
+		if render.Approve.Read(a.in) != render.Yes {
 			return errCancelled
 		}
 

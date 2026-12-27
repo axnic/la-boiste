@@ -183,7 +183,7 @@ func confirmRemoval(a *app, u *render.Terminal, what string) error {
 		return cliError(fmt.Sprintf("this would remove %s", what), "", "run it in a terminal to confirm, or add '-y'")
 	}
 
-	if !confirmed(a.in, u.Out, fmt.Sprintf("Remove %s? [y/N] ", what)) {
+	if render.Confirmation(fmt.Sprintf("Remove %s?", what)).Ask(a.in, u.Out) != render.Yes {
 		return errors.New("not confirmed: nothing was removed")
 	}
 

@@ -12,35 +12,6 @@ import (
 	"la-boiste/internal/render"
 )
 
-// Only "y" or "yes", in any case, is a yes; no answer is a no.
-func TestConfirmed(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name, answer string
-		want         bool
-	}{
-		{"y", "y\n", true},
-		{"yes in capitals", "YES\n", true},
-		{"spaces around", "  y  \n", true},
-		{"no", "n\n", false},
-		{"other word", "sure\n", false},
-		{"empty line", "\n", false},
-		{"no answer", "", false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			var out bytes.Buffer
-			if got := confirmed(bufio.NewReader(strings.NewReader(tt.answer)), &out, "go? "); got != tt.want || out.String() != "go? " {
-				t.Errorf("confirmed(%q) = %v, prompt %q; want %v", tt.answer, got, out.String(), tt.want)
-			}
-		})
-	}
-}
-
 // "s" and Enter skip the builds, only where the question offers it. The end of the
 // input is a no.
 func TestValidatedSkip(t *testing.T) {
