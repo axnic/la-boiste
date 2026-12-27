@@ -361,6 +361,16 @@ func HostImages() ([]HostImage, error) {
 	return out, nil
 }
 
+// Name is the image as image ls shows it and as image rm takes it:
+// "<sandbox>@<kind>:<hash>".
+func (i HostImage) Name() string { return i.Environment + "@" + i.Kind + ":" + i.Hash }
+
+// IsNamed reports whether n designates the image: its Name, with or without the
+// hash, its reference in msb, or its sandbox, for all its images.
+func (i HostImage) IsNamed(n string) bool {
+	return n == i.Name() || n == i.Environment+"@"+i.Kind || n == i.Ref || n == i.Environment
+}
+
 // Remove removes the image from msb. The next start builds it again when it
 // was current.
 func (i HostImage) Remove() error { return image.RemoveRef(i.Ref) }

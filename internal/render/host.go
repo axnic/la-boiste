@@ -85,12 +85,12 @@ var imageColors = map[environment.HostImageStatus]string{
 	environment.HostImageOrphan:   "33",
 }
 
-// Images prints the images that la-boiste built as a table: reference,
-// sandbox, kind, size, age, status.
+// Images prints the images that la-boiste built as a table. The columns
+// SANDBOX and IMAGE joined with "@" are the name that image rm takes.
 func Images(u *Terminal, images []environment.HostImage) {
-	rows := [][][2]string{{{"SANDBOX", "1"}, {"IMAGE", "1"}, {"KIND", "1"}, {"SIZE", "1"}, {"CREATED", "1"}, {"STATUS", "1"}}}
+	rows := [][][2]string{{{"SANDBOX", "1"}, {"IMAGE", "1"}, {"SIZE", "1"}, {"CREATED", "1"}, {"STATUS", "1"}}}
 	for _, i := range images {
-		rows = append(rows, [][2]string{{i.Environment, ""}, {i.Ref, ""}, {i.Kind, ""}, {Bytes(i.Bytes), ""}, {ago(i.Created), ""}, {string(i.Status), imageColors[i.Status]}})
+		rows = append(rows, [][2]string{{i.Environment, ""}, {i.Kind + ":" + i.Hash, ""}, {Bytes(i.Bytes), ""}, {ago(i.Created), ""}, {string(i.Status), imageColors[i.Status]}})
 	}
 
 	u.table(rows)

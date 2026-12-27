@@ -853,7 +853,7 @@ Works on the Host, not on one sandbox: it needs no Boistefile and no name. Alias
 | Subcommand | Purpose |
 |---|---|
 | `volume ls [-q] [--format human\|json] [--sort name\|size\|date]` (alias `list`) | Lists every la-boiste volume of msb. `-q` (`--quiet`) prints the names only. |
-| `volume rm <NAME>... [-y]` (alias `remove`) | Removes volumes and the data in them. `-y` (`--yes`) does not ask. |
+| `volume rm <[SANDBOX@]VOLUME>... [-y]` (alias `remove`) | Removes volumes and the data in them. `-y` (`--yes`) does not ask. |
 | `volume prune [-y]` | Removes every volume that is not `in use`. `-y` (`--yes`) does not ask. |
 
 `volume ls` prints the columns SANDBOX, VOLUME (the name in the configuration, with no sandbox prefix), KIND, SIZE, CREATED (`2 hours ago`) and STATUS. `-q` and the JSON field `name` give the name in msb. The JSON items have the fields `name`, `sandbox`, `volume`, `kind`, `size` (in words, `""` for a `dir`), `createdAt` (RFC 3339, UTC) and `status`. STATUS is:
@@ -864,7 +864,7 @@ Works on the Host, not on one sandbox: it needs no Boistefile and no name. Alias
 | `undeclared` | The sandbox exists, but its last `start` no longer declares the volume. |
 | `orphan` | The sandbox was removed. |
 
-`volume rm` takes `<name>_<volume>`, `<name>/<volume>`, or the bare name of the column VOLUME when only one sandbox has it (else it is an error that asks for `<name>/<volume>`). An unknown name is an error with a tip that names a similar volume. It refuses a volume of a sandbox that runs (tip: stop it first). It asks `Remove <name> and the data in it? [y/N]` in a terminal. With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume:
+`volume rm` takes `<sandbox>@<volume>`, or the bare name of the column VOLUME when only one sandbox has it (else it is an error that asks for `<sandbox>@<volume>`). It also takes `<sandbox>/<volume>` and the name in msb, `<name>_<volume>`. An unknown name is an error with a tip that names a similar volume. It refuses a volume of a sandbox that runs (tip: stop it first). It asks `Remove <name> and the data in it? [y/N]` in a terminal. With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume:
 
 ```text
 ✓ Volume lbtest-vr_data  Removed
@@ -886,15 +886,24 @@ Equal items keep the order of `name`.
 
 ### image
 
-Works on the Host, like `volume`. It manages the images that la-boiste built in msb: `lb-<name>-<sandbox|mcp-<server>>:<hash>`. An image reference (`image = "ref"`) is not one of them.
+Works on the Host, like `volume`. It manages the images that la-boiste built. The name of an image is `<sandbox>@<image>:<hash>`, where `<image>` is `sandbox` or `mcp-<server>`, for example `quickstart@sandbox:9aab8b856538`. In msb, the reference of the same image is `lb-<name>-<sandbox|mcp-<server>>:<hash>`. An image reference (`image = "ref"`) is not one of them.
 
 | Subcommand | Purpose |
 |---|---|
-| `image ls [-q] [--format human\|json] [--sort name\|size\|date]` (alias `list`) | Lists the built images. `-q` (`--quiet`) prints the references only. |
-| `image rm <IMAGE\|NAME>...` (alias `remove`) | Removes images by reference, or all the images of a sandbox by its name. |
+| `image ls [-q] [--format human\|json] [--sort name\|size\|date]` (alias `list`) | Lists the built images. `-q` (`--quiet`) prints the names only. |
+| `image rm <SANDBOX[@IMAGE]>...` (alias `remove`) | Removes images. See the accepted names below. |
 | `image prune` | Removes every image that is not `current`. |
 
-`image ls` prints the columns SANDBOX, IMAGE, KIND, SIZE, CREATED (`2 hours ago`) and STATUS. SIZE is the size of the image that msb gives. `remove`, `image rm` and the `Built` line of a build give the same number. The JSON items have the fields `image`, `sandbox`, `kind`, `hash`, `size`, `createdAt` (RFC 3339, UTC) and `status`. STATUS is:
+`image rm` takes these names:
+
+| Name | What it removes |
+|---|---|
+| `demo@sandbox:9aab8b856538` | This image. |
+| `demo@sandbox` | Every build of this image. |
+| `demo` | All the images of the sandbox. |
+| `lb-demo-sandbox:9aab8b856538` | The image that has this reference in msb. |
+
+`image ls` prints the columns SANDBOX, IMAGE (`sandbox:9aab8b856538`), SIZE, CREATED (`2 hours ago`) and STATUS. SIZE is the size of the image that msb gives. `remove`, `image rm` and the `Built` line of a build give the same number. The JSON items have the fields `image` (the reference in msb), `sandbox`, `kind`, `hash`, `size`, `createdAt` (RFC 3339, UTC) and `status`. STATUS is:
 
 | Status | Meaning |
 |---|---|
@@ -902,13 +911,15 @@ Works on the Host, like `volume`. It manages the images that la-boiste built in 
 | `replaced` | The sandbox exists, but a newer build is recorded. |
 | `orphan` | The sandbox was removed. |
 
-`image rm` and `image prune` do not ask: an image can be built again. Removing a `current` image prints a note that the next `start` builds it again. A failure (for example an image that a sandbox still uses) prints `✗ Image <ref> Failed <message>` and exits 1. Messages: `✓ Image <ref> Removed <size>` (size in dim) and `– Image Clean nothing to prune: ...`. After the lines, a line gives the total:
+`image rm` and `image prune` do not ask: an image can be built again. Removing a `current` image prints a note that the next `start` builds it again. A failure (for example an image that the MicroVM of its sandbox still uses) prints `✗ Image <image> Failed <message>` and exits 1. Messages: `✓ Image <image> Removed <size>` (size in dim) and `– Image Clean nothing to prune: ...`. After the lines, a line gives the total:
 
 ```text
-✓ Image  lb-x-sandbox:9aab8b856538  Removed  307.8 MiB
+✓ Image  x@sandbox:9aab8b856538  Removed  307.8 MiB
 
 Total reclaimed space: 307.8 MiB
 ```
+
+Two sandboxes with the same configuration can have images with identical content. `remove`, `image rm`, `image prune` and `system prune` then remove only the name that you give or that they select: the other sandbox keeps its image.
 
 ### system
 
@@ -963,7 +974,7 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 
 ### completion
 
-Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of a sandbox (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of a volume for `volume rm` (`<name>/<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--agent` and `--git-provider`. The names come from the Host at each completion.
+Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of a sandbox (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of an image for `image rm` (`<sandbox>@<image>:<hash>`), the name of a volume for `volume rm` (`<sandbox>@<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--agent` and `--git-provider`. The names come from the Host at each completion.
 
 ```sh
 la-boiste completion zsh > "${fpath[1]}/_la-boiste"   # zsh

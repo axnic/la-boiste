@@ -11,20 +11,21 @@ import (
 	"la-boiste/internal/render"
 )
 
-// An image is "lb-<environment>-<sandbox|mcp-server>:<hash>".
+// An image is "lb-<environment>-<sandbox|mcp-server>:<hash>" in msb, and
+// "<environment>@<sandbox|mcp-server>:<hash>" for the user.
 
 func newImageCmd(a *app) *cobra.Command {
 	return newResourceCmd(a, resourceKind{
 		name:   "image",
 		short:  "List or remove the images built by la-boiste (ls, rm, prune)",
-		rmUse:  "la-boiste image rm <IMAGE|NAME>...",
+		rmUse:  "la-boiste image rm <SANDBOX[@IMAGE]>...",
 		ls:     imageLs,
 		remove: removeImages,
 	})
 }
 
-// imageName is what -q prints and rm names: the reference of the image.
-func imageName(i environment.HostImage) string { return i.Ref }
+// imageName is what -q prints and rm takes.
+func imageName(i environment.HostImage) string { return i.Name() }
 
 // imageLs is la-boiste image ls.
 func imageLs(_ context.Context, u *render.Terminal, o *resourceOptions) error {
@@ -58,12 +59,12 @@ func removeImages(_ context.Context, u *render.Terminal, _ *resourceOptions, pru
 		}
 	} else {
 		if len(names) == 0 {
-			return usageErr("la-boiste image rm <IMAGE|NAME>...", "an image or a sandbox name is required", "", "la-boiste image ls shows them")
+			return usageErr("la-boiste image rm <SANDBOX[@IMAGE]>...", "an image or a sandbox name is required", "", "la-boiste image ls shows them")
 		}
 
 		// A name is an image, or every image of an environment.
 		todo, err = named(images, names, imageName, "image", "no image or sandbox named '%s'",
-			func(i environment.HostImage, n string) bool { return i.Ref == n || i.Environment == n })
+			environment.HostImage.IsNamed)
 		if err != nil {
 			return err
 		}

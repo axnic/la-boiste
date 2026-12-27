@@ -35,3 +35,13 @@ func TestCompleteEnvironmentsOnlyFirstArg(t *testing.T) {
 		t.Errorf("completeEnvironments after one argument = %v, want none", got)
 	}
 }
+
+// volume rm takes "<sandbox>@<volume>", like image rm, and the older "/".
+func TestVolumesNamed(t *testing.T) {
+	vols := []environment.Volume{{Name: "a_work", Environment: "a", ConfigName: "work"}, {Name: "b_work", Environment: "b", ConfigName: "work"}}
+	for _, in := range []string{"b@work", "b/work", "b_work"} {
+		if got, err := volumesNamed(vols, []string{in}); err != nil || len(got) != 1 || got[0].Name != "b_work" {
+			t.Errorf("volumesNamed(%q) = %v, %v; want b_work", in, got, err)
+		}
+	}
+}

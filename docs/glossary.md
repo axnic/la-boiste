@@ -26,7 +26,7 @@ The machine where the sandboxes run. The Host is a UNIX machine (macOS or Linux)
 
 ### Main MicroVM
 
-The MicroVM of a sandbox in which the agents run. The field `sandbox` of the configuration file describes it. The CLI output names it `sandbox`: in `status` (line `Sandbox`), in the `KIND` of its image and in `plan`.
+The MicroVM of a sandbox in which the agents run. The field `sandbox` of the configuration file describes it. The CLI output names it `sandbox`: in `status` (line `Sandbox`), in the name of its image (column `IMAGE` of `image ls`) and in `plan`.
 
 Not to confuse with: the sandbox, which is all that the file makes.
 

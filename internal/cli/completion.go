@@ -28,7 +28,7 @@ func completeEnvironments(_ *cobra.Command, args []string, toComplete string) ([
 	return names, cobra.ShellCompDirectiveDefault
 }
 
-// completeVolumes completes the names that "volume rm" takes: "<env>/<volume>".
+// completeVolumes completes the names that "volume rm" takes: "<env>@<volume>".
 func completeVolumes(cmd *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 	volumes, err := environment.Volumes(cmd.Context())
 	if err != nil {
@@ -38,8 +38,23 @@ func completeVolumes(cmd *cobra.Command, _ []string, toComplete string) ([]strin
 	var names []string
 
 	for _, v := range volumes {
-		if n := v.Environment + "/" + v.ConfigName; strings.HasPrefix(n, toComplete) {
+		if n := v.Environment + "@" + v.ConfigName; strings.HasPrefix(n, toComplete) {
 			names = append(names, n)
+		}
+	}
+
+	return names, cobra.ShellCompDirectiveNoFileComp
+}
+
+// completeImages completes the names that "image rm" takes: "<env>@<image>".
+func completeImages(_ *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+	images, _ := environment.HostImages() // no list: nothing to complete
+
+	var names []string
+
+	for _, i := range images {
+		if strings.HasPrefix(i.Name(), toComplete) {
+			names = append(names, i.Name())
 		}
 	}
 
@@ -76,6 +91,12 @@ func addCompletion(root *cobra.Command) {
 			for _, s := range c.Commands() {
 				if s.Name() == "rm" {
 					s.ValidArgsFunction = completeVolumes
+				}
+			}
+		case "image":
+			for _, s := range c.Commands() {
+				if s.Name() == "rm" {
+					s.ValidArgsFunction = completeImages
 				}
 			}
 		}

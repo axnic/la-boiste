@@ -172,7 +172,7 @@ func (o systemPrune) find(ctx context.Context, u *render.Terminal) ([]unused, er
 
 	for _, i := range images {
 		if i.Status != environment.HostImageCurrent {
-			todo = append(todo, unused{"image", i.Ref, i.Bytes, i.Remove})
+			todo = append(todo, unused{"image", i.Name(), i.Bytes, i.Remove})
 		}
 	}
 

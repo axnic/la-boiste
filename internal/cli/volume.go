@@ -20,7 +20,7 @@ func newVolumeCmd(a *app) *cobra.Command {
 	cmd := newResourceCmd(a, resourceKind{
 		name:  "volume",
 		short: "List or remove the volumes (ls, rm, prune)",
-		rmUse: "la-boiste volume rm <NAME>... [OPTIONS]",
+		rmUse: "la-boiste volume rm <[SANDBOX@]VOLUME>... [OPTIONS]",
 		ls:    volumeLs,
 		remove: func(ctx context.Context, u *render.Terminal, o *resourceOptions, prune bool, names []string) error {
 			return removeVolumes(ctx, a, u, prune, names, o.yes)
@@ -72,18 +72,21 @@ func bareVolumeName(volumes []environment.Volume, n string) (string, error) {
 		return found[0], nil
 	}
 
-	return "", cliError(fmt.Sprintf("the name '%s' is the volume of %d sandboxes", n, len(found)), n, "write <sandbox>/<volume>, like "+strings.Replace(found[0], "_", "/", 1))
+	return "", cliError(fmt.Sprintf("the name '%s' is the volume of %d sandboxes", n, len(found)), n, "write <sandbox>@<volume>, like "+strings.Replace(found[0], "_", "@", 1))
 }
 
 // volumesNamed finds the volumes that "volume rm" names: "<env>_<volume>",
-// "<env>/<volume>" or the bare name of volume ls.
+// "<env>@<volume>", "<env>/<volume>" or the bare name of volume ls.
 func volumesNamed(volumes []environment.Volume, names []string) ([]environment.Volume, error) {
 	if len(names) == 0 {
-		return nil, usageErr("la-boiste volume rm <NAME>... [OPTIONS]", "a volume name is required", "", "la-boiste volume ls shows them")
+		return nil, usageErr("la-boiste volume rm <[SANDBOX@]VOLUME>... [OPTIONS]", "a volume name is required", "", "la-boiste volume ls shows them")
 	}
 
 	for i, n := range names {
-		n = strings.Replace(n, "/", "_", 1) // "quickstart/cache" names the volume "quickstart_cache"
+		// "quickstart@cache" and "quickstart/cache" name the volume "quickstart_cache".
+		if at := strings.IndexAny(n, "@/"); at >= 0 {
+			n = n[:at] + "_" + n[at+1:]
+		}
 
 		var err error
 		if names[i], err = bareVolumeName(volumes, n); err != nil {

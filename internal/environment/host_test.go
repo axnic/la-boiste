@@ -293,3 +293,16 @@ func TestDiskUsage(t *testing.T) {
 		t.Errorf("DiskUsage after Ctrl-C = %v; want context.Canceled", err)
 	}
 }
+
+// image rm takes the name of image ls, and shorter ones.
+func TestHostImageIsNamed(t *testing.T) {
+	img := HostImage{Ref: "lb-demo-mcp-git:abc", Environment: "demo", Kind: "mcp-git", Hash: "abc"}
+	for n, want := range map[string]bool{
+		"demo@mcp-git:abc": true, "demo@mcp-git": true, "demo": true, "lb-demo-mcp-git:abc": true,
+		"demo@sandbox": false, "demo@mcp-git:abd": false, "demo@": false, "mcp-git:abc": false,
+	} {
+		if img.IsNamed(n) != want {
+			t.Errorf("IsNamed(%q) = %v, want %v", n, !want, want)
+		}
+	}
+}

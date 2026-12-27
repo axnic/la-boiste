@@ -120,7 +120,7 @@ mise run ci
 
 Tests tagged `vm` need real MicroVMs. `go test ./...` does not run them. Run them on a Host with `msb`:
 
-- `mise run test:vm`: the Host services in a MicroVM (signing, volumes, engine, stop sequence).
+- `mise run test:vm`: the Host services in a MicroVM (signing, volumes, images, engine, stop sequence).
 - `mise run test:mcp-vm`: the MCP servers on real MicroVMs.
 - `mise run test:e2e`: the `la-boiste` binary as a user runs it (`internal/e2e`, tag `e2e`): refusal of `start` without `--allow-<id>`, start, status, ssh, rebuild, stop and remove, and a sandbox with MCP servers in a MicroVM and on the Host. Then it runs `test:vm`.
 

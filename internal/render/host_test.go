@@ -34,11 +34,11 @@ func TestHostTables(t *testing.T) {
 			name: "images",
 			print: func(u *Terminal) {
 				Images(u, []environment.HostImage{
-					{Ref: "lb-demo-sandbox:abc", Environment: "demo", Kind: "sandbox", Bytes: 2048, Status: environment.HostImageCurrent},
+					{Ref: "lb-demo-sandbox:abc", Environment: "demo", Kind: "sandbox", Hash: "abc", Bytes: 2048, Status: environment.HostImageCurrent},
 				})
 			},
-			want: "SANDBOX  IMAGE                KIND     SIZE     CREATED  STATUS\n" +
-				"demo     lb-demo-sandbox:abc  sandbox  2.0 KiB  -        " + string(environment.HostImageCurrent) + "\n",
+			want: "SANDBOX  IMAGE        SIZE     CREATED  STATUS\n" +
+				"demo     sandbox:abc  2.0 KiB  -        " + string(environment.HostImageCurrent) + "\n",
 		},
 		{
 			name:  "reclaimed",

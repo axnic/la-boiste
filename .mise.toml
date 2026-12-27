@@ -85,7 +85,7 @@ run = "go test -tags vm -run '^TestVM' -count=1 -v ./internal/toolset/mcp"
 [tasks."test:vm"]
 description = "Host services in a real MicroVM: signing and volumes (go test), then the engine and stop sequence (script)"
 run = [
-  "go test -count=1 -tags vm -run VM ./internal/runtime/sandbox",
+  "go test -count=1 -tags vm -run VM ./internal/runtime/sandbox ./internal/runtime/msb",
   "examples/host-engine/acceptance.sh",
 ]
 

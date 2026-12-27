@@ -1,7 +1,9 @@
 package msb
 
 import (
+	"bytes"
 	"context"
+	"slices"
 	"time"
 
 	ms "github.com/superradcompany/microsandbox/sdk/go"
@@ -39,10 +41,59 @@ func Images(ctx context.Context) ([]Image, error) {
 	return out, err
 }
 
-// RemoveImage removes ref from the store. msb refuses to remove an image that
-// a sandbox uses.
+// RemoveImage removes ref from the store. msb refuses to remove an image that a
+// sandbox uses, and it compares the content: a sandbox made from another
+// reference of the same content blocks ref too. RemoveImage then removes ref
+// alone, and the other reference keeps the content.
 func RemoveImage(ctx context.Context, ref string) error {
-	return ms.Image.Remove(ctx, ref, false)
+	err := ms.Image.Remove(ctx, ref, false)
+	if !ms.IsKind(err, ms.ErrImageInUse) || !hasTwin(ctx, ref) || isUsed(ctx, ref) {
+		return err
+	}
+
+	// ponytail: two removals at the same time can each count on the other
+	// reference. A lock of the store is the fix, if it happens.
+	return ms.Image.Remove(ctx, ref, true)
+}
+
+// hasTwin reports whether another reference has the content of ref.
+func hasTwin(ctx context.Context, ref string) bool {
+	image, err := ms.Image.Get(ctx, ref)
+	if err != nil {
+		return false
+	}
+
+	all, _ := ms.Image.List(ctx) // no list: no twin
+
+	return slices.ContainsFunc(all, func(h *ms.ImageHandle) bool {
+		return h.Reference() != ref && h.ManifestDigest() != "" && h.ManifestDigest() == image.ManifestDigest()
+	})
+}
+
+// isUsed reports whether a sandbox was made from ref itself. When msb cannot
+// tell, it is.
+func isUsed(ctx context.Context, ref string) bool {
+	var options []ms.SandboxListOption
+
+	for {
+		page, err := ms.ListSandboxesWith(ctx, options...)
+		if err != nil {
+			return true
+		}
+
+		for _, sb := range page.Sandboxes {
+			cfg, err := sb.Config(ctx)
+			if err != nil || bytes.Contains(cfg.Spec.Image, []byte(`"`+ref+`"`)) {
+				return true
+			}
+		}
+
+		if page.NextCursor == nil {
+			return false
+		}
+
+		options = []ms.SandboxListOption{ms.WithListCursor(*page.NextCursor)}
+	}
 }
 
 // LoadImage loads the image archive tar into the store, tagged ref.

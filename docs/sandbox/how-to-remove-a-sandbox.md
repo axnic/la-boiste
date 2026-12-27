@@ -32,7 +32,7 @@ A later `la-boiste start` with the same configuration creates a new main MicroVM
 3. Remove one volume, or every volume that no sandbox declares (`undeclared` and `orphan`). The commands ask first. `-y` (`--yes`) does not ask.
 
    ```text
-   la-boiste volume rm quickstart_work
+   la-boiste volume rm quickstart@work
    la-boiste volume prune
    ```
 
@@ -50,14 +50,16 @@ A later `la-boiste start` with the same configuration creates a new main MicroVM
 
 ```text
 la-boiste image ls
-la-boiste image rm <IMAGE|NAME>
+la-boiste image rm quickstart@sandbox
 la-boiste image prune
 ```
+
+`image rm quickstart@sandbox` removes every build of this image of `quickstart`. For the other names that it takes, see [image](../cli/commands.md#image).
 
 `image prune` removes every image that is not `current`. No confirmation: an image can be built again. Each removed image shows its size, and the last line gives the total:
 
 ```text
-✓ Image  lb-quickstart-sandbox:9aab8b856538  Removed  307.8 MiB
+✓ Image  quickstart@sandbox:9aab8b856538  Removed  307.8 MiB
 
 Total reclaimed space: 307.8 MiB
 ```
