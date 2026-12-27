@@ -34,7 +34,12 @@ import (
 	let _default = [for e in _entries if e.default {e}]
 
 	#use: {
-		allowOutbound: {for h, _ in outbounds {(h): *true | bool | null}, ...}
+		// With "@public" in the rules of the sandbox, these hosts are open already.
+		allowOutbound: {
+			let public = [if allowOutbound["@public"] != _|_ {allowOutbound["@public"]}, false][0]
+			if public != true {for h, _ in outbounds {(h): *true | bool | null}}
+			...
+		}
 
 		if #install {#mise: {harness: {(#harness): {npm: #npm, cmds: #cmds}, ...}, ...}}
 		if #install && len(#registries) > 0 {

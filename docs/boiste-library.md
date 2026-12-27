@@ -75,7 +75,7 @@ sandbox: mise.#Sandbox & (agentic.claude & {#state: volumes.claude}).#use & {
 }
 ```
 
-A product opens `:443` rules only: a rule on another port turns the strict mode of the filter off (see [Strict mode](sandbox/network-reference.md#strict-mode)). The SSH of a forge is a parameter (`#ssh: true`). Many hosts let any third party keep data with an account of its own. See [Hosts of the helpers that any third party can use](security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
+With `"@public": true` in the `allowOutbound` of the sandbox, a product opens none of its `:443` hosts: the profile opens them already, and `plan` stays short. A rule that you write stays, a deny rule too, and so does the SSH rule of a forge (`#ssh: true`: port 22 changes the strict mode). The `#registries` hosts stay too: they can be on a private address. A product opens `:443` rules only: a rule on another port turns the strict mode of the filter off (see [Strict mode](sandbox/network-reference.md#strict-mode)). The SSH of a forge is a parameter (`#ssh: true`). Many hosts let any third party keep data with an account of its own. See [Hosts of the helpers that any third party can use](security-model.md#hosts-of-the-helpers-that-any-third-party-can-use).
 
 A complete file:
 

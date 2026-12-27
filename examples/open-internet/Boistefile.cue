@@ -36,8 +36,7 @@ sandbox: mise.#Sandbox &
 		"transfer.sh":     false
 		"*.ngrok-free.app": false
 
-		// null erases a rule that a level above or the library wrote. Here it
-		// would remove the rule of the harness, which "@public" makes useless.
-		// "claude.ai:443": null
+		// With "@public", the library writes none of the :443 hosts of the
+		// harness: the group opens them already. A rule of yours stays.
 	}
 }
