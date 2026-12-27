@@ -91,7 +91,7 @@ func TestStatusMCPMixed(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	WriteGrouped(&out, Pen(false), mcpGrouped(Pen(false), s.MCP, true))
+	WriteGrouped(&out, Pen(false), mcpGrouped(Pen(false), s))
 
 	expected := `┌ MCP servers · 4 · 1 down
 │    github      running      MicroVM running  HTTP, one process
@@ -99,6 +99,47 @@ func TestStatusMCPMixed(t *testing.T) {
 │    grafana     idle         Host
 │  ✗ elastic     down         Host             see la-boiste logs
 └─ ⚠ 3 servers on the Host run unsandboxed
+`
+	if got := out.String(); got != expected {
+		t.Errorf("got:\n%s\nwant:\n%s", got, expected)
+	}
+}
+
+// The image of a server is in the box, and only when it needs a look.
+func TestStatusMCPImages(t *testing.T) {
+	s := environment.Status{
+		Name: "demo", Sandbox: "absent",
+		MCP: []environment.MCPServer{
+			{Name: "context7", MicroVM: "absent"},
+			{Name: "memex", Unsandboxed: true},
+			{Name: "old", MicroVM: "absent"},
+			{Name: "ready", MicroVM: "absent"},
+			{Name: "web", MicroVM: "absent"},
+		},
+		Images: map[string]environment.ImageState{
+			"sandbox": environment.ImageMissing, "mcp-context7": environment.ImageMissing, "mcp-old": environment.ImageStale,
+			"mcp-ready": environment.ImageCurrent, "mcp-web": environment.ImageReference,
+		},
+		ImageRefs: map[string]environment.ImageRef{"mcp-web": {Ref: "web:1"}},
+	}
+
+	var out bytes.Buffer
+	Status(New(&out, &out, "never"), s)
+
+	expected := `demo  stopped
+
+– Daemon          not running
+– Sandbox         absent
+– Image   sandbox not built  start builds it
+┌ MCP servers · 5
+│    context7  not built    start builds it
+│    memex     not running  Host
+│  ! old       not running  MicroVM absent   image stale
+│    ready     not running  MicroVM absent
+│    web       not pulled   web:1: msb pulls it at the first start
+└─ ⚠ 1 server on the Host runs unsandboxed
+
+  la-boiste start demo
 `
 	if got := out.String(); got != expected {
 		t.Errorf("got:\n%s\nwant:\n%s", got, expected)

@@ -88,7 +88,8 @@ func mcpCounts(servers []environment.MCPServer, daemon bool) (down, unsure, unsa
 
 // mcpGrouped is the box of the MCP servers: a title that says what they share,
 // one line for each server, and a footer for what to do about the Host ones.
-func mcpGrouped(p Pen, servers []environment.MCPServer, daemon bool) Grouped {
+func mcpGrouped(p Pen, s environment.Status) Grouped {
+	servers, daemon := s.MCP, s.Daemon.Running
 	down, unsure, unsandboxed := mcpCounts(servers, daemon)
 	g := Grouped{Title: "MCP servers", Tone: ToneGood}
 
@@ -118,7 +119,7 @@ func mcpGrouped(p Pen, servers []environment.MCPServer, daemon bool) Grouped {
 	}
 
 	for _, m := range servers {
-		g.Body = append(g.Body, mcpLine(p, m, daemon, nameW))
+		g.Body = append(g.Body, mcpLine(p, s, m, nameW))
 	}
 
 	switch {
@@ -158,8 +159,14 @@ func mcpShared(p Pen, servers []environment.MCPServer, daemon bool, g *Grouped, 
 }
 
 // mcpLine is the line of one server in a box that lists its state: a mark
-// only for a server that is down or that the daemon does not answer for.
-func mcpLine(p Pen, m environment.MCPServer, daemon bool, nameW int) string {
+// only for a server that is down, that the daemon does not answer for, or that
+// has a stale image. A server that waits for its image shows only that.
+func mcpLine(p Pen, s environment.Status, m environment.MCPServer, nameW int) string {
+	image, hasImage := mcpImage(s, m)
+	if hasImage && image.Sym == Skip && m.State == "" {
+		return fmt.Sprintf("  %-*s  %-11s  %s", nameW, m.Name, image.Verb, p.Dim(image.Extra))
+	}
+
 	mark, verb, code, extra := " ", "not running", "", ""
 
 	switch m.State {
@@ -181,14 +188,32 @@ func mcpLine(p Pen, m environment.MCPServer, daemon bool, nameW int) string {
 			extra += p.Error(", la-boiste start runs it again")
 		}
 	default:
-		if daemon {
+		if s.Daemon.Running {
 			mark, verb, code = p.Warning("!"), "unknown", "1;33"
+		}
+	}
+
+	if hasImage && image.Sym != Done {
+		extra = strings.TrimPrefix(extra+", image "+image.Verb, ", ")
+
+		if mark == " " {
+			mark = p.Warning("!")
 		}
 	}
 
 	line := fmt.Sprintf("%s %-*s  %s  %-16s %s", mark, nameW, m.Name, p.pad(code, verb, 11), mcpWhere(m), p.Dim(extra))
 
 	return strings.TrimRight(line, " ")
+}
+
+// mcpImage is the step of the image of a server. A Host server has none.
+func mcpImage(s environment.Status, m environment.MCPServer) (Step, bool) {
+	name := config.MCPImageName(m.Name)
+	if _, ok := s.Images[name]; !ok {
+		return Step{}, false
+	}
+
+	return imageStep(s, name), true
 }
 
 // registriesGrouped is the box of the registries of the proxy: what the file

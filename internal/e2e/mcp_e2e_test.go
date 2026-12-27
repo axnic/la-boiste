@@ -148,10 +148,9 @@ func TestMCPStatus(t *testing.T) {
 		`running, up .*, up to date`,
 		`Service\s+mcp\s+running\s+3 server\(s\)`,
 		`Sandbox\s+running\s+ready`,
-		`Image\s+mcp-fake\s+up to date`,
 		`Image\s+sandbox\s+pulled\s+alpine:3.21`,
 		`echo\s+idle\s+Host`,
-		`fake\s+idle\s+MicroVM running`,
+		`fake\s+idle\s+MicroVM running$`, // its image is up to date: the line does not name it
 		`web\s+running\s+Host`)
 
 	c.mustRun("stop")

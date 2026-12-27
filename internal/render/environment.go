@@ -2,12 +2,12 @@ package render
 
 import (
 	"fmt"
-	"maps"
 	"os"
 	"slices"
 	"strings"
 	"time"
 
+	"la-boiste/internal/config"
 	"la-boiste/internal/environment"
 )
 
@@ -111,7 +111,9 @@ func Started(u *Terminal, name string, d time.Duration, sshConfig string, mcp []
 	p := u.Pen
 
 	if len(mcp) > 0 {
-		u.Grouped(mcpGrouped(p, mcp, true))
+		s := environment.Status{MCP: mcp}
+		s.Daemon.Running = true
+		u.Grouped(mcpGrouped(p, s))
 	}
 
 	writef(u.Out, "\n%s is running (%s).\n  %s   open a shell in the sandbox\n  %s  stop it\n  %s\n",
@@ -162,7 +164,7 @@ func Status(u *Terminal, s environment.Status) {
 	u.statusLines(statusSteps(s))
 
 	if len(s.MCP) > 0 {
-		u.Grouped(mcpGrouped(p, s.MCP, s.Daemon.Running))
+		u.Grouped(mcpGrouped(p, s))
 	}
 
 	if len(s.Registries) > 0 {
@@ -187,8 +189,8 @@ func statusSteps(s environment.Status) []Step {
 
 	steps = append(steps, sandboxStep(s))
 
-	for _, name := range slices.Sorted(maps.Keys(s.Images)) {
-		steps = append(steps, imageStep(s, name))
+	if _, ok := s.Images[config.SandboxImage]; ok { // the box of the MCP servers has the other ones
+		steps = append(steps, imageStep(s, config.SandboxImage))
 	}
 
 	for _, st := range s.Stale {

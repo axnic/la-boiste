@@ -28,7 +28,6 @@ func TestStatus(t *testing.T) {
 
 – Daemon             not running
 ! Sandbox            stopped    its configuration changed: start recreates it
-  Image   mcp-git    up to date 0123456789ab
 ! Image   sandbox    stale      its inputs changed
 ! Volume  demo_cache changed    dir on the Host, the file declares disk 512 MiB
 ! Config             changed    the file changed since the start
@@ -218,13 +217,11 @@ func TestStatusRunning(t *testing.T) {
   Service registry running    127.0.0.1:5000, 1.2 MiB sent, 87 requests
   Service mcp      running    3 server(s), 2 stdio process(es)
 ✗ Sandbox          running    setup failed: docker info: no answer
-  Image   mcp-git  pulled     alpine/git, 36.0 MiB
-– Image   mcp-web  not pulled web:1: msb pulls it at the first start
   Image   sandbox  up to date 0123456789ab, 300.0 MiB
 ┌ MCP servers · 3 · 1 down
 │    git  running      MicroVM running  2 processes
 │    mem  idle         Host
-│  ✗ web  down         MicroVM absent   see la-boiste logs, la-boiste start runs it again
+│  ✗ web  down         MicroVM absent   see la-boiste logs, la-boiste start runs it again, image not pulled
 └─
 `
 	if got := out.String(); got != expected {
