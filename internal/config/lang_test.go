@@ -391,6 +391,7 @@ sandbox: {
 	image: from: "i"
 	(lang.node & {}).#use
 	(lang.python.uv & {}).#use
+	(lang.node.deno & {}).#use
 	(lang.go & {}).#use
 	(lang.rust & {}).#use
 	(lang.python & {}).#use
@@ -406,8 +407,12 @@ sandbox: {
 		t.Errorf("SSL_CERT_FILE = %q", got)
 	}
 
-	if len(env) != 2 {
-		t.Errorf("env %v: want only the two CA variables", env)
+	if got := env["DENO_CERT"].Literal; got != "/.msb/tls/ca.pem" {
+		t.Errorf("DENO_CERT = %q", got)
+	}
+
+	if len(env) != 3 {
+		t.Errorf("env %v: want only the three CA variables", env)
 	}
 }
 

@@ -253,6 +253,11 @@ A product of the library opens its own hosts in `allowOutbound` when you use its
 | `api.osv.dev`, `api.npmjs.org` | `lang.node.aube` (run time) | B (not tested) | Vulnerability database and download counts. aube sends the names of the packages. |
 | `plugins.gradle.org`, `plugins-artifacts.gradle.org`, `services.gradle.org` | `lang.java.gradle` (run time) | Not known | Plugin portal and wrapper downloads. Whether an account can keep data there was not tested. |
 | `repo.yarnpkg.com`, `dl.google.com`, `static.rust-lang.org`, `sh.rustup.rs`, `install.python-poetry.org`, `mise-java.jdx.dev`, `archive.apache.org` | `lang` products (build) | B (not tested) | Vendor downloads for the build of an image. |
+| `jsr.io:443`, `pkgs.racket-lang.org:443` | `lang.node.deno`, `lang.racket` (run time) | A (not tested) | Package registries that accept a publish from any account. Treat them as class A. |
+| `center2.conan.io`, `download.racket-lang.org` | `lang.cpp.conan`, `lang.racket` (run time) | B (not tested) | Vendor downloads. |
+| `raw.githubusercontent.com`, `codeload.github.com` | `lang.nim`, `lang.racket` (run time) | B (not tested) | Downloads only. |
+| `deno.land` | `lang.node.deno` (run time) | Not known | URL imports. Whether an account can keep data there was not tested. |
+| `ziglang.org`, `dl.deno.land`, `download.swift.org`, `www.swift.org`, `nim-lang.org`, `mirror.racket-lang.org` | `lang` products (build) | B (not tested) | Vendor downloads for the build of an image. |
 
 The builder adds `cdn.alpinelinux.org` and `dl-cdn.alpinelinux.org`, on all ports, to each closed build network. It installs BuildKit from these Alpine mirrors when it starts. They are not in the list of the library. The library adds the tools hosts only when mise installs tools.
 

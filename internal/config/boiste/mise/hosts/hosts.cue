@@ -89,6 +89,7 @@ lang: {
 	pnpm:   {run: languages.node.pnpm.outbounds, build: languages.node.pnpm.buildOutbounds}
 	yarn:   {run: languages.node.yarn.outbounds, build: languages.node.yarn.buildOutbounds}
 	bun:    {run: languages.node.bun.outbounds, build: languages.node.bun.buildOutbounds}
+	deno:   {run: languages.node.deno.outbounds, build: languages.node.deno.buildOutbounds}
 	aube:   {run: languages.node.aube.outbounds, build: languages.node.aube.buildOutbounds}
 	python: {run: languages.python.outbounds, build: languages.python.buildOutbounds}
 	uv:     {run: languages.python.uv.outbounds, build: languages.python.uv.buildOutbounds}
@@ -116,6 +117,14 @@ lang: {
 	r:      {run: languages.r.outbounds, build: languages.r.buildOutbounds}
 	lua:    {run: languages.lua.outbounds, build: languages.lua.buildOutbounds}
 	crystal: {run: languages.crystal.outbounds, build: languages.crystal.buildOutbounds}
+	zig: {run: languages.zig.outbounds, build: languages.zig.buildOutbounds}
+	swift: {run: languages.swift.outbounds, build: languages.swift.buildOutbounds}
+	nim: {run: languages.nim.outbounds, build: languages.nim.buildOutbounds}
+	cpp: {run: languages.cpp.outbounds, build: languages.cpp.buildOutbounds}
+	conan: {run: languages.cpp.conan.outbounds, build: languages.cpp.conan.buildOutbounds}
+	bash: {run: languages.bash.outbounds, build: languages.bash.buildOutbounds}
+	typescript: {run: languages.typescript.outbounds, build: languages.typescript.buildOutbounds}
+	racket: {run: languages.racket.outbounds, build: languages.racket.buildOutbounds}
 }
 
 // The presets, by category: their own hosts, without the ones of the presets that

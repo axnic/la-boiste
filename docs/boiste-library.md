@@ -14,7 +14,7 @@ Import the packages that the file uses. Do not import a package that no field us
 |---|---|---|---|
 | `la-boiste.dev/boiste/mise/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
 | `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose`, `auggie`, and [the other agents of Orca](#the-other-agents-of-orca) | [Harnesses](#harnesses) |
-| `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`, `aube`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
+| `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`, `deno`, `aube`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`), `dotnet`, `php`, `ruby`, `kotlin`, `scala`, `clojure` (`lein`), `groovy`, `perl`, `dart`, `elixir`, `erlang`, `haskell`, `julia`, `ocaml`, `r`, `lua`, `crystal`, `zig`, `swift`, `nim`, `cpp` (`conan`), `bash`, `typescript`, `racket` | [Languages](#languages) |
 | `la-boiste.dev/boiste/mise/preset` | `preset` | Bundles of tools: `devops.kubernetes`, `devops.argocd` | [Presets](#presets) |
 | `la-boiste.dev/boiste/mise/ade` | `ade` | The ADEs: `orca` | [ADE](#ade) |
 | `la-boiste.dev/boiste/mise/hosts` | `hosts` | The outbound hosts of all products (data; no product needs your import) | [The package hosts](#the-package-hosts) |
@@ -470,6 +470,7 @@ The lists of `outbounds` and `buildOutbounds` come from tests on a MicroVM with 
 | `lang.node.pnpm` | `node`, `pnpm` | `#pnpm` | `"lts"` | `.npmrc` |
 | `lang.node.yarn` | `node`, `yarn` | `#yarn` | `"lts"` | `.yarnrc.yml` |
 | `lang.node.bun` | `bun` | | `"latest"` | `.bunfig.toml` |
+| `lang.node.deno` | `deno` | | `"latest"` | Not supported yet |
 | `lang.node.aube` | `node`, `aube` | `#aube` | `"lts"` | `.npmrc` |
 | `lang.python` | `python` | | `"3.13"` | `PIP_INDEX_URL`, `PIP_EXTRA_INDEX_URL` |
 | `lang.python.uv` | `python`, `uv` | `#uv` | `"3.13"` | `UV_DEFAULT_INDEX`, `UV_INDEX` |
@@ -496,9 +497,16 @@ The lists of `outbounds` and `buildOutbounds` come from tests on a MicroVM with 
 | `lang.r` | None: apk package `R` | | No `#version` | Not supported yet |
 | `lang.lua` | None: apk packages `luajit`, `luarocks` | | No `#version` | Not supported yet |
 | `lang.crystal` | `crystal` | | `"latest"` | Not supported yet |
+| `lang.zig` | `zig` | | `"latest"` | Not supported yet |
+| `lang.swift` | `swift` | | `"latest"` | Not supported yet |
+| `lang.nim` | `nim` | | `"latest"` | Not supported yet |
+| `lang.cpp` | `cmake`, `ninja` | `#cmake`, `#ninja` (no `#version`) | | Not supported yet |
+| `lang.cpp.conan` | `cmake`, `ninja`, `python`, `uv`, `conan` | `#cmake`, `#ninja`, `#conan` (no `#version`) | | Not supported yet |
+| `lang.bash` | `shellcheck`, `shfmt` | `#shellcheck`, `#shfmt` (no `#version`) | | Not supported yet |
+| `lang.typescript` | `node`, `npm:typescript`, `npm:tsx` | `#typescript`, `#tsx` | `"lts"` | `.npmrc` |
+| `lang.racket` | `racket` | | `"latest"` | Not supported yet |
 
-
-The extra parameter defaults to `"latest"`, except `#java`: `"21"` and `#otp`: `"29"`. For a product marked "Not supported yet", `#registries` is an error: it reads its repositories from the files of the project (Poetry, Maven, Gradle...), and the helper writes none for them.
+The extra parameter defaults to `"latest"`, except `#java`: `"21"` and `#otp`: `"29"`. For a product marked "Not supported yet", `#registries` is an error: it reads its repositories from the files of the project (Poetry, Maven, Gradle...), and the helper writes none for them. `lang.racket` is the Lisp of the library: mise has no tool for Common Lisp.
 
 ### Parameters
 
@@ -507,7 +515,7 @@ The parameters are fields of the product: `(lang.node.pnpm & {#version: "22"}).#
 | Parameter | Type | Default | Use |
 |---|---|---|---|
 | `#version` | `string` | See the table | Version of the language. |
-| `#pnpm`, `#yarn`, `#aube`, `#uv`, `#poetry`, `#maven`, `#gradle`, `#sbt`, `#cabal`, `#stack` | `string` | `"latest"` | Version of the extra tool. |
+| `#pnpm`, `#yarn`, `#aube`, `#uv`, `#poetry`, `#maven`, `#gradle`, `#sbt`, `#cabal`, `#stack`, `#cmake`, `#ninja`, `#conan`, `#shellcheck`, `#shfmt`, `#typescript`, `#tsx` | `string` | `"latest"` | Version of the extra tool. |
 | `#java` | `string` | `"21"` | Version of the JDK of `kotlin`, `scala`, `clojure`, `clojure.lein` and `groovy`. |
 | `#otp` | `string` | `"29"` | Major version of Erlang/OTP for `elixir`. The Elixir build must be for this version. |
 | `#install` | `bool` | `true` | `false`: `#use` adds no `#mise` (no `tools`, no `buildOutbound`). Use it for an image that has `dotfiles` (`dotfiles` and `tools` cannot be set together). |
@@ -547,7 +555,8 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 | `python.uv` | `UV_DEFAULT_INDEX` | `UV_INDEX` (space between URLs) | Error | Error |
 | `go` | `GOPROXY`, first | `GOPROXY`, after it, with `,` | Error | Error |
 | `rust` | `[registries.<name>]`, `[registry] default` and `[source.crates-io] replace-with` in `/home/agent/.cargo/config.toml` | `[registries.<name>]` | Error | `CARGO_REGISTRIES_<NAME>_TOKEN` |
-| `python.poetry`, `java.maven`, `java.gradle`, `dotnet`, `php`, `ruby`, `kotlin`, `scala`, `clojure`, `clojure.lein`, `groovy`, `perl`, `dart`, `elixir`, `erlang`, `haskell`, `julia`, `ocaml`, `r`, `lua`, `crystal` | Error: not supported yet | | | |
+| `typescript` | As `node` | As `node` | As `node` | As `node` |
+| `python.poetry`, `java.maven`, `java.gradle`, `dotnet`, `php`, `ruby`, `kotlin`, `scala`, `clojure`, `clojure.lein`, `groovy`, `perl`, `dart`, `elixir`, `erlang`, `haskell`, `julia`, `ocaml`, `r`, `lua`, `crystal`, `zig`, `node.deno`, `swift`, `nim`, `cpp`, `cpp.conan`, `bash`, `racket` | Error: not supported yet | | | |
 
 - `<NAME>` is the name in capitals, with `_` for `-`. The variable holds the placeholder of the secret.
 - npm, pnpm, aube, Yarn and Bun: an entry has `default: true` or a `scope`, one of the two. With scoped entries only, the public registry stays the default.
@@ -566,6 +575,7 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 | `node.pnpm` | `registry.npmjs.org` | `nodejs.org`, `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev` |
 | `node.yarn` | `registry.npmjs.org`, `registry.yarnpkg.com` (the default registry of Yarn) | `nodejs.org`, `repo.yarnpkg.com` |
 | `node.bun` | `registry.npmjs.org` | `mise-versions.jdx.dev` |
+| `node.deno` | `jsr.io`, `registry.npmjs.org`, `deno.land` | `dl.deno.land`, `mise-versions.jdx.dev` |
 | `node.aube` | `registry.npmjs.org`, `api.osv.dev`, `api.npmjs.org` | `nodejs.org`, `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev`, `raw.githubusercontent.com` |
 | `python`, `python.uv` | `pypi.org`, `files.pythonhosted.org` | `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev` |
 | `python.poetry` | The same as `python` | The same as `python`, and `install.python-poetry.org` |
@@ -591,17 +601,34 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 | `r` | `cloud.r-project.org` | None |
 | `lua` | `luarocks.org`, `github.com`, `codeload.github.com` | None |
 | `crystal` | `github.com` | None |
+| `zig` | None | `ziglang.org`, `mise-versions.jdx.dev` |
+| `swift` | None | `download.swift.org`, `www.swift.org`, `mise-versions.jdx.dev` |
+| `nim` | `github.com`, `raw.githubusercontent.com` | `nim-lang.org`, `mise-versions.jdx.dev` |
+| `cpp` | None | `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev` |
+| `cpp.conan` | `center2.conan.io` | The same as `cpp`, and `pypi.org`, `files.pythonhosted.org` |
+| `bash` | None | `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev` |
+| `typescript` | `registry.npmjs.org` | `nodejs.org`, `registry.npmjs.org`, `mise-versions.jdx.dev` |
+| `racket` | `pkgs.racket-lang.org`, `download.racket-lang.org`, `github.com`, `codeload.github.com` | `download.racket-lang.org`, `mirror.racket-lang.org`, `mise-versions.jdx.dev` |
 
 
 All hosts are on port 443. Each host of the table was needed in the test, except `services.gradle.org` (the wrapper): not known. For the products from `dotnet` to `perl`, the test (msb 0.8.7, 2026-12-27, arm64) shows that the sets are enough; only `dot.net`, `download.clojure.org`, `archive.apache.org` and `github.com` of `clojure.lein` were shown to be necessary. Without `registry.yarnpkg.com`, Yarn did not work in the test. Without `plugins-artifacts.gradle.org`, the plugins of the Gradle plugin portal did not work in the test. For the products from `dart` to `crystal` (except `haskell`, see below), the test (msb 0.8.7, 2026-12-27, arm64) shows that the sets are enough; it does not show that each host is necessary.
 
+The lines from `zig` to `racket`, and `node.deno`, were tested differently (msb 0.8.7, 2026-12-27): `msb` MicroVMs with TLS interception and a closed network, not `la-boiste start`. The steps of the image were run by hand (apk, mise, `mise install`), then one first use of each tool as `agent`. The build lists were enough. It is not known which of their hosts are necessary. Not known at run time: the hosts of a dependency for `zig` and `swift`, `deno.land` alone, and the host `codeload.github.com` for `raco`.
+
 Notes from the tests:
+
+- Zig and Swift: a dependency is a URL, with no central registry. Open the host of each dependency yourself (for a forge, use `scm`).
+- aube (msb 0.8.7, 2026-12-27, arm64, `msb` MicroVMs with TLS interception and a closed network, not `la-boiste start`): mise installed `node` and `aube` with the build hosts of the table, and not without `raw.githubusercontent.com`. `aube add` and `aube install` worked with `registry.npmjs.org` only, and with no CA variable. Without `api.osv.dev`, `aube add` warned and went on: the check for malicious packages did not run. aube read the `registry` of the `.npmrc`. The `token` of an entry with aube is not known.
+- Nim: `nimble` has its own list of root certificates and refuses the CA of msb. The optional step `nimble-packages` of `provision` downloads the package list with `curl`. Do not run `nimble refresh`.
+- C and C++: `gcc` and `clang` come from apk. The product installs no `vcpkg`.
+- Conan: a package with no binary for this compiler builds from source. Its source hosts stay closed: add them. `zlib/1.3.1` did this in the test.
+- Racket: run `raco pkg install --catalog https://pkgs.racket-lang.org <package>`. Without `--catalog`, raco asks a default catalog that redirects to plain HTTP, which stays closed: the install did not work in the test.
+- Bash: `bats` comes from apk. The mise tool downloads from `api.github.com`.
 
 - Go: `github.com` is for the `direct` fallback only. A module from another forge needs the host of that forge.
 - Python: `pip` with the path of the interpreter needs only `outbounds`. `python` from the `PATH` is a mise shim, and `uv` with no `--python`, and Poetry, need `github.com`, `mise-versions.jdx.dev`, `release-assets.githubusercontent.com` and `tuf-repo-cdn.sigstore.dev` at run time too. Add them only if you need them: it did not work in the test without them. `UV_PYTHON_DOWNLOADS=never` or `--python <interpreter>` avoids it.
 - Node.js: the Node.js products (`node` and its variants) add the apk package `libatomic` themselves. A `node` in `#mise.tools` does not: add `packages: {libatomic: true}`. Node.js did not work in the test without it.
-- aube (msb 0.8.7, 2026-12-27, arm64, `msb` MicroVMs with TLS interception and a closed network, not `la-boiste start`): mise installed `node` and `aube` with the build hosts of the table, and not without `raw.githubusercontent.com`. `aube add` and `aube install` worked with `registry.npmjs.org` only, and with no CA variable. Without `api.osv.dev`, `aube add` warned and went on: the check for malicious packages did not run. aube read the `registry` of the `.npmrc`. The `token` of an entry with aube is not known.
-- CA of the msb filter: `#use` sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` in `env` for `node`, `node.pnpm`, `node.yarn`, `node.bun` and `node.aube`, and `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` for `python.uv`. `pip`, Go and `cargo` use the system store and need no variable, so `python`, `python.poetry`, `go` and `rust` set none. Only `node` and `python.uv` were tested; `node.pnpm`, `node.yarn`, `node.bun` and `python.poetry` are not known (`node.aube`: see above). An `env` variable does not reach a login shell as `agent`: this did not work in the test (see [Environment variables](sandbox/reference.md#environment-variables), [Verification](verification.md)).
+- CA of the msb filter: `#use` sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` in `env` for `node`, `node.pnpm`, `node.yarn`, `node.bun`, `node.deno`, `node.aube` and `typescript`, `DENO_CERT=/.msb/tls/ca.pem` too for `node.deno`, and `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` for `python.uv`. `pip`, Go and `cargo` use the system store and need no variable, so `python`, `python.poetry`, `go` and `rust` set none. Only `node` and `python.uv` were tested; `node.pnpm`, `node.yarn`, `node.bun` and `python.poetry` are not known (`node.aube`: see above; `node.deno` with `libatomic` and `NODE_EXTRA_CA_CERTS` was not tested on a MicroVM). An `env` variable does not reach a login shell as `agent`: this did not work in the test (see [Environment variables](sandbox/reference.md#environment-variables), [Verification](verification.md)).
 - Rust: `cargo` is in `/home/agent/.cargo/bin`, not in the `PATH` without the mise activation. Git dependencies (`github.com`): not known.
 - .NET: the product adds the apk package `icu`. C# and F# were tested with `dotnet run`.
 - PHP: `#extensions` is the set of extensions by name (default: `phar`, `openssl`, `mbstring`, `curl`, `iconv`, `ctype`). `intl: true` installs the apk package `php-<version>-intl`; `false` or `null` removes one: `(lang.php & {#extensions: {intl: true, iconv: false}}).#use`. The comment in [`php.cue`](../internal/config/boiste/mise/lang/php.cue) lists the names that Wolfi has. A name that Wolfi does not have fails at the build of the image.
@@ -703,6 +730,7 @@ With `#runtime`, `#use` mounts the volume at `/home/agent/.runtime` and sets the
 | `node.pnpm` | `pnpm_config_store_dir`, `npm_config_store_dir` → `pnpm` |
 | `node.yarn` | `YARN_GLOBAL_FOLDER` → `yarn` |
 | `node.bun` | `BUN_INSTALL_CACHE_DIR` → `bun` |
+| `node.deno` | `DENO_DIR` → `deno` |
 | `node.aube` | `AUBE_STORE_DIR` → `aube/store`, `AUBE_CACHE_DIR` → `aube/cache` |
 | `python` | `PIP_CACHE_DIR` → `pip` |
 | `python.uv` | `UV_CACHE_DIR` → `uv` |
@@ -729,6 +757,14 @@ With `#runtime`, `#use` mounts the volume at `/home/agent/.runtime` and sets the
 | `r` | `R_LIBS_USER` → `r`. The optional step `r-library` creates the folder. |
 | `lua` | No variable. The optional step `luarocks-cache` links `~/.luarocks` and `~/.cache/luarocks` into `lua`. |
 | `crystal` | `SHARDS_CACHE_PATH` → `shards`, `CRYSTAL_CACHE_DIR` → `crystal` |
+| `zig` | `ZIG_GLOBAL_CACHE_DIR` → `zig` |
+| `swift` | No variable. The optional step `swiftpm-cache` of `provision` links `~/.cache/org.swift.swiftpm` into `swiftpm`. |
+| `nim` | `NIMBLE_DIR` → `nimble` |
+| `cpp` | `VCPKG_DOWNLOADS`, `VCPKG_DEFAULT_BINARY_CACHE` → `vcpkg` |
+| `cpp.conan` | `CONAN_HOME` → `conan` (the profiles too) |
+| `typescript` | As `node` |
+| `racket` | `PLTADDONDIR` → `racket` |
+| `bash` | Nothing: the tools keep no packages |
 
 - Use a disk volume. A disk can be mounted one time only: do not give this volume to another mount (an MCP server, or `#runtime` of `ade.orca`, which is a different volume).
 - The variables are in `env` of the sandbox, with the limit of [Environment variables](sandbox/reference.md#environment-variables).

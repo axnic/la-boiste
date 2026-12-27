@@ -11,7 +11,7 @@ func TestLangRuntimeVolume(t *testing.T) {
 	t.Parallel()
 
 	products := []string{
-		"node", "node.pnpm", "node.yarn", "node.bun", "node.aube",
+		"node", "node.pnpm", "node.yarn", "node.bun", "node.deno", "node.aube",
 		"python", "python.uv", "python.poetry",
 		"go", "rust", "java.maven", "java.gradle",
 		"dotnet", "php", "ruby", "scala", "clojure", "clojure.lein", "groovy", "perl",
@@ -46,7 +46,7 @@ sandbox: {
 
 	for _, name := range []string{
 		"npm_config_cache", "pnpm_config_store_dir", "npm_config_store_dir", "YARN_GLOBAL_FOLDER",
-		"BUN_INSTALL_CACHE_DIR", "AUBE_STORE_DIR", "AUBE_CACHE_DIR", "PIP_CACHE_DIR", "UV_CACHE_DIR", "POETRY_CACHE_DIR",
+		"BUN_INSTALL_CACHE_DIR", "DENO_DIR", "AUBE_STORE_DIR", "AUBE_CACHE_DIR", "PIP_CACHE_DIR", "UV_CACHE_DIR", "POETRY_CACHE_DIR",
 		"GOPATH", "GOMODCACHE", "GOCACHE", "MAVEN_OPTS", "GRADLE_USER_HOME",
 		"NUGET_PACKAGES", "COMPOSER_CACHE_DIR", "BUNDLE_PATH", "COURSIER_CACHE", "SBT_OPTS", "GITLIBS",
 		"JAVA_OPTS", "PERL_CPANM_HOME", "PERL_CPANM_OPT", "PERL5LIB",

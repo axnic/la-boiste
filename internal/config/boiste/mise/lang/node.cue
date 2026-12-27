@@ -74,6 +74,18 @@ node: #Product & _nodeCA & {
 		#pkgEnv:        BUN_INSTALL_CACHE_DIR: "\(#pkgMount)/bun"
 	}
 
+	// Deno.
+	deno: #Product & _nodeCA & {
+		// JSR, the npm registry and the URL imports of deno.land.
+		outbounds:      node.outbounds & {"jsr.io:443": true, "deno.land:443": true}
+		buildOutbounds: {"dl.deno.land:443": true, "mise-versions.jdx.dev:443": true}
+		#version:       *"latest" | string
+		#tools:         {deno: #version}
+		#pkgEnv:        DENO_DIR: "\(#pkgMount)/deno"
+		// Deno has its own root certificates: the CA of the msb filter.
+		#caEnv: DENO_CERT: #msbCA
+	}
+
 	// aube. https://aube.sh. It reads the .npmrc of npm, and it trusts the
 	// system store.
 	aube: #Product & _nodeCA & {
