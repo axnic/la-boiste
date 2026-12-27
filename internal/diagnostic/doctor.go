@@ -10,7 +10,7 @@ import (
 
 // The needs of la-boiste on the Host (README.md#requirements).
 const (
-	testedMsb   = "0.8.5" // the version of the SDK in go.mod
+	testedMsb   = "0.8.7" // the version of the SDK in go.mod
 	targetedMsb = "0.8."
 	gib         = 1 << 30
 	smallMemory = 8 * gib  // a Mac with this memory is not known to work

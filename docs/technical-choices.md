@@ -20,7 +20,7 @@ msb did better on the other points:
 - msb supports named volumes on macOS. smolvm does not, so its storage and rebuild tests could not run.
 - The cold start of msb was about four times faster: a median of 282 ms to SSH, against 1270 ms.
 
-The author chose msb because it is simpler and had fewer gaps. The data alone did not force this choice. msb is a 0.8 version, which is a beta. La boiste uses msb 0.8.5 and its Go SDK.
+The author chose msb because it is simpler and had fewer gaps. The data alone did not force this choice. msb is a 0.8 version, which is a beta. La boiste uses msb 0.8.7 and its Go SDK.
 
 ## The image builder: BuildKit in a MicroVM
 

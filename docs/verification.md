@@ -1,6 +1,6 @@
 # Verification status
 
-> **In short.** Every MicroVM run used one Apple Silicon Mac, and each ran once, with msb 0.8.5 (the msb update test also used 0.8.7). Verified on a MicroVM: the blocked paths around the network filter (strict mode on, with a prototype), no route to the Host, the secret placeholders with a simulated agent, `git` clone and push over HTTPS with a placeholder token, MCP servers in MicroVMs and on the Host (test clients and Claude Code), signing through the SSH agent filter, `git` clone and push over SSH with a deploy key, two environments at once. Seen, no command recorded: the sign-in of Claude Code and a session with a prompt, the flows without a forge, and IP, CIDR and UDP rules. Verified: domain rules on SSH, telnet, IMAPS and NTP with strict mode off. Not seen: IPv6 egress. Not known: Linux, VS Code, the sign-in of Codex, a real agent session with a placeholder, `git` push over SSH with a key of a user account, HTTP/2 with a secret.
+> **In short.** Every MicroVM run used one Apple Silicon Mac. Most used msb 0.8.5. The msb update test and the end-to-end tests of 2026-12-26 used 0.8.7. Verified on a MicroVM: the blocked paths around the network filter (strict mode on, with a prototype), no route to the Host, the secret placeholders with a simulated agent, `git` clone and push over HTTPS with a placeholder token, MCP servers in MicroVMs and on the Host (test clients and Claude Code), signing through the SSH agent filter, `git` clone and push over SSH with a deploy key, two environments at once. Seen, no command recorded: the sign-in of Claude Code and a session with a prompt, the flows without a forge, and IP, CIDR and UDP rules. Verified: domain rules on SSH, telnet, IMAPS and NTP with strict mode off. Not seen: IPv6 egress. Not known: Linux, VS Code, the sign-in of Codex, a real agent session with a placeholder, `git` push over SSH with a key of a user account, HTTP/2 with a secret.
 >
 > Sections: [How la boiste is tested](#how-la-boiste-is-tested), [Platforms and resources](#platforms-and-resources), [Build and image](#build-and-image), [CLI](#cli), [Network](#network), [Secrets](#secrets), [Daemon, storage and ADE](#daemon-storage-and-ade), [Agents and MCP](#agents-and-mcp).
 
@@ -18,8 +18,8 @@ Columns:
 | Kind | Command | Needs msb | Host |
 |---|---|---|---|
 | Unit tests | `mise run ci` locally. In CI, `mise run ci:test` and `mise run ci:coverage`. | No | The CI runners `ubuntu-latest` and `macos-latest` (the default matrix of the reusable workflow `go.test.yaml`), and the Mac below. |
-| VM tests and end-to-end tests | `mise run test:e2e`, `mise run test:vm`, `mise run test:mcp-vm`, `go test -tags vm ./internal/image` | Yes | One macOS Apple Silicon machine, msb 0.8.5. CI does not run them. |
-| Manual runs | No script in the repository | Yes | The same Mac, msb 0.8.5. |
+| VM tests and end-to-end tests | `mise run test:e2e`, `mise run test:vm`, `mise run test:mcp-vm`, `go test -tags vm ./internal/image` | Yes | One macOS Apple Silicon machine, msb 0.8.5 or 0.8.7. CI does not run them. |
+| Manual runs | No script in the repository | Yes | The same Mac. Each row gives the msb version if it is known. |
 
 The unit tests use no MicroVM. A pass on the Linux runner shows that the Go code builds and its unit tests pass on Linux. It does not show that la boiste works on a Linux Host. The supported Hosts are in [Compatibility](../README.md#compatibility).
 
@@ -30,11 +30,11 @@ Commands:
 - `mise run test:mcp-vm`: the MCP servers on real MicroVMs (`internal/toolset/mcp`).
 - `go test -tags vm ./internal/image`: rebuild, local dotfiles and build secret (`internal/image/vm_test.go`).
 
-A "manual run" is a run on a real MicroVM with no script in the repository. All runs on a MicroVM used one Apple Silicon Host and msb 0.8.5. The exception is the msb update test ([experiment 13](experimentations/13-update-msb/RESULT.md)), which also used 0.8.7. Each ran once. The results have no statistics. An experiment runs a prototype or msb, not the CLI, unless its row says so.
+A "manual run" is a run on a real MicroVM with no script in the repository. All runs on a MicroVM used one Apple Silicon Host. A record gives the msb version of its run: 0.8.5 for the runs before 2026-12-26 (the [msb update test](experimentations/13-update-msb/RESULT.md) and the SSH host key test also used 0.8.7). Each ran once. The results have no statistics. An experiment runs a prototype or msb, not the CLI, unless its row says so.
 
 ## Platforms and resources
 
-Summary: macOS on Apple Silicon with msb 0.8.5 is the only tested Host. Linux archives run without a MicroVM only. Intel Macs and Windows are not supported.
+Summary: macOS on Apple Silicon with msb 0.8.7 is the only tested Host. Older records used msb 0.8.5. Linux archives run without a MicroVM only. Intel Macs and Windows are not supported.
 
 | Page | Statement | Status | To verify |
 |---|---|---|---|
@@ -53,7 +53,9 @@ Summary: macOS on Apple Silicon with msb 0.8.5 is the only tested Host. Linux ar
 | [Sandbox reference](sandbox/reference.md), [Daemon reference](daemon/reference.md) | The measures come from one run on one Host, with no statistics. | Verified once: [experiments](experimentations/) | Run the measures several times on several Hosts. |
 | [How to troubleshoot](cli/troubleshooting.md) | A full Host disk caused false build failures. | Verified: [experiment 06](experimentations/06-managed-image/RESULT.md) | |
 | [Compatibility](../README.md#compatibility) | More than one Host. | Not known | Run `mise run test:e2e` on a second Host. |
-| [Compatibility](../README.md#compatibility) | La boiste works with msb 0.8.5, and the aim is all the msb 0.8.x versions. `check` does not compare the version. | Verified for 0.8.5 only. The other 0.8.x versions are not known. | Run `mise run test:e2e` with each new msb release. |
+| [Compatibility](../README.md#compatibility) | La boiste works with msb 0.8.7, and the aim is all the msb 0.8.x versions. `check` does not compare the version. | Verified for 0.8.7 (next row) and, with the older SDK, for 0.8.5. The other 0.8.x versions are not known. | Run `mise run test:e2e` with each new msb release. |
+| [Compatibility](../README.md#compatibility) | La boiste with the msb Go SDK 0.8.7 works with msb 0.8.7. | Verified on 2026-12-26 (Apple Silicon): `mise run test:e2e` passes (CLI, MCP status, host engine script). The user of the project reports normal daily use. The VM tests pass: `go test -tags vm ./internal/image`, `go test -tags vm -run VM ./internal/runtime/sandbox` and `mise run test:mcp-vm`. Two of them were skipped: `TestRebuild` and `TestVMJavaTrust`. | |
+| [With your AI agent](../README.md#with-your-ai-agent) | `curl ... \| claude` starts a session where the user can answer. | Seen on 2026-12-26, no command recorded: Claude Code 2.1.358 in a pseudo-terminal answers the piped text, then a typed question. | Run the command of the README in an empty folder, up to `start`. |
 | [About the technical choices](technical-choices.md) | Each choice comes from one run on one Host. | Verified once: [experiments](experimentations/) | |
 | [About the technical choices](technical-choices.md) | smolvm on Linux. | Not known | Run [experiment 01](experimentations/01-sandbox-vm/README.md) on a Linux Host. |
 
@@ -195,7 +197,7 @@ Summary: the stop of the MicroVM, signing, SSH authentication and push with the 
 | [Sandbox composition](sandbox/composition.md) | The agent has no other path to root with `podman`. | Not known | Audit the setuid files and the groups of the `podman` image. |
 | [daily-driver](../examples/daily-driver/README.md) | `shell: "fish"` with dotfiles that replace the fish configuration. | Not known | Set `shell` to `fish` in daily-driver, with dotfiles that ship `config.fish`. |
 | [How to run parallel agents](sandbox/how-to-run-parallel-agents.md#keep-two-projects-apart), [Known limits](security-model.md#known-limits) | Two environments at once, with the same volume names: isolated files and networks, different host names, one Daemon for each, and a stop of one leaves the other running. | Verified: manual run on 2026-12-23, msb 0.8.5 (`quickstart` and `second`, volumes `work` and `claude`). The `~/work` of the second was empty while the first held its files. The first reached GitHub over SSH and not PyPI, the second reached PyPI and not GitHub. | Test the memory pressure of two machines of 2G (the default), the same Boistefile name in two folders, and an agent that tries to reach the other environment (the MicroVMs share the Host). |
-| [Update msb](cli/how-to-install.md#update-msb), [Builder](sandbox/reference.md#builder) | An update from msb 0.8.5 to 0.8.7, and the return to 0.8.5, keeps the data of the `dir` volumes, of the `disk` volume and of the root disk of the sandbox. `check`, `start`, `ssh`, `stop` and `rebuild` work. A builder that does not run at the next build loses its layer cache. | Verified once on 2026-12-24: [experiment 13](experimentations/13-update-msb/RESULT.md) (one Mac, isolated `MSB_HOME`, small volumes, one environment). Not known: large volumes, an update while something runs, other version pairs, an msb installed another way (Homebrew). This is not a full verification of msb 0.8.7. | Run [experiment 13](experimentations/13-update-msb/README.md) with large volumes and with the next versions. |
+| [Update msb](cli/how-to-install.md#update-msb), [Builder](sandbox/reference.md#builder) | An update from msb 0.8.5 to 0.8.7, and the return to 0.8.5, keeps the data of the `dir` volumes, of the `disk` volume and of the root disk of the sandbox. `check`, `start`, `ssh`, `stop` and `rebuild` work. A builder that does not run at the next build loses its layer cache. | Verified once on 2026-12-24: [experiment 13](experimentations/13-update-msb/RESULT.md) (one Mac, isolated `MSB_HOME`, small volumes, one environment). Not known: large volumes, an update while something runs, other version pairs, an msb installed another way (Homebrew). This test alone is not a full verification of msb 0.8.7. | Run [experiment 13](experimentations/13-update-msb/README.md) with large volumes and with the next versions. |
 
 ## Agents and MCP
 

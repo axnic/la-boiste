@@ -14,7 +14,7 @@ require (
 	github.com/rogpeppe/go-internal v1.16.1-0.20261005065351-38c169d642f5
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
-	github.com/superradcompany/microsandbox/sdk/go v0.8.5
+	github.com/superradcompany/microsandbox/sdk/go v0.8.7
 	github.com/tonistiigi/fsutil v0.0.0-20261211084129-5fbfb202d4e0
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.47.0
@@ -77,7 +77,7 @@ require (
 	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/shibumi/go-pathspec v1.3.0 // indirect
 	github.com/sirupsen/logrus v1.10.2 // indirect
-	github.com/superradcompany/microsandbox/sdk/go/core v0.8.5 // indirect
+	github.com/superradcompany/microsandbox/sdk/go/core v0.8.7 // indirect
 	github.com/tonistiigi/units v0.0.0-20180711220420-6950e57a87ea // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect

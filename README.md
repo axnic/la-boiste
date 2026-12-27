@@ -39,7 +39,7 @@ ADE (for example Orca).
 
 ## Compatibility
 
-| la boiste      | msb 0.8.5        | Other msb 0.8.x     |
+| la boiste      | msb 0.8.7        | Other msb 0.8.x     |
 | -------------- | ---------------- | ------------------- |
 | Latest release | Built and tested | Targeted, not known |
 
@@ -49,12 +49,12 @@ ADE (for example Orca).
 | Linux arm64, Linux x64      | Not known: no MicroVM ran on Linux                                                           |
 | macOS x64 (Intel), Windows  | Not supported. [Verification status](docs/verification.md#platforms-and-resources) says why. |
 
-msb (microsandbox) makes the virtual machines. La boiste uses the msb Go SDK 0.8.5. The behavior with msb 0.9 or later
+msb (microsandbox) makes the virtual machines. La boiste uses the msb Go SDK 0.8.7. The behavior with msb 0.9 or later
 is not known.
 
 ## Requirements
 
-- msb 0.8.5. On Linux, msb needs KVM.
+- msb 0.8.7. On Linux, msb needs KVM.
 - `ssh` and `git` in the `PATH`.
 - Memory: 2G for the sandbox and 4G for the builder. A Mac with 8 GB is not known to work. See
   [Budget of the Host](docs/sandbox/reference.md#budget-of-the-host).
@@ -65,10 +65,10 @@ is not known.
 
 On a Mac with Apple Silicon:
 
-1. Install msb 0.8.5. The script puts `msb` in `~/.local/bin`, but it does not add this folder to the `PATH`:
+1. Install msb 0.8.7. The script puts `msb` in `~/.local/bin`, but it does not add this folder to the `PATH`:
 
    ```sh
-   curl -fsSL https://install.microsandbox.dev | sh -s -- --version 0.8.5
+   curl -fsSL https://install.microsandbox.dev | sh -s -- --version 0.8.7
    ```
 
    You can [verify the script first](docs/cli/how-to-install.md#verify-the-msb-install-script).
@@ -189,7 +189,7 @@ The main limits follow. [Known limits](docs/security-model.md#known-limits) list
 _La boiste_ is pre-1.0: the configuration and the CLI can change between versions. It is largely vibe-coded: I
 reviewed a good part of the code, but not all of it.
 
-Each MicroVM run used one Mac with msb 0.8.5. Not known, among others: Linux, an ADE other than Orca (for example VS Code Remote-SSH, see
+The MicroVM runs used one Mac, with msb 0.8.5 or 0.8.7. Not known, among others: Linux, an ADE other than Orca (for example VS Code Remote-SSH, see
 [How to connect an ADE](docs/sandbox/how-to-connect-an-ade.md#vs-code-remote-ssh)), the sign-in of Codex, a real agent session with a placeholder. See [Verification status](docs/verification.md).
 
 La boiste is for one person, on their own Host. You can share a `Boistefile.cue`, but each person approves their own

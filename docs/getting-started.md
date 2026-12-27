@@ -29,7 +29,7 @@ On a ready Mac, the output is:
 Checking the Host
 
   ✓ Platform       darwin arm64
-  ✓ msb            0.8.5
+  ✓ msb            0.8.7
   ✓ ssh            installed
   ✓ git            installed
   ✓ Memory         24 GB

@@ -62,7 +62,7 @@ func TestDoctor(t *testing.T) {
 			delete(h.tools, "msb")
 			h.files["/home/me/.local/bin/msb"] = true
 		}, "msb", Failed, "not in the PATH", "how-to-install.md#add-localbin-to-the-path"},
-		{"msb of the same series", "darwin", "arm64", func(h *fakeHost) { h.tools["msb"] = "msb 0.8.7" }, "msb", Warning, "0.8.7: targeted", testedMsb},
+		{"msb of the same series", "darwin", "arm64", func(h *fakeHost) { h.tools["msb"] = "msb 0.8.5" }, "msb", Warning, "0.8.5: targeted", testedMsb},
 		{"newer msb", "darwin", "arm64", func(h *fakeHost) { h.tools["msb"] = "msb 0.9.0" }, "msb", Warning, "not known to work", testedMsb},
 		{"msb is broken", "darwin", "arm64", func(h *fakeHost) { h.tools["msb"] = "" }, "msb", Failed, "does not work", testedMsb},
 		{"no ssh", "darwin", "arm64", func(h *fakeHost) { delete(h.tools, "ssh") }, "ssh", Warning, "not installed", "OpenSSH"},

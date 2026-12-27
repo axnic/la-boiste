@@ -191,8 +191,8 @@ Each problem has a `Fix:` line. A value that `doctor` cannot read shows `–`. E
 Checking the Host
 
   ✓ Platform       darwin arm64
-  ! msb            0.8.7: targeted, but only 0.8.5 is tested
-      Fix: if a sandbox fails, install msb 0.8.5: https://github.com/axnic/la-boiste/blob/main/docs/cli/how-to-install.md#update-msb
+  ! msb            0.8.5: targeted, but only 0.8.7 is tested
+      Fix: if a sandbox fails, install msb 0.8.7: https://github.com/axnic/la-boiste/blob/main/docs/cli/how-to-install.md#update-msb
   ✓ ssh            installed
   ✓ git            installed
   ✓ Memory         24 GB
