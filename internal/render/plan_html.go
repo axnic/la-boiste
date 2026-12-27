@@ -34,7 +34,7 @@ const (
 
 // htmlPage is the page: the diagram text (escaped), the colours, the script
 // of Pele, and the call that draws the diagram. A label of a link gets a
-// rounded border.
+// rounded border. The round ends of Pele would fill the gaps of a dashed line.
 const htmlPage = `<!doctype html>
 <html lang="en">
 <head>
@@ -45,6 +45,7 @@ const htmlPage = `<!doctype html>
 body{margin:0;padding:1rem;background:var(--pele-bg);}
 #plan{overflow:auto;}
 #plan svg{max-width:100%%;height:auto;}
+#plan .pele-edge{stroke-linecap:butt;}
 :root{%s}
 </style>
 </head>
@@ -57,6 +58,18 @@ try {
   const text = document.getElementById("diagram").textContent;
   document.getElementById("plan").innerHTML = pele.render(text).svg
     .replace(/(<g class="pele-edge-label"[^>]*><rect [^>]*?)rx="3"( fill="var\(--_bg\)")/g, '$1rx="9"$2 stroke="var(--_b)"');
+  // Pele draws all the arrowheads for a normal line (3 px). For a wider one, make
+  // the arrowhead larger from its tip, and stop the line at its base.
+  for (const edge of document.querySelectorAll("#plan .pele-edge")) {
+    const width = parseFloat(edge.style.strokeWidth), [line, head] = edge.querySelectorAll("path");
+    if (!(width > 3) || !head) continue;
+    const [x, y, ax, ay, bx, by] = head.getAttribute("d").match(/-?[\d.]+/g).map(Number);
+    const dx = x - (ax + bx) / 2, dy = y - (ay + by) / 2, size = Math.hypot(dx, dy);
+    const points = line.getAttribute("d"), [px, py, ex, ey] = points.match(/-?[\d.]+/g).slice(-4).map(Number);
+    const scale = Math.min(width / 3, 1 + Math.hypot(ex - px, ey - py) / size); // not longer than the last segment
+    head.setAttribute("transform", "translate(" + x + " " + y + ") scale(" + scale + ") translate(" + -x + " " + -y + ")");
+    line.setAttribute("d", points.replace(/[^L]*$/, (ex - dx * (scale - 1)) + "," + (ey - dy * (scale - 1))));
+  }
 } catch (e) {
   document.getElementById("plan").textContent = "Cannot draw the plan: " + e.message;
 }

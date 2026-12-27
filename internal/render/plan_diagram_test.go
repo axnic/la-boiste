@@ -86,6 +86,15 @@ func TestVisualReach(t *testing.T) {
 		mermaid(&kept, s, s, nil, false)
 		mermaid(&added, s, nil, nil, false)
 
+		if c.name == "public" {
+			var removed strings.Builder
+			mermaid(&removed, &config.Spec{Name: "x"}, s, nil, false)
+
+			if want := "stroke:#cf222e,stroke-width:14px,stroke-dasharray:28 14"; !strings.Contains(removed.String(), want) {
+				t.Errorf("removed: no %q in:\n%s", want, removed.String())
+			}
+		}
+
 		// Edge 0 is the ADE, edge 1 the network.
 		if _, got, _ := strings.Cut(kept.String(), "linkStyle 1 "); strings.TrimSpace(got) != c.old {
 			t.Errorf("%s, kept: %q, want %q", c.name, got, c.old)

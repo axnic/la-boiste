@@ -245,11 +245,11 @@ var (
 	darkPalette  = palette{"dark", "#0f3d24", "#4a3412", "#4a1a1d"}
 )
 
-// reachWidths is the width of the line of an edge that opens more than some
-// hosts: the wider the line, the more the MicroVM reaches.
-var reachWidths = map[plan.Reach]string{
-	plan.ReachRange:   "7px",
-	plan.ReachProfile: "14px",
+// reachWidths is the width in pixels of the line of an edge that opens more than
+// some hosts: the wider the line, the more the MicroVM reaches.
+var reachWidths = map[plan.Reach]int{
+	plan.ReachRange:   7,
+	plan.ReachProfile: 14,
 }
 
 // linkStyle is the line style of an edge: its change, and what it opens. A kept
@@ -257,9 +257,11 @@ var reachWidths = map[plan.Reach]string{
 func linkStyle(e plan.Edge) string {
 	var style []string
 
-	width := reachWidths[e.Reach]
-	if width == "" && (e.Mark == plan.Added || e.Mark == plan.Removed) {
-		width = "3px"
+	width, dash := reachWidths[e.Reach], "5 3"
+	if width > 0 {
+		dash = fmt.Sprintf("%d %d", 2*width, width)
+	} else if e.Mark == plan.Added || e.Mark == plan.Removed {
+		width = 3
 	}
 
 	switch {
@@ -269,12 +271,12 @@ func linkStyle(e plan.Edge) string {
 		style = append(style, "stroke:#cf222e")
 	}
 
-	if width != "" {
-		style = append(style, "stroke-width:"+width)
+	if width > 0 {
+		style = append(style, fmt.Sprintf("stroke-width:%dpx", width))
 	}
 
 	if e.Mark == plan.Removed {
-		style = append(style, "stroke-dasharray:5 3")
+		style = append(style, "stroke-dasharray:"+dash)
 	}
 
 	return strings.Join(style, ",")
