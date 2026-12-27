@@ -112,13 +112,23 @@ func TestTokensOfTheGuide(t *testing.T) {
 	}
 }
 
+// The files of "agentic" that init does not offer: the library opens no host
+// for these harnesses, or hosts that are not tested.
+var manualAgents = []string{
+	"aider", "amp", "ante", "antigravity", "auggie", "autohand", "cline", "codebuddy",
+	"commandcode", "continue", "crush", "cursor", "devin", "droid", "freebuff",
+	"goose", "grok", "harness", "hermes", "jcode", "kilo", "kimi", "kiro", "mimocode",
+	"minimax", "mistralvibe", "muse", "omp", "openclaude", "openclaw", "opencode2", "pi",
+	"primeagent", "qoder", "qodercn", "reasonix", "trae",
+}
+
 // A product added to the library must be offered by init, or refused here.
 func TestCoversTheLibrary(t *testing.T) {
 	for _, c := range []struct {
 		folder        string
 		offered, skip []string
 	}{
-		{"agentic", scaffold.Agents, []string{"harness", "goose", "auggie"}},
+		{"agentic", scaffold.Agents, manualAgents},
 		{"scm", scaffold.Forges, nil},
 		{"lang", scaffold.Languages, []string{"registries", "use", "python", "java"}}, // python.uv, java.maven, java.gradle
 	} {

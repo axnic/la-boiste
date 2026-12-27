@@ -103,14 +103,12 @@ The shell of a managed image has a prompt that tells who and where you are: `age
 
 ### Harness catalog
 
-The harness is a closed catalog of 8 agent CLIs, in the library `mise`. `mise` does not install them.
+The harnesses are the agent CLIs of the package `agentic`. `mise` does not install them. This table has the first 8; [the other agents of Orca](../boiste-library.md#the-other-agents-of-orca) has the rest.
 
 | CLI | Install location |
 |---|---|
 | `claude`, `codex`, `gemini`, `opencode`, `copilot`, `qwen`, `auggie` | `/usr/local` (npm global prefix), owned by `root` |
 | `goose` | `/home/agent/.local/bin`, owned by `agent` |
-
-`cursor` is not in the catalog. The IDE installs its own CLI.
 
 The package `la-boiste.dev/boiste/mise/agentic` has one product for each harness: `agentic.<harness>`. Its `#use` opens the hosts of the harness, adds the harness to `#mise` (the managed image) and keeps the state of the harness in a volume. See the [reference of the boiste library](../boiste-library.md#harnesses).
 

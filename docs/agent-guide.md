@@ -63,6 +63,7 @@ No shell on the Host: give the file, from a [preset](#presets); the user runs `d
 | An agent CLI | see [helpers](#catalog-helpers). Several agents: one `#use` and one volume each, unified with `&`. |
 | OpenCode, goose | `(agentic.opencode & {#state: volumes.a, #config: volumes.b}).#use`. goose opens no host: add its provider hosts. |
 | Auggie | `agentic.auggie`: no host is opened, add the hosts that you use |
+| Another agent (Cursor, Amp, Kimi, Aider…) | `agentic.<harness>`: see [the other agents of Orca](boiste-library.md#the-other-agents-of-orca) |
 | An API key, a token | `secrets: NAME: {from: file: "~/f", sendTo: {"host": true}}` |
 | An MCP server that has an HTTP URL already | No `toolset`: `sandbox.allowOutbound: "<host>:443": true`, `allowPrivateDomains: true` for a private address, and the URL in the configuration of the agent CLI. With OAuth, the sign-in is then in the sandbox: if it must stay on the Host, a relay (`mcp-remote` in nono) as a server with no `image` |
 | Another MCP server | `toolset.mcp.servers.<name>`: see [mcp-servers](../examples/mcp-servers/Boistefile.cue) |

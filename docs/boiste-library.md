@@ -13,7 +13,7 @@ Import the packages that the file uses. Do not import a package that no field us
 | Import | Prefix | Content | Section |
 |---|---|---|---|
 | `la-boiste.dev/boiste/mise/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
-| `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose`, `auggie` | [Harnesses](#harnesses) |
+| `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose`, `auggie`, and [the other agents of Orca](#the-other-agents-of-orca) | [Harnesses](#harnesses) |
 | `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`, `aube`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
 | `la-boiste.dev/boiste/mise/preset` | `preset` | Bundles of tools: `devops.kubernetes`, `devops.argocd` | [Presets](#presets) |
 | `la-boiste.dev/boiste/mise/ade` | `ade` | The ADEs: `orca` | [ADE](#ade) |
@@ -132,6 +132,7 @@ sandbox: (scm.github & {#ssh: true}).#use &
 Package `la-boiste.dev/boiste/mise/agentic`, prefix `agentic`. Each harness has one product with the same name. The name is also a key of the map `harness` of `#mise`.
 
 - `outbounds` holds the hosts of the service of the harness. `#use` opens them. goose has none.
+- `buildOutbounds` holds the hosts that the install needs in the build of the managed image. `#use` opens them there. It is empty for the harnesses that this section describes one by one.
 - `#use` configures the harness in the sandbox. It keeps the state of the harness in volumes. Expected, not known: the sign-in, the settings and the history stay after a rebuild. Its `#mise` adds the name to the set `harness` of the managed image: that installs the harness.
 - Give each harness its own volume. Two harnesses on one volume share one folder: `check` accepts it, but nothing is tested.
 - The sign-in of a harness opens a URL in the browser of the Host. The commands for Claude Code and Codex, and the API key mode, are in [Sign-in of an agent CLI](sandbox/secrets.md#sign-in-of-an-agent-cli).
@@ -376,6 +377,85 @@ volumes: {
 sandbox: mise.#Sandbox &
 	(agentic.claude & {#state: volumes.claude}).#use &
 	(agentic.codex & {#state: volumes.codex}).#use
+```
+
+### The other agents of Orca
+
+These products cover other agents that the ADE Orca can start. Source file: `agentic/<harness>.cue`. They have the parameters and the `#use` of the harnesses above.
+
+What is tested: the install command of each one, in a container from the base image of the managed image (arm64, 2026-12-27), up to the version of the command; and one build of the image with all of them together with Docker, where `cline` crashed once (truncated binary; the same npm command alone then worked). **Not known**: the install on amd64, the build and the start on a MicroVM, the sign-in, the hosts of `outbounds` and the content of the volumes. `buildOutbounds` holds the hosts that the install contacted; `#use` opens them in the build.
+
+| Harness | Agent | Install | Volumes | `env` | `outbounds` |
+|---|---|---|---|---|---|
+| `aider` | Aider | `#cmds` | `#state`: `~/.aider` | - | none (not known) |
+| `amp` | Amp | npm `@ampcode/cli` | `#state`: `~/.local/share/amp`, `#config`: `~/.config/amp` | - | `ampcode.com:443` |
+| `ante` | Ante | `#cmds` | `#state`: `~/.ante` | - | none (not known) |
+| `antigravity` | Antigravity | `#cmds` | `#state`: `~/.gemini/antigravity-cli` | - | none (not known) |
+| `autohand` | Autohand Code | npm `autohand-cli` | `#state`: `~/.autohand` | - | none (not known) |
+| `cline` | Cline | npm `cline` | `#state`: `~/.cline` | - | none (not known) |
+| `codebuddy` | CodeBuddy | npm `@tencent-ai/codebuddy-code` | `#state`: `~/.codebuddy` | `CODEBUDDY_CONFIG_DIR=/home/agent/.codebuddy` | none (not known) |
+| `commandcode` | Command Code | npm `command-code` | `#state`: `~/.commandcode` | - | none (not known) |
+| `continue` | Continue | npm `@continuedev/cli` | `#state`: `~/.continue` | - | none (not known) |
+| `crush` | Crush | npm `@charmland/crush` | `#state`: `~/.local/share/crush`, `#config`: `~/.config/crush` | - | none (not known) |
+| `cursor` | Cursor CLI | `#cmds` | `#state`: `~/.cursor`, `#config`: `~/.config/cursor` | - | `*.cursor.sh:443`, `cursor.com:443`, `*.cursor.com:443` |
+| `devin` | Devin CLI | `#cmds` | `#state`: `~/.local/share/devin`, `#config`: `~/.config/devin` | - | none (not known) |
+| `droid` | Droid (Factory) | npm `droid` | `#state`: `~/.factory` | - | `api.factory.ai:443`, `api.workos.com:443` |
+| `freebuff` | Freebuff | npm `freebuff` | `#state`: `~/.config/manicode` | - | `codebuff.com:443` |
+| `grok` | Grok Build | npm `@xai-official/grok` | `#state`: `~/.grok` | `GROK_HOME=/home/agent/.grok` | `cli-chat-proxy.grok.com:443`, `auth.x.ai:443`, `api.x.ai:443` |
+| `hermes` | Hermes Agent | `#cmds` | `#state`: `~/.hermes` | `HERMES_HOME=/home/agent/.hermes` | none (not known) |
+| `jcode` | Jcode | `#cmds` | `#state`: `~/.jcode` | `JCODE_HOME=/home/agent/.jcode` | none (not known) |
+| `kilo` | Kilo Code | npm `@kilocode/cli` | `#state`: `~/.local/share/kilo`, `#config`: `~/.config/kilo` | - | none (not known) |
+| `kimi` | Kimi Code | npm `@moonshot-ai/kimi-code` | `#state`: `~/.kimi-code` | `KIMI_CODE_HOME=/home/agent/.kimi-code` | none (not known) |
+| `kiro` | Kiro CLI | `#cmds` | `#state`: `~/.local/share/kiro-cli`, `#config`: `~/.kiro` | - | `app.kiro.dev:443`, `cli.kiro.dev:443`, `prod.us-east-1.auth.desktop.kiro.dev:443`, `q.us-east-1.amazonaws.com:443`, `q.eu-central-1.amazonaws.com:443`, `runtime.us-east-1.kiro.dev:443`, `runtime.eu-central-1.kiro.dev:443`, `management.us-east-1.kiro.dev:443`, `management.eu-central-1.kiro.dev:443` |
+| `mimocode` | MiMo Code | `#cmds` | `#state`: `~/.local/share/mimocode`, `#config`: `~/.config/mimocode` | - | none (not known) |
+| `minimax` | MiniMax Code | `#cmds` | `#state`: `~/.minimax` | - | none (not known) |
+| `mistralvibe` | Mistral Vibe | `#cmds` | `#state`: `~/.vibe` | `VIBE_HOME=/home/agent/.vibe` | none (not known) |
+| `muse` | Muse Code | `#cmds` | `#state`: `~/.config/muse` | `MUSE_NO_AUTO_UPDATE=1` | none (not known) |
+| `omp` | OMP | `#cmds` | `#state`: `~/.omp` | - | none (not known) |
+| `openclaude` | OpenClaude | npm `@gitlawb/openclaude` | `#state`: `~/.openclaude` | `OPENCLAUDE_CONFIG_DIR=/home/agent/.openclaude` | none (not known) |
+| `openclaw` | OpenClaw | npm `openclaw` | `#state`: `~/.openclaw` | - | none (not known) |
+| `opencode2` | OpenCode 2 (beta) | npm `@opencode-ai/cli` | `#state`: `~/.local/share/opencode`, `#config`: `~/.config/opencode` | - | none (not known) |
+| `pi` | Pi | npm `@earendil-works/pi-coding-agent` | `#state`: `~/.pi` | - | none (not known) |
+| `primeagent` | Prime Agent | `#cmds` | `#state`: `~/.prime/agent` | - | none (not known) |
+| `qoder` | Qoder CLI | npm `@qoder-ai/qodercli` | `#state`: `~/.qoder` | - | none (not known) |
+| `qodercn` | Qoder CLI China | npm `@qodercn-ai/qoderclicn` | `#state`: `~/.qoder-cn` | - | none (not known) |
+| `reasonix` | Reasonix | npm `reasonix` | `#state`: `~/.reasonix` | - | `api.deepseek.com:443` |
+| `trae` | Trae CLI | `#cmds` | `#state`: `~/.trae` | - | none (not known) |
+
+- `aider`: Aider reads the API key of your provider from the environment. Its settings file ~/.aider.conf.yml is not in the volume.
+- `crush`: Crush uses the provider that you select. Add the outbounds of that provider.
+- `devin`: The installer also starts `devin setup`, which fails in a build (no sign-in): the command tests the binary instead.
+- `freebuff`: The npm package is a launcher: the first run downloads the binary from codebuff.com.
+- `hermes`: Hermes uses the provider that you select. Add the outbounds of that provider.
+- `minimax`: The package needs the install script of its dependency better-sqlite3, so it is not in `#npm`.
+- `omp`: OMP uses the provider that you select. Add the outbounds of that provider.
+- `openclaude`: OpenClaude uses the provider that you select. Add the outbounds of that provider.
+- `openclaw`: OpenClaw uses the provider that you select. Add the outbounds of that provider. With the Node.js of the image (24.22.3, 2026-12-27), it shows a security warning.
+- `opencode2`: It uses the folders of OpenCode: do not select `opencode` and `opencode2` with different volumes.
+- `pi`: Pi uses the provider that you select. Add the outbounds of that provider.
+- `trae`: The installer is the distribution for China (trae.cn). The download is slow from Europe.
+
+Orca agents with no product here:
+
+| Orca agent | Reason |
+|---|---|
+| `claude-agent-teams` | It is not a program of its own: it is `orca claude-teams`, with `claude` and the ADE. |
+| `aug`, `qwen-code` | The products `auggie` and `qwen`. |
+| `zcode` | No official command line package for Linux is known. The npm package `zcode-app-cli` is not from the vendor. |
+| `codebuff` | The service has stopped: its npm package says to use `freebuff`. |
+
+```cue
+import (
+	"la-boiste.dev/boiste/mise/agentic"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "cursor"
+volumes: {
+	cursor: {kind: "dir"}
+	cursorConfig: {kind: "dir"}
+}
+sandbox: mise.#Sandbox & (agentic.cursor & {#state: volumes.cursor, #config: volumes.cursorConfig}).#use
 ```
 
 ## Languages
@@ -759,6 +839,7 @@ Package `la-boiste.dev/boiste/mise/hosts`, source file `mise/hosts/hosts.cue`. I
 | Field | Content |
 |---|---|
 | `agentic.<harness>` | The hosts of the service of a harness. |
+| `agenticBuild.<harness>` | The hosts of the install of a harness in the build. |
 | `lang.<tool>.run`, `lang.<tool>.build` | The hosts of a package manager at run time, and of the build of an image that installs the tool with mise. |
 | `preset.<category>.<name>.run`, `.build` | The hosts of a preset, without the ones of the presets that it requires. |
 | `scm.<forge>.https`, `scm.<forge>.ssh` | The hosts of git over HTTPS, and of git over SSH. |

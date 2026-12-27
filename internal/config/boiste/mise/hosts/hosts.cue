@@ -17,14 +17,69 @@ import (
 
 // The harnesses. The set of a harness that has no known host is empty.
 agentic: {
-	auggie:   products.auggie.outbounds
-	claude:   products.claude.outbounds
-	codex:    products.codex.outbounds
-	copilot:  products.copilot.outbounds
-	gemini:   products.gemini.outbounds
-	goose:    products.goose.outbounds
-	opencode: products.opencode.outbounds
-	qwen:     products.qwen.outbounds
+	aider:       products.aider.outbounds
+	amp:         products.amp.outbounds
+	ante:        products.ante.outbounds
+	antigravity: products.antigravity.outbounds
+	auggie:      products.auggie.outbounds
+	autohand:    products.autohand.outbounds
+	claude:      products.claude.outbounds
+	cline:       products.cline.outbounds
+	codebuddy:   products.codebuddy.outbounds
+	codex:       products.codex.outbounds
+	commandcode: products.commandcode.outbounds
+	continue:    products.continue.outbounds
+	copilot:     products.copilot.outbounds
+	crush:       products.crush.outbounds
+	cursor:      products.cursor.outbounds
+	devin:       products.devin.outbounds
+	droid:       products.droid.outbounds
+	freebuff:    products.freebuff.outbounds
+	gemini:      products.gemini.outbounds
+	goose:       products.goose.outbounds
+	grok:        products.grok.outbounds
+	hermes:      products.hermes.outbounds
+	jcode:       products.jcode.outbounds
+	kilo:        products.kilo.outbounds
+	kimi:        products.kimi.outbounds
+	kiro:        products.kiro.outbounds
+	mimocode:    products.mimocode.outbounds
+	minimax:     products.minimax.outbounds
+	mistralvibe: products.mistralvibe.outbounds
+	muse:        products.muse.outbounds
+	omp:         products.omp.outbounds
+	openclaude:  products.openclaude.outbounds
+	openclaw:    products.openclaw.outbounds
+	opencode:    products.opencode.outbounds
+	opencode2:   products.opencode2.outbounds
+	pi:          products.pi.outbounds
+	primeagent:  products.primeagent.outbounds
+	qoder:       products.qoder.outbounds
+	qodercn:     products.qodercn.outbounds
+	qwen:        products.qwen.outbounds
+	reasonix:    products.reasonix.outbounds
+	trae:        products.trae.outbounds
+}
+
+// The hosts of the install in the build of the managed image.
+agenticBuild: {
+	aider:       products.aider.buildOutbounds
+	ante:        products.ante.buildOutbounds
+	antigravity: products.antigravity.buildOutbounds
+	cursor:      products.cursor.buildOutbounds
+	devin:       products.devin.buildOutbounds
+	hermes:      products.hermes.buildOutbounds
+	jcode:       products.jcode.buildOutbounds
+	kiro:        products.kiro.buildOutbounds
+	mimocode:    products.mimocode.buildOutbounds
+	minimax:     products.minimax.buildOutbounds
+	mistralvibe: products.mistralvibe.buildOutbounds
+	muse:        products.muse.buildOutbounds
+	omp:         products.omp.buildOutbounds
+	primeagent:  products.primeagent.buildOutbounds
+	qoder:       products.qoder.buildOutbounds
+	qodercn:     products.qodercn.buildOutbounds
+	trae:        products.trae.buildOutbounds
 }
 
 // The languages. "run": the hosts of the package manager at run time. "build":

@@ -12,6 +12,10 @@ import (
 	// null removes one, false denies it).
 	outbounds: {[string]: true}
 
+	// The hosts that the install needs in the build, other than the ones that
+	// the managed image adds itself. "#use" opens them in the build.
+	buildOutbounds: *{} | {[string]: true}
+
 	// The name of the harness in the set "harness" of the managed image.
 	#harness: string
 
@@ -41,6 +45,7 @@ import (
 			...
 		}
 
+		if #install {#mise: {buildOutbound: {for h, _ in buildOutbounds {(h): *true | bool | null}, ...}, ...}}
 		if #install {#mise: {harness: {(#harness): {npm: #npm, cmds: #cmds}, ...}, ...}}
 		if #install && len(#registries) > 0 {
 			#mise: {npmRegistry: _default[0].url, ...}
