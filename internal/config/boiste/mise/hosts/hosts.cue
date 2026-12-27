@@ -1,6 +1,6 @@
 // Package hosts lists the outbound hosts of every product in one place, to
 // read or to check them. The hosts are in the file of each product (agentic,
-// lang, scm), next to the links to its documentation: change them there.
+// lang, preset, scm), next to the links to its documentation: change them there.
 //
 // No product reads this package. "#use" of a product opens its hosts as "*true
 // | bool | null", so that "host:443": null in "allowOutbound" removes one
@@ -11,6 +11,7 @@ package hosts
 import (
 	products "la-boiste.dev/boiste/mise/agentic"
 	languages "la-boiste.dev/boiste/mise/lang"
+	bundles "la-boiste.dev/boiste/mise/preset"
 	forges "la-boiste.dev/boiste/mise/scm"
 )
 
@@ -42,6 +43,14 @@ lang: {
 	java:   {build: languages.java.buildOutbounds}
 	maven:  {run: languages.java.maven.outbounds, build: languages.java.maven.buildOutbounds}
 	gradle: {run: languages.java.gradle.outbounds, build: languages.java.gradle.buildOutbounds}
+}
+
+// The presets, by category: their own hosts, without the ones of the presets that
+// they require.
+preset: {
+	for c, set in {devops: bundles.devops, dev: bundles.dev} {
+		(c): {for n, p in set {(n): {run: p.outbounds, build: p.buildOutbounds}}}
+	}
 }
 
 // The forges. "https": git over HTTPS and the API, opened by "#use". "ssh": git

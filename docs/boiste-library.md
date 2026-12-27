@@ -1,10 +1,10 @@
 # Reference of the boiste library
 
-This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm`, `la-boiste.dev/boiste/mise/lang` and `la-boiste.dev/boiste/mise/ade`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort`, `#OnPorts`, `#IsPublic` and the type `#Registries`. `mise/` holds the managed image.
+This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm`, `la-boiste.dev/boiste/mise/lang`, `la-boiste.dev/boiste/mise/preset` and `la-boiste.dev/boiste/mise/ade`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort`, `#OnPorts`, `#IsPublic` and the type `#Registries`. `mise/` holds the managed image.
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
-> **In short.** Six packages, one import each. A product (`agentic.<harness>`, `scm.<forge>`, `lang.<language>`) has a `#use`: a value that you unify into `sandbox` with `&`. It opens the hosts of the product, keeps state in volumes, and adds its part to the managed image. `mise.#Sandbox` is the other part: you unify it into `sandbox` too, and it writes the Dockerfile, the closed build network and the sandbox fields that the image needs, from everything that was merged. You set the image options in `#mise`. A parameter is a field of the product: `(agentic.claude & {#state: volumes.claude}).#use`. The CLI does not know what an image holds: the library does. `"host:port": false` in `allowOutbound` closes a host that a product opened. `boiste` has `#OnPort`, `#OnPorts` and `#IsPublic`. Read `la-boiste plan` for the final rules.
+> **In short.** Seven packages, one import each. A product (`agentic.<harness>`, `scm.<forge>`, `lang.<language>`, `preset.<category>.<name>`) has a `#use`: a value that you unify into `sandbox` with `&`. It opens the hosts of the product, keeps state in volumes, and adds its part to the managed image. `mise.#Sandbox` is the other part: you unify it into `sandbox` too, and it writes the Dockerfile, the closed build network and the sandbox fields that the image needs, from everything that was merged. You set the image options in `#mise`. A parameter is a field of the product: `(agentic.claude & {#state: volumes.claude}).#use`. The CLI does not know what an image holds: the library does. `"host:port": false` in `allowOutbound` closes a host that a product opened. `boiste` has `#OnPort`, `#OnPorts` and `#IsPublic`. Read `la-boiste plan` for the final rules.
 
 ## Import
 
@@ -15,6 +15,7 @@ Import the packages that the file uses. Do not import a package that no field us
 | `la-boiste.dev/boiste/mise/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
 | `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose`, `auggie` | [Harnesses](#harnesses) |
 | `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`, `aube`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`) | [Languages](#languages) |
+| `la-boiste.dev/boiste/mise/preset` | `preset` | Bundles of tools: `devops.kubernetes`, `devops.argocd` | [Presets](#presets) |
 | `la-boiste.dev/boiste/mise/ade` | `ade` | The ADEs: `orca` | [ADE](#ade) |
 | `la-boiste.dev/boiste/mise/hosts` | `hosts` | The outbound hosts of all products (data; no product needs your import) | [The package hosts](#the-package-hosts) |
 | `la-boiste.dev/boiste/mise` | `mise` | The managed image: `#Sandbox` (and `#Image`, its function) | [The package mise](#the-package-mise) |
@@ -605,6 +606,56 @@ sandbox: mise.#Sandbox &
 	(ade.orca & {#workspaces: volumes.orca, #data: volumes.orcadata, #runtime: volumes.orcaruntime}).#use & {}
 ```
 
+## Presets
+
+Package `la-boiste.dev/boiste/mise/preset`, prefix `preset`. A preset is a named bundle of tools. You use it like a language: unify its `#use` into `sandbox`, with `mise.#Sandbox`.
+
+```cue
+import (
+	"la-boiste.dev/boiste/mise"
+	"la-boiste.dev/boiste/mise/preset"
+)
+
+name: "presets"
+sandbox: mise.#Sandbox & preset.devops.argocd.#use
+```
+
+| Preset | Tools | Requires | Build hosts of its own |
+|---|---|---|---|
+| `devops.kubernetes` | `kubectl`, `kustomize`, `helm` | | `dl.k8s.io`, `get.helm.sh` |
+| `devops.argocd` | `argocd` | `devops.kubernetes` | None (GitHub) |
+
+A build of an image with these presets on a closed network is not known: it was not run on a MicroVM.
+
+These presets open no host at run time: your clusters, your chart repositories and your Argo CD server are yours. Add them to `allowOutbound`.
+
+A preset has the fields of a language product (`outbounds`, `buildOutbounds`, `#tools`, `#packages`, `#install`, `#use`), and two more parameters:
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `#free` | `false` | `true` selects the open-source tool in place of the common one. No preset of this table has a second tool. |
+| `#requires` | `[]` | Set by the preset, not by you: the presets that it needs. |
+
+- `#use` holds the `#use` of each required preset, and of the presets that those require. `#free` and `#install` go to them.
+- Two presets that require the same preset merge. A preset that you also use by itself merges too.
+- A tool is at `latest`. To pin one, set it on the preset that holds it: `(preset.devops.kubernetes & {#tools: kubectl: "1.35.0"}).#use`. The pin also applies when another preset requires it.
+- `#free` changes only the preset that you set it on and the presets that it requires. If you use a preset with `#free: true` and another one without, and both require the same preset with two tools, the image gets the two tools.
+
+To add a preset, add a field to the struct of its category (`devops`, `dev`), in the file of that name:
+
+```cue
+devops: terraform: #Preset & {
+	#free: _
+	#tools: {
+		if #free {opentofu: *"latest" | string}
+		if !#free {terraform: *"latest" | string}
+	}
+	buildOutbounds: {"releases.hashicorp.com:443": true}
+}
+```
+
+`#requires: [kubernetes]` names the presets that it needs. The package `hosts` reads `outbounds` and `buildOutbounds` of each preset.
+
 ## The package mise
 
 Package `la-boiste.dev/boiste/mise`, prefix `mise`. Source files: `mise/image.cue` (the function) and `mise/catalog.cue` (the data: the pinned mise release, the container engines and the build hosts). The install data of a harness is in its product (`agentic`), and the hosts of the products are in the package `hosts`.
@@ -709,6 +760,7 @@ Package `la-boiste.dev/boiste/mise/hosts`, source file `mise/hosts/hosts.cue`. I
 |---|---|
 | `agentic.<harness>` | The hosts of the service of a harness. |
 | `lang.<tool>.run`, `lang.<tool>.build` | The hosts of a package manager at run time, and of the build of an image that installs the tool with mise. |
+| `preset.<category>.<name>.run`, `.build` | The hosts of a preset, without the ones of the presets that it requires. |
 | `scm.<forge>.https`, `scm.<forge>.ssh` | The hosts of git over HTTPS, and of git over SSH. |
 
 ## Functions of the package boiste
