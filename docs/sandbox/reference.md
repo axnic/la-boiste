@@ -89,6 +89,18 @@ The message updates nothing: see [Update the tools and the agent CLIs](../cli/ho
 | Files in the sandbox | The result is in `/var/cache/la-boiste/updates`. The script is `/etc/la-boiste/motd`. To force a new check, run `rm /var/cache/la-boiste/checked`, then open two terminals. |
 | Existing images | A CLI update that adds or changes the message changes the text of the managed image: `start` rebuilds it once. |
 
+### Prompt
+
+The shell of a managed image has a prompt that tells who and where you are: `agent@demo ~/work $`, with the user in green and the folder in blue. `demo` is the name of the environment. Without it, bash shows `bash-5.3$` and zsh shows the host name only.
+
+| Item | Value |
+|---|---|
+| Setting | On by default with `mise.#Sandbox`. `#mise: {prompt: false}` turns it off. |
+| Shells | `bash` and `zsh` read `/etc/la-boiste/prompt.bash` or `/etc/la-boiste/prompt.zsh` from their system rc files. `fish` has the function `fish_prompt` in `/etc/fish/functions`. Only an interactive shell sets it. |
+| Your prompt wins | The dotfiles come after the system files: a prompt in your `.bashrc`, `.zshrc` or `config.fish` replaces this one. |
+| `NO_COLOR` | The prompt has the same text and no colour. |
+| Existing images | The prompt adds a step to the managed image: `start` rebuilds it once. |
+
 ### Harness catalog
 
 The harness is a closed catalog of 8 agent CLIs, in the library `mise`. `mise` does not install them.

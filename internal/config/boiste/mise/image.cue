@@ -68,6 +68,10 @@ import (
 	// A message in a new terminal, when a tool or an agent CLI has an update.
 	motd: *true | bool
 
+	// A prompt that tells who and where you are ("user@host folder $"), as a
+	// system file that the dotfiles of the user can override.
+	prompt: *true | bool
+
 	// The git identity of the agent: a system gitconfig, written at each
 	// start. "sign": the public key that signs the commits, written here or
 	// read from a source of the Host. The private key stays on the Host.
@@ -177,6 +181,7 @@ import (
 		_miseLayer,
 		_harnessStep,
 		_engine,
+		_prompt,
 		_motd,
 		// The mise shims come last in the build: the harness steps must use
 		// the npm of apk, not the node of mise.
@@ -324,6 +329,17 @@ import (
 					]
 				}).out],
 			], 1)
+		},
+	], 1)
+
+	// The prompt of the shell, before the login message.
+	_prompt: list.FlattenN([
+		if prompt {
+			[
+				"", "# ---- The prompt (\"prompt\" of #mise) ----",
+				"COPY --chmod=644 <<'LB_PROMPT' \(#prompt.file[_login])", #prompt.script[_login], "LB_PROMPT",
+				if _login != "fish" {(_run & {in: [#prompt.hook[_login]]}).out},
+			]
 		},
 	], 1)
 

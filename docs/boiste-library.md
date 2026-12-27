@@ -595,6 +595,7 @@ The inputs are the fields of `#mise`. Every input has a value. A set is empty an
 | `packages` | Set of apk package names | Empty | The system packages. A `node` in `tools` needs `libatomic: true`. The Node.js products add it. |
 | `aliases` | Map of an alias to a command | Empty | The shell aliases. |
 | `dotfiles` | `null`, or `{repository, ref}` | `null` | A repository of dotfiles. `ref` is `"main"` by default. `dotfiles` excludes `tools` and `aliases`: the repository brings them. |
+| `prompt` | `bool` | `true` | A prompt `user@host folder $` in the shell of the sandbox. See [Prompt](sandbox/reference.md#prompt). |
 | `motd` | `bool` | `true` | A message in a new terminal when a tool or an agent CLI has an update. See [Login message](sandbox/reference.md#login-message). |
 | `git` | `null`, or `{name, email, sign}` | `null` | The Git identity. `sign` is a public key as text, or a source of the Host (`from: {env \| command \| file}`). |
 | `knownHosts` | Map of a domain to `"auto"` or `"type key"` | Empty | The SSH host keys to trust. Joins with the `knownHosts` that a forge adds with `#ssh: true`. |
