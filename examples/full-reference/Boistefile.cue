@@ -207,6 +207,10 @@ sandbox: mise.#Sandbox &
 	// Not set: auto. true keeps strict mode on, and a rule that needs it off
 	// does not work. false turns it off.
 	// strict: true
+
+	// true: a declared name can have a private address (local network, VPN).
+	// Without it, such a name does not resolve.
+	// allowPrivateDomains: true
 }
 
 // --- Toolset: registries -----------------------------------------------------

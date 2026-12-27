@@ -97,6 +97,8 @@ func network(spec *config.Spec) Check {
 
 	warned := map[string]bool{}
 
+	byName := false // a name can have a private address
+
 	// Each rule is counted as local and warned once, for all the machines.
 	for m := range spec.Machines() {
 		rules += len(m.Allow) + len(m.Workload.DenyOutbound) + len(m.Workload.Profiles)
@@ -109,7 +111,7 @@ func network(spec *config.Spec) Check {
 			warned[r] = true
 			local++
 
-			warnings = append(warnings, fmt.Sprintf("%q: opens the local network, and the behavior of such a rule is not known (%s)", r, docURL("security-model.md#known-limits")))
+			warnings = append(warnings, fmt.Sprintf("%q: opens the local network. A name with a private address resolves only with allowPrivateDomains: true. An address opens every name behind it (%s)", r, docURL("sandbox/network-reference.md#private-domains")))
 		}
 
 		for _, g := range m.Workload.Profiles {
@@ -128,11 +130,17 @@ func network(spec *config.Spec) Check {
 			}
 		}
 
+		if m.Workload.AllowPrivateDomains {
+			byName = true
+
+			warnings = append(warnings, fmt.Sprintf("%s: allowPrivateDomains is true, so each declared name can be a server of the local network. The other names of the local network stay closed (%s)", m.Label(), docURL("sandbox/network-reference.md#private-domains")))
+		}
+
 		w, n := strictWarning(m)
 		warnings, dead = append(warnings, w...), dead+n
 	}
 
-	return Check{Name: "Network", Status: Passed, Detail: networkDetail(rules, local), Warnings: warnings, DeadRules: dead}
+	return Check{Name: "Network", Status: Passed, Detail: networkDetail(rules, local, byName), Warnings: warnings, DeadRules: dead}
 }
 
 // strictWarning tells what the strict mode of msb does to a machine: the rules
@@ -161,16 +169,18 @@ func strictWarning(m config.Machine) ([]string, int) {
 }
 
 // networkDetail counts the rules and the rules that open the local network.
-func networkDetail(rules, local int) string {
+func networkDetail(rules, local int, byName bool) string {
 	noun := "rules"
 	if rules == 1 {
 		noun = "rule"
 	}
 
-	switch local {
-	case 0:
+	switch {
+	case byName:
+		return fmt.Sprintf("%d %s, the local network is open by name", rules, noun)
+	case local == 0:
 		return fmt.Sprintf("%d %s, none opens the local network", rules, noun)
-	case 1:
+	case local == 1:
 		return fmt.Sprintf("%d %s, 1 opens the local network", rules, noun)
 	}
 

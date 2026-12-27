@@ -291,8 +291,16 @@ func TestNetworkLocalWarning(t *testing.T) {
 
 	DocsRef = "v1.2.3"
 
-	if w := network(spec).Warnings[0]; !strings.HasSuffix(w, "(https://github.com/axnic/la-boiste/blob/v1.2.3/docs/security-model.md#known-limits)") {
+	if w := network(spec).Warnings[0]; !strings.HasSuffix(w, "(https://github.com/axnic/la-boiste/blob/v1.2.3/docs/sandbox/network-reference.md#private-domains)") {
 		t.Errorf("warning = %q; want the URL of the docs of the tag", w)
+	}
+
+	// A name can be a server of the local network: the summary says it.
+	spec = &config.Spec{AllowOutbound: []string{"git.corp.example:443"}}
+	spec.Sandbox.AllowPrivateDomains = true
+
+	if c := network(spec); c.Detail != "1 rule, the local network is open by name" || len(c.Warnings) != 1 {
+		t.Errorf("network = %+v; want one warning about allowPrivateDomains", c)
 	}
 }
 
@@ -377,7 +385,7 @@ func TestNetworkDetail(t *testing.T) {
 		{7, 1, "7 rules, 1 opens the local network"},
 		{7, 2, "7 rules, 2 open the local network"},
 	} {
-		if got := networkDetail(tt.rules, tt.local); got != tt.want {
+		if got := networkDetail(tt.rules, tt.local, false); got != tt.want {
 			t.Errorf("networkDetail(%d, %d) = %q; want %q", tt.rules, tt.local, got, tt.want)
 		}
 	}

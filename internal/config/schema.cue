@@ -176,6 +176,11 @@ _workload: {
 	// (not set): true, and false only when a rule needs it.
 	strict?: bool
 
+	// true: a declared name can have a private address (a server of the local
+	// network or of a VPN). Default (false): such a name does not resolve in the
+	// machine. A name that no rule declares stays closed.
+	allowPrivateDomains?: bool
+
 	_envAndSecret: [for k, _ in env if secrets[k] != _|_ {k}]
 	if len(_envAndSecret) > 0 {
 		_envAndSecretError: error("a name is in env or in secrets, not in both: \(strings.Join(_envAndSecret, ", "))")
@@ -272,6 +277,7 @@ _workload: {
 		mounts: [string]:         error(#HostOnlyEnv)
 		allowOutbound?:           error(#HostOnlyEnv)
 		strict?:                  error(#HostOnlyEnv)
+		allowPrivateDomains?:            error(#HostOnlyEnv)
 	}
 }
 

@@ -217,7 +217,7 @@ Summary: the eight agent CLIs install. The sign-in of Claude Code (with the past
 | [Network reference](sandbox/network-reference.md#mcp) | MCP failures: a stop of a server MicroVM during a connection, a long outage. | Not known | Stop a server MicroVM during a connection. |
 | [Network reference](sandbox/network-reference.md#mcp) | A file mount for an MCP server. | Not known | Start an MCP server with a `file` mount and read the file. |
 | [Network reference](sandbox/network-reference.md#registry-proxy) | A private container registry. | Not known: only anonymous Docker Hub | Pull from a private registry with a credential. |
-| [Known limits](security-model.md#known-limits) | A domain that resolves to a private address. | Not known; `plan` cannot mark it | Allow a domain that resolves to `10.0.0.1` and connect. |
+| [Private domains](sandbox/network-reference.md#private-domains) | A declared name with a private address resolves and works on port 443 only with `allowPrivateDomains: true`. The other names and addresses stay refused, also with `"@public"`. | Verified on 2026-12-27 (msb 0.8.7): the msb CLI for the table, and two sandboxes of la boiste with two servers of a local network. Claude Code called an MCP server there, up to its sign-in. | A port other than 443 and 80; a `sendTo` secret to such a name |
 | [status](cli/commands.md#status) | The counters of `status`: requests and bytes of the registry proxy, with no OpenTelemetry endpoint. | Verified in process: unit tests with `-race` (a proxied answer raises the counters; the JSON fields; the human line). Not known on a real environment | Pull an image in a started environment, then run `la-boiste status`. |
 
 ## See also

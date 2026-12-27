@@ -87,6 +87,39 @@ The results below were tested once with a prototype, not with `la-boiste` (see [
 | QUIC (HTTP/3) to a public IP address | root | `Failed to connect` (curl exit 55) |
 | Host address, private addresses, `169.254.169.254` | root | No peer reached |
 
+## Choose a rule
+
+| The server | Write | How the filter checks it |
+|---|---|---|
+| HTTPS on port 443 | `"api.example.com:443": true` | TLS interception: msb reads the name of each request. Another name on the same address is refused. |
+| Another port (SSH, a database) | `"git.example.com:22": true` | No interception. [Strict mode](#strict-mode) goes off by itself for this machine. msb checks the address, not the name. |
+| A name with a private address, on any port | The same rule, and `allowPrivateDomains: true` | The same checks. See [Private domains](#private-domains). |
+| No name | `"192.168.1.20:5432": true` | msb checks the address. Every name behind it is open. |
+
+With the TLS interception, the server needs a certificate of a public CA: la boiste has no option for a private CA. A program that has its own list of CAs, or that pins a certificate, refuses the CA of msb. The Host is not reachable with any rule.
+
+## Private domains
+
+A name can have an address of the local network or of a VPN. By default, msb refuses this answer (protection against DNS rebinding), and the name does not resolve. The field `allowPrivateDomains` of the sandbox, or of an MCP server with an image, accepts it:
+
+```cue
+sandbox: {
+    allowOutbound: "n8n.corp.example:443": true
+    allowPrivateDomains: true
+}
+```
+
+Verified on 2026-12-27 (msb 0.8.7) with two servers in `10.0.0.0/8`, HTTPS on port 443:
+
+| Rule | By name | Another name on the same address | Another private address |
+|---|---|---|---|
+| The name | Does not resolve | Refused | Refused |
+| The name, and `allowPrivateDomains: true` | Works | Refused | Refused |
+| The address | Does not resolve. It works if the program gives the address and the name. | Works | Refused |
+| `"@public": true`, protection off, no rule for the name | Refused | Refused | Refused |
+
+So prefer the name and `allowPrivateDomains: true` to an address. The cost: the owner of the DNS of a declared name can point it at a server of your local network. Declare only names that you trust. `plan` shows `allow_private_domains = true`, and `check` gives a warning. A change creates the sandbox again.
+
 ## Strict mode
 
 The strict mode of msb (`--net-strict`) requires "inspectable request authority for hostname allows". msb reads the name of a request in TLS (SNI) and in HTTP (`Host`) only. This section owns the facts of the mode.
@@ -292,7 +325,7 @@ This table gives only the network items. The global items are in [Known limits](
 | CA of msb in the containers of the sandbox | Unknown |
 | Remote SSH port forwarding (`ssh -R`) | Does not work: the msb SSH server answers "remote port forwarding failed" (verified 2026-12-23, msb 0.8.5). Only `-L` works. |
 | TCP protocols that are not HTTP, to a domain rule | A full SQL session from a la boiste sandbox is not known. The tested protocols are in [Test results](#test-results). |
-| A domain that resolves to a private address | Unknown. `plan` cannot mark it. |
+| A `sendTo` secret to a name with a private address | Unknown |
 
 ## See also
 

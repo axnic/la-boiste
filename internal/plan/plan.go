@@ -458,6 +458,10 @@ func networkEntries(s *config.Spec) []Entry {
 		if config.Relaxed(m.Allow, m.Workload.Strict) {
 			out = append(out, ownerOf(m).entry(SectionNetwork, "strict_hostnames", ShapeScalar, "", "", raw("false")))
 		}
+
+		if m.Workload.AllowPrivateDomains {
+			out = append(out, ownerOf(m).entry(SectionNetwork, "allow_private_domains", ShapeScalar, "", "", raw("true")))
+		}
 	}
 
 	for m := range s.Machines() {

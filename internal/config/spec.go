@@ -27,14 +27,15 @@ type Spec struct {
 
 // Workload is what the sandbox and an MCP server have in common.
 type Workload struct {
-	Env           map[string]Value  `json:"env"`
-	Secrets       map[string]Secret `json:"secrets"`
-	Mounts        map[string]Volume `json:"mounts"` // by path in the MicroVM
-	AllowOutbound Set               `json:"allowOutbound"`
-	DenyOutbound  Set               `json:"denyOutbound,omitempty"` // rules at false: they win over the allowed ones
-	Profiles      Set               `json:"profiles,omitempty"`     // "public", "private": groups of addresses that are open
-	Strict        *bool             `json:"strict,omitempty"`       // nil: auto (see Relaxed)
-	Resources     Resources         `json:"resources"`
+	Env                 map[string]Value  `json:"env"`
+	Secrets             map[string]Secret `json:"secrets"`
+	Mounts              map[string]Volume `json:"mounts"` // by path in the MicroVM
+	AllowOutbound       Set               `json:"allowOutbound"`
+	DenyOutbound        Set               `json:"denyOutbound,omitempty"`        // rules at false: they win over the allowed ones
+	Profiles            Set               `json:"profiles,omitempty"`            // "public", "private": groups of addresses that are open
+	Strict              *bool             `json:"strict,omitempty"`              // nil: auto (see Relaxed)
+	AllowPrivateDomains bool              `json:"allowPrivateDomains,omitempty"` // a declared name can have a private address
+	Resources           Resources         `json:"resources"`
 }
 
 // Sandbox is the MicroVM of the agent: a workload and its image, and what the
@@ -632,8 +633,10 @@ func (s *Spec) SandboxHash() string {
 		Profiles  []string
 		Volumes   map[string]Volume
 		Relaxed   bool `json:",omitempty"` // the strict mode of msb is off: a sandbox keeps the mode of its creation
+		// Not set in the hash when it is off: the sandboxes that exist stay valid.
+		AllowPrivateDomains bool `json:",omitempty"`
 	}{s.Sandbox.Image, s.Sandbox.Resources, s.Sandbox.Mounts, s.Sandbox.Env, s.Sandbox.Secrets, s.Allow(), s.Deny(), s.Profiles(), s.Volumes,
-		Relaxed(s.Allow(), s.Sandbox.Strict)})
+		Relaxed(s.Allow(), s.Sandbox.Strict), s.Sandbox.AllowPrivateDomains})
 
 	return fmt.Sprintf("%x", sha256.Sum256(b))
 }

@@ -14,7 +14,7 @@ The values come from an Apple Silicon Host, with msb 0.8.5. The measures are app
 | MCP Toolset | 1 for each MCP server with an image | While the environment runs | One MCP server, its `env` values, its Host files and its secret placeholders |
 | Builder | 1 for the Host, shared by all the environments | From the first build. Each build stops it at its end. Its disks stay. | BuildKit and its layer cache |
 
-The sandbox and each MCP Toolset have a field `strict`, which sets the strict mode of their network filter: see [Strict mode](network-reference.md#strict-mode).
+The sandbox and each MCP Toolset have a field `strict`, which sets the strict mode of their network filter: see [Strict mode](network-reference.md#strict-mode). The field `allowPrivateDomains` opens the names of the local network: see [Private domains](network-reference.md#private-domains).
 
 The registry proxy, the MCP service and the [Host servers](../glossary.md#host-server) are not MicroVMs. The first two run in the Daemon. See the [Daemon reference](../daemon/reference.md).
 

@@ -43,7 +43,7 @@ The network has levels inside the file. A level adds rules. For the values `true
 | MCP server with an image | The root `allowOutbound`, `toolset.mcp.allowOutbound`, the list of the server |
 | Builder | `build.allowOutbound` only |
 
-The sandbox and each MCP server with an image have a field `strict` (a boolean). It sets the strict mode of the network filter: see [Strict mode](sandbox/network-reference.md#strict-mode).
+The sandbox and each MCP server with an image have a field `strict` (a boolean). It sets the strict mode of the network filter: see [Strict mode](sandbox/network-reference.md#strict-mode). The field `allowPrivateDomains` (a boolean) lets a declared name have a private address: see [Private domains](sandbox/network-reference.md#private-domains).
 
 `plan` does not show the rules in the order of the file: see [plan](cli/commands.md#plan).
 

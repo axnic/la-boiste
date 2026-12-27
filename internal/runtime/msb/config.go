@@ -58,6 +58,9 @@ type Network struct {
 	// the addresses of the domain for every protocol, not only to a request that
 	// carries its name (TLS and HTTP). false: strict.
 	IsRelaxed bool
+	// HasPrivateDomains lets the DNS proxy answer a private address for the name of
+	// a rule. false: the name does not resolve (protection against DNS rebinding).
+	HasPrivateDomains bool
 }
 
 // TLS configures the TLS interception.
@@ -246,7 +249,7 @@ func (n *Network) config() *ms.NetworkConfig {
 
 	// msb protects against DNS rebinding by default; say it, so that a change of
 	// its default does not turn it off.
-	rebind := true
+	rebind := !n.HasPrivateDomains
 
 	// The same for a placeholder sent to a host that is not in its sendTo: say
 	// the current default of msb, so that a change of it does not weaken it.

@@ -128,7 +128,7 @@ func imageRef(d state.Dir, spec *config.Spec) (string, error) {
 // network is the outbound policy: the declared rules only.
 func network(spec *config.Spec) *msb.Network {
 	net := &msb.Network{Allow: spec.Allow(), Deny: spec.Deny(), Profiles: spec.Profiles(),
-		IsRelaxed: config.Relaxed(spec.Allow(), spec.Sandbox.Strict)}
+		IsRelaxed: config.Relaxed(spec.Allow(), spec.Sandbox.Strict), HasPrivateDomains: spec.Sandbox.AllowPrivateDomains}
 	if len(net.Allow) > 0 || len(net.Profiles) > 0 {
 		// Without TLS interception msb 0.8.5 resets HTTPS to an allowed domain.
 		net.TLS = &msb.TLS{}
