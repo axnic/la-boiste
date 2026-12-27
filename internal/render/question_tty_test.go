@@ -43,25 +43,62 @@ func TestSelectorKeys(t *testing.T) {
 	}
 }
 
-// The line shows the selection with no colour too, at a width that does not
-// change, and the redraw goes back over the whole line.
+// The exact bytes of each state, as a terminal gets them.
 func TestSelectorLine(t *testing.T) {
 	t.Parallel()
 
-	q := NewQuestion("go?", []string{Yes, No, "skip build"}, No)
+	const hint = "  \x1b[2m←/→ Enter\x1b[0m"
 
-	for sel, want := range []string{
-		"go? [yes]  no   skip build ",
-		"go?  yes  [no]  skip build ",
-		"go?  yes   no  [skip build]",
+	skip := NewQuestion("go?", []string{Yes, No, "skip build"}, "skip build")
+	remove := Confirmation("Remove a?")
+
+	for _, tt := range []struct {
+		q                     Question
+		sel                   int
+		colour, plain, answer string
+	}{
+		{
+			skip, 0,
+			"\x1b[1mgo?\x1b[0m  \x1b[1;30;46m yes \x1b[0m \x1b[2m no \x1b[0m \x1b[2m skip build \x1b[0m" + hint,
+			"go?  [yes]  no  skip build  ←/→ Enter",
+			"\x1b[1mgo?\x1b[0m  \x1b[32m✔ yes\x1b[0m",
+		},
+		{
+			skip, 1,
+			"\x1b[1mgo?\x1b[0m  \x1b[2m yes \x1b[0m \x1b[1;30;41m no \x1b[0m \x1b[2m skip build \x1b[0m" + hint,
+			"go?  yes  [no]  skip build  ←/→ Enter",
+			"\x1b[1mgo?\x1b[0m  \x1b[31m✖ no\x1b[0m",
+		},
+		{
+			skip, 2,
+			"\x1b[1mgo?\x1b[0m  \x1b[2m yes \x1b[0m \x1b[2m no \x1b[0m \x1b[1;30;43m skip build \x1b[0m" + hint,
+			"go?  yes  no  [skip build]  ←/→ Enter",
+			"\x1b[1mgo?\x1b[0m  \x1b[33m➜ skip build\x1b[0m",
+		},
+		{
+			remove, 0,
+			"\x1b[1mRemove a?\x1b[0m  \x1b[1;30;41m yes \x1b[0m \x1b[2m no \x1b[0m" + hint,
+			"Remove a?  [yes]  no  ←/→ Enter",
+			"\x1b[1mRemove a?\x1b[0m  \x1b[32m✔ yes\x1b[0m",
+		},
+		{
+			remove, 1,
+			"\x1b[1mRemove a?\x1b[0m  \x1b[2m yes \x1b[0m \x1b[1;30;41m no \x1b[0m" + hint,
+			"Remove a?  yes  [no]  ←/→ Enter",
+			"\x1b[1mRemove a?\x1b[0m  \x1b[31m✖ no\x1b[0m",
+		},
 	} {
-		if got := q.line(false, sel); got != want {
-			t.Errorf("line %d = %q, want %q", sel, got, want)
+		if got := tt.q.line(true, tt.sel); got != tt.colour {
+			t.Errorf("line %d = %q, want %q", tt.sel, got, tt.colour)
 		}
-	}
 
-	if got, want := q.line(true, 1), "go?  yes  \x1b[7m[no]\x1b[0m  skip build "; got != want {
-		t.Errorf("line = %q, want %q", got, want)
+		if got := tt.q.line(false, tt.sel); got != tt.plain {
+			t.Errorf("plain line %d = %q, want %q", tt.sel, got, tt.plain)
+		}
+
+		if got := tt.q.answered(true, tt.sel); got != tt.answer {
+			t.Errorf("answered %d = %q, want %q", tt.sel, got, tt.answer)
+		}
 	}
 
 	for n, want := range map[int]string{27: "\x1b[27D\x1b[J", 80: "\r\x1b[J", 200: "\x1b[2A\r\x1b[J"} {

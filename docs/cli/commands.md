@@ -525,7 +525,7 @@ Need some approval (2 command(s) run on the Host, sh -c)
 
 ┌ 1/2
 │  $ pass show registry/token
-└─ Approve?  yes  [no]
+└─ Approve?  yes  [no]  ←/→ Enter
 
 ┌ 2/2 · MCP kubernetes · unsandboxed
 │  $ mise exec github:containers/kubernetes-mcp-server@0.2.0 -- kubernetes-mcp-server --read-only
@@ -534,19 +534,19 @@ Need some approval (2 command(s) run on the Host, sh -c)
 │  → With nono: nono run --silent --allow-cwd -- <command>
 │    (add needed --allow / --profile, and test)
 │  Not filtered: network · Env from: terminal of `la-boiste start`, not the agent shell
-└─ Approve?  yes  [no]
+└─ Approve?  yes  [no]  ←/→ Enter
 ```
 
 Then, with the commands validated, it shows the changes of the plan (the same blocks as `plan`) and the builds, and asks once:
 
 ```text
-Validate 4 change(s) and 1 build(s)?  yes  [no]
+Validate 4 change(s) and 1 build(s)?  yes  [no]  ←/→ Enter
 ```
 
 When `start` has a build and every image exists, the question offers a third answer, `skip build`, which is selected first:
 
 ```text
-Validate 1 change(s) and 1 build(s)?  yes   no  [skip build]
+Validate 1 change(s) and 1 build(s)?  yes  no  [skip build]  ←/→ Enter
 ```
 
 | Answer | Effect |
@@ -559,12 +559,12 @@ Validate 1 change(s) and 1 build(s)?  yes   no  [skip build]
 
 ##### The selector
 
-Each yes/no question of the CLI shows its choices on its own line. The selected choice is between brackets. At the start, it is `no`, or `skip build` where the question offers it. So, at the question above:
+Each yes/no question of the CLI shows its choices on its own line, with the hint `←/→ Enter`. The selected choice is on a colour: red for `no` and for each choice of a removal question, yellow for `skip build`, else cyan. With no colour (`NO_COLOR` or `--color=never`), it is between brackets. At the start, it is `no`, or `skip build` where the question offers it. So, at the question above, with no colour:
 
 ```text
-Validate 1 change(s) and 1 build(s)?  yes   no  [skip build]     Enter: skip the build
-Validate 1 change(s) and 1 build(s)?  yes  [no]  skip build      after Left
-Validate 1 change(s) and 1 build(s)? [yes]  no   skip build      after Left again
+Validate 1 change(s) and 1 build(s)?  yes  no  [skip build]  ←/→ Enter     Enter: skip the build
+Validate 1 change(s) and 1 build(s)?  yes  [no]  skip build  ←/→ Enter     after Left
+Validate 1 change(s) and 1 build(s)?  [yes]  no  skip build  ←/→ Enter     after Left again
 ```
 
 | Key | Effect |
@@ -575,7 +575,7 @@ Validate 1 change(s) and 1 build(s)? [yes]  no   skip build      after Left agai
 | `y`, `n`, `s` | Selects and confirms `yes`, `no` or `skip build`, with no Enter. An Enter in the half second that follows does nothing, so that `y` then Enter does not answer the next question. |
 | Ctrl-C, Esc, Ctrl-D | Answers `no`. |
 
-After the answer, the line shows the question and the answer only, for example `Validate 1 change(s) and 1 build(s)?  skip build`. There is no `q`.
+After the answer, the line shows the question and the answer only: `✔ yes` (green), `✖ no` (red) or `➜ skip build` (yellow). For example `Validate 1 change(s) and 1 build(s)?  ➜ skip build`. There is no `q`.
 
 The CLI asks a question only when the standard input and the standard output are terminals. Else it acts as [with no terminal](#with-no-terminal): the user cannot see a question that goes to a file or to a pipe, for example with `la-boiste start > start.log`. The removal commands then fail without `-y`.
 

@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,6 +28,12 @@ const (
 	keyCancel = "cancel"
 )
 
+// The cursor is hidden while the selector is on the screen.
+const (
+	hideCursor = "\x1b[?25l"
+	showCursor = "\x1b[?25h"
+)
+
 // colorMode is the --color of the last New: the callers of a question give it a
 // writer, not a Pen.
 var colorMode atomic.Value
@@ -38,6 +45,9 @@ const enterGrace = 500 * time.Millisecond
 
 // lastLetter is when a letter answered a question. Questions come one at a time.
 var lastLetter time.Time
+
+// sgr is a colour code: it takes no column.
+var sgr = regexp.MustCompile("\x1b\\[[0-9;]*m")
 
 // readKey reads one key. It gives "" for a key that does nothing.
 func readKey(in *bufio.Reader) (string, error) {
@@ -115,22 +125,61 @@ func (q Question) press(sel int, key string) (int, bool) {
 	return sel, false
 }
 
-// line is the question with its choices, the selected one in brackets (it shows
-// with no colour too) and in reverse video. The width does not change with sel.
+// selectHint is at the right of the choices.
+const selectHint = "←/→ Enter"
+
+// block is the colour of the selected choice c, black on a background: red to
+// refuse or to remove, yellow to skip, else cyan.
+func (q Question) block(c string) string {
+	switch {
+	case c == No || strings.HasPrefix(q.text, "Remove "):
+		return "1;30;41"
+	case c == Yes:
+		return "1;30;46"
+	}
+
+	return "1;30;43"
+}
+
+// line is the question with its choices: each one is a block, the selected one
+// on a colour. With no colour, the selected one is in brackets.
 func (q Question) line(p Pen, sel int) string {
 	var b strings.Builder
 
-	b.WriteString(q.text)
+	b.WriteString(p.Bold(q.text) + " ")
 
 	for i, c := range q.choices {
-		if i == sel {
-			b.WriteString(" " + p.paint("7", "["+c+"]"))
-		} else {
-			b.WriteString("  " + c + " ")
+		switch {
+		case bool(p) && i == sel:
+			b.WriteString(" " + p.paint(q.block(c), " "+c+" "))
+		case bool(p):
+			b.WriteString(" " + p.Dim(" "+c+" "))
+		case i == sel:
+			b.WriteString(" [" + c + "]")
+		default:
+			b.WriteString(" " + c)
+		}
+
+		if !p && i < len(q.choices)-1 {
+			b.WriteString(" ")
 		}
 	}
 
-	return b.String()
+	return b.String() + "  " + p.Dim(selectHint)
+}
+
+// answered is the line that stays after the answer.
+func (q Question) answered(p Pen, sel int) string {
+	mark := p.paint("33", "➜ "+q.choices[sel])
+
+	switch q.choices[sel] {
+	case Yes:
+		mark = p.paint("32", "✔ yes")
+	case No:
+		mark = p.paint("31", "✖ no")
+	}
+
+	return p.Bold(q.text) + "  " + mark
 }
 
 // erase removes the n columns before the cursor. A line that the terminal wrapped
@@ -150,7 +199,7 @@ func erase(n, width int) string {
 
 // rawMode puts the terminal fd in raw mode, until restore: each key comes at
 // once. A signal from another process restores the terminal too, then applies.
-func rawMode(fd int) (restore func(), err error) {
+func rawMode(fd int, w io.Writer) (restore func(), err error) {
 	state, err := term.MakeRaw(fd)
 	if err != nil {
 		return nil, err
@@ -164,13 +213,17 @@ func rawMode(fd int) (restore func(), err error) {
 		case s := <-sigs:
 			_ = term.Restore(fd, state)
 
+			writef(w, showCursor)
 			signal.Reset(s)
 			_ = syscall.Kill(os.Getpid(), s.(syscall.Signal))
 		case <-done:
 		}
 	}()
 
+	writef(w, hideCursor)
+
 	return func() {
+		writef(w, showCursor)
 		signal.Stop(sigs)
 		close(done)
 
@@ -190,7 +243,7 @@ func (q Question) selectOn(in *bufio.Reader, w io.Writer) (answer string, ok boo
 		return "", false
 	}
 
-	restore, err := rawMode(fd)
+	restore, err := rawMode(fd, w)
 	if err != nil {
 		return "", false
 	}
@@ -219,7 +272,8 @@ func (q Question) selectOn(in *bufio.Reader, w io.Writer) (answer string, ok boo
 	}
 
 	for {
-		draw(q.line(p, sel), utf8.RuneCountInString(q.line(false, sel)))
+		line := q.line(p, sel)
+		draw(line, utf8.RuneCountInString(sgr.ReplaceAllString(line, "")))
 
 		key, err := readKey(in)
 		if err != nil {
@@ -236,7 +290,7 @@ func (q Question) selectOn(in *bufio.Reader, w io.Writer) (answer string, ok boo
 				lastLetter = time.Now()
 			}
 
-			draw(q.text+"  "+q.choices[sel], 0)
+			draw(q.answered(p, sel), 0)
 
 			if err != nil {
 				return "", true // the end of the input is no choice
