@@ -129,10 +129,22 @@
 │      + files                = {
 │          + "/etc/gitconfig" = {
 │              + content = "61b87c63d7cc"
+│                  + [init]
+│                  +     defaultBranch = main
+│                  + [user]
+│                  +     name = "Me"
+│                  +     email = "me@example.org"
+│                  +     signingkey = "key::{{key}}"
+│                  + [gpg]
+│                  +     format = ssh
+│                  + [commit]
+│                  +     gpgsign = true
 │              + key     = file "~/.ssh/lb_signing.pub"
 │            }
 │          + "/home/agent/.config/app/settings.toml" = {
 │              + content = "2b3894d26fb7"
+│                  + endpoint = "https://otel.example.com"
+│                  + region = "{{region}}"
 │              + region  = file "~/.config/myapp/region"
 │            }
 │        }
@@ -355,10 +367,22 @@
 [36m│[0m        files                = {
 [36m│[0m            "/etc/gitconfig" = {
 [36m│[0m                content = "61b87c63d7cc"
+[36m│[0m                    [init]
+[36m│[0m                        defaultBranch = main
+[36m│[0m                    [user]
+[36m│[0m                        name = "Me"
+[36m│[0m                        email = "me@example.org"
+[36m│[0m                        signingkey = "key::{{key}}"
+[36m│[0m                    [gpg]
+[36m│[0m                        format = ssh
+[36m│[0m                    [commit]
+[36m│[0m                        gpgsign = true
 [36m│[0m                key     = file "~/.ssh/lb_signing.pub"
 [36m│[0m            }
 [36m│[0m            "/home/agent/.config/app/settings.toml" = {
 [36m│[0m                content = "2b3894d26fb7"
+[36m│[0m                    endpoint = "https://otel.example.com"
+[36m│[0m                    region = "{{region}}"
 [36m│[0m                region  = file "~/.config/myapp/region"
 [36m│[0m            }
 [36m│[0m        }

@@ -438,6 +438,7 @@ func (pw *planWriter) attribute(depth int, name string, entries []plan.Entry, wi
 	for _, e := range entries {
 		if e.Shape == plan.ShapeScalar {
 			pw.line(depth, e.Mark, label+" = "+pw.scalar(e), pw.remark(e))
+			pw.content(depth+1, e)
 
 			if e.Image != nil {
 				pw.dockerfile(depth, e)
@@ -509,6 +510,7 @@ func (pw *planWriter) mapAttribute(depth int, label string, entries []plan.Entry
 		}
 
 		pw.line(depth+1, e.Mark, fmt.Sprintf("%-*s", keyWidth, fmt.Sprintf("%q", e.Key))+" = "+pw.scalar(e), pw.remark(e))
+		pw.content(depth+1, e)
 	}
 
 	pw.hidden(depth+1, hidden, "element")
@@ -569,6 +571,7 @@ func (pw *planWriter) nestedAttribute(depth int, label string, entries []plan.En
 			}
 
 			pw.line(depth+2, e.Mark, fmt.Sprintf("%-*s", subWidth, e.Sub)+" = "+pw.scalar(e), pw.remark(e))
+			pw.content(depth+3, e)
 		}
 
 		pw.hidden(depth+2, innerHidden, "attribute")

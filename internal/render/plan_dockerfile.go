@@ -72,25 +72,41 @@ const contextLines = 3
 // dockerfileLines compares two Dockerfiles, line by line. all: the lines far
 // from a change too.
 func dockerfileLines(old, now string, all bool) []dockerfileLine {
-	var (
-		out []dockerfileLine
-		// The end mark of the heredoc of each side: a removed line does not open a
-		// heredoc in the new text.
-		oldEnd, newEnd string
-	)
+	lines := textLines(old, now)
+
+	// The end mark of the heredoc of each side: a removed line does not open a
+	// heredoc in the new text.
+	var oldEnd, newEnd string
+
+	for i, l := range lines {
+		if l.mark != plan.Added {
+			lines[i].heredoc, oldEnd = heredoc(l.text, oldEnd)
+		}
+
+		if l.mark != plan.Removed {
+			lines[i].heredoc, newEnd = heredoc(l.text, newEnd)
+		}
+	}
+
+	return foldLines(lines, all)
+}
+
+// foldLines keeps the lines near a change, or all of them (all).
+func foldLines(lines []dockerfileLine, all bool) []dockerfileLine {
+	if all {
+		return lines
+	}
+
+	return foldUnchanged(lines)
+}
+
+// textLines compares two texts, line by line: all the lines of the new text,
+// and the removed ones.
+func textLines(old, now string) []dockerfileLine {
+	var out []dockerfileLine
 
 	add := func(mark plan.Mark, text string) {
-		l := dockerfileLine{mark: mark, text: text}
-
-		if mark != plan.Added {
-			l.heredoc, oldEnd = heredoc(text, oldEnd)
-		}
-
-		if mark != plan.Removed {
-			l.heredoc, newEnd = heredoc(text, newEnd)
-		}
-
-		out = append(out, l)
+		out = append(out, dockerfileLine{mark: mark, text: text})
 	}
 
 	// The lines between two changes are not in the diff: they come from the text.
@@ -133,11 +149,7 @@ func dockerfileLines(old, now string, all bool) []dockerfileLine {
 
 	keep(len(lines))
 
-	if all {
-		return out
-	}
-
-	return foldUnchanged(out)
+	return out
 }
 
 // foldUnchanged replaces the lines that are far from a change by their number.

@@ -5,8 +5,9 @@
 // labels; plan never lays out text. It never holds a secret value in a
 // printable form: a value is its source (an environment variable, a file, a
 // command), the text of the file for a literal environment variable (it is not
-// a secret), or "literal" for what the plan hides (the content of a file, the
-// SSH agent key). The package render turns these values into text and
+// a secret), the text of a content field (Entry.Content, as written, with its
+// "{{name}}" not resolved), or "literal" for what the plan hides (the values of
+// a file, the SSH agent key). The package render turns these values into text and
 // diagrams.
 package plan
 
@@ -19,6 +20,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
@@ -92,7 +94,7 @@ const (
 	ValueText                           // a string of the file: Text
 	ValueHash                           // the hash of an image: Text, in full
 	ValueSource                         // a value read on the Host: Source
-	ValueLiteral                        // a literal of the file that the plan hides: the content of a file, the SSH agent key
+	ValueLiteral                        // a literal of the file that the plan hides: a value of a file, the SSH agent key
 	ValueVolume                         // a mount of a named volume: Text is the volume
 	ValueHostFile                       // a mount of a Host file: Text is its path
 	ValueUnknown                        // known after start (a command or a host key to resolve)
@@ -171,6 +173,29 @@ type Entry struct {
 	Note              Note
 	Mark              Mark
 	Image             *ImageHash // set on the hash entry of an image
+	Content           *Content   // the text of a content field, which Value stands for with a hash
+}
+
+// Content is the text of a field that holds the content of a file. The plan
+// shows it for a new or a changed field, as a diff. It is the text of the file
+// as written, never a resolved one: a "{{name}}" stays, so a value that comes
+// from a secret is not in it. Its change is in Value, so it is not a part of
+// the approval ID.
+type Content struct {
+	Text   string
+	Was    string // the text at the last start, when the entry changed
+	Binary bool   // not a text: the plan shows its size only
+	Size   int
+}
+
+// contentOf is the Content of a text. A text with a NUL or with bytes that are
+// not UTF-8 is binary: it holds no text.
+func contentOf(s string) *Content {
+	if strings.ContainsRune(s, 0) || !utf8.ValidString(s) {
+		return &Content{Binary: true, Size: len(s)}
+	}
+
+	return &Content{Text: s, Size: len(s)}
 }
 
 // ImageHash is what the plan knows of the hash of an image: the hash of its
@@ -513,7 +538,9 @@ func sandboxEntries(sb config.Sandbox) []Entry {
 
 	for _, path := range slices.Sorted(maps.Keys(sb.Files)) {
 		f := sb.Files[path]
-		out = append(out, owner.entry(SectionValues, "files", ShapeNested, path, "content", text(shortHash(f.Content+"\x00"+f.Mode))))
+		e := owner.entry(SectionValues, "files", ShapeNested, path, "content", text(shortHash(f.Content+"\x00"+f.Mode)))
+		e.Content = contentOf(f.Content)
+		out = append(out, e)
 
 		for _, name := range slices.Sorted(maps.Keys(f.Values)) {
 			if v := f.Values[name]; v.From != nil {
@@ -633,6 +660,9 @@ func markEntry(e Entry, prev map[string]Entry) Entry {
 		e.Mark = Added
 	case !p.Value.equal(e.Value):
 		e.Mark, e.Was = Changed, p.Value
+		if e.Content != nil && p.Content != nil {
+			e.Content.Was = p.Content.Text
+		}
 	case p.Mount != e.Mount:
 		e.Mark, e.WasMount = Changed, p.Mount
 	}
