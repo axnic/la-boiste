@@ -58,19 +58,25 @@ claude mcp add --scope user memory -- lbguest mcp connect memory
 claude mcp add --transport http --scope user grafana http://127.0.0.1:8000/mcp
 ```
 
-```toml
-# Codex: add to ~/.codex/config.toml
-[mcp_servers.memory]
-command = "lbguest"
-args = ["mcp", "connect", "memory"]
-
-[mcp_servers.grafana]
-url = "http://127.0.0.1:8000/mcp"
+```sh
+# Codex
+codex mcp add github -- lbguest mcp connect github
+codex mcp add memory -- lbguest mcp connect memory
+codex mcp add grafana --url http://127.0.0.1:8000/mcp
 ```
 
-`agentic.claude` and `agentic.codex` (their `#use`) put `~/.claude` and `~/.codex` on volumes, with `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. So the declaration stays after a rebuild. Dotfiles cannot write it: the volume hides the files of the image at these paths.
+```sh
+# Gemini CLI
+gemini mcp add --scope user github lbguest mcp connect github
+gemini mcp add --scope user memory lbguest mcp connect memory
+gemini mcp add --scope user --transport http grafana http://127.0.0.1:8000/mcp
+```
 
-Claude Code accepts the `claude mcp add` forms and calls the tools ([Verification](../../docs/verification.md)). Not known: the Codex lines. The Codex keys come from the [MCP page of Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli), read on 2026-12-23.
+For another agent, read its documentation: the command of a stdio server is `lbguest mcp connect <name>`.
+
+`agentic.claude`, `agentic.codex` and `agentic.gemini` (their `#use`) put `~/.claude`, `~/.codex` and `~/.gemini` on volumes. So the declaration stays after a rebuild. Dotfiles cannot write it: the volume hides the files of the image at these paths.
+
+Claude Code accepts the `claude mcp add` forms and calls the tools ([Verification](../../docs/verification.md)). The `codex mcp add` and `gemini mcp add` forms write the correct configuration (2026-12-27). Not known: a tool call from Codex or Gemini CLI.
 
 ## Builder and build lists
 
@@ -85,4 +91,4 @@ A variable is lost after a reboot of the Host. A `command` source is better for 
 - Check the default command of the GitHub image and the command of the Grafana image in the documentation of each image.
 - A server that ends is not started again by itself. A stdio server starts at the next connection. For an HTTP server, run `la-boiste start`.
 - OAuth sign-in of an MCP server is out of scope.
-- `toolset.mcp` runs local servers only: in a MicroVM, or as a command of the Host. A hosted server has no place in it. A hosted server that you declare in the agent CLI, with its domain in `allowOutbound`: not known.
+- `toolset.mcp` runs local servers only: in a MicroVM, or as a command of the Host. A hosted server has no place in it. Declare a hosted server in the agent CLI, with its domain in `allowOutbound`.
