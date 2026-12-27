@@ -546,3 +546,41 @@ func golden(t *testing.T, path, got string) {
 		t.Errorf("%s differs from the golden file (run with -update to accept):\n%s", path, got)
 	}
 }
+
+// The languages with apk packages or mise tools: the packages and the tools are
+// in the Dockerfile, and the hosts are open.
+func TestLangMoreLanguages(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := decodeSrc(t, `package lb
+
+import (
+	"la-boiste.dev/boiste/mise/lang"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "langs"
+sandbox: mise.#Sandbox &
+	lang.dart.#use &
+	lang.elixir.#use &
+	lang.erlang.#use &
+	lang.haskell.#use &
+	lang.julia.#use &
+	lang.ocaml.#use &
+	lang.r.#use &
+	lang.lua.#use &
+	lang.crystal.#use
+`)
+
+	for _, want := range []string{`"dart" = "latest"`, `"elixir" = "latest"`, `"ghc" = "latest"`, `"julia" = "latest"`, `"crystal" = "latest"`, "erlang-29-dev", "erl29-rebar3", "opam", "R-dev", "luajit-dev"} {
+		if !strings.Contains(s.Sandbox.Image.Dockerfile.Inline, want) {
+			t.Errorf("no %s in the Dockerfile:\n%s", want, s.Sandbox.Image.Dockerfile.Inline)
+		}
+	}
+
+	for _, r := range []string{"pub.dev:443", "repo.hex.pm:443", "hackage.haskell.org:443", "*.pkg.julialang.org:443", "opam.ocaml.org:443", "cloud.r-project.org:443", "luarocks.org:443", "github.com:443"} {
+		if !slices.Contains(s.Sandbox.AllowOutbound, r) {
+			t.Errorf("rule %s missing: %v", r, s.Sandbox.AllowOutbound)
+		}
+	}
+}

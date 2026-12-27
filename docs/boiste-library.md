@@ -487,8 +487,18 @@ The lists of `outbounds` and `buildOutbounds` come from tests on a MicroVM with 
 | `lang.clojure.lein` | `java` (a `provision` step installs Leiningen) | `#java` | `"2.12.0"` | Not supported yet |
 | `lang.groovy` | `java`, `groovy` | `#java` | `"latest"` | Not supported yet |
 | `lang.perl` | `perl` | | `"latest"` | Not supported yet |
+| `lang.dart` | `dart` | | `"latest"` | Not supported yet |
+| `lang.elixir` | `elixir`, and the apk packages of Erlang/OTP | `#otp` | `"latest"` | Not supported yet |
+| `lang.erlang` | None: apk packages `erlang-<version>` and rebar3 | | `"29"` | Not supported yet |
+| `lang.haskell` | `ghc`, `cabal`, `stack` | `#cabal`, `#stack` | `"latest"` | Not supported yet |
+| `lang.julia` | `julia` | | `"latest"` | Not supported yet |
+| `lang.ocaml` | None: apk packages `ocaml`, `opam` | | No `#version` | Not supported yet |
+| `lang.r` | None: apk package `R` | | No `#version` | Not supported yet |
+| `lang.lua` | None: apk packages `luajit`, `luarocks` | | No `#version` | Not supported yet |
+| `lang.crystal` | `crystal` | | `"latest"` | Not supported yet |
 
-The extra parameter defaults to `"latest"`, except `#java`: `"21"`. For a product marked "Not supported yet", `#registries` is an error: it reads its repositories from the files of the project (Poetry, Maven, Gradle...), and the helper writes none for them.
+
+The extra parameter defaults to `"latest"`, except `#java`: `"21"` and `#otp`: `"29"`. For a product marked "Not supported yet", `#registries` is an error: it reads its repositories from the files of the project (Poetry, Maven, Gradle...), and the helper writes none for them.
 
 ### Parameters
 
@@ -497,8 +507,9 @@ The parameters are fields of the product: `(lang.node.pnpm & {#version: "22"}).#
 | Parameter | Type | Default | Use |
 |---|---|---|---|
 | `#version` | `string` | See the table | Version of the language. |
-| `#pnpm`, `#yarn`, `#aube`, `#uv`, `#poetry`, `#maven`, `#gradle`, `#sbt` | `string` | `"latest"` | Version of the extra tool. |
+| `#pnpm`, `#yarn`, `#aube`, `#uv`, `#poetry`, `#maven`, `#gradle`, `#sbt`, `#cabal`, `#stack` | `string` | `"latest"` | Version of the extra tool. |
 | `#java` | `string` | `"21"` | Version of the JDK of `kotlin`, `scala`, `clojure`, `clojure.lein` and `groovy`. |
+| `#otp` | `string` | `"29"` | Major version of Erlang/OTP for `elixir`. The Elixir build must be for this version. |
 | `#install` | `bool` | `true` | `false`: `#use` adds no `#mise` (no `tools`, no `buildOutbound`). Use it for an image that has `dotfiles` (`dotfiles` and `tools` cannot be set together). |
 | `#registries` | `boiste.#Registries` | `{}` | The registries of your own, by name. See [The registries](#the-registries). |
 | `#runtime` | A volume of `volumes`, or `null` | `null` | Keeps the downloaded packages. See [Packages in the runtime volume](#packages-in-the-runtime-volume). |
@@ -536,7 +547,7 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 | `python.uv` | `UV_DEFAULT_INDEX` | `UV_INDEX` (space between URLs) | Error | Error |
 | `go` | `GOPROXY`, first | `GOPROXY`, after it, with `,` | Error | Error |
 | `rust` | `[registries.<name>]`, `[registry] default` and `[source.crates-io] replace-with` in `/home/agent/.cargo/config.toml` | `[registries.<name>]` | Error | `CARGO_REGISTRIES_<NAME>_TOKEN` |
-| `python.poetry`, `java.maven`, `java.gradle`, `dotnet`, `php`, `ruby`, `kotlin`, `scala`, `clojure`, `clojure.lein`, `groovy`, `perl` | Error: not supported yet | | | |
+| `python.poetry`, `java.maven`, `java.gradle`, `dotnet`, `php`, `ruby`, `kotlin`, `scala`, `clojure`, `clojure.lein`, `groovy`, `perl`, `dart`, `elixir`, `erlang`, `haskell`, `julia`, `ocaml`, `r`, `lua`, `crystal` | Error: not supported yet | | | |
 
 - `<NAME>` is the name in capitals, with `_` for `-`. The variable holds the placeholder of the secret.
 - npm, pnpm, aube, Yarn and Bun: an entry has `default: true` or a `scope`, one of the two. With scoped entries only, the public registry stays the default.
@@ -571,8 +582,18 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 | `clojure.lein` | `repo1.maven.org`, `repo.clojars.org`, `codeberg.org`, `github.com`, `release-assets.githubusercontent.com` | `mise-versions.jdx.dev`, `mise-java.jdx.dev` |
 | `groovy` | `repo1.maven.org` | `mise-versions.jdx.dev`, `mise-java.jdx.dev`, `archive.apache.org` |
 | `perl` | `cpanmetadb.plackperl.org`, `www.cpan.org`, `cpan.org` | `mise-versions.jdx.dev` |
+| `dart` | `pub.dev` | `storage.googleapis.com`, `mise-versions.jdx.dev` |
+| `elixir` | `repo.hex.pm`, `builds.hex.pm` | `builds.hex.pm`, `mise-versions.jdx.dev` |
+| `erlang` | `repo.hex.pm` | None |
+| `haskell` | `hackage.haskell.org` | `conda.anaconda.org`, `downloads.haskell.org`, `mise-versions.jdx.dev` |
+| `julia` | `pkg.julialang.org`, `*.pkg.julialang.org`, `storage.julialang.net` | `julialang-s3.julialang.org`, `mise-versions.jdx.dev` |
+| `ocaml` | `opam.ocaml.org` | None |
+| `r` | `cloud.r-project.org` | None |
+| `lua` | `luarocks.org`, `github.com`, `codeload.github.com` | None |
+| `crystal` | `github.com` | None |
 
-All hosts are on port 443. Each host of the table was needed in the test, except `services.gradle.org` (the wrapper): not known. For the products from `dotnet` to `perl`, the test (msb 0.8.7, 2026-12-27, arm64) shows that the sets are enough; only `dot.net`, `download.clojure.org`, `archive.apache.org` and `github.com` of `clojure.lein` were shown to be necessary. Without `registry.yarnpkg.com`, Yarn did not work in the test. Without `plugins-artifacts.gradle.org`, the plugins of the Gradle plugin portal did not work in the test.
+
+All hosts are on port 443. Each host of the table was needed in the test, except `services.gradle.org` (the wrapper): not known. For the products from `dotnet` to `perl`, the test (msb 0.8.7, 2026-12-27, arm64) shows that the sets are enough; only `dot.net`, `download.clojure.org`, `archive.apache.org` and `github.com` of `clojure.lein` were shown to be necessary. Without `registry.yarnpkg.com`, Yarn did not work in the test. Without `plugins-artifacts.gradle.org`, the plugins of the Gradle plugin portal did not work in the test. For the products from `dart` to `crystal` (except `haskell`, see below), the test (msb 0.8.7, 2026-12-27, arm64) shows that the sets are enough; it does not show that each host is necessary.
 
 Notes from the tests:
 
@@ -589,6 +610,14 @@ Notes from the tests:
 - Clojure: a git dependency needs the host of its forge (`github.com`...): add it.
 - Leiningen: it is not in mise. The `provision` step `lein` downloads its script at the first start, and the script downloads its jar at the first run. No checksum is verified.
 - Perl: `#use` sets `PERL_CPANM_OPT` to use HTTPS, with or without `#runtime`. `cpan` also worked, but it installs into the folder of Perl, not into the volume.
+- Elixir: `#use` sets `HEX_CACERTS_PATH`: without it, Hex did not trust the CA of msb. The VM warns that the locale is latin1: set `ELIXIR_ERL_OPTIONS="+fnu"` in `env` if you need UTF-8 names. Tested with `mix deps.get` and `mix compile`.
+- Erlang and Elixir: the version of Erlang/OTP is the apk package of Wolfi.
+- Haskell: a build with `cabal` or Stack that has a dependency failed at the link step in the test (the GHC of mise expects its own `clang`, and `cabal` gives it `gcc`). What worked: the build of the image, `ghc` on one file, and `cabal update` with the HTTPS URL of Hackage. The step `cabal-config` writes that URL: it is not known to work. The other hosts of a Haskell build are not known.
+- Julia: the package server redirects to a server of a region and to a storage host.
+- OCaml: run `opam init --disable-sandboxing` one time: it downloads and builds a compiler. A package whose sources are on another host needs that host.
+- R: give the repository in the call: `install.packages("x", repos="https://cloud.r-project.org")`. R has no default repository.
+- Lua: the Lua is LuaJIT (Lua 5.1), not Lua 5.4: the `luarocks` of Wolfi cannot load the list of rocks of 5.4. Use `luarocks install --local`, then `eval $(luarocks path)`. The step `luarocks-config` corrects the configuration of Wolfi. A rock with sources on another host needs that host.
+- Crystal: a shard from another forge needs the host of that forge.
 - Java: a `provision` step (`java-ca`) makes the JDK trust the CA of the msb network filter. See [Java tools and the CA of msb](sandbox/reference.md#java-tools-and-the-ca-of-msb).
 
 ```cue
@@ -691,11 +720,20 @@ With `#runtime`, `#use` mounts the volume at `/home/agent/.runtime` and sets the
 | `groovy` | `JAVA_OPTS` = `-Dgrape.root=` → `grape` |
 | `perl` | `PERL_CPANM_HOME` → `cpanm`, the modules of `cpanm` → `perl5` (`PERL5LIB`) |
 | `kotlin` | Nothing: it has no packages of its own. |
+| `dart` | `PUB_CACHE` → `pub` |
+| `elixir` | `MIX_HOME` → `mix`, `HEX_HOME` → `hex` |
+| `erlang` | `REBAR_CACHE_DIR` → `rebar3` |
+| `haskell` | `CABAL_DIR` → `cabal`, `STACK_ROOT` → `stack` |
+| `julia` | `JULIA_DEPOT_PATH` → `julia` |
+| `ocaml` | `OPAMROOT` → `opam` |
+| `r` | `R_LIBS_USER` → `r`. The optional step `r-library` creates the folder. |
+| `lua` | No variable. The optional step `luarocks-cache` links `~/.luarocks` and `~/.cache/luarocks` into `lua`. |
+| `crystal` | `SHARDS_CACHE_PATH` → `shards`, `CRYSTAL_CACHE_DIR` → `crystal` |
 
 - Use a disk volume. A disk can be mounted one time only: do not give this volume to another mount (an MCP server, or `#runtime` of `ade.orca`, which is a different volume).
 - The variables are in `env` of the sandbox, with the limit of [Environment variables](sandbox/reference.md#environment-variables).
 - `CARGO_HOME` is not set: the `cargo` of mise is in `CARGO_HOME`.
-- Tested on a MicroVM for `dotnet`, `ruby`, `scala`, `clojure`, `clojure.lein`, `groovy` and `perl` (the packages were in the volume). For the other products: not known.
+- Tested on a MicroVM for `dotnet`, `ruby`, `scala`, `clojure`, `clojure.lein`, `groovy`, `perl`, `dart`, `elixir`, `erlang`, `julia`, `ocaml`, `r`, `lua` and `crystal` (the packages were in the volume). For the other products: not known.
 
 A new language product follows the same convention. It puts its variables in `#pkgEnv` (name: a value with `\(#pkgMount)/<folder>`); `#use` does the rest. If a tool has no variable for its cache, or if its variable also moves the tool itself, link the folders with a `provision` step, as `lang/rust.cue` does.
 

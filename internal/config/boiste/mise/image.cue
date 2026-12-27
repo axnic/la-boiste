@@ -23,7 +23,8 @@ import (
 #noControl: #"^[^\x00-\x1f\x7f]*$"#
 #url:       #"^[A-Za-z0-9@:/._~+-]+$"#
 #ref:       #"^[A-Za-z0-9._/-]+$"#
-#package:   #"^[a-z0-9][a-z0-9._+-]*$"#
+// "R" and "R-dev" are the only names with a capital letter that the library uses.
+#package:   #"^([a-z0-9][a-z0-9._+-]*|R|R-dev)$"#
 #domain:    #"^[A-Za-z0-9.*-]+$"#
 #quoteFree: #"^[^"\\\x00-\x1f\x7f]*$"#
 #brace:     #"\{\{"#

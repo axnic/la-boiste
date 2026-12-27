@@ -15,6 +15,7 @@ func TestLangRuntimeVolume(t *testing.T) {
 		"python", "python.uv", "python.poetry",
 		"go", "rust", "java.maven", "java.gradle",
 		"dotnet", "php", "ruby", "scala", "clojure", "clojure.lein", "groovy", "perl",
+		"dart", "elixir", "erlang", "haskell", "julia", "ocaml", "r", "lua", "crystal",
 	}
 
 	src := func(param string) string {
@@ -49,6 +50,8 @@ sandbox: {
 		"GOPATH", "GOMODCACHE", "GOCACHE", "MAVEN_OPTS", "GRADLE_USER_HOME",
 		"NUGET_PACKAGES", "COMPOSER_CACHE_DIR", "BUNDLE_PATH", "COURSIER_CACHE", "SBT_OPTS", "GITLIBS",
 		"JAVA_OPTS", "PERL_CPANM_HOME", "PERL_CPANM_OPT", "PERL5LIB",
+		"PUB_CACHE", "MIX_HOME", "HEX_HOME", "REBAR_CACHE_DIR", "CABAL_DIR", "STACK_ROOT",
+		"JULIA_DEPOT_PATH", "OPAMROOT", "R_LIBS_USER", "SHARDS_CACHE_PATH", "CRYSTAL_CACHE_DIR",
 	} {
 		if got := s.Sandbox.Env[name].Literal; !strings.Contains(got, mount+"/") {
 			t.Errorf("%s = %q, want a path under %s", name, got, mount)
@@ -65,6 +68,12 @@ sandbox: {
 
 	if got := s.Sandbox.Provision["m2-cache"].Run; !strings.Contains(got, mount+"/maven") {
 		t.Errorf("m2-cache = %q", got)
+	}
+
+	for step, dir := range map[string]string{"r-library": "/r", "luarocks-cache": "/lua"} {
+		if got := s.Sandbox.Provision[step].Run; !strings.Contains(got, mount+dir) {
+			t.Errorf("%s = %q", step, got)
+		}
 	}
 
 	s, _, _ = decodeSrc(t, src(""))

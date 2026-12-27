@@ -107,6 +107,15 @@ lang: {
 	lein: {run: languages.clojure.lein.outbounds, build: languages.clojure.lein.buildOutbounds}
 	groovy: {run: languages.groovy.outbounds, build: languages.groovy.buildOutbounds}
 	perl: {run: languages.perl.outbounds, build: languages.perl.buildOutbounds}
+	dart:   {run: languages.dart.outbounds, build: languages.dart.buildOutbounds}
+	elixir: {run: languages.elixir.outbounds, build: languages.elixir.buildOutbounds}
+	erlang: {run: languages.erlang.outbounds, build: languages.erlang.buildOutbounds}
+	haskell: {run: languages.haskell.outbounds, build: languages.haskell.buildOutbounds}
+	julia:  {run: languages.julia.outbounds, build: languages.julia.buildOutbounds}
+	ocaml:  {run: languages.ocaml.outbounds, build: languages.ocaml.buildOutbounds}
+	r:      {run: languages.r.outbounds, build: languages.r.buildOutbounds}
+	lua:    {run: languages.lua.outbounds, build: languages.lua.buildOutbounds}
+	crystal: {run: languages.crystal.outbounds, build: languages.crystal.buildOutbounds}
 }
 
 // The presets, by category: their own hosts, without the ones of the presets that
