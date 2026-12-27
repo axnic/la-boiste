@@ -97,6 +97,42 @@ func TestVisualReach(t *testing.T) {
 	}
 }
 
+// The builds that download from the same target share one line. A build with
+// other rules, or a new one, has its own.
+func TestVisualGroupsBuilds(t *testing.T) {
+	spec := func(servers map[string][]string) *config.Spec {
+		s := &config.Spec{Name: "x"}
+		s.Sandbox.Image.Build = &config.Build{AllowOutbound: []string{"a.example.com:443", "b.example.com:443"}}
+		s.Toolset.MCP.Servers = map[string]config.MCPServer{}
+
+		for name, rules := range servers {
+			srv := config.MCPServer{}
+			srv.Image.Ref = "alpine:3.21"
+			srv.Image.Build = &config.Build{AllowOutbound: rules}
+			s.Toolset.MCP.Servers[name] = srv
+		}
+
+		return s
+	}
+
+	all := []string{"a.example.com:443", "b.example.com:443"}
+	old := spec(map[string][]string{"one": all, "two": all, "part": all[:1]})
+
+	var b strings.Builder
+	mermaid(&b, spec(map[string][]string{"one": all, "two": all, "part": all[:1], "new": all}), old, nil, false)
+
+	out := b.String()
+	for _, want := range []string{"`**build** sandbox, MCP one, two`", "`**(build)** MCP part: a.example.com:443`", "`**build** MCP new`"} {
+		if strings.Count(out, want) != 1 {
+			t.Errorf("want one %s in:\n%s", want, out)
+		}
+	}
+
+	if n := strings.Count(out, "n_builder -->"); n != 3 {
+		t.Errorf("%d build lines, want 3:\n%s", n, out)
+	}
+}
+
 // The dark theme changes the colours of the diff and the theme of the diagram.
 func TestVisualDark(t *testing.T) {
 	var b strings.Builder

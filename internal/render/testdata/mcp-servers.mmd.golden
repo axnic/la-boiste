@@ -60,20 +60,13 @@ release-assets.githubusercontent.com:443`" }
 registry.npmjs.org:443`" }
   end
   n_ade -->|"`ssh through connect`"| n_sb
-  n_builder -->|"`**build** MCP memory`"| n_net_cgr_dev
-  n_builder -->|"`**build** sandbox`"| n_net_cgr_dev
-  n_builder -->|"`**build** MCP memory`"| n_net_cloudflarestorage_com
-  n_builder -->|"`**build** sandbox`"| n_net_cloudflarestorage_com
-  n_builder -->|"`**build** MCP memory`"| n_net_docker_com
-  n_builder -->|"`**build** sandbox`"| n_net_docker_com
-  n_builder -->|"`**build** MCP memory`"| n_net_docker_io
-  n_builder -->|"`**build** sandbox`"| n_net_docker_io
-  n_builder -->|"`**(build)** MCP memory github.com:443`"| n_net_github_com
-  n_builder -->|"`**(build)** sandbox github.com:443`"| n_net_github_com
-  n_builder -->|"`**build** MCP memory`"| n_net_githubusercontent_com
-  n_builder -->|"`**build** sandbox`"| n_net_githubusercontent_com
-  n_builder -->|"`**build** MCP memory`"| n_net_npmjs_org
-  n_builder -->|"`**build** sandbox`"| n_net_npmjs_org
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_cgr_dev
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_cloudflarestorage_com
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_docker_com
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_docker_io
+  n_builder -->|"`**(build)** sandbox, MCP memory: github.com:443`"| n_net_github_com
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_githubusercontent_com
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_npmjs_org
   n_mcp_github -.->|"`placeholder`"| n_mcp_github_secret_GITHUB_PERSONAL_ACCESS_TOKEN
   n_mcp_github -->|"`**(allow)** otel.example.com:443, sentry.example.com:443`"| n_net_example_com
   n_mcp_github -->|"`**(allow)** api.github.com:443`"| n_net_github_com
@@ -151,10 +144,3 @@ registry.npmjs.org:443`" }
   linkStyle 25 stroke:#2da44e,stroke-width:3px
   linkStyle 26 stroke:#2da44e,stroke-width:3px
   linkStyle 27 stroke:#2da44e,stroke-width:3px
-  linkStyle 28 stroke:#2da44e,stroke-width:3px
-  linkStyle 29 stroke:#2da44e,stroke-width:3px
-  linkStyle 30 stroke:#2da44e,stroke-width:3px
-  linkStyle 31 stroke:#2da44e,stroke-width:3px
-  linkStyle 32 stroke:#2da44e,stroke-width:3px
-  linkStyle 33 stroke:#2da44e,stroke-width:3px
-  linkStyle 34 stroke:#2da44e,stroke-width:3px

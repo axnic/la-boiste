@@ -107,7 +107,7 @@ var edgeLabels = map[plan.EdgeKind]func(plan.Edge) string{
 	plan.EdgeSSH:         fixedEdge("ssh through connect"),
 	plan.EdgeAllow:       fixedEdge("**allow**"),
 	plan.EdgeSend:        fixedEdge("value sent only on"),
-	plan.EdgeBuild:       buildEdgeLabel,
+	plan.EdgeBuild:       func(e plan.Edge) string { return "**build** " + e.Detail }, // see groupBuilds
 	plan.EdgeMount:       mountEdgeLabel,
 	plan.EdgePlaceholder: fixedEdge("placeholder"),
 	plan.EdgeProxy:       fixedEdge("localhost:5000"),
@@ -119,14 +119,51 @@ var edgeLabels = map[plan.EdgeKind]func(plan.Edge) string{
 	plan.EdgeDeny:        fixedEdge("✕ **deny**"),
 }
 
-// buildEdgeLabel names the MicroVM that a build is for: Detail is the MCP
-// server, empty for the sandbox.
-func buildEdgeLabel(e plan.Edge) string {
-	if e.Detail != "" {
-		return "**build** MCP " + e.Detail
+// groupBuilds makes one edge of the builds that download the same from the same
+// target, with the same change: a new server keeps its own green line. Detail
+// then names all of them.
+func groupBuilds(edges []plan.Edge) []plan.Edge {
+	var out []plan.Edge
+
+	at := map[string]int{}       // the place in out of each group
+	builds := map[int][]string{} // the MCP servers of a group, "" for the sandbox
+
+	for _, e := range edges {
+		if e.Kind != plan.EdgeBuild {
+			out = append(out, e)
+
+			continue
+		}
+
+		key := fmt.Sprintf("%q %q %d %d", e.To, e.Rules, e.Mark, e.Reach)
+		if _, ok := at[key]; !ok {
+			at[key] = len(out)
+			out = append(out, e)
+		}
+
+		builds[at[key]] = append(builds[at[key]], e.Detail)
 	}
 
-	return "**build** sandbox"
+	for i, names := range builds {
+		out[i].Detail = buildNames(names)
+	}
+
+	return out
+}
+
+// buildNames is "sandbox, MCP a, b": what the images are for.
+func buildNames(names []string) string {
+	slices.Sort(names)
+
+	if names[0] != "" {
+		return "MCP " + strings.Join(names, ", ")
+	}
+
+	if len(names) == 1 {
+		return "sandbox"
+	}
+
+	return "sandbox, MCP " + strings.Join(names[1:], ", ")
 }
 
 // mountEdgeLabel gives the mode of a mount, then its path.
@@ -156,7 +193,12 @@ func edgeLabel(e plan.Edge) string {
 	}
 
 	if len(e.Rules) > 0 { // a partial use names its rules
-		label = edgeBold.ReplaceAllString(label, "**($1)**") + " " + strings.Join(e.Rules, ", ")
+		sep := " "
+		if e.Kind == plan.EdgeBuild { // after a list of names
+			sep = ": "
+		}
+
+		label = edgeBold.ReplaceAllString(label, "**($1)**") + sep + strings.Join(e.Rules, ", ")
 	}
 
 	return label
@@ -336,8 +378,10 @@ func (m mermaidWriter) links() []string {
 		label string
 	}
 
-	links := make([]link, len(m.d.Edges))
-	for i, e := range m.d.Edges {
+	edges := groupBuilds(m.d.Edges)
+
+	links := make([]link, len(edges))
+	for i, e := range edges {
 		links[i] = link{e, edgeLabel(e)}
 	}
 

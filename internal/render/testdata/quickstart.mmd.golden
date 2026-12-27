@@ -39,7 +39,7 @@ registry.npmjs.org:443`" }
   n_ade -->|"`ssh through connect`"| n_sb
   n_builder -->|"`**build** sandbox`"| n_net_cgr_dev
   n_builder -->|"`**build** sandbox`"| n_net_cloudflarestorage_com
-  n_builder -->|"`**(build)** sandbox github.com:443`"| n_net_github_com
+  n_builder -->|"`**(build)** sandbox: github.com:443`"| n_net_github_com
   n_builder -->|"`**build** sandbox`"| n_net_githubusercontent_com
   n_builder -->|"`**build** sandbox`"| n_net_npmjs_org
   n_sb -->|"`**allow**`"| n_net_anthropic_com

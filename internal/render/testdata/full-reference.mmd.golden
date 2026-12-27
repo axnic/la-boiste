@@ -96,28 +96,17 @@ tuf-repo-cdn.sigstore.dev:443`" }
   end
   n_ade -->|"`ssh through connect`"| n_sb
   n_agent <-->|"`vsock 6000: one declared key`"| n_sb
-  n_builder -->|"`**build** MCP memory`"| n_net_cgr_dev
-  n_builder -->|"`**build** sandbox`"| n_net_cgr_dev
-  n_builder -->|"`**build** MCP memory`"| n_net_cloudflarestorage_com
-  n_builder -->|"`**build** sandbox`"| n_net_cloudflarestorage_com
-  n_builder -->|"`**build** MCP memory`"| n_net_docker_com
-  n_builder -->|"`**build** sandbox`"| n_net_docker_com
-  n_builder -->|"`**build** MCP memory`"| n_net_docker_io
-  n_builder -->|"`**build** sandbox`"| n_net_docker_io
-  n_builder -->|"`**(build)** MCP memory github.com:443`"| n_net_github_com
-  n_builder -->|"`**(build)** sandbox github.com:443`"| n_net_github_com
-  n_builder -->|"`**(build)** MCP memory release-assets.githubusercontent.com:443`"| n_net_githubusercontent_com
-  n_builder -->|"`**(build)** sandbox release-assets.githubusercontent.com:443`"| n_net_githubusercontent_com
-  n_builder -->|"`**build** MCP memory`"| n_net_google_com
-  n_builder -->|"`**build** sandbox`"| n_net_google_com
-  n_builder -->|"`**build** MCP memory`"| n_net_jdx_dev
-  n_builder -->|"`**build** sandbox`"| n_net_jdx_dev
-  n_builder -->|"`**build** MCP memory`"| n_net_nodejs_org
-  n_builder -->|"`**build** sandbox`"| n_net_nodejs_org
-  n_builder -->|"`**build** MCP memory`"| n_net_npmjs_org
-  n_builder -->|"`**build** sandbox`"| n_net_npmjs_org
-  n_builder -->|"`**build** MCP memory`"| n_net_sigstore_dev
-  n_builder -->|"`**build** sandbox`"| n_net_sigstore_dev
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_cgr_dev
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_cloudflarestorage_com
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_docker_com
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_docker_io
+  n_builder -->|"`**(build)** sandbox, MCP memory: github.com:443`"| n_net_github_com
+  n_builder -->|"`**(build)** sandbox, MCP memory: release-assets.githubusercontent.com:443`"| n_net_githubusercontent_com
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_google_com
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_jdx_dev
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_nodejs_org
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_npmjs_org
+  n_builder -->|"`**build** sandbox, MCP memory`"| n_net_sigstore_dev
   n_mcp_grafana -.->|"`placeholder`"| n_mcp_grafana_secret_GRAFANA_SERVICE_ACCOUNT_TOKEN
   n_mcp_grafana -->|"`**(allow)** grafana.example.com, otel.example.com:443, sentry.example.com`"| n_net_example_com
   n_mcp_grafana_secret_GRAFANA_SERVICE_ACCOUNT_TOKEN -.->|"`value sent only on grafana.example.com`"| n_net_example_com
@@ -240,7 +229,7 @@ tuf-repo-cdn.sigstore.dev:443`" }
   linkStyle 36 stroke:#2da44e,stroke-width:3px
   linkStyle 37 stroke:#2da44e,stroke-width:3px
   linkStyle 38 stroke:#2da44e,stroke-width:3px
-  linkStyle 39 stroke:#2da44e,stroke-width:3px
+  linkStyle 39 stroke:#2da44e,stroke-width:7px
   linkStyle 40 stroke:#2da44e,stroke-width:3px
   linkStyle 41 stroke:#2da44e,stroke-width:3px
   linkStyle 42 stroke:#2da44e,stroke-width:3px
@@ -249,14 +238,3 @@ tuf-repo-cdn.sigstore.dev:443`" }
   linkStyle 45 stroke:#2da44e,stroke-width:3px
   linkStyle 46 stroke:#2da44e,stroke-width:3px
   linkStyle 47 stroke:#2da44e,stroke-width:3px
-  linkStyle 48 stroke:#2da44e,stroke-width:3px
-  linkStyle 49 stroke:#2da44e,stroke-width:3px
-  linkStyle 50 stroke:#2da44e,stroke-width:7px
-  linkStyle 51 stroke:#2da44e,stroke-width:3px
-  linkStyle 52 stroke:#2da44e,stroke-width:3px
-  linkStyle 53 stroke:#2da44e,stroke-width:3px
-  linkStyle 54 stroke:#2da44e,stroke-width:3px
-  linkStyle 55 stroke:#2da44e,stroke-width:3px
-  linkStyle 56 stroke:#2da44e,stroke-width:3px
-  linkStyle 57 stroke:#2da44e,stroke-width:3px
-  linkStyle 58 stroke:#2da44e,stroke-width:3px
