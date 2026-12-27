@@ -67,3 +67,31 @@ volumes: claude: kind: "dir"
 		t.Errorf("a rule of the user stays: %v", kept)
 	}
 }
+
+// IsPublic (Go) and boiste.#IsPublic (CUE) are true only when "@public" is on.
+func TestIsPublic(t *testing.T) {
+	t.Parallel()
+
+	if !IsPublic([]string{"private", "public"}) || IsPublic([]string{"private"}) || IsPublic(nil) {
+		t.Error("IsPublic is wrong")
+	}
+
+	for rules, want := range map[string]string{
+		`{"@public": true}`:  "true",
+		`{"@public": false}`: "false",
+		`{"@public": null}`:  "false",
+		`{"@private": true}`: "false",
+	} {
+		s, _, _ := decodeSrc(t, `package lb
+
+import "la-boiste.dev/boiste"
+
+name: "pub"
+sandbox: {image: from: "i", env: IS: "\((boiste.#IsPublic & {#rules: `+rules+`}).out)"}
+`)
+
+		if got := s.Sandbox.Env["IS"].Literal; got != want {
+			t.Errorf("#IsPublic %s = %q, want %s", rules, got, want)
+		}
+	}
+}

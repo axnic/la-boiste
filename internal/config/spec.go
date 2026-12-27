@@ -610,6 +610,10 @@ func ReadFrozen(path string) (*Spec, []byte, error) {
 // Deny is the denied outbound rules of the sandbox: Decode merged the root in.
 func (s *Spec) Deny() []string { return s.Sandbox.DenyOutbound }
 
+// IsPublic reports whether the groups of addresses open the public network
+// ("@public").
+func IsPublic(profiles []string) bool { return slices.Contains(profiles, "public") }
+
 // Profiles is the groups of addresses that are open for the sandbox.
 func (s *Spec) Profiles() []string { return s.Sandbox.Profiles }
 

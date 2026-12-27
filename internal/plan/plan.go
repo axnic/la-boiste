@@ -444,7 +444,7 @@ func networkEntries(s *config.Spec) []Entry {
 
 		for _, g := range m.Workload.Profiles {
 			e := ownerOf(m).entry(SectionNetwork, "outbound_profile", ShapeList, g, "", Value{})
-			e.OpensInternet, e.OpensLocalNetwork = g == "public", g == "private"
+			e.OpensInternet, e.OpensLocalNetwork = config.IsPublic([]string{g}), g == "private"
 			out = append(out, e)
 		}
 

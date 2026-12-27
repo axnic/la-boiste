@@ -1,5 +1,7 @@
 package scm
 
+import "la-boiste.dev/boiste"
+
 // Codeberg: git over HTTPS, the API, and git over SSH.
 // https://docs.codeberg.org/security/ssh-fingerprint/
 // "#use" opens the HTTPS hosts only. Git over SSH needs "#ssh: true": a rule on
@@ -17,8 +19,8 @@ codeberg: {
 	#use: {
 		// With "@public" in the rules of the sandbox, these hosts are open already.
 		allowOutbound: {
-			let public = [if allowOutbound["@public"] != _|_ {allowOutbound["@public"]}, false][0]
-			if public != true {for h, _ in outbounds {(h): *true | bool | null}}
+			let public = (boiste.#IsPublic & {#rules: allowOutbound}).out
+			if !public {for h, _ in outbounds {(h): *true | bool | null}}
 			...
 		}
 		if #ssh {

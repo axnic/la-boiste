@@ -1,5 +1,7 @@
 package scm
 
+import "la-boiste.dev/boiste"
+
 // GitHub: git over HTTPS and the API. "#use" opens "github.com:443" and
 // "api.github.com:443". Git over SSH needs "#ssh: true": it adds the rule
 // "github.com:22" and the host key. A rule on port 22 for a domain turns the
@@ -20,8 +22,8 @@ github: {
 	#use: {
 		// With "@public" in the rules of the sandbox, these hosts are open already.
 		allowOutbound: {
-			let public = [if allowOutbound["@public"] != _|_ {allowOutbound["@public"]}, false][0]
-			if public != true {for h, _ in outbounds {(h): *true | bool | null}}
+			let public = (boiste.#IsPublic & {#rules: allowOutbound}).out
+			if !public {for h, _ in outbounds {(h): *true | bool | null}}
 			...
 		}
 		if #ssh {

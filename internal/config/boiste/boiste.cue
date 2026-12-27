@@ -2,7 +2,7 @@
 //
 // Five packages, one import each:
 //
-//	import "la-boiste.dev/boiste"         // this one: #OnPort, #OnPorts, #Registries
+//	import "la-boiste.dev/boiste"         // this one: #OnPort, #OnPorts, #IsPublic, #Registries
 //	import "la-boiste.dev/boiste/mise"    // the managed image: #Sandbox
 //	import "la-boiste.dev/boiste/mise/agentic" // harnesses: claude, codex, gemini, ...
 //	import "la-boiste.dev/boiste/mise/scm"     // Git forges: github, gitlab, ...
@@ -28,7 +28,8 @@
 //		allowOutbound: "claude.ai:443": null // removes one rule
 //	}
 //
-// This package holds the functions of every package ("#OnPort", "#OnPorts").
+// This package holds the functions of every package ("#OnPort", "#OnPorts",
+// "#IsPublic").
 //
 // The hosts and the paths come from the documentation of each product. A forge
 // opens HTTPS only. Git over SSH (port 22 and the host key) is "#ssh: true": a
@@ -37,6 +38,15 @@
 package boiste
 
 // --- Functions ---------------------------------------------------------------
+
+// Reports whether the profile "@public" is on in a set of outbound rules: true
+// only when its value is true (not false, null or absent).
+//
+//	(boiste.#IsPublic & {#rules: allowOutbound}).out
+#IsPublic: {
+	#rules: _
+	out:    *(#rules["@public"] & true) | false
+}
 
 // Restricts each host to one port.
 //

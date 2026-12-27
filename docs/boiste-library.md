@@ -1,10 +1,10 @@
 # Reference of the boiste library
 
-This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm`, `la-boiste.dev/boiste/mise/lang` and `la-boiste.dev/boiste/mise/ade`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort`, `#OnPorts` and the type `#Registries`. `mise/` holds the managed image.
+This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm`, `la-boiste.dev/boiste/mise/lang` and `la-boiste.dev/boiste/mise/ade`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort`, `#OnPorts`, `#IsPublic` and the type `#Registries`. `mise/` holds the managed image.
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
-> **In short.** Six packages, one import each. A product (`agentic.<harness>`, `scm.<forge>`, `lang.<language>`) has a `#use`: a value that you unify into `sandbox` with `&`. It opens the hosts of the product, keeps state in volumes, and adds its part to the managed image. `mise.#Sandbox` is the other part: you unify it into `sandbox` too, and it writes the Dockerfile, the closed build network and the sandbox fields that the image needs, from everything that was merged. You set the image options in `#mise`. A parameter is a field of the product: `(agentic.claude & {#state: volumes.claude}).#use`. The CLI does not know what an image holds: the library does. `"host:port": false` in `allowOutbound` closes a host that a product opened. `boiste` has `#OnPort` and `#OnPorts`. Read `la-boiste plan` for the final rules.
+> **In short.** Six packages, one import each. A product (`agentic.<harness>`, `scm.<forge>`, `lang.<language>`) has a `#use`: a value that you unify into `sandbox` with `&`. It opens the hosts of the product, keeps state in volumes, and adds its part to the managed image. `mise.#Sandbox` is the other part: you unify it into `sandbox` too, and it writes the Dockerfile, the closed build network and the sandbox fields that the image needs, from everything that was merged. You set the image options in `#mise`. A parameter is a field of the product: `(agentic.claude & {#state: volumes.claude}).#use`. The CLI does not know what an image holds: the library does. `"host:port": false` in `allowOutbound` closes a host that a product opened. `boiste` has `#OnPort`, `#OnPorts` and `#IsPublic`. Read `la-boiste plan` for the final rules.
 
 ## Import
 
@@ -18,7 +18,7 @@ Import the packages that the file uses. Do not import a package that no field us
 | `la-boiste.dev/boiste/mise/ade` | `ade` | The ADEs: `orca` | [ADE](#ade) |
 | `la-boiste.dev/boiste/mise/hosts` | `hosts` | The outbound hosts of all products (data; no product needs your import) | [The package hosts](#the-package-hosts) |
 | `la-boiste.dev/boiste/mise` | `mise` | The managed image: `#Sandbox` (and `#Image`, its function) | [The package mise](#the-package-mise) |
-| `la-boiste.dev/boiste` | `boiste` | `#OnPort`, `#OnPorts` | [Functions](#functions-of-the-package-boiste) |
+| `la-boiste.dev/boiste` | `boiste` | `#OnPort`, `#OnPorts`, `#IsPublic` | [Functions](#functions-of-the-package-boiste) |
 
 ```cue
 import (
@@ -675,6 +675,10 @@ Package `la-boiste.dev/boiste/mise/hosts`, source file `mise/hosts/hosts.cue`. I
 ## Functions of the package boiste
 
 Package `la-boiste.dev/boiste`, prefix `boiste`. It holds two functions and the type of the registries (`#Registries`, see [Languages](#languages)).
+
+### `#IsPublic`
+
+`(boiste.#IsPublic & {#rules: allowOutbound}).out` is `true` when the rules hold `"@public": true`.
 
 ### `#OnPort`
 

@@ -31,7 +31,7 @@ func Tree(w io.Writer, s *config.Spec) {
 	}
 
 	reach := branch{"can reach, all the other hosts are denied", slices.Compact(hosts)}
-	if slices.Contains(s.Profiles(), "public") {
+	if config.IsPublic(s.Profiles()) {
 		reach = branch{"CAN REACH EVERY SERVER OF THE INTERNET, and send data to it", nil}
 	}
 

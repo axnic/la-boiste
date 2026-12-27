@@ -14,7 +14,7 @@ import (
 
 | Folder | Import | Content |
 |---|---|---|
-| `.` | `la-boiste.dev/boiste` | `boiste.cue`: `#OnPort`, `#OnPorts` and `#Registries`. |
+| `.` | `la-boiste.dev/boiste` | `boiste.cue`: `#OnPort`, `#OnPorts`, `#IsPublic` and `#Registries`. |
 | `mise/agentic/` | `la-boiste.dev/boiste/mise/agentic` | The harnesses, one file for each: `auggie.cue`, `claude.cue`, `codex.cue`, `gemini.cue`, `copilot.cue`, `qwen.cue`, `opencode.cue`, `goose.cue`. |
 | `mise/scm/` | `la-boiste.dev/boiste/mise/scm` | The Git forges, one file for each: `github.cue`, `gitlab.cue`, `bitbucket.cue`, `codeberg.cue`, `azuredevops.cue`, `sourcehut.cue`. |
 | `mise/ade/` | `la-boiste.dev/boiste/mise/ade` | The ADE (see the glossary), one file for each: `orca.cue`. |

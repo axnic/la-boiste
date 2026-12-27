@@ -15,6 +15,7 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
+	"cuelang.org/go/cue/load"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -186,21 +187,23 @@ func TestForgeRegistry(t *testing.T) {
 // library and the forges map name the same domains: "auto" on a domain
 // without a source falls back to a scan of its SSH server.
 func TestForgeLibrary(t *testing.T) {
-	ctx := cuecontext.New()
-	pkg := ctx.CompileString("")
-
-	files, err := filepath.Glob(filepath.Join("..", "boiste", "mise", "scm", "*.cue"))
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no file in ../boiste/mise/scm: %v", err)
+	// The library is a virtual module in "..": the forges import "boiste".
+	root, err := filepath.Abs("..")
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	for _, f := range files {
-		b, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
-		}
+	inst := load.Instances([]string{"./boiste/mise/scm"}, &load.Config{
+		Dir:        root,
+		ModuleRoot: root,
+		Overlay: map[string]load.Source{
+			filepath.Join(root, "cue.mod", "module.cue"): load.FromString("module: \"la-boiste.dev@v0\"\nlanguage: version: \"v0.18.0\"\n"),
+		},
+	})[0]
 
-		pkg = pkg.Unify(ctx.CompileBytes(b, cue.Filename(f)))
+	pkg := cuecontext.New().BuildInstance(inst)
+	if err := pkg.Err(); err != nil {
+		t.Fatal(err)
 	}
 
 	products, err := pkg.Fields()

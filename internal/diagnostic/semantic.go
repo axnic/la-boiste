@@ -295,7 +295,7 @@ func opensHTTPS(allow, deny, profiles []string, host string) bool {
 		return false
 	}
 
-	return matchesHTTPS(allow, host) || slices.Contains(profiles, "public")
+	return matchesHTTPS(allow, host) || config.IsPublic(profiles)
 }
 
 // matchesHTTPS reports whether a rule of the list applies to host on 443/tcp.

@@ -1,5 +1,7 @@
 package scm
 
+import "la-boiste.dev/boiste"
+
 // Azure DevOps Services: git over HTTPS, and git over SSH. No knownHosts: the
 // keys come from a scan of its SSH server (trust on first use).
 // https://learn.microsoft.com/en-us/azure/devops/organizations/security/allow-list-ip-url
@@ -14,8 +16,8 @@ azuredevops: {
 	#use: {
 		// With "@public" in the rules of the sandbox, these hosts are open already.
 		allowOutbound: {
-			let public = [if allowOutbound["@public"] != _|_ {allowOutbound["@public"]}, false][0]
-			if public != true {for h, _ in outbounds {(h): *true | bool | null}}
+			let public = (boiste.#IsPublic & {#rules: allowOutbound}).out
+			if !public {for h, _ in outbounds {(h): *true | bool | null}}
 			...
 		}
 		if #ssh {
