@@ -463,7 +463,7 @@ sandbox: mise.#Sandbox & (agentic.cursor & {#state: volumes.cursor, #config: vol
 
 Package `la-boiste.dev/boiste/mise/lang`, prefix `lang`. Each language is a product. A tool of a language (`pnpm`, `uv`, `maven`...) is a field of the product, with the same names as the product. Source files: `lang/<language>.cue`; `lang/use.cue` holds the function that all products share.
 
-The lists of `outbounds` and `buildOutbounds` come from tests on a MicroVM with a closed network (msb 0.8.5, 2026-12-23). Use a product only for what you need, and read `la-boiste check` and `la-boiste plan`.
+The lists of `outbounds` and `buildOutbounds` come from tests with a closed network: the text after the table of the hosts says what each test covers. Use a product only for what you need, and read `la-boiste check` and `la-boiste plan`.
 
 | Product | `#use` adds the tools (`tools` of `#mise`) | Extra parameter | `#version` default | How `#registries` reaches the tool |
 |---|---|---|---|---|
@@ -611,8 +611,7 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 | `typescript` | `registry.npmjs.org` | `nodejs.org`, `registry.npmjs.org`, `mise-versions.jdx.dev` |
 | `racket` | `pkgs.racket-lang.org`, `download.racket-lang.org`, `github.com`, `codeload.github.com` | `download.racket-lang.org`, `mirror.racket-lang.org`, `mise-versions.jdx.dev` |
 
-
-All hosts are on port 443. Each host of the table was needed in the test, except `services.gradle.org` (the wrapper): not known. For the products from `dotnet` to `perl`, the test (msb 0.8.7, 2026-12-27, arm64) shows that the sets are enough; only `dot.net`, `download.clojure.org`, `archive.apache.org` and `github.com` of `clojure.lein` were shown to be necessary. Without `registry.yarnpkg.com`, Yarn did not work in the test. Without `plugins-artifacts.gradle.org`, the plugins of the Gradle plugin portal did not work in the test. For the products from `dart` to `crystal` (except `haskell`, see below), the test (msb 0.8.7, 2026-12-27, arm64) shows that the sets are enough; it does not show that each host is necessary.
+All hosts are on port 443. For the products from `node` to `java.gradle` (msb 0.8.5, 2026-12-23), each host of the table was needed in the test, except `services.gradle.org` (the wrapper): not known. For the products from `dotnet` to `perl`, the test (msb 0.8.7, 2026-12-27, arm64) shows that the sets are enough; only `dot.net`, `download.clojure.org`, `archive.apache.org` and `github.com` of `clojure.lein` were shown to be necessary. Without `registry.yarnpkg.com`, Yarn did not work in the test. Without `plugins-artifacts.gradle.org`, the plugins of the Gradle plugin portal did not work in the test. For the products from `dart` to `crystal` (except `haskell`, see below), the test (msb 0.8.7, 2026-12-27, arm64) shows that the sets are enough; it does not show that each host is necessary.
 
 The lines from `zig` to `racket`, and `node.deno`, were tested differently (msb 0.8.7, 2026-12-27): `msb` MicroVMs with TLS interception and a closed network, not `la-boiste start`. The steps of the image were run by hand (apk, mise, `mise install`), then one first use of each tool as `agent`. The build lists were enough. It is not known which of their hosts are necessary. Not known at run time: the hosts of a dependency for `zig` and `swift`, `deno.land` alone, and the host `codeload.github.com` for `raco`.
 
@@ -625,7 +624,6 @@ Notes from the tests:
 - Conan: a package with no binary for this compiler builds from source. Its source hosts stay closed: add them. `zlib/1.3.1` did this in the test.
 - Racket: run `raco pkg install --catalog https://pkgs.racket-lang.org <package>`. Without `--catalog`, raco asks a default catalog that redirects to plain HTTP, which stays closed: the install did not work in the test.
 - Bash: `bats` comes from apk. The mise tool downloads from `api.github.com`.
-
 - Go: `github.com` is for the `direct` fallback only. A module from another forge needs the host of that forge.
 - Python: `pip` with the path of the interpreter needs only `outbounds`. `python` from the `PATH` is a mise shim, and `uv` with no `--python`, and Poetry, need `github.com`, `mise-versions.jdx.dev`, `release-assets.githubusercontent.com` and `tuf-repo-cdn.sigstore.dev` at run time too. Add them only if you need them: it did not work in the test without them. `UV_PYTHON_DOWNLOADS=never` or `--python <interpreter>` avoids it.
 - Node.js: the Node.js products (`node` and its variants) add the apk package `libatomic` themselves. A `node` in `#mise.tools` does not: add `packages: {libatomic: true}`. Node.js did not work in the test without it.
@@ -703,7 +701,7 @@ sandbox: mise.#Sandbox &
 
 `pnpm` installs Node.js and pnpm and writes the `.npmrc`. It does not block `npm`: there is no enforcement.
 
-Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` leaves `#mise` out, `#registries` writes the files and the variables of the table, a hostile name, URL, host or scope is refused, a rule set to `null` removes a host, a rule set to `false` denies it, and every product opens `:443` rules only. Verified on a MicroVM with a closed network: the hosts of the table.
+Verified by unit tests: the tools merge, a version conflict is refused, `#install: false` leaves `#mise` out, `#registries` writes the files and the variables of the table, a hostile name, URL, host or scope is refused, a rule set to `null` removes a host, a rule set to `false` denies it, and every product opens `:443` rules only. The tests of the hosts are described above.
 
 Tested for `#registries` on a MicroVM (msb 0.8.5, 2026-12-23, the CLI code that writes the files, npm 11, Yarn 4.19, pnpm 12, cargo): see [How to use a private registry](sandbox/how-to-use-a-private-registry.md#what-was-tested). Not known:
 
