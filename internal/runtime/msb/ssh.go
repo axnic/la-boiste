@@ -2,6 +2,7 @@ package msb
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -78,6 +79,36 @@ func home() (string, error) {
 	return filepath.Join(h, ".microsandbox"), nil
 }
 
+// SandboxesDir is the folder where msb keeps one folder for each sandbox:
+// paths.sandboxes of its config.json, or "sandboxes" in its home.
+func SandboxesDir() (string, error) {
+	dir, err := home()
+	if err != nil {
+		return "", err
+	}
+
+	b, err := os.ReadFile(filepath.Join(dir, "config.json"))
+	if err != nil && !os.IsNotExist(err) {
+		return "", fmt.Errorf("read the configuration of msb: %w", err)
+	}
+
+	var config struct {
+		Paths struct{ Sandboxes string }
+	}
+
+	if len(b) > 0 {
+		if err := json.Unmarshal(b, &config); err != nil {
+			return "", fmt.Errorf("read the configuration of msb: %w", err)
+		}
+	}
+
+	if config.Paths.Sandboxes != "" {
+		return config.Paths.Sandboxes, nil
+	}
+
+	return filepath.Join(dir, "sandboxes"), nil
+}
+
 // InstallHostKey copies the private key file src to the place where the msb
 // SSH server of the sandbox name reads its host key, so that a rebuilt sandbox
 // keeps the key of the first one. Call it after msb.Create and before the first
@@ -94,12 +125,12 @@ func InstallHostKey(name, src string) error {
 		return fmt.Errorf("read the host key: %w", err)
 	}
 
-	dir, err := home()
+	dir, err := SandboxesDir()
 	if err != nil {
 		return err
 	}
 
-	sshDir := filepath.Join(dir, "sandboxes", name, "ssh")
+	sshDir := filepath.Join(dir, name, "ssh")
 	if err := os.MkdirAll(sshDir, 0o700); err != nil {
 		return fmt.Errorf("make the msb SSH folder: %w", err)
 	}

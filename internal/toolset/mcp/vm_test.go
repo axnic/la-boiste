@@ -9,7 +9,6 @@ package mcp
 import (
 	"bufio"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -237,9 +236,13 @@ func TestVM(t *testing.T) {
 	}
 	// ... and not in the state of msb on the Host.
 	home, _ := os.UserHomeDir()
-	sandboxes := msbSandboxes(filepath.Join(home, ".microsandbox"))
 
-	out, _ := exec.Command("grep", "-rl", "--exclude-dir=cache", "--exclude-dir=layers", secret, filepath.Join(home, ".microsandbox", "db"), filepath.Join(sandboxes, env+"-mcp-fh"), filepath.Join(sandboxes, env+"-mcp-fs")).CombinedOutput()
+	boxes, err := msb.SandboxesDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out, _ := exec.Command("grep", "-rl", "--exclude-dir=cache", "--exclude-dir=layers", secret, filepath.Join(home, ".microsandbox", "db"), filepath.Join(boxes, env+"-mcp-fh"), filepath.Join(boxes, env+"-mcp-fs")).CombinedOutput()
 	if strings.TrimSpace(string(out)) != "" {
 		t.Errorf("the value is in the state of msb: %s", out)
 	}
@@ -431,20 +434,6 @@ func TestVMOneShot(t *testing.T) {
 	}
 
 	t.Logf("Close with an open connection: %s", time.Since(began))
-}
-
-// msbSandboxes is the folder of the sandboxes of msb: its config.json can move
-// it out of dir.
-func msbSandboxes(dir string) string {
-	var c struct {
-		Paths struct{ Sandboxes string }
-	}
-
-	if b, err := os.ReadFile(filepath.Join(dir, "config.json")); err == nil && json.Unmarshal(b, &c) == nil && c.Paths.Sandboxes != "" {
-		return c.Paths.Sandboxes
-	}
-
-	return filepath.Join(dir, "sandboxes")
 }
 
 func gateway(t *testing.T, v *vmServer) string {

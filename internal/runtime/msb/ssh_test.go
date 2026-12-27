@@ -101,3 +101,24 @@ func TestInstallHostKey(t *testing.T) {
 		t.Errorf("an existing key was replaced: %q", got)
 	}
 }
+
+// The configuration of msb can move the sandboxes to another disk: a key in the
+// default folder would never be read.
+func TestSandboxesDir(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("MSB_HOME", home)
+
+	for config, want := range map[string]string{
+		"":                                     filepath.Join(home, "sandboxes"),
+		`{"paths": {"cache": "/disk/cache"}}`:  filepath.Join(home, "sandboxes"),
+		`{"paths": {"sandboxes": "/disk/sb"}}`: "/disk/sb",
+	} {
+		if err := os.WriteFile(filepath.Join(home, "config.json"), []byte(config), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		if got, err := SandboxesDir(); err != nil || got != want {
+			t.Errorf("config %q: %q, %v; want %q", config, got, err, want)
+		}
+	}
+}
