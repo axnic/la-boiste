@@ -65,6 +65,38 @@ func TestVisualDiff(t *testing.T) {
 	}
 }
 
+// The width of a line grows with what it opens, also for an edge that did not change.
+func TestVisualReach(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		w        config.Workload
+		old, new string // the style of the line: kept, then added
+	}{
+		{"host", config.Workload{AllowOutbound: []string{"example.com:443"}}, "", "stroke:#2da44e,stroke-width:3px"},
+		{"address", config.Workload{AllowOutbound: []string{"10.0.0.5/32:22"}}, "", "stroke:#2da44e,stroke-width:3px"},
+		{"range", config.Workload{AllowOutbound: []string{"10.0.0.0/8:22", "10.0.0.5:22"}}, "stroke-width:7px", "stroke:#2da44e,stroke-width:7px"},
+		{"denied range", config.Workload{DenyOutbound: []string{"10.0.0.0/8"}}, "stroke:#cf222e", "stroke:#2da44e,stroke-width:3px"},
+		{"public", config.Workload{Profiles: []string{"public"}}, "stroke-width:14px", "stroke:#2da44e,stroke-width:14px"},
+		{"private and an address", config.Workload{Profiles: []string{"private"}, AllowOutbound: []string{"10.0.0.5:22"}}, "stroke-width:14px", "stroke:#2da44e,stroke-width:14px"},
+	} {
+		s := &config.Spec{Name: "x"}
+		s.Sandbox.Workload = c.w
+
+		var kept, added strings.Builder
+		mermaid(&kept, s, s, nil, false)
+		mermaid(&added, s, nil, nil, false)
+
+		// Edge 0 is the ADE, edge 1 the network.
+		if _, got, _ := strings.Cut(kept.String(), "linkStyle 1 "); strings.TrimSpace(got) != c.old {
+			t.Errorf("%s, kept: %q, want %q", c.name, got, c.old)
+		}
+
+		if _, got, _ := strings.Cut(added.String(), "linkStyle 1 "); strings.TrimSpace(got) != c.new {
+			t.Errorf("%s, added: %q, want %q", c.name, got, c.new)
+		}
+	}
+}
+
 // The dark theme changes the colours of the diff and the theme of the diagram.
 func TestVisualDark(t *testing.T) {
 	var b strings.Builder

@@ -71,7 +71,7 @@ registry.npmjs.org:443`" }
   linkStyle 3 stroke:#2da44e,stroke-width:3px
   linkStyle 4 stroke:#2da44e,stroke-width:3px
   linkStyle 5 stroke:#2da44e,stroke-width:3px
-  linkStyle 6 stroke:#2da44e,stroke-width:3px
+  linkStyle 6 stroke:#2da44e,stroke-width:14px
   linkStyle 7 stroke:#2da44e,stroke-width:3px
   linkStyle 8 stroke:#2da44e,stroke-width:3px
   linkStyle 9 stroke:#2da44e,stroke-width:3px

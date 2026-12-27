@@ -113,6 +113,25 @@ const (
 	EdgeDeny                 // a MicroVM may not reach a target, even when an allowed rule or a profile opens it
 )
 
+// Reach is how much of the network an edge opens, from the least to the most.
+type Reach int
+
+// The sizes of an opening.
+const (
+	ReachHost    Reach = iota // names and addresses, or an edge that opens nothing
+	ReachRange                // at least one CIDR block of more than one address
+	ReachProfile              // a whole network: the profile public or private, or an open build
+)
+
+// reachOf is the size of what a rule opens.
+func reachOf(rule string) Reach {
+	if pfx, err := netip.ParsePrefix(ruleHost(rule)); err == nil && !pfx.IsSingleIP() {
+		return ReachRange
+	}
+
+	return ReachHost
+}
+
 // An Edge is a flow between two nodes.
 type Edge struct {
 	From, To string // node IDs; From is the Host side, or the user of the other end
@@ -121,6 +140,7 @@ type Edge struct {
 	ReadOnly bool     // for a mount
 	Rules    []string // for a use of a target: the rules it uses, when it does not use all of them
 	Both     bool     // the flow goes both ways
+	Reach    Reach    // the widest opening of its rules
 	Mark     Mark     // the change since the last start
 }
 
@@ -167,7 +187,12 @@ func (g *graph) withSignature(id, signature string) {
 	g.nodes[id] = n
 }
 
-func (g *graph) edge(e Edge) { g.edges[e.id()] = e }
+// edge adds an edge. A profile and the rules of the same network can give the
+// same edge: it keeps the widest opening.
+func (g *graph) edge(e Edge) {
+	e.Reach = max(e.Reach, g.edges[e.id()].Reach)
+	g.edges[e.id()] = e
+}
 
 // localNetwork is the domain of every rule that opens the local network.
 const localNetwork = "local network"
@@ -274,6 +299,12 @@ func (g *graph) flush() {
 			e.Rules = slices.Sorted(maps.Keys(u.rules))
 		}
 
+		if u.kind != EdgeDeny { // a denied range opens nothing
+			for r := range u.rules {
+				e.Reach = max(e.Reach, reachOf(r))
+			}
+		}
+
 		g.edge(e)
 	}
 }
@@ -319,13 +350,13 @@ func (g *graph) outbound(who string, w config.Workload) {
 	for _, p := range w.Profiles {
 		if p == "private" {
 			g.node("net_"+localNetwork, NodeLocalNetwork, localNetwork)
-			g.edge(Edge{From: who, To: "net_" + localNetwork, Kind: EdgeAllow})
+			g.edge(Edge{From: who, To: "net_" + localNetwork, Kind: EdgeAllow, Reach: ReachProfile})
 
 			continue
 		}
 
 		g.node("net_*public", NodeInternet, "")
-		g.edge(Edge{From: who, To: "net_*public", Kind: EdgeAllow})
+		g.edge(Edge{From: who, To: "net_*public", Kind: EdgeAllow, Reach: ReachProfile})
 	}
 }
 
@@ -434,7 +465,7 @@ func (g *graph) builder(s *config.Spec) {
 
 		if len(imageBuild.AllowOutbound) == 0 {
 			g.node("net_*public", NodeInternet, "")
-			g.edge(Edge{From: "builder", To: "net_*public", Kind: EdgeBuild, Detail: m.Name})
+			g.edge(Edge{From: "builder", To: "net_*public", Kind: EdgeBuild, Detail: m.Name, Reach: ReachProfile})
 		}
 
 		for _, r := range imageBuild.AllowOutbound {

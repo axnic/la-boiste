@@ -203,10 +203,39 @@ var (
 	darkPalette  = palette{"dark", "#0f3d24", "#4a3412", "#4a1a1d"}
 )
 
-// linkStyles is the line style of an edge by change. A kept edge has none.
-var linkStyles = map[plan.Mark]string{
-	plan.Added:   "stroke:#2da44e,stroke-width:3px",
-	plan.Removed: "stroke:#cf222e,stroke-width:3px,stroke-dasharray:5 3",
+// reachWidths is the width of the line of an edge that opens more than some
+// hosts: the wider the line, the more the MicroVM reaches.
+var reachWidths = map[plan.Reach]string{
+	plan.ReachRange:   "7px",
+	plan.ReachProfile: "14px",
+}
+
+// linkStyle is the line style of an edge: its change, and what it opens. A kept
+// edge to some hosts has none.
+func linkStyle(e plan.Edge) string {
+	var style []string
+
+	width := reachWidths[e.Reach]
+	if width == "" && (e.Mark == plan.Added || e.Mark == plan.Removed) {
+		width = "3px"
+	}
+
+	switch {
+	case e.Mark == plan.Added:
+		style = append(style, "stroke:#2da44e")
+	case e.Mark == plan.Removed || e.Kind == plan.EdgeDeny: // a kept deny is a dotted red line, to tell it from an allow
+		style = append(style, "stroke:#cf222e")
+	}
+
+	if width != "" {
+		style = append(style, "stroke-width:"+width)
+	}
+
+	if e.Mark == plan.Removed {
+		style = append(style, "stroke-dasharray:5 3")
+	}
+
+	return strings.Join(style, ",")
 }
 
 // nodeClasses is the Mermaid class of a node by change. A kept node has none.
@@ -240,10 +269,10 @@ func Mermaid(w io.Writer, d plan.Diagram, dark bool) {
 
 	m.header(colors.theme)
 	m.groups()
-	linkColors := m.links()
+	linkStyles := m.links()
 	m.classes(colors)
 
-	for _, c := range linkColors {
+	for _, c := range linkStyles {
 		m.line("%s", c)
 	}
 }
@@ -298,8 +327,8 @@ func (m mermaidWriter) group(g plan.Group, indent string, nested func()) {
 	}
 }
 
-// links writes the edges and returns the linkStyle lines that colour the added
-// and the removed ones. The edges come in the order of their text: their number
+// links writes the edges and returns the linkStyle lines: the changes and the
+// large openings. The edges come in the order of their text: their number
 // in linkStyle must not depend on how the diagram holds them.
 func (m mermaidWriter) links() []string {
 	type link struct {
@@ -316,19 +345,17 @@ func (m mermaidWriter) links() []string {
 
 	slices.SortFunc(links, func(a, b link) int { return strings.Compare(sortKey(a), sortKey(b)) })
 
-	var colors []string
+	var styles []string
 
 	for i, l := range links {
 		m.line("  %s %s|%s| %s", mermaidID(l.edge.From), arrow(l.edge, m.kinds), quote(l.label), mermaidID(l.edge.To))
 
-		if style, ok := linkStyles[l.edge.Mark]; ok {
-			colors = append(colors, fmt.Sprintf("  linkStyle %d %s", i, style))
-		} else if l.edge.Kind == plan.EdgeDeny { // a kept deny: a dotted red line, to tell it from an allow
-			colors = append(colors, fmt.Sprintf("  linkStyle %d stroke:#cf222e", i))
+		if style := linkStyle(l.edge); style != "" {
+			styles = append(styles, fmt.Sprintf("  linkStyle %d %s", i, style))
 		}
 	}
 
-	return colors
+	return styles
 }
 
 // classes writes the classes of the nodes: the change of each one, the compact
