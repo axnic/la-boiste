@@ -3,7 +3,6 @@ package cli
 import (
 	"bufio"
 	"bytes"
-	"io"
 	"strings"
 	"testing"
 
@@ -30,6 +29,8 @@ func TestValidatedSkip(t *testing.T) {
 		{"n\n", true, false, false},
 		{"\n", false, false, false},
 		{"s\n", false, false, false},
+		{"yse\ny\n", false, false, true},
+		{"yse\n", true, false, false},
 	} {
 		var skip bool
 
@@ -38,8 +39,14 @@ func TestValidatedSkip(t *testing.T) {
 			to = nil
 		}
 
-		if err := validated(bufio.NewReader(strings.NewReader(tt.answer)), io.Discard, "", to); (err == nil) != tt.accepted || skip != tt.skip {
+		var out strings.Builder
+
+		if err := validated(bufio.NewReader(strings.NewReader(tt.answer)), &out, "", to); (err == nil) != tt.accepted || skip != tt.skip {
 			t.Errorf("%q, offered %v: %v, skip %v", tt.answer, tt.offered, err, skip)
+		}
+
+		if help := strings.Contains(out.String(), "  Enter  apply the changes, keep the current images (s)\n"); help != tt.offered {
+			t.Errorf("%q, offered %v: output %q", tt.answer, tt.offered, out.String())
 		}
 	}
 }
@@ -58,6 +65,8 @@ func TestAskCommands(t *testing.T) {
 		{"both approved", "y\ny\n", 2, false},
 		{"second refused", "y\nn\n", 2, true},
 		{"first refused", "n\n", 1, true},
+		{"typo, then approved", "y\nyse\ny\n", 3, false},
+		{"typo, then end of input", "yse\n", 2, true},
 	}
 
 	for _, tt := range tests {

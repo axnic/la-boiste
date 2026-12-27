@@ -21,9 +21,10 @@ func TestQuestion(t *testing.T) {
 	}{
 		{Confirmation("go?"), "go? [y/N]", map[string]string{
 			"y\n": Yes, "YES\n": Yes, "  y  \n": Yes, "y": Yes, "n\n": No, "\n": No, "": "", "sure\n": "", "s\n": "",
+			"sure\ny\n": Yes, "yse\n\n": No,
 		}},
 		{NewQuestion("go?", three, skip), "go? [y/n/(S)kip build]", map[string]string{
-			"y\n": Yes, "n\n": No, "S\n": skip, "skip\n": skip, "skip build\n": skip, "\n": skip, "": "", "sk\n": "",
+			"y\n": Yes, "n\n": No, "S\n": skip, "skip\n": skip, "skip build\n": skip, "\n": skip, "": "", "sk\n": "", "sk\ns\n": skip,
 		}},
 		{NewQuestion("go?", three, Yes), "go? [Y/n/(s)kip build]", map[string]string{"\n": Yes}},
 	} {
@@ -35,6 +36,25 @@ func TestQuestion(t *testing.T) {
 			if got := tt.q.Ask(bufio.NewReader(strings.NewReader(in)), io.Discard); got != want {
 				t.Errorf("%s: answer %q = %q, want %q", tt.shown, in, got, want)
 			}
+		}
+	}
+}
+
+// A wrong answer asks again, with the letters of the choices.
+func TestQuestionAsksAgain(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		q    Question
+		want string
+	}{
+		{Confirmation("go?"), "go? [y/N] Type y or n. go? [y/N] "},
+		{NewQuestion("go?", []string{Yes, No, "skip build"}, No), "go? [y/N/(s)kip build] Type y, n or s. go? [y/N/(s)kip build] "},
+	} {
+		var out strings.Builder
+
+		if got := tt.q.Ask(bufio.NewReader(strings.NewReader("yse\ny\n")), &out); got != Yes || out.String() != tt.want {
+			t.Errorf("Ask = %q, %q, want %q", got, out.String(), tt.want)
 		}
 	}
 }

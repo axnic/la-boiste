@@ -551,7 +551,18 @@ Validate 1 change(s) and 1 build(s)? [y/n/(S)kip build]
 
 `s`, `skip` or Enter (the default) validates the changes and skips the builds (see [Start with no build](#start-with-no-build)). `build` and `rebuild` do not offer it.
 
-Only `y` (or `yes`) validates all. Any other answer cancels: `n`, the end of the input, and Enter where the question does not offer `s`. The command prints `cancelled: nothing was started`. There is no `q`.
+Where the question offers `s`, three lines before it say what each answer does:
+
+```text
+  y      apply the changes and build
+  Enter  apply the changes, keep the current images (s)
+  n      cancel, change nothing
+Validate 1 change(s) and 1 build(s)? [y/n/(S)kip build]
+```
+
+Only `y` (or `yes`) validates all. `n`, the end of the input, and Enter where the question does not offer `s` cancel. The command prints `cancelled: nothing was started`. There is no `q`. After an answer that is not a choice, the CLI asks again, for example `Type y or n. Approve? [y/N]`. This applies to all the yes/no questions of the CLI.
+
+The CLI asks a question only when the standard input and the standard output are terminals. Else it acts as [with no terminal](#with-no-terminal): the user cannot see a question that goes to a file or to a pipe, for example with `la-boiste start > start.log`. The removal commands then fail without `-y`.
 
 #### With no terminal
 

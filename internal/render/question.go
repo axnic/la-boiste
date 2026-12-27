@@ -66,33 +66,47 @@ func (q Question) String() string {
 	return q.text + " [" + strings.Join(shown, "/") + "]"
 }
 
-// Ask shows the question on w and reads the answer on in.
+// Ask shows the question on w and reads the answer on in (see Read).
 func (q Question) Ask(in *bufio.Reader, w io.Writer) string {
 	_, _ = fmt.Fprint(w, q.String()+" ") // a lost question gets no answer
 
-	return q.Read(in)
+	return q.Read(in, w)
 }
 
 // Read reads the answer on in: a choice, by its first letter, its first word or
-// all its words, in any case. Enter gives the default. Another answer and the end
-// of the input give "", which is no choice.
-func (q Question) Read(in *bufio.Reader) string {
-	line, err := in.ReadString('\n')
-	if err != nil && line == "" {
-		return ""
-	}
-
-	got := strings.ToLower(strings.TrimSpace(line))
-	if got == "" {
-		return q.def
-	}
-
-	for _, c := range q.choices {
-		word, _, _ := strings.Cut(c, " ")
-		if got == c[:1] || got == word || got == c {
-			return c
+// all its words, in any case. Enter gives the default. After another answer, it
+// asks again on w. The end of the input gives "", which is no choice.
+func (q Question) Read(in *bufio.Reader, w io.Writer) string {
+	for {
+		line, err := in.ReadString('\n')
+		if err != nil && line == "" {
+			return ""
 		}
+
+		got := strings.ToLower(strings.TrimSpace(line))
+		if got == "" {
+			return q.def
+		}
+
+		for _, c := range q.choices {
+			word, _, _ := strings.Cut(c, " ")
+			if got == c[:1] || got == word || got == c {
+				return c
+			}
+		}
+
+		_, _ = fmt.Fprintf(w, "Type %s. %s ", q.keys(), q)
+	}
+}
+
+// keys lists the letters that answer the question: "y or n", "y, n or s".
+func (q Question) keys() string {
+	keys := make([]string, 0, len(q.choices))
+	for _, c := range q.choices {
+		keys = append(keys, c[:1])
 	}
 
-	return ""
+	last := len(keys) - 1
+
+	return strings.Join(keys[:last], ", ") + " or " + keys[last]
 }

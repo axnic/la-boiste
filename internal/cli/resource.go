@@ -179,7 +179,7 @@ func named[T any](items []T, names []string, name func(T) string, kind, unknown 
 // confirmRemoval asks the user before the removal of what. Without a
 // terminal, it refuses: -y is then the only way to remove.
 func confirmRemoval(a *app, u *render.Terminal, what string) error {
-	if !a.isTerminal() {
+	if !a.canAsk() {
 		return cliError(fmt.Sprintf("this would remove %s", what), "", "run it in a terminal to confirm, or add '-y'")
 	}
 

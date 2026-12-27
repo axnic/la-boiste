@@ -47,9 +47,16 @@ func newApp(stdin io.Reader, stdout, stderr io.Writer) *app {
 // ui is the terminal. Call it after cobra parses the flags: it reads --color.
 func (a *app) ui() *render.Terminal { return render.New(a.stdout, a.stderr, a.color.v) }
 
-// isTerminal reports a terminal on the standard input: a question can be asked.
-func (a *app) isTerminal() bool {
-	f, ok := a.stdin.(*os.File)
+// isTerminal reports a terminal on the standard input.
+func (a *app) isTerminal() bool { return isTTY(a.stdin) }
+
+// canAsk reports that a question can be asked: the user can answer it (standard
+// input) and can see it (standard output).
+func (a *app) canAsk() bool { return a.isTerminal() && isTTY(a.stdout) }
+
+// isTTY reports that stream is a terminal.
+func isTTY(stream any) bool {
+	f, ok := stream.(*os.File)
 
 	return ok && term.IsTerminal(int(f.Fd()))
 }

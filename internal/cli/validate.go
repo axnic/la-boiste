@@ -29,7 +29,7 @@ import (
 // skip the builds in the question, and gets the answer.
 func (a *app) validate(env *environment.Environment, u *render.Terminal, cmd string, withChanges bool, skip *bool, builds func(*environment.Environment) []environment.Build) (config.Runner, error) {
 	v := approval.Validation{Env: env, Allowed: a.allowed, WithChanges: withChanges}
-	if a.isTerminal() {
+	if a.canAsk() {
 		v.Ask = func(items []approval.Item) error { return a.ask(env, u, withChanges, skip, items) }
 	}
 
@@ -55,8 +55,8 @@ func (a *app) validate(env *environment.Environment, u *render.Terminal, cmd str
 var errCancelled = errors.New("cancelled: nothing was started")
 
 // ask validates in the terminal: each command, then the changes and the builds
-// together. "s" validates the changes only, when skip is not nil. Any other
-// answer than "y" cancels the run.
+// together. "s" validates the changes only, when skip is not nil. "n" and the
+// end of the input cancel the run.
 func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges bool, skip *bool, items []approval.Item) error {
 	var cmds, rest []approval.Item
 
@@ -99,23 +99,30 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 		}
 	}
 
-	question := fmt.Sprintf("\nValidate %s?", strings.Join(counts, " and "))
+	question := fmt.Sprintf("Validate %s?", strings.Join(counts, " and "))
 
 	if count[approval.KindBuild] == 0 {
 		skip = nil
 	}
 
+	u.Info("")
+
 	return validated(a.in, u.Out, question, skip)
 }
 
 // validated asks the question. When skip is not nil, the question offers to skip
-// the builds, which is then the default, and skip gets the answer.
+// the builds, which is then the default, and skip gets the answer. Lines before
+// the question then say what each answer does.
 func validated(in *bufio.Reader, w io.Writer, question string, skip *bool) error {
 	const skipBuild = "skip build"
 
 	q := render.Confirmation(question)
 	if skip != nil {
 		q = render.NewQuestion(question, []string{render.Yes, render.No, skipBuild}, skipBuild)
+
+		_, _ = fmt.Fprint(w, "  y      apply the changes and build\n"+
+			"  Enter  apply the changes, keep the current images (s)\n"+
+			"  n      cancel, change nothing\n")
 	}
 
 	switch q.Ask(in, w) {
@@ -147,7 +154,7 @@ func (a *app) askCommands(u *render.Terminal, cmds []approval.Item) error {
 
 		render.WriteGrouped(u.Out, u.Pen, render.CommandGrouped(u.Pen, box))
 
-		if render.Approve.Read(a.in) != render.Yes {
+		if render.Approve.Read(a.in, u.Out) != render.Yes {
 			return errCancelled
 		}
 
