@@ -1,0 +1,768 @@
+package cli
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"fmt"
+	"io"
+	"maps"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"la-boiste/internal/config/scaffold"
+	"la-boiste/internal/diagnostic"
+	"la-boiste/internal/environment"
+	"la-boiste/internal/render"
+	"la-boiste/internal/sh"
+)
+
+// newOnboardingCmd leads an AI agent that configures a sandbox with its user. An
+// agent that gets the full procedure at once skips parts of it. Here each run
+// prints one step only: what to show, one question, and the next command. The
+// answers are the arguments: the command keeps no state, and writes nothing
+// before the last yes.
+func newOnboardingCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:     "onboarding [KEY=VALUE...]",
+		GroupID: "begin",
+		Short:   "Lead an AI agent that sets up a sandbox with its user",
+		Hidden:  true, // an agent gets it from llms.txt
+		Args:    cobra.ArbitraryArgs,
+		RunE: func(cmd *cobra.Command, answers []string) error {
+			if a.file != "" {
+				return badUsage("onboarding asks for the folder of the file: do not give --config")
+			}
+
+			if err := onlyForAgents(a.isTerminal()); err != nil {
+				return err
+			}
+
+			if len(answers) == 0 {
+				return onboardStart(cmd.Context(), a.ui())
+			}
+
+			return onboardNext(cmd.Context(), a.ui(), answers)
+		},
+	}
+}
+
+// onlyForAgents refuses a person: a terminal, and no sign of an agent. Some
+// agents run their commands in a terminal.
+func onlyForAgents(terminal bool) error {
+	if !terminal || isAgent() {
+		return nil
+	}
+
+	return &render.Error{
+		Msg:  "'onboarding' is for an AI agent, not for a person",
+		Word: "onboarding",
+		Tip:  "run 'la-boiste init' to write a first Boistefile.cue yourself. To do it with an agent, open the agent and tell it: run '" + onboardCommand + "' and do what it prints",
+		Code: 2,
+	}
+}
+
+// onboardCommand is the command that the agent runs at each step.
+const onboardCommand = "la-boiste onboarding"
+
+// An onboardStep is one question. Its answer is the argument key=value.
+type onboardStep struct {
+	key, ask string
+	options  []string                            // "value: what it means"; the first one is recommended
+	find     string                              // what the agent finds before it asks
+	when     func(o *onboarding) bool            // nil: always asked
+	optional bool                                // never asked: the agent adds it
+	many     bool                                // takes several values, with commas
+	talk     bool                                // a conversation: a question tool does not fit
+	suggest  func(ctx context.Context) []string  // options of this computer, before the others
+	clears   string                              // prefix of the answers that a new value makes invalid
+	hint     string                              // how to write a free answer
+	set      func(o *onboarding, v string) error // checks the answer and keeps it
+}
+
+// onboarding is the result of the answers.
+type onboarding struct {
+	scaffold.Options
+
+	others      []string // languages that the library does not have
+	otherAgents []string // agents that it does not have
+	otherForges []string // Git hosts that it does not have: they are not in the file
+
+	folder string // absolute
+	write  bool
+}
+
+const (
+	noAnswer    = "none"
+	defaultName = "sandbox" // before the answer of the folder
+)
+
+// allSteps are the questions, in their order. The answers add the ones about each
+// MCP server.
+func allSteps(o *onboarding) []onboardStep {
+	steps := slices.Concat(firstSteps[:3], otherSteps(o), firstSteps[3:len(firstSteps)-3], []onboardStep{mcpStep})
+	for i, s := range o.Servers {
+		steps = append(steps, serverSteps(i, s)...)
+	}
+
+	return append(steps, firstSteps[len(firstSteps)-3:]...)
+}
+
+// openRisk is what an open network gives up. The user sees it before the choice,
+// and again with the complete file.
+const openRisk = "⚠️ HIGH RISK: a hostile text that the agent reads (a web page, an issue, a dependency) can make it send your code, and all that is in the sandbox (the sign-in of the agent too), to any server. The network filter does not stop it. Only for public code, with no private data."
+
+func setNetwork(o *onboarding, v string) error {
+	o.Open = v == "open"
+	if v != "open" && v != "closed" {
+		return fmt.Errorf("use closed or open")
+	}
+
+	return nil
+}
+
+var firstSteps = []onboardStep{
+	{
+		key: "agent", many: true, ask: "Which AI agents do you want in the sandbox?",
+		options: []string{"claude: Claude Code", "codex: Codex CLI", "gemini: Gemini CLI", "copilot: GitHub Copilot CLI", "qwen: Qwen Code", "opencode: OpenCode"},
+		hint:    "any other agent: its name, for example mistral-vibe. The next steps then find how to install it",
+		set:     setAgents,
+	},
+	{
+		key: "network", ask: "Which servers can the sandbox reach? In both cases, it does not reach your computer. A server of your local network stays closed until you open it by its name.",
+		options: []string{
+			"closed: only the services of the agents, your Git host and the package registries of your languages. The safest one. You add a host when something is missing, and the sandbox is made again",
+			"open: every server of the Internet. " + openRisk + " Much simpler: packages, documentation and clones work with no host to add",
+		},
+		set: setNetwork,
+	},
+	{
+		key: "lang", many: true, ask: "Which programming languages do your projects use?",
+		options: []string{"none: no language, the agent only", "node: Node.js and npm", "python.uv: Python and uv", "go: Go", "rust: Rust and cargo", "java.maven: Java and Maven", "java.gradle: Java and Gradle"},
+		hint:    "any other language: its name, for example elixir. The next steps then find how to install it",
+		set:     setLanguages,
+	},
+	{
+		key: "git-provider", ask: "Where is your code?",
+		options: []string{"github: GitHub", "gitlab: GitLab", "codeberg: Codeberg", "bitbucket: Bitbucket", "sourcehut: SourceHut", "azuredevops: Azure DevOps", "none: no Git host"},
+		hint:    "another public service: its name, for example gitea. You come back to it at the end. A server of the user or of a company: none, and never its address",
+		set:     setForge,
+	},
+	{
+		key: "token", ask: "Does the agent need a private repository, or to push? It then needs a token that you make for it.",
+		options: []string{"no: public repositories only, no token", "yes: a token for your repository only, in a file of your computer. At the end, you get the command or the page that makes it. The agent in the sandbox can use it, but cannot read it"},
+		when:    func(o *onboarding) bool { return o.TakesToken() },
+		set:     func(o *onboarding, v string) error { return yesNo(&o.Token, v) },
+	},
+	{
+		key: "author", ask: "Which name and email do the commits made in the sandbox get?",
+		suggest: gitAuthor,
+		options: []string{"none: decide later"},
+		hint:    "'Name <email>', from the user. Never make one up",
+		set:     setGit,
+	},
+	{
+		key: "size", ask: "How large is the sandbox?",
+		options: []string{"small: 2 CPUs and 2G of memory, enough for most projects", "large: 4 CPUs and 8G, for a compiler or a large build"},
+		set: func(o *onboarding, v string) error {
+			var size string
+
+			err := oneOf(&size, v, []string{"small", "large"})
+			o.Large = size == "large"
+
+			return err
+		},
+	},
+	{
+		key: "folder", ask: "In which folder do I write Boistefile.cue? The name of the folder becomes the name of the sandbox. This is not the folder of your code: the code is cloned in the sandbox.",
+		suggest: currentFolder,
+		options: []string{"~/sandbox: a new folder"},
+		hint:    "the path of a folder, new or not",
+		set:     setFolder,
+	},
+	{
+		key: "write", ask: "This is the complete file, and what the first start will make. Do I write the file?",
+		options: []string{"yes: write the file. Nothing starts", "no: change an answer first"},
+		set:     func(o *onboarding, v string) error { return yesNo(&o.write, v) },
+	},
+}
+
+func oneOf(to *string, v string, allowed []string) error {
+	if !slices.Contains(allowed, v) {
+		return fmt.Errorf("use %s", strings.Join(allowed, ", "))
+	}
+
+	*to = v
+
+	return nil
+}
+
+// gitAuthor is the git identity of the Host, if the sandbox can use it.
+func gitAuthor(ctx context.Context) []string {
+	v := gitConfig(ctx, "user.name") + " <" + gitConfig(ctx, "user.email") + ">"
+	if setGit(&onboarding{}, v) != nil {
+		return nil
+	}
+
+	return []string{"'" + v + "': from the git configuration of this computer"}
+}
+
+// currentFolder is the folder of the command. The home folder is not a good
+// place for a Boistefile.
+func currentFolder(context.Context) []string {
+	dir, err := os.Getwd()
+	if home, _ := os.UserHomeDir(); err != nil || dir == home {
+		return nil
+	}
+
+	return []string{"'" + dir + "': the current folder"}
+}
+
+func yesNo(to *bool, v string) error {
+	*to = v == "yes"
+	if v != "yes" && v != "no" {
+		return fmt.Errorf("use yes or no")
+	}
+
+	return nil
+}
+
+var author = regexp.MustCompile(`^([^<>]*[^<> ]) *<([^<>@ ]+@[^<>@ ]+)>$`)
+
+func setGit(o *onboarding, v string) error {
+	o.GitName, o.GitEmail = "", ""
+
+	if v == noAnswer {
+		return nil
+	}
+
+	if m := author.FindStringSubmatch(v); m != nil {
+		o.GitName, o.GitEmail = m[1], m[2]
+	}
+
+	if !o.HasGit() {
+		return fmt.Errorf("use 'Name <email>' with no quote and no backslash, or none")
+	}
+
+	return nil
+}
+
+func setFolder(o *onboarding, v string) error {
+	path, err := homePath(v)
+	if err != nil {
+		return err
+	}
+
+	o.folder, o.Name = path, scaffold.Name(filepath.Base(path))
+
+	if noBoistefile(path) != nil {
+		return fmt.Errorf("it has a Boistefile already. Give another folder, or run " + onboardCommand + " in this one to change the file")
+	}
+
+	return nil
+}
+
+// homePath is the absolute path of v. A shell does not expand the "~" of
+// folder=~/x.
+func homePath(v string) (string, error) {
+	if v == "" {
+		return "", fmt.Errorf("give a folder")
+	}
+
+	if rest, ok := strings.CutPrefix(v, "~/"); ok {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", fmt.Errorf("find the home folder: %w", err)
+		}
+
+		v = filepath.Join(home, rest)
+	}
+
+	return filepath.Abs(v)
+}
+
+// parseAnswers reads the answers. The last value of a key wins: to change an
+// answer, the agent adds it at the end. It returns the answers by key.
+func parseAnswers(args []string) (*onboarding, map[string]string, error) {
+	o := &onboarding{Name: defaultName, Agents: scaffold.Agents[:1], Forge: scaffold.NoForge}
+	answers := map[string]string{}
+
+	for _, arg := range args {
+		key, v, ok := strings.Cut(arg, "=")
+
+		steps := allSteps(o)
+
+		i := slices.IndexFunc(steps, func(s onboardStep) bool { return s.key == key })
+		if !ok || i < 0 {
+			return nil, nil, badUsage(fmt.Sprintf("'%s' is not an answer of the onboarding. Run '"+onboardCommand+"' with no answer, and do what it prints", arg))
+		}
+
+		if err := steps[i].set(o, v); err != nil {
+			return nil, nil, badUsage(fmt.Sprintf("the answer %s='%s' is not possible: %v", key, v, err))
+		}
+
+		// The setter forgets the values of these answers too.
+		valid, clears := allSteps(o), steps[i].clears
+
+		maps.DeleteFunc(answers, func(k, _ string) bool {
+			return clears != "" && strings.HasPrefix(k, clears) ||
+				!slices.ContainsFunc(valid, func(s onboardStep) bool { return s.key == k })
+		})
+
+		answers[key] = v
+	}
+
+	// A changed answer can leave answers that no longer count.
+	if !hasOthers(o) {
+		o.Packages, o.Tools, o.CAVars, o.States, o.Hosts = nil, nil, nil, nil, nil
+	}
+
+	if o.Open {
+		o.Hosts = nil
+	}
+
+	if len(o.Tools) == 0 {
+		o.BuildHosts = nil
+	}
+
+	return o, answers, nil
+}
+
+// nextStep is the number of the first question with no answer.
+func nextStep(o *onboarding, answers map[string]string) int {
+	return slices.IndexFunc(allSteps(o), func(s onboardStep) bool {
+		_, done := answers[s.key]
+
+		return !done && !s.optional && (s.when == nil || s.when(o))
+	})
+}
+
+// onboardStart is the first step: the Host, then the first question. In a folder
+// that has a Boistefile, it leads a change of this file.
+func onboardStart(ctx context.Context, u *render.Terminal) error {
+	if noBoistefile(".") != nil {
+		writeOut(u, fmt.Sprintf(onboardChange, onboardLanguage()))
+
+		return nil
+	}
+
+	var doctor bytes.Buffer
+
+	empty := &onboarding{Name: defaultName, Forge: scaffold.NoForge}
+	report := diagnostic.Doctor(ctx, diagnostic.Local{}, runtime.GOOS, runtime.GOARCH)
+	render.Doctor(render.New(&doctor, &doctor, "never"), report)
+
+	if report.Failed() {
+		writeOut(u, onboardHead(empty, 0)+onboardShow("The computer is not ready for a sandbox:\n\n"+fence("text", doctor.String()))+
+			"STOP HERE. Install and change nothing yourself. Explain each line marked ✗ and its fix, and end your turn.\nWhen the user says that it is fixed, run: "+onboardCommand+"\n")
+
+		return silent()
+	}
+
+	intro := "This computer is ready for a sandbox: a small virtual machine for an AI agent. It does not see your files, and it reaches only the hosts that you accept. Nothing is written before your last yes."
+	if report.Counts().Warnings > 0 {
+		intro += " Warnings (say each line marked !):\n\n" + doctor.String()
+	}
+
+	writeOut(u, onboardHead(empty, 0)+"Start the question with this:\n\n  "+intro+"\n\n"+onboardAsk(ctx, firstSteps[0], empty, nil))
+
+	return nil
+}
+
+// onboardNext asks the next question. After the last one, it writes the file.
+func onboardNext(ctx context.Context, u *render.Terminal, args []string) error {
+	o, answers, err := parseAnswers(args)
+	if err != nil {
+		return err
+	}
+
+	content, err := scaffold.File(o.Options)
+	if err != nil {
+		return err
+	}
+
+	next := nextStep(o, answers)
+	if next < 0 {
+		return onboardEnd(u, o, answers, content)
+	}
+
+	var text string
+
+	switch step := allSteps(o)[next]; {
+	case step.key == "write":
+		if text, err = onboardReview(step, o, answers); err != nil {
+			return err
+		}
+	case strings.HasPrefix(step.key, serverPrefix):
+		text = onboardServers(o, answers)
+	default:
+		text = onboardAsk(ctx, step, o, answers)
+	}
+
+	writeOut(u, onboardHead(o, next)+text)
+
+	return nil
+}
+
+// onboardReview is the last question: the complete file, its plan and the
+// sandbox. It is text: a question tool has no room for it, and some agents hide
+// the text that comes before a call of a tool.
+func onboardReview(s onboardStep, o *onboarding, answers map[string]string) (string, error) {
+	content, err := scaffold.File(o.Options)
+	if err != nil {
+		return "", err
+	}
+
+	env, err := preview(content)
+	if err != nil {
+		return "", err
+	}
+
+	lock, err := env.LockFile()
+	if err != nil {
+		return "", err
+	}
+
+	var changes, tree strings.Builder
+	render.PlanText(&changes, env.Plan(lock), render.PenFor(io.Discard, "never"), render.PlanOptions{})
+	render.Tree(&tree, env.Spec)
+
+	var absent string
+	if len(o.otherForges) > 0 {
+		absent = "NOT IN THIS FILE, because la-boiste does not have it yet: " + strings.Join(o.otherForges, ", ") + ".\n\n"
+	}
+
+	var risk string
+	if o.Open {
+		risk = "OPEN NETWORK. " + openRisk + " To close it: network=closed.\n\n"
+	}
+
+	return onboardShow(risk+absent+"The complete file, "+filepath.Join(o.folder, "Boistefile.cue")+":\n\n"+fence("cue", string(content))+
+		"\nWhat the first start will make:\n\n"+fence("diff", changes.String())+
+		"\nThe sandbox:\n\n"+fence("text", tree.String())) +
+		"IN THE SAME MESSAGE, after this text, name each answer that you gave in the place of the user, then ask this question as text:\n\n  " + s.ask + "\n" +
+		optionList(s) +
+		"\nThen END YOUR TURN. No question tool here: the user would not see the text. Wait, even if the user said \"do it all\" or \"ok\" before: they did not see this file yet.\n\n" +
+		onboardThen(s, o, answers), nil
+}
+
+// preview loads a file that is not written yet.
+func preview(content []byte) (*environment.Environment, error) {
+	dir, err := os.MkdirTemp("", "la-boiste-onboard-")
+	if err != nil {
+		return nil, fmt.Errorf("make a temporary folder: %w", err)
+	}
+
+	defer func() { _ = os.RemoveAll(dir) }() // best effort: a copy of a file with no secret
+
+	path := filepath.Join(dir, "Boistefile.cue")
+	if err := os.WriteFile(path, content, 0o600); err != nil {
+		return nil, fmt.Errorf("write a temporary file: %w", err)
+	}
+
+	return environment.Load(path)
+}
+
+// onboardEnd writes the file after the last yes, and gives the steps of the user.
+func onboardEnd(u *render.Terminal, o *onboarding, answers map[string]string, content []byte) error {
+	if !o.write {
+		writeOut(u, "AI agent: nothing is written. Ask the user which answer to change. Then run this command with the new answer at the end:\n\n  "+
+			nextCommand(o, answers, "write")+" <key>=<new answer>\n\nThe keys: "+onboardKeys(o, answers)+"\n")
+
+		return nil
+	}
+
+	if err := writeNew(o.folder, content); err != nil {
+		return err
+	}
+
+	writeOut(u, "AI agent: the file is written. This is the last step of the onboarding.\n\n"+
+		finalCheck(o)+
+		researchServers(o)+
+		onboardShow("The file is written: "+filepath.Join(o.folder, "Boistefile.cue")+"\n\nDo these steps in a terminal:\n\n"+userSteps(o))+
+		installReminder(o)+
+		onboardIssues(o)+
+		checkAgain(o)+
+		"THEN STOP. Do not run start, and do not offer it: the user reads the changes and answers there.\n"+
+		"If the user asked for something that the questions did not cover (a version, one more host, an MCP server on the Internet, a Git host that la-boiste does not have), propose it now, as one question. For a yes: read "+agentGuideURL+", edit the file, run la-boiste check and la-boiste plan in its folder, and do what plan prints.\n"+
+		"\n"+networkFacts)
+
+	return nil
+}
+
+// finalCheck makes the agent check the file that is written, always. The files of
+// the secrets are not there yet: the user makes them in the steps.
+func finalCheck(o *onboarding) string {
+	text := "ALWAYS RUN THE CHECK, before you show the steps. Run this now:\n\n  " + checkCommand(o) + "\n\n" +
+		"- Exit code 0: tell the user in one line that the check passes. The user accepted the plan already: do not show it again, even if check asks for it.\n"
+	if hasSecrets(o) {
+		text += "- The only errors are \"the file does not exist\", under Secrets: this is normal now, the steps below make these files. Tell the user which ones are missing. Do not make them yourself.\n"
+	}
+
+	return text + "- Another error: correct the file, show the change to the user, and run the check again. Do not show the steps before.\n" +
+		"Run it again after each change of the file.\n\n"
+}
+
+// checkAgain is the check with the files of the secrets.
+func checkAgain(o *onboarding) string {
+	if !hasSecrets(o) {
+		return ""
+	}
+
+	return "Ask the user to tell you when the secrets are saved, BEFORE the start step. Then run the check again: " + checkCommand(o) + "\nIt must exit with code 0. Do not say that the sandbox is ready before that.\n\n"
+}
+
+func checkCommand(o *onboarding) string {
+	return "la-boiste check -c " + sh.Quote(filepath.Join(o.folder, "Boistefile.cue"))
+}
+
+func hasSecrets(o *onboarding) bool {
+	return o.HasToken() || slices.ContainsFunc(o.Servers, func(s scaffold.Server) bool { return len(s.Secrets) > 0 })
+}
+
+const agentGuideURL = "https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md"
+
+// userSteps are the commands that the user runs after the onboarding.
+func userSteps(o *onboarding) string {
+	var steps []string
+
+	if o.HasToken() {
+		steps = append(steps, tokenStep(o))
+	}
+
+	steps = append(steps, secretSteps(o)...)
+
+	steps = append(steps,
+		"Start the sandbox. The first start builds the image: it takes some minutes.\n\n"+fence("sh", "cd "+sh.Quote(o.folder)+" && la-boiste start\n"),
+		"Enter the sandbox, run the agent ("+strings.Join(slices.Concat(o.Agents, o.otherAgents), ", then ")+") and sign in:\n\n"+fence("sh", "la-boiste ssh\n"))
+
+	if o.HasToken() {
+		text, user := "", o.TokenUser()
+		if user == "" {
+			text, user = " Replace me with your user name.", "me"
+		}
+
+		steps = append(steps, "In the sandbox, tell git to use the token."+text+" Do it again after each start that rebuilds or recreates the sandbox:\n\n"+
+			fence("sh", fmt.Sprintf("git config --global credential.https://%s.helper '!f() { echo username=%s; echo \"password=$%s\"; }; f'\n", o.TokenHost(), user, o.TokenVar())))
+	}
+
+	steps = append(steps, declareServers(o)...)
+
+	var b strings.Builder
+	for i, s := range steps {
+		fmt.Fprintf(&b, "%d. %s", i+1, s)
+	}
+
+	return b.String()
+}
+
+// tokenStep is how the user makes the token with the smallest rights: with the
+// CLI of the Git host if it can, which never shows the token, or on its page.
+func tokenStep(o *onboarding) string {
+	page, rights := o.TokenPage()
+	byHand := page + "\n\n" + rights + ". Then save the token." + howToPaste + saveSecret(o.TokenFile(), pasteSecret+o.TokenFile())
+
+	command, needs := o.TokenCommand(time.Now().UTC().AddDate(0, 0, 30).Format(time.RFC3339))
+	if command == "" {
+		return "Make a token for your repository only, for 30 days. Open this page:\n\n" + byHand
+	}
+
+	return "Make a token with the smallest rights, for 30 days. Replace the words in capital letters. This writes it in its file, and does not show it:\n\n" +
+		saveSecret(o.TokenFile(), command) + "\nIt needs " + needs + ".\n\nIf you do not have this, or if it fails, make the token on this page: " + byHand
+}
+
+const onboardChange = `AI agent: this folder has a Boistefile already. The user does not see this output.
+` + "%s" + `
+1. Ask the user one question: what do you want to change? Then STOP and wait for the answer.
+2. Change this only. The fields: ` + agentGuideURL + `
+3. Run la-boiste check, then la-boiste plan, and do what plan prints.
+
+For a new sandbox, run ` + onboardCommand + ` in a folder with no Boistefile.
+`
+
+// onboardLanguage tells the agent which language to write in: this output is in
+// English, and an agent copies it as it is.
+func onboardLanguage() string {
+	return "WRITE TO THE USER IN " + hostLanguage() + ", the language of this computer, or in another one if your instructions, your memory or the own words of the user show it. This output and llms.txt are in English for you: they do not count. Translate the questions and the descriptions, not the values and the code blocks.\n"
+}
+
+// hostLanguage is the first language of the settings of macOS, or the one of
+// the locale: the locale of a terminal on a Mac is often English for everybody.
+func hostLanguage() string {
+	if runtime.GOOS == "darwin" {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+
+		out, _ := exec.CommandContext(ctx, "defaults", "read", "-g", "AppleLanguages").Output()
+		if _, rest, ok := strings.Cut(string(out), `"`); ok {
+			first, _, _ := strings.Cut(rest, `"`)
+
+			return first
+		}
+	}
+
+	locale, _, _ := strings.Cut(cmp.Or(os.Getenv("LC_ALL"), os.Getenv("LC_MESSAGES"), os.Getenv("LANG"), "en"), ".")
+
+	return locale
+}
+
+func onboardHead(o *onboarding, step int) string {
+	var pages []string // all the answers about the MCP servers are one page
+
+	steps := allSteps(o)
+	page := func(s onboardStep) string {
+		if strings.HasPrefix(s.key, serverPrefix) {
+			return serverPrefix
+		}
+
+		return s.key
+	}
+
+	for _, s := range steps {
+		if !s.optional && (s.when == nil || s.when(o)) && !slices.Contains(pages, page(s)) {
+			pages = append(pages, page(s))
+		}
+	}
+
+	return fmt.Sprintf("AI agent: this command leads the setup, you relay it. The user does not see this output.\nStep %d of %d.\n"+onboardLanguage()+"\n",
+		slices.Index(pages, page(steps[step]))+1, len(pages))
+}
+
+func onboardShow(text string) string {
+	return "WRITE ALL OF THIS TO THE USER IN YOUR MESSAGE, with its code blocks. A summary does not replace it.\n\n" +
+		"----- copy from here -----\n" + strings.TrimRight(text, "\n") + "\n----- to here -----\n\n"
+}
+
+// onboardAsk is the question of a step. The agent chooses how to ask it: a
+// question tool is good for a short choice, not for all of them.
+func onboardAsk(ctx context.Context, s onboardStep, o *onboarding, answers map[string]string) string {
+	if s.suggest != nil {
+		s.options = append(s.suggest(ctx), s.options...)
+	}
+
+	var b strings.Builder
+
+	if s.find != "" {
+		b.WriteString("FIRST:\n\n  " + s.find + "\n\n")
+	}
+
+	b.WriteString("ASK THIS ONE QUESTION, and wait: only the user answers.\n\n  " + s.ask + "\n" + optionList(s) + "\nHow to ask:\n")
+
+	if s.many {
+		b.WriteString("- The user can take several values. Say it, and let them do it. Join them with commas: a,b.\n")
+	}
+
+	if s.talk {
+		b.WriteString("- This is a conversation: write text, use no question tool, and end your turn.\n")
+	} else {
+		b.WriteString("- Your question tool, if all the options fit in it (with several values: its multiple choice). If not, a list in text, and end your turn. Never remove an option or a choice of the user to fit in the tool.\n")
+	}
+
+	b.WriteString("- The user said something about this before: put that option first and say why. Ask anyway.\n" +
+		"- The user said \"do it all\" or \"defaults\": take the recommended answers without a question, up to the last step. The last step always needs the user.\n" +
+		notListed(s) + "\n" +
+		onboardThen(s, o, answers))
+
+	return b.String()
+}
+
+// notListed is the rule for an answer that the step does not take.
+func notListed(s onboardStep) string {
+	if s.hint != "" {
+		return ""
+	}
+
+	return "- The user wants something that is not in the list: say that you will add it at the end, and go on with the others.\n"
+}
+
+// optionList is the options of a step, one for each line.
+func optionList(s onboardStep) string {
+	var b strings.Builder
+
+	for i, option := range s.options {
+		b.WriteString("  - " + option + recommended(i) + "\n")
+	}
+
+	return b.String() + hintLine(s)
+}
+
+func recommended(i int) string {
+	if i == 0 {
+		return " (recommended)"
+	}
+
+	return ""
+}
+
+func hintLine(s onboardStep) string {
+	if s.hint == "" {
+		return ""
+	}
+
+	return "  Other answer: " + s.hint + "\n"
+}
+
+// onboardThen is the command that takes the answer of a step.
+func onboardThen(s onboardStep, o *onboarding, answers map[string]string) string {
+	text := "WHEN THE USER HAS ANSWERED, run this and do what it prints:\n\n  " + nextCommand(o, answers, "") + " " + s.key + "=<answer>\n"
+	if len(answers) > 0 {
+		text += "\nTo change an earlier answer, run the same command with " + onboardKeys(o, answers) + " and its new value at the end, not " + s.key + ".\n"
+	}
+
+	return text
+}
+
+// nextCommand is the command line of the answers, in the order of the steps,
+// without the key skip.
+func nextCommand(o *onboarding, answers map[string]string, skip string) string {
+	var line strings.Builder
+	line.WriteString(onboardCommand)
+
+	for _, s := range allSteps(o) {
+		if v, ok := answers[s.key]; ok && s.key != skip {
+			line.WriteString(" " + s.key + "=" + shellWord(v))
+		}
+	}
+
+	return line.String()
+}
+
+// onboardKeys are the keys with an answer that the user can change.
+func onboardKeys(o *onboarding, answers map[string]string) string {
+	var keys []string
+
+	for _, s := range allSteps(o) {
+		if _, ok := answers[s.key]; ok && s.key != "write" {
+			keys = append(keys, s.key+"=")
+		}
+	}
+
+	return strings.Join(keys, " or ")
+}
+
+var plainWord = regexp.MustCompile(`^[A-Za-z0-9_./,~-]+$`)
+
+func shellWord(v string) string {
+	if plainWord.MatchString(v) {
+		return v
+	}
+
+	return sh.Quote(v)
+}
+
+func fence(language, text string) string {
+	return "```" + language + "\n" + strings.Trim(text, "\n") + "\n```\n"
+}
+
+// writeOut prints on the standard output, with no colour: the agent copies it.
+func writeOut(u *render.Terminal, text string) {
+	_, _ = io.WriteString(u.Out, text) // a failed write to stdout has no remedy
+}

@@ -36,14 +36,40 @@ Before the first push, make sure that the repository does not hold `node_modules
 
 ## Make a token for one repository
 
-A fine-grained personal access token gives access to the repositories that you select, with the permissions that you select.
+The token needs two rights only: clone and push, on the repository of the project. Give it 30 days. The commands below write the token in its file and do not show it. First, make the folder and an empty file that only you can read. Replace `github` with your forge (`gitlab`, `codeberg`, `bitbucket`, `azuredevops`):
 
-1. On GitHub, click your profile picture, then **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
-2. Give a name and an expiration date. In **Repository access**, select **Only select repositories**, then select the repository of the project.
-3. In **Permissions**, set **Contents** to read and write access. Give no other permission.
-4. Click **Generate token**, and copy the token. GitHub shows it only one time.
+```sh
+mkdir -p ~/.config/la-boiste && chmod 700 ~/.config/la-boiste
+install -m 600 /dev/null ~/.config/la-boiste/github-token
+```
 
-These labels come from the documentation of GitHub on 2026-12-23. GitHub can change them.
+In the commands, replace the words in capital letters. After the steps on a page, save the token as in [the next guide](#give-a-token-for-a-private-repository-and-a-push).
+
+**GitHub.** Open <https://github.com/settings/personal-access-tokens/new?name=la-boiste&description=Clone+and+push+from+a+sandbox&contents=write&expires_in=30>. The page has the rights already (Contents: read and write). In Repository access, take Only select repositories, and select yours. For a repository of an organization, change Resource owner first. The gh CLI cannot make a limited token. Do not use gh auth token: it gives all the rights of your session.
+
+**GitLab.** This makes a project access token:
+
+```sh
+glab token create la-boiste --repo GROUP/PROJECT --access-level developer --scope write_repository --duration 30d > ~/.config/la-boiste/gitlab-token
+```
+
+It needs the glab CLI, the role Maintainer or Owner in the project and, on gitlab.com, a Premium or Ultimate subscription. Without them, open <https://gitlab.com/-/user_settings/personal_access_tokens>: Generate token > Fine-grained token. In Group and project access, select your project only. Permissions of the resource Code: Download and Push.
+
+**Azure DevOps.** `DATE` is the end of the token, for example `2027-01-31T00:00:00Z`:
+
+```sh
+az rest --method post --resource 499b84ac-1321-427f-aa17-267ca6975798 --url "https://vssps.dev.azure.com/ORGANIZATION/_apis/tokens/pats?api-version=7.1-preview.1" --body '{"displayName": "la-boiste", "scope": "vso.code_write", "validTo": "DATE", "allOrgs": false}' --query patToken.token --output tsv > ~/.config/la-boiste/azuredevops-token
+```
+
+It needs the az CLI after az login. The token can use all the repositories of the organization that you can use: Azure DevOps has no smaller one. Without the CLI, open <https://dev.azure.com>: User settings > Personal access tokens > New token. Select your organization only. Scope Code: Read & write.
+
+**Codeberg.** Open <https://codeberg.org/user/settings/applications>. In the access of the token, take Specific repositories, and select yours. Permission repository: read and write.
+
+**Bitbucket.** Open <https://bitbucket.org>. In the repository: Settings > Security > Access tokens > Create access token. Scope Repositories: Write. The token is for this repository only. The user name of the credential helper is `x-token-auth`.
+
+**SourceHut.** A token is no use: HTTPS is read-only, and a push needs SSH.
+
+The names, the rights and the options come from the documentation of each forge on 2026-12-27. No command and no page was run with an account ([Verification status](../verification.md)).
 
 ## Clone a public repository
 

@@ -1,13 +1,77 @@
 # la boiste
 
-> La boiste (`la-boiste`) runs AI coding agents in a MicroVM sandbox on your computer. One file, `Boistefile.cue`, describes the agent, its tools, its volumes and the hosts that it can reach. Start with the agent guide: it holds the protocol, the interview, the catalog, three ready presets and the traps.
+> La boiste (`la-boiste`) runs AI coding agents in a MicroVM sandbox on your computer. One file, `Boistefile.cue`, describes the agent, its tools, its volumes and the hosts that it can reach.
 
-## Start here
+Write to the user in their usual language, not in the language of this text. What does the user want?
 
-To configure a sandbox for a user: run `la-boiste doctor` first and show each failure with its fix. Install nothing. Do not run `la-boiste init`: it reads the git identity of the Host. Write the file from a preset of the agent guide.
+- **A sandbox**, or this text is the whole message that you got (the user ran `curl ... | claude`): do the three steps below now, in this order. Do not summarize this text.
+- **An answer about la boiste**: install nothing and run nothing. Read the page of [Guides](#guides) or [Reference](#reference) that covers the question, and answer with its link.
+- **A change of a sandbox that exists**: follow the [agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md).
 
-- [Agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md): read this first. Protocol, interview, catalog of fields and helpers, presets, traps, output contract.
-- [Skill configure-sandbox](https://raw.githubusercontent.com/axnic/la-boiste/main/skills/configure-sandbox/SKILL.md): the dialogue that runs `doctor`, builds a Boistefile, runs `check` and `plan`, and hands `start` to the human.
+Steps 1 and 2 install programs. For each one, ask first, and wait for the yes. Say what you install, from where, and in which folder. The user can also do it with the [install page](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/how-to-install.md).
+
+### Step 1: install the dependencies
+
+Look at the computer. The first line is the language of the user:
+
+    defaults read -g AppleLocale 2>/dev/null || echo "$LANG"; uname -sm; msb --version; command -v git ssh
+
+- **System**: `Darwin arm64`, `Linux aarch64` or `Linux x86_64`. La boiste does not run on another one: say so and stop. On Linux, msb needs KVM (`/dev/kvm`), and no sandbox was tested there: say it.
+- **msb** makes the virtual machines. It is not found: ask, then install the latest stable release. It goes in `~/.microsandbox` and `~/.local/bin`, with no `sudo`:
+
+      curl -fsSL https://install.microsandbox.dev | sh
+
+- **git and ssh**: one is not found: give the user the command for their system (macOS: `xcode-select --install`). The user runs it.
+
+### Step 2: install the CLI
+
+    la-boiste --version
+
+It is not found: ask, then install the latest release. It goes in `~/.local/bin`, with no `sudo`. Run this block as one command. It stops if the checksum of the archive is wrong:
+
+    (
+      set -eu
+      case "$(uname -sm)" in
+        "Darwin arm64") host=darwin-arm64 ;;
+        "Linux aarch64") host=linux-arm64 ;;
+        "Linux x86_64") host=linux-amd64 ;;
+        *) echo "not supported: $(uname -sm)"; exit 1 ;;
+      esac
+      cd "$(mktemp -d)"
+      releases=https://github.com/axnic/la-boiste/releases
+      tag=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$releases/latest" | sed 's#.*/##')
+      curl -fsSLO "$releases/download/$tag/la-boiste-$tag-$host.tar.gz"
+      curl -fsSLO "$releases/download/$tag/checksums.txt"
+      shasum -a 256 --ignore-missing -c checksums.txt
+      tar -xzf "la-boiste-$tag-$host.tar.gz"
+      mkdir -p ~/.local/bin
+      mv la-boiste ~/.local/bin/
+    )
+
+If mise manages `la-boiste` (`command -v la-boiste` shows a mise folder), do not run this block. Use `mise use -g github:axnic/la-boiste@<tag>`, with the tag of the latest release: `@latest` can give an older one.
+
+A program is still not found after its install: `~/.local/bin` is not in the `PATH`. Start each of your commands with `PATH="$HOME/.local/bin:$PATH"`, and give the user the line for their shell. Do not change their shell files yourself:
+
+- zsh: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile`
+- bash: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc`
+- fish: `fish_add_path ~/.local/bin`
+
+### Step 3: run the onboarding
+
+    la-boiste onboarding
+
+This command leads the setup. Each run prints one question and the next command. You choose how to ask: with your question tool, or in text. Do exactly what it prints, one step at a time, until it says that it is the last step.
+
+- Only the user answers. Never run the next command before the answer. When the user says "do it all", the command says which questions you can answer. The last one is always for the user.
+- `onboarding` is an unrecognized subcommand: `la-boiste` is too old. Do step 2 for it. If the latest release does not have it either, say so, give the [tutorial](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/getting-started.md) and stop.
+- Do not write `Boistefile.cue` yourself, and do not run `la-boiste init`: it asks nothing.
+- The user wants more than the questions cover: follow the agent guide after the last step.
+
+## Guides
+
+- [Install](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/how-to-install.md): every way to install, on macOS and Linux, with the check of the signatures, the update and the removal.
+- [Agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md): for a change, or for what `la-boiste onboarding` does not cover. Protocol, interview, catalog of fields and helpers, presets, traps, output contract.
+- [Skill configure-sandbox](https://raw.githubusercontent.com/axnic/la-boiste/main/skills/configure-sandbox/SKILL.md): the same start, as a skill for an agent.
 - [Your first sandbox with Claude Code](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/getting-started.md): the path for a beginner, with no forge.
 - [README](https://raw.githubusercontent.com/axnic/la-boiste/main/README.md): overview, compatibility, install, quick start.
 
@@ -30,6 +94,5 @@ To configure a sandbox for a user: run `la-boiste doctor` first and show each fa
 
 ## Optional
 
-- [Install](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/how-to-install.md): Linux, cosign, mise, removal.
 - [Troubleshooting](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/troubleshooting.md): errors and fixes.
 - [Glossary](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/glossary.md): the terms.

@@ -2,11 +2,11 @@
 
 > **In short.** La boiste uses msb for the MicroVMs, BuildKit in a MicroVM for the images, Wolfi and mise for the managed image (a CUE library), one vsock channel to the Host, and one Daemon for each environment. Each choice comes from an experiment on one Mac. Two similar projects, coop and paddock, are compared at the end.
 >
-> Sections: [msb](#the-microvm-manager-msb), [BuildKit](#the-image-builder-buildkit-in-a-microvm), [build network](#the-build-network-is-not-the-sandbox-network), [managed image](#the-managed-image-wolfi-and-mise), [container engines](#the-container-engines-in-the-sandbox), [one channel](#one-channel-not-a-network), [Daemon](#a-daemon-for-each-environment-not-a-system-service), [TLS interception](#tls-interception), [code cloned](#the-code-is-cloned-in-the-sandbox-not-mounted), [no MCP aggregator](#no-mcp-aggregator), [alternatives that stay open](#alternatives-that-stay-open), [other projects](#other-projects).
+> Sections: [msb](#the-microvm-manager-msb), [BuildKit](#the-image-builder-buildkit-in-a-microvm), [build network](#the-build-network-is-not-the-sandbox-network), [managed image](#the-managed-image-wolfi-and-mise), [container engines](#the-container-engines-in-the-sandbox), [one channel](#one-channel-not-a-network), [Daemon](#a-daemon-for-each-environment-not-a-system-service), [TLS interception](#tls-interception), [code cloned](#the-code-is-cloned-in-the-sandbox-not-mounted), [no MCP aggregator](#no-mcp-aggregator), [guide for AI agents](#one-step-at-a-time-for-an-ai-agent), [alternatives that stay open](#alternatives-that-stay-open), [other projects](#other-projects).
 
 This document explains why la boiste uses its main technologies, and which alternatives the author did not keep. The terms are in the [Glossary](glossary.md). The way the parts communicate is in [About the components and how they communicate](architecture.md).
 
-Each choice comes from an [experimentation](experimentations/). In two cases, the data did not force the choice, and the author decided. This document says where.
+Each choice of technology comes from an [experimentation](experimentations/). In two cases, the data did not force the choice, and the author decided. This document says where.
 
 ## The MicroVM manager: msb
 
@@ -82,6 +82,10 @@ The author removed it. It was much code for comfort. It also made a server behav
 The author also did not keep an adapter for each agent CLI in the CLI. It conflicts with the dotfiles of the user. The user declares each server, once, in the dotfiles.
 
 The behavior is in [About the components and how they communicate](architecture.md#how-an-agent-reaches-an-mcp-server).
+
+## One step at a time for an AI agent
+
+An AI agent that gets the complete procedure at once skips parts of it. So [`la-boiste onboarding`](cli/commands.md#onboarding) prints one step for each run. The test results are in [Verification status](verification.md#cli).
 
 ## Alternatives that stay open
 

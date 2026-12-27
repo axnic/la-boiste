@@ -127,14 +127,16 @@ To work on a project of your Mac, follow the [tutorial](docs/getting-started.md)
 
 ### With your AI agent
 
-Paste this prompt into an agent that runs commands on your computer:
+With Claude Code, in an empty folder:
 
-```text
-Read https://raw.githubusercontent.com/axnic/la-boiste/main/llms.txt and configure a la boiste sandbox for me.
+```sh
+curl -fsSL https://raw.githubusercontent.com/axnic/la-boiste/main/llms.txt | claude
 ```
 
-The agent asks you questions, writes `Boistefile.cue`, then runs `la-boiste check` and `la-boiste plan`. You read the
-plan, and you run `la-boiste start`.
+With another agent, paste: `Read <that URL> and configure a la boiste sandbox for me.`
+
+The agent follows [`la-boiste onboarding`](docs/cli/commands.md#onboarding): one question at a time.
+It shows the complete file, with every open host, and asks before it writes. You run `la-boiste start`.
 
 ## What it protects
 

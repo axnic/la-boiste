@@ -9,6 +9,7 @@ For the terms, see the [Glossary](../glossary.md). For the way the commands work
 | I want to… | Section |
 |---|---|
 | Write a first Boistefile | [`init`](#init) |
+| Let an AI agent write it with you | [`onboarding`](#onboarding) |
 | Know if the Host can run a sandbox | [`doctor`](#doctor) |
 | Find the errors of a file | [`check`](#check) |
 | See what `start` will change | [`plan`](#plan) |
@@ -170,6 +171,59 @@ Next:
   cd 'quickstart'
   la-boiste start   # shows the changes and asks before it starts
   la-boiste ssh     # then run the agent: claude
+```
+
+### onboarding
+
+`la-boiste onboarding [<key>=<value>...]` is for an AI agent that sets up a sandbox with its user. The help and the completion do not show this command. In a terminal, it only prints a message that gives the command for a person, and exits with code 2. A known agent ([Agent mode](#agent-mode)) can use a terminal. Each run prints one step on the standard output, with no colour: one question and the next command. The agent chooses how to ask: with its question tool, or in text. The MCP servers are always a conversation in text. The last question is text, after the complete file, its plan and a text tree of the sandbox. The output tells the agent to write in the usual language of the user, and gives the language of the Host (the settings of macOS, or `LC_ALL`, `LC_MESSAGES`, `LANG`). After the last step, it writes `Boistefile.cue`. It starts nothing. `--config` is a usage error.
+
+The answers are `key=value` arguments. The command keeps no state: each command has all the answers. The last value of a key wins, so the agent changes an answer with a new value at the end.
+
+| Step | Key | Values | Recommended |
+|---|---|---|---|
+| 1 | `agent` | a list with commas of `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, and the names of other agents | `claude` |
+| 2 | `network` | `closed` (only the hosts of the answers), `open` (every public server) | `closed` |
+| 3 | `lang` | `none`, or a list with commas of `node`, `python.uv`, `go`, `rust`, `java.maven` or `java.gradle`, and the names of other languages | `none` |
+| 4 | `install` | `apk:<package>`, `mise:<tool>@<version>`, `ca:<VARIABLE>` and `state:<folder of the home>`, with commas | what the agent finds |
+| 5 | `build-hosts` | hosts with commas, `none`. Only with a `mise:` tool. | what the agent finds |
+| 6 | `hosts` | hosts with commas, `none` | what the agent finds |
+| 7 | `git-provider` | `github`, `gitlab`, `codeberg`, `bitbucket`, `sourcehut`, `azuredevops`, `none`, or the name of another public service | `github` |
+| 8 | `token` | `no`, `yes`. No question with no Git provider of the library, or with `sourcehut`: its HTTPS is read-only. | `no` |
+| 9 | `author` | `'Name <email>'`, `none` | `user.name` and `user.email` of git on the Host. Without them, `none`. |
+| 10 | `mcp` | `none`, or the names of MCP servers with commas | `none` |
+| | `mcp.<name>.where` | `remote` (a URL that the agents call), `isolated` (its own MicroVM), `host` | `remote` for a server that has a URL, or `isolated` |
+| | `mcp.<name>.url` (`remote`) | an HTTP or HTTPS URL with a name, with no user and no query | what the agent finds |
+| | `mcp.<name>.image` (isolated) | `image:<reference>:<version>`, `npm:<package>@<version>`, `pypi:<package>==<version>` | a Chainguard image, then a package built on Wolfi, then the official image |
+| | `mcp.<name>.hosts` (isolated, or `remote` for the hosts of the sign-in) | hosts with commas, `none` | what the agent finds |
+| | `mcp.<name>.command` (`host`) | a command | the command in `nono run`, with the smallest rights |
+| | `mcp.<name>.secrets` | `<VARIABLE>@<host>` (isolated and `remote`; two times for two hosts) or `<VARIABLE>` (`host`) with commas, `none` | what the agent finds |
+| 11 | `size` | `small` (2 CPUs, 2G), `large` (4 CPUs, 8G) | `small` |
+| 12 | `folder` | a path, new or not. Its name becomes the name of the sandbox. | the current folder. In the home folder, `~/sandbox`. |
+| 13 | `write` | `yes`, `no` | `yes` |
+
+- `network=open` writes `"@public": true` in the `allowOutbound` of the sandbox. The agent can then send data to any public server: the risk is in the question, in the file and with the last question. See [Known limits](../security-model.md#known-limits). The local network and the Host stay closed, and each isolated MCP server keeps its own list. There is no question `hosts`. `closed` is not an air gap: the agent needs its own service.
+- Steps 4 to 6 come only with an agent or a language that the library does not have, for example `agent=mistral-vibe` or `lang=elixir`. An agent of the library is not necessary. The agent looks for the packages and the hosts, and the user accepts them. The file installs the language with `#mise.packages` and `#mise.tools`, and opens the hosts in `#mise.buildOutbound` and `allowOutbound`, on port 443 only. A `ca:` variable gets the file with the CA of the [TLS interception](../technical-choices.md#tls-interception): a package manager with its own list of CAs needs it. A `state:` folder gets a volume: an agent keeps its sign-in there after a rebuild. La boiste does not test this agent or this language.
+- A Git provider that the library does not have is not in the file: the last question names it. An address of a server is refused, because it can be private.
+- For each language, agent or Git provider that the library does not have, the last step gives the agent a title and a text for an issue in the repository of la boiste. The agent looks first for an issue that exists, and opens one only after a yes of the user. The text holds the name (for a language or an agent, also its packages and its hosts), and nothing about the user.
+- The `mcp.<name>` answers are one conversation about all the servers of step 10. The agent proposes a complete setup, the user changes it, and one command takes all the answers. The agent first reads the documentation of the server: who publishes it, its image or its package, its hosts, its secrets and what it needs on the Host. The proposal gives the risks of a [server on the Host](../security-model.md#host-mcp-servers).
+- With `npm:` or `pypi:`, the file has a Dockerfile that installs the package on the Wolfi base image. The registry of the package is then open in the build of all the images, also the image of the sandbox.
+- A `remote` server is not in `toolset`: the file opens its hosts for the sandbox, and the agent CLI gets its URL. A token that does not change is a placeholder in the sandbox. With OAuth, the sign-in is a file in the sandbox: to keep it on the Host, the agent proposes a relay (`mcp-remote`) as a `host` server. The command resolves the names on the Host, and writes `allowPrivateDomains: true` when an address is private ([Private domains](../sandbox/network-reference.md#private-domains)).
+- The agent can also add `mcp.<name>.port` (HTTP server), `mcp.<name>.env` (`NAME=value` with commas) and, for an isolated server, `mcp.<name>.command`. The user sees them in the complete file.
+- With `token=yes`, the last step gives the command of the CLI of the Git provider that makes a token with the smallest rights (`glab`, `az`), or its page. See [Make a token for one repository](../sandbox/how-to-work-on-a-project.md#make-a-token-for-one-repository).
+- After it writes the file, the agent always runs [`check`](#check). When the file needs secrets, it runs `check` again after the user saves them.
+- For each secret, the last step gives the command that saves it in a file. The onboarding never asks for a value. The last step also gives the commands that declare the servers in Claude Code, Codex and Gemini CLI. For each other agent, the agent of the onboarding reads the documentation of this agent and writes its commands.
+- With no answer, it runs the checks of [`doctor`](#doctor). If one fails, it prints them, tells the agent to stop, and exits with code 1.
+- With no answer, in a folder that has a `Boistefile` or a `Boistefile.cue`, it prints the steps to change this file.
+- Nothing is written before `write=yes`. An existing file is never replaced: `folder=` with a Boistefile is a usage error.
+- It reads `user.name` and `user.email` from git on the Host, like [`init`](#init), and proposes them. The agent never makes up an identity.
+- The complete file and its plan, before the last question, show every host that is open.
+- An answer that is not possible is a usage error (exit code 2).
+
+When the user says "do it all", the agent can take the recommended answers, but the last step needs the user. The command cannot see who answers: an agent can still answer in place of the user. [`start`](#start) still asks for the [validation of the changes](#validation-of-changes).
+
+```sh
+la-boiste onboarding                                          # first question
+la-boiste onboarding agent=claude network=closed lang=node git-provider=github   # next question: token
 ```
 
 ### doctor

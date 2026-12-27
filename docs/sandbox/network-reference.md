@@ -214,7 +214,9 @@ Verified 2026-12-24, msb 0.8.5 SDK, Alpine 3.21, on a real MicroVM with the msb 
 | TCP to `1.1.1.1` port 22 | Closed (not a result of the filter) |
 | Only the `public` group rule, no DNS rule | Every name gave NXDOMAIN |
 
-Not known: `"@private": true`, `secrets` with a profile, strict mode, UDP outside DNS, IPv6, an MCP server with a profile, SSH to a public host, and the sandbox of la boiste from start to end. See [Verification status](../verification.md#network).
+Verified 2026-12-27, msb 0.8.7, a sandbox of la boiste with `"@public": true`: HTTPS, HTTP, `git clone` over HTTPS and SSH by name to hosts with no rule work. The router, the Host and `169.254.169.254` are refused. A secret reaches its `sendTo` host, and a request with its placeholder to another host fails (curl exit 56). An MCP server in its own MicroVM, with no rule, stays closed.
+
+Not known: `"@private": true`, UDP outside DNS, IPv6, and an MCP server with a profile. See [Verification status](../verification.md#network).
 
 ## Inbound flows
 

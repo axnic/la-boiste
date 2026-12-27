@@ -70,7 +70,7 @@ func (o *initOptions) run(ctx context.Context, u *render.Terminal, folder string
 	}
 
 	opts := scaffold.Options{
-		Name: name, Agent: o.agent.v, Forge: o.provider.v,
+		Name: name, Agents: []string{o.agent.v}, Forge: o.provider.v,
 		GitName: gitConfig(ctx, "user.name"), GitEmail: gitConfig(ctx, "user.email"),
 	}
 
@@ -103,12 +103,21 @@ func (o *initOptions) run(ctx context.Context, u *render.Terminal, folder string
 	return nil
 }
 
-// writeNew writes Boistefile.cue in dir, which it makes when it is missing.
-func writeNew(dir string, content []byte) error {
+// noBoistefile is an error when dir has a configuration file.
+func noBoistefile(dir string) error {
 	for _, n := range []string{"Boistefile", "Boistefile.cue"} {
 		if _, err := os.Lstat(filepath.Join(dir, n)); err == nil {
 			return cliError(fmt.Sprintf("%s exists in this folder already", n), n, "run 'la-boiste check' to check it, or give another folder: 'la-boiste init <FOLDER>'")
 		}
+	}
+
+	return nil
+}
+
+// writeNew writes Boistefile.cue in dir, which it makes when it is missing.
+func writeNew(dir string, content []byte) error {
+	if err := noBoistefile(dir); err != nil {
+		return err
 	}
 
 	if err := os.MkdirAll(dir, 0o755); err != nil { //nolint:gosec // a folder of the user, like mkdir

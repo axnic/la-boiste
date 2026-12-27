@@ -17,10 +17,41 @@ func TestFile(t *testing.T) {
 		for _, forge := range scaffold.Forges {
 			for _, gitName := range []string{"", "Zoé O'Neil", `a "quote"`, "{{x}}"} {
 				t.Run(agent+"/"+forge+"/"+gitName, func(t *testing.T) {
-					check(t, scaffold.Options{Name: "x", Agent: agent, Forge: forge, GitName: gitName, GitEmail: "z@example.com"})
+					check(t, scaffold.Options{Name: "x", Agents: []string{agent}, Forge: forge, GitName: gitName, GitEmail: "z@example.com"})
 				})
 			}
 		}
+	}
+}
+
+// Each language, all of them, the token of each forge and the large size give
+// a file that the library accepts.
+func TestFileOfTheOnboarding(t *testing.T) {
+	sets := [][]string{nil, scaffold.Languages}
+	for _, l := range scaffold.Languages {
+		sets = append(sets, []string{l})
+	}
+
+	for _, set := range sets {
+		for _, agent := range scaffold.Agents {
+			t.Run(agent+"/"+strings.Join(set, ","), func(t *testing.T) {
+				check(t, scaffold.Options{Name: "x", Agents: []string{agent}, Forge: "github", Languages: set})
+			})
+		}
+	}
+
+	t.Run("all the agents", func(t *testing.T) {
+		check(t, scaffold.Options{Name: "x", Agents: scaffold.Agents, Forge: "github", Languages: scaffold.Languages})
+	})
+
+	t.Run("no agent of the library", func(t *testing.T) {
+		check(t, scaffold.Options{Name: "x", Forge: scaffold.NoForge, Tools: []scaffold.Tool{{Name: "pipx:mistral-vibe", Version: "3.2.9"}}, States: []string{".vibe", ".config/vibe"}, Hosts: []string{"api.mistral.ai"}})
+	})
+
+	for _, forge := range scaffold.Forges {
+		t.Run("token/"+forge, func(t *testing.T) {
+			check(t, scaffold.Options{Name: "x", Agents: []string{"claude"}, Forge: forge, Token: true, Large: true})
+		})
 	}
 }
 
@@ -54,6 +85,30 @@ func check(t *testing.T, o scaffold.Options) {
 	if len(spec.Allow()) == 0 {
 		t.Error("the agent can reach no host")
 	}
+
+	if got := len(spec.Sandbox.Secrets) == 1; got != o.HasToken() {
+		t.Errorf("secret in the file: %v, HasToken %v", got, o.HasToken())
+	}
+}
+
+// The guide gives the same commands, pages and rights as the onboarding.
+func TestTokensOfTheGuide(t *testing.T) {
+	guide, err := os.ReadFile("../../../docs/sandbox/how-to-work-on-a-project.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, forge := range scaffold.Forges {
+		o := scaffold.Options{Forge: forge}
+		command, needs := o.TokenCommand("DATE")
+		page, rights := o.TokenPage()
+
+		for _, want := range []string{command, needs, page, rights} {
+			if !strings.Contains(string(guide), want) {
+				t.Errorf("%s: the guide does not have %q", forge, want)
+			}
+		}
+	}
 }
 
 // A product added to the library must be offered by init, or refused here.
@@ -64,6 +119,7 @@ func TestCoversTheLibrary(t *testing.T) {
 	}{
 		{"agentic", scaffold.Agents, []string{"harness", "goose", "auggie"}},
 		{"scm", scaffold.Forges, nil},
+		{"lang", scaffold.Languages, []string{"registries", "use", "python", "java"}}, // python.uv, java.maven, java.gradle
 	} {
 		files, err := filepath.Glob("../boiste/mise/" + c.folder + "/*.cue")
 		if err != nil || len(files) == 0 {

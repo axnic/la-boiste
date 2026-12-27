@@ -4,18 +4,21 @@ For an AI agent. Read it once. Terms: [Glossary](glossary.md).
 
 ## Protocol
 
-1. Run `la-boiste doctor`. It checks the Host only. Show the user each `✗` and `!` with its `Fix:` line. Install and change nothing yourself.
-2. Run the [interview](#interview): one message with what you understood, the open questions only, and a pre-filled proposal. `ok` accepts it.
-3. Write `Boistefile.cue` in the folder that the user names. Do not run `la-boiste init`: it reads the git identity of the Host (hard rule 3). Start from a [preset](#presets). Use [infer](#infer) and [emit](#emit). Spell names as in the [catalog](#catalog-fields).
-4. Run `la-boiste check` in that folder. Fix each `✗`. Report each `!`.
-5. Run `la-boiste plan`. Show it in the chat as in the [output contract](#output), before you say that the work is done.
-6. Give the user the `start` line. The user runs it in a separate terminal.
-7. Tell the user the [steps after `start`](#after-start).
+**New sandbox: run `la-boiste onboarding` and do what it prints** ([reference](cli/commands.md#onboarding)). Do this also when the user wants more than its questions cover: it proposes the rest at the end.
 
-Do steps 4 and 5 each time `Boistefile.cue` changes: a new file, or a change of an existing environment. The user builds the sandbox with you, and sees each change before it applies:
+The rest of this page is for a change of `Boistefile.cue`, and for what its questions do not cover: exact versions, system packages, other hosts, an own forge host, Git over SSH, signatures, registries, goose and Auggie. The user sees each change and says yes before it applies.
 
-1. A request such as "do it for me" asks for the change. It does not validate the plan. Say that the user validated only when the user said yes after the plan.
-2. For an existing environment, show first the lines that were added or changed since the last plan that you showed. Name each choice that the user did not make (a plugin, an MCP server, a host). List them as questions or as "assumed", in the same message as the plan, not after the work. With many choices, propose a list and let the user remove items.
+1. Ask what the user wants to change. Change this only, in small steps.
+2. Use [infer](#infer) and [emit](#emit). Spell names as in the [catalog](#catalog-fields). The [presets](#presets) show complete files.
+3. After **each** edit: run `la-boiste check` (fix each `✗`, report each `!`), run `la-boiste plan`, show the [review message](#output), and ask.
+4. Do not say that the work is done before the user said yes to the last plan. "Do it for me" asks for the change. It does not validate the plan.
+5. Then give the `start` line. The user runs it in a separate terminal. Tell the user the [steps after `start`](#after-start).
+
+How to ask:
+
+- Write the question as text, after the diff and the plan, in the same message, with a recommended option. Do not use a question tool (for example `AskUserQuestion` in Claude Code) for a change: the user does not see the text that comes before a call of the tool.
+- End your turn after a question. Never answer it for the user. Never continue on silence or on a general "do it".
+- Name each choice that the user did not make (a plugin, an MCP server, a host), as a question or as "assumed", in the same message. With many choices, propose a list and let the user remove items.
 
 ## After start
 
@@ -32,61 +35,11 @@ Hard rules:
 
 1. Never run `rebuild`, `remove`, `volume rm`, `volume prune`, `image prune`, `system prune`. Run `start` only as [Output](#output) says. Never pass an `--allow-<id>` that the user did not validate. Run no `start`, and no command that reads a credential (`gh auth token`, `fnox get`), before the user said yes to the plan. `doctor`, `check` and `plan` run no command of the configuration and read no secret: they need no approval ([check](cli/commands.md#check), [plan](cli/commands.md#plan)).
 2. Never print or ask for a secret value. Use `secrets` with a source. Ask for a variable name or a file path. If the user pastes a token, tell them to revoke it.
-3. Read nothing on the Host to guess habits: no `~/.gitconfig`, mise file, `~/.claude`, shell history. You may use what your own context or memory holds: say so and ask to confirm.
+3. Read nothing on the Host to guess habits: no `~/.gitconfig`, mise file, `~/.claude`, shell history. Do not run `la-boiste init`: it reads the git identity of the Host. You may use what your own context or memory holds: say so and ask to confirm. Never guess a name or an email: with no answer, write `Your Name` and `you@example.com`, and tell the user to replace them before `start`.
 4. Write only in the folder that the user names (and `plan.html`, see [Output](#output)). Open the fewest hosts.
 5. List each default that you used.
 
-No shell on the Host: give the file; the user runs `doctor` and `check` and pastes the output. CLI missing: [Install](../README.md#install), or [How to install](cli/how-to-install.md) for Linux.
-
-## Interview
-
-One message, in the language of the user, in this order:
-
-1. One line of what you understood ("Understood: Claude Code, GitHub, HTTPS, Python and uv.").
-2. The open questions, usually 0 to 3. A topic with a default goes in the proposal, not in the questions: the user changes it by answering the proposal. Ask only when there is no default (name and email, a token file path, a version to pick) or when the request hints at another value.
-3. The proposal with each default filled in, so that the user can answer `ok` or change one item.
-
-`ok` or "defaults": ask nothing more, except the name and email (below), in the same message as the proposal.
-
-Ask the name and email only when the file needs a commit identity or signing. Never guess. No answer: write `Your Name` and `you@example.com`, and tell the user to replace them before `start`.
-
-| # | Topic | Default | Maps to |
-|---|---|---|---|
-| 1 | Agent CLI: Claude Code, Codex, Gemini, Copilot, Qwen, OpenCode, goose | Claude Code | `(agentic.<name> & {#state: v}).#use` (opens its hosts), one volume each |
-| 2 | Forge (GitHub, GitLab, Codeberg, Bitbucket, Azure DevOps, SourceHut, own host, none), HTTPS or SSH, signed commits | GitHub, HTTPS, no signature | `scm.<forge>.#use`, `secrets`, `#mise.git`, `knownHosts` |
-| 3 | Languages, tools (exact version or `latest`), system packages, shell | none, `zsh` | `#mise.tools`, `#mise.packages`, `#mise.shell` |
-| 4 | Other hosts (database, registry, API). Tokens: variable name or file path, never the value. | nothing | `allowOutbound`, `secrets` |
-| 5 | What to keep | sign-in volume of the agent CLI, one `work` volume | `volumes`, `mounts` |
-| 6 | Size | 2 CPUs, 2G. Compiler, build tool, container engine: 4 CPUs, 8G ([Budget of the Host](sandbox/reference.md#budget-of-the-host)). | `sandbox.resources` |
-
-Put the name (default: short project name) and the folder (default: `~/<name>`) in the proposal.
-
-## Guided mode
-
-Use it to build the file with the user, step by step, instead of one proposal. Start it when the user asks for it, or when the user has an agent configuration (plugins, MCP servers, rules) to carry over. The [interview](#interview) still gives the first message and the defaults. The rules to [show the plan and to name each choice](#protocol) apply at each step.
-
-1. Start from what your own context holds: the plugins, MCP servers and rules of the agent configuration. Say that you took them from your own context (hard rule 3: read no Host file). Give them as a proposal, and ask the user to keep, drop or change each item.
-2. Build one theme at a time, in this order:
-   1. Image and tools.
-   2. Network and hosts.
-   3. Secrets.
-   4. Agent configuration: plugins, MCP servers, rules.
-   5. Volumes and resources.
-3. At each step, in one message: show the few lines that change, say in one sentence what the step opens or protects, run `check` and `plan`, show the delta of the plan, and ask one question: keep, change, or next.
-4. "Skip" or "go fast": group the remaining steps in one message.
-5. At the end: show the full plan once, offer the graphical plan, and give the `start` line ([Output](#output)). The user runs `start` in a separate terminal.
-
-Example of one step, in the language of the user:
-
-```text
-Step 2 of 5: network and hosts.
-I added the hosts of Claude Code and of GitHub (HTTPS):
-    scm.github.#use
-    (agentic.claude & {#state: volumes.claude}).#use
-This opens N hosts (list them). Each one accepts data from the sandbox. Nothing else is open.
-check: OK. Plan delta: +N allow_outbound, strict mode stays on.
-Keep, change, or next?
-```
+No shell on the Host: give the file, from a [preset](#presets); the user runs `doctor`, `check` and `plan` and pastes the output. CLI missing: [Install](../README.md#install), or [How to install](cli/how-to-install.md) for Linux.
 
 ## Infer
 
@@ -111,7 +64,8 @@ Keep, change, or next?
 | OpenCode, goose | `(agentic.opencode & {#state: volumes.a, #config: volumes.b}).#use`. goose opens no host: add its provider hosts. |
 | Auggie | `agentic.auggie`: no host is opened, add the hosts that you use |
 | An API key, a token | `secrets: NAME: {from: file: "~/f", sendTo: {"host": true}}` |
-| An MCP server | `toolset.mcp.servers.<name>`: see [mcp-servers](../examples/mcp-servers/Boistefile.cue) |
+| An MCP server that has an HTTP URL already | No `toolset`: `sandbox.allowOutbound: "<host>:443": true`, `allowPrivateDomains: true` for a private address, and the URL in the configuration of the agent CLI. With OAuth, the sign-in is then in the sandbox: if it must stay on the Host, a relay (`mcp-remote` in nono) as a server with no `image` |
+| Another MCP server | `toolset.mcp.servers.<name>`: see [mcp-servers](../examples/mcp-servers/Boistefile.cue) |
 | A private registry | `toolset.registries: "ghcr.io": {username: "me", password: from: file: "~/f", push: {"me/app": true}}`. The credential stays on the Host. |
 | A web page of the sandbox | `la-boiste ssh -L <port>:localhost:<port>` |
 
@@ -123,7 +77,7 @@ Keep, change, or next?
 |---|---|---|---|---|
 | `name` | `[a-z0-9-]` | required | always | identifies the environment |
 | `volumes.<n>` | `{kind: "dir"}` or `{kind: "disk", size: "4G"}` | none | files must survive a rebuild | `dir` as container storage fails: use `disk` |
-| `sandbox.image.from` | `dockerfile: {path\|inline}`, or string. For a managed image, write `sandbox: mise.#Sandbox & ...`: it sets `dockerfile.inline`. | required | always | string must be a real image reference |
+| `sandbox.image.from` | `dockerfile: {path\|inline}`, or string. For a managed image, write `sandbox: mise.#Sandbox & ...`: it sets `dockerfile.inline`. | required | always | string must be a real image reference. Your own Dockerfile, also for an MCP server: prefer `FROM cgr.dev/chainguard/wolfi-base` and `apk` packages (small, few known vulnerabilities). Use Debian or Alpine only for a program that needs it, and say why |
 | `#mise.harness` | `{claude: {npm: ["@anthropic-ai/claude-code"], cmds: []}}` | none | agent CLI without `#use` | `npm` and `cmds` are both required: npm packages, then shell commands run after npm (`cmds: []` for none) |
 | `#mise.tools` | `{node: "22"}` | none | language or tool | `"22"`, `"latest"` do not pin; only an exact version pins |
 | `#mise.packages`, `#mise.shell` | Wolfi names; `"zsh"\|"bash"\|"fish"` | none; `"zsh"` | package; shell | |
@@ -140,7 +94,7 @@ Keep, change, or next?
 | `sandbox.allowOutbound` | `host[:port][/udp]`, IPv4, CIDR, `*.domain`; `false` denies a rule, `null` removes one; `"@public": true` opens every public address | the hosts that the products open | other hosts | each host accepts data |
 | `sandbox.secrets` | `NAME: {from: <source>, sendTo: {"host": true}}` | none | token for a host | `sendTo` host must be in `allowOutbound` (any port; `check` warns with no 443 rule); placeholder works in HTTP headers only |
 | `sandbox.env` | value or `from: <source>` | none | plain variable | not the same name as a secret; the agent reads it |
-| `sandbox.resources` | `{cpus, memory, disk?}` | 2 CPUs, `"2G"` | size | cpus 1 to 8 |
+| `sandbox.resources` | `{cpus, memory, disk?}` | 2 CPUs, `"2G"` | size. Compiler, build tool, container engine: 4 CPUs, 8G ([Budget of the Host](sandbox/reference.md#budget-of-the-host)) | cpus 1 to 8 |
 | `sandbox.strict` | bool | unset | the file has only HTTPS or IP rules, and a later rule must not turn strict mode off (untrusted code, client work) | a domain rule on another port then does not work, and `check` still exits with 0 |
 | `sandbox.allowPrivateDomains` | bool | `false` | a declared name has a private address (local network, VPN) | without it, the name does not resolve. Prefer it to an IP rule, which opens every name behind the address: [Choose a rule](sandbox/network-reference.md#choose-a-rule) |
 | `sandbox.files`, `sandbox.sshAgent`, `sandbox.provision`, `sandbox.containerEngine` | see [Sandbox fields written at each start](sandbox/reference.md#sandbox-fields-written-at-each-start) | none | `mise.#Sandbox` sets them | do not write them for an entry that the library writes already, for example `/etc/gitconfig` |
@@ -294,7 +248,7 @@ Not known: `uv sync` in the sandbox. `uv pip install` works. Not known: that a `
 | Signing key | signing fails | `openssh-keygen` in `#mise.packages`; key for signatures only; `#mise.git` only |
 | Daemon keeps `SSH_AUTH_SOCK` of its start; `ssh -R` | wrong SSH agent; `-R` does not work | after an agent change: `la-boiste stop`, then `start` from the right shell. Use `-L`. |
 | Own forge host with `scm.<forge>` helper | the product holds the public hosts only | write the host rules by hand ([infer](#infer)) |
-| `"@public": true` | every public address and name open; no protection against exfiltration; `check` warns | never propose it. Offer it only when the user asks for an open network. Show the `check` warning, and say what it gives up. [Rules](sandbox/network-reference.md#rules) |
+| `"@public": true` | every public address and name open; no protection against exfiltration; `check` warns | `onboarding` asks this question, with `closed` recommended. In a change, do not recommend it: offer it only when the user asks for an open network, or is blocked again and again by missing hosts. Show the `check` warning, and say what it gives up. [Rules](sandbox/network-reference.md#rules) |
 | File of a source missing | `check` fails | the user makes the file |
 | Folder of a volume opened on the Host | agent can plant code | the user must not open it with editor, `git` or Finder |
 

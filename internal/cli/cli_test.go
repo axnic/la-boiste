@@ -35,6 +35,7 @@ func TestCommandTree(t *testing.T) {
 	}{
 		{"", nil, -1, []fl{{"config", "c", "", nil}, {"color", "", "auto", []string{"auto", "always", "never"}}}},
 		{"init", nil, 1, []fl{{"agent", "", "claude", scaffold.Agents}, {"git-provider", "", "github", scaffold.Forges}, {"name", "", "", nil}}},
+		{"onboarding", nil, -1, nil},
 		{"doctor", nil, 0, nil},
 		{"start", nil, name, nil},
 		{"stop", nil, name, nil},

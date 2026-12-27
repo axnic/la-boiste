@@ -95,7 +95,7 @@ func flagError(cmd *cobra.Command, err error) error {
 		var names []string // the flags of the command only, as before cobra
 
 		cmd.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) {
-			if f.Name != "help" {
+			if f.Name != "help" && !f.Hidden {
 				names = append(names, "--"+f.Name)
 			}
 		})
