@@ -98,6 +98,15 @@ lang: {
 	java:   {build: languages.java.buildOutbounds}
 	maven:  {run: languages.java.maven.outbounds, build: languages.java.maven.buildOutbounds}
 	gradle: {run: languages.java.gradle.outbounds, build: languages.java.gradle.buildOutbounds}
+	dotnet: {run: languages.dotnet.outbounds, build: languages.dotnet.buildOutbounds}
+	php: {run: languages.php.outbounds, build: languages.php.buildOutbounds}
+	ruby: {run: languages.ruby.outbounds, build: languages.ruby.buildOutbounds}
+	kotlin: {run: languages.kotlin.outbounds, build: languages.kotlin.buildOutbounds}
+	scala: {run: languages.scala.outbounds, build: languages.scala.buildOutbounds}
+	clojure: {run: languages.clojure.outbounds, build: languages.clojure.buildOutbounds}
+	lein: {run: languages.clojure.lein.outbounds, build: languages.clojure.lein.buildOutbounds}
+	groovy: {run: languages.groovy.outbounds, build: languages.groovy.buildOutbounds}
+	perl: {run: languages.perl.outbounds, build: languages.perl.buildOutbounds}
 }
 
 // The presets, by category: their own hosts, without the ones of the presets that

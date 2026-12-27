@@ -130,7 +130,8 @@ func TestCoversTheLibrary(t *testing.T) {
 	}{
 		{"agentic", scaffold.Agents, manualAgents},
 		{"scm", scaffold.Forges, nil},
-		{"lang", scaffold.Languages, []string{"registries", "use", "python", "java"}}, // python.uv, java.maven, java.gradle
+		// python.uv, java.maven and java.gradle are offered. init does not offer the others (yet).
+		{"lang", scaffold.Languages, []string{"registries", "use", "python", "java", "clojure", "dotnet", "groovy", "kotlin", "perl", "php", "ruby", "scala"}},
 	} {
 		files, err := filepath.Glob("../boiste/mise/" + c.folder + "/*.cue")
 		if err != nil || len(files) == 0 {

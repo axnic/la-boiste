@@ -478,8 +478,17 @@ The lists of `outbounds` and `buildOutbounds` come from tests on a MicroVM with 
 | `lang.rust` | `rust` | | `"stable"` | `config.toml` of cargo |
 | `lang.java.maven` | `java`, `maven` | `#maven` | `"21"` | Not supported yet |
 | `lang.java.gradle` | `java`, `gradle` | `#gradle` | `"21"` | Not supported yet |
+| `lang.dotnet` (C# and F#) | `dotnet` | | `"10"` | Not supported yet |
+| `lang.php` | None: apk packages `php-<version>`, its extensions and `composer` | | `"8.4"` | Not supported yet |
+| `lang.ruby` | `ruby` | | `"3.4"` | Not supported yet |
+| `lang.kotlin` | `java`, `kotlin` | `#java` | `"latest"` | Not supported yet |
+| `lang.scala` | `java`, `scala`, `sbt` | `#java`, `#sbt` | `"latest"` | Not supported yet |
+| `lang.clojure` | `java`, `clojure` | `#java` | `"latest"` | Not supported yet |
+| `lang.clojure.lein` | `java` (a `provision` step installs Leiningen) | `#java` | `"2.12.0"` | Not supported yet |
+| `lang.groovy` | `java`, `groovy` | `#java` | `"latest"` | Not supported yet |
+| `lang.perl` | `perl` | | `"latest"` | Not supported yet |
 
-The extra parameter defaults to `"latest"`. For a product marked "Not supported yet", `#registries` is an error: it reads its repositories from the files of the project (Poetry, Maven, Gradle), and the helper writes none for them.
+The extra parameter defaults to `"latest"`, except `#java`: `"21"`. For a product marked "Not supported yet", `#registries` is an error: it reads its repositories from the files of the project (Poetry, Maven, Gradle...), and the helper writes none for them.
 
 ### Parameters
 
@@ -488,7 +497,8 @@ The parameters are fields of the product: `(lang.node.pnpm & {#version: "22"}).#
 | Parameter | Type | Default | Use |
 |---|---|---|---|
 | `#version` | `string` | See the table | Version of the language. |
-| `#pnpm`, `#yarn`, `#aube`, `#uv`, `#poetry`, `#maven`, `#gradle` | `string` | `"latest"` | Version of the extra tool. |
+| `#pnpm`, `#yarn`, `#aube`, `#uv`, `#poetry`, `#maven`, `#gradle`, `#sbt` | `string` | `"latest"` | Version of the extra tool. |
+| `#java` | `string` | `"21"` | Version of the JDK of `kotlin`, `scala`, `clojure`, `clojure.lein` and `groovy`. |
 | `#install` | `bool` | `true` | `false`: `#use` adds no `#mise` (no `tools`, no `buildOutbound`). Use it for an image that has `dotfiles` (`dotfiles` and `tools` cannot be set together). |
 | `#registries` | `boiste.#Registries` | `{}` | The registries of your own, by name. See [The registries](#the-registries). |
 | `#runtime` | A volume of `volumes`, or `null` | `null` | Keeps the downloaded packages. See [Packages in the runtime volume](#packages-in-the-runtime-volume). |
@@ -498,7 +508,7 @@ The parameters are fields of the product: `(lang.node.pnpm & {#version: "22"}).#
 `#use` is a value to unify into `sandbox`. It holds:
 
 - `#mise.tools` (the tools) and `#mise.buildOutbound` (the build hosts of the tools, the table below). Two products merge. The same tool with two versions is an error that CUE reports.
-- With a language that has a `provision` step, `provision` holds it. `lang.java.maven` and `lang.java.gradle` declare the step `java-ca` (optional): it makes the JDKs of mise trust the CA of msb at each start.
+- With a language that has a `provision` step, `provision` holds it. `lang.java.maven`, `lang.java.gradle`, `lang.kotlin`, `lang.scala`, `lang.clojure`, `lang.clojure.lein` and `lang.groovy` declare the step `java-ca` (optional): it makes the JDKs of mise trust the CA of msb at each start.
 - `allowOutbound` holds the rules of `outbounds` (the public registry and the other hosts of the tool). Each one can be removed with `null` or denied with `false`.
 - With `#registries`, `allowOutbound` holds `<host>:443` of each entry (a rule set to `null` removes it), and `files` or `env` hold what the tool reads (the table in [The registries](#the-registries)). With an entry that has `default: true`, the public hosts of the product stay closed. With none, they stay open.
 - With the `token` of an entry, `secrets` holds a variable with `from` set to the token and `sendTo` set to the `host` of that entry only. The MicroVM holds a placeholder. msb puts the token in the headers of the requests to that `host` only.
@@ -526,7 +536,7 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 | `python.uv` | `UV_DEFAULT_INDEX` | `UV_INDEX` (space between URLs) | Error | Error |
 | `go` | `GOPROXY`, first | `GOPROXY`, after it, with `,` | Error | Error |
 | `rust` | `[registries.<name>]`, `[registry] default` and `[source.crates-io] replace-with` in `/home/agent/.cargo/config.toml` | `[registries.<name>]` | Error | `CARGO_REGISTRIES_<NAME>_TOKEN` |
-| `python.poetry`, `java.maven`, `java.gradle` | Error: not supported yet | | | |
+| `python.poetry`, `java.maven`, `java.gradle`, `dotnet`, `php`, `ruby`, `kotlin`, `scala`, `clojure`, `clojure.lein`, `groovy`, `perl` | Error: not supported yet | | | |
 
 - `<NAME>` is the name in capitals, with `_` for `-`. The variable holds the placeholder of the secret.
 - npm, pnpm, aube, Yarn and Bun: an entry has `default: true` or a `scope`, one of the two. With scoped entries only, the public registry stays the default.
@@ -552,8 +562,17 @@ Each product writes what its tool reads. A product that cannot say it with a tok
 | `rust` | `index.crates.io`, `static.crates.io` | `static.rust-lang.org`, `sh.rustup.rs`, `mise-versions.jdx.dev` |
 | `java.maven` | `repo.maven.apache.org` | `mise-versions.jdx.dev`, `mise-java.jdx.dev`, `archive.apache.org` |
 | `java.gradle` | `repo.maven.apache.org`, `plugins.gradle.org`, `plugins-artifacts.gradle.org`, `services.gradle.org` | `mise-versions.jdx.dev`, `mise-java.jdx.dev` |
+| `dotnet` | `api.nuget.org` | `builds.dotnet.microsoft.com`, `dot.net`, `mise-versions.jdx.dev` |
+| `php` | `repo.packagist.org`, `api.github.com`, `codeload.github.com` | None |
+| `ruby` | `rubygems.org`, `index.rubygems.org` | `mise-versions.jdx.dev`, `tuf-repo-cdn.sigstore.dev` |
+| `kotlin` | None | `mise-versions.jdx.dev`, `mise-java.jdx.dev` |
+| `scala` | `repo1.maven.org` | `mise-versions.jdx.dev`, `mise-java.jdx.dev` |
+| `clojure` | `repo1.maven.org`, `repo.clojars.org` | `mise-versions.jdx.dev`, `mise-java.jdx.dev`, `download.clojure.org` |
+| `clojure.lein` | `repo1.maven.org`, `repo.clojars.org`, `codeberg.org`, `github.com`, `release-assets.githubusercontent.com` | `mise-versions.jdx.dev`, `mise-java.jdx.dev` |
+| `groovy` | `repo1.maven.org` | `mise-versions.jdx.dev`, `mise-java.jdx.dev`, `archive.apache.org` |
+| `perl` | `cpanmetadb.plackperl.org`, `www.cpan.org`, `cpan.org` | `mise-versions.jdx.dev` |
 
-All hosts are on port 443. Each host of the table was needed in the test, except `services.gradle.org` (the wrapper): not known. Without `registry.yarnpkg.com`, Yarn did not work in the test. Without `plugins-artifacts.gradle.org`, the plugins of the Gradle plugin portal did not work in the test.
+All hosts are on port 443. Each host of the table was needed in the test, except `services.gradle.org` (the wrapper): not known. For the products from `dotnet` to `perl`, the test (msb 0.8.7, 2026-12-27, arm64) shows that the sets are enough; only `dot.net`, `download.clojure.org`, `archive.apache.org` and `github.com` of `clojure.lein` were shown to be necessary. Without `registry.yarnpkg.com`, Yarn did not work in the test. Without `plugins-artifacts.gradle.org`, the plugins of the Gradle plugin portal did not work in the test.
 
 Notes from the tests:
 
@@ -563,6 +582,13 @@ Notes from the tests:
 - aube (msb 0.8.7, 2026-12-27, arm64, `msb` MicroVMs with TLS interception and a closed network, not `la-boiste start`): mise installed `node` and `aube` with the build hosts of the table, and not without `raw.githubusercontent.com`. `aube add` and `aube install` worked with `registry.npmjs.org` only, and with no CA variable. Without `api.osv.dev`, `aube add` warned and went on: the check for malicious packages did not run. aube read the `registry` of the `.npmrc`. The `token` of an entry with aube is not known.
 - CA of the msb filter: `#use` sets `NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem` in `env` for `node`, `node.pnpm`, `node.yarn`, `node.bun` and `node.aube`, and `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` for `python.uv`. `pip`, Go and `cargo` use the system store and need no variable, so `python`, `python.poetry`, `go` and `rust` set none. Only `node` and `python.uv` were tested; `node.pnpm`, `node.yarn`, `node.bun` and `python.poetry` are not known (`node.aube`: see above). An `env` variable does not reach a login shell as `agent`: this did not work in the test (see [Environment variables](sandbox/reference.md#environment-variables), [Verification](verification.md)).
 - Rust: `cargo` is in `/home/agent/.cargo/bin`, not in the `PATH` without the mise activation. Git dependencies (`github.com`): not known.
+- .NET: the product adds the apk package `icu`. C# and F# were tested with `dotnet run`.
+- PHP: `#extensions` is the set of extensions by name (default: `phar`, `openssl`, `mbstring`, `curl`, `iconv`, `ctype`). `intl: true` installs the apk package `php-<version>-intl`; `false` or `null` removes one: `(lang.php & {#extensions: {intl: true, iconv: false}}).#use`. The comment in [`php.cue`](../internal/config/boiste/mise/lang/php.cue) lists the names that Wolfi has. A name that Wolfi does not have fails at the build of the image.
+- Ruby and Perl: the products add the apk package `build-base`, for the packages with native code. A library that such a package needs (`libffi-dev`...) is your own `packages` entry.
+- Kotlin has no registry. Use it with `lang.java.gradle` or `lang.java.maven` for the dependencies (the two together: not known).
+- Clojure: a git dependency needs the host of its forge (`github.com`...): add it.
+- Leiningen: it is not in mise. The `provision` step `lein` downloads its script at the first start, and the script downloads its jar at the first run. No checksum is verified.
+- Perl: `#use` sets `PERL_CPANM_OPT` to use HTTPS, with or without `#runtime`. `cpan` also worked, but it installs into the folder of Perl, not into the volume.
 - Java: a `provision` step (`java-ca`) makes the JDK trust the CA of the msb network filter. See [Java tools and the CA of msb](sandbox/reference.md#java-tools-and-the-ca-of-msb).
 
 ```cue
@@ -656,11 +682,20 @@ With `#runtime`, `#use` mounts the volume at `/home/agent/.runtime` and sets the
 | `rust` | No variable. The optional step `cargo-cache` of `provision` links `~/.cargo/registry` and `~/.cargo/git` into `cargo`. |
 | `java.maven` | `MAVEN_OPTS` = `-Dmaven.repo.local=` → `maven` |
 | `java.gradle` | `GRADLE_USER_HOME` → `gradle` |
+| `dotnet` | `NUGET_PACKAGES` → `nuget` |
+| `php` | `COMPOSER_CACHE_DIR` → `composer` |
+| `ruby` | `BUNDLE_PATH` → `bundle`. `gem install` writes into the folder of Ruby. |
+| `scala` | `COURSIER_CACHE` → `coursier`. `SBT_OPTS` → `sbt`, `ivy2` |
+| `clojure` | `GITLIBS` → `gitlibs`. The step `m2-cache` links `~/.m2/repository` into `maven`. |
+| `clojure.lein` | The step `m2-cache` links `~/.m2/repository` into `maven`. |
+| `groovy` | `JAVA_OPTS` = `-Dgrape.root=` → `grape` |
+| `perl` | `PERL_CPANM_HOME` → `cpanm`, the modules of `cpanm` → `perl5` (`PERL5LIB`) |
+| `kotlin` | Nothing: it has no packages of its own. |
 
 - Use a disk volume. A disk can be mounted one time only: do not give this volume to another mount (an MCP server, or `#runtime` of `ade.orca`, which is a different volume).
 - The variables are in `env` of the sandbox, with the limit of [Environment variables](sandbox/reference.md#environment-variables).
 - `CARGO_HOME` is not set: the `cargo` of mise is in `CARGO_HOME`.
-- Not known: this was not tested on a MicroVM.
+- Tested on a MicroVM for `dotnet`, `ruby`, `scala`, `clojure`, `clojure.lein`, `groovy` and `perl` (the packages were in the volume). For the other products: not known.
 
 A new language product follows the same convention. It puts its variables in `#pkgEnv` (name: a value with `\(#pkgMount)/<folder>`); `#use` does the rest. If a tool has no variable for its cache, or if its variable also moves the tool itself, link the folders with a `provision` step, as `lang/rust.cue` does.
 

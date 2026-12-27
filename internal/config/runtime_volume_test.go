@@ -14,6 +14,7 @@ func TestLangRuntimeVolume(t *testing.T) {
 		"node", "node.pnpm", "node.yarn", "node.bun", "node.aube",
 		"python", "python.uv", "python.poetry",
 		"go", "rust", "java.maven", "java.gradle",
+		"dotnet", "php", "ruby", "scala", "clojure", "clojure.lein", "groovy", "perl",
 	}
 
 	src := func(param string) string {
@@ -46,6 +47,8 @@ sandbox: {
 		"npm_config_cache", "pnpm_config_store_dir", "npm_config_store_dir", "YARN_GLOBAL_FOLDER",
 		"BUN_INSTALL_CACHE_DIR", "AUBE_STORE_DIR", "AUBE_CACHE_DIR", "PIP_CACHE_DIR", "UV_CACHE_DIR", "POETRY_CACHE_DIR",
 		"GOPATH", "GOMODCACHE", "GOCACHE", "MAVEN_OPTS", "GRADLE_USER_HOME",
+		"NUGET_PACKAGES", "COMPOSER_CACHE_DIR", "BUNDLE_PATH", "COURSIER_CACHE", "SBT_OPTS", "GITLIBS",
+		"JAVA_OPTS", "PERL_CPANM_HOME", "PERL_CPANM_OPT", "PERL5LIB",
 	} {
 		if got := s.Sandbox.Env[name].Literal; !strings.Contains(got, mount+"/") {
 			t.Errorf("%s = %q, want a path under %s", name, got, mount)
@@ -58,6 +61,10 @@ sandbox: {
 
 	if got := s.Sandbox.Provision["cargo-cache"].Run; !strings.Contains(got, mount+"/cargo") {
 		t.Errorf("cargo-cache = %q", got)
+	}
+
+	if got := s.Sandbox.Provision["m2-cache"].Run; !strings.Contains(got, mount+"/maven") {
+		t.Errorf("m2-cache = %q", got)
 	}
 
 	s, _, _ = decodeSrc(t, src(""))

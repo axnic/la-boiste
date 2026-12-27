@@ -349,17 +349,21 @@ sandbox: mise.#Sandbox &
 	lang.python.poetry.#use &
 	lang.java.maven.#use &
 	lang.node.yarn.#use &
-	lang.java.gradle.#use
+	lang.java.gradle.#use &
+	lang.dotnet.#use &
+	lang.clojure.#use &
+	lang.groovy.#use &
+	lang.clojure.lein.#use
 `)
 
-	for _, r := range []string{"registry.yarnpkg.com:443", "plugins-artifacts.gradle.org:443"} {
+	for _, r := range []string{"registry.yarnpkg.com:443", "plugins-artifacts.gradle.org:443", "release-assets.githubusercontent.com:443"} {
 		if !slices.Contains(s.Sandbox.AllowOutbound, r) {
 			t.Errorf("rule %s missing: %v", r, s.Sandbox.AllowOutbound)
 		}
 	}
 
 	build := s.Sandbox.Image.Build.AllowOutbound
-	for _, r := range []string{"dl.google.com:443", "sh.rustup.rs:443", "install.python-poetry.org:443", "archive.apache.org:443", "mise-java.jdx.dev:443"} {
+	for _, r := range []string{"dl.google.com:443", "sh.rustup.rs:443", "install.python-poetry.org:443", "archive.apache.org:443", "mise-java.jdx.dev:443", "dot.net:443", "download.clojure.org:443"} {
 		if !slices.Contains(build, r) {
 			t.Errorf("build rule %s missing: %v", r, build)
 		}
@@ -441,5 +445,104 @@ sandbox: {
 		if err == nil || !strings.Contains(err.Error(), "REGISTRY_C_TOKEN") {
 			t.Errorf("%v: one token variable for two hosts must be refused, got %v", pair, err)
 		}
+	}
+}
+
+// Every language installs its tools (PHP: apk packages), and opens the hosts of
+// its package registry.
+func TestLangMore(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		product, install, host string
+	}{
+		{"dotnet", `"dotnet" = "10"`, "api.nuget.org:443"},
+		{"php", "php-8.4-mbstring", "repo.packagist.org:443"},
+		{"ruby", `"ruby" = "3.4"`, "rubygems.org:443"},
+		{"kotlin", `"kotlin" = "latest"`, ""},
+		{"scala", `"sbt" = "latest"`, "repo1.maven.org:443"},
+		{"clojure", `"clojure" = "latest"`, "repo.clojars.org:443"},
+		{"clojure.lein", `"java" = "21"`, "codeberg.org:443"},
+		{"groovy", `"groovy" = "latest"`, "repo1.maven.org:443"},
+		{"perl", `"perl" = "latest"`, "www.cpan.org:443"},
+	} {
+		s, _, _ := decodeSrc(t, `package lb
+
+import (
+	"la-boiste.dev/boiste/mise/lang"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "langs"
+sandbox: mise.#Sandbox & lang.`+c.product+`.#use
+`)
+
+		if !strings.Contains(s.Sandbox.Image.Dockerfile.Inline, c.install) {
+			t.Errorf("%s: no %s in the Dockerfile:\n%s", c.product, c.install, s.Sandbox.Image.Dockerfile.Inline)
+		}
+
+		if c.host != "" && !slices.Contains(s.Sandbox.AllowOutbound, c.host) {
+			t.Errorf("%s: rule %s missing: %v", c.product, c.host, s.Sandbox.AllowOutbound)
+		}
+
+		if c.product == "php" {
+			golden(t, "testdata/lang-golden/php.Dockerfile", s.Sandbox.Image.Dockerfile.Inline)
+		}
+	}
+}
+
+// "#extensions" of PHP: true adds the apk package, false and null remove it. The
+// default set is in the golden file of TestLangMore.
+func TestLangPHPExtensions(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := decodeSrc(t, `package lb
+
+import (
+	"la-boiste.dev/boiste/mise/lang"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "php"
+sandbox: mise.#Sandbox & (lang.php & {#version: "8.3", #extensions: {intl: true, iconv: false, ctype: null}}).#use
+`)
+
+	got := s.Sandbox.Image.Dockerfile.Inline
+	for _, pkg := range []string{"php-8.3-intl ", "php-8.3-phar ", "composer "} {
+		if !strings.Contains(got, pkg) {
+			t.Errorf("no %sin the Dockerfile:\n%s", pkg, got)
+		}
+	}
+
+	for _, pkg := range []string{"php-8.3-iconv", "php-8.3-ctype"} {
+		if strings.Contains(got, pkg) {
+			t.Errorf("%s must be removed:\n%s", pkg, got)
+		}
+	}
+}
+
+// golden compares got with a golden file ("-update" rewrites it).
+func golden(t *testing.T, path, got string) {
+	t.Helper()
+
+	if *update {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		return
+	}
+
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if string(want) != got {
+		t.Errorf("%s differs from the golden file (run with -update to accept):\n%s", path, got)
 	}
 }
