@@ -30,8 +30,8 @@ var nodeShapes = map[plan.NodeKind]string{
 	plan.NodeMCPService:    "lin-rect",  // a process of the Daemon
 	plan.NodeBuilder:       "lin-rect",  // run by the CLI, not by the Daemon
 	plan.NodeSandbox:       "fr-rect",   // a MicroVM
-	plan.NodeMCPServer:     "h-cyl",     // a MicroVM that serves tools through a channel
-	plan.NodeMCPHost:       "lin-rect",  // a process of the Host
+	plan.NodeMCPServer:     "h-cyl",     // serves tools, from a MicroVM
+	plan.NodeMCPHost:       "h-cyl",     // the same, from a process of the Host: its group and its label say it
 	plan.NodeFolder:        "docs",      // a dir volume
 	plan.NodeDisk:          "lin-cyl",   // a disk volume
 	plan.NodeHostFile:      "doc",       // a Host file
