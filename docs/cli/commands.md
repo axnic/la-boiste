@@ -546,10 +546,10 @@ Validate 4 change(s) and 1 build(s)? [y/N]
 When `start` has a build and every image exists, the question offers a third answer:
 
 ```text
-Validate 1 change(s) and 1 build(s)? [y/N/s] (s: start now with no build)
+Validate 1 change(s) and 1 build(s)? [y/n/(S)kip build]
 ```
 
-`s` validates the changes and skips the builds (see [Start with no build](#start-with-no-build)). `build` and `rebuild` do not offer it.
+`s` (or `skip`) validates the changes and skips the builds (see [Start with no build](#start-with-no-build)). `build` and `rebuild` do not offer it.
 
 Only `y` (or `yes`) validates all, and `s` where the question offers it. Any other answer cancels: `N`, Enter and the end of the input. The command prints `cancelled: nothing was started`. There is no `q`.
 

@@ -119,18 +119,18 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 	if skip == nil || count[approval.KindBuild] == 0 {
 		skip, question = nil, question+"[y/N] "
 	} else {
-		question += "[y/N/s] (s: start now with no build) "
+		question += "[y/n/(S)kip build] "
 	}
 
 	return validated(a.in, u.Out, question, skip)
 }
 
-// validated asks the question. "s" sets skip, when it is not nil.
+// validated asks the question. "s" or "skip" sets skip, when it is not nil.
 func validated(in *bufio.Reader, w io.Writer, question string, skip *bool) error {
 	switch got := answer(in, w, question); {
 	case got == "y" || got == "yes":
 		return nil
-	case got == "s" && skip != nil:
+	case (got == "s" || got == "skip") && skip != nil:
 		*skip = true
 
 		return nil

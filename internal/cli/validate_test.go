@@ -51,6 +51,7 @@ func TestValidatedSkip(t *testing.T) {
 		skip, accepted bool
 	}{
 		{"S\n", true, true, true},
+		{"skip\n", true, true, true},
 		{"y\n", true, false, true},
 		{"\n", true, false, false},
 		{"s\n", false, false, false},
