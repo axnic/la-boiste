@@ -298,27 +298,30 @@ Not known: `uv sync` in the sandbox. `uv pip install` works. Not known: that a `
 
 ## Output
 
-After `plan`, show the text plan in at most 8 lines:
+The review message, after each edit, in one message:
 
-1. Hosts the agent can reach (`allow_outbound`): list them, grouped by harness or forge when more than 8 (`Claude: 3 hosts`). Each accepts data. Hosts of the build only (`build_allow_outbound`).
-2. Secrets: variable, source, `send_to` hosts. The sandbox holds a placeholder.
-3. Mounts: what the agent can write, and where.
-4. Builds and the last line `Plan: N to add, … N to build.` For a rebuild, say what the changed lines of the Dockerfile do ([plan](cli/commands.md#plan)).
-5. `# needs approval`: show each Host command string.
-6. Warnings (`# opens the local network`, `strict_hostnames = false`): say what each means.
-7. Defaults that you assumed.
-
-Then offer the graphical plan. In the folder of the `Boistefile.cue`, run `la-boiste plan --format html > plan.html`, then `open plan.html` on a Mac. The page needs no network, Node or npm ([plan](cli/commands.md#plan)). Say that `plan.html` is generated and the user can delete it.
+1. The diff of `Boistefile.cue`, in a `diff` block.
+2. The complete changed blocks of `la-boiste plan`, as printed, in a `diff` block. A summary does not replace them.
+3. The diagram: `la-boiste plan --format mermaid` in a `mermaid` block if your chat draws it. If not, run `la-boiste plan --format html > plan.html` in the folder of the file, and open it (`open plan.html` on a Mac). The page needs no network ([plan](cli/commands.md#plan)). Say that `plan.html` is generated and the user can delete it. When the diagram is the same as the last one that you showed (only `env`, `resources`), one sentence can replace it. Always show it the first time and at the end of the work. When neither way is possible, say so, and describe the links in a short list.
+4. The plan in plain words, after the diff, at most 8 lines:
+   - Hosts the agent can reach (`allow_outbound`), grouped by harness or forge when more than 8 (`Claude: 3 hosts`). Each accepts data. Hosts of the build only (`build_allow_outbound`).
+   - Secrets: variable, source, `send_to` hosts. The sandbox holds a placeholder.
+   - Mounts: what the agent can write, and where.
+   - Builds, and the line `Plan: N to add, … N to build.` For a rebuild, what the changed lines of the Dockerfile do.
+   - `# needs approval`: each Host command string.
+   - Warnings (`# opens the local network`, `strict_hostnames = false`): what each means.
+   - Defaults that you assumed.
+5. One question. Then stop.
 
 Use plain words. Never name this guide, the skill, a preset or a section. Say the advice itself ("use a key for signatures only") or leave it out.
 
 The `Result` line of a preset is a reference: another count is fine when each warning is explained. No preset matches: merge the two closest.
 
-Hand over: `cd <folder> && la-boiste start`. The user reads the changes, answers `y`.
+Hand over, after the yes: `cd <folder> && la-boiste start`. The user reads the changes, answers `y`.
 
 Then give the [steps after `start`](#after-start) in 2 to 4 lines. For a token over HTTPS, add the credential helper of step 4 of [Give a token](sandbox/how-to-work-on-a-project.md#give-a-token-for-a-private-repository-and-a-push): again after each `start` that rebuilds or recreates the sandbox. Use the variable name of your `secrets`.
 
-With no terminal, `start` prints one ID for each change and exits with code 3: the user gives `--allow-<id>`. You pass an ID only after the user validated, in the chat, the block of that ID. Show each block first, with no summary. Never pass all IDs on a general "ok" ([Validation of changes](cli/commands.md#validation-of-changes)). A change of an existing environment: edit, `check`, `plan`, then the user runs `start`: [How to change an environment](cli/how-to-change-an-environment.md).
+With no terminal, `start`, `build` and `rebuild` print one `--allow-<id>` for each change, no line with all of them, and exit with code 3. Ask the user to run the command in a terminal. If the user wants you to run it, show each block with no summary, ask one question for each ID, and pass only the IDs that got a yes. A general "ok" validates nothing ([Validation of changes](cli/commands.md#validation-of-changes)). A change of an existing environment: the same steps, then the user runs `start`: [How to change an environment](cli/how-to-change-an-environment.md).
 
 ## Verified
 

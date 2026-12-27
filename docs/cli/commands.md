@@ -231,6 +231,8 @@ Fix the lines marked ✗ and run la-boiste check again.
 
 When nothing fails, the last line is `Result: 7 passed, 1 skipped. <name> is ready: la-boiste start`. With warnings and no failure, the line ends with `<name> can start.`. With `strict: true` and rules that cannot work, it ends with `<name> can start, 1 rule does not work.` (or `2 rules do not work.`). The exit code stays 0.
 
+With an AI agent (see [Agent mode](#agent-mode)), a `check` that passes also writes on `stderr` that a valid file is not a validated file: run `la-boiste plan` and show it to the user.
+
 Exit code 1 when a check fails, 0 otherwise: a warning does not fail. The warnings are: a command that asks approval at the first start, an environment variable that is not set, a secret sent to a host with no HTTPS rule (port 443, TCP), a rule that needs strict mode off, a rule that opens the local network, a group `@public` or `@private`, and an `"auto"` host key that is not resolved yet. A Host MCP command with no known sandbox gives a warning on the MCP servers line (see [Host MCP commands](#host-mcp-commands)). The rule warnings are on the Network line:
 
 - Strict mode: one warning for each machine (the sandbox, or `mcp <name>`) with rules that need strict mode off, that is a domain rule with `/udp` or with a port other than 443. With `strict` not set: `sandbox: strict is off, because of these rules: db.example.com:5432. A domain rule then applies to the addresses of the domain, and a name that shares an address with it passes too, on ports other than 80 and 443. Use an IP or a CIDR rule to keep strict on (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)`. With `strict: true`: `sandbox: strict is true, so these rules do not work: db.example.com:5432 (a domain with a port other than 443, or UDP, needs strict off) (https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)`. A rule with no port, an IP, a CIDR block and a rule on 443 give no such warning.
@@ -248,6 +250,8 @@ The Network line counts the rules of the sandbox and of the MCP servers, and the
 ### plan
 
 Shows what `start` will do. `plan` runs no command and shows no secret value (a value that comes from the Host shows as its source, never as its value; a literal value of `env` is not a secret and shows as the file gives it). One exception: the text of a Dockerfile shows as it is (see below). `plan` does not read the Host: it does not check that the file of a `file` source exists, and it exits with 0 when the file is missing. `check` reports a missing file. The text output does not show the channels outside the allow lists: see [Channels that are not in `allowOutbound`](../security-model.md#channels-that-are-not-in-allowoutbound). The CLI compares the configuration with the one that the last `start` froze (`frozen.json` in the [state directory](../glossary.md#state-directory)), and shows only the changes since then. With no previous `start`, everything is new (`+`). With no change, the output is one line: `No changes: <name> is as at the last start.`
+
+With an AI agent (see [Agent mode](#agent-mode)) and at least one change, the text `plan` also writes on `stderr` the steps for the agent: show the changes, complete, in a `diff` code block; show the diagram (`--format mermaid` in a `mermaid` block if the chat draws it, else `--format html` to `plan.html`, opened for the user); ask one question and stop. The standard output does not change.
 
 The output is one cyan box (a Grouped box), with the blocks in the style of `terraform plan`. It has these parts:
 
@@ -498,7 +502,7 @@ Give each id to start with --allow-<id>:
 la-boiste start --allow-3fa91c0b5d7e2a84 --allow-a81d09e4c2b7f65d --allow-0c5e7b21d9a4f386
 ```
 
-Each thing has a box with its kind and what it is in the title (`command`, `build` or `change`), and its ID in the footer. A command box shows the command, and the notes of a Host server. The change item gives the counts of `+`, `~` and `-` of its section, for example `values (~1)`, `network (+2 -1)` or `images (~1)`. The colours follow the rules of `plan` (on `stderr`). The user (or the agent, after the user said yes) runs the last line. The line names the command that was run: `start`, `build` or `rebuild`.
+Each thing has a box with its kind and what it is in the title (`command`, `build` or `change`), and its ID in the footer. A command box shows the command, and the notes of a Host server. The change item gives the counts of `+`, `~` and `-` of its section, for example `values (~1)`, `network (+2 -1)` or `images (~1)`. The colours follow the rules of `plan` (on `stderr`). The user runs the last line. An AI agent gets other text, with no such line: see [Agent mode](#agent-mode). The line names the command that was run: `start`, `build` or `rebuild`.
 
 `start` applies nothing until each ID is given. If the user passes only some IDs, the command prints the IDs that remain, with the same blocks, and exits with code 3 again. The approval of the commands is kept when all the command IDs are given. To refuse a change, edit the file.
 
@@ -545,13 +549,15 @@ The CLI keeps only the commands between two runs. It does not keep a validated c
 la-boiste start --allow-0c5e7b21d9a4f386 --allow-a81d09e4c2b7f65d
 ```
 
-If it gives only the line that the second run printed, the change is pending again: the command exits with code 3 and lists it. A script or an agent that runs the printed line as it is runs in a loop. It must keep the IDs of the changes of the first run, and add them to the line of the second run.
+If it gives only the line that the second run printed, the change is pending again: the command exits with code 3 and lists it. A script that runs the printed line as it is runs in a loop. It must keep the IDs of the changes of the first run, and add them to the line of the second run. An AI agent gets no line: it gives the change IDs of the first run again, with the build IDs.
 
 So a start with a command that feeds an image takes two rounds with no terminal: first `--allow-<command id>` and the change IDs, then the change IDs again with the build IDs. A start with no such command, or with its commands already approved, takes one.
 
 #### Agent mode
 
-The CLI detects an AI agent when one of these variables is set in the environment: `LB_AGENT`, `CLAUDECODE`, `AI_AGENT`, `GEMINI_CLI`, `CURSOR_AGENT` or `CODEX_SANDBOX`. The title is then `ASK THE USER, do not continue on your own (no terminal): these changes need the validation of the user.`, and the last line says to show the changes to the user and to run the command only after the user validated them. It adds that no flag validates everything.
+The CLI detects an AI agent when one of these variables is set in the environment: `LB_AGENT`, `CLAUDECODE`, `AI_AGENT`, `GEMINI_CLI`, `CURSOR_AGENT` or `CODEX_SANDBOX`. It then adds text for the agent to [check](#check) and [plan](#plan).
+
+With no terminal, the message of `start`, `build` and `rebuild` changes too. The title is `ASK THE USER, do not continue on your own (no terminal): these changes need the validation of the user.` After the changes comes the box of each thing, as above, with `--allow-<id>` in its footer. There is no line with all the IDs. Then come the steps: show the changes in a `diff` code block and show the diagram (as for [plan](#plan)), ask the user to run the command in a terminal, and, if the user wants the agent to run it, ask one question for each box and pass only the IDs that got a yes.
 
 #### The limit of the mechanism
 

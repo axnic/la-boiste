@@ -35,5 +35,9 @@ func runCheck(u *render.Terminal, file string) error {
 		return silent()
 	}
 
+	if isAgent() {
+		u.Warn("AI agent: a valid file is not a validated file. Run la-boiste plan now and show it to the user.")
+	}
+
 	return nil
 }

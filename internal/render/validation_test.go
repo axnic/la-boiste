@@ -30,18 +30,32 @@ func TestNeedsValidation(t *testing.T) {
 		var out bytes.Buffer
 		NeedsValidation(&out, Pen(false), v, agent)
 
+		flag := ""
+		if agent {
+			flag = "--allow-"
+		}
+
 		s := out.String()
 		for _, want := range []string{
 			`+ "a.com:443"`,
-			"┌ command\n│  $ fnox get X\n└─ aaaaaaaaaaaaaaaa\n",
-			"┌ command · MCP k · unsandboxed\n│  $ tsh mcp connect k\n│\n│  ⚠ Unsandboxed: your rights, sees Host files, not sandbox code\n│  → With nono: nono run --silent --allow-cwd -- <command>\n│    (add needed --allow / --profile, and test)\n│  Not filtered: network · Env from: terminal of `la-boiste start`, not the agent shell\n└─ cccccccccccccccc\n",
-			"┌ build · sandbox (not built yet)\n└─ bbbbbbbbbbbbbbbb\n",
-			"la-boiste start --allow-aaaaaaaaaaaaaaaa --allow-cccccccccccccccc --allow-bbbbbbbbbbbbbbbb\n",
+			"┌ command\n│  $ fnox get X\n└─ " + flag + "aaaaaaaaaaaaaaaa\n",
+			"┌ command · MCP k · unsandboxed\n│  $ tsh mcp connect k\n│\n│  ⚠ Unsandboxed: your rights, sees Host files, not sandbox code\n│  → With nono: nono run --silent --allow-cwd -- <command>\n│    (add needed --allow / --profile, and test)\n│  Not filtered: network · Env from: terminal of `la-boiste start`, not the agent shell\n└─ " + flag + "cccccccccccccccc\n",
+			"┌ build · sandbox (not built yet)\n└─ " + flag + "bbbbbbbbbbbbbbbb\n",
 			"next run, once these commands are validated",
 		} {
 			if !strings.Contains(s, want) {
 				t.Errorf("agent=%v: missing %q in:\n%s", agent, want, s)
 			}
+		}
+
+		if got := strings.Contains(s, "└─ --allow-aaaaaaaaaaaaaaaa\n"); got != agent {
+			t.Errorf("agent=%v: the box shows the flag: %v", agent, got)
+		}
+
+		// An agent gets no line that validates everything, and the way to show the changes.
+		all := strings.Contains(s, "la-boiste start --allow-aaaaaaaaaaaaaaaa --allow-cccccccccccccccc --allow-bbbbbbbbbbbbbbbb\n")
+		if steps := strings.Contains(s, "plan --format mermaid"); all == agent || steps != agent {
+			t.Errorf("agent=%v: line with all the IDs %v, steps %v:\n%s", agent, all, steps, s)
 		}
 
 		if agent != strings.HasPrefix(s, "ASK THE USER") || strings.HasPrefix(s, "\n\n") {

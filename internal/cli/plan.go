@@ -2,12 +2,14 @@ package cli
 
 import (
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"la-boiste/internal/approval"
 	"la-boiste/internal/environment"
+	"la-boiste/internal/plan"
 	"la-boiste/internal/render"
 )
 
@@ -70,7 +72,12 @@ func (o *planOptions) run(env *environment.Environment, u *render.Terminal) erro
 		return err
 	}
 
-	render.PlanText(u.Out, env.Plan(lock), u.Pen, render.PlanOptions{All: o.all, Approved: approved})
+	changes := env.Plan(lock)
+	render.PlanText(u.Out, changes, u.Pen, render.PlanOptions{All: o.all, Approved: approved})
+
+	if isAgent() && slices.ContainsFunc(changes.Entries, func(e plan.Entry) bool { return e.Mark != plan.Unchanged }) {
+		render.AgentSteps(u.Err, u.ErrPen, "In the same message, ask the user one question as text: keep, change, or start? Do not use a question tool: it hides the changes. Name each choice that the user did not make. Then end your turn.")
+	}
 
 	return nil
 }
