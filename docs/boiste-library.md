@@ -15,7 +15,7 @@ Import the packages that the file uses. Do not import a package that no field us
 | `la-boiste.dev/boiste/mise/scm` | `scm` | Git forges: `github`, `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut` | [Forges](#forges) |
 | `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose`, `auggie`, and [the other agents of Orca](#the-other-agents-of-orca) | [Harnesses](#harnesses) |
 | `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`, `deno`, `aube`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`), `dotnet`, `php`, `ruby`, `kotlin`, `scala`, `clojure` (`lein`), `groovy`, `perl`, `dart`, `elixir`, `erlang`, `haskell`, `julia`, `ocaml`, `r`, `lua`, `crystal`, `zig`, `swift`, `nim`, `cpp` (`conan`), `bash`, `typescript`, `racket` | [Languages](#languages) |
-| `la-boiste.dev/boiste/mise/preset` | `preset` | Bundles of tools: `devops.kubernetes`, `devops.argocd` | [Presets](#presets) |
+| `la-boiste.dev/boiste/mise/preset` | `preset` | Bundles of tools in two categories: `devops`, `dev` | [Presets](#presets) |
 | `la-boiste.dev/boiste/mise/ade` | `ade` | The ADEs: `orca` | [ADE](#ade) |
 | `la-boiste.dev/boiste/mise/hosts` | `hosts` | The outbound hosts of all products (data; no product needs your import) | [The package hosts](#the-package-hosts) |
 | `la-boiste.dev/boiste/mise` | `mise` | The managed image: `#Sandbox` (and `#Image`, its function) | [The package mise](#the-package-mise) |
@@ -809,20 +809,38 @@ name: "presets"
 sandbox: mise.#Sandbox & preset.devops.argocd.#use
 ```
 
-| Preset | Tools | Requires | Build hosts of its own |
-|---|---|---|---|
-| `devops.kubernetes` | `kubectl`, `kustomize`, `helm` | | `dl.k8s.io`, `get.helm.sh` |
-| `devops.argocd` | `argocd` | `devops.kubernetes` | None (GitHub) |
+| Preset | Tools (`#free: true`) | Requires | `outbounds` (run time) | `buildOutbounds` (besides the hosts that the library adds) |
+|---|---|---|---|---|
+| `devops.terraform` | `terraform` (`opentofu`), `terragrunt` | | `registry.terraform.io`, `releases.hashicorp.com` (`registry.opentofu.org`) | `releases.hashicorp.com` (none) |
+| `devops.kubernetes` | `kubectl`, `kustomize`, `helm`, `k9s` | | | `dl.k8s.io`, `get.helm.sh` |
+| `devops.argocd` | `argocd` | `devops.kubernetes` | | |
+| `devops.flux` | `flux2` (the `flux` command) | `devops.kubernetes` | | |
+| `devops.docker` | `docker-cli`, `docker-compose`, `lazydocker` | | | `download.docker.com` |
+| `devops.ansible` | `ansible-core` | Python | `galaxy.ansible.com` | |
+| `devops.aws` | `aws-cli`, `aws-sam-cli` | | | `awscli.amazonaws.com` |
+| `devops.gcp` | `gcloud` | Python | `accounts.google.com`, `oauth2.googleapis.com` | `storage.googleapis.com`, `dl.google.com` |
+| `devops.azure` | `azure-cli` | Python | `login.microsoftonline.com`, `management.azure.com` | |
+| `devops.pulumi` | `pulumi` | | `api.pulumi.com`, `get.pulumi.com` | |
+| `devops.vault` | `vault` (`openbao`) | | | `releases.hashicorp.com` (none) |
+| `devops.packer` | `packer` | | | `releases.hashicorp.com` |
+| `devops.kind` | `kind` | `devops.kubernetes` | | |
+| `devops.minikube` | `minikube` | `devops.kubernetes` | | |
+| `devops."github-actions"` | `act`, `actionlint` | | | |
 
-A build of an image with these presets on a closed network is not known: it was not run on a MicroVM.
+All hosts are on port 443. "Python" is `python` and `uv`, with the build hosts of [`lang.python`](#languages) and `pypi.org`, `files.pythonhosted.org`. It opens no host at run time: for that, add `lang.python.#use`.
 
-These presets open no host at run time: your clusters, your chart repositories and your Argo CD server are yours. Add them to `allowOutbound`.
+- Build: on a linux/arm64 MicroVM (msb 0.8.7), mise installed all these tools, with the two `#free` tools, when only the build hosts were open, with the strict mode of msb off. Each command gave its version. A `la-boiste build` with these presets, and linux/amd64, are not known.
+- Run time: no host of the table was tested. The list comes from the documentation of each tool and is possibly not complete.
+- Your clusters, your chart repositories, your servers and your cloud region are yours: add them to `allowOutbound`.
+- `devops.terraform` with `#free: true`: most providers come from GitHub. Open it, for example with `scm.github.#use`.
+- `devops.docker`, `devops.kind` and `devops.minikube` install no container engine: set `#mise: containerEngine`. `docker-compose` is the command, not `docker compose`. That `kind` or `minikube` starts a cluster in a MicroVM is not known.
+- Not available, because mise has no such tool in its registry: Docker Buildx and Grafana Alloy.
 
 A preset has the fields of a language product (`outbounds`, `buildOutbounds`, `#tools`, `#packages`, `#install`, `#use`), and two more parameters:
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `#free` | `false` | `true` selects the open-source tool in place of the common one. No preset of this table has a second tool. |
+| `#free` | `false` | `true` selects the open-source tool in place of the common one: `devops.terraform` and `devops.vault` have one. |
 | `#requires` | `[]` | Set by the preset, not by you: the presets that it needs. |
 
 - `#use` holds the `#use` of each required preset, and of the presets that those require. `#free` and `#install` go to them.
@@ -833,7 +851,7 @@ A preset has the fields of a language product (`outbounds`, `buildOutbounds`, `#
 To add a preset, add a field to the struct of its category (`devops`, `dev`), in the file of that name:
 
 ```cue
-devops: terraform: #Preset & {
+devops: example: #Preset & {
 	#free: _
 	#tools: {
 		if #free {opentofu: *"latest" | string}
