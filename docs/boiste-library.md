@@ -848,6 +848,35 @@ A preset has the fields of a language product (`outbounds`, `buildOutbounds`, `#
 - A tool is at `latest`. To pin one, set it on the preset that holds it: `(preset.devops.kubernetes & {#tools: kubectl: "1.35.0"}).#use`. The pin also applies when another preset requires it.
 - `#free` changes only the preset that you set it on and the presets that it requires. If you use a preset with `#free: true` and another one without, and both require the same preset with two tools, the image gets the two tools.
 
+### Development presets
+
+```cue
+sandbox: mise.#Sandbox & preset.dev.web.#use
+```
+
+A name with `-` needs quotes: `preset.dev."python-data"`.
+
+| Preset | Tools (mise) | apk packages | Language products | Hosts of its own: run | Hosts of its own: build |
+|---|---|---|---|---|---|
+| `dev.web` | | `chromium`, `font-liberation` | `lang.node.pnpm` | `cdn.playwright.dev`, `storage.googleapis.com` | None |
+| `dev."python-data"` | `ruff`, `duckdb` | | `lang.python.uv` | None | None |
+| `dev."backend-go"` | `golangci-lint` | | `lang.go` | None | None |
+| `dev."rust-systems"` | `cargo-nextest` | `build-base`, `clang`, `cmake`, `pkgconf`, `openssl-dev` | `lang.rust` | None | None |
+| `dev."java-spring"` | | | `lang.java.maven`, `lang.java.gradle` | None | None |
+| `dev.mobile` | `dart`, `kotlin` | | `lang.java.gradle` | `pub.dev` | `storage.googleapis.com` |
+| `dev.dotnet` | `dotnet` | `icu` | | `api.nuget.org` | `dot.net`, `builds.dotnet.microsoft.com` |
+| `dev.database` | `usql` | `postgresql-18-client`, `mysql-9.7-client`, `sqlite`, `valkey-cli` | | None | None |
+| `dev.api` | `grpcurl`, `jq`, `yq`, `mkcert` | `httpie` | | None | None |
+
+- A preset with a language product holds the `#use` of the product: its tools, hosts and variables. `#install` goes to it. `#requires` of another preset does not bring the language product.
+- To pin the version of a language, set it on the preset: `(preset.dev.web & {#tools: node: "22"}).#use`.
+- `dev.mobile` has no Flutter: Flutter has no archive for Linux arm64. The command for Redis servers in `dev.database` is `valkey-cli`.
+- A preset opens no forge: use the [forges](#forges). Add the hosts of your servers to `allowOutbound`.
+
+**Test status.** On a MicroVM with a closed network (msb 0.8.7, arm64), the packages and the tools of each preset were installed with the build hosts of the preset only, and each tool gave its version. With the run hosts added: `playwright install chromium` and a page in it (`dev.web`), `dotnet add package` and `dotnet build` (`dev.dotnet`), `dart pub get` (`dev.mobile`). A build of the image with la boiste was not run. amd64 is not known. Firefox and WebKit of Playwright are not known.
+
+### Add a preset
+
 To add a preset, add a field to the struct of its category (`devops`, `dev`), in the file of that name:
 
 ```cue

@@ -115,3 +115,21 @@ sandbox: mise.#Sandbox & lang.python.#use & preset.devops.flux.#use & preset.dev
 		}
 	}
 }
+
+// Each dev preset decodes, and a preset with a language brings its tools and its
+// hosts.
+func TestDevPresets(t *testing.T) {
+	t.Parallel()
+
+	// A tool of the preset or of its language.
+	for name, tool := range map[string]string{
+		"web": "pnpm", "python-data": "uv", "backend-go": "go", "rust-systems": "rust", "java-spring": "maven",
+		"mobile": "java", "dotnet": "dotnet", "database": "usql", "api": "grpcurl",
+	} {
+		s, _, _ := decodeSrc(t, presetHead+`sandbox: mise.#Sandbox & preset.dev."`+name+`".#use`+"\n")
+
+		if df := s.Sandbox.Image.Dockerfile.Inline; !strings.Contains(df, `"`+tool+`" =`) {
+			t.Errorf("%s: no %s in the Dockerfile:\n%s", name, tool, df)
+		}
+	}
+}

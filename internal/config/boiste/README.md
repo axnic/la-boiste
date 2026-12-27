@@ -16,7 +16,7 @@ import (
 |---|---|---|
 | `.` | `la-boiste.dev/boiste` | `boiste.cue`: `#OnPort`, `#OnPorts`, `#IsPublic` and `#Registries`. |
 | `mise/agentic/` | `la-boiste.dev/boiste/mise/agentic` | The harnesses, one file for each: `auggie.cue`, `claude.cue`, `codex.cue`, `gemini.cue`, `copilot.cue`, `qwen.cue`, `opencode.cue`, `goose.cue`, and more agents of Orca (see [the list](../../../docs/boiste-library.md#the-other-agents-of-orca)). |
-| `mise/preset/` | `la-boiste.dev/boiste/mise/preset` | Bundles of tools (see "Presets" in the reference), one file for each category: `devops.cue`, `dev.cue`. `preset.cue`: `#Preset`, the shape that all share. |
+| `mise/preset/` | `la-boiste.dev/boiste/mise/preset` | Bundles of tools (see "Presets" in the reference), one file for each category: `devops.cue`, `dev.cue`. `preset.cue`: `#Preset`, the shape that all share. A preset of `dev.cue` with a language holds the `#use` of its `lang` product. |
 | `mise/scm/` | `la-boiste.dev/boiste/mise/scm` | The Git forges, one file for each: `github.cue`, `gitlab.cue`, `bitbucket.cue`, `codeberg.cue`, `azuredevops.cue`, `sourcehut.cue`. |
 | `mise/ade/` | `la-boiste.dev/boiste/mise/ade` | The ADE (see the glossary), one file for each: `orca.cue`. |
 | `mise/hosts/` | `la-boiste.dev/boiste/mise/hosts` | A list of the outbound hosts of all products, in `hosts.cue`. It reads them from `agentic`, `scm`, `lang` and `preset`: the hosts of a product are in its own file. |
