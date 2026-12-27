@@ -9,7 +9,9 @@ import (
 )
 
 func newStartCmd(a *app) *cobra.Command {
-	return withAllowHelp(&cobra.Command{
+	var skipBuild bool
+
+	cmd := withAllowHelp(&cobra.Command{
 		Use:     "start [NAME] [OPTIONS]",
 		GroupID: "env",
 		Short:   "Start the sandbox (validates, builds, creates the MicroVMs)",
@@ -20,12 +22,15 @@ func newStartCmd(a *app) *cobra.Command {
 				return err
 			}
 
-			return runStart(cmd.Context(), a, env)
+			return runStart(cmd.Context(), a, env, skipBuild)
 		},
 	})
+	cmd.Flags().BoolVar(&skipBuild, "skip-build", false, "Keep the images that exist, and apply the other changes")
+
+	return cmd
 }
 
-func runStart(ctx context.Context, a *app, env *environment.Environment) error {
+func runStart(ctx context.Context, a *app, env *environment.Environment, skipBuild bool) error {
 	if err := env.CheckOwner(); err != nil {
 		return err
 	}
@@ -36,9 +41,29 @@ func runStart(ctx context.Context, a *app, env *environment.Environment) error {
 
 	u := a.ui()
 
-	run, err := a.validate(env, u, "start", true, func(env *environment.Environment) []environment.Build { return env.PendingBuilds(false) })
+	command, missing := "start", env.MissingImage()
+	builds := func(env *environment.Environment) []environment.Build { return env.PendingBuilds(false) }
+
+	if skipBuild {
+		if missing != nil { // before the validation too
+			return missing
+		}
+
+		command, builds = "start --skip-build", func(*environment.Environment) []environment.Build { return nil }
+	}
+
+	var skip *bool // where the user can answer "s"
+	if missing == nil {
+		skip = &skipBuild
+	}
+
+	run, err := a.validate(env, u, command, true, skip, builds)
 	if err != nil {
 		return err
+	}
+
+	if skipBuild {
+		env = env.WithoutBuild()
 	}
 
 	return env.WithRunner(run).Start(ctx, newFeedback(u))

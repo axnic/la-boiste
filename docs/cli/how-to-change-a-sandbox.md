@@ -4,7 +4,7 @@ This guide shows how to apply a change of the configuration to a sandbox that al
 
 > **In short.** Edit `Boistefile.cue`, run `la-boiste check` and `la-boiste plan`, then `la-boiste start`. `start` shows the changes, asks you to approve them, and rebuilds the images or creates a new main MicroVM when it must. Only the declared volumes keep their files.
 >
-> Sections: [steps](#steps) · [add a tool](#add-a-tool-to-the-image) · [a file from another person](#apply-a-boistefile-from-another-person) · [see a change](#see-a-change-before-start) · [which command](#which-command-applies-the-change) · [update the tools](#update-the-tools-and-the-agent-clis) · [after a rebuild](#after-a-rebuild) · [after a CLI update](#apply-a-change-after-an-update-of-the-cli)
+> Sections: [steps](#steps) · [add a tool](#add-a-tool-to-the-image) · [a file from another person](#apply-a-boistefile-from-another-person) · [see a change](#see-a-change-before-start) · [start now, build later](#start-now-build-later) · [which command](#which-command-applies-the-change) · [update the tools](#update-the-tools-and-the-agent-clis) · [after a rebuild](#after-a-rebuild) · [after a CLI update](#apply-a-change-after-an-update-of-the-cli)
 
 ## Before you start
 
@@ -89,6 +89,14 @@ To build the new images with no restart, run `la-boiste build`. It starts nothin
 
 `start` and `rebuild` show the changes of the plan (the same blocks as `plan`) and the images to build, then ask `Validate N change(s) and N build(s)? [y/N]`. Answer `n` to cancel: nothing is built, stopped or started. With no terminal, the command prints one ID for each thing and exits with code 3: run the `la-boiste ... --allow-<id>` line that it prints. There is no `--yes`. See [Validation of changes](commands.md#validation-of-changes).
 
+## Start now, build later
+
+Use this when a change needs a build and you do not want to wait for it. Every image must be built one time already.
+
+1. Run `la-boiste start --skip-build`, or run `la-boiste start` and answer `s` to the last question. The other changes apply. See [Start with no build](commands.md#start-with-no-build) for what replaces the main MicroVM.
+2. Later, optional: run `la-boiste build`. It builds the images while the sandbox runs.
+3. Run `la-boiste start`. It uses the new images.
+
 ## Which command applies the change
 
 | What you changed | What `start` does |
@@ -104,7 +112,7 @@ To build the new images with no restart, run `la-boiste build`. It starts nothin
 
 Notes on the table:
 
-- The Daemon reads the frozen copy of the last `start`. So each change needs a new `start`. Until then, the next SSH connection does not restart a dead Daemon. It tells you to run `start`.
+- The Daemon reads the frozen copy of the last `start`. So each change needs a new `start`. An SSH connection does not apply it (see [Daemon reference](../daemon/reference.md#process)).
 - msb applies the network, the resources and the mounts when it creates the main MicroVM. So `start` creates a new main MicroVM for such a change. Until then, the old rules stay. A rule that you removed stays active. `status` reports `! Sandbox ... its configuration changed: start recreates it` or `! Config the file changed since the start`. Run `start` in both cases.
 - `git` and its signing key are not in the image: the CLI writes `/etc/gitconfig` at each start. A change of `git`, or a new key in the file of `git.sign`, does not rebuild the image. Not known: which command applies such a change to a sandbox that runs.
 - A new commit on the dotfiles branch does not make the image stale. Run `la-boiste rebuild` to take it.

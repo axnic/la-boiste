@@ -28,7 +28,7 @@ The `ssh_config` of the state directory sets a `ProxyCommand`. The command is `l
 
 The sandbox has no network route to the Host, and the CLI opens no port. The `ProxyCommand` gives the SSH client a stream through msb. La boiste publishes no SSH port, and the authentication is by key. The loopback ports of a sandbox are in [No route to the Host](../security-model.md#no-route-to-the-host). The CLI generates one login key for each sandbox. See [ADE login key](host-integration.md#ade-login-key).
 
-The path has one more use. Before it opens the stream, `connect` checks the Daemon, and restarts a dead Daemon (the rule is in [Daemon reference](../daemon/reference.md#process)). A dead Daemon does not stop the ADE for long. `connect` does not restart a Daemon when the file changed since the last `start`. Thus an edit of the file never reaches the Daemon without `start` and its approval.
+The path has one more use. Before it opens the stream, `connect` checks the Daemon, and restarts a dead Daemon (the rule is in [Daemon reference](../daemon/reference.md#process)). A dead Daemon does not stop the ADE for long. The restarted Daemon reads the frozen copy of the last `start`, also when the file changed. Thus the connection still works after an edit, and the edit never reaches the Daemon without `start` and its approval.
 
 ## Start is idempotent and uses locks
 

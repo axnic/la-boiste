@@ -45,7 +45,7 @@ func runRebuild(ctx context.Context, a *app, env *environment.Environment) error
 
 	u := a.ui()
 
-	run, err := a.validate(env, u, "rebuild", true, (*environment.Environment).RebuildTargets)
+	run, err := a.validate(env, u, "rebuild", true, nil, (*environment.Environment).RebuildTargets)
 	if err != nil {
 		return err
 	}

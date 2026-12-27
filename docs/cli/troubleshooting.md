@@ -195,7 +195,7 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 ## SSH cannot connect and the Daemon is dead
 
 - Cause: the Daemon stopped while the sandbox runs.
-- Action: connect again. The `ProxyCommand` restarts the Daemon if the file did not change since the last `start` (see [Daemon reference](../daemon/reference.md#process)). If the message tells you to run `start`, run `la-boiste start`. To restart the Daemon at once, see [How to check and restart the Daemon](../daemon/how-to-operate.md). If the connection still fails, run `la-boiste logs`.
+- Action: connect again. The `ProxyCommand` restarts the Daemon (see [Daemon reference](../daemon/reference.md#process)). If the message says that the file changed, run `la-boiste start` to apply the change. If the message says that the sandbox never started, run `la-boiste start`. To restart the Daemon at once, see [How to check and restart the Daemon](../daemon/how-to-operate.md). If the connection still fails, run `la-boiste logs`.
 
 ## `la-boiste ssh` says `no sandbox named`
 

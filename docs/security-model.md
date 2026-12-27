@@ -109,7 +109,7 @@ The configuration file is an input that la boiste does not trust fully. A file f
 - **Open the local network.** A private IP address, a CIDR block or `"@private": true` in an allow list opens the local network to a MicroVM. `plan` marks each such rule, and `check` gives a warning for it (see [check](cli/commands.md#check)). A declared name with a private address resolves only with `allowPrivateDomains: true`: `plan` shows this field, and `check` gives a warning (see [Private domains](sandbox/network-reference.md#private-domains)).
 - **Give a Host file to a MicroVM.** `plan` shows each Host file with its mode.
 
-The Daemon reads a frozen copy of the configuration that `start` saved. A later edit of the file has no effect until the next `start`. A dead Daemon restarts from an SSH connection only while the file equals this copy (see [Daemon reference](daemon/reference.md#process)). So an edit cannot reach the Daemon without a new `start` and its approval.
+The Daemon reads a frozen copy of the configuration that `start` saved. A later edit of the file has no effect until the next `start`. An SSH connection can restart a dead Daemon, also after an edit of the file. The Daemon then reads this copy only (see [Daemon reference](daemon/reference.md#process)). So an edit cannot reach the Daemon without a new `start` and its approval.
 
 Read a file that you did not write before you start it. The rules are in [About the design of the CLI](cli/design.md#start-asks-before-it-runs-a-command).
 

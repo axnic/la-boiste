@@ -25,7 +25,7 @@ The commands are in [CLI commands](../cli/commands.md).
 
 ## Restart a dead Daemon
 
-You can do nothing and wait for the next SSH connection. The `ProxyCommand` of your ADE or SSH client restarts the Daemon (see [Daemon reference](reference.md#process)). If you edited the file since the last `start`, the connection fails and the message tells you to run `start`.
+You can do nothing and wait for the next SSH connection. The `ProxyCommand` of your ADE or SSH client restarts the Daemon (see [Daemon reference](reference.md#process)). If you edited the file since the last `start`, the sandbox starts as it was: run `la-boiste start` to apply the change.
 
 To restart it at once, run:
 

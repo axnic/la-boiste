@@ -50,6 +50,15 @@ var (
 	ErrRunning = errors.New("environment: running")
 )
 
+// MissingImageError tells that a start with no build needs an image that was
+// never built.
+type MissingImageError struct {
+	Image string // "sandbox" or "mcp-<server>"
+}
+
+// Error names the image.
+func (e *MissingImageError) Error() string { return "environment: image not built: " + e.Image }
+
 // FileGoneError tells that the configuration file of the last start is gone.
 type FileGoneError struct {
 	File string // the path recorded at the last start
@@ -79,6 +88,8 @@ type Environment struct {
 	run config.Runner
 	// noCache builds the images without the layer cache (see WithoutCache).
 	noCache bool
+	// skipBuild starts with the images that exist (see WithoutBuild).
+	skipBuild bool
 
 	json []byte // the frozen form of Spec; nil when it is not known
 }
@@ -100,6 +111,15 @@ func (e *Environment) WithoutCache() *Environment {
 	fresh.noCache = true
 
 	return &fresh
+}
+
+// WithoutBuild returns a copy of e that starts with the images that exist, also
+// the stale ones. Start then applies the other changes only.
+func (e *Environment) WithoutBuild() *Environment {
+	skip := *e
+	skip.skipBuild = true
+
+	return &skip
 }
 
 // Load reads and decodes the configuration file (an absolute path).

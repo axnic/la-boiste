@@ -8,7 +8,7 @@ Run `la-boiste status`. Find your case below.
 
 ## The Daemon is dead and the sandbox runs
 
-Connect again with `la-boiste ssh` or from the ADE. The SSH connection starts the Daemon again (see [Daemon reference](../daemon/reference.md#process)). If the connection fails and tells you to run `start`, run `la-boiste start`, then connect again.
+Connect again with `la-boiste ssh` or from the ADE. The SSH connection starts the Daemon again (see [Daemon reference](../daemon/reference.md#process)). If you edited the file since the last `start`, run `la-boiste start` to apply the change.
 
 The tools that use the Host services, such as the container engine or an MCP client, lose their open connections. They must connect again. To check the Daemon, follow [How to check and restart the Daemon](../daemon/how-to-operate.md).
 

@@ -37,7 +37,7 @@ The state directory holds these files. Their names and their location are in [Da
 | `known_hosts` | The host keys of the sandbox. The Daemon deletes it at each new main MicroVM, and the client writes it again. See [Daemon reference](../daemon/reference.md#state-directory). |
 | Lock file | `daemon.lock`. Shows that the Daemon is alive. It holds the process number for information only. |
 | Ready marker | The Daemon writes it when the sandbox and the services are up. `start` waits for it. |
-| Frozen copy | The resolved configuration of the last `start`, with no secret value. The Daemon takes its configuration from this copy only. It also reads the sources of `env` and `secrets` on the Host and gives the values to msb. `connect` compares its hash with the hash of the file. |
+| Frozen copy | The resolved configuration of the last `start`, with no secret value. The Daemon takes its configuration from this copy only. It also reads the sources of `env` and `secrets` on the Host and gives the values to msb. `connect` compares it with the file, to warn that the file changed. |
 | Approved commands | `approved.json`: the exact command strings that the user approved. Never next to the configuration. |
 | `config_file` | The path of the configuration file of the last `start`. `list` reads it. |
 | Sockets | The Host sockets that the Daemon serves. They are private to the user. |

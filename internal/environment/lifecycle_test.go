@@ -2,7 +2,9 @@ package environment
 
 import (
 	"bufio"
+	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"maps"
@@ -223,18 +225,102 @@ func TestStartAlreadyRunning(t *testing.T) {
 	}
 }
 
-// Revive does not restart a daemon for a configuration that changed since
-// the last start: start must apply it first.
-func TestReviveChangedConfiguration(t *testing.T) {
+// With no start before, there is nothing to start again.
+func TestReviveNeverStarted(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
 
 	env := load(t)
-	if err := mkState(t, env.Spec.Name, env.File).WriteFile(state.Frozen, []byte(`{"name":"old"}`)); err != nil {
-		t.Fatal(err)
+	mkState(t, env.Spec.Name, env.File)
+
+	if _, err := env.Revive(); err == nil || !strings.Contains(err.Error(), "run la-boiste start") {
+		t.Errorf("Revive = %v, want a refusal", err)
+	}
+}
+
+// A start with no build applies all but the images: it keeps the sandbox when
+// only its image changed.
+func TestKeepImages(t *testing.T) {
+	tests := []struct {
+		name    string
+		hash    string // of the sandbox; "": the one of the last start
+		change  func(*config.Spec)
+		created bool // the sandbox is created again
+	}{
+		{"only the image", "", func(s *config.Spec) { s.Sandbox.Image.Dockerfile = &config.Dockerfile{Inline: "FROM new"} }, false},
+		{"the image and the memory", "", func(s *config.Spec) {
+			s.Sandbox.Image.Dockerfile = &config.Dockerfile{Inline: "FROM new"}
+			s.Sandbox.Resources.Memory = "8G"
+		}, true},
+		{"an existing image", "", func(s *config.Spec) { s.Sandbox.Image = config.Image{Ref: "alpine:3"} }, true},
+		{"an image built since", "older image", func(*config.Spec) {}, true},
 	}
 
-	if err := env.Revive(); err == nil || !strings.Contains(err.Error(), "run la-boiste start") {
-		t.Errorf("Revive = %v, want a refusal", err)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := demo(t)
+
+			frozen, err := json.Marshal(env.Spec)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			for name, content := range map[string]string{state.Frozen: string(frozen), state.SandboxHash: cmp.Or(tt.hash, env.Spec.SandboxHash())} {
+				if err := env.Dir.WriteFile(name, []byte(content)); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			tt.change(env.Spec)
+
+			created, err := env.keepImages(env.sandboxStale(sandboxRunning))
+			if err != nil || created != tt.created {
+				t.Errorf("keepImages = %v, %v; want %v", created, err, tt.created)
+			}
+
+			// A second start sees nothing to apply to the sandbox that stays.
+			if env.sandboxStale(sandboxRunning) != tt.created {
+				t.Errorf("the sandbox is stale after: %v", !tt.created)
+			}
+		})
+	}
+}
+
+// With no image at all, a start with no build changes nothing.
+func TestStartWithoutBuildNeedsImages(t *testing.T) {
+	fakeSandbox(t, sandboxAbsent)
+	fakeImages(t, map[string]ImageState{"sandbox": ImageStale, "mcp-git": ImageMissing})
+
+	missing, ok := errors.AsType[*MissingImageError](demo(t).WithoutBuild().Start(t.Context(), &fakeReporter{}))
+	if !ok || missing.Image != "mcp-git" {
+		t.Errorf("Start = %v, want the missing image", missing)
+	}
+}
+
+// build replaces the image of a sandbox that exists: the next start sees it,
+// also when only the Dockerfile changed and not the configuration.
+func TestBuildMarksTheSandbox(t *testing.T) {
+	for _, after := range []string{"new", "old"} {
+		fakeImages(t, map[string]ImageState{"sandbox": ImageStale, "mcp-git": ImageCurrent})
+
+		env, built := demo(t), "old"
+		images.built = func(state.Dir, string) string { return built }
+		images.rebuild = func(context.Context, state.Dir, string, config.Image, image.Options) (string, error) {
+			built = after
+
+			return "lb-demo:1", nil
+		}
+
+		if err := env.Dir.WriteFile(state.SandboxHash, []byte(env.Spec.SandboxHash())); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := env.Build(t.Context(), &fakeReporter{}, false); err != nil {
+			t.Fatal(err)
+		}
+
+		if got := env.sandboxStale(sandboxRunning); got != (after == "new") {
+			t.Errorf("image old, then %s: stale %v", after, got)
+		}
 	}
 }
 
@@ -250,7 +336,7 @@ func TestReviveDuringRebuild(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := env.Revive(); err == nil || !strings.Contains(err.Error(), "a rebuild of this sandbox runs") {
+	if _, err := env.Revive(); err == nil || !strings.Contains(err.Error(), "a rebuild of this sandbox runs") {
 		t.Errorf("Revive during a rebuild = %v, want a refusal", err)
 	}
 
@@ -460,7 +546,7 @@ func TestReviveRunning(t *testing.T) {
 	startDaemon(t, dir)
 
 	env := &Environment{Spec: &config.Spec{Name: "demo"}, Dir: dir}
-	if err := env.Revive(); err != nil {
+	if _, err := env.Revive(); err != nil {
 		t.Errorf("Revive = %v", err)
 	}
 }

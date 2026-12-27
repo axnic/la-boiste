@@ -423,7 +423,7 @@ Starts the sandbox. `start` does these actions:
 
 1. It asks the user to validate what changes: the new or changed commands, the images to build and the changes of the plan. Nothing is stopped, built or started before the validation. See [Validation of changes](#validation-of-changes).
 2. It resolves a missing `"auto"` host key and shows its fingerprint.
-3. It builds a missing or stale image, once validated. See [Change of the configuration](#change-of-the-configuration) for an image that changed.
+3. It builds a missing or stale image, once validated (see [Start with no build](#start-with-no-build)). See [Change of the configuration](#change-of-the-configuration) for an image that changed.
 4. It saves a frozen copy of the resolved configuration, with no secret value, in the [state directory](../glossary.md#state-directory). The Daemon reads this copy only. It also records the path of the file in the state directory (file `config_file`), for `list`.
 5. It generates the login key of the sandbox, and registers its public key in msb. See [ADE login key](host-integration.md#ade-login-key). It writes the SSH configuration in the state directory.
 6. It starts the [Daemon](../glossary.md#daemon) in its own session, with no terminal. The Daemon keeps the environment variables of the CLI.
@@ -460,7 +460,7 @@ In `start` the lines are a list in columns, like `status`: a line that worked ha
 
 #### Change of the configuration
 
-`start` follows a changed configuration. It compares the file with the last start, then it does the first action of this table that applies. The sandbox runs until the images are built (see [The build comes before the stop](design.md#the-build-comes-before-the-stop)):
+`start` follows a changed configuration. [`--skip-build`](#start-with-no-build) changes the rows of the images. `start` compares the file with the last start, then it does the first action of this table that applies. The sandbox runs until the images are built (see [The build comes before the stop](design.md#the-build-comes-before-the-stop)):
 
 | What changed | What `start` does |
 |---|---|
@@ -474,7 +474,17 @@ The declared volumes stay. A file outside a volume is lost in a recreated main M
 
 | Option | Meaning |
 |---|---|
+| `--skip-build` | Builds nothing. See [Start with no build](#start-with-no-build). |
 | `--allow-<id>` | Validates the thing that has this ID. One flag for each ID. See [Validation of changes](#validation-of-changes). |
+
+#### Start with no build
+
+`la-boiste start --skip-build` starts with the images that exist, also the stale ones. It applies the other changes: the network, the mounts, the resources, the MCP servers and the other values. You still validate these changes. Only the builds are not asked. In a terminal, you can also answer `s` to the last question (see [In a terminal](#in-a-terminal)).
+
+- For each stale image, `start` warns: `the image sandbox is older than the file: la-boiste start builds it`. `status` still shows the image as stale, and the next `start` builds it.
+- When only the image of the main MicroVM changed, the main MicroVM is not replaced, and a sandbox that runs keeps running.
+- Another change of the main MicroVM still replaces it, with the old image. Files outside the volumes are lost.
+- An image that was never built is an error, before the validation: `the image 'sandbox' is not built yet: nothing to start with`.
 
 ### Validation of changes
 
@@ -533,7 +543,15 @@ Then, with the commands validated, it shows the changes of the plan (the same bl
 Validate 4 change(s) and 1 build(s)? [y/N]
 ```
 
-Only `y` (or `yes`) validates. Any other answer cancels: `N`, Enter and the end of the input. The command prints `cancelled: nothing was started`. There is no `q`.
+When `start` has a build and every image exists, the question offers a third answer:
+
+```text
+Validate 1 change(s) and 1 build(s)? [y/N/s] (s: start now with no build)
+```
+
+`s` validates the changes and skips the builds (see [Start with no build](#start-with-no-build)). `build` and `rebuild` do not offer it.
+
+Only `y` (or `yes`) validates all, and `s` where the question offers it. Any other answer cancels: `N`, Enter and the end of the input. The command prints `cancelled: nothing was started`. There is no `q`.
 
 #### With no terminal
 
@@ -560,7 +578,7 @@ Give each id to start with --allow-<id>:
 la-boiste start --allow-3fa91c0b5d7e2a84 --allow-a81d09e4c2b7f65d --allow-0c5e7b21d9a4f386
 ```
 
-Each thing has a box with its kind and what it is in the title (`command`, `build` or `change`), and its ID in the footer. A command box shows the command, and the notes of a Host server. The change item gives the counts of `+`, `~` and `-` of its section, for example `values (~1)`, `network (+2 -1)` or `images (~1)`. The colours follow the rules of `plan` (on `stderr`). The user runs the last line. An AI agent gets other text, with no such line: see [Agent mode](#agent-mode). The line names the command that was run: `start`, `build` or `rebuild`.
+Each thing has a box with its kind and what it is in the title (`command`, `build` or `change`), and its ID in the footer. A command box shows the command, and the notes of a Host server. The change item gives the counts of `+`, `~` and `-` of its section, for example `values (~1)`, `network (+2 -1)` or `images (~1)`. The colours follow the rules of `plan` (on `stderr`). The user runs the last line. An AI agent gets other text, with no such line: see [Agent mode](#agent-mode). The line names the command that was run: `start`, `start --skip-build`, `build` or `rebuild`.
 
 `start` applies nothing until each ID is given. If the user passes only some IDs, the command prints the IDs that remain, with the same blocks, and exits with code 3 again. The approval of the commands is kept when all the command IDs are given. To refuse a change, edit the file.
 
@@ -721,7 +739,7 @@ demo        Never started  -
 
 ### ssh
 
-Opens an SSH session in the sandbox. The command uses the SSH configuration of the state directory. It is the same path that the ADE uses.
+Opens an SSH session in the sandbox. The command uses the SSH configuration of the state directory. It is the same path that the ADE uses. A connection to a stopped sandbox starts it, also when you changed the file (see [Daemon reference](../daemon/reference.md#process)).
 
 `la-boiste ssh <name>` works from any folder. With nothing after `--`, `ssh` opens a shell. The arguments before `--` go to `ssh`. `ssh` reads only the `ssh_config` of the state directory: its options are in [Files that the CLI writes](host-integration.md#files-that-the-cli-writes).
 
@@ -963,7 +981,7 @@ Two commands exist, but the user does not type them.
 
 | Command | Purpose |
 |---|---|
-| `connect` | The SSH `ProxyCommand`. It restarts a dead Daemon (see [Daemon reference](../daemon/reference.md#process)), then opens the msb SSH stream to the sandbox. |
+| `connect` | The SSH `ProxyCommand`. It restarts a dead Daemon as the last `start` left it (see [Daemon reference](../daemon/reference.md#process)), then opens the msb SSH stream to the sandbox. |
 | `daemon` | The Daemon process. `start` runs it. |
 
 ## Exit codes

@@ -127,6 +127,18 @@ func (e *Environment) PendingBuilds(all bool) []Build {
 	return out
 }
 
+// MissingImage is a *MissingImageError when an image was never built: a start
+// with no build is then not possible.
+func (e *Environment) MissingImage() error {
+	for _, b := range e.PendingBuilds(false) {
+		if b.Reason == ReasonMissing {
+			return &MissingImageError{Image: b.Image}
+		}
+	}
+
+	return nil
+}
+
 // RebuildTargets lists the images that Rebuild builds: every image built from a
 // file.
 func (e *Environment) RebuildTargets() []Build {
@@ -276,7 +288,7 @@ func (o *operation) buildOne(ctx context.Context, t target) error {
 	opts := o.imageOptions()
 	progress, finish := o.rep.Build(t.name, logFile)
 	opts.Log = progress
-	start := time.Now()
+	start, before := time.Now(), images.built(o.Dir, t.name)
 	_, err = images.rebuild(ctx, o.Dir, t.name, t.img, opts)
 
 	finish()
@@ -289,6 +301,14 @@ func (o *operation) buildOne(ctx context.Context, t target) error {
 	}
 
 	took := time.Since(start)
+
+	// The sandbox that exists has the image before: the next start replaces it.
+	// Its hash does not tell, when only a Dockerfile or its context changed.
+	if t.name == image.Sandbox && before != images.built(o.Dir, t.name) && o.Dir.Exists(state.SandboxHash) {
+		if err := o.Dir.WriteFile(state.SandboxHash, []byte("older image")); err != nil {
+			return err
+		}
+	}
 
 	step := Step{Outcome: OutcomeDone, Kind: "Image", Name: t.name, Action: "Built", Took: took}
 	if hash := images.built(o.Dir, t.name); len(hash) >= 12 {

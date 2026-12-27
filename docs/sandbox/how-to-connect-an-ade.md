@@ -49,7 +49,7 @@ You do not give a key to the ADE. At `start`, the CLI makes one login key for th
 3. Connect. The ADE opens a session as `agent`.
 4. To reach a server in the sandbox, for example a web application, use the port forwarding of the ADE. La boiste has no port forwarding feature. Without an ADE, see [Reach a server in the sandbox without an ADE](#reach-a-server-in-the-sandbox-without-an-ade).
 
-If the connection fails and the message tells you to run `start`, you edited the file since the last `start`. Run `la-boiste start` on the Host, then connect again. The rule is in [Daemon reference](../daemon/reference.md#process).
+If the connection fails and the message tells you to run `start`, the sandbox never started. Run `la-boiste start` on the Host, then connect again. The rule is in [Daemon reference](../daemon/reference.md#process).
 
 ### VS Code Remote-SSH
 

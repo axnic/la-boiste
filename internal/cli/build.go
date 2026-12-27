@@ -50,7 +50,7 @@ func (o *buildOptions) run(ctx context.Context, a *app, env *environment.Environ
 
 	u := a.ui()
 
-	run, err := a.validate(env, u, "build", false, func(env *environment.Environment) []environment.Build { return env.PendingBuilds(o.all) })
+	run, err := a.validate(env, u, "build", false, nil, func(env *environment.Environment) []environment.Build { return env.PendingBuilds(o.all) })
 	if err != nil {
 		return err
 	}

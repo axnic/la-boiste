@@ -66,6 +66,7 @@ func environmentError(err error, name string) error {
 		owner  *environment.OwnerError
 		build  *environment.BuildError
 		volume *environment.VolumeMismatchError
+		image  *environment.MissingImageError
 	)
 	switch {
 	case errors.Is(err, environment.ErrNotFound):
@@ -87,6 +88,8 @@ func environmentError(err error, name string) error {
 		return fmt.Errorf("%w: run la-boiste remove there, or rename this sandbox", owner)
 	case errors.As(err, &volume):
 		return volumeError(volume)
+	case errors.As(err, &image):
+		return cliError(fmt.Sprintf("the image '%s' is not built yet: nothing to start with", image.Image), "", "run 'la-boiste start' without --skip-build")
 	case errors.As(err, &build):
 		first, _, _ := strings.Cut(build.Err.Error(), "\n")
 

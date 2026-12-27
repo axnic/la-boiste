@@ -1,7 +1,9 @@
 package environment
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -64,6 +66,29 @@ func (e *Environment) Start(ctx context.Context, rep Reporter) error {
 	o := &operation{Environment: e, rep: rep, verb: "Starting"}
 
 	stale, oldSandbox := e.staleImages(), e.sandboxStale(sandboxStatus(ctx, e.Spec.Name))
+	if e.skipBuild {
+		if err := e.MissingImage(); err != nil {
+			return err
+		}
+
+		for _, name := range slices.Sorted(maps.Keys(stale)) {
+			rep.Warn("the image " + name + " is older than the file: la-boiste start builds it")
+		}
+
+		clear(stale)
+
+		var err error
+		if oldSandbox, err = e.keepImages(oldSandbox); err != nil {
+			return err
+		}
+
+		if oldSandbox {
+			o.verb = "Updating"
+
+			return o.rebuild(ctx, stale, true, "its configuration changed")
+		}
+	}
+
 	switch {
 	case stale[image.Sandbox]: // a new image of the sandbox needs a new sandbox
 		o.verb = "Updating"
@@ -88,6 +113,50 @@ func (e *Environment) Start(ctx context.Context, rep Reporter) error {
 	}
 
 	return o.start(ctx)
+}
+
+// keepImages prepares a start with the images that exist. It reports whether the
+// sandbox must be created again: oldSandbox, unless only its image changed. The
+// records then take the new configuration, so that the next start sees nothing
+// else to apply. The image itself stays stale.
+func (e *Environment) keepImages(oldSandbox bool) (bool, error) {
+	last := e.frozen()
+	if last == nil {
+		return oldSandbox, nil
+	}
+
+	hash, err := e.Dir.Read(state.SandboxHash)
+	if err != nil || oldSandbox && hash != last.SandboxHash() { // created with another configuration, or another image
+		return oldSandbox, nil
+	}
+
+	if last.Sandbox.Image.Ref == "" && e.Spec.Sandbox.Image.Ref == "" {
+		last.Sandbox.Image = e.Spec.Sandbox.Image
+	}
+
+	if last.SandboxHash() != e.Spec.SandboxHash() {
+		return oldSandbox, nil
+	}
+
+	if err := e.Dir.WriteFile(state.SandboxHash, []byte(e.Spec.SandboxHash())); err != nil {
+		return false, err
+	}
+
+	for name, server := range last.Toolset.MCP.Servers {
+		if now, ok := e.Spec.Toolset.MCP.Servers[name]; ok && server.Image.Ref == "" && now.Image.Ref == "" {
+			server.Image = now.Image
+			last.Toolset.MCP.Servers[name] = server
+		}
+	}
+
+	was, _ := json.Marshal(last)   // a Spec always encodes
+	now, _ := json.Marshal(e.Spec) // the same
+
+	if alive, _ := e.Dir.Alive(); alive && bytes.Equal(was, now) {
+		return false, e.Dir.WriteFile(state.Frozen, e.json) // nothing to apply: the daemon goes on
+	}
+
+	return false, nil
 }
 
 // Rebuild builds every image again, then stops the environment, removes the
@@ -411,31 +480,34 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 	return steps, nil
 }
 
-// Revive makes sure that the daemon runs, for the SSH ProxyCommand. It
-// restarts a dead daemon only while the configuration file is the one of the
-// last start, then waits until the daemon is ready.
-func (e *Environment) Revive() error {
+// Revive makes sure that the daemon runs, for the SSH ProxyCommand. It restarts
+// a dead daemon as the last start left it: the daemon reads the frozen copy, so
+// a changed file applies nothing and builds nothing. isOlder reports such a
+// file. It waits until the daemon is ready.
+func (e *Environment) Revive() (isOlder bool, err error) {
 	// A state directory that does not exist has no rebuild: the next steps
 	// report what is missing.
 	if e.Dir.Exists("") {
 		unlock, err := e.Dir.LockRevive()
 		if err != nil {
-			return err
+			return false, err
 		}
 		defer unlock()
 	}
 
 	if alive, _ := e.Dir.Alive(); !alive {
-		if e.configChanged(true) {
-			return fmt.Errorf("%s changed since the last start: run la-boiste start", e.File)
+		if !e.Dir.Exists(state.Frozen) {
+			return false, fmt.Errorf("%s never started: run la-boiste start", e.Spec.Name)
 		}
 
+		isOlder = e.configChanged(false)
+
 		if err := e.spawn(); err != nil {
-			return err
+			return false, err
 		}
 	}
 
-	return e.Dir.WaitReady(context.Background(), readyWait)
+	return isOlder, e.Dir.WaitReady(context.Background(), readyWait)
 }
 
 // spawn runs the daemon in its own session, with no terminal: the current

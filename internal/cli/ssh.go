@@ -74,7 +74,7 @@ func newConnectCmd(a *app) *cobra.Command {
 				return err
 			}
 
-			return runConnect(env)
+			return runConnect(a, env)
 		},
 	}
 }
@@ -140,9 +140,14 @@ func runLogs(env *environment.Environment, args []string) error {
 }
 
 // runConnect makes sure that the daemon runs, then becomes the msb SSH stream.
-func runConnect(env *environment.Environment) error {
-	if err := env.Revive(); err != nil {
+func runConnect(a *app, env *environment.Environment) error {
+	isOlder, err := env.Revive()
+	if err != nil {
 		return err
+	}
+
+	if isOlder { // on stderr: ssh shows it, and reads its stream on stdout
+		a.ui().Warn(env.File + " changed: the sandbox starts as it was. la-boiste start applies the changes")
 	}
 
 	argv := msb.SSHServeArgv(env.Spec.Name)

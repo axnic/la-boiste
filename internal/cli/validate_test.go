@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"bytes"
+	"io"
 	"strings"
 	"testing"
 
@@ -40,6 +41,33 @@ func TestConfirmed(t *testing.T) {
 	}
 }
 
+// "s" skips the builds, only where the question offers it.
+func TestValidatedSkip(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		answer         string
+		offered        bool
+		skip, accepted bool
+	}{
+		{"S\n", true, true, true},
+		{"y\n", true, false, true},
+		{"\n", true, false, false},
+		{"s\n", false, false, false},
+	} {
+		var skip bool
+
+		to := &skip
+		if !tt.offered {
+			to = nil
+		}
+
+		if err := validated(bufio.NewReader(strings.NewReader(tt.answer)), io.Discard, "", to); (err == nil) != tt.accepted || skip != tt.skip {
+			t.Errorf("%q, offered %v: %v, skip %v", tt.answer, tt.offered, err, skip)
+		}
+	}
+}
+
 // ask asks for each command in turn; the first "no" cancels the run.
 func TestAskCommands(t *testing.T) {
 	t.Parallel()
@@ -64,7 +92,7 @@ func TestAskCommands(t *testing.T) {
 
 			a := newApp(strings.NewReader(tt.answers), &out, &out)
 
-			err := a.ask(nil, render.New(&out, &out, "never"), true, cmds)
+			err := a.ask(nil, render.New(&out, &out, "never"), true, nil, cmds)
 			if (err != nil) != tt.cancelled || strings.Count(out.String(), "[y/N]") != tt.prompts {
 				t.Errorf("ask = %v, output:\n%s", err, out.String())
 			}
@@ -102,7 +130,7 @@ func TestAskHostMCP(t *testing.T) {
 		{Kind: approval.KindCommand, What: "tsh mcp connect b", Host: host("b")},
 	}
 
-	if err := a.ask(nil, render.New(&out, &out, "never"), true, items); err != nil {
+	if err := a.ask(nil, render.New(&out, &out, "never"), true, nil, items); err != nil {
 		t.Fatal(err)
 	}
 

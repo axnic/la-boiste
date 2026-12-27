@@ -1,6 +1,6 @@
 # Daemon reference
 
-This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. > **In short.** One Daemon runs for each running sandbox. `start` starts it, detached. It holds a lock in the state directory, starts the sandbox, runs only the approved commands, and serves up to three services over the vsock channel: the registry proxy, the SSH agent filter and the MCP service, each one only when the configuration needs it. If it dies, the next SSH connection starts it again, but only while the file equals the frozen copy. `stop` runs the stop sequence. This page owns the state directory files, the restart rule and the stop sequence.
+This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. > **In short.** One Daemon runs for each running sandbox. `start` starts it, detached. It holds a lock in the state directory, starts the sandbox, runs only the approved commands, and serves up to three services over the vsock channel: the registry proxy, the SSH agent filter and the MCP service, each one only when the configuration needs it. If it dies, the next SSH connection starts it again from the frozen copy. `stop` runs the stop sequence. This page owns the state directory files, the restart rule and the stop sequence.
 
 For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
 
@@ -12,7 +12,7 @@ The times are approximate. They come from an Apple Silicon Host and msb 0.8.5.
 |---|---|
 | Count | One Daemon for each running sandbox. |
 | Start | `la-boiste start`. The CLI starts the Daemon as a detached process in its own session (`setsid`). It has no terminal. |
-| Restart | The `ProxyCommand` of the SSH client runs the internal command `la-boiste connect`. If the Daemon is dead, this command starts it again. It does this only while the hash of the file equals the hash of the frozen copy of the last `start`. Then it waits until the Daemon is ready. If the file differs, the connection fails and the message tells the user to run `start`. This page owns this rule. |
+| Restart | The `ProxyCommand` of the SSH client runs the internal command `la-boiste connect`. If the Daemon is dead, this command starts it again. The Daemon reads the frozen copy of the last `start`: it applies nothing from the file and builds nothing. So a stopped sandbox starts as it was, also when the file changed. In that case, the command writes on `stderr`: `<file> changed: the sandbox starts as it was. la-boiste start applies the changes`. The file must still load: `connect` reads it. A sandbox that never started fails, and the message tells the user to run `start`. Then the command waits until the Daemon is ready. This page owns this rule. |
 | Input | The frozen copy of the resolved configuration, with no secret value. `start` saves it in the state directory. |
 | Commands | The Daemon runs only the approved commands, after its restart or to renew a credential. |
 | Stop | `la-boiste stop`. See [Stop sequence](#stop-sequence). |

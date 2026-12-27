@@ -25,21 +25,28 @@ import (
 // confirmed asks a question on w and reads the answer on in: only "y" or
 // "yes" is a yes.
 func confirmed(in *bufio.Reader, w io.Writer, prompt string) bool {
-	_, _ = fmt.Fprint(w, prompt)     // a lost question gets no answer: a no
-	answer, _ := in.ReadString('\n') // no answer is a no
-	answer = strings.ToLower(strings.TrimSpace(answer))
+	got := answer(in, w, prompt)
 
-	return answer == "y" || answer == "yes"
+	return got == "y" || got == "yes"
+}
+
+// answer asks a question on w and reads a line on in, in lowercase.
+func answer(in *bufio.Reader, w io.Writer, prompt string) string {
+	_, _ = fmt.Fprint(w, prompt)   // a lost question gets no answer: a no
+	line, _ := in.ReadString('\n') // no answer is a no
+
+	return strings.ToLower(strings.TrimSpace(line))
 }
 
 // validate gets the validation of the user before cmd (start, build or
 // rebuild) changes env. withChanges: the changes of the plan are validated too.
 // builds gives the images to build. It returns the runner of the approved
-// commands (see approval.Validation.Run).
-func (a *app) validate(env *environment.Environment, u *render.Terminal, cmd string, withChanges bool, builds func(*environment.Environment) []environment.Build) (config.Runner, error) {
+// commands (see approval.Validation.Run). skip, when it is not nil, offers to
+// skip the builds in the question, and gets the answer.
+func (a *app) validate(env *environment.Environment, u *render.Terminal, cmd string, withChanges bool, skip *bool, builds func(*environment.Environment) []environment.Build) (config.Runner, error) {
 	v := approval.Validation{Env: env, Allowed: a.allowed, WithChanges: withChanges}
 	if a.isTerminal() {
-		v.Ask = func(items []approval.Item) error { return a.ask(env, u, withChanges, items) }
+		v.Ask = func(items []approval.Item) error { return a.ask(env, u, withChanges, skip, items) }
 	}
 
 	run, err := v.Run(builds)
@@ -64,8 +71,9 @@ func (a *app) validate(env *environment.Environment, u *render.Terminal, cmd str
 var errCancelled = errors.New("cancelled: nothing was started")
 
 // ask validates in the terminal: each command, then the changes and the builds
-// together. Anything but "y" cancels the run.
-func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges bool, items []approval.Item) error {
+// together. "s" validates the changes only, when skip is not nil. Any other
+// answer than "y" cancels the run.
+func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges bool, skip *bool, items []approval.Item) error {
 	var cmds, rest []approval.Item
 
 	for _, it := range items {
@@ -107,11 +115,28 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 		}
 	}
 
-	if !confirmed(a.in, u.Out, fmt.Sprintf("\nValidate %s? [y/N] ", strings.Join(counts, " and "))) {
-		return errCancelled
+	question := fmt.Sprintf("\nValidate %s? ", strings.Join(counts, " and "))
+	if skip == nil || count[approval.KindBuild] == 0 {
+		skip, question = nil, question+"[y/N] "
+	} else {
+		question += "[y/N/s] (s: start now with no build) "
 	}
 
-	return nil
+	return validated(a.in, u.Out, question, skip)
+}
+
+// validated asks the question. "s" sets skip, when it is not nil.
+func validated(in *bufio.Reader, w io.Writer, question string, skip *bool) error {
+	switch got := answer(in, w, question); {
+	case got == "y" || got == "yes":
+		return nil
+	case got == "s" && skip != nil:
+		*skip = true
+
+		return nil
+	}
+
+	return errCancelled
 }
 
 // askCommands asks the user to approve each command, in a box of its own. The
