@@ -1,6 +1,7 @@
 // Package preset holds named bundles of tools, one struct for each category, one
 // file for each struct: devops.cue and dev.cue. A
 // preset is used like a product: "(preset.devops.kubernetes & {#free: true}).#use".
+// The IDEs (package "ide") and the ADEs (package "ade") have the same shape.
 package preset
 
 import "la-boiste.dev/boiste/mise/lang"

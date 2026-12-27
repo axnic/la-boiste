@@ -1,6 +1,6 @@
 // Package hosts lists the outbound hosts of every product in one place, to
 // read or to check them. The hosts are in the file of each product (agentic,
-// lang, preset, scm), next to the links to its documentation: change them there.
+// lang, preset, ade, ide, scm), next to the links to its documentation: change them there.
 //
 // No product reads this package. "#use" of a product opens its hosts as "*true
 // | bool | null", so that "host:443": null in "allowOutbound" removes one
@@ -9,7 +9,9 @@
 package hosts
 
 import (
+	ades "la-boiste.dev/boiste/mise/ade"
 	products "la-boiste.dev/boiste/mise/agentic"
+	ides "la-boiste.dev/boiste/mise/ide"
 	languages "la-boiste.dev/boiste/mise/lang"
 	bundles "la-boiste.dev/boiste/mise/preset"
 	forges "la-boiste.dev/boiste/mise/scm"
@@ -133,6 +135,23 @@ preset: {
 	for c, set in {devops: bundles.devops, dev: bundles.dev} {
 		(c): {for n, p in set {(n): {run: p.outbounds, build: p.buildOutbounds}}}
 	}
+}
+
+// The ADEs and the IDEs: their own hosts ("ade.codex" has the ones of
+// "agentic.codex").
+ade: {
+	orca: {run: ades.orca.outbounds, build: ades.orca.buildOutbounds}
+	cursor: {run: ades.cursor.outbounds, build: ades.cursor.buildOutbounds}
+	devin: {run: ades.devin.outbounds, build: ades.devin.buildOutbounds}
+	codex: {run: ades.codex.outbounds, build: ades.codex.buildOutbounds}
+	warp: {run: ades.warp.outbounds, build: ades.warp.buildOutbounds}
+}
+ide: {
+	vscode: {run: ides.vscode.outbounds, build: ides.vscode.buildOutbounds}
+	jetbrains: {run: ides.jetbrains.outbounds, build: ides.jetbrains.buildOutbounds}
+	zed: {run: ides.zed.outbounds, build: ides.zed.buildOutbounds}
+	neovim: {run: ides.neovim.outbounds, build: ides.neovim.buildOutbounds}
+	emacs: {run: ides.emacs.outbounds, build: ides.emacs.buildOutbounds}
 }
 
 // The forges. "https": git over HTTPS and the API, opened by "#use". "ssh": git

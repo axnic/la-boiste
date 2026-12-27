@@ -1,10 +1,10 @@
 # Reference of the boiste library
 
-This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm`, `la-boiste.dev/boiste/mise/lang`, `la-boiste.dev/boiste/mise/preset` and `la-boiste.dev/boiste/mise/ade`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort`, `#OnPorts`, `#IsPublic` and the type `#Registries`. `mise/` holds the managed image.
+This document lists every name of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise`, `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm`, `la-boiste.dev/boiste/mise/lang`, `la-boiste.dev/boiste/mise/preset`, `la-boiste.dev/boiste/mise/ade` and `la-boiste.dev/boiste/mise/ide`. The terms are in the [Glossary](glossary.md). The sources are in [`internal/config/boiste`](../internal/config/boiste). Each forge and each harness has one file: `scm/<forge>.cue`, `agentic/<harness>.cue`. `boiste.cue` holds `#OnPort`, `#OnPorts`, `#IsPublic` and the type `#Registries`. `mise/` holds the managed image.
 
 The hosts, the ports and the paths of the forges and the harnesses come from the documentation of each product. The source files keep the URL of each one.
 
-> **In short.** Seven packages, one import each. A product (`agentic.<harness>`, `scm.<forge>`, `lang.<language>`, `preset.<category>.<name>`) has a `#use`: a value that you unify into `sandbox` with `&`. It opens the hosts of the product, keeps state in volumes, and adds its part to the managed image. `mise.#Sandbox` is the other part: you unify it into `sandbox` too, and it writes the Dockerfile, the closed build network and the sandbox fields that the image needs, from everything that was merged. You set the image options in `#mise`. A parameter is a field of the product: `(agentic.claude & {#state: volumes.claude}).#use`. The CLI does not know what an image holds: the library does. `"host:port": false` in `allowOutbound` closes a host that a product opened. `boiste` has `#OnPort`, `#OnPorts` and `#IsPublic`. Read `la-boiste plan` for the final rules.
+> **In short.** Eight packages, one import each. A product (`agentic.<harness>`, `scm.<forge>`, `lang.<language>`, `preset.<category>.<name>`, `ade.<ade>`, `ide.<ide>`) has a `#use`: a value that you unify into `sandbox` with `&`. It opens the hosts of the product, keeps state in volumes, and adds its part to the managed image. `mise.#Sandbox` is the other part: you unify it into `sandbox` too, and it writes the Dockerfile, the closed build network and the sandbox fields that the image needs, from everything that was merged. You set the image options in `#mise`. A parameter is a field of the product: `(agentic.claude & {#state: volumes.claude}).#use`. The CLI does not know what an image holds: the library does. `"host:port": false` in `allowOutbound` closes a host that a product opened. `boiste` has `#OnPort`, `#OnPorts` and `#IsPublic`. Read `la-boiste plan` for the final rules.
 
 ## Import
 
@@ -16,7 +16,8 @@ Import the packages that the file uses. Do not import a package that no field us
 | `la-boiste.dev/boiste/mise/agentic` | `agentic` | Harnesses: `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, `goose`, `auggie`, and [the other agents of Orca](#the-other-agents-of-orca) | [Harnesses](#harnesses) |
 | `la-boiste.dev/boiste/mise/lang` | `lang` | Languages: `node` (`pnpm`, `yarn`, `bun`, `deno`, `aube`), `python` (`uv`, `poetry`), `go`, `rust`, `java` (`maven`, `gradle`), `dotnet`, `php`, `ruby`, `kotlin`, `scala`, `clojure` (`lein`), `groovy`, `perl`, `dart`, `elixir`, `erlang`, `haskell`, `julia`, `ocaml`, `r`, `lua`, `crystal`, `zig`, `swift`, `nim`, `cpp` (`conan`), `bash`, `typescript`, `racket` | [Languages](#languages) |
 | `la-boiste.dev/boiste/mise/preset` | `preset` | Bundles of tools in two categories: `devops`, `dev` | [Presets](#presets) |
-| `la-boiste.dev/boiste/mise/ade` | `ade` | The ADEs: `orca` | [ADE](#ade) |
+| `la-boiste.dev/boiste/mise/ade` | `ade` | The ADEs: `orca`, `cursor`, `devin`, `codex`, `warp` | [ADE](#ade) |
+| `la-boiste.dev/boiste/mise/ide` | `ide` | The IDEs: `vscode`, `jetbrains`, `zed`, `neovim`, `emacs` | [IDE](#ide) |
 | `la-boiste.dev/boiste/mise/hosts` | `hosts` | The outbound hosts of all products (data; no product needs your import) | [The package hosts](#the-package-hosts) |
 | `la-boiste.dev/boiste/mise` | `mise` | The managed image: `#Sandbox` (and `#Image`, its function) | [The package mise](#the-package-mise) |
 | `la-boiste.dev/boiste` | `boiste` | `#OnPort`, `#OnPorts`, `#IsPublic` | [Functions](#functions-of-the-package-boiste) |
@@ -775,7 +776,25 @@ A new language product follows the same convention. It puts its variables in `#p
 
 ## ADE
 
-Package `la-boiste.dev/boiste/mise/ade`, prefix `ade`. An ADE has one file, `ade/<ade>.cue`. `ade.orca` mounts the three volumes that Orca needs in the sandbox. It opens no host: the Host uploads the server over SSH. Source: `mise/ade/orca.cue`.
+Package `la-boiste.dev/boiste/mise/ade`, prefix `ade`. An ADE of the Host drives agents in the sandbox over SSH. An ADE has one file, `ade/<ade>.cue`. It has the [fields of a preset](#presets): unify its `#use` into `sandbox`, with `mise.#Sandbox`. It mounts volumes for the data that must survive a rebuild, and opens hosts. Give one volume to each parameter.
+
+For the SSH target, see [How to connect an ADE](sandbox/how-to-connect-an-ade.md). To reach a port of the sandbox, use `la-boiste ssh -L` (see [`ssh`](cli/commands.md#ssh)): an ADE or an IDE opens no port.
+
+Not known, for each ADE and IDE: the connection, the list of hosts and the paths. None was run on a MicroVM. Only Orca was run with a sandbox (see [Connect Orca](sandbox/how-to-connect-an-ade.md#connect-orca)).
+
+| ADE | Volume parameters and mounts (under `/home/agent`) | Hosts at run time (port 443) |
+|---|---|---|
+| `ade.orca` | `#workspaces`, `#data`, `#runtime` (see below) | None |
+| `ade.cursor` | `#server`: `.cursor-server`; `#data`: `.cursor` | `downloads.cursor.com`, `marketplace.cursorapi.com` |
+| `ade.devin` (ex Windsurf) | `#server`: `.windsurf-server`; `#data`: `.codeium` | `windsurf-stable.codeiumdata.com` |
+| `ade.codex` (the Codex app) | `#state`: as `agentic.codex` | As `agentic.codex`, which this ADE installs |
+| `ade.warp` | `#data`: `.warp` | None: the host of the Warp server is not documented |
+
+A server that needs a host that is not in the list fails to install or to work: add the host to `allowOutbound`. To remove a host, set its rule to `null`. The choice of the five ADEs is in the comment of `mise/ade/orca.cue`.
+
+### ade.orca
+
+`ade.orca` mounts the three volumes that Orca needs in the sandbox. It opens no host: the Host uploads the server over SSH.
 
 | Parameter | Kind of volume | Mount | Content |
 |---|---|---|---|
@@ -794,6 +813,25 @@ volumes: {
 sandbox: mise.#Sandbox &
 	(ade.orca & {#workspaces: volumes.orca, #data: volumes.orcadata, #runtime: volumes.orcaruntime}).#use & {}
 ```
+
+## IDE
+
+Package `la-boiste.dev/boiste/mise/ide`, prefix `ide`. An IDE of the Host works in the sandbox over SSH, or an editor runs in the sandbox. An IDE has one file, `ide/<ide>.cue`. It is used like an [ADE](#ade).
+
+| IDE | Volume parameters and mounts (under `/home/agent`) | Hosts at run time (port 443) |
+|---|---|---|
+| `ide.vscode` | `#server`: `.vscode-server` | `update.code.visualstudio.com`, `vscode.download.prss.microsoft.com`, `marketplace.visualstudio.com`, `*.gallerycdn.vsassets.io` |
+| `ide.jetbrains` | `#cache`: `.cache/JetBrains`; `#config`: `.config/JetBrains`; `#plugins`: `.local/share/JetBrains` | `download.jetbrains.com`, `download-cdn.jetbrains.com`, `download-cf.jetbrains.com`, `cache-redirector.jetbrains.com`, `plugins.jetbrains.com` |
+| `ide.zed` | `#server`: `.zed_server`; `#data`: `.local/share/zed` | `zed.dev`, `cloud.zed.dev`, `github.com`, `release-assets.githubusercontent.com` |
+| `ide.neovim` (apk `neovim`) | `#config`: `.config/nvim`; `#data`: `.local/share/nvim` | `github.com`, `codeload.github.com`, `release-assets.githubusercontent.com` |
+| `ide.emacs` (apk `emacs`) | `#config`: `.emacs.d` | `elpa.gnu.org`, `elpa.nongnu.org`, `melpa.org`, `github.com` |
+
+```cue
+volumes: vscode: {kind: "disk", size: "2G"}
+sandbox: mise.#Sandbox & (ide.vscode & {#server: volumes.vscode}).#use
+```
+
+The choice of the five IDEs is in the comment of `mise/ide/ide.cue`.
 
 ## Presets
 
