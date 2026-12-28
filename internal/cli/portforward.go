@@ -38,26 +38,55 @@ func newPortForwardCmd(a *app) *cobra.Command {
 				name, args = args[:1], args[1:]
 			}
 
-			// The ports first: a bad one is a usage error, with or without a sandbox.
-			options, lines, err := forwards(args)
-			if err != nil {
-				return err
-			}
-
-			env, _, err := a.environment(name, fromFrozen)
-			if err != nil {
-				return err
-			}
-
-			for _, l := range lines {
-				a.ui().Warn(l) // on stderr, as all that is not output of a command
-			}
-
-			return runSSH(env, options)
+			return a.forward(name, args)
 		},
 		ValidArgsFunction: a.completeForward,
 	}
-	cmd.AddCommand(newPortListCmd(a), newPortFindCmd(a))
+	cmd.AddCommand(a.orForward(newPortListCmd(a)), a.orForward(newPortFindCmd(a)))
+
+	return cmd
+}
+
+// forward opens the ports of args. name is the NAME of the sandbox, or empty
+// for the one of the folder.
+func (a *app) forward(name, args []string) error {
+	// The ports first: a bad one is a usage error, with or without a sandbox.
+	options, lines, err := forwards(args)
+	if err != nil {
+		return err
+	}
+
+	env, _, err := a.environment(name, fromFrozen)
+	if err != nil {
+		return err
+	}
+
+	for _, l := range lines {
+		a.ui().Warn(l) // on stderr, as all that is not output of a command
+	}
+
+	return runSSH(env, options)
+}
+
+// orForward lets a sandbox have the name of a subcommand. A subcommand takes a
+// NAME at most, and ports always follow the NAME: with a port as its first
+// argument, the name of the subcommand is the name of the sandbox.
+func (a *app) orForward(cmd *cobra.Command) *cobra.Command {
+	body := cmd.RunE
+	cmd.Args = cobra.ArbitraryArgs
+	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		if len(args) > 0 {
+			if _, _, ok := parseForward(args[0]); ok {
+				return a.forward([]string{cmd.CalledAs()}, args)
+			}
+		}
+
+		if err := maxArgs(1)(cmd, args); err != nil {
+			return err
+		}
+
+		return body(cmd, args)
+	}
 
 	return cmd
 }
@@ -67,7 +96,6 @@ func newPortListCmd(a *app) *cobra.Command {
 		Use:               "list [NAME]",
 		Aliases:           []string{"ls"},
 		Short:             "List the ports that are open now",
-		Args:              maxArgs(1),
 		ValidArgsFunction: completeEnvironments,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			names := environment.Names()
@@ -117,7 +145,6 @@ func newPortFindCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:               "find [NAME]",
 		Short:             "List the processes that listen on localhost in the sandbox",
-		Args:              maxArgs(1),
 		ValidArgsFunction: completeEnvironments,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			env, _, err := a.environment(args, fromFrozen)

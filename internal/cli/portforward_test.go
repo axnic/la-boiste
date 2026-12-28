@@ -2,6 +2,7 @@ package cli
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -50,5 +51,21 @@ func TestOpenForwards(t *testing.T) {
 
 	if !slices.Equal(got, want) {
 		t.Errorf("openForwards = %q; want %q", got, want)
+	}
+}
+
+// A sandbox can have the name of a subcommand: a port after it says so.
+func TestPortForwardSubcommandName(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+
+	for _, name := range []string{"list", "ls", "find"} {
+		var stdout, stderr strings.Builder
+
+		Main([]string{"port-forward", name, "80", "443"}, strings.NewReader(""), &stdout, &stderr)
+
+		if want := "no sandbox named '" + name + "'"; !strings.Contains(stderr.String(), want) {
+			t.Errorf("port-forward %s 80 443: %q; want %q", name, stderr.String(), want)
+		}
 	}
 }

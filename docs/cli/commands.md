@@ -852,7 +852,7 @@ Each argument is `<port>`, or `<host port>:<port>` when the port of the Host is 
 
 `port-forward list [<name>]` (alias `ls`) lists the ports that are open now, for all the sandboxes or for one. It reads the processes of the Host, so it also shows the ports of an `ssh -L` that uses the `ssh_config` of a sandbox. To close a port, stop the process whose `PID` it shows.
 
-In the shell, `port-forward <Tab>` proposes the sandboxes and the ports that `find` lists, each with its process. The completion starts no sandbox: a stopped one gives no port. A sandbox named `list`, `ls` or `find` cannot be the `<name>` of `port-forward`.
+In the shell, `port-forward <Tab>` proposes the sandboxes and the ports that `find` lists, each with its process. The completion starts no sandbox: a stopped one gives no port. A sandbox can have the name `list`, `ls` or `find`: when a port follows, the word is the `<name>`, so `port-forward find 80` opens port 80 of the sandbox `find`.
 
 ### build
 
