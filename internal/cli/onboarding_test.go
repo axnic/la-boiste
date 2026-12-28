@@ -605,7 +605,8 @@ func TestOnboardNamesOfTheLibrary(t *testing.T) {
 		answers     []string
 		has, hasNot []string
 	}{
-		{nil, []string{"- agents (`agentic.`): aider, ", "- ADEs (`ade.`): "}, []string{"- languages", "- forges"}},
+		// With an answer, the first question comes without the check of the computer, which fails on a CI with no KVM.
+		{[]string{"network=closed"}, []string{"- agents (`agentic.`): aider, ", "- ADEs (`ade.`): "}, []string{"- languages", "- forges"}},
 		{[]string{"agent=claude", "network=closed"}, []string{"- languages (`lang.`): bash, ", "- presets (`preset.`): ", "- IDEs (`ide.`): "}, []string{"- agents", "- forges"}},
 		{[]string{"agent=claude", "network=closed", "lang=none"}, []string{"- forges (`scm.`): "}, []string{"- agents", "- languages", "- presets"}},
 	} {
