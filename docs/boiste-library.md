@@ -833,7 +833,7 @@ The choice of the five IDEs is in the comment of `mise/ide/ide.cue`.
 
 ## Presets
 
-Package `la-boiste.dev/boiste/mise/preset`, prefix `preset`. A preset is a named bundle of tools. You use it like a language: unify its `#use` into `sandbox`, with `mise.#Sandbox`.
+Package `la-boiste.dev/boiste/mise/preset`, prefix `preset`. A preset is a named bundle of tools. You use it like a language: unify its `#use` into `sandbox`, with `mise.#Sandbox`. There are two sets: the development presets (`preset.dev.<name>`) and the operations presets (`preset.devops.<name>`).
 
 ```cue
 import (
@@ -845,44 +845,58 @@ name: "presets"
 sandbox: mise.#Sandbox & preset.devops.argocd.#use
 ```
 
-| Preset | Tools (`#free: true`) | Requires | `outbounds` (run time) | `buildOutbounds` (besides the hosts that the library adds) |
-|---|---|---|---|---|
-| `devops.terraform` | `terraform` (`opentofu`), `terragrunt` | | `registry.terraform.io`, `releases.hashicorp.com` (`registry.opentofu.org`) | `releases.hashicorp.com` (none) |
-| `devops.kubernetes` | `kubectl`, `kustomize`, `helm`, `k9s` | | | `dl.k8s.io`, `get.helm.sh` |
-| `devops.argocd` | `argocd` | `devops.kubernetes` | | |
-| `devops.flux` | `flux2` (the `flux` command) | `devops.kubernetes` | | |
-| `devops.docker` | `docker-cli`, `docker-compose`, `lazydocker` | | | `download.docker.com` |
-| `devops.ansible` | `ansible-core` | Python | `galaxy.ansible.com` | |
-| `devops.aws` | `aws-cli`, `aws-sam-cli` | | | `awscli.amazonaws.com` |
-| `devops.gcp` | `gcloud` | Python | `accounts.google.com`, `oauth2.googleapis.com` | `storage.googleapis.com`, `dl.google.com` |
-| `devops.azure` | `azure-cli` | Python | `login.microsoftonline.com`, `management.azure.com` | |
-| `devops.pulumi` | `pulumi` | | `api.pulumi.com`, `get.pulumi.com` | |
-| `devops.vault` | `vault` (`openbao`) | | | `releases.hashicorp.com` (none) |
-| `devops.packer` | `packer` | | | `releases.hashicorp.com` |
-| `devops.kind` | `kind` | `devops.kubernetes` | | |
-| `devops.minikube` | `minikube` | `devops.kubernetes` | | |
-| `devops."github-actions"` | `act`, `actionlint` | | | |
-
-All hosts are on port 443. "Python" is `python` and `uv`, with the build hosts of [`lang.python`](#languages) and `pypi.org`, `files.pythonhosted.org`. It opens no host at run time: for that, add `lang.python.#use`.
-
-- Build: on a linux/arm64 MicroVM (msb 0.8.7), mise installed all these tools, with the two `#free` tools, when only the build hosts were open, with the strict mode of msb off. Each command gave its version. A `la-boiste build` with these presets, and linux/amd64, are not known.
-- Run time: no host of the table was tested. The list comes from the documentation of each tool and is possibly not complete.
-- Your clusters, your chart repositories, your servers and your cloud region are yours: add them to `allowOutbound`.
-- `devops.terraform` with `#free: true`: most providers come from GitHub. Open it, for example with `scm.github.#use`.
-- `devops.docker`, `devops.kind` and `devops.minikube` install no container engine: set `#mise: containerEngine`. `docker-compose` is the command, not `docker compose`. That `kind` or `minikube` starts a cluster in a MicroVM is not known.
-- Not available, because mise has no such tool in its registry: Docker Buildx and Grafana Alloy.
-
-A preset has the fields of a language product (`outbounds`, `buildOutbounds`, `#tools`, `#packages`, `#install`, `#use`), and two more parameters:
+A preset has the fields of a language product (`outbounds`, `buildOutbounds`, `#tools`, `#packages`, `#install`, `#use`), and these:
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `#free` | `false` | `true` selects the open-source tool in place of the common one: `devops.terraform` and `devops.vault` have one. |
+| `#free` | `false` | `true` selects the open-source tool in place of the common one: `devops.terraform`, `devops.vault` and `redis` of `dev.database` have one. |
 | `#requires` | `[]` | Set by the preset, not by you: the presets that it needs. |
 
+**Versions of tools.** Each tool that mise installs for a preset is in `#tools`, at `latest`. This is the one way to pin a version: set it on the preset that holds the tool.
+
+```cue
+sandbox: mise.#Sandbox & (preset.devops.kubernetes & {#tools: {kubectl: "1.33", helm: "3"}}).#use
+```
+
+- The key is the name in the "Tools" column of the tables below, for example `argocd`, `flux2`, `terraform` or `opentofu`.
+- A pin also applies when another preset requires the preset.
+- A key that is not a tool of the preset adds a tool with that name.
+- An apk package has the version of Wolfi. `dev.database` has a `version` field for its packages.
 - `#use` holds the `#use` of each required preset, and of the presets that those require. `#free` and `#install` go to them.
 - Two presets that require the same preset merge. A preset that you also use by itself merges too.
-- A tool is at `latest`. To pin one, set it on the preset that holds it: `(preset.devops.kubernetes & {#tools: kubectl: "1.35.0"}).#use`. The pin also applies when another preset requires it.
 - `#free` changes only the preset that you set it on and the presets that it requires. If you use a preset with `#free: true` and another one without, and both require the same preset with two tools, the image gets the two tools.
+
+A preset opens no forge (but see `devops.terraform`): use the [forges](#forges). Your clusters, your chart repositories, your servers, your databases and your cloud region are yours: add them to `allowOutbound`.
+
+### Operations presets
+
+| Preset | Category | Tools (`#free: true`) | Requires | `outbounds` (run time) | `buildOutbounds` (besides the hosts that the library adds) |
+|---|---|---|---|---|---|
+| `devops.terraform` | Infrastructure as code | `terraform` (`opentofu`), `terragrunt` | | The hosts of `scm.github`, `release-assets.githubusercontent.com`, `registry.terraform.io`, `releases.hashicorp.com` (`registry.opentofu.org`) | `releases.hashicorp.com` (none) |
+| `devops.pulumi` | Infrastructure as code | `pulumi` | | `api.pulumi.com`, `get.pulumi.com` | |
+| `devops.ansible` | Infrastructure as code | ansible-core, `pypi:ansible-lint`, `pypi:molecule`; apk `yamllint` | Python | `galaxy.ansible.com` | |
+| `devops.packer` | Infrastructure as code | `packer` | | | `releases.hashicorp.com` |
+| `devops.kubernetes` | Kubernetes | `kubectl`, `kustomize`, `helm`, `k9s` | | | `dl.k8s.io`, `get.helm.sh` |
+| `devops.argocd` | Kubernetes | `argocd` | `devops.kubernetes` | | |
+| `devops.flux` | Kubernetes | `flux2` (the `flux` command) | `devops.kubernetes` | | |
+| `devops.kind` | Kubernetes | `kind` | `devops.kubernetes` | | |
+| `devops.minikube` | Kubernetes | `minikube` | `devops.kubernetes` | | |
+| `devops.aws` | Cloud | `aws-cli`, `aws-sam-cli`, `s5cmd`, `rclone`, `aws-vault` | | `*.amazonaws.com` | `awscli.amazonaws.com` |
+| `devops.gcp` | Cloud | `gcloud` | Python | `accounts.google.com`, `oauth2.googleapis.com` | `storage.googleapis.com`, `dl.google.com` |
+| `devops.azure` | Cloud | `azure-cli` | Python | `login.microsoftonline.com`, `management.azure.com` | |
+| `devops.vault` | Secrets | `vault` (`openbao`) | | | `releases.hashicorp.com` (none) |
+| `devops.docker` | Containers | `docker-cli`, `docker-compose`, `lazydocker` | | | `download.docker.com` |
+| `devops."github-actions"` | CI | `act`, `actionlint` | | | |
+
+All hosts are on port 443. "Python" is `python` and `uv`, with the build hosts of [`lang.python`](#languages) and `pypi.org`, `files.pythonhosted.org`. It opens no host at run time: for that, add `lang.python.#use`.
+
+- `devops.terraform` opens GitHub at run time, because providers come from there. GitHub accepts data from any account: see [Security model](security-model.md#known-limits).
+- `devops.aws`: `*.amazonaws.com` is a wide rule. It opens every AWS API in every region, and also each bucket, load balancer and API gateway of other AWS customers under `amazonaws.com`. `aws sso login` also needs `*.awsapps.com`, which is not open. To narrow it, set the rule to `null` and add your endpoints.
+- `devops.ansible`: the key of ansible-core in `#tools` is `pypi:ansible-core[uvx_args=--with jmespath --with passlib]`: it puts `jmespath` and `passlib` in the environment of ansible-core. The preset writes `/etc/ansible/ansible.cfg` (pipelining, connection reuse) and `/etc/ssh/ssh_config.d/50-ansible.conf` (connection reuse for all SSH of the sandbox). An `ansible.cfg` of your project replaces the first one. Pipelining needs a target with no `requiretty` in sudo. Molecule needs a driver, for example a container engine.
+- `devops.docker`, `devops.kind` and `devops.minikube` install no container engine: set `#mise: containerEngine`. `docker-compose` is the command, not `docker compose`. That `kind` or `minikube` starts a cluster in a MicroVM is not known.
+- Not available, because mise and Wolfi do not have them: Docker Buildx, Grafana Alloy, Mitogen and `awscurl`. `ansible-navigator` is not in the preset: it runs playbooks in containers.
+
+**Test status.** On a linux/arm64 MicroVM (msb 0.8.7), mise installed the tools of these presets, with the two `#free` tools, when only the build hosts were open. Each command gave its version. `devops.ansible` was installed with the PyPI hosts, and `jmespath` and `passlib` loaded from the environment of ansible-core. With the run hosts of `devops.terraform` only, `tofu init` and `terraform init` downloaded providers from `hashicorp/random` and `gavinbunney/kubectl`. With the rule `*.amazonaws.com` in msb, HTTPS to AWS hosts of several depths and to `amazonaws.com` itself worked, and `example.com` did not. That la boiste gives msb a rule with the same effect is not known. The other run hosts were not tested. The two `ansible` files were not tested with a target. A `la-boiste build` with these presets, and linux/amd64, are not known.
 
 ### Development presets
 
@@ -890,30 +904,58 @@ A preset has the fields of a language product (`outbounds`, `buildOutbounds`, `#
 sandbox: mise.#Sandbox & preset.dev.web.#use
 ```
 
-A name with `-` needs quotes: `preset.dev."python-data"`.
+A name with `-` needs quotes: `preset.dev."rust-native"`.
 
 | Preset | Tools (mise) | apk packages | Language products | Hosts of its own: run | Hosts of its own: build |
 |---|---|---|---|---|---|
 | `dev.web` | | `chromium`, `font-liberation` | `lang.node.pnpm` | `cdn.playwright.dev`, `storage.googleapis.com` | None |
-| `dev."python-data"` | `ruff`, `duckdb` | | `lang.python.uv` | None | None |
-| `dev."backend-go"` | `golangci-lint` | | `lang.go` | None | None |
-| `dev."rust-systems"` | `cargo-nextest` | `build-base`, `clang`, `cmake`, `pkgconf`, `openssl-dev` | `lang.rust` | None | None |
-| `dev."java-spring"` | | | `lang.java.maven`, `lang.java.gradle` | None | None |
-| `dev.mobile` | `dart`, `kotlin` | | `lang.java.gradle` | `pub.dev` | `storage.googleapis.com` |
-| `dev.dotnet` | `dotnet` | `icu` | | `api.nuget.org` | `dot.net`, `builds.dotnet.microsoft.com` |
-| `dev.database` | `usql` | `postgresql-18-client`, `mysql-9.7-client`, `sqlite`, `valkey-cli` | | None | None |
-| `dev.api` | `grpcurl`, `jq`, `yq`, `mkcert` | `httpie` | | None | None |
+| `dev."rust-native"` | `cargo-nextest` | `build-base`, `clang`, `cmake`, `pkgconf`, `openssl-dev` | `lang.rust` | None | None |
+| `dev.database` | `usql` | By database (see below) | | None | By database |
+| `dev.api` | `jq`, `yq`, `grpcurl`, `evans`, `buf`, `protoc`, `hurl`, `k6`, `oha`, `spectral`, `mkcert`, `step`, `websocat`, `cloudflared` | `httpie`, `libxml2-2.13-2` (for `hurl`) | | None | None |
 
 - A preset with a language product holds the `#use` of the product: its tools, hosts and variables. `#install` goes to it. `#requires` of another preset does not bring the language product.
 - To pin the version of a language, set it on the preset: `(preset.dev.web & {#tools: node: "22"}).#use`.
-- `dev.mobile` has no Flutter: Flutter has no archive for Linux arm64. The command for Redis servers in `dev.database` is `valkey-cli`.
-- A preset opens no forge: use the [forges](#forges). Add the hosts of your servers to `allowOutbound`.
+- `dev.api` also has `curl`, which is in every managed image. It sets `NODE_EXTRA_CA_CERTS` to the CA of msb, for `spectral`. `bru`, `newman`, `redocly`, `openapi-generator` and `grpcui` are not in mise or Wolfi.
+- `dev.api` and gRPC: the TLS filter of msb answers HTTP/1.1 on port 443, so gRPC on port 443 did not work (msb 0.8.7). gRPC on another port is not known.
 
-**Test status.** On a MicroVM with a closed network (msb 0.8.7, arm64), the packages and the tools of each preset were installed with the build hosts of the preset only, and each tool gave its version. With the run hosts added: `playwright install chromium` and a page in it (`dev.web`), `dotnet add package` and `dotnet build` (`dev.dotnet`), `dart pub get` (`dev.mobile`). A build of the image with la boiste was not run. amd64 is not known. Firefox and WebKit of Playwright are not known.
+#### Databases
+
+`dev.database` installs `usql` only. Each database is a field that you set to `true` or to its options:
+
+```cue
+sandbox: mise.#Sandbox & (preset.dev.database & {
+	postgresql: {version: "18"}
+	mysql: {version: "9.7", server: true}
+	sqlite: true
+	redis: {free: true}
+}).#use
+```
+
+| Field | Client that it installs | Options | Build host of its own |
+|---|---|---|---|
+| `postgresql` | apk `postgresql-client` (`psql`) | `version`, `server` | |
+| `mysql` | apk `mysql-client` (`mysql`) | `version`, `server` | |
+| `mariadb` | apk `mariadb-client` (`mariadb`) | `version`, `server` | |
+| `redis` | mise `redis` (`redis-cli`, with the server); with `free: true` or `#free: true`, apk `valkey-cli` | `free`, `version`, `server` (Valkey only) | `conda.anaconda.org` (not with `free`) |
+| `sqlite` | apk `sqlite` (`sqlite3`) | | |
+| `mongodb` | mise `mongosh` | `version` (of `mongosh`, not of the server) | |
+| `duckdb` | mise `duckdb` | `version` | |
+| `cockroachdb` | mise `cockroach` (`cockroach sql`; the binary holds the server) | `version` | `binaries.cockroachdb.com` |
+| `clickhouse` | apk `clickhouse` (`clickhouse client`; the binary holds the server) | `version` | |
+| `cassandra` | apk `cassandra-5.0` (`cqlsh`; holds the server) | `version` | |
+| `neo4j` | apk `neo4j-2026.07` (`cypher-shell`; holds the server and a JDK) | `version` | |
+
+- Without `version`, you get the newest version of Wolfi or mise. `cassandra` and `neo4j` have no such package: the preset holds their version. A `version` is the suffix of the Wolfi package (`"18"` is `postgresql-18-client`), or the version of the mise tool.
+- `server: true` also installs the server. Nothing starts it, and the preset runs no daemon. The MySQL and MariaDB servers together are not known.
+- Elasticsearch and OpenSearch have no field: their API is HTTP, and `curl` is in every managed image.
+- Not available: SQL Server (`sqlcmd`) and InfluxDB (no CLI in mise or Wolfi), and Oracle (`sqlplus`: its licence does not allow a free install).
+- The preset opens no database server. Add yours to `allowOutbound`: see [Network reference](sandbox/network-reference.md#strict-mode).
+
+**Test status.** On a MicroVM with a closed network (msb 0.8.7, arm64), the packages and the tools of `dev.database` and `dev.api` were installed with their build hosts only. The clients without `version` gave their version. Of the packages with a `version`, only `cassandra-5.0` and `neo4j-2026.07` were installed in this way. No client connected to a server. Without the CA variables of msb, `curl`, `httpie`, `hurl`, `k6`, `oha`, `step` and `websocat` made an HTTPS request through the TLS filter, and `spectral` needed `NODE_EXTRA_CA_CERTS`. The other tools of `dev.api` made no HTTPS request that proves it. `dev.web`: with the run hosts, `playwright install chromium` and a page in it worked (firefox and WebKit are not known). A build of the image with la boiste was not run. amd64 is not known.
 
 ### Add a preset
 
-To add a preset, add a field to the struct of its category (`devops`, `dev`), in the file of that name:
+To add a preset, add a field to the `dev` struct (`dev.cue`), or to the `devops` struct in the file of its category (`devops_<category>.cue`):
 
 ```cue
 devops: example: #Preset & {
@@ -926,7 +968,7 @@ devops: example: #Preset & {
 }
 ```
 
-`#requires: [kubernetes]` names the presets that it needs. The package `hosts` reads `outbounds` and `buildOutbounds` of each preset.
+`#requires: [kubernetes]` names the presets that it needs. `#caEnv` holds the variables that make a tool trust the CA of msb (see `lang.#msbCA`). The package `hosts` reads `outbounds` and `buildOutbounds` of each preset.
 
 ## The package mise
 

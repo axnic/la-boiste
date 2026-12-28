@@ -16,7 +16,7 @@ import (
 |---|---|---|
 | `.` | `la-boiste.dev/boiste` | `boiste.cue`: `#OnPort`, `#OnPorts`, `#IsPublic` and `#Registries`. |
 | `mise/agentic/` | `la-boiste.dev/boiste/mise/agentic` | The harnesses, one file for each: `auggie.cue`, `claude.cue`, `codex.cue`, `gemini.cue`, `copilot.cue`, `qwen.cue`, `opencode.cue`, `goose.cue`, and more agents of Orca (see [the list](../../../docs/boiste-library.md#the-other-agents-of-orca)). |
-| `mise/preset/` | `la-boiste.dev/boiste/mise/preset` | Bundles of tools (see "Presets" in the reference), one file for each category: `devops.cue`, `dev.cue`. `preset.cue`: `#Preset`, the shape that all share. A preset of `dev.cue` with a language holds the `#use` of its `lang` product. |
+| `mise/preset/` | `la-boiste.dev/boiste/mise/preset` | Bundles of tools (see "Presets" in the reference), one file for each category: `dev.cue`, and for `devops` one file for each category (`devops_iac.cue`, `devops_k8s.cue`, `devops_cloud.cue`, `devops_secrets.cue`, `devops_container.cue`, `devops_ci.cue`; `devops.cue` holds what they share). `preset.cue`: `#Preset`, the shape that all share. A preset of `dev.cue` with a language holds the `#use` of its `lang` product. |
 | `mise/scm/` | `la-boiste.dev/boiste/mise/scm` | The Git forges, one file for each: `github.cue`, `gitlab.cue`, `bitbucket.cue`, `codeberg.cue`, `azuredevops.cue`, `sourcehut.cue`. |
 | `mise/ade/` | `la-boiste.dev/boiste/mise/ade` | The ADEs (see the glossary), one file for each: `orca.cue`, `cursor.cue`, `devin.cue`, `codex.cue`, `warp.cue`. |
 | `mise/ide/` | `la-boiste.dev/boiste/mise/ide` | The IDEs, one file for each: `vscode.cue`, `jetbrains.cue`, `zed.cue`, `neovim.cue`, `emacs.cue`. `ide.cue`: the package comment. |

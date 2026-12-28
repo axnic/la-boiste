@@ -232,18 +232,19 @@ A product of the library opens its own hosts in `allowOutbound` when you use its
 
 | Hosts | Helpers | Class | Evidence |
 |---|---|---|---|
-| `github.com:443`, `api.github.com:443` | `github`, `copilot`, `mise` (base hosts) | A | Git push, gists, issues and releases to any account. |
+| `github.com:443`, `api.github.com:443` | `github`, `copilot`, `preset.devops.terraform`, `mise` (base hosts) | A | Git push, gists, issues and releases to any account. |
 | `gitlab.com`, `bitbucket.org`, `api.bitbucket.org`, `codeberg.org`, `git.sr.ht`, `dev.azure.com`, `ssh.dev.azure.com` | Forges | A | Git push and the API of the forge, to any account. |
 | `registry.npmjs.org:443` | `mise` (npm hosts) | A | `npm publish` with the token of any account. |
 | `api.anthropic.com`, `claude.ai`, `platform.claude.com` | `claude` | A | Any account: Files API (`/v1/files`), conversations. |
 | `api.openai.com`, `chatgpt.com` | `codex` | A | Any account: Files API (`/v1/files`), conversations. |
 | `generativelanguage.googleapis.com`, `cloudcode-pa.googleapis.com` | `gemini` | A | Any account: Files API (`/upload/v1beta/files`), prompts. |
 | `*.githubcopilot.com:443` | `copilot` | A | Any account with Copilot. The wildcard is for the hosts of all the plans. What a wildcard matches is not known: see [Network reference](sandbox/network-reference.md#rules). |
+| `*.amazonaws.com:443` | `preset.devops.aws` | A | Any AWS account: its buckets, API gateways and load balancers are under this domain. |
 | `chat.qwen.ai`, `dashscope.aliyuncs.com` | `qwen` | A | Any account: file upload of DashScope, conversations. |
 | `opencode.ai:443` | `opencode` | A | Any key of OpenCode Zen. |
 | `auth.openai.com`, `oauth2.googleapis.com` | `codex`, `gemini` | B | Sign-in and tokens only. |
 | `cgr.dev`, `apk.cgr.dev`, `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com` | `mise` (base hosts) | B | Read only for users: a user pushes to `cgruser.dev`, a different host. The R2 host is the bucket of Chainguard. |
-| `release-assets.githubusercontent.com` | `mise` (base hosts) | B | Downloads only. Uploads go to `uploads.github.com`, which is not in a list. |
+| `release-assets.githubusercontent.com` | `mise` (base hosts), `preset.devops.terraform` | B | Downloads only. Uploads go to `uploads.github.com`, which is not in a list. |
 | `mise-versions.jdx.dev`, `nodejs.org`, `tuf-repo-cdn.sigstore.dev` | `mise` (tools hosts) | B | Vendor downloads. |
 | `pypi.org`, `files.pythonhosted.org` | `lang.python`, `lang.python.uv`, `lang.python.poetry` (run time) | B (not tested) | Package index and files. The upload of a package uses `upload.pypi.org`, which is not in a list. |
 | `proxy.golang.org`, `sum.golang.org` | `lang.go` (run time) | B (not tested) | Read only proxy and checksum database. |
