@@ -20,6 +20,37 @@ import (
 // that they share the one volume. The only copy of the path.
 #pkgMount: "/home/agent/.runtime"
 
+// How a tool reads its registries. A product sets it in "#registryTool", next to
+// the renderer of its format; "#Product" holds no code for one tool.
+//
+//   - name: the name of the tool. Products with one name share their "#registries".
+//   - scoped: the tool has scoped registries (an entry has a "scope" or is the default).
+//   - token: the tool takes a token (a "${VAR}" that it reads from the environment).
+//   - tokenPre, tokenSuf: the name of the variable of the token is
+//     tokenPre + NAME + tokenSuf.
+//   - file: the file that the tool reads, in the home of the agent; with no
+//     "file", "render" gives variables ("env").
+//   - render: the function that makes the content of the file, or the variables.
+#RegistryTool: {
+	name!:     string & !=""
+	scoped!:   bool
+	token!:    bool
+	tokenPre!: string
+	tokenSuf!: string
+	file?:     string
+	render!:   _
+}
+
+// What a renderer reads: the entries of "#registries" in the order of their
+// names ("entries"), the default one ("default"), the others, and the variable
+// of the token of each entry, by name.
+#RegistryIn: {
+	entries: [...]
+	default: [...]
+	others:  [...]
+	tokenVar: [string]: string
+}
+
 #Product: {
 	// The hosts of the run time, "host:443". "#use" opens them.
 	outbounds: {[string]: true}
@@ -34,9 +65,9 @@ import (
 	// apk packages that the tools need at run time (a name: true set).
 	#packages: *{} | {[string]: true}
 
-	// How the tool reads its registries: a key of "#registryTools" (registries.cue).
-	// "": not supported yet, "#registries" is then an error.
-	#registryTool: *"" | or([for k, _ in #registryTools if k != "" {k}])
+	// How the tool reads its registries (see "#RegistryTool"). The default, with no
+	// name: not supported yet, "#registries" is then an error.
+	#registryTool: *{name: "", scoped: false, token: false, tokenPre: "REGISTRY_", tokenSuf: "_TOKEN"} | #RegistryTool
 
 	// Variables that make the tool trust the CA of the msb network filter
 	// (name: value). A "su - agent" session does not keep the variables that
@@ -112,13 +143,13 @@ import (
 
 		// Validation: Load checks the regular and the hidden fields, not the
 		// definitions, so the entries are copied here, by tool.
-		_check: {(#registryTool): #registries, ...}
+		_check: {(_tool.name): #registries, ...}
 
 		if len(#registries) > 0 {
 			allowOutbound: {for e in _entries {"\(e.host):443": *true | bool | null}, ...}
 
 			if len(_default) > 1 {_defaultError: error("#registries: one default entry at most, not \(len(_default))")}
-			if #registryTool == "" {_toolError: error("#registries: not supported yet for this product")}
+			if _tool.name == "" {_toolError: error("#registries: not supported yet for this product")}
 
 			for e in _entries {
 				let urlHost = strings.Split(strings.Split(strings.TrimPrefix(e.url, "sparse+"), "://")[1], "/")[0]
@@ -146,7 +177,7 @@ import (
 			}
 
 			// A name that differs by "-" and "_" only would share a variable.
-			_clash: {(#registryTool): {for e in _entries {(_upper[e.name]): e.name}}, ...}
+			_clash: {(_tool.name): {for e in _entries {(_upper[e.name]): e.name}}, ...}
 
 			// The file that the tool reads, or its variables.
 			if _tool.render != _|_ {
@@ -158,7 +189,7 @@ import (
 		...
 	}
 
-	_tool: #registryTools[#registryTool]
+	_tool: #registryTool
 
 	// What the renderers read.
 	_in: {entries: _entries, default: _default, others: _others, tokenVar: _tokenVar}

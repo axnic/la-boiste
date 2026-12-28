@@ -1,5 +1,9 @@
 package lang
 
+import (
+	"strings"
+)
+
 // Python with pip, and the other tools of Python. The hosts were tested with a
 // closed network on a MicroVM (msb 0.8.5); the build hosts are in the image (the "mise" package).
 // Run time: pip with the path of the interpreter needs only "outbounds". The
@@ -18,7 +22,7 @@ python: #Product & {
 	// Python and pip. #version: a version of Python ("3.13"...).
 	#version:      *"3.13" | string
 	#tools:        {python: #version}
-	#registryTool: "pip"
+	#registryTool: {name: "pip", scoped: false, token: false, tokenPre: "REGISTRY_", tokenSuf: "_TOKEN", render: #pipEnv}
 	#pkgEnv:       PIP_CACHE_DIR: "\(#pkgMount)/pip"
 
 	// uv.
@@ -30,7 +34,7 @@ python: #Product & {
 		#version:      *"3.13" | string
 		#uv:           *"latest" | string
 		#tools:        {python: #version, uv: #uv}
-		#registryTool: "uv"
+		#registryTool: {name: "uv", scoped: false, token: false, tokenPre: "REGISTRY_", tokenSuf: "_TOKEN", render: #uvEnv}
 		#pkgEnv:       UV_CACHE_DIR: "\(#pkgMount)/uv"
 		#caEnv:        {SSL_CERT_FILE: "/etc/ssl/certs/ca-certificates.crt"}
 	}
@@ -50,5 +54,22 @@ python: #Product & {
 			POETRY_CACHE_DIR:        "\(#pkgMount)/poetry"
 			POETRY_VIRTUALENVS_PATH: "/home/agent/.cache/pypoetry/virtualenvs"
 		}
+	}
+}
+
+// pip and uv read variables, not a file.
+#pipEnv: {
+	in: #RegistryIn
+	out: {
+		if len(in.default) > 0 {PIP_INDEX_URL: in.default[0].url}
+		if len(in.others) > 0 {PIP_EXTRA_INDEX_URL: strings.Join([for e in in.others {e.url}], " ")}
+	}
+}
+
+#uvEnv: {
+	in: #RegistryIn
+	out: {
+		if len(in.default) > 0 {UV_DEFAULT_INDEX: in.default[0].url}
+		if len(in.others) > 0 {UV_INDEX: strings.Join([for e in in.others {e.url}], " ")}
 	}
 }

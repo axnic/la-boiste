@@ -1,5 +1,10 @@
 package lang
 
+import (
+	"list"
+	"strings"
+)
+
 // Rust with cargo. The hosts were tested with a closed network on a MicroVM
 // (msb 0.8.5); the build hosts are in the image (the "mise" package). A git dependency needs the
 // host of its forge (not tested). #registries writes the config.toml of cargo.
@@ -17,7 +22,8 @@ rust: #Product & {
 	// Rust. #version: a version of Rust ("stable"...).
 	#version:      *"stable" | string
 	#tools:        {rust: #version}
-	#registryTool: "cargo"
+	// A token is in the variable CARGO_REGISTRIES_<NAME>_TOKEN.
+	#registryTool: {name: "cargo", scoped: false, token: true, tokenPre: "CARGO_REGISTRIES_", tokenSuf: "_TOKEN", file: "/home/agent/.cargo/config.toml", render: #cargoToml}
 
 	// No CARGO_HOME: the "cargo" of mise is in CARGO_HOME/bin, so a CARGO_HOME
 	// in an empty volume would lose it. Only the downloads move, with links.
@@ -39,4 +45,13 @@ rust: #Product & {
 				"""#
 		}
 	}
+}
+
+// config.toml of cargo. The default replaces crates.io.
+#cargoToml: {
+	in: #RegistryIn
+	out: strings.Join(list.Concat([
+		[for e in in.entries {"[registries.\(e.name)]\nindex = \"\(e.url)\"\n"}],
+		[for e in in.default {"[registry]\ndefault = \"\(e.name)\"\n\n[source.crates-io]\nreplace-with = \"\(e.name)\"\n"}],
+	]), "\n")
 }

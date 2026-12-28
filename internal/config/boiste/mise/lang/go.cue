@@ -1,5 +1,10 @@
 package lang
 
+import (
+	"list"
+	"strings"
+)
+
 // Go. The hosts were tested with a closed network on a MicroVM (msb 0.8.5);
 // the build hosts are in the image (the "mise" package).
 go: #Product & {
@@ -15,10 +20,16 @@ go: #Product & {
 	// URLs in a list (the default first), without the "direct" fallback if one is the default.
 	#version:      *"latest" | string
 	#tools:        {go: #version}
-	#registryTool: "go"
+	#registryTool: {name: "go", scoped: false, token: false, tokenPre: "REGISTRY_", tokenSuf: "_TOKEN", render: #goEnv}
 	#pkgEnv: {
 		GOPATH:     "\(#pkgMount)/go"
 		GOMODCACHE: "\(#pkgMount)/go/pkg/mod"
 		GOCACHE:    "\(#pkgMount)/go-build"
 	}
+}
+
+// "," : the next proxy only after a 404 or a 410.
+#goEnv: {
+	in: #RegistryIn
+	out: GOPROXY: strings.Join(list.Concat([[for e in in.default {e.url}], [for e in in.others {e.url}], [if len(in.default) == 0 {"https://proxy.golang.org,direct"}]]), ",")
 }
