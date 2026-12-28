@@ -26,6 +26,10 @@ import (
 
 The reference of every name is in `docs/boiste-library.md` (Reference of the boiste library).
 
+## Aliases of a product
+
+A product lists in `#aliases` the other names that users give to it, for example `#aliases: ["golang"]` in `go`. `la-boiste init` and `la-boiste onboarding` accept these names, with no change of the code. An alias is not the name or the alias of another product of the package: `TestAliases` checks it.
+
 ## Parameters of a product
 
 `la-boiste init` and `la-boiste onboarding` write every product with no code for it. They read its parameters from CUE: write a volume parameter as `#name: _` (a `dir` volume) or `#name: {kind: "disk", ...}`, mount it in `#use.mounts`, and give a default to every other parameter. A product with a parameter that has no default is refused, with the name of the parameter.

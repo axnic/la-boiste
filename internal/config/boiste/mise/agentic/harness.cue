@@ -8,6 +8,9 @@ import (
 
 // What every harness shares. A product is "name: #Harness & {...}".
 #Harness: {
+	// Other names that users give to this harness (see "#Product" of "lang").
+	#aliases: *[] | [...string]
+
 	// The hosts of the service of the harness. "#use" opens them (a rule set to
 	// null removes one, false denies it).
 	outbounds: {[string]: true}

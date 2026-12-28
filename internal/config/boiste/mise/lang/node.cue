@@ -20,6 +20,7 @@ import (
 _nodeCA: {#caEnv: NODE_EXTRA_CA_CERTS: #msbCA, #packages: {libatomic: true}}
 
 node: #Product & _nodeCA & {
+	#aliases: ["javascript", "nodejs"]
 	// Hosts of "npm install": the public registry.
 	outbounds: {"registry.npmjs.org:443": true}
 

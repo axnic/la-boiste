@@ -88,3 +88,38 @@ func TestLibrary(t *testing.T) {
 		}
 	}
 }
+
+// An alias leads to one product only, and each usual name stays.
+func TestAliases(t *testing.T) {
+	all, err := Library()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]string{} // "package.alias": the product
+
+	for _, c := range all {
+		taken := c.Names()
+
+		for _, p := range c.Products {
+			for _, a := range p.Aliases {
+				if slices.Contains(taken, a) {
+					t.Errorf("%s.%s: the alias %q is taken", c.Package, p.Name, a)
+				}
+
+				taken = append(taken, a)
+				got[c.Package+"."+a] = p.Name
+			}
+		}
+	}
+
+	for alias, name := range map[string]string{
+		"lang.golang": "go", "lang.javascript": "node", "lang.nodejs": "node",
+		"agentic.claude-code": "claude", "agentic.codex-cli": "codex", "agentic.gemini-cli": "gemini",
+		"agentic.github-copilot": "copilot", "agentic.copilot-cli": "copilot", "agentic.qwen-code": "qwen",
+	} {
+		if got[alias] != name {
+			t.Errorf("alias %s: product %q, want %q", alias, got[alias], name)
+		}
+	}
+}

@@ -2,6 +2,7 @@ package agentic
 
 // Codex (codex).
 codex: #Harness & {
+	#aliases: ["codex-cli"]
 	#harness: "codex"
 	#npm:     ["@openai/codex"]
 

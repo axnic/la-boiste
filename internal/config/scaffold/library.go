@@ -19,15 +19,6 @@ const Repository = "axnic/la-boiste"
 
 const libraryURL = "https://github.com/" + Repository + "/blob/main/docs/boiste-library.md"
 
-// otherNames are usual names of products of the library, by package.
-var otherNames = map[string]map[string]string{
-	"lang": {"javascript": "node", "nodejs": "node", "golang": "go"},
-	"agentic": {
-		"claude-code": "claude", "codex-cli": "codex", "gemini-cli": "gemini",
-		"github-copilot": "copilot", "copilot-cli": "copilot", "qwen-code": "qwen",
-	},
-}
-
 // Category is the products of a package of the library.
 func Category(pkg string) (config.Category, error) {
 	all, err := config.Library()
@@ -44,7 +35,7 @@ func Category(pkg string) (config.Category, error) {
 }
 
 // FindProduct is the product of the package that v names, never by a part of a
-// word: its name, a usual name (otherNames), the last part of a variant ("deno"
+// word: its name, an alias of the library, the last part of a variant ("deno"
 // for "node.deno"), or its name with hyphens that the library does not have
 // ("mistral-vibe"). found is false for a name that the library does not have.
 func FindProduct(pkg, v string) (p Product, found bool, err error) {
@@ -53,11 +44,7 @@ func FindProduct(pkg, v string) (p Product, found bool, err error) {
 		return p, false, err
 	}
 
-	if name, ok := otherNames[pkg][v]; ok {
-		v = name
-	}
-
-	i := slices.IndexFunc(c.Products, func(p config.Product) bool { return p.Name == v })
+	i := slices.IndexFunc(c.Products, func(p config.Product) bool { return p.Name == v || slices.Contains(p.Aliases, v) })
 
 	if i < 0 {
 		var like, group []string

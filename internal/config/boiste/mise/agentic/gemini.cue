@@ -2,6 +2,7 @@ package agentic
 
 // Gemini CLI (gemini).
 gemini: #Harness & {
+	#aliases: ["gemini-cli"]
 	#harness: "gemini"
 	#npm:     ["@google/gemini-cli"]
 

@@ -2,6 +2,7 @@ package agentic
 
 // Claude Code (claude).
 claude: #Harness & {
+	#aliases: ["claude-code"]
 	#harness: "claude"
 	#npm:     ["@anthropic-ai/claude-code"]
 	outbounds: {

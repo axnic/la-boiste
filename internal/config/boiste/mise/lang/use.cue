@@ -52,6 +52,10 @@ import (
 }
 
 #Product: {
+	// Other names that users give to this product ("golang" for "go"). init and
+	// onboarding accept them. No alias is the name of a product of the package.
+	#aliases: *[] | [...string]
+
 	// The hosts of the run time, "host:443". "#use" opens them.
 	outbounds: {[string]: true}
 

@@ -2,6 +2,7 @@ package agentic
 
 // GitHub Copilot CLI (copilot).
 copilot: #Harness & {
+	#aliases: ["github-copilot", "copilot-cli"]
 	#harness: "copilot"
 	#npm:     ["@github/copilot"]
 

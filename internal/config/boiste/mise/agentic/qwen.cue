@@ -2,6 +2,7 @@ package agentic
 
 // Qwen Code (qwen).
 qwen: #Harness & {
+	#aliases: ["qwen-code"]
 	#harness: "qwen"
 	#npm:     ["@qwen-code/qwen-code"]
 

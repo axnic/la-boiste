@@ -22,6 +22,8 @@ type Category struct {
 // A Product is what a user of the library must know to write its "#use".
 type Product struct {
 	Name string // for example "node.pnpm"
+	// Aliases are the other names that users give to the product ("#aliases").
+	Aliases []string
 	// Volumes are the parameters that take a volume.
 	Volumes []VolumeParam
 	// Missing are the other parameters that have no default.
@@ -113,6 +115,10 @@ func product(v cue.Value, name string) Product {
 	if out := v.LookupPath(cue.ParsePath("outbounds")); out.Exists() {
 		hosts, err := out.Fields()
 		p.NoHost = err == nil && !hosts.Next()
+	}
+
+	if a := v.LookupPath(cue.MakePath(cue.Def("#aliases"))); a.Exists() {
+		_ = a.Decode(&p.Aliases) // TestAliases checks the value
 	}
 
 	fields, err := v.Fields(cue.Definitions(true))
