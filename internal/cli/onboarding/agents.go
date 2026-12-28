@@ -9,7 +9,7 @@ import (
 )
 
 // secretSteps are what the user does for the secrets of the servers.
-func secretSteps(o *onboarding) []string {
+func secretSteps(o *setup) []string {
 	var steps []string
 
 	for _, s := range o.Servers {
@@ -61,14 +61,14 @@ var mcpCLIs = map[string]mcpCLI{
 }
 
 // declareServers are the steps that tell each agent CLI about the servers.
-func declareServers(o *onboarding) []string {
+func declareServers(o *setup) []string {
 	if len(o.Servers) == 0 {
 		return nil
 	}
 
 	var steps []string
 
-	for _, agent := range slices.Concat(scaffold.ProductNames(o.Agents), o.otherAgents) {
+	for _, agent := range o.agentNames() {
 		cli, ok := mcpCLIs[agent]
 		if !ok {
 			steps = append(steps, "In the sandbox, declare the MCP servers in "+agent+".\n\n"+researchMark(agent)+"\n\n")
@@ -128,21 +128,21 @@ func researchMark(agent string) string { return "<REPLACE: the commands for " + 
 
 // researchServers makes the leading agent find and write the commands of the
 // agents that mcpCLIs does not have, before it shows the steps.
-func researchServers(o *onboarding) string {
-	agents := slices.DeleteFunc(slices.Concat(scaffold.ProductNames(o.Agents), o.otherAgents), func(a string) bool { return mcpCLIs[a].title != "" })
+func researchServers(o *setup) string {
+	agents := slices.DeleteFunc(o.agentNames(), func(a string) bool { return mcpCLIs[a].title != "" })
 	if len(o.Servers) == 0 || len(agents) == 0 {
 		return ""
 	}
 
 	var b strings.Builder
 
-	b.WriteString("FIRST, DO THIS RESEARCH, before you show the steps. The steps have a line <REPLACE: ...> for " + strings.Join(agents, ", ") + ". The user must get commands to copy, not an instruction to search.\n" +
+	b.WriteString("FIRST, DO THIS RESEARCH, before you show the steps. The steps have a line <REPLACE: ...> for " + strings.Join(agents, ", ") + ". Give the user commands to copy, not an instruction to search.\n" +
 		"For EACH of these agents, read its official documentation about MCP servers now. Do not write from memory. Then replace its line with:\n" +
-		"- The exact commands, for all the servers below, for the user and not for one project. If the agent has no command for this, a command that writes its configuration file, complete. It must keep what the file has already.\n" +
+		"- The exact commands for all the servers below, for the user and not for one project. If the agent has no command for this, give a command that writes its complete configuration file. It must keep the content of the file.\n" +
 		"- How to sign in, for a server that needs it. There is no browser in the sandbox.\n" +
 		"- The link of the page that you read.\n" +
-		"- If the file is not in a folder that a volume of the Boistefile keeps: \"do it again after a rebuild\".\n" +
-		"If the documentation says that the agent has no MCP support, or if you do not find it, write this in place of the commands. Do not invent a command.\n\nThe servers:\n")
+		"- If no volume of the Boistefile keeps the folder of this file, add: \"do it again after a rebuild\".\n" +
+		"If the agent has no MCP support, write this in place of the commands. Do the same if you do not find its documentation. Do not invent a command.\n\nThe servers:\n")
 
 	for _, s := range o.Servers {
 		if url := addressOf(s); url == "" {
@@ -163,15 +163,15 @@ func researchServers(o *onboarding) string {
 
 // installReminder is what only the agent knows, from its research: the install
 // command of a server on the Host, and the header of a token.
-func installReminder(o *onboarding) string {
+func installReminder(o *setup) string {
 	var text string
 
 	if slices.ContainsFunc(o.Servers, func(s scaffold.Server) bool { return s.Host }) {
-		text = "An MCP server runs on this computer. If its program is not installed there, give its install command, with its exact version, BEFORE the start step. Do not run it yourself.\n\n"
+		text = "An MCP server runs on this computer. Is its program installed there? If not, give its install command, with its exact version, BEFORE the start step. Do not run it yourself.\n\n"
 	}
 
 	if slices.ContainsFunc(o.RemoteServers(), func(s scaffold.Server) bool { return len(s.Secrets) > 0 }) {
-		text += "The commands send a token as \"Authorization: Bearer\". If the documentation of a server wants another header, change it in the command, and keep the variable.\n\n"
+		text += "The commands send a token as \"Authorization: Bearer\". If the documentation of a server wants another header, change the header in the command. Keep the variable.\n\n"
 	}
 
 	return text

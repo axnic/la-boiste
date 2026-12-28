@@ -11,8 +11,8 @@ import (
 // allSteps are the questions, in their order. The answers add the ones about each
 // MCP server. The optional ones are never asked: the agent adds one when the
 // user wants a product of these packages.
-func allSteps(o *onboarding) []onboardStep {
-	steps := []onboardStep{
+func allSteps(o *setup) []step {
+	steps := []step{
 		agentStep, networkStep, langStep,
 		installStep(o), buildHostsStep, hostsStep(o),
 		gitProviderStep, accessStep(o), authorStep,
@@ -27,20 +27,20 @@ func allSteps(o *onboarding) []onboardStep {
 }
 
 // extraStep is the answer that takes the products of a package of the library.
-func extraStep(pkg string) onboardStep {
-	return onboardStep{key: pkg, optional: true, set: func(o *onboarding, v string) error { return setExtras(o, pkg, v) }}
+func extraStep(pkg string) step {
+	return step{key: pkg, optional: true, set: func(o *setup, v string) error { return setExtras(o, pkg, v) }}
 }
 
 // setExtras keeps the presets, the ADEs or the IDEs: only of the library.
-func setExtras(o *onboarding, pkg, v string) error {
+func setExtras(o *setup, pkg, v string) error {
 	o.Extras = slices.DeleteFunc(o.Extras, func(p scaffold.Product) bool { return p.Package == pkg })
 
 	if v == noAnswer {
 		return nil
 	}
 
-	for name := range strings.SplitSeq(v, ",") {
-		p, found, err := scaffold.FindProduct(pkg, strings.TrimSpace(name))
+	for _, name := range values(v) {
+		p, found, err := scaffold.FindProduct(pkg, name)
 
 		switch {
 		case err != nil:
@@ -60,12 +60,31 @@ func setExtras(o *onboarding, pkg, v string) error {
 	return nil
 }
 
-func oneOf(to *string, v string, allowed []string) error {
+func oneOf(v string, allowed ...string) error {
 	if !slices.Contains(allowed, v) {
-		return fmt.Errorf("use %s", strings.Join(allowed, ", "))
+		last := len(allowed) - 1
+
+		return fmt.Errorf("use %s or %s", strings.Join(allowed[:last], ", "), allowed[last])
 	}
 
-	*to = v
-
 	return nil
+}
+
+// values are the values of an answer, which has commas between them.
+func values(v string) []string {
+	list := strings.Split(v, ",")
+	for i, s := range list {
+		list[i] = strings.TrimSpace(s)
+	}
+
+	return list
+}
+
+// appendOnce appends v to the list, one time.
+func appendOnce(list []string, v string) []string {
+	if slices.Contains(list, v) {
+		return list
+	}
+
+	return append(list, v)
 }

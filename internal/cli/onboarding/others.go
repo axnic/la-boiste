@@ -23,7 +23,7 @@ var (
 // checkOther refuses a name that must not go in an issue: the address of a
 // server, which can be private.
 func checkOther(v string) error {
-	if !languageName.MatchString(v) {
+	if v == noAnswer || !languageName.MatchString(v) {
 		return fmt.Errorf("use a name of the library, or the name of another product in lower case, never an address")
 	}
 
@@ -31,14 +31,14 @@ func checkOther(v string) error {
 }
 
 // toInstall are the languages and the agents that the user must describe.
-func toInstall(o *onboarding) []string { return slices.Concat(o.others, o.otherAgents) }
+func toInstall(o *setup) []string { return slices.Concat(o.others, o.otherAgents) }
 
-func hasOthers(o *onboarding) bool { return len(toInstall(o)) > 0 }
+func hasOthers(o *setup) bool { return len(toInstall(o)) > 0 }
 
 // An issue tells the maintainers what the library does not have.
 type issue struct{ search, title, body string }
 
-func issues(o *onboarding) []issue {
+func issues(o *setup) []issue {
 	var (
 		all   []issue
 		found string
@@ -46,7 +46,7 @@ func issues(o *onboarding) []issue {
 
 	if hasOthers(o) {
 		found = " `la-boiste onboarding` wrote this by hand, for " + strings.Join(toInstall(o), ", ") + ":\n\n- Install: " + installList(o) +
-			"\n- Hosts of the build: " + listOrNone(o.BuildHosts) + "\n- Hosts of the sandbox: " + listOrNone(o.Hosts) + "\n\nIt was not tested when this issue was written."
+			"\n- Hosts of the build: " + listOrNone(o.BuildHosts) + "\n- Hosts of the sandbox: " + listOrNone(o.Hosts) + "\n\nNobody tested it before this issue."
 	}
 
 	if len(o.others) > 0 {
@@ -76,9 +76,9 @@ func newIssue(search, names, kind, like, commands, found string) issue {
 	}
 }
 
-// onboardIssues is what the agent does to tell the maintainers. An issue is
+// issueRule is what the agent does to tell the maintainers. An issue is
 // public: the user reads it first, and it holds nothing about the user.
-func onboardIssues(o *onboarding) string {
+func issueRule(o *setup) string {
 	all := issues(o)
 	if len(all) == 0 {
 		return ""
@@ -86,11 +86,11 @@ func onboardIssues(o *onboarding) string {
 
 	var b strings.Builder
 
-	b.WriteString("THEN, after the build or its no, propose to tell the maintainers what la-boiste does not have. If the build changed packages or hosts, correct them in the text. If it passed, say so in place of \"It was not tested\". For each issue below:\n\n" +
-		"1. Look for one that exists, open or closed, with its search command. With no gh: https://github.com/" + scaffold.Repository + "/issues\n" +
-		"2. There is one: give its link to the user, and open nothing.\n" +
-		"3. There is none: show its title and its text to the user, say that an issue is public, and ask if you open it. Only for a yes, run its create command. With no gh, or if the user prefers to send it, give its link: it fills the form, and the user sends it.\n\n" +
-		"Ask one time for all of them: the user can accept some of them only. Add nothing about the user, the project or the computer.\n\n")
+	b.WriteString("THEN, after the build or its no, propose to tell the maintainers what la-boiste does not have. If the build changed packages or hosts, correct them in the text. If the build passed, say so in place of \"Nobody tested it before this issue\". For each issue below:\n\n" +
+		"1. Use its search command to find an issue that exists, open or closed. With no gh, look at https://github.com/" + scaffold.Repository + "/issues\n" +
+		"2. If there is one, give its link to the user and open nothing.\n" +
+		"3. If there is none, show its title and its text to the user. Say that an issue is public, and ask if you open it. Run its create command only for a yes. With no gh, or if the user prefers to send it, give its link. The link fills the form, and the user sends it.\n\n" +
+		"Ask one time for all the issues. The user can accept only some of them. Add nothing about the user, the project or the computer.\n\n")
 
 	for _, i := range all {
 		b.WriteString("- " + i.title + "\n\n" +
@@ -102,7 +102,7 @@ func onboardIssues(o *onboarding) string {
 	return b.String()
 }
 
-func installList(o *onboarding) string {
+func installList(o *setup) string {
 	var items []string
 
 	for _, p := range o.Packages {

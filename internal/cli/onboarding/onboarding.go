@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -36,30 +37,33 @@ type Host struct {
 // Run prints the step that follows the answers, which are "key=value".
 func Run(ctx context.Context, u *render.Terminal, host Host, answers []string) error {
 	if len(answers) == 0 {
-		return onboardStart(ctx, u, host)
+		return start(ctx, u, host)
 	}
 
-	return onboardNext(ctx, u, host, answers)
+	return resume(ctx, u, host, answers)
 }
 
-// An onboardStep is one question. Its answer is the argument key=value.
-type onboardStep struct {
+// An step is one question. Its answer is the argument key=value.
+type step struct {
 	key, ask string
-	options  []string                                          // "value: what it means"; the first one is recommended
-	find     string                                            // what the agent finds before it asks
-	when     func(o *onboarding) bool                          // nil: always asked
-	optional bool                                              // never asked: the agent adds it
-	many     bool                                              // takes several values, with commas
-	talk     bool                                              // a conversation: a question tool does not fit
-	suggest  func(ctx context.Context, o *onboarding) []string // options of this computer, before the others
-	clears   string                                            // prefix of the answers that a new value makes invalid
-	hint     string                                            // how to write a free answer
-	library  []string                                          // packages of the library whose names the user can take here ("lang", "agentic"...)
-	set      func(o *onboarding, v string) error               // checks the answer and keeps it
+	options  []string                                     // "value: what it means"; the first one is recommended
+	find     string                                       // what the agent finds before it asks
+	when     func(o *setup) bool                          // nil: always asked
+	optional bool                                         // never asked: the agent adds it
+	many     bool                                         // takes several values, with commas
+	talk     bool                                         // a conversation: a question tool does not fit
+	suggest  func(ctx context.Context, o *setup) []string // options of this computer, before the others
+	clears   string                                       // prefix of the answers that a new value makes invalid
+	hint     string                                       // how to write a free answer
+	library  []string                                     // packages of the library whose names the user can take here ("lang", "agentic"...)
+	set      func(o *setup, v string) error               // checks the answer and keeps it
 }
 
-// onboarding is the result of the answers.
-type onboarding struct {
+// isAsked reports a step that the user must answer.
+func (s step) isAsked(o *setup) bool { return !s.optional && (s.when == nil || s.when(o)) }
+
+// setup is the result of the answers.
+type setup struct {
 	scaffold.Options
 
 	others      []string // languages that the library does not have
@@ -78,13 +82,13 @@ const (
 
 // parseAnswers reads the answers. The last value of a key wins: to change an
 // answer, the agent adds it at the end. It returns the answers by key.
-func parseAnswers(host Host, args []string) (*onboarding, map[string]string, error) {
+func parseAnswers(host Host, args []string) (*setup, map[string]string, error) {
 	claude, _, err := scaffold.FindProduct("agentic", scaffold.DefaultAgent)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	o := &onboarding{host: host, Name: defaultName, Agents: []scaffold.Product{claude}}
+	o := &setup{host: host, Name: defaultName, Agents: []scaffold.Product{claude}}
 	answers := map[string]string{}
 
 	for _, arg := range args {
@@ -92,7 +96,7 @@ func parseAnswers(host Host, args []string) (*onboarding, map[string]string, err
 
 		steps := allSteps(o)
 
-		i := slices.IndexFunc(steps, func(s onboardStep) bool { return s.key == key })
+		i := slices.IndexFunc(steps, func(s step) bool { return s.key == key })
 		if !ok || i < 0 {
 			return nil, nil, badUsage(fmt.Sprintf("'%s' is not an answer of the onboarding. Run '"+Command+"' with no answer, and do what it prints", arg))
 		}
@@ -106,7 +110,7 @@ func parseAnswers(host Host, args []string) (*onboarding, map[string]string, err
 
 		maps.DeleteFunc(answers, func(k, _ string) bool {
 			return clears != "" && strings.HasPrefix(k, clears) ||
-				!slices.ContainsFunc(valid, func(s onboardStep) bool { return s.key == k })
+				!slices.ContainsFunc(valid, func(s step) bool { return s.key == k })
 		})
 
 		answers[key] = v
@@ -128,59 +132,69 @@ func parseAnswers(host Host, args []string) (*onboarding, map[string]string, err
 	return o, answers, nil
 }
 
-// nextStep is the number of the first question with no answer.
-func nextStep(o *onboarding, answers map[string]string) int {
-	return slices.IndexFunc(allSteps(o), func(s onboardStep) bool {
-		_, done := answers[s.key]
+// path is the Boistefile of the folder of the answer.
+func (o *setup) path() string { return filepath.Join(o.folder, "Boistefile.cue") }
 
-		return !done && !s.optional && (s.when == nil || s.when(o))
-	})
+// agentNames are all the agents: of the library, then the others.
+func (o *setup) agentNames() []string {
+	return slices.Concat(scaffold.ProductNames(o.Agents), o.otherAgents)
 }
 
-// onboardStart is the first step: the Host, then the first question. In a folder
+// pendingStep is the first question with no answer.
+func pendingStep(o *setup, answers map[string]string) (step, bool) {
+	for _, s := range allSteps(o) {
+		if _, done := answers[s.key]; !done && s.isAsked(o) {
+			return s, true
+		}
+	}
+
+	return step{}, false
+}
+
+// start is the first step: the Host, then the first question. In a folder
 // that has a Boistefile, it leads a change of this file.
-func onboardStart(ctx context.Context, u *render.Terminal, host Host) error {
+func start(ctx context.Context, u *render.Terminal, host Host) error {
 	library, err := libraryNames()
 	if err != nil {
 		return err
 	}
 
 	if host.Free(".") != nil {
-		writeOut(u, fmt.Sprintf(onboardChange, onboardLanguage()+onboardForm+"\n"+onboardSources, library))
+		writeOut(u, fmt.Sprintf(changePrompt, languageRule(ctx)+formRule+"\n"+sourcesRule, library))
 
 		return nil
 	}
 
 	var doctor bytes.Buffer
 
-	empty := &onboarding{host: host, Options: scaffold.Options{Name: defaultName}}
+	empty := &setup{host: host, Name: defaultName}
 	report := diagnostic.Doctor(ctx, diagnostic.Local{}, runtime.GOOS, runtime.GOARCH)
 	render.Doctor(render.New(&doctor, &doctor, "never"), report)
 
 	if report.Failed() {
-		writeOut(u, onboardHead(empty, 0)+onboardShow("The computer is not ready for a sandbox:\n\n"+fence("text", doctor.String()))+
-			"STOP HERE. Install and change nothing yourself. Explain each line marked ✗ and its fix, and end your turn.\nWhen the user says that it is fixed, run: "+Command+"\n")
+		writeOut(u, header(ctx, empty, agentStep)+show("The computer is not ready for a sandbox:\n\n"+fence("text", doctor.String()))+
+			"STOP HERE. Do not install or change anything. Explain each line with the mark ✗ and its fix. Then end your turn.\nWhen the user tells you that the problem is fixed, run: "+Command+"\n")
 
 		return ErrNotReady
 	}
 
-	intro := "This computer is ready for a sandbox: a small virtual machine for an AI agent. It does not see your files, and it reaches only the hosts that you accept. Nothing is written before your last yes."
+	intro := "This computer is ready for a sandbox: a small virtual machine for an AI agent. It does not see your files. It reaches only the hosts that you accept. I write nothing before your last yes."
 	if report.Counts().Warnings > 0 {
 		intro += " Warnings (say each line marked !):\n\n" + doctor.String()
 	}
 
-	ask, err := onboardAsk(ctx, agentStep, empty, nil)
+	ask, err := askStep(ctx, agentStep, empty, nil)
 	if err != nil {
 		return err
 	}
 
-	writeOut(u, onboardHead(empty, 0)+onboardSources+"Start the question with this:\n\n  "+intro+"\n\n"+ask)
+	writeOut(u, header(ctx, empty, agentStep)+sourcesRule+"Start the question with this:\n\n  "+intro+"\n\n"+ask)
 
 	return nil
 }
 
-// onboardNext asks the next question. After the last one, it writes the file.
-func onboardNext(ctx context.Context, u *render.Terminal, host Host, args []string) error {
+// resume asks the next question. After the last one, it writes the file.
+func resume(ctx context.Context, u *render.Terminal, host Host, args []string) error {
 	o, answers, err := parseAnswers(host, args)
 	if err != nil {
 		return err
@@ -191,28 +205,27 @@ func onboardNext(ctx context.Context, u *render.Terminal, host Host, args []stri
 		return err
 	}
 
-	next := nextStep(o, answers)
-	if next < 0 {
-		return onboardEnd(u, o, answers, content)
+	pending, ok := pendingStep(o, answers)
+	if !ok {
+		return finish(u, o, answers, content)
 	}
 
 	var text string
 
-	switch step := allSteps(o)[next]; {
-	case step.key == "write":
-		if text, err = onboardReview(step, o, answers); err != nil {
-			return err
-		}
-	case strings.HasPrefix(step.key, serverPrefix):
-		text = onboardServers(o, answers)
+	switch {
+	case pending.key == "write":
+		text, err = review(pending, o, answers, content)
+	case strings.HasPrefix(pending.key, serverPrefix):
+		text = talkAboutServers(o, answers)
 	default:
-		text, err = onboardAsk(ctx, step, o, answers)
-		if err != nil {
-			return err
-		}
+		text, err = askStep(ctx, pending, o, answers)
 	}
 
-	writeOut(u, onboardHead(o, next)+text)
+	if err != nil {
+		return err
+	}
+
+	writeOut(u, header(ctx, o, pending)+text)
 
 	return nil
 }

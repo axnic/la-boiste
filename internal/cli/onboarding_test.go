@@ -367,7 +367,7 @@ func TestOnboardRemoteServers(t *testing.T) {
 	}
 
 	// The check fails until the user saves the token: the agent runs it two times.
-	if strings.Count(out, "la-boiste check -c "+"'"+filepath.Join(folder, "Boistefile.cue")+"'") != 2 || !strings.Contains(out, "this is normal now") {
+	if strings.Count(out, "la-boiste check -c "+"'"+filepath.Join(folder, "Boistefile.cue")+"'") != 2 || !strings.Contains(out, "This is normal now") {
 		t.Errorf("no check before and after the secrets:\n%s", out)
 	}
 

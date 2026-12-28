@@ -6,18 +6,18 @@ import (
 	"regexp"
 )
 
-var authorStep = onboardStep{
+var authorStep = step{
 	key: "author", ask: "Which name and email do the commits made in the sandbox get?",
 	suggest: gitAuthor,
 	options: []string{"none: decide later"},
-	hint:    "'Name <email>', from the user. Never make one up",
+	hint:    "'Name <email>', from the user. Never invent one",
 	set:     setGit,
 }
 
 // gitAuthor is the git identity of the Host, if the sandbox can use it.
-func gitAuthor(ctx context.Context, o *onboarding) []string {
+func gitAuthor(ctx context.Context, o *setup) []string {
 	v := o.host.GitConfig(ctx, "user.name") + " <" + o.host.GitConfig(ctx, "user.email") + ">"
-	if setGit(&onboarding{}, v) != nil {
+	if setGit(&setup{}, v) != nil {
 		return nil
 	}
 
@@ -26,7 +26,7 @@ func gitAuthor(ctx context.Context, o *onboarding) []string {
 
 var author = regexp.MustCompile(`^([^<>]*[^<> ]) *<([^<>@ ]+@[^<>@ ]+)>$`)
 
-func setGit(o *onboarding, v string) error {
+func setGit(o *setup, v string) error {
 	o.GitName, o.GitEmail = "", ""
 
 	if v == noAnswer {

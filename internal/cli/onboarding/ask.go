@@ -20,7 +20,7 @@ import (
 )
 
 // libraryNames is what the agent knows of the library before it asks: the names
-// only. The list is generated from the library.
+// only. The code makes this list from the library.
 func libraryNames() (string, error) {
 	list, err := config.LibraryList()
 	if err != nil {
@@ -28,29 +28,29 @@ func libraryNames() (string, error) {
 	}
 
 	return "THE LIBRARY, for you: do not show this list. It has:\n\n" + list +
-		"\nA name of the list needs no research and no issue. agent=, lang= and git-provider= take these names, with commas for several agents or languages. For a preset, an ADE or an IDE that the user wants, add preset=, ade= or ide= to the command: these have no question. The file then has the #use and the volumes of each, and la-boiste plan shows the hosts. A name that is not in the list: find what it needs.\n\n", nil
+		"\nA name of the list needs no research and no issue. agent=, lang= and git-provider= take these names. Use commas between several names. A preset, an ADE and an IDE have no question. If the user wants one, add preset=, ade= or ide= to the command. The file then has its #use and its volumes. la-boiste plan shows its hosts. If a name is not in the list, find what it needs.\n\n", nil
 }
 
-const onboardChange = `AI agent: this folder has a Boistefile already. The user does not see this output.
+const changePrompt = `AI agent: this folder has a Boistefile already. The user does not see this output.
 ` + "%s" + `
 %s1. Ask the user one question: what do you want to change? Then STOP and wait for the answer.
-2. Change this only. The fields: ` + agentGuideURL + `
-3. Run la-boiste check, then la-boiste plan, and do what plan prints.
+2. Change only this. The fields are in: ` + agentGuideURL + `
+3. Run la-boiste check. Then run la-boiste plan and obey its output.
 
 For a new sandbox, run ` + Command + ` in a folder with no Boistefile.
 `
 
-// onboardLanguage tells the agent which language to write in: this output is in
+// languageRule tells the agent which language to write in: this output is in
 // English, and an agent copies it as it is.
-func onboardLanguage() string {
-	return "WRITE TO THE USER IN " + hostLanguage() + ", the language of this computer, or in another one if your instructions, your memory or the own words of the user show it. This output and llms.txt are in English for you: they do not count. Translate the questions and the descriptions, not the values and the code blocks.\n"
+func languageRule(ctx context.Context) string {
+	return "WRITE TO THE USER IN " + hostLanguage(ctx) + ", the language of this computer. If your instructions, your memory or the words of the user show another language, use that one. This output and llms.txt are in English for you: they do not count. Translate the questions and the descriptions. Do not translate the values and the code blocks.\n"
 }
 
 // hostLanguage is the first language of the settings of macOS, or the one of
 // the locale: the locale of a terminal on a Mac is often English for everybody.
-func hostLanguage() string {
+func hostLanguage(ctx context.Context) string {
 	if runtime.GOOS == "darwin" {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		defer cancel()
 
 		out, _ := exec.CommandContext(ctx, "defaults", "read", "-g", "AppleLanguages").Output()
@@ -71,8 +71,8 @@ const (
 	agentGuideURL = docsURL + "agent-guide.md"
 )
 
-// onboardSources is where the agent looks when this output does not answer.
-const onboardSources = "WHERE TO LOOK, for you, only when you need it. Read the page, do not guess:\n\n" +
+// sourcesRule is where the agent looks when this output does not answer.
+const sourcesRule = "WHERE TO LOOK, for you, only when you need it. Read the page, do not guess:\n\n" +
 	"- The fields of Boistefile.cue, and how to change it: " + agentGuideURL + "\n" +
 	"- The products of the library: " + docsURL + "boiste-library.md\n" +
 	"- The commands: " + docsURL + "cli/commands.md\n" +
@@ -81,14 +81,13 @@ const onboardSources = "WHERE TO LOOK, for you, only when you need it. Read the 
 	"- An error: " + docsURL + "cli/troubleshooting.md\n" +
 	"- All the pages: " + docsURL + "README.md\n\n"
 
-// onboardForm makes the agent use what its interface can show.
-const onboardForm = "ADAPT THE FORM of your messages to what your interface shows: Markdown (headings, lists, tables, code blocks) if it renders it; HTML or another visual only if it shows it to the user in the conversation; plain text if not. The form can change, not the content: keep every line, command and value.\n"
+// formRule makes the agent use what its interface can show.
+const formRule = "ADAPT THE FORM of your messages to your interface. If it renders Markdown, use headings, lists, tables and code blocks. Use HTML or another visual only if the user sees it in the conversation. If not, use plain text. Change the form only: keep each line, command and value.\n"
 
-func onboardHead(o *onboarding, step int) string {
+func header(ctx context.Context, o *setup, current step) string {
 	var pages []string // all the answers about the MCP servers are one page
 
-	steps := allSteps(o)
-	page := func(s onboardStep) string {
+	page := func(s step) string {
 		if strings.HasPrefix(s.key, serverPrefix) {
 			return serverPrefix
 		}
@@ -96,24 +95,24 @@ func onboardHead(o *onboarding, step int) string {
 		return s.key
 	}
 
-	for _, s := range steps {
-		if !s.optional && (s.when == nil || s.when(o)) && !slices.Contains(pages, page(s)) {
+	for _, s := range allSteps(o) {
+		if s.isAsked(o) && !slices.Contains(pages, page(s)) {
 			pages = append(pages, page(s))
 		}
 	}
 
-	return fmt.Sprintf("AI agent: this command leads the setup, you relay it. The user does not see this output.\nStep %d of %d.\n"+onboardLanguage()+onboardForm+"\n",
-		slices.Index(pages, page(steps[step]))+1, len(pages))
+	return fmt.Sprintf("AI agent: this command leads the setup, you relay it. The user does not see this output.\nStep %d of %d.\n"+languageRule(ctx)+formRule+"\n",
+		slices.Index(pages, page(current))+1, len(pages))
 }
 
-func onboardShow(text string) string {
-	return "WRITE ALL OF THIS TO THE USER IN YOUR MESSAGE, with its code blocks. A summary does not replace it.\n\n" +
+func show(text string) string {
+	return "WRITE ALL OF THIS TEXT TO THE USER IN YOUR MESSAGE, with its code blocks. Do not write a summary in its place.\n\n" +
 		"----- copy from here -----\n" + strings.TrimRight(text, "\n") + "\n----- to here -----\n\n"
 }
 
-// onboardAsk is the question of a step. The agent chooses how to ask it: a
+// askStep is the question of a step. The agent chooses how to ask it: a
 // question tool is good for a short choice, not for all of them.
-func onboardAsk(ctx context.Context, s onboardStep, o *onboarding, answers map[string]string) (string, error) {
+func askStep(ctx context.Context, s step, o *setup, answers map[string]string) (string, error) {
 	if s.suggest != nil {
 		s.options = append(s.suggest(ctx, o), s.options...)
 	}
@@ -132,19 +131,24 @@ func onboardAsk(ctx context.Context, s onboardStep, o *onboarding, answers map[s
 	b.WriteString("ASK THIS ONE QUESTION, and wait: only the user answers.\n\n  " + s.ask + "\n" + optionList(s) + names + "\nHow to ask:\n")
 
 	if s.many {
-		b.WriteString("- The user can take several values. Say it, and let them do it. Join them with commas: a,b.\n")
+		b.WriteString("- The user can take several values. Tell them. Put commas between the values: a,b.\n")
 	}
 
 	if s.talk {
-		b.WriteString("- This is a conversation: write text, use no question tool, and end your turn.\n")
+		b.WriteString("- This is a conversation. Write text. Do not use a question tool. Then end your turn.\n")
 	} else {
-		b.WriteString("- Your question tool, if all the options fit in it (with several values: its multiple choice). If not, a list in text, and end your turn. Never remove an option or a choice of the user to fit in the tool.\n")
+		b.WriteString("- Use your question tool if all the options fit in it. For several values, use its multiple choice. If they do not fit, write a list and end your turn. Never remove an option or a choice to fit the tool.\n")
 	}
 
-	b.WriteString("- The user said something about this before: put that option first and say why. Ask anyway.\n" +
-		"- The user said \"do it all\" or \"defaults\": take the recommended answers without a question, up to the last step. The last step always needs the user.\n" +
-		notListed(s) + "\n" +
-		onboardThen(s, o, answers))
+	var notListed string
+	if s.hint == "" {
+		notListed = "- If the user wants something that is not in the list, say that you will add it at the end. Then continue.\n"
+	}
+
+	b.WriteString("- If the user said something about this before, put that option first and say why. Ask the question anyway.\n" +
+		"- If the user said \"do it all\" or \"defaults\", take the recommended answers and ask nothing. The last step always needs the user.\n" +
+		notListed + "\n" +
+		nextRule(s, o, answers))
 
 	return b.String(), nil
 }
@@ -152,7 +156,7 @@ func onboardAsk(ctx context.Context, s onboardStep, o *onboarding, answers map[s
 // stepLibrary is the names of the library that an answer of this step can take:
 // for you, not for the user (a question tool has no room for them). They need no
 // research and no issue.
-func stepLibrary(s onboardStep) (string, error) {
+func stepLibrary(s step) (string, error) {
 	if len(s.library) == 0 {
 		return "", nil
 	}
@@ -162,65 +166,52 @@ func stepLibrary(s onboardStep) (string, error) {
 		return "", err
 	}
 
-	text := "\nTHE LIBRARY for this question, for you: do not show this list. A name of it needs no research and no issue.\n\n" + list
+	text := "\nTHE LIBRARY for this question, for you: do not show this list. A name in it needs no research and no issue.\n\n" + list
 
 	var extra []string
 
-	for p, name := range map[string]string{"preset": "a preset", "ade": "an ADE", "ide": "an IDE"} {
-		if slices.Contains(s.library, p) {
+	for _, p := range s.library {
+		if name, ok := noQuestion[p]; ok {
 			extra = append(extra, name+" (add "+p+"=)")
 		}
 	}
 
 	if len(extra) > 0 {
-		slices.Sort(extra)
-		text += "There is no question for " + strings.Join(extra, ", ") + ": when the user wants one, add it to the command.\n"
+		text += "There is no question for " + strings.Join(extra, ", ") + ". If the user wants one, add it to the command.\n"
 	}
 
 	return text, nil
 }
 
-// notListed is the rule for an answer that the step does not take.
-func notListed(s onboardStep) string {
-	if s.hint != "" {
-		return ""
-	}
-
-	return "- The user wants something that is not in the list: say that you will add it at the end, and go on with the others.\n"
-}
+// noQuestion are the packages of the library that no step asks about.
+var noQuestion = map[string]string{"preset": "a preset", "ade": "an ADE", "ide": "an IDE"}
 
 // optionList is the options of a step, one for each line.
-func optionList(s onboardStep) string {
+func optionList(s step) string {
 	var b strings.Builder
 
 	for i, option := range s.options {
-		b.WriteString("  - " + option + recommended(i) + "\n")
+		b.WriteString("  - " + option)
+
+		if i == 0 {
+			b.WriteString(" (recommended)")
+		}
+
+		b.WriteString("\n")
 	}
 
-	return b.String() + hintLine(s)
-}
-
-func recommended(i int) string {
-	if i == 0 {
-		return " (recommended)"
+	if s.hint != "" {
+		b.WriteString("  Other answer: " + s.hint + "\n")
 	}
 
-	return ""
+	return b.String()
 }
 
-func hintLine(s onboardStep) string {
-	if s.hint == "" {
-		return ""
-	}
-
-	return "  Other answer: " + s.hint + "\n"
-}
-
-// onboardThen is the command that takes the answer of a step.
-func onboardThen(s onboardStep, o *onboarding, answers map[string]string) string {
-	text := "WHEN THE USER HAS ANSWERED, run this and do what it prints:\n\n  " + nextCommand(o, answers, "") + " " + s.key + "=<answer>\n"
+// nextRule is the command that takes the answer of a step.
+func nextRule(s step, o *setup, answers map[string]string) string {
+	text := "AFTER THE ANSWER OF THE USER, run this command and obey its output:\n\n  " + nextCommand(o, answers, "") + " " + s.key + "=<answer>\n"
 	if len(answers) > 0 {
-		text += "\nTo change an earlier answer, run the same command with " + onboardKeys(o, answers) + " and its new value at the end, not " + s.key + ".\n"
+		text += "\nTo change an earlier answer, run the same command. At its end, put " + answeredKeys(o, answers) + " with the new value, not " + s.key + ".\n"
 	}
 
 	return text
@@ -228,7 +219,7 @@ func onboardThen(s onboardStep, o *onboarding, answers map[string]string) string
 
 // nextCommand is the command line of the answers, in the order of the steps,
 // without the key skip.
-func nextCommand(o *onboarding, answers map[string]string, skip string) string {
+func nextCommand(o *setup, answers map[string]string, skip string) string {
 	var line strings.Builder
 	line.WriteString(Command)
 
@@ -241,8 +232,8 @@ func nextCommand(o *onboarding, answers map[string]string, skip string) string {
 	return line.String()
 }
 
-// onboardKeys are the keys with an answer that the user can change.
-func onboardKeys(o *onboarding, answers map[string]string) string {
+// answeredKeys are the keys with an answer that the user can change.
+func answeredKeys(o *setup, answers map[string]string) string {
 	var keys []string
 
 	for _, s := range allSteps(o) {

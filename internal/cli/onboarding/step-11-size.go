@@ -1,14 +1,11 @@
 package onboarding
 
-var sizeStep = onboardStep{
+var sizeStep = step{
 	key: "size", ask: "How large is the sandbox?",
 	options: []string{"small: 2 CPUs and 2G of memory, enough for most projects", "large: 4 CPUs and 8G, for a compiler or a large build"},
-	set: func(o *onboarding, v string) error {
-		var size string
+	set: func(o *setup, v string) error {
+		o.Large = v == "large"
 
-		err := oneOf(&size, v, []string{"small", "large"})
-		o.Large = size == "large"
-
-		return err
+		return oneOf(v, "small", "large")
 	},
 }
