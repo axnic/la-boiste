@@ -454,9 +454,9 @@ import (
 name: "cursor"
 volumes: {
 	cursor: {kind: "dir"}
-	cursorConfig: {kind: "dir"}
+	"cursor-config": {kind: "dir"}
 }
-sandbox: mise.#Sandbox & (agentic.cursor & {#state: volumes.cursor, #config: volumes.cursorConfig}).#use
+sandbox: mise.#Sandbox & (agentic.cursor & {#state: volumes.cursor, #config: volumes["cursor-config"]}).#use
 ```
 
 ## Languages
