@@ -21,7 +21,7 @@
   <a href="#what-it-protects">What it protects</a> · <a href="#update">Update</a> · <a href="#status">Status</a> · <a href="#why-la-boiste">Why</a>
 </p>
 
-_La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and five others) in a MicroVM: a small virtual
+_La boiste_ runs an AI coding agent (Claude Code, Codex, Gemini CLI and other agents) in a MicroVM: a small virtual
 machine with its own kernel, on your computer, the Host. One file, `Boistefile.cue`, describes the sandbox: the agent,
 its tools, its volumes and the hosts that it can reach. You connect to the sandbox over SSH, from a terminal or from an
 ADE (for example Orca).

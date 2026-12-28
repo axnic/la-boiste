@@ -77,7 +77,7 @@ This command leads the setup. Each run prints one question and the next command.
 
 ## Reference
 
-- [Boiste library](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/boiste-library.md): every helper of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise` (the managed image), `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm` and `la-boiste.dev/boiste/mise/lang` and `la-boiste.dev/boiste/mise/hosts` (with `#registries` for the package registries of the user).
+- [Boiste library](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/boiste-library.md): every helper of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise` (the managed image), `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm`, `la-boiste.dev/boiste/mise/lang`, `la-boiste.dev/boiste/mise/preset`, `la-boiste.dev/boiste/mise/ade`, `la-boiste.dev/boiste/mise/ide` and `la-boiste.dev/boiste/mise/hosts` (with `#registries` for the package registries of the user).
 - [CLI commands](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/commands.md): `doctor`, `check`, `plan`, `start`, `ssh`, exit codes, validation of changes.
 - [Configuration](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration.md): what the file covers.
 - [Sandbox reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/reference.md): image, storage, resources, builder.
@@ -89,7 +89,7 @@ This command leads the setup. Each run prints one question and the next command.
 ## Source
 
 - [Schema](https://raw.githubusercontent.com/axnic/la-boiste/main/internal/config/schema.cue): the format of a Boistefile.
-- [Helpers](https://github.com/axnic/la-boiste/tree/main/internal/config/boiste): `boiste` (functions), `mise` (the managed image: `#Sandbox`) and, inside `mise`, four folders: `agentic` (one `.cue` file for each agent CLI), `scm` (one `.cue` file for each forge), `lang` (one `.cue` file for each programming language) and `hosts` (the outbound hosts of all products).
+- [Helpers](https://github.com/axnic/la-boiste/tree/main/internal/config/boiste): `boiste` (functions), `mise` (the managed image: `#Sandbox`) and, inside `mise`, seven folders: `agentic` (one `.cue` file for each agent CLI), `scm` (one `.cue` file for each forge), `lang` (one `.cue` file for each programming language), `preset` (bundles of tools), `ade` and `ide` (one `.cue` file for each ADE or IDE) and `hosts` (the outbound hosts of all products).
 - [Examples](https://github.com/axnic/la-boiste/tree/main/examples): complete Boistefiles, from the smallest to every option.
 
 ## Optional

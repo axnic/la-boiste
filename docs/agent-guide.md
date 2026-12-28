@@ -2,6 +2,10 @@
 
 For an AI agent. Read it once. Terms: [Glossary](glossary.md).
 
+> **In short.** A new sandbox: run `la-boiste onboarding`. A change: edit `Boistefile.cue` in small steps, run `check` and `plan` after each one, and ask the user.
+>
+> Sections: [Protocol](#protocol) · [After start](#after-start) · [Infer](#infer) · [Emit](#emit) · [Fields](#catalog-fields) · [Helpers](#catalog-helpers) · [Presets](#presets) · [Traps](#traps) · [Output](#output) · [Verified](#verified)
+
 ## Protocol
 
 **New sandbox: run `la-boiste onboarding` and do what it prints** ([reference](cli/commands.md#onboarding)). Do this also when the user wants more than its questions cover: it proposes the rest at the end.
@@ -72,7 +76,7 @@ No shell on the Host: give the file, from a [preset](#presets); the user runs `d
 
 ## Catalog fields
 
-[`schema.cue`](../internal/config/schema.cue) is the source. Start the file with `package lb`, then import one package for each family of helpers that the file uses: `la-boiste.dev/boiste` (`#OnPort`, `#OnPorts`), `la-boiste.dev/boiste/mise` (`mise.#Sandbox`: the managed image), `la-boiste.dev/boiste/mise/agentic` (agent CLIs), `la-boiste.dev/boiste/mise/scm` (Git forges) and `la-boiste.dev/boiste/mise/lang` (programming languages). An import that no field uses makes `check` fail, so import only what the file names. Lists of rules are sets: write `{"a.org:443": true}` and join with `&`. See [Sets](configuration.md#sets).
+[`schema.cue`](../internal/config/schema.cue) is the source. Start the file with `package lb`, then import one package for each family of helpers that the file uses: `la-boiste.dev/boiste` (`#OnPort`, `#OnPorts`), `la-boiste.dev/boiste/mise` (`mise.#Sandbox`: the managed image), `la-boiste.dev/boiste/mise/agentic` (agent CLIs), `la-boiste.dev/boiste/mise/scm` (Git forges) `la-boiste.dev/boiste/mise/lang` (programming languages), and `la-boiste.dev/boiste/mise/preset`, `.../mise/ade` or `.../mise/ide` (bundles of tools, ADEs, IDEs). An import that no field uses makes `check` fail, so import only what the file names. Lists of rules are sets: write `{"a.org:443": true}` and join with `&`. See [Sets](configuration.md#sets).
 
 | Field | Type | Default | Use when | Trap |
 |---|---|---|---|---|
@@ -106,7 +110,7 @@ Value source: `{env: "NAME"}`, `{file: "~/p"}` or `{command: "..."}`. A file pat
 
 ## Catalog helpers
 
-Write `sandbox: mise.#Sandbox & P1.#use & P2.#use & {...}`: no `.out`, no hidden field. Parameters go on the product, then `.#use` selects the result. Each `#use` opens the hosts of its product (port 443 only) and adds to `#mise`. Remove a host with `"host:443": null` in `allowOutbound` (`false` denies it). Join sets with `&` (see [Sets](configuration.md#sets)). The prefix of a helper is its package: `agentic.` for agent CLIs, `scm.` for forges, `lang.` for programming languages, `mise.` for the managed image, `boiste.` for the rest. Each prefix needs its import.
+Write `sandbox: mise.#Sandbox & P1.#use & P2.#use & {...}`: no `.out`, no hidden field. Parameters go on the product, then `.#use` selects the result. Each `#use` opens the hosts of its product (port 443 only) and adds to `#mise`. Remove a host with `"host:443": null` in `allowOutbound` (`false` denies it). Join sets with `&` (see [Sets](configuration.md#sets)). The prefix of a helper is its package: `agentic.` for agent CLIs, `scm.` for forges, `lang.` for programming languages, `preset.`, `ade.` and `ide.` for bundles of tools, ADEs and IDEs, `mise.` for the managed image, `boiste.` for the rest. Each prefix needs its import.
 
 | Helper (paste as written) | Use when | Trap |
 |---|---|---|
@@ -114,7 +118,9 @@ Write `sandbox: mise.#Sandbox & P1.#use & P2.#use & {...}`: no `.out`, no hidden
 | `(agentic.opencode & {#state: volumes.a, #config: volumes.b}).#use` | OpenCode. Same for `goose`. | needs two volumes. `goose` opens no host. |
 | `scm.github.#use` | forge, HTTPS. Also `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut`. | opens `host:443` only. It satisfies `sendTo`. |
 | `(scm.github & {#ssh: true}).#use` | Git over SSH. Also the forges above. | adds `host:22` and the host key: strict mode off. `azuredevops` has no host key. |
-| `(lang.node & {#version: "22"}).#use` | Language and tools (mise or apk). Also `lang.node.pnpm`, `.yarn`, `.bun`, `.deno`, `.aube`, `lang.python` (`.uv`, `.poetry`), `lang.go`, `lang.rust`, `lang.java` (`.maven`, `.gradle`), `lang.dotnet`, `.php`, `.ruby`, `.kotlin`, `.scala`, `.clojure` (`.lein`), `.groovy`, `.perl`, `.dart`, `.elixir`, `.erlang`, `.haskell`, `.julia`, `.ocaml`, `.r`, `.lua`, `.crystal`, `.zig`, `.swift`, `.nim`, `.cpp` (`.conan`), `.bash`, `.typescript`, `.racket`. Use it only for what the user asks. The `node` products add `libatomic`. With `#mise.tools: node` of your own, write `packages: {libatomic: true}`. | `dotfiles`: add `#install: false`. It opens the registry hosts and adds the build hosts. `#registries: name: {url: "...", host: "...", default: true}` for a registry of the user (several entries are possible, `scope: "@x"` for a scoped one in npm, Yarn and Bun): the public registry then stays closed. `token: env: "NAME"` in an entry authenticates npm, pnpm, Yarn, Bun and cargo with the token kept on the Host: the other products get an error. Hosts were tested on a closed network: see [Languages](boiste-library.md#languages). |
+| `(lang.node & {#version: "22"}).#use` | Language and tools (mise or apk). Also `lang.node.pnpm`, `.yarn`, `.bun`, `.deno`, `.aube`, `lang.python` (`.uv`, `.poetry`), `lang.go`, `lang.rust`, `lang.java.maven`, `lang.java.gradle`, `lang.dotnet`, `.php`, `.ruby`, `.kotlin`, `.scala`, `.clojure` (`.lein`), `.groovy`, `.perl`, `.dart`, `.elixir`, `.erlang`, `.haskell`, `.julia`, `.ocaml`, `.r`, `.lua`, `.crystal`, `.zig`, `.swift`, `.nim`, `.cpp` (`.conan`), `.bash`, `.typescript`, `.racket`. Use it only for what the user asks. The `node` products add `libatomic`. With `#mise.tools: node` of your own, write `packages: {libatomic: true}`. | `dotfiles`: add `#install: false`. It opens the registry hosts and adds the build hosts. `#registries: name: {url: "...", host: "...", default: true}` for a registry of the user (several entries are possible, `scope: "@x"` for a scoped one in npm, Yarn and Bun): the public registry then stays closed. `token: env: "NAME"` in an entry authenticates npm, pnpm, Yarn, Bun and cargo with the token kept on the Host: the other products get an error. Hosts were tested on a closed network: see [Languages](boiste-library.md#languages). |
+| `preset.devops.kubernetes.#use`, `preset.dev.web.#use` | a set of tools for one job: see [Presets](boiste-library.md#presets). Not the [presets](#presets) of this page, which are complete files | hosts differ: read the table |
+| `(ide.vscode & {#server: volumes.a}).#use` | an ADE or IDE of the Host: see [ADE](boiste-library.md#ade) and [IDE](boiste-library.md#ide) | give each volume parameter: a missing one gives an unclear `check` error. `ade.orca` needs `disk` volumes for two of them |
 | `(boiste.#OnPort & {#port: 443, #hosts: ["a.org"]}).out` | other hosts, strict mode on | |
 | `(boiste.#OnPorts & {#ports: [22, 443], #hosts: ["a.org"]}).out` | several ports on same hosts | |
 | `mise.#Sandbox & {#mise: {tools: {node: "22"}}}` | the managed image | the library sets the closed build list. Other tool sources: `#mise.buildOutbound: {"host:443": true}`. Node.js: `packages: {libatomic: true}` |
