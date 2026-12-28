@@ -43,4 +43,4 @@ jobs:
       contents: read
       security-events: write
     with:
-      paths-ignore: "[\"docs/experimentations\"]"
+      paths-ignore: '["docs/experimentations"]'
