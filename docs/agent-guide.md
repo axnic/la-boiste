@@ -129,7 +129,7 @@ Full reference: [boiste library](boiste-library.md).
 
 ## Library list
 
-The names of the products of the library, by import. `init` and `onboarding` offer only a part of them. A name that is in the list needs no research: write its `#use` ([reference](boiste-library.md)), then `la-boiste plan` shows its hosts. A name that is not in the list: see [infer](#infer).
+The names of the products of the library, by import. `init` and `onboarding` accept every one and [write it in the file](cli/commands.md#products-in-the-first-file), with its volumes. In a change, a name that is in the list needs no research: write its `#use` ([reference](boiste-library.md)), then `la-boiste plan` shows its hosts. A name that is not in the list: see [infer](#infer).
 
 <!-- library:begin (generated: mise run docs:library) -->
 

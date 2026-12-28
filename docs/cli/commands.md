@@ -128,7 +128,7 @@ For more information, try '--help'.
 
 | Command | Purpose |
 |---|---|
-| `init [<folder>] [--agent <a>] [--git-provider <p>] [--name <n>]` | Writes a first `Boistefile.cue`. |
+| `init [<folder>] [--agent <a>] [--lang <l>] [--git-provider <p>] [--preset <p>] [--ade <a>] [--ide <i>] [--name <n>]` | Writes a first `Boistefile.cue`. |
 | `doctor` | Checks that the Host can run a sandbox. |
 | `check` | Checks the configuration, as a checklist. |
 | `plan [<name>] [--format human\|mermaid\|html] [--all] [--dark\|--light]` | Shows what `start` will do, as text or a diagram, on the standard output. |
@@ -154,11 +154,13 @@ Writes a first `Boistefile.cue` in a folder, by default the current folder. It m
 | Argument | Values | Default |
 |---|---|---|
 | `<folder>` | a path | the current folder |
-| `--agent` | `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode` | `claude` |
-| `--git-provider` | `github`, `gitlab`, `codeberg`, `bitbucket`, `sourcehut`, `azuredevops`, `none` | `github` |
+| `--agent` | agents (`agentic.`) of the [library list](../agent-guide.md#library-list), with commas | `claude` |
+| `--lang` | languages (`lang.`) of the list, with commas | none |
+| `--git-provider` | a forge (`scm.`) of the list, or `none` | `github` |
+| `--preset`, `--ade`, `--ide` | presets (`preset.`), ADEs (`ade.`), IDEs (`ide.`) of the list, with commas | none |
 | `--name` | `a-z`, `0-9` and `-` | the name of the folder, in this form |
 
-The author of the commits in the sandbox is `user.name` and `user.email` of the `git` configuration of the Host (`git config`). With no usable value, the file has a comment in its place. `init` and `onboarding` do not offer all the products of the library. For another agent or language, for a preset, an ADE or an IDE, write its `#use` in the file after that: see [Compose a sandbox](../boiste-library.md#compose-a-sandbox). For other fields, see [About the configuration](../configuration.md) and the [examples](../../examples/README.md).
+The author of the commits in the sandbox is `user.name` and `user.email` of the `git` configuration of the Host (`git config`). With no usable value, the file has a comment in its place. `init` and `onboarding` accept every product of the library: [Products in the first file](#products-in-the-first-file). For other fields, see [About the configuration](../configuration.md) and the [examples](../../examples/README.md).
 
 ```text
 Wrote quickstart/Boistefile.cue
@@ -173,23 +175,32 @@ Next:
   la-boiste ssh     # then run the agent: claude
 ```
 
+#### Products in the first file
+
+`init` and `onboarding` write each product that you name into the file: its import and its `#use`.
+
+- Each volume that the product needs is declared and given to it. The volume of `#state` has the name of the product (`claude`). The other ones add the parameter (`opencode-config`). A parameter that needs a disk gets a disk of 2G. Two products that mount the same folder share one volume.
+- The other parameters of a product keep their default: to change one, edit the file.
+- The `#use` opens the hosts of the product: `la-boiste plan` shows them. For some agents, the library opens no host. The file then has a comment with their names: add the hosts of their service to `allowOutbound`.
+- A name is exact. The short name of a variant also works (`deno` for `node.deno`), and so do some usual names (`claude-code`, `golang`). A group is not a product: `java` asks for `java.gradle` or `java.maven`.
+
 ### onboarding
 
 `la-boiste onboarding [<key>=<value>...]` is for an AI agent that sets up a sandbox with its user. The help and the completion do not show this command. In a terminal, it only prints a message that gives the command for a person, and exits with code 2. A known agent ([Agent mode](#agent-mode)) can use a terminal. Each run prints one step on the standard output, with no colour: one question and the next command. The agent chooses how to ask: with its question tool, or in text. The MCP servers are always a conversation in text. The last question is text, after the complete file, its plan and a text tree of the sandbox. The output tells the agent to write in the usual language of the user, and gives the language of the Host (the settings of macOS, or `LC_ALL`, `LC_MESSAGES`, `LANG`). After the last step, it writes `Boistefile.cue`. It starts nothing. `--config` is a usage error.
 
-The first step, and the steps for a file that exists, give the agent the names of all the products of the library ([library list](../agent-guide.md#library-list)). A language or an agent of this list that `onboarding` does not offer is a usage error: the message names the product, and the agent adds its `#use` after the last step, with no research and no issue. A variant also answers to its short name (`deno` for `node.deno`).
+The first step, and the steps for a file that exists, give the agent the names of all the products of the library ([library list](../agent-guide.md#library-list)). `agent`, `lang` and `git-provider` accept every name of their part of the list, with no research and no issue: the questions show a few of them only. The answers `preset`, `ade` and `ide` accept the names of these parts, or `none`. They have no question: the agent adds them when the user wants one. See [Products in the first file](#products-in-the-first-file).
 
 The answers are `key=value` arguments. The command keeps no state: each command has all the answers. The last value of a key wins, so the agent changes an answer with a new value at the end.
 
 | Step | Key | Values | Recommended |
 |---|---|---|---|
-| 1 | `agent` | a list with commas of `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode`, and the names of agents that the library does not have | `claude` |
+| 1 | `agent` | a list with commas of agents of the library (`agentic.`), and the names of agents that the library does not have. The question shows `claude`, `codex`, `gemini`, `copilot`, `qwen`, `opencode` | `claude` |
 | 2 | `network` | `closed` (only the hosts of the answers), `open` (every public server) | `closed` |
-| 3 | `lang` | `none`, or a list with commas of `node`, `python.uv`, `go`, `rust`, `java.maven` or `java.gradle`, and the names of languages that the library does not have | `none` |
+| 3 | `lang` | `none`, or a list with commas of languages of the library (`lang.`), and the names of languages that the library does not have. The question shows `node`, `python.uv`, `go`, `rust`, `java.maven`, `java.gradle` | `none` |
 | 4 | `install` | `apk:<package>`, `mise:<tool>@<version>`, `ca:<VARIABLE>` and `state:<folder of the home>`, with commas | what the agent finds |
 | 5 | `build-hosts` | hosts with commas, `none`. Only with a `mise:` tool. | what the agent finds |
 | 6 | `hosts` | hosts with commas, `none` | what the agent finds |
-| 7 | `git-provider` | `github`, `gitlab`, `codeberg`, `bitbucket`, `sourcehut`, `azuredevops`, `none`, or the name of another public service | `github` |
+| 7 | `git-provider` | a forge of the library (`scm.`), `none`, or the name of another public service | `github` |
 | 8 | `git-access` | `public` (public repositories, no push, no sign-in), `https` (private repositories and pushes, with a token), `ssh` (private repositories and pushes, with an SSH key for this sandbox). No question with no Git provider of the library. With `sourcehut`: `public` or `ssh`, because its HTTPS is read-only. A new `git-provider` clears the answer. | `public` |
 | 9 | `author` | `'Name <email>'`, `none` | `user.name` and `user.email` of git on the Host. Without them, `none`. |
 | 10 | `mcp` | `none`, or the names of MCP servers with commas | `none` |
@@ -202,6 +213,7 @@ The answers are `key=value` arguments. The command keeps no state: each command 
 | 11 | `size` | `small` (2 CPUs, 2G), `large` (4 CPUs, 8G) | `small` |
 | 12 | `folder` | a path, new or not. Its name becomes the name of the sandbox. | the current folder. In the home folder, `~/sandbox`. |
 | 13 | `write` | `yes`, `no` | `yes` |
+| | `preset`, `ade`, `ide` | names of the library with commas, `none`. No question: the agent adds them | none |
 
 - `network=open` writes `"@public": true` in the `allowOutbound` of the sandbox. The agent can then send data to any public server: the risk is in the question, in the file and with the last question. See [Known limits](../security-model.md#known-limits). The local network and the Host stay closed, and each isolated MCP server keeps its own list. There is no question `hosts`. `closed` is not an air gap: the agent needs its own service.
 - Steps 4 to 6 come only with an agent or a language that the library does not have, for example `lang=gleam`. An agent of the library is then not necessary. The agent looks for the packages and the hosts, and the user accepts them. The file installs the language with `#mise.packages` and `#mise.tools`, and opens the hosts in `#mise.buildOutbound` and `allowOutbound`, on port 443 only. A `ca:` variable gets the file with the CA of the [TLS interception](../technical-choices.md#tls-interception): a package manager with its own list of CAs needs it. A `state:` folder gets a volume: an agent keeps its sign-in there after a rebuild. La boiste does not test this installation.
@@ -1013,7 +1025,7 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 
 ### completion
 
-Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of a sandbox (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of an image for `image rm` (`<sandbox>@<image>:<hash>`), the name of a volume for `volume rm` (`<sandbox>@<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--sort`, `--agent` and `--git-provider`. The names come from the Host at each completion.
+Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of a sandbox (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of an image for `image rm` (`<sandbox>@<image>:<hash>`), the name of a volume for `volume rm` (`<sandbox>@<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--sort`, `--agent`, `--lang`, `--git-provider`, `--preset`, `--ade` and `--ide`. The names come from the Host at each completion.
 
 ```sh
 la-boiste completion zsh > "${fpath[1]}/_la-boiste"   # zsh
