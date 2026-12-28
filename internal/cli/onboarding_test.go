@@ -60,6 +60,16 @@ func TestOnboard(t *testing.T) {
 		t.Fatalf("write=yes: exit code %d\n%s%s", code, out, errOut)
 	}
 
+	for _, want := range []string{"You can edit Boistefile.cue yourself", "ADAPT THE FORM"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("write=yes: no %q\n%s", want, out)
+		}
+	}
+
+	if _, out, _ := runIn(t, "onboarding"); !strings.Contains(out, "WHERE TO LOOK") || !strings.Contains(out, "ADAPT THE FORM") {
+		t.Errorf("first step:\n%s", out)
+	}
+
 	// The build comes after the steps, and its yes gives no new access.
 	if build := strings.Index(out, "la-boiste build -c '"+filepath.Join(folder, "Boistefile.cue")+"'"); build < strings.Index(out, "la-boiste start") || !strings.Contains(out, "Ask first, with the reason, for a new host") {
 		t.Errorf("no build proposed after the steps:\n%s", out)

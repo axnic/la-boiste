@@ -399,7 +399,7 @@ func onboardStart(ctx context.Context, u *render.Terminal) error {
 	}
 
 	if noBoistefile(".") != nil {
-		writeOut(u, fmt.Sprintf(onboardChange, onboardLanguage(), library))
+		writeOut(u, fmt.Sprintf(onboardChange, onboardLanguage()+onboardForm+"\n"+onboardSources, library))
 
 		return nil
 	}
@@ -427,7 +427,7 @@ func onboardStart(ctx context.Context, u *render.Terminal) error {
 		return err
 	}
 
-	writeOut(u, onboardHead(empty, 0)+"Start the question with this:\n\n  "+intro+"\n\n"+ask)
+	writeOut(u, onboardHead(empty, 0)+onboardSources+"Start the question with this:\n\n  "+intro+"\n\n"+ask)
 
 	return nil
 }
@@ -542,7 +542,7 @@ func onboardEnd(u *render.Terminal, o *onboarding, answers map[string]string, co
 		return err
 	}
 
-	writeOut(u, "AI agent: the file is written. This is the last step of the onboarding.\n\n"+
+	writeOut(u, "AI agent: the file is written. This is the last step of the onboarding.\n"+onboardForm+"\n"+
 		finalCheck(o)+
 		researchServers(o)+
 		onboardShow("The file is written: "+filepath.Join(o.folder, "Boistefile.cue")+"\n\nDo these steps in a terminal:\n\n"+userSteps(o))+
@@ -551,10 +551,23 @@ func onboardEnd(u *render.Terminal, o *onboarding, answers map[string]string, co
 		onboardIssues(o)+
 		checkAgain(o)+
 		"THEN STOP. Do not run start, and do not offer it: the user reads the changes and answers there.\n"+
-		"If the user asked for something that the questions did not cover (a version, one more host, an MCP server on the Internet, a Git host that la-boiste does not have), propose it now, as one question. For a yes: read "+agentGuideURL+", edit the file, run la-boiste check and la-boiste plan in its folder, and do what plan prints.\n"+
+		onboardEdit(o)+
 		"\n"+networkFacts)
 
 	return nil
+}
+
+// onboardEdit tells the agent that the file is not limited to the answers.
+func onboardEdit(o *onboarding) string {
+	var absent string
+	if len(o.otherForges) > 0 {
+		absent = "Not in the file yet: the Git host " + strings.Join(o.otherForges, ", ") + ".\n"
+	}
+
+	return "THE QUESTIONS ARE NOT THE LIMIT. You can edit Boistefile.cue yourself, to add what the onboarding does not take: a version, a package, a variable, a volume, one more host, an MCP server on the Internet, a Git host that la-boiste does not have.\n" +
+		absent +
+		"For what the user asked for and the file does not have, propose the change now, as one question. For a yes: read " + agentGuideURL + ", edit the file, show the diff, run la-boiste check and la-boiste plan in its folder, and do what plan prints. " +
+		"Ask first, with the reason, for a new host, a command on this computer, another base image or a secret.\n"
 }
 
 // finalCheck makes the agent check the file that is written, always. The files of
@@ -606,7 +619,23 @@ func hasSecrets(o *onboarding) bool {
 	return o.HasToken() || o.HasSSH() || slices.ContainsFunc(o.Servers, func(s scaffold.Server) bool { return len(s.Secrets) > 0 })
 }
 
-const agentGuideURL = "https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md"
+const (
+	docsURL       = "https://raw.githubusercontent.com/" + repository + "/main/docs/"
+	agentGuideURL = docsURL + "agent-guide.md"
+)
+
+// onboardSources is where the agent looks when this output does not answer.
+const onboardSources = "WHERE TO LOOK, for you, only when you need it. Read the page, do not guess:\n\n" +
+	"- The fields of Boistefile.cue, and how to change it: " + agentGuideURL + "\n" +
+	"- The products of the library: " + docsURL + "boiste-library.md\n" +
+	"- The commands: " + docsURL + "cli/commands.md\n" +
+	"- The network rules: " + docsURL + "sandbox/network-reference.md\n" +
+	"- The secrets and the sign-in of an agent: " + docsURL + "sandbox/secrets.md\n" +
+	"- An error: " + docsURL + "cli/troubleshooting.md\n" +
+	"- All the pages: " + docsURL + "README.md\n\n"
+
+// onboardForm makes the agent use what its interface can show.
+const onboardForm = "ADAPT THE FORM of your messages to what your interface shows: Markdown (headings, lists, tables, code blocks) if it renders it; HTML or another visual only if it shows it to the user in the conversation; plain text if not. The form can change, not the content: keep every line, command and value.\n"
 
 // userSteps are the commands that the user runs after the onboarding.
 func userSteps(o *onboarding) string {
@@ -756,7 +785,7 @@ func onboardHead(o *onboarding, step int) string {
 		}
 	}
 
-	return fmt.Sprintf("AI agent: this command leads the setup, you relay it. The user does not see this output.\nStep %d of %d.\n"+onboardLanguage()+"\n",
+	return fmt.Sprintf("AI agent: this command leads the setup, you relay it. The user does not see this output.\nStep %d of %d.\n"+onboardLanguage()+onboardForm+"\n",
 		slices.Index(pages, page(steps[step]))+1, len(pages))
 }
 
