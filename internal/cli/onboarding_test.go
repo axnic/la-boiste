@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"la-boiste/internal/cli/onboarding"
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/scaffold"
 )
@@ -308,9 +309,9 @@ func TestOnboardOpenNetwork(t *testing.T) {
 // Each agent has its own step: with the commands for the three that la-boiste
 // knows, and with a research for the others.
 func TestOnboardDeclaresTheServersInEachAgent(t *testing.T) {
-	defer func(old func(context.Context, string) ([]string, error)) { lookupHost = old }(lookupHost)
+	defer func(old func(context.Context, string) ([]string, error)) { onboarding.LookupHost = old }(onboarding.LookupHost)
 
-	lookupHost = func(context.Context, string) ([]string, error) { return []string{"20.1.1.1"}, nil }
+	onboarding.LookupHost = func(context.Context, string) ([]string, error) { return []string{"20.1.1.1"}, nil }
 
 	_, out, errOut := runIn(t, "onboarding", "agent=claude,codex,gemini,opencode,plandex", "network=closed", "lang=none", "install=apk:plandex,state:.plandex", "hosts=none", "git-provider=none", "author=none", "mcp=docs,files,time",
 		"mcp.docs.where=remote", "mcp.docs.url=https://mcp.example.com/mcp", "mcp.docs.hosts=none", "mcp.docs.secrets=DOCS_TOKEN@mcp.example.com",
@@ -335,9 +336,9 @@ func TestOnboardDeclaresTheServersInEachAgent(t *testing.T) {
 func TestOnboardRemoteServers(t *testing.T) {
 	addresses := map[string]string{"mcp.example.com": "20.1.1.1", "n8n.corp.example": "10.0.0.72", "auth.corp.example": "10.0.0.73", "me.example": "127.0.0.1"}
 
-	defer func(old func(context.Context, string) ([]string, error)) { lookupHost = old }(lookupHost)
+	defer func(old func(context.Context, string) ([]string, error)) { onboarding.LookupHost = old }(onboarding.LookupHost)
 
-	lookupHost = func(_ context.Context, name string) ([]string, error) {
+	onboarding.LookupHost = func(_ context.Context, name string) ([]string, error) {
 		if a, ok := addresses[name]; ok {
 			return []string{a}, nil
 		}
@@ -600,12 +601,12 @@ func TestOnboardNamesOfTheLibrary(t *testing.T) {
 		"lang/python": "python", "lang/uv": "python.uv", "scm/azure-devops": "azuredevops", "preset/rust-native": "dev.rust-native",
 	} {
 		pkg, name, _ := strings.Cut(v, "/")
-		if p, found, err := findProduct(pkg, name); err != nil || !found || p.Name != want {
+		if p, found, err := scaffold.FindProduct(pkg, name); err != nil || !found || p.Name != want {
 			t.Errorf("%s: %q, %v, %v", v, p.Name, found, err)
 		}
 	}
 
-	if _, _, err := findProduct("lang", "java"); err == nil || !strings.Contains(err.Error(), "java.gradle or java.maven") {
+	if _, _, err := scaffold.FindProduct("lang", "java"); err == nil || !strings.Contains(err.Error(), "java.gradle or java.maven") {
 		t.Errorf("java: %v", err)
 	}
 

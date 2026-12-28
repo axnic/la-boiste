@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"la-boiste/internal/config/scaffold"
+	"la-boiste/internal/environment"
 	"la-boiste/internal/render"
 	"la-boiste/internal/sh"
 )
@@ -45,9 +46,9 @@ func newInitCmd(a *app) *cobra.Command {
 			return o.run(cmd, a.ui(), folder)
 		},
 	}
-	cmd.Flags().StringSliceVar(&o.agent, "agent", []string{defaultAgent}, "`AGENT`s to install, with commas: names of the library")
+	cmd.Flags().StringSliceVar(&o.agent, "agent", []string{scaffold.DefaultAgent}, "`AGENT`s to install, with commas: names of the library")
 	cmd.Flags().StringSliceVar(&o.lang, "lang", nil, "`LANGUAGE`s to install, with commas: names of the library")
-	cmd.Flags().StringSliceVar(&o.provider, "git-provider", []string{defaultForge}, "Git `PROVIDER`s to open, with commas: names of the library, or "+scaffold.NoForge+" alone")
+	cmd.Flags().StringSliceVar(&o.provider, "git-provider", []string{scaffold.DefaultForge}, "Git `PROVIDER`s to open, with commas: names of the library, or "+scaffold.NoForge+" alone")
 	cmd.Flags().StringSliceVar(&o.preset, "preset", nil, "`PRESET`s of tools, with commas")
 	cmd.Flags().StringSliceVar(&o.ade, "ade", nil, "`ADE`s of this computer, with commas")
 	cmd.Flags().StringSliceVar(&o.ide, "ide", nil, "`IDE`s, with commas")
@@ -70,10 +71,10 @@ var initFlags = map[string]string{"agent": "agentic", "lang": "lang", "git-provi
 // productChoices are the values of a flag of init.
 func productChoices(pkg string) ([]string, error) {
 	if pkg == "scm" {
-		return forgeNames()
+		return scaffold.ForgeNames()
 	}
 
-	c, err := category(pkg)
+	c, err := scaffold.Category(pkg)
 
 	return c.Names(), err
 }
@@ -93,7 +94,7 @@ func completeProducts(pkg string) func(*cobra.Command, []string, string) ([]stri
 func (o *initOptions) product(cmd *cobra.Command, flag, v string) (scaffold.Product, error) {
 	pkg := initFlags[flag]
 
-	p, found, err := findProduct(pkg, v)
+	p, found, err := scaffold.FindProduct(pkg, v)
 	if err != nil {
 		return p, badUsage(fmt.Sprintf("invalid value '%s' for '--%s': %v", v, flag, err))
 	}
@@ -128,7 +129,7 @@ func (o *initOptions) options(cmd *cobra.Command) (scaffold.Options, error) {
 				return opts, err
 			}
 
-			*list.to = add(*list.to, p)
+			*list.to = scaffold.AddProduct(*list.to, p)
 		}
 	}
 
@@ -188,7 +189,7 @@ func (o *initOptions) run(cmd *cobra.Command, u *render.Terminal, folder string)
 	}
 
 	// Two products can refuse each other: then no file is written.
-	if _, err := preview(content); err != nil {
+	if _, err := environment.Preview(content); err != nil {
 		return err
 	}
 
@@ -196,17 +197,17 @@ func (o *initOptions) run(cmd *cobra.Command, u *render.Terminal, folder string)
 		return err
 	}
 
-	agents := strings.Join(productNames(opts.Agents), ", ")
+	agents := strings.Join(scaffold.ProductNames(opts.Agents), ", ")
 
 	u.Info("Wrote " + filepath.Join(folder, "Boistefile.cue"))
 	u.Info(fmt.Sprintf("  name          %s\n  agent         %s\n  git provider  %s", opts.Name, agents, cmp.Or(strings.Join(opts.Forges, ", "), scaffold.NoForge)))
 
 	if len(opts.Languages) > 0 {
-		u.Info("  language      " + strings.Join(productNames(opts.Languages), ", "))
+		u.Info("  language      " + strings.Join(scaffold.ProductNames(opts.Languages), ", "))
 	}
 
 	if len(opts.Extras) > 0 {
-		u.Info("  also          " + strings.Join(productNames(opts.Extras), ", "))
+		u.Info("  also          " + strings.Join(scaffold.ProductNames(opts.Extras), ", "))
 	}
 
 	if opts.HasGit() {
@@ -225,7 +226,7 @@ func (o *initOptions) run(cmd *cobra.Command, u *render.Terminal, folder string)
 		u.Info("  cd " + sh.Quote(folder))
 	}
 
-	u.Info("  la-boiste start   # shows the changes and asks before it starts\n  la-boiste ssh     # then run the agent: " + strings.Join(productNames(opts.Agents), ", then "))
+	u.Info("  la-boiste start   # shows the changes and asks before it starts\n  la-boiste ssh     # then run the agent: " + strings.Join(scaffold.ProductNames(opts.Agents), ", then "))
 
 	return nil
 }

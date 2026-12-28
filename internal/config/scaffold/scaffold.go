@@ -1,8 +1,7 @@
 // Package scaffold writes the first Boistefile.cue of an environment, for
 // la-boiste init and la-boiste onboarding. It writes any product of the CUE
-// library (internal/config/boiste) from what the caller says of it: it knows
-// no product name. It returns text: it reads nothing on the Host and writes no
-// file.
+// library (internal/config/boiste), and finds a product by the name that a user
+// gives. It returns text: it reads nothing on the Host and writes no file.
 package scaffold
 
 import (
