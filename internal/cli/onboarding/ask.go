@@ -43,7 +43,7 @@ For a new sandbox, run ` + Command + ` in a folder with no Boistefile.
 // languageRule tells the agent which language to write in: this output is in
 // English, and an agent copies it as it is.
 func languageRule(ctx context.Context) string {
-	return "WRITE TO THE USER IN " + hostLanguage(ctx) + ", the language of this computer. If your instructions, your memory or the words of the user show another language, use that one. This output and llms.txt are in English for you: they do not count. Translate the questions and the descriptions. Do not translate the values and the code blocks.\n"
+	return "WRITE TO THE USER IN " + hostLanguage(ctx) + ", the language of this computer. If your instructions, your memory or the words of the user show another language, use that one. This output and llms.txt are in English for you: they do not count. Translate the questions and the descriptions. Do not translate the values and the indented blocks.\n"
 }
 
 // hostLanguage is the first language of the settings of macOS, or the one of
@@ -81,8 +81,8 @@ const sourcesRule = "WHERE TO LOOK, for you, only when you need it. Read the pag
 	"- An error: " + docsURL + "cli/troubleshooting.md\n" +
 	"- All the pages: " + docsURL + "README.md\n\n"
 
-// formRule makes the agent use what its interface can show.
-const formRule = "ADAPT THE FORM of your messages to your interface. If it renders Markdown, use headings, lists, tables and code blocks. Use HTML or another visual only if the user sees it in the conversation. If not, use plain text. Change the form only: keep each line, command and value.\n"
+// textRule keeps the messages of the agent as plain text.
+const textRule = "WRITE PLAIN TEXT in your messages to the user. Do not use Markdown or HTML: no headings, no bold, no tables, no code fences. Keep each indented block as it is, with its indentation.\n"
 
 func header(ctx context.Context, o *setup, current step) string {
 	var pages []string // all the answers about the MCP servers are one page
@@ -101,12 +101,12 @@ func header(ctx context.Context, o *setup, current step) string {
 		}
 	}
 
-	return fmt.Sprintf("AI agent: this command leads the setup, you relay it. The user does not see this output.\nStep %d of %d.\n"+languageRule(ctx)+formRule+"\n",
+	return fmt.Sprintf("AI agent: this command leads the setup, you relay it. The user does not see this output.\nStep %d of %d.\n"+languageRule(ctx)+textRule+"\n",
 		slices.Index(pages, page(current))+1, len(pages))
 }
 
 func show(text string) string {
-	return "WRITE ALL OF THIS TEXT TO THE USER IN YOUR MESSAGE, with its code blocks. Do not write a summary in its place.\n\n" +
+	return "WRITE ALL OF THIS TEXT TO THE USER IN YOUR MESSAGE, with its indented blocks. Do not write a summary in its place.\n\n" +
 		"----- copy from here -----\n" + strings.TrimRight(text, "\n") + "\n----- to here -----\n\n"
 }
 
@@ -255,8 +255,19 @@ func shellWord(v string) string {
 	return sh.Quote(v)
 }
 
-func fence(language, text string) string {
-	return "```" + language + "\n" + strings.Trim(text, "\n") + "\n```\n"
+// block sets apart a command or a file, with no Markdown: an indented text.
+func block(text string) string {
+	var b strings.Builder
+
+	for line := range strings.SplitSeq(strings.Trim(text, "\n"), "\n") {
+		if line != "" {
+			b.WriteString("    " + line)
+		}
+
+		b.WriteString("\n")
+	}
+
+	return b.String()
 }
 
 // writeOut prints on the standard output, with no colour: the agent copies it.

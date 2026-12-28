@@ -27,7 +27,7 @@ func secretSteps(o *setup) []string {
 }
 
 // pasteSecret writes what the user pastes in the file that follows. howToPaste
-// is not in the code block: zsh does not take a comment in a pasted command.
+// is not in the indented block: zsh does not take a comment in a pasted command.
 const (
 	pasteSecret = "cat > "
 	howToPaste  = " Run this, paste it, press Enter, then Ctrl-D:\n\n"
@@ -36,7 +36,7 @@ const (
 // saveSecret makes the file that only the user can read, then runs the command
 // that fills it. It works in zsh, bash and fish.
 func saveSecret(file, command string) string {
-	return fence("sh", "mkdir -p ~/.config/la-boiste && chmod 700 ~/.config/la-boiste\ninstall -m 600 /dev/null "+file+"\n"+command)
+	return block("mkdir -p ~/.config/la-boiste && chmod 700 ~/.config/la-boiste\ninstall -m 600 /dev/null " + file + "\n" + command)
 }
 
 // mcpCLI is how an agent CLI declares a server, for the user and not for one
@@ -82,7 +82,7 @@ func declareServers(o *setup) []string {
 			lines.WriteString(cli.command(s) + "\n")
 		}
 
-		steps = append(steps, "In the sandbox, declare the MCP servers in "+cli.title+". One time only: a rebuild keeps them. If a server asks for a sign-in, "+cli.signIn+".\n\n"+fence("sh", lines.String()))
+		steps = append(steps, "In the sandbox, declare the MCP servers in "+cli.title+". One time only: a rebuild keeps them. If a server asks for a sign-in, "+cli.signIn+".\n\n"+block(lines.String()))
 	}
 
 	return steps

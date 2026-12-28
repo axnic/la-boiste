@@ -25,7 +25,7 @@ func finish(u *render.Terminal, o *setup, answers map[string]string, content []b
 		return err
 	}
 
-	writeOut(u, "AI agent: the file is written. This is the last step of the onboarding.\n"+formRule+"\n"+
+	writeOut(u, "AI agent: the file is written. This is the last step of the onboarding.\n"+textRule+"\n"+
 		finalCheck(o)+
 		researchServers(o)+
 		show("The file is written: "+o.path()+"\n\nDo these steps in a terminal:\n\n"+userSteps(o))+
@@ -129,8 +129,8 @@ func userSteps(o *setup) string {
 	steps = append(steps, secretSteps(o)...)
 
 	steps = append(steps,
-		"Start the sandbox. The first start builds the image: it takes some minutes.\n\n"+fence("sh", "cd "+sh.Quote(o.folder)+" && la-boiste start\n"),
-		"Enter the sandbox, run the agent ("+strings.Join(o.agentNames(), ", then ")+") and sign in:\n\n"+fence("sh", "la-boiste ssh\n"))
+		"Start the sandbox. The first start builds the image: it takes some minutes.\n\n"+block("cd "+sh.Quote(o.folder)+" && la-boiste start\n"),
+		"Enter the sandbox, run the agent ("+strings.Join(o.agentNames(), ", then ")+") and sign in:\n\n"+block("la-boiste ssh\n"))
 
 	switch {
 	case o.HasToken() && o.HasSSH():
@@ -154,7 +154,7 @@ func userSteps(o *setup) string {
 // cloneStep is the first clone: it shows that the sign-in works.
 func cloneStep(protocol, more string) string {
 	return strings.TrimSpace("In the sandbox, clone your repository with its "+protocol+" address, from its page. "+more) + "\n\n" +
-		fence("sh", "cd ~/work && git clone ADDRESS\n")
+		block("cd ~/work && git clone ADDRESS\n")
 }
 
 // sshKeyStep is how the user makes the key of the sandbox and registers it. The
@@ -166,7 +166,7 @@ func sshKeyStep(o *setup) string {
 	}
 
 	return "Make an SSH key for this sandbox only, and give it to the SSH agent of your computer. Give it a passphrase:\n\n" +
-		fence("sh", "ssh-keygen -t "+o.SSHKeyType()+" -C la-boiste-"+o.Name+" -f "+key+"\n"+add+key+"\ncat "+key+".pub\n") +
+		block("ssh-keygen -t "+o.SSHKeyType()+" -C la-boiste-"+o.Name+" -f "+key+"\n"+add+key+"\ncat "+key+".pub\n") +
 		"\nRegister the line that it shows: " + sshPages(o) + ". After a restart of your computer, run the ssh-add line again before la-boiste start.\n\n"
 }
 

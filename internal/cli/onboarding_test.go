@@ -61,7 +61,7 @@ func TestOnboard(t *testing.T) {
 		t.Fatalf("write=yes: exit code %d\n%s%s", code, out, errOut)
 	}
 
-	for _, want := range []string{"You can edit Boistefile.cue yourself", "ADAPT THE FORM"} {
+	for _, want := range []string{"You can edit Boistefile.cue yourself", "WRITE PLAIN TEXT"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("write=yes: no %q\n%s", want, out)
 		}
@@ -443,7 +443,7 @@ func TestOnboardOfAnExistingFile(t *testing.T) {
 	}
 
 	// The first step of a new sandbox checks the computer, which CI cannot pass.
-	if !strings.Contains(out, "WHERE TO LOOK") || !strings.Contains(out, "ADAPT THE FORM") {
+	if !strings.Contains(out, "WHERE TO LOOK") || !strings.Contains(out, "WRITE PLAIN TEXT") {
 		t.Errorf("no pages or no rule of the form:\n%s", out)
 	}
 }

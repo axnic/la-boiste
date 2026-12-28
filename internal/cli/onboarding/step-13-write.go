@@ -46,9 +46,9 @@ func review(s step, o *setup, answers map[string]string, content []byte) (string
 		risk = "OPEN NETWORK. " + openRisk + " To close it: network=closed.\n\n"
 	}
 
-	return show(risk+absent+"The complete file, "+o.path()+":\n\n"+fence("cue", string(content))+
-		"\nWhat the first start will make:\n\n"+fence("diff", changes.String())+
-		"\nThe sandbox:\n\n"+fence("text", tree.String())) +
+	return show(risk+absent+"The complete file, "+o.path()+":\n\n"+block(string(content))+
+		"\nWhat the first start will make:\n\n"+block(changes.String())+
+		"\nThe sandbox:\n\n"+block(tree.String())) +
 		"IN THE SAME MESSAGE, after this text, name each answer that you gave for the user. Then ask this question as text:\n\n  " + s.ask + "\n" +
 		optionList(s) +
 		"\nThen END YOUR TURN. Do not use a question tool here: the user would not see the text. Wait, even if the user said \"do it all\" or \"ok\" before. They did not see this file yet.\n\n" +

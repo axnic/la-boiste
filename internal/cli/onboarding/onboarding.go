@@ -160,7 +160,7 @@ func start(ctx context.Context, u *render.Terminal, host Host) error {
 	}
 
 	if host.Free(".") != nil {
-		writeOut(u, fmt.Sprintf(changePrompt, languageRule(ctx)+formRule+"\n"+sourcesRule, library))
+		writeOut(u, fmt.Sprintf(changePrompt, languageRule(ctx)+textRule+"\n"+sourcesRule, library))
 
 		return nil
 	}
@@ -172,7 +172,7 @@ func start(ctx context.Context, u *render.Terminal, host Host) error {
 	render.Doctor(render.New(&doctor, &doctor, "never"), report)
 
 	if report.Failed() {
-		writeOut(u, header(ctx, empty, agentStep)+show("The computer is not ready for a sandbox:\n\n"+fence("text", doctor.String()))+
+		writeOut(u, header(ctx, empty, agentStep)+show("The computer is not ready for a sandbox:\n\n"+block(doctor.String()))+
 			"STOP HERE. Do not install or change anything. Explain each line with the mark ✗ and its fix. Then end your turn.\nWhen the user tells you that the problem is fixed, run: "+Command+"\n")
 
 		return ErrNotReady
