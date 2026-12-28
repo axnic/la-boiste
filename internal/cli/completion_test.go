@@ -3,20 +3,28 @@ package cli
 import (
 	"strings"
 	"testing"
-
-	"la-boiste/internal/config/scaffold"
 )
 
 // The shell completes the values of the flags, and folders for init.
 func TestFlagCompletion(t *testing.T) {
+	products := func(pkg string) []string {
+		names, err := productChoices(pkg)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return names
+	}
+
 	values := func(v ...string) string { return strings.Join(v, "\n") + "\n:4\n" } // 4: no files
 
 	for _, c := range []struct {
 		args string // the last word is empty: the one to complete
 		want string
 	}{
-		{"init --agent ", values(scaffold.Agents...)},
-		{"init --git-provider ", values(scaffold.Forges...)},
+		{"init --agent ", values(products("agentic")...)},
+		{"init --lang ", values(products("lang")...)},
+		{"init --git-provider ", values(products("scm")...)},
 		{"init --name ", ":4\n"},
 		{"init ", ":16\n"}, // 16: folders only
 		{"list --format ", values("human", "json")},

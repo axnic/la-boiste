@@ -49,11 +49,11 @@ func TestLibrary(t *testing.T) {
 	got := map[string][]string{}
 
 	for _, c := range all {
-		if len(c.Products) == 0 || !slices.IsSorted(c.Products) {
-			t.Errorf("%s: empty or not sorted: %v", c.Package, c.Products)
+		if len(c.Products) == 0 || !slices.IsSorted(c.Names()) {
+			t.Errorf("%s: empty or not sorted: %v", c.Package, c.Names())
 		}
 
-		got[c.Package] = c.Products
+		got[c.Package] = c.Names()
 	}
 
 	for pkg, names := range map[string][]string{

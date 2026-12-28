@@ -102,14 +102,16 @@ type onboarding struct {
 }
 
 const (
-	noAnswer    = "none"
-	defaultName = "sandbox" // before the answer of the folder
+	noAnswer     = "none"
+	defaultAgent = "claude"
+	defaultForge = "github"
+	defaultName  = "sandbox" // before the answer of the folder
 )
 
 // allSteps are the questions, in their order. The answers add the ones about each
 // MCP server.
 func allSteps(o *onboarding) []onboardStep {
-	steps := slices.Concat(firstSteps[:3], otherSteps(o), firstSteps[3:4], []onboardStep{accessStep(o)}, firstSteps[4:len(firstSteps)-3], []onboardStep{mcpStep})
+	steps := slices.Concat(firstSteps[:3], otherSteps(o), firstSteps[3:4], []onboardStep{accessStep(o)}, firstSteps[4:len(firstSteps)-3], extraSteps, []onboardStep{mcpStep})
 	for i, s := range o.Servers {
 		steps = append(steps, serverSteps(i, s)...)
 	}
@@ -134,7 +136,7 @@ var firstSteps = []onboardStep{
 	{
 		key: "agent", many: true, ask: "Which AI agents do you want in the sandbox?",
 		options: []string{"claude: Claude Code", "codex: Codex CLI", "gemini: Gemini CLI", "copilot: GitHub Copilot CLI", "qwen: Qwen Code", "opencode: OpenCode"},
-		hint:    "any other agent: its name, for example plandex. The next steps then find how to install it, or say that the library has it",
+		hint:    "any other agent: its name. A name of the library is used as it is, for example devin. For another one, for example plandex, the next steps find how to install it",
 		set:     setAgents,
 	},
 	{
@@ -148,7 +150,7 @@ var firstSteps = []onboardStep{
 	{
 		key: "lang", many: true, ask: "Which programming languages do your projects use?",
 		options: []string{"none: no language, the agent only", "node: Node.js and npm", "python.uv: Python and uv", "go: Go", "rust: Rust and cargo", "java.maven: Java and Maven", "java.gradle: Java and Gradle"},
-		hint:    "any other language: its name, for example gleam. The next steps then find how to install it, or say that the library has it",
+		hint:    "any other language: its name. A name of the library is used as it is, for example elixir. For another one, for example gleam, the next steps find how to install it",
 		set:     setLanguages,
 	},
 	{
@@ -189,6 +191,14 @@ var firstSteps = []onboardStep{
 		options: []string{"yes: write the file. Nothing starts", "no: change an answer first"},
 		set:     func(o *onboarding, v string) error { return yesNo(&o.write, v) },
 	},
+}
+
+// extraSteps are never asked: the agent adds one when the user wants a product
+// of these packages.
+var extraSteps = []onboardStep{
+	{key: "preset", optional: true, set: func(o *onboarding, v string) error { return setExtras(o, "preset", v) }},
+	{key: "ade", optional: true, set: func(o *onboarding, v string) error { return setExtras(o, "ade", v) }},
+	{key: "ide", optional: true, set: func(o *onboarding, v string) error { return setExtras(o, "ide", v) }},
 }
 
 // accessStep asks how git signs in to the Git host. SourceHut has no HTTPS
@@ -318,7 +328,12 @@ func homePath(v string) (string, error) {
 // parseAnswers reads the answers. The last value of a key wins: to change an
 // answer, the agent adds it at the end. It returns the answers by key.
 func parseAnswers(args []string) (*onboarding, map[string]string, error) {
-	o := &onboarding{Name: defaultName, Agents: scaffold.Agents[:1], Forge: scaffold.NoForge}
+	claude, _, err := findProduct("agentic", defaultAgent)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	o := &onboarding{Name: defaultName, Agents: []scaffold.Product{claude}, Forge: scaffold.NoForge}
 	answers := map[string]string{}
 
 	for _, arg := range args {
@@ -597,7 +612,7 @@ func userSteps(o *onboarding) string {
 
 	steps = append(steps,
 		"Start the sandbox. The first start builds the image: it takes some minutes.\n\n"+fence("sh", "cd "+sh.Quote(o.folder)+" && la-boiste start\n"),
-		"Enter the sandbox, run the agent ("+strings.Join(slices.Concat(o.Agents, o.otherAgents), ", then ")+") and sign in:\n\n"+fence("sh", "la-boiste ssh\n"))
+		"Enter the sandbox, run the agent ("+strings.Join(slices.Concat(productNames(o.Agents), o.otherAgents), ", then ")+") and sign in:\n\n"+fence("sh", "la-boiste ssh\n"))
 
 	switch {
 	case o.HasToken():
@@ -659,7 +674,7 @@ func libraryNames() (string, error) {
 	}
 
 	return "THE LIBRARY, for you: do not show this list. It has:\n\n" + list +
-		"\nA name of the list needs no research and no issue: write its #use in the file (" + libraryURL + "), and la-boiste plan shows its hosts. init and this command offer only a part of them. A name that is not in the list: find what it needs.\n\n", nil
+		"\nA name of the list needs no research and no issue. agent=, lang= and git-provider= take these names, with commas for several agents or languages. For a preset, an ADE or an IDE that the user wants, add preset=, ade= or ide= to the command: these have no question. The file then has the #use and the volumes of each, and la-boiste plan shows the hosts. A name that is not in the list: find what it needs.\n\n", nil
 }
 
 const libraryURL = "https://github.com/" + repository + "/blob/main/docs/boiste-library.md"

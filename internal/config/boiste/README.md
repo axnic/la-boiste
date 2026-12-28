@@ -25,3 +25,7 @@ import (
 | `mise/lang/` | `la-boiste.dev/boiste/mise/lang` | The programming languages, one file for each: `node.cue` (with pnpm, yarn, bun, deno, aube), `python.cue` (uv, poetry), `go.cue`, `rust.cue`, `java.cue` (maven, gradle), `dotnet.cue`, `php.cue`, `ruby.cue`, `kotlin.cue`, `scala.cue`, `clojure.cue` (lein), `groovy.cue`, `perl.cue`, `dart.cue`, `elixir.cue`, `erlang.cue`, `haskell.cue`, `julia.cue`, `ocaml.cue`, `r.cue`, `lua.cue`, `crystal.cue`, `zig.cue`, `swift.cue`, `nim.cue`, `cpp.cue` (conan), `bash.cue`, `typescript.cue`, `racket.cue`. `use.cue`: the product shape that all share, and what builds `#registries` (`#RegistryTool`). The file of a product holds its `#registryTool` and the function that writes its format. `#runtime` keeps the downloaded packages in a volume. |
 
 The reference of every name is in `docs/boiste-library.md` (Reference of the boiste library).
+
+## Parameters of a product
+
+`la-boiste init` and `la-boiste onboarding` write every product with no code for it. They read its parameters from CUE: write a volume parameter as `#name: _` (a `dir` volume) or `#name: {kind: "disk", ...}`, mount it in `#use.mounts`, and give a default to every other parameter. A product with a parameter that has no default is refused, with the name of the parameter.

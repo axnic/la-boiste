@@ -1,7 +1,8 @@
 // Package scaffold writes the first Boistefile.cue of an environment, for
-// la-boiste init and la-boiste onboarding. It is the only Go code that knows the names of the products
-// of the CUE library (internal/config/boiste). It returns text: it reads
-// nothing on the Host and writes no file.
+// la-boiste init and la-boiste onboarding. It writes any product of the CUE
+// library (internal/config/boiste) from what the caller says of it: it knows
+// no product name. It returns text: it reads nothing on the Host and writes no
+// file.
 package scaffold
 
 import (
@@ -19,32 +20,144 @@ import (
 // NoForge is the forge of an environment that opens no Git host.
 const NoForge = "none"
 
-// Agents are the agent CLIs of the library that work with no more
-// configuration. The first one is the default. goose and auggie are not here:
-// the library opens no host for them, so the user must choose the hosts.
-var Agents = []string{"claude", "codex", "gemini", "copilot", "qwen", "opencode"}
+// A Product is a product of the library, as the caller read it there.
+type Product struct {
+	Package string // "agentic": the folder of boiste/mise
+	Name    string // "node.pnpm"
+	Volumes []Volume
+	NoHost  bool // the product opens no host of its own
+}
 
-// Forges are the Git forges of the library, and NoForge. The first one is the
-// default.
-var Forges = []string{"github", "gitlab", "codeberg", "bitbucket", "sourcehut", "azuredevops", NoForge}
+// A Volume is a parameter of a product that takes a volume.
+type Volume struct {
+	Param string // "state"
+	Kind  string // "dir" or "disk"
+	Mount string // where the product mounts it
+}
 
-// Languages are the products of the library for the programming languages that
-// onboarding offers: Python comes with uv, Java needs Maven or Gradle.
-var Languages = []string{"node", "python.uv", "go", "rust", "java.maven", "java.gradle"}
+// Expr is the product in CUE, for example agentic.claude.
+func (p Product) Expr() string {
+	segments := strings.Split(p.Name, ".")
+	for i, s := range segments {
+		segments[i] = label(s)
+	}
+
+	return p.Package + "." + strings.Join(segments, ".")
+}
+
+var identifier = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
+
+func label(s string) string {
+	if identifier.MatchString(s) {
+		return s
+	}
+
+	return literal.String.Quote(s)
+}
+
+// diskSize is the size of a volume that must be a disk, as in the reference of
+// the library.
+const diskSize = "2G"
+
+// A declared volume of the file.
+type declared struct{ Name, Kind, Comment string }
+
+// A use is a product that the file unifies into "sandbox", with the CUE of the
+// volumes that its parameters take.
+type use struct{ Expr, Args string }
+
+// volumes gives each parameter a volume. Two products that mount the same path
+// get the same one, because one path takes one volume.
+func (o Options) volumes() (all []declared, uses []use) {
+	byMount, seen := map[string]string{}, map[string]bool{}
+
+	for _, p := range slices.Concat(o.Agents, o.Languages, o.Extras) {
+		var args []string
+
+		for _, v := range p.Volumes {
+			name, ok := byMount[v.Mount]
+			if !ok {
+				name = Name(p.Name)
+				if v.Param != "state" {
+					name += "-" + Name(v.Param)
+				}
+
+				byMount[v.Mount] = name
+			}
+
+			if !seen[name] {
+				seen[name] = true
+				d := declared{Name: label(name), Kind: `kind: "` + v.Kind + `"`, Comment: "~" + strings.TrimPrefix(v.Mount, "/home/agent")}
+
+				if p.Package == "agentic" && v.Param == "state" {
+					d.Comment = "sign-in and history of " + p.Name
+				}
+
+				if v.Kind == "disk" {
+					d.Kind += `, size: "` + diskSize + `"`
+				}
+
+				all = append(all, d)
+			}
+
+			ref := "volumes." + name
+			if !identifier.MatchString(name) {
+				ref = "volumes[" + literal.String.Quote(name) + "]"
+			}
+
+			args = append(args, "#"+v.Param+": "+ref)
+		}
+
+		uses = append(uses, use{Expr: p.Expr(), Args: strings.Join(args, ", ")})
+	}
+
+	return all, uses
+}
+
+// Hostless are the agents that open no host: the user must add theirs.
+func (o Options) Hostless() string {
+	var names []string
+
+	for _, p := range o.Agents {
+		if p.NoHost {
+			names = append(names, p.Name)
+		}
+	}
+
+	return strings.Join(names, ", ")
+}
+
+// Imports are the packages of the products of the file.
+func (o Options) Imports() []string {
+	var all []string
+
+	if o.HasForge() {
+		all = append(all, "scm")
+	}
+
+	for _, p := range slices.Concat(o.Agents, o.Languages, o.Extras) {
+		all = append(all, p.Package)
+	}
+
+	slices.Sort(all)
+
+	return slices.Compact(all)
+}
 
 // Options are the choices of the user.
 type Options struct {
-	Name   string   // the name of the environment: see Name
-	Agents []string // some of Agents, or none with an agent of Tools
-	Forge  string   // one of Forges
+	Name   string    // the name of the environment: see Name
+	Agents []Product // of "agentic", or none with an agent of Tools
+	Forge  string    // a product of "scm", or NoForge
 	// The author of the commits in the sandbox. Without both, or with a
 	// character that the library refuses, the file has a comment instead.
 	GitName, GitEmail string
 
-	Languages []string // some of Languages
-	Token     bool     // git over HTTPS signs in with the token of TokenFile
-	SSH       bool     // git over SSH signs in with the key of SSHKeyFile
-	Large     bool     // 4 CPUs and 8G, not the default size
+	Languages []Product // of "lang"
+	Extras    []Product // of "preset", "ade" and "ide"
+	Token     bool      // git over HTTPS signs in with the token of TokenFile
+	SSH       bool      // git over SSH signs in with the key of SSHKeyFile
+	Large     bool      // 4 CPUs and 8G, not the default size
 
 	// For a language or an agent that the library does not have. The caller checks the
 	// values: the names go in the file as they are.
@@ -73,7 +186,9 @@ func (o Options) HasExtra() bool { return len(o.Packages)+len(o.Tools) > 0 }
 func (o Options) HasForge() bool { return o.Forge != "" && o.Forge != NoForge }
 
 // Has reports whether the user chose the language.
-func (o Options) Has(language string) bool { return slices.Contains(o.Languages, language) }
+func (o Options) Has(language string) bool {
+	return slices.ContainsFunc(o.Languages, func(p Product) bool { return p.Name == language })
+}
 
 var file = template.Must(template.New("Boistefile.cue").Funcs(template.FuncMap{
 	"q": literal.String.Quote,
@@ -84,14 +199,8 @@ var file = template.Must(template.New("Boistefile.cue").Funcs(template.FuncMap{
 
 import (
 	"la-boiste.dev/boiste/mise"
-{{- if .Agents}}
-	"la-boiste.dev/boiste/mise/agentic"
-{{- end}}
-{{- if .Languages}}
-	"la-boiste.dev/boiste/mise/lang"
-{{- end}}
-{{- if .HasForge}}
-	"la-boiste.dev/boiste/mise/scm"
+{{- range .Imports}}
+	"la-boiste.dev/boiste/mise/{{.}}"
 {{- end}}
 )
 
@@ -100,11 +209,8 @@ name: "{{.Name}}"
 // Only the volumes survive a rebuild.
 volumes: {
 	work: {kind: "dir"} // your clones
-{{- range .Agents}}
-	{{.}}: {kind: "dir"} // sign-in and history of the agent
-{{- end}}
-{{- if .HasConfig}}
-	config: {kind: "dir"} // settings of opencode
+{{- range .Volumes}}
+	{{.Name}}: { {{- .Kind -}} } // {{.Comment}}
 {{- end}}
 {{- range .States}}
 	"{{$.StateVolume .}}": {kind: "dir"} // ~/{{.}}
@@ -116,17 +222,21 @@ volumes: {
 {{- else -}}
 // Each "#use" installs a product and opens its hosts. All the others are denied.
 {{- end}}
+{{- with .Hostless}}
+// The library opens no host for {{.}}: add the ones of its service.
+{{- end}}
 sandbox: mise.#Sandbox &
-{{- range .Agents}}
-	(agentic.{{.}} & {#state: volumes.{{.}}{{if eq . "opencode"}}, #config: volumes.config{{end}}}).#use &
+{{- range .Uses}}
+{{- if .Args}}
+	({{.Expr}} & { {{- .Args -}} }).#use &
+{{- else}}
+	{{.Expr}}.#use &
+{{- end}}
 {{- end}}
 {{- if .HasSSH}}
 	(scm.{{.Forge}} & {#ssh: true}).#use & // HTTPS, and SSH on port 22
 {{- else if .HasForge}}
 	scm.{{.Forge}}.#use & // HTTPS only
-{{- end}}
-{{- range .Languages}}
-	lang.{{.}}.#use &
 {{- end}}
 {
 	mounts: "/home/agent/work": volumes.work
@@ -235,11 +345,15 @@ sandbox: mise.#Sandbox &
 func File(o Options) ([]byte, error) {
 	var b bytes.Buffer
 
+	volumes, uses := o.volumes()
+
 	err := file.Execute(&b, struct {
 		Options
 
-		HasConfig, HasGit bool
-	}{o, slices.Contains(o.Agents, "opencode"), o.HasGit()})
+		HasGit  bool
+		Volumes []declared
+		Uses    []use
+	}{o, o.HasGit(), volumes, uses})
 	if err != nil {
 		return nil, fmt.Errorf("write the Boistefile: %w", err)
 	}

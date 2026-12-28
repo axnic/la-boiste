@@ -38,7 +38,7 @@ func TestInit(t *testing.T) {
 		t.Error("init replaced the file")
 	}
 
-	for _, args := range [][]string{{"init", "--name", "A b"}, {"init", "--agent", "goose"}, {"init", "-c", "x.cue"}} {
+	for _, args := range [][]string{{"init", "--name", "A b"}, {"init", "--agent", "plandex"}, {"init", "--lang", "java"}, {"init", "--ide", "plandex"}, {"init", "--git-provider", "gitea"}, {"init", "--agent", ""}, {"init", "-c", "x.cue"}} {
 		if code, _, errOut := runIn(t, args...); code != 2 {
 			t.Errorf("%v: exit code %d\n%s", args, code, errOut)
 		}

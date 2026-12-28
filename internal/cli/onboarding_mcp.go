@@ -416,7 +416,7 @@ func declareServers(o *onboarding) []string {
 
 	var steps []string
 
-	for _, agent := range slices.Concat(o.Agents, o.otherAgents) {
+	for _, agent := range slices.Concat(productNames(o.Agents), o.otherAgents) {
 		cli, ok := mcpCLIs[agent]
 		if !ok {
 			steps = append(steps, "In the sandbox, declare the MCP servers in "+agent+".\n\n"+researchMark(agent)+"\n\n")
@@ -477,7 +477,7 @@ func researchMark(agent string) string { return "<REPLACE: the commands for " + 
 // researchServers makes the leading agent find and write the commands of the
 // agents that mcpCLIs does not have, before it shows the steps.
 func researchServers(o *onboarding) string {
-	agents := slices.DeleteFunc(slices.Concat(o.Agents, o.otherAgents), func(a string) bool { return mcpCLIs[a].title != "" })
+	agents := slices.DeleteFunc(slices.Concat(productNames(o.Agents), o.otherAgents), func(a string) bool { return mcpCLIs[a].title != "" })
 	if len(o.Servers) == 0 || len(agents) == 0 {
 		return ""
 	}

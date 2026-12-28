@@ -9,6 +9,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"la-boiste/internal/config"
+	"la-boiste/internal/config/scaffold"
 )
 
 var onboardCommandLine = regexp.MustCompile(`(?m)^  la-boiste onboarding (.* )?([a-z0-9.-]+)=<answer>$`)
@@ -389,7 +392,7 @@ func TestOnboardRefuses(t *testing.T) {
 		}
 	}
 
-	for _, answer := range []string{"claude", "x=y", "agent=goose", "agent=claude,goose", "agent=", "agent=claude-code", "install=apk:x,state:../y", "install=apk:x,state:/etc", "git-provider=git.corp.example", "git-provider=azure-devops", "network=air-gapped", "lang=Cobol", "lang=python", "install=elixir", "install=mise:elixir", "install=ca:HEX_CACERTS_PATH", "install=apk:x,ca:PATH", `install=apk:a"b`, "hosts=http://a.com", "hosts=a.com:22", "lang=java.maven,java.gradle", "author=Zoé", `author=a"b <z@example.com>`, "git-access=token", "size=huge", "folder="} {
+	for _, answer := range []string{"claude", "x=y", "agent=", "preset=nope", "ide=nope", "install=apk:x,state:../y", "install=apk:x,state:/etc", "git-provider=git.corp.example", "network=air-gapped", "lang=Cobol", "lang=java", "install=elixir", "install=mise:elixir", "install=ca:HEX_CACERTS_PATH", "install=apk:x,ca:PATH", `install=apk:a"b`, "hosts=http://a.com", "hosts=a.com:22", "author=Zoé", `author=a"b <z@example.com>`, "git-access=token", "size=huge", "folder="} {
 		if code, _, errOut := runIn(t, "onboarding", answer); code != 2 {
 			t.Errorf("%s: exit code %d\n%s", answer, code, errOut)
 		}
@@ -453,34 +456,142 @@ func TestOnlyForAgents(t *testing.T) {
 	}
 }
 
-// A product of the library that the onboarding does not offer is not unknown:
-// no research, no public issue. The names are exact.
-func TestOnboardKnowsTheLibrary(t *testing.T) {
-	for answer, want := range map[string]string{
-		"agent=aider":        "the #use of agentic.aider",
-		"agent=openclaude":   "the #use of agentic.openclaude",
-		"agent=opencode2":    "the #use of agentic.opencode2",
-		"agent=goose":        "the #use of agentic.goose",
-		"agent=auggie":       "the #use of agentic.auggie",
-		"agent=mistral-vibe": "the #use of agentic.mistralvibe",
-		"lang=elixir":        "add lang.elixir.#use",
-		"lang=deno":          "add lang.node.deno.#use",
-		"lang=node.deno":     "add lang.node.deno.#use",
-		"lang=typescript":    "add lang.typescript.#use",
-		"agent=claude-code":  "use claude",
-	} {
-		args := []string{"onboarding", answer}
-		if strings.HasPrefix(answer, "lang=") {
-			args = []string{"onboarding", "agent=claude", "network=closed", answer}
-		}
+// Every product of the library is used as it is: init and onboarding write a file
+// that check and plan accept. The table comes from the library, so it follows it.
+func TestEveryProductOfTheLibrary(t *testing.T) {
+	library, err := config.Library()
+	if err != nil {
+		t.Fatal(err)
+	}
 
-		code, out, errOut := runIn(t, args...)
-		if code != 2 || !strings.Contains(errOut, want) || strings.Contains(out, "gh issue") {
-			t.Errorf("%s: exit code %d, want %q\n%s%s", answer, code, want, out, errOut)
+	// The flag of init and the answer of the onboarding.
+	keys := map[string][2]string{
+		"agentic": {"agent", "agent"}, "lang": {"lang", "lang"}, "scm": {"git-provider", "git-provider"},
+		"preset": {"preset", "preset"}, "ade": {"ade", "ade"}, "ide": {"ide", "ide"},
+	}
+
+	for _, c := range library {
+		for _, p := range c.Products {
+			t.Run(c.Package+"."+p.Name, func(t *testing.T) {
+				flag, key := keys[c.Package][0], keys[c.Package][1]
+				expr := scaffold.Product{Package: c.Package, Name: p.Name}.Expr()
+
+				byInit, byOnboarding := filepath.Join(t.TempDir(), "x"), filepath.Join(t.TempDir(), "x")
+				if code, out, errOut := runIn(t, "init", byInit, "--"+flag, p.Name); code != 0 {
+					t.Fatalf("init: exit code %d\n%s%s", code, out, errOut)
+				}
+
+				args := []string{"onboarding", "agent=claude", "network=closed", "lang=none", "git-provider=none", "author=none", "mcp=none", "size=small", key + "=" + p.Name, "folder=" + byOnboarding, "write=yes"}
+				if c.Package == "scm" {
+					args = append(args, "git-access=public")
+				}
+
+				if code, out, errOut := runIn(t, args...); code != 0 || strings.Contains(out, "gh issue") {
+					t.Fatalf("onboarding: exit code %d\n%s%s", code, out, errOut)
+				}
+
+				for _, folder := range []string{byInit, byOnboarding} {
+					file := filepath.Join(folder, "Boistefile.cue")
+
+					src, _ := os.ReadFile(file)
+					if !strings.Contains(string(src), expr+".#use") && !strings.Contains(string(src), "("+expr+" & {") {
+						t.Fatalf("no %s in\n%s", expr, src)
+					}
+
+					if code, out, errOut := runIn(t, "check", "-c", file); code != 0 {
+						t.Fatalf("check: exit code %d\n%s%s\n%s", code, out, errOut, src)
+					}
+
+					if code, out, errOut := runIn(t, "plan", "-c", file); !strings.Contains(out, "Plan · x") {
+						t.Fatalf("plan: exit code %d\n%s%s", code, out, errOut)
+					}
+				}
+			})
+		}
+	}
+}
+
+// All the products of each package together, and products that mount the same
+// folders.
+func TestProductsTogether(t *testing.T) {
+	library, err := config.Library()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	flags := map[string]string{"agentic": "agent", "lang": "lang", "preset": "preset", "ade": "ade", "ide": "ide"}
+
+	var all []string
+
+	for _, c := range library {
+		if flag, ok := flags[c.Package]; ok {
+			all = append(all, "--"+flag, strings.Join(c.Names(), ","))
 		}
 	}
 
-	// A name in neither place stays unknown, and a part of a name is not a name.
+	folder := filepath.Join(t.TempDir(), "x")
+	if code, out, errOut := runIn(t, append([]string{"init", folder}, all...)...); code != 0 {
+		t.Fatalf("exit code %d\n%s%s", code, out, errOut)
+	}
+
+	if code, out, errOut := runIn(t, "check", "-c", filepath.Join(folder, "Boistefile.cue")); code != 0 {
+		t.Errorf("check: exit code %d\n%s%s", code, out, errOut)
+	}
+}
+
+// The answer of a user with three agents, one of them with no host.
+func TestOnboardThreeAgents(t *testing.T) {
+	folder := filepath.Join(t.TempDir(), "x")
+
+	code, out, errOut := runIn(t, "onboarding", "agent=claude,opencode,devin", "network=closed", "lang=elixir,node.deno", "git-provider=github", "git-access=public", "author=none", "mcp=none", "size=small", "folder="+folder, "write=yes")
+	if code != 0 || !strings.Contains(out, "run the agent (claude, then opencode, then devin)") || strings.Contains(out, "gh issue") {
+		t.Fatalf("exit code %d\n%s%s", code, out, errOut)
+	}
+
+	file := filepath.Join(folder, "Boistefile.cue")
+	src, _ := os.ReadFile(file)
+
+	flat := strings.Join(strings.Fields(string(src)), " ")
+	for _, want := range []string{
+		`(agentic.claude & {#state: volumes.claude}).#use`,
+		`(agentic.opencode & {#state: volumes.opencode, #config: volumes["opencode-config"]}).#use`,
+		`(agentic.devin & {#state: volumes.devin, #config: volumes["devin-config"]}).#use`,
+		`lang.elixir.#use`, `lang.node.deno.#use`,
+		`"devin-config": {kind: "dir"}`,
+		`The library opens no host for devin`,
+	} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("no %s in\n%s", want, src)
+		}
+	}
+
+	if code, out, errOut := runIn(t, "check", "-c", file); code != 0 {
+		t.Errorf("check: exit code %d\n%s%s", code, out, errOut)
+	}
+
+	if _, out, errOut := runIn(t, "plan", "-c", file); !strings.Contains(out, "Plan · x") || !strings.Contains(out, "static.devin.ai") {
+		t.Errorf("plan:\n%s%s", out, errOut)
+	}
+}
+
+// Usual names and short names lead to the product; a group asks which one. A
+// name that the library does not have is still unknown, and a part of a name is
+// not a name.
+func TestOnboardNamesOfTheLibrary(t *testing.T) {
+	for v, want := range map[string]string{
+		"agentic/claude-code": "claude", "agentic/mistral-vibe": "mistralvibe", "lang/deno": "node.deno", "lang/golang": "go",
+		"lang/python": "python", "lang/uv": "python.uv", "scm/azure-devops": "azuredevops", "preset/rust-native": "dev.rust-native",
+	} {
+		pkg, name, _ := strings.Cut(v, "/")
+		if p, found, err := findProduct(pkg, name); err != nil || !found || p.Name != want {
+			t.Errorf("%s: %q, %v, %v", v, p.Name, found, err)
+		}
+	}
+
+	if _, _, err := findProduct("lang", "java"); err == nil || !strings.Contains(err.Error(), "java.gradle or java.maven") {
+		t.Errorf("java: %v", err)
+	}
+
 	for _, l := range []string{"gleam", "script"} {
 		if code, out, errOut := runIn(t, "onboarding", "agent=claude", "network=closed", "lang="+l); code != 0 || !strings.Contains(out, "la-boiste does not know "+l+" yet") {
 			t.Errorf("lang=%s: exit code %d\n%s%s", l, code, out, errOut)

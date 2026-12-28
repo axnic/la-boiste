@@ -14,12 +14,40 @@ import (
 
 // A Category is the products of one package of the library.
 type Category struct {
-	Title    string   // "languages"
-	Package  string   // "lang": the folder of boiste/mise
-	Products []string // sorted, for example "node", "node.pnpm"
+	Title    string    // "languages"
+	Package  string    // "lang": the folder of boiste/mise
+	Products []Product // sorted by name
 }
 
-// Library are the names of the products of the embedded helpers. A product is a
+// A Product is what a user of the library must know to write its "#use".
+type Product struct {
+	Name string // for example "node.pnpm"
+	// Volumes are the parameters that take a volume.
+	Volumes []VolumeParam
+	// Missing are the other parameters that have no default.
+	Missing []string
+	// NoHost: the product opens no host of its own.
+	NoHost bool
+}
+
+// A VolumeParam is a parameter of a product that takes a volume.
+type VolumeParam struct {
+	Name  string // the definition without "#": "state"
+	Kind  string // "dir" or "disk"
+	Mount string // where "#use" mounts it, "" when it does not
+}
+
+// Names are the names of the products.
+func (c Category) Names() []string {
+	names := make([]string, len(c.Products))
+	for i, p := range c.Products {
+		names[i] = p.Name
+	}
+
+	return names
+}
+
+// Library are the products of the embedded helpers. A product is a
 // field with "#use", at any depth: a new one in the library is in the list with
 // no other change.
 var Library = sync.OnceValues(func() ([]Category, error) {
@@ -50,30 +78,97 @@ var Library = sync.OnceValues(func() ([]Category, error) {
 		// No check of the value: a product with no parameter is not complete,
 		// and CUE reports it here. TestLibrary checks the names.
 		all[i].Products = products(ctx.BuildInstance(inst), "")
-		slices.Sort(all[i].Products)
+		slices.SortFunc(all[i].Products, func(a, b Product) int { return strings.Compare(a.Name, b.Name) })
 	}
 
 	return all, nil
 })
 
-func products(v cue.Value, prefix string) []string {
+func products(v cue.Value, prefix string) []Product {
 	fields, err := v.Fields()
 	if err != nil {
 		return nil // not a struct
 	}
 
-	var names []string
+	var all []Product
 
 	for fields.Next() {
 		name := prefix + fields.Selector().Unquoted()
 		if fields.Value().LookupPath(cue.MakePath(cue.Def("#use"))).Exists() {
-			names = append(names, name)
+			all = append(all, product(fields.Value(), name))
 		}
 
-		names = append(names, products(fields.Value(), name+".")...)
+		all = append(all, products(fields.Value(), name+".")...)
 	}
 
-	return names
+	return all
+}
+
+// product reads the parameters of a product: a definition with no default. "_"
+// or a struct with a "kind" takes a volume, as each file of the library writes
+// it; an incomplete scalar is a parameter that the user must give.
+func product(v cue.Value, name string) Product {
+	p := Product{Name: name}
+
+	if out := v.LookupPath(cue.ParsePath("outbounds")); out.Exists() {
+		hosts, err := out.Fields()
+		p.NoHost = err == nil && !hosts.Next()
+	}
+
+	fields, err := v.Fields(cue.Definitions(true))
+	if err != nil {
+		return p
+	}
+
+	for fields.Next() {
+		sel, def := fields.Selector(), fields.Value()
+		if !sel.IsDefinition() || sel.String() == "#use" {
+			continue
+		}
+
+		if _, ok := def.Default(); ok {
+			continue
+		}
+
+		// "#tools" of a preset can hold a tool named "kind": only the kinds of
+		// a volume count.
+		kind := def.LookupPath(cue.ParsePath("kind"))
+		k, _ := kind.String()
+		isVolume := def.IncompleteKind() == cue.TopKind || k == "dir" || k == "disk"
+
+		switch {
+		case isVolume:
+			p.Volumes = append(p.Volumes, volumeParam(v, sel, kind))
+		case def.IncompleteKind()&(cue.StructKind|cue.ListKind) == 0 && !def.IsConcrete():
+			p.Missing = append(p.Missing, sel.String())
+		}
+	}
+
+	return p
+}
+
+// volumeParam fills the parameter with a marked volume, and finds its mount in
+// "#use".
+func volumeParam(v cue.Value, sel cue.Selector, kind cue.Value) VolumeParam {
+	param := VolumeParam{Name: strings.TrimPrefix(sel.String(), "#"), Kind: "dir"}
+	if k, err := kind.String(); err == nil {
+		param.Kind = k
+	}
+
+	filled := v.FillPath(cue.MakePath(sel), map[string]string{"kind": param.Kind, "name": param.Name})
+
+	mounts, err := filled.LookupPath(cue.MakePath(cue.Def("#use"), cue.Str("mounts"))).Fields()
+	if err != nil {
+		return param
+	}
+
+	for mounts.Next() {
+		if n, err := mounts.Value().LookupPath(cue.ParsePath("name")).String(); err == nil && n == param.Name {
+			param.Mount = mounts.Selector().Unquoted()
+		}
+	}
+
+	return param
 }
 
 // LibraryList is the list of the library for an AI agent, in Markdown: one line
@@ -86,7 +181,7 @@ func LibraryList() (string, error) {
 
 	var b strings.Builder
 	for _, c := range all {
-		fmt.Fprintf(&b, "- %s (`%s.`): %s\n", c.Title, c.Package, strings.Join(c.Products, ", "))
+		fmt.Fprintf(&b, "- %s (`%s.`): %s\n", c.Title, c.Package, strings.Join(c.Names(), ", "))
 	}
 
 	return b.String(), nil

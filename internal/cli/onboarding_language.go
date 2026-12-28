@@ -20,16 +20,108 @@ import (
 
 const repository = "axnic/la-boiste"
 
-// otherNames are usual names of languages that the library has.
-var otherNames = map[string]string{
-	"javascript": "node", "nodejs": "node", "golang": "go",
-	"python": "python.uv", "java": "java.maven or java.gradle",
+// otherNames are usual names of products of the library, by package.
+var otherNames = map[string]map[string]string{
+	"lang": {"javascript": "node", "nodejs": "node", "golang": "go"},
+	"agentic": {
+		"claude-code": "claude", "codex-cli": "codex", "gemini-cli": "gemini",
+		"github-copilot": "copilot", "copilot-cli": "copilot", "qwen-code": "qwen",
+	},
 }
 
-// otherAgentNames are usual names of agents that init offers.
-var otherAgentNames = map[string]string{
-	"claude-code": "claude", "codex-cli": "codex", "gemini-cli": "gemini",
-	"github-copilot": "copilot", "copilot-cli": "copilot", "qwen-code": "qwen",
+// category is the products of a package of the library.
+func category(pkg string) (config.Category, error) {
+	all, err := config.Library()
+	if err != nil {
+		return config.Category{}, err
+	}
+
+	i := slices.IndexFunc(all, func(c config.Category) bool { return c.Package == pkg })
+	if i < 0 {
+		return config.Category{}, fmt.Errorf("the library has no package %s", pkg)
+	}
+
+	return all[i], nil
+}
+
+// findProduct is the product of the package that v names, never by a part of a
+// word: its name, a usual name (otherNames), the last part of a variant ("deno"
+// for "node.deno"), or its name with hyphens that the library does not have
+// ("mistral-vibe"). found is false for a name that the library does not have.
+func findProduct(pkg, v string) (p scaffold.Product, found bool, err error) {
+	c, err := category(pkg)
+	if err != nil {
+		return p, false, err
+	}
+
+	if name, ok := otherNames[pkg][v]; ok {
+		v = name
+	}
+
+	i := slices.IndexFunc(c.Products, func(p config.Product) bool { return p.Name == v })
+
+	if i < 0 {
+		var like, group []string
+
+		for j, p := range c.Products {
+			if strings.HasSuffix(p.Name, "."+v) || p.Name == strings.ReplaceAll(v, "-", "") {
+				like, i = append(like, p.Name), j
+			}
+
+			if strings.HasPrefix(p.Name, v+".") {
+				group = append(group, p.Name)
+			}
+		}
+
+		switch {
+		case len(like) > 1:
+			return p, false, fmt.Errorf("for %s, use %s", v, strings.Join(like, " or "))
+		case i < 0 && len(group) > 0:
+			return p, false, fmt.Errorf("for %s, use %s", v, strings.Join(group, " or "))
+		case i < 0:
+			return p, false, nil
+		}
+	}
+
+	found = true
+	lib := c.Products[i]
+
+	if len(lib.Missing) > 0 {
+		return p, false, fmt.Errorf("%s.%s needs %s, which has no default: write its #use in the file (%s)", pkg, lib.Name, strings.Join(lib.Missing, ", "), libraryURL)
+	}
+
+	p = scaffold.Product{Package: pkg, Name: lib.Name, NoHost: lib.NoHost}
+	for _, v := range lib.Volumes {
+		p.Volumes = append(p.Volumes, scaffold.Volume{Param: v.Name, Kind: v.Kind, Mount: v.Mount})
+	}
+
+	return p, found, nil
+}
+
+// add appends p to the list, one time.
+func add(list []scaffold.Product, p scaffold.Product) []scaffold.Product {
+	if slices.ContainsFunc(list, func(q scaffold.Product) bool { return q.Package == p.Package && q.Name == p.Name }) {
+		return list
+	}
+
+	return append(list, p)
+}
+
+// productNames are the names of the products of the list.
+func productNames(list []scaffold.Product) []string {
+	names := make([]string, len(list))
+	for i, p := range list {
+		names[i] = p.Name
+	}
+
+	return names
+}
+
+// forgeNames are the forges of the library, then NoForge.
+func forgeNames() ([]string, error) {
+	c, err := category("scm")
+
+	return append(c.Names(), scaffold.NoForge), err
 }
 
 var (
@@ -48,25 +140,21 @@ func setAgents(o *onboarding, v string) error {
 	for a := range strings.SplitSeq(v, ",") {
 		a = strings.TrimSpace(a)
 
-		to := &o.Agents
-		if !slices.Contains(scaffold.Agents, a) {
-			if name, ok := otherAgentNames[a]; ok {
-				return fmt.Errorf("use %s", name)
-			}
+		p, found, err := findProduct("agentic", a)
 
-			if err := checkLibrary("agentic", a); err != nil {
+		switch {
+		case err != nil:
+			return err
+		case found:
+			o.Agents = add(o.Agents, p)
+		default:
+			if err := checkOther(a); err != nil {
 				return err
 			}
 
-			if err := checkOther(a, scaffold.Agents); err != nil {
-				return err
+			if !slices.Contains(o.otherAgents, a) {
+				o.otherAgents = append(o.otherAgents, a)
 			}
-
-			to = &o.otherAgents
-		}
-
-		if !slices.Contains(*to, a) {
-			*to = append(*to, a)
 		}
 	}
 
@@ -78,69 +166,30 @@ func setForge(o *onboarding, v string) error {
 	o.Forge, o.otherForges = v, nil
 	o.Token, o.SSH = false, false // the answer git-access is for another Git host
 
-	if slices.Contains(scaffold.Forges, v) {
+	if v == scaffold.NoForge {
 		return nil
+	}
+
+	p, found, err := findProduct("scm", v)
+	if err != nil || found {
+		o.Forge = p.Name
+
+		return err
 	}
 
 	o.Forge, o.otherForges = scaffold.NoForge, []string{v}
 
-	return checkOther(v, scaffold.Forges)
+	return checkOther(v)
 }
 
-// checkOther refuses a name that must not go in an issue: another spelling of a
-// product that this step offers, or the address of a server, which can be private.
-func checkOther(v string, known []string) error {
-	if s := strings.ReplaceAll(v, "-", ""); slices.Contains(known, s) {
-		return fmt.Errorf("use %s", s)
-	}
-
+// checkOther refuses a name that must not go in an issue: the address of a
+// server, which can be private.
+func checkOther(v string) error {
 	if !languageName.MatchString(v) {
-		return fmt.Errorf("use %s, or the name of another product in lower case, never an address", strings.Join(known, ", "))
+		return fmt.Errorf("use a name of the library, or the name of another product in lower case, never an address")
 	}
 
 	return nil
-}
-
-// checkLibrary refuses a product that the library has and that this step does
-// not offer: the agent must not research it, nor open an issue for it. The name
-// is one of productName.
-func checkLibrary(pkg, v string) error {
-	all, err := config.Library()
-	if err != nil {
-		return err
-	}
-
-	for _, c := range all {
-		if c.Package != pkg {
-			continue
-		}
-
-		i := slices.IndexFunc(c.Products, func(name string) bool { return productName(name, v) })
-		if i < 0 {
-			continue
-		}
-
-		name := c.Products[i]
-		if pkg == "lang" && slices.Contains(scaffold.Languages, name) {
-			return fmt.Errorf("for %s, use %s", v, name)
-		}
-
-		use, alone := pkg+"."+name+".#use", "none"
-		if pkg == "agentic" {
-			use, alone = "the #use of agentic."+name+", with its volumes,", "claude, then replace it"
-		}
-
-		return fmt.Errorf("remove %s only, and keep the others. The library has it, but this step does not offer it: do not research it and open no issue. After the last step, add %s to the file (%s), and run la-boiste plan, which shows its hosts. With no other choice, answer %s", v, use, libraryURL, alone)
-	}
-
-	return nil
-}
-
-// productName reports whether v names the product, never a part of a word: its
-// name, the last part of a variant ("deno" for "node.deno"), or the name with
-// hyphens that the library does not have ("mistral-vibe").
-func productName(name, v string) bool {
-	return name == v || strings.HasSuffix(name, "."+v) || name == strings.ReplaceAll(v, "-", "")
 }
 
 // setLanguages keeps the languages of the library, and the names of the others.
@@ -154,30 +203,47 @@ func setLanguages(o *onboarding, v string) error {
 	for l := range strings.SplitSeq(v, ",") {
 		l = strings.TrimSpace(l)
 
-		switch name, known := otherNames[l]; {
-		case known:
-			return fmt.Errorf("for %s, use %s", l, name)
-		case slices.Contains(scaffold.Languages, l):
-			if !o.Has(l) {
-				o.Languages = append(o.Languages, l)
-			}
-		default:
-			if err := checkLibrary("lang", l); err != nil {
-				return err
-			}
+		p, found, err := findProduct("lang", l)
 
-			if !languageName.MatchString(l) {
-				return fmt.Errorf("use %s, none, or the name of another language in lower case", strings.Join(scaffold.Languages, ", "))
-			}
-
-			if !slices.Contains(o.others, l) {
-				o.others = append(o.others, l)
-			}
+		switch {
+		case err != nil:
+			return err
+		case found:
+			o.Languages = add(o.Languages, p)
+		case !languageName.MatchString(l):
+			return fmt.Errorf("use a name of the library, none, or the name of another language in lower case")
+		case !slices.Contains(o.others, l):
+			o.others = append(o.others, l)
 		}
 	}
 
-	if o.Has("java.maven") && o.Has("java.gradle") {
-		return fmt.Errorf("use java.maven or java.gradle, not both")
+	return nil
+}
+
+// setExtras keeps the presets, the ADEs or the IDEs: only of the library.
+func setExtras(o *onboarding, pkg, v string) error {
+	o.Extras = slices.DeleteFunc(o.Extras, func(p scaffold.Product) bool { return p.Package == pkg })
+
+	if v == noAnswer {
+		return nil
+	}
+
+	for name := range strings.SplitSeq(v, ",") {
+		p, found, err := findProduct(pkg, strings.TrimSpace(name))
+
+		switch {
+		case err != nil:
+			return err
+		case !found:
+			c, err := category(pkg)
+			if err != nil {
+				return err
+			}
+
+			return fmt.Errorf("use %s, or none", strings.Join(c.Names(), ", "))
+		}
+
+		o.Extras = add(o.Extras, p)
 	}
 
 	return nil

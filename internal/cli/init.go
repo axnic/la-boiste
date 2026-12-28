@@ -18,15 +18,12 @@ import (
 
 // initOptions holds the flags of init.
 type initOptions struct {
-	agent, provider choice
-	name            string
+	agent, lang, preset, ade, ide []string
+	provider, name                string
 }
 
 func newInitCmd(a *app) *cobra.Command {
-	o := &initOptions{
-		agent:    choice{name: "agent", meta: "AGENT", v: scaffold.Agents[0], allowed: scaffold.Agents},
-		provider: choice{name: "git-provider", meta: "PROVIDER", v: scaffold.Forges[0], allowed: scaffold.Forges},
-	}
+	o := &initOptions{}
 	cmd := &cobra.Command{
 		Use:     "init [FOLDER] [OPTIONS]",
 		GroupID: "begin",
@@ -42,21 +39,116 @@ func newInitCmd(a *app) *cobra.Command {
 				folder = args[0]
 			}
 
-			return o.run(cmd.Context(), a.ui(), folder)
+			return o.run(cmd, a.ui(), folder)
 		},
 	}
-	cmd.Flags().Var(&o.agent, "agent", "Agent CLI to install: "+strings.Join(scaffold.Agents, ", "))
-	cmd.Flags().Var(&o.provider, "git-provider", "Git provider to open: "+strings.Join(scaffold.Forges, ", "))
+	cmd.Flags().StringSliceVar(&o.agent, "agent", []string{defaultAgent}, "`AGENT`s to install, with commas: names of the library")
+	cmd.Flags().StringSliceVar(&o.lang, "lang", nil, "`LANGUAGE`s to install, with commas: names of the library")
+	cmd.Flags().StringVar(&o.provider, "git-provider", defaultForge, "Git `PROVIDER` to open: a name of the library, or "+scaffold.NoForge)
+	cmd.Flags().StringSliceVar(&o.preset, "preset", nil, "`PRESET`s of tools, with commas")
+	cmd.Flags().StringSliceVar(&o.ade, "ade", nil, "`ADE`s of this computer, with commas")
+	cmd.Flags().StringSliceVar(&o.ide, "ide", nil, "`IDE`s, with commas")
 	cmd.Flags().StringVar(&o.name, "name", "", "`NAME` of the sandbox (default: the name of the folder)")
 
 	cmd.ValidArgsFunction = cobra.FixedCompletions(nil, cobra.ShellCompDirectiveFilterDirs)
+
+	for flag, pkg := range initFlags {
+		_ = cmd.RegisterFlagCompletionFunc(flag, completeProducts(pkg)) // fails only for an unknown flag
+	}
+
 	_ = cmd.RegisterFlagCompletionFunc("name", cobra.NoFileCompletions) // fails only for an unknown flag
 
 	return cmd
 }
 
+// initFlags are the flags of init that take products, and their package.
+var initFlags = map[string]string{"agent": "agentic", "lang": "lang", "git-provider": "scm", "preset": "preset", "ade": "ade", "ide": "ide"}
+
+// productChoices are the values of a flag of init.
+func productChoices(pkg string) ([]string, error) {
+	if pkg == "scm" {
+		return forgeNames()
+	}
+
+	c, err := category(pkg)
+
+	return c.Names(), err
+}
+
+func completeProducts(pkg string) func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
+	return func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
+		names, err := productChoices(pkg)
+		if err != nil {
+			return nil, cobra.ShellCompDirectiveError
+		}
+
+		return names, cobra.ShellCompDirectiveNoFileComp
+	}
+}
+
+// product is the product that a value of the flag names, or a usage error.
+func (o *initOptions) product(cmd *cobra.Command, flag, v string) (scaffold.Product, error) {
+	pkg := initFlags[flag]
+
+	p, found, err := findProduct(pkg, v)
+	if err != nil {
+		return p, badUsage(fmt.Sprintf("invalid value '%s' for '--%s': %v", v, flag, err))
+	}
+
+	if found {
+		return p, nil
+	}
+
+	names, err := productChoices(pkg)
+	if err != nil {
+		return p, err
+	}
+
+	e := usageErr(cmd.UseLine(), fmt.Sprintf("invalid value '%s' for '--%s'", v, flag), v, render.SimilarTip("value", v, names))
+	e.Extra = "[possible values: " + strings.Join(names, ", ") + "]"
+
+	return p, e
+}
+
+// options reads the flags.
+func (o *initOptions) options(cmd *cobra.Command) (scaffold.Options, error) {
+	opts := scaffold.Options{Forge: o.provider}
+
+	for _, list := range []struct {
+		flag   string
+		values []string
+		to     *[]scaffold.Product
+	}{{"agent", o.agent, &opts.Agents}, {"lang", o.lang, &opts.Languages}, {"preset", o.preset, &opts.Extras}, {"ade", o.ade, &opts.Extras}, {"ide", o.ide, &opts.Extras}} {
+		for _, v := range list.values {
+			p, err := o.product(cmd, list.flag, v)
+			if err != nil {
+				return opts, err
+			}
+
+			*list.to = add(*list.to, p)
+		}
+	}
+
+	if len(opts.Agents) == 0 {
+		return opts, badUsage("give one agent at least in '--agent'")
+	}
+
+	if o.provider != scaffold.NoForge {
+		p, err := o.product(cmd, "git-provider", o.provider)
+		if err != nil {
+			return opts, err
+		}
+
+		opts.Forge = p.Name
+	}
+
+	return opts, nil
+}
+
 // run writes the file and says what it chose. It never replaces a file.
-func (o *initOptions) run(ctx context.Context, u *render.Terminal, folder string) error {
+func (o *initOptions) run(cmd *cobra.Command, u *render.Terminal, folder string) error {
+	ctx := cmd.Context()
+
 	abs, err := filepath.Abs(folder)
 	if err != nil {
 		return fmt.Errorf("find %s: %w", folder, err)
@@ -69,13 +161,21 @@ func (o *initOptions) run(ctx context.Context, u *render.Terminal, folder string
 		}
 	}
 
-	opts := scaffold.Options{
-		Name: name, Agents: []string{o.agent.v}, Forge: o.provider.v,
-		GitName: gitConfig(ctx, "user.name"), GitEmail: gitConfig(ctx, "user.email"),
+	opts, err := o.options(cmd)
+	if err != nil {
+		return err
 	}
+
+	opts.Name = name
+	opts.GitName, opts.GitEmail = gitConfig(ctx, "user.name"), gitConfig(ctx, "user.email")
 
 	content, err := scaffold.File(opts)
 	if err != nil {
+		return err
+	}
+
+	// Two products can refuse each other: then no file is written.
+	if _, err := preview(content); err != nil {
 		return err
 	}
 
@@ -83,13 +183,27 @@ func (o *initOptions) run(ctx context.Context, u *render.Terminal, folder string
 		return err
 	}
 
+	agents := strings.Join(productNames(opts.Agents), ", ")
+
 	u.Info("Wrote " + filepath.Join(folder, "Boistefile.cue"))
-	u.Info(fmt.Sprintf("  name          %s\n  agent         %s\n  git provider  %s", opts.Name, o.agent.v, opts.Forge))
+	u.Info(fmt.Sprintf("  name          %s\n  agent         %s\n  git provider  %s", opts.Name, agents, opts.Forge))
+
+	if len(opts.Languages) > 0 {
+		u.Info("  language      " + strings.Join(productNames(opts.Languages), ", "))
+	}
+
+	if len(opts.Extras) > 0 {
+		u.Info("  also          " + strings.Join(productNames(opts.Extras), ", "))
+	}
 
 	if opts.HasGit() {
 		u.Info(fmt.Sprintf("  author        %s <%s>, from the git configuration of the Host", opts.GitName, opts.GitEmail))
 	} else {
 		u.Info("  author        none: git has no usable user.name and user.email. Set #mise.git in the file")
+	}
+
+	if h := opts.Hostless(); h != "" {
+		u.Info("\nThe library opens no host for " + h + ": add the hosts of its service to allowOutbound.")
 	}
 
 	u.Info("\nNext:")
@@ -98,7 +212,7 @@ func (o *initOptions) run(ctx context.Context, u *render.Terminal, folder string
 		u.Info("  cd " + sh.Quote(folder))
 	}
 
-	u.Info("  la-boiste start   # shows the changes and asks before it starts\n  la-boiste ssh     # then run the agent: " + o.agent.v)
+	u.Info("  la-boiste start   # shows the changes and asks before it starts\n  la-boiste ssh     # then run the agent: " + strings.Join(productNames(opts.Agents), ", then "))
 
 	return nil
 }
