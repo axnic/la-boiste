@@ -61,6 +61,7 @@ The sandbox does not reach the gateway, the Host name of msb, private addresses,
 In the other direction, no port is open outside the Host. But loopback ports exist, and each local process of the Host can reach them:
 
 - The port of each HTTP MCP server, on `127.0.0.1`: a free port for a server in a MicroVM, the port that the server opens itself for a Host server.
+- Each port that you open with `la-boiste port-forward` or `ssh -L`, while the command runs.
 - The BuildKit port of the builder, during a build, while `lb-builder` runs. It has no TLS and no authentication. The code of la boiste binds the port to `127.0.0.1` with `LoopbackPorts`, as for the MCP servers (from the code, not checked with `lsof` on a Host).
 
 For SSH, la boiste publishes no port: the SSH client reaches the sandbox through a stream of msb (`msb ssh serve --stdio`). Not known: that msb opens no port of its own for it.

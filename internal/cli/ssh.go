@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -15,8 +17,8 @@ import (
 	"la-boiste/internal/sh"
 )
 
-// logs, ssh and connect replace the CLI with another program: tail, ssh, or
-// the SSH stream of msb.
+// logs, ssh, port-forward and connect replace the CLI with another program:
+// tail, ssh, or the SSH stream of msb.
 
 func newLogsCmd(a *app) *cobra.Command {
 	return passThrough(&cobra.Command{
@@ -58,6 +60,77 @@ func newSSHCmd(a *app) *cobra.Command {
 			return runSSH(env, rest)
 		},
 	})
+}
+
+func newPortForwardCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:     "port-forward [NAME] [HOST_PORT:]PORT...",
+		GroupID: "use",
+		Short:   "Open a port of the sandbox on localhost of the Host",
+		Long:    "Open a port of the sandbox on localhost of the Host, until you stop the command (Ctrl-C).",
+		Example: "  la-boiste port-forward 5173                   # localhost:5173 of the Host\n" +
+			"  la-boiste port-forward quickstart 8080:80 5432",
+		Args: cobra.MinimumNArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			var name []string
+			if _, _, ok := parseForward(args[0]); !ok && len(args) > 1 { // one argument is a port
+				name, args = args[:1], args[1:]
+			}
+
+			// The ports first: a bad one is a usage error, with or without a sandbox.
+			options, lines, err := forwards(args)
+			if err != nil {
+				return err
+			}
+
+			env, _, err := a.environment(name, fromFrozen)
+			if err != nil {
+				return err
+			}
+
+			for _, l := range lines {
+				a.ui().Warn(l) // on stderr, as all that is not output of a command
+			}
+
+			return runSSH(env, options)
+		},
+	}
+}
+
+// forwards gives the options of ssh for the ports of port-forward, and one line
+// for the user for each port.
+func forwards(args []string) (options, lines []string, err error) {
+	if len(args) == 0 {
+		return nil, nil, badUsage("no port: give [HOST_PORT:]PORT")
+	}
+
+	// -N: no shell. A port of the Host that is in use stops the command.
+	options = []string{"-N", "-o", "ExitOnForwardFailure=yes"}
+
+	for _, arg := range args {
+		host, port, ok := parseForward(arg)
+		if !ok {
+			return nil, nil, badUsage(fmt.Sprintf("%q is not a port: give [HOST_PORT:]PORT, from 1 to 65535", arg))
+		}
+
+		options = append(options, "-L", fmt.Sprintf("localhost:%d:localhost:%d", host, port))
+		lines = append(lines, fmt.Sprintf("localhost:%d is port %d of the sandbox", host, port))
+	}
+
+	return options, lines, nil
+}
+
+// parseForward reads "PORT" or "HOST_PORT:PORT".
+func parseForward(arg string) (host, port uint64, ok bool) {
+	h, p, hasHost := strings.Cut(arg, ":")
+	if !hasHost {
+		p = h
+	}
+
+	host, hostErr := strconv.ParseUint(h, 10, 16)
+	port, portErr := strconv.ParseUint(p, 10, 16)
+
+	return host, port, hostErr == nil && portErr == nil && host > 0 && port > 0
 }
 
 // newConnectCmd is hidden: it is the SSH ProxyCommand of an environment. It

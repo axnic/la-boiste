@@ -85,7 +85,7 @@ func addCompletion(root *cobra.Command) {
 
 	for _, c := range root.Commands() {
 		switch c.Name() {
-		case "start", "stop", "rebuild", "build", "remove", "status", "plan", "logs", "ssh":
+		case "start", "stop", "rebuild", "build", "remove", "status", "plan", "logs", "ssh", "port-forward":
 			c.ValidArgsFunction = completeEnvironments
 		case "volume":
 			for _, s := range c.Commands() {

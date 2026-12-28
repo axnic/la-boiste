@@ -51,3 +51,21 @@ func TestSSHHelpAfterDashes(t *testing.T) {
 		t.Errorf("exit code %d, stdout %q, stderr %q", code, out, errOut)
 	}
 }
+
+func TestForwards(t *testing.T) {
+	got, _, err := forwards([]string{"5173", "8080:80"})
+	want := []string{
+		"-N", "-o", "ExitOnForwardFailure=yes",
+		"-L", "localhost:5173:localhost:5173", "-L", "localhost:8080:localhost:80",
+	}
+
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("forwards = %q, %v; want %q", got, err, want)
+	}
+
+	for _, bad := range [][]string{nil, {"0"}, {"70000"}, {"80:"}, {":80"}, {"1:2:3"}, {"web"}} {
+		if _, _, err := forwards(bad); err == nil {
+			t.Errorf("forwards(%q): no error", bad)
+		}
+	}
+}

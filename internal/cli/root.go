@@ -3,7 +3,7 @@
 //	la-boiste [-c FILE] <COMMAND> [NAME] [OPTIONS]
 //
 // The commands are init, doctor, start, stop, rebuild, build, remove, list, status, plan,
-// check, logs, ssh, lock, volume, image and system. onboarding is hidden: it is for AI agents. Two are internal: connect (the SSH
+// check, logs, ssh, port-forward, lock, volume, image and system. onboarding is hidden: it is for AI agents. Two are internal: connect (the SSH
 // ProxyCommand) and daemon (the process that start spawns). Each command has
 // its file.
 //
@@ -136,6 +136,7 @@ Without a name, they use --config, or the Boistefile of the folder.`,
 		newCheckCmd(a),
 		newLogsCmd(a),
 		newSSHCmd(a),
+		newPortForwardCmd(a),
 		newLockCmd(a),
 		newVolumeCmd(a),
 		newImageCmd(a),

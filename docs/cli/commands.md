@@ -49,9 +49,9 @@ The lock file is `Boistefile.lock`, next to the configuration file, whatever the
 
 ## Sandbox name
 
-`start`, `stop`, `remove`, `status`, `build`, `rebuild`, `plan`, `logs` and `ssh` take an optional `<name>`: the first argument, not a flag. With a name, you can run the command from any folder, for example `la-boiste stop quickstart` or `la-boiste ssh quickstart -- ls`. `la-boiste list` shows the names of the sandboxes of this Host.
+`start`, `stop`, `remove`, `status`, `build`, `rebuild`, `plan`, `logs`, `ssh` and `port-forward` take an optional `<name>`: the first argument, not a flag. With a name, you can run the command from any folder, for example `la-boiste stop quickstart` or `la-boiste ssh quickstart -- ls`. `la-boiste list` shows the names of the sandboxes of this Host.
 
-- `stop`, `remove`, `logs` and `ssh` use the frozen copy of the last `start`. They work when the Boistefile moved or is gone.
+- `stop`, `remove`, `logs`, `ssh` and `port-forward` use the frozen copy of the last `start`. They work when the Boistefile moved or is gone.
 - `start`, `build`, `rebuild`, `status` and `plan` read the path of the Boistefile that the last `start` recorded (the file `config_file` of the [state directory](../glossary.md#state-directory)). So the sandbox must have been started once. If the file is gone, the command fails: use `--config` with the new file, or `remove`.
 - A name together with `--config` is a usage error.
 - An unknown name is a [usage error](#help-and-usage-errors) (exit code 2): `error: no sandbox named '<name>'`, a `tip:` that names a similar sandbox, or says that `la-boiste list` shows the ones of this Host, then the usage line of the command.
@@ -137,6 +137,7 @@ For more information, try '--help'.
 | `status [<name>] [--format human\|json]` | Shows the state of the sandbox. |
 | `list [-q] [--format human\|json]` | Lists the sandboxes of the Host. |
 | `ssh [<name>] [-- <cmd>]` | Opens a shell, or runs one command, in the sandbox. |
+| `port-forward [<name>] [<host port>:]<port>...` | Opens ports of the sandbox on `localhost` of the Host. |
 | `build [<name>] [--all] [--no-cache] [--allow-<id>...]` | Builds the missing and stale images, with no start. |
 | `rebuild [<name>] [--no-cache] [--allow-<id>...]` | Creates a new main MicroVM from rebuilt images. |
 | `remove [<name>]` (alias `rm`) | Removes the sandbox. |
@@ -794,7 +795,7 @@ Opens an SSH session in the sandbox. The command uses the SSH configuration of t
 
 `la-boiste ssh <name>` works from any folder. With nothing after `--`, `ssh` opens a shell. The arguments before `--` go to `ssh`. `ssh` reads only the `ssh_config` of the state directory: its options are in [Files that the CLI writes](host-integration.md#files-that-the-cli-writes).
 
-To open a server of the sandbox in the browser of the Host, forward its port: `la-boiste ssh <name> -L 5173:localhost:5173`. Port 5173 of the sandbox is then on `localhost:5173` of the Host while the session is open. `-R` (remote forward) does not work: the msb SSH server answers "remote port forwarding failed"; only `-L` works. `-L` is verified on a MicroVM (see [Verification status](../verification.md#cli)).
+To open a server of the sandbox in the browser of the Host, use [`port-forward`](#port-forward). `ssh` also takes `-L`. `-R` (remote forward) does not work: the msb SSH server answers "remote port forwarding failed"; only `-L` works. `-L` is verified on a MicroVM (see [Verification status](../verification.md#cli)).
 
 `ssh -- <cmd> [<arg>...]` runs one command in the sandbox. Each argument after `--` reaches the remote command as one word: the CLI quotes each argument for the shell that runs the command in the sandbox. Thus `la-boiste ssh -- printf '%s\n' 'a b'` prints `a b` on one line. To run a command line (with `;`, `&&`, a pipe, a redirection or a variable of the sandbox), give it to a shell as one argument: `la-boiste ssh -- sh -c '<command line>'`.
 
@@ -833,6 +834,17 @@ ssh -F <state directory>/ssh_config <name> 'tar -c -C ~/data .' | tar -x -C <emp
 ```
 
 The image has no `rsync`. Read the code that comes out before you run it on the Host: see [Volumes and Host files](../security-model.md#volumes-and-host-files).
+
+### port-forward
+
+Opens ports of the sandbox on `localhost` of the Host, for example to see a web server of the sandbox in a browser.
+
+```sh
+la-boiste port-forward 5173            # localhost:5173 is port 5173 of the sandbox
+la-boiste port-forward quickstart 8080:80 5432
+```
+
+Each argument is `<port>`, or `<host port>:<port>` when the port of the Host is different. The ports stay open until you stop the command (Ctrl-C). The command stops with an error if a port of the Host is in use. It becomes `ssh -N -L`: a connection to a stopped sandbox starts it, as with [`ssh`](#ssh). Each local process of the Host can reach the ports: see [No route to the Host](../security-model.md#no-route-to-the-host).
 
 ### build
 
@@ -1025,7 +1037,7 @@ Resolves the `"auto"` values of `knownHosts` that `Boistefile.lock` does not rec
 
 ### completion
 
-Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of a sandbox (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs` and `ssh`), the name of an image for `image rm` (`<sandbox>@<image>:<hash>`), the name of a volume for `volume rm` (`<sandbox>@<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--sort`, `--agent`, `--lang`, `--git-provider`, `--preset`, `--ade` and `--ide`. The names come from the Host at each completion.
+Prints the completion script of a shell on the standard output. The script completes the commands, the options, the name of a sandbox (the first argument of `start`, `stop`, `rebuild`, `build`, `remove`, `status`, `plan`, `logs`, `ssh` and `port-forward`), the name of an image for `image rm` (`<sandbox>@<image>:<hash>`), the name of a volume for `volume rm` (`<sandbox>@<volume>`), the folder of `init`, and the values of `--format`, `--color`, `--sort`, `--agent`, `--lang`, `--git-provider`, `--preset`, `--ade` and `--ide`. The names come from the Host at each completion.
 
 ```sh
 la-boiste completion zsh > "${fpath[1]}/_la-boiste"   # zsh
