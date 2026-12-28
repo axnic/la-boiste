@@ -47,7 +47,7 @@ func TestDiffProvisionSet(t *testing.T) {
 	sb := Owner{Type: ResourceSandbox}
 
 	for key, want := range map[string]Mark{"a": Removed, "b": Changed, "c": Added} {
-		if e := find(t, p.Entries, sb, "provision", key, ""); e.Mark != want {
+		if e := find(t, p.Entries, sb, "provision", key, "run"); e.Mark != want {
 			t.Errorf("%s: mark %v, want %v", key, e.Mark, want)
 		}
 	}
@@ -259,7 +259,7 @@ func TestDiffEntries(t *testing.T) {
 			value: Value{Kind: ValueSource, Source: config.Source{Command: "cat key"}}, command: "cat key",
 		},
 		{name: "file value literal", owner: sb, attr: "files", key: "/etc/gitconfig", sub: "lit", value: Value{Kind: ValueLiteral}},
-		{name: "provision step", owner: sb, attr: "provision", key: "10-a", value: text(shortHash("echo a\x00false"))},
+		{name: "provision step", owner: sb, attr: "provision", key: "10-a", sub: "run", value: text(shortHash("echo a"))},
 		{name: "env from the Host", owner: sb, attr: "env", key: "TOKEN", value: Value{Kind: ValueSource, Source: config.Source{Env: "TOKEN"}}},
 		{name: "env literal", owner: sb, attr: "env", key: "MODE", value: text("dev")},
 		{name: "secret source", owner: sb, attr: "secrets", key: "API", sub: "from", value: Value{Kind: ValueSource, Source: config.Source{File: "/k"}}},

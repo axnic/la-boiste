@@ -24,7 +24,16 @@
 │        }
 │      + allow_outbound   = []   # no network
 │      + provision        = {
-│          + "docker" = "fbfc1d637f7e"
+│          + "docker" = {
+│              + run = <<e3d1e919caf6
+│                  + docker info >/dev/null 2>&1 && exit 0
+│                  + rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid
+│                  + (dockerd > /var/log/dockerd.log 2>&1 &)
+│                  + for _ in $(seq 60); do docker info >/dev/null 2>&1 && exit 0; sleep 0.5; done
+│                  + tail -n 5 /var/log/dockerd.log; exit 1
+│                    # no newline at the end of the file
+│                e3d1e919caf6
+│            }
 │        }
 │    }
 └─ Plan: 3 to add, 0 to change, 0 to remove, 0 to build.
@@ -54,7 +63,16 @@
 [36m│[0m        }
 [36m│[0m        allow_outbound   = []   [2m# no network[0m
 [36m│[0m        provision        = {
-[36m│[0m            "docker" = "fbfc1d637f7e"
+[36m│[0m            "docker" = {
+[36m│[0m                run = <<e3d1e919caf6
+[36m│[0m                    docker info >/dev/null 2>&[33m1[0m && [36mexit[0m [33m0[0m
+[36m│[0m                    rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid
+[36m│[0m                    (dockerd > /var/log/dockerd.log 2>&[33m1[0m &)
+[36m│[0m                    [1;34mfor[0m _ in [1;34m$([0mseq 60[1;34m)[0m; [1;34mdo[0m docker info >/dev/null 2>&[33m1[0m && [36mexit[0m 0; sleep 0.5; [1;34mdone[0m
+[36m│[0m                    tail -n [33m5[0m /var/log/dockerd.log; [36mexit[0m [33m1[0m
+[36m│[0m                    [2m# no newline at the end of the file[0m
+[36m│[0m                e3d1e919caf6
+[36m│[0m            }
 [36m│[0m        }
 [36m│[0m    }
 [36m└─[0m [1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

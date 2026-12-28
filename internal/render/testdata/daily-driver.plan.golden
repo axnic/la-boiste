@@ -59,7 +59,7 @@
 │      + ssh_agent_key        = file "~/.ssh/lb_signing.pub"
 │      + files                = {
 │          + "/etc/gitconfig" = {
-│              + content = <<61b87c63d7cc
+│              + content = <<0b4e9f9cac72
 │                  + [init]
 │                  +     defaultBranch = main
 │                  + [user]
@@ -70,7 +70,7 @@
 │                  +     format = ssh
 │                  + [commit]
 │                  +     gpgsign = true
-│                61b87c63d7cc
+│                0b4e9f9cac72
 │              + key     = file "~/.ssh/lb_signing.pub"
 │            }
 │        }
@@ -137,7 +137,7 @@
 [36m│[0m        ssh_agent_key        = file "~/.ssh/lb_signing.pub"
 [36m│[0m        files                = {
 [36m│[0m            "/etc/gitconfig" = {
-[36m│[0m                content = <<61b87c63d7cc
+[36m│[0m                content = <<0b4e9f9cac72
 [36m│[0m                    [init]
 [36m│[0m                        defaultBranch = main
 [36m│[0m                    [user]
@@ -148,7 +148,7 @@
 [36m│[0m                        format = ssh
 [36m│[0m                    [commit]
 [36m│[0m                        gpgsign = true
-[36m│[0m                61b87c63d7cc
+[36m│[0m                0b4e9f9cac72
 [36m│[0m                key     = file "~/.ssh/lb_signing.pub"
 [36m│[0m            }
 [36m│[0m        }

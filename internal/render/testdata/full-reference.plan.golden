@@ -128,7 +128,7 @@
 │      + ssh_agent_key        = file "~/.ssh/lb_signing.pub"
 │      + files                = {
 │          + "/etc/gitconfig" = {
-│              + content = <<61b87c63d7cc
+│              + content = <<0b4e9f9cac72
 │                  + [init]
 │                  +     defaultBranch = main
 │                  + [user]
@@ -139,7 +139,7 @@
 │                  +     format = ssh
 │                  + [commit]
 │                  +     gpgsign = true
-│                61b87c63d7cc
+│                0b4e9f9cac72
 │              + key     = file "~/.ssh/lb_signing.pub"
 │            }
 │          + "/home/agent/.config/app/settings.toml" = {
@@ -151,9 +151,30 @@
 │            }
 │        }
 │      + provision            = {
-│          + "10-motd"      = "a604cdcef1bf"
-│          + "20-warm"      = "24b223960fb5"
-│          + "docker-start" = "b7cd977d3cb9"
+│          + "10-motd" = {
+│              + run = <<f97ab5cf9923
+│                  + echo ready > /etc/motd
+│                    # no newline at the end of the file
+│                f97ab5cf9923
+│            }
+│          + "20-warm" = {
+│              + run      = <<b5bea41b6c62
+│                  + true
+│                    # no newline at the end of the file
+│                b5bea41b6c62
+│              + optional = "true"
+│            }
+│          + "docker-start" = {
+│              + run = <<552a1f93bdfc
+│                  + docker info >/dev/null 2>&1 && exit 0
+│                  + mkdir -p /sys/fs/cgroup; grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup
+│                  + mkdir -p /var/lib/docker && { grep -q ' /var/lib/docker ' /proc/mounts || mount -t tmpfs -o size=2g tmpfs /var/lib/docker; }
+│                  + alive=; for p in /proc/[0-9]*/comm; do [ "$(cat $p 2>/dev/null)" = dockerd ] && alive=1; done; [ -n "$alive" ] || { rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid; (dockerd > /var/log/dockerd.log 2>&1 &); }
+│                  + i=0; while [ $i -lt 90 ]; do docker info >/dev/null 2>&1 && exit 0; sleep 1; i=$((i+1)); done
+│                  + echo "dockerd not up: $(tail -n 5 /var/log/dockerd.log)"; exit 1
+│                    # no newline at the end of the file
+│                552a1f93bdfc
+│            }
 │        }
 │    }
 │
@@ -368,7 +389,7 @@
 [36m│[0m        ssh_agent_key        = file "~/.ssh/lb_signing.pub"
 [36m│[0m        files                = {
 [36m│[0m            "/etc/gitconfig" = {
-[36m│[0m                content = <<61b87c63d7cc
+[36m│[0m                content = <<0b4e9f9cac72
 [36m│[0m                    [init]
 [36m│[0m                        defaultBranch = main
 [36m│[0m                    [user]
@@ -379,7 +400,7 @@
 [36m│[0m                        format = ssh
 [36m│[0m                    [commit]
 [36m│[0m                        gpgsign = true
-[36m│[0m                61b87c63d7cc
+[36m│[0m                0b4e9f9cac72
 [36m│[0m                key     = file "~/.ssh/lb_signing.pub"
 [36m│[0m            }
 [36m│[0m            "/home/agent/.config/app/settings.toml" = {
@@ -391,9 +412,30 @@
 [36m│[0m            }
 [36m│[0m        }
 [36m│[0m        provision            = {
-[36m│[0m            "10-motd"      = "a604cdcef1bf"
-[36m│[0m            "20-warm"      = "24b223960fb5"
-[36m│[0m            "docker-start" = "b7cd977d3cb9"
+[36m│[0m            "10-motd" = {
+[36m│[0m                run = <<f97ab5cf9923
+[36m│[0m                    [36mecho[0m ready > /etc/motd
+[36m│[0m                    [2m# no newline at the end of the file[0m
+[36m│[0m                f97ab5cf9923
+[36m│[0m            }
+[36m│[0m            "20-warm" = {
+[36m│[0m                run      = <<b5bea41b6c62
+[36m│[0m                    true
+[36m│[0m                    [2m# no newline at the end of the file[0m
+[36m│[0m                b5bea41b6c62
+[36m│[0m                optional = "true"
+[36m│[0m            }
+[36m│[0m            "docker-start" = {
+[36m│[0m                run = <<552a1f93bdfc
+[36m│[0m                    docker info >/dev/null 2>&[33m1[0m && [36mexit[0m [33m0[0m
+[36m│[0m                    mkdir -p /sys/fs/cgroup; grep -q [33m' /sys/fs/cgroup cgroup2 '[0m /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup
+[36m│[0m                    mkdir -p /var/lib/docker && { grep -q [33m' /var/lib/docker '[0m /proc/mounts || mount -t tmpfs -o [36msize[0m=2g tmpfs /var/lib/docker; }
+[36m│[0m                    [36malive[0m=; [1;34mfor[0m p in /proc/[0-9]*/comm; [1;34mdo[0m [ [33m"[0m[1;34m$([0mcat [36m$p[0m 2>/dev/null[1;34m)[0m[33m"[0m = dockerd ] && [36malive[0m=1; [1;34mdone[0m; [ -n [33m"[0m[36m$alive[0m[33m"[0m ] || { rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid; (dockerd > /var/log/dockerd.log 2>&[33m1[0m &); }
+[36m│[0m                    [36mi[0m=0; [1;34mwhile[0m [ [36m$i[0m -lt [33m90[0m ]; [1;34mdo[0m docker info >/dev/null 2>&[33m1[0m && [36mexit[0m 0; sleep 1; [36mi[0m=[1;34m$(([0mi+1[1;34m))[0m; [1;34mdone[0m
+[36m│[0m                    [36mecho[0m [33m"dockerd not up: [0m[1;34m$([0mtail -n [33m5[0m /var/log/dockerd.log[1;34m)[0m[33m"[0m; [36mexit[0m [33m1[0m
+[36m│[0m                    [2m# no newline at the end of the file[0m
+[36m│[0m                552a1f93bdfc
+[36m│[0m            }
 [36m│[0m        }
 [36m│[0m    }
 [36m│[0m

@@ -557,9 +557,7 @@ func sandboxEntries(sb config.Sandbox) []Entry {
 
 	for _, path := range slices.Sorted(maps.Keys(sb.Files)) {
 		f := sb.Files[path]
-		e := owner.entry(SectionValues, "files", ShapeNested, path, "content", text(shortHash(f.Content+"\x00"+f.Mode)))
-		e.Content = contentOf(path, f.Content)
-		out = append(out, e)
+		out = append(out, owner.contentEntry("files", path, "content", path, f.Content, f.Mode))
 
 		for _, name := range slices.Sorted(maps.Keys(f.Values)) {
 			if v := f.Values[name]; v.From != nil {
@@ -572,10 +570,30 @@ func sandboxEntries(sb config.Sandbox) []Entry {
 
 	for _, name := range slices.Sorted(maps.Keys(sb.Provision)) {
 		step := sb.Provision[name]
-		out = append(out, owner.entry(SectionValues, "provision", ShapeMap, name, "", text(shortHash(step.Run+"\x00"+strconv.FormatBool(step.Optional)))))
+		out = append(out, owner.contentEntry("provision", name, "run", name+".sh", step.Run, ""))
+
+		if step.Optional {
+			out = append(out, owner.entry(SectionValues, "provision", ShapeNested, name, "optional", text("true")))
+		}
 	}
 
 	return out
+}
+
+// contentEntry is the entry of a field that holds a text: a file, a script.
+// Each such field goes through it, so that the plan shows the lines that change.
+// file is the name that gives the colours. other is what a change of the entry
+// covers and the text does not, for example the mode of a file.
+func (o Owner) contentEntry(attr, key, sub, file, s, other string) Entry {
+	hashed := s
+	if other != "" {
+		hashed += "\x00" + other
+	}
+
+	e := o.entry(SectionValues, attr, ShapeNested, key, sub, text(shortHash(hashed)))
+	e.Content = contentOf(file, s)
+
+	return e
 }
 
 // shortHash is the first 12 characters of the SHA-256 of s.

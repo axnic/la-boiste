@@ -137,10 +137,10 @@ The CLI does not know what the image holds. It writes these fields in the MicroV
 
 Order at each start: the owner of the volumes, the engine, `knownHosts`, `files`, then `provision`. A file that comes from `files` is thus on disk when a `provision` step runs.
 
-`la-boiste plan` shows `container_engine`, `ssh_agent_key`, `files` and `provision`. It shows the hash of the content of a file (`content = "..."`). When the content is new or changed, it shows the lines that changed as written (with `{{name}}` not replaced) in a heredoc closed by the hash, never a value; `--all` shows the whole text. A binary content shows its size only.
+`la-boiste plan` shows `container_engine`, `ssh_agent_key`, `files` and `provision`. It shows the hash of the content of a file (`content = "..."`) and of the script of a step (`run = "..."`). When the text is new or changed, it shows the lines that changed as written (with `{{name}}` not replaced) in a heredoc closed by the hash, never a value; `--all` shows the whole text. A binary content shows its size only.
 
 > [!IMPORTANT]
-> The plan and the validation of `start` show the lines of the `content` of a file that change, and so do the logs of a CI job that runs them. Never write a secret in `content`: use a `{{name}}` with a value from a secret source (`env`, `command` or `file`).
+> The plan and the validation of `start` show the lines of the `content` of a file and of the `run` of a step that change, and so do the logs of a CI job that runs them. Never write a secret in them: use a `{{name}}` with a value from a secret source (`env`, `command` or `file`).
 
 The library declares these steps: `docker-start` (starts the Docker daemon), `podman-prepare` (tmpfs for the storage of Podman) and `java-ca` (the CA of msb in the JDKs of mise).
 
