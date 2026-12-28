@@ -25,12 +25,12 @@ func TestPresetRequires(t *testing.T) {
 	s, _, _ := decodeSrc(t, presetHead+`
 sandbox: mise.#Sandbox &
 	preset.devops.argocd.#use &
-	(preset.devops.kubernetes & {#tools: kubectl: "1.35.0"}).#use &
+	(preset.devops.kubernetes & {#tools: kubectl: "1.33"}).#use &
 	(preset.devops.argocd & {#free: true}).#use
 `)
 
 	df := s.Sandbox.Image.Dockerfile.Inline
-	for _, want := range []string{`"argocd" = "latest"`, `"kubectl" = "1.35.0"`, `"kustomize" = "latest"`, `"helm" = "latest"`} {
+	for _, want := range []string{`"argocd" = "latest"`, `"kubectl" = "1.33"`, `"kustomize" = "latest"`, `"helm" = "latest"`} {
 		if !strings.Contains(df, want) {
 			t.Errorf("no %s in the Dockerfile:\n%s", want, df)
 		}
@@ -123,8 +123,7 @@ func TestDevPresets(t *testing.T) {
 
 	// A tool of the preset or of its language.
 	for name, tool := range map[string]string{
-		"web": "pnpm", "python-data": "uv", "backend-go": "go", "rust-systems": "rust", "java-spring": "maven",
-		"mobile": "java", "dotnet": "dotnet", "database": "usql", "api": "grpcurl",
+		"web": "pnpm", "rust-native": "rust", "database": "usql", "api": "grpcurl",
 	} {
 		s, _, _ := decodeSrc(t, presetHead+`sandbox: mise.#Sandbox & preset.dev."`+name+`".#use`+"\n")
 

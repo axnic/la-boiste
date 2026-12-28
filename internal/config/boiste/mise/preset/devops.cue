@@ -27,7 +27,7 @@ devops: {
 		outbounds: {
 			if #free {"registry.opentofu.org:443": true}
 			if !#free {
-				"registry.terraform.io:443":   true
+				"registry.terraform.io:443":  true
 				"releases.hashicorp.com:443": true
 			}
 		}
@@ -92,8 +92,8 @@ devops: {
 
 	// Google Cloud CLI. https://cloud.google.com/sdk/docs
 	gcp: #Preset & {
-		#requires: [_python]
-		outbounds: {"accounts.google.com:443": true, "oauth2.googleapis.com:443": true}
+		#requires:      [_python]
+		outbounds:      {"accounts.google.com:443": true, "oauth2.googleapis.com:443": true}
 		buildOutbounds: {"storage.googleapis.com:443": true, "dl.google.com:443": true}
 		#tools: gcloud: *"latest" | string
 	}
