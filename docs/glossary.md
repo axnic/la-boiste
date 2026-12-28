@@ -4,6 +4,10 @@ This document defines the terms of la boiste. It gives one definition for each t
 
 For the way the components work together, see [About the components and how they communicate](architecture.md).
 
+> **In short.** One definition for each term of la boiste, in two groups.
+>
+> Sections: [Core terms](#core-terms) · [Supporting terms](#supporting-terms)
+
 ## Core terms
 
 ### ADE

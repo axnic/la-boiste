@@ -2,6 +2,10 @@
 
 This document lists what the CLI uses on the Host and what it writes there. It is a reference. For the commands, see [CLI commands](commands.md).
 
+> **In short.** The CLI uses `msb`, an SSH client and `git` of the Host. It writes the state directory, `Boistefile.lock` and one entry in the `authorized_keys` file of msb. It never writes the configuration. A value of a `secrets` or `env` entry comes from a variable, a file or a command of the Host.
+>
+> Sections: [Programs](#external-programs) · [Files written](#files-that-the-cli-writes) · [Not written](#files-that-the-cli-does-not-write) · [Files of msb](#files-of-msb) · [Login key](#ade-login-key) · [Variables](#environment-variables) · [Telemetry](#telemetry) · [Value sources](#value-sources) · [Exit codes](#exit-codes) · [Limits](#limits)
+
 ## External programs
 
 | Program | Use | Required |

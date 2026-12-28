@@ -1,6 +1,8 @@
 # Daemon reference
 
-This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits. > **In short.** One Daemon runs for each running sandbox. `start` starts it, detached. It holds a lock in the state directory, starts the sandbox, runs only the approved commands, and serves up to three services over the vsock channel: the registry proxy, the SSH agent filter and the MCP service, each one only when the configuration needs it. If it dies, the next SSH connection starts it again from the frozen copy. `stop` runs the stop sequence. This page owns the state directory files, the restart rule and the stop sequence.
+This document lists the facts about the Daemon: its processes, files, channels, states, timings and limits.
+
+> **In short.** One Daemon runs for each running sandbox. `start` starts it, detached. It holds a lock in the state directory, starts the sandbox, runs only the approved commands, and serves up to three services over the vsock channel: the registry proxy, the SSH agent filter and the MCP service, each one only when the configuration needs it. If it dies, the next SSH connection starts it again from the frozen copy. `stop` runs the stop sequence. This page owns the state directory files, the restart rule and the stop sequence.
 
 For the reasons, see [About the Daemon](about.md). The steps are in [How to check and restart the Daemon](how-to-operate.md). The terms are in the [Glossary](../glossary.md).
 
