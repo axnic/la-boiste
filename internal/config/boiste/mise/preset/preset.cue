@@ -10,7 +10,7 @@ import "la-boiste.dev/boiste/mise/lang"
 // "#tools", "#packages", "#install", "#use") and can require other presets.
 //
 // A tool in "#tools" has a default version, *"latest" | string, so that the user
-// can pin it: "#tools: kubectl: \"1.35.0\"".
+// can pin it: "#tools: kubectl: \"1.33\"".
 #Preset: {
 	// The hosts of the preset itself, without the ones of the required presets.
 	outbounds:      *{} | {[string]: true}
@@ -18,6 +18,10 @@ import "la-boiste.dev/boiste/mise/lang"
 	#tools:         {[string]: string}
 	#packages:      *{} | {[string]: true}
 	#install:       *true | bool
+
+	// The variables that make a tool of the preset trust the CA of the msb
+	// network filter (see "lang.#msbCA").
+	#caEnv: *{} | {[string]: string}
 
 	// The presets that this one needs. "#use" holds what they hold, and what the
 	// presets that they require hold. Two presets that require the same one
@@ -44,6 +48,10 @@ import "la-boiste.dev/boiste/mise/lang"
 			#packages
 			for c in required {c.packages}
 		}
+		caEnv: {
+			#caEnv
+			for c in required {c.caEnv}
+		}
 		run: {
 			outbounds
 			for c in required {c.run}
@@ -59,6 +67,7 @@ import "la-boiste.dev/boiste/mise/lang"
 		buildOutbounds: #closure.build
 		#tools:         #closure.tools
 		#packages:      #closure.packages
+		#caEnv:         #closure.caEnv
 		#install:       _install
 	}).#use
 }

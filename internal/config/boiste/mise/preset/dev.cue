@@ -84,16 +84,22 @@ dev: {
 		if (_entry & {in: cockroachdb}).on {buildOutbounds: "binaries.cockroachdb.com:443": true}
 	}
 
-	// API clients: curl (in every managed image), HTTPie, grpcurl, jq, yq and
-	// mkcert. https://httpie.io, https://github.com/FiloSottile/mkcert
+	// API development and operations: HTTP (curl, in every managed image,
+	// HTTPie, hurl), gRPC (grpcurl, evans), schemas (buf, protoc, spectral),
+	// load (k6, oha), certificates (mkcert, step), WebSocket (websocat), tunnels
+	// (cloudflared), jq and yq.
 	api: #Preset & {
 		#tools: {
-			grpcurl: *"latest" | string
-			jq:      *"latest" | string
-			yq:      *"latest" | string
-			mkcert:  *"latest" | string
+			for t in ["jq", "yq", "grpcurl", "evans", "buf", "protoc", "hurl", "k6", "oha", "spectral", "mkcert", "step", "websocat", "cloudflared"] {
+				(t): *"latest" | string
+			}
 		}
-		#packages: httpie: true
+
+		// libxml2-2.13-2: hurl needs "libxml2.so.2".
+		#packages: {httpie: true, "libxml2-2.13-2": true}
+
+		// Spectral is a Node.js program with its own root certificates.
+		#caEnv: NODE_EXTRA_CA_CERTS: lang.#msbCA
 	}
 }
 
