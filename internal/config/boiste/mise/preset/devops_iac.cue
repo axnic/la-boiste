@@ -35,13 +35,39 @@ devops: {
 		#tools: pulumi: *"latest" | string
 	}
 
-	// Ansible. https://docs.ansible.com
+	// Ansible, with ansible-lint, Molecule, yamllint and the Python modules
+	// jmespath and passlib in the environment of ansible-core. Its SSH keeps
+	// one connection for each host and uses pipelining.
+	// https://docs.ansible.com, https://docs.ansible.com/projects/molecule
 	ansible: #Preset & {
 		#requires: [_python]
 		outbounds: {"galaxy.ansible.com:443": true}
-		#tools: "ansible-core": *"latest" | string
-	}
+		#tools: {
+			"pypi:ansible-core[uvx_args=--with jmespath --with passlib]": *"latest" | string
+			"pypi:ansible-lint":                                          *"latest" | string
+			"pypi:molecule":                                              *"latest" | string
+		}
+		#packages: yamllint: true
 
+		// "/etc": an "ansible.cfg" of your project and your "~/.ssh/config"
+		// win. The "ssh_config" that the CLI writes is on the Host: it is not
+		// this file.
+		#use: files: {
+			"/etc/ansible/ansible.cfg": content: """
+				[ssh_connection]
+				pipelining = True
+				ssh_args = -C -o ControlMaster=auto -o ControlPersist=10m
+
+				"""
+			"/etc/ssh/ssh_config.d/50-ansible.conf": content: """
+				Host *
+				    ControlMaster auto
+				    ControlPersist 10m
+				    ControlPath /tmp/ssh-%C
+
+				"""
+		}
+	}
 	// Packer. https://developer.hashicorp.com/packer
 	packer: #Preset & {
 		buildOutbounds: {"releases.hashicorp.com:443": true}

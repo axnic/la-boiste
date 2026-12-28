@@ -200,3 +200,39 @@ func TestRemovedPresets(t *testing.T) {
 		}
 	}
 }
+
+// What a preset adds besides the tools: the CA variable of "api", the run hosts
+// of "terraform" and "aws", the files and tools of "ansible".
+func TestPresetExtras(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := decodeSrc(t, presetHead+`
+sandbox: mise.#Sandbox &
+	preset.dev.api.#use &
+	preset.devops.terraform.#use &
+	preset.devops.ansible.#use &
+	preset.devops.aws.#use
+`)
+
+	if v := s.Sandbox.Env["NODE_EXTRA_CA_CERTS"]; v.Literal != "/.msb/tls/ca.pem" {
+		t.Errorf("NODE_EXTRA_CA_CERTS = %v", v)
+	}
+
+	for _, h := range []string{"github.com:443", "release-assets.githubusercontent.com:443", "registry.terraform.io:443", "*.amazonaws.com:443"} {
+		if !slices.Contains(s.Sandbox.AllowOutbound, h) {
+			t.Errorf("run rules: %s missing", h)
+		}
+	}
+
+	for _, p := range []string{"/etc/ansible/ansible.cfg", "/etc/ssh/ssh_config.d/50-ansible.conf"} {
+		if _, ok := s.Sandbox.Files[p]; !ok {
+			t.Errorf("no file %s", p)
+		}
+	}
+
+	for _, want := range []string{`uvx_args=--with jmespath --with passlib]" = "latest"`, `"pypi:molecule"`, `"s5cmd"`, "libxml2-2.13-2"} {
+		if !strings.Contains(s.Sandbox.Image.Dockerfile.Inline, want) {
+			t.Errorf("no %s in the Dockerfile", want)
+		}
+	}
+}
