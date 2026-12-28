@@ -132,3 +132,58 @@ func TestDevPresets(t *testing.T) {
 		}
 	}
 }
+
+// The database preset installs "usql" only, and one client for each entry.
+func TestDatabasePreset(t *testing.T) {
+	t.Parallel()
+
+	// The apk packages and mise tools that an entry adds, and its build host.
+	all := []string{
+		"postgresql-client", "postgresql-18-client", "mysql-client", "mariadb-client", "valkey-cli",
+		"sqlite", "clickhouse", "cassandra-5.0", "neo4j-2026.07", "postgresql-18", "valkey",
+		`"redis" =`, `"mongosh" =`, `"duckdb" =`, `"cockroach" =`, "conda.anaconda.org:443", "binaries.cockroachdb.com:443",
+	}
+
+	for entry, want := range map[string][]string{
+		"{}":                 nil,
+		"{postgresql: true}": {"postgresql-client"},
+		`{postgresql: {version: "18", server: true}}`:    {"postgresql-18-client", "postgresql-18"},
+		"{mysql: true, mariadb: true, sqlite: true}":     {"mysql-client", "mariadb-client", "sqlite"},
+		"{redis: {free: true}}":                          {"valkey-cli"},
+		"{#free: true, redis: {server: true}}":           {"valkey-cli", "valkey"},
+		"{redis: true}":                                  {`"redis" =`, "conda.anaconda.org:443"},
+		"{sqlite: false, mongodb: true, duckdb: true}":   {`"mongosh" =`, `"duckdb" =`},
+		"{cockroachdb: true, clickhouse: true}":          {`"cockroach" =`, "clickhouse", "binaries.cockroachdb.com:443"},
+		`{cassandra: true, neo4j: {version: "2026.07"}}`: {"cassandra-5.0", "neo4j-2026.07"},
+	} {
+		s, _, _ := decodeSrc(t, presetHead+"sandbox: mise.#Sandbox & (preset.dev.database & "+entry+").#use\n")
+
+		if df := s.Sandbox.Image.Dockerfile.Inline; !strings.Contains(df, `"usql" =`) {
+			t.Errorf("%s: no usql", entry)
+		}
+
+		got := slices.Concat(imageWords(s.Sandbox.Image.Dockerfile.Inline), s.Sandbox.Image.Build.AllowOutbound)
+		for _, w := range all {
+			if slices.Contains(got, w) != slices.Contains(want, w) {
+				t.Errorf("%s: %s in the image = %t", entry, w, slices.Contains(got, w))
+			}
+		}
+	}
+}
+
+// The words of a Dockerfile: the apk packages, and the mise tools as `"name" =`.
+func imageWords(df string) []string {
+	var words []string
+
+	for _, l := range strings.Split(df, "\n") {
+		if name, _, ok := strings.Cut(l, `" = `); ok {
+			words = append(words, name+`" =`)
+
+			continue
+		}
+
+		words = append(words, strings.Fields(l)...)
+	}
+
+	return words
+}
