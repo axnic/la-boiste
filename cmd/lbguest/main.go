@@ -24,6 +24,7 @@
 // connection goes to vsock port 7010 and starts with the server name and a
 // newline:
 //
+//	lbguest ports                     writes the ports that localhost reaches
 //	lbguest mcp list                  writes the servers and how to reach them
 //	lbguest mcp connect NAME          links stdin and stdout to a stdio server
 //	lbguest mcp relay PORT NAME       listens on 127.0.0.1:PORT for an HTTP server
@@ -95,9 +96,12 @@ func main() {
 
 	var err error
 
-	if args := os.Args[1:]; len(args) > 0 && args[0] == guestproto.MCP {
+	switch args := os.Args[1:]; {
+	case len(args) > 0 && args[0] == guestproto.MCP:
 		err = runMCP(ctx, args[1:], dialHost, os.Stdin, os.Stdout)
-	} else {
+	case len(args) == 1 && args[0] == guestproto.Ports:
+		err = runPorts(os.Stdout, "/proc")
+	default:
 		err = run(ctx, args, dialHost)
 	}
 

@@ -15,6 +15,9 @@ const (
 	RelayUnix = "relay-unix"
 )
 
+// Ports writes the TCP ports that "localhost" reaches: `lbguest ports`.
+const Ports = "ports"
+
 // The "mcp" command of lbguest and its subcommands.
 const (
 	// MCP is the command: `lbguest mcp <subcommand>`.

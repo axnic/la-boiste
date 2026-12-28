@@ -24,19 +24,12 @@ func TestForwards(t *testing.T) {
 	}
 }
 
-func TestParseNetstat(t *testing.T) {
-	got := parseNetstat(`Active Internet connections (only servers)
-Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name
-tcp        0      0 127.0.0.1:6800          0.0.0.0:*               LISTEN      1072/node
-tcp        0      0 127.0.0.1:5000          0.0.0.0:*               LISTEN      -
-tcp        0      0 10.0.0.2:9000           0.0.0.0:*               LISTEN      7/x
-tcp        0      0 :::3000                 :::*                    LISTEN      -
-tcp        0      0 0.0.0.0:3000            0.0.0.0:*               LISTEN      42/next server
-` + "tcp 0 0 127.0.0.1:7000 0.0.0.0:* LISTEN 8/\x1b$(x)\n")
-	want := []listener{{3000, "next server (pid 42)"}, {5000, "-"}, {6800, "node (pid 1072)"}, {7000, "???x? (pid 8)"}}
+func TestParsePorts(t *testing.T) {
+	got := parsePorts("3000\t42\tnext server\n5000\t0\t\n7000\t8\t\x1b$(x)\nbad line\n")
+	want := []listener{{3000, "next server (pid 42)"}, {5000, "-"}, {7000, "???x? (pid 8)"}}
 
 	if !slices.Equal(got, want) {
-		t.Errorf("parseNetstat = %v; want %v", got, want)
+		t.Errorf("parsePorts = %v; want %v", got, want)
 	}
 }
 

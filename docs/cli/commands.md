@@ -848,7 +848,7 @@ la-boiste port-forward quickstart 8080:80 5432
 
 Each argument is `<port>`, or `<host port>:<port>` when the port of the Host is different. The ports stay open until you stop the command (Ctrl-C). The command stops with an error if a port of the Host is in use. It becomes `ssh -N -L`: a connection to a stopped sandbox starts it, as with [`ssh`](#ssh). Each local process of the Host can reach the ports: see [No route to the Host](../security-model.md#no-route-to-the-host).
 
-`port-forward find [<name>]` lists each port that `localhost` reaches in the sandbox, with its process. A process of another user than `agent` shows as `-`. The command reads `netstat -lntp` through SSH, so it starts a stopped sandbox.
+`port-forward find [<name>]` lists each port that `localhost` reaches in the sandbox, with its process. A process of another user than `agent` shows as `-`. The ports that la boiste itself relays are not in the list. The command runs `lbguest ports` through SSH, so it starts a stopped sandbox. A sandbox that started with a release before v0.8.3 needs `la-boiste stop`, then `la-boiste start`.
 
 `port-forward list [<name>]` (alias `ls`) lists the ports that are open now, for all the sandboxes or for one. It reads the processes of the Host, so it also shows the ports of an `ssh -L` that uses the `ssh_config` of a sandbox. To close a port, stop the process whose `PID` it shows.
 

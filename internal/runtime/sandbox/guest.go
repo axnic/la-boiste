@@ -40,8 +40,10 @@ var lbguestBinary, _ = lbguestDir.ReadFile(lbguestFile(runtime.GOARCH))
 func lbguestFile(goarch string) string { return "lbguest/lbguest-" + goarch + ".bin" }
 
 const (
+	// GuestPath is where lbguest lives in the MicroVM.
+	GuestPath = "/opt/lb/lbguest"
 	// lbguestPath is where lbguest lives in the MicroVM.
-	lbguestPath = "/opt/lb/lbguest"
+	lbguestPath = GuestPath
 	// runDir holds the PID files of the relays and the sockets for the agent.
 	runDir = "/run/lb"
 )

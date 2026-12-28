@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"maps"
@@ -16,11 +15,13 @@ import (
 	"github.com/spf13/cobra"
 
 	"la-boiste/internal/environment"
+	"la-boiste/internal/runtime/guestproto"
+	"la-boiste/internal/runtime/sandbox"
 	"la-boiste/internal/runtime/state"
 )
 
 // port-forward opens ports of the sandbox on the Host: it becomes ssh. Its
-// subcommands read what is open (ps of the Host) and what can be (netstat of
+// subcommands read what is open (ps of the Host) and what can be (lbguest in
 // the sandbox).
 
 func newPortForwardCmd(a *app) *cobra.Command {
@@ -189,12 +190,12 @@ func (a *app) table(header string, rows []string) {
 // A listener is a port of the sandbox that "localhost" reaches.
 type listener struct {
 	port    uint64
-	process string // "node (pid 1072)", or "-" for a process of another user
+	process string // "node server.js (pid 1072)", or "-" for a process of another user
 }
 
-// listeners asks the sandbox. A stopped sandbox starts, as with ssh.
+// listeners asks lbguest in the sandbox. A stopped sandbox starts, as with ssh.
 func listeners(ctx context.Context, env *environment.Environment) ([]listener, error) {
-	argv := sshArgv(env.Dir.Path(state.SSHConfig), env.Spec.Name, []string{"--", "netstat", "-lntp"})
+	argv := sshArgv(env.Dir.Path(state.SSHConfig), env.Spec.Name, []string{"--", sandbox.GuestPath, guestproto.Ports})
 
 	var stderr strings.Builder
 
@@ -203,50 +204,52 @@ func listeners(ctx context.Context, env *environment.Environment) ([]listener, e
 
 	out, err := c.Output()
 	if err != nil {
+		if strings.Contains(stderr.String(), "usage: lbguest") { // no "ports" command
+			return nil, fmt.Errorf("the sandbox started with an older la-boiste: run la-boiste stop %[1]s, then la-boiste start %[1]s", env.Spec.Name)
+		}
+
 		return nil, fmt.Errorf("read the ports of the sandbox: %w: %s", err, strings.TrimSpace(stderr.String()))
 	}
 
-	return parseNetstat(string(out)), nil
+	return parsePorts(string(out)), nil
 }
 
-// parseNetstat reads the output of "netstat -lntp", one listener for each
-// port, by port. An address of one network interface is not on localhost.
-func parseNetstat(out string) []listener {
+// parsePorts reads the lines "PORT<tab>PID<tab>COMMAND" of "lbguest ports".
+func parsePorts(out string) []listener {
 	var all []listener
 
 	for line := range strings.Lines(out) {
-		f := strings.Fields(line)
-		if len(f) < 7 || !strings.HasPrefix(f[0], "tcp") || f[5] != "LISTEN" {
+		f := strings.SplitN(strings.TrimRight(line, "\n"), "\t", 3)
+		if len(f) != 3 {
 			continue
 		}
 
-		i := strings.LastIndex(f[3], ":")
-		host, p := f[3][:max(i, 0)], f[3][i+1:]
+		port, err := strconv.ParseUint(f[0], 10, 16)
+		pid, pidErr := strconv.Atoi(f[1])
 
-		port, err := strconv.ParseUint(p, 10, 16)
-		if err != nil || !onLocalhost(host) {
+		if err != nil || pidErr != nil {
 			continue
 		}
 
 		process := "-"
-		// The sandbox chooses the name: it goes to the terminal and to the shell.
-		if pid, name, ok := strings.Cut(unsafeInName.ReplaceAllString(strings.Join(f[6:], " "), "?"), "/"); ok {
-			process = fmt.Sprintf("%s (pid %s)", name, pid)
+
+		if pid > 0 {
+			// The sandbox chooses the command: it goes to the terminal and to the shell.
+			command := unsafeInName.ReplaceAllString(f[2], "?")
+			process = fmt.Sprintf("%s (pid %d)", command[:min(len(command), maxCommand)], pid)
 		}
 
 		all = append(all, listener{port, process})
 	}
 
-	// A known process first: a port can have an IPv4 and an IPv6 line.
-	slices.SortStableFunc(all, func(a, b listener) int {
-		return cmp.Or(cmp.Compare(a.port, b.port), cmp.Compare(b.process, a.process))
-	})
-
-	return slices.CompactFunc(all, func(a, b listener) bool { return a.port == b.port })
+	return all
 }
 
-// unsafeInName is what a process name must not give to a terminal or a shell.
-var unsafeInName = regexp.MustCompile(`[^A-Za-z0-9 ._+:@/-]`)
+// maxCommand is the length of a command line in the list of the ports.
+const maxCommand = 60
+
+// unsafeInName is what a command line must not give to a terminal or a shell.
+var unsafeInName = regexp.MustCompile(`[^A-Za-z0-9 ._+:@/=,~%-]`)
 
 // forwardFlag is a "-L" of ssh, alone or after other flags ("-NL").
 var forwardFlag = regexp.MustCompile(`\s-[A-Za-z]*L\s*(\S+)`)
@@ -383,9 +386,4 @@ func portCandidates(found []listener, given []string, toComplete string) []strin
 	}
 
 	return choices
-}
-
-// onLocalhost reports that "localhost" reaches a server that listens on host.
-func onLocalhost(host string) bool {
-	return strings.HasPrefix(host, "127.") || host == "0.0.0.0" || host == "::" || host == "::1"
 }
