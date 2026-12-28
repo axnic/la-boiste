@@ -15,7 +15,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 
 	"cuelang.org/go/cue"
@@ -31,44 +30,27 @@ const maxDockerfileLine = 159
 
 var update = flag.Bool("update", false, "rewrite the golden files")
 
-var (
-	libOnce sync.Once
-	libVal  cue.Value
-	libCtx  *cue.Context
-	libErr  error
-)
-
-// miseLibrary is the package la-boiste.dev/boiste/mise, evaluated once.
-func miseLibrary(t testing.TB) cue.Value {
+// miseLibrary is the package la-boiste.dev/boiste/mise, in a new context. A
+// CUE value writes in itself while it is evaluated: parallel tests must not
+// share one.
+func miseLibrary(t testing.TB) (*cue.Context, cue.Value) {
 	t.Helper()
 
-	libOnce.Do(func() {
-		dir, err := os.MkdirTemp("", "lb-lib-")
-		if err != nil {
-			libErr = err
+	dir := t.TempDir()
 
-			return
-		}
-
-		defer func() { _ = os.RemoveAll(dir) }()
-
-		inst := load.Instances([]string{"la-boiste.dev/boiste/mise"}, &load.Config{Dir: dir, ModuleRoot: dir, Overlay: libraryOverlay(dir)})[0]
-		if inst.Err != nil {
-			libErr = inst.Err
-
-			return
-		}
-
-		libCtx = cuecontext.New()
-		libVal = libCtx.BuildInstance(inst)
-		libErr = libVal.Err()
-	})
-
-	if libErr != nil {
-		t.Fatal(libErr)
+	inst := load.Instances([]string{"la-boiste.dev/boiste/mise"}, &load.Config{Dir: dir, ModuleRoot: dir, Overlay: libraryOverlay(dir)})[0]
+	if inst.Err != nil {
+		t.Fatal(inst.Err)
 	}
 
-	return libVal
+	ctx := cuecontext.New()
+
+	lib := ctx.BuildInstance(inst)
+	if err := lib.Err(); err != nil {
+		t.Fatal(err)
+	}
+
+	return ctx, lib
 }
 
 // harnessData is the install data of the harnesses, as the products of agentic
@@ -90,13 +72,13 @@ var harnessShort = regexp.MustCompile(`"(auggie|claude|codex|copilot|gemini|goos
 func miseOut(t testing.TB, in string) (cue.Value, error) {
 	t.Helper()
 
-	lib := miseLibrary(t)
+	ctx, lib := miseLibrary(t)
 	in = harnessShort.ReplaceAllStringFunc(in, func(m string) string {
 		name := harnessShort.FindStringSubmatch(m)[1]
 
 		return `"` + name + `": ` + harnessData[name]
 	})
-	v := lib.LookupPath(cue.MakePath(cue.Def("Image"))).Unify(libCtx.CompileString(in))
+	v := lib.LookupPath(cue.MakePath(cue.Def("Image"))).Unify(ctx.CompileString(in))
 
 	if err := v.Validate(); err != nil {
 		return cue.Value{}, err
