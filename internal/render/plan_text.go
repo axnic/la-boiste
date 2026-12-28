@@ -343,15 +343,19 @@ func (pw *planWriter) scalar(e plan.Entry) string {
 
 var attrOrder = map[string]int{
 	"image": 0, "resources": 1, "kind": 1, "size": 1, "username": 2, "password_from": 3, "key": 4, "env": 5, "secrets": 6, "mounts": 7,
-	"allow_outbound": 8, "strict_hostnames": 8, "allow_private_domains": 8, "build_allow_outbound": 9, "build_secrets": 10, "ssh_agent_key": 11, "files": 12, "provision": 13, "container_engine": 1,
+	"allow_outbound": 8, "strict_hostnames": 8, "allow_private_domains": 8, "ssh_agent_key": 11, "files": 12, "provision": 13, "container_engine": 1,
 }
 
 var blockOrder = map[string]int{
-	"source": 0, "dockerfile": 1, "context": 2, "target": 3, "args": 4, "content": 5, "cpus": 20, "memory": 21, "disk": 22, "hash": 99,
+	"source": 0, "dockerfile": 1, "context": 2, "target": 3, "args": 4, "content": 5, "build": 6, "cpus": 20, "memory": 21, "disk": 22, "hash": 99,
 }
 
 // resourceWhy is what happens to a resource, by mark.
 var resourceWhy = map[plan.Mark]string{plan.Added: "will be created", plan.Removed: "will be destroyed", plan.Changed: "will be updated in-place", plan.Unchanged: "is unchanged"}
+
+// buildAttrs are the attributes of the entries that are in image.build, with
+// their names there.
+var buildAttrs = map[string]string{"build_allow_outbound": "allow_outbound", "build_secrets": "secrets"}
 
 // resource writes the block of one resource.
 func (pw *planWriter) resource(entries []plan.Entry) {
@@ -380,6 +384,14 @@ func (pw *planWriter) resource(entries []plan.Entry) {
 
 	// Attributes, in a fixed order, then the entries of each.
 	byAttr, attrs := groupBy(entries, func(e plan.Entry) string { return e.Attr })
+	// The build lists are in the image, as in the schema: image.build.
+	for _, a := range attrs {
+		if _, ok := buildAttrs[a]; ok {
+			byAttr["image"] = append(byAttr["image"], byAttr[a]...)
+		}
+	}
+
+	attrs = slices.DeleteFunc(attrs, func(a string) bool { return buildAttrs[a] != "" })
 	slices.SortStableFunc(attrs, func(a, b string) int { return cmp.Compare(attrOrder[a], attrOrder[b]) })
 
 	shown, width, hidden := pw.visibleNames(attrs, byAttr)
@@ -437,19 +449,28 @@ func (pw *planWriter) attribute(depth int, name string, entries []plan.Entry, wi
 	label := fmt.Sprintf("%-*s", width, name)
 
 	// A list can become a scalar ("allow_outbound = []"): a scalar gets its own line.
-	var rest []plan.Entry
+	var rest, build []plan.Entry
 
 	for _, e := range entries {
-		if e.Shape == plan.ShapeScalar {
+		switch {
+		case name == "image" && buildAttrs[e.Attr] != "":
+			build = append(build, e)
+		case e.Shape == plan.ShapeScalar:
 			pw.entryLine(depth, e, label, pw.remark(e))
 
 			pw.buildContext(depth, e)
-		} else {
+		default:
 			rest = append(rest, e)
 		}
 	}
 
-	if len(rest) == 0 {
+	if len(rest) == 0 && len(build) == 0 {
+		return
+	}
+
+	if len(build) > 0 { // only an image that is built has them: it is a block
+		pw.blockAttribute(depth, label, rest, build)
+
 		return
 	}
 
@@ -460,7 +481,7 @@ func (pw *planWriter) attribute(depth int, name string, entries []plan.Entry, wi
 	case plan.ShapeMap:
 		pw.mapAttribute(depth, label, rest)
 	case plan.ShapeBlock:
-		pw.blockAttribute(depth, label, rest)
+		pw.blockAttribute(depth, label, rest, nil)
 	case plan.ShapeNested:
 		pw.nestedAttribute(depth, label, rest)
 	}
@@ -518,9 +539,10 @@ func (pw *planWriter) mapAttribute(depth int, label string, entries []plan.Entry
 }
 
 // blockAttribute writes an attribute that holds attributes: each sub-attribute
-// is written as an attribute of its own shape.
-func (pw *planWriter) blockAttribute(depth int, label string, entries []plan.Entry) {
-	pw.line(depth, resourceMark(entries), label+" = {", "")
+// is written as an attribute of its own shape. build are the entries of the
+// block "build" of an image.
+func (pw *planWriter) blockAttribute(depth int, label string, entries, build []plan.Entry) {
+	pw.line(depth, resourceMark(slices.Concat(entries, build)), label+" = {", "")
 
 	bySub, subs := groupBy(entries, func(e plan.Entry) string { return e.Sub })
 	for _, group := range bySub {
@@ -529,11 +551,36 @@ func (pw *planWriter) blockAttribute(depth int, label string, entries []plan.Ent
 		}
 	}
 
+	if len(build) > 0 {
+		bySub["build"], subs = build, append(subs, "build")
+	}
+
 	slices.SortStableFunc(subs, func(a, b string) int { return cmp.Compare(blockOrder[a], blockOrder[b]) })
 
 	shown, subWidth, hidden := pw.visibleNames(subs, bySub)
 	for _, sub := range shown {
+		if sub == "build" {
+			pw.buildBlock(depth+1, fmt.Sprintf("%-*s", subWidth, sub), build)
+
+			continue
+		}
+
 		pw.attribute(depth+1, sub, bySub[sub], subWidth)
+	}
+
+	pw.hidden(depth+1, hidden, "attribute")
+	pw.close(depth, "}")
+}
+
+// buildBlock writes the block "build" of an image.
+func (pw *planWriter) buildBlock(depth int, label string, entries []plan.Entry) {
+	pw.line(depth, resourceMark(entries), label+" = {", "")
+
+	byName, names := groupBy(entries, func(e plan.Entry) string { return buildAttrs[e.Attr] })
+
+	shown, width, hidden := pw.visibleNames(names, byName)
+	for _, name := range shown {
+		pw.attribute(depth+1, name, byName[name], width)
 	}
 
 	pw.hidden(depth+1, hidden, "attribute")

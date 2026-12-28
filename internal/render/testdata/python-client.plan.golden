@@ -16,24 +16,37 @@
 │
 │  # sandbox will be created
 │  + sandbox {
-│      + image                = {
+│      + image          = {
 │          + source     = "dockerfile"
 │          + dockerfile = "inline"
+│          + build      = {
+│              + allow_outbound = [
+│                  + "apk.cgr.dev:443",
+│                  + "cgr.dev:443",
+│                  + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+│                  + "github.com:443",
+│                  + "release-assets.githubusercontent.com:443",
+│                  + "mise-versions.jdx.dev:443",
+│                  + "nodejs.org:443",
+│                  + "registry.npmjs.org:443",
+│                  + "tuf-repo-cdn.sigstore.dev:443",
+│                ]
+│            }
 │        }
-│      + deny_outbound        = [
+│      + deny_outbound  = [
 │          + "api.github.com:443",   # denied: wins over an allowed rule
 │        ]
-│      + resources            = {
+│      + resources      = {
 │          + cpus   = 2
 │          + memory = "2G"
 │        }
-│      + env                  = {
+│      + env            = {
 │          + "CLAUDE_CONFIG_DIR"   = "/home/agent/.claude"
 │          + "CODEX_HOME"          = "/home/agent/.codex"
 │          + "SSL_CERT_FILE"       = "/etc/ssl/certs/ca-certificates.crt"
 │          + "UV_PYTHON_DOWNLOADS" = "never"
 │        }
-│      + secrets              = {
+│      + secrets        = {
 │          + "ACME_API_KEY" = {
 │              + from    = file "~/.config/acme/api-key"
 │              + send_to = ["api.client-example.com"]
@@ -43,12 +56,12 @@
 │              + send_to = ["github.com"]
 │            }
 │        }
-│      + mounts               = {
+│      + mounts         = {
 │          + "/home/agent/.claude" = volume.claude   # writable
 │          + "/home/agent/.codex"  = volume.codex   # writable
 │          + "/home/agent/work"    = volume.work   # writable
 │        }
-│      + allow_outbound       = [
+│      + allow_outbound = [
 │          + "api.anthropic.com:443",
 │          + "chatgpt.com:443",
 │          + "claude.ai:443",
@@ -60,18 +73,7 @@
 │          + "pypi.org:443",
 │          + "files.pythonhosted.org:443",
 │        ]
-│      + build_allow_outbound = [
-│          + "apk.cgr.dev:443",
-│          + "cgr.dev:443",
-│          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
-│          + "github.com:443",
-│          + "release-assets.githubusercontent.com:443",
-│          + "mise-versions.jdx.dev:443",
-│          + "nodejs.org:443",
-│          + "registry.npmjs.org:443",
-│          + "tuf-repo-cdn.sigstore.dev:443",
-│        ]
-│      + files                = {
+│      + files          = {
 │          + "/etc/gitconfig" = {
 │              + content = <<593e193ff6e1
 │                  + [init]
@@ -102,24 +104,37 @@
 [36m│[0m
 [36m│[0m  [1m# sandbox is unchanged[0m
 [36m│[0m    sandbox {
-[36m│[0m        image                = {
+[36m│[0m        image          = {
 [36m│[0m            source     = "dockerfile"
 [36m│[0m            dockerfile = "inline"
+[36m│[0m            build      = {
+[36m│[0m                allow_outbound = [
+[36m│[0m                    "apk.cgr.dev:443",
+[36m│[0m                    "cgr.dev:443",
+[36m│[0m                    "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+[36m│[0m                    "github.com:443",
+[36m│[0m                    "release-assets.githubusercontent.com:443",
+[36m│[0m                    "mise-versions.jdx.dev:443",
+[36m│[0m                    "nodejs.org:443",
+[36m│[0m                    "registry.npmjs.org:443",
+[36m│[0m                    "tuf-repo-cdn.sigstore.dev:443",
+[36m│[0m                ]
+[36m│[0m            }
 [36m│[0m        }
-[36m│[0m        deny_outbound        = [
+[36m│[0m        deny_outbound  = [
 [36m│[0m            "api.github.com:443",   [2m# denied: wins over an allowed rule[0m
 [36m│[0m        ]
-[36m│[0m        resources            = {
+[36m│[0m        resources      = {
 [36m│[0m            cpus   = 2
 [36m│[0m            memory = "2G"
 [36m│[0m        }
-[36m│[0m        env                  = {
+[36m│[0m        env            = {
 [36m│[0m            "CLAUDE_CONFIG_DIR"   = "/home/agent/.claude"
 [36m│[0m            "CODEX_HOME"          = "/home/agent/.codex"
 [36m│[0m            "SSL_CERT_FILE"       = "/etc/ssl/certs/ca-certificates.crt"
 [36m│[0m            "UV_PYTHON_DOWNLOADS" = "never"
 [36m│[0m        }
-[36m│[0m        secrets              = {
+[36m│[0m        secrets        = {
 [36m│[0m            "ACME_API_KEY" = {
 [36m│[0m                from    = file "~/.config/acme/api-key"
 [36m│[0m                send_to = ["api.client-example.com"]
@@ -129,12 +144,12 @@
 [36m│[0m                send_to = ["github.com"]
 [36m│[0m            }
 [36m│[0m        }
-[36m│[0m        mounts               = {
+[36m│[0m        mounts         = {
 [36m│[0m            "/home/agent/.claude" = volume.claude   [2m# writable[0m
 [36m│[0m            "/home/agent/.codex"  = volume.codex   [2m# writable[0m
 [36m│[0m            "/home/agent/work"    = volume.work   [2m# writable[0m
 [36m│[0m        }
-[36m│[0m        allow_outbound       = [
+[36m│[0m        allow_outbound = [
 [36m│[0m            "api.anthropic.com:443",
 [36m│[0m            "chatgpt.com:443",
 [36m│[0m            "claude.ai:443",
@@ -146,18 +161,7 @@
 [36m│[0m            "pypi.org:443",
 [36m│[0m            "files.pythonhosted.org:443",
 [36m│[0m        ]
-[36m│[0m        build_allow_outbound = [
-[36m│[0m            "apk.cgr.dev:443",
-[36m│[0m            "cgr.dev:443",
-[36m│[0m            "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
-[36m│[0m            "github.com:443",
-[36m│[0m            "release-assets.githubusercontent.com:443",
-[36m│[0m            "mise-versions.jdx.dev:443",
-[36m│[0m            "nodejs.org:443",
-[36m│[0m            "registry.npmjs.org:443",
-[36m│[0m            "tuf-repo-cdn.sigstore.dev:443",
-[36m│[0m        ]
-[36m│[0m        files                = {
+[36m│[0m        files          = {
 [36m│[0m            "/etc/gitconfig" = {
 [36m│[0m                content = <<593e193ff6e1
 [36m│[0m                    [init]

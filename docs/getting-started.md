@@ -111,7 +111,7 @@ The plan shows what `start` will do: two volumes, then the sandbox with its imag
         ]
 ```
 
-`allow_outbound` is the list of the hosts that the sandbox can reach. Each of them accepts data, so it is a place where the agent can send data. Other channels exist: see [Channels that are not in `allowOutbound`](security-model.md#channels-that-are-not-in-allowoutbound). `build_allow_outbound` lists the hosts of the build of the image only: the Wolfi base and its packages (Chainguard and its Cloudflare storage), mise (GitHub), and the npm packages. The agent does not reach them (see [Builder](sandbox/reference.md#builder)). The last line is `Plan: 3 to add, 0 to change, 0 to remove, 1 to build.`
+`allow_outbound` is the list of the hosts that the sandbox can reach. Each of them accepts data, so it is a place where the agent can send data. Other channels exist: see [Channels that are not in `allowOutbound`](security-model.md#channels-that-are-not-in-allowoutbound). `image.build.allow_outbound` lists the hosts of the build of the image only: the Wolfi base and its packages (Chainguard and its Cloudflare storage), mise (GitHub), and the npm packages. The agent does not reach them (see [Builder](sandbox/reference.md#builder)). The last line is `Plan: 3 to add, 0 to change, 0 to remove, 1 to build.`
 
 ## Step 5: Start the sandbox
 

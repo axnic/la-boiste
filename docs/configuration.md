@@ -175,7 +175,7 @@ Changes that break a file:
 3. The build network of a managed image is always closed. Before, a missing `build.allowOutbound` meant an open build. An empty set still means closed. A missing `build.allowOutbound` in an image with your own Dockerfile still means open.
 4. The wiring `_x`, `_x.out` and `_x.#mise` does not exist any more: see [Products](#products). `#install: false` still means: do not add the product to the image.
 5. `knownHosts` and the Git identity apply at each start, not at the build. A change does not rebuild the image. The sandbox has the fields `knownHosts`, `files`, `sshAgent`, `containerEngine` and `provision` for this: see [Sandbox fields written at each start](sandbox/reference.md#sandbox-fields-written-at-each-start).
-6. `la-boiste plan` does not show `source = "managed"`, the harness, the tools and the shell any more. It shows `source = "dockerfile"`, `container_engine`, `build_allow_outbound`, `ssh_agent_key`, `files` and `provision` (a hash of the content; its lines that change; never a value or a secret, so write no secret in a content).
+6. `la-boiste plan` does not show `source = "managed"`, the harness, the tools and the shell any more. It shows `source = "dockerfile"`, `container_engine`, `image.build.allow_outbound`, `ssh_agent_key`, `files` and `provision` (a hash of the content; its lines that change; never a value or a secret, so write no secret in a content).
 7. The span attribute `image.kind` of the OpenTelemetry traces does not exist any more.
 8. A `node` in `#mise.tools` still needs `packages: {libatomic: true}`. This did not change. The Node.js products of the library add it themselves.
 

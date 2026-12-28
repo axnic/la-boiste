@@ -16,25 +16,38 @@
 │
 │  # sandbox will be created
 │  + sandbox {
-│      + image                = {
+│      + image          = {
 │          + source     = "dockerfile"
 │          + dockerfile = "inline"
+│          + build      = {
+│              + allow_outbound = [
+│                  + "apk.cgr.dev:443",
+│                  + "cgr.dev:443",
+│                  + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+│                  + "github.com:443",
+│                  + "release-assets.githubusercontent.com:443",
+│                  + "mise-versions.jdx.dev:443",
+│                  + "nodejs.org:443",
+│                  + "registry.npmjs.org:443",
+│                  + "tuf-repo-cdn.sigstore.dev:443",
+│                ]
+│            }
 │        }
-│      + resources            = {
+│      + resources      = {
 │          + cpus   = 4
 │          + memory = "8G"
 │        }
-│      + env                  = {
+│      + env            = {
 │          + "CLAUDE_CONFIG_DIR"   = "/home/agent/.claude"
 │          + "CODEX_HOME"          = "/home/agent/.codex"
 │          + "NODE_EXTRA_CA_CERTS" = "/.msb/tls/ca.pem"
 │        }
-│      + mounts               = {
+│      + mounts         = {
 │          + "/home/agent/.claude" = volume.claude   # writable
 │          + "/home/agent/.codex"  = volume.codex   # writable
 │          + "/home/agent/work"    = volume.work   # writable
 │        }
-│      + allow_outbound       = [
+│      + allow_outbound = [
 │          + "api.anthropic.com:443",
 │          + "chatgpt.com:443",
 │          + "claude.ai:443",
@@ -45,19 +58,8 @@
 │          + "api.openai.com:443",
 │          + "auth.openai.com:443",
 │        ]
-│      + build_allow_outbound = [
-│          + "apk.cgr.dev:443",
-│          + "cgr.dev:443",
-│          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
-│          + "github.com:443",
-│          + "release-assets.githubusercontent.com:443",
-│          + "mise-versions.jdx.dev:443",
-│          + "nodejs.org:443",
-│          + "registry.npmjs.org:443",
-│          + "tuf-repo-cdn.sigstore.dev:443",
-│        ]
-│      + ssh_agent_key        = file "~/.ssh/lb_signing.pub"
-│      + files                = {
+│      + ssh_agent_key  = file "~/.ssh/lb_signing.pub"
+│      + files          = {
 │          + "/etc/gitconfig" = {
 │              + content = <<0b4e9f9cac72
 │                  + [init]
@@ -94,25 +96,38 @@
 [36m│[0m
 [36m│[0m  [1m# sandbox is unchanged[0m
 [36m│[0m    sandbox {
-[36m│[0m        image                = {
+[36m│[0m        image          = {
 [36m│[0m            source     = "dockerfile"
 [36m│[0m            dockerfile = "inline"
+[36m│[0m            build      = {
+[36m│[0m                allow_outbound = [
+[36m│[0m                    "apk.cgr.dev:443",
+[36m│[0m                    "cgr.dev:443",
+[36m│[0m                    "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+[36m│[0m                    "github.com:443",
+[36m│[0m                    "release-assets.githubusercontent.com:443",
+[36m│[0m                    "mise-versions.jdx.dev:443",
+[36m│[0m                    "nodejs.org:443",
+[36m│[0m                    "registry.npmjs.org:443",
+[36m│[0m                    "tuf-repo-cdn.sigstore.dev:443",
+[36m│[0m                ]
+[36m│[0m            }
 [36m│[0m        }
-[36m│[0m        resources            = {
+[36m│[0m        resources      = {
 [36m│[0m            cpus   = 4
 [36m│[0m            memory = "8G"
 [36m│[0m        }
-[36m│[0m        env                  = {
+[36m│[0m        env            = {
 [36m│[0m            "CLAUDE_CONFIG_DIR"   = "/home/agent/.claude"
 [36m│[0m            "CODEX_HOME"          = "/home/agent/.codex"
 [36m│[0m            "NODE_EXTRA_CA_CERTS" = "/.msb/tls/ca.pem"
 [36m│[0m        }
-[36m│[0m        mounts               = {
+[36m│[0m        mounts         = {
 [36m│[0m            "/home/agent/.claude" = volume.claude   [2m# writable[0m
 [36m│[0m            "/home/agent/.codex"  = volume.codex   [2m# writable[0m
 [36m│[0m            "/home/agent/work"    = volume.work   [2m# writable[0m
 [36m│[0m        }
-[36m│[0m        allow_outbound       = [
+[36m│[0m        allow_outbound = [
 [36m│[0m            "api.anthropic.com:443",
 [36m│[0m            "chatgpt.com:443",
 [36m│[0m            "claude.ai:443",
@@ -123,19 +138,8 @@
 [36m│[0m            "api.openai.com:443",
 [36m│[0m            "auth.openai.com:443",
 [36m│[0m        ]
-[36m│[0m        build_allow_outbound = [
-[36m│[0m            "apk.cgr.dev:443",
-[36m│[0m            "cgr.dev:443",
-[36m│[0m            "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
-[36m│[0m            "github.com:443",
-[36m│[0m            "release-assets.githubusercontent.com:443",
-[36m│[0m            "mise-versions.jdx.dev:443",
-[36m│[0m            "nodejs.org:443",
-[36m│[0m            "registry.npmjs.org:443",
-[36m│[0m            "tuf-repo-cdn.sigstore.dev:443",
-[36m│[0m        ]
-[36m│[0m        ssh_agent_key        = file "~/.ssh/lb_signing.pub"
-[36m│[0m        files                = {
+[36m│[0m        ssh_agent_key  = file "~/.ssh/lb_signing.pub"
+[36m│[0m        files          = {
 [36m│[0m            "/etc/gitconfig" = {
 [36m│[0m                content = <<0b4e9f9cac72
 [36m│[0m                    [init]

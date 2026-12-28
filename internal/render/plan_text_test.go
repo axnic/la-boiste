@@ -219,3 +219,33 @@ func TestSandboxWarningsBox(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", got, expected)
 	}
 }
+
+// The lists of the build are in image.build, as in the Boistefile.
+func TestBuildListsAreInTheImage(t *testing.T) {
+	spec := &config.Spec{Name: "x"}
+	spec.Sandbox.Image.Dockerfile = &config.Dockerfile{Inline: "FROM alpine"}
+	spec.Sandbox.Image.Build = &config.Build{
+		AllowOutbound: []string{"a.example.com:443"},
+		Secrets:       map[string]config.FromSource{"NPM": {From: config.Source{Env: "NPM_TOKEN"}}},
+	}
+
+	var buf bytes.Buffer
+	PlanText(&buf, plan.Diff(spec, nil, &lockfile.Lock{}, nil, ""), Pen(false), PlanOptions{})
+
+	want := `    + image          = {
+        + source     = "dockerfile"
+        + dockerfile = "inline"
+        + build      = {
+            + allow_outbound = [
+                + "a.example.com:443",
+              ]
+            + secrets        = {
+                + "NPM" = env "NPM_TOKEN"
+              }
+          }
+      }
+`
+	if got := strings.ReplaceAll(buf.String(), "│  ", ""); !strings.Contains(got, want) {
+		t.Errorf("got:\n%s\nwant the image as:\n%s", got, want)
+	}
+}
