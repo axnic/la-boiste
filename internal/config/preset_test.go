@@ -187,3 +187,16 @@ func imageWords(df string) []string {
 
 	return words
 }
+
+// The removed presets are gone.
+func TestRemovedPresets(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{
+		`dev."python-data"`, `dev."backend-go"`, `dev."java-spring"`, "dev.mobile", "dev.dotnet", `dev."rust-systems"`,
+	} {
+		if _, err := loadSrc(t, presetHead+"sandbox: mise.#Sandbox & preset."+name+".#use\n"); err == nil {
+			t.Errorf("%s still loads", name)
+		}
+	}
+}
