@@ -66,9 +66,6 @@ func WriteGrouped(w io.Writer, p Pen, g Grouped) {
 	}
 
 	foot := p.paint(code, "└─")
-	if g.Ask {
-		foot = p.Dim("└─") // the line of a question
-	}
 
 	if g.Footer != "" {
 		foot += " " + g.Footer

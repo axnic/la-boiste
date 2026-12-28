@@ -37,3 +37,16 @@ func TestGroupedColours(t *testing.T) {
 		}
 	}
 }
+
+// The closing line of a question has the colour of the rest of the frame.
+func TestGroupedQuestionCorner(t *testing.T) {
+	t.Parallel()
+
+	var out strings.Builder
+
+	WriteGrouped(&out, Pen(true), Grouped{Tone: ToneWarning, Title: "t", Footer: "q ", Ask: true})
+
+	if want := "\x1b[1;33m└─\x1b[0m q "; !strings.Contains(out.String(), want) {
+		t.Errorf("question = %q; want %q", out.String(), want)
+	}
+}
