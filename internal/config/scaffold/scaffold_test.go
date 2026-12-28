@@ -112,37 +112,43 @@ func TestTokensOfTheGuide(t *testing.T) {
 	}
 }
 
-// The files of "agentic" that init does not offer: the library opens no host
-// for these harnesses, or hosts that are not tested.
-var manualAgents = []string{
-	"aider", "amp", "ante", "antigravity", "auggie", "autohand", "cline", "codebuddy",
-	"commandcode", "continue", "crush", "cursor", "devin", "droid", "freebuff",
-	"goose", "grok", "harness", "hermes", "jcode", "kilo", "kimi", "kiro", "mimocode",
-	"minimax", "mistralvibe", "muse", "omp", "openclaude", "openclaw", "opencode2", "pi",
-	"primeagent", "qoder", "qodercn", "reasonix", "trae",
+// The products of the library that init does not offer: the library opens no
+// host for these agents, or hosts that are not tested, and init does not offer
+// the other languages (yet). init offers no preset, ADE or IDE: the list of the
+// library is how an agent learns their names.
+var manual = map[string][]string{
+	"agentic": {
+		"aider", "amp", "ante", "antigravity", "auggie", "autohand", "cline", "codebuddy",
+		"commandcode", "continue", "crush", "cursor", "devin", "droid", "freebuff",
+		"goose", "grok", "hermes", "jcode", "kilo", "kimi", "kiro", "mimocode",
+		"minimax", "mistralvibe", "muse", "omp", "openclaude", "openclaw", "opencode2", "pi",
+		"primeagent", "qoder", "qodercn", "reasonix", "trae",
+	},
+	"lang": {
+		"bash", "clojure", "clojure.lein", "cpp", "cpp.conan", "crystal", "dart", "dotnet", "elixir", "erlang",
+		"groovy", "haskell", "julia", "kotlin", "lua", "nim", "node.aube", "node.bun", "node.deno", "node.pnpm",
+		"node.yarn", "ocaml", "perl", "php", "python", "python.poetry", "r", "racket", "ruby", "scala", "swift",
+		"typescript", "zig",
+	},
 }
 
 // A product added to the library must be offered by init, or refused here.
 func TestCoversTheLibrary(t *testing.T) {
-	for _, c := range []struct {
-		folder        string
-		offered, skip []string
-	}{
-		{"agentic", scaffold.Agents, manualAgents},
-		{"scm", scaffold.Forges, nil},
-		// python.uv, java.maven and java.gradle are offered. init does not offer the others (yet).
-		{"lang", scaffold.Languages, []string{"registries", "use", "python", "java", "clojure", "dotnet", "groovy", "kotlin", "perl", "php", "ruby", "scala", "crystal", "dart", "elixir", "erlang", "haskell", "julia", "lua", "ocaml", "r",
-			"bash", "cpp", "nim", "racket", "swift", "typescript", "zig"}},
-	} {
-		files, err := filepath.Glob("../boiste/mise/" + c.folder + "/*.cue")
-		if err != nil || len(files) == 0 {
-			t.Fatalf("no file in %s: %v", c.folder, err)
+	library, err := config.Library()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	offered := map[string][]string{"agentic": scaffold.Agents, "scm": scaffold.Forges, "lang": scaffold.Languages}
+
+	for _, c := range library {
+		if _, ok := offered[c.Package]; !ok {
+			continue // preset, ade, ide
 		}
 
-		for _, f := range files {
-			product := strings.TrimSuffix(filepath.Base(f), ".cue")
-			if !slices.Contains(c.offered, product) && !slices.Contains(c.skip, product) {
-				t.Errorf("%s/%s is in the library, but init does not offer it", c.folder, product)
+		for _, product := range c.Products {
+			if !slices.Contains(offered[c.Package], product) && !slices.Contains(manual[c.Package], product) {
+				t.Errorf("%s.%s is in the library, but init does not offer it", c.Package, product)
 			}
 		}
 	}
