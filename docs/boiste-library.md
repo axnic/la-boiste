@@ -794,7 +794,7 @@ A server that needs a host that is not in the list fails to install or to work: 
 
 ### ade.orca
 
-`ade.orca` mounts the three volumes that Orca needs in the sandbox. It opens no host: the Host uploads the server over SSH.
+`ade.orca` mounts the three volumes that Orca needs in the sandbox. It adds the apk package `procps` to the image: Orca reads the list of processes with options that the `ps` of BusyBox does not have. It opens no host: the Host uploads the server over SSH.
 
 | Parameter | Kind of volume | Mount | Content |
 |---|---|---|---|

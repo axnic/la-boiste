@@ -51,6 +51,11 @@ sandbox: mise.#Sandbox & (ade.orca & {#workspaces: volumes.ws, #data: volumes.da
 		t.Fatal(err)
 	}
 
+	// Orca needs the ps of procps: the one of BusyBox has no -x and no tpgid.
+	if d := s.Sandbox.Image.Dockerfile; d == nil || !strings.Contains(d.Inline, "procps") {
+		t.Error("no procps in the image")
+	}
+
 	for _, p := range []string{"/home/agent/orca", "/home/agent/.orca", "/home/agent/.orca-remote"} {
 		if _, found := s.Sandbox.Mounts[p]; !found {
 			t.Errorf("no mount %s in %v", p, s.Sandbox.Mounts)

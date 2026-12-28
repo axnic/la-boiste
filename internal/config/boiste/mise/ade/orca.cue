@@ -26,6 +26,10 @@ orca: preset.#Preset & {
 	// refuses to restart on it.
 	#runtime: {kind: "disk", ...}
 
+	// Orca lists the processes with "ps -axo ...,tpgid=" to see that an agent
+	// runs in the foreground. The "ps" of BusyBox refuses these options.
+	#packages: {procps: true}
+
 	// The result to unify into "sandbox".
 	#use: mounts: {
 		"/home/agent/orca":         #workspaces
