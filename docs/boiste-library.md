@@ -48,6 +48,8 @@ A product is a field of its package: `scm.<forge>`, `agentic.<harness>`, `lang.<
 
 ### Compose a sandbox
 
+The names of all the products are in the [library list](agent-guide.md#library-list) of the agent guide.
+
 One way only: unify `mise.#Sandbox`, the `#use` of each product and your own fields.
 
 ```cue

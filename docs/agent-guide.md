@@ -4,7 +4,7 @@ For an AI agent. Read it once. Terms: [Glossary](glossary.md).
 
 > **In short.** A new sandbox: run `la-boiste onboarding`. A change: edit `Boistefile.cue` in small steps, run `check` and `plan` after each one, and ask the user.
 >
-> Sections: [Protocol](#protocol) · [After start](#after-start) · [Infer](#infer) · [Emit](#emit) · [Fields](#catalog-fields) · [Helpers](#catalog-helpers) · [Presets](#presets) · [Traps](#traps) · [Output](#output) · [Verified](#verified)
+> Sections: [Protocol](#protocol) · [After start](#after-start) · [Infer](#infer) · [Emit](#emit) · [Fields](#catalog-fields) · [Helpers](#catalog-helpers) · [Library list](#library-list) · [Presets](#presets) · [Traps](#traps) · [Output](#output) · [Verified](#verified)
 
 ## Protocol
 
@@ -118,7 +118,7 @@ Write `sandbox: mise.#Sandbox & P1.#use & P2.#use & {...}`: no `.out`, no hidden
 | `(agentic.opencode & {#state: volumes.a, #config: volumes.b}).#use` | OpenCode. Same for `goose`. | needs two volumes. `goose` opens no host. |
 | `scm.github.#use` | forge, HTTPS. Also `gitlab`, `bitbucket`, `codeberg`, `azuredevops`, `sourcehut`. | opens `host:443` only. It satisfies `sendTo`. |
 | `(scm.github & {#ssh: true}).#use` | Git over SSH. Also the forges above. | adds `host:22` and the host key: strict mode off. `azuredevops` has no host key. |
-| `(lang.node & {#version: "22"}).#use` | Language and tools (mise or apk). Also `lang.node.pnpm`, `.yarn`, `.bun`, `.deno`, `.aube`, `lang.python` (`.uv`, `.poetry`), `lang.go`, `lang.rust`, `lang.java.maven`, `lang.java.gradle`, `lang.dotnet`, `.php`, `.ruby`, `.kotlin`, `.scala`, `.clojure` (`.lein`), `.groovy`, `.perl`, `.dart`, `.elixir`, `.erlang`, `.haskell`, `.julia`, `.ocaml`, `.r`, `.lua`, `.crystal`, `.zig`, `.swift`, `.nim`, `.cpp` (`.conan`), `.bash`, `.typescript`, `.racket`. Use it only for what the user asks. The `node` products add `libatomic`. With `#mise.tools: node` of your own, write `packages: {libatomic: true}`. | `dotfiles`: add `#install: false`. It opens the registry hosts and adds the build hosts. `#registries: name: {url: "...", host: "...", default: true}` for a registry of the user (several entries are possible, `scope: "@x"` for a scoped one in npm, Yarn and Bun): the public registry then stays closed. `token: env: "NAME"` in an entry authenticates npm, pnpm, Yarn, Bun and cargo with the token kept on the Host: the other products get an error. Hosts were tested on a closed network: see [Languages](boiste-library.md#languages). |
+| `(lang.node & {#version: "22"}).#use` | Language and tools (mise or apk). All the other names: [library list](#library-list). Use it only for what the user asks. The `node` products add `libatomic`. With `#mise.tools: node` of your own, write `packages: {libatomic: true}`. | `dotfiles`: add `#install: false`. It opens the registry hosts and adds the build hosts. `#registries: name: {url: "...", host: "...", default: true}` for a registry of the user (several entries are possible, `scope: "@x"` for a scoped one in npm, Yarn and Bun): the public registry then stays closed. `token: env: "NAME"` in an entry authenticates npm, pnpm, Yarn, Bun and cargo with the token kept on the Host: the other products get an error. Hosts were tested on a closed network: see [Languages](boiste-library.md#languages). |
 | `preset.devops.kubernetes.#use`, `preset.dev.web.#use` | a set of tools for one job: see [Presets](boiste-library.md#presets). Not the [presets](#presets) of this page, which are complete files | hosts differ: read the table |
 | `(ide.vscode & {#server: volumes.a}).#use` | an ADE or IDE of the Host: see [ADE](boiste-library.md#ade) and [IDE](boiste-library.md#ide) | give each volume parameter: a missing one gives an unclear `check` error. `ade.orca` needs `disk` volumes for two of them |
 | `(boiste.#OnPort & {#port: 443, #hosts: ["a.org"]}).out` | other hosts, strict mode on | |
@@ -126,6 +126,21 @@ Write `sandbox: mise.#Sandbox & P1.#use & P2.#use & {...}`: no `.out`, no hidden
 | `mise.#Sandbox & {#mise: {tools: {node: "22"}}}` | the managed image | the library sets the closed build list. Other tool sources: `#mise.buildOutbound: {"host:443": true}`. Node.js: `packages: {libatomic: true}` |
 
 Full reference: [boiste library](boiste-library.md).
+
+## Library list
+
+The names of the products of the library, by import. `init` and `onboarding` offer only a part of them. A name that is in the list needs no research: write its `#use` ([reference](boiste-library.md)), then `la-boiste plan` shows its hosts. A name that is not in the list: see [infer](#infer).
+
+<!-- library:begin (generated: mise run docs:library) -->
+
+- languages (`lang.`): bash, clojure, clojure.lein, cpp, cpp.conan, crystal, dart, dotnet, elixir, erlang, go, groovy, haskell, java.gradle, java.maven, julia, kotlin, lua, nim, node, node.aube, node.bun, node.deno, node.pnpm, node.yarn, ocaml, perl, php, python, python.poetry, python.uv, r, racket, ruby, rust, scala, swift, typescript, zig
+- agents (`agentic.`): aider, amp, ante, antigravity, auggie, autohand, claude, cline, codebuddy, codex, commandcode, continue, copilot, crush, cursor, devin, droid, freebuff, gemini, goose, grok, hermes, jcode, kilo, kimi, kiro, mimocode, minimax, mistralvibe, muse, omp, openclaude, openclaw, opencode, opencode2, pi, primeagent, qoder, qodercn, qwen, reasonix, trae
+- forges (`scm.`): azuredevops, bitbucket, codeberg, github, gitlab, sourcehut
+- presets (`preset.`): dev.api, dev.database, dev.rust-native, dev.web, devops.ansible, devops.argocd, devops.aws, devops.azure, devops.docker, devops.flux, devops.gcp, devops.github-actions, devops.kind, devops.kubernetes, devops.minikube, devops.packer, devops.pulumi, devops.terraform, devops.vault
+- ADEs (`ade.`): codex, cursor, devin, orca, warp
+- IDEs (`ide.`): emacs, jetbrains, neovim, vscode, zed
+
+<!-- library:end -->
 
 ## Presets
 

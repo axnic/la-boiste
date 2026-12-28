@@ -74,6 +74,10 @@ run = [
 description = "Draw every docs/assets/diagrams/*.mmd file as an SVG file with Pele, on a white background"
 run = 'node build/diagram.mjs "$(mise where npm:pele)/node_modules" docs/assets/diagrams'
 
+[tasks."docs:library"]
+description = "Write the list of the products of the library in docs/agent-guide.md (a test fails when it is old)"
+run = "go test ./internal/config -run TestLibraryListOfTheGuide -update"
+
 [tasks.test]
 description = "Unit tests of the product (no VM)"
 run = "go test ./..."
