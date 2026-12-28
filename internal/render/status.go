@@ -244,26 +244,28 @@ func registriesGrouped(p Pen, s environment.Status) Grouped {
 		g.Detail = fmt.Sprintf("%d declared · %s", len(s.Registries), p.Caution("the proxy does not answer"))
 	}
 
-	hostW, userW, pushW := 0, 0, 0
-	rows := make([][3]string, len(s.Registries))
-
-	for i, r := range s.Registries {
-		push := "none"
-		if len(r.Push) > 0 {
-			push = strings.Join(r.Push, ", ")
-		}
-
-		rows[i] = [3]string{r.Host, "user " + r.Username, "push " + push}
-		hostW, userW, pushW = max(hostW, len(r.Host)), max(userW, len(rows[i][1])), max(pushW, len(rows[i][2]))
+	hostW := 0
+	for _, r := range s.Registries {
+		hostW = max(hostW, len(r.Host))
 	}
 
-	for i, r := range s.Registries {
-		line := fmt.Sprintf("%-*s  %-*s  %-*s", hostW, rows[i][0], userW, rows[i][1], pushW, rows[i][2])
-		if r.Password != (config.Source{}) {
-			line += "  password " + formatSource(r.Password)
+	// The source of the password is not here: plan shows it.
+	for _, r := range s.Registries {
+		line := fmt.Sprintf("%-*s  %s", hostW, r.Host, p.Dim("user "+r.Username))
+		if len(r.Push) == 0 {
+			line += "  " + p.Dim("no push")
 		}
 
 		g.Body = append(g.Body, line)
+
+		for i, repo := range r.Push {
+			branch := "├─"
+			if i == len(r.Push)-1 {
+				branch = "└─"
+			}
+
+			g.Body = append(g.Body, p.Dim(branch)+" "+p.Caution("push")+"  "+repo)
+		}
 	}
 
 	return g

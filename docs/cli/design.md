@@ -116,7 +116,7 @@ The build has its own network, separate from the sandbox network. With no build 
 
 The output follows the style of `msb`, `docker compose`, `clap` and `terraform plan`, so that a user of these tools reads it at once.
 
-- Colours use the 16 ANSI colours, so the theme of the terminal applies. Titles are bold, comments and legends are dim. There is no tree glyph and no emoji.
+- Colours use the 16 ANSI colours, so the theme of the terminal applies. Titles are bold, comments and legends are dim. There is no emoji. A tree glyph shows only what belongs to the line above it: the tree of `plan`, and the push repositories of a registry in `status`.
 - In `status`, the frame of a box has no colour. The words have the colour: green for what runs (`running`), grey for what waits (`idle`), yellow for what needs a look (`starting`, and `Host` for a server with no sandbox), red for what failed (`down`).
 - A yes/no question is one line, redrawn in place, with all its choices on it, as in Pulumi. The question is bold, the selected choice is black on a colour, the other choices and the hint are dim. With no colour, brackets show the selection. The keys are in [The selector](commands.md#the-selector).
 - A usage error shows the error and the wrong word in bold red, the tip in bold green, `Usage:` in bold yellow and the command in bold blue. A tip names the similar names whose Jaro similarity is above 0.7, three at most.

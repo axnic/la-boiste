@@ -730,7 +730,8 @@ ops  running, up 12 minutes, up to date
 │    memory  idle         Host
 └─ ⚠ 1 server on the Host runs unsandboxed
 ┌ Registries · 1 through the proxy
-│  ghcr.io  user alexandre  push ghcr.io/acme/*  password env "GHCR_TOKEN"
+│  ghcr.io  user alexandre
+│  └─ push  ghcr.io/acme/*
 └─ 1.2 MiB sent, 87 requests since the daemon started (all registries)
 ```
 
@@ -743,7 +744,7 @@ ops  running, up 12 minutes, up to date
 | `Sandbox` | The state of the main MicroVM in msb. When it runs, the line also tells the setup of the sandbox by the Daemon (engine, git, volumes, see [Provisioning](../daemon/reference.md#provisioning)): `ready` (the setup is done), `! preparing` (the setup is not done yet), or `✗ setup failed` with the first line of the error. `! Sandbox ... its configuration changed: start recreates it` tells that the main MicroVM is stale. |
 | `Image sandbox` | The image of the main MicroVM. The images of the MCP servers are in their box. `up to date` with the hash and the size of a built image, `pulled` with the reference and the size of an existing image that msb holds, `not pulled` for an existing image that msb pulls at the first start, `not built`, or `stale`. |
 | `MCP servers` box | One box for the declared MCP servers. Servers that share their state and their sandbox are in the title, once: `5 on the Host · all idle, all unsandboxed`, and the body lists the names. Else the body has one line for each server, with its state (`running` with its number of processes, `idle`, `starting`, `down`, or `not running` when the Daemon does not run) and where it runs (`Host`, or `MicroVM` and its state). A server that does not run because its image is not there shows this only: `not built  start builds it`, or `not pulled`. `! ... image stale` tells that the inputs of its image changed. An image that is up to date is not shown: see [image](#image). A `✗` or a `!` marks a server that is down or that the Daemon does not answer for. A footer tells how many Host servers run unsandboxed (see [plan](#plan)). |
-| `Registries` box | One box for the registries of the proxy: the host, the user, the repositories that the agent may push to, and where the password is read on the Host (never its value). The footer has the bytes and the requests of the proxy since the start of the Daemon. |
+| `Registries` box | One box for the registries of the proxy: the host and the user, then one line under them for each repository that the agent may push to, or `no push` on the line of the host. The box does not show where the password is read: see [plan](#plan). The footer has the bytes and the requests of the proxy since the start of the Daemon. |
 | `Volume <name>@<volume>` | `! Volume <name>@<volume> changed` tells that the kind or the size of the volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). |
 | `Config` | `! Config  the file changed since the start`. |
 

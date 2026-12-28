@@ -39,8 +39,9 @@ func TestStatusToolsets(t *testing.T) {
 │  kubernetes
 └─ idle: one process starts for each connection. ⚠ la-boiste plan shows how to sandbox them.
 ┌ Registries · 2 through the proxy
-│  ghcr.io               user me  push ghcr.io/acme/*  password env "GHCR_TOKEN"
-│  registry.example.com  user ci  push none            password command "pass show ci"
+│  ghcr.io               user me
+│  └─ push  ghcr.io/acme/*
+│  registry.example.com  user ci  no push
 └─ 5.0 MiB sent, 41 requests since the daemon started (all registries)
 `
 	if got := out.String(); got != expected {
@@ -69,7 +70,7 @@ func TestStatusToolsetsStopped(t *testing.T) {
 │  b
 └─
 ┌ Registries · 1 declared · not started
-│  ghcr.io  user me  push none
+│  ghcr.io  user me  no push
 └─
 
   la-boiste start demo
