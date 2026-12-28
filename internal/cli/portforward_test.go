@@ -69,3 +69,21 @@ func TestPortForwardSubcommandName(t *testing.T) {
 		}
 	}
 }
+
+func TestPortCandidates(t *testing.T) {
+	found := []listener{{5173, "node (pid 1)"}, {6800, "-"}}
+
+	for _, tt := range []struct {
+		given      []string
+		toComplete string
+		want       []string
+	}{
+		{nil, "", []string{"5173:5173\tnode (pid 1)", "6800:6800\t-"}},
+		{[]string{"8080:5173"}, "", []string{"6800:6800\t-"}},
+		{[]string{"6800"}, "80:", []string{"80:5173\tnode (pid 1)"}},
+	} {
+		if got := portCandidates(found, tt.given, tt.toComplete); !slices.Equal(got, tt.want) {
+			t.Errorf("portCandidates(%q, %q) = %q; want %q", tt.given, tt.toComplete, got, tt.want)
+		}
+	}
+}

@@ -349,21 +349,37 @@ func (a *app) portChoices(ctx context.Context, name, given []string, toComplete 
 	defer cancel()
 
 	found, _ := listeners(ctx, env)
+
+	return portCandidates(found, given, toComplete)
+}
+
+// portCandidates are the completions "HOST_PORT:PORT" of the ports found that
+// are not in given. Never digits only: a shell plugin such as fifc takes such a
+// list for process IDs, and shows the processes of the Host.
+func portCandidates(found []listener, given []string, toComplete string) []string {
+	open := map[uint64]bool{}
+
+	for _, g := range given {
+		if _, port, ok := parseForward(g); ok {
+			open[port] = true
+		}
+	}
+
 	prefix, _, hasHost := strings.Cut(toComplete, ":") // "8080:<Tab>" keeps the port of the Host
 
 	var choices []string
 
 	for _, l := range found {
-		port := strconv.FormatUint(l.port, 10)
-		if slices.Contains(given, port) {
+		if open[l.port] {
 			continue
 		}
 
+		host := strconv.FormatUint(l.port, 10)
 		if hasHost {
-			port = prefix + ":" + port
+			host = prefix
 		}
 
-		choices = append(choices, port+"\t"+l.process)
+		choices = append(choices, fmt.Sprintf("%s:%d\t%s", host, l.port, l.process))
 	}
 
 	return choices
