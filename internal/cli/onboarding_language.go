@@ -161,25 +161,45 @@ func setAgents(o *onboarding, v string) error {
 	return nil
 }
 
-// setForge keeps the Git host. With another one, the file opens no Git host.
+// setForge keeps the Git hosts. With another one, the file opens no Git host
+// for it.
 func setForge(o *onboarding, v string) error {
-	o.Forge, o.otherForges = v, nil
-	o.Token, o.SSH = false, false // the answer git-access is for another Git host
+	o.Forges, o.otherForges = nil, nil
+	o.Token, o.SSH = false, false // the answer git-access is for other Git hosts
 
-	if v == scaffold.NoForge {
+	names := strings.Split(v, ",")
+	if slices.Contains(names, scaffold.NoForge) {
+		if len(names) > 1 {
+			return fmt.Errorf("use %s alone", scaffold.NoForge)
+		}
+
 		return nil
 	}
 
-	p, found, err := findProduct("scm", v)
-	if err != nil || found {
-		o.Forge = p.Name
+	for _, n := range names {
+		n = strings.TrimSpace(n)
 
-		return err
+		p, found, err := findProduct("scm", n)
+		if err != nil {
+			return err
+		}
+
+		if found {
+			if !slices.Contains(o.Forges, p.Name) {
+				o.Forges = append(o.Forges, p.Name)
+			}
+
+			continue
+		}
+
+		if err := checkOther(n); err != nil {
+			return err
+		}
+
+		o.otherForges = append(o.otherForges, n)
 	}
 
-	o.Forge, o.otherForges = scaffold.NoForge, []string{v}
-
-	return checkOther(v)
+	return nil
 }
 
 // checkOther refuses a name that must not go in an issue: the address of a

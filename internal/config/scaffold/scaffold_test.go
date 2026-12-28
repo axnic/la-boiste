@@ -40,6 +40,15 @@ func products(t *testing.T, pkg string, names ...string) []scaffold.Product {
 	return all
 }
 
+// of is the forges of an option: none for NoForge.
+func of(forge string) []string {
+	if forge == scaffold.NoForge {
+		return nil
+	}
+
+	return []string{forge}
+}
+
 // forges are the forges of the library, then NoForge.
 func forges(t *testing.T) []string {
 	t.Helper()
@@ -60,7 +69,7 @@ func TestFile(t *testing.T) {
 	for _, forge := range forges(t) {
 		for _, gitName := range []string{"", "Zoé O'Neil", `a "quote"`, "{{x}}"} {
 			t.Run(forge+"/"+gitName, func(t *testing.T) {
-				check(t, scaffold.Options{Name: "x", Agents: claude, Forge: forge, GitName: gitName, GitEmail: "z@example.com"})
+				check(t, scaffold.Options{Name: "x", Agents: claude, Forges: of(forge), GitName: gitName, GitEmail: "z@example.com"})
 			})
 		}
 	}
@@ -72,14 +81,54 @@ func TestFileOfTheOnboarding(t *testing.T) {
 	claude := products(t, "agentic", "claude")
 
 	t.Run("no agent of the library", func(t *testing.T) {
-		check(t, scaffold.Options{Name: "x", Forge: scaffold.NoForge, Tools: []scaffold.Tool{{Name: "pipx:mistral-vibe", Version: "3.2.9"}}, States: []string{".vibe", ".config/vibe"}, Hosts: []string{"api.mistral.ai"}})
+		check(t, scaffold.Options{Name: "x", Tools: []scaffold.Tool{{Name: "pipx:mistral-vibe", Version: "3.2.9"}}, States: []string{".vibe", ".config/vibe"}, Hosts: []string{"api.mistral.ai"}})
 	})
 
 	for _, forge := range forges(t) {
 		t.Run("token/"+forge, func(t *testing.T) {
-			check(t, scaffold.Options{Name: "x", Agents: claude, Forge: forge, Token: true, Large: true})
-			check(t, scaffold.Options{Name: "x", Agents: claude, Forge: forge, SSH: true})
+			check(t, scaffold.Options{Name: "x", Agents: claude, Forges: of(forge), Token: true, Large: true})
+			check(t, scaffold.Options{Name: "x", Agents: claude, Forges: of(forge), SSH: true})
 		})
+	}
+}
+
+// Several forges: one secret and one helper of git for each forge that takes a
+// token, and one SSH key for the forges that use SSH.
+func TestSeveralForges(t *testing.T) {
+	claude := products(t, "agentic", "claude")
+
+	for name, o := range map[string]scaffold.Options{
+		"https":     {Forges: []string{"github", "gitlab"}, Token: true},
+		"sourcehut": {Forges: []string{"github", "sourcehut"}, Token: true},
+		"ssh":       {Forges: []string{"github", "codeberg"}, SSH: true},
+		"azure ssh": {Forges: []string{"azuredevops", "github"}, SSH: true},
+		"public":    {Forges: []string{"github", "gitlab"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			o.Name, o.Agents = "x", claude
+			check(t, o)
+
+			src, err := scaffold.File(o)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got, want := strings.Count(string(src), "GIT_CONFIG_KEY_"), len(o.Tokens()); got != want {
+				t.Errorf("credential helpers: %d, want %d", got, want)
+			}
+
+			if want := strings.Contains(name, "azure"); o.HasAzureSSH() != want {
+				t.Errorf("azure ssh: %v, want %v", o.HasAzureSSH(), want)
+			}
+		})
+	}
+
+	if got := (scaffold.Options{Forges: []string{"azuredevops", "github"}, SSH: true}).SSHKeyType(); got != "rsa -b 4096" {
+		t.Errorf("key type %q", got)
+	}
+
+	if got := (scaffold.Options{Forges: []string{"github", "sourcehut"}, Token: true}).SSHForges(); len(got) != 1 || got[0] != "sourcehut" {
+		t.Errorf("SSH forges with a token: %v", got)
 	}
 }
 
@@ -114,8 +163,8 @@ func check(t *testing.T, o scaffold.Options) {
 		t.Error("the agent can reach no host")
 	}
 
-	if got := len(spec.Sandbox.Secrets) == 1; got != o.HasToken() {
-		t.Errorf("secret in the file: %v, HasToken %v", got, o.HasToken())
+	if got := len(spec.Sandbox.Secrets); got != len(o.Tokens()) {
+		t.Errorf("secrets in the file: %d, tokens %d", got, len(o.Tokens()))
 	}
 }
 
@@ -127,11 +176,10 @@ func TestTokensOfTheGuide(t *testing.T) {
 	}
 
 	for _, forge := range forges(t) {
-		o := scaffold.Options{Forge: forge}
-		command, needs := o.TokenCommand("DATE")
-		page, rights := o.TokenPage()
+		command, needs := scaffold.TokenCommand(forge, "DATE")
+		page, rights := scaffold.TokenPage(forge)
 
-		for _, want := range []string{command, needs, page, rights, o.SSHKeyPage()} {
+		for _, want := range []string{command, needs, page, rights, scaffold.SSHKeyPage(forge)} {
 			if !strings.Contains(string(guide), want) {
 				t.Errorf("%s: the guide does not have %q", forge, want)
 			}

@@ -1,12 +1,14 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -19,7 +21,8 @@ import (
 // initOptions holds the flags of init.
 type initOptions struct {
 	agent, lang, preset, ade, ide []string
-	provider, name                string
+	provider                      []string
+	name                          string
 }
 
 func newInitCmd(a *app) *cobra.Command {
@@ -44,7 +47,7 @@ func newInitCmd(a *app) *cobra.Command {
 	}
 	cmd.Flags().StringSliceVar(&o.agent, "agent", []string{defaultAgent}, "`AGENT`s to install, with commas: names of the library")
 	cmd.Flags().StringSliceVar(&o.lang, "lang", nil, "`LANGUAGE`s to install, with commas: names of the library")
-	cmd.Flags().StringVar(&o.provider, "git-provider", defaultForge, "Git `PROVIDER` to open: a name of the library, or "+scaffold.NoForge)
+	cmd.Flags().StringSliceVar(&o.provider, "git-provider", []string{defaultForge}, "Git `PROVIDER`s to open, with commas: names of the library, or "+scaffold.NoForge+" alone")
 	cmd.Flags().StringSliceVar(&o.preset, "preset", nil, "`PRESET`s of tools, with commas")
 	cmd.Flags().StringSliceVar(&o.ade, "ade", nil, "`ADE`s of this computer, with commas")
 	cmd.Flags().StringSliceVar(&o.ide, "ide", nil, "`IDE`s, with commas")
@@ -112,7 +115,7 @@ func (o *initOptions) product(cmd *cobra.Command, flag, v string) (scaffold.Prod
 
 // options reads the flags.
 func (o *initOptions) options(cmd *cobra.Command) (scaffold.Options, error) {
-	opts := scaffold.Options{Forge: o.provider}
+	opts := scaffold.Options{}
 
 	for _, list := range []struct {
 		flag   string
@@ -133,13 +136,23 @@ func (o *initOptions) options(cmd *cobra.Command) (scaffold.Options, error) {
 		return opts, badUsage("give one agent at least in '--agent'")
 	}
 
-	if o.provider != scaffold.NoForge {
-		p, err := o.product(cmd, "git-provider", o.provider)
+	if slices.Contains(o.provider, scaffold.NoForge) {
+		if len(o.provider) > 1 {
+			return opts, badUsage("use '" + scaffold.NoForge + "' alone in '--git-provider'")
+		}
+
+		return opts, nil
+	}
+
+	for _, v := range o.provider {
+		p, err := o.product(cmd, "git-provider", v)
 		if err != nil {
 			return opts, err
 		}
 
-		opts.Forge = p.Name
+		if !slices.Contains(opts.Forges, p.Name) {
+			opts.Forges = append(opts.Forges, p.Name)
+		}
 	}
 
 	return opts, nil
@@ -186,7 +199,7 @@ func (o *initOptions) run(cmd *cobra.Command, u *render.Terminal, folder string)
 	agents := strings.Join(productNames(opts.Agents), ", ")
 
 	u.Info("Wrote " + filepath.Join(folder, "Boistefile.cue"))
-	u.Info(fmt.Sprintf("  name          %s\n  agent         %s\n  git provider  %s", opts.Name, agents, opts.Forge))
+	u.Info(fmt.Sprintf("  name          %s\n  agent         %s\n  git provider  %s", opts.Name, agents, cmp.Or(strings.Join(opts.Forges, ", "), scaffold.NoForge)))
 
 	if len(opts.Languages) > 0 {
 		u.Info("  language      " + strings.Join(productNames(opts.Languages), ", "))

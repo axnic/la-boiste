@@ -148,7 +148,7 @@ func (o Options) Imports() []string {
 type Options struct {
 	Name   string    // the name of the environment: see Name
 	Agents []Product // of "agentic", or none with an agent of Tools
-	Forge  string    // a product of "scm", or NoForge
+	Forges []string  // products of "scm", or none
 	// The author of the commits in the sandbox. Without both, or with a
 	// character that the library refuses, the file has a comment instead.
 	GitName, GitEmail string
@@ -183,7 +183,7 @@ func (Options) StateVolume(folder string) string { return "state-" + Name(folder
 func (o Options) HasExtra() bool { return len(o.Packages)+len(o.Tools) > 0 }
 
 // HasForge reports whether the sandbox uses a forge of the library.
-func (o Options) HasForge() bool { return o.Forge != "" && o.Forge != NoForge }
+func (o Options) HasForge() bool { return len(o.Forges) > 0 }
 
 // Has reports whether the user chose the language.
 func (o Options) Has(language string) bool {
@@ -233,10 +233,12 @@ sandbox: mise.#Sandbox &
 	{{.Expr}}.#use &
 {{- end}}
 {{- end}}
-{{- if .HasSSH}}
-	(scm.{{.Forge}} & {#ssh: true}).#use & // HTTPS, and SSH on port 22
-{{- else if .HasForge}}
-	scm.{{.Forge}}.#use & // HTTPS only
+{{- range .Forges}}
+{{- if $.UsesSSH .}}
+	(scm.{{.}} & {#ssh: true}).#use & // HTTPS, and SSH on port 22
+{{- else}}
+	scm.{{.}}.#use & // HTTPS only
+{{- end}}
 {{- end}}
 {
 	mounts: "/home/agent/work": volumes.work
@@ -251,15 +253,19 @@ sandbox: mise.#Sandbox &
 	// #mise: git: {name: "Your Name", email: "you@example.com"}
 {{- end}}
 {{- if .HasToken}}
+{{- range .Tokens}}
 
-	// The sandbox gets a placeholder. Only {{.TokenHost}} gets the token.
-	secrets: {{.TokenVar}}: {from: file: "{{.TokenFile}}", sendTo: {"{{.TokenHost}}": true}}
+	// The sandbox gets a placeholder. Only {{.Host}} gets the token.
+	secrets: {{.Var}}: {from: file: "{{.File}}", sendTo: {"{{.Host}}": true}}
+{{- end}}
 
-	// The credential helper of git: it signs in to {{.TokenHost}} with the token.
+	// The credential helper of git: it signs in to {{.TokenHosts}} with the token.
 	env: {
-		GIT_CONFIG_COUNT:   "1"
-		GIT_CONFIG_KEY_0:   "credential.https://{{.TokenHost}}.helper"
-		GIT_CONFIG_VALUE_0: "!f() { echo username={{.TokenUser}}; echo \"password=${{.TokenVar}}\"; }; f"
+		GIT_CONFIG_COUNT:   "{{len .Tokens}}"
+{{- range $i, $t := .Tokens}}
+		GIT_CONFIG_KEY_{{$i}}:   "credential.https://{{$t.Host}}.helper"
+		GIT_CONFIG_VALUE_{{$i}}: "!f() { echo username={{$t.User}}; echo \"password=${{$t.Var}}\"; }; f"
+{{- end}}
 	}
 {{- end}}
 {{- if .HasSSH}}
@@ -267,7 +273,7 @@ sandbox: mise.#Sandbox &
 	// The SSH agent of this computer signs in with this key only. The private
 	// key never enters the sandbox.
 	sshAgent: key: from: file: "{{.SSHKeyFile}}.pub"
-{{- if eq .Forge "azuredevops"}}
+{{- if .HasAzureSSH}}
 	knownHosts: "ssh.dev.azure.com": "auto"
 {{- end}}
 {{- end}}

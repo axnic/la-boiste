@@ -157,8 +157,8 @@ var firstSteps = []onboardStep{
 		set:     setLanguages,
 	},
 	{
-		key: "git-provider", ask: "Where is your code?",
-		options: []string{"github: GitHub", "gitlab: GitLab", "codeberg: Codeberg", "bitbucket: Bitbucket", "sourcehut: SourceHut", "azuredevops: Azure DevOps", "none: no Git host"},
+		key: "git-provider", many: true, ask: "Where is your code? Several Git hosts: all of them.",
+		options: []string{"github: GitHub", "gitlab: GitLab", "codeberg: Codeberg", "bitbucket: Bitbucket", "sourcehut: SourceHut", "azuredevops: Azure DevOps", "none: no Git host (alone)"},
 		hint:    "another public service: its name, for example gitea. You come back to it at the end. A server of the user or of a company: none, and never its address",
 		clears:  "git-access",
 		library: []string{"scm"},
@@ -215,7 +215,7 @@ func accessStep(o *onboarding) onboardStep {
 		set:     setAccess,
 	}
 
-	if o.TakesToken() {
+	if o.AnyTakesToken() {
 		s.options = append(s.options, "https: private repositories and pushes. The file sets a git helper that signs in with a token. At the end, you get the command or the page that makes this token, with the smallest rights. It stays on your computer: the agent can use it, but cannot read it")
 	}
 
@@ -226,7 +226,7 @@ func accessStep(o *onboarding) onboardStep {
 
 func setAccess(o *onboarding, v string) error {
 	allowed := []string{"public", "https", "ssh"}
-	if o.HasForge() && !o.TakesToken() {
+	if o.HasForge() && !o.AnyTakesToken() {
 		allowed = []string{"public", "ssh"}
 	}
 
@@ -337,7 +337,7 @@ func parseAnswers(args []string) (*onboarding, map[string]string, error) {
 		return nil, nil, err
 	}
 
-	o := &onboarding{Name: defaultName, Agents: []scaffold.Product{claude}, Forge: scaffold.NoForge}
+	o := &onboarding{Name: defaultName, Agents: []scaffold.Product{claude}}
 	answers := map[string]string{}
 
 	for _, arg := range args {
@@ -406,7 +406,7 @@ func onboardStart(ctx context.Context, u *render.Terminal) error {
 
 	var doctor bytes.Buffer
 
-	empty := &onboarding{Name: defaultName, Forge: scaffold.NoForge}
+	empty := &onboarding{Name: defaultName}
 	report := diagnostic.Doctor(ctx, diagnostic.Local{}, runtime.GOOS, runtime.GOARCH)
 	render.Doctor(render.New(&doctor, &doctor, "never"), report)
 
@@ -612,8 +612,8 @@ const agentGuideURL = "https://raw.githubusercontent.com/axnic/la-boiste/main/do
 func userSteps(o *onboarding) string {
 	var steps []string
 
-	if o.HasToken() {
-		steps = append(steps, tokenStep(o))
+	for _, t := range o.Tokens() {
+		steps = append(steps, tokenStep(t))
 	}
 
 	if o.HasSSH() {
@@ -627,6 +627,8 @@ func userSteps(o *onboarding) string {
 		"Enter the sandbox, run the agent ("+strings.Join(slices.Concat(productNames(o.Agents), o.otherAgents), ", then ")+") and sign in:\n\n"+fence("sh", "la-boiste ssh\n"))
 
 	switch {
+	case o.HasToken() && o.HasSSH():
+		steps = append(steps, cloneStep("HTTPS or SSH", "Each Git host has its way: HTTPS with a token, or SSH ("+strings.Join(o.SSHForges(), ", ")+"). The helper of git signs in by itself with HTTPS."))
 	case o.HasToken():
 		steps = append(steps, cloneStep("HTTPS", "The helper of git signs in by itself."))
 	case o.HasSSH():
@@ -659,22 +661,32 @@ func sshKeyStep(o *onboarding) string {
 
 	return "Make an SSH key for this sandbox only, and give it to the SSH agent of your computer. Give it a passphrase:\n\n" +
 		fence("sh", "ssh-keygen -t "+o.SSHKeyType()+" -C la-boiste-"+o.Name+" -f "+key+"\n"+add+key+"\ncat "+key+".pub\n") +
-		"\nRegister the line that it shows, " + o.SSHKeyPage() + ". After a restart of your computer, run the ssh-add line again, before la-boiste start.\n\n"
+		"\nRegister the line that it shows, " + sshPages(o) + ". After a restart of your computer, run the ssh-add line again, before la-boiste start.\n\n"
+}
+
+// sshPages tells where to register the key, for each Git host that uses SSH.
+func sshPages(o *onboarding) string {
+	var pages []string
+	for _, f := range o.SSHForges() {
+		pages = append(pages, f+": "+scaffold.SSHKeyPage(f))
+	}
+
+	return strings.Join(pages, "; ")
 }
 
 // tokenStep is how the user makes the token with the smallest rights: with the
 // CLI of the Git host if it can, which never shows the token, or on its page.
-func tokenStep(o *onboarding) string {
-	page, rights := o.TokenPage()
-	byHand := page + "\n\n" + rights + ". Then save the token." + howToPaste + saveSecret(o.TokenFile(), pasteSecret+o.TokenFile())
+func tokenStep(t scaffold.ForgeToken) string {
+	page, rights := scaffold.TokenPage(t.Name)
+	byHand := page + "\n\n" + rights + ". Then save the token." + howToPaste + saveSecret(t.File, pasteSecret+t.File)
 
-	command, needs := o.TokenCommand(time.Now().UTC().AddDate(0, 0, 30).Format(time.RFC3339))
+	command, needs := scaffold.TokenCommand(t.Name, time.Now().UTC().AddDate(0, 0, 30).Format(time.RFC3339))
 	if command == "" {
-		return "Make a token for your repository only, for 30 days. Open this page:\n\n" + byHand
+		return "Make a token for " + t.Name + ", for your repository only, for 30 days. Open this page:\n\n" + byHand
 	}
 
-	return "Make a token with the smallest rights, for 30 days. Replace the words in capital letters. This writes it in its file, and does not show it:\n\n" +
-		saveSecret(o.TokenFile(), command) + "\nIt needs " + needs + ".\n\nIf you do not have this, or if it fails, make the token on this page: " + byHand
+	return "Make a token for " + t.Name + " with the smallest rights, for 30 days. Replace the words in capital letters. This writes it in its file, and does not show it:\n\n" +
+		saveSecret(t.File, command) + "\nIt needs " + needs + ".\n\nIf you do not have this, or if it fails, make the token on this page: " + byHand
 }
 
 // libraryNames is what the agent knows of the library before it asks: the names

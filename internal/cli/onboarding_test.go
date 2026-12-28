@@ -145,6 +145,9 @@ func TestOnboardGitAccess(t *testing.T) {
 		{"github", "ssh", "ssh-keygen -t ed25519 -C la-boiste-x -f ~/.ssh/la-boiste-x\n", "github-token", `"~/.ssh/la-boiste-x.pub"`},
 		{"azuredevops", "ssh", "ssh-keygen -t rsa -b 4096", "-token", `"ssh.dev.azure.com": "auto"`},
 		{"sourcehut", "ssh", "meta.sr.ht/keys", "-token", "(scm.sourcehut & {#ssh: true}).#use"},
+		{"github,gitlab", "https", "Make a token for gitlab", "ssh-keygen", `GIT_CONFIG_COUNT:   "2"`},
+		{"github,sourcehut", "https", "meta.sr.ht/keys", "-token\n\n3.", "(scm.sourcehut & {#ssh: true}).#use"},
+		{"azuredevops,github", "ssh", "ssh-keygen -t rsa -b 4096", "-token", `"ssh.dev.azure.com": "auto"`},
 		{"github", "public", "la-boiste start", "ssh-keygen", "scm.github.#use & // HTTPS only"},
 	} {
 		folder := filepath.Join(t.TempDir(), "x")
@@ -165,6 +168,10 @@ func TestOnboardGitAccess(t *testing.T) {
 
 	if _, out, _ := runIn(t, "onboarding", "agent=claude", "network=closed", "lang=none", "git-provider=sourcehut"); strings.Contains(out, "- https:") || !strings.Contains(out, "- ssh:") {
 		t.Errorf("sourcehut: a push over HTTPS is not possible\n%s", out)
+	}
+
+	if _, out, errOut := runIn(t, "onboarding", "agent=claude", "network=closed", "lang=none", "git-provider=none,github"); !strings.Contains(out+errOut, "none alone") {
+		t.Errorf("none with another Git host:\n%s", out)
 	}
 
 	// The access is the one of the last Git host.

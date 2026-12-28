@@ -2,6 +2,7 @@ package scaffold
 
 import (
 	"cmp"
+	"slices"
 	"strings"
 )
 
@@ -64,55 +65,100 @@ var access = map[string]forgeAccess{
 	},
 }
 
-// TokenFile is the file of the Host that holds the token of the forge.
-func (o Options) TokenFile() string { return "~/.config/la-boiste/" + o.Forge + "-token" }
-
-// TokenHost is the only host that gets the token.
-func (o Options) TokenHost() string { return access[o.Forge].Host }
-
-// TokenVar is the variable that holds the placeholder of the token.
-func (o Options) TokenVar() string { return access[o.Forge].Var }
-
-// TokenUser is the user name of git with the token.
-func (o Options) TokenUser() string { return cmp.Or(access[o.Forge].User, "git") }
-
-// TokenCommand makes the token until the date and writes it in TokenFile. It is
-// "" when no CLI can. needs is what the command needs.
-func (o Options) TokenCommand(date string) (command, needs string) {
-	a := access[o.Forge]
-
-	return strings.NewReplacer("FILE", o.TokenFile(), "DATE", date).Replace(a.Command), a.Needs
+// A ForgeToken is the token of one forge: where it is, who gets it, and how git
+// uses it.
+type ForgeToken struct {
+	Name, File, Host, Var, User string
 }
 
-// TokenPage is the page where the user makes the token, and what to select.
-func (o Options) TokenPage() (page, rights string) {
-	a := access[o.Forge]
+// TokenFile is the file of the Host that holds the token of the forge.
+func TokenFile(forge string) string { return "~/.config/la-boiste/" + forge + "-token" }
+
+// TakesToken reports whether a token is useful with the forge.
+func TakesToken(forge string) bool { return access[forge].Host != "" }
+
+// AnyTakesToken reports whether a token is useful with one of the forges.
+func (o Options) AnyTakesToken() bool { return slices.ContainsFunc(o.Forges, TakesToken) }
+
+// Tokens are the tokens of the file: one for each forge that takes one, when git
+// signs in with a token. A forge that takes none (SourceHut) uses SSH instead.
+func (o Options) Tokens() []ForgeToken {
+	var all []ForgeToken
+
+	for _, f := range o.Forges {
+		if o.Token && TakesToken(f) {
+			a := access[f]
+			all = append(all, ForgeToken{Name: f, File: TokenFile(f), Host: a.Host, Var: a.Var, User: cmp.Or(a.User, "git")})
+		}
+	}
+
+	return all
+}
+
+// TokenHosts are the hosts that get a token, for a comment.
+func (o Options) TokenHosts() string {
+	var hosts []string
+	for _, t := range o.Tokens() {
+		hosts = append(hosts, t.Host)
+	}
+
+	return strings.Join(hosts, " and ")
+}
+
+// TokenCommand makes the token of the forge until the date and writes it in its
+// file. It is "" when no CLI can. needs is what the command needs.
+func TokenCommand(forge, date string) (command, needs string) {
+	a := access[forge]
+
+	return strings.NewReplacer("FILE", TokenFile(forge), "DATE", date).Replace(a.Command), a.Needs
+}
+
+// TokenPage is the page where the user makes the token of the forge, and what to
+// select.
+func TokenPage(forge string) (page, rights string) {
+	a := access[forge]
 
 	return a.Page, a.Rights
 }
 
-// TakesToken reports whether a token is useful with the forge.
-func (o Options) TakesToken() bool { return o.TokenHost() != "" }
+// HasToken reports whether the file gets a secret of a forge.
+func (o Options) HasToken() bool { return len(o.Tokens()) > 0 }
 
-// HasToken reports whether the file gets the secret of the forge.
-func (o Options) HasToken() bool { return o.Token && o.TakesToken() }
+// UsesSSH reports whether git uses SSH with the forge: the user chose SSH, or
+// chose a token and the forge has none.
+func (o Options) UsesSSH(forge string) bool {
+	return o.SSH || (o.Token && !TakesToken(forge))
+}
 
-// HasSSH reports whether git uses SSH.
-func (o Options) HasSSH() bool { return o.SSH && o.HasForge() }
+// SSHForges are the forges where git uses SSH.
+func (o Options) SSHForges() []string {
+	return slices.DeleteFunc(slices.Clone(o.Forges), func(f string) bool { return !o.UsesSSH(f) })
+}
+
+// HasSSH reports whether git uses SSH with a forge.
+func (o Options) HasSSH() bool { return len(o.SSHForges()) > 0 }
+
+// HasSSHOn reports whether git uses SSH with this forge, for the template.
+func (o Options) HasSSHOn(forge string) bool { return o.UsesSSH(forge) }
 
 // SSHKeyFile is the private key of the sandbox, on the Host. The public key is
 // next to it, in ".pub". One key for each sandbox: GitHub refuses a deploy key
 // in two repositories.
 func (o Options) SSHKeyFile() string { return "~/.ssh/la-boiste-" + o.Name }
 
-// SSHKeyType is the type of key that the forge takes, for ssh-keygen.
+// HasAzureSSH reports whether git uses SSH with Azure DevOps.
+func (o Options) HasAzureSSH() bool { return slices.Contains(o.SSHForges(), "azuredevops") }
+
+// SSHKeyType is the type of key that every forge takes, for ssh-keygen: Azure
+// DevOps refuses ed25519, and RSA is taken everywhere.
 func (o Options) SSHKeyType() string {
-	if o.Forge == "azuredevops" {
+	if o.HasAzureSSH() {
 		return "rsa -b 4096"
 	}
 
 	return "ed25519"
 }
 
-// SSHKeyPage is where the user registers the key, and what the key opens.
-func (o Options) SSHKeyPage() string { return access[o.Forge].Key }
+// SSHKeyPage is where the user registers the key on the forge, and what the key
+// opens.
+func SSHKeyPage(forge string) string { return access[forge].Key }
