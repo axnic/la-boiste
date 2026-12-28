@@ -95,7 +95,7 @@ func TestOnboardChangesAnAnswer(t *testing.T) {
 // and its hosts, writes them, and tells how to open an issue.
 func TestOnboardAnotherLanguage(t *testing.T) {
 	folder := filepath.Join(t.TempDir(), "x")
-	args := []string{"onboarding", "agent=claude", "network=closed", "lang=node,elixir"}
+	args := []string{"onboarding", "agent=claude", "network=closed", "lang=node,gleam"}
 
 	for _, c := range []struct{ answer, next string }{
 		{"install=apk:erlang-28,mise:elixir@1.18,ca:HEX_CACERTS_PATH", "build-hosts"},
@@ -111,11 +111,11 @@ func TestOnboardAnotherLanguage(t *testing.T) {
 
 	// With another language, these answers no longer count.
 	if _, out, _ := runIn(t, append(args, "git-provider=none", "author=none", "size=small", "mcp=none", "folder="+folder, "lang=go")...); strings.Contains(out, `"hex.pm:443"`) {
-		t.Errorf("lang=go keeps the hosts of elixir:\n%s", out)
+		t.Errorf("lang=go keeps the hosts of gleam:\n%s", out)
 	}
 
 	code, out, errOut := runIn(t, append(args, "git-provider=none", "author=none", "size=small", "mcp=none", "folder="+folder, "write=yes")...)
-	if code != 0 || !strings.Contains(out, "gh issue create --repo axnic/la-boiste --title 'Add elixir") {
+	if code != 0 || !strings.Contains(out, "gh issue create --repo axnic/la-boiste --title 'Add gleam") {
 		t.Fatalf("exit code %d\n%s%s", code, out, errOut)
 	}
 
@@ -175,20 +175,20 @@ func TestOnboardGitAccess(t *testing.T) {
 // it before the last yes. The agent proposes an issue for both.
 func TestOnboardOtherProducts(t *testing.T) {
 	folder := filepath.Join(t.TempDir(), "x")
-	args := []string{"onboarding", "agent=mistral-vibe", "network=closed", "lang=none"}
+	args := []string{"onboarding", "agent=plandex", "network=closed", "lang=none"}
 
-	if _, out, _ := runIn(t, args...); !strings.Contains(out, "la-boiste does not know mistral-vibe yet") {
+	if _, out, _ := runIn(t, args...); !strings.Contains(out, "la-boiste does not know plandex yet") {
 		t.Fatalf("no question about its install:\n%s", out)
 	}
 
-	args = append(args, "install=apk:uv,mise:pipx:mistral-vibe@3.2.9,state:.vibe", "build-hosts=pypi.org", "hosts=api.mistral.ai", "git-provider=gitea", "author=none", "mcp=none", "size=small", "folder="+folder)
+	args = append(args, "install=apk:uv,mise:pipx:plandex@3.2.9,state:.vibe", "build-hosts=pypi.org", "hosts=api.mistral.ai", "git-provider=gitea", "author=none", "mcp=none", "size=small", "folder="+folder)
 
 	if _, out, _ := runIn(t, args...); !strings.Contains(out, "NOT IN THIS FILE, because la-boiste does not have it yet: gitea.") {
 		t.Errorf("the review does not name the Git host:\n%s", out)
 	}
 
 	_, out, errOut := runIn(t, append(args, "write=yes")...)
-	for _, want := range []string{"run the agent (mistral-vibe)", "--title 'Add mistral-vibe to the agents of the library'", "`~/.vibe` (volume)", "--title 'Add gitea to the Git providers of the library'"} {
+	for _, want := range []string{"run the agent (plandex)", "--title 'Add plandex to the agents of the library'", "`~/.vibe` (volume)", "--title 'Add gitea to the Git providers of the library'"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in\n%s%s", want, out, errOut)
 		}
@@ -265,7 +265,7 @@ func TestOnboardMCPServers(t *testing.T) {
 // about the hosts of a language. The MCP servers stay closed.
 func TestOnboardOpenNetwork(t *testing.T) {
 	folder := filepath.Join(t.TempDir(), "x")
-	args := []string{"onboarding", "agent=claude", "network=open", "lang=elixir", "install=apk:elixir"}
+	args := []string{"onboarding", "agent=claude", "network=open", "lang=gleam", "install=apk:gleam"}
 
 	if _, out, _ := runIn(t, args...); !strings.Contains(out, " git-provider=<answer>") {
 		t.Fatalf("a question about hosts:\n%s", out)
@@ -292,7 +292,7 @@ func TestOnboardDeclaresTheServersInEachAgent(t *testing.T) {
 
 	lookupHost = func(context.Context, string) ([]string, error) { return []string{"20.1.1.1"}, nil }
 
-	_, out, errOut := runIn(t, "onboarding", "agent=claude,codex,gemini,opencode,pi", "network=closed", "lang=none", "install=apk:pi,state:.pi", "hosts=none", "git-provider=none", "author=none", "mcp=docs,files,time",
+	_, out, errOut := runIn(t, "onboarding", "agent=claude,codex,gemini,opencode,plandex", "network=closed", "lang=none", "install=apk:plandex,state:.plandex", "hosts=none", "git-provider=none", "author=none", "mcp=docs,files,time",
 		"mcp.docs.where=remote", "mcp.docs.url=https://mcp.example.com/mcp", "mcp.docs.hosts=none", "mcp.docs.secrets=DOCS_TOKEN@mcp.example.com",
 		"mcp.files.where=isolated", "mcp.files.image=npm:files@1", "mcp.files.hosts=none",
 		"mcp.time.where=isolated", "mcp.time.image=npm:time@1", "mcp.time.hosts=none", "mcp.time.port=8000",
@@ -301,7 +301,7 @@ func TestOnboardDeclaresTheServersInEachAgent(t *testing.T) {
 	for _, want := range []string{
 		"codex mcp add docs --url https://mcp.example.com/mcp --bearer-token-env-var DOCS_TOKEN\n", "codex mcp add files -- lbguest mcp connect files\n", "codex mcp add time --url http://127.0.0.1:8000/mcp\n",
 		"gemini mcp add --scope user --transport http docs https://mcp.example.com/mcp --header \"Authorization: Bearer $DOCS_TOKEN\"\n", "gemini mcp add --scope user files lbguest mcp connect files\n",
-		"for opencode, pi.", "<REPLACE: the commands for opencode>", "<REPLACE: the commands for pi>",
+		"for opencode, plandex.", "<REPLACE: the commands for opencode>", "<REPLACE: the commands for plandex>",
 		"- docs: streamable HTTP, https://mcp.example.com/mcp, with the header Authorization: Bearer and the value of the variable DOCS_TOKEN\n", "- files: stdio, the command is: lbguest mcp connect files\n",
 	} {
 		if !strings.Contains(out, want) {
@@ -450,5 +450,46 @@ func TestOnlyForAgents(t *testing.T) {
 
 	if err := onlyForAgents(true); err != nil {
 		t.Errorf("an agent in a terminal: %v", err)
+	}
+}
+
+// A product of the library that the onboarding does not offer is not unknown:
+// no research, no public issue. The names are exact.
+func TestOnboardKnowsTheLibrary(t *testing.T) {
+	for answer, want := range map[string]string{
+		"agent=aider":        "the #use of agentic.aider",
+		"agent=openclaude":   "the #use of agentic.openclaude",
+		"agent=opencode2":    "the #use of agentic.opencode2",
+		"agent=goose":        "the #use of agentic.goose",
+		"agent=auggie":       "the #use of agentic.auggie",
+		"agent=mistral-vibe": "the #use of agentic.mistralvibe",
+		"lang=elixir":        "add lang.elixir.#use",
+		"lang=deno":          "add lang.node.deno.#use",
+		"lang=node.deno":     "add lang.node.deno.#use",
+		"lang=typescript":    "add lang.typescript.#use",
+		"agent=claude-code":  "use claude",
+	} {
+		args := []string{"onboarding", answer}
+		if strings.HasPrefix(answer, "lang=") {
+			args = []string{"onboarding", "agent=claude", "network=closed", answer}
+		}
+
+		code, out, errOut := runIn(t, args...)
+		if code != 2 || !strings.Contains(errOut, want) || strings.Contains(out, "gh issue") {
+			t.Errorf("%s: exit code %d, want %q\n%s%s", answer, code, want, out, errOut)
+		}
+	}
+
+	// A name in neither place stays unknown, and a part of a name is not a name.
+	for _, l := range []string{"gleam", "script"} {
+		if code, out, errOut := runIn(t, "onboarding", "agent=claude", "network=closed", "lang="+l); code != 0 || !strings.Contains(out, "la-boiste does not know "+l+" yet") {
+			t.Errorf("lang=%s: exit code %d\n%s%s", l, code, out, errOut)
+		}
+	}
+
+	t.Chdir(t.TempDir())
+
+	if _, out, errOut := runIn(t, "onboarding"); !strings.Contains(out, "- languages (`lang.`): bash, ") {
+		t.Errorf("the first step has no list of the library:\n%s%s", out, errOut)
 	}
 }

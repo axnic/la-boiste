@@ -18,6 +18,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"la-boiste/internal/config"
 	"la-boiste/internal/config/scaffold"
 	"la-boiste/internal/diagnostic"
 	"la-boiste/internal/environment"
@@ -133,7 +134,7 @@ var firstSteps = []onboardStep{
 	{
 		key: "agent", many: true, ask: "Which AI agents do you want in the sandbox?",
 		options: []string{"claude: Claude Code", "codex: Codex CLI", "gemini: Gemini CLI", "copilot: GitHub Copilot CLI", "qwen: Qwen Code", "opencode: OpenCode"},
-		hint:    "any other agent: its name, for example mistral-vibe. The next steps then find how to install it",
+		hint:    "any other agent: its name, for example plandex. The next steps then find how to install it, or say that the library has it",
 		set:     setAgents,
 	},
 	{
@@ -147,7 +148,7 @@ var firstSteps = []onboardStep{
 	{
 		key: "lang", many: true, ask: "Which programming languages do your projects use?",
 		options: []string{"none: no language, the agent only", "node: Node.js and npm", "python.uv: Python and uv", "go: Go", "rust: Rust and cargo", "java.maven: Java and Maven", "java.gradle: Java and Gradle"},
-		hint:    "any other language: its name, for example elixir. The next steps then find how to install it",
+		hint:    "any other language: its name, for example gleam. The next steps then find how to install it, or say that the library has it",
 		set:     setLanguages,
 	},
 	{
@@ -373,8 +374,13 @@ func nextStep(o *onboarding, answers map[string]string) int {
 // onboardStart is the first step: the Host, then the first question. In a folder
 // that has a Boistefile, it leads a change of this file.
 func onboardStart(ctx context.Context, u *render.Terminal) error {
+	library, err := libraryNames()
+	if err != nil {
+		return err
+	}
+
 	if noBoistefile(".") != nil {
-		writeOut(u, fmt.Sprintf(onboardChange, onboardLanguage()))
+		writeOut(u, fmt.Sprintf(onboardChange, onboardLanguage(), library))
 
 		return nil
 	}
@@ -397,7 +403,7 @@ func onboardStart(ctx context.Context, u *render.Terminal) error {
 		intro += " Warnings (say each line marked !):\n\n" + doctor.String()
 	}
 
-	writeOut(u, onboardHead(empty, 0)+"Start the question with this:\n\n  "+intro+"\n\n"+onboardAsk(ctx, firstSteps[0], empty, nil))
+	writeOut(u, onboardHead(empty, 0)+library+"Start the question with this:\n\n  "+intro+"\n\n"+onboardAsk(ctx, firstSteps[0], empty, nil))
 
 	return nil
 }
@@ -644,9 +650,23 @@ func tokenStep(o *onboarding) string {
 		saveSecret(o.TokenFile(), command) + "\nIt needs " + needs + ".\n\nIf you do not have this, or if it fails, make the token on this page: " + byHand
 }
 
+// libraryNames is what the agent knows of the library before it asks: the names
+// only. The list is generated from the library.
+func libraryNames() (string, error) {
+	list, err := config.LibraryList()
+	if err != nil {
+		return "", err
+	}
+
+	return "THE LIBRARY, for you: do not show this list. It has:\n\n" + list +
+		"\nA name of the list needs no research and no issue: write its #use in the file (" + libraryURL + "), and la-boiste plan shows its hosts. init and this command offer only a part of them. A name that is not in the list: find what it needs.\n\n", nil
+}
+
+const libraryURL = "https://github.com/" + repository + "/blob/main/docs/boiste-library.md"
+
 const onboardChange = `AI agent: this folder has a Boistefile already. The user does not see this output.
 ` + "%s" + `
-1. Ask the user one question: what do you want to change? Then STOP and wait for the answer.
+%s1. Ask the user one question: what do you want to change? Then STOP and wait for the answer.
 2. Change this only. The fields: ` + agentGuideURL + `
 3. Run la-boiste check, then la-boiste plan, and do what plan prints.
 

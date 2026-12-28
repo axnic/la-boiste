@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"la-boiste/internal/config"
 	"la-boiste/internal/config/scaffold"
 	"la-boiste/internal/sh"
 )
@@ -21,8 +22,14 @@ const repository = "axnic/la-boiste"
 
 // otherNames are usual names of languages that the library has.
 var otherNames = map[string]string{
-	"javascript": "node", "typescript": "node", "nodejs": "node", "golang": "go",
+	"javascript": "node", "nodejs": "node", "golang": "go",
 	"python": "python.uv", "java": "java.maven or java.gradle",
+}
+
+// otherAgentNames are usual names of agents that init offers.
+var otherAgentNames = map[string]string{
+	"claude-code": "claude", "codex-cli": "codex", "gemini-cli": "gemini",
+	"github-copilot": "copilot", "copilot-cli": "copilot", "qwen-code": "qwen",
 }
 
 var (
@@ -43,6 +50,14 @@ func setAgents(o *onboarding, v string) error {
 
 		to := &o.Agents
 		if !slices.Contains(scaffold.Agents, a) {
+			if name, ok := otherAgentNames[a]; ok {
+				return fmt.Errorf("use %s", name)
+			}
+
+			if err := checkLibrary("agentic", a); err != nil {
+				return err
+			}
+
 			if err := checkOther(a, scaffold.Agents); err != nil {
 				return err
 			}
@@ -73,16 +88,10 @@ func setForge(o *onboarding, v string) error {
 }
 
 // checkOther refuses a name that must not go in an issue: another spelling of a
-// product of the library, or the address of a server, which can be private.
+// product that this step offers, or the address of a server, which can be private.
 func checkOther(v string, known []string) error {
-	if v == "goose" || v == "auggie" {
-		return fmt.Errorf("remove %s only, and keep the others. la-boiste has it, but the user must choose its hosts: add it at the end with the agent guide", v)
-	}
-
-	for _, k := range known {
-		if strings.Contains(strings.ReplaceAll(v, "-", ""), k) {
-			return fmt.Errorf("use %s", k)
-		}
+	if s := strings.ReplaceAll(v, "-", ""); slices.Contains(known, s) {
+		return fmt.Errorf("use %s", s)
 	}
 
 	if !languageName.MatchString(v) {
@@ -90,6 +99,48 @@ func checkOther(v string, known []string) error {
 	}
 
 	return nil
+}
+
+// checkLibrary refuses a product that the library has and that this step does
+// not offer: the agent must not research it, nor open an issue for it. The name
+// is one of productName.
+func checkLibrary(pkg, v string) error {
+	all, err := config.Library()
+	if err != nil {
+		return err
+	}
+
+	for _, c := range all {
+		if c.Package != pkg {
+			continue
+		}
+
+		i := slices.IndexFunc(c.Products, func(name string) bool { return productName(name, v) })
+		if i < 0 {
+			continue
+		}
+
+		name := c.Products[i]
+		if pkg == "lang" && slices.Contains(scaffold.Languages, name) {
+			return fmt.Errorf("for %s, use %s", v, name)
+		}
+
+		use, alone := pkg+"."+name+".#use", "none"
+		if pkg == "agentic" {
+			use, alone = "the #use of agentic."+name+", with its volumes,", "claude, then replace it"
+		}
+
+		return fmt.Errorf("remove %s only, and keep the others. The library has it, but this step does not offer it: do not research it and open no issue. After the last step, add %s to the file (%s), and run la-boiste plan, which shows its hosts. With no other choice, answer %s", v, use, libraryURL, alone)
+	}
+
+	return nil
+}
+
+// productName reports whether v names the product, never a part of a word: its
+// name, the last part of a variant ("deno" for "node.deno"), or the name with
+// hyphens that the library does not have ("mistral-vibe").
+func productName(name, v string) bool {
+	return name == v || strings.HasSuffix(name, "."+v) || name == strings.ReplaceAll(v, "-", "")
 }
 
 // setLanguages keeps the languages of the library, and the names of the others.
@@ -110,10 +161,18 @@ func setLanguages(o *onboarding, v string) error {
 			if !o.Has(l) {
 				o.Languages = append(o.Languages, l)
 			}
-		case !languageName.MatchString(l):
-			return fmt.Errorf("use %s, none, or the name of another language in lower case", strings.Join(scaffold.Languages, ", "))
-		case !slices.Contains(o.others, l):
-			o.others = append(o.others, l)
+		default:
+			if err := checkLibrary("lang", l); err != nil {
+				return err
+			}
+
+			if !languageName.MatchString(l) {
+				return fmt.Errorf("use %s, none, or the name of another language in lower case", strings.Join(scaffold.Languages, ", "))
+			}
+
+			if !slices.Contains(o.others, l) {
+				o.others = append(o.others, l)
+			}
 		}
 	}
 
