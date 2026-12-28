@@ -600,7 +600,26 @@ func TestOnboardNamesOfTheLibrary(t *testing.T) {
 
 	t.Chdir(t.TempDir())
 
-	if _, out, errOut := runIn(t, "onboarding"); !strings.Contains(out, "- languages (`lang.`): bash, ") {
-		t.Errorf("the first step has no list of the library:\n%s%s", out, errOut)
+	// Each question has the names that it can take, and no other.
+	for _, c := range []struct {
+		answers     []string
+		has, hasNot []string
+	}{
+		{nil, []string{"- agents (`agentic.`): aider, ", "- ADEs (`ade.`): "}, []string{"- languages", "- forges"}},
+		{[]string{"agent=claude", "network=closed"}, []string{"- languages (`lang.`): bash, ", "- presets (`preset.`): ", "- IDEs (`ide.`): "}, []string{"- agents", "- forges"}},
+		{[]string{"agent=claude", "network=closed", "lang=none"}, []string{"- forges (`scm.`): "}, []string{"- agents", "- languages", "- presets"}},
+	} {
+		_, out, errOut := runIn(t, append([]string{"onboarding"}, c.answers...)...)
+		for _, w := range c.has {
+			if !strings.Contains(out, w) {
+				t.Errorf("%v: no %q\n%s%s", c.answers, w, out, errOut)
+			}
+		}
+
+		for _, w := range c.hasNot {
+			if strings.Contains(out, w) {
+				t.Errorf("%v: has %q\n%s", c.answers, w, out)
+			}
+		}
 	}
 }

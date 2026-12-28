@@ -172,16 +172,20 @@ func volumeParam(v cue.Value, sel cue.Selector, kind cue.Value) VolumeParam {
 }
 
 // LibraryList is the list of the library for an AI agent, in Markdown: one line
-// for each category.
-func LibraryList() (string, error) {
+// for each category. With packages ("lang", "agentic"...), only these categories,
+// in this order.
+func LibraryList(packages ...string) (string, error) {
 	all, err := Library()
 	if err != nil {
 		return "", err
 	}
 
 	var b strings.Builder
+
 	for _, c := range all {
-		fmt.Fprintf(&b, "- %s (`%s.`): %s\n", c.Title, c.Package, strings.Join(c.Names(), ", "))
+		if len(packages) == 0 || slices.Contains(packages, c.Package) {
+			fmt.Fprintf(&b, "- %s (`%s.`): %s\n", c.Title, c.Package, strings.Join(c.Names(), ", "))
+		}
 	}
 
 	return b.String(), nil

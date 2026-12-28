@@ -86,6 +86,7 @@ type onboardStep struct {
 	suggest  func(ctx context.Context) []string  // options of this computer, before the others
 	clears   string                              // prefix of the answers that a new value makes invalid
 	hint     string                              // how to write a free answer
+	library  []string                            // packages of the library whose names the user can take here ("lang", "agentic"...)
 	set      func(o *onboarding, v string) error // checks the answer and keeps it
 }
 
@@ -137,6 +138,7 @@ var firstSteps = []onboardStep{
 		key: "agent", many: true, ask: "Which AI agents do you want in the sandbox?",
 		options: []string{"claude: Claude Code", "codex: Codex CLI", "gemini: Gemini CLI", "copilot: GitHub Copilot CLI", "qwen: Qwen Code", "opencode: OpenCode"},
 		hint:    "any other agent: its name. A name of the library is used as it is, for example devin. For another one, for example plandex, the next steps find how to install it",
+		library: []string{"agentic", "ade"}, // an ADE is the editor of an agent: it has no question, the agent adds it with ade=
 		set:     setAgents,
 	},
 	{
@@ -151,6 +153,7 @@ var firstSteps = []onboardStep{
 		key: "lang", many: true, ask: "Which programming languages do your projects use?",
 		options: []string{"none: no language, the agent only", "node: Node.js and npm", "python.uv: Python and uv", "go: Go", "rust: Rust and cargo", "java.maven: Java and Maven", "java.gradle: Java and Gradle"},
 		hint:    "any other language: its name. A name of the library is used as it is, for example elixir. For another one, for example gleam, the next steps find how to install it",
+		library: []string{"lang", "preset", "ide"}, // a preset and an IDE come with the languages: no question, the agent adds them with preset= and ide=
 		set:     setLanguages,
 	},
 	{
@@ -158,6 +161,7 @@ var firstSteps = []onboardStep{
 		options: []string{"github: GitHub", "gitlab: GitLab", "codeberg: Codeberg", "bitbucket: Bitbucket", "sourcehut: SourceHut", "azuredevops: Azure DevOps", "none: no Git host"},
 		hint:    "another public service: its name, for example gitea. You come back to it at the end. A server of the user or of a company: none, and never its address",
 		clears:  "git-access",
+		library: []string{"scm"},
 		set:     setForge,
 	},
 	{
@@ -418,7 +422,12 @@ func onboardStart(ctx context.Context, u *render.Terminal) error {
 		intro += " Warnings (say each line marked !):\n\n" + doctor.String()
 	}
 
-	writeOut(u, onboardHead(empty, 0)+library+"Start the question with this:\n\n  "+intro+"\n\n"+onboardAsk(ctx, firstSteps[0], empty, nil))
+	ask, err := onboardAsk(ctx, firstSteps[0], empty, nil)
+	if err != nil {
+		return err
+	}
+
+	writeOut(u, onboardHead(empty, 0)+"Start the question with this:\n\n  "+intro+"\n\n"+ask)
 
 	return nil
 }
@@ -450,7 +459,10 @@ func onboardNext(ctx context.Context, u *render.Terminal, args []string) error {
 	case strings.HasPrefix(step.key, serverPrefix):
 		text = onboardServers(o, answers)
 	default:
-		text = onboardAsk(ctx, step, o, answers)
+		text, err = onboardAsk(ctx, step, o, answers)
+		if err != nil {
+			return err
+		}
 	}
 
 	writeOut(u, onboardHead(o, next)+text)
@@ -743,7 +755,7 @@ func onboardShow(text string) string {
 
 // onboardAsk is the question of a step. The agent chooses how to ask it: a
 // question tool is good for a short choice, not for all of them.
-func onboardAsk(ctx context.Context, s onboardStep, o *onboarding, answers map[string]string) string {
+func onboardAsk(ctx context.Context, s onboardStep, o *onboarding, answers map[string]string) (string, error) {
 	if s.suggest != nil {
 		s.options = append(s.suggest(ctx), s.options...)
 	}
@@ -754,7 +766,12 @@ func onboardAsk(ctx context.Context, s onboardStep, o *onboarding, answers map[s
 		b.WriteString("FIRST:\n\n  " + s.find + "\n\n")
 	}
 
-	b.WriteString("ASK THIS ONE QUESTION, and wait: only the user answers.\n\n  " + s.ask + "\n" + optionList(s) + "\nHow to ask:\n")
+	names, err := stepLibrary(s)
+	if err != nil {
+		return "", err
+	}
+
+	b.WriteString("ASK THIS ONE QUESTION, and wait: only the user answers.\n\n  " + s.ask + "\n" + optionList(s) + names + "\nHow to ask:\n")
 
 	if s.many {
 		b.WriteString("- The user can take several values. Say it, and let them do it. Join them with commas: a,b.\n")
@@ -771,7 +788,38 @@ func onboardAsk(ctx context.Context, s onboardStep, o *onboarding, answers map[s
 		notListed(s) + "\n" +
 		onboardThen(s, o, answers))
 
-	return b.String()
+	return b.String(), nil
+}
+
+// stepLibrary is the names of the library that an answer of this step can take:
+// for you, not for the user (a question tool has no room for them). They need no
+// research and no issue.
+func stepLibrary(s onboardStep) (string, error) {
+	if len(s.library) == 0 {
+		return "", nil
+	}
+
+	list, err := config.LibraryList(s.library...)
+	if err != nil {
+		return "", err
+	}
+
+	text := "\nTHE LIBRARY for this question, for you: do not show this list. A name of it needs no research and no issue.\n\n" + list
+
+	var extra []string
+
+	for p, name := range map[string]string{"preset": "a preset", "ade": "an ADE", "ide": "an IDE"} {
+		if slices.Contains(s.library, p) {
+			extra = append(extra, name+" (add "+p+"=)")
+		}
+	}
+
+	if len(extra) > 0 {
+		slices.Sort(extra)
+		text += "There is no question for " + strings.Join(extra, ", ") + ": when the user wants one, add it to the command.\n"
+	}
+
+	return text, nil
 }
 
 // notListed is the rule for an answer that the step does not take.
