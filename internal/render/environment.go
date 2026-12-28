@@ -221,7 +221,8 @@ func daemonStep(s environment.Status) Step {
 }
 
 // sandboxStep is the line of the sandbox: the state of its MicroVM, the setup
-// of a running one, and a stale configuration.
+// of a running one, and a stale configuration. A sandbox runs only with a ready
+// daemon: a MicroVM that runs without one is "starting" or "down".
 func sandboxStep(s environment.Status) Step {
 	sym, ok := sandboxSymbols[s.Sandbox]
 	if !ok {
@@ -237,6 +238,18 @@ func sandboxStep(s environment.Status) Step {
 			st.Sym, st.Extra = Warn, "preparing"
 		case environment.SetupFailed:
 			st.Sym, st.Extra = Failed, "setup failed: "+firstLine(s.SetupError)
+		}
+
+		switch {
+		case s.IsUp():
+		case !s.Daemon.Running:
+			st.Sym, st.Verb, st.Extra = Warn, "down", "its MicroVM runs without the daemon: run la-boiste start"
+		default:
+			st.Verb = "starting"
+
+			if st.Sym == Done {
+				st.Sym = Warn
+			}
 		}
 	}
 

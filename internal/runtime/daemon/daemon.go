@@ -54,7 +54,8 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, setu
 		return err
 	}
 
-	os.Remove(d.Path(state.Ready)) //nolint:errcheck // absent is fine
+	os.Remove(d.Path(state.Ready))      //nolint:errcheck // absent is fine
+	os.Remove(d.Path(state.StartError)) //nolint:errcheck // absent is fine
 
 	ctx := context.Background()
 
@@ -84,6 +85,7 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, setu
 	logSigningKey(log, spec)
 
 	wait := retryFirst // delay before the next try; grows while the tries fail
+	failed := &failures{}
 
 	for {
 		g, err := sandbox.Ensure(ctx, d, spec, run, routes)
@@ -93,6 +95,7 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, setu
 		}
 
 		publishReady(log, d, err)
+		failed.publish(d, err)
 
 		if err == nil {
 			if s, signaled := watch(ctx, spec.Name, sig); signaled {
@@ -120,6 +123,39 @@ func Run(d state.Dir, spec *config.Spec, run config.Runner, svcs []Service, setu
 			wait = min(wait*2, retryLast)
 		}
 	}
+}
+
+// failuresToTell is the number of tries with the same error after which a CLI
+// that waits stops: the daemon still tries, but a person must act.
+const failuresToTell = 3
+
+// failures counts the tries in a row that got the same error.
+type failures struct {
+	message string
+	count   int
+}
+
+// publish writes the StartError file while the last failuresToTell tries got
+// the error err, and removes it else.
+func (f *failures) publish(d state.Dir, err error) {
+	message := ""
+	if err != nil {
+		message = err.Error()
+	}
+
+	if message != f.message {
+		f.message, f.count = message, 0
+	}
+
+	f.count++
+
+	if message == "" || f.count < failuresToTell {
+		os.Remove(d.Path(state.StartError)) //nolint:errcheck // absent is fine
+
+		return
+	}
+
+	os.WriteFile(d.Path(state.StartError), []byte(message+"\n"), 0o600) //nolint:errcheck,gosec // the CLI polls it
 }
 
 // The delay between two tries of the daemon loop: it starts at retryFirst and

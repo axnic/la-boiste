@@ -258,6 +258,10 @@ func (o *operation) start(ctx context.Context) error {
 	}
 
 	if err := o.Dir.WaitReady(ctx, readyWait); err != nil {
+		if errors.Is(err, state.ErrNotReady) {
+			o.endDaemon()
+		}
+
 		return err
 	}
 
@@ -266,6 +270,23 @@ func (o *operation) start(ctx context.Context) error {
 	o.rep.Started(o.Spec.Name, time.Since(began), o.Dir.Path(state.SSHConfig), o.startedServers(ctx))
 
 	return nil
+}
+
+// endDaemon ends a daemon that cannot make the sandbox ready, so that the next
+// start makes a new one, with the environment of its own terminal. It does not
+// stop the MicroVM: one that an older daemon left can hold sessions.
+func (o *operation) endDaemon() {
+	alive, pid := o.Dir.Alive()
+	if !alive || syscall.Kill(pid, syscall.SIGTERM) != nil {
+		return
+	}
+
+	// A try that runs ends before the daemon reads the signal.
+	for began := time.Now(); time.Since(began) < 10*time.Second; time.Sleep(200 * time.Millisecond) {
+		if alive, _ := o.Dir.Alive(); !alive {
+			return
+		}
+	}
 }
 
 // startedServers is the state of the MCP servers that the daemon reports just
@@ -526,6 +547,12 @@ func (e *Environment) spawn() error {
 	}
 
 	defer func() { _ = log.Close() }() // the daemon has its own copy of the file
+
+	// What an older daemon left must not answer for the new one: a ready file
+	// would let ssh in before the sandbox is ready.
+	os.Remove(e.Dir.Path(state.Ready))      //nolint:errcheck // absent is fine
+	os.Remove(e.Dir.Path(state.StartError)) //nolint:errcheck // absent is fine
+
 	// The daemon outlives this process: no context may stop it.
 	cmd := exec.Command(exe, "daemon", string(e.Dir)) //nolint:noctx // see above
 	cmd.Stdout, cmd.Stderr = log, log

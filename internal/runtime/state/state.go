@@ -63,6 +63,7 @@ const (
 	DaemonLog   = "daemon.log"
 	SandboxHash = "sandbox.hash" // hash of the configuration the sandbox was created with
 	Ready       = "ready"
+	StartError  = "start_error" // the error that the daemon gets at each try to make the sandbox ready
 	lockFile    = "daemon.lock"
 	rebuildLock = "rebuild.lock"
 	SSHConfig   = "ssh_config"
@@ -217,8 +218,13 @@ func (d Dir) Exists(name string) bool {
 // readyPoll is how often WaitReady looks for the ready file.
 const readyPoll = 200 * time.Millisecond
 
+// ErrNotReady says that the daemon runs and cannot make the sandbox ready: each
+// try gets the same error.
+var ErrNotReady = errors.New("sandbox not ready")
+
 // WaitReady waits until the daemon holds its lock and has written the ready
-// file. It stops when ctx is done or after timeout.
+// file. It stops when the daemon writes StartError, when ctx is done or after
+// timeout.
 func (d Dir) WaitReady(ctx context.Context, timeout time.Duration) error {
 	ticker := time.NewTicker(readyPoll)
 	defer ticker.Stop()
@@ -227,8 +233,14 @@ func (d Dir) WaitReady(ctx context.Context, timeout time.Duration) error {
 	defer deadline.Stop()
 
 	for {
-		if alive, _ := d.Alive(); alive && d.Exists(Ready) {
-			return nil
+		if alive, _ := d.Alive(); alive {
+			if d.Exists(Ready) {
+				return nil
+			}
+
+			if message, err := d.Read(StartError); err == nil && message != "" {
+				return fmt.Errorf("%w: %s (see %s)", ErrNotReady, message, d.Path(DaemonLog))
+			}
 		}
 
 		select {

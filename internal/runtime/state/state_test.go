@@ -49,3 +49,20 @@ func TestWaitReady(t *testing.T) {
 		t.Fatalf("ready: %v", err)
 	}
 }
+
+// A daemon that gets the same error again and again ends the wait at once.
+func TestWaitReadyError(t *testing.T) {
+	d := Dir(t.TempDir())
+	if err := d.Lock(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := d.WriteFile(StartError, []byte("secret X: exit status 127")); err != nil {
+		t.Fatal(err)
+	}
+
+	err := d.WaitReady(t.Context(), time.Hour)
+	if want := "sandbox not ready: secret X: exit status 127 (see " + d.Path(DaemonLog) + ")"; !errors.Is(err, ErrNotReady) || err.Error() != want {
+		t.Fatalf("got %v, want %q", err, want)
+	}
+}

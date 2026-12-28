@@ -99,3 +99,20 @@ func TestPublishReady(t *testing.T) {
 		t.Error("the ready file stays after a failure")
 	}
 }
+
+func TestFailuresPublish(t *testing.T) {
+	d := state.Dir(t.TempDir())
+	f := &failures{}
+	a, b := errors.New("a"), errors.New("b")
+
+	for i, tt := range []struct {
+		err  error
+		want bool
+	}{{a, false}, {a, false}, {a, true}, {a, true}, {b, false}, {b, false}, {b, true}, {nil, false}} {
+		f.publish(d, tt.err)
+
+		if got := d.Exists(state.StartError); got != tt.want {
+			t.Errorf("try %d: file = %v, want %v", i, got, tt.want)
+		}
+	}
+}

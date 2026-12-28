@@ -166,7 +166,7 @@ When the Daemon takes a sandbox back after a restart, it first kills the guest r
 1. The Daemon takes its lock and removes the `ready` file.
 2. It opens the host sockets, the registry proxy and the filter.
 3. Every second, it checks the MicroVM. It takes back a running MicroVM, starts a stopped one, or creates a new one.
-4. It provisions the sandbox. After a failure of step 3 or 4, it tries again after 1 second. The delay doubles after each failure, up to 1 minute. This page owns this delay.
+4. It provisions the sandbox. After a failure of step 3 or 4, it tries again after 1 second. The delay doubles after each failure, up to 1 minute. This page owns this delay. After three tries in a row with the same error, it writes this error in the file `start_error` of the state directory: a `start` or a `connect` that waits then fails.
 5. It writes `ready` after the first success.
 
 The Daemon creates the MicroVM detached. If the Daemon dies, the MicroVM keeps running. The next Daemon takes it back.

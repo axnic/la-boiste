@@ -170,11 +170,29 @@ func Runner(d state.Dir) config.Runner {
 		out := strings.TrimRight(string(b), "\r\n")
 
 		if err != nil {
-			err = fmt.Errorf("command %q failed: %w", cmd, err) // never the output
+			err = fmt.Errorf("command %q failed: %w%s", cmd, err, lastErrorLine(err)) // never the output
 		}
 
 		done[cmd] = res{out, err}
 
 		return out, err
 	}
+}
+
+// lastErrorLine is the end of what the failed command wrote on stderr, to say
+// why it failed. The standard output, which holds the value, is not in it.
+func lastErrorLine(err error) string {
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) {
+		return ""
+	}
+
+	text := strings.TrimSpace(string(exit.Stderr))
+	line := text[strings.LastIndex(text, "\n")+1:]
+
+	if line == "" {
+		return ""
+	}
+
+	return ": " + line[max(0, len(line)-200):]
 }

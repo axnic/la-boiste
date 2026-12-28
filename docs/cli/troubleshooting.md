@@ -176,6 +176,7 @@ The sign-in of Claude Code in a sandbox was seen in the quickstart (no command r
 
 ## `start` fails: the Daemon is not ready
 
+- With `sandbox not ready: <error> (see <path of daemon.log>)`, the Daemon got the same error three times: correct the cause that the error names. A command of a secret that fails with `exit status 127` did not find a program.
 - Cause: the Daemon did not make the sandbox ready in 180 seconds. The error is `daemon not ready after 180s (see <path of daemon.log>)`. The sandbox can be slow to boot, or a step of the set-up failed.
 - Action: run `la-boiste logs`. Look for the line `sandbox not ready`. It gives the reason of the last failed step. The Daemon tries the set-up again after a delay that grows (see [Supervision loop](../daemon/reference.md#supervision-loop)). If the log shows the same error again and again, fix that error. If the reason is the container engine, check that the registry credentials are available. The Daemon waits up to 90 seconds for the engine. Then run `la-boiste start` again.
 

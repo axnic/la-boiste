@@ -285,7 +285,9 @@ func TestStatusSandboxSetup(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		s := environment.Status{Sandbox: "running", Setup: tt.setup}
+		s := environment.Status{Sandbox: "running", Ready: true, Setup: tt.setup}
+		s.Daemon.Running = true
+
 		if tt.stale {
 			s.Stale = []environment.StaleItem{{Item: environment.StaleSandbox}}
 		}
@@ -294,6 +296,27 @@ func TestStatusSandboxSetup(t *testing.T) {
 			if st.Kind == "Sandbox" && st != tt.want {
 				t.Errorf("setup %q, stale %v: %+v, want %+v", tt.setup, tt.stale, st, tt.want)
 			}
+		}
+	}
+}
+
+// A MicroVM that runs is not a sandbox that runs: the daemon must be ready.
+func TestStatusSandboxWithoutReadyDaemon(t *testing.T) {
+	for _, tt := range []struct {
+		daemon bool
+		setup  string
+		want   Step
+	}{
+		{true, environment.SetupPending, Step{Sym: Warn, Kind: "Sandbox", Verb: "starting", Extra: "preparing"}},
+		{true, "", Step{Sym: Warn, Kind: "Sandbox", Verb: "starting"}},
+		{true, environment.SetupFailed, Step{Sym: Failed, Kind: "Sandbox", Verb: "starting", Extra: "setup failed: "}},
+		{false, "", Step{Sym: Warn, Kind: "Sandbox", Verb: "down", Extra: "its MicroVM runs without the daemon: run la-boiste start"}},
+	} {
+		s := environment.Status{Sandbox: "running", Setup: tt.setup}
+		s.Daemon.Running = tt.daemon
+
+		if got := sandboxStep(s); got != tt.want {
+			t.Errorf("daemon %v, setup %q: %+v, want %+v", tt.daemon, tt.setup, got, tt.want)
 		}
 	}
 }
