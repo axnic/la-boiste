@@ -40,13 +40,24 @@ func (p Pen) columns(s Step, nameW int) string {
 	return strings.TrimRight(line, " ")
 }
 
-// mcpWhere says where a server runs: "Host" or "MicroVM running".
-func mcpWhere(m environment.MCPServer) string {
-	if m.MicroVM != "" {
-		return "MicroVM " + m.MicroVM
+// mcpWhere says where a server runs, in 16 columns: "Host", in the colour of a
+// warning when it has no sandbox there, or "MicroVM" and its state.
+func mcpWhere(p Pen, m environment.MCPServer) string {
+	if m.MicroVM == "" {
+		code := ""
+		if m.Unsandboxed {
+			code = "33"
+		}
+
+		return p.pad(code, "Host", 16)
 	}
 
-	return "Host"
+	code := "33"
+	if m.MicroVM == "running" {
+		code = "32"
+	}
+
+	return "MicroVM " + p.pad(code, m.MicroVM, 8)
 }
 
 // mcpUniform reports servers that share everything but their name: all on the
@@ -67,15 +78,12 @@ func mcpUniform(servers []environment.MCPServer) bool {
 	return true
 }
 
-// mcpCounts counts the servers that are down, that the daemon does not
-// answer for, and that run on the Host unsandboxed.
-func mcpCounts(servers []environment.MCPServer, daemon bool) (down, unsure, unsandboxed int) {
+// mcpCounts counts the servers that are down and that run on the Host
+// unsandboxed.
+func mcpCounts(servers []environment.MCPServer) (down, unsandboxed int) {
 	for _, m := range servers {
-		switch {
-		case m.Down():
+		if m.Down() {
 			down++
-		case daemon && (m.State == "" || m.State == state.ServerStarting):
-			unsure++
 		}
 
 		if m.Unsandboxed {
@@ -83,24 +91,16 @@ func mcpCounts(servers []environment.MCPServer, daemon bool) (down, unsure, unsa
 		}
 	}
 
-	return down, unsure, unsandboxed
+	return down, unsandboxed
 }
 
 // mcpGrouped is the box of the MCP servers: a title that says what they share,
 // one line for each server, and a footer for what to do about the Host ones.
+// The frame has no colour: the words of the lines carry the state.
 func mcpGrouped(p Pen, s environment.Status) Grouped {
 	servers, daemon := s.MCP, s.Daemon.Running
-	down, unsure, unsandboxed := mcpCounts(servers, daemon)
-	g := Grouped{Title: "MCP servers", Tone: ToneGood}
-
-	switch {
-	case !daemon:
-		g.Tone = ToneIdle
-	case down > 0:
-		g.Tone = ToneBad
-	case unsandboxed > 0 || unsure > 0:
-		g.Tone = ToneWarning
-	}
+	down, unsandboxed := mcpCounts(servers)
+	g := Grouped{Title: "MCP servers"}
 
 	if mcpUniform(servers) {
 		mcpShared(p, servers, daemon, &g, unsandboxed > 0)
@@ -110,7 +110,7 @@ func mcpGrouped(p Pen, s environment.Status) Grouped {
 
 	g.Detail = fmt.Sprint(len(servers))
 	if down > 0 {
-		g.Detail += fmt.Sprintf(" · %d down", down)
+		g.Detail += " · " + p.Bad(fmt.Sprintf("%d down", down))
 	}
 
 	nameW := 0
@@ -135,11 +135,17 @@ func mcpGrouped(p Pen, s environment.Status) Grouped {
 // mcpShared fills the box of servers that share everything but their name:
 // the title says it once, and the body lists the names.
 func mcpShared(p Pen, servers []environment.MCPServer, daemon bool, g *Grouped, unsandboxed bool) {
-	g.Detail = fmt.Sprintf("%d on the Host", len(servers))
+	// The title is grey: "idle" keeps that colour.
+	host := "Host"
+	if unsandboxed {
+		host = p.Caution(host)
+	}
+
+	g.Detail = fmt.Sprintf("%d on the %s", len(servers), host)
 
 	switch {
 	case !daemon:
-		g.Detail = fmt.Sprintf("%d declared on the Host", len(servers))
+		g.Detail = fmt.Sprintf("%d declared on the %s", len(servers), host)
 		if unsandboxed {
 			g.Detail += ", unsandboxed"
 		}
@@ -167,7 +173,7 @@ func mcpLine(p Pen, s environment.Status, m environment.MCPServer, nameW int) st
 		return fmt.Sprintf("  %-*s  %-11s  %s", nameW, m.Name, image.Verb, p.Dim(image.Extra))
 	}
 
-	mark, verb, code, extra := " ", "not running", "", ""
+	mark, verb, code, extra := " ", "not running", "2", ""
 
 	switch m.State {
 	case state.ServerUp:
@@ -178,8 +184,10 @@ func mcpLine(p Pen, s environment.Status, m environment.MCPServer, nameW int) st
 		} else {
 			extra = plural(m.Processes, "process", "processes")
 		}
+
+		code = "32"
 	case state.ServerIdle:
-		verb = "idle"
+		verb, code = "idle", "2"
 	case state.ServerStarting:
 		mark, verb, code = p.Warning("!"), "starting", "1;33"
 	case state.ServerDead:
@@ -201,7 +209,7 @@ func mcpLine(p Pen, s environment.Status, m environment.MCPServer, nameW int) st
 		}
 	}
 
-	line := fmt.Sprintf("%s %-*s  %s  %-16s %s", mark, nameW, m.Name, p.pad(code, verb, 11), mcpWhere(m), p.Dim(extra))
+	line := fmt.Sprintf("%s %-*s  %s  %s %s", mark, nameW, m.Name, p.pad(code, verb, 11), mcpWhere(p, m), p.Dim(extra))
 
 	return strings.TrimRight(line, " ")
 }
@@ -219,7 +227,7 @@ func mcpImage(s environment.Status, m environment.MCPServer) (Step, bool) {
 // registriesGrouped is the box of the registries of the proxy: what the file
 // declares for each one, and what the proxy sent since the daemon started.
 func registriesGrouped(p Pen, s environment.Status) Grouped {
-	g := Grouped{Title: "Registries", Tone: ToneIdle, Detail: fmt.Sprintf("%d declared · not started", len(s.Registries))}
+	g := Grouped{Title: "Registries", Detail: fmt.Sprintf("%d declared · not started", len(s.Registries))}
 
 	var proxy *environment.Service
 
@@ -230,10 +238,10 @@ func registriesGrouped(p Pen, s environment.Status) Grouped {
 	}
 
 	if proxy != nil && proxy.State == environment.ServiceRunning {
-		g.Tone, g.Detail = ToneGood, fmt.Sprintf("%d through the proxy", len(s.Registries))
+		g.Detail = fmt.Sprintf("%d %s", len(s.Registries), p.Good("through the proxy"))
 		g.Footer = p.Dim(fmt.Sprintf("%s sent, %s since the daemon started (all registries)", Bytes(proxy.Bytes), plural(int(proxy.Requests), "request", "requests")))
 	} else if proxy != nil && proxy.State != environment.ServiceNotRunning {
-		g.Tone, g.Detail = ToneWarning, fmt.Sprintf("%d declared · the proxy does not answer", len(s.Registries))
+		g.Detail = fmt.Sprintf("%d declared · %s", len(s.Registries), p.Caution("the proxy does not answer"))
 	}
 
 	hostW, userW, pushW := 0, 0, 0
