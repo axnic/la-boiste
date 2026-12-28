@@ -138,6 +138,8 @@ For more information, try '--help'.
 | `list [-q] [--format human\|json]` | Lists the sandboxes of the Host. |
 | `ssh [<name>] [-- <cmd>]` | Opens a shell, or runs one command, in the sandbox. |
 | `port-forward [<name>] [<host port>:]<port>...` | Opens ports of the sandbox on `localhost` of the Host. |
+| `port-forward list [<name>]` | Lists the ports that are open now. |
+| `port-forward find [<name>]` | Lists the processes that listen on `localhost` in the sandbox. |
 | `build [<name>] [--all] [--no-cache] [--allow-<id>...]` | Builds the missing and stale images, with no start. |
 | `rebuild [<name>] [--no-cache] [--allow-<id>...]` | Creates a new main MicroVM from rebuilt images. |
 | `remove [<name>]` (alias `rm`) | Removes the sandbox. |
@@ -845,6 +847,12 @@ la-boiste port-forward quickstart 8080:80 5432
 ```
 
 Each argument is `<port>`, or `<host port>:<port>` when the port of the Host is different. The ports stay open until you stop the command (Ctrl-C). The command stops with an error if a port of the Host is in use. It becomes `ssh -N -L`: a connection to a stopped sandbox starts it, as with [`ssh`](#ssh). Each local process of the Host can reach the ports: see [No route to the Host](../security-model.md#no-route-to-the-host).
+
+`port-forward find [<name>]` lists each port that `localhost` reaches in the sandbox, with its process. A process of another user than `agent` shows as `-`. The command reads `netstat -lntp` through SSH, so it starts a stopped sandbox.
+
+`port-forward list [<name>]` (alias `ls`) lists the ports that are open now, for all the sandboxes or for one. It reads the processes of the Host, so it also shows the ports of an `ssh -L` that uses the `ssh_config` of a sandbox. To close a port, stop the process whose `PID` it shows.
+
+In the shell, `port-forward <Tab>` proposes the sandboxes and the ports that `find` lists, each with its process. The completion starts no sandbox: a stopped one gives no port. A sandbox named `list`, `ls` or `find` cannot be the `<name>` of `port-forward`.
 
 ### build
 
