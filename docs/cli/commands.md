@@ -720,7 +720,7 @@ Stops the sandbox. `stop` is the only supported way to stop. If the main MicroVM
 ops  running, up 12 minutes, up to date
 
   Daemon           running    pid 4242
-  Service registry running    127.0.0.1:5000, 1.2 MiB sent, 87 requests
+  Service registry running    127.0.0.1:5000, 1.2 MiB transferred, 87 requests
   Service ssh-agent running   /run/lb/ssh-agent.sock
   Service mcp      running    2 server(s), 1 stdio process(es)
   Sandbox          running    ready
@@ -732,7 +732,7 @@ ops  running, up 12 minutes, up to date
 ┌ Registries · 1 through the proxy
 │  ghcr.io  user alexandre
 │  └─ push  ghcr.io/acme/*
-└─ 1.2 MiB sent, 87 requests since the daemon started (all registries)
+└─ 1.2 MiB transferred, 87 requests since the daemon started (all registries)
 ```
 
 (The example is illustrative, shaped by the format above.) The lines are:

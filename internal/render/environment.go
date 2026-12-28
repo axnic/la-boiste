@@ -267,7 +267,7 @@ func sandboxStep(s environment.Status) Step {
 func serviceStep(sv environment.Service) Step {
 	st := Step{Sym: Done, Kind: "Service", Name: sv.Name, Verb: "running", Extra: sv.Detail}
 	if sv.Name == "registry" && sv.State == environment.ServiceRunning {
-		st.Extra += fmt.Sprintf(", %s sent, %s", Bytes(sv.Bytes), plural(int(sv.Requests), "request", "requests"))
+		st.Extra += fmt.Sprintf(", %s transferred, %s", Bytes(sv.Bytes), plural(int(sv.Requests), "request", "requests"))
 	}
 
 	switch sv.State {

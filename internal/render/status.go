@@ -239,7 +239,7 @@ func registriesGrouped(p Pen, s environment.Status) Grouped {
 
 	if proxy != nil && proxy.State == environment.ServiceRunning {
 		g.Detail = fmt.Sprintf("%d %s", len(s.Registries), p.Good("through the proxy"))
-		g.Footer = p.Dim(fmt.Sprintf("%s sent, %s since the daemon started (all registries)", Bytes(proxy.Bytes), plural(int(proxy.Requests), "request", "requests")))
+		g.Footer = p.Dim(fmt.Sprintf("%s transferred, %s since the daemon started (all registries)", Bytes(proxy.Bytes), plural(int(proxy.Requests), "request", "requests")))
 	} else if proxy != nil && proxy.State != environment.ServiceNotRunning {
 		g.Detail = fmt.Sprintf("%d declared · %s", len(s.Registries), p.Caution("the proxy does not answer"))
 	}

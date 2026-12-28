@@ -214,7 +214,7 @@ func TestStatusRunning(t *testing.T) {
 	expected := `demo  running, up 12 minutes, 2 problem(s)
 
   Daemon           running    pid 42
-  Service registry running    127.0.0.1:5000, 1.2 MiB sent, 87 requests
+  Service registry running    127.0.0.1:5000, 1.2 MiB transferred, 87 requests
   Service mcp      running    3 server(s), 2 stdio process(es)
 ✗ Sandbox          running    setup failed: docker info: no answer
   Image   sandbox  up to date 0123456789ab, 300.0 MiB

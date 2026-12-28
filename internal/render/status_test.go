@@ -32,7 +32,7 @@ func TestStatusToolsets(t *testing.T) {
 	expected := `demo  running, up less than a second, up to date
 
   Daemon           running    pid 7
-  Service registry running    proxy, 5.0 MiB sent, 41 requests
+  Service registry running    proxy, 5.0 MiB transferred, 41 requests
   Sandbox          running    ready
 ┌ MCP servers · 2 on the Host · all idle, all unsandboxed
 │  grafana
@@ -42,7 +42,7 @@ func TestStatusToolsets(t *testing.T) {
 │  ghcr.io               user me
 │  └─ push  ghcr.io/acme/*
 │  registry.example.com  user ci  no push
-└─ 5.0 MiB sent, 41 requests since the daemon started (all registries)
+└─ 5.0 MiB transferred, 41 requests since the daemon started (all registries)
 `
 	if got := out.String(); got != expected {
 		t.Errorf("got:\n%s\nwant:\n%s", got, expected)
