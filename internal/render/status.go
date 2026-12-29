@@ -42,10 +42,10 @@ func (p Pen) columns(s Step, nameW int) string {
 	return strings.TrimRight(line, " ")
 }
 
-// daemonGrouped is the box of the daemon: its process, and a line for each of
-// its services.
-func daemonGrouped(p Pen, s environment.Status) Grouped {
-	g := Grouped{Title: "Daemon", Detail: "not running", Gutter: true}
+// daemonTree is the daemon: a line for its process, and under it a branch for
+// each of its services, which run inside it. A mark keeps the first column.
+func daemonTree(p Pen, s environment.Status) []string {
+	detail := "not running"
 
 	running, nameW, verbW := 0, 0, 0
 	for _, sv := range s.Services {
@@ -63,33 +63,36 @@ func daemonGrouped(p Pen, s environment.Status) Grouped {
 			count = fmt.Sprintf("%d of %s", running, plural(len(s.Services), "service", "services"))
 		}
 
-		g.Detail = fmt.Sprintf("%s running  pid %d", count, s.Daemon.PID)
+		detail = fmt.Sprintf("%s running  pid %d", count, s.Daemon.PID)
 	}
 
 	if s.Daemon.Unreadable {
-		g.Detail = fmt.Sprintf("pid %d", s.Daemon.PID)
-		g.Body = []string{p.Error("✗") + " unreadable answer: restart the sandbox with la-boiste stop, then start"}
-
-		return g
+		detail = fmt.Sprintf("pid %d", s.Daemon.PID)
 	}
 
-	for _, sv := range s.Services {
+	lines := []string{"  " + p.Bold("Daemon") + " " + p.Dim("· "+detail)}
+
+	if s.Daemon.Unreadable {
+		return append(lines, p.Error("✗")+" "+p.Dim("└─")+" unreadable answer: restart the sandbox with la-boiste stop, then start")
+	}
+
+	for i, sv := range s.Services {
 		st := serviceStep(sv)
 
-		mark, code := " ", st.Sym.code()
-		switch st.Sym {
-		case Done:
-			code = Done.code()
-		case Warn, Failed:
-			mark = p.paint(code, statusMarks[st.Sym])
-		case Skip:
+		mark, branch := " ", "├─"
+		if st.Sym == Warn || st.Sym == Failed {
+			mark = p.paint(st.Sym.code(), statusMarks[st.Sym])
 		}
 
-		line := fmt.Sprintf("%s %-*s  %s  %s", mark, nameW, sv.Name, p.pad(code, st.Verb, verbW), p.Dim(st.Extra))
-		g.Body = append(g.Body, strings.TrimRight(line, " "))
+		if i == len(s.Services)-1 {
+			branch = "└─"
+		}
+
+		line := fmt.Sprintf("%s %s %-*s  %s  %s", mark, p.Dim(branch), nameW, sv.Name, p.pad(st.Sym.code(), st.Verb, verbW), p.Dim(st.Extra))
+		lines = append(lines, strings.TrimRight(line, " "))
 	}
 
-	return g
+	return lines
 }
 
 // imagesGrouped is the box of the images: the one of the sandbox first, then the

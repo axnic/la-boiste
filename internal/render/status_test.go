@@ -31,9 +31,8 @@ func TestStatusToolsets(t *testing.T) {
 
 	expected := `demo  running, up less than a second, up to date
 
-┌ Daemon · 1 service running  pid 7
-│   registry  running  proxy, 5.0 MiB transferred, 41 requests
-└─
+  Daemon · 1 service running  pid 7
+  └─ registry  running  proxy, 5.0 MiB transferred, 41 requests
 ┌ MCP servers · 2 on the Host · all idle, all unsandboxed
 │   grafana
 │   kubernetes

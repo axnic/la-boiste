@@ -217,10 +217,9 @@ func TestStatusRunning(t *testing.T) {
 	expected := `demo  running, up 12 minutes, 2 problem(s)
 
 ✗ Sandbox  running    setup failed: docker info: no answer
-┌ Daemon · 2 services running  pid 42
-│   registry  running  127.0.0.1:5000, 1.2 MiB transferred, 87 requests
-│   mcp       running  3 server(s), 2 stdio process(es)
-└─
+  Daemon · 2 services running  pid 42
+  ├─ registry  running  127.0.0.1:5000, 1.2 MiB transferred, 87 requests
+  └─ mcp       running  3 server(s), 2 stdio process(es)
 ┌ Images · 3
 │   sandbox  up to date  0123456789ab  300.0 MiB  8 hours ago
 │   mcp-git  pulled      alpine/git    36.0 MiB
@@ -253,9 +252,8 @@ func TestStatusStoppedServices(t *testing.T) {
 	expected := `demo  stopped
 
 – Sandbox  stopped
-┌ Daemon · not running
-│   mcp  not running
-└─
+  Daemon · not running
+  └─ mcp  not running
 ┌ MCP servers · 1
 │   git  not running  MicroVM absent
 └─
@@ -273,8 +271,8 @@ func TestStatusUnreadable(t *testing.T) {
 	s := environment.Status{Sandbox: "stopped"}
 	s.Daemon.Running, s.Daemon.PID, s.Daemon.Unreadable = true, 42, true
 
-	want := "✗ unreadable answer: restart the sandbox with la-boiste stop, then start"
-	if got := daemonGrouped(Pen(false), s).Body; got[0] != want || s.Problems() != 1 {
+	want := "✗ └─ unreadable answer: restart the sandbox with la-boiste stop, then start"
+	if got := daemonTree(Pen(false), s); got[1] != want || s.Problems() != 1 {
 		t.Errorf("got %+v and %d problem(s), want %+v and 1", got, s.Problems(), want)
 	}
 }

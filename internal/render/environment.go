@@ -133,7 +133,7 @@ func Home(path string) string {
 var sandboxSymbols = map[string]Symbol{"running": Done, "stopped": Skip, "absent": Skip}
 
 // Status prints the status of an environment: a verdict, the lines that need a
-// look, a box for the daemon, the images, the MCP servers and the registries,
+// look, the tree of the daemon, a box for the images, the MCP servers and the registries,
 // then the commands to run next.
 func Status(u *Terminal, s environment.Status) {
 	p := u.Pen
@@ -162,11 +162,8 @@ func Status(u *Terminal, s environment.Status) {
 	writef(u.Out, "%s  %s\n\n", p.Bold(s.Name), verdict)
 	u.statusLines(statusSteps(s))
 
-	// A daemon with no service to list is one line: a box would be empty.
-	if g := daemonGrouped(p, s); len(g.Body) > 0 {
-		u.Grouped(g)
-	} else {
-		writef(u.Out, "  %s %s\n", p.Bold(g.Title), p.Dim("· "+g.Detail))
+	for _, line := range daemonTree(p, s) {
+		writeln(u.Out, line)
 	}
 
 	if len(s.Images) > 0 {
