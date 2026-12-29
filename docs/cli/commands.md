@@ -450,11 +450,11 @@ While it works, `start` prints one line for each thing, in the style of `docker 
 
 ```text
  [+] Starting quickstart
-  Image   sandbox        Built      1m16s   9aab8b856538 · 307.8 MiB
-  Volume  claude         Created
-  Volume  work           Created
-  Sandbox quickstart     Created
-  Daemon  quickstart     Ready      0.9s
+  ✔ Image    sandbox        Built      1m16s   9aab8b856538 · 307.8 MiB
+  ✔ Volume   claude         Created
+  ✔ Volume   work           Created
+  ✔ Sandbox  quickstart     Created
+  ✔ Daemon   quickstart     Ready      0.9s
 ┌ MCP servers · 1 on the Host · all idle
 │   memory
 └─ idle: one process starts for each connection.
@@ -465,9 +465,17 @@ quickstart is running (1m17s).
   ssh config: ~/.local/state/la-boiste/quickstart/ssh_config
 ```
 
-In `start` the lines are a list in columns, like `status`: a line that worked has no mark, and `!`, `✗` or `–` marks a line to look at. After the lines, the MCP servers have a box, as in [status](#status). (The example is illustrative, shaped by the format above.) The `Sandbox` line says `Started` when the sandbox existed already. A start that changes things also prints `Sandbox` and `Daemon` `Stopped`, `Sandbox` `Removed` with the reason, and `Image` `Removed` for an image that a rebuild replaced. At the end, `start` removes from msb the old images that the rebuild replaced.
+In `start` and `rebuild`, each line has its mark in the same column: `✔` for a line that worked, `!`, `✗` or `–` for a line to look at. After the lines, the MCP servers have a box, as in [status](#status). (The example is illustrative, shaped by the format above.) The `Sandbox` line says `Started` when the sandbox existed already. A start that changes things also prints `Sandbox` and `Daemon` `Stopped`, `Sandbox` `Removed` with the reason, and `Image` `Removed` for an image that a rebuild replaced. At the end, `start` removes from msb the old images that the rebuild replaced.
 
-`start` is idempotent. If the sandbox runs and the configuration did not change, `start` prints `– Sandbox <name> Running already, up N minutes` and does nothing more. `up N minutes` is the uptime of the sandbox, as `status` gives it. It does not start a second Daemon and does not create a second sandbox. The Daemon holds a lock for as long as it lives. `start` reads the lock to know if the Daemon is alive.
+After the lines, `start` and `rebuild` show the [reminders](../sandbox/reference.md#reminders) that are to do, before the lines that say that the sandbox runs:
+
+```text
+ [+] Reminders
+  ✧ Connect the sandbox to your tailnet
+        la-boiste ssh -- tailscale up --operator=agent
+```
+
+`start` is idempotent. If the sandbox runs and the configuration did not change, `start` prints `– Sandbox <name> Running already, up N minutes` and changes nothing. It still shows the reminders that are to do. `up N minutes` is the uptime of the sandbox, as `status` gives it. It does not start a second Daemon and does not create a second sandbox. The Daemon holds a lock for as long as it lives. `start` reads the lock to know if the Daemon is alive.
 
 `start` and `rebuild` refuse a second file with the same `name` as a sandbox that another file owns. The error names the file that owns the sandbox (the file `config_file` of the state directory). Run `la-boiste remove` with that file, or rename the sandbox in the new file.
 

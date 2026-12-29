@@ -146,6 +146,27 @@ The library declares these steps: `docker-start` (starts the Docker daemon), `po
 
 Tested on a MicroVM (msb 0.8.5, 2026-12-23) with a managed image that the library built: `/etc/gitconfig` with the signing key, `/etc/ssh/ssh_known_hosts`, the step `podman-prepare` and `podman --version`. Not run: the Docker variant on a real build, and the registry proxy wiring end to end after this change.
 
+## Reminders
+
+`reminders` is what a person has to do in a sandbox, for example a sign-in. La boiste shows each reminder at the end of `start` and `rebuild`, in the sorted order of the names. It runs none of it: you do it when you want.
+
+| Field | Rule |
+|---|---|
+| `title` | Required. One line, 60 characters maximum. |
+| `on` | Required. `check: "<command>"` or `firstStart: true`. |
+| `message` | Required. What to do: a command to copy, a link. It is shown as written. |
+
+- `check`: the reminder shows while the command fails. The command runs at each `start`, in the sandbox, as the SSH user, in its login shell. Its output does not show. It stops after 30 seconds.
+- `firstStart`: the reminder shows one time. `la-boiste remove` then lets it show again.
+
+```cue
+sandbox: reminders: tailscale: {
+	title: "Connect the sandbox to your tailnet"
+	on: check: "tailscale status"
+	message: "la-boiste ssh -- tailscale up --operator=agent"
+}
+```
+
 ## Users and rights
 
 | User | UID:GID | Home | Role |

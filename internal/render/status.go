@@ -29,9 +29,18 @@ func (u *Terminal) statusLines(steps []Step) {
 	}
 }
 
-// StartStep prints one step of a start, in the columns of status: the steps
-// come one at a time, so the name has the width of 14.
-func (u *Terminal) StartStep(s Step) { writeln(u.Out, u.Pen.columns(s, 14)) }
+// StartStep prints one step of a start: each line has its mark in the same
+// column, a line that worked too. The steps come one at a time, so the name has
+// the width of 14.
+func (u *Terminal) StartStep(s Step) {
+	mark := u.Pen.Symbol(s.Sym)
+	if s.Sym == Done {
+		mark = u.Pen.Good("✔")
+	}
+
+	line := u.Pen.layout(mark, s.Kind, s.Name, 14, s.Sym.code(), s.Verb, u.Pen.Dim(s.Extra))
+	writeln(u.Out, strings.TrimRight(line, " "))
+}
 
 // columns is the line of a step: the mark (a space for a step that worked), the
 // kind, the name, the verb and the detail.
@@ -41,8 +50,8 @@ func (p Pen) columns(s Step, nameW int) string {
 	return strings.TrimRight(p.row(mark, s.Kind, s.Name, nameW, s.Sym.code(), s.Verb, p.Dim(s.Extra)), " ")
 }
 
-// row is the columns of a line of the list, the spinner of a start included:
-// mark and rest are painted.
+// row is the columns of a line of the list of status: mark and rest are
+// painted.
 func (p Pen) row(mark, kind, name string, nameW int, verbCode, verb, rest string) string {
 	return fmt.Sprintf("%s %s %s %s %s", mark, p.Bold(fmt.Sprintf("%-7s", kind)), fmt.Sprintf("%-*s", nameW, name), p.pad(verbCode, verb, 10), rest)
 }

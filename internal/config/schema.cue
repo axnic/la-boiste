@@ -216,6 +216,10 @@ _workload: {
 	// Shell commands that run as root in the MicroVM at each start, in the
 	// order of their names.
 	provision?: {[#Name]: #ProvisionStep}
+
+	// What a person has to do: start shows each reminder that is to do, in the
+	// order of their names. la boiste runs none of it.
+	reminders?: {[#Name]: #Reminder}
 }
 
 // A file of the MicroVM. "content" is the text; "{{name}}" in it is replaced
@@ -233,6 +237,18 @@ _workload: {
 #ProvisionStep: {
 	run!:     #NonEmpty
 	optional: *false | bool
+}
+
+#Reminder: {
+	// What is to do, in one short line.
+	title!: #NonEmpty & strings.MaxRunes(60) & !~"\n"
+
+	// "check": shown while the command fails in the sandbox. "firstStart":
+	// shown one time.
+	on!: {check!: #NonEmpty} | {firstStart!: true}
+
+	// How to do it: a command to copy, a link.
+	message!: #NonEmpty
 }
 
 // An MCP server. With "image", it runs in its own MicroVM. Without "image",

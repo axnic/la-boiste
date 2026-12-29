@@ -155,7 +155,7 @@ func TestStartedAndBuildFailed(t *testing.T) {
 				u.StartStep(EnvironmentStep(environment.Step{Outcome: environment.OutcomeSkipped, Kind: "Sandbox", Name: "demo", Action: "Running"}))
 				u.StartStep(EnvironmentStep(environment.Step{Outcome: environment.OutcomeWarned, Kind: "Volume", Name: "v", Action: "Kept"}))
 			},
-			want: "  Image   sandbox        Built      1m16s\n– Sandbox demo           Running\n! Volume  v              Kept\n",
+			want: "  ✔ Image    sandbox        Built      1m16s\n  – Sandbox  demo           Running\n  ! Volume   v              Kept\n",
 		},
 		{
 			name:  "build failed",

@@ -23,17 +23,29 @@ func TestSpinnerStepHasNoTab(t *testing.T) {
 	}
 }
 
-// The spinner of a start is in the columns of the lines above it.
-func TestSpinnerListColumns(t *testing.T) {
+// The spinner and each mark of a start are in the same column, with the columns
+// of the step after it.
+func TestStartColumns(t *testing.T) {
 	t.Parallel()
 
 	var out strings.Builder
 
 	u := &Terminal{Out: &out, tty: true}
-	u.spin("Image", "sandbox", "Building", true, time.Now(), func() string { return "" })()
+	for _, sym := range []Symbol{Done, Warn, Failed, Skip} {
+		u.StartStep(Step{Sym: sym, Kind: "Image", Name: "sandbox", Verb: "Building"})
+	}
 
-	want := Pen(false).columns(Step{Sym: Done, Kind: "Image", Name: "sandbox", Verb: "Building"}, 14)
-	if head := "⠋" + want[1:]; !strings.Contains(out.String(), head) {
-		t.Errorf("got %q, want the columns of %q", out.String(), want)
+	marks := []string{"✔", "!", "✗", "–"}
+	for i, line := range strings.Split(strings.TrimRight(out.String(), "\n"), "\n") {
+		if want := "  " + marks[i] + " Image    sandbox        Building"; line != want {
+			t.Errorf("got %q, want %q", line, want)
+		}
+	}
+
+	out.Reset()
+	u.spin("Image", "sandbox", "Building", time.Now(), func() string { return "" })()
+
+	if want := "  ⠋ Image    sandbox        Building"; !strings.Contains(out.String(), want) {
+		t.Errorf("got %q, want %q", out.String(), want)
 	}
 }

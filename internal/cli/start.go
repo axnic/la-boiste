@@ -66,5 +66,7 @@ func runStart(ctx context.Context, a *app, env *environment.Environment, skipBui
 		env = env.WithoutBuild()
 	}
 
-	return env.WithRunner(run).Start(ctx, newFeedback(u))
+	env, f := env.WithRunner(run), newFeedback(u)
+
+	return f.finish(ctx, env, env.Start(ctx, f))
 }

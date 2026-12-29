@@ -63,7 +63,8 @@ const (
 	DaemonLog   = "daemon.log"
 	SandboxHash = "sandbox.hash" // hash of the configuration the sandbox was created with
 	Ready       = "ready"
-	StartError  = "start_error" // the error that the daemon gets at each try to make the sandbox ready
+	Reminded    = "reminded.json" // the firstStart reminders that start showed
+	StartError  = "start_error"   // the error that the daemon gets at each try to make the sandbox ready
 	lockFile    = "daemon.lock"
 	rebuildLock = "rebuild.lock"
 	SSHConfig   = "ssh_config"

@@ -49,6 +49,19 @@ type Sandbox struct {
 	SSHAgent        *SSHAgent                `json:"sshAgent"`
 	ContainerEngine string                   `json:"containerEngine"` // "", "docker" or "podman"
 	Provision       map[string]ProvisionStep `json:"provision"`       // by name: run in the order of the names
+	// Reminders is what a person has to do, by name.
+	Reminders map[string]Reminder `json:"reminders,omitempty"`
+}
+
+// Reminder is something that start tells a person to do: while its check fails
+// in the sandbox, or one time.
+type Reminder struct {
+	Title string `json:"title"`
+	On    struct {
+		Check      string `json:"check,omitempty"`
+		FirstStart bool   `json:"firstStart,omitempty"`
+	} `json:"on"`
+	Message string `json:"message"`
 }
 
 // GuestFile is a file that the CLI writes in the MicroVM at each start.
