@@ -57,6 +57,7 @@ claude.ai:443`" }
     n_net_cloudflarestorage_com@{ shape: curv-trap, label: "`**cloudflarestorage.com**
 9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443`" }
     n_net_docker_com@{ shape: curv-trap, label: "`**docker.com**
+download.docker.com:443
 production.cloudfront.docker.com:443`" }
     n_net_docker_io@{ shape: curv-trap, label: "`**docker.io**
 auth.docker.io:443

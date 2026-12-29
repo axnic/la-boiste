@@ -38,6 +38,15 @@ import "la-boiste.dev/boiste/mise/lang"
 	// then refuses a tool that "#free" selects ("field set was already referenced").
 	_install: #install
 
+	// The container engine of a preset: the image then holds it, and the sandbox
+	// starts it behind the registry proxy. Two engines are a CUE error.
+	#engine?: "docker" | "podman"
+
+	// The volume of the storage of the engine, at "#statePath". Without it, the
+	// storage is in the memory of the MicroVM and a stop deletes it.
+	#state?:     _
+	#statePath?: string
+
 	#closure: {
 		let free = #free
 		let required = [for r in #requires {(r & {#free: free}).#closure}]
@@ -61,6 +70,10 @@ import "la-boiste.dev/boiste/mise/lang"
 			buildOutbounds
 			for c in required {c.build}
 		}
+		engines: {
+			if #engine != _|_ {(#engine): true}
+			for c in required {c.engines}
+		}
 	}
 
 	#use: (lang.#Product & {
@@ -70,5 +83,10 @@ import "la-boiste.dev/boiste/mise/lang"
 		#packages:      #closure.packages
 		#caEnv:         #closure.caEnv
 		#install:       _install
+		for e, _ in #closure.engines {#engine: e}
+		// "ade.codex" has a "#state" of its own and no "#statePath".
+		if #statePath != _|_ if #state != _|_ {#engineState: #state, #statePath: _path}
 	}).#use
+
+	_path: #statePath
 }

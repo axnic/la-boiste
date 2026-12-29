@@ -83,6 +83,12 @@ import (
 	// packages stay in the root disk.
 	#runtime: *null | {kind: "dir" | "disk", ...}
 
+	// The container engine of a preset, and the volume of its storage at
+	// "#statePath". null: none.
+	#engine?:      "docker" | "podman"
+	#engineState?: {kind: "disk", ...}
+	#statePath?:   string
+
 	// The variables that move the package stores and caches into "#pkgMount"
 	// (name: value). "#use" sets them only with "#runtime".
 	#pkgEnv: *{} | {[string]: string}
@@ -126,6 +132,8 @@ import (
 
 		if len(#provision) > 0 {provision: {#provision, ...}}
 
+		if #engineState != _|_ {mounts: {(#statePath): #engineState, ...}}
+
 		// With a default registry of your own, the public one stays closed.
 		// With "@public" in the rules of the sandbox, these hosts are open already.
 		allowOutbound: {
@@ -139,6 +147,7 @@ import (
 				tools:         {#tools, ...}
 				if len(#packages) > 0 {packages: {#packages, ...}}
 				buildOutbound: {for h, _ in buildOutbounds {(h): *true | bool | null}, ...}
+				if #engine != _|_ {containerEngine: #engine}
 				...
 			}
 		}

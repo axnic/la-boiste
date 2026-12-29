@@ -236,3 +236,32 @@ sandbox: mise.#Sandbox &
 		}
 	}
 }
+
+// The presets of the engines set the engine and mount the volume that the user
+// gives; "kind" brings Docker; two engines are an error.
+func TestPresetEngine(t *testing.T) {
+	t.Parallel()
+
+	const head = presetHead + "volumes: store: {kind: \"disk\", size: \"4G\"}\nsandbox: mise.#Sandbox & "
+
+	for use, want := range map[string]struct{ engine, path string }{
+		"preset.devops.docker.#use":                             {"docker", ""},
+		"preset.devops.kind.#use":                               {"docker", ""},
+		"(preset.devops.docker & {#state: volumes.store}).#use": {"docker", "/var/lib/docker"},
+		"(preset.devops.podman & {#state: volumes.store}).#use": {"podman", "/home/agent/.local/share/containers"},
+	} {
+		s, _, _ := decodeSrc(t, head+use+"\n")
+
+		if got := s.Sandbox.ContainerEngine; got != want.engine {
+			t.Errorf("%s: engine %q, want %q", use, got, want.engine)
+		}
+
+		if _, ok := s.Sandbox.Mounts[want.path]; ok != (want.path != "") {
+			t.Errorf("%s: mounts %v", use, s.Sandbox.Mounts)
+		}
+	}
+
+	if _, err := tryDecode(t, head+"preset.devops.kind.#use & preset.devops.podman.#use\n"); err == nil {
+		t.Error("two engines: no error")
+	}
+}

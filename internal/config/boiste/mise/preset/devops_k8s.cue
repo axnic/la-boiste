@@ -27,15 +27,16 @@ devops: {
 		#tools: flux2: *"latest" | string
 	}
 
-	// Local clusters. They need a container engine ("#mise: containerEngine").
+	// Local clusters. They bring the preset "docker", so they cannot go with
+	// "podman".
 	// https://kind.sigs.k8s.io, https://minikube.sigs.k8s.io
 	kind: #Preset & {
-		#requires: [kubernetes]
+		#requires: [kubernetes, _docker]
 		#tools: kind: *"latest" | string
 	}
 
 	minikube: #Preset & {
-		#requires: [kubernetes]
+		#requires: [kubernetes, _docker]
 		#tools: minikube: *"latest" | string
 	}
 }

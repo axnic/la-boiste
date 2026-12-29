@@ -17,6 +17,7 @@ import (
 	"la-boiste.dev/boiste/mise/agentic"
 	"la-boiste.dev/boiste/mise/lang"
 	"la-boiste.dev/boiste/mise"
+	"la-boiste.dev/boiste/mise/preset"
 	"la-boiste.dev/boiste/mise/scm"
 )
 
@@ -81,13 +82,12 @@ sandbox: mise.#Sandbox &
 			default: true
 		}
 	}).#use &
+	// The container engine. Or: preset.devops.podman (rootless, as the agent).
+	(preset.devops.docker & {#state: volumes.docker}).#use &
 {
 	// The inputs of the managed image.
 	#mise: {
 		shell: "zsh" // zsh | bash | fish
-
-		// One engine at most. Or: "podman" (rootless, as the agent).
-		containerEngine: "docker"
 
 		// Tools of your own, besides the ones of the products.
 		tools: {go: "1.26"}
@@ -164,7 +164,6 @@ sandbox: mise.#Sandbox &
 	// One file of the Host: {kind: "file", path: "~/...", mode: "ro" | "rw"}
 	mounts: {
 		"/home/agent/work": volumes.work
-		"/var/lib/docker":  volumes.docker // engine storage needs a "disk" volume
 	}
 
 	// --- Files and provision -------------------------------------------------

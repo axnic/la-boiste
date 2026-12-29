@@ -136,7 +136,7 @@ The names of the products of the library, by import. `init` and `onboarding` acc
 - languages (`lang.`): bash, clojure, clojure.lein, cpp, cpp.conan, crystal, dart, dotnet, elixir, erlang, go, groovy, haskell, java.gradle, java.maven, julia, kotlin, lua, nim, node, node.aube, node.bun, node.deno, node.pnpm, node.yarn, ocaml, perl, php, python, python.poetry, python.uv, r, racket, ruby, rust, scala, swift, typescript, zig
 - agents (`agentic.`): aider, amp, ante, antigravity, auggie, autohand, claude, cline, codebuddy, codex, commandcode, continue, copilot, crush, cursor, devin, droid, freebuff, gemini, goose, grok, hermes, jcode, kilo, kimi, kiro, mimocode, minimax, mistralvibe, muse, omp, openclaude, openclaw, opencode, opencode2, pi, primeagent, qoder, qodercn, qwen, reasonix, trae
 - forges (`scm.`): azuredevops, bitbucket, codeberg, github, gitlab, sourcehut
-- presets (`preset.`): dev.api, dev.database, dev.rust-native, dev.web, devops.ansible, devops.argocd, devops.aws, devops.azure, devops.docker, devops.flux, devops.gcp, devops.github-actions, devops.kind, devops.kubernetes, devops.minikube, devops.packer, devops.pulumi, devops.terraform, devops.vault
+- presets (`preset.`): dev.api, dev.database, dev.rust-native, dev.web, devops.ansible, devops.argocd, devops.aws, devops.azure, devops.docker, devops.flux, devops.gcp, devops.github-actions, devops.kind, devops.kubernetes, devops.minikube, devops.packer, devops.podman, devops.pulumi, devops.terraform, devops.vault
 - ADEs (`ade.`): codex, cursor, devin, orca, warp
 - IDEs (`ide.`): emacs, jetbrains, neovim, vscode, zed
 
