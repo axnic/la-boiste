@@ -37,9 +37,14 @@ func (u *Terminal) StartStep(s Step) { writeln(u.Out, u.Pen.columns(s, 14)) }
 // kind, the name, the verb and the detail.
 func (p Pen) columns(s Step, nameW int) string {
 	mark := p.paint(s.Sym.code(), statusMarks[s.Sym])
-	line := fmt.Sprintf("%s %s %s %s %s", mark, p.Bold(fmt.Sprintf("%-7s", s.Kind)), fmt.Sprintf("%-*s", nameW, s.Name), p.pad(s.Sym.code(), s.Verb, 10), p.Dim(s.Extra))
 
-	return strings.TrimRight(line, " ")
+	return strings.TrimRight(p.row(mark, s.Kind, s.Name, nameW, s.Sym.code(), s.Verb, p.Dim(s.Extra)), " ")
+}
+
+// row is the columns of a line of the list, the spinner of a start included:
+// mark and rest are painted.
+func (p Pen) row(mark, kind, name string, nameW int, verbCode, verb, rest string) string {
+	return fmt.Sprintf("%s %s %s %s %s", mark, p.Bold(fmt.Sprintf("%-7s", kind)), fmt.Sprintf("%-*s", nameW, name), p.pad(verbCode, verb, 10), rest)
 }
 
 // daemonTree is the daemon: a line for its process, and under it a branch for
