@@ -64,8 +64,7 @@ func TestStatusToolsetsStopped(t *testing.T) {
 	expected := `demo  stopped
 
 – Sandbox  absent
-┌ Daemon · not running
-└─
+  Daemon · not running
 ┌ MCP servers · 2 declared on the Host, unsandboxed · not started
 │   a
 │   b
@@ -131,8 +130,7 @@ func TestStatusMCPImages(t *testing.T) {
 	expected := `demo  stopped
 
 – Sandbox  absent
-┌ Daemon · not running
-└─
+  Daemon · not running
 ┌ Images · 5
 │   sandbox       not built   start builds it
 │   mcp-context7  not built   start builds it

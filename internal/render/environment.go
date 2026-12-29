@@ -161,7 +161,13 @@ func Status(u *Terminal, s environment.Status) {
 
 	writef(u.Out, "%s  %s\n\n", p.Bold(s.Name), verdict)
 	u.statusLines(statusSteps(s))
-	u.Grouped(daemonGrouped(p, s))
+
+	// A daemon with no service to list is one line: a box would be empty.
+	if g := daemonGrouped(p, s); len(g.Body) > 0 {
+		u.Grouped(g)
+	} else {
+		writef(u.Out, "  %s %s\n", p.Bold(g.Title), p.Dim("· "+g.Detail))
+	}
 
 	if len(s.Images) > 0 {
 		u.Grouped(imagesGrouped(p, s))

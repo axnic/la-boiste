@@ -29,8 +29,7 @@ func TestStatus(t *testing.T) {
 ! Sandbox            stopped    its configuration changed: start recreates it
 ! Volume  demo@cache changed    dir on the Host, the file declares disk 512 MiB
 ! Config             changed    the file changed since the start
-┌ Daemon · not running
-└─
+  Daemon · not running
 ┌ Images · 2
 │ ! sandbox  stale       its inputs changed
 │   mcp-git  up to date  0123456789ab
