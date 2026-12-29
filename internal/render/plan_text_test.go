@@ -27,8 +27,8 @@ func unbox(s string) string {
 			if f := strings.TrimSpace(strings.TrimPrefix(l, "└─")); f != "" {
 				out = append(out, "", f)
 			}
-		case strings.HasPrefix(l, "│  "):
-			out = append(out, "  "+strings.TrimPrefix(l, "│  "))
+		case strings.HasPrefix(l, "│   "):
+			out = append(out, "  "+strings.TrimPrefix(l, "│   "))
 		case l == "│":
 			out = append(out, "")
 		default:
@@ -206,13 +206,13 @@ func TestSandboxWarningsBox(t *testing.T) {
 	expected := `No changes: x is as at the last start.
 
 ┌ 2 MCP servers run on the Host · unsandboxed
-│  Your rights, Host files visible, network not filtered.
+│   Your rights, Host files visible, network not filtered.
 │
-│    grafana     tsh mcp connect grafana-mcp
-│    kubernetes  mise exec github:containers/kubernetes-mcp-server@0.2.0 -- kubernetes-mcp-server
+│     grafana     tsh mcp connect grafana-mcp
+│     kubernetes  mise exec github:containers/kubernetes-mcp-server@0.2.0 -- kubernetes-mcp-server
 │
-│  → With nono: nono run --silent --allow-cwd -- <command>
-│    (add needed --allow / --profile, and test)
+│   → With nono: nono run --silent --allow-cwd -- <command>
+│     (add needed --allow / --profile, and test)
 └─
 `
 	if got := b.String(); got != expected {
@@ -245,7 +245,7 @@ func TestBuildListsAreInTheImage(t *testing.T) {
           }
       }
 `
-	if got := strings.ReplaceAll(buf.String(), "│  ", ""); !strings.Contains(got, want) {
+	if got := strings.ReplaceAll(buf.String(), "│   ", ""); !strings.Contains(got, want) {
 		t.Errorf("got:\n%s\nwant the image as:\n%s", got, want)
 	}
 }

@@ -78,7 +78,7 @@ func TestAskCommands(t *testing.T) {
 				t.Errorf("ask = %v, output:\n%s", err, out.String())
 			}
 
-			if !strings.Contains(out.String(), "2 command(s) run on the Host") || !strings.Contains(out.String(), "┌ 1/2\n│  $ echo a\n└─ Approve? [y/N] ") {
+			if !strings.Contains(out.String(), "2 command(s) run on the Host") || !strings.Contains(out.String(), "┌ 1/2\n│   $ echo a\n└─ Approve? [y/N] ") {
 				t.Errorf("output:\n%s", out.String())
 			}
 		})
@@ -136,18 +136,18 @@ func TestAskHostMCP(t *testing.T) {
 	expected := `Need some approval (2 command(s) run on the Host, sh -c)
 
 ┌ 1/2 · MCP a · unsandboxed
-│  $ tsh mcp connect a
+│   $ tsh mcp connect a
 │
-│  ⚠ Unsandboxed: your rights, sees Host files, not sandbox code
-│  → With nono: nono run --silent --allow-cwd -- <command>
-│    (add needed --allow / --profile, and test)
-│  Not filtered: network · Env from: terminal of ` + "`la-boiste start`" + `, not the agent shell
+│   ⚠ Unsandboxed: your rights, sees Host files, not sandbox code
+│   → With nono: nono run --silent --allow-cwd -- <command>
+│     (add needed --allow / --profile, and test)
+│   Not filtered: network · Env from: terminal of ` + "`la-boiste start`" + `, not the agent shell
 └─ Approve? [y/N] 
 ┌ 2/2 · MCP b · unsandboxed
-│  $ tsh mcp connect b
+│   $ tsh mcp connect b
 │
-│  ⚠ Unsandboxed: your rights, sees Host files, not sandbox code
-│  → With nono: nono run --silent --allow-cwd -- <command>
+│   ⚠ Unsandboxed: your rights, sees Host files, not sandbox code
+│   → With nono: nono run --silent --allow-cwd -- <command>
 └─ Approve? [y/N] 
 `
 	if got := out.String(); got != expected {

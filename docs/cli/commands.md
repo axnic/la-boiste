@@ -354,27 +354,27 @@ The output is one cyan box (a Grouped box), with the blocks in the style of `ter
 
 ```text
 ┌ Plan · ops · + add  ~ change  - remove
-│  # sandbox will be updated in-place
-│  ~ sandbox {
-│      ~ allow_outbound = [
-│          + "example.org:443",
-│          + "example.org:80",
-│          - "gitlab.com:22",
-│            # (3 unchanged element(s) hidden)
-│        ]
-│        # (2 unchanged attribute(s) hidden)
-│    }
+│   # sandbox will be updated in-place
+│   ~ sandbox {
+│       ~ allow_outbound = [
+│           + "example.org:443",
+│           + "example.org:80",
+│           - "gitlab.com:22",
+│             # (3 unchanged element(s) hidden)
+│         ]
+│         # (2 unchanged attribute(s) hidden)
+│     }
 │
-│  # mcp.grafana will be updated in-place
-│  ~ mcp "grafana" {
-│      ~ secrets = {
-│          ~ "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
-│              ~ from = command "pass show grafana/token" -> command "pass show grafana/token-v2"   # needs approval
-│                # (1 unchanged attribute(s) hidden)
-│            }
-│        }
-│        # (3 unchanged attribute(s) hidden)
-│    }
+│   # mcp.grafana will be updated in-place
+│   ~ mcp "grafana" {
+│       ~ secrets = {
+│           ~ "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
+│               ~ from = command "pass show grafana/token" -> command "pass show grafana/token-v2"   # needs approval
+│                 # (1 unchanged attribute(s) hidden)
+│             }
+│         }
+│         # (3 unchanged attribute(s) hidden)
+│     }
 └─ Plan: 0 to add, 2 to change, 0 to remove, 0 to build.
 ```
 
@@ -456,7 +456,7 @@ While it works, `start` prints one line for each thing, in the style of `docker 
   Sandbox quickstart     Created
   Daemon  quickstart     Ready      0.9s
 ┌ MCP servers · 1 on the Host · all idle
-│  memory
+│   memory
 └─ idle: one process starts for each connection.
 
 quickstart is running (1m17s).
@@ -541,16 +541,16 @@ The ID is the first 8 bytes of a SHA-256 of the thing, written as 16 hexadecimal
 Need some approval (2 command(s) run on the Host, sh -c)
 
 ┌ 1/2
-│  $ pass show registry/token
+│   $ pass show registry/token
 └─ Approve?  yes  [no]  ←/→ Enter
 
 ┌ 2/2 · MCP kubernetes · unsandboxed
-│  $ mise exec github:containers/kubernetes-mcp-server@0.2.0 -- kubernetes-mcp-server --read-only
+│   $ mise exec github:containers/kubernetes-mcp-server@0.2.0 -- kubernetes-mcp-server --read-only
 │
-│  ⚠ Unsandboxed: your rights, sees Host files, not sandbox code
-│  → With nono: nono run --silent --allow-cwd -- <command>
-│    (add needed --allow / --profile, and test)
-│  Not filtered: network · Env from: terminal of `la-boiste start`, not the agent shell
+│   ⚠ Unsandboxed: your rights, sees Host files, not sandbox code
+│   → With nono: nono run --silent --allow-cwd -- <command>
+│     (add needed --allow / --profile, and test)
+│   Not filtered: network · Env from: terminal of `la-boiste start`, not the agent shell
 └─ Approve?  yes  [no]  ←/→ Enter
 ```
 
@@ -606,12 +606,12 @@ With no terminal (a script, a CI job, an AI agent), the command prints on `stder
 Validation needed (no terminal): the user must validate these changes.
 
 ┌ Plan · ops · + add  ~ change  - remove
-│  <the blocks of the plan, as in plan>
+│   <the blocks of the plan, as in plan>
 └─ Plan: 1 to add, 0 to change, 0 to remove, 1 to build.
 
 Give each id to start with --allow-<id>:
 ┌ command
-│  $ pass show registry/token
+│   $ pass show registry/token
 └─ 3fa91c0b5d7e2a84
 
 ┌ build · sandbox (not built yet)
@@ -633,7 +633,7 @@ If a command is not validated, the first run lists the commands and the changes 
 
 ```text
 ┌ command
-│  $ gpg --export-secret-keys signing
+│   $ gpg --export-secret-keys signing
 └─ 3fa91c0b5d7e2a84
 
 ┌ change · network (+1 -0)
@@ -714,24 +714,26 @@ Stops the sandbox. `stop` is the only supported way to stop. If the main MicroVM
 
 ### status
 
-`status` shows the state of the sandbox and of each part that it needs. The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, up 12 minutes, N problem(s)`, `running, up 12 minutes, N change(s) to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its main MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. A problem is a Daemon with an unreadable answer, a sandbox setup that failed, a service that failed or that does not answer, or an MCP server that is down. Then come one line for each part. A line that works has no mark. A mark tells what needs a look: `✗` problem, `!` to look at, `–` does not apply or does not run. The MCP servers and the registries are the toolsets: each one has a box (a Grouped box) directly after the lines.
+`status` shows the state of the sandbox and of each part that it needs. The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, up 12 minutes, N problem(s)`, `running, up 12 minutes, N change(s) to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its main MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. A problem is a Daemon with an unreadable answer, a sandbox setup that failed, a service that failed or that does not answer, or an MCP server that is down. Then come the lines that need a look and that have no box (`Sandbox`, `Volume`, `Config`), then one box (a Grouped box) for each part: the Daemon, the images, the MCP servers and the registries. A part that works has no mark. A mark tells what needs a look: `✗` problem, `!` to look at, `–` does not apply or does not run.
 
 ```text
 ops  running, up 12 minutes, up to date
 
-  Daemon           running    pid 4242
-  Service registry running    127.0.0.1:5000, 1.2 MiB transferred, 87 requests
-  Service ssh-agent running   /run/lb/ssh-agent.sock
-  Service mcp      running    2 server(s), 1 stdio process(es)
-  Sandbox          running    ready
-  Image   sandbox  up to date 9aab8b856538, 307.8 MiB
+┌ Daemon · 3 services running  pid 4242
+│   registry   running  127.0.0.1:5000, 1.2 MiB transferred, 87 requests
+│   ssh-agent  running  /run/lb/ssh-agent.sock
+│   mcp        running  2 server(s), 1 stdio process(es)
+└─
+┌ Images · 1
+│   sandbox  up to date  9aab8b856538  307.8 MiB  8 hours ago
+└─
 ┌ MCP servers · 2
-│    github  running      MicroVM running  1 process
-│    memory  idle         Host
+│   github  running      MicroVM running  1 process
+│   memory  idle         Host
 └─ ⚠ 1 server on the Host runs unsandboxed
 ┌ Registries · 1 through the proxy
-│  ghcr.io  user alexandre
-│  └─ push  ghcr.io/acme/*
+│   ghcr.io  user alexandre
+│   └─ push  ghcr.io/acme/*
 └─ 1.2 MiB transferred, 87 requests since the daemon started (all registries)
 ```
 
@@ -739,11 +741,10 @@ ops  running, up 12 minutes, up to date
 
 | Line | Content |
 |---|---|
-| `Daemon` | `running` and its process ID, or `not running`. `✗ Daemon running pid <pid> unreadable answer` tells that the Daemon is of another version of la boiste (see [Control socket](../daemon/reference.md#control-socket)). |
-| `Service <name>` | One line for each service of the Daemon: `registry` (the registry proxy), `ssh-agent` (the SSH agent filter) and `mcp` (the MCP service). A service is listed only when the configuration needs it. For `registry`, a `running` line ends with the bytes that the proxy carried in both directions (bodies of requests and answers) and the number of requests of the sandbox. The state is `running`, `starting`, `failed` with the error, `not running` when the Daemon does not run, or `no answer` when the Daemon does not answer in 2 seconds. The [Daemon reference](../daemon/reference.md#control-socket) gives the details. |
-| `Sandbox` | The state of the main MicroVM in msb. A MicroVM that runs shows as `running` only when the Daemon is ready: else it is `starting`, or `down` when the Daemon does not run. When it runs, the line also tells the setup of the sandbox by the Daemon (engine, git, volumes, see [Provisioning](../daemon/reference.md#provisioning)): `ready` (the setup is done), `! preparing` (the setup is not done yet), or `✗ setup failed` with the first line of the error. `! Sandbox ... its configuration changed: start recreates it` tells that the main MicroVM is stale. |
-| `Image sandbox` | The image of the main MicroVM. The images of the MCP servers are in their box. `up to date` with the hash and the size of a built image, `pulled` with the reference and the size of an existing image that msb holds, `not pulled` for an existing image that msb pulls at the first start, `not built`, or `stale`. |
-| `MCP servers` box | One box for the declared MCP servers. Servers that share their state and their sandbox are in the title, once: `5 on the Host · all idle, all unsandboxed`, and the body lists the names. Else the body has one line for each server, with its state (`running` with its number of processes, `idle`, `starting`, `down`, or `not running` when the Daemon does not run) and where it runs (`Host`, or `MicroVM` and its state). A server that does not run because its image is not there shows this only: `not built  start builds it`, or `not pulled`. `! ... image stale` tells that the inputs of its image changed. An image that is up to date is not shown: see [image](#image). A `✗` or a `!` marks a server that is down or that the Daemon does not answer for. A footer tells how many Host servers run unsandboxed (see [plan](#plan)). |
+| `Sandbox` | Shows only when the main MicroVM is not `running` and `ready`, or is stale. It gives the state of the main MicroVM in msb. A MicroVM that runs shows as `running` only when the Daemon is ready: else it is `starting`, or `down` when the Daemon does not run. When it runs, the line also tells the setup of the sandbox by the Daemon (engine, git, volumes, see [Provisioning](../daemon/reference.md#provisioning)): `ready` (the setup is done), `! preparing` (the setup is not done yet), or `✗ setup failed` with the first line of the error. `! Sandbox ... its configuration changed: start recreates it` tells that the main MicroVM is stale. |
+| `Daemon` box | The title gives the number of services that run and the process ID, or `not running`. Then one line for each service of the Daemon: `registry` (the registry proxy), `ssh-agent` (the SSH agent filter) and `mcp` (the MCP service). A service is listed only when the configuration needs it. For `registry`, a `running` line ends with the bytes that the proxy carried in both directions (bodies of requests and answers) and the number of requests of the sandbox. The state is `running`, `starting`, `failed` with the error, `not running` when the Daemon does not run, or `no answer` when the Daemon does not answer in 2 seconds. The [Daemon reference](../daemon/reference.md#control-socket) gives the details. `✗ unreadable answer` tells that the Daemon is of another version of la boiste (see [Control socket](../daemon/reference.md#control-socket)). |
+| `Images` box | One line for each image: the image of the main MicroVM (`sandbox`), then the images of the MCP servers. `up to date` with the hash of a built image, or `pulled` with the reference of an existing image that msb holds; both give the size and the age of the image in msb. Else `not pulled` for an existing image that msb pulls at the first start, `not built`, or `stale`. |
+| `MCP servers` box | One box for the declared MCP servers. Servers that share their state and their sandbox are in the title, once: `5 on the Host · all idle, all unsandboxed`, and the body lists the names. Else the body has one line for each server, with its state (`running` with its number of processes, `idle`, `starting`, `down`, or `not running` when the Daemon does not run) and where it runs (`Host`, or `MicroVM` and its state). A server that does not run because its image is not there shows this only: `not built  start builds it`, or `not pulled`. `! ... image stale` tells that the inputs of its image changed. An image that is up to date is not shown: see the `Images` box. A `✗` or a `!` marks a server that is down or that the Daemon does not answer for. A footer tells how many Host servers run unsandboxed (see [plan](#plan)). |
 | `Registries` box | One box for the registries of the proxy: the host and the user, then one line under them for each repository that the agent may push to, or `no push` on the line of the host. The box does not show where the password is read: see [plan](#plan). The footer has the bytes and the requests of the proxy since the start of the Daemon. |
 | `Volume <name>@<volume>` | `! Volume <name>@<volume> changed` tells that the kind or the size of the volume on the Host is not the declared one. `start` refuses this change: remove the volume first (see [start](#start)). |
 | `Config` | `! Config  the file changed since the start`. |
@@ -769,7 +770,7 @@ The fields of the JSON are fixed:
 | `sandboxError` | Why the last setup failed. Empty when it did not fail. |
 | `images` | The state of each image, by name: a reference (an existing image), `missing`, `stale` or `current`. |
 | `stale` | A list of `{item, reason}`. `item` is `configuration`, `sandbox`, `image <name>` or `volume <name>@<volume>`. The list is empty when nothing is stale. |
-| `imageRefs` | The image of msb of each image, by name: `{ref, present, bytes}`. `ref` is the reference (empty for an image that is not built), `present` is `true` when msb holds it, and `bytes` is its size (0 when msb does not give it). |
+| `imageRefs` | The image of msb of each image, by name: `{ref, present, bytes, created}`. `ref` is the reference (empty for an image that is not built), `present` is `true` when msb holds it, `bytes` is its size (0 when msb does not give it) and `created` is when msb made it (absent when msb does not give it). |
 | `services` | A list of `{name, state, detail, error, requests, bytes}`, one item for each service of the Daemon, in the order of start. `state` is `running`, `starting`, `failed`, `not-running` or `no-answer`. `requests` and `bytes` are the requests of the sandbox and the bytes in both directions (bodies of requests and answers) since the start of the Daemon; they are not 0 only for `registry`. |
 | `registries` | A list of `{host, username, push, password}`, one item for each declared registry, by host. `push` lists the repositories that the agent may push to. `password` is the source on the Host (`env`, `command` or `file`), never the value. |
 | `mcpServers` | A list of `{name, microVM, http, state, processes, unsandboxed}`, one item for each declared MCP server, by name. `unsandboxed` is `true` for a Host server whose command does not start a known sandbox. `microVM` is the state of its MicroVM in msb, as `sandbox`; a Host server has no `microVM` field. `http` is `true` for an HTTP server. `state` is `up`, `starting`, `dead`, `idle`, or empty when no Daemon answers. `processes` is the number of stdio processes. |

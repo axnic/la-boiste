@@ -2,6 +2,8 @@ package render
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"la-boiste/internal/config"
@@ -40,6 +42,117 @@ func (p Pen) columns(s Step, nameW int) string {
 	return strings.TrimRight(line, " ")
 }
 
+// daemonGrouped is the box of the daemon: its process, and a line for each of
+// its services.
+func daemonGrouped(p Pen, s environment.Status) Grouped {
+	g := Grouped{Title: "Daemon", Detail: "not running", Gutter: true}
+
+	running, nameW, verbW := 0, 0, 0
+	for _, sv := range s.Services {
+		nameW = max(nameW, len(sv.Name))
+		verbW = max(verbW, len(serviceStep(sv).Verb))
+
+		if sv.State == environment.ServiceRunning {
+			running++
+		}
+	}
+
+	if s.Daemon.Running {
+		count := plural(running, "service", "services")
+		if running != len(s.Services) {
+			count = fmt.Sprintf("%d of %s", running, plural(len(s.Services), "service", "services"))
+		}
+
+		g.Detail = fmt.Sprintf("%s running  pid %d", count, s.Daemon.PID)
+	}
+
+	if s.Daemon.Unreadable {
+		g.Detail = fmt.Sprintf("pid %d", s.Daemon.PID)
+		g.Body = []string{p.Error("✗") + " unreadable answer: restart the sandbox with la-boiste stop, then start"}
+
+		return g
+	}
+
+	for _, sv := range s.Services {
+		st := serviceStep(sv)
+
+		mark, code := " ", st.Sym.code()
+		switch st.Sym {
+		case Done:
+			code = Done.code()
+		case Warn, Failed:
+			mark = p.paint(code, statusMarks[st.Sym])
+		case Skip:
+		}
+
+		line := fmt.Sprintf("%s %-*s  %s  %s", mark, nameW, sv.Name, p.pad(code, st.Verb, verbW), p.Dim(st.Extra))
+		g.Body = append(g.Body, strings.TrimRight(line, " "))
+	}
+
+	return g
+}
+
+// imagesGrouped is the box of the images: the one of the sandbox first, then the
+// ones of the MCP servers, each with its state, its ID, its size and its age.
+func imagesGrouped(p Pen, s environment.Status) Grouped {
+	names := slices.Sorted(maps.Keys(s.Images))
+	if i := slices.Index(names, config.SandboxImage); i > 0 {
+		names = slices.Insert(slices.Delete(names, i, i+1), 0, config.SandboxImage)
+	}
+
+	nameW, idW := 0, 0
+	rows := make([]Step, len(names))
+
+	for i, name := range names {
+		rows[i] = imageStep(s, name)
+		nameW = max(nameW, len(name))
+
+		// A built image shows its hash, an existing one its reference.
+		switch s.Images[name] {
+		case environment.ImageCurrent:
+			rows[i].Extra = s.Built[name][:min(12, len(s.Built[name]))]
+		case environment.ImageReference:
+			rows[i].Extra = s.ImageRefs[name].Ref
+		case environment.ImageMissing, environment.ImageStale:
+			continue // the extra is a sentence, not an ID
+		}
+
+		idW = max(idW, len(rows[i].Extra))
+	}
+
+	g := Grouped{Title: "Images", Detail: fmt.Sprint(len(names)), Gutter: true}
+
+	for i, name := range names {
+		row, ref := rows[i], s.ImageRefs[name]
+
+		mark, code := " ", Done.code()
+
+		switch row.Sym {
+		case Warn:
+			mark, code = p.Warning("!"), row.Sym.code()
+		case Skip:
+			code = row.Sym.code()
+		case Done, Failed:
+		}
+
+		extra := p.Dim(row.Extra)
+
+		if ref.Present && (s.Images[name] == environment.ImageCurrent || s.Images[name] == environment.ImageReference) {
+			age := ""
+			if !ref.Created.IsZero() {
+				age = ago(ref.Created)
+			}
+
+			extra = p.Dim(fmt.Sprintf("%-*s  %-9s  %s", idW, row.Extra, Bytes(ref.Bytes), age))
+		}
+
+		line := fmt.Sprintf("%s %-*s  %s  %s", mark, nameW, name, p.pad(code, row.Verb, 10), extra)
+		g.Body = append(g.Body, strings.TrimRight(line, " "))
+	}
+
+	return g
+}
+
 // mcpWhere says where a server runs, in 16 columns: "Host", in the colour of a
 // warning when it has no sandbox there, or "MicroVM" and its state.
 func mcpWhere(p Pen, m environment.MCPServer) string {
@@ -54,7 +167,7 @@ func mcpWhere(p Pen, m environment.MCPServer) string {
 
 	code := "33"
 	if m.MicroVM == "running" {
-		code = "32"
+		code = Done.code()
 	}
 
 	return "MicroVM " + p.pad(code, m.MicroVM, 8)
@@ -108,7 +221,7 @@ func mcpGrouped(p Pen, s environment.Status) Grouped {
 		return g
 	}
 
-	g.Detail = fmt.Sprint(len(servers))
+	g.Detail, g.Gutter = fmt.Sprint(len(servers)), true
 	if down > 0 {
 		g.Detail += " · " + p.Bad(fmt.Sprintf("%d down", down))
 	}
@@ -185,7 +298,7 @@ func mcpLine(p Pen, s environment.Status, m environment.MCPServer, nameW int) st
 			extra = plural(m.Processes, "process", "processes")
 		}
 
-		code = "32"
+		code = Done.code()
 	case state.ServerIdle:
 		verb, code = "idle", "2"
 	case state.ServerStarting:

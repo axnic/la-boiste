@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"la-boiste/internal/config"
 	"la-boiste/internal/environment"
 )
 
@@ -133,9 +132,9 @@ func Home(path string) string {
 // is a warning.
 var sandboxSymbols = map[string]Symbol{"running": Done, "stopped": Skip, "absent": Skip}
 
-// Status prints the status of an environment: a verdict, a line for the
-// daemon, the sandbox, each image and the configuration, then the commands to
-// run next.
+// Status prints the status of an environment: a verdict, the lines that need a
+// look, a box for the daemon, the images, the MCP servers and the registries,
+// then the commands to run next.
 func Status(u *Terminal, s environment.Status) {
 	p := u.Pen
 	verdict := p.Dim("stopped")
@@ -162,6 +161,11 @@ func Status(u *Terminal, s environment.Status) {
 
 	writef(u.Out, "%s  %s\n\n", p.Bold(s.Name), verdict)
 	u.statusLines(statusSteps(s))
+	u.Grouped(daemonGrouped(p, s))
+
+	if len(s.Images) > 0 {
+		u.Grouped(imagesGrouped(p, s))
+	}
 
 	if len(s.MCP) > 0 {
 		u.Grouped(mcpGrouped(p, s))
@@ -179,18 +183,12 @@ func Status(u *Terminal, s environment.Status) {
 	}
 }
 
-// statusSteps is the lines of Status under the verdict, but the toolsets: the
-// MCP servers and the registries have a box of their own.
+// statusSteps is the lines of Status above the boxes: what needs a look and has
+// no box. A sandbox that runs well has none.
 func statusSteps(s environment.Status) []Step {
-	steps := []Step{daemonStep(s)}
-	for _, sv := range s.Services {
-		steps = append(steps, serviceStep(sv))
-	}
-
-	steps = append(steps, sandboxStep(s))
-
-	if _, ok := s.Images[config.SandboxImage]; ok { // the box of the MCP servers has the other ones
-		steps = append(steps, imageStep(s, config.SandboxImage))
+	var steps []Step
+	if st := sandboxStep(s); st.Sym != Done {
+		steps = append(steps, st)
 	}
 
 	for _, st := range s.Stale {
@@ -204,20 +202,6 @@ func statusSteps(s environment.Status) []Step {
 	}
 
 	return steps
-}
-
-// daemonStep is the line of the daemon.
-func daemonStep(s environment.Status) Step {
-	pid := fmt.Sprintf("pid %d", s.Daemon.PID)
-
-	switch {
-	case s.Daemon.Unreadable:
-		return Step{Sym: Failed, Kind: "Daemon", Verb: "running", Extra: pid + "   unreadable answer: restart the sandbox with la-boiste stop, then start"}
-	case s.Daemon.Running:
-		return Step{Sym: Done, Kind: "Daemon", Verb: "running", Extra: pid}
-	default:
-		return Step{Sym: Skip, Kind: "Daemon", Verb: "not running"}
-	}
 }
 
 // sandboxStep is the line of the sandbox: the state of its MicroVM, the setup
@@ -284,22 +268,16 @@ func serviceStep(sv environment.Service) Step {
 	return st
 }
 
-// imageStep is the line of an image: its state, and its image in msb.
+// imageStep is the state of an image: its word, and why when it is not there.
 func imageStep(s environment.Status, name string) Step {
 	ref := s.ImageRefs[name]
-	size := ""
-
-	if ref.Bytes > 0 {
-		size = ", " + Bytes(ref.Bytes)
-	}
-
-	img := Step{Sym: Done, Kind: "Image", Name: name, Verb: "up to date", Extra: s.Built[name][:min(12, len(s.Built[name]))] + size}
+	img := Step{Sym: Done, Kind: "Image", Name: name, Verb: "up to date"}
 
 	switch s.Images[name] {
 	case environment.ImageCurrent:
 		// keep the "up to date" step
 	case environment.ImageReference:
-		img.Verb, img.Extra = "pulled", ref.Ref+size
+		img.Verb = "pulled"
 		if !ref.Present {
 			img.Sym, img.Verb, img.Extra = Skip, "not pulled", ref.Ref+": msb pulls it at the first start"
 		}

@@ -38,8 +38,8 @@ func TestNeedsValidation(t *testing.T) {
 		s := out.String()
 		for _, want := range []string{
 			`+ "a.com:443"`,
-			"┌ command\n│  $ fnox get X\n└─ " + flag + "aaaaaaaaaaaaaaaa\n",
-			"┌ command · MCP k · unsandboxed\n│  $ tsh mcp connect k\n│\n│  ⚠ Unsandboxed: your rights, sees Host files, not sandbox code\n│  → With nono: nono run --silent --allow-cwd -- <command>\n│    (add needed --allow / --profile, and test)\n│  Not filtered: network · Env from: terminal of `la-boiste start`, not the agent shell\n└─ " + flag + "cccccccccccccccc\n",
+			"┌ command\n│   $ fnox get X\n└─ " + flag + "aaaaaaaaaaaaaaaa\n",
+			"┌ command · MCP k · unsandboxed\n│   $ tsh mcp connect k\n│\n│   ⚠ Unsandboxed: your rights, sees Host files, not sandbox code\n│   → With nono: nono run --silent --allow-cwd -- <command>\n│     (add needed --allow / --profile, and test)\n│   Not filtered: network · Env from: terminal of `la-boiste start`, not the agent shell\n└─ " + flag + "cccccccccccccccc\n",
 			"┌ build · sandbox (not built yet)\n└─ " + flag + "bbbbbbbbbbbbbbbb\n",
 			"next run, once these commands are validated",
 		} {

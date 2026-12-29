@@ -38,6 +38,11 @@ type Grouped struct {
 	Body   []string // lines already painted; an empty one is an empty line
 	Footer string   // after the closing line: a result, a question, a hint; may be empty
 	Ask    bool     // the footer is a question: no end of line after it, the caller reads the answer
+
+	// Gutter tells that each line of Body starts with 2 columns of its own, for
+	// its mark: they take the place of the padding, so that the text of every
+	// box starts in the same column.
+	Gutter bool
 }
 
 // Grouped writes the box on w.
@@ -62,7 +67,12 @@ func WriteGrouped(w io.Writer, p Pen, g Grouped) {
 			continue
 		}
 
-		writeln(w, bar+"  "+line)
+		pad := "   "
+		if g.Gutter {
+			pad = " "
+		}
+
+		writeln(w, bar+pad+line)
 	}
 
 	foot := p.paint(code, "└─")

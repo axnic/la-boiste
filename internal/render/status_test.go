@@ -31,17 +31,17 @@ func TestStatusToolsets(t *testing.T) {
 
 	expected := `demo  running, up less than a second, up to date
 
-  Daemon           running    pid 7
-  Service registry running    proxy, 5.0 MiB transferred, 41 requests
-  Sandbox          running    ready
+┌ Daemon · 1 service running  pid 7
+│   registry  running  proxy, 5.0 MiB transferred, 41 requests
+└─
 ┌ MCP servers · 2 on the Host · all idle, all unsandboxed
-│  grafana
-│  kubernetes
+│   grafana
+│   kubernetes
 └─ idle: one process starts for each connection. ⚠ la-boiste plan shows how to sandbox them.
 ┌ Registries · 2 through the proxy
-│  ghcr.io               user me
-│  └─ push  ghcr.io/acme/*
-│  registry.example.com  user ci  no push
+│   ghcr.io               user me
+│   └─ push  ghcr.io/acme/*
+│   registry.example.com  user ci  no push
 └─ 5.0 MiB transferred, 41 requests since the daemon started (all registries)
 `
 	if got := out.String(); got != expected {
@@ -63,14 +63,15 @@ func TestStatusToolsetsStopped(t *testing.T) {
 
 	expected := `demo  stopped
 
-– Daemon   not running
 – Sandbox  absent
+┌ Daemon · not running
+└─
 ┌ MCP servers · 2 declared on the Host, unsandboxed · not started
-│  a
-│  b
+│   a
+│   b
 └─
 ┌ Registries · 1 declared · not started
-│  ghcr.io  user me  no push
+│   ghcr.io  user me  no push
 └─
 
   la-boiste start demo
@@ -95,10 +96,10 @@ func TestStatusMCPMixed(t *testing.T) {
 	WriteGrouped(&out, Pen(false), mcpGrouped(Pen(false), s))
 
 	expected := `┌ MCP servers · 4 · 1 down
-│    github      running      MicroVM running  HTTP, one process
-│    kubernetes  running      Host             2 processes
-│    grafana     idle         Host
-│  ✗ elastic     down         Host             see la-boiste logs
+│   github      running      MicroVM running  HTTP, one process
+│   kubernetes  running      Host             2 processes
+│   grafana     idle         Host
+│ ✗ elastic     down         Host             see la-boiste logs
 └─ ⚠ 3 servers on the Host run unsandboxed
 `
 	if got := out.String(); got != expected {
@@ -129,15 +130,22 @@ func TestStatusMCPImages(t *testing.T) {
 
 	expected := `demo  stopped
 
-– Daemon          not running
-– Sandbox         absent
-– Image   sandbox not built  start builds it
+– Sandbox  absent
+┌ Daemon · not running
+└─
+┌ Images · 5
+│   sandbox       not built   start builds it
+│   mcp-context7  not built   start builds it
+│ ! mcp-old       stale       its inputs changed
+│   mcp-ready     up to date
+│   mcp-web       not pulled  web:1
+└─
 ┌ MCP servers · 5
-│    context7  not built    start builds it
-│    memex     not running  Host
-│  ! old       not running  MicroVM absent   image stale
-│    ready     not running  MicroVM absent
-│    web       not pulled   web:1: msb pulls it at the first start
+│   context7  not built    start builds it
+│   memex     not running  Host
+│ ! old       not running  MicroVM absent   image stale
+│   ready     not running  MicroVM absent
+│   web       not pulled   web:1: msb pulls it at the first start
 └─ ⚠ 1 server on the Host runs unsandboxed
 
   la-boiste start demo

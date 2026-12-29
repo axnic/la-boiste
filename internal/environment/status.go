@@ -59,9 +59,10 @@ type Status struct {
 
 // ImageRef is the image of msb that an image of the environment uses.
 type ImageRef struct {
-	Ref     string `json:"ref"`     // "" when the image is not built
-	Present bool   `json:"present"` // the store of msb holds it
-	Bytes   int64  `json:"bytes"`   // its size; 0 when msb does not know it
+	Ref     string    `json:"ref"`              // "" when the image is not built
+	Present bool      `json:"present"`          // the store of msb holds it
+	Bytes   int64     `json:"bytes"`            // its size; 0 when msb does not know it
+	Created time.Time `json:"created,omitzero"` // when msb made it, if it knows
 }
 
 // States of a Service. The daemon gives the first three.
@@ -190,11 +191,11 @@ func (e *Environment) Status(ctx context.Context) Status {
 
 // imageStatus fills the state of each image, and its image in msb.
 func (e *Environment) imageStatus(s *Status) {
-	store := map[string]int64{}
+	store := map[string]ImageRef{}
 
 	if l, err := images.list(); err == nil { // no list: every image shows as absent
 		for _, i := range l {
-			store[i.Ref] = i.Bytes
+			store[i.Ref] = ImageRef{Ref: i.Ref, Present: true, Bytes: i.Bytes, Created: i.Created}
 		}
 	}
 
@@ -208,8 +209,9 @@ func (e *Environment) imageStatus(s *Status) {
 			ref = images.ref(e.Dir, t.name)
 		}
 
-		bytes, ok := store[ref]
-		s.ImageRefs[t.name] = ImageRef{Ref: ref, Present: ok, Bytes: bytes}
+		info := store[ref]
+		info.Ref = ref
+		s.ImageRefs[t.name] = info
 	}
 }
 

@@ -1,42 +1,42 @@
 ┌ Plan · mvp · + add  ~ change  - remove
-│  # volume.work will be created
-│  + volume "work" {
-│      + kind = "dir"
-│    }
+│   # volume.work will be created
+│   + volume "work" {
+│       + kind = "dir"
+│     }
 │
-│  # sandbox will be created
-│  + sandbox {
-│      + image          = "alpine:3.21"
-│      + resources      = {
-│          + cpus   = 1
-│          + memory = "512M"
-│        }
-│      + mounts         = {
-│          + "/work" = volume.work   # writable
-│        }
-│      + allow_outbound = [
-│          + "example.com",
-│        ]
-│    }
+│   # sandbox will be created
+│   + sandbox {
+│       + image          = "alpine:3.21"
+│       + resources      = {
+│           + cpus   = 1
+│           + memory = "512M"
+│         }
+│       + mounts         = {
+│           + "/work" = volume.work   # writable
+│         }
+│       + allow_outbound = [
+│           + "example.com",
+│         ]
+│     }
 └─ Plan: 2 to add, 0 to change, 0 to remove, 0 to build.
 [36m┌ Plan · mvp[0m [2m· [32m+ add[0m  [33m~ change[0m  [31m- remove[0m[0m
-[36m│[0m  [1m# volume.work is unchanged[0m
-[36m│[0m    volume [1m"work"[0m {
-[36m│[0m        kind = "dir"
-[36m│[0m    }
+[36m│[0m   [1m# volume.work is unchanged[0m
+[36m│[0m     volume [1m"work"[0m {
+[36m│[0m         kind = "dir"
+[36m│[0m     }
 [36m│[0m
-[36m│[0m  [1m# sandbox is unchanged[0m
-[36m│[0m    sandbox {
-[36m│[0m        image          = "alpine:3.21"
-[36m│[0m        resources      = {
-[36m│[0m            cpus   = 1
-[36m│[0m            memory = "512M"
-[36m│[0m        }
-[36m│[0m        mounts         = {
-[36m│[0m            "/work" = volume.work   [2m# writable[0m
-[36m│[0m        }
-[36m│[0m        allow_outbound = [
-[36m│[0m            "example.com",
-[36m│[0m        ]
-[36m│[0m    }
+[36m│[0m   [1m# sandbox is unchanged[0m
+[36m│[0m     sandbox {
+[36m│[0m         image          = "alpine:3.21"
+[36m│[0m         resources      = {
+[36m│[0m             cpus   = 1
+[36m│[0m             memory = "512M"
+[36m│[0m         }
+[36m│[0m         mounts         = {
+[36m│[0m             "/work" = volume.work   [2m# writable[0m
+[36m│[0m         }
+[36m│[0m         allow_outbound = [
+[36m│[0m             "example.com",
+[36m│[0m         ]
+[36m│[0m     }
 [36m└─[0m [1mPlan:[0m [1;32m0 to add[0m, [1;33m0 to change[0m, [1;31m0 to remove[0m, [1;33m0 to build[0m.

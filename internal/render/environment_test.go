@@ -26,11 +26,15 @@ func TestStatus(t *testing.T) {
 
 	expected := `demo  stopped
 
-– Daemon             not running
 ! Sandbox            stopped    its configuration changed: start recreates it
-! Image   sandbox    stale      its inputs changed
 ! Volume  demo@cache changed    dir on the Host, the file declares disk 512 MiB
 ! Config             changed    the file changed since the start
+┌ Daemon · not running
+└─
+┌ Images · 2
+│ ! sandbox  stale       its inputs changed
+│   mcp-git  up to date  0123456789ab
+└─
 
   la-boiste plan demo   show the changes
   la-boiste start demo  apply them
@@ -141,7 +145,7 @@ func TestStartedAndBuildFailed(t *testing.T) {
 			print: func(u *Terminal) {
 				Started(u, "demo", 1500*time.Millisecond, "/state/demo/ssh_config", []environment.MCPServer{{Name: "a", State: "idle"}, {Name: "b", State: "idle"}})
 			},
-			want: "┌ MCP servers · 2 on the Host · all idle\n│  a\n│  b\n└─ idle: one process starts for each connection.\n" +
+			want: "┌ MCP servers · 2 on the Host · all idle\n│   a\n│   b\n└─ idle: one process starts for each connection.\n" +
 				"\ndemo is running (1.5s).\n  la-boiste ssh   open a shell in the sandbox\n" +
 				"  la-boiste stop  stop it\n  ssh config: /state/demo/ssh_config\n",
 		},
@@ -193,7 +197,7 @@ func TestStatusRunning(t *testing.T) {
 		},
 		Built: map[string]string{"sandbox": "0123456789abcdef"},
 		ImageRefs: map[string]environment.ImageRef{
-			"sandbox": {Ref: "lb-demo-sandbox:0123", Present: true, Bytes: 300 << 20},
+			"sandbox": {Ref: "lb-demo-sandbox:0123", Present: true, Bytes: 300 << 20, Created: time.Now().Add(-8*time.Hour - time.Minute)},
 			"mcp-git": {Ref: "alpine/git", Present: true, Bytes: 36 << 20},
 			"mcp-web": {Ref: "web:1"},
 		},
@@ -213,15 +217,20 @@ func TestStatusRunning(t *testing.T) {
 
 	expected := `demo  running, up 12 minutes, 2 problem(s)
 
-  Daemon           running    pid 42
-  Service registry running    127.0.0.1:5000, 1.2 MiB transferred, 87 requests
-  Service mcp      running    3 server(s), 2 stdio process(es)
-✗ Sandbox          running    setup failed: docker info: no answer
-  Image   sandbox  up to date 0123456789ab, 300.0 MiB
+✗ Sandbox  running    setup failed: docker info: no answer
+┌ Daemon · 2 services running  pid 42
+│   registry  running  127.0.0.1:5000, 1.2 MiB transferred, 87 requests
+│   mcp       running  3 server(s), 2 stdio process(es)
+└─
+┌ Images · 3
+│   sandbox  up to date  0123456789ab  300.0 MiB  8 hours ago
+│   mcp-git  pulled      alpine/git    36.0 MiB
+│   mcp-web  not pulled  web:1
+└─
 ┌ MCP servers · 3 · 1 down
-│    git  running      MicroVM running  2 processes
-│    mem  idle         Host
-│  ✗ web  down         MicroVM absent   see la-boiste logs, la-boiste start runs it again, image not pulled
+│   git  running      MicroVM running  2 processes
+│   mem  idle         Host
+│ ✗ web  down         MicroVM absent   see la-boiste logs, la-boiste start runs it again, image not pulled
 └─
 `
 	if got := out.String(); got != expected {
@@ -244,11 +253,12 @@ func TestStatusStoppedServices(t *testing.T) {
 
 	expected := `demo  stopped
 
-– Daemon      not running
-– Service mcp not running
-– Sandbox     stopped
+– Sandbox  stopped
+┌ Daemon · not running
+│   mcp  not running
+└─
 ┌ MCP servers · 1
-│    git  not running  MicroVM absent
+│   git  not running  MicroVM absent
 └─
 
   la-boiste start demo
@@ -264,8 +274,8 @@ func TestStatusUnreadable(t *testing.T) {
 	s := environment.Status{Sandbox: "stopped"}
 	s.Daemon.Running, s.Daemon.PID, s.Daemon.Unreadable = true, 42, true
 
-	want := Step{Sym: Failed, Kind: "Daemon", Verb: "running", Extra: "pid 42   unreadable answer: restart the sandbox with la-boiste stop, then start"}
-	if got := statusSteps(s)[0]; got != want || s.Problems() != 1 {
+	want := "✗ unreadable answer: restart the sandbox with la-boiste stop, then start"
+	if got := daemonGrouped(Pen(false), s).Body; got[0] != want || s.Problems() != 1 {
 		t.Errorf("got %+v and %d problem(s), want %+v and 1", got, s.Problems(), want)
 	}
 }
@@ -292,10 +302,8 @@ func TestStatusSandboxSetup(t *testing.T) {
 			s.Stale = []environment.StaleItem{{Item: environment.StaleSandbox}}
 		}
 
-		for _, st := range statusSteps(s) {
-			if st.Kind == "Sandbox" && st != tt.want {
-				t.Errorf("setup %q, stale %v: %+v, want %+v", tt.setup, tt.stale, st, tt.want)
-			}
+		if st := sandboxStep(s); st != tt.want {
+			t.Errorf("setup %q, stale %v: %+v, want %+v", tt.setup, tt.stale, st, tt.want)
 		}
 	}
 }
