@@ -82,6 +82,14 @@ func msb(ctx context.Context, host Host) Check {
 	}
 
 	c.Detail = strings.TrimPrefix(fields[len(fields)-1], "v")
+	if !hasRuntime(host) {
+		c.Status = Warning
+		c.Detail += ": on the PATH, but the runtime that creates the sandboxes is not in " + msbHome(host)
+		c.Fix = "set MSB_PATH and MSB_LIBKRUNFW_PATH, or run: " + installMsb
+
+		return c
+	}
+
 	if c.Detail == testedMsb {
 		c.Status = Passed
 
@@ -98,6 +106,22 @@ func msb(ctx context.Context, host Host) Check {
 	c.Fix = "if a sandbox fails, install msb " + testedMsb + ": " + docURL("cli/how-to-install.md#update-msb")
 
 	return c
+}
+
+func msbHome(host Host) string {
+	if dir, ok := host.LookupEnv("MSB_HOME"); ok && dir != "" {
+		return dir
+	}
+
+	return expand("~/.microsandbox")
+}
+
+// hasRuntime tells whether the SDK finds msb: it does not look at the PATH.
+// The msb package sets MSB_PATH for a Homebrew install.
+func hasRuntime(host Host) bool {
+	path, ok := host.LookupEnv("MSB_PATH")
+
+	return ok && path != "" || host.Exists(filepath.Join(msbHome(host), "bin", "msb"))
 }
 
 func ssh(host Host) Check {
@@ -145,10 +169,7 @@ func memory(ctx context.Context, host Host) Check {
 
 // disk checks the disk that holds the folder of msb: images, volumes, builder.
 func disk(host Host) Check {
-	dir, ok := host.LookupEnv("MSB_HOME")
-	if !ok || dir == "" {
-		dir = expand("~/.microsandbox")
-	}
+	dir := msbHome(host)
 
 	for !host.Exists(dir) && dir != filepath.Dir(dir) {
 		dir = filepath.Dir(dir) // msb did not make its folder yet

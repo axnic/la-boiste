@@ -15,7 +15,7 @@ This guide gives the other ways to install la boiste: on Linux, with a full chec
    curl -fsSL https://install.microsandbox.dev | sh -s -- --version 0.8.7
    ```
 
-2. On Linux, msb needs KVM. The other ways to install msb are in the [msb repository](https://github.com/superradcompany/microsandbox). Homebrew (`brew install superradcompany/tap/microsandbox`) installs the latest release of msb, which can be a version that is not known to work.
+2. On Linux, msb needs KVM. The other ways to install msb are in the [msb repository](https://github.com/superradcompany/microsandbox). Homebrew (`brew install superradcompany/tap/microsandbox`) installs the latest release of msb, which can be a version that is not known to work. `la-boiste` finds the runtime of a Homebrew install: you do not set `MSB_PATH`.
 
 ## Verify the msb install script
 

@@ -62,6 +62,9 @@ func TestDoctor(t *testing.T) {
 			delete(h.tools, "msb")
 			h.files["/home/me/.local/bin/msb"] = true
 		}, "msb", Failed, "not in the PATH", "how-to-install.md#add-localbin-to-the-path"},
+		{"msb without its runtime", "darwin", "arm64", func(h *fakeHost) {
+			delete(h.files, "/home/me/.microsandbox/bin/msb")
+		}, "msb", Warning, "the runtime that creates the sandboxes", "MSB_LIBKRUNFW_PATH"},
 		{"msb of the same series", "darwin", "arm64", func(h *fakeHost) { h.tools["msb"] = "msb 0.8.5" }, "msb", Warning, "0.8.5: targeted", testedMsb},
 		{"newer msb", "darwin", "arm64", func(h *fakeHost) { h.tools["msb"] = "msb 0.9.0" }, "msb", Warning, "not known to work", testedMsb},
 		{"msb is broken", "darwin", "arm64", func(h *fakeHost) { h.tools["msb"] = "" }, "msb", Failed, "does not work", testedMsb},
@@ -73,7 +76,7 @@ func TestDoctor(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			h := &fakeHost{
-				files: map[string]bool{"/": true},
+				files: map[string]bool{"/": true, "/home/me/.microsandbox/bin/msb": true},
 				tools: map[string]string{"msb": "msb v" + testedMsb + "\n", "ssh": "", "git": "", "xcode-select": "", "sysctl": "17179869184\n"},
 				free:  100 * gib,
 			}

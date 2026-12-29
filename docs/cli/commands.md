@@ -253,7 +253,7 @@ Checks the Host, not a configuration. It needs no Boistefile. The checks are:
 | Check | Fails (`✗`) | Warns (`!`) |
 |---|---|---|
 | Platform | a platform that is not supported, or Linux with no `/dev/kvm` | Linux |
-| msb | missing, not in the `PATH`, or `msb --version` does not work | a version other than the tested one ([Compatibility](../../README.md#compatibility)) |
+| msb | missing, not in the `PATH`, or `msb --version` does not work | a version other than the tested one ([Compatibility](../../README.md#compatibility)), or a runtime that is not in `~/.microsandbox`, in `MSB_PATH` or in a Homebrew install |
 | ssh | | missing |
 | git | | missing, or no developer tools of macOS |
 | Memory (macOS only) | | 8 GB or less |
