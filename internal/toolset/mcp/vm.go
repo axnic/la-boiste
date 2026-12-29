@@ -98,6 +98,11 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 		return msb.Config{}, err
 	}
 
+	disk, err := sandbox.RootDiskMiB(v.cfg.Resources.Disk)
+	if err != nil {
+		return msb.Config{}, err
+	}
+
 	env, err := v.cfg.ReadEnv(v.run)
 	if err != nil {
 		return msb.Config{}, err
@@ -114,13 +119,14 @@ func (v *vmServer) config(ctx context.Context) (msb.Config, error) {
 	}
 
 	cfg := msb.Config{
-		Image:     img,
-		MemoryMiB: mem,
-		CPUs:      uint8(v.cfg.Resources.CPUs), //nolint:gosec // the schema bounds the CPUs
-		Network:   v.network(),
-		Env:       env,
-		Secrets:   sec,
-		Mounts:    mounts,
+		Image:       img,
+		MemoryMiB:   mem,
+		CPUs:        uint8(v.cfg.Resources.CPUs), //nolint:gosec // the schema bounds the CPUs
+		RootDiskMiB: disk,
+		Network:     v.network(),
+		Env:         env,
+		Secrets:     sec,
+		Mounts:      mounts,
 	}
 	if v.cfg.Port != 0 {
 		cfg.LoopbackPorts = map[uint16]uint16{uint16(v.hostPort): uint16(v.cfg.Port)} //nolint:gosec // ports fit in 16 bits

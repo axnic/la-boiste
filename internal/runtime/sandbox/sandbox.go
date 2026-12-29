@@ -77,6 +77,11 @@ func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route)
 		return msb.Config{}, err
 	}
 
+	disk, err := RootDiskMiB(spec.Sandbox.Resources.Disk)
+	if err != nil {
+		return msb.Config{}, err
+	}
+
 	// A dir volume under /home/agent belongs to agent: every image has this
 	// user, uid 1000. Provisioner gives the disk volumes to agent.
 	mounts, err := Mounts(spec.Name, spec.Sandbox.Workload, &msb.Owner{UID: AgentUID, GID: AgentUID})
@@ -95,20 +100,30 @@ func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route)
 	}
 
 	cfg := msb.Config{
-		Image:     img,
-		MemoryMiB: mem,
-		CPUs:      uint8(spec.Sandbox.Resources.CPUs), //nolint:gosec // the schema bounds the CPUs
-		Network:   network(spec),
-		Mounts:    mounts,
-		Env:       env,
-		Secrets:   sec,
-		Detached:  true,
+		Image:       img,
+		MemoryMiB:   mem,
+		CPUs:        uint8(spec.Sandbox.Resources.CPUs), //nolint:gosec // the schema bounds the CPUs
+		RootDiskMiB: disk,
+		Network:     network(spec),
+		Mounts:      mounts,
+		Env:         env,
+		Secrets:     sec,
+		Detached:    true,
 	}
 	for _, r := range routes {
 		cfg.Vsock = append(cfg.Vsock, msb.Route{HostSocket: r.HostSocket, Port: r.Port})
 	}
 
 	return cfg, nil
+}
+
+// RootDiskMiB is resources.disk in MiB; 0 without it (the msb default).
+func RootDiskMiB(size string) (uint32, error) {
+	if size == "" {
+		return 0, nil
+	}
+
+	return config.MiB(size)
 }
 
 // imageRef is the msb reference of the image of the sandbox.
