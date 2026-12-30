@@ -1,0 +1,73 @@
+{
+  "id": "T2",
+  "name": "up-and-measure",
+  "domain": "ssh",
+  "description": "Host fixtures (test SSH agent, Git forge, SSH login key, MCP VM), build of the template image (BuildKit), then lbhost up: keeper, daemon, VM with the declared volumes, domains and vsock routes, dockerd on the disk volume. Measures: build time, up time, idle RAM in the VM and on the host after 30 s.",
+  "status": "PASS",
+  "start": "2026-12-20T14:27:34.364507+01:00",
+  "duration_ms": 114112,
+  "steps": [
+    {
+      "name": "host-fixtures",
+      "status": "PASS",
+      "duration_ms": 2288
+    },
+    {
+      "name": "build-image",
+      "status": "PASS",
+      "duration_ms": 78976
+    },
+    {
+      "name": "lbhost-up",
+      "status": "PASS",
+      "duration_ms": 2669
+    },
+    {
+      "name": "declared-volumes-mounted",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "resources-applied",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "dockerd-on-disk-volume",
+      "status": "PASS",
+      "duration_ms": 28
+    },
+    {
+      "name": "idle-memory",
+      "status": "PASS",
+      "duration_ms": 30073
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-seconds-agent-a",
+      "value": 75.189361333,
+      "unit": "s"
+    },
+    {
+      "name": "up-ms",
+      "value": 2613,
+      "unit": "ms"
+    },
+    {
+      "name": "vm-memtotal-kib",
+      "value": 2995648,
+      "unit": "KiB"
+    },
+    {
+      "name": "vm-used-kib-idle",
+      "value": 105324,
+      "unit": "KiB"
+    },
+    {
+      "name": "host-vm-rss-kib-idle",
+      "value": 811024,
+      "unit": "KiB"
+    }
+  ]
+}

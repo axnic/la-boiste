@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+#MISE description="Stop the keeper, daemon, SSH forwards, VMs, images, volumes and temporary files of this series (after a crash or Ctrl+C)"
+#
+# Only the names of this series: lb-e2e-*. Other lb-* VMs are not touched.
+set -uo pipefail
+
+re='^lb-e2e-'
+rc=0
+try() { "$@" || { echo "failed: $*" >&2; rc=1; }; }
+
+# Keeper first (it restarts the daemon), then daemon, then the SSH port
+# forwards of the Orca server: only those of a lb-e2e- state dir.
+for pat in "lbhost keeper --state .*/lb-e2e-" "lbhost daemon --state .*/lb-e2e-" "ssh -F .*/lb-e2e-state-.*/ssh_config"; do
+  for pid in $(pgrep -f "$pat" || true); do try kill "$pid"; done
+done
+sleep 1
+
+for n in $(msb ls -q 2>/dev/null | grep -E "$re" || true); do try msb rm -f -q "$n"; done
+for i in $(msb image ls -q 2>/dev/null | grep -E "$re" || true); do try msb image rm -f "$i"; done
+for v in $(msb volume ls -q 2>/dev/null | grep -E "$re" || true); do try msb volume rm "$v"; done
+
+# The SSH login key of the series in microsandbox (comment lb-e2e-login).
+ak="$HOME/.microsandbox/ssh/authorized_keys"
+if [ -f "$ak" ] && grep -q ' lb-e2e-login$' "$ak"; then
+  tmp=$(mktemp) && grep -v ' lb-e2e-login$' "$ak" > "$tmp"; cat "$tmp" > "$ak"; rm -f "$tmp"
+fi
+
+shopt -s nullglob
+for p in "${TMPDIR:-/tmp}"/lb-e2e-* /private"${TMPDIR:-/tmp}"/lb-e2e-*; do try rm -rf "$p"; done
+
+exit "$rc"

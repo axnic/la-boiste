@@ -1,0 +1,44 @@
+{
+  "id": "T17",
+  "name": "msb-proxy",
+  "domain": "option",
+  "description": "Option. The VM is made with the outbound proxy of microsandbox (msb --proxy: HTTP CONNECT to the proxy, password from a host variable). dockerd has no proxy config and no token; it only trusts the CA. docker pull must work; the CONNECT target must carry the host name; no token in the VM.",
+  "status": "FAIL",
+  "start": "2026-12-18T21:34:54.925191+01:00",
+  "duration_ms": 998,
+  "steps": [
+    {
+      "name": "start-proxy-with-connect",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "start-vm-with-msb-proxy",
+      "status": "PASS",
+      "duration_ms": 614
+    },
+    {
+      "name": "docker-pull",
+      "status": "FAIL",
+      "error": "exit 1: Error response from daemon: failed to resolve reference \"docker.io/library/alpine:3.21\": failed to do request: Head \"https://registry-1.docker.io/v2/library/alpine/manifests/3.21\": tls: failed to verify certificate: x509: certificate is not valid for any names, but wanted to match registry-1.docker.io",
+      "duration_ms": 114
+    },
+    {
+      "name": "connect-target-has-hostname",
+      "status": "FAIL",
+      "error": "no request with the host name reached the proxy",
+      "duration_ms": 0
+    },
+    {
+      "name": "no-token-in-vm",
+      "status": "PASS",
+      "duration_ms": 170
+    },
+    {
+      "name": "no-direct-route",
+      "status": "PASS",
+      "duration_ms": 3
+    }
+  ],
+  "measures": []
+}

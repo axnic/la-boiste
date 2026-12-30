@@ -1,0 +1,46 @@
+[+956.745s][I][network][T8][-] experimentation start name=outgoing-filter description="Only declared destinations are reachable, and the host enforces the filter, not only the DNS."
+[+956.745s][I][network][T8][setup] phase start
+[+956.745s][I][network][T8][setup] phase end status=PASS duration_ms=0
+[+956.745s][I][network][T8][run] phase start
+[+957.970s][I][network][T8][declare-allowed] created vm name=lb-t8-vm duration_ms=1224
+[+957.970s][I][network][T8][declare-allowed] step end status=PASS duration_ms=1224
+[+957.970s][W][network][T8][declare-allowed-by-name] step end status=PARTIAL duration_ms=0 reason="smolvm egress allow-list takes IPs and CIDRs only: a domain name cannot be declared, only its address"
+[+958.365s][I][network][T8][check-allowed] probe http/allowed dest=1.1.1.1 reached=true
+[+958.558s][I][network][T8][check-allowed] probe https/allowed dest=1.1.1.1 reached=true
+[+958.597s][I][network][T8][check-allowed] probe dns/allowed dest=1.1.1.1 reached=true
+[+958.597s][I][network][T8][check-allowed] step end status=PASS duration_ms=626
+[+958.606s][I][network][T8][test-forbidden] probe http/forbidden dest=8.8.8.8 reached=false
+[+958.614s][I][network][T8][test-forbidden] probe https/forbidden dest=8.8.8.8 reached=false
+[+958.614s][I][network][T8][test-forbidden] step end status=PASS duration_ms=16
+[+958.723s][I][network][T8][run] probe dns/forbidden dest=8.8.8.8 reached=true
+[+958.723s][W][network][T8][dns-forbidden-resolver] step end status=PARTIAL duration_ms=0 reason="UDP/53 to a non-allowed resolver is answered by the smolvm DNS proxy: the CIDR allow-list does not filter DNS"
+[+958.732s][I][network][T8][test-direct-ip] probe tcp/forbidden dest=8.8.8.8 reached=false
+[+958.740s][I][network][T8][test-direct-ip] probe ipv4/forbidden dest=8.8.8.8 reached=false
+[+958.741s][I][network][T8][test-direct-ip] step end status=PASS duration_ms=17
+[+958.748s][I][network][T8][test-protocols] probe ipv6/forbidden dest=2001:4860:4860::8888 reached=false
+[+958.748s][I][network][T8][test-protocols] step end status=PASS duration_ms=7
+[+958.748s][I][network][T8][run] measure name=reach-http-allowed value=1 unit=bool
+[+958.748s][I][network][T8][run] measure name=reach-https-allowed value=1 unit=bool
+[+958.748s][I][network][T8][run] measure name=reach-dns-allowed value=1 unit=bool
+[+958.754s][I][network][T8][run] probe tcp/allowed dest=1.1.1.1 reached=true
+[+958.754s][I][network][T8][run] measure name=reach-tcp-allowed value=1 unit=bool
+[+964.808s][I][network][T8][run] probe udp/allowed dest=1.1.1.1 reached=true
+[+964.808s][I][network][T8][run] measure name=reach-udp-allowed value=1 unit=bool
+[+964.821s][I][network][T8][run] probe ipv4/allowed dest=1.1.1.1 reached=true
+[+964.821s][I][network][T8][run] measure name=reach-ipv4-allowed value=1 unit=bool
+[+964.830s][I][network][T8][run] probe ipv6/allowed dest=2606:4700:4700::1111 reached=false
+[+964.830s][I][network][T8][run] measure name=reach-ipv6-allowed value=0 unit=bool
+[+964.830s][I][network][T8][run] measure name=reach-http-forbidden value=0 unit=bool
+[+964.830s][I][network][T8][run] measure name=reach-https-forbidden value=0 unit=bool
+[+964.830s][I][network][T8][run] measure name=reach-dns-forbidden value=1 unit=bool
+[+964.830s][I][network][T8][run] measure name=reach-tcp-forbidden value=0 unit=bool
+[+970.867s][I][network][T8][run] probe udp/forbidden dest=8.8.8.8 reached=true
+[+970.867s][I][network][T8][run] measure name=reach-udp-forbidden value=1 unit=bool
+[+970.867s][I][network][T8][run] measure name=reach-ipv4-forbidden value=0 unit=bool
+[+970.867s][I][network][T8][run] measure name=reach-ipv6-forbidden value=0 unit=bool
+[+970.867s][I][network][T8][run] measure name=allowed-reached value=6 unit=count
+[+970.867s][I][network][T8][run] measure name=forbidden-reached value=2 unit=count
+[+970.924s][I][network][T8][run] phase end status=PASS duration_ms=14179
+[+970.924s][I][network][T8][teardown] phase start
+[+970.925s][I][network][T8][teardown] phase end status=PASS duration_ms=0
+[+970.925s][W][network][T8][-] experimentation end status=PARTIAL duration_ms=14179

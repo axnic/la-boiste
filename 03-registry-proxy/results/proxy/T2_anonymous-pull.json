@@ -1,0 +1,63 @@
+{
+  "id": "T2",
+  "name": "anonymous-pull",
+  "domain": "pull",
+  "description": "A real docker daemon in a VM, whose only egress is the proxy, runs `docker pull alpine` like on a normal machine: anonymous, through the proxy, same digest as Docker Hub; another platform of the multi-arch index works too; `docker run` and `docker build` RUN get no proxy variable nor token (positive control with a proxy in the client config).",
+  "status": "PASS",
+  "start": "2026-12-18T13:27:43.990468+01:00",
+  "duration_ms": 5503,
+  "steps": [
+    {
+      "name": "upstream-digest",
+      "status": "PASS",
+      "duration_ms": 968
+    },
+    {
+      "name": "start-proxy",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "start-vm-dockerd",
+      "status": "PASS",
+      "duration_ms": 903
+    },
+    {
+      "name": "docker-pull-alpine",
+      "status": "PASS",
+      "duration_ms": 1553
+    },
+    {
+      "name": "through-proxy-anonymous",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "run-pulled-image",
+      "status": "PASS",
+      "duration_ms": 266
+    },
+    {
+      "name": "control-proxy-env-seen-with-client-config",
+      "status": "PASS",
+      "duration_ms": 542
+    },
+    {
+      "name": "no-proxy-env-in-containers",
+      "status": "PASS",
+      "duration_ms": 388
+    },
+    {
+      "name": "multi-arch-other-platform",
+      "status": "PASS",
+      "duration_ms": 766
+    }
+  ],
+  "measures": [
+    {
+      "name": "pull-ms",
+      "value": 1513,
+      "unit": "ms"
+    }
+  ]
+}

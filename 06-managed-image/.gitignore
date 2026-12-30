@@ -1,0 +1,4 @@
+# results/ is kept on purpose (real results). Ignore build output only.
+/out/
+/build/
+/bin/

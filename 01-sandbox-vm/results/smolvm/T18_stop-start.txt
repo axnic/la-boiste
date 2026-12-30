@@ -1,0 +1,24 @@
+[+1111.168s][I][lifecycle][T18][-] experimentation start name=stop-start description="A file outside the volume survives a stop then a start of the same micro-VM. Record what happens to a running process."
+[+1111.168s][I][lifecycle][T18][run] phase start
+[+1112.856s][I][lifecycle][T18][start-vm] created vm name=lb-t18-vm duration_ms=1688
+[+1112.856s][I][lifecycle][T18][start-vm] step end status=PASS duration_ms=1688
+[+1112.967s][I][lifecycle][T18][create-file-and-process] step end status=PASS duration_ms=110
+[+1112.993s][I][lifecycle][T18][stop-vm] measure name=stop-ms value=26 unit=ms
+[+1112.993s][I][lifecycle][T18][stop-vm] step end status=PASS duration_ms=26
+[+1113.245s][I][lifecycle][T18][start-vm-again] measure name=start-ms value=251 unit=ms
+[+1113.245s][I][lifecycle][T18][start-vm-again] step end status=PASS duration_ms=251
+[+1113.249s][I][lifecycle][T18][check-file-and-process] measure name=file-survived value=1 unit=bool
+[+1113.252s][I][lifecycle][T18][check-file-and-process] measure name=process-alive value=1 unit=bool
+[+1113.252s][I][lifecycle][T18][check-file-and-process] process after stop+start alive=true (a full stop ends the guest, so processes are expected to be gone)
+[+1113.252s][I][lifecycle][T18][check-file-and-process] step end status=PASS duration_ms=7
+[+1113.252s][I][lifecycle][T18][record-modes] mode stop: full stop, workload ended, disk kept (SDK Stop/Start)
+[+1113.279s][I][lifecycle][T18][record-modes] mode pause: present, CLI only: Save RAM and disk durably, then stop at the saved execution boundary
+[+1113.299s][I][lifecycle][T18][record-modes] mode resume: present, CLI only: Resume saved execution in the same machine
+[+1113.299s][I][lifecycle][T18][record-modes] difference: stop loses RAM and processes; pause saves RAM and disk and resume continues the same execution
+[+1113.299s][I][lifecycle][T18][record-modes] measure name=modes-present value=3 unit=count
+[+1113.299s][I][lifecycle][T18][record-modes] step end status=PASS duration_ms=47
+[+1113.299s][I][lifecycle][T18][run] phase end status=PASS duration_ms=2131
+[+1113.299s][I][lifecycle][T18][teardown] phase start
+[+1113.331s][I][lifecycle][T18][teardown] cleanup removed vm name=lb-t18-vm
+[+1113.331s][I][lifecycle][T18][teardown] phase end status=PASS duration_ms=32
+[+1113.331s][I][lifecycle][T18][-] experimentation end status=PASS duration_ms=2163

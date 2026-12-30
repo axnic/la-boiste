@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#MISE description="Remove the VMs, volumes and temporary files of this series (after a crash or Ctrl+C)"
+#
+# Only the names of this series: lb-t<N>-* and lb-test-* (microsandbox and smolvm).
+# Other lb-* VMs (for example lb-mcp or lb-agent) are not touched.
+set -uo pipefail
+
+re='^lb-(t[0-9]+|test)(-|$)'
+rc=0
+match() { "$@" 2>/dev/null | grep -E "$re" || true; }
+try() { "$@" || { echo "failed: $*" >&2; rc=1; }; }
+
+for n in $(match msb ls -q); do try msb rm -f -q "$n"; done
+for v in $(match msb volume ls -q); do try msb volume rm "$v"; done
+
+if command -v smolvm >/dev/null; then
+  for m in $(match smolvm machine ls -q); do
+    smolvm machine stop -n "$m" >/dev/null 2>&1 || true
+    try smolvm machine delete -n "$m" --force
+  done
+fi
+
+shopt -s nullglob
+for p in "${TMPDIR:-/tmp}"/lb-*; do
+  [[ $(basename "$p") =~ $re ]] && try rm -rf "$p"
+done
+
+exit "$rc"

@@ -1,0 +1,66 @@
+Calculated digest for install.sh: sha256:9816da4b7c3d7ac04bccbeb23f12ae908621d2a4e9d15b8c6ab665b9f9f81b71
+Resolved tag v0.8.5 to sha1:27974efd1cf9901353be3e771c0f5535cad442e3
+Loaded attestation from GitHub API
+
+✓ Verification succeeded! install.sh is present in release v0.8.5
+9816da4b7c3d7ac04bccbeb23f12ae908621d2a4e9d15b8c6ab665b9f9f81b71  /private/tmp/x13.06RMdr/dl/v0.8.5/install.sh
+Calculated digest for microsandbox-darwin-aarch64.tar.gz: sha256:5dc0644162ea8793f9e6e37c5162315d7b727f0adbf4019147f7734d191fdbe9
+Resolved tag v0.8.5 to sha1:27974efd1cf9901353be3e771c0f5535cad442e3
+Loaded attestation from GitHub API
+
+✓ Verification succeeded! microsandbox-darwin-aarch64.tar.gz is present in release v0.8.5
+5dc0644162ea8793f9e6e37c5162315d7b727f0adbf4019147f7734d191fdbe9  /private/tmp/x13.06RMdr/dl/v0.8.5/microsandbox-darwin-aarch64.tar.gz
+fded4dd9bfd43f029b627fc3579809b9fc755db2918e6f17f94e381e6e6910cc  /private/tmp/x13.06RMdr/ref/v0.8.5/msb
+Calculated digest for install.sh: sha256:9816da4b7c3d7ac04bccbeb23f12ae908621d2a4e9d15b8c6ab665b9f9f81b71
+Resolved tag v0.8.7 to sha1:a716dc9184aabe218674441fe0e12a7b972b9763
+Loaded attestation from GitHub API
+
+✓ Verification succeeded! install.sh is present in release v0.8.7
+9816da4b7c3d7ac04bccbeb23f12ae908621d2a4e9d15b8c6ab665b9f9f81b71  /private/tmp/x13.06RMdr/dl/v0.8.7/install.sh
+Calculated digest for microsandbox-darwin-aarch64.tar.gz: sha256:1956b5435c507b37953a03042d4ef9b82a9874a7016432a893552cd927f8a37f
+Resolved tag v0.8.7 to sha1:a716dc9184aabe218674441fe0e12a7b972b9763
+Loaded attestation from GitHub API
+
+✓ Verification succeeded! microsandbox-darwin-aarch64.tar.gz is present in release v0.8.7
+1956b5435c507b37953a03042d4ef9b82a9874a7016432a893552cd927f8a37f  /private/tmp/x13.06RMdr/dl/v0.8.7/microsandbox-darwin-aarch64.tar.gz
+5f2392c9ff838fb6df111d9c178592b5362c57eb29401ebdb0f04c6d58fed1ac  /private/tmp/x13.06RMdr/ref/v0.8.7/msb
+8b2da7d3f377d005dd44bcda2fd63c23b6a11845
+// Quickstart: Claude Code in a sandbox. The README of the repository shows
+// this file.
+
+package lb
+
+import (
+	"list"
+	"la-boiste.dev/boiste"
+)
+
+name: "quickstart"
+
+// Only the declared volumes survive a rebuild.
+volumes: {
+	work:   {kind: "dir"} // your clones
+	claude: {kind: "dir"} // sign-in and history of Claude Code
+	data: {kind: "disk", size: "512M"}
+}
+
+sandbox: {
+	// Claude Code in the managed image. Its sign-in and history survive a rebuild.
+	(boiste.claude.#use & {#state: volumes.claude}).out
+	mounts: {"/home/agent/work": volumes.work, "/home/agent/data": volumes.data}
+
+	// Everything that is not listed is denied. GitHub is on HTTPS only (clone and
+	// push over HTTPS): boiste.github.outbounds adds port 22, which turns strict
+	// mode off.
+	allowOutbound: list.Concat([boiste.claude.outbounds, ["github.com:443", "api.github.com:443"]])
+
+	// The build of the image reaches only these hosts. Without this list, it
+	// reaches the whole public Internet.
+	image: build: allowOutbound: list.Concat([boiste.mise.base, boiste.mise.npm])
+}
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+arm64
+Apple M4
+25769803776

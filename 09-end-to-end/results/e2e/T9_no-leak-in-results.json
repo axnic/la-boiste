@@ -1,0 +1,22 @@
+{
+  "id": "T9",
+  "name": "no-leak-in-results",
+  "domain": "leak",
+  "description": "Scan of the results dir for every secret value of this run, and for its base64 form. A planted control file must be found first. The values are the proxy token, a line of the proxy CA, the MCP secret, the Orca pairing codes, a line of each private key (SSH agent keys, SSH login key), and the home dir of the user. Then the shared world is removed: VMs, keeper and daemon, volumes, images, the login key in microsandbox.",
+  "status": "PASS",
+  "start": "2026-12-20T14:31:56.237164+01:00",
+  "duration_ms": 1958,
+  "steps": [
+    {
+      "name": "scan-finds-control",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "scan-results",
+      "status": "PASS",
+      "duration_ms": 1
+    }
+  ],
+  "measures": []
+}

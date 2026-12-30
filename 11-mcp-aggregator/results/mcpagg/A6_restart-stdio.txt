@@ -1,0 +1,16 @@
+[+12.448s][I][agg][A6][-] experimentation start name=restart-stdio description="The aggregator restarts the stdio server. The tools come back in the same client session."
+[+12.449s][I][agg][A6][run] phase start
+[+13.100s][I][agg][A6][tools-back] backend memory: starting
+[+13.255s][I][agg][A6][tools-back] backend memory: stderr: WARNING: the memory file /usr/local/lib/node_modules/@modelcontextprotocol/server-memory/dist/memory.jsonl is inside a node_modules directory, which npm manages: reinstalling or updating the server, o
+[+13.256s][I][agg][A6][tools-back] backend memory: stderr: Knowledge Graph MCP Server running on stdio
+[+13.288s][I][agg][A6][tools-back] backend memory: up pid=249 tools=9 protocol=2026-07-28
+[+13.471s][I][agg][A6][tools-back] tools back after 1022 ms
+[+13.471s][I][agg][A6][tools-back] list_changed after 849 ms
+[+13.471s][I][agg][A6][tools-back] step end status=PASS duration_ms=1022
+[+13.471s][I][agg][A6][same-session] step end status=PASS duration_ms=0
+[+13.481s][I][agg][A6][call-works] new pid=249 old pid=235; graph still holds the entity: true
+[+13.481s][I][agg][A6][call-works] step end status=PASS duration_ms=10
+[+13.481s][I][agg][A6][run] phase end status=PASS duration_ms=1032
+[+13.481s][I][agg][A6][teardown] phase start
+[+13.481s][I][agg][A6][teardown] phase end status=PASS duration_ms=0
+[+13.481s][I][agg][A6][-] experimentation end status=PASS duration_ms=1032

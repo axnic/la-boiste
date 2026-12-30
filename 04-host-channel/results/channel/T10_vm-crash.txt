@@ -1,0 +1,16 @@
+[+67.324s][I][lifecycle][T10][-] experimentation start name=vm-crash description="kill -9 of the VM process: the daemon sees the end, starts the VM again (new process), provisions it, and the services and dockerd answer."
+[+67.324s][I][lifecycle][T10][run] phase start
+[+67.329s][I][lifecycle][T10][run] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t10-1051072289 vm lb-hc-t10
+[+69.349s][I][lifecycle][T10][run] up in 2020 ms
+[+69.362s][I][lifecycle][T10][start-all] step end status=PASS duration_ms=0
+[+69.394s][I][lifecycle][T10][kill-vm] step end status=PASS duration_ms=0
+[+70.198s][I][lifecycle][T10][daemon-sees-end] step end status=PASS duration_ms=804
+[+71.435s][I][lifecycle][T10][vm-started-again] vm pid 85608 -> 85729
+[+71.435s][I][lifecycle][T10][vm-started-again] step end status=PASS duration_ms=1236
+[+72.880s][I][lifecycle][T10][services-back] measure name=ready-after-vm-crash value=3486 unit=ms
+[+72.931s][I][lifecycle][T10][services-back] vm lb-hc-t10 exec cmd="docker info --format '{{.ServerVersion}}'" exit=0 out="29.10.2"
+[+72.931s][I][lifecycle][T10][services-back] step end status=PASS duration_ms=1496
+[+72.931s][I][lifecycle][T10][run] phase end status=PASS duration_ms=5606
+[+72.931s][I][lifecycle][T10][teardown] phase start
+[+73.292s][I][lifecycle][T10][teardown] phase end status=PASS duration_ms=361
+[+73.293s][I][lifecycle][T10][-] experimentation end status=PASS duration_ms=5968

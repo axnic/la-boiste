@@ -1,0 +1,27 @@
+{
+  "id": "F11",
+  "name": "requests-shared",
+  "domain": "request",
+  "description": "In shared, a request of the server goes to the client of the call in progress, and is refused if this client lacks the capability.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:29.002462+01:00",
+  "duration_ms": 29,
+  "steps": [
+    {
+      "name": "shared-tools",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "a-routed",
+      "status": "PASS",
+      "duration_ms": 18
+    },
+    {
+      "name": "b-refused",
+      "status": "PASS",
+      "duration_ms": 4
+    }
+  ],
+  "measures": []
+}

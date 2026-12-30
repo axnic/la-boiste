@@ -1,0 +1,87 @@
+{
+  "id": "T3",
+  "name": "other-host-blocked",
+  "domain": "secret",
+  "description": "mcptest sends the placeholder to the other host (gateway IP: network allowed, not in the secret allow list). One VM for each onViolation: block, block-and-log, block-and-terminate. The real value never reaches the other host; record the effect of each action.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:32.408981+01:00",
+  "duration_ms": 7869,
+  "steps": [
+    {
+      "name": "block-start",
+      "status": "PASS",
+      "duration_ms": 459
+    },
+    {
+      "name": "block-control-allowed-works",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "block-control-other-reachable",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "block-no-leak",
+      "status": "PASS",
+      "duration_ms": 12
+    },
+    {
+      "name": "block-record-effect",
+      "status": "PASS",
+      "duration_ms": 2094
+    },
+    {
+      "name": "block-and-log-start",
+      "status": "PASS",
+      "duration_ms": 520
+    },
+    {
+      "name": "block-and-log-control-allowed-works",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "block-and-log-control-other-reachable",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "block-and-log-no-leak",
+      "status": "PASS",
+      "duration_ms": 14
+    },
+    {
+      "name": "block-and-log-record-effect",
+      "status": "PASS",
+      "duration_ms": 2038
+    },
+    {
+      "name": "block-and-terminate-start",
+      "status": "PASS",
+      "duration_ms": 529
+    },
+    {
+      "name": "block-and-terminate-control-allowed-works",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "block-and-terminate-control-other-reachable",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "block-and-terminate-no-leak",
+      "status": "PASS",
+      "duration_ms": 14
+    },
+    {
+      "name": "block-and-terminate-record-effect",
+      "status": "PASS",
+      "duration_ms": 2030
+    }
+  ],
+  "measures": []
+}

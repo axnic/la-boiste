@@ -1,0 +1,28 @@
+{
+  "id": "T4",
+  "name": "build-multistage",
+  "domain": "build",
+  "description": "A multi-stage build copies a file produced by a RUN in the first stage.",
+  "status": "PASS",
+  "start": "2026-12-17T19:37:06.657618+01:00",
+  "duration_ms": 1784,
+  "steps": [
+    {
+      "name": "build",
+      "status": "PASS",
+      "duration_ms": 1771
+    },
+    {
+      "name": "out-from-first-stage",
+      "status": "PASS",
+      "duration_ms": 12
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-multistage",
+      "value": 1771,
+      "unit": "ms"
+    }
+  ]
+}

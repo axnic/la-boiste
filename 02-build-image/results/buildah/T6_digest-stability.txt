@@ -1,0 +1,16 @@
+[+27.680s][I][build][T6][-] experimentation start name=digest-stability description="Two clean builds of the same input give the same image digest."
+[+27.680s][I][build][T6][setup] phase start
+[+27.680s][I][build][T6][setup] approach=buildah caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:false}
+[+27.680s][I][build][T6][setup] phase end status=PASS duration_ms=0
+[+27.680s][I][build][T6][run] phase start
+[+27.680s][I][build][T6][run] reproducibility setting: buildah build --timestamp 0 (image creation time and layer file mtimes clamped to epoch 0)
+[+31.396s][I][build][T6][build-1] built tag=lb-b-t6:latest ms=3716 cached=0 digest=sha256:b7b142eda955905179f014e9d5e061e7cd6c67e9aca3463bcc0645caa51f62b1 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildah-2424850652/image.tar
+[+31.396s][I][build][T6][build-1] step end status=PASS duration_ms=3716
+[+34.978s][I][build][T6][build-2] built tag=lb-b-t6:latest ms=3581 cached=0 digest=sha256:b7b142eda955905179f014e9d5e061e7cd6c67e9aca3463bcc0645caa51f62b1 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildah-3079281052/image.tar
+[+34.978s][I][build][T6][build-2] step end status=PASS duration_ms=3581
+[+34.978s][I][build][T6][run] digest1=sha256:b7b142eda955905179f014e9d5e061e7cd6c67e9aca3463bcc0645caa51f62b1 digest2=sha256:b7b142eda955905179f014e9d5e061e7cd6c67e9aca3463bcc0645caa51f62b1
+[+34.978s][I][build][T6][same-digest] step end status=PASS duration_ms=0
+[+34.978s][I][build][T6][run] phase end status=PASS duration_ms=7298
+[+34.978s][I][build][T6][teardown] phase start
+[+34.979s][I][build][T6][teardown] phase end status=PASS duration_ms=0
+[+34.979s][I][build][T6][-] experimentation end status=PASS duration_ms=7298

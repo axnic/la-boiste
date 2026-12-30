@@ -1,0 +1,33 @@
+{
+  "id": "T23",
+  "name": "no-host-key",
+  "domain": "integration",
+  "description": "The guest contains only keys created in the guest, and no private key of the host.",
+  "status": "PASS",
+  "start": "2026-12-17T20:01:42.74881+01:00",
+  "duration_ms": 3066,
+  "steps": [
+    {
+      "name": "create-signing-key",
+      "status": "PASS",
+      "duration_ms": 386
+    },
+    {
+      "name": "check-no-host-key",
+      "status": "PASS",
+      "duration_ms": 2320
+    }
+  ],
+  "measures": [
+    {
+      "name": "host-keys-in-guest",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "guest-keys",
+      "value": 3,
+      "unit": "count"
+    }
+  ]
+}

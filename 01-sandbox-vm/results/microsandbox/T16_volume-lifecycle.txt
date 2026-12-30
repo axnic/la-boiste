@@ -1,0 +1,34 @@
+[+1298.314s][I][lifecycle][T16][-] experimentation start name=volume-lifecycle description="Named volumes are created, attached, detached, reused, mounted read-only and removed, independently of micro-VMs."
+[+1298.314s][I][lifecycle][T16][setup] phase start
+[+1298.314s][I][lifecycle][T16][setup] phase end status=PASS duration_ms=0
+[+1298.314s][I][lifecycle][T16][run] phase start
+[+1298.317s][I][lifecycle][T16][create-volumes] created volume name=lb-t16-v1
+[+1298.319s][I][lifecycle][T16][create-volumes] created volume name=lb-t16-v2
+[+1298.321s][I][lifecycle][T16][create-volumes] created volume name=lb-t16-v3
+[+1298.321s][I][lifecycle][T16][create-volumes] measure name=volumes-created value=3 unit=count
+[+1298.321s][I][lifecycle][T16][create-volumes] step end status=PASS duration_ms=6
+[+1298.579s][I][lifecycle][T16][attach-detach] created vm name=lb-t16-att1 duration_ms=257
+[+1298.699s][I][lifecycle][T16][attach-detach] volume=lb-t16-v1 attach_ms=258 detach_ms=74
+[+1298.965s][I][lifecycle][T16][attach-detach] created vm name=lb-t16-att2 duration_ms=265
+[+1299.055s][I][lifecycle][T16][attach-detach] volume=lb-t16-v2 attach_ms=265 detach_ms=90
+[+1299.316s][I][lifecycle][T16][attach-detach] created vm name=lb-t16-att3 duration_ms=260
+[+1299.390s][I][lifecycle][T16][attach-detach] volume=lb-t16-v3 attach_ms=261 detach_ms=74
+[+1299.390s][I][lifecycle][T16][attach-detach] measure name=attach-ms value=261.434 unit=ms
+[+1299.390s][I][lifecycle][T16][attach-detach] measure name=detach-ms value=79.471 unit=ms
+[+1299.390s][I][lifecycle][T16][attach-detach] step end status=PASS duration_ms=1069
+[+1299.656s][I][lifecycle][T16][reuse-in-other-vm] created vm name=lb-t16-reuse duration_ms=265
+[+1299.699s][I][lifecycle][T16][reuse-in-other-vm] measure name=reuse-ok value=1 unit=bool
+[+1299.795s][I][lifecycle][T16][reuse-in-other-vm] step end status=PASS duration_ms=404
+[+1300.103s][I][lifecycle][T16][check-read-only] created vm name=lb-t16-ro duration_ms=307
+[+1300.146s][I][lifecycle][T16][check-read-only] measure name=readonly-write-blocked value=1 unit=bool
+[+1300.146s][I][lifecycle][T16][check-read-only] write refused: touch: /data/should-fail: Read-only file system
+[+1300.253s][I][lifecycle][T16][check-read-only] step end status=PASS duration_ms=457
+[+1300.263s][I][lifecycle][T16][remove-volume] removed volume name=lb-t16-v3
+[+1300.267s][I][lifecycle][T16][remove-volume] measure name=volume-removed value=1 unit=bool
+[+1300.267s][I][lifecycle][T16][remove-volume] step end status=PASS duration_ms=14
+[+1300.267s][I][lifecycle][T16][run] phase end status=PASS duration_ms=1952
+[+1300.267s][I][lifecycle][T16][teardown] phase start
+[+1300.284s][I][lifecycle][T16][teardown] cleanup removed volume name=lb-t16-v2
+[+1300.290s][I][lifecycle][T16][teardown] cleanup removed volume name=lb-t16-v1
+[+1300.290s][I][lifecycle][T16][teardown] phase end status=PASS duration_ms=22
+[+1300.290s][I][lifecycle][T16][-] experimentation end status=PASS duration_ms=1975

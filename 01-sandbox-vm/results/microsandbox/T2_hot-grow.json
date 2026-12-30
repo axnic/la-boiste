@@ -1,0 +1,78 @@
+{
+  "id": "T2",
+  "name": "hot-grow",
+  "domain": "memory",
+  "description": "A running micro-VM grows from 3 GB to 8 GB without a restart.",
+  "status": "PASS",
+  "start": "2026-12-17T19:44:49.949568+01:00",
+  "duration_ms": 5803,
+  "steps": [
+    {
+      "name": "start-3g",
+      "status": "PASS",
+      "duration_ms": 277
+    },
+    {
+      "name": "check-guest-before",
+      "status": "PASS",
+      "duration_ms": 3084
+    },
+    {
+      "name": "grow-8g",
+      "status": "PASS",
+      "duration_ms": 229
+    },
+    {
+      "name": "check-guest-after",
+      "status": "PASS",
+      "duration_ms": 2092
+    },
+    {
+      "name": "check-process-alive",
+      "status": "PASS",
+      "duration_ms": 33
+    }
+  ],
+  "measures": [
+    {
+      "name": "guest-memtotal-before",
+      "value": 2925,
+      "unit": "MiB"
+    },
+    {
+      "name": "uptime-before",
+      "value": 3,
+      "unit": "s"
+    },
+    {
+      "name": "rss-before",
+      "value": 242,
+      "unit": "MiB"
+    },
+    {
+      "name": "limit-before",
+      "value": 3072,
+      "unit": "MiB"
+    },
+    {
+      "name": "limit-after",
+      "value": 8192,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-after",
+      "value": 8045,
+      "unit": "MiB"
+    },
+    {
+      "name": "uptime-after",
+      "value": 5,
+      "unit": "s"
+    },
+    {
+      "name": "rss-after",
+      "value": 332,
+      "unit": "MiB"
+    }
+  ]
+}

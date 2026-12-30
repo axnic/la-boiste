@@ -1,0 +1,83 @@
+{
+  "id": "T1",
+  "name": "cue-schema",
+  "domain": "schema",
+  "description": "Field volumes: named dir and disk, owned and an engine path are accepted (default kind dir); a relative path, a reserved path, a parent or a child of a reserved path, nested and duplicate paths, one name for two paths and a size without kind disk are refused; /etc/docker2 is accepted (check by component). No VM.",
+  "status": "PASS",
+  "start": "2026-12-20T11:25:24.803881+01:00",
+  "duration_ms": 80,
+  "steps": [
+    {
+      "name": "near-reserved-accepted",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "accept-named-dir",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "accept-named-disk",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "accept-owned",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "accept-engine-path",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "relative-path-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "reserved-path-refused",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "parent-of-reserved-refused",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "child-of-reserved-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "nested-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "duplicate-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "same-name-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "size-without-disk-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "host-free-disk-after",
+      "value": 15962750976,
+      "unit": "bytes"
+    }
+  ]
+}

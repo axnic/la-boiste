@@ -1,0 +1,43 @@
+[+114.150s][I][ssh][T3][-] experimentation start name=ssh-orca-worktree description="Real ssh client with ssh_config of the state dir (ProxyCommand lbhost connect), user agent. The agent clones the project from the forge (filtered SSH agent). Orca: the Linux server of the installed Orca app is copied over scp and started as agent; the real orca CLI drives it through an SSH port forward with a one-off pairing code: repo add, worktree create, a shell terminal in the worktree runs commands (each output line checked: path, branch, user, SSH_AUTH_SOCK). No Orca environment is saved on the host."
+[+114.150s][I][ssh][T3][run] phase start
+[+114.154s][I][ssh][T3][sandbox] step end status=PASS duration_ms=4
+[+114.343s][I][ssh][T3][ssh-as-agent] ssh lb-e2e-agent cmd="id -un" err=<nil> out="agent"
+[+114.343s][I][ssh][T3][ssh-as-agent] measure name=ssh-first-command-ms value=189 unit=ms
+[+114.343s][I][ssh][T3][ssh-as-agent] step end status=PASS duration_ms=189
+[+114.609s][I][ssh][T3][agent-lists-declared-key-only] ssh lb-e2e-agent cmd="bash -lc 'ssh-add -L'" err=<nil> out="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIISClV3LyxhmdClYvXRQtoE5AbH4rnFIAPv9VYd2JVoN k1"
+[+114.609s][I][ssh][T3][agent-lists-declared-key-only] step end status=PASS duration_ms=265
+[+114.805s][I][ssh][T3][clone-project] ssh lb-e2e-agent cmd="bash -lc 'rm -rf /home/agent/work/project && git clone -q forge:project.git /home/agent/work/project && git -C /home/agent/work/project log --oneline -1'" err=<nil> out="2a0a2b8 seed"
+[+114.805s][I][ssh][T3][clone-project] step end status=PASS duration_ms=196
+[+115.023s][I][ssh][T3][run] version orca CLI: 1.4.315
+[+119.533s][I][ssh][T3][deploy-orca-server] version orcad: 0.1.0+471f8c8a2edb
+[+120.129s][I][ssh][T3][deploy-orca-server] scp orca.tgz (66591835 bytes): err=exit status 1 out=""
+[+121.249s][I][ssh][T3][deploy-orca-server] ssh lb-e2e-agent cmd="test \"$(stat -c %s /tmp/orca.tgz)\" = 66591835 && rm -rf /home/agent/.orca-remote && mkdir -p /home/agent/.orca-remote && tar -xzf /tmp/orca.tgz -C /home/agent/.orca-remote --strip-components 1 && rm /tmp/orca.tgz" err=<nil> out=""
+[+121.364s][I][ssh][T3][deploy-orca-server] ssh lb-e2e-agent cmd="bash -lc '(cd /home/agent/.orca-remote/server && ORCA_USER_DATA=/home/agent/.orcad exec setsid nohup /home/agent/.orca-remote/runtimes/node-*/bin/node orcad.js --json --port 58164 > /tmp/orcad.out 2> /tmp/orcad.err < /dev/null) > /dev/null 2>&1 < /dev/null &'" err=<nil> out=""
+[+124.307s][I][ssh][T3][deploy-orca-server] orca status: ok=true err=<nil> error=map[]
+[+124.307s][I][ssh][T3][deploy-orca-server] orca server deployed and paired in 4773 ms (port 58164)
+[+124.421s][I][ssh][T3][deploy-orca-server] ssh lb-e2e-agent cmd="/home/agent/.orca-remote/runtimes/node-*/bin/node --version" err=<nil> out="v24.22.3"
+[+124.421s][I][ssh][T3][deploy-orca-server] version node of orcad: v24.22.3
+[+124.421s][I][ssh][T3][deploy-orca-server] measure name=orca-deploy-ms value=4773 unit=ms
+[+124.421s][I][ssh][T3][deploy-orca-server] step end status=PASS duration_ms=9214
+[+124.565s][I][ssh][T3][orca-server-memory] ssh lb-e2e-agent cmd="for p in /proc/[0-9]*; do case \"$(readlink $p/exe 2>/dev/null)\" in /home/agent/.orca-remote/*) awk '/VmRSS/ {print $2}' $p/status;; esac; done | awk '{s+=$1; n++} END {print s+0, n+0}'" err=<nil> out="524124 2"
+[+124.565s][I][ssh][T3][orca-server-memory] orca server processes: 2
+[+124.565s][I][ssh][T3][orca-server-memory] measure name=orca-server-rss-kib value=524124 unit=KiB
+[+124.681s][I][ssh][T3][orca-server-memory] ssh lb-e2e-agent cmd="awk '/MemTotal/ {t=$2} /MemAvailable/ {a=$2} END {print t-a}' /proc/meminfo" err=<nil> out="627864"
+[+124.681s][I][ssh][T3][orca-server-memory] measure name=vm-used-kib-with-orca value=627864 unit=KiB
+[+124.681s][I][ssh][T3][orca-server-memory] step end status=PASS duration_ms=260
+[+124.867s][I][ssh][T3][orca-repo-add] orca repo add --path /home/agent/work/project: ok=true err=<nil> error=map[]
+[+124.867s][I][ssh][T3][orca-repo-add] step end status=PASS duration_ms=186
+[+125.360s][I][ssh][T3][orca-worktree-create] orca worktree create --repo path:/home/agent/work/project --name e2e --no-parent --setup skip: ok=true err=<nil> error=map[]
+[+125.360s][I][ssh][T3][orca-worktree-create] worktree path: /home/agent/orca/workspaces/project/e2e
+[+125.360s][I][ssh][T3][orca-worktree-create] step end status=PASS duration_ms=492
+[+125.564s][I][ssh][T3][agent-works-in-terminal] orca terminal create --worktree path:/home/agent/orca/workspaces/project/e2e --title lb-e2e: ok=true err=<nil> error=map[]
+[+126.252s][I][ssh][T3][agent-works-in-terminal] orca terminal send --terminal term_0a8c0145-a914-4f6d-8e9e-9662e1813a7e --text ( pwd; git branch --show-current; id -un; echo "sock=$SSH_AUTH_SOCK" ) > /tmp/lb-term-1.out 2>&1; echo lbdone1_$?_ --enter: ok=true err=<nil> error=map[]
+[+126.440s][I][ssh][T3][agent-works-in-terminal] orca terminal read --terminal term_0a8c0145-a914-4f6d-8e9e-9662e1813a7e --limit 60: ok=true err=<nil> error=map[]
+[+126.561s][I][ssh][T3][agent-works-in-terminal] ssh lb-e2e-agent cmd="cat /tmp/lb-term-1.out; rm -f /tmp/lb-term-1.out" err=<nil> out="/home/agent/orca/workspaces/project/e2e\ne2e\nagent\nsock=/run/lb/ssh-agent.sock"
+[+126.561s][I][ssh][T3][agent-works-in-terminal] orca terminal cmd="pwd; git branch --show-current; id -un; echo \"sock=$SSH_AUTH_SOCK\"" exit=0
+[+126.561s][I][ssh][T3][agent-works-in-terminal] terminal output: "/home/agent/orca/workspaces/project/e2e\ne2e\nagent\nsock=/run/lb/ssh-agent.sock"
+[+126.561s][I][ssh][T3][agent-works-in-terminal] step end status=PASS duration_ms=1201
+[+126.692s][I][ssh][T3][no-orca-environment-saved] saved Orca environments on the host: 3 before, 3 after
+[+126.692s][I][ssh][T3][no-orca-environment-saved] step end status=PASS duration_ms=130
+[+126.692s][I][ssh][T3][run] phase end status=PASS duration_ms=12542
+[+126.692s][I][ssh][T3][-] experimentation end status=PASS duration_ms=12542

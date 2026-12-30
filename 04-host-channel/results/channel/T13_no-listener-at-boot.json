@@ -1,0 +1,27 @@
+{
+  "id": "T13",
+  "name": "no-listener-at-boot",
+  "domain": "lifecycle",
+  "description": "Observation. A VM boots with a vsock route whose host socket does not exist. Record whether msb refuses to start, what a guest connect gets, and what it gets once the host socket listens.",
+  "status": "PASS",
+  "start": "2026-12-18T21:33:43.489503+01:00",
+  "duration_ms": 546,
+  "steps": [
+    {
+      "name": "boot-with-no-listener",
+      "status": "PASS",
+      "duration_ms": 433
+    },
+    {
+      "name": "guest-connect",
+      "status": "PASS",
+      "duration_ms": 7
+    },
+    {
+      "name": "listener-appears",
+      "status": "PASS",
+      "duration_ms": 6
+    }
+  ],
+  "measures": []
+}

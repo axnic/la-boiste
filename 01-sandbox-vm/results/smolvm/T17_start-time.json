@@ -1,0 +1,209 @@
+{
+  "id": "T17",
+  "name": "start-time",
+  "domain": "lifecycle",
+  "description": "Starting a micro-VM with the image cached gives a working guest and SSH in a few hundred ms (10 cold, 30 warm runs).",
+  "status": "PARTIAL",
+  "start": "2026-12-17T20:18:32.369273+01:00",
+  "duration_ms": 122164,
+  "steps": [
+    {
+      "name": "start-measured",
+      "status": "PASS",
+      "duration_ms": 1555
+    },
+    {
+      "name": "run-cold-10",
+      "status": "PASS",
+      "duration_ms": 63136
+    },
+    {
+      "name": "run-warm-30",
+      "status": "PASS",
+      "duration_ms": 55381
+    },
+    {
+      "name": "aggregate",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "ssh-ready-ms",
+      "status": "PARTIAL",
+      "reason": "no SSH banner in 3 run(s): the image has no sshd or it starts after 5s",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "runs-cold",
+      "value": 10,
+      "unit": "count"
+    },
+    {
+      "name": "runs-warm",
+      "value": 30,
+      "unit": "count"
+    },
+    {
+      "name": "create-ms-cold-min",
+      "value": 868.453,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-cold-median",
+      "value": 1156.179,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-cold-p95",
+      "value": 1269.315,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-cold-max",
+      "value": 1269.315,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-cold-min",
+      "value": 961.807,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-cold-median",
+      "value": 1254.238,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-cold-p95",
+      "value": 1363.117,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-cold-max",
+      "value": 1363.117,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-cold-min",
+      "value": 970.312,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-cold-median",
+      "value": 1270.296,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-cold-p95",
+      "value": 1374.235,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-cold-max",
+      "value": 1374.235,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-cold-min",
+      "value": 718.913,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-cold-median",
+      "value": 996.316,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-cold-p95",
+      "value": 1100.905,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-cold-max",
+      "value": 1100.905,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-warm-min",
+      "value": 1007.392,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-warm-median",
+      "value": 1141.48,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-warm-p95",
+      "value": 1299.092,
+      "unit": "ms"
+    },
+    {
+      "name": "create-ms-warm-max",
+      "value": 1345.835,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-warm-min",
+      "value": 1112.105,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-warm-median",
+      "value": 1235.373,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-warm-p95",
+      "value": 1393.442,
+      "unit": "ms"
+    },
+    {
+      "name": "guest-ready-ms-warm-max",
+      "value": 1448.974,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-warm-min",
+      "value": 1120.351,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-warm-median",
+      "value": 1246.099,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-warm-p95",
+      "value": 1399.035,
+      "unit": "ms"
+    },
+    {
+      "name": "ssh-ready-ms-warm-max",
+      "value": 1457.859,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-warm-min",
+      "value": 866.479,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-warm-median",
+      "value": 985.043,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-warm-p95",
+      "value": 1107.036,
+      "unit": "ms"
+    },
+    {
+      "name": "hypervisor-ms-warm-max",
+      "value": 1183.372,
+      "unit": "ms"
+    }
+  ]
+}

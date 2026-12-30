@@ -1,0 +1,24 @@
+[+2.072s][I][secret][T2][-] experimentation start name=header-to-allowed description="mcptest sends the placeholder in the Authorization header to the allowed host. The upstream records the real value, not the placeholder."
+[+2.072s][I][secret][T2][run] phase start
+[+2.075s][I][secret][T2][start-all] plan:
+[+2.075s][I][secret][T2][start-all] mcp test
+[+2.075s][I][secret][T2][start-all]   image: alpine:3.21
+[+2.075s][I][secret][T2][start-all]   port: 8000/mcp
+[+2.075s][I][secret][T2][start-all]   network allow: example.com
+[+2.075s][I][secret][T2][start-all]   network allow: host.microsandbox.internal
+[+2.075s][I][secret][T2][start-all]   network rule: allow host ports=48912-48914
+[+2.075s][I][secret][T2][start-all]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+2.075s][I][secret][T2][start-all]   mount /run/kube/token <- $TMPDIR/lb-ms-t2-1684659156/token (read-only)
+[+2.075s][I][secret][T2][start-all]   mount /run/kubedir <- $TMPDIR/lb-ms-t2-1684659156/kubedir (read-only)
+[+2.444s][I][secret][T2][start-all] created vm name=lb-ms-t2 image=alpine:3.21 duration_ms=363
+[+2.562s][I][secret][T2][start-all] mcptest up: vm=lb-ms-t2 published=127.0.0.1:57443 gateway=172.16.0.5
+[+2.562s][I][secret][T2][start-all] step end status=PASS duration_ms=489
+[+2.572s][I][secret][T2][call-allowed-header] status=200 error=
+[+2.572s][I][secret][T2][call-allowed-header] step end status=PASS duration_ms=10
+[+2.572s][I][secret][T2][upstream-got-real-value] Authorization recorded by the upstream: Bearer <lbsec-secret>
+[+2.572s][I][secret][T2][upstream-got-real-value] step end status=PASS duration_ms=0
+[+2.573s][I][secret][T2][control-placeholder-in-vm] step end status=PASS duration_ms=0
+[+2.573s][I][secret][T2][run] phase end status=PASS duration_ms=500
+[+2.573s][I][secret][T2][teardown] phase start
+[+2.608s][I][secret][T2][teardown] phase end status=PASS duration_ms=35
+[+2.608s][I][secret][T2][-] experimentation end status=PASS duration_ms=535

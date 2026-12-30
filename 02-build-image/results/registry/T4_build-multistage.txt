@@ -1,0 +1,10 @@
+[+3.617s][I][build][T4][-] experimentation start name=build-multistage description="A multi-stage build copies a file produced by a RUN in the first stage."
+[+3.617s][I][build][T4][setup] phase start
+[+3.617s][I][build][T4][setup] approach=registry caps={Run:false MultiStage:false NetworkPolicy:false NeedsDaemon:false}
+[+3.617s][I][build][T4][setup] phase end status=PASS duration_ms=0
+[+3.617s][I][build][T4][run] phase start
+[+3.617s][I][build][T4][multistage] step end status=SKIP duration_ms=0 reason="the approach needs Caps.Run and Caps.MultiStage (RUN in a stage, COPY --from)"
+[+3.617s][I][build][T4][run] phase end status=PASS duration_ms=0
+[+3.617s][I][build][T4][teardown] phase start
+[+3.617s][I][build][T4][teardown] phase end status=PASS duration_ms=0
+[+3.617s][I][build][T4][-] experimentation end status=SKIP duration_ms=0

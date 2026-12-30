@@ -1,0 +1,21 @@
+[+0.001s][I][direct][F1][-] experimentation start name=direct-features description="Direct sessions on server-everything with and without client capabilities: the tools, prompts and resources are the reference of the series."
+[+0.002s][I][direct][F1][run] phase start
+[+0.627s][I][direct][F1][start-vms] created vm name=lb-af-stdio image=node:24-alpine duration_ms=555
+[+0.983s][I][direct][F1][start-vms] created vm name=lb-af-http image=node:24-alpine duration_ms=356
+[+7.135s][I][direct][F1][start-vms] npm install done vm=lb-af-stdio duration_ms=6152
+[+11.073s][I][direct][F1][start-vms] npm install done vm=lb-af-http duration_ms=3937
+[+11.536s][I][direct][F1][start-vms] step end status=PASS duration_ms=11534
+[+11.555s][I][direct][F1][connect] protocol: with caps=2025-11-25, without=2025-11-25
+[+11.555s][I][direct][F1][connect] step end status=PASS duration_ms=19
+[+11.565s][I][direct][F1][tools] tools with capabilities (20): [echo get-annotated-message get-env get-header-params get-resource-links get-resource-reference get-roots-list get-structured-content get-sum get-tiny-image gzip-file-as-resource toggle-simulated-logging toggle-subscriber-updates trigger-elicitation-request trigger-list-changed trigger-log-messages trigger-long-running-operation trigger-multi-step-elicitation trigger-resource-update trigger-sampling-request]
+[+11.565s][I][direct][F1][tools] tools without capability (16): [echo get-annotated-message get-env get-header-params get-resource-links get-resource-reference get-structured-content get-sum get-tiny-image gzip-file-as-resource toggle-simulated-logging toggle-subscriber-updates trigger-list-changed trigger-log-messages trigger-long-running-operation trigger-resource-update]
+[+11.565s][I][direct][F1][tools] step end status=PASS duration_ms=9
+[+11.567s][I][direct][F1][prompts] prompts: [args-prompt completable-prompt resource-prompt simple-prompt]
+[+11.567s][I][direct][F1][prompts] args-prompt arguments: city(required=true) state(required=false) 
+[+11.572s][I][direct][F1][prompts] step end status=PASS duration_ms=7
+[+11.576s][I][direct][F1][resources] resources=8 templates=4
+[+11.576s][I][direct][F1][resources] step end status=PASS duration_ms=3
+[+11.577s][I][direct][F1][run] phase end status=PASS duration_ms=11575
+[+11.577s][I][direct][F1][teardown] phase start
+[+11.577s][I][direct][F1][teardown] phase end status=PASS duration_ms=0
+[+11.577s][I][direct][F1][-] experimentation end status=PASS duration_ms=11575

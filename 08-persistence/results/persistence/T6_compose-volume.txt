@@ -1,0 +1,37 @@
+[+544.049s][I][engine][T6][-] experimentation start name=compose-volume description="Docker storage on a disk volume. docker compose (plugin of the image): one service (alpine, sleep) with one named compose volume; a file written through the service; rebuild (image b, same volumes); compose up again: the file is in the compose volume with the same content."
+[+544.049s][I][engine][T6][run] phase start
+[+544.049s][I][engine][T6][images] step end status=PASS duration_ms=0
+[+544.337s][I][engine][T6][start-docker] created vm name=lb-ps-t6 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=285
+[+544.376s][I][engine][T6][start-docker] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+544.388s][I][engine][T6][start-docker] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+544.390s][I][engine][T6][start-docker] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+544.399s][I][engine][T6][start-docker] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd  > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+545.227s][I][engine][T6][start-docker] measure name=t6-sandbox-start-ms value=1174 unit=ms
+[+545.227s][I][engine][T6][start-docker] t6 sandbox up (lb-ps-docker-a:latest, 1 volumes): proxy port 49547, gateway 172.16.0.5, 1174 ms
+[+545.227s][I][engine][T6][start-docker] step end status=PASS duration_ms=1177
+[+545.279s][I][engine][T6][compose-available] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker compose version' 2>&1" exit=0 out="Docker Compose version v5.8.1.m"
+[+545.279s][I][engine][T6][compose-available] step end status=PASS duration_ms=51
+[+548.796s][I][engine][T6][compose-up] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; mkdir -p /tmp/lbc && printf '\\''services:\n  s:\n    image: alpine:3.21\n    command: [\"sleep\", \"3600\"]\n    volumes: [\"data:/data\"]\nvolumes:\n  data: {}\n'\\'' > /tmp/lbc/compose.yaml && cd /tmp/lbc && docker compose -p lbps up -d --wait' 2>&1" exit=0 out="Image alpine:3.21 Pulling \n 26089ff12bb1 Pulling fs layer 0B\n 26089ff12bb1 Downloading 1.049MB\n 26089ff12bb1 Downloading 2.097MB\n 40a5ef3f0b2d Download complete 0B\n 26089ff12bb1 Download complete 0B\n 26089ff12bb1 Extracting 1B\n 26089ff12bb1 Pull complete 0B\n 5c0fef94180a Download complete 0B\n Image alpine:3.21 Pulled \n Network lbps_default Creating \n Volume lbps_data Creating \n Volume lbps_data Created \n Network lbps_default Created \n Container lbps-s-1 Creating \n Container lbps-s-1 Created \n Container lbps-s-1 Starting \n Container lbps-s-1 Started \n Container lbps-s-1 Waiting \n Container lbps-s-1 Healthy"
+[+548.796s][I][engine][T6][compose-up] step end status=PASS duration_ms=3517
+[+548.882s][I][engine][T6][write-data] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; cd /tmp/lbc && docker compose -p lbps exec -T s sh -c '\\''echo lb-t6-238f2fa5 > /data/f'\\''' 2>&1" exit=0 out=""
+[+548.882s][I][engine][T6][write-data] step end status=PASS duration_ms=85
+[+561.230s][I][engine][T6][rebuild] vm docker exec cmd="comm() { cat \"$1/comm\" 2>/dev/null; }\nfor p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|podman) kill -TERM \"${p#/proc/}\" 2>/dev/null;; esac; done\nalive() { for p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|containerd|podman) return 0;; esac; done; return 1; }\ni=0; while alive && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done\necho \"engines stopped after ${i}s\"; sync; ! alive" exit=0 out="engines stopped after 12s"
+[+561.329s][I][engine][T6][rebuild] sandbox lb-ps-t6 stopped gracefully in 98 ms
+[+561.636s][I][engine][T6][rebuild] created vm name=lb-ps-t6 image=lb-ps-docker-b:latest routes=0 detached=false duration_ms=275
+[+561.675s][I][engine][T6][rebuild] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+561.686s][I][engine][T6][rebuild] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+561.688s][I][engine][T6][rebuild] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+561.696s][I][engine][T6][rebuild] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd  > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+562.396s][I][engine][T6][rebuild] measure name=t6-sandbox-start-ms value=1035 unit=ms
+[+562.396s][I][engine][T6][rebuild] t6 sandbox up (lb-ps-docker-b:latest, 1 volumes): proxy port 49566, gateway 172.16.0.5, 1035 ms
+[+562.419s][I][engine][T6][rebuild] vm docker exec cmd="dmesg | grep -i ext4" exit=0 out="[    0.074339] EXT4-fs (vdb): mounted filesystem cc4e76e0-a375-459f-6dba-2985424babf1 r/w with ordered data mode. Quota mode: disabled.\n[    0.079357] EXT4-fs (vdc): mounted filesystem a988d3df-bf1f-4285-4112-4bd2c1c0cf7a r/w with ordered data mode. Quota mode: disabled."
+[+562.419s][I][engine][T6][rebuild] step end status=PASS duration_ms=13536
+[+563.173s][I][engine][T6][compose-up-again] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; mkdir -p /tmp/lbc && printf '\\''services:\n  s:\n    image: alpine:3.21\n    command: [\"sleep\", \"3600\"]\n    volumes: [\"data:/data\"]\nvolumes:\n  data: {}\n'\\'' > /tmp/lbc/compose.yaml && cd /tmp/lbc && docker compose -p lbps up -d --wait' 2>&1" exit=0 out="Container lbps-s-1 Starting \n Container lbps-s-1 Started \n Container lbps-s-1 Waiting \n Container lbps-s-1 Healthy"
+[+563.173s][I][engine][T6][compose-up-again] step end status=PASS duration_ms=754
+[+563.287s][I][engine][T6][data-present] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; cd /tmp/lbc && docker compose -p lbps exec -T s cat /data/f' 2>&1" exit=0 out="lb-t6-238f2fa5"
+[+563.287s][I][engine][T6][data-present] step end status=PASS duration_ms=113
+[+563.287s][I][engine][T6][run] phase end status=PASS duration_ms=19237
+[+563.287s][I][engine][T6][teardown] phase start
+[+563.337s][I][engine][T6][teardown] measure name=host-free-disk-after value=1.3015560192e+10 unit=bytes
+[+563.337s][I][engine][T6][teardown] phase end status=PASS duration_ms=50
+[+563.337s][I][engine][T6][-] experimentation end status=PASS duration_ms=19288

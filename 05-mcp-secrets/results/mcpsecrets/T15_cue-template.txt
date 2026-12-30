@@ -1,0 +1,31 @@
+[+22.430s][I][cue][T15][-] experimentation start name=cue-template description="The template loads. An unknown key, a literal secret value, a secret with no allow and a bad onViolation are refused. The plan shows hosts, secret names and mounts, never a value. No VM."
+[+22.430s][I][cue][T15][run] phase start
+[+22.430s][I][cue][T15][read-template] step end status=PASS duration_ms=0
+[+22.431s][I][cue][T15][valid-template-loads] step end status=PASS duration_ms=1
+[+22.432s][I][cue][T15][unknown-key-refused] unknown-key-refused: testdata/template.cue: mcp.test.colour: field not allowed
+[+22.432s][I][cue][T15][unknown-key-refused] step end status=PASS duration_ms=0
+[+22.433s][I][cue][T15][literal-secret-refused] literal-secret-refused: testdata/template.cue: mcp.test.secrets.MCP_API_TOKEN.from: conflicting values {env:"LB_MS_API_TOKEN"} and "<lbsec-literal>" (mismatched types struct and string)
+[+22.433s][I][cue][T15][literal-secret-refused] step end status=PASS duration_ms=0
+[+22.434s][I][cue][T15][missing-allow-refused] missing-allow-refused: testdata/template.cue: mcp.test.secrets.OTHER_TOKEN.allow: field is required but not present
+[+22.434s][I][cue][T15][missing-allow-refused] step end status=PASS duration_ms=0
+[+22.434s][I][cue][T15][bad-violation-refused] bad-violation-refused: testdata/template.cue: mcp.test.secrets.MCP_API_TOKEN.onViolation: 3 errors in empty disjunction: (and 3 more errors)
+[+22.434s][I][cue][T15][bad-violation-refused] step end status=PASS duration_ms=0
+[+22.435s][I][cue][T15][unknown-mount-key-refused] unknown-mount-key-refused: testdata/template.cue: mcp.test.volumes."/run/kube/token".writable: field not allowed
+[+22.435s][I][cue][T15][unknown-mount-key-refused] step end status=PASS duration_ms=0
+[+22.436s][I][cue][T15][plan-has-no-values] plan:
+[+22.436s][I][cue][T15][plan-has-no-values] mcp test
+[+22.436s][I][cue][T15][plan-has-no-values]   image: alpine:3.21
+[+22.436s][I][cue][T15][plan-has-no-values]   port: 8000/mcp
+[+22.436s][I][cue][T15][plan-has-no-values]   network allow: example.com
+[+22.436s][I][cue][T15][plan-has-no-values]   network allow: host.microsandbox.internal
+[+22.436s][I][cue][T15][plan-has-no-values]   network rule: allow host ports=30000-30002
+[+22.436s][I][cue][T15][plan-has-no-values]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+22.436s][I][cue][T15][plan-has-no-values]   mount /run/kube/token <- /tmp/token (read-only)
+[+22.436s][I][cue][T15][plan-has-no-values]   mount /run/kubedir <- /tmp/kubedir (read-only)
+[+22.436s][I][cue][T15][plan-has-no-values] step end status=PASS duration_ms=0
+[+22.437s][I][cue][T15][missing-host-var-refused] missing host variable: secret MCP_API_TOKEN: host variable LB_MS_API_TOKEN is not set
+[+22.437s][I][cue][T15][missing-host-var-refused] step end status=PASS duration_ms=0
+[+22.437s][I][cue][T15][run] phase end status=PASS duration_ms=6
+[+22.437s][I][cue][T15][teardown] phase start
+[+22.437s][I][cue][T15][teardown] phase end status=PASS duration_ms=0
+[+22.437s][I][cue][T15][-] experimentation end status=PASS duration_ms=6

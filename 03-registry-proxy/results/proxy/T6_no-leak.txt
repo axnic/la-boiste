@@ -1,0 +1,68 @@
+[+27.886s][I][secrets][T6][-] experimentation start name=no-leak description="After pulls and pushes with a right credential and failures with a wrong one, no registry secret (password, Basic value, Bearer token) is in the VM (files, environment, processes), in the client errors, in the proxy responses (headers and bodies) or in the proxy log; each scan finds a planted control. The result files are scanned by T13."
+[+27.886s][I][secrets][T6][run] phase start
+[+27.891s][I][secrets][T6][seed-upstreams] step end status=PASS duration_ms=5
+[+27.892s][I][secrets][T6][start-proxy] proxy port=50456 configured=[bad.example.com(push=[team/*]) good.example.com(push=[team/*])]
+[+27.892s][I][secrets][T6][start-proxy] step end status=PASS duration_ms=0
+[+28.137s][I][secrets][T6][start-vm-dockerd] created vm name=lb-r-t6 image=docker:29.10.2-dind host_ports=[50456] duration_ms=244
+[+28.171s][I][secrets][T6][start-vm-dockerd] vm exec cmd="mkdir -p /etc/docker /run/lb && chmod 700 /run/lb && touch /etc/docker/daemon.json /run/lb/token && chmod 600 /etc/docker/daemon.json /run/lb/token" exit=0 out=""
+[+28.184s][I][secrets][T6][start-vm-dockerd] vm exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt" exit=0 out=""
+[+28.186s][I][secrets][T6][start-vm-dockerd] vm exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+28.188s][I][secrets][T6][start-vm-dockerd] vm exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+28.190s][I][secrets][T6][start-vm-dockerd] vm exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+28.596s][I][secrets][T6][start-vm-dockerd] dockerd up in vm lb-r-t6 after 405 ms
+[+28.596s][I][secrets][T6][start-vm-dockerd] dockerd of vm lb-r-t6 uses the proxy (gateway 172.16.0.5, port 50456)
+[+28.596s][I][secrets][T6][start-vm-dockerd] step end status=PASS duration_ms=704
+[+28.638s][I][secrets][T6][use-right-and-wrong-credentials] proxy: connect host=good.example.com
+[+28.670s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=HEAD host=good.example.com path=/v2/team/app/manifests/v1 status=200
+[+28.683s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=GET host=good.example.com path=/v2/team/app/manifests/sha256:d0268152a943f78fdc19c5e9914367955eeca62f60f18c043796c741361267f4 status=200
+[+28.687s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=GET host=good.example.com path=/v2/team/app/blobs/sha256:eca661cd224ec917ec67f24fc11d4d25843c85a7a59081d364063057021c5d89 status=200
+[+28.695s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=GET host=good.example.com path=/v2/team/app/blobs/sha256:b246cdf9f526d376db9e324f8398f31ab461183447a20c08db01cf2c7f788aed status=200
+[+28.698s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=GET host=good.example.com path=/v2/team/app/blobs/sha256:e2eba7cebdb970849b93a3d7921fd70f9aee3a1804d4c367455d35c66900452a status=200
+[+28.701s][I][secrets][T6][use-right-and-wrong-credentials] proxy: connect host=good.example.com
+[+28.742s][I][secrets][T6][use-right-and-wrong-credentials] vm exec cmd="docker pull good.example.com/team/app:v1" exit=0 out="v1: Pulling from team/app\ne2eba7cebdb9: Pulling fs layer\nb246cdf9f526: Pulling fs layer\ne2eba7cebdb9: Download complete\nb246cdf9f526: Download complete\ne2eba7cebdb9: Pull complete\nb246cdf9f526: Pull complete\nDigest: sha256:d0268152a943f78fdc19c5e9914367955eeca62f60f18c043796c741361267f4\nStatus: Downloaded newer image for good.example.com/team/app:v1\ngood.example.com/team/app:v1"
+[+28.816s][I][secrets][T6][use-right-and-wrong-credentials] vm exec cmd="mkdir -p /tmp/root && head -c 4096 /dev/urandom > /tmp/root/data && tar -C /tmp/root -c . | docker import - lb/local:1 && docker tag lb/local:1 good.example.com/team/new:v1 && docker tag lb/local:1 bad.example.com/team/new:v1" exit=0 out="sha256:df1d031404e7b292c9cd462a3370187158a151f5930a2db3f91d46e527876049"
+[+28.851s][I][secrets][T6][use-right-and-wrong-credentials] proxy: connect host=good.example.com
+[+28.851s][I][secrets][T6][use-right-and-wrong-credentials] proxy: connect host=good.example.com
+[+28.853s][I][secrets][T6][use-right-and-wrong-credentials] proxy: error method=HEAD host=good.example.com path=/v2/team/new/blobs/sha256:2650a1de3b9b4b9badfc63560aaef850b7bf902f5a32444a96425d9633170a83 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+28.853s][I][secrets][T6][use-right-and-wrong-credentials] proxy: error method=HEAD host=good.example.com path=/v2/team/new/blobs/sha256:1f0da01c8aa7d1df448db0f029d922241dc7de24dee845b5a4e47f85c924467b status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+28.854s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=POST host=good.example.com path=/v2/team/new/blobs/uploads/ status=202
+[+28.854s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=POST host=good.example.com path=/v2/team/new/blobs/uploads/ status=202
+[+28.854s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=PUT host=good.example.com path=/v2/team/new/blobs/uploads/793f8b83167630083ebe17d0c61d68c1 status=201
+[+28.854s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=PUT host=good.example.com path=/v2/team/new/blobs/uploads/2949d258893e027b4ce93eac2b2b5b9e status=201
+[+28.855s][I][secrets][T6][use-right-and-wrong-credentials] proxy: error method=HEAD host=good.example.com path=/v2/team/new/manifests/v1 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+28.855s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=PUT host=good.example.com path=/v2/team/new/manifests/v1 status=201
+[+28.857s][I][secrets][T6][use-right-and-wrong-credentials] vm exec cmd="docker push good.example.com/team/new:v1" exit=0 out="The push refers to repository [good.example.com/team/new]\n1f0da01c8aa7: Pushed\nv1: digest: sha256:df1d031404e7b292c9cd462a3370187158a151f5930a2db3f91d46e527876049 size: 402"
+[+28.867s][I][secrets][T6][use-right-and-wrong-credentials] proxy: connect host=bad.example.com
+[+28.870s][I][secrets][T6][use-right-and-wrong-credentials] proxy: error method=HEAD host=bad.example.com path=/v2/team/app/manifests/v1 status=403 reason="the upstream registry refused the request (HTTP Unauthorized)"
+[+28.871s][I][secrets][T6][use-right-and-wrong-credentials] proxy: error method=GET host=bad.example.com path=/v2/team/app/manifests/v1 status=403 reason="the upstream registry refused the request (HTTP Unauthorized)"
+[+28.873s][I][secrets][T6][use-right-and-wrong-credentials] vm exec cmd="docker pull bad.example.com/team/app:v1" exit=1 out="Error response from daemon: error from registry: the upstream registry refused the request (HTTP Unauthorized)"
+[+28.882s][I][secrets][T6][use-right-and-wrong-credentials] proxy: connect host=bad.example.com
+[+28.882s][I][secrets][T6][use-right-and-wrong-credentials] proxy: connect host=bad.example.com
+[+28.883s][I][secrets][T6][use-right-and-wrong-credentials] proxy: error method=HEAD host=bad.example.com path=/v2/team/new/blobs/sha256:2650a1de3b9b4b9badfc63560aaef850b7bf902f5a32444a96425d9633170a83 status=403 reason="the upstream registry refused the request (HTTP Unauthorized)"
+[+28.884s][I][secrets][T6][use-right-and-wrong-credentials] proxy: error method=HEAD host=bad.example.com path=/v2/team/new/blobs/sha256:1f0da01c8aa7d1df448db0f029d922241dc7de24dee845b5a4e47f85c924467b status=403 reason="the upstream registry refused the request (HTTP Unauthorized)"
+[+28.884s][I][secrets][T6][use-right-and-wrong-credentials] proxy: error method=GET host=bad.example.com path=/v2/team/new/blobs/sha256:2650a1de3b9b4b9badfc63560aaef850b7bf902f5a32444a96425d9633170a83 status=403 reason="the upstream registry refused the request (HTTP Unauthorized)"
+[+28.884s][I][secrets][T6][use-right-and-wrong-credentials] proxy: error method=GET host=bad.example.com path=/v2/team/new/blobs/sha256:1f0da01c8aa7d1df448db0f029d922241dc7de24dee845b5a4e47f85c924467b status=403 reason="the upstream registry refused the request (HTTP Unauthorized)"
+[+28.885s][I][secrets][T6][use-right-and-wrong-credentials] vm exec cmd="docker push bad.example.com/team/new:v1" exit=1 out="The push refers to repository [bad.example.com/team/new]\n1f0da01c8aa7: Waiting\nerror from registry: the upstream registry refused the request (HTTP Unauthorized)"
+[+28.893s][I][secrets][T6][use-right-and-wrong-credentials] proxy: connect host=good.example.com
+[+28.894s][I][secrets][T6][use-right-and-wrong-credentials] proxy: error method=HEAD host=good.example.com path=/v2/lbctl-cdac4e0f52c9f5b6/x/manifests/1 status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+28.895s][I][secrets][T6][use-right-and-wrong-credentials] vm exec cmd="docker pull good.example.com/lbctl-cdac4e0f52c9f5b6/x:1" exit=1 out="Error response from daemon: failed to resolve reference \"good.example.com/lbctl-cdac4e0f52c9f5b6/x:1\": good.example.com/lbctl-cdac4e0f52c9f5b6/x:1: not found"
+[+28.902s][I][secrets][T6][use-right-and-wrong-credentials] proxy: connect host=good.example.com
+[+28.903s][I][secrets][T6][use-right-and-wrong-credentials] proxy: ok method=GET host=good.example.com path=/v2/team/app/tags/list status=200
+[+28.906s][I][secrets][T6][use-right-and-wrong-credentials] vm exec cmd="{ printf 'GET /v2/team/app/tags/list HTTP/1.1\\r\\nHost: good.example.com\\r\\nConnection: close\\r\\n\\r\\n'; } | timeout 20 openssl s_client -quiet -ign_eof -verify_return_error -CAfile /usr/local/share/ca-certificates/la-boiste.crt -proxy 172.16.0.5:50456 -proxy_user la-boiste -proxy_pass file:/run/lb/token -connect good.example.com:443 -servername good.example.com 2>/dev/null | head -n 1" exit=0 out="HTTP/1.1 200 OK"
+[+28.907s][I][secrets][T6][use-right-and-wrong-credentials] the wrong credential was refused 10 times by the upstream
+[+28.907s][I][secrets][T6][use-right-and-wrong-credentials] step end status=PASS duration_ms=310
+[+28.907s][I][secrets][T6][bearer-tokens-issued] 8 Bearer tokens issued by the upstream
+[+28.907s][I][secrets][T6][bearer-tokens-issued] step end status=PASS duration_ms=0
+[+28.908s][I][secrets][T6][no-secret-in-vm] vm exec cmd="mkdir -p /dev/shm" exit=0 out=""
+[+28.994s][I][secrets][T6][no-secret-in-vm] vm exec cmd="grep -raFl -f /dev/shm/needles /etc /root /run /tmp /var /home /opt /srv /certs /usr/local/share 2>/dev/null | head -20" exit=0 out="/tmp/planted.txt"
+[+29.107s][I][secrets][T6][no-secret-in-vm] vm exec cmd="rm -f /tmp/planted.txt; grep -raFl -f /dev/shm/needles /etc /root /run /tmp /var /home /opt /srv /certs /usr/local/share 2>/dev/null | head -20; (env; ps -ef 2>/dev/null; cat /proc/[0-9]*/environ /proc/[0-9]*/cmdline 2>/dev/null | tr '\\0' '\\n') | grep -aF -f /dev/shm/needles | wc -l" exit=0 out="0"
+[+29.107s][I][secrets][T6][no-secret-in-vm] step end status=PASS duration_ms=200
+[+29.107s][I][secrets][T6][no-secret-in-client-errors] step end status=PASS duration_ms=0
+[+29.107s][I][secrets][T6][no-secret-in-proxy-responses] 21 proxy responses scanned (6706 body bytes)
+[+29.107s][I][secrets][T6][no-secret-in-proxy-responses] step end status=PASS duration_ms=0
+[+29.107s][I][secrets][T6][no-secret-in-proxy-log] step end status=PASS duration_ms=0
+[+29.107s][I][secrets][T6][run] leak-scan control lbctl-9a12857c76267842
+[+29.107s][I][secrets][T6][run] phase end status=PASS duration_ms=1221
+[+29.107s][I][secrets][T6][teardown] phase start
+[+29.205s][I][secrets][T6][teardown] phase end status=PASS duration_ms=97
+[+29.205s][I][secrets][T6][-] experimentation end status=PASS duration_ms=1319

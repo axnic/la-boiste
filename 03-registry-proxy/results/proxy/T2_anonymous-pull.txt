@@ -1,0 +1,62 @@
+[+0.607s][I][pull][T2][-] experimentation start name=anonymous-pull description="A real docker daemon in a VM, whose only egress is the proxy, runs `docker pull alpine` like on a normal machine: anonymous, through the proxy, same digest as Docker Hub; another platform of the multi-arch index works too; `docker run` and `docker build` RUN get no proxy variable nor token (positive control with a proxy in the client config)."
+[+0.607s][I][pull][T2][run] phase start
+[+1.575s][I][pull][T2][upstream-digest] docker hub alpine:3.21: index sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab (16 manifests), linux/amd64 sha256:2d8a11041a92082ba21e364dec73559ce44f1de69b60fa68315f6d3774e59117
+[+1.575s][I][pull][T2][upstream-digest] step end status=PASS duration_ms=968
+[+1.577s][I][pull][T2][start-proxy] proxy port=50254 configured=[]
+[+1.577s][I][pull][T2][start-proxy] step end status=PASS duration_ms=1
+[+1.929s][I][pull][T2][start-vm-dockerd] created vm name=lb-r-t2 image=docker:29.10.2-dind host_ports=[50254] duration_ms=286
+[+1.969s][I][pull][T2][start-vm-dockerd] vm exec cmd="mkdir -p /etc/docker /run/lb && chmod 700 /run/lb && touch /etc/docker/daemon.json /run/lb/token && chmod 600 /etc/docker/daemon.json /run/lb/token" exit=0 out=""
+[+1.981s][I][pull][T2][start-vm-dockerd] vm exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt" exit=0 out=""
+[+1.983s][I][pull][T2][start-vm-dockerd] vm exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+1.984s][I][pull][T2][start-vm-dockerd] vm exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+1.986s][I][pull][T2][start-vm-dockerd] vm exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+2.480s][I][pull][T2][start-vm-dockerd] dockerd up in vm lb-r-t2 after 494 ms
+[+2.480s][I][pull][T2][start-vm-dockerd] dockerd of vm lb-r-t2 uses the proxy (gateway 172.16.0.5, port 50254)
+[+2.480s][I][pull][T2][start-vm-dockerd] step end status=PASS duration_ms=903
+[+2.511s][I][pull][T2][docker-pull-alpine] proxy: connect host=docker.io
+[+3.101s][I][pull][T2][docker-pull-alpine] proxy: ok method=HEAD host=docker.io path=/v2/library/alpine/manifests/3.21 status=200
+[+3.256s][I][pull][T2][docker-pull-alpine] proxy: ok method=GET host=docker.io path=/v2/library/alpine/manifests/sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab status=200
+[+3.411s][I][pull][T2][docker-pull-alpine] proxy: ok method=GET host=docker.io path=/v2/library/alpine/manifests/sha256:e77b401c86e6d0651b12ca45dea812bdf6ffca3b6e16662b7c116180e56ec9f7 status=200
+[+3.414s][I][pull][T2][docker-pull-alpine] proxy: connect host=docker.io
+[+3.561s][I][pull][T2][docker-pull-alpine] proxy: ok method=GET host=docker.io path=/v2/library/alpine/manifests/sha256:c12ba4557f0573bf76d50a3026785722d1ac76e12c58f8db0088e8ff3348efaf status=200
+[+3.567s][I][pull][T2][docker-pull-alpine] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:ed2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee status=200
+[+3.676s][I][pull][T2][docker-pull-alpine] proxy: ok method=GET host=docker.io path=/v2/library/alpine/referrers/sha256:c12ba4557f0573bf76d50a3026785722d1ac76e12c58f8db0088e8ff3348efaf status=200
+[+3.686s][I][pull][T2][docker-pull-alpine] proxy: connect host=docker.io
+[+3.807s][I][pull][T2][docker-pull-alpine] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:40a5ef3f0b2d9bc7e611cc5a192e4eed5cbf98ab037ee08a7abc4b9816fe4fa8 status=200
+[+3.843s][I][pull][T2][docker-pull-alpine] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:ece879da4929b6457dad0efe0d79dd267a3ed6e67fd27231e713b2b0300f457c status=200
+[+3.929s][I][pull][T2][docker-pull-alpine] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:26089ff12bb135aa8812e1bf486b799444fdf6cac9f60bf694ac523fbb8ad19a status=200
+[+3.931s][I][pull][T2][docker-pull-alpine] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:5c0fef94180acfb6349b980447dabf708961be31a8344cd87bc76eb0cae89307 status=200
+[+3.994s][I][pull][T2][docker-pull-alpine] vm exec cmd="docker pull alpine:3.21" exit=0 out="3.21: Pulling from library/alpine\n26089ff12bb1: Pulling fs layer\n40a5ef3f0b2d: Download complete\n26089ff12bb1: Download complete\n5c0fef94180a: Download complete\n26089ff12bb1: Pull complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Downloaded newer image for alpine:3.21\ndocker.io/library/alpine:3.21"
+[+3.994s][I][pull][T2][docker-pull-alpine] measure name=pull-ms value=1513 unit=ms
+[+4.034s][I][pull][T2][docker-pull-alpine] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' alpine:3.21" exit=0 out="[\"alpine@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\"]"
+[+4.034s][I][pull][T2][docker-pull-alpine] step end status=PASS duration_ms=1553
+[+4.036s][I][pull][T2][through-proxy-anonymous] vm exec cmd="test -e /root/.docker/config.json && cat /root/.docker/config.json; echo none" exit=0 out="none"
+[+4.036s][I][pull][T2][through-proxy-anonymous] step end status=PASS duration_ms=1
+[+4.302s][I][pull][T2][run-pulled-image] vm exec cmd="docker run --rm alpine:3.21 cat /etc/alpine-release" exit=0 out="3.21.10"
+[+4.302s][I][pull][T2][run-pulled-image] step end status=PASS duration_ms=266
+[+4.332s][I][pull][T2][control-proxy-env-seen-with-client-config] vm exec cmd="mkdir -p /root/.docker && touch /root/.docker/config.json && chmod 600 /root/.docker/config.json" exit=0 out=""
+[+4.594s][I][pull][T2][control-proxy-env-seen-with-client-config] control docker run: cmd="docker run --rm alpine:3.21 env" proxy variables [HTTPS_PROXY= https_proxy=], proxy token seen=true (want true)
+[+4.843s][I][pull][T2][control-proxy-env-seen-with-client-config] control docker build RUN: cmd="mkdir -p /run/lb/ctx && printf 'FROM alpine:3.21\\nRUN env\\n' > /run/lb/Dockerfile && docker build --no-cache --progress=plain -f /run/lb/Dockerfile /run/lb/ctx 2>&1" proxy variables [HTTPS_PROXY= https_proxy=], proxy token seen=true (want true)
+[+4.845s][I][pull][T2][control-proxy-env-seen-with-client-config] step end status=PASS duration_ms=542
+[+4.872s][I][pull][T2][no-proxy-env-in-containers] vm exec cmd="rm /root/.docker/config.json" exit=0 out=""
+[+5.052s][I][pull][T2][no-proxy-env-in-containers] daemon proxy only docker run: cmd="docker run --rm alpine:3.21 env" proxy variables [], proxy token seen=false (want false)
+[+5.234s][I][pull][T2][no-proxy-env-in-containers] daemon proxy only docker build RUN: cmd="mkdir -p /run/lb/ctx && printf 'FROM alpine:3.21\\nRUN env\\n' > /run/lb/Dockerfile && docker build --no-cache --progress=plain -f /run/lb/Dockerfile /run/lb/ctx 2>&1" proxy variables [], proxy token seen=false (want false)
+[+5.234s][I][pull][T2][no-proxy-env-in-containers] step end status=PASS duration_ms=388
+[+5.260s][I][pull][T2][multi-arch-other-platform] proxy: connect host=docker.io
+[+5.415s][I][pull][T2][multi-arch-other-platform] proxy: ok method=HEAD host=docker.io path=/v2/library/alpine/manifests/3.21 status=200
+[+5.580s][I][pull][T2][multi-arch-other-platform] proxy: ok method=GET host=docker.io path=/v2/library/alpine/manifests/sha256:2d8a11041a92082ba21e364dec73559ce44f1de69b60fa68315f6d3774e59117 status=200
+[+5.585s][I][pull][T2][multi-arch-other-platform] proxy: connect host=docker.io
+[+5.686s][I][pull][T2][multi-arch-other-platform] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:e50d940e9d2c4d81e5b3506b2ed87bfc7e91267b36ff016eb4b4cb21c39a3331 status=200
+[+5.737s][I][pull][T2][multi-arch-other-platform] proxy: ok method=GET host=docker.io path=/v2/library/alpine/manifests/sha256:0607f6b197f187dc7f74ce657f050010f3c580d9e2d562c9bac002578dc2a478 status=200
+[+5.871s][I][pull][T2][multi-arch-other-platform] proxy: ok method=GET host=docker.io path=/v2/library/alpine/referrers/sha256:0607f6b197f187dc7f74ce657f050010f3c580d9e2d562c9bac002578dc2a478 status=200
+[+5.875s][I][pull][T2][multi-arch-other-platform] proxy: connect host=docker.io
+[+5.886s][I][pull][T2][multi-arch-other-platform] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:871d48e9bf6b789a439a4a19c1e152009924d818e60f7c51e498573223cd7cda status=200
+[+5.977s][I][pull][T2][multi-arch-other-platform] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:55971c3da804e4e7ee4d336556c18bd06811732874469e1583616d3528e1b104 status=200
+[+5.983s][I][pull][T2][multi-arch-other-platform] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:0fdbef5493c4e7f7cb32fac200731bf15e4f7f664d0886fb1b58fceb5ef4bab4 status=200
+[+5.989s][I][pull][T2][multi-arch-other-platform] proxy: ok method=GET host=docker.io path=/v2/library/alpine/blobs/sha256:3544a6103257f6a6faf34072458279c94f7e74e176afe8c12cba2420ca523b3c status=200
+[+6.000s][I][pull][T2][multi-arch-other-platform] vm exec cmd="docker pull --platform linux/amd64 alpine:3.21" exit=0 out="3.21: Pulling from library/alpine\n871d48e9bf6b: Pulling fs layer\n871d48e9bf6b: Download complete\n871d48e9bf6b: Pull complete\n55971c3da804: Download complete\n3544a6103257: Download complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Image is up to date for alpine:3.21\ndocker.io/library/alpine:3.21"
+[+6.000s][I][pull][T2][multi-arch-other-platform] step end status=PASS duration_ms=766
+[+6.000s][I][pull][T2][run] phase end status=PASS duration_ms=5393
+[+6.000s][I][pull][T2][teardown] phase start
+[+6.111s][I][pull][T2][teardown] phase end status=PASS duration_ms=110
+[+6.111s][I][pull][T2][-] experimentation end status=PASS duration_ms=5503

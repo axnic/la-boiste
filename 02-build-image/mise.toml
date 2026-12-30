@@ -1,0 +1,39 @@
+# Tools for experiment 02-build-image.
+# The docker approach needs a Docker daemon (OrbStack); the VM approaches need msb
+# (Homebrew, not managed by mise): see the README of 01-sandbox-vm.
+#
+#   mise run            docker, buildkit, buildah, registry (one at a time), then cleanup
+#   mise run <approach> one approach
+#   mise run cleanup    after a crash or Ctrl+C
+# Script: .mise/tasks/cleanup.
+
+[tools]
+go = "1.27.5"   # version of go.mod
+
+[task_config]
+includes = [".mise/tasks", "../00-experimentations-sdk/.mise/tasks"]
+
+[tasks.default]
+description = "Run the four approaches one after the other, then clean up"
+run = [{ task = "docker" }, { task = "buildkit" }, { task = "buildah" }, { task = "registry" }]
+depends_post = ["cleanup"]
+
+[tasks.docker]
+description = "Run T1 to T8 with docker (needs a Docker daemon)"
+run = [{ task = "program docker" }]
+
+[tasks.buildkit]
+description = "Run T1 to T8 with buildkit"
+run = [{ task = "program buildkit" }]
+
+[tasks.buildah]
+description = "Run T1 to T8 with buildah"
+run = [{ task = "program buildah" }]
+
+[tasks.registry]
+description = "Run T1 to T8 with registry"
+run = [{ task = "program registry" }]
+
+[tasks.lint]
+description = "gofmt, go vet and unit tests (no VM)"
+run = "test -z \"$(gofmt -l .)\" && go vet ./... && go test ./..."

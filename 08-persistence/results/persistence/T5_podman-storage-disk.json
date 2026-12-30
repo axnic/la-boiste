@@ -1,0 +1,138 @@
+{
+  "id": "T5",
+  "name": "podman-storage-disk",
+  "domain": "engine",
+  "description": "Rootless: /home/agent/.local/share/containers on a disk volume (4G, given to agent). Root: /var/lib/containers on a disk volume (4G). For each: podman info shows the storage on the volume; pull alpine through the proxy (manifest request: control); rebuild (image b, same volume, new proxy): podman image inspect works and the new proxy log has no manifest request. Ownership: a file chowned to 123:456 in a podman volume (in the storage, on the disk volume; subordinate uids in rootless mode) keeps 123:456 after the rebuild.",
+  "status": "PASS",
+  "start": "2026-12-20T11:28:56.852814+01:00",
+  "duration_ms": 331995,
+  "steps": [
+    {
+      "name": "images-podman",
+      "status": "PASS",
+      "duration_ms": 158133
+    },
+    {
+      "name": "start-podman",
+      "status": "PASS",
+      "duration_ms": 796
+    },
+    {
+      "name": "pull-through-proxy-podman",
+      "status": "PASS",
+      "duration_ms": 1900
+    },
+    {
+      "name": "chown-in-storage-podman",
+      "status": "PASS",
+      "duration_ms": 692
+    },
+    {
+      "name": "rebuild-podman",
+      "status": "PASS",
+      "duration_ms": 782
+    },
+    {
+      "name": "owner-kept-podman",
+      "status": "PASS",
+      "duration_ms": 277
+    },
+    {
+      "name": "image-still-there-podman",
+      "status": "PASS",
+      "duration_ms": 311
+    },
+    {
+      "name": "no-new-pull-podman",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "images-podman-root",
+      "status": "PASS",
+      "duration_ms": 161225
+    },
+    {
+      "name": "start-podman-root",
+      "status": "PASS",
+      "duration_ms": 2891
+    },
+    {
+      "name": "pull-through-proxy-podman-root",
+      "status": "PASS",
+      "duration_ms": 1610
+    },
+    {
+      "name": "chown-in-storage-podman-root",
+      "status": "PASS",
+      "duration_ms": 729
+    },
+    {
+      "name": "rebuild-podman-root",
+      "status": "PASS",
+      "duration_ms": 1734
+    },
+    {
+      "name": "owner-kept-podman-root",
+      "status": "PASS",
+      "duration_ms": 410
+    },
+    {
+      "name": "image-still-there-podman-root",
+      "status": "PASS",
+      "duration_ms": 371
+    },
+    {
+      "name": "no-new-pull-podman-root",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-seconds-podman-a",
+      "value": 72.248989791,
+      "unit": "s"
+    },
+    {
+      "name": "build-seconds-podman-b",
+      "value": 75.690237167,
+      "unit": "s"
+    },
+    {
+      "name": "t5-rootless-sandbox-start-ms",
+      "value": 451,
+      "unit": "ms"
+    },
+    {
+      "name": "t5-rootless-sandbox-start-ms",
+      "value": 334,
+      "unit": "ms"
+    },
+    {
+      "name": "build-seconds-podman-root-a",
+      "value": 72.755857916,
+      "unit": "s"
+    },
+    {
+      "name": "build-seconds-podman-root-b",
+      "value": 75.877729875,
+      "unit": "s"
+    },
+    {
+      "name": "t5-root-sandbox-start-ms",
+      "value": 2803,
+      "unit": "ms"
+    },
+    {
+      "name": "t5-root-sandbox-start-ms",
+      "value": 1367,
+      "unit": "ms"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 13006884864,
+      "unit": "bytes"
+    }
+  ]
+}

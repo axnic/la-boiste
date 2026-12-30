@@ -1,0 +1,17 @@
+[+1044.907s][I][network][T10][-] experimentation start name=sandbox-communication description="An explicit rule allows communication between two micro-VMs; removing it blocks again."
+[+1044.907s][I][network][T10][run] phase start
+[+1045.157s][I][network][T10][start-two] created vm name=lb-t10-a duration_ms=249 custom_network=false
+[+1045.370s][I][network][T10][start-two] created vm name=lb-t10-b duration_ms=212 custom_network=false
+[+1045.399s][I][network][T10][start-two] step end status=PASS duration_ms=491
+[+1045.399s][E][network][T10][declare-rule] step end status=FAIL duration_ms=0 error="not supported natively: msb v0.8.5 has no object that links two micro-VMs: the SDK NetworkConfig has no peer or named-network field, NetworkProfile (public, private, host) only classifies destinations, the msb CLI has no network command, and the old T15 run found no route between micro-VMs even under allow-all (microsandbox/results/t15-mcp-joignable.txt)"
+[+1045.399s][E][network][T10][check-allowed] step end status=FAIL duration_ms=0 error="not supported natively: msb v0.8.5 has no object that links two micro-VMs: the SDK NetworkConfig has no peer or named-network field, NetworkProfile (public, private, host) only classifies destinations, the msb CLI has no network command, and the old T15 run found no route between micro-VMs even under allow-all (microsandbox/results/t15-mcp-joignable.txt)"
+[+1045.399s][E][network][T10][remove-rule] step end status=FAIL duration_ms=0 error="not supported natively: msb v0.8.5 has no object that links two micro-VMs: the SDK NetworkConfig has no peer or named-network field, NetworkProfile (public, private, host) only classifies destinations, the msb CLI has no network command, and the old T15 run found no route between micro-VMs even under allow-all (microsandbox/results/t15-mcp-joignable.txt)"
+[+1045.494s][I][network][T10][check-blocked-by-default] probe vm=lb-t10-a user="" label="A to B without rule" exit=1 out=""
+[+1045.494s][I][network][T10][check-blocked-by-default] measure name=connect-without-rule value=0 unit=bool
+[+1045.494s][I][network][T10][check-blocked-by-default] step end status=PASS duration_ms=94
+[+1045.494s][I][network][T10][run] phase end status=PASS duration_ms=587
+[+1045.494s][I][network][T10][teardown] phase start
+[+1045.580s][I][network][T10][teardown] cleanup removed vm name=lb-t10-b
+[+1045.659s][I][network][T10][teardown] cleanup removed vm name=lb-t10-a
+[+1045.662s][I][network][T10][teardown] phase end status=PASS duration_ms=167
+[+1045.662s][E][network][T10][-] experimentation end status=FAIL duration_ms=754

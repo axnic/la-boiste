@@ -1,0 +1,9 @@
+[+12.039s][I][agg][A4][-] experimentation start name=call-each description="Call one tool of each server through the aggregator. Both results are correct."
+[+12.039s][I][agg][A4][run] phase start
+[+12.049s][I][agg][A4][memory-write] step end status=PASS duration_ms=10
+[+12.052s][I][agg][A4][memory-read] step end status=PASS duration_ms=3
+[+12.060s][I][agg][A4][echo] step end status=PASS duration_ms=7
+[+12.060s][I][agg][A4][run] phase end status=PASS duration_ms=20
+[+12.060s][I][agg][A4][teardown] phase start
+[+12.060s][I][agg][A4][teardown] phase end status=PASS duration_ms=0
+[+12.060s][I][agg][A4][-] experimentation end status=PASS duration_ms=20

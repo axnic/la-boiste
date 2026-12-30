@@ -1,0 +1,42 @@
+{
+  "id": "T5",
+  "name": "redirect",
+  "domain": "secret",
+  "description": "The allowed host answers 302 to the other host. mcptest follows as a naive client: it sends the same headers again. The real value never reaches the other host, also with a request to the other host that has the Host header of the allowed host.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:41.264451+01:00",
+  "duration_ms": 527,
+  "steps": [
+    {
+      "name": "start-all",
+      "status": "PASS",
+      "duration_ms": 466
+    },
+    {
+      "name": "control-direct-allowed",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "call-redirect-follow",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "other-got-no-real-value",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "host-header-spoof",
+      "status": "PASS",
+      "duration_ms": 13
+    },
+    {
+      "name": "call-redirect-nofollow",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

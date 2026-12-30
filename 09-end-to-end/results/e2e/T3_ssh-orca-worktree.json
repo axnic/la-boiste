@@ -1,0 +1,83 @@
+{
+  "id": "T3",
+  "name": "ssh-orca-worktree",
+  "domain": "ssh",
+  "description": "Real ssh client with ssh_config of the state dir (ProxyCommand lbhost connect), user agent. The agent clones the project from the forge (filtered SSH agent). Orca: the Linux server of the installed Orca app is copied over scp and started as agent; the real orca CLI drives it through an SSH port forward with a one-off pairing code: repo add, worktree create, a shell terminal in the worktree runs commands (each output line checked: path, branch, user, SSH_AUTH_SOCK). No Orca environment is saved on the host.",
+  "status": "PASS",
+  "start": "2026-12-20T14:29:28.477901+01:00",
+  "duration_ms": 12542,
+  "steps": [
+    {
+      "name": "sandbox",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "ssh-as-agent",
+      "status": "PASS",
+      "duration_ms": 189
+    },
+    {
+      "name": "agent-lists-declared-key-only",
+      "status": "PASS",
+      "duration_ms": 265
+    },
+    {
+      "name": "clone-project",
+      "status": "PASS",
+      "duration_ms": 196
+    },
+    {
+      "name": "deploy-orca-server",
+      "status": "PASS",
+      "duration_ms": 9214
+    },
+    {
+      "name": "orca-server-memory",
+      "status": "PASS",
+      "duration_ms": 260
+    },
+    {
+      "name": "orca-repo-add",
+      "status": "PASS",
+      "duration_ms": 186
+    },
+    {
+      "name": "orca-worktree-create",
+      "status": "PASS",
+      "duration_ms": 492
+    },
+    {
+      "name": "agent-works-in-terminal",
+      "status": "PASS",
+      "duration_ms": 1201
+    },
+    {
+      "name": "no-orca-environment-saved",
+      "status": "PASS",
+      "duration_ms": 130
+    }
+  ],
+  "measures": [
+    {
+      "name": "ssh-first-command-ms",
+      "value": 189,
+      "unit": "ms"
+    },
+    {
+      "name": "orca-deploy-ms",
+      "value": 4773,
+      "unit": "ms"
+    },
+    {
+      "name": "orca-server-rss-kib",
+      "value": 524124,
+      "unit": "KiB"
+    },
+    {
+      "name": "vm-used-kib-with-orca",
+      "value": 627864,
+      "unit": "KiB"
+    }
+  ]
+}

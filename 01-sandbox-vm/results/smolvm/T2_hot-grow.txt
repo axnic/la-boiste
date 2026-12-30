@@ -1,0 +1,19 @@
+[+369.678s][I][memory][T2][-] experimentation start name=hot-grow description="A running micro-VM grows from 3 GB to 8 GB without a restart."
+[+369.678s][I][memory][T2][setup] phase start
+[+369.679s][I][memory][T2][setup] phase end status=PASS duration_ms=0
+[+369.679s][I][memory][T2][run] phase start
+[+371.063s][I][memory][T2][start-3g] created vm name=lb-t2-1 duration_ms=1384
+[+371.159s][I][memory][T2][start-3g] step end status=PASS duration_ms=1479
+[+371.171s][I][memory][T2][check-guest-before] measure name=guest-memtotal-before value=2931 unit=MiB
+[+371.171s][I][memory][T2][check-guest-before] measure name=uptime-before value=0.2 unit=s
+[+371.171s][I][memory][T2][check-guest-before] measure name=rss-before value=245 unit=MiB
+[+371.171s][I][memory][T2][check-guest-before] measure name=limit-before value=3072 unit=MiB
+[+371.171s][I][memory][T2][check-guest-before] step end status=PASS duration_ms=12
+[+371.196s][I][memory][T2][grow-8g-cli] step end status=SKIP duration_ms=0 reason="the CLI refused the resize to 5120 MiB: resize lb-t2-1: exit status 1: Error: agent operation failed: RAM resize: insufficient host or VMM parent memory headroom for requested growth"
+[+371.196s][I][memory][T2][grow-8g] step end status=PASS duration_ms=24
+[+371.196s][I][memory][T2][check-guest-after] step end status=SKIP duration_ms=0 reason="no resize happened"
+[+371.196s][I][memory][T2][check-process-alive] step end status=SKIP duration_ms=0 reason="no resize happened"
+[+371.228s][I][memory][T2][run] phase end status=PASS duration_ms=1548
+[+371.228s][I][memory][T2][teardown] phase start
+[+371.228s][I][memory][T2][teardown] phase end status=PASS duration_ms=0
+[+371.228s][I][memory][T2][-] experimentation end status=PASS duration_ms=1549

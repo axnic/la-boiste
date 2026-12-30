@@ -1,0 +1,213 @@
+{
+  "id": "T1",
+  "name": "memory-limit",
+  "domain": "memory",
+  "description": "A memory limit (2, 8, 16 GB) does not reserve host RAM at rest.",
+  "status": "PASS",
+  "start": "2026-12-17T20:02:03.369714+01:00",
+  "duration_ms": 369674,
+  "steps": [
+    {
+      "name": "start-2g",
+      "status": "PASS",
+      "duration_ms": 1333
+    },
+    {
+      "name": "measure-2g-start",
+      "status": "PASS",
+      "duration_ms": 97
+    },
+    {
+      "name": "measure-2g-30s",
+      "status": "PASS",
+      "duration_ms": 29936
+    },
+    {
+      "name": "measure-2g-2min",
+      "status": "PASS",
+      "duration_ms": 90000
+    },
+    {
+      "name": "start-8g",
+      "status": "PASS",
+      "duration_ms": 3741
+    },
+    {
+      "name": "measure-8g-start",
+      "status": "PASS",
+      "duration_ms": 102
+    },
+    {
+      "name": "measure-8g-30s",
+      "status": "PASS",
+      "duration_ms": 29930
+    },
+    {
+      "name": "measure-8g-2min",
+      "status": "PASS",
+      "duration_ms": 90000
+    },
+    {
+      "name": "start-16g",
+      "status": "PASS",
+      "duration_ms": 4315
+    },
+    {
+      "name": "measure-16g-start",
+      "status": "PASS",
+      "duration_ms": 102
+    },
+    {
+      "name": "measure-16g-30s",
+      "status": "PASS",
+      "duration_ms": 29934
+    },
+    {
+      "name": "measure-16g-2min",
+      "status": "PASS",
+      "duration_ms": 90008
+    },
+    {
+      "name": "compare-at-rest",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "rss-2g-start",
+      "value": 157,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-2g-start",
+      "value": 479668.53125,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-2g-start",
+      "value": 1989,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-2g-30s",
+      "value": 138,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-2g-30s",
+      "value": 479668.53125,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-2g-30s",
+      "value": 1989,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-2g-2min",
+      "value": 100,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-2g-2min",
+      "value": 479664.8125,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-2g-2min",
+      "value": 1989,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-8g-start",
+      "value": 347,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-8g-start",
+      "value": 485811.609375,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-8g-start",
+      "value": 7955,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-8g-30s",
+      "value": 181,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-8g-30s",
+      "value": 485811.609375,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-8g-30s",
+      "value": 7955,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-8g-2min",
+      "value": 60,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-8g-2min",
+      "value": 485811.609375,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-8g-2min",
+      "value": 7955,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-16g-start",
+      "value": 508,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-16g-start",
+      "value": 494004.421875,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-16g-start",
+      "value": 15991,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-16g-30s",
+      "value": 410,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-16g-30s",
+      "value": 494004.421875,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-16g-30s",
+      "value": 15991,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-16g-2min",
+      "value": 46,
+      "unit": "MiB"
+    },
+    {
+      "name": "vsz-16g-2min",
+      "value": 494004.421875,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memtotal-16g-2min",
+      "value": 15991,
+      "unit": "MiB"
+    }
+  ]
+}

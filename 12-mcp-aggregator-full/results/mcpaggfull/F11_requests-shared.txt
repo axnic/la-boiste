@@ -1,0 +1,22 @@
+[+39.736s][I][request][F11][-] experimentation start name=requests-shared description="In shared, a request of the server goes to the client of the call in progress, and is refused if this client lacks the capability."
+[+39.736s][I][request][F11][run] phase start
+[+39.742s][I][request][F11][shared-tools] step end status=PASS duration_ms=6
+[+39.748s][I][request][F11][a-routed] request: server=evshared kind=sampling to front=V5LF6SB5USN5KLRC3Y643T3HWQ backend=b1
+[+39.753s][I][request][F11][a-routed] request: server=evshared kind=roots to front=V5LF6SB5USN5KLRC3Y643T3HWQ
+[+39.758s][I][request][F11][a-routed] request: server=evshared kind=elicitation to front=V5LF6SB5USN5KLRC3Y643T3HWQ backend=b1
+[+39.761s][I][request][F11][a-routed] step end status=PASS duration_ms=18
+[+39.762s][I][request][F11][b-refused] refused: server=evshared kind=sampling front=TFTHDHLDK77CUO24ELNEZOACQO reason=missing capability sampling
+[+39.762s][I][request][F11][b-refused] B calls evshared_trigger-sampling-request: tool error: Fulfilling input required by 'tools/call' failed: server evshared: the client has no sampling capability (names the server: true)
+[+39.763s][I][request][F11][b-refused] refused: server=evshared kind=roots front=TFTHDHLDK77CUO24ELNEZOACQO reason=missing capability roots
+[+39.764s][I][request][F11][b-refused] B calls evshared_get-roots-list: tool error: Fulfilling input required by 'tools/call' failed: server evshared: the client has no roots capability (names the server: true)
+[+39.765s][I][request][F11][b-refused] refused: server=evshared kind=elicitation front=TFTHDHLDK77CUO24ELNEZOACQO reason=missing capability elicitation
+[+39.766s][I][request][F11][b-refused] B calls evshared_trigger-elicitation-request: tool error: Fulfilling input required by 'tools/call' failed: server evshared: the client has no elicitation capability (names the server: true)
+[+39.766s][I][request][F11][b-refused] refused: server=evshared kind=sampling front=TFTHDHLDK77CUO24ELNEZOACQO reason=missing capability sampling
+[+39.766s][I][request][F11][b-refused] refused: server=evshared kind=roots front=TFTHDHLDK77CUO24ELNEZOACQO reason=missing capability roots
+[+39.766s][I][request][F11][b-refused] refused: server=evshared kind=elicitation front=TFTHDHLDK77CUO24ELNEZOACQO reason=missing capability elicitation
+[+39.766s][I][request][F11][b-refused] A requests during the step: 0
+[+39.766s][I][request][F11][b-refused] step end status=PASS duration_ms=4
+[+39.766s][I][request][F11][run] phase end status=PASS duration_ms=29
+[+39.766s][I][request][F11][teardown] phase start
+[+39.766s][I][request][F11][teardown] phase end status=PASS duration_ms=0
+[+39.766s][I][request][F11][-] experimentation end status=PASS duration_ms=29

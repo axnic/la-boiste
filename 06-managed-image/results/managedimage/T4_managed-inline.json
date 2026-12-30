@@ -1,0 +1,98 @@
+{
+  "id": "T4",
+  "name": "managed-inline",
+  "domain": "image",
+  "description": "A full managed spec with no repository (t04_managed_inline.cue): build, load, start. Every item is present in zsh -i as agent. Build time and image size recorded.",
+  "status": "PASS",
+  "start": "2026-12-20T12:10:31.162894+01:00",
+  "duration_ms": 92233,
+  "steps": [
+    {
+      "name": "generate",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "build-load",
+      "status": "PASS",
+      "duration_ms": 88001
+    },
+    {
+      "name": "start",
+      "status": "PASS",
+      "duration_ms": 3584
+    },
+    {
+      "name": "check-runtime-node",
+      "status": "PASS",
+      "duration_ms": 164
+    },
+    {
+      "name": "check-tool-jq",
+      "status": "PASS",
+      "duration_ms": 39
+    },
+    {
+      "name": "check-tool-ripgrep",
+      "status": "PASS",
+      "duration_ms": 10
+    },
+    {
+      "name": "check-harness-claude",
+      "status": "PASS",
+      "duration_ms": 36
+    },
+    {
+      "name": "check-package-tree",
+      "status": "PASS",
+      "duration_ms": 41
+    },
+    {
+      "name": "check-alias",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "name": "check-env",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "name": "check-task",
+      "status": "PASS",
+      "duration_ms": 27
+    },
+    {
+      "name": "check-shell-zsh",
+      "status": "PASS",
+      "duration_ms": 34
+    },
+    {
+      "name": "check-known-host",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "name": "check-dotfile",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "name": "control-missing-fails",
+      "status": "PASS",
+      "duration_ms": 11
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-seconds",
+      "value": 84.679636583,
+      "unit": "s"
+    },
+    {
+      "name": "image-bytes",
+      "value": 452774400,
+      "unit": "bytes"
+    }
+  ]
+}

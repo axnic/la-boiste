@@ -1,0 +1,68 @@
+[+0.001s][I][memory][T1][-] experimentation start name=memory-limit description="A memory limit (2, 8, 16 GB) does not reserve host RAM at rest."
+[+0.002s][I][memory][T1][run] phase start
+[+0.359s][I][memory][T1][start-2g] created vm name=lb-t1-2g duration_ms=357
+[+0.359s][I][memory][T1][start-2g] step end status=PASS duration_ms=357
+[+0.359s][I][memory][T1][measure-2g-start] exec start name=ps-lb-t1-2g cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+0.386s][I][memory][T1][measure-2g-start] exec end name=ps-lb-t1-2g exit=0 duration_ms=26
+[+0.419s][I][memory][T1][measure-2g-start] measure name=rss-2g-start value=147.875 unit=MiB
+[+0.419s][I][memory][T1][measure-2g-start] measure name=vsz-2g-start value=479700.6875 unit=MiB
+[+0.419s][I][memory][T1][measure-2g-start] measure name=guest-memtotal-2g-start value=1985 unit=MiB
+[+0.419s][I][memory][T1][measure-2g-start] step end status=PASS duration_ms=59
+[+30.420s][I][memory][T1][measure-2g-30s] exec start name=ps-lb-t1-2g cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+30.469s][I][memory][T1][measure-2g-30s] exec end name=ps-lb-t1-2g exit=0 duration_ms=48
+[+30.498s][I][memory][T1][measure-2g-30s] measure name=rss-2g-30s value=151.25 unit=MiB
+[+30.498s][I][memory][T1][measure-2g-30s] measure name=vsz-2g-30s value=479700.71875 unit=MiB
+[+30.498s][I][memory][T1][measure-2g-30s] measure name=guest-memtotal-2g-30s value=1985 unit=MiB
+[+30.498s][I][memory][T1][measure-2g-30s] step end status=PASS duration_ms=30079
+[+120.499s][I][memory][T1][measure-2g-2min] exec start name=ps-lb-t1-2g cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+120.559s][I][memory][T1][measure-2g-2min] exec end name=ps-lb-t1-2g exit=0 duration_ms=58
+[+120.589s][I][memory][T1][measure-2g-2min] measure name=rss-2g-2min value=134.59375 unit=MiB
+[+120.589s][I][memory][T1][measure-2g-2min] measure name=vsz-2g-2min value=479700.71875 unit=MiB
+[+120.589s][I][memory][T1][measure-2g-2min] measure name=guest-memtotal-2g-2min value=1985 unit=MiB
+[+120.589s][I][memory][T1][measure-2g-2min] step end status=PASS duration_ms=90091
+[+120.947s][I][memory][T1][start-8g] created vm name=lb-t1-8g duration_ms=271
+[+120.947s][I][memory][T1][start-8g] step end status=PASS duration_ms=271
+[+120.947s][I][memory][T1][measure-8g-start] exec start name=ps-lb-t1-8g cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+120.975s][I][memory][T1][measure-8g-start] exec end name=ps-lb-t1-8g exit=0 duration_ms=27
+[+121.006s][I][memory][T1][measure-8g-start] measure name=rss-8g-start value=341.34375 unit=MiB
+[+121.006s][I][memory][T1][measure-8g-start] measure name=vsz-8g-start value=485840.546875 unit=MiB
+[+121.006s][I][memory][T1][measure-8g-start] measure name=guest-memtotal-8g-start value=7949 unit=MiB
+[+121.006s][I][memory][T1][measure-8g-start] step end status=PASS duration_ms=59
+[+151.007s][I][memory][T1][measure-8g-30s] exec start name=ps-lb-t1-8g cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+151.067s][I][memory][T1][measure-8g-30s] exec end name=ps-lb-t1-8g exit=0 duration_ms=58
+[+151.097s][I][memory][T1][measure-8g-30s] measure name=rss-8g-30s value=260.9375 unit=MiB
+[+151.097s][I][memory][T1][measure-8g-30s] measure name=vsz-8g-30s value=485840.578125 unit=MiB
+[+151.097s][I][memory][T1][measure-8g-30s] measure name=guest-memtotal-8g-30s value=7949 unit=MiB
+[+151.097s][I][memory][T1][measure-8g-30s] step end status=PASS duration_ms=30090
+[+241.099s][I][memory][T1][measure-8g-2min] exec start name=ps-lb-t1-8g cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+241.160s][I][memory][T1][measure-8g-2min] exec end name=ps-lb-t1-8g exit=0 duration_ms=59
+[+241.195s][I][memory][T1][measure-8g-2min] measure name=rss-8g-2min value=220.359375 unit=MiB
+[+241.195s][I][memory][T1][measure-8g-2min] measure name=vsz-8g-2min value=485840.578125 unit=MiB
+[+241.195s][I][memory][T1][measure-8g-2min] measure name=guest-memtotal-8g-2min value=7949 unit=MiB
+[+241.195s][I][memory][T1][measure-8g-2min] step end status=PASS duration_ms=90097
+[+241.636s][I][memory][T1][start-16g] created vm name=lb-t1-16g duration_ms=355
+[+241.636s][I][memory][T1][start-16g] step end status=PASS duration_ms=356
+[+241.636s][I][memory][T1][measure-16g-start] exec start name=ps-lb-t1-16g cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+241.665s][I][memory][T1][measure-16g-start] exec end name=ps-lb-t1-16g exit=0 duration_ms=29
+[+241.699s][I][memory][T1][measure-16g-start] measure name=rss-16g-start value=502.984375 unit=MiB
+[+241.699s][I][memory][T1][measure-16g-start] measure name=vsz-16g-start value=494033.03125 unit=MiB
+[+241.699s][I][memory][T1][measure-16g-start] measure name=guest-memtotal-16g-start value=15985 unit=MiB
+[+241.699s][I][memory][T1][measure-16g-start] step end status=PASS duration_ms=62
+[+271.700s][I][memory][T1][measure-16g-30s] exec start name=ps-lb-t1-16g cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+271.730s][I][memory][T1][measure-16g-30s] exec end name=ps-lb-t1-16g exit=0 duration_ms=29
+[+271.759s][I][memory][T1][measure-16g-30s] measure name=rss-16g-30s value=441.546875 unit=MiB
+[+271.759s][I][memory][T1][measure-16g-30s] measure name=vsz-16g-30s value=494033.0625 unit=MiB
+[+271.759s][I][memory][T1][measure-16g-30s] measure name=guest-memtotal-16g-30s value=15985 unit=MiB
+[+271.759s][I][memory][T1][measure-16g-30s] step end status=PASS duration_ms=30060
+[+361.760s][I][memory][T1][measure-16g-2min] exec start name=ps-lb-t1-16g cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+361.816s][I][memory][T1][measure-16g-2min] exec end name=ps-lb-t1-16g exit=0 duration_ms=53
+[+361.849s][I][memory][T1][measure-16g-2min] measure name=rss-16g-2min value=399.484375 unit=MiB
+[+361.849s][I][memory][T1][measure-16g-2min] measure name=vsz-16g-2min value=494033.0625 unit=MiB
+[+361.849s][I][memory][T1][measure-16g-2min] measure name=guest-memtotal-16g-2min value=15985 unit=MiB
+[+361.849s][I][memory][T1][measure-16g-2min] step end status=PASS duration_ms=90089
+[+361.937s][I][memory][T1][compare-at-rest] rss at rest 2g=135 8g=220 16g=399 MiB; 16g/2g=2.97 (limit ratio is 8)
+[+361.937s][I][memory][T1][compare-at-rest] step end status=PASS duration_ms=0
+[+361.938s][I][memory][T1][run] phase end status=PASS duration_ms=361935
+[+361.938s][I][memory][T1][teardown] phase start
+[+361.943s][I][memory][T1][teardown] phase end status=PASS duration_ms=4
+[+361.943s][I][memory][T1][-] experimentation end status=PASS duration_ms=361941

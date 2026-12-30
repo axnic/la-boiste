@@ -1,0 +1,73 @@
+{
+  "id": "T3",
+  "name": "build-cache",
+  "domain": "build",
+  "description": "A second identical build is faster; changing hello.txt rebuilds only the later steps.",
+  "status": "PASS",
+  "start": "2026-12-17T19:36:51.785641+01:00",
+  "duration_ms": 2350,
+  "steps": [
+    {
+      "name": "prepare",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "build-cold",
+      "status": "PASS",
+      "duration_ms": 830
+    },
+    {
+      "name": "build-same-input",
+      "status": "PASS",
+      "duration_ms": 762
+    },
+    {
+      "name": "build-changed-input",
+      "status": "PASS",
+      "duration_ms": 756
+    },
+    {
+      "name": "second-faster",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "partial-rebuild",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-cold",
+      "value": 830,
+      "unit": "ms"
+    },
+    {
+      "name": "cached-steps-cold",
+      "value": 0,
+      "unit": "steps"
+    },
+    {
+      "name": "build-same-input",
+      "value": 762,
+      "unit": "ms"
+    },
+    {
+      "name": "cached-steps-same-input",
+      "value": 2,
+      "unit": "steps"
+    },
+    {
+      "name": "build-changed-input",
+      "value": 756,
+      "unit": "ms"
+    },
+    {
+      "name": "cached-steps-changed-input",
+      "value": 1,
+      "unit": "steps"
+    }
+  ]
+}

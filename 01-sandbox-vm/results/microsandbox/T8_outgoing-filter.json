@@ -1,0 +1,124 @@
+{
+  "id": "T8",
+  "name": "outgoing-filter",
+  "domain": "network",
+  "description": "Only declared destinations are reachable, and the host enforces the filter, not only the DNS.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T19:55:50.81657+01:00",
+  "duration_ms": 13172,
+  "steps": [
+    {
+      "name": "declare-allowed",
+      "status": "PASS",
+      "duration_ms": 510
+    },
+    {
+      "name": "check-allowed",
+      "status": "PASS",
+      "duration_ms": 173
+    },
+    {
+      "name": "test-forbidden",
+      "status": "PASS",
+      "duration_ms": 20
+    },
+    {
+      "name": "test-direct-ip",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "udp-outside-dns",
+      "status": "PARTIAL",
+      "reason": "UDP outside DNS is not measured here; the old T17 run could not tell whether such datagrams left the host (it logged nc exit codes only)",
+      "duration_ms": 0
+    },
+    {
+      "name": "test-protocols",
+      "status": "PASS",
+      "duration_ms": 12353
+    }
+  ],
+  "measures": [
+    {
+      "name": "reach-http-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-http-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-https-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-https-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-dns-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-dns-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-tcp-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-tcp-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-udp-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-udp-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-ipv4-allowed",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-ipv4-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-ipv6-allowed",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "reach-ipv6-forbidden",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "forbidden-reached",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "allowed-reached",
+      "value": 6,
+      "unit": "count"
+    }
+  ]
+}

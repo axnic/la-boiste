@@ -1,0 +1,25 @@
+[+62.255s][I][protocol][F19][-] experimentation start name=protocol-2026-on-url description="A client session that asks for protocol 2026-07-28 on the URL of the aggregator."
+[+62.255s][I][protocol][F19][run] phase start
+[+62.257s][I][protocol][F19][connect] protocol of the session: 2025-11-25
+[+62.257s][I][protocol][F19][connect] step end status=PASS duration_ms=1
+[+62.257s][I][protocol][F19][features] front OAZ5XX4R3BMHKBLUG2RBJY73MA: open protocol=2025-11-25 caps=none
+[+62.257s][I][protocol][F19][features] backend session open: server=everything backend=b27 front=OAZ5XX4R3BMHKBLUG2RBJY73MA caps=none protocol=2025-11-25
+[+62.261s][I][protocol][F19][features] backend session open: server=evstdio backend=b28 front=OAZ5XX4R3BMHKBLUG2RBJY73MA caps=none protocol=2025-11-25
+[+62.263s][I][protocol][F19][features] backend session open: server=memory backend=b29 front=OAZ5XX4R3BMHKBLUG2RBJY73MA caps=none protocol=2025-11-25
+[+62.284s][I][protocol][F19][features] registered: server=memshared backend=b2 shared front=OAZ5XX4R3BMHKBLUG2RBJY73MA tools=9 prompts=0 resources=1 templates=0
+[+62.286s][I][protocol][F19][features] registered: server=everything backend=b27 front=OAZ5XX4R3BMHKBLUG2RBJY73MA front=OAZ5XX4R3BMHKBLUG2RBJY73MA tools=16 prompts=4 resources=8 templates=4
+[+62.286s][I][protocol][F19][features] backend session up: server=everything backend=b27 front=OAZ5XX4R3BMHKBLUG2RBJY73MA pid=0 protocol=2025-11-25
+[+62.293s][I][protocol][F19][features] registered: server=evshared backend=b1 shared front=OAZ5XX4R3BMHKBLUG2RBJY73MA tools=20 prompts=4 resources=8 templates=4
+[+62.502s][I][protocol][F19][features] process memory: stderr: Knowledge Graph MCP Server running on stdio
+[+62.549s][I][protocol][F19][features] registered: server=memory backend=b29 front=OAZ5XX4R3BMHKBLUG2RBJY73MA front=OAZ5XX4R3BMHKBLUG2RBJY73MA tools=9 prompts=0 resources=1 templates=0
+[+62.549s][I][protocol][F19][features] backend session up: server=memory backend=b29 front=OAZ5XX4R3BMHKBLUG2RBJY73MA pid=513 protocol=2025-11-25
+[+62.550s][I][protocol][F19][features] process evstdio: stderr: Starting default (STDIO) server...
+[+62.620s][I][protocol][F19][features] registered: server=evstdio backend=b28 front=OAZ5XX4R3BMHKBLUG2RBJY73MA front=OAZ5XX4R3BMHKBLUG2RBJY73MA tools=16 prompts=4 resources=8 templates=4
+[+62.620s][I][protocol][F19][features] backend session up: server=evstdio backend=b28 front=OAZ5XX4R3BMHKBLUG2RBJY73MA pid=512 protocol=2025-11-25
+[+62.708s][I][protocol][F19][features] step end status=PASS duration_ms=451
+[+62.708s][W][protocol][F19][protocol] step end status=PARTIAL duration_ms=0 reason="the session negotiated 2025-11-25, not 2026-07-28 (a stateful Go SDK server cannot serve it)"
+[+62.708s][I][protocol][F19][run] front OAZ5XX4R3BMHKBLUG2RBJY73MA: close (client session ended)
+[+62.708s][I][protocol][F19][run] phase end status=PASS duration_ms=452
+[+62.708s][I][protocol][F19][teardown] phase start
+[+62.708s][I][protocol][F19][teardown] phase end status=PASS duration_ms=0
+[+62.708s][W][protocol][F19][-] experimentation end status=PARTIAL duration_ms=452

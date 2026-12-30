@@ -1,0 +1,26 @@
+[+4.873s][I][isolation][T2][-] experimentation start name=vm-separation description="VM A and VM B each have a daemon; A uses vsock port 5100, B port 5000. B reaches its own registry service, not the port of A and not the host socket of A. VM C has no route: no vsock port answers."
+[+4.873s][I][isolation][T2][run] phase start
+[+4.878s][I][isolation][T2][start-two-vms] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t2a-1279326890 vm lb-hc-t2a
+[+6.697s][I][isolation][T2][start-two-vms] up in 1819 ms
+[+6.711s][I][isolation][T2][start-two-vms] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t2b-3052881813 vm lb-hc-t2b
+[+8.735s][I][isolation][T2][start-two-vms] up in 2024 ms
+[+8.748s][I][isolation][T2][start-two-vms] step end status=PASS duration_ms=3874
+[+9.056s][I][isolation][T2][start-vm-no-route] created vm name=lb-hc-t2c image=docker:29.10.2-dind routes=0 detached=false duration_ms=292
+[+9.092s][I][isolation][T2][start-vm-no-route] vm lb-hc-t2c exec cmd="mkdir -p /opt/lb" exit=0 out=""
+[+9.181s][I][isolation][T2][start-vm-no-route] vm lb-hc-t2c exec cmd="chmod 755 /opt/lb/lbguest" exit=0 out=""
+[+9.181s][I][isolation][T2][start-vm-no-route] step end status=PASS duration_ms=433
+[+9.211s][I][isolation][T2][b-reaches-own-service] step end status=PASS duration_ms=30
+[+9.214s][I][isolation][T2][b-cannot-reach-a] B -> vsock 5100 (port of A): connect=error err="vsock connect port 5100: connection reset by peer" after_ms=0
+[+9.214s][I][isolation][T2][b-cannot-reach-a] host socket of A: /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t2a-1279326890/registry.sock (a host file; the guest has no file path to it)
+[+9.214s][I][isolation][T2][b-cannot-reach-a] step end status=PASS duration_ms=2
+[+9.241s][I][isolation][T2][c-has-no-service] C -> vsock 5000: connect=error err="vsock connect port 5000: no such device" after_ms=0
+[+9.244s][I][isolation][T2][c-has-no-service] C -> vsock 5100: connect=error err="vsock connect port 5100: no such device" after_ms=0
+[+9.247s][I][isolation][T2][c-has-no-service] C -> vsock 6000: connect=error err="vsock connect port 6000: no such device" after_ms=0
+[+9.248s][I][isolation][T2][c-has-no-service] C -> vsock 7001: connect=error err="vsock connect port 7001: no such device" after_ms=0
+[+9.250s][I][isolation][T2][c-has-no-service] C -> vsock 7002: connect=error err="vsock connect port 7002: no such device" after_ms=0
+[+9.253s][I][isolation][T2][c-has-no-service] C -> vsock 7003: connect=error err="vsock connect port 7003: no such device" after_ms=0
+[+9.253s][I][isolation][T2][c-has-no-service] step end status=PASS duration_ms=38
+[+9.253s][I][isolation][T2][run] phase end status=PASS duration_ms=4379
+[+9.253s][I][isolation][T2][teardown] phase start
+[+9.827s][I][isolation][T2][teardown] phase end status=PASS duration_ms=573
+[+9.827s][I][isolation][T2][-] experimentation end status=PASS duration_ms=4953

@@ -1,0 +1,46 @@
+[+10.479s][I][secret][T4][-] experimentation start name=query-and-body description="With the default substitute, the placeholder in the query and in the body reaches the allowed host unchanged. With substitute {headers, query, body: true} in the CUE, the real value does, also when a URL encoder builds the query (URL-safe placeholder)."
+[+10.479s][I][secret][T4][run] phase start
+[+10.481s][I][secret][T4][start-default-vm] plan:
+[+10.481s][I][secret][T4][start-default-vm] mcp test
+[+10.481s][I][secret][T4][start-default-vm]   image: alpine:3.21
+[+10.481s][I][secret][T4][start-default-vm]   port: 8000/mcp
+[+10.481s][I][secret][T4][start-default-vm]   network allow: example.com
+[+10.481s][I][secret][T4][start-default-vm]   network allow: host.microsandbox.internal
+[+10.481s][I][secret][T4][start-default-vm]   network rule: allow host ports=45411-45413
+[+10.481s][I][secret][T4][start-default-vm]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+10.481s][I][secret][T4][start-default-vm]   mount /run/kube/token <- $TMPDIR/lb-ms-t4-default-3772113328/token (read-only)
+[+10.481s][I][secret][T4][start-default-vm]   mount /run/kubedir <- $TMPDIR/lb-ms-t4-default-3772113328/kubedir (read-only)
+[+10.827s][I][secret][T4][start-default-vm] created vm name=lb-ms-t4-default image=alpine:3.21 duration_ms=340
+[+10.961s][I][secret][T4][start-default-vm] mcptest up: vm=lb-ms-t4-default published=127.0.0.1:57467 gateway=172.16.0.5
+[+10.961s][I][secret][T4][start-default-vm] step end status=PASS duration_ms=482
+[+10.968s][I][secret][T4][query-encoded-default] default query built by a URL encoder (url.Values): real value recorded=false
+[+10.968s][I][secret][T4][query-encoded-default] step end status=PASS duration_ms=6
+[+10.968s][I][secret][T4][query-default] default query: real value recorded=false placeholder recorded=true
+[+10.968s][I][secret][T4][query-default] step end status=PASS duration_ms=0
+[+10.969s][I][secret][T4][body-default] default body: real value recorded=false placeholder recorded=true
+[+10.969s][I][secret][T4][body-default] step end status=PASS duration_ms=0
+[+10.969s][I][secret][T4][control-header-default] step end status=PASS duration_ms=0
+[+10.971s][I][secret][T4][start-enabled-vm] plan:
+[+10.971s][I][secret][T4][start-enabled-vm] mcp test
+[+10.971s][I][secret][T4][start-enabled-vm]   image: alpine:3.21
+[+10.971s][I][secret][T4][start-enabled-vm]   port: 8000/mcp
+[+10.971s][I][secret][T4][start-enabled-vm]   network allow: example.com
+[+10.971s][I][secret][T4][start-enabled-vm]   network allow: host.microsandbox.internal
+[+10.971s][I][secret][T4][start-enabled-vm]   network rule: allow host ports=46112-46114
+[+10.971s][I][secret][T4][start-enabled-vm]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+10.971s][I][secret][T4][start-enabled-vm]   mount /run/kube/token <- $TMPDIR/lb-ms-t4-enabled-1208184848/token (read-only)
+[+10.971s][I][secret][T4][start-enabled-vm]   mount /run/kubedir <- $TMPDIR/lb-ms-t4-enabled-1208184848/kubedir (read-only)
+[+11.303s][I][secret][T4][start-enabled-vm] created vm name=lb-ms-t4-enabled image=alpine:3.21 duration_ms=327
+[+11.386s][I][secret][T4][start-enabled-vm] mcptest up: vm=lb-ms-t4-enabled published=127.0.0.1:57470 gateway=172.16.0.9
+[+11.386s][I][secret][T4][start-enabled-vm] step end status=PASS duration_ms=417
+[+11.392s][I][secret][T4][query-encoded-enabled] enabled query built by a URL encoder (url.Values): real value recorded=true
+[+11.392s][I][secret][T4][query-encoded-enabled] step end status=PASS duration_ms=5
+[+11.392s][I][secret][T4][query-enabled] enabled query: real value recorded=true placeholder recorded=false
+[+11.392s][I][secret][T4][query-enabled] step end status=PASS duration_ms=0
+[+11.393s][I][secret][T4][body-enabled] enabled body: real value recorded=true placeholder recorded=false
+[+11.393s][I][secret][T4][body-enabled] step end status=PASS duration_ms=0
+[+11.393s][I][secret][T4][control-header-enabled] step end status=PASS duration_ms=0
+[+11.393s][I][secret][T4][run] phase end status=PASS duration_ms=914
+[+11.393s][I][secret][T4][teardown] phase start
+[+11.464s][I][secret][T4][teardown] phase end status=PASS duration_ms=70
+[+11.464s][I][secret][T4][-] experimentation end status=PASS duration_ms=984

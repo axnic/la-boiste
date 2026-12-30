@@ -1,0 +1,10 @@
+[+1.266s][I][build][T2][-] experimentation start name=build-run description="A RUN apk add curl step builds and curl is in a layer of the archive."
+[+1.266s][I][build][T2][setup] phase start
+[+1.266s][I][build][T2][setup] approach=registry caps={Run:false MultiStage:false NetworkPolicy:false NeedsDaemon:false}
+[+1.266s][I][build][T2][setup] phase end status=PASS duration_ms=0
+[+1.266s][I][build][T2][run] phase start
+[+1.266s][I][build][T2][run-step] step end status=SKIP duration_ms=0 reason="the approach cannot execute RUN steps (Caps.Run is false)"
+[+1.266s][I][build][T2][run] phase end status=PASS duration_ms=0
+[+1.266s][I][build][T2][teardown] phase start
+[+1.266s][I][build][T2][teardown] phase end status=PASS duration_ms=0
+[+1.266s][I][build][T2][-] experimentation end status=SKIP duration_ms=0

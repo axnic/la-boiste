@@ -1,0 +1,85 @@
+[+152.868s][I][rebuild][T8][-] experimentation start name=rebuild description="Marks: a file in /home/agent/work (volume), files in /home/agent and /opt (not volumes). Template b (one more package, jq) is built; lbhost down (engines stopped, sync), VM removed, lbhost up with image b. Then: the volume file stays, the other files are gone, jq is there; the Orca server is deployed again (its deploy dir is gone) and finds its repo and worktree; the worktree keeps the signed commit, and a new commit is signed, pushed and verified on the host; the MCP answers through the new VM; docker has alpine without a new pull and the compose volume keeps its file."
+[+152.868s][I][rebuild][T8][run] phase start
+[+152.872s][I][rebuild][T8][sandbox] step end status=PASS duration_ms=0
+[+153.022s][I][rebuild][T8][write-marks] ssh lb-e2e-agent cmd="echo keep-0275ede2719c > /home/agent/work/mark && echo drop-54ca38e2553e > /home/agent/mark" err=<nil> out=""
+[+153.027s][I][rebuild][T8][write-marks] vm lb-e2e-agent exec cmd="echo drop-54ca38e2553e > /opt/mark" exit=0 out=""
+[+153.027s][I][rebuild][T8][write-marks] step end status=PASS duration_ms=154
+[+153.036s][I][rebuild][T8][build-image-b] Dockerfile of lb-e2e-agent-b:latest:
+[+153.036s][I][rebuild][T8][build-image-b] # Generated from the CUE template.
+[+153.036s][I][rebuild][T8][build-image-b] FROM cgr.dev/chainguard/wolfi-base:latest
+[+153.036s][I][rebuild][T8][build-image-b] RUN apk add --no-cache git bash libstdc++
+[+153.036s][I][rebuild][T8][build-image-b] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+153.036s][I][rebuild][T8][build-image-b] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+153.036s][I][rebuild][T8][build-image-b] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+153.036s][I][rebuild][T8][build-image-b] ENV MISE_ENV=lb MISE_YES=1
+[+153.036s][I][rebuild][T8][build-image-b] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+153.036s][I][rebuild][T8][build-image-b] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+153.036s][I][rebuild][T8][build-image-b] USER agent
+[+153.036s][I][rebuild][T8][build-image-b] WORKDIR /home/agent
+[+153.036s][I][rebuild][T8][build-image-b] RUN mise install
+[+153.036s][I][rebuild][T8][build-image-b] RUN mise dotfiles apply --yes
+[+153.036s][I][rebuild][T8][build-image-b] USER root
+[+153.036s][I][rebuild][T8][build-image-b] RUN apk add --no-cache docker-29 mount && (addgroup -S docker 2>/dev/null || true) && addgroup agent docker
+[+153.036s][I][rebuild][T8][build-image-b] lb.toml of lb-e2e-agent-b:latest:
+[+153.036s][I][rebuild][T8][build-image-b] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+153.036s][I][rebuild][T8][build-image-b] [settings]
+[+153.036s][I][rebuild][T8][build-image-b] experimental = true
+[+153.036s][I][rebuild][T8][build-image-b] 
+[+153.036s][I][rebuild][T8][build-image-b] [bootstrap.packages]
+[+153.036s][I][rebuild][T8][build-image-b] "apk:curl" = "latest"
+[+153.036s][I][rebuild][T8][build-image-b] "apk:jq" = "latest"
+[+153.036s][I][rebuild][T8][build-image-b] "apk:openssh-client" = "latest"
+[+153.036s][I][rebuild][T8][build-image-b] "apk:openssh-keygen" = "latest"
+[+153.431s][I][rebuild][T8][build-image-b] created vm name=lb-e2e-builder port=58228 domains=11 host_ports=[] ms=391
+[+155.149s][I][rebuild][T8][build-image-b] buildkit installed ms=2109 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+155.182s][I][rebuild][T8][build-image-b] buildkitd ready ms=2142 platforms=[{arm64 linux  [] }]
+[+236.237s][I][rebuild][T8][build-image-b] built tag=lb-e2e-agent-b:latest digest=sha256:42dd2fadf222c3406b6b2c70d2b0c172f0203ce1274c558bdaade86563992b7b seconds=81.1
+[+236.240s][I][rebuild][T8][build-image-b] measure name=build-seconds-agent-b value=81.051066125 unit=s
+[+236.670s][I][rebuild][T8][build-image-b] removed vm name=lb-e2e-builder
+[+238.131s][I][rebuild][T8][build-image-b] step end status=PASS duration_ms=85104
+[+250.895s][I][rebuild][T8][down-and-remove-vm] lbhost down in 12762 ms: lbhost down: engines and agent processes stopped after 11s
+[+250.895s][I][rebuild][T8][down-and-remove-vm] measure name=down-ms value=12763 unit=ms
+[+250.915s][I][rebuild][T8][down-and-remove-vm] step end status=PASS duration_ms=12783
+[+252.943s][I][rebuild][T8][up-with-image-b] lbhost up in 2027 ms
+[+253.007s][I][rebuild][T8][up-with-image-b] vm lb-e2e-agent exec cmd="install -d -m 700 -o agent -g agent /home/agent/.ssh && install -m 600 -o agent -g agent /tmp/lb-forge /home/agent/.ssh/config && rm /tmp/lb-forge" exit=0 out=""
+[+253.007s][I][rebuild][T8][up-with-image-b] measure name=rebuild-up-ms value=2027 unit=ms
+[+253.007s][I][rebuild][T8][up-with-image-b] step end status=PASS duration_ms=2091
+[+253.164s][I][rebuild][T8][volume-file-stays] ssh lb-e2e-agent cmd="cat /home/agent/work/mark" err=<nil> out="keep-0275ede2719c"
+[+253.165s][I][rebuild][T8][volume-file-stays] step end status=PASS duration_ms=158
+[+253.168s][I][rebuild][T8][other-files-gone] vm lb-e2e-agent exec cmd="for f in /home/agent/mark /opt/mark; do test -e $f && echo $f; done; true" exit=0 out=""
+[+253.168s][I][rebuild][T8][other-files-gone] step end status=PASS duration_ms=2
+[+253.249s][I][rebuild][T8][new-image-in-use] ssh lb-e2e-agent cmd="jq --version" err=<nil> out="jq-1.8.2"
+[+253.249s][I][rebuild][T8][new-image-in-use] step end status=PASS duration_ms=80
+[+253.271s][I][rebuild][T8][docker-cache-kept] vm lb-e2e-agent exec cmd="docker image inspect alpine:3.21 --format '{{.Id}}'" exit=0 out="sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab"
+[+253.271s][I][rebuild][T8][docker-cache-kept] step end status=PASS duration_ms=21
+[+254.006s][I][rebuild][T8][compose-volume-kept] ssh lb-e2e-agent cmd="docker run --rm -v e2e_data:/data alpine:3.21 cat /data/f" err=<nil> out="e2e-39129478f657"
+[+254.006s][I][rebuild][T8][compose-volume-kept] step end status=PASS duration_ms=735
+[+254.144s][I][rebuild][T8][orca-deployed-again] ssh lb-e2e-agent cmd="test -e /home/agent/.orca-remote && echo present || echo absent" err=<nil> out="absent"
+[+254.144s][I][rebuild][T8][orca-deployed-again] version orcad: 0.1.0+471f8c8a2edb
+[+254.757s][I][rebuild][T8][orca-deployed-again] scp orca.tgz (66591835 bytes): err=exit status 1 out=""
+[+255.886s][I][rebuild][T8][orca-deployed-again] ssh lb-e2e-agent cmd="test \"$(stat -c %s /tmp/orca.tgz)\" = 66591835 && rm -rf /home/agent/.orca-remote && mkdir -p /home/agent/.orca-remote && tar -xzf /tmp/orca.tgz -C /home/agent/.orca-remote --strip-components 1 && rm /tmp/orca.tgz" err=<nil> out=""
+[+256.118s][I][rebuild][T8][orca-deployed-again] ssh lb-e2e-agent cmd="bash -lc '(cd /home/agent/.orca-remote/server && ORCA_USER_DATA=/home/agent/.orcad exec setsid nohup /home/agent/.orca-remote/runtimes/node-*/bin/node orcad.js --json --port 58389 > /tmp/orcad.out 2> /tmp/orcad.err < /dev/null) > /dev/null 2>&1 < /dev/null &'" err=<nil> out=""
+[+259.064s][I][rebuild][T8][orca-deployed-again] orca status: ok=true err=<nil> error=map[]
+[+259.064s][I][rebuild][T8][orca-deployed-again] orca server deployed and paired in 4920 ms (port 58389)
+[+259.185s][I][rebuild][T8][orca-deployed-again] ssh lb-e2e-agent cmd="/home/agent/.orca-remote/runtimes/node-*/bin/node --version" err=<nil> out="v24.22.3"
+[+259.185s][I][rebuild][T8][orca-deployed-again] version node of orcad: v24.22.3
+[+259.185s][I][rebuild][T8][orca-deployed-again] measure name=orca-redeploy-ms value=4920 unit=ms
+[+259.185s][I][rebuild][T8][orca-deployed-again] step end status=PASS duration_ms=5178
+[+259.468s][I][rebuild][T8][orca-finds-worktree] orca worktree list: ok=true err=<nil> error=map[]
+[+259.468s][I][rebuild][T8][orca-finds-worktree] step end status=PASS duration_ms=283
+[+259.713s][I][rebuild][T8][worktree-keeps-signed-commit] orca terminal create --worktree path:/home/agent/orca/workspaces/project/e2e --title lb-e2e: ok=true err=<nil> error=map[]
+[+260.397s][I][rebuild][T8][worktree-keeps-signed-commit] orca terminal send --terminal term_a68e9609-d798-4398-a256-f76a57f939ec --text ( git log -1 --format=%s ) > /tmp/lb-term-6.out 2>&1; echo lbdone6_$?_ --enter: ok=true err=<nil> error=map[]
+[+260.581s][I][rebuild][T8][worktree-keeps-signed-commit] orca terminal read --terminal term_a68e9609-d798-4398-a256-f76a57f939ec --limit 60: ok=true err=<nil> error=map[]
+[+260.715s][I][rebuild][T8][worktree-keeps-signed-commit] ssh lb-e2e-agent cmd="cat /tmp/lb-term-6.out; rm -f /tmp/lb-term-6.out" err=<nil> out="e2e: signed by the host agent"
+[+260.715s][I][rebuild][T8][worktree-keeps-signed-commit] orca terminal cmd="git log -1 --format=%s" exit=0
+[+260.715s][I][rebuild][T8][worktree-keeps-signed-commit] step end status=PASS duration_ms=1246
+[+261.401s][I][rebuild][T8][new-signed-commit-after-rebuild] orca terminal send --terminal term_a68e9609-d798-4398-a256-f76a57f939ec --text ( git commit -q --allow-empty -m 'e2e: signed after the rebuild' && git push -q origin HEAD:e2e ) > /tmp/lb-term-7.out 2>&1; echo lbdone7_$?_ --enter: ok=true err=<nil> error=map[]
+[+261.590s][I][rebuild][T8][new-signed-commit-after-rebuild] orca terminal read --terminal term_a68e9609-d798-4398-a256-f76a57f939ec --limit 60: ok=true err=<nil> error=map[]
+[+261.714s][I][rebuild][T8][new-signed-commit-after-rebuild] ssh lb-e2e-agent cmd="cat /tmp/lb-term-7.out; rm -f /tmp/lb-term-7.out" err=<nil> out=""
+[+261.714s][I][rebuild][T8][new-signed-commit-after-rebuild] orca terminal cmd="git commit -q --allow-empty -m 'e2e: signed after the rebuild' && git push -q origin HEAD:e2e" exit=0
+[+261.744s][I][rebuild][T8][new-signed-commit-after-rebuild] git verify-commit e2e: Good "git" signature for e2e@lb.test with ED25519 key SHA256:/3MV9nCIQ0GCLPFatCpzxLXT8w1j56vudo0MGg+9ZgI
+[+261.767s][I][rebuild][T8][new-signed-commit-after-rebuild] step end status=PASS duration_ms=1052
+[+261.907s][I][rebuild][T8][mcp-after-rebuild] ssh lb-e2e-agent cmd="curl -sS -m 30 -H 'content-type: application/json' -d '{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{}}' http://127.0.0.1:7001/mcp" err=<nil> out="{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{}},\"protocolVersion\":\"2025-06-18\",\"serverInfo\":{\"name\":\"mcptest\",\"version\":\"0.1.0\"}}}"
+[+261.907s][I][rebuild][T8][mcp-after-rebuild] step end status=PASS duration_ms=139
+[+261.907s][I][rebuild][T8][run] phase end status=PASS duration_ms=109039
+[+261.907s][I][rebuild][T8][-] experimentation end status=PASS duration_ms=109039

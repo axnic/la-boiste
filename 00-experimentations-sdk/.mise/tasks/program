@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+#MISE description="Build and run one experiment program of the series, results in results/<program>/"
+#MISE hide=true
+#USAGE arg "<program>" help="Program directory of the series, for example microsandbox"
+#
+# The series include this task with `[task_config] includes` in their mise.toml.
+# It runs in the directory of the series that includes it.
+#
+# Exit code 1 of a program means "at least one experimentation is FAIL". That is a
+# result, not an error: this task gives a warning and exits 0, so that the next
+# program or series runs. Other exit codes (2: usage or configuration error) stop the task.
+set -uo pipefail
+
+program=$usage_program
+cd "$MISE_CONFIG_ROOT" || exit 2
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# `go run` changes every non-zero exit code to 1, thus build first.
+go build -o "$tmp/$program" "./$program" || exit 2
+
+"$tmp/$program" --results "results/$program"
+rc=$?
+if [ "$rc" -eq 1 ]; then
+  echo "warning: $(basename "$PWD")/$program: at least one experimentation is FAIL, see results/$program/summary.md" >&2
+  exit 0
+fi
+exit "$rc"

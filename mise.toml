@@ -1,0 +1,29 @@
+[tasks.default]
+description = "Lint, then run the three series one after the other (setup, run, clean up)"
+depends = ["experimentations:lint"]
+run = [
+  { task = "experimentations:sandbox-vm" },
+  { task = "experimentations:build-image" },
+  { task = "experimentations:registry-proxy" },
+]
+
+[tasks."experimentations:lint"]
+description = "gofmt, go vet and unit tests of the SDK and of the three series (no VM)"
+run = [
+  "mise -C 00-experimentations-sdk exec -- sh -c 'test -z \"$(gofmt -l .)\" && go vet ./... && go test ./...'",
+  "mise -C 01-sandbox-vm run lint",
+  "mise -C 02-build-image run lint",
+  "mise -C 03-registry-proxy run lint",
+]
+
+[tasks."experimentations:sandbox-vm"]
+description = "01: microsandbox, then smolvm, then clean up"
+run = "mise -C 01-sandbox-vm run default"
+
+[tasks."experimentations:build-image"]
+description = "02: docker, buildkit, buildah and registry, then clean up"
+run = "mise -C 02-build-image run default"
+
+[tasks."experimentations:registry-proxy"]
+description = "03: the proxy series, then clean up"
+run = "mise -C 03-registry-proxy run default"

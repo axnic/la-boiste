@@ -1,0 +1,40 @@
+[+0.003s][I][schema][T1][-] experimentation start name=cue-schema description="Field volumes: named dir and disk, owned and an engine path are accepted (default kind dir); a relative path, a reserved path, a parent or a child of a reserved path, nested and duplicate paths, one name for two paths and a size without kind disk are refused; /etc/docker2 is accepted (check by component). No VM."
+[+0.003s][I][schema][T1][run] phase start
+[+0.004s][I][schema][T1][near-reserved-accepted] near-reserved-accepted: map[/etc/docker2:{d2 false dir } /home/agent/work:{work false dir }]
+[+0.004s][I][schema][T1][near-reserved-accepted] step end status=PASS duration_ms=1
+[+0.005s][I][schema][T1][accept-named-dir] accept-named-dir: map[/home/agent/.claude:{claude false dir } /home/agent/work:{work false dir }]
+[+0.005s][I][schema][T1][accept-named-dir] step end status=PASS duration_ms=1
+[+0.006s][I][schema][T1][accept-named-disk] accept-named-disk: map[/var/lib/docker:{docker false disk 40G}]
+[+0.006s][I][schema][T1][accept-named-disk] step end status=PASS duration_ms=0
+[+0.006s][I][schema][T1][accept-owned] accept-owned: map[/home/agent/cache:{ true dir }]
+[+0.006s][I][schema][T1][accept-owned] step end status=PASS duration_ms=0
+[+0.007s][I][schema][T1][accept-engine-path] accept-engine-path: map[/var/lib/containers:{containers false disk 4G}]
+[+0.007s][I][schema][T1][accept-engine-path] step end status=PASS duration_ms=0
+[+0.007s][I][schema][T1][relative-path-refused] volumes: "work": named: "work": volume "work": not an absolute path
+[+0.007s][I][schema][T1][relative-path-refused] step end status=PASS duration_ms=0
+[+0.008s][I][schema][T1][reserved-path-refused] volumes: "/etc/docker": named: "x": volume "/etc/docker": conflicts with the reserved path /etc/docker (per-instance secret)
+[+0.008s][I][schema][T1][reserved-path-refused] volumes: "/etc/la-boiste": named: "x": volume "/etc/la-boiste": conflicts with the reserved path /etc/la-boiste (per-instance secret)
+[+0.009s][I][schema][T1][reserved-path-refused] volumes: "/home/agent/.config/containers": named: "x": volume "/home/agent/.config/containers": conflicts with the reserved path /home/agent/.config/containers (per-instance secret)
+[+0.009s][I][schema][T1][reserved-path-refused] volumes: "/usr/local/share/ca-certificates": named: "x": volume "/usr/local/share/ca-certificates": conflicts with the reserved path /usr/local/share/ca-certificates (per-instance secret)
+[+0.009s][I][schema][T1][reserved-path-refused] volumes: "/etc/ssl/certs": named: "x": volume "/etc/ssl/certs": conflicts with the reserved path /etc/ssl/certs (per-instance secret)
+[+0.009s][I][schema][T1][reserved-path-refused] step end status=PASS duration_ms=2
+[+0.010s][I][schema][T1][parent-of-reserved-refused] volumes: "/": named: "x": volume "/": conflicts with the reserved path /etc/docker (per-instance secret)
+[+0.010s][I][schema][T1][parent-of-reserved-refused] volumes: "/etc": named: "x": volume "/etc": conflicts with the reserved path /etc/docker (per-instance secret)
+[+0.011s][I][schema][T1][parent-of-reserved-refused] volumes: "/home/agent/.config": named: "x": volume "/home/agent/.config": conflicts with the reserved path /home/agent/.config/containers (per-instance secret)
+[+0.011s][I][schema][T1][parent-of-reserved-refused] volumes: "/home/agent": named: "x": volume "/home/agent": conflicts with the reserved path /home/agent/.config/containers (per-instance secret)
+[+0.011s][I][schema][T1][parent-of-reserved-refused] step end status=PASS duration_ms=2
+[+0.012s][I][schema][T1][child-of-reserved-refused] volumes: "/etc/docker/certs.d": named: "x": volume "/etc/docker/certs.d": conflicts with the reserved path /etc/docker (per-instance secret)
+[+0.012s][I][schema][T1][child-of-reserved-refused] step end status=PASS duration_ms=0
+[+0.013s][I][schema][T1][nested-refused] volumes: {"/home/agent/work": named: "a", "/home/agent/work/sub": named: "b"}: volume "/home/agent/work/sub": nested in or equal to the volume "/home/agent/work"
+[+0.013s][I][schema][T1][nested-refused] step end status=PASS duration_ms=0
+[+0.013s][I][schema][T1][duplicate-refused] volumes: {"/data": named: "a", "/data/": named: "b"}: volume "/data/": nested in or equal to the volume "/data"
+[+0.013s][I][schema][T1][duplicate-refused] step end status=PASS duration_ms=0
+[+0.013s][I][schema][T1][same-name-refused] volumes: {"/home/agent/work": named: "work", "/home/agent/other": named: "work"}: volume name "work": used by "/home/agent/work" and "/home/agent/other"
+[+0.013s][I][schema][T1][same-name-refused] step end status=PASS duration_ms=0
+[+0.014s][I][schema][T1][size-without-disk-refused] volumes: "/home/agent/work": {named: "work", size: "1G"}: volume "/home/agent/work": size needs kind "disk"
+[+0.014s][I][schema][T1][size-without-disk-refused] step end status=PASS duration_ms=0
+[+0.014s][I][schema][T1][run] phase end status=PASS duration_ms=10
+[+0.014s][I][schema][T1][teardown] phase start
+[+0.084s][I][schema][T1][teardown] measure name=host-free-disk-after value=1.5962750976e+10 unit=bytes
+[+0.084s][I][schema][T1][teardown] phase end status=PASS duration_ms=69
+[+0.084s][I][schema][T1][-] experimentation end status=PASS duration_ms=80

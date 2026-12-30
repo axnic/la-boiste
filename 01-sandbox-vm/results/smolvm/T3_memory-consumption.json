@@ -1,0 +1,348 @@
+{
+  "id": "T3",
+  "name": "memory-consumption",
+  "domain": "memory",
+  "description": "Host RSS follows the heap (512 MiB, 2 GiB, 6 GiB) then the stack (512 MiB) a guest process really touches.",
+  "status": "PASS",
+  "start": "2026-12-17T20:08:14.596895+01:00",
+  "duration_ms": 106423,
+  "steps": [
+    {
+      "name": "start-8g",
+      "status": "PASS",
+      "duration_ms": 11445
+    },
+    {
+      "name": "touch-512m",
+      "status": "PASS",
+      "duration_ms": 1027
+    },
+    {
+      "name": "measure-512m",
+      "status": "PASS",
+      "duration_ms": 5026
+    },
+    {
+      "name": "touch-2g",
+      "status": "PASS",
+      "duration_ms": 1018
+    },
+    {
+      "name": "measure-2g",
+      "status": "PASS",
+      "duration_ms": 5024
+    },
+    {
+      "name": "touch-6g",
+      "status": "PASS",
+      "duration_ms": 1019
+    },
+    {
+      "name": "measure-6g",
+      "status": "PASS",
+      "duration_ms": 5022
+    },
+    {
+      "name": "touch-stack-512m",
+      "status": "PASS",
+      "duration_ms": 1016
+    },
+    {
+      "name": "measure-stack-512m",
+      "status": "PASS",
+      "duration_ms": 5022
+    },
+    {
+      "name": "start-8g-p2",
+      "status": "PASS",
+      "duration_ms": 11085
+    },
+    {
+      "name": "touch-512m-p2",
+      "status": "PASS",
+      "duration_ms": 1020
+    },
+    {
+      "name": "measure-512m-p2",
+      "status": "PASS",
+      "duration_ms": 5023
+    },
+    {
+      "name": "touch-2g-p2",
+      "status": "PASS",
+      "duration_ms": 1017
+    },
+    {
+      "name": "measure-2g-p2",
+      "status": "PASS",
+      "duration_ms": 5024
+    },
+    {
+      "name": "touch-6g-p2",
+      "status": "PASS",
+      "duration_ms": 1015
+    },
+    {
+      "name": "measure-6g-p2",
+      "status": "PASS",
+      "duration_ms": 5023
+    },
+    {
+      "name": "touch-stack-512m-p2",
+      "status": "PASS",
+      "duration_ms": 1019
+    },
+    {
+      "name": "measure-stack-512m-p2",
+      "status": "PASS",
+      "duration_ms": 5019
+    },
+    {
+      "name": "start-8g-p3",
+      "status": "PASS",
+      "duration_ms": 11224
+    },
+    {
+      "name": "touch-512m-p3",
+      "status": "PASS",
+      "duration_ms": 1021
+    },
+    {
+      "name": "measure-512m-p3",
+      "status": "PASS",
+      "duration_ms": 5024
+    },
+    {
+      "name": "touch-2g-p3",
+      "status": "PASS",
+      "duration_ms": 1017
+    },
+    {
+      "name": "measure-2g-p3",
+      "status": "PASS",
+      "duration_ms": 5024
+    },
+    {
+      "name": "touch-6g-p3",
+      "status": "PASS",
+      "duration_ms": 1018
+    },
+    {
+      "name": "measure-6g-p3",
+      "status": "PASS",
+      "duration_ms": 5023
+    },
+    {
+      "name": "touch-stack-512m-p3",
+      "status": "PASS",
+      "duration_ms": 1017
+    },
+    {
+      "name": "measure-stack-512m-p3",
+      "status": "PASS",
+      "duration_ms": 5023
+    }
+  ],
+  "measures": [
+    {
+      "name": "guest-memfree-2g-min",
+      "value": 5772,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-2g-median",
+      "value": 5773,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-2g-p95",
+      "value": 5786,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-2g-max",
+      "value": 5786,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-512m-min",
+      "value": 7317,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-512m-median",
+      "value": 7322,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-512m-p95",
+      "value": 7329,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-512m-max",
+      "value": 7329,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-6g-min",
+      "value": 1658,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-6g-median",
+      "value": 1659,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-6g-p95",
+      "value": 1674,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-6g-max",
+      "value": 1674,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-stack-512m-min",
+      "value": 1137,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-stack-512m-median",
+      "value": 1140,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-stack-512m-p95",
+      "value": 1152,
+      "unit": "MiB"
+    },
+    {
+      "name": "guest-memfree-stack-512m-max",
+      "value": 1152,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-2g-min",
+      "value": 508,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-2g-median",
+      "value": 1261,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-2g-p95",
+      "value": 1680,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-2g-max",
+      "value": 1680,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-512m-min",
+      "value": 708,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-512m-median",
+      "value": 806,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-512m-p95",
+      "value": 869,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-512m-max",
+      "value": 869,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-6g-min",
+      "value": 1183,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-6g-median",
+      "value": 1552,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-6g-p95",
+      "value": 1844,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-6g-max",
+      "value": 1844,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-min",
+      "value": 356,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-median",
+      "value": 359,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-p95",
+      "value": 359,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-max",
+      "value": 359,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-stack-512m-min",
+      "value": 743,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-stack-512m-median",
+      "value": 1135,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-stack-512m-p95",
+      "value": 1439,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-stack-512m-max",
+      "value": 1439,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-stack-512m-delta-min",
+      "value": -440,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-stack-512m-delta-median",
+      "value": -417,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-stack-512m-delta-p95",
+      "value": -405,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-stack-512m-delta-max",
+      "value": -405,
+      "unit": "MiB"
+    }
+  ]
+}

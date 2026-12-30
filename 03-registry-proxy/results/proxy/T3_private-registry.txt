@@ -1,0 +1,47 @@
+[+6.112s][I][pull][T3][-] experimentation start name=private-registry description="A local private registry (CNCF distribution registry:3 with htpasswd, in another VM, published on host loopback) is configured as registry.example.com: `docker pull registry.example.com/team/app` works in the VM with no registry credential and no docker login, with the upstream digest; the VM has no direct route to the registry."
+[+6.112s][I][pull][T3][run] phase start
+[+6.112s][I][pull][T3][run] leak-scan control lbctl-a468acd77caa6afa
+[+6.377s][I][pull][T3][start-private-registry] created vm name=lb-r-t3reg image=docker.io/library/registry:3 host_ports=[] duration_ms=211
+[+6.409s][I][pull][T3][start-private-registry] vm exec cmd="(REGISTRY_AUTH=htpasswd REGISTRY_AUTH_HTPASSWD_REALM=lb REGISTRY_AUTH_HTPASSWD_PATH=/tmp/htpasswd nohup registry serve /etc/distribution/config.yml >/tmp/registry.log 2>&1 </dev/null &)" exit=0 out=""
+[+6.614s][I][pull][T3][start-private-registry] step end status=PASS duration_ms=502
+[+21.534s][I][pull][T3][seed-team-app] digest in the private registry: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+[+21.534s][I][pull][T3][seed-team-app] step end status=PASS duration_ms=14919
+[+21.535s][I][pull][T3][registry-is-private] step end status=PASS duration_ms=1
+[+21.536s][I][pull][T3][start-proxy] proxy port=50294 configured=[registry.example.com(push=[])]
+[+21.536s][I][pull][T3][start-proxy] step end status=PASS duration_ms=0
+[+21.782s][I][pull][T3][start-vm-dockerd] created vm name=lb-r-t3 image=docker:29.10.2-dind host_ports=[50294] duration_ms=245
+[+21.817s][I][pull][T3][start-vm-dockerd] vm exec cmd="mkdir -p /etc/docker /run/lb && chmod 700 /run/lb && touch /etc/docker/daemon.json /run/lb/token && chmod 600 /etc/docker/daemon.json /run/lb/token" exit=0 out=""
+[+21.829s][I][pull][T3][start-vm-dockerd] vm exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt" exit=0 out=""
+[+21.830s][I][pull][T3][start-vm-dockerd] vm exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+21.831s][I][pull][T3][start-vm-dockerd] vm exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+21.833s][I][pull][T3][start-vm-dockerd] vm exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+22.305s][I][pull][T3][start-vm-dockerd] dockerd up in vm lb-r-t3 after 471 ms
+[+22.305s][I][pull][T3][start-vm-dockerd] dockerd of vm lb-r-t3 uses the proxy (gateway 172.16.0.9, port 50294)
+[+22.305s][I][pull][T3][start-vm-dockerd] step end status=PASS duration_ms=768
+[+22.341s][I][pull][T3][docker-pull-private] proxy: connect host=registry.example.com
+[+22.402s][I][pull][T3][docker-pull-private] proxy: ok method=HEAD host=registry.example.com path=/v2/team/app/manifests/v1 status=200
+[+22.453s][I][pull][T3][docker-pull-private] proxy: ok method=GET host=registry.example.com path=/v2/team/app/manifests/sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab status=200
+[+22.504s][I][pull][T3][docker-pull-private] proxy: ok method=GET host=registry.example.com path=/v2/team/app/manifests/sha256:e77b401c86e6d0651b12ca45dea812bdf6ffca3b6e16662b7c116180e56ec9f7 status=200
+[+22.507s][I][pull][T3][docker-pull-private] proxy: connect host=registry.example.com
+[+22.596s][I][pull][T3][docker-pull-private] proxy: ok method=GET host=registry.example.com path=/v2/team/app/blobs/sha256:ed2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee status=200
+[+22.605s][I][pull][T3][docker-pull-private] proxy: ok method=GET host=registry.example.com path=/v2/team/app/manifests/sha256:c12ba4557f0573bf76d50a3026785722d1ac76e12c58f8db0088e8ff3348efaf status=200
+[+22.621s][I][pull][T3][docker-pull-private] proxy: error method=GET host=registry.example.com path=/v2/team/app/referrers/sha256:c12ba4557f0573bf76d50a3026785722d1ac76e12c58f8db0088e8ff3348efaf status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+22.705s][I][pull][T3][docker-pull-private] proxy: error method=GET host=registry.example.com path=/v2/team/app/manifests/sha256-c12ba4557f0573bf76d50a3026785722d1ac76e12c58f8db0088e8ff3348efaf status=404 reason="the upstream registry refused the request (HTTP Not Found)"
+[+22.708s][I][pull][T3][docker-pull-private] proxy: connect host=registry.example.com
+[+22.797s][I][pull][T3][docker-pull-private] proxy: ok method=GET host=registry.example.com path=/v2/team/app/blobs/sha256:5c0fef94180acfb6349b980447dabf708961be31a8344cd87bc76eb0cae89307 status=200
+[+22.822s][I][pull][T3][docker-pull-private] proxy: ok method=GET host=registry.example.com path=/v2/team/app/blobs/sha256:40a5ef3f0b2d9bc7e611cc5a192e4eed5cbf98ab037ee08a7abc4b9816fe4fa8 status=200
+[+22.842s][I][pull][T3][docker-pull-private] proxy: ok method=GET host=registry.example.com path=/v2/team/app/blobs/sha256:26089ff12bb135aa8812e1bf486b799444fdf6cac9f60bf694ac523fbb8ad19a status=200
+[+22.857s][I][pull][T3][docker-pull-private] proxy: ok method=GET host=registry.example.com path=/v2/team/app/blobs/sha256:ece879da4929b6457dad0efe0d79dd267a3ed6e67fd27231e713b2b0300f457c status=200
+[+22.884s][I][pull][T3][docker-pull-private] vm exec cmd="docker pull registry.example.com/team/app:v1" exit=0 out="v1: Pulling from team/app\n26089ff12bb1: Pulling fs layer\n5c0fef94180a: Download complete\n40a5ef3f0b2d: Download complete\n26089ff12bb1: Download complete\n26089ff12bb1: Pull complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Downloaded newer image for registry.example.com/team/app:v1\nregistry.example.com/team/app:v1"
+[+22.921s][I][pull][T3][docker-pull-private] vm exec cmd="docker image inspect --format '{{json .RepoDigests}}' registry.example.com/team/app:v1" exit=0 out="[\"registry.example.com/team/app@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\"]"
+[+22.921s][I][pull][T3][docker-pull-private] step end status=PASS duration_ms=616
+[+22.923s][I][pull][T3][no-registry-credential-in-vm] vm exec cmd="mkdir -p /dev/shm" exit=0 out=""
+[+22.942s][I][pull][T3][no-registry-credential-in-vm] vm exec cmd="ls /root/.docker/config.json 2>&1; grep -rlF -f /dev/shm/n /etc /root /run /var/log /tmp 2>/dev/null | head; echo end" exit=0 out="ls: /root/.docker/config.json: No such file or directory\nend"
+[+22.942s][I][pull][T3][no-registry-credential-in-vm] step end status=PASS duration_ms=20
+[+22.944s][I][pull][T3][no-direct-route-to-registry] vm exec cmd="nc -z -w 5 172.16.0.9 50294" exit=0 out=""
+[+22.945s][I][pull][T3][no-direct-route-to-registry] vm exec cmd="nc -z -w 5 172.16.0.9 50265" exit=1 out=""
+[+22.945s][I][pull][T3][no-direct-route-to-registry] step end status=PASS duration_ms=2
+[+22.945s][I][pull][T3][run] phase end status=PASS duration_ms=16833
+[+22.945s][I][pull][T3][teardown] phase start
+[+23.644s][I][pull][T3][teardown] phase end status=PASS duration_ms=698
+[+23.644s][I][pull][T3][-] experimentation end status=PASS duration_ms=17532

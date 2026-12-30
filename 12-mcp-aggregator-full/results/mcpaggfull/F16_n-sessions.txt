@@ -1,0 +1,120 @@
+[+49.124s][I][session][F16][-] experimentation start name=n-sessions description="With N client sessions, each perClient stdio server has N more processes. The counts go back at the end."
+[+49.124s][I][session][F16][run] phase start
+[+49.127s][I][session][F16][baseline] baseline: heap_inuse_kb=12312 goroutines=74 vm: Mem: 982 174 621 0 187 792
+[+49.127s][I][session][F16][baseline] step end status=PASS duration_ms=3
+[+49.128s][I][session][F16][open] front M4WYQEHEHEP4THQX44E4NDOWBR: open protocol=2025-11-25 caps=none
+[+49.128s][I][session][F16][open] backend session open: server=everything backend=b12 front=M4WYQEHEHEP4THQX44E4NDOWBR caps=none protocol=2025-11-25
+[+49.130s][I][session][F16][open] backend session open: server=evstdio backend=b13 front=M4WYQEHEHEP4THQX44E4NDOWBR caps=none protocol=2025-11-25
+[+49.131s][I][session][F16][open] backend session open: server=memory backend=b14 front=M4WYQEHEHEP4THQX44E4NDOWBR caps=none protocol=2025-11-25
+[+49.144s][I][session][F16][open] registered: server=evshared backend=b1 shared front=M4WYQEHEHEP4THQX44E4NDOWBR tools=20 prompts=4 resources=8 templates=4
+[+49.146s][I][session][F16][open] registered: server=everything backend=b12 front=M4WYQEHEHEP4THQX44E4NDOWBR front=M4WYQEHEHEP4THQX44E4NDOWBR tools=16 prompts=4 resources=8 templates=4
+[+49.146s][I][session][F16][open] backend session up: server=everything backend=b12 front=M4WYQEHEHEP4THQX44E4NDOWBR pid=0 protocol=2025-11-25
+[+49.156s][I][session][F16][open] registered: server=memshared backend=b2 shared front=M4WYQEHEHEP4THQX44E4NDOWBR tools=9 prompts=0 resources=1 templates=0
+[+49.342s][I][session][F16][open] process memory: stderr: Knowledge Graph MCP Server running on stdio
+[+49.411s][I][session][F16][open] process evstdio: stderr: Starting default (STDIO) server...
+[+49.421s][I][session][F16][open] registered: server=memory backend=b14 front=M4WYQEHEHEP4THQX44E4NDOWBR front=M4WYQEHEHEP4THQX44E4NDOWBR tools=9 prompts=0 resources=1 templates=0
+[+49.421s][I][session][F16][open] backend session up: server=memory backend=b14 front=M4WYQEHEHEP4THQX44E4NDOWBR pid=346 protocol=2025-11-25
+[+49.466s][I][session][F16][open] registered: server=evstdio backend=b13 front=M4WYQEHEHEP4THQX44E4NDOWBR front=M4WYQEHEHEP4THQX44E4NDOWBR tools=16 prompts=4 resources=8 templates=4
+[+49.466s][I][session][F16][open] backend session up: server=evstdio backend=b13 front=M4WYQEHEHEP4THQX44E4NDOWBR pid=345 protocol=2025-11-25
+[+49.600s][I][session][F16][open] session 1: full tool list after 435 ms, memory=4 everything-stdio=4
+[+49.602s][I][session][F16][open] front E3D3NYLTEZRL6UBPIDZUPZPRV5: open protocol=2025-11-25 caps=none
+[+49.602s][I][session][F16][open] backend session open: server=everything backend=b15 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 caps=none protocol=2025-11-25
+[+49.604s][I][session][F16][open] backend session open: server=evstdio backend=b16 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 caps=none protocol=2025-11-25
+[+49.605s][I][session][F16][open] backend session open: server=memory backend=b17 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 caps=none protocol=2025-11-25
+[+49.620s][I][session][F16][open] registered: server=everything backend=b15 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 tools=16 prompts=4 resources=8 templates=4
+[+49.620s][I][session][F16][open] backend session up: server=everything backend=b15 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 pid=0 protocol=2025-11-25
+[+49.620s][I][session][F16][open] registered: server=evshared backend=b1 shared front=E3D3NYLTEZRL6UBPIDZUPZPRV5 tools=20 prompts=4 resources=8 templates=4
+[+49.641s][I][session][F16][open] registered: server=memshared backend=b2 shared front=E3D3NYLTEZRL6UBPIDZUPZPRV5 tools=9 prompts=0 resources=1 templates=0
+[+49.824s][I][session][F16][open] process memory: stderr: Knowledge Graph MCP Server running on stdio
+[+49.867s][I][session][F16][open] process evstdio: stderr: Starting default (STDIO) server...
+[+49.893s][I][session][F16][open] registered: server=memory backend=b17 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 tools=9 prompts=0 resources=1 templates=0
+[+49.893s][I][session][F16][open] backend session up: server=memory backend=b17 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 pid=366 protocol=2025-11-25
+[+49.923s][I][session][F16][open] registered: server=evstdio backend=b16 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 tools=16 prompts=4 resources=8 templates=4
+[+49.923s][I][session][F16][open] backend session up: server=evstdio backend=b16 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 pid=365 protocol=2025-11-25
+[+50.095s][I][session][F16][open] session 2: full tool list after 449 ms, memory=5 everything-stdio=5
+[+50.097s][I][session][F16][open] front QU4IB5IQIYU2XWKDZOIQGYI5FO: open protocol=2025-11-25 caps=none
+[+50.097s][I][session][F16][open] backend session open: server=everything backend=b18 front=QU4IB5IQIYU2XWKDZOIQGYI5FO caps=none protocol=2025-11-25
+[+50.100s][I][session][F16][open] backend session open: server=evstdio backend=b19 front=QU4IB5IQIYU2XWKDZOIQGYI5FO caps=none protocol=2025-11-25
+[+50.102s][I][session][F16][open] backend session open: server=memory backend=b20 front=QU4IB5IQIYU2XWKDZOIQGYI5FO caps=none protocol=2025-11-25
+[+50.116s][I][session][F16][open] registered: server=everything backend=b18 front=QU4IB5IQIYU2XWKDZOIQGYI5FO front=QU4IB5IQIYU2XWKDZOIQGYI5FO tools=16 prompts=4 resources=8 templates=4
+[+50.116s][I][session][F16][open] backend session up: server=everything backend=b18 front=QU4IB5IQIYU2XWKDZOIQGYI5FO pid=0 protocol=2025-11-25
+[+50.133s][I][session][F16][open] registered: server=evshared backend=b1 shared front=QU4IB5IQIYU2XWKDZOIQGYI5FO tools=20 prompts=4 resources=8 templates=4
+[+50.139s][I][session][F16][open] registered: server=memshared backend=b2 shared front=QU4IB5IQIYU2XWKDZOIQGYI5FO tools=9 prompts=0 resources=1 templates=0
+[+50.314s][I][session][F16][open] process memory: stderr: Knowledge Graph MCP Server running on stdio
+[+50.366s][I][session][F16][open] process evstdio: stderr: Starting default (STDIO) server...
+[+50.372s][I][session][F16][open] registered: server=memory backend=b20 front=QU4IB5IQIYU2XWKDZOIQGYI5FO front=QU4IB5IQIYU2XWKDZOIQGYI5FO tools=9 prompts=0 resources=1 templates=0
+[+50.372s][I][session][F16][open] backend session up: server=memory backend=b20 front=QU4IB5IQIYU2XWKDZOIQGYI5FO pid=386 protocol=2025-11-25
+[+50.413s][I][session][F16][open] registered: server=evstdio backend=b19 front=QU4IB5IQIYU2XWKDZOIQGYI5FO front=QU4IB5IQIYU2XWKDZOIQGYI5FO tools=16 prompts=4 resources=8 templates=4
+[+50.413s][I][session][F16][open] backend session up: server=evstdio backend=b19 front=QU4IB5IQIYU2XWKDZOIQGYI5FO pid=385 protocol=2025-11-25
+[+50.617s][I][session][F16][open] session 3: full tool list after 451 ms, memory=6 everything-stdio=6
+[+50.618s][I][session][F16][open] front 6LDEBBECB7HTY4Q4MK6C2UJRGI: open protocol=2025-11-25 caps=none
+[+50.618s][I][session][F16][open] backend session open: server=everything backend=b21 front=6LDEBBECB7HTY4Q4MK6C2UJRGI caps=none protocol=2025-11-25
+[+50.621s][I][session][F16][open] backend session open: server=memory backend=b23 front=6LDEBBECB7HTY4Q4MK6C2UJRGI caps=none protocol=2025-11-25
+[+50.623s][I][session][F16][open] backend session open: server=evstdio backend=b22 front=6LDEBBECB7HTY4Q4MK6C2UJRGI caps=none protocol=2025-11-25
+[+50.634s][I][session][F16][open] registered: server=everything backend=b21 front=6LDEBBECB7HTY4Q4MK6C2UJRGI front=6LDEBBECB7HTY4Q4MK6C2UJRGI tools=16 prompts=4 resources=8 templates=4
+[+50.634s][I][session][F16][open] backend session up: server=everything backend=b21 front=6LDEBBECB7HTY4Q4MK6C2UJRGI pid=0 protocol=2025-11-25
+[+50.640s][I][session][F16][open] registered: server=evshared backend=b1 shared front=6LDEBBECB7HTY4Q4MK6C2UJRGI tools=20 prompts=4 resources=8 templates=4
+[+50.644s][I][session][F16][open] registered: server=memshared backend=b2 shared front=6LDEBBECB7HTY4Q4MK6C2UJRGI tools=9 prompts=0 resources=1 templates=0
+[+50.845s][I][session][F16][open] process memory: stderr: Knowledge Graph MCP Server running on stdio
+[+50.911s][I][session][F16][open] registered: server=memory backend=b23 front=6LDEBBECB7HTY4Q4MK6C2UJRGI front=6LDEBBECB7HTY4Q4MK6C2UJRGI tools=9 prompts=0 resources=1 templates=0
+[+50.911s][I][session][F16][open] backend session up: server=memory backend=b23 front=6LDEBBECB7HTY4Q4MK6C2UJRGI pid=405 protocol=2025-11-25
+[+50.914s][I][session][F16][open] process evstdio: stderr: Starting default (STDIO) server...
+[+50.953s][I][session][F16][open] registered: server=evstdio backend=b22 front=6LDEBBECB7HTY4Q4MK6C2UJRGI front=6LDEBBECB7HTY4Q4MK6C2UJRGI tools=16 prompts=4 resources=8 templates=4
+[+50.953s][I][session][F16][open] backend session up: server=evstdio backend=b22 front=6LDEBBECB7HTY4Q4MK6C2UJRGI pid=407 protocol=2025-11-25
+[+51.092s][I][session][F16][open] session 4: full tool list after 433 ms, memory=7 everything-stdio=7
+[+51.093s][I][session][F16][open] front EPQVXR7XE2UKCUIENPSEMO6I5M: open protocol=2025-11-25 caps=none
+[+51.093s][I][session][F16][open] backend session open: server=everything backend=b24 front=EPQVXR7XE2UKCUIENPSEMO6I5M caps=none protocol=2025-11-25
+[+51.097s][I][session][F16][open] backend session open: server=evstdio backend=b25 front=EPQVXR7XE2UKCUIENPSEMO6I5M caps=none protocol=2025-11-25
+[+51.098s][I][session][F16][open] backend session open: server=memory backend=b26 front=EPQVXR7XE2UKCUIENPSEMO6I5M caps=none protocol=2025-11-25
+[+51.116s][I][session][F16][open] registered: server=evshared backend=b1 shared front=EPQVXR7XE2UKCUIENPSEMO6I5M tools=20 prompts=4 resources=8 templates=4
+[+51.119s][I][session][F16][open] registered: server=everything backend=b24 front=EPQVXR7XE2UKCUIENPSEMO6I5M front=EPQVXR7XE2UKCUIENPSEMO6I5M tools=16 prompts=4 resources=8 templates=4
+[+51.119s][I][session][F16][open] backend session up: server=everything backend=b24 front=EPQVXR7XE2UKCUIENPSEMO6I5M pid=0 protocol=2025-11-25
+[+51.133s][I][session][F16][open] registered: server=memshared backend=b2 shared front=EPQVXR7XE2UKCUIENPSEMO6I5M tools=9 prompts=0 resources=1 templates=0
+[+51.314s][I][session][F16][open] process memory: stderr: Knowledge Graph MCP Server running on stdio
+[+51.373s][I][session][F16][open] process evstdio: stderr: Starting default (STDIO) server...
+[+51.388s][I][session][F16][open] registered: server=memory backend=b26 front=EPQVXR7XE2UKCUIENPSEMO6I5M front=EPQVXR7XE2UKCUIENPSEMO6I5M tools=9 prompts=0 resources=1 templates=0
+[+51.388s][I][session][F16][open] backend session up: server=memory backend=b26 front=EPQVXR7XE2UKCUIENPSEMO6I5M pid=426 protocol=2025-11-25
+[+51.420s][I][session][F16][open] registered: server=evstdio backend=b25 front=EPQVXR7XE2UKCUIENPSEMO6I5M front=EPQVXR7XE2UKCUIENPSEMO6I5M tools=16 prompts=4 resources=8 templates=4
+[+51.420s][I][session][F16][open] backend session up: server=evstdio backend=b25 front=EPQVXR7XE2UKCUIENPSEMO6I5M pid=425 protocol=2025-11-25
+[+51.579s][I][session][F16][open] session 5: full tool list after 449 ms, memory=8 everything-stdio=8
+[+51.583s][I][session][F16][open] open: heap_inuse_kb=26040 goroutines=189 vm: Mem: 982 540 254 0 188 426
+[+51.583s][I][session][F16][open] step end status=PASS duration_ms=2455
+[+51.583s][I][session][F16][close] front M4WYQEHEHEP4THQX44E4NDOWBR: close (client session ended)
+[+51.583s][I][session][F16][close] front E3D3NYLTEZRL6UBPIDZUPZPRV5: close (client session ended)
+[+51.584s][I][session][F16][close] backend session end: server=evstdio backend=b13 front=M4WYQEHEHEP4THQX44E4NDOWBR pid=345
+[+51.584s][I][session][F16][close] front QU4IB5IQIYU2XWKDZOIQGYI5FO: close (client session ended)
+[+51.584s][I][session][F16][close] front 6LDEBBECB7HTY4Q4MK6C2UJRGI: close (client session ended)
+[+51.584s][I][session][F16][close] front EPQVXR7XE2UKCUIENPSEMO6I5M: close (client session ended)
+[+51.584s][I][session][F16][close] backend session end: server=memory backend=b14 front=M4WYQEHEHEP4THQX44E4NDOWBR pid=346
+[+51.584s][I][session][F16][close] backend session end: server=evstdio backend=b22 front=6LDEBBECB7HTY4Q4MK6C2UJRGI pid=407
+[+51.585s][I][session][F16][close] backend session end: server=memory backend=b26 front=EPQVXR7XE2UKCUIENPSEMO6I5M pid=426
+[+51.585s][I][session][F16][close] backend session end: server=memory backend=b23 front=6LDEBBECB7HTY4Q4MK6C2UJRGI pid=405
+[+51.585s][I][session][F16][close] backend session end: server=everything backend=b15 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 pid=0
+[+51.586s][I][session][F16][close] backend session end: server=everything backend=b21 front=6LDEBBECB7HTY4Q4MK6C2UJRGI pid=0
+[+51.586s][I][session][F16][close] backend session end: server=evstdio backend=b16 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 pid=365
+[+51.587s][I][session][F16][close] backend session end: server=memory backend=b17 front=E3D3NYLTEZRL6UBPIDZUPZPRV5 pid=366
+[+51.587s][I][session][F16][close] backend session end: server=everything backend=b18 front=QU4IB5IQIYU2XWKDZOIQGYI5FO pid=0
+[+51.588s][I][session][F16][close] backend session end: server=evstdio backend=b19 front=QU4IB5IQIYU2XWKDZOIQGYI5FO pid=385
+[+51.589s][I][session][F16][close] backend session end: server=everything backend=b12 front=M4WYQEHEHEP4THQX44E4NDOWBR pid=0
+[+51.589s][I][session][F16][close] backend session end: server=everything backend=b24 front=EPQVXR7XE2UKCUIENPSEMO6I5M pid=0
+[+51.589s][I][session][F16][close] backend session end: server=memory backend=b20 front=QU4IB5IQIYU2XWKDZOIQGYI5FO pid=386
+[+51.590s][I][session][F16][close] backend session end: server=evstdio backend=b25 front=EPQVXR7XE2UKCUIENPSEMO6I5M pid=425
+[+51.598s][I][session][F16][close] process memory: ended pid=366 code=-1
+[+51.598s][I][session][F16][close] process evstdio: ended pid=407 code=-1
+[+51.598s][I][session][F16][close] process memory: ended pid=346 code=-1
+[+51.598s][I][session][F16][close] process memory: ended pid=426 code=-1
+[+51.604s][I][session][F16][close] process evstdio: ended pid=425 code=-1
+[+51.604s][I][session][F16][close] process evstdio: ended pid=365 code=-1
+[+51.604s][I][session][F16][close] process memory: ended pid=405 code=-1
+[+51.604s][I][session][F16][close] process evstdio: ended pid=345 code=-1
+[+51.605s][I][session][F16][close] process memory: ended pid=386 code=-1
+[+51.605s][I][session][F16][close] process evstdio: ended pid=385 code=-1
+[+51.859s][I][session][F16][close] counts back after 276 ms
+[+51.859s][I][session][F16][close] step end status=PASS duration_ms=276
+[+51.866s][I][session][F16][after] after: heap_inuse_kb=15200 goroutines=79 vm: Mem: 982 175 619 0 188 791
+[+51.866s][I][session][F16][after] step end status=PASS duration_ms=7
+[+51.872s][I][session][F16][others-work] step end status=PASS duration_ms=5
+[+51.872s][I][session][F16][run] phase end status=PASS duration_ms=2747
+[+51.872s][I][session][F16][teardown] phase start
+[+51.872s][I][session][F16][teardown] phase end status=PASS duration_ms=0
+[+51.872s][I][session][F16][-] experimentation end status=PASS duration_ms=2747

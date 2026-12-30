@@ -1,0 +1,33 @@
+{
+  "id": "T7",
+  "name": "host-footprint",
+  "domain": "host",
+  "description": "Daemon, extra binaries, micro-VM, dependency count, and binary size of the builder.",
+  "status": "PASS",
+  "start": "2026-12-17T19:36:56.738308+01:00",
+  "duration_ms": 1632,
+  "steps": [
+    {
+      "name": "requirements",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "go-footprint",
+      "status": "PASS",
+      "duration_ms": 1629
+    }
+  ],
+  "measures": [
+    {
+      "name": "go-deps",
+      "value": 268,
+      "unit": "packages"
+    },
+    {
+      "name": "binary-size",
+      "value": 45.23007392883301,
+      "unit": "MiB"
+    }
+  ]
+}

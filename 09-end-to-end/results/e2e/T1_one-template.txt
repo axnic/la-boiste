@@ -1,0 +1,38 @@
+[+0.001s][I][template][T1][-] experimentation start name=one-template description="template.cue plus the run overlay (public key of the test agent) is valid: image, resources, volumes, git, ssh agent, network, mcp. The plan lists the volumes, domains, keys and MCP secret sources, never a value. Refused variants: a volume on a reserved path, git.sign without a key, a literal MCP secret, too many CPUs, an MCP image that is not one FROM line."
+[+0.001s][I][template][T1][run] phase start
+[+0.011s][I][template][T1][template-valid] plan:
+[+0.011s][I][template][T1][template-valid] resources: cpus=2 memory=3G
+[+0.011s][I][template][T1][template-valid] volume /home/agent/.orcad: orcad kind=dir size= (kept at rebuild)
+[+0.011s][I][template][T1][template-valid] volume /home/agent/orca: orca kind=dir size= (kept at rebuild)
+[+0.011s][I][template][T1][template-valid] volume /home/agent/work: work kind=dir size= (kept at rebuild)
+[+0.011s][I][template][T1][template-valid] volume /var/lib/docker: docker kind=disk size=4G (kept at rebuild)
+[+0.011s][I][template][T1][template-valid] network allow: example.com
+[+0.011s][I][template][T1][template-valid] ssh agent key: ssh-ed25519 ...GMIv95v+
+[+0.011s][I][template][T1][template-valid] git: name="LB E2E" email="e2e@lb.test" sign=true
+[+0.011s][I][template][T1][template-valid] mcp tools: image=alpine:3.21 port=8080/mcp
+[+0.011s][I][template][T1][template-valid]   network allow: example.com
+[+0.011s][I][template][T1][template-valid]   secret MCP_TOKEN: from env LB_E2E_MCP_TOKEN, real value to example.com
+[+0.011s][I][template][T1][template-valid] step end status=PASS duration_ms=8
+[+0.018s][I][template][T1][template-b-valid] step end status=PASS duration_ms=7
+[+0.021s][I][template][T1][minimal-template-valid] step end status=PASS duration_ms=2
+[+0.023s][I][template][T1][reserved-volume-refused] refused as expected: volume "/etc/docker": conflicts with the reserved path /etc/docker (per-instance secret)
+[+0.023s][I][template][T1][reserved-volume-refused] step end status=PASS duration_ms=2
+[+0.026s][I][template][T1][sign-without-key-refused] refused as expected: git.sign needs a key in ssh.agent.allow
+[+0.026s][I][template][T1][sign-without-key-refused] step end status=PASS duration_ms=2
+[+0.027s][I][template][T1][literal-secret-refused] refused as expected: cue: mcp.x.secrets.T.from: conflicting values "lbsec-literal" and {env!:string} (mismatched types string and struct):
+[+0.027s][I][template][T1][literal-secret-refused]     schema.cue:85:27
+[+0.027s][I][template][T1][literal-secret-refused]     schema.cue:93:10
+[+0.027s][I][template][T1][literal-secret-refused]     src1.cue:1:75
+[+0.027s][I][template][T1][literal-secret-refused] step end status=PASS duration_ms=1
+[+0.028s][I][template][T1][cpus-out-of-range-refused] refused as expected: cue: resources.cpus: invalid value 64 (out of bound <=8):
+[+0.028s][I][template][T1][cpus-out-of-range-refused]     schema.cue:66:23
+[+0.028s][I][template][T1][cpus-out-of-range-refused]     src1.cue:1:18
+[+0.028s][I][template][T1][cpus-out-of-range-refused] step end status=PASS duration_ms=0
+[+0.031s][I][template][T1][mcp-image-two-lines-refused] refused as expected: mcp x: mcp image: only a dockerfile with one FROM line is supported here
+[+0.031s][I][template][T1][mcp-image-two-lines-refused] step end status=PASS duration_ms=2
+[+0.033s][I][template][T1][git-value-newline-refused] refused as expected: git.name and git.email: no control character, no " and no \
+[+0.033s][I][template][T1][git-value-newline-refused] step end status=PASS duration_ms=2
+[+0.036s][I][template][T1][bad-agent-key-refused] refused as expected: ssh.agent.allow[0]: not one authorized_keys line
+[+0.036s][I][template][T1][bad-agent-key-refused] step end status=PASS duration_ms=2
+[+0.036s][I][template][T1][run] phase end status=PASS duration_ms=35
+[+0.036s][I][template][T1][-] experimentation end status=PASS duration_ms=35

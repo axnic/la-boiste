@@ -1,0 +1,19 @@
+[+6.219s][I][host][T7][-] experimentation start name=host-footprint description="Daemon, extra binaries, micro-VM, dependency count, and binary size of the builder."
+[+6.219s][I][host][T7][setup] phase start
+[+6.219s][I][host][T7][setup] approach=registry caps={Run:false MultiStage:false NetworkPolicy:false NeedsDaemon:false}
+[+6.219s][I][host][T7][setup] phase end status=PASS duration_ms=0
+[+6.219s][I][host][T7][run] phase start
+[+6.219s][I][host][T7][run] approach=registry daemon=false micro-vm=false
+[+6.219s][I][host][T7][requirements] step end status=PASS duration_ms=0
+[+6.221s][I][host][T7][run] binaries in PATH: [docker msb]
+[+6.221s][I][host][T7][go-footprint] exec start name=go-list-deps cmd="go list -deps ./registry"
+[+6.372s][I][host][T7][go-footprint] exec end name=go-list-deps exit=0 duration_ms=150
+[+6.372s][I][host][T7][go-footprint] exec start name=go-build cmd="go build -o /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-ctx-512072861/registry ./registry"
+[+7.851s][I][host][T7][go-footprint] exec end name=go-build exit=0 duration_ms=1478
+[+7.851s][I][host][T7][go-footprint] measure name=go-deps value=268 unit=packages
+[+7.851s][I][host][T7][go-footprint] measure name=binary-size value=45.23007392883301 unit=MiB
+[+7.851s][I][host][T7][go-footprint] step end status=PASS duration_ms=1629
+[+7.851s][I][host][T7][run] phase end status=PASS duration_ms=1631
+[+7.851s][I][host][T7][teardown] phase start
+[+7.851s][I][host][T7][teardown] phase end status=PASS duration_ms=0
+[+7.851s][I][host][T7][-] experimentation end status=PASS duration_ms=1632

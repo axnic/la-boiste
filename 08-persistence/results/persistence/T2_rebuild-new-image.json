@@ -1,0 +1,83 @@
+{
+  "id": "T2",
+  "name": "rebuild-new-image",
+  "domain": "persistence",
+  "description": "Image A (docker image, version a), dir volumes on /home/agent/work and /home/agent/.claude (owner agent). Files written as agent in the volumes, and as root in /home/agent, /etc and /opt. Image B (A plus the package jq), sandbox removed (not the volumes) and created from B: the volume files are intact with owner agent, the files outside are gone, jq is there (and not in A: control).",
+  "status": "PASS",
+  "start": "2026-12-20T11:25:24.885791+01:00",
+  "duration_ms": 199119,
+  "steps": [
+    {
+      "name": "generate-build-load-a",
+      "status": "PASS",
+      "duration_ms": 98526
+    },
+    {
+      "name": "start-a",
+      "status": "PASS",
+      "duration_ms": 586
+    },
+    {
+      "name": "write-in-volumes",
+      "status": "PASS",
+      "duration_ms": 31
+    },
+    {
+      "name": "write-outside",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "build-load-b",
+      "status": "PASS",
+      "duration_ms": 99175
+    },
+    {
+      "name": "recreate-same-volumes",
+      "status": "PASS",
+      "duration_ms": 689
+    },
+    {
+      "name": "volume-files-intact",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "outside-files-gone",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "image-b-change-present",
+      "status": "PASS",
+      "duration_ms": 2
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-seconds-docker-a",
+      "value": 92.912341125,
+      "unit": "s"
+    },
+    {
+      "name": "t2-sandbox-start-ms",
+      "value": 554,
+      "unit": "ms"
+    },
+    {
+      "name": "build-seconds-docker-b",
+      "value": 92.919623,
+      "unit": "s"
+    },
+    {
+      "name": "t2-sandbox-start-ms",
+      "value": 439,
+      "unit": "ms"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 14081961984,
+      "unit": "bytes"
+    }
+  ]
+}

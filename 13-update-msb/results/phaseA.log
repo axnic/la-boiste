@@ -1,0 +1,207 @@
+msb 0.8.5
+
+$ la-boiste check
+Checking quickstart  Boistefile.cue
+
+  ✓ Configuration  parsed, valid against the schema
+  ✓ Volumes        3 declared, 3 mounted
+  ✓ Network        5 rules, none opens the local network
+  ✓ Secrets        none
+  ✓ Commands       none
+  ✓ Image          sandbox: managed (claude)
+  ✓ MCP servers    none
+  – Host keys      no "auto" host key
+  ✓ Host           msb 0.8.5, ssh, git
+
+Result: 8 passed, 1 skipped. quickstart is ready: la-boiste start
+[exit 0]
+
+$ la-boiste plan
+la-boiste will make these changes to quickstart:
+Legend: + add  ~ change  - remove
+
+  # volume.claude will be created
+  + volume "claude" {
+      + kind = "dir"
+    }
+
+  # volume.data will be created
+  + volume "data" {
+      + kind = "disk"
+      + size = "512M"
+    }
+
+  # volume.work will be created
+  + volume "work" {
+      + kind = "dir"
+    }
+
+  # sandbox will be created
+  + sandbox {
+      + image                = {
+          + source  = "managed"
+          + harness = [
+              + "claude",
+            ]
+          + shell   = "zsh"
+          + hash    = "9aab8b856538"   # to build
+        }
+      + resources            = {
+          + cpus   = 2
+          + memory = "2G"
+        }
+      + env                  = {
+          + "CLAUDE_CONFIG_DIR" = literal
+        }
+      + mounts               = {
+          + "/home/agent/.claude" = volume.claude   # writable
+          + "/home/agent/data"    = volume.data   # writable
+          + "/home/agent/work"    = volume.work   # writable
+        }
+      + allow_outbound       = [
+          + "api.anthropic.com:443",
+          + "claude.ai:443",
+          + "platform.claude.com:443",
+          + "api.github.com:443",
+          + "github.com:443",
+        ]
+      + build_allow_outbound = [
+          + "apk.cgr.dev:443",
+          + "cgr.dev:443",
+          + "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com:443",
+          + "github.com:443",
+          + "release-assets.githubusercontent.com:443",
+          + "registry.npmjs.org:443",
+        ]
+    }
+
+Plan: 4 to add, 0 to change, 0 to remove, 1 to build.
+[exit 0]
+
+$ la-boiste start --allow-1161bd989d061516 --allow-44f1d9c65d7ebe42 --allow-6ba8fc2fff575a04 --allow-8700c175fb91c21a --allow-b6b3dc0cb5303a8c --allow-f0c6ad82e32a71af
+ [+] Starting quickstart
+  ✓ Image    sandbox        Built      1m13s   9aab8b856538 · 309.0 MiB
+  ✓ Volume   claude         Created
+  ✓ Volume   data           Created
+  ✓ Volume   work           Created
+  ✓ Sandbox  quickstart     Created
+  ✓ Daemon   quickstart     Ready      0.6s
+
+quickstart is running (1m13s).
+  la-boiste ssh   open a shell in the sandbox
+  la-boiste stop  stop it
+  ssh config: /private/tmp/x13.06RMdr/state/la-boiste/quickstart/ssh_config
+[exit 0]
+
+$ la-boiste ssh quickstart -- sh -c for f in /home/agent/work/marker /home/agent/.claude/marker /home/agent/data/marker /home/agent/rootfs-marker; do head -c 1048576 /dev/urandom > $f; done; sync; grep /home/agent /proc/mounts
+home_agent__939665dd /home/agent/.claude virtiofs rw,relatime 0 0
+/dev/vdc /home/agent/data ext4 rw,relatime 0 0
+home_agent__fe0282e8 /home/agent/work virtiofs rw,relatime 0 0
+[exit 0]
+
+$ la-boiste ssh quickstart -- sh -c sha256sum /home/agent/work/marker /home/agent/.claude/marker /home/agent/data/marker /home/agent/rootfs-marker
+4699245e424eef8c4881f9a2ed12852fdcaeda18b5d7b7eb55c07c26752973f5  /home/agent/work/marker
+789515626e5adf4446f9237530c7e6c5b74937795831525a2a671372bb5b2b8a  /home/agent/.claude/marker
+9cb4000812adfcc19b2f82c39e623af948ddb5512abd6346b2118c282236db14  /home/agent/data/marker
+c63fe1c0c9b481fd28a9a0a861507a1b87f2bea288109a68dc241c8574457963  /home/agent/rootfs-marker
+[exit 0]
+
+$ msb exec lb-builder -- touch /root/marker-A
+[exit 0]
+
+$ msb exec lb-builder -- sh -c ls /root; du -sk /var/lib/buildkit
+marker-A
+3106952	/var/lib/buildkit
+[exit 0]
+
+$ la-boiste rebuild --allow-44f1d9c65d7ebe42
+ [+] Rebuilding quickstart
+  ✓ Sandbox  quickstart     Stopped    0.4s
+  ✓ Daemon   quickstart     Stopped
+  ✓ Sandbox  quickstart     Removed
+  ✓ Image    sandbox        Built      14s   9aab8b856538 · 309.0 MiB
+  ✓ Sandbox  quickstart     Created
+  ✓ Daemon   quickstart     Ready      0.6s
+
+quickstart is running (0.6s).
+  la-boiste ssh   open a shell in the sandbox
+  la-boiste stop  stop it
+  ssh config: /private/tmp/x13.06RMdr/state/la-boiste/quickstart/ssh_config
+[exit 0]
+
+$ sh -c cat /private/tmp/x13.06RMdr/state/la-boiste/quickstart/build-sandbox.log | cut -c1-120; echo cached steps: $(grep -c '(cached)$' /private/tmp/x13.06RMdr/state/la-boiste/quickstart/build-sandbox.log)
+image sandbox: build lb-quickstart-sandbox:9aab8b856538
+builder: reuse lb-builder
+build: [3/9] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://
+build: [1/9] FROM cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f1315199
+build: [2/9] RUN apk add --no-cache git bash libstdc++ openssh-client curl ca-certificates zsh (cached)
+build: [3/9] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://
+build: [4/9] RUN adduser -D -u 1000 -s /bin/zsh agent && mkdir -p /home/agent/.config/mise /etc/la-boiste && chown -R ag
+build: [5/9] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc (cached)
+build: [6/9] RUN printf '%s\n' 'case $- in *i*) [ -x /bin/zsh ] && exec /bin/zsh -l;; esac' > /etc/la-boiste/shrc (cache
+build: [7/9] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml (cached)
+build: [8/9] WORKDIR /home/agent (cached)
+build: [9/9] RUN apk add --no-cache curl bzip2 nodejs-24 npm && npm install -g --no-fund --no-audit --cache /tmp/lb-npm
+cached steps: 8
+[exit 0]
+
+$ la-boiste ssh quickstart -- sh -c sha256sum /home/agent/work/marker /home/agent/.claude/marker /home/agent/data/marker /home/agent/rootfs-marker
+sha256sum: can't open '/home/agent/rootfs-marker': No such file or directory
+4699245e424eef8c4881f9a2ed12852fdcaeda18b5d7b7eb55c07c26752973f5  /home/agent/work/marker
+789515626e5adf4446f9237530c7e6c5b74937795831525a2a671372bb5b2b8a  /home/agent/.claude/marker
+9cb4000812adfcc19b2f82c39e623af948ddb5512abd6346b2118c282236db14  /home/agent/data/marker
+[exit 1]
+
+$ la-boiste ssh quickstart -- sh -c head -c 1048576 /dev/urandom > /home/agent/rootfs-marker; sync
+[exit 0]
+
+$ la-boiste ssh quickstart -- sh -c sha256sum /home/agent/work/marker /home/agent/.claude/marker /home/agent/data/marker /home/agent/rootfs-marker
+4699245e424eef8c4881f9a2ed12852fdcaeda18b5d7b7eb55c07c26752973f5  /home/agent/work/marker
+789515626e5adf4446f9237530c7e6c5b74937795831525a2a671372bb5b2b8a  /home/agent/.claude/marker
+9cb4000812adfcc19b2f82c39e623af948ddb5512abd6346b2118c282236db14  /home/agent/data/marker
+d485442d86e516d90de5939547391a67a153778dd3d36a47ac3abac6ed965a9a  /home/agent/rootfs-marker
+[exit 0]
+
+$ msb exec lb-builder -- sh -c ls /root; du -sk /var/lib/buildkit
+marker-A
+3416904	/var/lib/buildkit
+[exit 0]
+msb 0.8.5
+
+$ msb list
+NAME          IMAGE                                 STATUS     CREATED
+quickstart    lb-quickstart-sandbox:9aab8b856538    running    2026-12-24 00:43:44
+lb-builder    alpine:3.21                           running    2026-12-24 00:42:18
+[exit 0]
+
+$ msb volume list
+NAME                 KIND    SIZE         CREATED
+quickstart_work      dir     -            2026-12-24 00:43:29
+quickstart_data      disk    512.0 MiB    2026-12-24 00:43:29
+quickstart_claude    dir     -            2026-12-24 00:43:29
+[exit 0]
+
+$ msb image list
+REFERENCE                             DIGEST                 SIZE         CREATED
+lb-quickstart-sandbox:9aab8b856538    sha256:24c07635a823    309.0 MiB    2026-12-24 00:43:29
+alpine:3.21                           sha256:e77b401c86e6    3.8 MiB      2026-12-24 00:42:18
+[exit 0]
+
+$ du -sh /private/tmp/x13.06RMdr/msb
+4.6G	/private/tmp/x13.06RMdr/msb
+[exit 0]
+
+$ sh -c du -sh /private/tmp/x13.06RMdr/msb/*
+ 46M	/private/tmp/x13.06RMdr/msb/bin
+747M	/private/tmp/x13.06RMdr/msb/cache
+3.7M	/private/tmp/x13.06RMdr/msb/db
+ 56M	/private/tmp/x13.06RMdr/msb/lib
+  0B	/private/tmp/x13.06RMdr/msb/run
+ 16K	/private/tmp/x13.06RMdr/msb/sandbox-tls
+3.7G	/private/tmp/x13.06RMdr/msb/sandboxes
+4.0K	/private/tmp/x13.06RMdr/msb/ssh
+8.2M	/private/tmp/x13.06RMdr/msb/volumes
+[exit 0]
+30495 /private/tmp/x13.06RMdr/msb/bin/msb machine --name lb-builder --sandbox-id 1 --startup-fd 98 --vcpus 2 --memory-mib 4096 --config-fd 96 --lifecycle-lock-fd 99
+30696 /private/tmp/x13.06RMdr/bin/la-boiste daemon /private/tmp/x13.06RMdr/state/la-boiste/quickstart
+30698 /private/tmp/x13.06RMdr/msb/bin/msb machine --name quickstart --sandbox-id 3 --startup-fd 98 --vcpus 2 --memory-mib 2048 --config-fd 96 --lifecycle-lock-fd 99

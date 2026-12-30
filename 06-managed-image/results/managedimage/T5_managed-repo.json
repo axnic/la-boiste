@@ -1,0 +1,62 @@
+{
+  "id": "T5",
+  "name": "managed-repo",
+  "domain": "image",
+  "description": "The short form managed: \"\u003curl of the fake repo\u003e\": the tools, env, alias, apk package, dotfile and task of the repository mise.toml are in the sandbox.",
+  "status": "PASS",
+  "start": "2026-12-20T12:12:03.39323+01:00",
+  "duration_ms": 45307,
+  "steps": [
+    {
+      "name": "start-repo",
+      "status": "PASS",
+      "duration_ms": 124
+    },
+    {
+      "name": "generate",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "build-load-start",
+      "status": "PASS",
+      "duration_ms": 44788
+    },
+    {
+      "name": "check-tool-jq",
+      "status": "PASS",
+      "duration_ms": 158
+    },
+    {
+      "name": "check-tool-ripgrep",
+      "status": "PASS",
+      "duration_ms": 37
+    },
+    {
+      "name": "check-env-from-repo",
+      "status": "PASS",
+      "duration_ms": 9
+    },
+    {
+      "name": "check-alias-ll",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "name": "check-package-file",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "name": "check-dotfile-gitconfig",
+      "status": "PASS",
+      "duration_ms": 9
+    },
+    {
+      "name": "check-task-hello",
+      "status": "PASS",
+      "duration_ms": 26
+    }
+  ],
+  "measures": []
+}

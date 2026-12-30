@@ -1,0 +1,22 @@
+[+182.809s][I][option][T17][-] experimentation start name=msb-proxy description="Option. The VM is made with the outbound proxy of microsandbox (msb --proxy: HTTP CONNECT to the proxy, password from a host variable). dockerd has no proxy config and no token; it only trusts the CA. docker pull must work; the CONNECT target must carry the host name; no token in the VM."
+[+182.809s][I][option][T17][run] phase start
+[+182.809s][I][option][T17][start-proxy-with-connect] step end status=PASS duration_ms=0
+[+183.062s][I][option][T17][start-vm-with-msb-proxy] created vm name=lb-hc-t17 image=docker:29.10.2-dind routes=0 detached=false duration_ms=247
+[+183.090s][I][option][T17][start-vm-with-msb-proxy] vm lb-hc-t17 exec cmd="mkdir -p /etc/docker /usr/local/share/ca-certificates" exit=0 out=""
+[+183.107s][I][option][T17][start-vm-with-msb-proxy] vm lb-hc-t17 exec cmd="chmod 600 /etc/docker/daemon.json 2>/dev/null; cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt" exit=0 out=""
+[+183.109s][I][option][T17][start-vm-with-msb-proxy] vm lb-hc-t17 exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+183.111s][I][option][T17][start-vm-with-msb-proxy] vm lb-hc-t17 exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+183.112s][I][option][T17][start-vm-with-msb-proxy] vm lb-hc-t17 exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+183.423s][I][option][T17][start-vm-with-msb-proxy] step end status=PASS duration_ms=614
+[+183.538s][I][option][T17][docker-pull] vm lb-hc-t17 exec cmd="docker pull -q alpine:3.21" exit=1 out="Error response from daemon: failed to resolve reference \"docker.io/library/alpine:3.21\": failed to do request: Head \"https://registry-1.docker.io/v2/library/alpine/manifests/3.21\": tls: failed to verify certificate: x509: certificate is not valid for any names, but wanted to match registry-1.docker.io"
+[+183.538s][E][option][T17][docker-pull] step end status=FAIL duration_ms=114 error="exit 1: Error response from daemon: failed to resolve reference \"docker.io/library/alpine:3.21\": failed to do request: Head \"https://registry-1.docker.io/v2/library/alpine/manifests/3.21\": tls: failed to verify certificate: x509: certificate is not valid for any names, but wanted to match registry-1.docker.io"
+[+183.538s][I][option][T17][connect-target-has-hostname] proxy saw 1 lines; first: [connect host=34.234.229.18]
+[+183.538s][E][option][T17][connect-target-has-hostname] step end status=FAIL duration_ms=0 error="no request with the host name reached the proxy"
+[+183.689s][I][option][T17][no-token-in-vm] scan proxy token needle 1: found=false (want false)
+[+183.708s][I][option][T17][no-token-in-vm] step end status=PASS duration_ms=170
+[+183.712s][I][option][T17][no-direct-route] dial proxy port 172.16.0.5:50649 -> 
+[+183.712s][I][option][T17][no-direct-route] step end status=PASS duration_ms=3
+[+183.712s][I][option][T17][run] phase end status=PASS duration_ms=903
+[+183.712s][I][option][T17][teardown] phase start
+[+183.807s][I][option][T17][teardown] phase end status=PASS duration_ms=94
+[+183.807s][E][option][T17][-] experimentation end status=FAIL duration_ms=998

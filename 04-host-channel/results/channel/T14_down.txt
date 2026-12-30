@@ -1,0 +1,21 @@
+[+111.920s][I][lifecycle][T14][-] experimentation start name=down description="down stops the keeper, then the daemon, then the VM; nothing restarts; a manual `msb stop` (no down) is undone by the daemon; no file changed in ~/.ssh, LaunchAgents, LaunchDaemons, /etc or systemd user dirs; the state dir keeps no socket, ready or lock file."
+[+111.920s][I][lifecycle][T14][run] phase start
+[+113.037s][I][lifecycle][T14][run] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t14-375041115 vm lb-hc-t14
+[+115.067s][I][lifecycle][T14][run] up in 2029 ms
+[+115.081s][I][lifecycle][T14][start-all] step end status=PASS duration_ms=0
+[+115.121s][I][lifecycle][T14][use-services] step end status=PASS duration_ms=39
+[+115.392s][I][lifecycle][T14][down] down: 
+[+115.392s][I][lifecycle][T14][down] step end status=PASS duration_ms=271
+[+115.396s][I][lifecycle][T14][stop-order] step end status=PASS duration_ms=3
+[+127.434s][I][lifecycle][T14][nothing-restarts] step end status=PASS duration_ms=12037
+[+127.434s][I][lifecycle][T14][state-dir-cleaned] step end status=PASS duration_ms=0
+[+129.897s][I][lifecycle][T14][manual-stop-undone] up in 2463 ms
+[+133.525s][I][lifecycle][T14][manual-stop-undone] after msb stop: vm running, ready again after 3619 ms
+[+133.831s][I][lifecycle][T14][manual-stop-undone] step end status=PASS duration_ms=6396
+[+133.879s][I][lifecycle][T14][no-file-outside-state-dir] ~/.ssh/config hash before=2298c9278778cd10 after=2298c9278778cd10
+[+133.879s][I][lifecycle][T14][no-file-outside-state-dir] no change in [/Users/alexandre/.ssh /Users/alexandre/Library/LaunchAgents /Library/LaunchAgents /Library/LaunchDaemons /private/etc /etc /Users/alexandre/.config/systemd]
+[+133.879s][I][lifecycle][T14][no-file-outside-state-dir] step end status=PASS duration_ms=48
+[+133.879s][I][lifecycle][T14][run] phase end status=PASS duration_ms=21959
+[+133.879s][I][lifecycle][T14][teardown] phase start
+[+133.937s][I][lifecycle][T14][teardown] phase end status=PASS duration_ms=58
+[+133.937s][I][lifecycle][T14][-] experimentation end status=PASS duration_ms=22017

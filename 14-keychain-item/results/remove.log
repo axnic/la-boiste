@@ -1,0 +1,37 @@
+msb 0.8.5
+
+$ la-boiste stop quickstart
+  ✓ Sandbox  quickstart     Stopped    1.0s
+  ✓ Daemon   quickstart     Stopped
+[exit 0]
+
+# keychain: 8 item(s) now, 2 of them made by the test (account cdat mdat)
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/199cba42-3e0e-47cd-9d5e-8d7dbdfc14f6 20261224091408Z 20261224091408Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501 20261224091408Z 20261224091408Z
+
+$ msb remove --force quickstart
+  ✓ Removed             quickstart (14.1s)
+[exit 0]
+
+$ msb list
+NAME          IMAGE          STATUS     CREATED
+lb-builder    alpine:3.21    running    2026-12-24 10:11:22
+[exit 0]
+
+# keychain: 7 item(s) now, 1 of them made by the test (account cdat mdat)
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501 20261224091408Z 20261224091408Z
+
+$ msb stop lb-builder
+  ✓ Stopped             lb-builder (0.9s)
+[exit 0]
+
+$ msb remove --force lb-builder
+  ✓ Removed             lb-builder
+[exit 0]
+
+$ msb list
+No sandboxes found.
+[exit 0]
+
+# keychain: 7 item(s) now, 1 of them made by the test (account cdat mdat)
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501 20261224091408Z 20261224091408Z

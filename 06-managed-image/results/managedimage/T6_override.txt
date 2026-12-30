@@ -1,0 +1,49 @@
+[+150.118s][I][image][T6][-] experimentation start name=override description="A repository and an override (ripgrep 14.1.0 over 14.1.1, EDITOR, alias ll): the override wins, the other values of the repository stay."
+[+150.118s][I][image][T6][run] phase start
+[+150.118s][I][image][T6][start-repo] step end status=PASS duration_ms=0
+[+150.120s][I][image][T6][generate] step end status=PASS duration_ms=1
+[+150.120s][I][image][T6][build-load-start] Dockerfile of lb-mi-t6:latest:
+[+150.120s][I][image][T6][build-load-start] # Generated from the CUE template.
+[+150.120s][I][image][T6][build-load-start] FROM cgr.dev/chainguard/wolfi-base:latest
+[+150.120s][I][image][T6][build-load-start] RUN apk add --no-cache git bash libstdc++ zsh
+[+150.120s][I][image][T6][build-load-start] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+150.120s][I][image][T6][build-load-start] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+150.120s][I][image][T6][build-load-start] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc
+[+150.120s][I][image][T6][build-load-start] ENV MISE_ENV=lb MISE_YES=1
+[+150.120s][I][image][T6][build-load-start] ADD --chown=agent:agent http://host.microsandbox.internal:52289/dots.git#main /home/agent/.config/mise
+[+150.120s][I][image][T6][build-load-start] RUN cd /home/agent/.config/mise && if [ ! -f config.toml ] && [ -f mise.toml ]; then mv mise.toml config.toml; fi
+[+150.120s][I][image][T6][build-load-start] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+150.120s][I][image][T6][build-load-start] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+150.120s][I][image][T6][build-load-start] USER agent
+[+150.120s][I][image][T6][build-load-start] WORKDIR /home/agent
+[+150.120s][I][image][T6][build-load-start] RUN mise install
+[+150.120s][I][image][T6][build-load-start] RUN mise dotfiles apply --yes
+[+150.120s][I][image][T6][build-load-start] USER root
+[+150.120s][I][image][T6][build-load-start] lb.toml of lb-mi-t6:latest:
+[+150.120s][I][image][T6][build-load-start] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+150.120s][I][image][T6][build-load-start] [settings]
+[+150.120s][I][image][T6][build-load-start] experimental = true
+[+150.120s][I][image][T6][build-load-start] 
+[+150.120s][I][image][T6][build-load-start] [tools]
+[+150.120s][I][image][T6][build-load-start] "ripgrep" = "14.1.0"
+[+150.120s][I][image][T6][build-load-start] 
+[+150.120s][I][image][T6][build-load-start] [env]
+[+150.120s][I][image][T6][build-load-start] "EDITOR" = "nano"
+[+150.120s][I][image][T6][build-load-start] 
+[+150.120s][I][image][T6][build-load-start] [shell_alias]
+[+150.120s][I][image][T6][build-load-start] "ll" = "ls -l"
+[+150.511s][I][image][T6][build-load-start] created vm name=lb-mi-builder port=52371 domains=12 host_ports=[52289] ms=387
+[+154.165s][I][image][T6][build-load-start] buildkit installed ms=4042 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+154.200s][I][image][T6][build-load-start] buildkitd ready ms=4076 platforms=[{arm64 linux  [] }]
+[+196.642s][I][image][T6][build-load-start] built tag=lb-mi-t6:latest digest=sha256:dafebbd1afcc39541b67e9a78953cf23d2e53f90140c7e916a6fc7111981e19f seconds=42.4 steps cached=0 run=12
+[+197.139s][I][image][T6][build-load-start] removed vm name=lb-mi-builder
+[+197.974s][I][image][T6][build-load-start] created vm name=lb-mi-t6-latest image=lb-mi-t6:latest routes=0 detached=false duration_ms=265
+[+197.975s][I][image][T6][build-load-start] step end status=PASS duration_ms=47854
+[+198.137s][I][image][T6][override-wins] override values: ripgrep 14.1.0 (rev e50df40a19) | EDITOR=nano | ll='ls -l'
+[+198.137s][I][image][T6][override-wins] step end status=PASS duration_ms=162
+[+198.173s][I][image][T6][repo-values-stay] repository values: jq-1.7.1 | FROM_REPO=repo-value
+[+198.173s][I][image][T6][repo-values-stay] step end status=PASS duration_ms=36
+[+198.173s][I][image][T6][run] phase end status=PASS duration_ms=48054
+[+198.173s][I][image][T6][teardown] phase start
+[+198.320s][I][image][T6][teardown] phase end status=PASS duration_ms=147
+[+198.320s][I][image][T6][-] experimentation end status=PASS duration_ms=48201

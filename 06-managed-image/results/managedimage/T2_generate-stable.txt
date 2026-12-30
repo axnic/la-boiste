@@ -1,0 +1,14 @@
+[+0.075s][I][generator][T2][-] experimentation start name=generate-stable description="Same CUE twice and with the keys in another order: byte-identical Dockerfile and lb.toml. The plan names the secret source. features is refused (experiment 07). No VM."
+[+0.075s][I][generator][T2][run] phase start
+[+0.075s][I][generator][T2][read-specs] step end status=PASS duration_ms=0
+[+0.076s][I][generator][T2][generate-twice] Dockerfile 939 bytes, lb.toml 371 bytes
+[+0.076s][I][generator][T2][generate-twice] step end status=PASS duration_ms=1
+[+0.077s][I][generator][T2][generate-reordered] step end status=PASS duration_ms=0
+[+0.077s][I][generator][T2][control-change-differs] step end status=PASS duration_ms=0
+[+0.078s][I][generator][T2][plan-names-secret] plan: 44 lines, names the secret and its source
+[+0.078s][I][generator][T2][plan-names-secret] step end status=PASS duration_ms=0
+[+0.078s][I][generator][T2][features-refused] step end status=PASS duration_ms=0
+[+0.078s][I][generator][T2][run] phase end status=PASS duration_ms=3
+[+0.078s][I][generator][T2][teardown] phase start
+[+0.080s][I][generator][T2][teardown] phase end status=PASS duration_ms=1
+[+0.080s][I][generator][T2][-] experimentation end status=PASS duration_ms=5

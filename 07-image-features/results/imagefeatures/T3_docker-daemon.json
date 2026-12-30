@@ -1,0 +1,38 @@
+{
+  "id": "T3",
+  "name": "docker-daemon",
+  "domain": "docker",
+  "description": "Proxy of experiment 03 and docker sandbox (only TCP to the proxy port): CA, daemon.json (root, 0600), cgroup v2, dockerd and its containerd as root. docker info works as agent through the docker group; versions, drivers, security options and start time recorded.",
+  "status": "PASS",
+  "start": "2026-12-20T11:43:54.741824+01:00",
+  "duration_ms": 1480,
+  "steps": [
+    {
+      "name": "start-sandbox",
+      "status": "PASS",
+      "duration_ms": 1280
+    },
+    {
+      "name": "docker-info-as-agent",
+      "status": "PASS",
+      "duration_ms": 85
+    },
+    {
+      "name": "versions",
+      "status": "PASS",
+      "duration_ms": 111
+    }
+  ],
+  "measures": [
+    {
+      "name": "docker-sandbox-start-ms",
+      "value": 1250,
+      "unit": "ms"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 14052667392,
+      "unit": "bytes"
+    }
+  ]
+}

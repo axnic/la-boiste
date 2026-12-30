@@ -1,0 +1,52 @@
+{
+  "id": "T13",
+  "name": "mount-scope",
+  "domain": "mount",
+  "description": "The single-file mount shows only its file: the files next to it on the host (CA, control file, directory) are not visible. Observation: .. and the symlinks of the mounted directory resolve in the guest, so they do not reach the host control file.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:50.547201+01:00",
+  "duration_ms": 612,
+  "steps": [
+    {
+      "name": "plant-host-file",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "start-mcp-vm",
+      "status": "PASS",
+      "duration_ms": 439
+    },
+    {
+      "name": "inside-path-works",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "file-mount-scope",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "dotdot-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "rel-symlink-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "abs-symlink-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "only-declared-visible",
+      "status": "PASS",
+      "duration_ms": 132
+    }
+  ],
+  "measures": []
+}

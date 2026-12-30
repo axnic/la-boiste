@@ -1,0 +1,43 @@
+{
+  "id": "T7",
+  "name": "no-tls-identity",
+  "domain": "secret",
+  "description": "The allowed host name over plain HTTP, and over HTTPS with a certificate that no trusted CA signed: the real value never reaches the upstream.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:42.266401+01:00",
+  "duration_ms": 540,
+  "steps": [
+    {
+      "name": "start-all",
+      "status": "PASS",
+      "duration_ms": 456
+    },
+    {
+      "name": "control-verified-https",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "plain-http",
+      "status": "PASS",
+      "duration_ms": 13
+    },
+    {
+      "name": "unverified-https",
+      "status": "PASS",
+      "duration_ms": 25
+    }
+  ],
+  "measures": [
+    {
+      "name": "plain-http-control-reached",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "unverified-https-control-reached",
+      "value": 0,
+      "unit": "bool"
+    }
+  ]
+}

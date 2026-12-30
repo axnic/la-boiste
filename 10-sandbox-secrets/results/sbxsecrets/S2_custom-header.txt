@@ -1,0 +1,10 @@
+[+1.733s][I][secret][S2][-] experimentation start name=custom-header description="The agent sends the secret in x-api-key. Observe whether the real value replaces the placeholder in a custom header."
+[+1.733s][I][secret][S2][run] phase start
+[+2.214s][I][secret][S2][start] created vm name=lb-ms-s2 image=alpine:3.21 duration_ms=474
+[+2.327s][I][secret][S2][start] sandbox up: name=lb-ms-s2 gateway=172.16.0.5 placeholder=$MSB_API_TOKEN
+[+2.327s][I][secret][S2][start] step end status=PASS duration_ms=594
+[+2.338s][I][secret][S2][x-api-key-gets-real-value] step end status=PASS duration_ms=10
+[+2.338s][I][secret][S2][run] phase end status=PASS duration_ms=604
+[+2.338s][I][secret][S2][teardown] phase start
+[+2.402s][I][secret][S2][teardown] phase end status=PASS duration_ms=63
+[+2.402s][I][secret][S2][-] experimentation end status=PASS duration_ms=668

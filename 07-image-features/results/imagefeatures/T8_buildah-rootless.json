@@ -1,0 +1,88 @@
+{
+  "id": "T8",
+  "name": "buildah-rootless",
+  "domain": "podman",
+  "description": "As agent: buildah build of a Dockerfile FROM alpine. Positive control first: without http_proxy = false a RUN step sees the proxy token. With it, podman 6 and buildah 1.43 still pass the proxy to builds: the image wrappers (first in PATH) add --http-proxy=false. podman build and buildah build with default flags (wrappers), and the real /usr/bin/podman and /usr/bin/buildah with --http-proxy=false, show no proxy variable and no token in RUN; the real /usr/bin/buildah without the flag leaks (control); the real /usr/bin/podman build without the flag is recorded (finding). Push to team/* accepted (written upstream), push to other/app refused by the proxy.",
+  "status": "PASS",
+  "start": "2026-12-20T11:44:02.138993+01:00",
+  "duration_ms": 2094,
+  "steps": [
+    {
+      "name": "sandbox",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "write-context",
+      "status": "PASS",
+      "duration_ms": 33
+    },
+    {
+      "name": "wrappers-first-in-path",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "control-run-env-without-setting",
+      "status": "PASS",
+      "duration_ms": 330
+    },
+    {
+      "name": "set-http-proxy-false",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "podman-build-no-proxy-in-run-env",
+      "status": "PASS",
+      "duration_ms": 293
+    },
+    {
+      "name": "podman-build-http-proxy-false",
+      "status": "PASS",
+      "duration_ms": 290
+    },
+    {
+      "name": "buildah-build-no-proxy-in-run-env",
+      "status": "PASS",
+      "duration_ms": 211
+    },
+    {
+      "name": "control-real-buildah-leaks",
+      "status": "PASS",
+      "duration_ms": 203
+    },
+    {
+      "name": "buildah-build-http-proxy-false",
+      "status": "PASS",
+      "duration_ms": 194
+    },
+    {
+      "name": "record-real-podman-with-setting",
+      "status": "PASS",
+      "duration_ms": 252
+    },
+    {
+      "name": "push-inside-glob",
+      "status": "PASS",
+      "duration_ms": 186
+    },
+    {
+      "name": "push-outside-glob-refused",
+      "status": "PASS",
+      "duration_ms": 87
+    }
+  ],
+  "measures": [
+    {
+      "name": "rootless-podman-build-leaks-without-wrapper",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 14042157056,
+      "unit": "bytes"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "id": "T13",
+  "name": "microvm-isolation",
+  "domain": "network",
+  "description": "A micro-VM cannot access the files, processes, disks or resources of another micro-VM.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T19:56:14.627849+01:00",
+  "duration_ms": 250284,
+  "steps": [
+    {
+      "name": "start-two",
+      "status": "PASS",
+      "duration_ms": 509
+    },
+    {
+      "name": "create-guest-files",
+      "status": "PASS",
+      "duration_ms": 76
+    },
+    {
+      "name": "expose-services",
+      "status": "PASS",
+      "duration_ms": 4098
+    },
+    {
+      "name": "check-no-file-or-service",
+      "status": "PASS",
+      "duration_ms": 4095
+    },
+    {
+      "name": "start-processes",
+      "status": "PASS",
+      "duration_ms": 74
+    },
+    {
+      "name": "check-no-process-visibility",
+      "status": "PASS",
+      "duration_ms": 11
+    },
+    {
+      "name": "check-no-disk-access",
+      "status": "PASS",
+      "duration_ms": 241117
+    },
+    {
+      "name": "check-no-disk-host-view",
+      "status": "PARTIAL",
+      "reason": "the SDK exposes no host path of the managed root disk (SandboxConfigInspection has no disk path, as far as go doc shows): only the guest-side view was checked",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-no-unauthorized",
+      "status": "PASS",
+      "duration_ms": 66
+    }
+  ],
+  "measures": [
+    {
+      "name": "access-file-a-to-b",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-service-a-to-b",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-file-b-to-a",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-service-b-to-a",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-process-a-to-b",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-process-b-to-a",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-disk-a-to-b",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-disk-b-to-a",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-unauthorized-a-to-b",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-unauthorized-b-to-a",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "cross-access-count",
+      "value": 0,
+      "unit": "count"
+    }
+  ]
+}

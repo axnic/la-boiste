@@ -1,0 +1,22 @@
+{
+  "id": "A10",
+  "name": "call-limit",
+  "domain": "agg",
+  "description": "A call longer than the aggregator limit gives an error that names the server. The session stays alive.",
+  "status": "PASS",
+  "start": "2026-12-20T23:05:52.016485+01:00",
+  "duration_ms": 5029,
+  "steps": [
+    {
+      "name": "long-call",
+      "status": "PASS",
+      "duration_ms": 5003
+    },
+    {
+      "name": "session-alive",
+      "status": "PASS",
+      "duration_ms": 22
+    }
+  ],
+  "measures": []
+}

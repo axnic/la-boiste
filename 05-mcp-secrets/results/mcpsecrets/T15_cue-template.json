@@ -1,0 +1,57 @@
+{
+  "id": "T15",
+  "name": "cue-template",
+  "domain": "cue",
+  "description": "The template loads. An unknown key, a literal secret value, a secret with no allow and a bad onViolation are refused. The plan shows hosts, secret names and mounts, never a value. No VM.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:52.230623+01:00",
+  "duration_ms": 6,
+  "steps": [
+    {
+      "name": "read-template",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "valid-template-loads",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "unknown-key-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "literal-secret-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "missing-allow-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "bad-violation-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "unknown-mount-key-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "plan-has-no-values",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "missing-host-var-refused",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

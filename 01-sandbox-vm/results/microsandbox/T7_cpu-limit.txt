@@ -1,0 +1,38 @@
+[+916.341s][I][memory][T7][-] experimentation start name=cpu-limit description="The micro-VM uses the configured number of vCPU (1, 2, 4)."
+[+916.341s][I][memory][T7][run] phase start
+[+916.586s][I][memory][T7][start-1vcpu] created vm name=lb-t7-1 duration_ms=245
+[+916.586s][I][memory][T7][start-1vcpu] step end status=PASS duration_ms=245
+[+921.628s][I][memory][T7][load-1vcpu] measure name=guest-nproc-1 value=1 unit=count
+[+921.628s][I][memory][T7][load-1vcpu] exec start name=ps-lb-t7-1 cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+921.680s][I][memory][T7][load-1vcpu] exec end name=ps-lb-t7-1 exit=0 duration_ms=51
+[+951.725s][I][memory][T7][load-1vcpu] exec start name=ps-lb-t7-1 cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+951.752s][I][memory][T7][load-1vcpu] exec end name=ps-lb-t7-1 exit=0 duration_ms=27
+[+951.753s][I][memory][T7][load-1vcpu] measure name=host-cpu-time-1 value=30.529999999999998 unit=s
+[+951.753s][I][memory][T7][load-1vcpu] measure name=host-cpu-1 value=101.62120860919369 unit=%
+[+951.817s][I][memory][T7][load-1vcpu] step end status=PASS duration_ms=35230
+[+952.035s][I][memory][T7][start-2vcpu] created vm name=lb-t7-2 duration_ms=218
+[+952.035s][I][memory][T7][start-2vcpu] step end status=PASS duration_ms=218
+[+957.093s][I][memory][T7][load-2vcpu] measure name=guest-nproc-2 value=2 unit=count
+[+957.093s][I][memory][T7][load-2vcpu] exec start name=ps-lb-t7-2 cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+957.138s][I][memory][T7][load-2vcpu] exec end name=ps-lb-t7-2 exit=0 duration_ms=45
+[+987.186s][I][memory][T7][load-2vcpu] exec start name=ps-lb-t7-2 cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+987.217s][I][memory][T7][load-2vcpu] exec end name=ps-lb-t7-2 exit=0 duration_ms=30
+[+987.218s][I][memory][T7][load-2vcpu] measure name=host-cpu-time-2 value=60.349999999999994 unit=s
+[+987.218s][I][memory][T7][load-2vcpu] measure name=host-cpu-2 value=200.85776444429922 unit=%
+[+987.287s][I][memory][T7][load-2vcpu] step end status=PASS duration_ms=35252
+[+987.493s][I][memory][T7][start-4vcpu] created vm name=lb-t7-4 duration_ms=205
+[+987.493s][I][memory][T7][start-4vcpu] step end status=PASS duration_ms=205
+[+992.551s][I][memory][T7][load-4vcpu] measure name=guest-nproc-4 value=4 unit=count
+[+992.551s][I][memory][T7][load-4vcpu] exec start name=ps-lb-t7-4 cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+992.597s][I][memory][T7][load-4vcpu] exec end name=ps-lb-t7-4 exit=0 duration_ms=45
+[+1022.674s][I][memory][T7][load-4vcpu] exec start name=ps-lb-t7-4 cmd="ps -ww -axo pid=,rss=,vsz=,time=,command="
+[+1022.709s][I][memory][T7][load-4vcpu] exec end name=ps-lb-t7-4 exit=0 duration_ms=34
+[+1022.709s][I][memory][T7][load-4vcpu] measure name=host-cpu-time-4 value=119.27 unit=s
+[+1022.709s][I][memory][T7][load-4vcpu] measure name=host-cpu-4 value=396.56969761156375 unit=%
+[+1022.808s][I][memory][T7][load-4vcpu] step end status=PASS duration_ms=35315
+[+1022.808s][I][memory][T7][compare-cpu] host cpu% 1=102 2=201 4=397 (100 = one full core)
+[+1022.808s][I][memory][T7][compare-cpu] step end status=PASS duration_ms=0
+[+1022.808s][I][memory][T7][run] phase end status=PASS duration_ms=106467
+[+1022.808s][I][memory][T7][teardown] phase start
+[+1022.812s][I][memory][T7][teardown] phase end status=PASS duration_ms=3
+[+1022.812s][I][memory][T7][-] experimentation end status=PASS duration_ms=106470

@@ -1,0 +1,32 @@
+[+773.051s][I][host][T10][-] experimentation start name=host-disk description="A disk volume of 4G (SDK CreateVolume); its file on the host (Volume.Path). Apparent and allocated sizes recorded empty, after a pull of alpine with /var/lib/docker on the volume (dockerd runs its own containerd under /var/lib/docker/containerd), and the free disk of the host before and after the removal of the volume. All records."
+[+773.051s][I][host][T10][run] phase start
+[+773.051s][I][host][T10][image] step end status=PASS duration_ms=0
+[+773.061s][I][host][T10][create-disk-volume] volume file on the host: ~/.microsandbox/volumes/lb-ps-t10-docker (kind disk)
+[+773.061s][I][host][T10][create-disk-volume] step end status=PASS duration_ms=10
+[+773.061s][I][host][T10][record-size-empty] empty: apparent 4294967296 bytes, allocated 3801088 bytes
+[+773.061s][I][host][T10][record-size-empty] measure name=disk-volume-apparent-empty value=4.294967296e+09 unit=bytes
+[+773.061s][I][host][T10][record-size-empty] measure name=disk-volume-allocated-empty value=3.801088e+06 unit=bytes
+[+773.061s][I][host][T10][record-size-empty] step end status=PASS duration_ms=0
+[+773.356s][I][host][T10][pull-image] created vm name=lb-ps-t10 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=289
+[+773.386s][I][host][T10][pull-image] vm docker exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+773.399s][I][host][T10][pull-image] vm docker exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+773.400s][I][host][T10][pull-image] vm docker exec cmd="mkdir -p /etc/docker && install -m 600 /dev/null /etc/docker/daemon.json" exit=0 out=""
+[+773.405s][I][host][T10][pull-image] vm docker exec cmd="for d in /var/lib/docker /var/lib/containerd; do mkdir -p $d && { grep -q \" $d \" /proc/mounts || mount -t tmpfs -o size=2g tmpfs $d; }; done && (dockerd  > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+773.963s][I][host][T10][pull-image] measure name=t10-sandbox-start-ms value=896 unit=ms
+[+773.963s][I][host][T10][pull-image] t10 sandbox up (lb-ps-docker-a:latest, 1 volumes): proxy port 49760, gateway 172.16.0.5, 896 ms
+[+776.064s][I][host][T10][pull-image] vm docker exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; docker pull alpine:3.21' 2>&1" exit=0 out="3.21: Pulling from library/alpine\n26089ff12bb1: Pulling fs layer\n26089ff12bb1: Download complete\n5c0fef94180a: Download complete\n40a5ef3f0b2d: Download complete\n26089ff12bb1: Pull complete\nDigest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab\nStatus: Downloaded newer image for alpine:3.21\ndocker.io/library/alpine:3.21"
+[+777.260s][I][host][T10][pull-image] vm docker exec cmd="comm() { cat \"$1/comm\" 2>/dev/null; }\nfor p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|podman) kill -TERM \"${p#/proc/}\" 2>/dev/null;; esac; done\nalive() { for p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|containerd|podman) return 0;; esac; done; return 1; }\ni=0; while alive && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done\necho \"engines stopped after ${i}s\"; sync; ! alive" exit=0 out="engines stopped after 1s"
+[+777.439s][I][host][T10][pull-image] sandbox lb-ps-t10 stopped gracefully in 179 ms
+[+777.473s][I][host][T10][pull-image] step end status=PASS duration_ms=4411
+[+777.473s][I][host][T10][record-size-after-pull] after-pull: apparent 4294967296 bytes, allocated 21004288 bytes
+[+777.473s][I][host][T10][record-size-after-pull] measure name=disk-volume-apparent-after-pull value=4.294967296e+09 unit=bytes
+[+777.473s][I][host][T10][record-size-after-pull] measure name=disk-volume-allocated-after-pull value=2.1004288e+07 unit=bytes
+[+777.473s][I][host][T10][record-size-after-pull] step end status=PASS duration_ms=0
+[+777.478s][I][host][T10][remove-volume] host free disk: before 12994097152, after 12994088960, freed -8192 bytes
+[+777.478s][I][host][T10][remove-volume] measure name=disk-volume-freed value=-8192 unit=bytes
+[+777.478s][I][host][T10][remove-volume] step end status=PASS duration_ms=5
+[+777.478s][I][host][T10][run] phase end status=PASS duration_ms=4427
+[+777.478s][I][host][T10][teardown] phase start
+[+777.503s][I][host][T10][teardown] measure name=host-free-disk-after value=1.3015109632e+10 unit=bytes
+[+777.503s][I][host][T10][teardown] phase end status=PASS duration_ms=24
+[+777.503s][I][host][T10][-] experimentation end status=PASS duration_ms=4452

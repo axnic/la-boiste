@@ -1,0 +1,42 @@
+{
+  "id": "F3",
+  "name": "sessions-per-client",
+  "domain": "session",
+  "description": "Each client session gets its own backend sessions, with the capabilities of that client.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:01.877639+01:00",
+  "duration_ms": 1615,
+  "steps": [
+    {
+      "name": "start-aggregator",
+      "status": "PASS",
+      "duration_ms": 605
+    },
+    {
+      "name": "connect",
+      "status": "PASS",
+      "duration_ms": 965
+    },
+    {
+      "name": "backend-capabilities",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "tool-lists",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "name": "processes",
+      "status": "PASS",
+      "duration_ms": 39
+    },
+    {
+      "name": "ping",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

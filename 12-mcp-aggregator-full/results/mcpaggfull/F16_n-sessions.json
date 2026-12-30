@@ -1,0 +1,37 @@
+{
+  "id": "F16",
+  "name": "n-sessions",
+  "domain": "session",
+  "description": "With N client sessions, each perClient stdio server has N more processes. The counts go back at the end.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:38.390653+01:00",
+  "duration_ms": 2747,
+  "steps": [
+    {
+      "name": "baseline",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "open",
+      "status": "PASS",
+      "duration_ms": 2455
+    },
+    {
+      "name": "close",
+      "status": "PASS",
+      "duration_ms": 276
+    },
+    {
+      "name": "after",
+      "status": "PASS",
+      "duration_ms": 7
+    },
+    {
+      "name": "others-work",
+      "status": "PASS",
+      "duration_ms": 5
+    }
+  ],
+  "measures": []
+}

@@ -1,0 +1,36 @@
+[+43.696s][I][footprint][T8][-] experimentation start name=footprint description="Size of a standalone proxy binary (template parser + proxy), its packages and modules, and its idle memory."
+[+43.696s][I][footprint][T8][run] phase start
+[+43.696s][I][footprint][T8][write-standalone] step end status=PASS duration_ms=0
+[+43.696s][I][footprint][T8][build] exec start name=build cmd="go build -trimpath -ldflags= -o .t8-555424636/lb-registry-proxy ././.t8-555424636"
+[+44.949s][I][footprint][T8][build] exec end name=build exit=0 duration_ms=1253
+[+44.949s][I][footprint][T8][build] measure name=build-size value=23.795381546020508 unit=MiB
+[+44.949s][I][footprint][T8][build] step end status=PASS duration_ms=1253
+[+44.949s][I][footprint][T8][build-stripped] exec start name=build-stripped cmd="go build -trimpath -ldflags=-s -w -o .t8-555424636/lb-registry-proxy-stripped ././.t8-555424636"
+[+45.281s][I][footprint][T8][build-stripped] exec end name=build-stripped exit=0 duration_ms=331
+[+45.281s][I][footprint][T8][build-stripped] measure name=build-stripped-size value=16.237947463989258 unit=MiB
+[+45.281s][I][footprint][T8][build-stripped] step end status=PASS duration_ms=331
+[+45.281s][I][footprint][T8][deps-standalone] exec start name=deps-standalone cmd="go list -deps -f {{if not .Standard}}{{.ImportPath}} {{if .Module}}{{.Module.Path}}{{end}}{{end}} ././.t8-555424636"
+[+45.357s][I][footprint][T8][deps-standalone] exec end name=deps-standalone exit=0 duration_ms=76
+[+45.357s][I][footprint][T8][deps-standalone] exec start name=deps-standalone-all cmd="go list -deps ././.t8-555424636"
+[+45.421s][I][footprint][T8][deps-standalone] exec end name=deps-standalone-all exit=0 duration_ms=64
+[+45.422s][I][footprint][T8][deps-standalone] measure name=deps-standalone-packages value=379 unit=count
+[+45.422s][I][footprint][T8][deps-standalone] measure name=deps-standalone-non-std-packages value=161 unit=count
+[+45.422s][I][footprint][T8][deps-standalone] measure name=deps-standalone-modules value=19 unit=count
+[+45.422s][I][footprint][T8][deps-standalone] deps-standalone modules: cuelang.org/go github.com/cockroachdb/apd/v3 github.com/docker/cli github.com/docker/docker-credential-helpers github.com/emicklei/proto github.com/goccy/go-yaml github.com/google/go-containerregistry github.com/google/uuid github.com/mitchellh/go-wordwrap github.com/opencontainers/go-digest github.com/pelletier/go-toml/v2 github.com/protocolbuffers/txtpbfmt github.com/sirupsen/logrus go.yaml.in/yaml/v3 golang.org/x/net golang.org/x/sys golang.org/x/text google.golang.org/protobuf la-boiste/experimentations/registryproxy
+[+45.422s][I][footprint][T8][deps-standalone] step end status=PASS duration_ms=140
+[+45.422s][I][footprint][T8][deps-proxy-only] exec start name=deps-proxy-only cmd="go list -deps -f {{if not .Standard}}{{.ImportPath}} {{if .Module}}{{.Module.Path}}{{end}}{{end}} ./internal/proxy"
+[+45.456s][I][footprint][T8][deps-proxy-only] exec end name=deps-proxy-only exit=0 duration_ms=34
+[+45.456s][I][footprint][T8][deps-proxy-only] exec start name=deps-proxy-only-all cmd="go list -deps ./internal/proxy"
+[+45.486s][I][footprint][T8][deps-proxy-only] exec end name=deps-proxy-only-all exit=0 duration_ms=29
+[+45.486s][I][footprint][T8][deps-proxy-only] measure name=deps-proxy-only-packages value=224 unit=count
+[+45.486s][I][footprint][T8][deps-proxy-only] measure name=deps-proxy-only-non-std-packages value=21 unit=count
+[+45.486s][I][footprint][T8][deps-proxy-only] measure name=deps-proxy-only-modules value=7 unit=count
+[+45.486s][I][footprint][T8][deps-proxy-only] deps-proxy-only modules: github.com/docker/cli github.com/docker/docker-credential-helpers github.com/google/go-containerregistry github.com/opencontainers/go-digest github.com/sirupsen/logrus golang.org/x/sys la-boiste/experimentations/registryproxy
+[+45.486s][I][footprint][T8][deps-proxy-only] step end status=PASS duration_ms=64
+[+45.808s][I][footprint][T8][idle-rss] standalone proxy listening on port 50606
+[+46.822s][I][footprint][T8][idle-rss] measure name=idle-rss value=17.421875 unit=MiB
+[+46.824s][I][footprint][T8][idle-rss] step end status=PASS duration_ms=1337
+[+46.824s][I][footprint][T8][run] phase end status=PASS duration_ms=3128
+[+46.824s][I][footprint][T8][teardown] phase start
+[+46.828s][I][footprint][T8][teardown] phase end status=PASS duration_ms=3
+[+46.828s][I][footprint][T8][-] experimentation end status=PASS duration_ms=3132

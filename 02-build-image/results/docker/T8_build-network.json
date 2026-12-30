@@ -1,0 +1,18 @@
+{
+  "id": "T8",
+  "name": "build-network",
+  "domain": "network",
+  "description": "With an allow-list, a RUN reaches the Alpine CDN but not example.com.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T19:37:13.549139+01:00",
+  "duration_ms": 59,
+  "steps": [
+    {
+      "name": "policy",
+      "status": "PARTIAL",
+      "reason": "the approach has no per-build network policy: a RUN step has the network of its engine",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

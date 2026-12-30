@@ -1,0 +1,78 @@
+{
+  "id": "T27",
+  "name": "workspace-rebuild",
+  "domain": "scenario",
+  "description": "A 4 GB micro-VM with a named volume is destroyed and recreated: temporary data is gone, persistent data and SSH stay.",
+  "status": "PASS",
+  "start": "2026-12-17T20:01:57.136354+01:00",
+  "duration_ms": 1880,
+  "steps": [
+    {
+      "name": "start-4g-with-volume",
+      "status": "PASS",
+      "duration_ms": 302
+    },
+    {
+      "name": "write-temp-and-volume-files",
+      "status": "PASS",
+      "duration_ms": 13
+    },
+    {
+      "name": "check-ssh-before",
+      "status": "PASS",
+      "duration_ms": 581
+    },
+    {
+      "name": "destroy-vm",
+      "status": "PASS",
+      "duration_ms": 97
+    },
+    {
+      "name": "recreate-with-volume",
+      "status": "PASS",
+      "duration_ms": 284
+    },
+    {
+      "name": "check-temp-gone",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "check-persistent-kept",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "check-ssh-again",
+      "status": "PASS",
+      "duration_ms": 484
+    }
+  ],
+  "measures": [
+    {
+      "name": "ssh-before",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "rebuild-ms",
+      "value": 381.797,
+      "unit": "ms"
+    },
+    {
+      "name": "temp-gone",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "persistent-kept",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "ssh-after",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

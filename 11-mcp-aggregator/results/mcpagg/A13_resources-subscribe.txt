@@ -1,0 +1,15 @@
+[+21.018s][I][res][A13][-] experimentation start name=resources-subscribe description="One client subscribes to a prefixed URI, another does not. An update of the backend reaches only the subscriber, with the prefixed URI."
+[+21.018s][I][res][A13][run] phase start
+[+21.019s][I][res][A13][protocol] protocol: client A=2025-11-25 client B=2025-11-25
+[+21.019s][I][res][A13][protocol] step end status=PASS duration_ms=0
+[+21.019s][I][res][A13][run] subscribe boiste://everything/demo://resource/static/document/architecture.md: 1 subscriber(s)
+[+21.022s][I][res][A13][run] subscribe boiste://everything/demo://resource/static/document/architecture.md: backend subscribed to demo://resource/static/document/architecture.md
+[+21.022s][I][res][A13][run] subscribed boiste://everything/demo://resource/static/document/architecture.md
+[+21.024s][I][res][A13][trigger] backend everything: resources/updated demo://resource/static/document/architecture.md
+[+21.024s][I][res][A13][trigger] step end status=PASS duration_ms=2
+[+24.025s][I][res][A13][run] A got resources/updated after 5 ms: boiste://everything/demo://resource/static/document/architecture.md
+[+24.026s][I][res][A13][updated] step end status=PASS duration_ms=0
+[+24.026s][I][res][A13][run] phase end status=PASS duration_ms=3007
+[+24.026s][I][res][A13][teardown] phase start
+[+24.026s][I][res][A13][teardown] phase end status=PASS duration_ms=0
+[+24.026s][I][res][A13][-] experimentation end status=PASS duration_ms=3008

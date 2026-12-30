@@ -1,0 +1,22 @@
+[+24.027s][I][res][A14][-] experimentation start name=resources-restart description="The resources of a dead server leave the list and a read names the server. They come back after the restart."
+[+24.027s][I][res][A14][run] phase start
+[+24.071s][I][res][A14][kill] backend everything: process ended kind=3 code=-1
+[+24.072s][I][res][A14][kill] backend everything: dead
+[+24.072s][I][res][A14][kill] backend everything: restart in 2s
+[+24.120s][I][res][A14][kill] step end status=PASS duration_ms=93
+[+24.121s][I][res][A14][resources-gone] resources list_changed after 55 ms
+[+24.121s][I][res][A14][resources-gone] step end status=PASS duration_ms=1
+[+24.122s][I][res][A14][read-dead] read of a dead server: calling "resources/read": server everything is not available
+[+24.122s][I][res][A14][read-dead] step end status=PASS duration_ms=0
+[+26.073s][I][res][A14][resources-back] backend everything: starting
+[+26.314s][I][res][A14][resources-back] backend everything: stderr: MCP Streamable HTTP Server listening on 0.0.0.0:3001
+[+26.531s][I][res][A14][resources-back] backend everything: up pid=250 tools=23 protocol=2026-07-28
+[+26.553s][I][res][A14][resources-back] resources back after 2431 ms
+[+26.553s][I][res][A14][resources-back] resources list_changed after 2421 ms
+[+26.553s][I][res][A14][resources-back] step end status=PASS duration_ms=2431
+[+26.557s][I][res][A14][read-works] step end status=PASS duration_ms=4
+[+29.563s][I][res][A14][run] subscription after the restart (observation): trigger err=<nil>, updates received=0
+[+29.563s][I][res][A14][run] phase end status=PASS duration_ms=5536
+[+29.563s][I][res][A14][teardown] phase start
+[+29.563s][I][res][A14][teardown] phase end status=PASS duration_ms=0
+[+29.563s][I][res][A14][-] experimentation end status=PASS duration_ms=5536

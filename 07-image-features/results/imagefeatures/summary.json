@@ -1,0 +1,94 @@
+{
+  "counts": {
+    "FAIL": 0,
+    "PARTIAL": 0,
+    "PASS": 12,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "T1",
+      "name": "cue-schema-generate",
+      "domain": "generator",
+      "status": "PASS",
+      "duration_ms": 59
+    },
+    {
+      "id": "T2",
+      "name": "image-build",
+      "domain": "image",
+      "status": "PASS",
+      "duration_ms": 283163
+    },
+    {
+      "id": "T3",
+      "name": "docker-daemon",
+      "domain": "docker",
+      "status": "PASS",
+      "duration_ms": 1480
+    },
+    {
+      "id": "T4",
+      "name": "docker-pull-run",
+      "domain": "docker",
+      "status": "PASS",
+      "duration_ms": 2587
+    },
+    {
+      "id": "T5",
+      "name": "docker-build",
+      "domain": "docker",
+      "status": "PASS",
+      "duration_ms": 516
+    },
+    {
+      "id": "T6",
+      "name": "docker-push",
+      "domain": "docker",
+      "status": "PASS",
+      "duration_ms": 185
+    },
+    {
+      "id": "T7",
+      "name": "podman-rootless",
+      "domain": "podman",
+      "status": "PASS",
+      "duration_ms": 2624
+    },
+    {
+      "id": "T8",
+      "name": "buildah-rootless",
+      "domain": "podman",
+      "status": "PASS",
+      "duration_ms": 2094
+    },
+    {
+      "id": "T9",
+      "name": "no-direct-egress",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 5265
+    },
+    {
+      "id": "T10",
+      "name": "token-scope",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 49587
+    },
+    {
+      "id": "T11",
+      "name": "podman-root",
+      "domain": "podman",
+      "status": "PASS",
+      "duration_ms": 4501
+    },
+    {
+      "id": "T12",
+      "name": "no-leak-in-results",
+      "domain": "leak",
+      "status": "PASS",
+      "duration_ms": 600
+    }
+  ]
+}

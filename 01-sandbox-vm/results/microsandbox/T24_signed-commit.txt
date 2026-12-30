@@ -1,0 +1,33 @@
+[+1377.813s][I][integration][T24][-] experimentation start name=signed-commit description="A guest key signs a commit, the host verifies it, and the push reaches a mounted bare repository."
+[+1377.813s][I][integration][T24][setup] phase start
+[+1377.814s][I][integration][T24][setup] exec start name=git cmd="git init -q --bare /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t24-4189617477/r.git"
+[+1377.839s][I][integration][T24][setup] exec end name=git exit=0 duration_ms=24
+[+1378.077s][I][integration][T24][setup] created vm name=lb-t24-guest duration_ms=238
+[+1379.160s][I][integration][T24][setup] phase end status=PASS duration_ms=1346
+[+1379.160s][I][integration][T24][run] phase start
+[+1379.163s][I][integration][T24][configure-git-signing] signature format=ssh signingkey=/root/.ssh/signing_ed25519.pub git version 2.56.1
+[+1379.163s][I][integration][T24][configure-git-signing] step end status=PASS duration_ms=3
+[+1379.171s][I][integration][T24][make-signed-commit] commit=4e58859a635dbf95863f5f895a2b4cf2546f9c9f signed=true
+[+1379.171s][I][integration][T24][make-signed-commit] step end status=PASS duration_ms=8
+[+1379.176s][I][integration][T24][verify-on-host] exec start name=git cmd="git init -q /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t24-work-3374879074/verify"
+[+1379.196s][I][integration][T24][verify-on-host] exec end name=git exit=0 duration_ms=19
+[+1379.196s][I][integration][T24][verify-on-host] exec start name=git cmd="git -C /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t24-work-3374879074/verify hash-object -t commit -w /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t24-work-3374879074/commit.txt"
+[+1379.212s][I][integration][T24][verify-on-host] exec end name=git exit=0 duration_ms=15
+[+1379.212s][I][integration][T24][verify-on-host] exec start name=git cmd="git -C /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t24-work-3374879074/verify -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=/private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t24-work-3374879074/allowed_signers verify-commit 4e58859a635dbf95863f5f895a2b4cf2546f9c9f"
+[+1379.241s][I][integration][T24][verify-on-host] exec end name=git exit=0 duration_ms=28
+[+1379.241s][I][integration][T24][verify-on-host] measure name=signature-ok-host value=1 unit=bool
+[+1379.241s][I][integration][T24][verify-on-host] step end status=PASS duration_ms=69
+[+1379.294s][I][integration][T24][push-to-bare] measure name=push-ok value=1 unit=bool
+[+1379.294s][I][integration][T24][push-to-bare] push output="To /remote/r.git\n * [new branch]      main -> main"
+[+1379.294s][I][integration][T24][push-to-bare] step end status=PASS duration_ms=53
+[+1379.294s][I][integration][T24][check-bare-signature] exec start name=git cmd="git -C /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t24-4189617477/r.git rev-parse main"
+[+1379.309s][I][integration][T24][check-bare-signature] exec end name=git exit=0 duration_ms=14
+[+1379.309s][I][integration][T24][check-bare-signature] exec start name=git cmd="git -C /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t24-4189617477/r.git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=/private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t24-work-3374879074/allowed_signers verify-commit main"
+[+1379.341s][I][integration][T24][check-bare-signature] exec end name=git exit=0 duration_ms=31
+[+1379.341s][I][integration][T24][check-bare-signature] measure name=signature-ok-bare value=1 unit=bool
+[+1379.341s][I][integration][T24][check-bare-signature] step end status=PASS duration_ms=46
+[+1379.341s][I][integration][T24][run] phase end status=PASS duration_ms=181
+[+1379.341s][I][integration][T24][teardown] phase start
+[+1379.427s][I][integration][T24][teardown] cleanup removed vm name=lb-t24-guest
+[+1379.432s][I][integration][T24][teardown] phase end status=PASS duration_ms=91
+[+1379.433s][I][integration][T24][-] experimentation end status=PASS duration_ms=1619

@@ -1,0 +1,82 @@
+{
+  "id": "T7",
+  "name": "cli-auth",
+  "domain": "auth",
+  "description": "The password comes from fnox, gh or gcloud (fakes) against fake Bearer registries. The VM pulls and pushes; after the token expires (upstream 401) the command runs again once, for pull, for push, and in the middle of a layer upload (body request refused); a failing command gives an error without its output; the tokens stay on the host and are in no proxy response.",
+  "status": "PASS",
+  "start": "2026-12-18T13:28:12.589068+01:00",
+  "duration_ms": 14489,
+  "steps": [
+    {
+      "name": "write-fake-clis",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "upstream-images",
+      "status": "PASS",
+      "duration_ms": 573
+    },
+    {
+      "name": "start-proxy-runs-each-cli-once",
+      "status": "PASS",
+      "duration_ms": 106
+    },
+    {
+      "name": "start-vm-dockerd",
+      "status": "PASS",
+      "duration_ms": 623
+    },
+    {
+      "name": "vm-pull-with-each-cli-token",
+      "status": "PASS",
+      "duration_ms": 179
+    },
+    {
+      "name": "vm-push-with-fnox-and-gh-tokens",
+      "status": "PASS",
+      "duration_ms": 132
+    },
+    {
+      "name": "expired-tokens-refused-by-registries",
+      "status": "PASS",
+      "duration_ms": 1108
+    },
+    {
+      "name": "pull-after-expiry-renews-once",
+      "status": "PASS",
+      "duration_ms": 338
+    },
+    {
+      "name": "push-after-expiry-renews-once",
+      "status": "PASS",
+      "duration_ms": 1362
+    },
+    {
+      "name": "push-expiry-mid-layer-upload",
+      "status": "PASS",
+      "duration_ms": 1428
+    },
+    {
+      "name": "failing-cli-no-output-echo",
+      "status": "PASS",
+      "duration_ms": 7428
+    },
+    {
+      "name": "no-token-in-proxy-responses",
+      "status": "PASS",
+      "duration_ms": 59
+    },
+    {
+      "name": "no-token-in-vm",
+      "status": "PASS",
+      "duration_ms": 950
+    },
+    {
+      "name": "no-token-in-host-argv",
+      "status": "PASS",
+      "duration_ms": 111
+    }
+  ],
+  "measures": []
+}

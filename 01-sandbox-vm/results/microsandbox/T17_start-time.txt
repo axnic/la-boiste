@@ -1,0 +1,133 @@
+[+1300.290s][I][lifecycle][T17][-] experimentation start name=start-time description="Starting a micro-VM with the image cached gives a working guest and SSH in a few hundred ms (10 cold, 30 warm runs)."
+[+1300.290s][I][lifecycle][T17][setup] phase start
+[+1300.290s][I][lifecycle][T17][setup] definition: cold = no lb- micro-VM exists, then 5 s idle, then create+start; warm = create+start right after the previous run was deleted
+[+1300.658s][I][lifecycle][T17][setup] created vm name=lb-t17-prime-01 duration_ms=367
+[+1300.706s][I][lifecycle][T17][setup] run name=lb-t17-prime-01 map[create-ms:367.914 guest-ready-ms:399.76 hypervisor-ms:176.584 ssh-ready-ms:415.813]
+[+1300.788s][I][lifecycle][T17][setup] exec start name=image-ls cmd="msb image ls"
+[+1300.885s][I][lifecycle][T17][setup] exec end name=image-ls exit=0 duration_ms=96
+[+1300.885s][I][lifecycle][T17][setup] phase end status=PASS duration_ms=594
+[+1300.885s][I][lifecycle][T17][run] phase start
+[+1301.153s][I][lifecycle][T17][start-measured] created vm name=lb-t17-probe-01 duration_ms=267
+[+1301.186s][I][lifecycle][T17][start-measured] run name=lb-t17-probe-01 map[create-ms:267.949 guest-ready-ms:292.879 hypervisor-ms:135.853 ssh-ready-ms:301.405]
+[+1301.269s][I][lifecycle][T17][start-measured] step end status=PASS duration_ms=384
+[+1306.519s][I][lifecycle][T17][run-cold-10] created vm name=lb-t17-cold-01 duration_ms=244
+[+1306.563s][I][lifecycle][T17][run-cold-10] run name=lb-t17-cold-01 map[create-ms:244.934 guest-ready-ms:281.012 hypervisor-ms:130.245 ssh-ready-ms:289.285]
+[+1311.891s][I][lifecycle][T17][run-cold-10] created vm name=lb-t17-cold-02 duration_ms=237
+[+1311.926s][I][lifecycle][T17][run-cold-10] run name=lb-t17-cold-02 map[create-ms:237.298 guest-ready-ms:263.038 hypervisor-ms:122.42 ssh-ready-ms:272.11]
+[+1317.261s][I][lifecycle][T17][run-cold-10] created vm name=lb-t17-cold-03 duration_ms=249
+[+1317.296s][I][lifecycle][T17][run-cold-10] run name=lb-t17-cold-03 map[create-ms:249.739 guest-ready-ms:274.44 hypervisor-ms:104.483 ssh-ready-ms:284.539]
+[+1322.632s][I][lifecycle][T17][run-cold-10] created vm name=lb-t17-cold-04 duration_ms=247
+[+1322.669s][I][lifecycle][T17][run-cold-10] run name=lb-t17-cold-04 map[create-ms:247.527 guest-ready-ms:275.29 hypervisor-ms:102.362 ssh-ready-ms:283.775]
+[+1328.003s][I][lifecycle][T17][run-cold-10] created vm name=lb-t17-cold-05 duration_ms=248
+[+1328.040s][I][lifecycle][T17][run-cold-10] run name=lb-t17-cold-05 map[create-ms:248.672 guest-ready-ms:276.457 hypervisor-ms:101.543 ssh-ready-ms:285.036]
+[+1333.384s][I][lifecycle][T17][run-cold-10] created vm name=lb-t17-cold-06 duration_ms=259
+[+1333.420s][I][lifecycle][T17][run-cold-10] run name=lb-t17-cold-06 map[create-ms:259.901 guest-ready-ms:287.823 hypervisor-ms:146.491 ssh-ready-ms:295.869]
+[+1338.750s][I][lifecycle][T17][run-cold-10] created vm name=lb-t17-cold-07 duration_ms=242
+[+1338.785s][I][lifecycle][T17][run-cold-10] run name=lb-t17-cold-07 map[create-ms:242.846 guest-ready-ms:269.519 hypervisor-ms:106.822 ssh-ready-ms:277.627]
+[+1344.117s][I][lifecycle][T17][run-cold-10] created vm name=lb-t17-cold-08 duration_ms=245
+[+1344.153s][I][lifecycle][T17][run-cold-10] run name=lb-t17-cold-08 map[create-ms:245.3 guest-ready-ms:273.393 hypervisor-ms:100.436 ssh-ready-ms:281.641]
+[+1349.481s][I][lifecycle][T17][run-cold-10] created vm name=lb-t17-cold-09 duration_ms=244
+[+1349.518s][I][lifecycle][T17][run-cold-10] run name=lb-t17-cold-09 map[create-ms:244.107 guest-ready-ms:273.404 hypervisor-ms:103.476 ssh-ready-ms:281.367]
+[+1354.840s][I][lifecycle][T17][run-cold-10] created vm name=lb-t17-cold-10 duration_ms=233
+[+1354.874s][I][lifecycle][T17][run-cold-10] run name=lb-t17-cold-10 map[create-ms:233.956 guest-ready-ms:260.032 hypervisor-ms:101.295 ssh-ready-ms:268.672]
+[+1354.955s][I][lifecycle][T17][run-cold-10] measure name=runs-cold value=10 unit=count
+[+1354.955s][I][lifecycle][T17][run-cold-10] step end status=PASS duration_ms=53685
+[+1355.181s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-01 duration_ms=226
+[+1355.217s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-01 map[create-ms:226.158 guest-ready-ms:254.16 hypervisor-ms:114.523 ssh-ready-ms:262.559]
+[+1355.514s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-02 duration_ms=218
+[+1355.551s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-02 map[create-ms:218.33 guest-ready-ms:247.439 hypervisor-ms:116.863 ssh-ready-ms:255.929]
+[+1355.861s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-03 duration_ms=228
+[+1355.897s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-03 map[create-ms:228.063 guest-ready-ms:255.69 hypervisor-ms:116.005 ssh-ready-ms:264.342]
+[+1356.197s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-04 duration_ms=219
+[+1356.232s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-04 map[create-ms:219.702 guest-ready-ms:247.773 hypervisor-ms:115.338 ssh-ready-ms:255.605]
+[+1356.528s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-05 duration_ms=216
+[+1356.567s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-05 map[create-ms:216.977 guest-ready-ms:247.447 hypervisor-ms:118.528 ssh-ready-ms:255.704]
+[+1356.879s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-06 duration_ms=227
+[+1356.916s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-06 map[create-ms:227.22 guest-ready-ms:255.859 hypervisor-ms:115.989 ssh-ready-ms:264.271]
+[+1357.218s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-07 duration_ms=221
+[+1357.255s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-07 map[create-ms:221.146 guest-ready-ms:249.884 hypervisor-ms:114.384 ssh-ready-ms:258.431]
+[+1357.565s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-08 duration_ms=231
+[+1357.601s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-08 map[create-ms:231.947 guest-ready-ms:259.31 hypervisor-ms:117.235 ssh-ready-ms:268.306]
+[+1357.904s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-09 duration_ms=221
+[+1357.946s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-09 map[create-ms:221.592 guest-ready-ms:254.985 hypervisor-ms:115.848 ssh-ready-ms:263.812]
+[+1358.261s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-10 duration_ms=226
+[+1358.298s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-10 map[create-ms:226.955 guest-ready-ms:255.874 hypervisor-ms:116.313 ssh-ready-ms:264.171]
+[+1358.596s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-11 duration_ms=217
+[+1358.632s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-11 map[create-ms:217.608 guest-ready-ms:244.416 hypervisor-ms:117.355 ssh-ready-ms:253.817]
+[+1358.950s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-12 duration_ms=239
+[+1358.988s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-12 map[create-ms:239.884 guest-ready-ms:269.731 hypervisor-ms:117.411 ssh-ready-ms:277.908]
+[+1359.291s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-13 duration_ms=220
+[+1359.328s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-13 map[create-ms:220.518 guest-ready-ms:248.603 hypervisor-ms:116.16 ssh-ready-ms:257.316]
+[+1359.635s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-14 duration_ms=227
+[+1359.672s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-14 map[create-ms:227.743 guest-ready-ms:256.826 hypervisor-ms:117.294 ssh-ready-ms:265.124]
+[+1359.983s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-15 duration_ms=232
+[+1360.020s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-15 map[create-ms:232.814 guest-ready-ms:260.958 hypervisor-ms:118.526 ssh-ready-ms:269.56]
+[+1360.319s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-16 duration_ms=219
+[+1360.355s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-16 map[create-ms:219.267 guest-ready-ms:246.282 hypervisor-ms:117.902 ssh-ready-ms:255.044]
+[+1360.662s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-17 duration_ms=221
+[+1360.698s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-17 map[create-ms:221.149 guest-ready-ms:248.377 hypervisor-ms:117.609 ssh-ready-ms:256.899]
+[+1361.013s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-18 duration_ms=236
+[+1361.049s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-18 map[create-ms:236.348 guest-ready-ms:263.485 hypervisor-ms:124.855 ssh-ready-ms:271.769]
+[+1361.354s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-19 duration_ms=231
+[+1361.390s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-19 map[create-ms:231.755 guest-ready-ms:258.925 hypervisor-ms:117.712 ssh-ready-ms:267.226]
+[+1361.698s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-20 duration_ms=229
+[+1361.735s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-20 map[create-ms:229.973 guest-ready-ms:257.846 hypervisor-ms:115.816 ssh-ready-ms:266.37]
+[+1362.034s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-21 duration_ms=220
+[+1362.070s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-21 map[create-ms:220.428 guest-ready-ms:247.923 hypervisor-ms:119.298 ssh-ready-ms:256.889]
+[+1362.382s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-22 duration_ms=230
+[+1362.422s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-22 map[create-ms:230.695 guest-ready-ms:261.209 hypervisor-ms:117.956 ssh-ready-ms:269.938]
+[+1362.727s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-23 duration_ms=225
+[+1362.761s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-23 map[create-ms:225.309 guest-ready-ms:251.176 hypervisor-ms:121.584 ssh-ready-ms:259.721]
+[+1363.058s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-24 duration_ms=218
+[+1363.100s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-24 map[create-ms:218.701 guest-ready-ms:252.002 hypervisor-ms:77.448 ssh-ready-ms:260.912]
+[+1363.406s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-25 duration_ms=220
+[+1363.443s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-25 map[create-ms:220.439 guest-ready-ms:249.351 hypervisor-ms:117.824 ssh-ready-ms:257.777]
+[+1363.767s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-26 duration_ms=245
+[+1363.814s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-26 map[create-ms:245.658 guest-ready-ms:281.755 hypervisor-ms:117.602 ssh-ready-ms:292.599]
+[+1364.130s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-27 duration_ms=236
+[+1364.165s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-27 map[create-ms:236.761 guest-ready-ms:263.481 hypervisor-ms:119.309 ssh-ready-ms:271.788]
+[+1364.478s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-28 duration_ms=232
+[+1364.514s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-28 map[create-ms:232.833 guest-ready-ms:260.275 hypervisor-ms:118.947 ssh-ready-ms:269.314]
+[+1364.824s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-29 duration_ms=231
+[+1364.865s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-29 map[create-ms:231.898 guest-ready-ms:263.194 hypervisor-ms:119.215 ssh-ready-ms:272.548]
+[+1365.166s][I][lifecycle][T17][run-warm-30] created vm name=lb-t17-warm-30 duration_ms=221
+[+1365.205s][I][lifecycle][T17][run-warm-30] run name=lb-t17-warm-30 map[create-ms:221.352 guest-ready-ms:251.859 hypervisor-ms:118.072 ssh-ready-ms:260.239]
+[+1365.289s][I][lifecycle][T17][run-warm-30] measure name=runs-warm value=30 unit=count
+[+1365.289s][I][lifecycle][T17][run-warm-30] step end status=PASS duration_ms=10334
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=create-ms-cold-min value=233.956 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=create-ms-cold-median value=244.934 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=create-ms-cold-p95 value=259.901 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=create-ms-cold-max value=259.901 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=guest-ready-ms-cold-min value=260.032 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=guest-ready-ms-cold-median value=273.404 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=guest-ready-ms-cold-p95 value=287.823 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=guest-ready-ms-cold-max value=287.823 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=ssh-ready-ms-cold-min value=268.672 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=ssh-ready-ms-cold-median value=281.641 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=ssh-ready-ms-cold-p95 value=295.869 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=ssh-ready-ms-cold-max value=295.869 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=hypervisor-ms-cold-min value=100.436 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=hypervisor-ms-cold-median value=103.476 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=hypervisor-ms-cold-p95 value=146.491 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=hypervisor-ms-cold-max value=146.491 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=create-ms-warm-min value=216.977 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=create-ms-warm-median value=226.158 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=create-ms-warm-p95 value=239.884 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=create-ms-warm-max value=245.658 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=guest-ready-ms-warm-min value=244.416 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=guest-ready-ms-warm-median value=254.985 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=guest-ready-ms-warm-p95 value=269.731 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=guest-ready-ms-warm-max value=281.755 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=ssh-ready-ms-warm-min value=253.817 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=ssh-ready-ms-warm-median value=263.812 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=ssh-ready-ms-warm-p95 value=277.908 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=ssh-ready-ms-warm-max value=292.599 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=hypervisor-ms-warm-min value=77.448 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=hypervisor-ms-warm-median value=117.411 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=hypervisor-ms-warm-p95 value=121.584 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] measure name=hypervisor-ms-warm-max value=124.855 unit=ms
+[+1365.289s][I][lifecycle][T17][aggregate] step end status=PASS duration_ms=0
+[+1365.289s][I][lifecycle][T17][run] phase end status=PASS duration_ms=64404
+[+1365.289s][I][lifecycle][T17][teardown] phase start
+[+1365.292s][I][lifecycle][T17][teardown] phase end status=PASS duration_ms=3
+[+1365.292s][I][lifecycle][T17][-] experimentation end status=PASS duration_ms=65002

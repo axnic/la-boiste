@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+#MISE description="Run the 27 experimentations of smolvm (starts and stops smolvm serve if needed)"
+set -euo pipefail
+
+addr=127.0.0.1:8080
+
+up() { curl -s -o /dev/null --max-time 2 "http://$addr/"; }
+
+if ! up; then
+  log=$(mktemp -t lb-smolvm-serve)
+  smolvm serve start --listen "$addr" >"$log" 2>&1 &
+  pid=$!
+  trap 'kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rm -f "$log"' EXIT
+  for _ in $(seq 60); do up && break; sleep 0.5; done
+  up || { echo "smolvm serve did not start on $addr:" >&2; cat "$log" >&2; exit 2; }
+fi
+
+cd "$MISE_CONFIG_ROOT"
+mise run program smolvm

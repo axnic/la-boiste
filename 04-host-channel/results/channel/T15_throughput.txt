@@ -1,0 +1,42 @@
+[+133.938s][I][performance][T15][-] experimentation start name=throughput description="Measure. python:3.13-slim is pulled three times over vsock (daemon, guest relay) and three times over the gateway rule of experiment 03 (same proxy code, TCP to the host gateway). The image is removed between pulls. Record each time and the medians."
+[+133.938s][I][performance][T15][run] phase start
+[+133.944s][I][performance][T15][start-vsock-path] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t15-188598526 vm lb-hc-t15
+[+135.967s][I][performance][T15][start-vsock-path] up in 2022 ms
+[+135.972s][I][performance][T15][start-vsock-path] step end status=PASS duration_ms=2034
+[+136.251s][I][performance][T15][start-gateway-path] created vm name=lb-hc-t15-gw image=docker:29.10.2-dind routes=0 detached=false duration_ms=264
+[+136.282s][I][performance][T15][start-gateway-path] vm lb-hc-t15-gw exec cmd="mkdir -p /etc/docker /usr/local/share/ca-certificates" exit=0 out=""
+[+136.297s][I][performance][T15][start-gateway-path] vm lb-hc-t15-gw exec cmd="chmod 600 /etc/docker/daemon.json 2>/dev/null; cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt" exit=0 out=""
+[+136.298s][I][performance][T15][start-gateway-path] vm lb-hc-t15-gw exec cmd="mkdir -p /sys/fs/cgroup; mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup" exit=0 out=""
+[+136.300s][I][performance][T15][start-gateway-path] vm lb-hc-t15-gw exec cmd="mkdir -p /var/lib/docker && { mountpoint -q /var/lib/docker || mount -t tmpfs -o size=1g tmpfs /var/lib/docker; }" exit=0 out=""
+[+136.302s][I][performance][T15][start-gateway-path] vm lb-hc-t15-gw exec cmd="(dockerd > /var/log/dockerd.log 2>&1 &)" exit=0 out=""
+[+136.686s][I][performance][T15][start-gateway-path] step end status=PASS duration_ms=714
+[+136.731s][I][performance][T15][pull-over-vsock] vm lb-hc-t15 exec cmd="docker rmi -f python:3.13-slim >/dev/null 2>&1; docker image prune -af >/dev/null 2>&1; true" exit=0 out=""
+[+141.561s][I][performance][T15][pull-over-vsock] vm lb-hc-t15 exec cmd="docker pull -q python:3.13-slim" exit=0 out="docker.io/library/python:3.13-slim"
+[+141.561s][I][performance][T15][pull-over-vsock] measure name=pull-vsock-1 value=4829 unit=ms
+[+141.624s][I][performance][T15][pull-over-vsock] vm lb-hc-t15 exec cmd="docker rmi -f python:3.13-slim >/dev/null 2>&1; docker image prune -af >/dev/null 2>&1; true" exit=0 out=""
+[+145.455s][I][performance][T15][pull-over-vsock] vm lb-hc-t15 exec cmd="docker pull -q python:3.13-slim" exit=0 out="docker.io/library/python:3.13-slim"
+[+145.455s][I][performance][T15][pull-over-vsock] measure name=pull-vsock-2 value=3831 unit=ms
+[+145.517s][I][performance][T15][pull-over-vsock] vm lb-hc-t15 exec cmd="docker rmi -f python:3.13-slim >/dev/null 2>&1; docker image prune -af >/dev/null 2>&1; true" exit=0 out=""
+[+149.948s][I][performance][T15][pull-over-vsock] vm lb-hc-t15 exec cmd="docker pull -q python:3.13-slim" exit=0 out="docker.io/library/python:3.13-slim"
+[+149.948s][I][performance][T15][pull-over-vsock] measure name=pull-vsock-3 value=4430 unit=ms
+[+149.948s][I][performance][T15][pull-over-vsock] step end status=PASS duration_ms=13262
+[+149.996s][I][performance][T15][pull-over-gateway] vm lb-hc-t15-gw exec cmd="docker rmi -f python:3.13-slim >/dev/null 2>&1; docker image prune -af >/dev/null 2>&1; true" exit=0 out=""
+[+153.962s][I][performance][T15][pull-over-gateway] vm lb-hc-t15-gw exec cmd="docker pull -q python:3.13-slim" exit=0 out="docker.io/library/python:3.13-slim"
+[+153.962s][I][performance][T15][pull-over-gateway] measure name=pull-gateway-1 value=3966 unit=ms
+[+154.006s][I][performance][T15][pull-over-gateway] vm lb-hc-t15-gw exec cmd="docker rmi -f python:3.13-slim >/dev/null 2>&1; docker image prune -af >/dev/null 2>&1; true" exit=0 out=""
+[+157.541s][I][performance][T15][pull-over-gateway] vm lb-hc-t15-gw exec cmd="docker pull -q python:3.13-slim" exit=0 out="docker.io/library/python:3.13-slim"
+[+157.541s][I][performance][T15][pull-over-gateway] measure name=pull-gateway-2 value=3534 unit=ms
+[+157.596s][I][performance][T15][pull-over-gateway] vm lb-hc-t15-gw exec cmd="docker rmi -f python:3.13-slim >/dev/null 2>&1; docker image prune -af >/dev/null 2>&1; true" exit=0 out=""
+[+161.977s][I][performance][T15][pull-over-gateway] vm lb-hc-t15-gw exec cmd="docker pull -q python:3.13-slim" exit=0 out="docker.io/library/python:3.13-slim"
+[+161.977s][I][performance][T15][pull-over-gateway] measure name=pull-gateway-3 value=4381 unit=ms
+[+161.977s][I][performance][T15][pull-over-gateway] gateway proxy: 24 blob requests for 3 pulls (the image is fetched each time)
+[+161.977s][I][performance][T15][pull-over-gateway] step end status=PASS duration_ms=12028
+[+162.028s][I][performance][T15][compare] vm lb-hc-t15 exec cmd="docker image inspect -f '{{.Size}}' python:3.13-slim" exit=0 out="198169371"
+[+162.028s][I][performance][T15][compare] measure name=median-vsock value=4430 unit=ms
+[+162.028s][I][performance][T15][compare] measure name=median-gateway value=3966 unit=ms
+[+162.028s][I][performance][T15][compare] image python:3.13-slim size (bytes, as docker reports) 198169371; median vsock 4430 ms, gateway 3966 ms
+[+162.028s][I][performance][T15][compare] step end status=PASS duration_ms=51
+[+162.028s][I][performance][T15][run] phase end status=PASS duration_ms=28090
+[+162.028s][I][performance][T15][teardown] phase start
+[+162.379s][I][performance][T15][teardown] phase end status=PASS duration_ms=351
+[+162.379s][I][performance][T15][-] experimentation end status=PASS duration_ms=28441

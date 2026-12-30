@@ -1,0 +1,49 @@
+[+1113.332s][I][lifecycle][T19][-] experimentation start name=guest-crash description="Pass a: an abrupt guest stop is detected, and the micro-VM is recovered or destroyed."
+[+1113.332s][I][lifecycle][T19][setup] phase start
+[+1113.332s][W][lifecycle][T19][setup] named volumes are Linux-only: the micro-VM starts without a volume, volume checks will be Partial
+[+1113.332s][I][lifecycle][T19][setup] exec start name="create lb-t19-vm" cmd="smolvm machine create --name lb-t19-vm --image alpine"
+[+1113.355s][I][lifecycle][T19][setup] exec end name="create lb-t19-vm" exit=0 duration_ms=22
+[+1113.355s][I][lifecycle][T19][setup] exec start name="start lb-t19-vm" cmd="smolvm machine start --name lb-t19-vm"
+[+1114.452s][I][lifecycle][T19][setup] exec end name="start lb-t19-vm" exit=0 duration_ms=1096
+[+1114.453s][I][lifecycle][T19][setup] phase end status=PASS duration_ms=1121
+[+1114.453s][I][lifecycle][T19][run] phase start
+[+1114.453s][I][lifecycle][T19][crash-guest] exec start name="exec lb-t19-vm" cmd="smolvm machine exec --name lb-t19-vm --timeout 1m0s -- sh -c echo 1 > /proc/sys/kernel/sysrq; echo c > /proc/sysrq-trigger"
+[+1114.544s][W][lifecycle][T19][crash-guest] exec end name="exec lb-t19-vm" exit=1 duration_ms=90
+[+1114.544s][I][lifecycle][T19][crash-guest] crash method=sysrq-trigger exec_err=exit status 1
+[+1114.544s][I][lifecycle][T19][crash-guest] exec start name="status lb-t19-vm" cmd="smolvm machine status --name lb-t19-vm --json"
+[+1114.584s][I][lifecycle][T19][crash-guest] exec end name="status lb-t19-vm" exit=0 duration_ms=39
+[+1117.585s][I][lifecycle][T19][crash-guest] exec start name="status lb-t19-vm" cmd="smolvm machine status --name lb-t19-vm --json"
+[+1117.638s][I][lifecycle][T19][crash-guest] exec end name="status lb-t19-vm" exit=0 duration_ms=52
+[+1117.638s][I][lifecycle][T19][crash-guest] crash method=hard-stop (sysrq had no effect)
+[+1117.638s][I][lifecycle][T19][crash-guest] exec start name="stop lb-t19-vm" cmd="smolvm machine stop --name lb-t19-vm --force"
+[+1117.679s][I][lifecycle][T19][crash-guest] exec end name="stop lb-t19-vm" exit=0 duration_ms=40
+[+1117.679s][I][lifecycle][T19][crash-guest] step end status=PASS duration_ms=3225
+[+1117.679s][I][lifecycle][T19][observe-state] exec start name="status lb-t19-vm" cmd="smolvm machine status --name lb-t19-vm --json"
+[+1117.702s][I][lifecycle][T19][observe-state] exec end name="status lb-t19-vm" exit=0 duration_ms=22
+[+1117.702s][I][lifecycle][T19][observe-state] measure name=detect-ms value=3248 unit=ms
+[+1117.702s][I][lifecycle][T19][observe-state] state reported after crash=stopped
+[+1117.702s][I][lifecycle][T19][observe-state] step end status=PASS duration_ms=22
+[+1117.705s][I][lifecycle][T19][check-cleanup] measure name=resources-cleaned value=1 unit=bool
+[+1117.705s][I][lifecycle][T19][check-cleanup] step end status=PASS duration_ms=3
+[+1117.705s][I][lifecycle][T19][recreate-with-volume] exec start name="stop lb-t19-vm" cmd="smolvm machine stop --name lb-t19-vm"
+[+1117.725s][I][lifecycle][T19][recreate-with-volume] exec end name="stop lb-t19-vm" exit=0 duration_ms=19
+[+1117.725s][I][lifecycle][T19][recreate-with-volume] exec start name="delete lb-t19-vm" cmd="smolvm machine delete --name lb-t19-vm --force"
+[+1117.758s][I][lifecycle][T19][recreate-with-volume] exec end name="delete lb-t19-vm" exit=0 duration_ms=33
+[+1117.758s][I][lifecycle][T19][recreate-with-volume] exec start name="create lb-t19-vm" cmd="smolvm machine create --name lb-t19-vm --image alpine"
+[+1117.779s][I][lifecycle][T19][recreate-with-volume] exec end name="create lb-t19-vm" exit=0 duration_ms=20
+[+1117.779s][I][lifecycle][T19][recreate-with-volume] exec start name="start lb-t19-vm" cmd="smolvm machine start --name lb-t19-vm"
+[+1118.722s][I][lifecycle][T19][recreate-with-volume] exec end name="start lb-t19-vm" exit=0 duration_ms=942
+[+1118.724s][I][lifecycle][T19][recreate-with-volume] measure name=recreated value=1 unit=bool
+[+1118.724s][W][lifecycle][T19][volume-kept] step end status=PARTIAL duration_ms=0 reason="named volumes are Linux-only: recreated without a volume"
+[+1118.724s][I][lifecycle][T19][recreate-with-volume] step end status=PASS duration_ms=1018
+[+1118.724s][I][lifecycle][T19][run] phase end status=PASS duration_ms=4270
+[+1118.724s][I][lifecycle][T19][teardown] phase start
+[+1118.726s][W][lifecycle][T19][teardown] cleanup: cleanup lb-t19-vm: smolvm: machine changed since its settings were reviewed; retry with current settings (CONFLICT)
+[+1118.726s][I][lifecycle][T19][teardown] exec start name=ls cmd="smolvm machine ls --quiet"
+[+1118.749s][I][lifecycle][T19][teardown] exec end name=ls exit=0 duration_ms=22
+[+1118.750s][I][lifecycle][T19][teardown] exec start name="stop lb-t19-vm" cmd="smolvm machine stop --name lb-t19-vm"
+[+1118.783s][I][lifecycle][T19][teardown] exec end name="stop lb-t19-vm" exit=0 duration_ms=33
+[+1118.783s][I][lifecycle][T19][teardown] exec start name="delete lb-t19-vm" cmd="smolvm machine delete --name lb-t19-vm --force"
+[+1118.812s][I][lifecycle][T19][teardown] exec end name="delete lb-t19-vm" exit=0 duration_ms=28
+[+1118.812s][I][lifecycle][T19][teardown] phase end status=PASS duration_ms=87
+[+1118.812s][W][lifecycle][T19][-] experimentation end status=PARTIAL duration_ms=5480

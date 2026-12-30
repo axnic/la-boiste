@@ -1,0 +1,38 @@
+{
+  "id": "T16",
+  "name": "concurrency",
+  "domain": "performance",
+  "description": "20 parallel pulls from a fake registry through the registry route all work. Then 300 vsock connections are opened and held on the route: record how many open, and whether the registry still answers during the hold. After the hold, a new pull works.",
+  "status": "PASS",
+  "start": "2026-12-18T21:34:34.496726+01:00",
+  "duration_ms": 20427,
+  "steps": [
+    {
+      "name": "start-all",
+      "status": "PASS",
+      "duration_ms": 1866
+    },
+    {
+      "name": "parallel-pulls-below-limit",
+      "status": "PASS",
+      "duration_ms": 568
+    },
+    {
+      "name": "connections-above-limit",
+      "status": "PASS",
+      "duration_ms": 17559
+    },
+    {
+      "name": "recover",
+      "status": "PASS",
+      "duration_ms": 92
+    }
+  ],
+  "measures": [
+    {
+      "name": "parallel-pulls",
+      "value": 568,
+      "unit": "ms"
+    }
+  ]
+}

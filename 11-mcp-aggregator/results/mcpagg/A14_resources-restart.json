@@ -1,0 +1,37 @@
+{
+  "id": "A14",
+  "name": "resources-restart",
+  "domain": "res",
+  "description": "The resources of a dead server leave the list and a read names the server. They come back after the restart.",
+  "status": "PASS",
+  "start": "2026-12-20T23:06:00.115843+01:00",
+  "duration_ms": 5536,
+  "steps": [
+    {
+      "name": "kill",
+      "status": "PASS",
+      "duration_ms": 93
+    },
+    {
+      "name": "resources-gone",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "name": "read-dead",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "resources-back",
+      "status": "PASS",
+      "duration_ms": 2431
+    },
+    {
+      "name": "read-works",
+      "status": "PASS",
+      "duration_ms": 4
+    }
+  ],
+  "measures": []
+}

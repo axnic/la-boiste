@@ -1,0 +1,68 @@
+{
+  "id": "T6",
+  "name": "compose-volume",
+  "domain": "engine",
+  "description": "Docker storage on a disk volume. docker compose (plugin of the image): one service (alpine, sleep) with one named compose volume; a file written through the service; rebuild (image b, same volumes); compose up again: the file is in the compose volume with the same content.",
+  "status": "PASS",
+  "start": "2026-12-20T11:34:28.843996+01:00",
+  "duration_ms": 19288,
+  "steps": [
+    {
+      "name": "images",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "start-docker",
+      "status": "PASS",
+      "duration_ms": 1177
+    },
+    {
+      "name": "compose-available",
+      "status": "PASS",
+      "duration_ms": 51
+    },
+    {
+      "name": "compose-up",
+      "status": "PASS",
+      "duration_ms": 3517
+    },
+    {
+      "name": "write-data",
+      "status": "PASS",
+      "duration_ms": 85
+    },
+    {
+      "name": "rebuild",
+      "status": "PASS",
+      "duration_ms": 13536
+    },
+    {
+      "name": "compose-up-again",
+      "status": "PASS",
+      "duration_ms": 754
+    },
+    {
+      "name": "data-present",
+      "status": "PASS",
+      "duration_ms": 113
+    }
+  ],
+  "measures": [
+    {
+      "name": "t6-sandbox-start-ms",
+      "value": 1174,
+      "unit": "ms"
+    },
+    {
+      "name": "t6-sandbox-start-ms",
+      "value": 1035,
+      "unit": "ms"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 13015560192,
+      "unit": "bytes"
+    }
+  ]
+}

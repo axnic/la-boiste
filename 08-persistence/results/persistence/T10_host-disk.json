@@ -1,0 +1,78 @@
+{
+  "id": "T10",
+  "name": "host-disk",
+  "domain": "host",
+  "description": "A disk volume of 4G (SDK CreateVolume); its file on the host (Volume.Path). Apparent and allocated sizes recorded empty, after a pull of alpine with /var/lib/docker on the volume (dockerd runs its own containerd under /var/lib/docker/containerd), and the free disk of the host before and after the removal of the volume. All records.",
+  "status": "PASS",
+  "start": "2026-12-20T11:38:17.844866+01:00",
+  "duration_ms": 4452,
+  "steps": [
+    {
+      "name": "image",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "create-disk-volume",
+      "status": "PASS",
+      "duration_ms": 10
+    },
+    {
+      "name": "record-size-empty",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "pull-image",
+      "status": "PASS",
+      "duration_ms": 4411
+    },
+    {
+      "name": "record-size-after-pull",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "remove-volume",
+      "status": "PASS",
+      "duration_ms": 5
+    }
+  ],
+  "measures": [
+    {
+      "name": "disk-volume-apparent-empty",
+      "value": 4294967296,
+      "unit": "bytes"
+    },
+    {
+      "name": "disk-volume-allocated-empty",
+      "value": 3801088,
+      "unit": "bytes"
+    },
+    {
+      "name": "t10-sandbox-start-ms",
+      "value": 896,
+      "unit": "ms"
+    },
+    {
+      "name": "disk-volume-apparent-after-pull",
+      "value": 4294967296,
+      "unit": "bytes"
+    },
+    {
+      "name": "disk-volume-allocated-after-pull",
+      "value": 21004288,
+      "unit": "bytes"
+    },
+    {
+      "name": "disk-volume-freed",
+      "value": -8192,
+      "unit": "bytes"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 13015109632,
+      "unit": "bytes"
+    }
+  ]
+}

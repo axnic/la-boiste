@@ -1,0 +1,37 @@
+{
+  "id": "F9",
+  "name": "requests-with-capability",
+  "domain": "request",
+  "description": "In perClient, sampling, roots and elicitation requests of a server reach the client that owns the backend session.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:27.897658+01:00",
+  "duration_ms": 1091,
+  "steps": [
+    {
+      "name": "sampling",
+      "status": "PASS",
+      "duration_ms": 37
+    },
+    {
+      "name": "roots",
+      "status": "PASS",
+      "duration_ms": 15
+    },
+    {
+      "name": "elicitation",
+      "status": "PASS",
+      "duration_ms": 13
+    },
+    {
+      "name": "roots-changed",
+      "status": "PASS",
+      "duration_ms": 1020
+    },
+    {
+      "name": "routing",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

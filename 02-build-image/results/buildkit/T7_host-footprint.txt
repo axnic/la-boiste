@@ -1,0 +1,19 @@
+[+33.882s][I][host][T7][-] experimentation start name=host-footprint description="Daemon, extra binaries, micro-VM, dependency count, and binary size of the builder."
+[+33.882s][I][host][T7][setup] phase start
+[+33.882s][I][host][T7][setup] approach=buildkit caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:true}
+[+33.882s][I][host][T7][setup] phase end status=PASS duration_ms=0
+[+33.882s][I][host][T7][run] phase start
+[+33.882s][I][host][T7][run] approach=buildkit daemon=true micro-vm=true
+[+33.882s][W][host][T7][requirements] step end status=PARTIAL duration_ms=0 reason="needs a daemon (inside a micro-VM): a micro-VM tool and its image must be available"
+[+33.882s][I][host][T7][run] binaries in PATH: [docker msb]
+[+33.885s][I][host][T7][go-footprint] exec start name=go-list-deps cmd="go list -deps ./buildkit"
+[+34.100s][I][host][T7][go-footprint] exec end name=go-list-deps exit=0 duration_ms=215
+[+34.100s][I][host][T7][go-footprint] exec start name=go-build cmd="go build -o /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-ctx-516919545/buildkit ./buildkit"
+[+37.347s][I][host][T7][go-footprint] exec end name=go-build exit=0 duration_ms=3246
+[+37.347s][I][host][T7][go-footprint] measure name=go-deps value=543 unit=packages
+[+37.347s][I][host][T7][go-footprint] measure name=binary-size value=62.285905838012695 unit=MiB
+[+37.347s][I][host][T7][go-footprint] step end status=PASS duration_ms=3462
+[+37.347s][I][host][T7][run] phase end status=PASS duration_ms=3464
+[+37.347s][I][host][T7][teardown] phase start
+[+37.348s][I][host][T7][teardown] phase end status=PASS duration_ms=1
+[+37.348s][W][host][T7][-] experimentation end status=PARTIAL duration_ms=3466

@@ -1,0 +1,42 @@
+{
+  "id": "T15",
+  "name": "volume-rebuild",
+  "domain": "lifecycle",
+  "description": "After destroy and recreate, files outside the volume are lost and the volume is intact.",
+  "status": "SKIP",
+  "start": "2026-12-17T20:18:32.325848+01:00",
+  "duration_ms": 20,
+  "steps": [
+    {
+      "name": "write-guest-file",
+      "status": "SKIP",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    },
+    {
+      "name": "destroy-vm1",
+      "status": "SKIP",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    },
+    {
+      "name": "recreate-vm2-with-volume",
+      "status": "SKIP",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-guest-file-absent",
+      "status": "SKIP",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-volume-file-present",
+      "status": "SKIP",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

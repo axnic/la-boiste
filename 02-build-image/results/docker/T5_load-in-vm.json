@@ -1,0 +1,22 @@
+{
+  "id": "T5",
+  "name": "load-in-vm",
+  "domain": "load",
+  "description": "The built archives load into microsandbox (msb load) and run.",
+  "status": "PASS",
+  "start": "2026-12-17T19:37:08.442427+01:00",
+  "duration_ms": 1204,
+  "steps": [
+    {
+      "name": "microsandbox-hello",
+      "status": "PASS",
+      "duration_ms": 595
+    },
+    {
+      "name": "microsandbox-curl",
+      "status": "PASS",
+      "duration_ms": 369
+    }
+  ],
+  "measures": []
+}

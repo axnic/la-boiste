@@ -1,0 +1,199 @@
+{
+  "counts": {
+    "FAIL": 1,
+    "PARTIAL": 3,
+    "PASS": 23,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "T1",
+      "name": "memory-limit",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 361941
+    },
+    {
+      "id": "T2",
+      "name": "hot-grow",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 5803
+    },
+    {
+      "id": "T3",
+      "name": "memory-consumption",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 96504
+    },
+    {
+      "id": "T4",
+      "name": "memory-release",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 245008
+    },
+    {
+      "id": "T5",
+      "name": "memory-load",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 143201
+    },
+    {
+      "id": "T6",
+      "name": "density",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 63876
+    },
+    {
+      "id": "T7",
+      "name": "cpu-limit",
+      "domain": "memory",
+      "status": "PASS",
+      "duration_ms": 106470
+    },
+    {
+      "id": "T8",
+      "name": "outgoing-filter",
+      "domain": "network",
+      "status": "PARTIAL",
+      "duration_ms": 13172
+    },
+    {
+      "id": "T9",
+      "name": "sandbox-isolation",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 8921
+    },
+    {
+      "id": "T10",
+      "name": "sandbox-communication",
+      "domain": "network",
+      "status": "FAIL",
+      "duration_ms": 754
+    },
+    {
+      "id": "T11",
+      "name": "root-bypass",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 548
+    },
+    {
+      "id": "T12",
+      "name": "mcp-access",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 412
+    },
+    {
+      "id": "T13",
+      "name": "microvm-isolation",
+      "domain": "network",
+      "status": "PARTIAL",
+      "duration_ms": 250284
+    },
+    {
+      "id": "T14",
+      "name": "volume-persistence",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 708
+    },
+    {
+      "id": "T15",
+      "name": "volume-rebuild",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 695
+    },
+    {
+      "id": "T16",
+      "name": "volume-lifecycle",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 1975
+    },
+    {
+      "id": "T17",
+      "name": "start-time",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 65002
+    },
+    {
+      "id": "T18",
+      "name": "stop-start",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 1648
+    },
+    {
+      "id": "T19",
+      "name": "guest-crash",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 676
+    },
+    {
+      "id": "T20",
+      "name": "virt-crash",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 689
+    },
+    {
+      "id": "T21",
+      "name": "resource-cleanup",
+      "domain": "lifecycle",
+      "status": "PASS",
+      "duration_ms": 5097
+    },
+    {
+      "id": "T22",
+      "name": "ssh-access",
+      "domain": "integration",
+      "status": "PARTIAL",
+      "duration_ms": 1340
+    },
+    {
+      "id": "T23",
+      "name": "no-host-key",
+      "domain": "integration",
+      "status": "PASS",
+      "duration_ms": 3066
+    },
+    {
+      "id": "T24",
+      "name": "signed-commit",
+      "domain": "integration",
+      "status": "PASS",
+      "duration_ms": 1619
+    },
+    {
+      "id": "T25",
+      "name": "ssh-agent",
+      "domain": "integration",
+      "status": "PASS",
+      "duration_ms": 2007
+    },
+    {
+      "id": "T26",
+      "name": "docker",
+      "domain": "integration",
+      "status": "PASS",
+      "duration_ms": 7692
+    },
+    {
+      "id": "T27",
+      "name": "workspace-rebuild",
+      "domain": "scenario",
+      "status": "PASS",
+      "duration_ms": 1880
+    }
+  ]
+}

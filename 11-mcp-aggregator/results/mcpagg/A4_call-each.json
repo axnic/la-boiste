@@ -1,0 +1,27 @@
+{
+  "id": "A4",
+  "name": "call-each",
+  "domain": "agg",
+  "description": "Call one tool of each server through the aggregator. Both results are correct.",
+  "status": "PASS",
+  "start": "2026-12-20T23:05:48.1281+01:00",
+  "duration_ms": 20,
+  "steps": [
+    {
+      "name": "memory-write",
+      "status": "PASS",
+      "duration_ms": 10
+    },
+    {
+      "name": "memory-read",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "echo",
+      "status": "PASS",
+      "duration_ms": 7
+    }
+  ],
+  "measures": []
+}

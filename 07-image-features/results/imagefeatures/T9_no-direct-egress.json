@@ -1,0 +1,38 @@
+{
+  "id": "T9",
+  "name": "no-direct-egress",
+  "domain": "network",
+  "description": "Docker sandbox: a direct TCP connection (bash /dev/tcp) to the Docker Hub registry port 443 and to a public IP fails, the same through the proxy works (control), and a bridge container cannot reach the public IP either. Podman sandbox: with the drop-in moved away, podman pull fails; with it back, the pull works (control). Root podman sandbox: direct TCP (name and IP) fails, the agent pull through the root service works (control).",
+  "status": "PASS",
+  "start": "2026-12-20T11:44:04.234413+01:00",
+  "duration_ms": 5265,
+  "steps": [
+    {
+      "name": "docker-direct-tcp-fails",
+      "status": "PASS",
+      "duration_ms": 1513
+    },
+    {
+      "name": "podman-root-direct-tcp-fails",
+      "status": "PASS",
+      "duration_ms": 2727
+    },
+    {
+      "name": "podman-pull-without-proxy-fails",
+      "status": "PASS",
+      "duration_ms": 1021
+    }
+  ],
+  "measures": [
+    {
+      "name": "podman-root-sandbox-start-ms",
+      "value": 1474,
+      "unit": "ms"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 14034739200,
+      "unit": "bytes"
+    }
+  ]
+}

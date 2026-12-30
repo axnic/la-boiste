@@ -1,0 +1,44 @@
+msb 0.8.5
+
+$ la-boiste stop quickstart
+  – Sandbox  quickstart     Stopped    it was not running
+[exit 0]
+
+$ msb remove --force quickstart
+error: sandbox not found: quickstart
+[exit 1]
+
+$ msb remove --force lb-builder
+error: sandbox not found: lb-builder
+[exit 1]
+
+$ msb list
+No sandboxes found.
+[exit 0]
+
+# items before the delete
+
+# keychain: 11 item(s) now, 5 of them made by the test (account cdat mdat)
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501 20261224091408Z 20261224091408Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/48e8f9e7-14f7-4b6f-926b-514d4960c4d5/024396d6-de15-4b07-8382-13a1d28d5810 20261224091649Z 20261224091649Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/48e8f9e7-14f7-4b6f-926b-514d4960c4d5/ddd0f70f-5d7b-49be-b8f2-571c9ea366b1 20261224091649Z 20261224091649Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/5b8d24d0-675c-4d68-9fc5-cffb8e6e7a4c/01844cd8-8573-4b10-babe-c5e8ac1a6f7e 20261224091629Z 20261224091629Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/5b8d24d0-675c-4d68-9fc5-cffb8e6e7a4c/f6fd4d2d-cf57-4d0d-95c1-2a32d61d0882 20261224091629Z 20261224091629Z
+
+# delete msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501
+deleted
+
+# delete msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/48e8f9e7-14f7-4b6f-926b-514d4960c4d5/024396d6-de15-4b07-8382-13a1d28d5810
+deleted
+
+# delete msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/48e8f9e7-14f7-4b6f-926b-514d4960c4d5/ddd0f70f-5d7b-49be-b8f2-571c9ea366b1
+deleted
+
+# delete msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/5b8d24d0-675c-4d68-9fc5-cffb8e6e7a4c/01844cd8-8573-4b10-babe-c5e8ac1a6f7e
+deleted
+
+# delete msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/5b8d24d0-675c-4d68-9fc5-cffb8e6e7a4c/f6fd4d2d-cf57-4d0d-95c1-2a32d61d0882
+deleted
+# samples with a SecurityAgent window during the delete: 0
+keychain items: same list as before the test
+files changed in the real ~/.microsandbox during the test: 0

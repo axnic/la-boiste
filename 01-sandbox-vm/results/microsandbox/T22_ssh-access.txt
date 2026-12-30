@@ -1,0 +1,35 @@
+[+1373.406s][I][integration][T22][-] experimentation start name=ssh-access description="SSH from the Mac works with a key and a -L tunnel, and the exposure of port 22 is checked."
+[+1373.406s][I][integration][T22][run] phase start
+[+1373.629s][I][integration][T22][start-vm-with-ssh] created vm name=lb-t22-ssh duration_ms=223
+[+1374.102s][I][integration][T22][start-vm-with-ssh] sshd setup out="sshd started"
+[+1374.102s][I][integration][T22][start-vm-with-ssh] step end status=PASS duration_ms=696
+[+1374.102s][I][integration][T22][publish-ssh-port] exec start name=lsof cmd="lsof -nP -iTCP:55512 -sTCP:LISTEN"
+[+1374.138s][I][integration][T22][publish-ssh-port] exec end name=lsof exit=0 duration_ms=35
+[+1374.138s][I][integration][T22][publish-ssh-port] published host port=55512 guest port=22 bind=127.0.0.1:55512
+[+1374.143s][I][integration][T22][publish-ssh-port] ssh banner=SSH-2.0-OpenSSH_10.6
+[+1374.143s][I][integration][T22][publish-ssh-port] step end status=PASS duration_ms=40
+[+1374.143s][I][integration][T22][connect-with-key] exec start name=ssh-keygen cmd="ssh-keygen -q -t ed25519 -N  -C lb-t22 -f /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t22-3194699559/id_lb-t22"
+[+1374.160s][I][integration][T22][connect-with-key] exec end name=ssh-keygen exit=0 duration_ms=16
+[+1374.175s][I][integration][T22][connect-with-key] exec start name=ssh cmd="env -u SSH_AUTH_SOCK ssh -F /dev/null -i /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t22-3194699559/id_lb-t22 -p 55512 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o LogLevel=ERROR root@127.0.0.1 echo ok; id -un"
+[+1374.218s][I][integration][T22][connect-with-key] exec end name=ssh exit=0 duration_ms=42
+[+1374.218s][I][integration][T22][connect-with-key] measure name=key-login value=1 unit=bool
+[+1374.218s][I][integration][T22][connect-with-key] measure name=ssh-ready-ms value=42 unit=ms
+[+1374.218s][I][integration][T22][connect-with-key] key login user=root
+[+1374.218s][I][integration][T22][connect-with-key] step end status=PASS duration_ms=75
+[+1374.556s][I][integration][T22][test-tunnel] exec start name=ssh cmd="env -u SSH_AUTH_SOCK ssh -F /dev/null -i /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t22-3194699559/id_lb-t22 -p 55512 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o LogLevel=ERROR -M -S /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t22-3194699559/ctl -f -N -o ExitOnForwardFailure=yes -L 55516:127.0.0.1:8080 root@127.0.0.1"
+[+1374.597s][I][integration][T22][test-tunnel] exec end name=ssh exit=0 duration_ms=40
+[+1374.597s][I][integration][T22][test-tunnel] exec start name=curl cmd="curl -sS -m 5 http://127.0.0.1:55516/"
+[+1374.620s][I][integration][T22][test-tunnel] exec end name=curl exit=0 duration_ms=21
+[+1374.620s][I][integration][T22][test-tunnel] measure name=tunnel-ok value=1 unit=bool
+[+1374.620s][I][integration][T22][test-tunnel] exec start name=ssh cmd="env -u SSH_AUTH_SOCK ssh -F /dev/null -S /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t22-3194699559/ctl -O exit -p 55512 root@127.0.0.1"
+[+1374.632s][I][integration][T22][test-tunnel] exec end name=ssh exit=0 duration_ms=12
+[+1374.632s][I][integration][T22][test-tunnel] step end status=PASS duration_ms=414
+[+1374.632s][I][integration][T22][run] exec start name=ipconfig cmd="ipconfig getifaddr en0"
+[+1374.643s][I][integration][T22][run] exec end name=ipconfig exit=0 duration_ms=10
+[+1374.644s][I][integration][T22][run] measure name=externally-reachable value=0 unit=bool
+[+1374.644s][W][integration][T22][check-external-exposure] step end status=PARTIAL duration_ms=0 reason="no second host: bind=127.0.0.1:55512, LAN address 192.168.99.126 answers from the Mac=false, not tested from another host"
+[+1374.644s][I][integration][T22][run] phase end status=PASS duration_ms=1238
+[+1374.644s][I][integration][T22][teardown] phase start
+[+1374.743s][I][integration][T22][teardown] cleanup removed vm name=lb-t22-ssh
+[+1374.746s][I][integration][T22][teardown] phase end status=PASS duration_ms=101
+[+1374.746s][W][integration][T22][-] experimentation end status=PARTIAL duration_ms=1340

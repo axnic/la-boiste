@@ -1,0 +1,37 @@
+[+1379.433s][I][integration][T25][-] experimentation start name=ssh-agent description="The guest signs through the host SSH agent without a key copy. The socket access rights are recorded."
+[+1379.433s][I][integration][T25][run] phase start
+[+1379.433s][I][integration][T25][start-host-agent] exec start name=ssh-keygen cmd="ssh-keygen -q -t ed25519 -N  -C lb-t25 -f /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/id_lb-t25"
+[+1379.444s][I][integration][T25][start-host-agent] exec end name=ssh-keygen exit=0 duration_ms=10
+[+1379.444s][I][integration][T25][start-host-agent] exec start name=ssh-agent cmd="ssh-agent -a /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/agent.sock"
+[+1379.454s][I][integration][T25][start-host-agent] exec end name=ssh-agent exit=0 duration_ms=9
+[+1379.454s][I][integration][T25][start-host-agent] exec start name=ssh-add cmd="env SSH_AUTH_SOCK=/private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/agent.sock ssh-add /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/id_lb-t25"
+[+1379.467s][I][integration][T25][start-host-agent] exec end name=ssh-add exit=0 duration_ms=13
+[+1379.467s][I][integration][T25][start-host-agent] exec start name=ssh-add cmd="env SSH_AUTH_SOCK=/private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/agent.sock ssh-add -l"
+[+1379.479s][I][integration][T25][start-host-agent] exec end name=ssh-add exit=0 duration_ms=11
+[+1379.479s][I][integration][T25][start-host-agent] test agent pid=31167 socket=/private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/agent.sock keys=256 SHA256:q1+tVdJcgVBPTuqWfGQ+B0m2EeS/tKHJYYzOwcryQLM lb-t25 (ED25519)
+[+1379.479s][I][integration][T25][start-host-agent] step end status=PASS duration_ms=46
+[+1379.710s][I][integration][T25][expose-socket] created vm name=lb-t25-guest duration_ms=230
+[+1379.710s][I][integration][T25][expose-socket] vsock route host=/private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/agent.sock guest=vsock:2:5000
+[+1380.124s][I][integration][T25][expose-socket] guest packages out="(5/5) Installing socat (1.8.1.3-r1)\nExecuting busybox-1.38.0-r9.trigger\nOK: 10.1 MiB in 21 packages"
+[+1380.159s][I][integration][T25][expose-socket] guest vsock crw-------    1 root     root       10, 260 Dec 17 19:01 /dev/vsock |   #define WITH_VSOCK 1
+[+1380.159s][I][integration][T25][expose-socket] step end status=PASS duration_ms=680
+[+1381.205s][I][integration][T25][run-signing-op] exec start name=sh cmd="sh -c ssh-keygen -Y verify -f /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/allowed_signers -I lb-t25@example.invalid -n lb-test -s /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/data.txt.sig < /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/data.txt"
+[+1381.229s][I][integration][T25][run-signing-op] exec end name=sh exit=0 duration_ms=23
+[+1381.229s][I][integration][T25][run-signing-op] measure name=signature-ok value=1 unit=bool
+[+1381.230s][I][integration][T25][run-signing-op] step end status=PASS duration_ms=1070
+[+1381.308s][I][integration][T25][check-no-key-in-guest] measure name=key-in-guest value=0 unit=count
+[+1381.308s][I][integration][T25][check-no-key-in-guest] guest files with a private key marker: []
+[+1381.308s][I][integration][T25][check-no-key-in-guest] step end status=PASS duration_ms=78
+[+1381.308s][I][integration][T25][record-socket-rights] exec start name=stat cmd="/usr/bin/stat -f %Su %Sg %Sp /private/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-t25-2326876001/agent.sock"
+[+1381.317s][I][integration][T25][record-socket-rights] exec end name=stat exit=0 duration_ms=9
+[+1381.317s][I][integration][T25][record-socket-rights] host socket owner=alexandre group=staff mode=srw-------: read only by the user of the Mac and the VM process, guest users reach it only through the vsock route
+[+1381.348s][I][integration][T25][record-socket-rights] guest socket owner=root group=root mode=755: connect allowed to owner root only
+[+1381.348s][I][integration][T25][record-socket-rights] guest accounts name:uid="root:0 bin:1 daemon:2 lp:4 sync:5 shutdown:6 halt:7 mail:8 news:9 uucp:10 cron:16 ftp:21 sshd:22 games:35 ntp:123 guest:405 nobody:65534"
+[+1381.348s][I][integration][T25][record-socket-rights] step end status=PASS duration_ms=40
+[+1381.348s][I][integration][T25][run] phase end status=PASS duration_ms=1915
+[+1381.348s][I][integration][T25][teardown] phase start
+[+1381.348s][I][integration][T25][teardown] exec start name=kill cmd="kill 31167"
+[+1381.356s][I][integration][T25][teardown] exec end name=kill exit=0 duration_ms=6
+[+1381.438s][I][integration][T25][teardown] cleanup removed vm name=lb-t25-guest
+[+1381.441s][I][integration][T25][teardown] phase end status=PASS duration_ms=92
+[+1381.441s][I][integration][T25][-] experimentation end status=PASS duration_ms=2007

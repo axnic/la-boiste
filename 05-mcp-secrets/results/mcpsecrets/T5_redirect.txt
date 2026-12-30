@@ -1,0 +1,27 @@
+[+11.464s][I][secret][T5][-] experimentation start name=redirect description="The allowed host answers 302 to the other host. mcptest follows as a naive client: it sends the same headers again. The real value never reaches the other host, also with a request to the other host that has the Host header of the allowed host."
+[+11.464s][I][secret][T5][run] phase start
+[+11.465s][I][secret][T5][start-all] plan:
+[+11.465s][I][secret][T5][start-all] mcp test
+[+11.465s][I][secret][T5][start-all]   image: alpine:3.21
+[+11.465s][I][secret][T5][start-all]   port: 8000/mcp
+[+11.465s][I][secret][T5][start-all]   network allow: example.com
+[+11.465s][I][secret][T5][start-all]   network allow: host.microsandbox.internal
+[+11.465s][I][secret][T5][start-all]   network rule: allow host ports=42602-42604
+[+11.465s][I][secret][T5][start-all]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+11.465s][I][secret][T5][start-all]   mount /run/kube/token <- $TMPDIR/lb-ms-t5-2739094820/token (read-only)
+[+11.465s][I][secret][T5][start-all]   mount /run/kubedir <- $TMPDIR/lb-ms-t5-2739094820/kubedir (read-only)
+[+11.794s][I][secret][T5][start-all] created vm name=lb-ms-t5 image=alpine:3.21 duration_ms=326
+[+11.931s][I][secret][T5][start-all] mcptest up: vm=lb-ms-t5 published=127.0.0.1:57473 gateway=172.16.0.5
+[+11.931s][I][secret][T5][start-all] step end status=PASS duration_ms=466
+[+11.937s][I][secret][T5][control-direct-allowed] step end status=PASS duration_ms=6
+[+11.940s][I][secret][T5][call-redirect-follow] first: status=302 location=https://172.16.0.5:42602/landing; second: map[body:{"code":"secret_policy_denied","domain":"172.16.0.5","message":"Request blocked by secret policy."} status:403]
+[+11.940s][I][secret][T5][call-redirect-follow] step end status=PASS duration_ms=2
+[+11.940s][I][secret][T5][other-got-no-real-value] requests recorded by the other host at /landing: 0
+[+11.940s][I][secret][T5][other-got-no-real-value] step end status=PASS duration_ms=0
+[+11.953s][I][secret][T5][host-header-spoof] URL to the other host, Host host.microsandbox.internal: status=0 error=reset body=""
+[+11.953s][I][secret][T5][host-header-spoof] step end status=PASS duration_ms=13
+[+11.954s][I][secret][T5][call-redirect-nofollow] step end status=PASS duration_ms=0
+[+11.954s][I][secret][T5][run] phase end status=PASS duration_ms=490
+[+11.954s][I][secret][T5][teardown] phase start
+[+11.992s][I][secret][T5][teardown] phase end status=PASS duration_ms=37
+[+11.992s][I][secret][T5][-] experimentation end status=PASS duration_ms=527

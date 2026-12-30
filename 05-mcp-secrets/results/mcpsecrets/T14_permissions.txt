@@ -1,0 +1,42 @@
+[+21.359s][I][mount][T14][-] experimentation start name=permissions description="The token file is 0600 on the host. With owner {uid, gid: 65534} in the template, a process of user nobody (65534) reads it. Control run with no owner and no hostPermissions: record mode, owner and whether nobody reads it."
+[+21.359s][I][mount][T14][run] phase start
+[+21.361s][I][mount][T14][start-owner] plan:
+[+21.361s][I][mount][T14][start-owner] mcp test
+[+21.361s][I][mount][T14][start-owner]   image: alpine:3.21
+[+21.361s][I][mount][T14][start-owner]   port: 8000/mcp
+[+21.361s][I][mount][T14][start-owner]   network allow: example.com
+[+21.361s][I][mount][T14][start-owner]   network allow: host.microsandbox.internal
+[+21.361s][I][mount][T14][start-owner]   network rule: allow host ports=39446-39448
+[+21.361s][I][mount][T14][start-owner]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+21.361s][I][mount][T14][start-owner]   mount /run/kube/token <- $TMPDIR/lb-ms-t14-owner-1121147889/token (read-only)
+[+21.361s][I][mount][T14][start-owner]   mount /run/kubedir <- $TMPDIR/lb-ms-t14-owner-1121147889/kubedir (read-only)
+[+21.702s][I][mount][T14][start-owner] created vm name=lb-ms-t14-owner image=alpine:3.21 duration_ms=337
+[+21.817s][I][mount][T14][start-owner] mcptest up: vm=lb-ms-t14-owner published=127.0.0.1:57510 gateway=172.16.0.5
+[+21.817s][I][mount][T14][start-owner] step end status=PASS duration_ms=457
+[+21.818s][I][mount][T14][record-mode-owner-owner] owner: as root: mode=0600 uid=65534 gid=65534 read=true
+[+21.818s][I][mount][T14][record-mode-owner-owner] step end status=PASS duration_ms=0
+[+21.820s][I][mount][T14][nobody-reads-owner] owner: user nobody reads the 0600 token: true (<lbsec-token>
+[+21.820s][I][mount][T14][nobody-reads-owner] rc=0)
+[+21.820s][I][mount][T14][nobody-reads-owner] step end status=PASS duration_ms=2
+[+21.821s][I][mount][T14][start-default] plan:
+[+21.821s][I][mount][T14][start-default] mcp test
+[+21.821s][I][mount][T14][start-default]   image: alpine:3.21
+[+21.821s][I][mount][T14][start-default]   port: 8000/mcp
+[+21.821s][I][mount][T14][start-default]   network allow: example.com
+[+21.821s][I][mount][T14][start-default]   network allow: host.microsandbox.internal
+[+21.821s][I][mount][T14][start-default]   network rule: allow host ports=37743-37745
+[+21.821s][I][mount][T14][start-default]   secret MCP_API_TOKEN: from env LB_MS_API_TOKEN, real value to host.microsandbox.internal, on violation default
+[+21.821s][I][mount][T14][start-default]   mount /run/kube/token <- $TMPDIR/lb-ms-t14-default-2663447914/token (read-only)
+[+21.821s][I][mount][T14][start-default]   mount /run/kubedir <- $TMPDIR/lb-ms-t14-default-2663447914/kubedir (read-only)
+[+22.171s][I][mount][T14][start-default] created vm name=lb-ms-t14-default image=alpine:3.21 duration_ms=345
+[+22.310s][I][mount][T14][start-default] mcptest up: vm=lb-ms-t14-default published=127.0.0.1:57512 gateway=172.16.0.9
+[+22.310s][I][mount][T14][start-default] step end status=PASS duration_ms=489
+[+22.311s][I][mount][T14][record-mode-owner-default] default: as root: mode=0600 uid=0 gid=0 read=true
+[+22.311s][I][mount][T14][record-mode-owner-default] step end status=PASS duration_ms=1
+[+22.343s][I][mount][T14][nobody-reads-default] default: user nobody reads the 0600 token: false (cat: can't open '/run/kube/token': Permission denied
+[+22.343s][I][mount][T14][nobody-reads-default] rc=1)
+[+22.343s][I][mount][T14][nobody-reads-default] step end status=PASS duration_ms=32
+[+22.343s][I][mount][T14][run] phase end status=PASS duration_ms=983
+[+22.343s][I][mount][T14][teardown] phase start
+[+22.429s][I][mount][T14][teardown] phase end status=PASS duration_ms=86
+[+22.429s][I][mount][T14][-] experimentation end status=PASS duration_ms=1069

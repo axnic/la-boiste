@@ -1,0 +1,10 @@
+[+685.143s][I][leak][T12][-] experimentation start name=no-leak-in-results description="Scan of the results dir for every test value of this run (secret, planted control, secret hash) and its base64 form, any planted control value (prefix and hex suffix), and the home and temp dir paths. A planted control file must be found first. Stops the shared builder VM and the fake repository."
+[+685.143s][I][leak][T12][run] phase start
+[+685.198s][I][leak][T12][scan-finds-control] step end status=PASS duration_ms=55
+[+685.200s][I][leak][T12][scan-results] values of this run: 3 (with base64: 6 needles)
+[+685.200s][I][leak][T12][scan-results] plus the control pattern and 3 private host paths
+[+685.201s][I][leak][T12][scan-results] step end status=PASS duration_ms=2
+[+685.201s][I][leak][T12][run] phase end status=PASS duration_ms=57
+[+685.201s][I][leak][T12][teardown] phase start
+[+685.237s][I][leak][T12][teardown] phase end status=PASS duration_ms=36
+[+685.237s][I][leak][T12][-] experimentation end status=PASS duration_ms=94

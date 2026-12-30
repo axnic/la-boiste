@@ -1,0 +1,63 @@
+[+809.046s][I][memory][T6][-] experimentation start name=density description="2, 4 then 8 micro-VMs of 2 GB run at once, without abnormal memory growth."
+[+809.046s][I][memory][T6][setup] phase start
+[+809.047s][I][memory][T6][setup] phase end status=PASS duration_ms=0
+[+809.047s][I][memory][T6][run] phase start
+[+809.047s][I][memory][T6][start-2] level 2: adding 2 micro-VMs to the 0 running
+[+813.873s][I][memory][T6][start-2] created vm name=lb-t6-1 duration_ms=4825
+[+813.873s][I][memory][T6][start-2] measure name=start-ms-2-1 value=4826 unit=ms
+[+817.243s][I][memory][T6][start-2] created vm name=lb-t6-2 duration_ms=3370
+[+817.243s][I][memory][T6][start-2] measure name=start-ms-2-2 value=3370 unit=ms
+[+817.243s][I][memory][T6][start-2] step end status=PASS duration_ms=8196
+[+832.259s][I][memory][T6][measure-2] measure name=rss-per-vm-2-1 value=93 unit=MiB
+[+832.269s][I][memory][T6][measure-2] measure name=rss-per-vm-2-2 value=118 unit=MiB
+[+832.269s][I][memory][T6][measure-2] measure name=total-rss-2 value=211 unit=MiB
+[+832.284s][I][memory][T6][measure-2] measure name=cpu-2 value=2.9 unit=%
+[+832.330s][I][memory][T6][measure-2] measure name=server-rss-2 value=28 unit=MiB
+[+832.332s][I][memory][T6][measure-2] measure name=running-2 value=2 unit=count
+[+832.332s][I][memory][T6][measure-2] step end status=PASS duration_ms=15088
+[+832.332s][I][memory][T6][start-4] level 4: adding 2 micro-VMs to the 2 running
+[+836.745s][I][memory][T6][start-4] created vm name=lb-t6-3 duration_ms=4413
+[+836.745s][I][memory][T6][start-4] measure name=start-ms-4-3 value=4413 unit=ms
+[+840.083s][I][memory][T6][start-4] created vm name=lb-t6-4 duration_ms=3337
+[+840.083s][I][memory][T6][start-4] measure name=start-ms-4-4 value=3338 unit=ms
+[+840.083s][I][memory][T6][start-4] step end status=PASS duration_ms=7751
+[+855.101s][I][memory][T6][measure-4] measure name=rss-per-vm-4-1 value=88 unit=MiB
+[+855.111s][I][memory][T6][measure-4] measure name=rss-per-vm-4-2 value=117 unit=MiB
+[+855.119s][I][memory][T6][measure-4] measure name=rss-per-vm-4-3 value=117 unit=MiB
+[+855.126s][I][memory][T6][measure-4] measure name=rss-per-vm-4-4 value=115 unit=MiB
+[+855.126s][I][memory][T6][measure-4] measure name=total-rss-4 value=437 unit=MiB
+[+855.151s][I][memory][T6][measure-4] measure name=cpu-4 value=0.6 unit=%
+[+855.189s][I][memory][T6][measure-4] measure name=server-rss-4 value=26 unit=MiB
+[+855.190s][I][memory][T6][measure-4] measure name=running-4 value=4 unit=count
+[+855.190s][I][memory][T6][measure-4] step end status=PASS duration_ms=15107
+[+855.190s][I][memory][T6][start-8] level 8: adding 4 micro-VMs to the 4 running
+[+859.607s][I][memory][T6][start-8] created vm name=lb-t6-5 duration_ms=4416
+[+859.607s][I][memory][T6][start-8] measure name=start-ms-8-5 value=4416 unit=ms
+[+863.973s][I][memory][T6][start-8] created vm name=lb-t6-6 duration_ms=4365
+[+863.973s][I][memory][T6][start-8] measure name=start-ms-8-6 value=4365 unit=ms
+[+866.127s][I][memory][T6][start-8] created vm name=lb-t6-7 duration_ms=2154
+[+866.127s][I][memory][T6][start-8] measure name=start-ms-8-7 value=2154 unit=ms
+[+868.794s][I][memory][T6][start-8] created vm name=lb-t6-8 duration_ms=2666
+[+868.794s][I][memory][T6][start-8] measure name=start-ms-8-8 value=2666 unit=ms
+[+868.794s][I][memory][T6][start-8] step end status=PASS duration_ms=13603
+[+883.816s][I][memory][T6][measure-8] measure name=rss-per-vm-8-1 value=50 unit=MiB
+[+883.824s][I][memory][T6][measure-8] measure name=rss-per-vm-8-2 value=51 unit=MiB
+[+883.832s][I][memory][T6][measure-8] measure name=rss-per-vm-8-3 value=58 unit=MiB
+[+883.838s][I][memory][T6][measure-8] measure name=rss-per-vm-8-4 value=113 unit=MiB
+[+883.846s][I][memory][T6][measure-8] measure name=rss-per-vm-8-5 value=90 unit=MiB
+[+883.852s][I][memory][T6][measure-8] measure name=rss-per-vm-8-6 value=98 unit=MiB
+[+883.859s][I][memory][T6][measure-8] measure name=rss-per-vm-8-7 value=122 unit=MiB
+[+883.866s][I][memory][T6][measure-8] measure name=rss-per-vm-8-8 value=117 unit=MiB
+[+883.866s][I][memory][T6][measure-8] measure name=total-rss-8 value=699 unit=MiB
+[+883.915s][I][memory][T6][measure-8] measure name=cpu-8 value=7.5 unit=%
+[+883.951s][I][memory][T6][measure-8] measure name=server-rss-8 value=27 unit=MiB
+[+883.954s][I][memory][T6][measure-8] measure name=running-8 value=8 unit=count
+[+883.954s][I][memory][T6][measure-8] step end status=PASS duration_ms=15160
+[+883.954s][I][memory][T6][compare] level 2: mean rss per micro-VM 106 MiB
+[+883.954s][I][memory][T6][compare] level 4: mean rss per micro-VM 109 MiB
+[+883.954s][I][memory][T6][compare] level 8: mean rss per micro-VM 87 MiB
+[+883.954s][I][memory][T6][compare] step end status=PASS duration_ms=0
+[+884.214s][I][memory][T6][run] phase end status=PASS duration_ms=75167
+[+884.214s][I][memory][T6][teardown] phase start
+[+884.215s][I][memory][T6][teardown] phase end status=PASS duration_ms=0
+[+884.215s][I][memory][T6][-] experimentation end status=PASS duration_ms=75168

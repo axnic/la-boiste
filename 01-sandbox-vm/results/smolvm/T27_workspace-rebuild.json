@@ -1,0 +1,82 @@
+{
+  "id": "T27",
+  "name": "workspace-rebuild",
+  "domain": "scenario",
+  "description": "A 4 GB micro-VM with a named volume is destroyed and recreated: temporary data is gone, persistent data and SSH stay.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T20:21:11.169666+01:00",
+  "duration_ms": 3096,
+  "steps": [
+    {
+      "name": "start-4g-with-volume",
+      "status": "PARTIAL",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin, a host directory is mounted at /data instead",
+      "duration_ms": 0
+    },
+    {
+      "name": "write-temp-and-volume-files",
+      "status": "PARTIAL",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin, a host directory is mounted at /data instead",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-ssh-before",
+      "status": "PASS",
+      "duration_ms": 568
+    },
+    {
+      "name": "destroy-vm",
+      "status": "PASS",
+      "duration_ms": 68
+    },
+    {
+      "name": "recreate-with-volume",
+      "status": "PARTIAL",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin, a host directory is mounted at /data instead",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-temp-gone",
+      "status": "PASS",
+      "duration_ms": 100
+    },
+    {
+      "name": "check-persistent-kept",
+      "status": "PARTIAL",
+      "reason": "named volumes are Linux-only in smolvm; host is darwin, a host directory is mounted at /data instead",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-ssh-again",
+      "status": "PASS",
+      "duration_ms": 544
+    }
+  ],
+  "measures": [
+    {
+      "name": "ssh-before",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "rebuild-ms",
+      "value": 882,
+      "unit": "ms"
+    },
+    {
+      "name": "temp-gone",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "persistent-kept",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "ssh-after",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

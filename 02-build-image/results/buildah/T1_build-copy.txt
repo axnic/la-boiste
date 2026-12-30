@@ -1,0 +1,17 @@
+[+0.001s][I][build][T1][-] experimentation start name=build-copy description="Cold build of FROM alpine + COPY + CMD gives a valid archive holding the file."
+[+0.001s][I][build][T1][setup] phase start
+[+0.001s][I][build][T1][setup] approach=buildah caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:false}
+[+0.305s][I][build][T1][setup] created vm name=lb-b-buildah-1 ms=241 restricted=false
+[+1.891s][I][build][T1][setup] installed buildah vm=lb-b-buildah-1 ms=1585
+[+1.960s][I][build][T1][setup] versions (apk, unpinned) vm=lb-b-buildah-1 buildah-1.46.1-r0 crun-1.31-r0 netavark-2.1.0-r1
+[+2.362s][I][build][T1][setup] storage driver vm=lb-b-buildah-1 driver=overlay
+[+2.362s][I][build][T1][setup] phase end status=PASS duration_ms=2361
+[+2.362s][I][build][T1][run] phase start
+[+6.048s][I][build][T1][build] built tag=lb-b-t1:latest ms=3685 cached=0 digest=sha256:b7b142eda955905179f014e9d5e061e7cd6c67e9aca3463bcc0645caa51f62b1 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildah-3376998361/image.tar
+[+6.048s][I][build][T1][build] measure name=build-cold value=3685 unit=ms
+[+6.048s][I][build][T1][build] step end status=PASS duration_ms=3685
+[+6.115s][I][build][T1][archive-has-file] step end status=PASS duration_ms=66
+[+6.115s][I][build][T1][run] phase end status=PASS duration_ms=3752
+[+6.115s][I][build][T1][teardown] phase start
+[+6.115s][I][build][T1][teardown] phase end status=PASS duration_ms=0
+[+6.115s][I][build][T1][-] experimentation end status=PASS duration_ms=6114

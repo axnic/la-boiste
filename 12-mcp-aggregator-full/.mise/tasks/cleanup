@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#MISE description="Remove the VMs and temporary files of this series (after a crash or Ctrl+C)"
+#
+# Only the names of this series: lb-af-*. Other lb-* VMs are not touched.
+set -uo pipefail
+
+re='^lb-af-'
+rc=0
+try() { "$@" || { echo "failed: $*" >&2; rc=1; }; }
+
+for n in $(msb ls -q 2>/dev/null | grep -E "$re" || true); do try msb rm -f -q "$n"; done
+
+shopt -s nullglob
+for p in "${TMPDIR:-/tmp}"/lb-af-* /private"${TMPDIR:-/tmp}"/lb-af-*; do try rm -rf "$p"; done
+
+exit "$rc"

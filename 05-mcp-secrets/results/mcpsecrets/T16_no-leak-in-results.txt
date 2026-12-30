@@ -1,0 +1,9 @@
+[+22.437s][I][leak][T16][-] experimentation start name=no-leak-in-results description="Scan of the results dir for every secret and token value of this run, and for its base64 form. A planted control file must be found first."
+[+22.437s][I][leak][T16][run] phase start
+[+22.440s][I][leak][T16][scan-finds-control] step end status=PASS duration_ms=2
+[+22.440s][I][leak][T16][scan-results] values of this run: 42 (with base64: 84 needles)
+[+22.442s][I][leak][T16][scan-results] step end status=PASS duration_ms=2
+[+22.442s][I][leak][T16][run] phase end status=PASS duration_ms=4
+[+22.442s][I][leak][T16][teardown] phase start
+[+22.442s][I][leak][T16][teardown] phase end status=PASS duration_ms=0
+[+22.442s][I][leak][T16][-] experimentation end status=PASS duration_ms=4

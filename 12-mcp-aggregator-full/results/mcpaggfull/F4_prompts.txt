@@ -1,0 +1,14 @@
+[+14.227s][I][prompt][F4][-] experimentation start name=prompts description="Prompts have the prefix <server>_ and prompts/get goes to the backend session of the client."
+[+14.227s][I][prompt][F4][run] phase start
+[+14.228s][I][prompt][F4][list] prompts: [everything_args-prompt everything_completable-prompt everything_resource-prompt everything_simple-prompt evshared_args-prompt evshared_completable-prompt evshared_resource-prompt evshared_simple-prompt evstdio_args-prompt evstdio_completable-prompt evstdio_resource-prompt evstdio_simple-prompt]
+[+14.228s][I][prompt][F4][list] everything_args-prompt arguments: city(required=true) state(required=false) 
+[+14.228s][I][prompt][F4][list] step end status=PASS duration_ms=0
+[+14.235s][I][prompt][F4][get-args] step end status=PASS duration_ms=6
+[+14.261s][I][prompt][F4][get-resource] embedded resource URI: demo://resource/dynamic/text/3 (observation: the URI has no prefix)
+[+14.261s][I][prompt][F4][get-resource] step end status=PASS duration_ms=25
+[+14.261s][I][prompt][F4][unknown] unknown prompt: calling "prompts/get": unknown prompt "everything_lb-af-none"
+[+14.261s][I][prompt][F4][unknown] step end status=PASS duration_ms=0
+[+14.261s][I][prompt][F4][run] phase end status=PASS duration_ms=33
+[+14.261s][I][prompt][F4][teardown] phase start
+[+14.261s][I][prompt][F4][teardown] phase end status=PASS duration_ms=0
+[+14.261s][I][prompt][F4][-] experimentation end status=PASS duration_ms=33

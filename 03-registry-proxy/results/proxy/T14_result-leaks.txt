@@ -1,0 +1,8 @@
+[+92.052s][I][secrets][T14][-] experimentation start name=result-leaks description="Runs last: no registry secret and no proxy token (nor its Proxy-Authorization value) of any experimentation of this run is in a file of the results directory; the control string that each experimentation with secrets wrote is found in its file. run.txt is read while still open, and the summaries are written after this test from the step results scanned here."
+[+92.052s][I][secrets][T14][run] phase start
+[+92.055s][I][secrets][T14][no-secret-in-result-files] 29 result files scanned in results/proxy (211337 bytes) for 126 secrets of 7 experimentations
+[+92.062s][I][secrets][T14][no-secret-in-result-files] step end status=PASS duration_ms=10
+[+92.062s][I][secrets][T14][run] phase end status=PASS duration_ms=10
+[+92.062s][I][secrets][T14][teardown] phase start
+[+92.062s][I][secrets][T14][teardown] phase end status=PASS duration_ms=0
+[+92.062s][I][secrets][T14][-] experimentation end status=PASS duration_ms=10

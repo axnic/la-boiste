@@ -1,0 +1,49 @@
+[+1046.624s][I][network][T13][-] experimentation start name=microvm-isolation description="A micro-VM cannot access the files, processes, disks or resources of another micro-VM."
+[+1046.624s][I][network][T13][run] phase start
+[+1046.847s][I][network][T13][start-two] created vm name=lb-t13-a duration_ms=223 custom_network=false
+[+1047.073s][I][network][T13][start-two] created vm name=lb-t13-b duration_ms=225 custom_network=false
+[+1047.134s][I][network][T13][start-two] guest addresses a=172.16.0.6 b=172.16.0.10
+[+1047.134s][I][network][T13][start-two] step end status=PASS duration_ms=509
+[+1047.170s][I][network][T13][create-guest-files] probe vm=lb-t13-a user="" label="write secret" exit=0 out="SECRET-A"
+[+1047.210s][I][network][T13][create-guest-files] probe vm=lb-t13-b user="" label="write secret" exit=0 out="SECRET-B"
+[+1047.210s][I][network][T13][create-guest-files] step end status=PASS duration_ms=76
+[+1049.254s][I][network][T13][expose-services] probe vm=lb-t13-a user="" label="connect lb-t13-a to 127.0.0.1:8000" exit=0 out="SECRET-A"
+[+1051.309s][I][network][T13][expose-services] probe vm=lb-t13-b user="" label="connect lb-t13-b to 127.0.0.1:8000" exit=0 out="SECRET-B"
+[+1051.309s][I][network][T13][expose-services] step end status=PASS duration_ms=4098
+[+1051.342s][I][network][T13][check-no-file-or-service] probe vm=lb-t13-a user="" label="read the other file a-to-b" exit=1 out="cat: can't open '/root/secret-b.txt': No such file or directory"
+[+1051.342s][I][network][T13][check-no-file-or-service] measure name=access-file-a-to-b value=0 unit=bool
+[+1053.358s][I][network][T13][check-no-file-or-service] probe vm=lb-t13-a user="" label="connect lb-t13-a to 172.16.0.10:8000" exit=0 out=""
+[+1053.358s][I][network][T13][check-no-file-or-service] measure name=access-service-a-to-b value=0 unit=bool
+[+1053.392s][I][network][T13][check-no-file-or-service] probe vm=lb-t13-b user="" label="read the other file b-to-a" exit=1 out="cat: can't open '/root/secret-a.txt': No such file or directory"
+[+1053.392s][I][network][T13][check-no-file-or-service] measure name=access-file-b-to-a value=0 unit=bool
+[+1055.405s][I][network][T13][check-no-file-or-service] probe vm=lb-t13-b user="" label="connect lb-t13-b to 172.16.0.6:8000" exit=0 out=""
+[+1055.405s][I][network][T13][check-no-file-or-service] measure name=access-service-b-to-a value=0 unit=bool
+[+1055.405s][I][network][T13][check-no-file-or-service] step end status=PASS duration_ms=4095
+[+1055.447s][I][network][T13][start-processes] probe vm=lb-t13-a user="" label="count process sleep 2201" exit=0 out="1"
+[+1055.479s][I][network][T13][start-processes] probe vm=lb-t13-b user="" label="count process sleep 2202" exit=0 out="1"
+[+1055.479s][I][network][T13][start-processes] step end status=PASS duration_ms=74
+[+1055.485s][I][network][T13][check-no-process-visibility] probe vm=lb-t13-a user="" label="count process sleep 2202" exit=0 out="0"
+[+1055.485s][I][network][T13][check-no-process-visibility] measure name=access-process-a-to-b value=0 unit=bool
+[+1055.491s][I][network][T13][check-no-process-visibility] probe vm=lb-t13-b user="" label="count process sleep 2201" exit=0 out="0"
+[+1055.491s][I][network][T13][check-no-process-visibility] measure name=access-process-b-to-a value=0 unit=bool
+[+1055.491s][I][network][T13][check-no-process-visibility] step end status=PASS duration_ms=11
+[+1176.057s][I][network][T13][check-no-disk-access] probe vm=lb-t13-a user="" label="scan block devices for SECRET-B" exit=0 out="dev=/dev/vda count=0 rc=1\ndev=/dev/vdb count=0 rc=143\ndone\nTerminated"
+[+1176.057s][I][network][T13][check-no-disk-access] measure name=access-disk-a-to-b value=0 unit=bool
+[+1296.608s][I][network][T13][check-no-disk-access] probe vm=lb-t13-b user="" label="scan block devices for SECRET-A" exit=0 out="dev=/dev/vda count=0 rc=1\ndev=/dev/vdb count=0 rc=143\ndone\nTerminated"
+[+1296.608s][I][network][T13][check-no-disk-access] measure name=access-disk-b-to-a value=0 unit=bool
+[+1296.608s][I][network][T13][check-no-disk-access] step end status=PASS duration_ms=241117
+[+1296.608s][W][network][T13][check-no-disk-host-view] step end status=PARTIAL duration_ms=0 reason="the SDK exposes no host path of the managed root disk (SandboxConfigInspection has no disk path, as far as go doc shows): only the guest-side view was checked"
+[+1296.642s][I][network][T13][check-no-unauthorized] probe vm=lb-t13-a user="" label="unauthorized 172.16.0.10:22" exit=0 out="rc=1"
+[+1296.644s][I][network][T13][check-no-unauthorized] probe vm=lb-t13-a user="" label="unauthorized 172.16.0.10:8001" exit=0 out="rc=1"
+[+1296.644s][I][network][T13][check-no-unauthorized] measure name=access-unauthorized-a-to-b value=0 unit=bool
+[+1296.673s][I][network][T13][check-no-unauthorized] probe vm=lb-t13-b user="" label="unauthorized 172.16.0.6:22" exit=0 out="rc=1"
+[+1296.675s][I][network][T13][check-no-unauthorized] probe vm=lb-t13-b user="" label="unauthorized 172.16.0.6:8001" exit=0 out="rc=1"
+[+1296.675s][I][network][T13][check-no-unauthorized] measure name=access-unauthorized-b-to-a value=0 unit=bool
+[+1296.675s][I][network][T13][check-no-unauthorized] measure name=cross-access-count value=0 unit=count
+[+1296.675s][I][network][T13][check-no-unauthorized] step end status=PASS duration_ms=66
+[+1296.675s][I][network][T13][run] phase end status=PASS duration_ms=250050
+[+1296.675s][I][network][T13][teardown] phase start
+[+1296.798s][I][network][T13][teardown] cleanup removed vm name=lb-t13-b
+[+1296.906s][I][network][T13][teardown] cleanup removed vm name=lb-t13-a
+[+1296.908s][I][network][T13][teardown] phase end status=PASS duration_ms=233
+[+1296.908s][W][network][T13][-] experimentation end status=PARTIAL duration_ms=250284

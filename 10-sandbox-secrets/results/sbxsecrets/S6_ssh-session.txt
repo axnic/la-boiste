@@ -1,0 +1,12 @@
+[+4.874s][I][secret][S6][-] experimentation start name=ssh-session description="An SSH session of msb (the way the ADE reaches the sandbox) shows the placeholder and never the real value, and the secret works from that session."
+[+4.874s][I][secret][S6][run] phase start
+[+5.293s][I][secret][S6][start] created vm name=lb-ms-s6 image=alpine:3.21 duration_ms=411
+[+5.366s][I][secret][S6][start] sandbox up: name=lb-ms-s6 gateway=172.16.0.5 placeholder=$MSB_API_TOKEN
+[+5.366s][I][secret][S6][start] step end status=PASS duration_ms=492
+[+5.506s][I][secret][S6][env-in-ssh] value in the SSH session: $MSB_API_TOKEN
+[+5.506s][I][secret][S6][env-in-ssh] step end status=PASS duration_ms=139
+[+5.538s][I][secret][S6][secret-works-from-ssh] step end status=PASS duration_ms=31
+[+5.538s][I][secret][S6][run] phase end status=PASS duration_ms=663
+[+5.538s][I][secret][S6][teardown] phase start
+[+5.595s][I][secret][S6][teardown] phase end status=PASS duration_ms=57
+[+5.595s][I][secret][S6][-] experimentation end status=PASS duration_ms=720

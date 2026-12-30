@@ -1,0 +1,52 @@
+{
+  "id": "T7",
+  "name": "ssh-agent-filter",
+  "domain": "agent",
+  "description": "A dedicated agent holds K1 and K2; the template declares K1. In the VM (SSH_AUTH_SOCK on the guest relay): ssh-add lists K1 only; a signature with K1 works and verifies; a signature with K2 is refused (control: the source agent signs with K2); add, remove, lock and unlock are refused.",
+  "status": "PASS",
+  "start": "2026-12-18T21:32:53.444663+01:00",
+  "duration_ms": 967,
+  "steps": [
+    {
+      "name": "start-agents",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "start-daemon-and-vm",
+      "status": "PASS",
+      "duration_ms": 635
+    },
+    {
+      "name": "list-declared-only",
+      "status": "PASS",
+      "duration_ms": 41
+    },
+    {
+      "name": "sign-declared-works",
+      "status": "PASS",
+      "duration_ms": 13
+    },
+    {
+      "name": "sign-undeclared-refused",
+      "status": "PASS",
+      "duration_ms": 12
+    },
+    {
+      "name": "add-refused",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "remove-refused",
+      "status": "PASS",
+      "duration_ms": 10
+    },
+    {
+      "name": "lock-unlock-refused",
+      "status": "PASS",
+      "duration_ms": 10
+    }
+  ],
+  "measures": []
+}

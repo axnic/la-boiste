@@ -1,0 +1,26 @@
+[+73.293s][I][lifecycle][T11][-] experimentation start name=keeper-kill-revive description="kill -9 of the keeper and the daemon: nothing restarts by itself. Then `ssh -F <state>/ssh_config <vm> true` (ProxyCommand lbhost connect) starts the keeper and the daemon again and the SSH session works (throwaway key, authorized in microsandbox for the test only). The ssh has no registry password: the daemon skips that registry and starts."
+[+73.293s][I][lifecycle][T11][run] phase start
+[+73.298s][I][lifecycle][T11][run] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t11-2655482001 vm lb-hc-t11
+[+75.726s][I][lifecycle][T11][run] up in 2427 ms
+[+75.732s][I][lifecycle][T11][start-all] step end status=PASS duration_ms=0
+[+75.801s][I][lifecycle][T11][throwaway-key] step end status=PASS duration_ms=68
+[+75.802s][I][lifecycle][T11][kill-keeper-and-daemon] keeper pid=85751 daemon pid=85752
+[+75.802s][I][lifecycle][T11][kill-keeper-and-daemon] step end status=PASS duration_ms=0
+[+87.823s][I][lifecycle][T11][nothing-restarts] vm process after the kill: 85759 (a detached VM keeps running)
+[+87.823s][I][lifecycle][T11][nothing-restarts] step end status=PASS duration_ms=12021
+[+87.823s][I][lifecycle][T11][connect-revives] ssh_config:
+[+87.823s][I][lifecycle][T11][connect-revives] Host lb-hc-t11
+[+87.823s][I][lifecycle][T11][connect-revives]   User root
+[+87.823s][I][lifecycle][T11][connect-revives]   ProxyCommand "/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-bin-318219714/lbhost" connect --state "/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t11-2655482001"
+[+87.823s][I][lifecycle][T11][connect-revives]   UserKnownHostsFile "/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t11-2655482001/known_hosts"
+[+88.462s][I][lifecycle][T11][connect-revives] ssh exit=<nil> after 638 ms out="Warning: Permanently added 'lb-hc-t11' (ED25519) to the list of known hosts.\r\nlb-ssh-ok\n"
+[+88.462s][I][lifecycle][T11][connect-revives] measure name=ssh-revive value=638 unit=ms
+[+88.462s][I][lifecycle][T11][connect-revives] step end status=PASS duration_ms=638
+[+88.462s][I][lifecycle][T11][keeper-and-daemon-back] step end status=PASS duration_ms=0
+[+88.474s][I][lifecycle][T11][services-back] step end status=PASS duration_ms=11
+[+88.474s][I][lifecycle][T11][registry-skipped-without-password] revived daemon without the password: "registry reg.lb.test: LB_HC_REGISTRY_PASSWORD is not set: registry skipped"
+[+88.474s][I][lifecycle][T11][registry-skipped-without-password] step end status=PASS duration_ms=0
+[+88.474s][I][lifecycle][T11][run] phase end status=PASS duration_ms=15180
+[+88.474s][I][lifecycle][T11][teardown] phase start
+[+88.754s][I][lifecycle][T11][teardown] phase end status=PASS duration_ms=279
+[+88.754s][I][lifecycle][T11][-] experimentation end status=PASS duration_ms=15460

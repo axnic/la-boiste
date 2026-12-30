@@ -1,0 +1,108 @@
+{
+  "id": "T21",
+  "name": "resource-cleanup",
+  "domain": "lifecycle",
+  "description": "Destroy removes VM processes, sockets, ports and temporary files, keeps the volumes, and repeated cycles leave no leak.",
+  "status": "PASS",
+  "start": "2026-12-17T20:01:36.310425+01:00",
+  "duration_ms": 5097,
+  "steps": [
+    {
+      "name": "create-start-several",
+      "status": "PASS",
+      "duration_ms": 1112
+    },
+    {
+      "name": "destroy-all",
+      "status": "PASS",
+      "duration_ms": 217
+    },
+    {
+      "name": "check-leftovers",
+      "status": "PASS",
+      "duration_ms": 455
+    },
+    {
+      "name": "check-volumes-kept",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "check-host-interfaces",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "check-host-fds",
+      "status": "PASS",
+      "duration_ms": 165
+    },
+    {
+      "name": "repeat-cycles",
+      "status": "PASS",
+      "duration_ms": 3113
+    }
+  ],
+  "measures": [
+    {
+      "name": "volumes-remaining",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "fds-before",
+      "value": 19997,
+      "unit": "count"
+    },
+    {
+      "name": "ifaces-before",
+      "value": 38,
+      "unit": "count"
+    },
+    {
+      "name": "volumes-remaining",
+      "value": 6,
+      "unit": "count"
+    },
+    {
+      "name": "volumes-remaining",
+      "value": 9,
+      "unit": "count"
+    },
+    {
+      "name": "leftover-processes",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "leftover-sockets",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "leftover-ports",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "leftover-tmp",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "cycles",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "ifaces-after",
+      "value": 38,
+      "unit": "count"
+    },
+    {
+      "name": "fds-after",
+      "value": 20083,
+      "unit": "count"
+    }
+  ]
+}

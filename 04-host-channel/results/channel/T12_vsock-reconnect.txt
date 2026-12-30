@@ -1,0 +1,20 @@
+[+88.755s][I][lifecycle][T12][-] experimentation start name=vsock-reconnect description="A guest connection is open through the guest relay; the daemon dies (kill -9) and the keeper starts a new one; the VM is not restarted. The new daemon restarts the guest relays: the old connection must close. A new connection reaches the new daemon."
+[+88.755s][I][lifecycle][T12][run] phase start
+[+88.760s][I][lifecycle][T12][run] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t12-1218625263 vm lb-hc-t12
+[+90.783s][I][lifecycle][T12][run] up in 2022 ms
+[+90.796s][I][lifecycle][T12][start-all] step end status=PASS duration_ms=0
+[+92.845s][I][lifecycle][T12][open-connection] step end status=PASS duration_ms=2000
+[+92.845s][I][lifecycle][T12][kill-daemon-keep-vm] step end status=PASS duration_ms=0
+[+93.649s][I][lifecycle][T12][start-new-daemon] step end status=PASS duration_ms=803
+[+93.700s][I][lifecycle][T12][old-connection-closed] measure name=old-connection-closed value=854 unit=ms
+[+93.700s][I][lifecycle][T12][old-connection-closed] old connection: CLOSE_WAIT (FIN received) 854 ms after the kill
+[+93.700s][I][lifecycle][T12][old-connection-closed] step end status=PASS duration_ms=50
+[+110.890s][I][lifecycle][T12][nc-output] nc: exit=0 after_s=21 err=<nil>
+[+110.891s][I][lifecycle][T12][nc-output] step end status=PASS duration_ms=17190
+[+110.952s][I][lifecycle][T12][new-connection] step end status=PASS duration_ms=61
+[+110.980s][I][lifecycle][T12][verdict] verdict: the new daemon takes the VM back; msb opens the host socket again for each new guest connection
+[+110.980s][I][lifecycle][T12][verdict] step end status=PASS duration_ms=27
+[+110.980s][I][lifecycle][T12][run] phase end status=PASS duration_ms=22224
+[+110.980s][I][lifecycle][T12][teardown] phase start
+[+111.372s][I][lifecycle][T12][teardown] phase end status=PASS duration_ms=392
+[+111.373s][I][lifecycle][T12][-] experimentation end status=PASS duration_ms=22617

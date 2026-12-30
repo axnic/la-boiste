@@ -1,0 +1,106 @@
+[+0.061s][I][image][T2][-] experimentation start name=image-build description="Build (BuildKit of experiment 06) and load the docker image, the podman image and the root podman image. Build time and size recorded. Each archive has the files of its engine (control) and no per-instance setting: no /etc/docker/daemon.json, no containers.conf drop-in of the agent, no proxy variable."
+[+0.061s][I][image][T2][run] phase start
+[+0.062s][I][image][T2][generate-docker] step end status=PASS duration_ms=0
+[+0.062s][I][image][T2][build-docker] Dockerfile of lb-if-docker:latest:
+[+0.062s][I][image][T2][build-docker] # Generated from the CUE template.
+[+0.062s][I][image][T2][build-docker] FROM cgr.dev/chainguard/wolfi-base:latest
+[+0.062s][I][image][T2][build-docker] RUN apk add --no-cache git bash libstdc++
+[+0.062s][I][image][T2][build-docker] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+0.062s][I][image][T2][build-docker] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+0.062s][I][image][T2][build-docker] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+0.062s][I][image][T2][build-docker] ENV MISE_ENV=lb MISE_YES=1
+[+0.062s][I][image][T2][build-docker] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+0.062s][I][image][T2][build-docker] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+0.062s][I][image][T2][build-docker] USER agent
+[+0.062s][I][image][T2][build-docker] WORKDIR /home/agent
+[+0.062s][I][image][T2][build-docker] RUN mise install
+[+0.062s][I][image][T2][build-docker] RUN mise dotfiles apply --yes
+[+0.062s][I][image][T2][build-docker] USER root
+[+0.062s][I][image][T2][build-docker] RUN apk add --no-cache docker-29 mount && (addgroup -S docker 2>/dev/null || true) && addgroup agent docker
+[+0.062s][I][image][T2][build-docker] lb.toml of lb-if-docker:latest:
+[+0.062s][I][image][T2][build-docker] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+0.062s][I][image][T2][build-docker] [settings]
+[+0.062s][I][image][T2][build-docker] experimental = true
+[+0.474s][I][image][T2][build-docker] created vm name=lb-if-builder port=49862 domains=11 host_ports=[] ms=409
+[+3.582s][I][image][T2][build-docker] buildkit installed ms=3517 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+3.652s][I][image][T2][build-docker] buildkitd ready ms=3587 platforms=[{arm64 linux  [] }]
+[+106.393s][I][image][T2][build-docker] built tag=lb-if-docker:latest digest=sha256:15ab8b17335722d8f6ba7b1b1547680c11b0b3cdce9742608209ff8ac1fc077b seconds=102.7 steps cached=0 run=11
+[+106.396s][I][image][T2][build-docker] measure name=docker-build-seconds value=102.73865125 unit=s
+[+106.399s][I][image][T2][build-docker] measure name=docker-image-bytes value=2.33683968e+08 unit=bytes
+[+106.399s][I][image][T2][build-docker] step end status=PASS duration_ms=106337
+[+110.124s][I][image][T2][scan-docker] docker: 2893 files in the layers, usr/bin/dockerd found, proxy strings: map[]
+[+110.124s][I][image][T2][scan-docker] step end status=PASS duration_ms=3724
+[+110.800s][I][image][T2][load-docker] removed vm name=lb-if-builder
+[+112.708s][I][image][T2][load-docker] step end status=PASS duration_ms=2584
+[+112.720s][I][image][T2][generate-podman] step end status=PASS duration_ms=11
+[+112.720s][I][image][T2][build-podman] Dockerfile of lb-if-podman:latest:
+[+112.720s][I][image][T2][build-podman] # Generated from the CUE template.
+[+112.720s][I][image][T2][build-podman] FROM cgr.dev/chainguard/wolfi-base:latest
+[+112.720s][I][image][T2][build-podman] RUN apk add --no-cache git bash libstdc++
+[+112.720s][I][image][T2][build-podman] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+112.720s][I][image][T2][build-podman] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+112.720s][I][image][T2][build-podman] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+112.720s][I][image][T2][build-podman] ENV MISE_ENV=lb MISE_YES=1
+[+112.720s][I][image][T2][build-podman] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+112.720s][I][image][T2][build-podman] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+112.720s][I][image][T2][build-podman] USER agent
+[+112.720s][I][image][T2][build-podman] WORKDIR /home/agent
+[+112.720s][I][image][T2][build-podman] RUN mise install
+[+112.720s][I][image][T2][build-podman] RUN mise dotfiles apply --yes
+[+112.720s][I][image][T2][build-podman] USER root
+[+112.720s][I][image][T2][build-podman] COPY --chmod=755 lb-wrap/ /usr/local/bin/
+[+112.720s][I][image][T2][build-podman] RUN apk add --no-cache podman buildah fuse-overlayfs aardvark-dns mount slirp4netns just-newuidmap-newgidmap && chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap && echo agent:100000:65536 > /etc/subuid && echo agent:100000:65536 > /etc/subgid && mkdir -p /etc/containers && printf '%s\n' 'unqualified-search-registries = ["docker.io"]' > /etc/containers/registries.conf
+[+112.720s][I][image][T2][build-podman] lb.toml of lb-if-podman:latest:
+[+112.720s][I][image][T2][build-podman] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+112.720s][I][image][T2][build-podman] [settings]
+[+112.720s][I][image][T2][build-podman] experimental = true
+[+113.312s][I][image][T2][build-podman] created vm name=lb-if-builder port=50064 domains=11 host_ports=[] ms=587
+[+116.652s][I][image][T2][build-podman] buildkit installed ms=3927 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+116.717s][I][image][T2][build-podman] buildkitd ready ms=3993 platforms=[{arm64 linux  [] }]
+[+197.401s][I][image][T2][build-podman] built tag=lb-if-podman:latest digest=sha256:4eb90698d147ada813b8815661475d5537ee02bc2ba4122c817a7c27982eab52 seconds=80.7 steps cached=0 run=12
+[+197.402s][I][image][T2][build-podman] measure name=podman-build-seconds value=80.680303958 unit=s
+[+197.402s][I][image][T2][build-podman] measure name=podman-image-bytes value=1.77449984e+08 unit=bytes
+[+197.403s][I][image][T2][build-podman] step end status=PASS duration_ms=84683
+[+199.491s][I][image][T2][scan-podman] podman: 2331 files in the layers, usr/bin/podman found, proxy strings: map[]
+[+199.491s][I][image][T2][scan-podman] step end status=PASS duration_ms=2084
+[+200.301s][I][image][T2][load-podman] removed vm name=lb-if-builder
+[+201.602s][I][image][T2][load-podman] step end status=PASS duration_ms=2110
+[+201.618s][I][image][T2][generate-podman-root] step end status=PASS duration_ms=15
+[+201.618s][I][image][T2][build-podman-root] Dockerfile of lb-if-podman-root:latest:
+[+201.618s][I][image][T2][build-podman-root] # Generated from the CUE template.
+[+201.618s][I][image][T2][build-podman-root] FROM cgr.dev/chainguard/wolfi-base:latest
+[+201.618s][I][image][T2][build-podman-root] RUN apk add --no-cache git bash libstdc++
+[+201.618s][I][image][T2][build-podman-root] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+201.618s][I][image][T2][build-podman-root] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+201.618s][I][image][T2][build-podman-root] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+201.618s][I][image][T2][build-podman-root] ENV MISE_ENV=lb MISE_YES=1
+[+201.618s][I][image][T2][build-podman-root] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+201.618s][I][image][T2][build-podman-root] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+201.618s][I][image][T2][build-podman-root] USER agent
+[+201.618s][I][image][T2][build-podman-root] WORKDIR /home/agent
+[+201.618s][I][image][T2][build-podman-root] RUN mise install
+[+201.618s][I][image][T2][build-podman-root] RUN mise dotfiles apply --yes
+[+201.618s][I][image][T2][build-podman-root] USER root
+[+201.618s][I][image][T2][build-podman-root] COPY --chmod=755 lb-wrap/ /usr/local/bin/
+[+201.618s][I][image][T2][build-podman-root] RUN apk add --no-cache podman buildah fuse-overlayfs aardvark-dns mount && (addgroup -S podman 2>/dev/null || true) && addgroup agent podman && mkdir -p /etc/containers && printf '%s\n' 'unqualified-search-registries = ["docker.io"]' > /etc/containers/registries.conf
+[+201.618s][I][image][T2][build-podman-root] ENV CONTAINER_HOST=unix:///run/podman/podman.sock
+[+201.618s][I][image][T2][build-podman-root] lb.toml of lb-if-podman-root:latest:
+[+201.618s][I][image][T2][build-podman-root] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+201.618s][I][image][T2][build-podman-root] [settings]
+[+201.618s][I][image][T2][build-podman-root] experimental = true
+[+202.209s][I][image][T2][build-podman-root] created vm name=lb-if-builder port=50203 domains=11 host_ports=[] ms=584
+[+205.256s][I][image][T2][build-podman-root] buildkit installed ms=3631 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+205.287s][I][image][T2][build-podman-root] buildkitd ready ms=3662 platforms=[{arm64 linux  [] }]
+[+278.791s][I][image][T2][build-podman-root] built tag=lb-if-podman-root:latest digest=sha256:faa3671c2ff34b378a3cc36b1c5a951fe13904ea4a1ffc3481be00ecc0261004 seconds=73.5 steps cached=0 run=12
+[+278.794s][I][image][T2][build-podman-root] measure name=podman-root-build-seconds value=73.502400417 unit=s
+[+278.795s][I][image][T2][build-podman-root] measure name=podman-root-image-bytes value=1.76825856e+08 unit=bytes
+[+278.795s][I][image][T2][build-podman-root] step end status=PASS duration_ms=77177
+[+280.834s][I][image][T2][scan-podman-root] podman-root: 2297 files in the layers, usr/bin/podman found, proxy strings: map[]
+[+280.834s][I][image][T2][scan-podman-root] step end status=PASS duration_ms=2039
+[+281.659s][I][image][T2][load-podman-root] removed vm name=lb-if-builder
+[+283.217s][I][image][T2][load-podman-root] step end status=PASS duration_ms=2383
+[+283.218s][I][image][T2][run] phase end status=PASS duration_ms=283156
+[+283.218s][I][image][T2][teardown] phase start
+[+283.224s][I][image][T2][teardown] measure name=host-free-disk-after value=1.4059511808e+10 unit=bytes
+[+283.224s][I][image][T2][teardown] phase end status=PASS duration_ms=6
+[+283.225s][I][image][T2][-] experimentation end status=PASS duration_ms=283163

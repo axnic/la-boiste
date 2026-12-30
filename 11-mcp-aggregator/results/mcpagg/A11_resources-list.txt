@@ -1,0 +1,14 @@
+[+20.958s][I][res][A11][-] experimentation start name=resources-list description="The aggregator lists the resources and the templates of the server that has them, with the prefix boiste://<server>/. The lists equal the lists of a direct session."
+[+20.958s][I][res][A11][run] phase start
+[+20.958s][I][res][A11][capabilities] both backends are expected to declare resources: memory has memory://knowledge-graph
+[+20.958s][I][res][A11][capabilities] step end status=PASS duration_ms=0
+[+20.960s][I][res][A11][list] through the URL: resources=9 templates=5
+[+20.960s][I][res][A11][list] resources: [boiste://everything/demo://resource/collection/summer-specials boiste://everything/demo://resource/static/document/architecture.md boiste://everything/demo://resource/static/document/extension.md boiste://everything/demo://resource/static/document/features.md boiste://everything/demo://resource/static/document/how-it-works.md boiste://everything/demo://resource/static/document/instructions.md boiste://everything/demo://resource/static/document/startup.md boiste://everything/demo://resource/static/document/structure.md boiste://memory/memory://knowledge-graph]
+[+20.960s][I][res][A11][list] templates: [boiste://everything/demo://resource/collection/by-category/{category} boiste://everything/demo://resource/collection/item/{itemId} boiste://everything/demo://resource/dynamic/blob/{resourceId} boiste://everything/demo://resource/dynamic/text/{resourceId} boiste://everything/demo://resource/minted/{id}/{name}]
+[+20.960s][I][res][A11][list] step end status=PASS duration_ms=2
+[+20.983s][I][res][A11][direct-list] direct session: resources=8 templates=5
+[+20.986s][I][res][A11][direct-list] step end status=PASS duration_ms=25
+[+20.986s][I][res][A11][run] phase end status=PASS duration_ms=28
+[+20.986s][I][res][A11][teardown] phase start
+[+20.986s][I][res][A11][teardown] phase end status=PASS duration_ms=0
+[+20.986s][I][res][A11][-] experimentation end status=PASS duration_ms=28

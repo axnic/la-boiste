@@ -1,0 +1,58 @@
+{
+  "id": "T20",
+  "name": "virt-crash",
+  "domain": "lifecycle",
+  "description": "Pass b: after the virtualization process is killed, cleanup is possible and the micro-VM is rebuilt with its volume.",
+  "status": "PASS",
+  "start": "2026-12-17T20:01:35.620411+01:00",
+  "duration_ms": 689,
+  "steps": [
+    {
+      "name": "kill-virt-process",
+      "status": "PASS",
+      "duration_ms": 34
+    },
+    {
+      "name": "observe-state",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-cleanup",
+      "status": "PASS",
+      "duration_ms": 34
+    },
+    {
+      "name": "recreate-with-volume",
+      "status": "PASS",
+      "duration_ms": 252
+    }
+  ],
+  "measures": [
+    {
+      "name": "detect-ms",
+      "value": 15.024,
+      "unit": "ms"
+    },
+    {
+      "name": "cleanup-ms",
+      "value": 49.633,
+      "unit": "ms"
+    },
+    {
+      "name": "resources-cleaned",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "recreated",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "volume-kept",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

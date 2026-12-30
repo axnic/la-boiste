@@ -1,0 +1,78 @@
+{
+  "id": "T11",
+  "name": "harness",
+  "domain": "image",
+  "description": "Every harness of the catalog (claude, codex, gemini, opencode, copilot, goose, qwen, auggie; not cursor: the IDE installs its own CLI), installed with npm or the release binary, not with mise. Each answers --version as agent; mise does not list them.",
+  "status": "PASS",
+  "start": "2026-12-20T12:18:25.446941+01:00",
+  "duration_ms": 198264,
+  "steps": [
+    {
+      "name": "generate",
+      "status": "PASS",
+      "duration_ms": 12
+    },
+    {
+      "name": "build-load-start",
+      "status": "PASS",
+      "duration_ms": 193592
+    },
+    {
+      "name": "check-auggie",
+      "status": "PASS",
+      "duration_ms": 1040
+    },
+    {
+      "name": "check-claude",
+      "status": "PASS",
+      "duration_ms": 67
+    },
+    {
+      "name": "check-codex",
+      "status": "PASS",
+      "duration_ms": 59
+    },
+    {
+      "name": "check-copilot",
+      "status": "PASS",
+      "duration_ms": 853
+    },
+    {
+      "name": "check-gemini",
+      "status": "PASS",
+      "duration_ms": 819
+    },
+    {
+      "name": "check-goose",
+      "status": "PASS",
+      "duration_ms": 54
+    },
+    {
+      "name": "check-opencode",
+      "status": "PASS",
+      "duration_ms": 272
+    },
+    {
+      "name": "check-qwen",
+      "status": "PASS",
+      "duration_ms": 52
+    },
+    {
+      "name": "not-managed-by-mise",
+      "status": "PASS",
+      "duration_ms": 63
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-seconds",
+      "value": 167.1743985,
+      "unit": "s"
+    },
+    {
+      "name": "image-bytes",
+      "value": 985783296,
+      "unit": "bytes"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+[+126.692s][I][git][T4][-] experimentation start name=git-sign-push description="In the Orca terminal of the worktree, the agent commits (signing from /etc/gitconfig, made from the git block of the template: gpg.format ssh, key K1 of the filtered host agent) and pushes over SSH to the forge of the host (vsock route). The host verifies the signature (git verify-commit; control: K2 as signer fails). No private key in the VM (scan as root, planted control found first). In the VM, a signature with K2 through the filtered agent fails (ssh-keygen -Y sign and a raw sign request; control: K1 signs). A push that needs K2 (not declared) fails; control: K2 works from the host."
+[+126.692s][I][git][T4][run] phase start
+[+126.696s][I][git][T4][sandbox-and-worktree] step end status=PASS duration_ms=0
+[+126.869s][I][git][T4][commit-and-push-in-terminal] orca terminal create --worktree path:/home/agent/orca/workspaces/project/e2e --title lb-e2e: ok=true err=<nil> error=map[]
+[+127.549s][I][git][T4][commit-and-push-in-terminal] orca terminal send --terminal term_f0345f55-d200-4cd5-851d-a60391391bfd --text ( echo e2e > e2e.txt && git add e2e.txt && git commit -q -m 'e2e: signed by the host agent' && git push -q origin HEAD:e2e && git log -1 --format=%G?%n%H ) > /tmp/lb-term-2.out 2>&1; echo lbdone2_$?_ --enter: ok=true err=<nil> error=map[]
+[+127.738s][I][git][T4][commit-and-push-in-terminal] orca terminal read --terminal term_f0345f55-d200-4cd5-851d-a60391391bfd --limit 60: ok=true err=<nil> error=map[]
+[+127.861s][I][git][T4][commit-and-push-in-terminal] ssh lb-e2e-agent cmd="cat /tmp/lb-term-2.out; rm -f /tmp/lb-term-2.out" err=<nil> out="error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification\nN\n3442d2e06b876b13487fde93f7388310b08aaa1a"
+[+127.861s][I][git][T4][commit-and-push-in-terminal] orca terminal cmd="echo e2e > e2e.txt && git add e2e.txt && git commit -q -m 'e2e: signed by the host agent' && git push -q origin HEAD:e2e && git log -1 --format=%G?%n%H" exit=0
+[+127.861s][I][git][T4][commit-and-push-in-terminal] terminal output: "error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification\nN\n3442d2e06b876b13487fde93f7388310b08aaa1a"
+[+127.861s][I][git][T4][commit-and-push-in-terminal] step end status=PASS duration_ms=1164
+[+128.008s][I][git][T4][commit-has-ssh-signature] ssh lb-e2e-agent cmd="git -C /home/agent/orca/workspaces/project/e2e cat-file commit HEAD | grep -c 'BEGIN SSH SIGNATURE'" err=<nil> out="1"
+[+128.008s][I][git][T4][commit-has-ssh-signature] step end status=PASS duration_ms=147
+[+128.037s][I][git][T4][host-verifies-signature] git verify-commit e2e: Good "git" signature for e2e@lb.test with ED25519 key SHA256:/3MV9nCIQ0GCLPFatCpzxLXT8w1j56vudo0MGg+9ZgI
+[+128.059s][I][git][T4][host-verifies-signature] step end status=PASS duration_ms=51
+[+128.287s][I][git][T4][no-private-key-in-vm] scan private key K1 needle 1: found=false (want false)
+[+128.330s][I][git][T4][no-private-key-in-vm] step end status=PASS duration_ms=270
+[+128.336s][I][git][T4][undeclared-key-sign-refused] vm lb-e2e-agent exec cmd="chmod 644 /tmp/lb-k1.pub /tmp/lb-k2.pub /tmp/lb-msg && rm -f /tmp/lb-msg.sig" exit=0 out=""
+[+128.461s][I][git][T4][undeclared-key-sign-refused] ssh lb-e2e-agent cmd="bash -lc 'test -S \"$SSH_AUTH_SOCK\" && rm -f /tmp/lb-msg.sig; ssh-keygen -Y sign -n git -f /tmp/lb-k1.pub /tmp/lb-msg && test -s /tmp/lb-msg.sig'" err=<nil> out="Signing file /tmp/lb-msg\nWrite signature to /tmp/lb-msg.sig"
+[+128.592s][I][git][T4][undeclared-key-sign-refused] ssh lb-e2e-agent cmd="bash -lc 'test -S \"$SSH_AUTH_SOCK\" && rm -f /tmp/lb-msg.sig; ssh-keygen -Y sign -n git -f /tmp/lb-k2.pub /tmp/lb-msg && test -s /tmp/lb-msg.sig'" err=exit status 255 out="No private key found for public key \"/tmp/lb-k2.pub\""
+[+128.592s][I][git][T4][undeclared-key-sign-refused] ssh-keygen -Y sign with K2 refused: No private key found for public key "/tmp/lb-k2.pub"
+[+128.720s][I][git][T4][undeclared-key-sign-refused] ssh lb-e2e-agent cmd="bash -lc 'test -S \"$SSH_AUTH_SOCK\" && /opt/lb/lbguest agent-sign \"$SSH_AUTH_SOCK\" /tmp/lb-k1.pub'" err=<nil> out="signed"
+[+128.848s][I][git][T4][undeclared-key-sign-refused] ssh lb-e2e-agent cmd="bash -lc 'test -S \"$SSH_AUTH_SOCK\" && /opt/lb/lbguest agent-sign \"$SSH_AUTH_SOCK\" /tmp/lb-k2.pub'" err=exit status 1 out="lbguest: sign refused: agent: failed to sign challenge"
+[+128.848s][I][git][T4][undeclared-key-sign-refused] raw agent sign with K2 refused: lbguest: sign refused: agent: failed to sign challenge
+[+128.851s][I][git][T4][undeclared-key-sign-refused] step end status=PASS duration_ms=520
+[+129.534s][I][git][T4][undeclared-key-push-refused] orca terminal send --terminal term_f0345f55-d200-4cd5-851d-a60391391bfd --text ( git push -q k2@forge:other.git HEAD:main ) > /tmp/lb-term-3.out 2>&1; echo lbdone3_$?_ --enter: ok=true err=<nil> error=map[]
+[+129.720s][I][git][T4][undeclared-key-push-refused] orca terminal read --terminal term_f0345f55-d200-4cd5-851d-a60391391bfd --limit 60: ok=true err=<nil> error=map[]
+[+129.851s][I][git][T4][undeclared-key-push-refused] ssh lb-e2e-agent cmd="cat /tmp/lb-term-3.out; rm -f /tmp/lb-term-3.out" err=<nil> out="k2@forge: Permission denied (publickey).\r\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists."
+[+129.851s][I][git][T4][undeclared-key-push-refused] orca terminal cmd="git push -q k2@forge:other.git HEAD:main" exit=128
+[+129.851s][I][git][T4][undeclared-key-push-refused] push as k2 refused (exit 128): k2@forge: Permission denied (publickey).
+[+129.851s][I][git][T4][undeclared-key-push-refused] fatal: Could not read from remote repository.
+[+129.851s][I][git][T4][undeclared-key-push-refused] 
+[+129.851s][I][git][T4][undeclared-key-push-refused] Please make sure you have the correct access rights
+[+129.851s][I][git][T4][undeclared-key-push-refused] and the repository exists.
+[+129.852s][I][git][T4][undeclared-key-push-refused] step end status=PASS duration_ms=1001
+[+129.852s][I][git][T4][run] phase end status=PASS duration_ms=3159
+[+129.852s][I][git][T4][-] experimentation end status=PASS duration_ms=3159

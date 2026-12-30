@@ -1,0 +1,62 @@
+[+387.626s][I][network][T10][-] experimentation start name=run-network description="The sandbox from the T4 image runs with the sandbox network (example.com only): example.com works, apk.cgr.dev (build only) fails with no DNS answer (curl exit 6). curl comes from the packages of the spec."
+[+387.626s][I][network][T10][run] phase start
+[+387.628s][I][network][T10][start-sandbox] Dockerfile of lb-mi-t10:latest:
+[+387.628s][I][network][T10][start-sandbox] # Generated from the CUE template.
+[+387.628s][I][network][T10][start-sandbox] FROM cgr.dev/chainguard/wolfi-base:latest
+[+387.628s][I][network][T10][start-sandbox] RUN apk add --no-cache git bash libstdc++ zsh
+[+387.628s][I][network][T10][start-sandbox] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+387.628s][I][network][T10][start-sandbox] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+387.628s][I][network][T10][start-sandbox] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc
+[+387.628s][I][network][T10][start-sandbox] ENV MISE_ENV=lb MISE_YES=1
+[+387.628s][I][network][T10][start-sandbox] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+387.628s][I][network][T10][start-sandbox] COPY --chown=agent:agent lb-dots /home/agent/.config/mise/lb-dots
+[+387.628s][I][network][T10][start-sandbox] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+387.628s][I][network][T10][start-sandbox] USER agent
+[+387.628s][I][network][T10][start-sandbox] WORKDIR /home/agent
+[+387.628s][I][network][T10][start-sandbox] RUN mise install
+[+387.628s][I][network][T10][start-sandbox] RUN mise dotfiles apply --yes
+[+387.628s][I][network][T10][start-sandbox] USER root
+[+387.628s][I][network][T10][start-sandbox] RUN mkdir -p /etc/ssh && printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > /etc/ssh/ssh_known_hosts
+[+387.628s][I][network][T10][start-sandbox] RUN apk add --no-cache curl bzip2 nodejs-24 npm && npm install -g --no-fund --no-audit --cache /tmp/lb-npm --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@latest && rm -rf /tmp/lb-npm
+[+387.628s][I][network][T10][start-sandbox] ENV PATH=/home/agent/.local/bin:$PATH NPM_CONFIG_UPDATE_NOTIFIER=false DISABLE_AUTOUPDATER=1
+[+387.628s][I][network][T10][start-sandbox] lb.toml of lb-mi-t10:latest:
+[+387.628s][I][network][T10][start-sandbox] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+387.628s][I][network][T10][start-sandbox] [settings]
+[+387.628s][I][network][T10][start-sandbox] experimental = true
+[+387.628s][I][network][T10][start-sandbox] 
+[+387.628s][I][network][T10][start-sandbox] [tools]
+[+387.628s][I][network][T10][start-sandbox] "jq" = "1.7.1"
+[+387.628s][I][network][T10][start-sandbox] "node" = "24"
+[+387.628s][I][network][T10][start-sandbox] "ripgrep" = "14.1.1"
+[+387.628s][I][network][T10][start-sandbox] 
+[+387.628s][I][network][T10][start-sandbox] [env]
+[+387.628s][I][network][T10][start-sandbox] "LB_INLINE" = "inline-value"
+[+387.628s][I][network][T10][start-sandbox] 
+[+387.628s][I][network][T10][start-sandbox] [shell_alias]
+[+387.628s][I][network][T10][start-sandbox] "ll" = "ls -la"
+[+387.628s][I][network][T10][start-sandbox] 
+[+387.628s][I][network][T10][start-sandbox] [bootstrap.packages]
+[+387.628s][I][network][T10][start-sandbox] "apk:curl" = "latest"
+[+387.628s][I][network][T10][start-sandbox] "apk:tree" = "latest"
+[+387.628s][I][network][T10][start-sandbox] 
+[+387.628s][I][network][T10][start-sandbox] [dotfiles]
+[+387.628s][I][network][T10][start-sandbox] "~/.vimrc" = { source = "lb-dots/files/vimrc", mode = "copy" }
+[+387.628s][I][network][T10][start-sandbox] 
+[+387.628s][I][network][T10][start-sandbox] [tasks."hello"]
+[+387.628s][I][network][T10][start-sandbox] run = "echo hello-from-inline"
+[+387.628s][I][network][T10][start-sandbox] description = "Print a marker"
+[+388.021s][I][network][T10][start-sandbox] created vm name=lb-mi-builder port=52727 domains=14 host_ports=[] ms=391
+[+391.455s][I][network][T10][start-sandbox] buildkit installed ms=3825 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+391.494s][I][network][T10][start-sandbox] buildkitd ready ms=3864 platforms=[{arm64 linux  [] }]
+[+481.624s][I][network][T10][start-sandbox] built tag=lb-mi-t10:latest digest=sha256:88c05fb5dd7129a1d398937d23fd1dc7b9298438d0149643217497d74be00950 seconds=90.1 steps cached=0 run=13
+[+482.340s][I][network][T10][start-sandbox] removed vm name=lb-mi-builder
+[+486.266s][I][network][T10][start-sandbox] created vm name=lb-mi-t10-latest image=lb-mi-t10:latest routes=0 detached=false duration_ms=505
+[+486.266s][I][network][T10][start-sandbox] step end status=PASS duration_ms=98639
+[+486.514s][I][network][T10][control-sandbox-domain] step end status=PASS duration_ms=247
+[+486.556s][I][network][T10][build-domain-refused] apk.cgr.dev: curl: (6) Could not resolve host: apk.cgr.dev
+[+486.556s][I][network][T10][build-domain-refused] exit=6
+[+486.556s][I][network][T10][build-domain-refused] step end status=PASS duration_ms=41
+[+486.556s][I][network][T10][run] phase end status=PASS duration_ms=98929
+[+486.556s][I][network][T10][teardown] phase start
+[+486.860s][I][network][T10][teardown] phase end status=PASS duration_ms=303
+[+486.862s][I][network][T10][-] experimentation end status=PASS duration_ms=99236

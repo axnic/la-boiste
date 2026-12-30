@@ -1,0 +1,27 @@
+{
+  "id": "F14",
+  "name": "memory-isolation",
+  "domain": "session",
+  "description": "In perClient, a client does not see the entity of another client. In shared, it does.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:37.12827+01:00",
+  "duration_ms": 500,
+  "steps": [
+    {
+      "name": "per-client",
+      "status": "PASS",
+      "duration_ms": 40
+    },
+    {
+      "name": "shared",
+      "status": "PASS",
+      "duration_ms": 19
+    },
+    {
+      "name": "default-file",
+      "status": "PASS",
+      "duration_ms": 440
+    }
+  ],
+  "measures": []
+}

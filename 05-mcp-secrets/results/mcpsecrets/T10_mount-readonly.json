@@ -1,0 +1,37 @@
+{
+  "id": "T10",
+  "name": "mount-readonly",
+  "domain": "mount",
+  "description": "A token file is mounted read-only. mcptest reads it; a write fails, from mcptest and from a root shell; the host file keeps its content.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:43.934682+01:00",
+  "duration_ms": 543,
+  "steps": [
+    {
+      "name": "start-mcp-vm",
+      "status": "PASS",
+      "duration_ms": 467
+    },
+    {
+      "name": "read-works",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "write-fails",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "write-fails-as-root",
+      "status": "PASS",
+      "duration_ms": 36
+    },
+    {
+      "name": "host-file-unchanged",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

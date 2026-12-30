@@ -1,0 +1,63 @@
+{
+  "id": "T26",
+  "name": "docker",
+  "domain": "integration",
+  "description": "dockerd, a container, docker compose, volumes and networks work in the guest. Record the ARM64 limits.",
+  "status": "PASS",
+  "start": "2026-12-17T20:21:02.140197+01:00",
+  "duration_ms": 9029,
+  "steps": [
+    {
+      "name": "start-guest",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "start-dockerd",
+      "status": "PASS",
+      "duration_ms": 3720
+    },
+    {
+      "name": "run-container",
+      "status": "PASS",
+      "duration_ms": 1829
+    },
+    {
+      "name": "test-compose",
+      "status": "PASS",
+      "duration_ms": 1346
+    },
+    {
+      "name": "test-volumes-networks",
+      "status": "PASS",
+      "duration_ms": 955
+    }
+  ],
+  "measures": [
+    {
+      "name": "dockerd-start-ms",
+      "value": 1119,
+      "unit": "ms"
+    },
+    {
+      "name": "container-ok",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "compose-ok",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "volumes-ok",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "networks-ok",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

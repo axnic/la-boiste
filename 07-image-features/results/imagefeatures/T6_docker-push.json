@@ -1,0 +1,38 @@
+{
+  "id": "T6",
+  "name": "docker-push",
+  "domain": "docker",
+  "description": "As agent, no docker login: pull of the configured registry (the proxy adds the host credential); push to push.example.com/team/app is accepted (written upstream); push to push.example.com/other/app is refused by the proxy (matches no push glob, no write upstream).",
+  "status": "PASS",
+  "start": "2026-12-20T11:43:59.327474+01:00",
+  "duration_ms": 185,
+  "steps": [
+    {
+      "name": "sandbox",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "pull-configured-registry",
+      "status": "PASS",
+      "duration_ms": 49
+    },
+    {
+      "name": "push-inside-glob",
+      "status": "PASS",
+      "duration_ms": 58
+    },
+    {
+      "name": "push-outside-glob-refused",
+      "status": "PASS",
+      "duration_ms": 72
+    }
+  ],
+  "measures": [
+    {
+      "name": "host-free-disk-after",
+      "value": 14050754560,
+      "unit": "bytes"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "S2",
+  "name": "custom-header",
+  "domain": "secret",
+  "description": "The agent sends the secret in x-api-key. Observe whether the real value replaces the placeholder in a custom header.",
+  "status": "PASS",
+  "start": "2026-12-20T21:57:22.326815+01:00",
+  "duration_ms": 668,
+  "steps": [
+    {
+      "name": "start",
+      "status": "PASS",
+      "duration_ms": 594
+    },
+    {
+      "name": "x-api-key-gets-real-value",
+      "status": "PASS",
+      "duration_ms": 10
+    }
+  ],
+  "measures": []
+}

@@ -1,0 +1,47 @@
+{
+  "id": "T4",
+  "name": "git-sign-push",
+  "domain": "git",
+  "description": "In the Orca terminal of the worktree, the agent commits (signing from /etc/gitconfig, made from the git block of the template: gpg.format ssh, key K1 of the filtered host agent) and pushes over SSH to the forge of the host (vsock route). The host verifies the signature (git verify-commit; control: K2 as signer fails). No private key in the VM (scan as root, planted control found first). In the VM, a signature with K2 through the filtered agent fails (ssh-keygen -Y sign and a raw sign request; control: K1 signs). A push that needs K2 (not declared) fails; control: K2 works from the host.",
+  "status": "PASS",
+  "start": "2026-12-20T14:29:41.020658+01:00",
+  "duration_ms": 3159,
+  "steps": [
+    {
+      "name": "sandbox-and-worktree",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "commit-and-push-in-terminal",
+      "status": "PASS",
+      "duration_ms": 1164
+    },
+    {
+      "name": "commit-has-ssh-signature",
+      "status": "PASS",
+      "duration_ms": 147
+    },
+    {
+      "name": "host-verifies-signature",
+      "status": "PASS",
+      "duration_ms": 51
+    },
+    {
+      "name": "no-private-key-in-vm",
+      "status": "PASS",
+      "duration_ms": 270
+    },
+    {
+      "name": "undeclared-key-sign-refused",
+      "status": "PASS",
+      "duration_ms": 520
+    },
+    {
+      "name": "undeclared-key-push-refused",
+      "status": "PASS",
+      "duration_ms": 1001
+    }
+  ],
+  "measures": []
+}

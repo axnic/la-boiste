@@ -1,0 +1,10 @@
+[+47.862s][I][session][F14][-] experimentation start name=memory-isolation description="In perClient, a client does not see the entity of another client. In shared, it does."
+[+47.862s][I][session][F14][run] phase start
+[+47.902s][I][session][F14][per-client] step end status=PASS duration_ms=40
+[+47.922s][I][session][F14][shared] step end status=PASS duration_ms=19
+[+48.361s][I][session][F14][default-file] two processes with the default file: the second sees the entity of the first: true (observation)
+[+48.362s][I][session][F14][default-file] step end status=PASS duration_ms=440
+[+48.362s][I][session][F14][run] phase end status=PASS duration_ms=500
+[+48.362s][I][session][F14][teardown] phase start
+[+48.362s][I][session][F14][teardown] phase end status=PASS duration_ms=0
+[+48.362s][I][session][F14][-] experimentation end status=PASS duration_ms=500

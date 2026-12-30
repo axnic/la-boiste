@@ -1,0 +1,76 @@
+[+12.611s][I][session][F3][-] experimentation start name=sessions-per-client description="Each client session gets its own backend sessions, with the capabilities of that client."
+[+12.611s][I][session][F3][run] phase start
+[+12.611s][I][session][F3][start-aggregator] server everything: starting process
+[+12.616s][I][session][F3][start-aggregator] backend session open: server=memshared backend=b2 shared caps=sampling,roots,elicitation protocol=2025-11-25
+[+12.620s][I][session][F3][start-aggregator] backend session open: server=evshared backend=b1 shared caps=sampling,roots,elicitation protocol=2025-11-25
+[+12.905s][I][session][F3][start-aggregator] process everything: stderr: MCP Streamable HTTP Server listening on 0.0.0.0:3001
+[+12.924s][I][session][F3][start-aggregator] process memshared: stderr: Knowledge Graph MCP Server running on stdio
+[+12.952s][I][session][F3][start-aggregator] backend session up: server=memshared backend=b2 shared pid=221 protocol=2025-11-25
+[+12.973s][I][session][F3][start-aggregator] process evshared: stderr: Starting default (STDIO) server...
+[+12.995s][I][session][F3][start-aggregator] backend session up: server=evshared backend=b1 shared pid=222 protocol=2025-11-25
+[+13.004s][I][session][F3][start-aggregator] list_changed from server=evshared backend=b1 shared: tools
+[+13.004s][I][session][F3][start-aggregator] list_changed from server=evshared backend=b1 shared: tools
+[+13.004s][I][session][F3][start-aggregator] list_changed from server=evshared backend=b1 shared: tools
+[+13.004s][I][session][F3][start-aggregator] list_changed from server=evshared backend=b1 shared: tools
+[+13.057s][I][session][F3][start-aggregator] server everything: up pid=234
+[+13.216s][I][session][F3][start-aggregator] aggregator url=http://127.0.0.1:62389/mcp
+[+13.216s][I][session][F3][start-aggregator] step end status=PASS duration_ms=605
+[+13.219s][I][session][F3][connect] front V5LF6SB5USN5KLRC3Y643T3HWQ: open protocol=2025-11-25 caps=sampling,roots,elicitation
+[+13.219s][I][session][F3][connect] backend session open: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ caps=sampling,roots,elicitation protocol=2025-11-25
+[+13.220s][I][session][F3][connect] front TFTHDHLDK77CUO24ELNEZOACQO: open protocol=2025-11-25 caps=none
+[+13.220s][I][session][F3][connect] A id=V5LF6SB5USN5KLRC3Y643T3HWQ protocol=2025-11-25; B id=TFTHDHLDK77CUO24ELNEZOACQO protocol=2025-11-25
+[+13.220s][I][session][F3][connect] backend session open: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO caps=none protocol=2025-11-25
+[+13.222s][I][session][F3][connect] backend session open: server=memory backend=b5 front=V5LF6SB5USN5KLRC3Y643T3HWQ caps=sampling,roots,elicitation protocol=2025-11-25
+[+13.223s][I][session][F3][connect] backend session open: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ caps=sampling,roots,elicitation protocol=2025-11-25
+[+13.224s][I][session][F3][connect] backend session open: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO caps=none protocol=2025-11-25
+[+13.225s][I][session][F3][connect] backend session open: server=memory backend=b8 front=TFTHDHLDK77CUO24ELNEZOACQO caps=none protocol=2025-11-25
+[+13.237s][I][session][F3][connect] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+13.237s][I][session][F3][connect] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+13.237s][I][session][F3][connect] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+13.237s][I][session][F3][connect] list_changed from server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+13.259s][I][session][F3][connect] registered: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ front=V5LF6SB5USN5KLRC3Y643T3HWQ tools=20 prompts=4 resources=8 templates=4
+[+13.259s][I][session][F3][connect] backend session up: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ pid=0 protocol=2025-11-25
+[+13.260s][I][session][F3][connect] registered: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO front=TFTHDHLDK77CUO24ELNEZOACQO tools=16 prompts=4 resources=8 templates=4
+[+13.260s][I][session][F3][connect] backend session up: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO pid=0 protocol=2025-11-25
+[+13.306s][I][session][F3][connect] registered: server=evshared backend=b1 shared front=TFTHDHLDK77CUO24ELNEZOACQO tools=20 prompts=4 resources=8 templates=4
+[+13.307s][I][session][F3][connect] registered: server=evshared backend=b1 shared front=V5LF6SB5USN5KLRC3Y643T3HWQ tools=20 prompts=4 resources=8 templates=4
+[+13.361s][I][session][F3][connect] refused: server=evshared kind=roots reason=no call in progress
+[+13.361s][I][session][F3][connect] registered: server=memshared backend=b2 shared front=TFTHDHLDK77CUO24ELNEZOACQO tools=9 prompts=0 resources=1 templates=0
+[+13.362s][I][session][F3][connect] registered: server=memshared backend=b2 shared front=V5LF6SB5USN5KLRC3Y643T3HWQ tools=9 prompts=0 resources=1 templates=0
+[+13.363s][I][session][F3][connect] process evshared: stderr: Failed to request roots from client: server evshared: no call in progress, no client for the roots request
+[+13.780s][I][session][F3][connect] process memory: stderr: Knowledge Graph MCP Server running on stdio
+[+13.816s][I][session][F3][connect] process memory: stderr: Knowledge Graph MCP Server running on stdio
+[+13.893s][I][session][F3][connect] process evstdio: stderr: Starting default (STDIO) server...
+[+13.932s][I][session][F3][connect] registered: server=memory backend=b5 front=V5LF6SB5USN5KLRC3Y643T3HWQ front=V5LF6SB5USN5KLRC3Y643T3HWQ tools=9 prompts=0 resources=1 templates=0
+[+13.932s][I][session][F3][connect] backend session up: server=memory backend=b5 front=V5LF6SB5USN5KLRC3Y643T3HWQ pid=235 protocol=2025-11-25
+[+13.937s][I][session][F3][connect] process evstdio: stderr: Starting default (STDIO) server...
+[+13.950s][I][session][F3][connect] registered: server=memory backend=b8 front=TFTHDHLDK77CUO24ELNEZOACQO front=TFTHDHLDK77CUO24ELNEZOACQO tools=9 prompts=0 resources=1 templates=0
+[+13.950s][I][session][F3][connect] backend session up: server=memory backend=b8 front=TFTHDHLDK77CUO24ELNEZOACQO pid=240 protocol=2025-11-25
+[+13.980s][I][session][F3][connect] list_changed from server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+13.983s][I][session][F3][connect] list_changed from server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+13.983s][I][session][F3][connect] list_changed from server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+13.983s][I][session][F3][connect] list_changed from server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ: tools
+[+14.014s][I][session][F3][connect] registered: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ front=V5LF6SB5USN5KLRC3Y643T3HWQ tools=20 prompts=4 resources=8 templates=4
+[+14.015s][I][session][F3][connect] backend session up: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ pid=236 protocol=2025-11-25
+[+14.023s][I][session][F3][connect] registered: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO front=TFTHDHLDK77CUO24ELNEZOACQO tools=16 prompts=4 resources=8 templates=4
+[+14.023s][I][session][F3][connect] backend session up: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO pid=237 protocol=2025-11-25
+[+14.180s][I][session][F3][connect] A: full tool list after 960 ms
+[+14.182s][I][session][F3][connect] B: full tool list after 2 ms
+[+14.182s][I][session][F3][connect] step end status=PASS duration_ms=965
+[+14.182s][I][session][F3][backend-capabilities] backend session open: server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ caps=sampling,roots,elicitation protocol=2025-11-25
+[+14.182s][I][session][F3][backend-capabilities] backend session open: server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO caps=none protocol=2025-11-25
+[+14.182s][I][session][F3][backend-capabilities] backend session open: server=evstdio backend=b4 front=V5LF6SB5USN5KLRC3Y643T3HWQ caps=sampling,roots,elicitation protocol=2025-11-25
+[+14.182s][I][session][F3][backend-capabilities] backend session open: server=evstdio backend=b7 front=TFTHDHLDK77CUO24ELNEZOACQO caps=none protocol=2025-11-25
+[+14.182s][I][session][F3][backend-capabilities] backend session open: server=memory backend=b5 front=V5LF6SB5USN5KLRC3Y643T3HWQ caps=sampling,roots,elicitation protocol=2025-11-25
+[+14.182s][I][session][F3][backend-capabilities] backend session open: server=memory backend=b8 front=TFTHDHLDK77CUO24ELNEZOACQO caps=none protocol=2025-11-25
+[+14.182s][I][session][F3][backend-capabilities] backend session open: server=evshared backend=b1 shared caps=sampling,roots,elicitation protocol=2025-11-25
+[+14.182s][I][session][F3][backend-capabilities] backend session open: server=memshared backend=b2 shared caps=sampling,roots,elicitation protocol=2025-11-25
+[+14.182s][I][session][F3][backend-capabilities] step end status=PASS duration_ms=0
+[+14.187s][I][session][F3][tool-lists] step end status=PASS duration_ms=4
+[+14.220s][I][session][F3][processes] processes: memory=3 everything-stdio=3
+[+14.226s][I][session][F3][processes] step end status=PASS duration_ms=39
+[+14.227s][I][session][F3][ping] step end status=PASS duration_ms=0
+[+14.227s][I][session][F3][run] phase end status=PASS duration_ms=1615
+[+14.227s][I][session][F3][teardown] phase start
+[+14.227s][I][session][F3][teardown] phase end status=PASS duration_ms=0
+[+14.227s][I][session][F3][-] experimentation end status=PASS duration_ms=1615

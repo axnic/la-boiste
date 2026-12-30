@@ -1,0 +1,26 @@
+# Outils de l'expérimentation 01-sandbox-vm.
+# Les CLI de VM (msb, smolvm) s'installent avec Homebrew et ne sont pas gérées par mise :
+# voir README.md, section « Rerun ».
+#
+#   mise run            microsandbox, puis smolvm, puis cleanup (jamais en parallèle)
+#   mise run cleanup    après un crash ou un Ctrl+C
+# Scripts : .mise/tasks/ (smolvm, cleanup).
+
+[tools]
+go = "1.27.5"   # version de go.mod
+
+[task_config]
+includes = [".mise/tasks", "../00-experimentations-sdk/.mise/tasks"]
+
+[tasks.default]
+description = "Run microsandbox, then smolvm, then clean up"
+run = [{ task = "microsandbox" }, { task = "smolvm" }]
+depends_post = ["cleanup"]
+
+[tasks.microsandbox]
+description = "Run the 27 experimentations of microsandbox"
+run = [{ task = "program microsandbox" }]
+
+[tasks.lint]
+description = "gofmt, go vet and unit tests (no VM)"
+run = "test -z \"$(gofmt -l .)\" && go vet ./... && go test ./..."

@@ -1,0 +1,53 @@
+{
+  "id": "T19",
+  "name": "guest-crash",
+  "domain": "lifecycle",
+  "description": "Pass a: an abrupt guest stop is detected, and the micro-VM is recovered or destroyed.",
+  "status": "PASS",
+  "start": "2026-12-17T20:01:34.944065+01:00",
+  "duration_ms": 676,
+  "steps": [
+    {
+      "name": "crash-guest",
+      "status": "PASS",
+      "duration_ms": 16
+    },
+    {
+      "name": "observe-state",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "check-cleanup",
+      "status": "PASS",
+      "duration_ms": 35
+    },
+    {
+      "name": "recreate-with-volume",
+      "status": "PASS",
+      "duration_ms": 267
+    }
+  ],
+  "measures": [
+    {
+      "name": "detect-ms",
+      "value": 18.513,
+      "unit": "ms"
+    },
+    {
+      "name": "resources-cleaned",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "recreated",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "volume-kept",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

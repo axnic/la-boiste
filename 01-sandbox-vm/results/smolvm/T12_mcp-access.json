@@ -1,0 +1,49 @@
+{
+  "id": "T12",
+  "name": "mcp-access",
+  "domain": "network",
+  "description": "The declared MCP endpoint is reachable, and every other destination stays blocked, also as root.",
+  "status": "FAIL",
+  "start": "2026-12-17T20:18:23.862137+01:00",
+  "duration_ms": 1660,
+  "steps": [
+    {
+      "name": "configure-mcp",
+      "status": "PASS",
+      "duration_ms": 18
+    },
+    {
+      "name": "start-vm",
+      "status": "PASS",
+      "duration_ms": 1491
+    },
+    {
+      "name": "check-mcp",
+      "status": "FAIL",
+      "error": "declared MCP endpoint http://192.168.99.253:8000/ unreachable from the guest: connection refused (a guest created through the smolvm API server cannot reach a listener on the Mac itself, while the CLI-created guest can)",
+      "duration_ms": 95
+    },
+    {
+      "name": "test-forbidden",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "check-filter-root",
+      "status": "PASS",
+      "duration_ms": 14
+    }
+  ],
+  "measures": [
+    {
+      "name": "mcp-reachable",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "forbidden-reached",
+      "value": 0,
+      "unit": "count"
+    }
+  ]
+}

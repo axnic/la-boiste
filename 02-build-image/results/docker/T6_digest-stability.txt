@@ -1,0 +1,18 @@
+[+10.731s][I][build][T6][-] experimentation start name=digest-stability description="Two clean builds of the same input give the same image digest."
+[+10.731s][I][build][T6][setup] phase start
+[+10.731s][I][build][T6][setup] approach=docker caps={Run:true MultiStage:true NetworkPolicy:false NeedsDaemon:true}
+[+10.731s][I][build][T6][setup] phase end status=PASS duration_ms=0
+[+10.731s][I][build][T6][run] phase start
+[+10.731s][I][build][T6][run] reproducibility setting: build-arg SOURCE_DATE_EPOCH=0 (BuildKit sets the image creation time); the Docker build API has no exporter option, so no rewrite-timestamp: layer file mtimes of RUN output are not clamped
+[+11.665s][I][build][T6][build-1] tag=lb-b-t6:latest builder=buildkit(requested) trace=true image=sha256:29de2a2d94077cc63d24e171f3cd25cba43995870c625def787a3a198f339126 cached-vertexes=["copy /context /" "[1/2] FROM docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab"]
+[+11.665s][I][build][T6][build-1] built tag=lb-b-t6:latest ms=934 cached=2 digest=sha256:29de2a2d94077cc63d24e171f3cd25cba43995870c625def787a3a198f339126 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-docker-4116793469/image.tar
+[+11.665s][I][build][T6][build-1] step end status=PASS duration_ms=934
+[+12.589s][I][build][T6][build-2] tag=lb-b-t6:latest builder=buildkit(requested) trace=true image=sha256:29de2a2d94077cc63d24e171f3cd25cba43995870c625def787a3a198f339126 cached-vertexes=["copy /context /" "[1/2] FROM docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab"]
+[+12.589s][I][build][T6][build-2] built tag=lb-b-t6:latest ms=923 cached=2 digest=sha256:29de2a2d94077cc63d24e171f3cd25cba43995870c625def787a3a198f339126 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-docker-3859760274/image.tar
+[+12.589s][I][build][T6][build-2] step end status=PASS duration_ms=923
+[+12.589s][I][build][T6][run] digest1=sha256:29de2a2d94077cc63d24e171f3cd25cba43995870c625def787a3a198f339126 digest2=sha256:29de2a2d94077cc63d24e171f3cd25cba43995870c625def787a3a198f339126
+[+12.589s][I][build][T6][same-digest] step end status=PASS duration_ms=0
+[+12.589s][I][build][T6][run] phase end status=PASS duration_ms=1857
+[+12.589s][I][build][T6][teardown] phase start
+[+12.590s][I][build][T6][teardown] phase end status=PASS duration_ms=0
+[+12.590s][I][build][T6][-] experimentation end status=PASS duration_ms=1858

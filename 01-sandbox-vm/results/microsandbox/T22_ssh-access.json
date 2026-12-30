@@ -1,0 +1,59 @@
+{
+  "id": "T22",
+  "name": "ssh-access",
+  "domain": "integration",
+  "description": "SSH from the Mac works with a key and a -L tunnel, and the exposure of port 22 is checked.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T20:01:41.408381+01:00",
+  "duration_ms": 1340,
+  "steps": [
+    {
+      "name": "start-vm-with-ssh",
+      "status": "PASS",
+      "duration_ms": 696
+    },
+    {
+      "name": "publish-ssh-port",
+      "status": "PASS",
+      "duration_ms": 40
+    },
+    {
+      "name": "connect-with-key",
+      "status": "PASS",
+      "duration_ms": 75
+    },
+    {
+      "name": "test-tunnel",
+      "status": "PASS",
+      "duration_ms": 414
+    },
+    {
+      "name": "check-external-exposure",
+      "status": "PARTIAL",
+      "reason": "no second host: bind=127.0.0.1:55512, LAN address 192.168.99.126 answers from the Mac=false, not tested from another host",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "key-login",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "ssh-ready-ms",
+      "value": 42,
+      "unit": "ms"
+    },
+    {
+      "name": "tunnel-ok",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "externally-reachable",
+      "value": 0,
+      "unit": "bool"
+    }
+  ]
+}

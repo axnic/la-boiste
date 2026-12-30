@@ -1,0 +1,43 @@
+{
+  "id": "T9",
+  "name": "daemon-kill",
+  "domain": "lifecycle",
+  "description": "kill -9 of the daemon: the keeper starts a new daemon, the services answer again within 15 s, and the VM process is the same.",
+  "status": "PASS",
+  "start": "2026-12-18T21:32:56.039958+01:00",
+  "duration_ms": 3400,
+  "steps": [
+    {
+      "name": "start-all",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "kill-daemon",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "keeper-restarts-daemon",
+      "status": "PASS",
+      "duration_ms": 607
+    },
+    {
+      "name": "services-back",
+      "status": "PASS",
+      "duration_ms": 42
+    },
+    {
+      "name": "vm-kept-running",
+      "status": "PASS",
+      "duration_ms": 20
+    }
+  ],
+  "measures": [
+    {
+      "name": "services-back-after-daemon-kill",
+      "value": 649,
+      "unit": "ms"
+    }
+  ]
+}

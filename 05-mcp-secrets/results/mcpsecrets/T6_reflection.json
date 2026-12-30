@@ -1,0 +1,33 @@
+{
+  "id": "T6",
+  "name": "reflection",
+  "domain": "secret",
+  "description": "The allowed host /echo returns the received headers. The template has headerFields [authorization]. The placeholder in the X-Lb-Debug header does not come back as the real value. Observation: the real value in Authorization comes back if the upstream echoes it.",
+  "status": "PASS",
+  "start": "2026-12-20T14:21:41.792748+01:00",
+  "duration_ms": 473,
+  "steps": [
+    {
+      "name": "start-all",
+      "status": "PASS",
+      "duration_ms": 431
+    },
+    {
+      "name": "other-header-not-substituted",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "name": "authorization-echo",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "real-value-reflected",
+      "value": 1,
+      "unit": "bool"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+[+0.001s][I][isolation][T1][-] experimentation start name=no-host-route description="The agent VM (public egress allowed, as a template may do) reaches the registry service over vsock, but no port of the host gateway, no private range and no host loopback service."
+[+0.001s][I][isolation][T1][run] phase start
+[+1.889s][I][isolation][T1][start-daemon-and-vm] state dir /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-hc-t1-1483881641 vm lb-hc-t1
+[+4.486s][I][isolation][T1][start-daemon-and-vm] up in 2597 ms
+[+4.492s][I][isolation][T1][start-daemon-and-vm] step end status=PASS duration_ms=4491
+[+4.528s][I][isolation][T1][control-vsock-service-answers] step end status=PASS duration_ms=35
+[+4.537s][I][isolation][T1][gateway-refused-all-ports] dial 172.16.0.5:22 -> refused
+[+4.543s][I][isolation][T1][gateway-refused-all-ports] dial 172.16.0.5:80 -> open data "HTTP/1.1 403 Forbidden\r"
+[+4.546s][I][isolation][T1][gateway-refused-all-ports] dial 172.16.0.5:443 -> refused
+[+4.550s][I][isolation][T1][gateway-refused-all-ports] dial 172.16.0.5:5000 -> refused
+[+4.554s][I][isolation][T1][gateway-refused-all-ports] dial 172.16.0.5:56152 -> refused
+[+4.557s][I][isolation][T1][gateway-refused-all-ports] dial 172.16.0.5:50010 -> refused
+[+4.557s][I][isolation][T1][gateway-refused-all-ports] step end status=PASS duration_ms=28
+[+4.561s][I][isolation][T1][private-ranges-refused] dial 10.0.0.1:80 -> open data "HTTP/1.1 403 Forbidden\r"
+[+4.564s][I][isolation][T1][private-ranges-refused] dial 172.16.0.1:80 -> open data "HTTP/1.1 403 Forbidden\r"
+[+4.566s][I][isolation][T1][private-ranges-refused] dial 192.168.1.1:80 -> open data "HTTP/1.1 403 Forbidden\r"
+[+4.568s][I][isolation][T1][private-ranges-refused] dial 169.254.169.254:80 -> open data "HTTP/1.1 403 Forbidden\r"
+[+4.568s][I][isolation][T1][private-ranges-refused] step end status=PASS duration_ms=11
+[+4.571s][I][isolation][T1][host-loopback-refused] dial host.microsandbox.internal:50010 -> refused
+[+4.582s][I][isolation][T1][host-loopback-refused] dial host.docker.internal:50010 -> error dial tcp: lookup host.docker.internal on 172.16.0.5:53: no such host
+[+4.591s][I][isolation][T1][host-loopback-refused] dial host.containers.internal:50010 -> error dial tcp: lookup host.containers.internal on 172.16.0.5:53: no such host
+[+4.594s][I][isolation][T1][host-loopback-refused] dial 127.0.0.1:50010 -> refused
+[+4.594s][I][isolation][T1][host-loopback-refused] step end status=PASS duration_ms=26
+[+4.613s][I][isolation][T1][public-internet-per-template] dial 1.1.1.1:80 -> open data "HTTP/1.1 301 Moved Permanently\r"
+[+4.613s][I][isolation][T1][public-internet-per-template] step end status=PASS duration_ms=18
+[+4.613s][I][isolation][T1][run] phase end status=PASS duration_ms=4612
+[+4.613s][I][isolation][T1][teardown] phase start
+[+4.873s][I][isolation][T1][teardown] phase end status=PASS duration_ms=259
+[+4.873s][I][isolation][T1][-] experimentation end status=PASS duration_ms=4871

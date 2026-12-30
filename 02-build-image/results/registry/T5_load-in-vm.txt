@@ -1,0 +1,22 @@
+[+3.617s][I][load][T5][-] experimentation start name=load-in-vm description="The built archives load into microsandbox (msb load) and run."
+[+3.617s][I][load][T5][setup] phase start
+[+3.617s][I][load][T5][setup] approach=registry caps={Run:false MultiStage:false NetworkPolicy:false NeedsDaemon:false}
+[+3.617s][I][load][T5][setup] phase end status=PASS duration_ms=0
+[+3.617s][I][load][T5][run] phase start
+[+3.618s][I][load][T5][microsandbox-hello] exec start name=msb-load cmd="msb load -i /var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-registry-1831865527/image.tar -t lb-b-t5-simple:latest"
+[+3.762s][I][load][T5][microsandbox-hello] exec end name=msb-load exit=0 duration_ms=143
+[+4.243s][I][load][T5][microsandbox-hello] created vm name=lb-b-t5-msb-simple duration_ms=481
+[+4.361s][I][load][T5][microsandbox-hello] step end status=PASS duration_ms=743
+[+4.361s][W][load][T5][microsandbox-curl] step end status=PARTIAL duration_ms=0 reason="no T2 archive (RUN unsupported by the approach, or T2 not run): curl not checked"
+[+4.361s][I][load][T5][run] phase end status=PASS duration_ms=743
+[+4.361s][I][load][T5][teardown] phase start
+[+4.361s][I][load][T5][teardown] exec start name=msb-image-rm cmd="msb image rm -f lb-b-t5-simple:latest"
+[+4.427s][I][load][T5][teardown] exec end name=msb-image-rm exit=0 duration_ms=65
+[+4.427s][I][load][T5][teardown] exec start name=msb-image-rm cmd="msb image rm -f lb-b-t5-run:latest"
+[+4.443s][W][load][T5][teardown] exec end name=msb-image-rm exit=1 duration_ms=15
+[+4.443s][I][load][T5][teardown] exec start name=msb-image-rm cmd="msb image rm -f lb-b-t1:latest"
+[+4.521s][I][load][T5][teardown] exec end name=msb-image-rm exit=0 duration_ms=78
+[+4.521s][I][load][T5][teardown] exec start name=msb-image-rm cmd="msb image rm -f lb-b-t2:latest"
+[+4.536s][W][load][T5][teardown] exec end name=msb-image-rm exit=1 duration_ms=14
+[+4.537s][I][load][T5][teardown] phase end status=PASS duration_ms=175
+[+4.537s][W][load][T5][-] experimentation end status=PARTIAL duration_ms=919

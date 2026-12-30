@@ -1,0 +1,22 @@
+{
+  "id": "S8",
+  "name": "no-leak-in-results",
+  "domain": "secret",
+  "description": "Scan of the results dir for every test value of this run, and its base64 form. A planted control file must be found first.",
+  "status": "PASS",
+  "start": "2026-12-20T21:57:26.737238+01:00",
+  "duration_ms": 0,
+  "steps": [
+    {
+      "name": "scan-finds-control",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "scan-results",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

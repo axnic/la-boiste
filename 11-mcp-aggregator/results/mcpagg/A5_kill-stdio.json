@@ -1,0 +1,42 @@
+{
+  "id": "A5",
+  "name": "kill-stdio",
+  "domain": "agg",
+  "description": "Kill the stdio server in its VM. The aggregator lives, its tools leave the list, a call names the server, the other server works.",
+  "status": "PASS",
+  "start": "2026-12-20T23:05:48.149328+01:00",
+  "duration_ms": 387,
+  "steps": [
+    {
+      "name": "kill",
+      "status": "PASS",
+      "duration_ms": 372
+    },
+    {
+      "name": "see-dead",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "list",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "call-dead",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "other-works",
+      "status": "PASS",
+      "duration_ms": 9
+    },
+    {
+      "name": "aggregator-alive",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

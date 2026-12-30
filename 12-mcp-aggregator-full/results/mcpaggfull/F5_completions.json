@@ -1,0 +1,37 @@
+{
+  "id": "F5",
+  "name": "completions",
+  "domain": "completion",
+  "description": "Completions are routed by the reference to the right server, with the prefix removed.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:03.528383+01:00",
+  "duration_ms": 8,
+  "steps": [
+    {
+      "name": "prompt-arg",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "prompt-context",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "name": "template-arg",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "routing",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "unknown",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}

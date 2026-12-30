@@ -1,0 +1,218 @@
+{
+  "id": "T6",
+  "name": "density",
+  "domain": "memory",
+  "description": "2, 4 then 8 micro-VMs of 2 GB run at once, without abnormal memory growth.",
+  "status": "PASS",
+  "start": "2026-12-17T20:15:32.4135+01:00",
+  "duration_ms": 75168,
+  "steps": [
+    {
+      "name": "start-2",
+      "status": "PASS",
+      "duration_ms": 8196
+    },
+    {
+      "name": "measure-2",
+      "status": "PASS",
+      "duration_ms": 15088
+    },
+    {
+      "name": "start-4",
+      "status": "PASS",
+      "duration_ms": 7751
+    },
+    {
+      "name": "measure-4",
+      "status": "PASS",
+      "duration_ms": 15107
+    },
+    {
+      "name": "start-8",
+      "status": "PASS",
+      "duration_ms": 13603
+    },
+    {
+      "name": "measure-8",
+      "status": "PASS",
+      "duration_ms": 15160
+    },
+    {
+      "name": "compare",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "start-ms-2-1",
+      "value": 4826,
+      "unit": "ms"
+    },
+    {
+      "name": "start-ms-2-2",
+      "value": 3370,
+      "unit": "ms"
+    },
+    {
+      "name": "rss-per-vm-2-1",
+      "value": 93,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-2-2",
+      "value": 118,
+      "unit": "MiB"
+    },
+    {
+      "name": "total-rss-2",
+      "value": 211,
+      "unit": "MiB"
+    },
+    {
+      "name": "cpu-2",
+      "value": 2.9,
+      "unit": "%"
+    },
+    {
+      "name": "server-rss-2",
+      "value": 28,
+      "unit": "MiB"
+    },
+    {
+      "name": "running-2",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "start-ms-4-3",
+      "value": 4413,
+      "unit": "ms"
+    },
+    {
+      "name": "start-ms-4-4",
+      "value": 3338,
+      "unit": "ms"
+    },
+    {
+      "name": "rss-per-vm-4-1",
+      "value": 88,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-4-2",
+      "value": 117,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-4-3",
+      "value": 117,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-4-4",
+      "value": 115,
+      "unit": "MiB"
+    },
+    {
+      "name": "total-rss-4",
+      "value": 437,
+      "unit": "MiB"
+    },
+    {
+      "name": "cpu-4",
+      "value": 0.6,
+      "unit": "%"
+    },
+    {
+      "name": "server-rss-4",
+      "value": 26,
+      "unit": "MiB"
+    },
+    {
+      "name": "running-4",
+      "value": 4,
+      "unit": "count"
+    },
+    {
+      "name": "start-ms-8-5",
+      "value": 4416,
+      "unit": "ms"
+    },
+    {
+      "name": "start-ms-8-6",
+      "value": 4365,
+      "unit": "ms"
+    },
+    {
+      "name": "start-ms-8-7",
+      "value": 2154,
+      "unit": "ms"
+    },
+    {
+      "name": "start-ms-8-8",
+      "value": 2666,
+      "unit": "ms"
+    },
+    {
+      "name": "rss-per-vm-8-1",
+      "value": 50,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-8-2",
+      "value": 51,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-8-3",
+      "value": 58,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-8-4",
+      "value": 113,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-8-5",
+      "value": 90,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-8-6",
+      "value": 98,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-8-7",
+      "value": 122,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-per-vm-8-8",
+      "value": 117,
+      "unit": "MiB"
+    },
+    {
+      "name": "total-rss-8",
+      "value": 699,
+      "unit": "MiB"
+    },
+    {
+      "name": "cpu-8",
+      "value": 7.5,
+      "unit": "%"
+    },
+    {
+      "name": "server-rss-8",
+      "value": 27,
+      "unit": "MiB"
+    },
+    {
+      "name": "running-8",
+      "value": 8,
+      "unit": "count"
+    }
+  ]
+}

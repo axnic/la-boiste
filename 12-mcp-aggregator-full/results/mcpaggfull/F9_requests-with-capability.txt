@@ -1,0 +1,18 @@
+[+38.631s][I][request][F9][-] experimentation start name=requests-with-capability description="In perClient, sampling, roots and elicitation requests of a server reach the client that owns the backend session."
+[+38.631s][I][request][F9][run] phase start
+[+38.645s][I][request][F9][sampling] request: server=everything kind=sampling to front=V5LF6SB5USN5KLRC3Y643T3HWQ backend=b3
+[+38.664s][I][request][F9][sampling] request: server=evstdio kind=sampling to front=V5LF6SB5USN5KLRC3Y643T3HWQ backend=b4
+[+38.669s][I][request][F9][sampling] step end status=PASS duration_ms=37
+[+38.680s][I][request][F9][roots] everything: roots/list requests that A got: 0
+[+38.685s][I][request][F9][roots] evstdio: roots/list requests that A got: 0
+[+38.685s][I][request][F9][roots] step end status=PASS duration_ms=15
+[+38.689s][I][request][F9][elicitation] request: server=everything kind=elicitation to front=V5LF6SB5USN5KLRC3Y643T3HWQ backend=b3
+[+38.696s][I][request][F9][elicitation] request: server=evstdio kind=elicitation to front=V5LF6SB5USN5KLRC3Y643T3HWQ backend=b4
+[+38.698s][I][request][F9][elicitation] step end status=PASS duration_ms=13
+[+38.699s][I][request][F9][roots-changed] front V5LF6SB5USN5KLRC3Y643T3HWQ: roots changed count=2
+[+39.719s][I][request][F9][roots-changed] step end status=PASS duration_ms=1020
+[+39.720s][I][request][F9][routing] step end status=PASS duration_ms=0
+[+39.722s][I][request][F9][run] phase end status=PASS duration_ms=1091
+[+39.723s][I][request][F9][teardown] phase start
+[+39.723s][I][request][F9][teardown] phase end status=PASS duration_ms=0
+[+39.723s][I][request][F9][-] experimentation end status=PASS duration_ms=1091

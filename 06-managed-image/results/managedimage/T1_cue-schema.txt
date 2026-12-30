@@ -1,0 +1,25 @@
+[+0.001s][I][cue][T1][-] experimentation start name=cue-schema description="Valid and invalid CUE cases of the image block. No VM."
+[+0.001s][I][cue][T1][run] phase start
+[+0.007s][I][cue][T1][valid-cases-load] step end status=PASS duration_ms=6
+[+0.008s][I][cue][T1][override-without-repo-refused] refused: cue: image.managed.repo: field is required but not present:
+[+0.008s][I][cue][T1][override-without-repo-refused] step end status=PASS duration_ms=0
+[+0.009s][I][cue][T1][spec-next-to-repo-refused] refused: cue: image: 4 errors in empty disjunction:
+[+0.009s][I][cue][T1][spec-next-to-repo-refused] step end status=PASS duration_ms=1
+[+0.010s][I][cue][T1][injection-refused] refused: cue: image: 2 errors in empty disjunction:
+[+0.010s][I][cue][T1][injection-refused] step end status=PASS duration_ms=0
+[+0.011s][I][cue][T1][typo-refused] refused: cue: image: 2 errors in empty disjunction:
+[+0.011s][I][cue][T1][typo-refused] step end status=PASS duration_ms=0
+[+0.011s][I][cue][T1][clear-secret-refused] refused: cue: image: 2 errors in empty disjunction:
+[+0.011s][I][cue][T1][clear-secret-refused] step end status=PASS duration_ms=0
+[+0.012s][I][cue][T1][network-outside-build-refused] refused: cue: image: 2 errors in empty disjunction:
+[+0.012s][I][cue][T1][network-outside-build-refused] step end status=PASS duration_ms=0
+[+0.013s][I][cue][T1][bad-shell-refused] refused: cue: image: 2 errors in empty disjunction:
+[+0.013s][I][cue][T1][bad-shell-refused] step end status=PASS duration_ms=0
+[+0.013s][I][cue][T1][task-without-run-refused] refused: cue: image.managed.tasks.t.run: field is required but not present:
+[+0.013s][I][cue][T1][task-without-run-refused] step end status=PASS duration_ms=0
+[+0.014s][I][cue][T1][empty-refused] refused: cue: image.managed: incomplete value {url!:=~"^(https?|git|ssh)://[^\\s#'\"]+$",ref?:=~"^[A-Za-z0-9._/-]+$"} | {build?:~(#Build),runtimes?:{},tools?:{},packages...
+[+0.014s][I][cue][T1][empty-refused] step end status=PASS duration_ms=0
+[+0.014s][I][cue][T1][run] phase end status=PASS duration_ms=13
+[+0.014s][I][cue][T1][teardown] phase start
+[+0.074s][I][cue][T1][teardown] phase end status=PASS duration_ms=60
+[+0.074s][I][cue][T1][-] experimentation end status=PASS duration_ms=74

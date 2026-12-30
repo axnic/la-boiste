@@ -1,0 +1,41 @@
+[+760.001s][I][lifecycle][T8][-] experimentation start name=orphan-and-owned description="Sandbox with the named dir volumes t8-keep and t8-orphan and one owned volume; a file in each. t8-orphan removed from the CUE, sandbox recreated: t8-orphan is in msb volume ls, keeps its file (mounted in a test sandbox), and the program lists it as an orphan (not t8-keep). The owned volume is in the sandbox directory of microsandbox and is gone after the sandbox is removed."
+[+760.001s][I][lifecycle][T8][run] phase start
+[+760.001s][I][lifecycle][T8][image] step end status=PASS duration_ms=0
+[+760.352s][I][lifecycle][T8][start-with-volumes] created vm name=lb-ps-t8 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=344
+[+760.396s][I][lifecycle][T8][start-with-volumes] vm  exec cmd="chown agent:agent /home/agent/cache" exit=0 out=""
+[+760.398s][I][lifecycle][T8][start-with-volumes] vm  exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+760.410s][I][lifecycle][T8][start-with-volumes] vm  exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+760.410s][I][lifecycle][T8][start-with-volumes] measure name=t8-sandbox-start-ms value=402 unit=ms
+[+760.410s][I][lifecycle][T8][start-with-volumes] t8 sandbox up (lb-ps-docker-a:latest, 3 volumes): proxy port 49699, gateway 172.16.0.5, 402 ms
+[+760.413s][I][lifecycle][T8][start-with-volumes] vm  exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; for d in keep orphan cache; do echo lb-t8-c3f2bbe3 > $d/t8.txt; done' 2>&1" exit=0 out=""
+[+760.413s][I][lifecycle][T8][start-with-volumes] step end status=PASS duration_ms=412
+[+760.413s][I][lifecycle][T8][owned-on-host] owned volume on the host: ~/.microsandbox/sandboxes/lb-ps-t8/owned-volumes/home_agent__c47075df
+[+760.413s][I][lifecycle][T8][owned-on-host] step end status=PASS duration_ms=0
+[+760.463s][I][lifecycle][T8][remove-from-cue] vm  exec cmd="comm() { cat \"$1/comm\" 2>/dev/null; }\nfor p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|podman) kill -TERM \"${p#/proc/}\" 2>/dev/null;; esac; done\nalive() { for p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|containerd|podman) return 0;; esac; done; return 1; }\ni=0; while alive && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done\necho \"engines stopped after ${i}s\"; sync; ! alive" exit=0 out="engines stopped after 0s"
+[+760.535s][I][lifecycle][T8][remove-from-cue] sandbox lb-ps-t8 stopped gracefully in 71 ms
+[+760.816s][I][lifecycle][T8][remove-from-cue] created vm name=lb-ps-t8 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=255
+[+760.846s][I][lifecycle][T8][remove-from-cue] vm  exec cmd="chown agent:agent /home/agent/cache" exit=0 out=""
+[+760.848s][I][lifecycle][T8][remove-from-cue] vm  exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+760.860s][I][lifecycle][T8][remove-from-cue] vm  exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+760.860s][I][lifecycle][T8][remove-from-cue] measure name=t8-sandbox-start-ms value=298 unit=ms
+[+760.860s][I][lifecycle][T8][remove-from-cue] t8 sandbox up (lb-ps-docker-a:latest, 2 volumes): proxy port 49706, gateway 172.16.0.5, 298 ms
+[+760.861s][I][lifecycle][T8][remove-from-cue] vm  exec cmd="test -e /home/agent/cache/t8.txt" exit=1 out=""
+[+760.861s][I][lifecycle][T8][remove-from-cue] after the rebuild, the file of the owned volume exists: false
+[+760.861s][I][lifecycle][T8][remove-from-cue] measure name=owned-survives-rebuild value=0 unit=bool
+[+760.861s][I][lifecycle][T8][remove-from-cue] step end status=PASS duration_ms=448
+[+760.873s][I][lifecycle][T8][orphan-exists] step end status=PASS duration_ms=11
+[+761.128s][I][lifecycle][T8][orphan-keeps-data] created vm name=lb-ps-t8-check image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=251
+[+761.163s][I][lifecycle][T8][orphan-keeps-data] vm  exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+761.175s][I][lifecycle][T8][orphan-keeps-data] vm  exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+761.175s][I][lifecycle][T8][orphan-keeps-data] measure name=t8-check-sandbox-start-ms value=298 unit=ms
+[+761.175s][I][lifecycle][T8][orphan-keeps-data] t8-check sandbox up (lb-ps-docker-a:latest, 1 volumes): proxy port 49713, gateway 172.16.0.9, 298 ms
+[+761.177s][I][lifecycle][T8][orphan-keeps-data] vm  exec cmd="stat -c %U /home/agent/orphan/t8.txt && cat /home/agent/orphan/t8.txt" exit=0 out="agent\nlb-t8-c3f2bbe3"
+[+761.228s][I][lifecycle][T8][orphan-keeps-data] step end status=PASS duration_ms=354
+[+761.239s][I][lifecycle][T8][program-lists-orphan] orphans for the CUE of T8: [lb-ps-t8-orphan]
+[+761.239s][I][lifecycle][T8][program-lists-orphan] step end status=PASS duration_ms=11
+[+761.273s][I][lifecycle][T8][owned-removed] step end status=PASS duration_ms=33
+[+761.273s][I][lifecycle][T8][run] phase end status=PASS duration_ms=1272
+[+761.273s][I][lifecycle][T8][teardown] phase start
+[+761.296s][I][lifecycle][T8][teardown] measure name=host-free-disk-after value=1.3016133632e+10 unit=bytes
+[+761.296s][I][lifecycle][T8][teardown] phase end status=PASS duration_ms=22
+[+761.296s][I][lifecycle][T8][-] experimentation end status=PASS duration_ms=1295

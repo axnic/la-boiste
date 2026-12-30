@@ -1,0 +1,94 @@
+{
+  "counts": {
+    "FAIL": 0,
+    "PARTIAL": 0,
+    "PASS": 12,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "T1",
+      "name": "cue-schema",
+      "domain": "cue",
+      "status": "PASS",
+      "duration_ms": 74
+    },
+    {
+      "id": "T2",
+      "name": "generate-stable",
+      "domain": "generator",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "id": "T3",
+      "name": "dockerfile-context",
+      "domain": "image",
+      "status": "PASS",
+      "duration_ms": 12494
+    },
+    {
+      "id": "T4",
+      "name": "managed-inline",
+      "domain": "image",
+      "status": "PASS",
+      "duration_ms": 92233
+    },
+    {
+      "id": "T5",
+      "name": "managed-repo",
+      "domain": "image",
+      "status": "PASS",
+      "duration_ms": 45307
+    },
+    {
+      "id": "T6",
+      "name": "override",
+      "domain": "image",
+      "status": "PASS",
+      "duration_ms": 48201
+    },
+    {
+      "id": "T7",
+      "name": "rebuild-cache",
+      "domain": "cache",
+      "status": "PASS",
+      "duration_ms": 104305
+    },
+    {
+      "id": "T8",
+      "name": "build-network",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 25536
+    },
+    {
+      "id": "T9",
+      "name": "build-secret",
+      "domain": "secret",
+      "status": "PASS",
+      "duration_ms": 59455
+    },
+    {
+      "id": "T10",
+      "name": "run-network",
+      "domain": "network",
+      "status": "PASS",
+      "duration_ms": 99236
+    },
+    {
+      "id": "T11",
+      "name": "harness",
+      "domain": "image",
+      "status": "PASS",
+      "duration_ms": 198264
+    },
+    {
+      "id": "T12",
+      "name": "no-leak-in-results",
+      "domain": "leak",
+      "status": "PASS",
+      "duration_ms": 94
+    }
+  ]
+}

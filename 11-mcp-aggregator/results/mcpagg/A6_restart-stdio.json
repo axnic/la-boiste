@@ -1,0 +1,27 @@
+{
+  "id": "A6",
+  "name": "restart-stdio",
+  "domain": "agg",
+  "description": "The aggregator restarts the stdio server. The tools come back in the same client session.",
+  "status": "PASS",
+  "start": "2026-12-20T23:05:48.537519+01:00",
+  "duration_ms": 1032,
+  "steps": [
+    {
+      "name": "tools-back",
+      "status": "PASS",
+      "duration_ms": 1022
+    },
+    {
+      "name": "same-session",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "call-works",
+      "status": "PASS",
+      "duration_ms": 10
+    }
+  ],
+  "measures": []
+}

@@ -1,0 +1,43 @@
+{
+  "id": "T4",
+  "name": "docker-pull-run",
+  "domain": "docker",
+  "description": "As agent: docker pull alpine (Docker Hub, anonymous) through the proxy (the proxy log shows it), docker run of a command; the state of the default bridge network is recorded.",
+  "status": "PASS",
+  "start": "2026-12-20T11:43:56.22252+01:00",
+  "duration_ms": 2587,
+  "steps": [
+    {
+      "name": "sandbox",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "pull-through-proxy",
+      "status": "PASS",
+      "duration_ms": 1994
+    },
+    {
+      "name": "run",
+      "status": "PASS",
+      "duration_ms": 350
+    },
+    {
+      "name": "bridge-network-state",
+      "status": "PASS",
+      "duration_ms": 238
+    }
+  ],
+  "measures": [
+    {
+      "name": "bridge-works",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 14051262464,
+      "unit": "bytes"
+    }
+  ]
+}

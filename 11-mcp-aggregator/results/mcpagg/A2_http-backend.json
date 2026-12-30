@@ -1,0 +1,27 @@
+{
+  "id": "A2",
+  "name": "http-backend",
+  "domain": "http",
+  "description": "Start mcp-server-everything streamableHttp in its VM and speak MCP on the published port.",
+  "status": "PASS",
+  "start": "2026-12-20T23:05:46.037383+01:00",
+  "duration_ms": 1465,
+  "steps": [
+    {
+      "name": "start-and-initialize",
+      "status": "PASS",
+      "duration_ms": 449
+    },
+    {
+      "name": "tools-list",
+      "status": "PASS",
+      "duration_ms": 15
+    },
+    {
+      "name": "stop",
+      "status": "PASS",
+      "duration_ms": 1000
+    }
+  ],
+  "measures": []
+}

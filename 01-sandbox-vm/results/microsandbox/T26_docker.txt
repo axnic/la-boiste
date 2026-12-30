@@ -1,0 +1,33 @@
+[+1381.441s][I][integration][T26][-] experimentation start name=docker description="dockerd, a container, docker compose, volumes and networks work in the guest. Record the ARM64 limits."
+[+1381.441s][I][integration][T26][setup] phase start
+[+1381.669s][I][integration][T26][setup] created vm name=lb-t26-guest duration_ms=227
+[+1381.703s][I][integration][T26][setup] guest memory (lab default) total_mib=480 available_mib=455
+[+1381.703s][I][integration][T26][setup] phase end status=PASS duration_ms=262
+[+1381.703s][I][integration][T26][run] phase start
+[+1381.705s][I][integration][T26][start-guest] guest arch and memory: aarch64 | MemTotal:         491544 kB
+[+1381.705s][I][integration][T26][start-guest] step end status=PASS duration_ms=2
+[+1384.881s][I][integration][T26][start-dockerd] cgroup v2 controllers: cpuset cpu io memory pids
+[+1384.883s][I][integration][T26][start-dockerd] guest root fs=overlay / overlay rw,relatime,lowerdir=/.msb/rootfs/lower,upperdir=/.msb/rootfs/upperfs/upper,workdir=/.msb/rootfs/upperfs/work,uuid=on 0 0: /var/lib/docker is a tmpfs (overlay on overlay refused)
+[+1385.142s][I][integration][T26][start-dockerd] measure name=dockerd-start-ms value=259 unit=ms
+[+1385.192s][I][integration][T26][start-dockerd] docker info driver=overlayfs cgroupdriver=cgroupfs cgroupversion=2 security=[name=seccomp,profile=builtin name=cgroupns] privileged=false (no --privileged flag used)
+[+1385.192s][I][integration][T26][start-dockerd] step end status=PASS duration_ms=3486
+[+1387.239s][I][integration][T26][run-container] measure name=container-ok value=1 unit=bool
+[+1387.240s][I][integration][T26][run-container] step end status=PASS duration_ms=2047
+[+1387.780s][I][integration][T26][test-compose] measure name=compose-ok value=1 unit=bool
+[+1387.780s][I][integration][T26][test-compose] step end status=PASS duration_ms=540
+[+1388.327s][I][integration][T26][test-volumes-networks] measure name=volumes-ok value=1 unit=bool
+[+1388.983s][I][integration][T26][test-volumes-networks] measure name=networks-ok value=1 unit=bool
+[+1388.984s][I][integration][T26][test-volumes-networks] volume: vol-ok | network: Server:		127.0.0.11
+[+1388.984s][I][integration][T26][test-volumes-networks] Address:	127.0.0.11:53
+[+1388.984s][I][integration][T26][test-volumes-networks] 
+[+1388.984s][I][integration][T26][test-volumes-networks] Non-authoritative answer:
+[+1388.984s][I][integration][T26][test-volumes-networks] Name:	lbsrv
+[+1388.984s][I][integration][T26][test-volumes-networks] Address: 172.18.0.2
+[+1388.984s][I][integration][T26][test-volumes-networks] 
+[+1388.984s][I][integration][T26][test-volumes-networks] Non-authoritative answer:
+[+1388.984s][I][integration][T26][test-volumes-networks] step end status=PASS duration_ms=1203
+[+1388.984s][I][integration][T26][run] phase end status=PASS duration_ms=7280
+[+1388.984s][I][integration][T26][teardown] phase start
+[+1389.131s][I][integration][T26][teardown] cleanup removed vm name=lb-t26-guest
+[+1389.133s][I][integration][T26][teardown] phase end status=PASS duration_ms=149
+[+1389.133s][I][integration][T26][-] experimentation end status=PASS duration_ms=7692

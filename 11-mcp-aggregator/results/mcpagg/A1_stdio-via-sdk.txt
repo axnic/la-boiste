@@ -1,0 +1,20 @@
+[+0.001s][I][stdio][A1][-] experimentation start name=stdio-via-sdk description="Start mcp-server-memory with ExecStream of the msb SDK and speak MCP on its pipes. The image has no socat."
+[+0.001s][I][stdio][A1][run] phase start
+[+0.552s][I][stdio][A1][start-vms] created vm name=lb-ag-stdio image=node:24-alpine duration_ms=433
+[+0.902s][I][stdio][A1][start-vms] created vm name=lb-ag-http image=node:24-alpine duration_ms=349
+[+5.748s][I][stdio][A1][start-vms] npm install done vm=lb-ag-stdio duration_ms=4846
+[+9.784s][I][stdio][A1][start-vms] npm install done vm=lb-ag-http duration_ms=4035
+[+9.816s][I][stdio][A1][start-vms] placeholder in the stdio VM: $MSB_API_TOKEN
+[+9.817s][I][stdio][A1][start-vms] step end status=PASS duration_ms=9815
+[+9.820s][I][stdio][A1][no-socat] step end status=PASS duration_ms=3
+[+9.919s][I][stdio][A1][start-and-initialize] backend mcp-server-memory: stderr: WARNING: the memory file /usr/local/lib/node_modules/@modelcontextprotocol/server-memory/dist/memory.jsonl is inside a node_modules directory, which npm manages: reinstalling or updating the server, o
+[+9.920s][I][stdio][A1][start-and-initialize] backend mcp-server-memory: stderr: Knowledge Graph MCP Server running on stdio
+[+9.932s][I][stdio][A1][start-and-initialize] server=memory-server version=2.2.4 protocol=2026-07-28 pid=224
+[+9.932s][I][stdio][A1][start-and-initialize] step end status=PASS duration_ms=112
+[+9.947s][I][stdio][A1][tools-list] tools=9 names=[add_observations create_entities create_relations delete_entities delete_observations delete_relations open_nodes read_graph search_nodes]
+[+9.947s][I][stdio][A1][tools-list] step end status=PASS duration_ms=15
+[+9.948s][I][stdio][A1][stop] step end status=PASS duration_ms=0
+[+9.948s][I][stdio][A1][run] phase end status=PASS duration_ms=9946
+[+9.948s][I][stdio][A1][teardown] phase start
+[+9.948s][I][stdio][A1][teardown] phase end status=PASS duration_ms=0
+[+9.948s][I][stdio][A1][-] experimentation end status=PASS duration_ms=9946

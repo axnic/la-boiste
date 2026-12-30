@@ -1,0 +1,18 @@
+[+12.060s][I][agg][A5][-] experimentation start name=kill-stdio description="Kill the stdio server in its VM. The aggregator lives, its tools leave the list, a call names the server, the other server works."
+[+12.060s][I][agg][A5][run] phase start
+[+12.098s][I][agg][A5][kill] backend memory: process ended kind=3 code=-1
+[+12.098s][I][agg][A5][kill] backend memory: dead
+[+12.098s][I][agg][A5][kill] backend memory: restart in 1s
+[+12.433s][I][agg][A5][kill] step end status=PASS duration_ms=372
+[+12.433s][I][agg][A5][see-dead] dead seen after 373 ms
+[+12.433s][I][agg][A5][see-dead] list_changed after 50 ms
+[+12.433s][I][agg][A5][see-dead] step end status=PASS duration_ms=0
+[+12.437s][I][agg][A5][list] step end status=PASS duration_ms=3
+[+12.438s][I][agg][A5][call-dead] call to the dead server: tool error: server memory is not available
+[+12.438s][I][agg][A5][call-dead] step end status=PASS duration_ms=0
+[+12.447s][I][agg][A5][other-works] step end status=PASS duration_ms=9
+[+12.448s][I][agg][A5][aggregator-alive] step end status=PASS duration_ms=0
+[+12.448s][I][agg][A5][run] phase end status=PASS duration_ms=387
+[+12.448s][I][agg][A5][teardown] phase start
+[+12.448s][I][agg][A5][teardown] phase end status=PASS duration_ms=0
+[+12.448s][I][agg][A5][-] experimentation end status=PASS duration_ms=387

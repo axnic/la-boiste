@@ -1,0 +1,15 @@
+[+39.766s][I][session][F12][-] experimentation start name=two-clients description="Two clients at the same time get only their own answers and updates."
+[+39.766s][I][session][F12][run] phase start
+[+39.772s][I][session][F12][echo] step end status=PASS duration_ms=5
+[+39.775s][I][session][F12][read] step end status=PASS duration_ms=3
+[+39.776s][I][session][F12][subscribe] resources/subscribe front=V5LF6SB5USN5KLRC3Y643T3HWQ uri=demo://resource/static/document/architecture.md backend=b3
+[+39.778s][I][session][F12][subscribe] resources/subscribe front=TFTHDHLDK77CUO24ELNEZOACQO uri=demo://resource/static/document/features.md backend=b6
+[+39.781s][I][session][F12][subscribe] step end status=PASS duration_ms=5
+[+39.784s][I][session][F12][own-update] backend server=everything backend=b3 front=V5LF6SB5USN5KLRC3Y643T3HWQ: resources/updated demo://resource/static/document/architecture.md
+[+39.787s][I][session][F12][own-update] backend server=everything backend=b6 front=TFTHDHLDK77CUO24ELNEZOACQO: resources/updated demo://resource/static/document/features.md
+[+42.790s][I][session][F12][own-update] step end status=PASS duration_ms=3008
+[+45.801s][I][session][F12][other-trigger] step end status=PASS duration_ms=3011
+[+45.801s][I][session][F12][run] phase end status=PASS duration_ms=6034
+[+45.801s][I][session][F12][teardown] phase start
+[+45.801s][I][session][F12][teardown] phase end status=PASS duration_ms=0
+[+45.801s][I][session][F12][-] experimentation end status=PASS duration_ms=6035

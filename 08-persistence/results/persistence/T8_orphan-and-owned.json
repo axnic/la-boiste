@@ -1,0 +1,78 @@
+{
+  "id": "T8",
+  "name": "orphan-and-owned",
+  "domain": "lifecycle",
+  "description": "Sandbox with the named dir volumes t8-keep and t8-orphan and one owned volume; a file in each. t8-orphan removed from the CUE, sandbox recreated: t8-orphan is in msb volume ls, keeps its file (mounted in a test sandbox), and the program lists it as an orphan (not t8-keep). The owned volume is in the sandbox directory of microsandbox and is gone after the sandbox is removed.",
+  "status": "PASS",
+  "start": "2026-12-20T11:38:04.794679+01:00",
+  "duration_ms": 1295,
+  "steps": [
+    {
+      "name": "image",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "start-with-volumes",
+      "status": "PASS",
+      "duration_ms": 412
+    },
+    {
+      "name": "owned-on-host",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "remove-from-cue",
+      "status": "PASS",
+      "duration_ms": 448
+    },
+    {
+      "name": "orphan-exists",
+      "status": "PASS",
+      "duration_ms": 11
+    },
+    {
+      "name": "orphan-keeps-data",
+      "status": "PASS",
+      "duration_ms": 354
+    },
+    {
+      "name": "program-lists-orphan",
+      "status": "PASS",
+      "duration_ms": 11
+    },
+    {
+      "name": "owned-removed",
+      "status": "PASS",
+      "duration_ms": 33
+    }
+  ],
+  "measures": [
+    {
+      "name": "t8-sandbox-start-ms",
+      "value": 402,
+      "unit": "ms"
+    },
+    {
+      "name": "t8-sandbox-start-ms",
+      "value": 298,
+      "unit": "ms"
+    },
+    {
+      "name": "owned-survives-rebuild",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "t8-check-sandbox-start-ms",
+      "value": 298,
+      "unit": "ms"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 13016133632,
+      "unit": "bytes"
+    }
+  ]
+}

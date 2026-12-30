@@ -1,0 +1,14 @@
+[+13.865s][I][agg][A8][-] experimentation start name=restart-http description="The aggregator restarts the HTTP server. The tools come back in the same client session."
+[+13.865s][I][agg][A8][run] phase start
+[+14.528s][I][agg][A8][tools-back] backend everything: starting
+[+14.782s][I][agg][A8][tools-back] backend everything: stderr: MCP Streamable HTTP Server listening on 0.0.0.0:3001
+[+14.994s][I][agg][A8][tools-back] backend everything: up pid=240 tools=23 protocol=2026-07-28
+[+15.098s][I][agg][A8][tools-back] tools back after 1233 ms
+[+15.100s][I][agg][A8][tools-back] list_changed after 1133 ms
+[+15.101s][I][agg][A8][tools-back] step end status=PASS duration_ms=1235
+[+15.101s][I][agg][A8][same-session] step end status=PASS duration_ms=0
+[+15.139s][I][agg][A8][call-works] step end status=PASS duration_ms=38
+[+15.139s][I][agg][A8][run] phase end status=PASS duration_ms=1274
+[+15.139s][I][agg][A8][teardown] phase start
+[+15.139s][I][agg][A8][teardown] phase end status=PASS duration_ms=0
+[+15.139s][I][agg][A8][-] experimentation end status=PASS duration_ms=1274

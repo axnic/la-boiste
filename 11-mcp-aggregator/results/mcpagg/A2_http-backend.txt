@@ -1,0 +1,13 @@
+[+9.948s][I][http][A2][-] experimentation start name=http-backend description="Start mcp-server-everything streamableHttp in its VM and speak MCP on the published port."
+[+9.948s][I][http][A2][run] phase start
+[+10.203s][I][http][A2][start-and-initialize] backend everything: stderr: MCP Streamable HTTP Server listening on 0.0.0.0:3001
+[+10.397s][I][http][A2][start-and-initialize] server=mcp-servers/everything version=2.5.0 protocol=2026-07-28 wait_ms=447 pid=221
+[+10.397s][I][http][A2][start-and-initialize] step end status=PASS duration_ms=449
+[+10.413s][I][http][A2][tools-list] tools=23 names=[echo get-annotated-message get-env get-header-params get-resource-links get-resource-reference get-roots-list get-structured-content get-sum get-tiny-image gzip-file-as-resource simulate-research-query trigger-elicitation-request trigger-elicitation-request-async trigger-event trigger-list-changed trigger-log-messages trigger-long-running-operation trigger-multi-step-elicitation trigger-resource-update trigger-sampling-request trigger-sampling-request-async trigger-url-elicitation]
+[+10.413s][I][http][A2][tools-list] step end status=PASS duration_ms=15
+[+10.416s][I][http][A2][stop] backend everything: process ended kind=3 code=-1
+[+11.413s][I][http][A2][stop] step end status=PASS duration_ms=1000
+[+11.414s][I][http][A2][run] phase end status=PASS duration_ms=1465
+[+11.414s][I][http][A2][teardown] phase start
+[+11.414s][I][http][A2][teardown] phase end status=PASS duration_ms=0
+[+11.414s][I][http][A2][-] experimentation end status=PASS duration_ms=1465

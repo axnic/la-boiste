@@ -1,0 +1,58 @@
+{
+  "id": "T4",
+  "name": "docker-storage-disk",
+  "domain": "engine",
+  "description": "/var/lib/docker on a disk volume (4G, ext4): dockerd starts with overlayfs; pull alpine through the proxy (manifest request in the proxy log: control); rebuild (image b, same volumes, new proxy, no ext4 journal replay): the image is still in the cache, and the proxy log of the new instance has no manifest request.",
+  "status": "PASS",
+  "start": "2026-12-20T11:28:51.151855+01:00",
+  "duration_ms": 5699,
+  "steps": [
+    {
+      "name": "images",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "start-docker",
+      "status": "PASS",
+      "duration_ms": 1015
+    },
+    {
+      "name": "pull-through-proxy",
+      "status": "PASS",
+      "duration_ms": 1951
+    },
+    {
+      "name": "rebuild",
+      "status": "PASS",
+      "duration_ms": 2038
+    },
+    {
+      "name": "image-still-cached",
+      "status": "PASS",
+      "duration_ms": 634
+    },
+    {
+      "name": "no-new-pull",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "measures": [
+    {
+      "name": "t4-sandbox-start-ms",
+      "value": 947,
+      "unit": "ms"
+    },
+    {
+      "name": "t4-sandbox-start-ms",
+      "value": 714,
+      "unit": "ms"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 14086590464,
+      "unit": "bytes"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[+13.481s][I][agg][A7][-] experimentation start name=kill-http description="Kill the HTTP server in its VM. Same checks as A5, with the roles swapped."
+[+13.481s][I][agg][A7][run] phase start
+[+13.526s][I][agg][A7][kill] backend everything: process ended kind=3 code=-1
+[+13.527s][I][agg][A7][kill] backend everything: dead
+[+13.527s][I][agg][A7][kill] backend everything: restart in 1s
+[+13.857s][I][agg][A7][kill] step end status=PASS duration_ms=375
+[+13.857s][I][agg][A7][see-dead] dead seen after 375 ms
+[+13.857s][I][agg][A7][see-dead] list_changed after 55 ms
+[+13.857s][I][agg][A7][see-dead] step end status=PASS duration_ms=0
+[+13.859s][I][agg][A7][list] step end status=PASS duration_ms=1
+[+13.859s][I][agg][A7][call-dead] call to the dead server: tool error: server everything is not available
+[+13.860s][I][agg][A7][call-dead] step end status=PASS duration_ms=0
+[+13.864s][I][agg][A7][other-works] step end status=PASS duration_ms=4
+[+13.864s][I][agg][A7][aggregator-alive] step end status=PASS duration_ms=0
+[+13.864s][I][agg][A7][run] phase end status=PASS duration_ms=382
+[+13.864s][I][agg][A7][teardown] phase start
+[+13.864s][I][agg][A7][teardown] phase end status=PASS duration_ms=0
+[+13.864s][I][agg][A7][-] experimentation end status=PASS duration_ms=382

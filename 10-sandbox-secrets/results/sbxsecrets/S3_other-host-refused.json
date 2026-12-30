@@ -1,0 +1,22 @@
+{
+  "id": "S3",
+  "name": "other-host-refused",
+  "domain": "secret",
+  "description": "The agent sends the secret to a host that is not in sendTo (the gateway IP). The real value does not arrive there.",
+  "status": "PASS",
+  "start": "2026-12-20T21:57:22.99554+01:00",
+  "duration_ms": 711,
+  "steps": [
+    {
+      "name": "start",
+      "status": "PASS",
+      "duration_ms": 641
+    },
+    {
+      "name": "other-host-no-real-value",
+      "status": "PASS",
+      "duration_ms": 9
+    }
+  ],
+  "measures": []
+}

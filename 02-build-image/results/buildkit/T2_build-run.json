@@ -1,0 +1,28 @@
+{
+  "id": "T2",
+  "name": "build-run",
+  "domain": "build",
+  "description": "A RUN apk add curl step builds and curl is in a layer of the archive.",
+  "status": "PASS",
+  "start": "2026-12-17T19:37:20.173657+01:00",
+  "duration_ms": 5541,
+  "steps": [
+    {
+      "name": "build",
+      "status": "PASS",
+      "duration_ms": 5462
+    },
+    {
+      "name": "curl-in-layers",
+      "status": "PASS",
+      "duration_ms": 77
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-run-cold",
+      "value": 5149,
+      "unit": "ms"
+    }
+  ]
+}

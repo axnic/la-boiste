@@ -1,0 +1,24 @@
+[+37.348s][I][network][T8][-] experimentation start name=build-network description="With an allow-list, a RUN reaches the Alpine CDN but not example.com."
+[+37.348s][I][network][T8][setup] phase start
+[+37.348s][I][network][T8][setup] approach=buildkit caps={Run:true MultiStage:true NetworkPolicy:true NeedsDaemon:true}
+[+37.348s][I][network][T8][setup] phase end status=PASS duration_ms=0
+[+37.348s][I][network][T8][run] phase start
+[+37.712s][I][network][T8][allowed-host-reachable] removed vm name=lb-b-buildkit-1
+[+38.071s][I][network][T8][allowed-host-reachable] created vm name=lb-b-buildkit-1 port=54588 restricted=true ms=359
+[+39.213s][I][network][T8][allowed-host-reachable] buildkit installed and started ms=1500
+[+39.258s][I][network][T8][allowed-host-reachable] versions (apk, unpinned) buildkit-0.33.0-r1 runc-1.6.0-r0
+[+39.339s][I][network][T8][allowed-host-reachable] buildkitd ready ms=1627 worker=oci snapshotter=native platforms=[{arm64 linux  [] }]
+[+43.972s][I][network][T8][allowed-host-reachable] buildkit manifest=sha256:6811144c120534c6debb905d2aafc15e73e14f994acfeabed019ab97c6ba88bc cached=0
+[+43.974s][I][network][T8][allowed-host-reachable] built tag=lb-b-t8-ok:latest ms=4623 cached=0 digest=sha256:d838f9440eefa0372a195d9812936c97a716c23d9e4ad5447d0e67b7de951b63 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-buildkit-3774177318/image.tar
+[+44.066s][I][network][T8][allowed-host-reachable] step end status=PASS duration_ms=6717
+[+46.947s][I][network][T8][other-host-blocked] build blocked as expected: build lb-b-t8-ko:latest: failed to solve: process "/bin/sh -c wget -q -T 10 -O /dev/null https://example.com" did not complete successfully: exit code: 1
+[+46.947s][I][network][T8][other-host-blocked] 20ADE5B1FFFF0000:error:0A000126:SSL routines::unexpected eof while reading:ssl/record/rec_layer_s3.c:694:
+[+46.947s][I][network][T8][other-host-blocked] ssl_client: SSL_connect
+[+46.947s][I][network][T8][other-host-blocked] wget: error getting response: Connection reset by peer
+[+46.947s][I][network][T8][other-host-blocked] ERROR [2/2] RUN wget -q -T 10 -O /dev/null https://example.com: process "/bin/sh -c wget -q -T 10 -O /dev/null https://example.com" did not complete successfully: exit code: 1
+[+46.947s][I][network][T8][other-host-blocked] step end status=PASS duration_ms=2881
+[+46.947s][I][network][T8][run] phase end status=PASS duration_ms=9598
+[+46.947s][I][network][T8][teardown] phase start
+[+47.170s][I][network][T8][teardown] removed vm name=lb-b-buildkit-1
+[+47.170s][I][network][T8][teardown] phase end status=PASS duration_ms=223
+[+47.170s][I][network][T8][-] experimentation end status=PASS duration_ms=9822

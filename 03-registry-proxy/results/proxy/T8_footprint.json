@@ -1,0 +1,88 @@
+{
+  "id": "T8",
+  "name": "footprint",
+  "domain": "footprint",
+  "description": "Size of a standalone proxy binary (template parser + proxy), its packages and modules, and its idle memory.",
+  "status": "PASS",
+  "start": "2026-12-18T13:28:27.079038+01:00",
+  "duration_ms": 3132,
+  "steps": [
+    {
+      "name": "write-standalone",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "build",
+      "status": "PASS",
+      "duration_ms": 1253
+    },
+    {
+      "name": "build-stripped",
+      "status": "PASS",
+      "duration_ms": 331
+    },
+    {
+      "name": "deps-standalone",
+      "status": "PASS",
+      "duration_ms": 140
+    },
+    {
+      "name": "deps-proxy-only",
+      "status": "PASS",
+      "duration_ms": 64
+    },
+    {
+      "name": "idle-rss",
+      "status": "PASS",
+      "duration_ms": 1337
+    }
+  ],
+  "measures": [
+    {
+      "name": "build-size",
+      "value": 23.795381546020508,
+      "unit": "MiB"
+    },
+    {
+      "name": "build-stripped-size",
+      "value": 16.237947463989258,
+      "unit": "MiB"
+    },
+    {
+      "name": "deps-standalone-packages",
+      "value": 379,
+      "unit": "count"
+    },
+    {
+      "name": "deps-standalone-non-std-packages",
+      "value": 161,
+      "unit": "count"
+    },
+    {
+      "name": "deps-standalone-modules",
+      "value": 19,
+      "unit": "count"
+    },
+    {
+      "name": "deps-proxy-only-packages",
+      "value": 224,
+      "unit": "count"
+    },
+    {
+      "name": "deps-proxy-only-non-std-packages",
+      "value": 21,
+      "unit": "count"
+    },
+    {
+      "name": "deps-proxy-only-modules",
+      "value": 7,
+      "unit": "count"
+    },
+    {
+      "name": "idle-rss",
+      "value": 17.421875,
+      "unit": "MiB"
+    }
+  ]
+}

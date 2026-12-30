@@ -1,0 +1,23 @@
+[+129.853s][I][docker][T5][-] experimentation start name=compose-service-volume description="In the Orca terminal of the worktree, the agent runs docker compose up with one service (alpine:3.21, pulled through the registry proxy over vsock) and one named volume, writes a file through the service and reads it back."
+[+129.853s][I][docker][T5][run] phase start
+[+129.857s][I][docker][T5][sandbox-and-worktree] step end status=PASS duration_ms=0
+[+129.982s][I][docker][T5][write-compose-file] ssh lb-e2e-agent cmd="printf %s 'services:\n  app:\n    image: alpine:3.21\n    command: [\"sleep\", \"infinity\"]\n    volumes: [\"data:/data\"]\nvolumes:\n  data: {}\n' > /home/agent/orca/workspaces/project/e2e/compose.yaml" err=<nil> out=""
+[+130.168s][I][docker][T5][write-compose-file] orca terminal create --worktree path:/home/agent/orca/workspaces/project/e2e --title lb-e2e: ok=true err=<nil> error=map[]
+[+130.168s][I][docker][T5][write-compose-file] step end status=PASS duration_ms=310
+[+130.849s][I][docker][T5][compose-up] orca terminal send --terminal term_90da1a3e-0a97-44af-9392-06803297c287 --text ( docker compose -p e2e up -d --wait ) > /tmp/lb-term-4.out 2>&1; echo lbdone4_$?_ --enter: ok=true err=<nil> error=map[]
+[+131.045s][I][docker][T5][compose-up] orca terminal read --terminal term_90da1a3e-0a97-44af-9392-06803297c287 --limit 60: ok=true err=<nil> error=map[]
+[+132.215s][I][docker][T5][compose-up] orca terminal read --terminal term_90da1a3e-0a97-44af-9392-06803297c287 --limit 60: ok=true err=<nil> error=map[]
+[+133.383s][I][docker][T5][compose-up] orca terminal read --terminal term_90da1a3e-0a97-44af-9392-06803297c287 --limit 60: ok=true err=<nil> error=map[]
+[+134.576s][I][docker][T5][compose-up] orca terminal read --terminal term_90da1a3e-0a97-44af-9392-06803297c287 --limit 60: ok=true err=<nil> error=map[]
+[+134.701s][I][docker][T5][compose-up] ssh lb-e2e-agent cmd="cat /tmp/lb-term-4.out; rm -f /tmp/lb-term-4.out" err=<nil> out="Image alpine:3.21 Pulling \n 26089ff12bb1 Pulling fs layer 0B\n 26089ff12bb1 Downloading 1.049MB\n 40a5ef3f0b2d Downloading 79.64kB\n 26089ff12bb1 Download complete 0B\n 5c0fef94180a Downloading 5.102kB\n 26089ff12bb1 Extracting 1B\n 5c0fef94180a Download complete 0B\n 40a5ef3f0b2d Download complete 0B\n 26089ff12bb1 Pull complete 0B\n Image alpine:3.21 Pulled \n Network e2e_default Creating \n Volume e2e_data Creating \n Volume e2e_data Created \n Network e2e_default Created \n Container e2e-app-1 Creating \n Container e2e-app-1 Created \n Container e2e-app-1 Starting \n Container e2e-app-1 Started \n Container e2e-app-1 Waiting \n Container e2e-app-1 Healthy"
+[+134.701s][I][docker][T5][compose-up] orca terminal cmd="docker compose -p e2e up -d --wait" exit=0
+[+134.701s][I][docker][T5][compose-up] measure name=compose-up-first-ms value=4533 unit=ms
+[+134.701s][I][docker][T5][compose-up] step end status=PASS duration_ms=4533
+[+135.399s][I][docker][T5][write-and-read-volume] orca terminal send --terminal term_90da1a3e-0a97-44af-9392-06803297c287 --text ( docker compose -p e2e exec -T app sh -c 'echo e2e-39129478f657 > /data/f && cat /data/f' ) > /tmp/lb-term-5.out 2>&1; echo lbdone5_$?_ --enter: ok=true err=<nil> error=map[]
+[+135.576s][I][docker][T5][write-and-read-volume] orca terminal read --terminal term_90da1a3e-0a97-44af-9392-06803297c287 --limit 60: ok=true err=<nil> error=map[]
+[+135.691s][I][docker][T5][write-and-read-volume] ssh lb-e2e-agent cmd="cat /tmp/lb-term-5.out; rm -f /tmp/lb-term-5.out" err=<nil> out="e2e-39129478f657"
+[+135.691s][I][docker][T5][write-and-read-volume] orca terminal cmd="docker compose -p e2e exec -T app sh -c 'echo e2e-39129478f657 > /data/f && cat /data/f'" exit=0
+[+135.691s][I][docker][T5][write-and-read-volume] step end status=PASS duration_ms=989
+[+135.692s][I][docker][T5][image-pulled-through-proxy] step end status=PASS duration_ms=0
+[+135.692s][I][docker][T5][run] phase end status=PASS duration_ms=5838
+[+135.692s][I][docker][T5][-] experimentation end status=PASS duration_ms=5838

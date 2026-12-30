@@ -1,0 +1,37 @@
+{
+  "id": "F1",
+  "name": "direct-features",
+  "domain": "direct",
+  "description": "Direct sessions on server-everything with and without client capabilities: the tools, prompts and resources are the reference of the series.",
+  "status": "PASS",
+  "start": "2026-12-21T00:53:49.26814+01:00",
+  "duration_ms": 11575,
+  "steps": [
+    {
+      "name": "start-vms",
+      "status": "PASS",
+      "duration_ms": 11534
+    },
+    {
+      "name": "connect",
+      "status": "PASS",
+      "duration_ms": 19
+    },
+    {
+      "name": "tools",
+      "status": "PASS",
+      "duration_ms": 9
+    },
+    {
+      "name": "prompts",
+      "status": "PASS",
+      "duration_ms": 7
+    },
+    {
+      "name": "resources",
+      "status": "PASS",
+      "duration_ms": 3
+    }
+  ],
+  "measures": []
+}

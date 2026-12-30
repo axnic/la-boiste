@@ -1,0 +1,42 @@
+msb 0.8.7
+
+$ la-boiste rebuild --allow-44f1d9c65d7ebe42
+ [+] Rebuilding quickstart
+  ✓ Sandbox  quickstart     Stopped    0.4s
+  ✓ Daemon   quickstart     Stopped
+  ✓ Sandbox  quickstart     Removed
+  ✓ Image    sandbox        Built      14s   9aab8b856538 · 309.0 MiB
+  ✓ Sandbox  quickstart     Created
+  ✓ Daemon   quickstart     Ready      0.6s
+
+quickstart is running (0.6s).
+  la-boiste ssh   open a shell in the sandbox
+  la-boiste stop  stop it
+  ssh config: /private/tmp/x13.06RMdr/state/la-boiste/quickstart/ssh_config
+[exit 0]
+
+$ sh -c cat /private/tmp/x13.06RMdr/state/la-boiste/quickstart/build-sandbox.log | cut -c1-120; echo cached steps: $(grep -c '(cached)$' /private/tmp/x13.06RMdr/state/la-boiste/quickstart/build-sandbox.log)
+image sandbox: build lb-quickstart-sandbox:9aab8b856538
+builder: reuse lb-builder
+build: [3/9] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://
+build: [1/9] FROM cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f1315199
+build: [2/9] RUN apk add --no-cache git bash libstdc++ openssh-client curl ca-certificates zsh (cached)
+build: [3/9] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://
+build: [4/9] RUN adduser -D -u 1000 -s /bin/zsh agent && mkdir -p /home/agent/.config/mise /etc/la-boiste && chown -R ag
+build: [5/9] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc (cached)
+build: [6/9] RUN printf '%s\n' 'case $- in *i*) [ -x /bin/zsh ] && exec /bin/zsh -l;; esac' > /etc/la-boiste/shrc (cache
+build: [7/9] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml (cached)
+build: [8/9] WORKDIR /home/agent (cached)
+build: [9/9] RUN apk add --no-cache curl bzip2 nodejs-24 npm && npm install -g --no-fund --no-audit --cache /tmp/lb-npm
+cached steps: 8
+[exit 0]
+
+$ la-boiste ssh quickstart -- sh -c head -c 1048576 /dev/urandom > /home/agent/rootfs-marker; sync
+[exit 0]
+
+$ la-boiste ssh quickstart -- sh -c sha256sum /home/agent/work/marker /home/agent/.claude/marker /home/agent/data/marker /home/agent/rootfs-marker
+4699245e424eef8c4881f9a2ed12852fdcaeda18b5d7b7eb55c07c26752973f5  /home/agent/work/marker
+789515626e5adf4446f9237530c7e6c5b74937795831525a2a671372bb5b2b8a  /home/agent/.claude/marker
+9cb4000812adfcc19b2f82c39e623af948ddb5512abd6346b2118c282236db14  /home/agent/data/marker
+33c9339a1c07798d61ed41e8190d49c833bfeecd1d555bdb67553f28571d6bde  /home/agent/rootfs-marker
+[exit 0]

@@ -1,0 +1,150 @@
+{
+  "counts": {
+    "FAIL": 0,
+    "PARTIAL": 1,
+    "PASS": 19,
+    "SKIP": 0
+  },
+  "experimentations": [
+    {
+      "id": "F1",
+      "name": "direct-features",
+      "domain": "direct",
+      "status": "PASS",
+      "duration_ms": 11575
+    },
+    {
+      "id": "F2",
+      "name": "direct-2026-era",
+      "domain": "direct",
+      "status": "PASS",
+      "duration_ms": 1032
+    },
+    {
+      "id": "F3",
+      "name": "sessions-per-client",
+      "domain": "session",
+      "status": "PASS",
+      "duration_ms": 1615
+    },
+    {
+      "id": "F4",
+      "name": "prompts",
+      "domain": "prompt",
+      "status": "PASS",
+      "duration_ms": 33
+    },
+    {
+      "id": "F5",
+      "name": "completions",
+      "domain": "completion",
+      "status": "PASS",
+      "duration_ms": 8
+    },
+    {
+      "id": "F6",
+      "name": "logging",
+      "domain": "logging",
+      "status": "PASS",
+      "duration_ms": 14588
+    },
+    {
+      "id": "F7",
+      "name": "progress",
+      "domain": "progress",
+      "status": "PASS",
+      "duration_ms": 4048
+    },
+    {
+      "id": "F8",
+      "name": "cancellation",
+      "domain": "progress",
+      "status": "PASS",
+      "duration_ms": 5720
+    },
+    {
+      "id": "F9",
+      "name": "requests-with-capability",
+      "domain": "request",
+      "status": "PASS",
+      "duration_ms": 1091
+    },
+    {
+      "id": "F10",
+      "name": "requests-without-capability",
+      "domain": "request",
+      "status": "PASS",
+      "duration_ms": 11
+    },
+    {
+      "id": "F11",
+      "name": "requests-shared",
+      "domain": "request",
+      "status": "PASS",
+      "duration_ms": 29
+    },
+    {
+      "id": "F12",
+      "name": "two-clients",
+      "domain": "session",
+      "status": "PASS",
+      "duration_ms": 6035
+    },
+    {
+      "id": "F13",
+      "name": "server-list-changed",
+      "domain": "session",
+      "status": "PASS",
+      "duration_ms": 2058
+    },
+    {
+      "id": "F14",
+      "name": "memory-isolation",
+      "domain": "session",
+      "status": "PASS",
+      "duration_ms": 500
+    },
+    {
+      "id": "F15",
+      "name": "end-of-session",
+      "domain": "session",
+      "status": "PASS",
+      "duration_ms": 760
+    },
+    {
+      "id": "F16",
+      "name": "n-sessions",
+      "domain": "session",
+      "status": "PASS",
+      "duration_ms": 2747
+    },
+    {
+      "id": "F17",
+      "name": "kill-restart-http",
+      "domain": "failure",
+      "status": "PASS",
+      "duration_ms": 5285
+    },
+    {
+      "id": "F18",
+      "name": "kill-restart-stdio",
+      "domain": "failure",
+      "status": "PASS",
+      "duration_ms": 5095
+    },
+    {
+      "id": "F19",
+      "name": "protocol-2026-on-url",
+      "domain": "protocol",
+      "status": "PARTIAL",
+      "duration_ms": 452
+    },
+    {
+      "id": "F20",
+      "name": "no-leak-in-results",
+      "domain": "leak",
+      "status": "PASS",
+      "duration_ms": 154
+    }
+  ]
+}

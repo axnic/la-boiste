@@ -1,0 +1,8 @@
+[+62.709s][I][leak][F20][-] experimentation start name=no-leak-in-results description="Scan of the results dir for test values and personal paths. A planted control must be found first."
+[+62.709s][I][leak][F20][run] phase start
+[+62.728s][I][leak][F20][scan-finds-control] step end status=PASS duration_ms=18
+[+62.731s][I][leak][F20][scan-results] step end status=PASS duration_ms=2
+[+62.731s][I][leak][F20][run] phase end status=PASS duration_ms=21
+[+62.731s][I][leak][F20][teardown] phase start
+[+62.864s][I][leak][F20][teardown] phase end status=PASS duration_ms=132
+[+62.864s][I][leak][F20][-] experimentation end status=PASS duration_ms=154

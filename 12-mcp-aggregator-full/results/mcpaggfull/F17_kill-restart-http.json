@@ -1,0 +1,47 @@
+{
+  "id": "F17",
+  "name": "kill-restart-http",
+  "domain": "failure",
+  "description": "Kill and restart of the HTTP server: its items leave and come back in each client session, with list_changed.",
+  "status": "PASS",
+  "start": "2026-12-21T00:54:41.139182+01:00",
+  "duration_ms": 5285,
+  "steps": [
+    {
+      "name": "kill",
+      "status": "PASS",
+      "duration_ms": 384
+    },
+    {
+      "name": "see-dead",
+      "status": "PASS",
+      "duration_ms": 2002
+    },
+    {
+      "name": "lists",
+      "status": "PASS",
+      "duration_ms": 16
+    },
+    {
+      "name": "call-dead",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "other-works",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "name": "back",
+      "status": "PASS",
+      "duration_ms": 2853
+    },
+    {
+      "name": "same-sessions",
+      "status": "PASS",
+      "duration_ms": 13
+    }
+  ],
+  "measures": []
+}

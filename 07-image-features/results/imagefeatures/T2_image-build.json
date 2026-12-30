@@ -1,0 +1,108 @@
+{
+  "id": "T2",
+  "name": "image-build",
+  "domain": "image",
+  "description": "Build (BuildKit of experiment 06) and load the docker image, the podman image and the root podman image. Build time and size recorded. Each archive has the files of its engine (control) and no per-instance setting: no /etc/docker/daemon.json, no containers.conf drop-in of the agent, no proxy variable.",
+  "status": "PASS",
+  "start": "2026-12-20T11:39:11.575705+01:00",
+  "duration_ms": 283163,
+  "steps": [
+    {
+      "name": "generate-docker",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "build-docker",
+      "status": "PASS",
+      "duration_ms": 106337
+    },
+    {
+      "name": "scan-docker",
+      "status": "PASS",
+      "duration_ms": 3724
+    },
+    {
+      "name": "load-docker",
+      "status": "PASS",
+      "duration_ms": 2584
+    },
+    {
+      "name": "generate-podman",
+      "status": "PASS",
+      "duration_ms": 11
+    },
+    {
+      "name": "build-podman",
+      "status": "PASS",
+      "duration_ms": 84683
+    },
+    {
+      "name": "scan-podman",
+      "status": "PASS",
+      "duration_ms": 2084
+    },
+    {
+      "name": "load-podman",
+      "status": "PASS",
+      "duration_ms": 2110
+    },
+    {
+      "name": "generate-podman-root",
+      "status": "PASS",
+      "duration_ms": 15
+    },
+    {
+      "name": "build-podman-root",
+      "status": "PASS",
+      "duration_ms": 77177
+    },
+    {
+      "name": "scan-podman-root",
+      "status": "PASS",
+      "duration_ms": 2039
+    },
+    {
+      "name": "load-podman-root",
+      "status": "PASS",
+      "duration_ms": 2383
+    }
+  ],
+  "measures": [
+    {
+      "name": "docker-build-seconds",
+      "value": 102.73865125,
+      "unit": "s"
+    },
+    {
+      "name": "docker-image-bytes",
+      "value": 233683968,
+      "unit": "bytes"
+    },
+    {
+      "name": "podman-build-seconds",
+      "value": 80.680303958,
+      "unit": "s"
+    },
+    {
+      "name": "podman-image-bytes",
+      "value": 177449984,
+      "unit": "bytes"
+    },
+    {
+      "name": "podman-root-build-seconds",
+      "value": 73.502400417,
+      "unit": "s"
+    },
+    {
+      "name": "podman-root-image-bytes",
+      "value": 176825856,
+      "unit": "bytes"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 14059511808,
+      "unit": "bytes"
+    }
+  ]
+}

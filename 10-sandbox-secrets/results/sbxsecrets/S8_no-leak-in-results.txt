@@ -1,0 +1,9 @@
+[+6.144s][I][secret][S8][-] experimentation start name=no-leak-in-results description="Scan of the results dir for every test value of this run, and its base64 form. A planted control file must be found first."
+[+6.144s][I][secret][S8][run] phase start
+[+6.144s][I][secret][S8][scan-finds-control] step end status=PASS duration_ms=0
+[+6.144s][I][secret][S8][scan-results] 7 values, no hit
+[+6.144s][I][secret][S8][scan-results] step end status=PASS duration_ms=0
+[+6.144s][I][secret][S8][run] phase end status=PASS duration_ms=0
+[+6.144s][I][secret][S8][teardown] phase start
+[+6.144s][I][secret][S8][teardown] phase end status=PASS duration_ms=0
+[+6.144s][I][secret][S8][-] experimentation end status=PASS duration_ms=0

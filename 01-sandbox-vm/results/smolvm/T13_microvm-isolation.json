@@ -1,0 +1,89 @@
+{
+  "id": "T13",
+  "name": "microvm-isolation",
+  "domain": "network",
+  "description": "A micro-VM cannot access the files, processes, disks or resources of another micro-VM.",
+  "status": "PARTIAL",
+  "start": "2026-12-17T20:18:25.522943+01:00",
+  "duration_ms": 6775,
+  "steps": [
+    {
+      "name": "start-two",
+      "status": "PASS",
+      "duration_ms": 2437
+    },
+    {
+      "name": "create-guest-files",
+      "status": "PASS",
+      "duration_ms": 104
+    },
+    {
+      "name": "expose-services",
+      "status": "PASS",
+      "duration_ms": 2041
+    },
+    {
+      "name": "same-guest-address",
+      "status": "PARTIAL",
+      "reason": "both micro-VMs have the same guest address 100.96.0.2 (TSI): a guest cannot address the other one, so the connection test only proves that no route exists, not that a filter blocks it",
+      "duration_ms": 0
+    },
+    {
+      "name": "check-no-file-or-service",
+      "status": "PASS",
+      "duration_ms": 22
+    },
+    {
+      "name": "start-processes",
+      "status": "PASS",
+      "duration_ms": 2017
+    },
+    {
+      "name": "check-no-process-visibility",
+      "status": "PASS",
+      "duration_ms": 22
+    },
+    {
+      "name": "check-no-disk-access",
+      "status": "PASS",
+      "duration_ms": 6
+    },
+    {
+      "name": "check-no-unauthorized",
+      "status": "PASS",
+      "duration_ms": 9
+    }
+  ],
+  "measures": [
+    {
+      "name": "access-files",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-services",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-processes",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-disk",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "access-unauthorized",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "cross-access-count",
+      "value": 0,
+      "unit": "count"
+    }
+  ]
+}

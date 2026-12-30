@@ -1,0 +1,18 @@
+[+4.537s][I][build][T6][-] experimentation start name=digest-stability description="Two clean builds of the same input give the same image digest."
+[+4.537s][I][build][T6][setup] phase start
+[+4.537s][I][build][T6][setup] approach=registry caps={Run:false MultiStage:false NetworkPolicy:false NeedsDaemon:false}
+[+4.537s][I][build][T6][setup] phase end status=PASS duration_ms=0
+[+4.537s][I][build][T6][run] phase start
+[+4.537s][I][build][T6][run] reproducibility setting: deterministic by construction: COPY layers have sorted entries, zero mtime and root owner; no creation time is written
+[+5.351s][I][build][T6][build-1] registry build: 0 cached steps
+[+5.351s][I][build][T6][build-1] built tag=lb-b-t6:latest ms=814 cached=0 digest=sha256:d88d03abde27f611324e2e65614828a0a827640f3b488dc8042d4127f389d418 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-registry-1672894245/image.tar
+[+5.351s][I][build][T6][build-1] step end status=PASS duration_ms=814
+[+6.216s][I][build][T6][build-2] registry build: 0 cached steps
+[+6.216s][I][build][T6][build-2] built tag=lb-b-t6:latest ms=864 cached=0 digest=sha256:d88d03abde27f611324e2e65614828a0a827640f3b488dc8042d4127f389d418 tar=/var/folders/l0/6k_s893x25s1zt7rvknpvf540000gn/T/lb-b-registry-3894659667/image.tar
+[+6.216s][I][build][T6][build-2] step end status=PASS duration_ms=864
+[+6.216s][I][build][T6][run] digest1=sha256:d88d03abde27f611324e2e65614828a0a827640f3b488dc8042d4127f389d418 digest2=sha256:d88d03abde27f611324e2e65614828a0a827640f3b488dc8042d4127f389d418
+[+6.217s][I][build][T6][same-digest] step end status=PASS duration_ms=0
+[+6.217s][I][build][T6][run] phase end status=PASS duration_ms=1679
+[+6.217s][I][build][T6][teardown] phase start
+[+6.218s][I][build][T6][teardown] phase end status=PASS duration_ms=1
+[+6.218s][I][build][T6][-] experimentation end status=PASS duration_ms=1681

@@ -1,0 +1,108 @@
+{
+  "id": "T9",
+  "name": "hard-kill",
+  "domain": "crash",
+  "description": "Docker storage on disk volumes, alpine pulled then sync (older data is flushed, as the kernel writeback does in 30 s). A loop writes numbered 9-byte records, with no sync, on a disk volume (1G). The VM is killed (SDK Kill), removed and created again with the same volumes: the ext4 volumes mount (kernel messages recorded), dockerd starts with overlayfs, alpine runs. The records lost are recorded, not checked. Negative control of the clean stop: alpine removed and pulled again, the VM killed at once with no sync, created again: the state of the docker cache is recorded (an observation: the corruption is not deterministic).",
+  "status": "PASS",
+  "start": "2026-12-20T11:38:06.090589+01:00",
+  "duration_ms": 11753,
+  "steps": [
+    {
+      "name": "image",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "start-docker",
+      "status": "PASS",
+      "duration_ms": 3491
+    },
+    {
+      "name": "sync-old-data",
+      "status": "PASS",
+      "duration_ms": 95
+    },
+    {
+      "name": "write-loop",
+      "status": "PASS",
+      "duration_ms": 3091
+    },
+    {
+      "name": "kill-vm",
+      "status": "PASS",
+      "duration_ms": 20
+    },
+    {
+      "name": "start-again",
+      "status": "PASS",
+      "duration_ms": 717
+    },
+    {
+      "name": "volume-mounts",
+      "status": "PASS",
+      "duration_ms": 27
+    },
+    {
+      "name": "dockerd-starts",
+      "status": "PASS",
+      "duration_ms": 28
+    },
+    {
+      "name": "cache-usable",
+      "status": "PASS",
+      "duration_ms": 687
+    },
+    {
+      "name": "record-data-lost",
+      "status": "PASS",
+      "duration_ms": 33
+    },
+    {
+      "name": "unsynced-pull-kill",
+      "status": "PASS",
+      "duration_ms": 2806
+    },
+    {
+      "name": "unsynced-cache-state",
+      "status": "PASS",
+      "duration_ms": 641
+    }
+  ],
+  "measures": [
+    {
+      "name": "t9-sandbox-start-ms",
+      "value": 1148,
+      "unit": "ms"
+    },
+    {
+      "name": "t9-sandbox-start-ms",
+      "value": 691,
+      "unit": "ms"
+    },
+    {
+      "name": "loop-file-survives",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "records-lost-min",
+      "value": 1513386,
+      "unit": "records"
+    },
+    {
+      "name": "t9-sandbox-start-ms",
+      "value": 791,
+      "unit": "ms"
+    },
+    {
+      "name": "unsynced-kill-cache-works",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 13015519232,
+      "unit": "bytes"
+    }
+  ]
+}

@@ -1,0 +1,308 @@
+{
+  "id": "T4",
+  "name": "memory-release",
+  "domain": "memory",
+  "description": "Heap freed in the guest returns to the host, measured at 5, 15 and 60 s.",
+  "status": "PASS",
+  "start": "2026-12-17T19:46:32.258045+01:00",
+  "duration_ms": 245008,
+  "steps": [
+    {
+      "name": "measure-peak",
+      "status": "PASS",
+      "duration_ms": 3038
+    },
+    {
+      "name": "free-memory",
+      "status": "PASS",
+      "duration_ms": 1074
+    },
+    {
+      "name": "measure-5s",
+      "status": "PASS",
+      "duration_ms": 3987
+    },
+    {
+      "name": "measure-15s",
+      "status": "PASS",
+      "duration_ms": 9997
+    },
+    {
+      "name": "measure-60s",
+      "status": "PASS",
+      "duration_ms": 44988
+    },
+    {
+      "name": "prepare-p2",
+      "status": "PASS",
+      "duration_ms": 18600
+    },
+    {
+      "name": "measure-peak-p2",
+      "status": "PASS",
+      "duration_ms": 3033
+    },
+    {
+      "name": "free-memory-p2",
+      "status": "PASS",
+      "duration_ms": 1065
+    },
+    {
+      "name": "measure-5s-p2",
+      "status": "PASS",
+      "duration_ms": 4013
+    },
+    {
+      "name": "measure-15s-p2",
+      "status": "PASS",
+      "duration_ms": 9993
+    },
+    {
+      "name": "measure-60s-p2",
+      "status": "PASS",
+      "duration_ms": 44964
+    },
+    {
+      "name": "prepare-p3",
+      "status": "PASS",
+      "duration_ms": 18561
+    },
+    {
+      "name": "measure-peak-p3",
+      "status": "PASS",
+      "duration_ms": 3033
+    },
+    {
+      "name": "free-memory-p3",
+      "status": "PASS",
+      "duration_ms": 1062
+    },
+    {
+      "name": "measure-5s-p3",
+      "status": "PASS",
+      "duration_ms": 4001
+    },
+    {
+      "name": "measure-15s-p3",
+      "status": "PASS",
+      "duration_ms": 10007
+    },
+    {
+      "name": "measure-60s-p3",
+      "status": "PASS",
+      "duration_ms": 44987
+    }
+  ],
+  "measures": [
+    {
+      "name": "rss-rest-p1",
+      "value": 354,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-p1",
+      "value": 2053,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-p1",
+      "value": 1935,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-p1",
+      "value": 1307,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-p1",
+      "value": 839,
+      "unit": "MiB"
+    },
+    {
+      "name": "released-60s-p1",
+      "value": 1214,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-p2",
+      "value": 162,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-p2",
+      "value": 1413,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-p2",
+      "value": 960,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-p2",
+      "value": 712,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-p2",
+      "value": 222,
+      "unit": "MiB"
+    },
+    {
+      "name": "released-60s-p2",
+      "value": 1191,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-p3",
+      "value": 277,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-p3",
+      "value": 1421,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-p3",
+      "value": 1054,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-p3",
+      "value": 867,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-p3",
+      "value": 269,
+      "unit": "MiB"
+    },
+    {
+      "name": "released-60s-p3",
+      "value": 1152,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-min",
+      "value": 162,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-median",
+      "value": 277,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-p95",
+      "value": 354,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-rest-max",
+      "value": 354,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-min",
+      "value": 1413,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-median",
+      "value": 1421,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-p95",
+      "value": 2053,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-peak-max",
+      "value": 2053,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-min",
+      "value": 960,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-median",
+      "value": 1054,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-p95",
+      "value": 1935,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-5s-max",
+      "value": 1935,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-min",
+      "value": 712,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-median",
+      "value": 867,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-p95",
+      "value": 1307,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-15s-max",
+      "value": 1307,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-min",
+      "value": 222,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-median",
+      "value": 269,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-p95",
+      "value": 839,
+      "unit": "MiB"
+    },
+    {
+      "name": "rss-60s-max",
+      "value": 839,
+      "unit": "MiB"
+    },
+    {
+      "name": "released-60s-min",
+      "value": 1152,
+      "unit": "MiB"
+    },
+    {
+      "name": "released-60s-median",
+      "value": 1191,
+      "unit": "MiB"
+    },
+    {
+      "name": "released-60s-p95",
+      "value": 1214,
+      "unit": "MiB"
+    },
+    {
+      "name": "released-60s-max",
+      "value": 1214,
+      "unit": "MiB"
+    }
+  ]
+}

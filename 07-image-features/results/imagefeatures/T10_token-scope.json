@@ -1,0 +1,58 @@
+{
+  "id": "T10",
+  "name": "token-scope",
+  "domain": "secret",
+  "description": "Docker: the agent cannot read daemon.json (permission denied), but docker run -v /etc/docker reads it (positive control of the documented limit: the docker group is root). Podman: the drop-in is owned by agent, mode 0600. Root podman: the service config (/etc/la-boiste/podman.conf) is root 0600, the agent cannot read it, but podman run -v /etc/la-boiste reads it (the podman group is root, as docker). In the three VMs no registry credential: a file and environment scan finds a planted control and no credential.",
+  "status": "PASS",
+  "start": "2026-12-20T11:44:09.501106+01:00",
+  "duration_ms": 49587,
+  "steps": [
+    {
+      "name": "docker-daemon-json-denied-to-agent",
+      "status": "PASS",
+      "duration_ms": 28
+    },
+    {
+      "name": "docker-group-reads-it-control",
+      "status": "PASS",
+      "duration_ms": 299
+    },
+    {
+      "name": "podman-drop-in-owner-mode",
+      "status": "PASS",
+      "duration_ms": 32
+    },
+    {
+      "name": "podman-root-drop-in-denied-to-agent",
+      "status": "PASS",
+      "duration_ms": 30
+    },
+    {
+      "name": "podman-group-reads-it-control",
+      "status": "PASS",
+      "duration_ms": 1232
+    },
+    {
+      "name": "no-registry-credential-docker",
+      "status": "PASS",
+      "duration_ms": 17091
+    },
+    {
+      "name": "no-registry-credential-podman",
+      "status": "PASS",
+      "duration_ms": 15608
+    },
+    {
+      "name": "no-registry-credential-podman-root",
+      "status": "PASS",
+      "duration_ms": 15256
+    }
+  ],
+  "measures": [
+    {
+      "name": "host-free-disk-after",
+      "value": 14028550144,
+      "unit": "bytes"
+    }
+  ]
+}

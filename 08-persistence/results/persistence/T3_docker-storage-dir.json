@@ -1,0 +1,53 @@
+{
+  "id": "T3",
+  "name": "docker-storage-dir",
+  "domain": "engine",
+  "description": "/var/lib/docker on a dir volume (virtiofs). Records the storage driver of dockerd and if a container runs, or the error; if no container runs, the fallback --storage-driver=vfs is tried and recorded. dockerd must start and run a container (a start alone does not prove the storage: run 1). PASS if a container runs with the default driver or with the recorded fallback.",
+  "status": "PASS",
+  "start": "2026-12-20T11:28:44.005768+01:00",
+  "duration_ms": 7145,
+  "steps": [
+    {
+      "name": "image",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "default-driver",
+      "status": "PASS",
+      "duration_ms": 3315
+    },
+    {
+      "name": "fallback-vfs",
+      "status": "PASS",
+      "duration_ms": 3719
+    }
+  ],
+  "measures": [
+    {
+      "name": "t3-sandbox-start-ms",
+      "value": 900,
+      "unit": "ms"
+    },
+    {
+      "name": "dir-default-driver-works",
+      "value": 0,
+      "unit": "bool"
+    },
+    {
+      "name": "t3-sandbox-start-ms",
+      "value": 671,
+      "unit": "ms"
+    },
+    {
+      "name": "dir-vfs-works",
+      "value": 1,
+      "unit": "bool"
+    },
+    {
+      "name": "host-free-disk-after",
+      "value": 14091632640,
+      "unit": "bytes"
+    }
+  ]
+}

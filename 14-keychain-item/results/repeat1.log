@@ -1,0 +1,37 @@
+msb 0.8.5
+# start at 20261224091629Z
+# SecurityAgent before: yes
+
+$ la-boiste start
+ [+] Starting quickstart
+  ✓ Sandbox  quickstart     Created
+  ✓ Daemon   quickstart     Ready      0.6s
+
+quickstart is running (0.6s).
+  la-boiste ssh   open a shell in the sandbox
+  la-boiste stop  stop it
+  ssh config: /private/tmp/x14.KJzjxn/state/la-boiste/quickstart/ssh_config
+# start returned at 20261224091635Z
+# samples with SecurityAgent during start: 3
+
+# keychain: 9 item(s) now, 3 of them made by the test (account cdat mdat)
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501 20261224091408Z 20261224091408Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/5b8d24d0-675c-4d68-9fc5-cffb8e6e7a4c/01844cd8-8573-4b10-babe-c5e8ac1a6f7e 20261224091629Z 20261224091629Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/5b8d24d0-675c-4d68-9fc5-cffb8e6e7a4c/f6fd4d2d-cf57-4d0d-95c1-2a32d61d0882 20261224091629Z 20261224091629Z
+# msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/5b8d24d0-675c-4d68-9fc5-cffb8e6e7a4c/01844cd8-8573-4b10-babe-c5e8ac1a6f7e: UUID 016bbc72-c03e-4fcc-855e-1101ed9ad619 is in the msb home of the test
+# msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/5b8d24d0-675c-4d68-9fc5-cffb8e6e7a4c/f6fd4d2d-cf57-4d0d-95c1-2a32d61d0882: UUID 016bbc72-c03e-4fcc-855e-1101ed9ad619 is in the msb home of the test
+
+$ la-boiste stop quickstart
+  ✓ Sandbox  quickstart     Stopped    0.4s
+  ✓ Daemon   quickstart     Stopped
+[exit 0]
+
+$ msb remove --force quickstart
+  ✓ Removed             quickstart (3.0s)
+[exit 0]
+# samples with SecurityAgent during msb remove: 5
+
+# keychain: 9 item(s) now, 3 of them made by the test (account cdat mdat)
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/27f7ca31-9dbd-4aa5-a9c5-ea304e9cbda3/5805e4e6-bf63-4825-8020-cbf7db71e501 20261224091408Z 20261224091408Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/5b8d24d0-675c-4d68-9fc5-cffb8e6e7a4c/01844cd8-8573-4b10-babe-c5e8ac1a6f7e 20261224091629Z 20261224091629Z
+msb-managed/016bbc72-c03e-4fcc-855e-1101ed9ad619/5b8d24d0-675c-4d68-9fc5-cffb8e6e7a4c/f6fd4d2d-cf57-4d0d-95c1-2a32d61d0882 20261224091629Z 20261224091629Z

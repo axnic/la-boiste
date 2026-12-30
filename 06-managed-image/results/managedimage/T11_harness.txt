@@ -1,0 +1,59 @@
+[+486.866s][I][image][T11][-] experimentation start name=harness description="Every harness of the catalog (claude, codex, gemini, opencode, copilot, goose, qwen, auggie; not cursor: the IDE installs its own CLI), installed with npm or the release binary, not with mise. Each answers --version as agent; mise does not list them."
+[+486.866s][I][image][T11][run] phase start
+[+486.879s][I][image][T11][generate] step end status=PASS duration_ms=12
+[+486.879s][I][image][T11][build-load-start] Dockerfile of lb-mi-t11:latest:
+[+486.879s][I][image][T11][build-load-start] # Generated from the CUE template.
+[+486.879s][I][image][T11][build-load-start] FROM cgr.dev/chainguard/wolfi-base:latest
+[+486.879s][I][image][T11][build-load-start] RUN apk add --no-cache git bash libstdc++ zsh
+[+486.879s][I][image][T11][build-load-start] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+486.879s][I][image][T11][build-load-start] RUN adduser -D -s /bin/zsh agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+486.879s][I][image][T11][build-load-start] RUN mkdir -p /etc/zsh && echo 'eval "$(mise activate zsh)"' | tee -a /etc/zsh/zshrc >> /etc/zshrc
+[+486.879s][I][image][T11][build-load-start] ENV MISE_ENV=lb MISE_YES=1
+[+486.879s][I][image][T11][build-load-start] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+486.879s][I][image][T11][build-load-start] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+486.879s][I][image][T11][build-load-start] USER agent
+[+486.879s][I][image][T11][build-load-start] WORKDIR /home/agent
+[+486.879s][I][image][T11][build-load-start] RUN mise install
+[+486.879s][I][image][T11][build-load-start] RUN mise dotfiles apply --yes
+[+486.879s][I][image][T11][build-load-start] USER root
+[+486.879s][I][image][T11][build-load-start] RUN apk add --no-cache curl bzip2 nodejs-24 npm && npm install -g --no-fund --no-audit --cache /tmp/lb-npm --allow-scripts=@augmentcode/auggie,@anthropic-ai/claude-code,@openai/codex,@github/copilot,@google/gemini-cli,opencode-ai,@qwen-code/qwen-code @augmentcode/auggie@latest @anthropic-ai/claude-code@latest @openai/codex@latest @github/copilot@latest @google/gemini-cli@latest opencode-ai@latest @qwen-code/qwen-code@latest && rm -rf /tmp/lb-npm && mkdir -p /home/agent/.local/bin && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-aarch64-unknown-linux-gnu.tar.bz2 | tar -xj -C /home/agent/.local/bin && chown -R agent:agent /home/agent/.local
+[+486.879s][I][image][T11][build-load-start] ENV PATH=/home/agent/.local/bin:$PATH NPM_CONFIG_UPDATE_NOTIFIER=false DISABLE_AUTOUPDATER=1
+[+486.879s][I][image][T11][build-load-start] lb.toml of lb-mi-t11:latest:
+[+486.879s][I][image][T11][build-load-start] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+486.879s][I][image][T11][build-load-start] [settings]
+[+486.879s][I][image][T11][build-load-start] experimental = true
+[+486.879s][I][image][T11][build-load-start] 
+[+486.879s][I][image][T11][build-load-start] [tools]
+[+486.879s][I][image][T11][build-load-start] "jq" = "1.7.1"
+[+487.311s][I][image][T11][build-load-start] created vm name=lb-mi-builder port=52847 domains=16 host_ports=[] ms=430
+[+490.389s][I][image][T11][build-load-start] buildkit installed ms=3508 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+490.510s][I][image][T11][build-load-start] buildkitd ready ms=3628 platforms=[{arm64 linux  [] }]
+[+657.693s][I][image][T11][build-load-start] built tag=lb-mi-t11:latest digest=sha256:807ca8470a87c221a4c9b4d318b38eb8a7c266a110bd5720ead827b2428a8ebf seconds=167.2 steps cached=0 run=11
+[+657.697s][I][image][T11][build-load-start] measure name=build-seconds value=167.1743985 unit=s
+[+657.704s][I][image][T11][build-load-start] measure name=image-bytes value=9.85783296e+08 unit=bytes
+[+660.113s][I][image][T11][build-load-start] removed vm name=lb-mi-builder
+[+680.471s][I][image][T11][build-load-start] created vm name=lb-mi-t11-latest image=lb-mi-t11:latest routes=0 detached=false duration_ms=774
+[+680.471s][I][image][T11][build-load-start] step end status=PASS duration_ms=193592
+[+681.511s][I][image][T11][check-auggie] auggie: auggie --version exit 0: 1.3.1
+[+681.511s][I][image][T11][check-auggie] step end status=PASS duration_ms=1040
+[+681.579s][I][image][T11][check-claude] claude: claude --version exit 0: 2.1.353 (Claude Code)
+[+681.579s][I][image][T11][check-claude] step end status=PASS duration_ms=67
+[+681.639s][I][image][T11][check-codex] codex: codex --version exit 0: codex-cli 0.179.0
+[+681.639s][I][image][T11][check-codex] step end status=PASS duration_ms=59
+[+682.492s][I][image][T11][check-copilot] copilot: copilot --version exit 0: GitHub Copilot CLI 1.0.129.
+[+682.492s][I][image][T11][check-copilot] step end status=PASS duration_ms=853
+[+683.311s][I][image][T11][check-gemini] gemini: gemini --version exit 0: 0.74.1
+[+683.311s][I][image][T11][check-gemini] step end status=PASS duration_ms=819
+[+683.366s][I][image][T11][check-goose] goose: goose --version exit 0: 1.64.0
+[+683.366s][I][image][T11][check-goose] step end status=PASS duration_ms=54
+[+683.638s][I][image][T11][check-opencode] opencode: opencode --version exit 0: 1.19.6
+[+683.638s][I][image][T11][check-opencode] step end status=PASS duration_ms=272
+[+683.691s][I][image][T11][check-qwen] qwen: qwen --version exit 0: 0.30.8
+[+683.691s][I][image][T11][check-qwen] step end status=PASS duration_ms=52
+[+683.745s][I][image][T11][not-managed-by-mise] mise ls: exit 0: jq  1.7.1  ~/.config/mise/config.lb.toml  1.7.1
+[+683.754s][I][image][T11][not-managed-by-mise] paths: /usr/local/bin/claude | /usr/local/bin/codex | /home/agent/.local/bin/goose
+[+683.754s][I][image][T11][not-managed-by-mise] step end status=PASS duration_ms=63
+[+683.754s][I][image][T11][run] phase end status=PASS duration_ms=196888
+[+683.755s][I][image][T11][teardown] phase start
+[+685.131s][I][image][T11][teardown] phase end status=PASS duration_ms=1375
+[+685.131s][I][image][T11][-] experimentation end status=PASS duration_ms=198264

@@ -1,0 +1,72 @@
+{
+  "id": "T13",
+  "name": "buildah",
+  "domain": "clients",
+  "description": "buildah (quay.io/buildah/stable, vfs storage, chroot isolation, tmpfs on /var/tmp) in a VM whose only egress is the proxy, with the proxy URL and token in containers.conf [engine] env and the CA in the system trust: anonymous pull of alpine from Docker Hub (same digest), build FROM a private image of a configured registry with a RUN step; with [containers] http_proxy = false no proxy variable nor token in `buildah build` RUN and `buildah run` (positive control without it), wget and apk from RUN recorded both ways, the proxy token is not in the config, history or layers of the pushed image, a push inside the glob arrives upstream with the same digest, a push outside is refused with zero upstream write, the proxy URL without the token fails (407), no registry credential in the VM.",
+  "status": "PASS",
+  "start": "2026-12-18T13:28:47.699159+01:00",
+  "duration_ms": 27735,
+  "steps": [
+    {
+      "name": "seed-private-base-and-hub-digest",
+      "status": "PASS",
+      "duration_ms": 1272
+    },
+    {
+      "name": "start-proxy",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "start-vm-buildah",
+      "status": "PASS",
+      "duration_ms": 987
+    },
+    {
+      "name": "pull-alpine-anonymous",
+      "status": "PASS",
+      "duration_ms": 1490
+    },
+    {
+      "name": "control-proxy-env-seen-without-setting",
+      "status": "PASS",
+      "duration_ms": 9713
+    },
+    {
+      "name": "no-proxy-env-in-containers",
+      "status": "PASS",
+      "duration_ms": 9995
+    },
+    {
+      "name": "build-from-private-with-run",
+      "status": "PASS",
+      "duration_ms": 3136
+    },
+    {
+      "name": "push-inside-glob",
+      "status": "PASS",
+      "duration_ms": 234
+    },
+    {
+      "name": "no-proxy-token-in-pushed-image",
+      "status": "PASS",
+      "duration_ms": 65
+    },
+    {
+      "name": "push-outside-glob-refused",
+      "status": "PASS",
+      "duration_ms": 80
+    },
+    {
+      "name": "proxy-without-token-fails",
+      "status": "PASS",
+      "duration_ms": 501
+    },
+    {
+      "name": "no-credential-in-vm",
+      "status": "PASS",
+      "duration_ms": 107
+    }
+  ],
+  "measures": []
+}

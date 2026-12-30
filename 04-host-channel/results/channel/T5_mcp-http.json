@@ -1,0 +1,47 @@
+{
+  "id": "T5",
+  "name": "mcp-http",
+  "domain": "mcp",
+  "description": "The agent VM calls the reference MCP server (HTTP mode, in the MCP VM) at http://127.0.0.1:7001/mcp: guest relay -\u003e vsock -\u003e daemon -\u003e port published by the MCP VM. initialize, tools/list and tools/call echo work; the agent VM has no direct route to the MCP VM.",
+  "status": "PASS",
+  "start": "2026-12-18T21:32:35.471923+01:00",
+  "duration_ms": 8929,
+  "steps": [
+    {
+      "name": "start-mcp-vm",
+      "status": "PASS",
+      "duration_ms": 7510
+    },
+    {
+      "name": "start-daemon-and-vm",
+      "status": "PASS",
+      "duration_ms": 841
+    },
+    {
+      "name": "mcp-session",
+      "status": "PASS",
+      "duration_ms": 76
+    },
+    {
+      "name": "initialize",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "tools-list",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "tool-call-echo",
+      "status": "PASS",
+      "duration_ms": 0
+    },
+    {
+      "name": "no-direct-route-to-mcp-vm",
+      "status": "PASS",
+      "duration_ms": 36
+    }
+  ],
+  "measures": []
+}

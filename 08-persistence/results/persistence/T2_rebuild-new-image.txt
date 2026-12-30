@@ -1,0 +1,94 @@
+[+0.084s][I][persistence][T2][-] experimentation start name=rebuild-new-image description="Image A (docker image, version a), dir volumes on /home/agent/work and /home/agent/.claude (owner agent). Files written as agent in the volumes, and as root in /home/agent, /etc and /opt. Image B (A plus the package jq), sandbox removed (not the volumes) and created from B: the volume files are intact with owner agent, the files outside are gone, jq is there (and not in A: control)."
+[+0.085s][I][persistence][T2][run] phase start
+[+0.086s][I][persistence][T2][generate-build-load-a] Dockerfile of lb-ps-docker-a:latest:
+[+0.086s][I][persistence][T2][generate-build-load-a] # Generated from the CUE template.
+[+0.086s][I][persistence][T2][generate-build-load-a] FROM cgr.dev/chainguard/wolfi-base:latest
+[+0.086s][I][persistence][T2][generate-build-load-a] RUN apk add --no-cache git bash libstdc++
+[+0.086s][I][persistence][T2][generate-build-load-a] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+0.086s][I][persistence][T2][generate-build-load-a] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+0.086s][I][persistence][T2][generate-build-load-a] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+0.086s][I][persistence][T2][generate-build-load-a] ENV MISE_ENV=lb MISE_YES=1
+[+0.086s][I][persistence][T2][generate-build-load-a] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+0.086s][I][persistence][T2][generate-build-load-a] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+0.086s][I][persistence][T2][generate-build-load-a] USER agent
+[+0.086s][I][persistence][T2][generate-build-load-a] WORKDIR /home/agent
+[+0.086s][I][persistence][T2][generate-build-load-a] RUN mise install
+[+0.086s][I][persistence][T2][generate-build-load-a] RUN mise dotfiles apply --yes
+[+0.086s][I][persistence][T2][generate-build-load-a] USER root
+[+0.086s][I][persistence][T2][generate-build-load-a] RUN apk add --no-cache docker-29 mount && (addgroup -S docker 2>/dev/null || true) && addgroup agent docker
+[+0.086s][I][persistence][T2][generate-build-load-a] lb.toml of lb-ps-docker-a:latest:
+[+0.086s][I][persistence][T2][generate-build-load-a] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+0.086s][I][persistence][T2][generate-build-load-a] [settings]
+[+0.086s][I][persistence][T2][generate-build-load-a] experimental = true
+[+0.681s][I][persistence][T2][generate-build-load-a] created vm name=lb-ps-builder port=64639 domains=11 host_ports=[] ms=593
+[+3.317s][I][persistence][T2][generate-build-load-a] buildkit installed ms=3229 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+3.367s][I][persistence][T2][generate-build-load-a] buildkitd ready ms=3278 platforms=[{arm64 linux  [] }]
+[+96.281s][I][persistence][T2][generate-build-load-a] built tag=lb-ps-docker-a:latest digest=sha256:35024e2d46de458679cfd2c17d8917b263ed0520bfdf4d3a0a6d49984d7949b6 seconds=92.9 steps cached=0 run=11
+[+96.282s][I][persistence][T2][generate-build-load-a] measure name=build-seconds-docker-a value=92.912341125 unit=s
+[+97.029s][I][persistence][T2][generate-build-load-a] removed vm name=lb-ps-builder
+[+98.611s][I][persistence][T2][generate-build-load-a] step end status=PASS duration_ms=98526
+[+99.111s][I][persistence][T2][start-a] created vm name=lb-ps-t2 image=lb-ps-docker-a:latest routes=0 detached=false duration_ms=463
+[+99.170s][I][persistence][T2][start-a] vm  exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+99.202s][I][persistence][T2][start-a] vm  exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+99.202s][I][persistence][T2][start-a] measure name=t2-sandbox-start-ms value=554 unit=ms
+[+99.202s][I][persistence][T2][start-a] t2 sandbox up (lb-ps-docker-a:latest, 2 volumes): proxy port 64828, gateway 172.16.0.5, 554 ms
+[+99.207s][I][persistence][T2][start-a] vm  exec cmd="! command -v jq" exit=0 out=""
+[+99.207s][I][persistence][T2][start-a] step end status=PASS duration_ms=586
+[+99.223s][I][persistence][T2][write-in-volumes] vm  exec cmd="su agent -s /bin/sh -c 'export HOME=/home/agent XDG_RUNTIME_DIR=/run/user/$(id -u); cd; echo lb-t2-work-19668de0 > work/t2.txt && echo lb-t2-claude-c454c9f5 > .claude/t2.txt' 2>&1" exit=0 out=""
+[+99.232s][I][persistence][T2][write-in-volumes] vm  exec cmd="stat -c %U /home/agent/work/t2.txt && cat /home/agent/work/t2.txt" exit=0 out="agent\nlb-t2-work-19668de0"
+[+99.239s][I][persistence][T2][write-in-volumes] vm  exec cmd="stat -c %U /home/agent/.claude/t2.txt && cat /home/agent/.claude/t2.txt" exit=0 out="agent\nlb-t2-claude-c454c9f5"
+[+99.239s][I][persistence][T2][write-in-volumes] step end status=PASS duration_ms=31
+[+99.245s][I][persistence][T2][write-outside] vm  exec cmd="for f in /home/agent/t2-out.txt /etc/t2-out.txt /opt/t2-out.txt; do echo out > $f; done && ls -l /home/agent/t2-out.txt /etc/t2-out.txt /opt/t2-out.txt" exit=0 out="-rw-r--r--    1 root     root             4 Dec 20 10:27 /etc/t2-out.txt\n-rw-r--r--    1 root     agent            4 Dec 20 10:27 /home/agent/t2-out.txt\n-rw-r--r--    1 root     root             4 Dec 20 10:27 /opt/t2-out.txt"
+[+99.245s][I][persistence][T2][write-outside] step end status=PASS duration_ms=5
+[+99.248s][I][persistence][T2][build-load-b] Dockerfile of lb-ps-docker-b:latest:
+[+99.248s][I][persistence][T2][build-load-b] # Generated from the CUE template.
+[+99.248s][I][persistence][T2][build-load-b] FROM cgr.dev/chainguard/wolfi-base:latest
+[+99.248s][I][persistence][T2][build-load-b] RUN apk add --no-cache git bash libstdc++
+[+99.248s][I][persistence][T2][build-load-b] ADD --checksum=sha256:1ce80ad2b79f13e322c33ae25ecb221b1951fc25c85d5c52a19d05d5d6772395 --chmod=755 https://github.com/jdx/mise/releases/download/v2026.12.6/mise-v2026.12.6-linux-arm64 /usr/local/bin/mise
+[+99.248s][I][persistence][T2][build-load-b] RUN adduser -D -s /bin/bash agent && mkdir -p /home/agent/.config/mise && chown -R agent:agent /home/agent/.config
+[+99.248s][I][persistence][T2][build-load-b] RUN mkdir -p /etc/profile.d /etc/bash && echo 'eval "$(mise activate bash)"' | tee /etc/profile.d/mise.sh >> /etc/bash/bashrc
+[+99.248s][I][persistence][T2][build-load-b] ENV MISE_ENV=lb MISE_YES=1
+[+99.248s][I][persistence][T2][build-load-b] COPY --chown=agent:agent lb.toml /home/agent/.config/mise/config.lb.toml
+[+99.248s][I][persistence][T2][build-load-b] RUN HOME=/home/agent MISE_DATA_DIR=/tmp/lb-mise MISE_CACHE_DIR=/tmp/lb-mise/c MISE_STATE_DIR=/tmp/lb-mise/s mise bootstrap packages apply --yes && rm -rf /tmp/lb-mise
+[+99.248s][I][persistence][T2][build-load-b] USER agent
+[+99.248s][I][persistence][T2][build-load-b] WORKDIR /home/agent
+[+99.248s][I][persistence][T2][build-load-b] RUN mise install
+[+99.248s][I][persistence][T2][build-load-b] RUN mise dotfiles apply --yes
+[+99.248s][I][persistence][T2][build-load-b] USER root
+[+99.248s][I][persistence][T2][build-load-b] RUN apk add --no-cache docker-29 mount && (addgroup -S docker 2>/dev/null || true) && addgroup agent docker
+[+99.248s][I][persistence][T2][build-load-b] lb.toml of lb-ps-docker-b:latest:
+[+99.248s][I][persistence][T2][build-load-b] # Generated from the CUE template. Override layer: MISE_ENV=lb.
+[+99.248s][I][persistence][T2][build-load-b] [settings]
+[+99.248s][I][persistence][T2][build-load-b] experimental = true
+[+99.248s][I][persistence][T2][build-load-b] 
+[+99.248s][I][persistence][T2][build-load-b] [bootstrap.packages]
+[+99.248s][I][persistence][T2][build-load-b] "apk:jq" = "latest"
+[+99.814s][I][persistence][T2][build-load-b] created vm name=lb-ps-builder port=64829 domains=11 host_ports=[] ms=559
+[+103.166s][I][persistence][T2][build-load-b] buildkit installed ms=3910 versions (apk, unpinned) buildkit-0.18.2-r5 git-2.47.3-r0 runc-1.2.2-r5
+[+103.382s][I][persistence][T2][build-load-b] buildkitd ready ms=4127 platforms=[{arm64 linux  [] }]
+[+196.306s][I][persistence][T2][build-load-b] built tag=lb-ps-docker-b:latest digest=sha256:fc57fbc3ec4dd03c604e2517d9dd2148e7ae1fcd0673ca99dbd049f7fb28e6cd seconds=92.9 steps cached=0 run=11
+[+196.307s][I][persistence][T2][build-load-b] measure name=build-seconds-docker-b value=92.919623 unit=s
+[+197.002s][I][persistence][T2][build-load-b] removed vm name=lb-ps-builder
+[+198.421s][I][persistence][T2][build-load-b] step end status=PASS duration_ms=99175
+[+198.516s][I][persistence][T2][recreate-same-volumes] vm  exec cmd="comm() { cat \"$1/comm\" 2>/dev/null; }\nfor p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|podman) kill -TERM \"${p#/proc/}\" 2>/dev/null;; esac; done\nalive() { for p in /proc/[0-9]*; do case \"$(comm $p)\" in dockerd|containerd|podman) return 0;; esac; done; return 1; }\ni=0; while alive && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done\necho \"engines stopped after ${i}s\"; sync; ! alive" exit=0 out="engines stopped after 0s"
+[+198.616s][I][persistence][T2][recreate-same-volumes] sandbox lb-ps-t2 stopped gracefully in 99 ms
+[+199.050s][I][persistence][T2][recreate-same-volumes] created vm name=lb-ps-t2 image=lb-ps-docker-b:latest routes=0 detached=false duration_ms=379
+[+199.094s][I][persistence][T2][recreate-same-volumes] vm  exec cmd="mkdir -p /usr/local/share/ca-certificates" exit=0 out=""
+[+199.110s][I][persistence][T2][recreate-same-volumes] vm  exec cmd="cat /usr/local/share/ca-certificates/la-boiste.crt >> /etc/ssl/certs/ca-certificates.crt && mkdir -p /sys/fs/cgroup && { grep -q ' /sys/fs/cgroup cgroup2 ' /proc/mounts || mount -t cgroup2 none /sys/fs/cgroup; }" exit=0 out=""
+[+199.110s][I][persistence][T2][recreate-same-volumes] measure name=t2-sandbox-start-ms value=439 unit=ms
+[+199.110s][I][persistence][T2][recreate-same-volumes] t2 sandbox up (lb-ps-docker-b:latest, 2 volumes): proxy port 65224, gateway 172.16.0.5, 439 ms
+[+199.110s][I][persistence][T2][recreate-same-volumes] step end status=PASS duration_ms=689
+[+199.114s][I][persistence][T2][volume-files-intact] vm  exec cmd="stat -c %U /home/agent/work/t2.txt && cat /home/agent/work/t2.txt" exit=0 out="agent\nlb-t2-work-19668de0"
+[+199.117s][I][persistence][T2][volume-files-intact] vm  exec cmd="stat -c %U /home/agent/.claude/t2.txt && cat /home/agent/.claude/t2.txt" exit=0 out="agent\nlb-t2-claude-c454c9f5"
+[+199.117s][I][persistence][T2][volume-files-intact] step end status=PASS duration_ms=6
+[+199.119s][I][persistence][T2][outside-files-gone] vm  exec cmd="test -e /home/agent/t2-out.txt" exit=1 out=""
+[+199.120s][I][persistence][T2][outside-files-gone] vm  exec cmd="test -e /etc/t2-out.txt" exit=1 out=""
+[+199.121s][I][persistence][T2][outside-files-gone] vm  exec cmd="test -e /opt/t2-out.txt" exit=1 out=""
+[+199.121s][I][persistence][T2][outside-files-gone] step end status=PASS duration_ms=4
+[+199.124s][I][persistence][T2][image-b-change-present] vm  exec cmd="command -v jq && jq --version" exit=0 out="/usr/bin/jq\njq-1.8.2"
+[+199.124s][I][persistence][T2][image-b-change-present] step end status=PASS duration_ms=2
+[+199.124s][I][persistence][T2][run] phase end status=PASS duration_ms=199039
+[+199.124s][I][persistence][T2][teardown] phase start
+[+199.204s][I][persistence][T2][teardown] measure name=host-free-disk-after value=1.4081961984e+10 unit=bytes
+[+199.204s][I][persistence][T2][teardown] phase end status=PASS duration_ms=79
+[+199.204s][I][persistence][T2][-] experimentation end status=PASS duration_ms=199119

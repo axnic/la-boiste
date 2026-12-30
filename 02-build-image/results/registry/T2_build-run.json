@@ -1,0 +1,18 @@
+{
+  "id": "T2",
+  "name": "build-run",
+  "domain": "build",
+  "description": "A RUN apk add curl step builds and curl is in a layer of the archive.",
+  "status": "SKIP",
+  "start": "2026-12-17T19:36:51.7854+01:00",
+  "duration_ms": 0,
+  "steps": [
+    {
+      "name": "run-step",
+      "status": "SKIP",
+      "reason": "the approach cannot execute RUN steps (Caps.Run is false)",
+      "duration_ms": 0
+    }
+  ],
+  "measures": []
+}
