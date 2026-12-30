@@ -22,6 +22,8 @@ The results stay as they were when they ran.
 | [13-update-msb](13-update-msb/README.md) | Update of msb with existing data |
 | [14-keychain-item](14-keychain-item/README.md) | Keychain items of msb for secrets |
 
+The [verification records](verification/README.md) say which statements of the documentation were tested, how, and with which version of msb.
+
 ## Run an experiment
 
 Put this branch in the folder `docs/experimentations` of a clone of `main`. Experiments 13 and 14 need this place, because they build the CLI:
