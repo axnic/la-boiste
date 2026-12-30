@@ -10,6 +10,7 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
+	"la-boiste/internal/grammar"
 )
 
 // Inputs is what the semantic checks read besides the spec.
@@ -436,9 +437,9 @@ func hostKeys(spec *config.Spec, lock *lockfile.Lock) Check {
 
 	switch {
 	case unresolved > 0:
-		return Check{Name: "Host keys", Status: Warning, Detail: fmt.Sprintf(`%d "auto" host key(s) not resolved: la-boiste lock`, unresolved)}
+		return Check{Name: "Host keys", Status: Warning, Detail: grammar.Count(unresolved, `"auto" host key`) + " not resolved: la-boiste lock"}
 	case auto > 0:
-		return Check{Name: "Host keys", Status: Passed, Detail: fmt.Sprintf(`%d "auto" host key(s) recorded in Boistefile.lock`, auto)}
+		return Check{Name: "Host keys", Status: Passed, Detail: grammar.Count(auto, `"auto" host key`) + " recorded in Boistefile.lock"}
 	}
 
 	return skipped

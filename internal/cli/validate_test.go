@@ -78,7 +78,7 @@ func TestAskCommands(t *testing.T) {
 				t.Errorf("ask = %v, output:\n%s", err, out.String())
 			}
 
-			if !strings.Contains(out.String(), "2 command(s) run on the Host") || !strings.Contains(out.String(), "┌ 1/2\n│   $ echo a\n└─ Approve? [y/N] ") {
+			if !strings.Contains(out.String(), "2 commands run on the Host") || !strings.Contains(out.String(), "┌ 1/2\n│   $ echo a\n└─ Approve? [y/N] ") {
 				t.Errorf("output:\n%s", out.String())
 			}
 		})
@@ -110,7 +110,7 @@ func TestAskCommandsAlreadyApproved(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.HasPrefix(out.String(), "✔ 2 command(s) already approved for this sandbox\n") {
+	if !strings.HasPrefix(out.String(), "✔ 2 commands already approved for this sandbox\n") {
 		t.Errorf("output:\n%s", out.String())
 	}
 }
@@ -133,7 +133,7 @@ func TestAskHostMCP(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	expected := `Need some approval (2 command(s) run on the Host, sh -c)
+	expected := `Need some approval (2 commands run on the Host, sh -c)
 
 ┌ 1/2 · MCP a · unsandboxed
 │   $ tsh mcp connect a

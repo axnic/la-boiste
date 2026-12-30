@@ -110,7 +110,7 @@ type Symbol int
 // The symbols of a step.
 const (
 	Skip   Symbol = iota // – nothing to do
-	Done                 // ✓
+	Done                 // ✔
 	Failed               // ✗
 	Warn                 // !
 )
@@ -121,10 +121,10 @@ func (s Symbol) code() string {
 
 // Symbol paints the mark of a symbol.
 func (p Pen) Symbol(s Symbol) string {
-	return p.paint(s.code(), [...]string{Skip: "–", Done: "✓", Failed: "✗", Warn: "!"}[s])
+	return p.paint(s.code(), [...]string{Skip: "–", Done: "✔", Failed: "✗", Warn: "!"}[s])
 }
 
-// Step is one line of the feedback: "  ✓ Image    sandbox   Built   1m16s  9aab · 307 MiB".
+// Step is one line of the feedback: "  ✔ Image    sandbox   Built   1m16s  9aab · 307 MiB".
 type Step struct {
 	Sym                     Symbol
 	Kind, Name, Verb, Extra string

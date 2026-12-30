@@ -120,7 +120,7 @@ func TestRenderDiff(t *testing.T) {
 		"# sandbox will be updated in-place", "  ~ sandbox {",
 		`~ hash = "aaaaaaaaaaaa" -> "bbbbbbbbbbbb"   # start rebuilds it`,
 		`~ allow_outbound = [`, `+ "a.new.com:443",`, `- "b.old.org:443",`,
-		`~ "TOK" = {`, `~ from    = command "pass show v1" -> command "pass show v2"   # needs approval`, "# (1 unchanged attribute(s) hidden)",
+		`~ "TOK" = {`, `~ from    = command "pass show v1" -> command "pass show v2"   # needs approval`, "# (1 unchanged attribute hidden)",
 		"Plan: 0 to add, 1 to change, 0 to remove, 1 to build.",
 	} {
 		if !strings.Contains(got, want) {

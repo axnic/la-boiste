@@ -10,6 +10,7 @@ import (
 	"la-boiste/internal/approval"
 	"la-boiste/internal/config"
 	"la-boiste/internal/environment"
+	"la-boiste/internal/grammar"
 	"la-boiste/internal/render"
 )
 
@@ -108,7 +109,7 @@ func (a *app) ask(env *environment.Environment, u *render.Terminal, withChanges 
 
 	for _, kind := range []approval.Kind{approval.KindChange, approval.KindBuild} {
 		if count[kind] > 0 {
-			counts = append(counts, fmt.Sprintf("%d %s(s)", count[kind], kind))
+			counts = append(counts, grammar.Count(count[kind], string(kind)))
 		}
 	}
 
@@ -153,10 +154,15 @@ func (a *app) askCommands(u *render.Terminal, approved int, cmds []approval.Item
 	}
 
 	if approved > 0 {
-		u.Info(fmt.Sprintf("✔ %d command(s) already approved for this sandbox", approved))
+		u.Info("✔ " + grammar.Count(approved, "command") + " already approved for this sandbox")
 	}
 
-	u.Info(fmt.Sprintf("Need some approval %s\n", u.Pen.Dim(fmt.Sprintf("(%d command(s) run on the Host, sh -c)", len(cmds)))))
+	ran := grammar.Count(len(cmds), "command") + " run"
+	if len(cmds) == 1 {
+		ran += "s"
+	}
+
+	u.Info(fmt.Sprintf("Need some approval %s\n", u.Pen.Dim(fmt.Sprintf("(%s on the Host, sh -c)", ran))))
 
 	env, advice := true, true
 

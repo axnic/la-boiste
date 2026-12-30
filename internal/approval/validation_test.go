@@ -159,7 +159,7 @@ func TestPendingErrorMessage(t *testing.T) {
 	t.Parallel()
 
 	err := &PendingError{Items: make([]Item, 2)}
-	if got := err.Error(); got != "2 thing(s) need the validation of the user" {
+	if got := err.Error(); got != "2 things need the validation of the user" {
 		t.Errorf("Error() = %q", got)
 	}
 }

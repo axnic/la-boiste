@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/environment"
+	"la-boiste/internal/grammar"
 	"la-boiste/internal/render"
 )
 
@@ -55,7 +56,12 @@ type needsUserError struct {
 
 // Error counts the things to validate.
 func (n *needsUserError) Error() string {
-	return fmt.Sprintf("%d thing(s) need the validation of the user", len(n.validation.Items))
+	verb := " need"
+	if len(n.validation.Items) == 1 {
+		verb = " needs"
+	}
+
+	return grammar.Count(len(n.validation.Items), "thing") + verb + " the validation of the user"
 }
 
 // environmentError gives the errors of internal/environment the words of the

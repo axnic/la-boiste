@@ -70,7 +70,7 @@ func TestPlanContent(t *testing.T) {
 		{"binary changed", one(config.GuestFile{Content: "b\x00", Mode: "0644"}), one(config.GuestFile{Content: "a\x00", Mode: "0644"}), false,
 			[]string{"# binary content, 2 bytes: not shown"}, []string{"was a text"}},
 		{"folded without all", one(config.GuestFile{Content: "1\n2\n3\n4\n5\n6\n7\n8\n9\nX\n", Mode: "0644"}), one(config.GuestFile{Content: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", Mode: "0644"}), false,
-			[]string{"# (6 unchanged line(s) hidden)", "- 10\n", "+ X\n"}, []string{"  1\n"}},
+			[]string{"# (6 unchanged lines hidden)", "- 10\n", "+ X\n"}, []string{"  1\n"}},
 		{"all on a changed file", one(config.GuestFile{Content: "1\n2\n3\n4\n5\n6\n7\n8\n9\nX\n", Mode: "0644"}), one(config.GuestFile{Content: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", Mode: "0644"}), true,
 			[]string{"  1\n", "- 10\n", "+ X\n"}, []string{"unchanged line"}},
 	}
@@ -238,9 +238,9 @@ func TestPlanDockerfile(t *testing.T) {
 	}{
 		{"one line added", plan.ImageHash{Now: "b", Built: "a", Dockerfile: edited, BuiltDockerfile: testDockerfile}, true,
 			[]string{"~ hash       = <<b", "                COPY <<'EOF' /etc/motd\n", "              +     jq \\\n", "                    zsh\n", "\n            b\n"},
-			[]string{"build context", "line(s) hidden"}},
+			[]string{"build context", "lines hidden"}},
 		{"without all: the lines that changed", plan.ImageHash{Now: "b", Built: "a", Dockerfile: edited, BuiltDockerfile: testDockerfile}, false,
-			[]string{"~ hash = <<b", "# (4 unchanged line(s) hidden)", "+     jq \\\n"}, []string{"FROM"}},
+			[]string{"~ hash = <<b", "# (4 unchanged lines hidden)", "+     jq \\\n"}, []string{"FROM"}},
 		{"the last line changed", plan.ImageHash{Now: "b", Built: "a", Dockerfile: last, BuiltDockerfile: testDockerfile}, true,
 			[]string{"  - ENV A=\"b\" B=$HOME\n", "  + ENV A=\"c\" B=$HOME\n"}, nil},
 		{"context only", plan.ImageHash{Now: "b", Built: "a", Dockerfile: edited, BuiltDockerfile: edited, ContextChanged: true}, false,

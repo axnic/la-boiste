@@ -10,6 +10,7 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/rogpeppe/go-internal/diff"
 
+	"la-boiste/internal/grammar"
 	"la-boiste/internal/plan"
 )
 
@@ -40,7 +41,7 @@ func (pw *planWriter) showsText(e plan.Entry) bool {
 //     c6fa08fcee06
 //
 // The heredoc has the lines that changed, marked, with the 3 lines around each
-// change and the number of the others (`# (N unchanged line(s) hidden)`). With
+// change and the number of the others (`# (N unchanged lines hidden)`). With
 // the All option, it has the whole text. A binary content, a gone entry, or an
 // entry with nothing to show has no text: the line is `content = "c6fa08fcee06"`
 // and says what it is. It is the one place that shows a content, whatever the
@@ -125,7 +126,7 @@ func (pw *planWriter) textLines(depth int, old, text string, note func(string), 
 	for _, l := range pw.fold(textLines(old, text)) {
 		switch {
 		case l.skipped > 0:
-			note(fmt.Sprintf("(%d unchanged line(s) hidden)", l.skipped))
+			note(fmt.Sprintf("(%d unchanged %s hidden)", l.skipped, grammar.Word(l.skipped, "line")))
 
 			next += l.skipped
 		default:

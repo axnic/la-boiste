@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"la-boiste/internal/environment"
+	"la-boiste/internal/grammar"
 )
 
 // outcomeSymbols gives the mark of each outcome of a step.
@@ -101,7 +102,7 @@ func Built(u *Terminal, r environment.BuildResult) {
 		pronoun = "it"
 	}
 
-	writef(u.Out, "\n%s built, %d up to date. la-boiste start uses %s.\n", u.Pen.Success(fmt.Sprintf("%d image(s)", r.Built)), r.Skipped, pronoun)
+	writef(u.Out, "\n%s built, %d up to date. la-boiste start uses %s.\n", u.Pen.Success(grammar.Count(r.Built, "image")), r.Skipped, pronoun)
 }
 
 // Started tells that an environment runs, and gives the commands to use it.
@@ -143,11 +144,11 @@ func Status(u *Terminal, s environment.Status) {
 	case s.IsUp():
 		var notes []string
 		if n := s.Problems(); n > 0 {
-			notes = append(notes, p.Error(fmt.Sprintf("%d problem(s)", n)))
+			notes = append(notes, p.Error(grammar.Count(n, "problem")))
 		}
 
 		if len(s.Stale) > 0 {
-			notes = append(notes, p.Warning(fmt.Sprintf("%d change(s) to apply", len(s.Stale))))
+			notes = append(notes, p.Warning(grammar.Count(len(s.Stale), "change")+" to apply"))
 		}
 
 		if len(notes) == 0 {

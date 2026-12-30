@@ -264,13 +264,13 @@ Each problem has a `Fix:` line. A value that `doctor` cannot read shows `–`. E
 ```text
 Checking the Host
 
-  ✓ Platform       darwin arm64
+  ✔ Platform       darwin arm64
   ! msb            0.8.5: targeted, but only 0.8.7 is tested
       Fix: if a sandbox fails, install msb 0.8.7: https://github.com/axnic/la-boiste/blob/main/docs/cli/how-to-install.md#update-msb
-  ✓ ssh            installed
-  ✓ git            installed
-  ✓ Memory         24 GB
-  ✓ Disk           86 GB free
+  ✔ ssh            installed
+  ✔ git            installed
+  ✔ Memory         24 GB
+  ✔ Disk           86 GB free
 
 Result: la-boiste can start a sandbox, with 1 warning.
 ```
@@ -279,13 +279,13 @@ Result: la-boiste can start a sandbox, with 1 warning.
 
 Checks the configuration as a checklist. `check` starts nothing, runs no command and no program, and uses no network. It does not check the Host: see [`doctor`](#doctor). It never prints a secret value.
 
-One line for each check, with a symbol: `✓` passed, `✗` failed, `!` warning, `–` skipped. The checks are Configuration, Volumes, Network, Secrets, Commands, Image, MCP servers and Host keys. `check` reports all the errors at once, not only the first. For a failing check, it shows the faulty object in the style of `plan` (`sandbox {`, `allow_outbound = [`), with the invalid line in red, a `✗` in the margin and the reason after `#`. For a parse error, it shows the lines around the error, with the line number. It ends with a recap.
+One line for each check, with a symbol: `✔` passed, `✗` failed, `!` warning, `–` skipped. The checks are Configuration, Volumes, Network, Secrets, Commands, Image, MCP servers and Host keys. `check` reports all the errors at once, not only the first. For a failing check, it shows the faulty object in the style of `plan` (`sandbox {`, `allow_outbound = [`), with the invalid line in red, a `✗` in the margin and the reason after `#`. For a parse error, it shows the lines around the error, with the line number. It ends with a recap.
 
 ```text
 Checking quickstart  Boistefile.cue
 
-  ✓ Configuration  valid against the schema
-  ✓ Volumes        valid against the schema
+  ✔ Configuration  valid against the schema
+  ✔ Volumes        valid against the schema
   ✗ Network        1 error
       sandbox {
           allowOutbound = [
@@ -293,9 +293,9 @@ Checking quickstart  Boistefile.cue
           ]
       }
 
-  ✓ Secrets        valid against the schema
-  ✓ Image          valid against the schema
-  ✓ MCP servers    valid against the schema
+  ✔ Secrets        valid against the schema
+  ✔ Image          valid against the schema
+  ✔ MCP servers    valid against the schema
   – Commands       needs a valid configuration
   – Host keys      needs a valid configuration
 
@@ -332,7 +332,7 @@ The output is one cyan box (a Grouped box), with the blocks in the style of `ter
 
 - The title of the box, `Plan · <name>`, and the legend `+ add  ~ change  - remove`.
 - One block for each resource, in this order: volumes, registries, known hosts, the sandbox, then the MCP servers (by name). Each block starts with a comment: `# <address> will be created`, `will be updated in-place` or `will be destroyed`. The address is `sandbox`, `mcp.<server>`, `volume.<name>`, `registry.<host>` or `known_host.<domain>`.
-- Then the resource, for example `+ mcp "grafana" {`, with its attributes aligned on `=`: `image`, `resources`, `kind` and `size` (volume), `env`, `secrets` (`"NAME" = { from = ...  send_to = [...] }`), `mounts` (`"/path" = volume.claude   # writable` or `host file ...`, with `# readonly` or `# writable` as the remark), `allow_outbound`, `image.build.allow_outbound`, `image.build.secrets`, `container_engine`, `ssh_agent_key`, `files`, `provision`, `username` and `password_from` (registry), `key` (known host). `files` shows, for each file, `content = "..."`, the hash of the content (12 hex digits). When the content is new or changed, the line is `content = <<HASH`, then the lines that changed (marked `+` and `-`) with 3 lines around each change and `# (N unchanged line(s) hidden)` for the others, then `HASH` on a line of its own, the way Terraform writes a heredoc. The colours follow the name of the file. With `--all`, the heredoc has the whole text, for an unchanged file too. The text is the one written in the file: `{{name}}` stays, so a value from a secret is not in it. A binary content shows its size only. The validation of `start` shows the same lines. Never write a secret in a content: the plan shows it. `provision` shows, for each step, `run` the same way as `content`: its hash, then the lines that changed in a heredoc. `optional = "true"` shows for an optional step. Never write a secret in a `run`: the plan shows it. A new resource shows all its attributes with `+`. An updated resource shows only the changed attributes and a dim `# (N unchanged attribute(s) hidden)`. A list or a map shows only the changed elements and `# (N unchanged element(s) hidden)`.
+- Then the resource, for example `+ mcp "grafana" {`, with its attributes aligned on `=`: `image`, `resources`, `kind` and `size` (volume), `env`, `secrets` (`"NAME" = { from = ...  send_to = [...] }`), `mounts` (`"/path" = volume.claude   # writable` or `host file ...`, with `# readonly` or `# writable` as the remark), `allow_outbound`, `image.build.allow_outbound`, `image.build.secrets`, `container_engine`, `ssh_agent_key`, `files`, `provision`, `username` and `password_from` (registry), `key` (known host). `files` shows, for each file, `content = "..."`, the hash of the content (12 hex digits). When the content is new or changed, the line is `content = <<HASH`, then the lines that changed (marked `+` and `-`) with 3 lines around each change and `# (N unchanged lines hidden)` for the others, then `HASH` on a line of its own, the way Terraform writes a heredoc. The colours follow the name of the file. With `--all`, the heredoc has the whole text, for an unchanged file too. The text is the one written in the file: `{{name}}` stays, so a value from a secret is not in it. A binary content shows its size only. The validation of `start` shows the same lines. Never write a secret in a content: the plan shows it. `provision` shows, for each step, `run` the same way as `content`: its hash, then the lines that changed in a heredoc. `optional = "true"` shows for an optional step. Never write a secret in a `run`: the plan shows it. A new resource shows all its attributes with `+`. An updated resource shows only the changed attributes and a dim `# (N unchanged attributes hidden)`. A list or a map shows only the changed elements and `# (N unchanged element(s) hidden)`.
 - `allow_outbound` is the effective list of that MicroVM (the common lists are merged in). `deny_outbound` lists the rules set to `false`, and `outbound_profile` lists the groups that are on (`public`, `private`). The rules and the groups are in [Rules](../sandbox/network-reference.md#rules). `image.build.allow_outbound` does not show the two Alpine mirrors that the builder adds to a closed build list (see [Builder](../sandbox/reference.md#builder)). It is a list of quoted rules, with a comma at the end of each rule. A MicroVM with an empty list shows `allow_outbound = []   # no network`. A change between a list and an empty list shows both lines. The order is not the order of the file: it is a chosen order, as predictable as the order of Terraform. A rule that needs strict mode off has the remark `# needs strict off`, or `# does not work: strict is true` when `strict: true` forces strict mode on. A machine with strict mode off gets the line `strict_hostnames = false` after `allow_outbound`. Nothing shows when strict mode is on. `plan` sorts the rules by the last two labels of the host, then by the whole rule: `apk.cgr.dev` and `cgr.dev` both sort as `cgr.dev`, before `cloudflarestorage.com`. An IP address or a CIDR block sorts by the whole rule. The rules that open the local network sort under the one key `local network`. This page owns this order. A literal value of `env` shows as the file gives it. The content of a file of the sandbox and a literal SSH agent key show as `literal`. A Dockerfile path is relative to the folder of the Boistefile.
 - `resources` is a block: `cpus` (a number), `memory` and, when the file sets it, `disk`. It shows for the sandbox and for each MCP server with an image, with the values after the defaults (see [Budget of the Host](../sandbox/reference.md#budget-of-the-host)). A change of it needs your validation, as any other change does, and recreates the MicroVM.
 - A change is `~ from = env "OLD" -> command "pass show x"`: the old value in red bold, the new value in green bold.
@@ -362,7 +362,7 @@ The output is one cyan box (a Grouped box), with the blocks in the style of `ter
 │           - "gitlab.com:22",
 │             # (3 unchanged element(s) hidden)
 │         ]
-│         # (2 unchanged attribute(s) hidden)
+│         # (2 unchanged attributes hidden)
 │     }
 │
 │   # mcp.grafana will be updated in-place
@@ -370,10 +370,10 @@ The output is one cyan box (a Grouped box), with the blocks in the style of `ter
 │       ~ secrets = {
 │           ~ "GRAFANA_SERVICE_ACCOUNT_TOKEN" = {
 │               ~ from = command "pass show grafana/token" -> command "pass show grafana/token-v2"   # needs approval
-│                 # (1 unchanged attribute(s) hidden)
+│                 # (1 unchanged attribute hidden)
 │             }
 │         }
-│         # (3 unchanged attribute(s) hidden)
+│         # (3 unchanged attributes hidden)
 │     }
 └─ Plan: 0 to add, 2 to change, 0 to remove, 0 to build.
 ```
@@ -387,17 +387,17 @@ An image of the main MicroVM, built from a Dockerfile, after an edit of the Dock
   ~ sandbox {
       ~ image = {
           ~ hash = <<41aa21b698a5   # start rebuilds it
-                # (36 unchanged line(s) hidden)
+                # (36 unchanged lines hidden)
                 RUN apk add \
                     zsh \
                     ripgrep \
               +     yq \
                     --no-cache
-                # (88 unchanged line(s) hidden)
+                # (88 unchanged lines hidden)
             41aa21b698a5
-            # (2 unchanged attribute(s) hidden)
+            # (2 unchanged attributes hidden)
         }
-        # (4 unchanged attribute(s) hidden)
+        # (4 unchanged attributes hidden)
     }
 ```
 
@@ -429,10 +429,10 @@ Green is added, orange is changed, and red with a dashed line is removed. `plan 
 `start`, `stop`, `build`, `rebuild`, `remove`, `volume rm`, `volume prune`, `image rm`, `image prune` and `system prune` print one line for each thing, in the style of `msb` and `docker compose`:
 
 ```text
-  ✓ Image    sandbox   Built    1m16s   9aab8b856538 · 307.8 MiB
+  ✔ Image    sandbox   Built    1m16s   9aab8b856538 · 307.8 MiB
 ```
 
-The symbol is `✓` done, `✗` failed, `!` warning or `–` nothing to do. The kind (`Image`, `Volume`, `Sandbox`, `Daemon`, `State`) is in bold, the verb is in the past tense, and the time is in grey. While an image builds, a terminal shows a spinner with the step and the time. The log is the file `build-<image>.log` in the [state directory](../glossary.md#state-directory).
+The symbol is `✔` done, `✗` failed, `!` warning or `–` nothing to do. The kind (`Image`, `Volume`, `Sandbox`, `Daemon`, `State`) is in bold, the verb is in the past tense, and the time is in grey. While an image builds, a terminal shows a spinner with the step and the time. The log is the file `build-<image>.log` in the [state directory](../glossary.md#state-directory).
 
 ### start
 
@@ -543,10 +543,10 @@ The ID is the first 8 bytes of a SHA-256 of the thing, written as 16 hexadecimal
 
 #### In a terminal
 
-`start` asks. It asks each command first. When some commands are [approved](#approval-of-commands) already, the line `✔ 2 command(s) already approved for this sandbox` comes before the questions:
+`start` asks. It asks each command first. When some commands are [approved](#approval-of-commands) already, the line `✔ 2 commands already approved for this sandbox` comes before the questions:
 
 ```text
-Need some approval (2 command(s) run on the Host, sh -c)
+Need some approval (2 commands run on the Host, sh -c)
 
 ┌ 1/2
 │   $ pass show registry/token
@@ -565,13 +565,13 @@ Need some approval (2 command(s) run on the Host, sh -c)
 Then, with the commands validated, it shows the changes of the plan (the same blocks as `plan`) and the builds, and asks once:
 
 ```text
-Validate 4 change(s) and 1 build(s)?  yes  [no]  ←/→ Enter
+Validate 4 changes and 1 build?  yes  [no]  ←/→ Enter
 ```
 
 When `start` has a build and every image exists, the question offers a third answer, `skip build`, which is selected first:
 
 ```text
-Validate 1 change(s) and 1 build(s)?  yes  no  [skip build]  ←/→ Enter
+Validate 1 change and 1 build?  yes  no  [skip build]  ←/→ Enter
 ```
 
 | Answer | Effect |
@@ -587,9 +587,9 @@ Validate 1 change(s) and 1 build(s)?  yes  no  [skip build]  ←/→ Enter
 Each yes/no question of the CLI shows its choices on its own line, with the hint `←/→ Enter`. The selected choice is on a colour: red for `no` and for each choice of a removal question, yellow for `skip build`, else cyan. With no colour (`NO_COLOR` or `--color=never`), it is between brackets. At the start, it is `no`, or `skip build` where the question offers it. So, at the question above, with no colour:
 
 ```text
-Validate 1 change(s) and 1 build(s)?  yes  no  [skip build]  ←/→ Enter     Enter: skip the build
-Validate 1 change(s) and 1 build(s)?  yes  [no]  skip build  ←/→ Enter     after Left
-Validate 1 change(s) and 1 build(s)?  [yes]  no  skip build  ←/→ Enter     after Left again
+Validate 1 change and 1 build?  yes  no  [skip build]  ←/→ Enter     Enter: skip the build
+Validate 1 change and 1 build?  yes  [no]  skip build  ←/→ Enter     after Left
+Validate 1 change and 1 build?  [yes]  no  skip build  ←/→ Enter     after Left again
 ```
 
 | Key | Effect |
@@ -600,7 +600,7 @@ Validate 1 change(s) and 1 build(s)?  [yes]  no  skip build  ←/→ Enter     a
 | `y`, `n`, `s` | Selects and confirms `yes`, `no` or `skip build`, with no Enter. An Enter in the half second that follows does nothing, so that `y` then Enter does not answer the next question. |
 | Ctrl-C, Esc, Ctrl-D | Answers `no`. |
 
-After the answer, the line shows the question and the answer only: `✔ yes` (green), `✖ no` (red) or `➜ skip build` (yellow). For example `Validate 1 change(s) and 1 build(s)?  ➜ skip build`. There is no `q`.
+After the answer, the line shows the question and the answer only: `✔ yes` (green), `✖ no` (red) or `➜ skip build` (yellow). For example `Validate 1 change and 1 build?  ➜ skip build`. There is no `q`.
 
 The CLI asks a question only when the standard input and the standard output are terminals. Else it acts as [with no terminal](#with-no-terminal): the user cannot see a question that goes to a file or to a pipe, for example with `la-boiste start > start.log`. The removal commands then fail without `-y`.
 
@@ -718,11 +718,11 @@ Stops the sandbox. `stop` is the only supported way to stop. If the main MicroVM
 
 `stop` asks the Daemon to stop the sandbox, and the Daemon runs the whole sequence. If a process survives, `stop` exits with a non-zero code and names the processes. A process of the agent user that ignores `TERM` is killed after 30 seconds. `stop` prints it on `stderr` and does not fail. The MicroVM is stopped in all cases. If the Daemon is dead, the CLI runs the stop sequence itself. For the sequence and the failure case, see [Daemon reference](../daemon/reference.md#stop-sequence).
 
-`stop` prints `✓ Sandbox <name> Stopped 0.4s` and `✓ Daemon <name> Stopped`. If the sandbox does not run, it prints `– Sandbox <name> Stopped it was not running`.
+`stop` prints `✔ Sandbox <name> Stopped 0.4s` and `✔ Daemon <name> Stopped`. If the sandbox does not run, it prints `– Sandbox <name> Stopped it was not running`.
 
 ### status
 
-`status` shows the state of the sandbox and of each part that it needs. The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, up 12 minutes, N problem(s)`, `running, up 12 minutes, N change(s) to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its main MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. A problem is a Daemon with an unreadable answer, a sandbox setup that failed, a service that failed or that does not answer, or an MCP server that is down. Then come the lines that need a look and that have no box (`Sandbox`, `Volume`, `Config`), then the tree of the Daemon, then one box (a Grouped box) for each part: the images, the MCP servers and the registries. A part that works has no mark. A mark tells what needs a look: `✗` problem, `!` to look at, `–` does not apply or does not run.
+`status` shows the state of the sandbox and of each part that it needs. The first line is the verdict: `<name>  running, up 12 minutes, up to date`, or `stopped`, `starting`, `running, up 12 minutes, N problems`, `running, up 12 minutes, N changes to apply`. `up 12 minutes` is the uptime of the sandbox: the time since its main MicroVM booted. A restart of the Daemon does not change it. When msb does not give it, the verdict says `up a moment`. A problem is a Daemon with an unreadable answer, a sandbox setup that failed, a service that failed or that does not answer, or an MCP server that is down. Then come the lines that need a look and that have no box (`Sandbox`, `Volume`, `Config`), then the tree of the Daemon, then one box (a Grouped box) for each part: the images, the MCP servers and the registries. A part that works has no mark. A mark tells what needs a look: `✗` problem, `!` to look at, `–` does not apply or does not run.
 
 ```text
 ops  running, up 12 minutes, up to date
@@ -730,7 +730,7 @@ ops  running, up 12 minutes, up to date
   Daemon · 3 services running  pid 4242
   ├─ registry   running  127.0.0.1:5000, 1.2 MiB transferred, 87 requests
   ├─ ssh-agent  running  /run/lb/ssh-agent.sock
-  └─ mcp        running  2 server(s), 1 stdio process(es)
+  └─ mcp        running  2 servers, 1 stdio process
 ┌ Images · 1
 │   sandbox  up to date  9aab8b856538  307.8 MiB  8 hours ago
 └─
@@ -868,11 +868,11 @@ In the shell, `port-forward <Tab>` proposes the sandboxes and the ports that `fi
 Builds the missing and the stale images and starts nothing: the next `start` uses them. `build` asks the [validation of the changes](#validation-of-changes) first, for the commands and the builds only (not the changes of the plan). The plan that it shows is limited to the image blocks (`# sandbox image` and the `image` of the main MicroVM, with its `hash` and `# to build`). Its last line is `Plan: N to build.` With no image to build it prints `No image changes: the images of <name> are up to date.` `start` and `rebuild` show the whole plan. It prints one line by image, then a recap. The diff of `build` covers the images only, not the whole sandbox. On a terminal, one line is redrawn every 100 ms while an image builds: a spinner, the builder step in progress and the time elapsed, for example `[dev 3/5] RUN ...`. With steps in parallel, it is the last one started that still runs. The final export (`exporting to docker image format`) shows too, with no number. The line is cut to the terminal width with an ellipsis. When the image is done, the line is replaced by the result. Off a terminal (a pipe, CI), there is no spinner: only the result lines. The build of `build` is the same as the build of `start`.
 
 ```text
-  ✓ Image  sandbox  Built       1m16s   9aab8b856538 · 307.8 MiB
+  ✔ Image  sandbox  Built       1m16s   9aab8b856538 · 307.8 MiB
   – Image  mcp-fs   Up to date  3f2a91c0d4e7
   – Image  tools    Existing    nothing to build: ghcr.io/x/y:1.2
 
-1 image(s) built, 1 up to date. la-boiste start uses them.
+1 image built, 1 up to date. la-boiste start uses them.
 ```
 
 (The example is illustrative, shaped by the format above.) A step served from the cache can pass too fast to be seen. The log of each build is the file `build-<image>.log` in the [state directory](../glossary.md#state-directory). The log has `build: <step>` when a step starts (and again when it is once more the step in progress), and `build done: <step>` at the end of a numbered step, followed by `(cached)` for a step from the cache. If a build fails, the command prints `✗ Image sandbox Failed 12s`, the last 10 lines of the log, `full log: <path>`, then `error: the image 'sandbox' did not build (...). Nothing was stopped or started.`
@@ -901,10 +901,10 @@ The explicit forced rebuild. It asks the [validation of the changes](#validation
 Removes the main MicroVM, the images that la-boiste built for the sandbox (main MicroVM and MCP servers) and the state directory. An existing image reference (`image = "ref"`) is not removed. It also removes the login key and its registration in msb. It uses the frozen copy of the last `start`, so it works when the Boistefile is gone.
 
 ```text
-  ✓ Sandbox  quickstart  Removed
-  ✓ Image    quickstart@sandbox:9aab8b856538  Removed  307.8 MiB
-  ✓ Image    quickstart@mcp-fs:3f2a91c0d4e7   Removed  10.3 MiB
-  ✓ State    quickstart  Removed
+  ✔ Sandbox  quickstart  Removed
+  ✔ Image    quickstart@sandbox:9aab8b856538  Removed  307.8 MiB
+  ✔ Image    quickstart@mcp-fs:3f2a91c0d4e7   Removed  10.3 MiB
+  ✔ State    quickstart  Removed
   ! Volume   claude, work  Kept  la-boiste volume ls
 ```
 
@@ -947,7 +947,7 @@ Works on the Host, not on one sandbox: it needs no Boistefile and no name. Alias
 `volume rm` takes `<sandbox>@<volume>`, or the bare name of the column VOLUME when only one sandbox has it (else it is an error that asks for `<sandbox>@<volume>`). It also takes `<sandbox>/<volume>` and the name in msb, `<name>_<volume>`. An unknown name is an error with a tip that names a similar volume. It refuses a volume of a sandbox that runs (tip: stop it first). It asks `Remove <name> and the data in it?` in a terminal (see [The selector](#the-selector)). With no terminal it fails with a tip to confirm in a terminal or to add `-y`: the data is the user's. It prints one line for each volume:
 
 ```text
-✓ Volume lbtest-vr@data  Removed
+✔ Volume lbtest-vr@data  Removed
 ```
 
 SIZE is the capacity of a `disk`, as msb gives it. msb gives no size for a `dir`: the column shows `-`. For the space that a volume uses, run [`system df`](#system).
@@ -991,10 +991,10 @@ Works on the Host, like `volume`. It manages the images that la-boiste built. Th
 | `replaced` | The sandbox exists, but a newer build is recorded. |
 | `orphan` | The sandbox was removed. |
 
-`image rm` and `image prune` do not ask: an image can be built again. Removing a `current` image prints a note that the next `start` builds it again. A failure (for example an image that the MicroVM of its sandbox still uses) prints `✗ Image <image> Failed <message>` and exits 1. Messages: `✓ Image <image> Removed <size>` (size in dim) and `– Image Clean nothing to prune: ...`. After the lines, a line gives the total:
+`image rm` and `image prune` do not ask: an image can be built again. Removing a `current` image prints a note that the next `start` builds it again. A failure (for example an image that the MicroVM of its sandbox still uses) prints `✗ Image <image> Failed <message>` and exits 1. Messages: `✔ Image <image> Removed <size>` (size in dim) and `– Image Clean nothing to prune: ...`. After the lines, a line gives the total:
 
 ```text
-✓ Image  x@sandbox:9aab8b856538  Removed  307.8 MiB
+✔ Image  x@sandbox:9aab8b856538  Removed  307.8 MiB
 
 Total reclaimed space: 307.8 MiB
 ```

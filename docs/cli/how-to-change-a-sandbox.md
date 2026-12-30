@@ -87,7 +87,7 @@ The forms are `human` (default), `mermaid` and `html` (a web page: open the file
 
 To build the new images with no restart, run `la-boiste build`. It starts nothing.
 
-`start` and `rebuild` show the changes of the plan (the same blocks as `plan`) and the images to build, then ask `Validate N change(s) and N build(s)? [y/N]`, or `[y/n/(S)kip build]` when every image exists (see [Start now, build later](#start-now-build-later)). Enter is then `s`. Answer `n` to cancel: nothing is built, stopped or started. With no terminal, the command prints one ID for each thing and exits with code 3: run the `la-boiste ... --allow-<id>` line that it prints. There is no `--yes`. See [Validation of changes](commands.md#validation-of-changes).
+`start` and `rebuild` show the changes of the plan (the same blocks as `plan`) and the images to build, then ask `Validate N changes and N builds? [y/N]`, or `[y/n/(S)kip build]` when every image exists (see [Start now, build later](#start-now-build-later)). Enter is then `s`. Answer `n` to cancel: nothing is built, stopped or started. With no terminal, the command prints one ID for each thing and exits with code 3: run the `la-boiste ... --allow-<id>` line that it prints. There is no `--yes`. See [Validation of changes](commands.md#validation-of-changes).
 
 ## Start now, build later
 

@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/grammar"
 	"la-boiste/internal/runtime/guestproto"
 	"la-boiste/internal/runtime/msb"
 	"la-boiste/internal/runtime/sandbox"
@@ -480,7 +481,7 @@ func (s *Service) Report() state.Health {
 		procs += s.servers[n].procs
 	}
 
-	h.Detail = fmt.Sprintf("%d server(s), %d stdio process(es)", len(h.Servers), procs)
+	h.Detail = grammar.Count(len(h.Servers), "server") + ", " + grammar.Count(procs, "stdio process")
 
 	return h
 }

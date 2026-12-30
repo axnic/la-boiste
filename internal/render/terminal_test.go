@@ -22,7 +22,7 @@ func TestSteps(t *testing.T) {
 	u := &Terminal{Out: &b}
 	u.Steps(Step{Done, "Image", "sandbox", "Built", "1.2s"}, Step{Skip, "Volume", "work", "Kept", ""})
 
-	want := "  ✓ Image    sandbox Built      1.2s\n  – Volume   work    Kept\n"
+	want := "  ✔ Image    sandbox Built      1.2s\n  – Volume   work    Kept\n"
 	if b.String() != want {
 		t.Errorf("got\n%q\nwant\n%q", b.String(), want)
 	}

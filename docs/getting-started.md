@@ -28,12 +28,12 @@ On a ready Mac, the output is:
 ```text
 Checking the Host
 
-  ✓ Platform       darwin arm64
-  ✓ msb            0.8.7
-  ✓ ssh            installed
-  ✓ git            installed
-  ✓ Memory         24 GB
-  ✓ Disk           86 GB free
+  ✔ Platform       darwin arm64
+  ✔ msb            0.8.7
+  ✔ ssh            installed
+  ✔ git            installed
+  ✔ Memory         24 GB
+  ✔ Disk           86 GB free
 
 Result: the Host is ready.
 ```
@@ -80,13 +80,13 @@ The output is:
 ```text
 Checking first-sandbox  Boistefile.cue
 
-  ✓ Configuration  parsed, valid against the schema
-  ✓ Volumes        2 declared, 2 mounted
-  ✓ Network        4 rules, none opens the local network
-  ✓ Secrets        none
-  ✓ Commands       none
-  ✓ Image          sandbox: Dockerfile
-  ✓ MCP servers    none
+  ✔ Configuration  parsed, valid against the schema
+  ✔ Volumes        2 declared, 2 mounted
+  ✔ Network        4 rules, none opens the local network
+  ✔ Secrets        none
+  ✔ Commands       none
+  ✔ Image          sandbox: Dockerfile
+  ✔ MCP servers    none
   – Host keys      no "auto" host key
 
 Result: 7 passed, 1 skipped. first-sandbox is ready: la-boiste start
@@ -119,7 +119,7 @@ The plan shows what `start` will do: two volumes, then the sandbox with its imag
 la-boiste start
 ```
 
-`start` shows the changes and asks `Validate N change(s) and 1 build(s)? [y/N]`. Answer `y`. The first start builds the image. On the test Mac, this build took about 1 minute (see [Measures](sandbox/reference.md#measures)). A slower network or Mac takes longer. The command returns when the sandbox runs: it prints `first-sandbox is running` and the way to connect.
+`start` shows the changes and asks `Validate N changes and 1 build? [y/N]`. Answer `y`. The first start builds the image. On the test Mac, this build took about 1 minute (see [Measures](sandbox/reference.md#measures)). A slower network or Mac takes longer. The command returns when the sandbox runs: it prints `first-sandbox is running` and the way to connect.
 
 This file has no `secrets`, so msb writes no item in your keychain. If you add a secret, see [Keychain item of msb](sandbox/secrets.md#keychain-item-of-msb).
 

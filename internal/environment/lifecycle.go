@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"la-boiste/internal/grammar"
 	"la-boiste/internal/image"
 	"la-boiste/internal/runtime/daemon"
 	"la-boiste/internal/runtime/msb"
@@ -659,5 +660,5 @@ func (o *operation) restartDeadServers(ctx context.Context, pid int) {
 		return
 	}
 
-	o.rep.Warn("MCP server(s) " + strings.Join(dead, ", ") + " did not run: starting again (see la-boiste status)")
+	o.rep.Warn(grammar.Word(len(dead), "MCP server") + " " + strings.Join(dead, ", ") + " did not run: starting again (see la-boiste status)")
 }

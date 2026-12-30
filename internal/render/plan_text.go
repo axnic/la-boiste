@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"la-boiste/internal/config"
+	"la-boiste/internal/grammar"
 	"la-boiste/internal/plan"
 )
 
@@ -286,7 +287,7 @@ func (pw *planWriter) line(depth int, mark plan.Mark, text, comment string) {
 // hidden writes how many attributes or elements a block does not show, if any.
 func (pw *planWriter) hidden(depth, n int, what string) {
 	if n > 0 {
-		pw.line(depth, plan.Unchanged, pw.pen.Dim(fmt.Sprintf("# (%d unchanged %s(s) hidden)", n, what)), "")
+		pw.line(depth, plan.Unchanged, pw.pen.Dim(fmt.Sprintf("# (%d unchanged %s hidden)", n, grammar.Word(n, what))), "")
 	}
 }
 

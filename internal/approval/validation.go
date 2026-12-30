@@ -6,6 +6,7 @@ import (
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/environment"
+	"la-boiste/internal/grammar"
 	"la-boiste/internal/plan"
 	"la-boiste/internal/render"
 )
@@ -48,7 +49,12 @@ type PendingError struct {
 }
 
 func (e *PendingError) Error() string {
-	return fmt.Sprintf("%d thing(s) need the validation of the user", len(e.Items))
+	verb := " need"
+	if len(e.Items) == 1 {
+		verb = " needs"
+	}
+
+	return grammar.Count(len(e.Items), "thing") + verb + " the validation of the user"
 }
 
 // Validation gets the validation of the user before a command changes an

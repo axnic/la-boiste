@@ -109,8 +109,8 @@ func TestBuilt(t *testing.T) {
 		result   environment.BuildResult
 		expected string
 	}{
-		{"one image", environment.BuildResult{Skipped: 1}, "\n0 image(s) built, 1 up to date. la-boiste start uses it.\n"},
-		{"several images", environment.BuildResult{Built: 2, Skipped: 1}, "\n2 image(s) built, 1 up to date. la-boiste start uses them.\n"},
+		{"one image", environment.BuildResult{Skipped: 1}, "\n0 images built, 1 up to date. la-boiste start uses it.\n"},
+		{"several images", environment.BuildResult{Built: 2, Skipped: 1}, "\n2 images built, 1 up to date. la-boiste start uses them.\n"},
 	}
 
 	for _, tt := range tests {
@@ -202,7 +202,7 @@ func TestStatusRunning(t *testing.T) {
 		},
 		Services: []environment.Service{
 			{Name: "registry", State: environment.ServiceRunning, Detail: "127.0.0.1:5000", Requests: 87, Bytes: 1258291},
-			{Name: "mcp", State: environment.ServiceRunning, Detail: "3 server(s), 2 stdio process(es)"},
+			{Name: "mcp", State: environment.ServiceRunning, Detail: "3 servers, 2 stdio processes"},
 		},
 		MCP: []environment.MCPServer{
 			{Name: "git", MicroVM: "running", State: "up", Processes: 2},
@@ -214,12 +214,12 @@ func TestStatusRunning(t *testing.T) {
 	s.Daemon.Running, s.Daemon.PID = true, 42
 	Status(New(&out, &out, "never"), s)
 
-	expected := `demo  running, up 12 minutes, 2 problem(s)
+	expected := `demo  running, up 12 minutes, 2 problems
 
 ✗ Sandbox  running    setup failed: docker info: no answer
   Daemon · 2 services running  pid 42
   ├─ registry  running  127.0.0.1:5000, 1.2 MiB transferred, 87 requests
-  └─ mcp       running  3 server(s), 2 stdio process(es)
+  └─ mcp       running  3 servers, 2 stdio processes
 ┌ Images · 3
 │   sandbox  up to date  0123456789ab  300.0 MiB  8 hours ago
 │   mcp-git  pulled      alpine/git    36.0 MiB

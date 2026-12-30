@@ -2,12 +2,12 @@ package cli
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
 	"github.com/spf13/cobra"
 
 	"la-boiste/internal/environment"
+	"la-boiste/internal/grammar"
 	"la-boiste/internal/render"
 )
 
@@ -152,9 +152,9 @@ func (o systemPrune) run(ctx context.Context, a *app, u *render.Terminal) error 
 
 // pruned says what system prune removes: its list is just above.
 func pruned(images, volumes int) string {
-	what := fmt.Sprintf("%d image(s)", images)
+	what := grammar.Count(images, "image")
 	if volumes > 0 {
-		what += fmt.Sprintf(" and %d volume(s) with their data", volumes)
+		what += " and " + grammar.Count(volumes, "volume") + " with their data"
 	}
 
 	return what
