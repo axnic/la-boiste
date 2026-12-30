@@ -85,9 +85,9 @@ func newResourceCmd(a *app, k resourceKind) *cobra.Command {
 	prune := &cobra.Command{
 		Use:   "prune [OPTIONS]",
 		Short: "Remove the " + k.name + "s that no sandbox uses",
-		Args:  cobra.ArbitraryArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return k.remove(cmd.Context(), a.ui(), o, true, args)
+		Args:  maxArgs(0), // a name would not narrow what is removed
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return k.remove(cmd.Context(), a.ui(), o, true, nil)
 		},
 	}
 	if k.asks {

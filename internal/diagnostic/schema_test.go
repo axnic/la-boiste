@@ -294,3 +294,24 @@ func TestConfigurationSets(t *testing.T) {
 		})
 	}
 }
+
+func TestConfigurationNoFile(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "nothere.cue")
+	doc, err := config.Load(file)
+	_, checks := Configuration(doc, err, file)
+
+	if got := checkNamed(t, checks, "Configuration"); got.Detail != "the file does not exist" {
+		t.Errorf("got %q", got.Detail)
+	}
+}
+
+// An error with no field is about the whole file: it names what it found, and
+// no other check passes.
+func TestConfigurationWholeFile(t *testing.T) {
+	_, checks := configuration(t, "#Sandbox\nfoo: 1\n")
+
+	got := checkNamed(t, checks, "Configuration")
+	if len(checks) != 2 || len(got.Problems) == 0 || got.Problems[0].Line == "" || got.Problems[0].Line[0] == ':' {
+		t.Errorf("got %+v", checks)
+	}
+}

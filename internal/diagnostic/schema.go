@@ -1,6 +1,9 @@
 package diagnostic
 
 import (
+	"cmp"
+	"errors"
+	"io/fs"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -62,6 +65,10 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 	}
 
 	switch {
+	case errors.Is(loadErr, fs.ErrNotExist):
+		missing := Check{Name: "Configuration", Status: Failed, Detail: "the file does not exist"}
+
+		return nil, append([]Check{missing}, needsValid("Other checks")...)
 	case loadErr != nil && !doc.Exists():
 		syntax := Check{Name: "Configuration", Status: Failed, Detail: "the file does not parse", Excerpt: excerpt(loadErr, file)}
 
@@ -71,6 +78,13 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 		if len(byCheck) == 0 {
 			// Never report a file that CUE refuses as valid.
 			byCheck["Configuration"] = []Problem{{Message: shorten(loadErr.Error())}}
+		}
+
+		// An error with no field is about the whole file: no other check can pass.
+		if root := byCheck["Configuration"]; slices.ContainsFunc(root, func(p Problem) bool { return p.Leaf == "" && len(p.Path) == 0 }) {
+			whole := Check{Name: "Configuration", Status: Failed, Problems: root}
+
+			return nil, append([]Check{whole}, needsValid("Other checks")...)
 		}
 
 		var checks []Check
@@ -178,6 +192,8 @@ func specialMessage(raw string, path []string, leaf, msg string) string {
 // file writes it. leaf is the last element of the path of the error.
 func lineOf(d config.Diagnostic, leaf string) string {
 	switch {
+	case leaf == "": // no field to name: show what the file holds there
+		return cmp.Or(d.Src, d.Tok)
 	case d.Tok == "":
 		if d.Src != "" {
 			return d.Src
