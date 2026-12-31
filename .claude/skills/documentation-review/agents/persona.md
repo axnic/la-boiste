@@ -26,7 +26,7 @@ Rules, and their reasons:
 - Do not read the Go code, with one exception: you can check one precise claim that you think is false. Say which claim and what the code shows. Your persona file can change this limit.
 - If `check` or `plan` fails on your file, this is data. Write the exact message, and say if the documentation told you about it.
 
-`docs/experimentations/` holds the records of the tests of the maintainer. It is evidence, not user documentation. Open it only to check a claim, and do not judge its style.
+The branch `experimentations` holds the records of the tests of the maintainer. It is evidence, not user documentation. Open it only to check a claim, and do not judge its style.
 
 ## Context check: do it first
 
@@ -70,7 +70,7 @@ Before you want a feature from la boiste, find out if the documentation states t
 1. Decide the command from the documentation first. Then look at the replays. A replay shows what to type, and a real reader does not have it: if you open it first, you hide the gaps of the documentation.
 2. Look for a replay of this command: `grep -H '^| Command' <WS>/replays/*.md`. A replay of the same subcommand in a similar situation is a match.
 3. If you find a replay, read its output and its situation. Add its duration to your wait time. Say if the documentation prepared you for this output: messages, questions, prompts of the operating system, duration, next step. A difference between the documentation and the replay is a finding.
-4. If you find no replay, find the status of this step in `docs/verification.md`. Write the step in your replay gaps, with what you need to see. Then continue as if the step works as the documentation says. A missing replay is not a doc defect: the maintainer records it later.
+4. If you find no replay, find the status of this step in `docs/security/to-validate.md`. Write the step in your replay gaps, with what you need to see. Then continue as if the step works as the documentation says. A missing replay is not a doc defect: the maintainer records it later.
 
 **Evaluation.** What a real reader with your profile feels, minute by minute.
 

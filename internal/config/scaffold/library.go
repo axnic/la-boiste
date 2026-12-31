@@ -17,7 +17,7 @@ const (
 // Repository is the home of la-boiste on GitHub.
 const Repository = "axnic/la-boiste"
 
-const libraryURL = "https://github.com/" + Repository + "/blob/main/docs/boiste-library.md"
+const libraryURL = "https://github.com/" + Repository + "/blob/main/docs/configuration/library.md"
 
 // Category is the products of a package of the library.
 func Category(pkg string) (config.Category, error) {

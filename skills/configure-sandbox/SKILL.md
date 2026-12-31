@@ -7,7 +7,7 @@ description: Configure a la boiste sandbox. Use when the user asks to configure 
 
 **New sandbox** (no Boistefile): run `la-boiste onboarding` and do what it prints, one step at a time. Do not write the file yourself, and do not run `la-boiste init`: it asks nothing. The command is missing or does not know `onboarding`: follow steps 1 and 2 of [llms.txt](https://raw.githubusercontent.com/axnic/la-boiste/main/llms.txt), which install it after a yes of the user.
 
-**Change of a Boistefile**, or a need that its questions do not cover: read the [agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md) (local checkout: `docs/agent-guide.md`) and follow its protocol. After each edit, run `la-boiste check` and `la-boiste plan`, show the changes, ask one question and end your turn.
+**Change of a Boistefile**, or a need that its questions do not cover: read the [agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agents.md) (local checkout: `docs/agents.md`) and follow its protocol. After each edit, run `la-boiste check` and `la-boiste plan`, show the changes, ask one question and end your turn.
 
 Hard rules for a change:
 

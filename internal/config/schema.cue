@@ -228,7 +228,7 @@ _workload: {
 #GuestFile: {
 	content!: string
 	values?: {[#EnvName]: #Value}
-	// Four octal digits. The default, 0644, is in the Go code (one copy).
+	// Four octal digits. Default: 0644.
 	mode?: =~"^0[0-7]{3}$"
 }
 
@@ -254,9 +254,10 @@ _workload: {
 // An MCP server. With "image", it runs in its own MicroVM. Without "image",
 // "command" runs on the Host. The daemon carries its bytes and does not read
 // them: the agent talks to it as if it ran next to it.
-// The fields of each shape come from a condition, not from a disjunction: an
-// error in a server is then reported once, on its field.
 #MCPServer: {
+	// The fields of each shape come from a condition, not from a disjunction: an
+	// error in a server is then reported once, on its field.
+
 	_workload
 
 	// Image of the server: an existing image, or one that the CLI builds.
@@ -300,9 +301,11 @@ _workload: {
 // The message for a field that only a server with an "image" can have.
 #HostOnlyEnv: "a server with no \"image\" runs on the Host: la boiste cannot apply this field, only \"env\""
 
-// Resources of a machine. The caller sets "#c" and "#m", the defaults of the
-// machine kind: "#Caps & {#c: 2, #m: "2G"}".
+// Resources of a machine.
 #Caps: {
+	// The caller sets "#c" and "#m", the defaults of the machine kind:
+	// "#Caps & {#c: 2, #m: "2G"}".
+
 	// Default number of CPUs.
 	#c: int
 
@@ -383,7 +386,7 @@ _workload: {
 
 // msb secrets, by variable name. The MicroVM holds a placeholder. Only the
 // hosts in "sendTo" receive the real value, so each one must be open in the
-// outbound rules (see "_sendToError").
+// outbound rules.
 #Secrets: {[#EnvName]: #Secret}
 
 // One secret. "sendTo" is a set of domains, not empty.
@@ -450,8 +453,7 @@ _workload: {
 // rule that a level above or a library set. The key "@public" opens every public
 // address, with the names that resolve; "@private" opens the local network. The
 // rules refine them, like {"@public": true, "evil.example.org": false}. An IP or CIDR rule without a port opens all ports.
-// A domain rule without a port does not turn strict mode off
-// (docs/sandbox/network-reference.md#rules). A set, not a
+// A domain rule without a port does not turn strict mode off. A set, not a
 // list: two sets merge with "&". "null" removes a rule that a library opened
 // by default; "false" denies it.
 #Outbound: {

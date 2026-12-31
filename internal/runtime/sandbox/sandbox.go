@@ -187,7 +187,7 @@ func Uptime(ctx context.Context, name string) (d time.Duration, ok bool) {
 	return d, err == nil
 }
 
-// Stop runs the stop sequence of docs/daemon/reference.md (stopScript) and
+// Stop runs the stop sequence of docs/architecture/lifecycle.md (stopScript) and
 // stops the MicroVM named name; the sandbox stays. killed names the processes
 // that the sequence killed after the TERM grace. The MicroVM is stopped even
 // when a process remains: the error then names the processes. A missing or

@@ -247,7 +247,7 @@ func TestNetworkStrictWarning(t *testing.T) {
 
 	// The name check stays on 80 and 443; the link is a URL, not a path of the repository.
 	if !strings.Contains(off[0], "passes too, on ports other than 80 and 443.") ||
-		!strings.HasSuffix(off[0], "(https://github.com/axnic/la-boiste/blob/main/docs/sandbox/network-reference.md#strict-mode)") {
+		!strings.HasSuffix(off[0], "(https://github.com/axnic/la-boiste/blob/main/docs/security/network.md#strict-mode)") {
 		t.Errorf("warning = %q; want the port limit and the URL of the docs", off[0])
 	}
 
@@ -291,7 +291,7 @@ func TestNetworkLocalWarning(t *testing.T) {
 
 	DocsRef = "v1.2.3"
 
-	if w := network(spec).Warnings[0]; !strings.HasSuffix(w, "(https://github.com/axnic/la-boiste/blob/v1.2.3/docs/sandbox/network-reference.md#private-domains)") {
+	if w := network(spec).Warnings[0]; !strings.HasSuffix(w, "(https://github.com/axnic/la-boiste/blob/v1.2.3/docs/configuration/network.md)") {
 		t.Errorf("warning = %q; want the URL of the docs of the tag", w)
 	}
 

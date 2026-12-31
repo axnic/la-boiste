@@ -68,17 +68,17 @@ func hostLanguage(ctx context.Context) string {
 
 const (
 	docsURL       = "https://raw.githubusercontent.com/" + scaffold.Repository + "/main/docs/"
-	agentGuideURL = docsURL + "agent-guide.md"
+	agentGuideURL = docsURL + "agents.md"
 )
 
 // sourcesRule is where the agent looks when this output does not answer.
 const sourcesRule = "WHERE TO LOOK, for you, only when you need it. Read the page, do not guess:\n\n" +
 	"- The fields of Boistefile.cue, and how to change it: " + agentGuideURL + "\n" +
-	"- The products of the library: " + docsURL + "boiste-library.md\n" +
-	"- The commands: " + docsURL + "cli/commands.md\n" +
-	"- The network rules: " + docsURL + "sandbox/network-reference.md\n" +
-	"- The secrets and the sign-in of an agent: " + docsURL + "sandbox/secrets.md\n" +
-	"- An error: " + docsURL + "cli/troubleshooting.md\n" +
+	"- The products of the library: " + docsURL + "configuration/library.md\n" +
+	"- The commands: " + docsURL + "cli/README.md\n" +
+	"- The network rules: " + docsURL + "configuration/network.md\n" +
+	"- The secrets and the sign-in of an agent: " + docsURL + "security/secrets.md\n" +
+	"- An error: " + docsURL + "day-2/troubleshooting.md\n" +
 	"- All the pages: " + docsURL + "README.md\n\n"
 
 // textRule keeps the messages of the agent as plain text.

@@ -1,6 +1,11 @@
 // Python client: Claude Code and Codex on a private repository of a client,
 // with an API key that the agent uses and cannot read (unless the API sends
 // the header back).
+//
+// Save the token and the key in the two files of "secrets" before "start".
+// In the sandbox, "echo $GH_TOKEN" prints LB_PH_GH_TOKEN. Tell git to send it
+// (docs/tutorials/private-repository.md), clone, then run "uv sync".
+// The token limits the repository, not the branch (docs/security/limits.md).
 
 package lb
 
@@ -33,7 +38,8 @@ sandbox: mise.#Sandbox &
 	// Python and uv: opens pypi.org and files.pythonhosted.org.
 	lang.python.uv.#use &
 {
-	// Strict mode stays on: "check" lists each rule that would need it off.
+	// Strict mode stays on: "check" lists each rule that would need it off. For a
+	// database on another port, remove this line.
 	strict: true
 
 	secrets: {

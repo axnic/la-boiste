@@ -113,7 +113,7 @@ func (r Report) Counts() Counts {
 // the binary (cmd/la-boiste sets it), or main for a local build.
 var DocsRef = "main"
 
-// docURL is the address of a page of the docs ("security-model.md#known-limits")
+// docURL is the address of a page of the docs ("security/known-limits.md#known-limits")
 // for DocsRef: an installed binary has no docs folder.
 func docURL(page string) string {
 	return "https://github.com/axnic/la-boiste/blob/" + DocsRef + "/docs/" + page

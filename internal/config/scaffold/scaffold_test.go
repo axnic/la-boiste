@@ -170,7 +170,7 @@ func check(t *testing.T, o scaffold.Options) {
 
 // The guide gives the same commands, pages and rights as the onboarding.
 func TestTokensOfTheGuide(t *testing.T) {
-	guide, err := os.ReadFile("../../../docs/sandbox/how-to-work-on-a-project.md")
+	guide, err := os.ReadFile("../../../docs/tutorials/private-repository.md")
 	if err != nil {
 		t.Fatal(err)
 	}

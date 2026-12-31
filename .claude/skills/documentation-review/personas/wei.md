@@ -2,7 +2,7 @@
 name: wei
 group: Daily use
 focus: Incidents, status, approval of a change, rebuild with no data loss, disk, update of the CLI and msb.
-pages: README.md docs/cli/troubleshooting.md docs/cli/commands.md docs/cli/how-to-change-an-environment.md docs/cli/how-to-install.md docs/daemon/* docs/sandbox/how-to-recover-after-a-crash.md docs/sandbox/how-to-remove-a-sandbox.md docs/sandbox/how-to-connect-an-ade.md internal/render/* internal/diagnostic/*
+pages: README.md docs/day-2/* docs/cli/* docs/architecture/daemon.md docs/architecture/lifecycle.md docs/tutorials/connect-an-editor.md internal/render/* internal/diagnostic/*
 ---
 
 # Wei, SRE who uses la boiste every day

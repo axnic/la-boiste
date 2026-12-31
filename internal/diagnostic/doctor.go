@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// The needs of la-boiste on the Host (README.md#requirements).
+// The needs of la-boiste on the Host (docs/getting-started.md#requirements).
 const (
 	testedMsb   = "0.8.7" // the version of the SDK in go.mod
 	targetedMsb = "0.8."
@@ -62,7 +62,7 @@ func msb(ctx context.Context, host Host) Check {
 	if _, err := host.LookPath("msb"); err != nil {
 		if host.Exists(expand("~/.local/bin/msb")) {
 			c.Detail = "installed in ~/.local/bin, which is not in the PATH"
-			c.Fix = addToPath + docURL("cli/how-to-install.md#add-localbin-to-the-path")
+			c.Fix = addToPath + docURL("other-installs.md#path")
 
 			return c
 		}
@@ -103,7 +103,7 @@ func msb(ctx context.Context, host Host) Check {
 		c.Detail += ": not known to work, " + testedMsb + " is tested"
 	}
 
-	c.Fix = "if a sandbox fails, install msb " + testedMsb + ": " + docURL("cli/how-to-install.md#update-msb")
+	c.Fix = "if a sandbox fails, install msb " + testedMsb + ": " + docURL("day-2/update.md#msb")
 
 	return c
 }

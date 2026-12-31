@@ -2,7 +2,7 @@
 name: daniel
 group: Discover and start
 focus: What it is, what it adds to a dev container, if it fits his machines, what it does not protect, in 20 minutes.
-pages: README.md docs/technical-choices.md docs/security-model.md docs/sandbox/how-to-connect-an-ade.md examples/custom-dockerfile/* examples/quickstart/*
+pages: README.md docs/choices.md docs/security/README.md docs/tutorials/connect-an-editor.md examples/custom-dockerfile/* examples/quickstart/*
 ---
 
 # Daniel, senior full-stack developer who uses dev containers

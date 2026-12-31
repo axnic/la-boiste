@@ -81,7 +81,7 @@ For the first round, run `sh $S/scripts/prepare.sh`: it starts a new run, with r
 
 The script:
 
-- Copies to `$WS/repo/` the files that a reader of the public repository sees: the tracked files and the new files that git does not ignore. It removes the maintainer files (`.claude/`, `personas/`, `IDEES.md`, `PRD.md`). It keeps `docs/experimentations/`, because the verification page links to it as evidence. The isolation comes from the copy, not from an instruction.
+- Copies to `$WS/repo/` the files that a reader of the public repository sees: the tracked files and the new files that git does not ignore. It removes the maintainer files (`.claude/`, `personas/`, `IDEES.md`, `PRD.md`). The isolation comes from the copy, not from an instruction.
 - Builds the CLI into `$WS/bin/lb`. If the build fails, stop and tell the user: a round on a broken CLI gives no useful data.
 - Copies `agents/`, the personas (with no header) and the replays into `$WS`.
 - For a new run: starts `<DATA>/<RUN>/decisions.md` with a copy of the decisions of the newest earlier run (the decisions stay valid), and an empty `<DATA>/<RUN>/rounds.md`.
@@ -170,7 +170,7 @@ A persona is one file in `personas/`. Copy an existing file and keep its section
 
 - The Focus names the goals of the documentation that the persona tests.
 - Each persona has a minimum technical background: terminal, shell, virtual machines, containers, git.
-- The main goal of the scenario is inside the scope of la boiste. The scenario makes the persona meet at least one real limit of the project, as a natural need. It does not say that this is a limit, or where the documentation states it: the persona must find it, so that the review measures goal 3. Take the limits from the documentation (`README.md`, `docs/security-model.md#known-limits`) and from `decisions.md`. Do not use a platform that will never be supported.
+- The main goal of the scenario is inside the scope of la boiste. The scenario makes the persona meet at least one real limit of the project, as a natural need. It does not say that this is a limit, or where the documentation states it: the persona must find it, so that the review measures goal 3. Take the limits from the documentation (`README.md`, `docs/security/limits.md`) and from `decisions.md`. Do not use a platform that will never be supported.
 
 - The header has `name`, `group`, `focus` and `pages`. `pages` is a list of globs, separated by spaces, that `personas.sh --changed` compares with the changed paths.
 - Keep 4 groups or fewer: `AskUserQuestion` accepts 4 options at most.

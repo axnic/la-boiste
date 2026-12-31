@@ -24,7 +24,7 @@ var schemaChecks = []string{"Configuration", "Volumes", "Network", "Secrets", "I
 
 // oldMise is the message for "image: from: mise", the form that the "mise"
 // library replaced.
-const oldMise = `"from: mise" does not exist any more: import "la-boiste.dev/boiste/mise" and unify mise.#Sandbox & {#mise: {...}} into sandbox (see "Upgrade to 0.1.0" in docs/configuration.md)`
+const oldMise = `"from: mise" does not exist any more: import "la-boiste.dev/boiste/mise" and unify mise.#Sandbox & {#mise: {...}} into sandbox (see docs/configuration/mise.md)`
 
 // ruleFields names the field that a rule across fields of the schema is
 // about, by the hidden field that holds its error().
@@ -42,7 +42,7 @@ const invalidRule = "invalid rule: expected a domain, an IP or a CIDR, with an o
 const invalidImage = "invalid image reference: expected [host[:port]/]path[:tag][@digest], for example \"ghcr.io/org/app:1.2.3\" (no placeholder like <version>)"
 
 // ipv6Rule replaces it for an IPv6 rule: the schema refuses IPv6 on purpose
-// (docs/sandbox/network-reference.md#rules).
+// (docs/configuration/network.md).
 const ipv6Rule = "IPv6 rules are not supported"
 
 // listToSet is the message for the old list form of a field that is a set now.

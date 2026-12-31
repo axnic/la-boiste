@@ -1,4 +1,15 @@
-// Daily driver: a Node project with your own tools, dotfiles and signed commits.
+// Daily driver: a Node project with your own tools, dotfiles, two agents and
+// signed commits.
+//
+// Before the first start: set the dotfiles repository (or remove the line), your
+// name and your email. Make the signing key and give it to the SSH agent of the Host:
+//   ssh-keygen -t ed25519 -f ~/.ssh/lb_signing
+//   ssh-add ~/.ssh/lb_signing
+//
+// "la-boiste ssh" opens the login shell. "la-boiste ssh -- <cmd>" has no alias
+// and no SSH_AUTH_SOCK: use "la-boiste ssh -- zsh -lic '<command line>'".
+// A new commit in the dotfiles repository needs "la-boiste rebuild".
+// A credential helper in ~/.gitconfig is not in a volume: set it in "env".
 
 package lb
 
@@ -25,7 +36,8 @@ sandbox:
 	mise.#Sandbox &
 
 	// Claude Code and Codex in the managed image, with their hosts open. Their
-	// sign-in and history survive a rebuild, each in its own volume.
+	// sign-in and history survive a rebuild. Give each agent its own volume: two
+	// agents on one volume write in one folder.
 	(agentic.claude & {#state: volumes.claude}).#use &
 	(agentic.codex & {#state: volumes.codex}).#use &
 
@@ -47,12 +59,19 @@ sandbox:
 		// A public repository of yours. Its mise configuration (config.toml or
 		// mise.toml at its root) brings the tools and the aliases: with
 		// "dotfiles", "tools" and "aliases" are an error.
-		// Pin "ref" to a tag or a commit to pin the dotfiles. The agent CLIs and the
-		// system packages stay unpinned.
+		// The image build fetches it into ~/.config/mise and runs "mise dotfiles
+		// apply". An https URL gets ".git". "ref" is "main" when not set: set it
+		// for a "master" branch, or to a tag or a commit to pin the dotfiles. The
+		// agent CLIs and the system packages stay unpinned.
+		//
+		// A chezmoi or stow repository: no "dotfiles". Install the tool and run it
+		// as "agent" at each start:
+		//   #mise: tools: chezmoi: "latest"
+		//   provision: chezmoi: {run: "su - agent -c 'chezmoi init --apply https://github.com/me/dotfiles'", optional: true}
 		dotfiles: {repository: "https://github.com/me/dotfiles", ref: "main"}
 
 		// The public key that signs the commits. The private key stays on the Host.
-		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/lb_signing.pub"} // a new key: see how-to-sign-commits.md#push-the-commit
+		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/lb_signing.pub"} // see docs/tutorials/sign-commits.md
 	}
 
 	resources: {cpus: 4, memory: "8G"}

@@ -1,7 +1,10 @@
 // Open Internet: the sandbox reaches every public address and every name, except
 // a few sites that it must not reach. The local network stays closed. This is
 // less safe than a list of hosts: the agent can send data to any server that is
-// not denied (docs/sandbox/network-reference.md#profile).
+// not denied (docs/configuration/network.md). "check" warns about "@public".
+//
+// In the sandbox, "curl -I https://example.org" works and
+// "curl -I https://pastebin.com" fails.
 
 package lb
 
@@ -30,7 +33,8 @@ sandbox: mise.#Sandbox &
 		// Write true here to open it (check warns).
 		"@private": false
 
-		// A deny wins over "@public" and over every allow rule.
+		// A deny wins over "@public" and over every allow rule. "null" erases a
+		// rule that a wider level or the library wrote.
 		"pastebin.com":    false
 		"*.pastebin.com":  false
 		"transfer.sh":     false

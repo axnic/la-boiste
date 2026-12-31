@@ -2,7 +2,7 @@
 name: ines
 group: Limits and security
 focus: Threat model, absolute claims, verification status, claims checked in the code.
-pages: docs/security-model.md docs/verification.md docs/architecture.md docs/sandbox/secrets.md docs/sandbox/network-reference.md docs/sandbox/how-to-work-on-an-untrusted-repository.md examples/mcp-servers/* internal/runtime/* internal/toolset/*
+pages: docs/security/* docs/architecture/README.md docs/configuration/network.md docs/configuration/values-and-secrets.md examples/mcp-servers/* internal/runtime/* internal/toolset/*
 ---
 
 # Inès, application security engineer

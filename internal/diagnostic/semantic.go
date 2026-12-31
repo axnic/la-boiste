@@ -112,7 +112,7 @@ func network(spec *config.Spec) Check {
 			warned[r] = true
 			local++
 
-			warnings = append(warnings, fmt.Sprintf("%q: opens the local network. A name with a private address resolves only with allowPrivateDomains: true. An address opens every name behind it (%s)", r, docURL("sandbox/network-reference.md#private-domains")))
+			warnings = append(warnings, fmt.Sprintf("%q: opens the local network. A name with a private address resolves only with allowPrivateDomains: true. An address opens every name behind it (%s)", r, docURL("configuration/network.md")))
 		}
 
 		for _, g := range m.Workload.Profiles {
@@ -125,16 +125,16 @@ func network(spec *config.Spec) Check {
 			if g == "private" {
 				local++
 
-				warnings = append(warnings, fmt.Sprintf("profile private: opens the local network, and the behavior of such a rule is not known (%s)", docURL("security-model.md#known-limits")))
+				warnings = append(warnings, fmt.Sprintf("profile private: opens the local network, and the behavior of such a rule is not known (%s)", docURL("security/limits.md")))
 			} else {
-				warnings = append(warnings, fmt.Sprintf("profile public: opens every public address and name, so the agent can send data to any server (%s)", docURL("security-model.md#known-limits")))
+				warnings = append(warnings, fmt.Sprintf("profile public: opens every public address and name, so the agent can send data to any server (%s)", docURL("security/limits.md")))
 			}
 		}
 
 		if m.Workload.AllowPrivateDomains {
 			byName = true
 
-			warnings = append(warnings, fmt.Sprintf("%s: allowPrivateDomains is true, so each declared name can be a server of the local network. The other names of the local network stay closed (%s)", m.Label(), docURL("sandbox/network-reference.md#private-domains")))
+			warnings = append(warnings, fmt.Sprintf("%s: allowPrivateDomains is true, so each declared name can be a server of the local network. The other names of the local network stay closed (%s)", m.Label(), docURL("configuration/network.md")))
 		}
 
 		w, n := strictWarning(m)
@@ -160,7 +160,7 @@ func strictWarning(m config.Machine) ([]string, int) {
 		return nil, 0
 	}
 
-	list, doc := strings.Join(need, ", "), docURL("sandbox/network-reference.md#strict-mode")
+	list, doc := strings.Join(need, ", "), docURL("security/network.md#strict-mode")
 
 	if s := m.Workload.Strict; s != nil && *s {
 		return []string{fmt.Sprintf("%s: strict is true, so these rules do not work: %s (a domain with a port other than 443, or UDP, needs strict off) (%s)", m.Label(), list, doc)}, len(need)

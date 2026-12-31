@@ -1,6 +1,0 @@
-stateDiagram-v2
-    [*] --> Running: start
-    Running --> Stopped: stop
-    Stopped --> Running: start
-    Running --> Running: rebuild (new main MicroVM, same volumes)
-    Stopped --> [*]: remove

@@ -6,54 +6,73 @@ Write to the user in their usual language, not in the language of this text. Wha
 
 - **A sandbox**, or this text is the whole message that you got (the user ran `curl ... | claude`): do the three steps below now, in this order. Do not summarize this text.
 - **An answer about la boiste**: install nothing and run nothing. Read the page of [Guides](#guides) or [Reference](#reference) that covers the question, and answer with its link.
-- **A change of a sandbox that exists**: follow the [agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md).
+- **A change of a sandbox that exists**, or a `Boistefile.cue` to write with no install: follow the [agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agents.md).
 
-Steps 1 and 2 install programs. For each one, ask first, and wait for the yes. Say what you install, from where, and in which folder. The user can also do it with the [install page](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/how-to-install.md).
+Steps 1 and 2 install programs. For each one, ask first, and wait for the yes. Say what you install, from where, and in which folder. The user can also do it with [Getting started](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/getting-started.md).
 
 ### Step 1: install the dependencies
 
-Look at the computer. The first line is the language of the user:
+Look at the computer:
 
-    defaults read -g AppleLocale 2>/dev/null || echo "$LANG"; uname -sm; msb --version; command -v git ssh
+    uname -sm; echo "$LANG"; msb --version; command -v git ssh mise
 
-- **System**: `Darwin arm64`, `Linux aarch64` or `Linux x86_64`. La boiste does not run on another one: say so and stop. On Linux, msb needs KVM (`/dev/kvm`), and no sandbox was tested there: say it.
+Then, for its system:
+
+- Linux: `ls -l /dev/kvm; cat /etc/os-release`
+- macOS: `defaults read -g AppleLocale` (the language of the user: `LANG` is often English there)
+
+What to do with the result:
+
+- **System**: `Linux aarch64`, `Linux x86_64` or `Darwin arm64`. La boiste does not run on another one: say so and stop.
+- **KVM**, on Linux only: msb needs `/dev/kvm`, and the user must be able to read and write it. If not, give the user the [Linux page of msb](https://docs.microsandbox.dev/troubleshooting/linux) and stop. Also say that no sandbox of la boiste was tested on Linux yet.
 - **msb** makes the virtual machines. It is not found: ask, then install the latest stable release. It goes in `~/.microsandbox` and `~/.local/bin`, with no `sudo`:
 
       curl -fsSL https://install.microsandbox.dev | sh
 
-- **git and ssh**: one is not found: give the user the command for their system (macOS: `xcode-select --install`). The user runs it.
+  The latest release can be newer than the latest version tested with la boiste. That is fine: keep it, and continue. Only if `la-boiste doctor` or `la-boiste start` fails because of msb, propose the latest known tested version. The [compatibility page](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/compatibility.md) gives it. Say which version is installed, which one you propose, and why. Tell the user that this replaces msb for all their sandboxes, and that they must stop them first. A return to an older msb was tested from 0.8.7 to 0.8.5 only. Wait for the yes, then run:
+
+      curl -fsSL https://install.microsandbox.dev | sh -s -- --version <tested version>
+
+  It still fails with the tested version: msb is not the cause. Do not try other versions.
+
+- **git and ssh**: one is not found: give the user the command for their system, and the user runs it. Linux: the package manager of the distribution, for example `sudo apt install git openssh-client`. macOS: `xcode-select --install`.
 
 ### Step 2: install the CLI
 
     la-boiste --version
 
-It is not found: ask, then install the latest release. It goes in `~/.local/bin`, with no `sudo`. Run this block as one command. It stops if the checksum of the archive is wrong:
+It is not found: ask, then install the latest release, with no `sudo`.
+
+With mise on the computer:
+
+    mise use -g github:axnic/la-boiste
+
+With no mise, run this block as one command. It installs in `~/.local/bin`, and stops if the checksum of the archive is wrong:
 
     (
       set -eu
       case "$(uname -sm)" in
-        "Darwin arm64") host=darwin-arm64 ;;
-        "Linux aarch64") host=linux-arm64 ;;
-        "Linux x86_64") host=linux-amd64 ;;
+        "Linux aarch64") target=linux-arm64 ;;
+        "Linux x86_64") target=linux-amd64 ;;
+        "Darwin arm64") target=darwin-arm64 ;;
         *) echo "not supported: $(uname -sm)"; exit 1 ;;
       esac
       cd "$(mktemp -d)"
       releases=https://github.com/axnic/la-boiste/releases
-      tag=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$releases/latest" | sed 's#.*/##')
-      curl -fsSLO "$releases/download/$tag/la-boiste-$tag-$host.tar.gz"
-      curl -fsSLO "$releases/download/$tag/checksums.txt"
-      shasum -a 256 --ignore-missing -c checksums.txt
-      tar -xzf "la-boiste-$tag-$host.tar.gz"
+      version=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$releases/latest" | sed 's#.*/##')
+      curl -fsSLO "$releases/download/$version/la-boiste-$version-$target.tar.gz"
+      curl -fsSLO "$releases/download/$version/checksums.txt"
+      grep "$target.tar.gz$" checksums.txt > sum.txt
+      sha256sum -c sum.txt || shasum -a 256 -c sum.txt
+      tar -xzf "la-boiste-$version-$target.tar.gz"
       mkdir -p ~/.local/bin
       mv la-boiste ~/.local/bin/
     )
 
-If mise manages `la-boiste` (`command -v la-boiste` shows a mise folder), do not run this block. Use `mise use -g github:axnic/la-boiste@<tag>`, with the tag of the latest release: `@latest` can give an older one.
+A program is still not found after its install. Installed with mise: mise is not active in the shell, so start your commands with `mise exec --`, and give the user [the line that activates mise](https://mise.jdx.dev/getting-started.html#activate-mise). If not, `~/.local/bin` is not in the `PATH`. Start each of your commands with `PATH="$HOME/.local/bin:$PATH"`, and give the user the line for their shell. Do not change their shell files yourself:
 
-A program is still not found after its install: `~/.local/bin` is not in the `PATH`. Start each of your commands with `PATH="$HOME/.local/bin:$PATH"`, and give the user the line for their shell. Do not change their shell files yourself:
-
-- zsh: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile`
 - bash: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc`
+- zsh: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile`
 - fish: `fish_add_path ~/.local/bin`
 
 ### Step 3: run the onboarding
@@ -63,36 +82,37 @@ A program is still not found after its install: `~/.local/bin` is not in the `PA
 This command leads the setup. Each run prints one question and the next command. You choose how to ask: with your question tool, or in text. Do exactly what it prints, one step at a time, until it says that it is the last step.
 
 - Only the user answers. Never run the next command before the answer. When the user says "do it all", the command says which questions you can answer. The last one is always for the user.
-- `onboarding` is an unrecognized subcommand: `la-boiste` is too old. Do step 2 for it. If the latest release does not have it either, say so, give the [tutorial](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/getting-started.md) and stop.
+- `onboarding` is an unrecognized subcommand: `la-boiste` is too old. Do step 2 for it (installed with mise: `mise upgrade github:axnic/la-boiste`). If the latest release does not have it either, say so, give the [tutorial](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/getting-started.md) and stop.
 - Do not write `Boistefile.cue` yourself, and do not run `la-boiste init`: it asks nothing.
 - The user wants more than the questions cover: follow the agent guide after the last step.
 
 ## Guides
 
-- [Install](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/how-to-install.md): every way to install, on macOS and Linux, with the check of the signatures, the update and the removal.
-- [Agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agent-guide.md): for a change, or for what `la-boiste onboarding` does not cover. Protocol, interview, catalog of fields and helpers, presets, traps, output contract.
-- [Skill configure-sandbox](https://raw.githubusercontent.com/axnic/la-boiste/main/skills/configure-sandbox/SKILL.md): the same start, as a skill for an agent.
-- [Your first sandbox with Claude Code](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/getting-started.md): the path for a beginner, with no forge.
-- [README](https://raw.githubusercontent.com/axnic/la-boiste/main/README.md): overview, compatibility, install, quick start.
+- [All pages](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/README.md): the index, by need and by theme.
+- [Getting started](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/getting-started.md): from the install to a project in the sandbox, on macOS and Linux.
+- [Other installs](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/other-installs.md): Linux, archive, `PATH`, source.
+- [Agent guide](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/agents.md): for a change, or for what `la-boiste onboarding` does not cover. Rules, needs, traps.
+- [Tutorials](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/tutorials/README.md): private repository, signed commits, a new domain, editor, containers, MCP, dotfiles, own Dockerfile.
+- [Update](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/day-2/update.md): the CLI, msb and the tools of the sandbox.
+- [Clean up](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/day-2/clean-up.md): remove a sandbox, free disk space, uninstall.
+- [Troubleshooting](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/day-2/troubleshooting.md): error messages and fixes.
 
 ## Reference
 
-- [Boiste library](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/boiste-library.md): every helper of the CUE packages `la-boiste.dev/boiste`, `la-boiste.dev/boiste/mise` (the managed image), `la-boiste.dev/boiste/mise/agentic`, `la-boiste.dev/boiste/mise/scm`, `la-boiste.dev/boiste/mise/lang`, `la-boiste.dev/boiste/mise/preset`, `la-boiste.dev/boiste/mise/ade`, `la-boiste.dev/boiste/mise/ide` and `la-boiste.dev/boiste/mise/hosts` (with `#registries` for the package registries of the user).
-- [CLI commands](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/commands.md): `doctor`, `check`, `plan`, `start`, `ssh`, exit codes, validation of changes.
-- [Configuration](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration.md): what the file covers.
-- [Sandbox reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/reference.md): image, storage, resources, builder.
-- [Network reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/network-reference.md): egress rules and strict mode.
-- [Secrets reference](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/sandbox/secrets.md): `secrets`, `env`, sign-in of an agent CLI.
-- [Security model](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/security-model.md): what is protected and what stays open.
-- [Verification status](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/verification.md): what is tested and what is not.
+- [Configuration](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration/README.md): how a Boistefile works, and one page for each part.
+- [Fields](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration/fields.md): each field, its type and its default.
+- [Library](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration/library.md): the helpers of `la-boiste.dev/boiste`: agents, forges, languages, presets, editors, package registries.
+- [Network](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration/network.md): `allowOutbound` and its rules.
+- [Values and secrets](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration/values-and-secrets.md): `env`, `secrets` and their sources.
+- [Toolsets](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/configuration/toolsets.md): OCI registries and MCP servers.
+- [Command line](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/README.md): the commands, the exit codes, files in and out.
+- [Changes](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/changes.md): `check`, `plan` and the approval of `start`.
+- [Security](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/security/README.md): what is protected and why. The limits are in [limits](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/security/limits.md).
+- [Architecture](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/architecture/README.md): the parts, the words, the life of a sandbox.
+- [Compatibility](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/compatibility.md): the tested versions of msb and of the systems.
 
 ## Source
 
 - [Schema](https://raw.githubusercontent.com/axnic/la-boiste/main/internal/config/schema.cue): the format of a Boistefile.
 - [Helpers](https://github.com/axnic/la-boiste/tree/main/internal/config/boiste): `boiste` (functions), `mise` (the managed image: `#Sandbox`) and, inside `mise`, seven folders: `agentic` (one `.cue` file for each agent CLI), `scm` (one `.cue` file for each forge), `lang` (one `.cue` file for each programming language), `preset` (bundles of tools), `ade` and `ide` (one `.cue` file for each ADE or IDE) and `hosts` (the outbound hosts of all products).
 - [Examples](https://github.com/axnic/la-boiste/tree/main/examples): complete Boistefiles, from the smallest to every option.
-
-## Optional
-
-- [Troubleshooting](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/cli/troubleshooting.md): errors and fixes.
-- [Glossary](https://raw.githubusercontent.com/axnic/la-boiste/main/docs/glossary.md): the terms.

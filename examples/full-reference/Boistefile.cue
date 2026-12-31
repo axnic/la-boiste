@@ -4,6 +4,8 @@
 // more than one. It is not a scenario: start with the quickstart.
 //
 //	Check: la-boiste check, then la-boiste plan
+//	"check" reports the Host files that you do not have (~/.kube/mcp-readonly,
+//	~/.config/myapp/region, ~/.ssh/lb_signing.pub). This is expected.
 //	Also:  cue vet -c ../../internal/config/schema.cue Boistefile.cue
 //
 // Sections: shared values, volumes, sandbox (products, image, build,
@@ -66,13 +68,13 @@ sandbox: mise.#Sandbox &
 	(agentic.codex & {#state: volumes.codex}).#use &
 
 	// Git forges. HTTPS only by default. "#ssh: true" adds port 22 and the host
-	// key, and turns strict mode off (docs/sandbox/network-reference.md#strict-mode).
+	// key, and turns strict mode off (docs/security/network.md#strict-mode).
 	(scm.github & {#ssh: true}).#use &
 	scm.gitlab.#use &
 
 	// Languages. "#version" picks a version. "#registries" replaces the public
 	// registry: here the index of Python (pip). A token needs a tool that reads
-	// it from a file: see How to use a private registry (docs/sandbox/how-to-use-a-private-registry.md).
+	// it from a file: see docs/configuration/library.md#package-registries.
 	(lang.node.pnpm & {#version: "24"}).#use &
 	(lang.python & {
 		#version: "3.13"
@@ -115,7 +117,7 @@ sandbox: mise.#Sandbox &
 		knownHosts: "git.corp.lan": "ssh-ed25519 AAAA..."
 
 		// The git identity and the signing key: see daily-driver. It writes
-		// /etc/gitconfig. A new key: see how-to-sign-commits.md#push-the-commit
+		// /etc/gitconfig. A new key: see docs/tutorials/sign-commits.md
 		git: {name: "Me", email: "me@example.org", sign: from: file: "~/.ssh/lb_signing.pub"}
 		// "sign" is the public key, read from a source ("env", "command" or
 		// "file"), or written: sign: "ssh-ed25519 AAAA...". The private key stays
@@ -187,8 +189,8 @@ sandbox: mise.#Sandbox &
 
 	// One entry for each rule: target[:port][/udp]. An IP or CIDR rule without
 	// a port opens all ports. A domain rule without a port does not turn strict
-	// mode off (docs/sandbox/network-reference.md#rules). IP, CIDR and UDP rules work. The behavior of wildcard rules is
-	// not known. A domain rule with a port other than 443, or with /udp, turns
+	// mode off (docs/configuration/network.md). IP, CIDR and UDP rules work. Before you rely on a wildcard
+	// rule, read docs/security/to-validate.md. A domain rule with a port other than 443, or with /udp, turns
 	// strict mode off.
 	//
 	// The products open the hosts of Claude Code, Codex, GitHub, GitLab, pnpm

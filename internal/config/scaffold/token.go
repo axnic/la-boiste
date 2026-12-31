@@ -8,7 +8,7 @@ import (
 
 // A forgeAccess is how the sandbox uses a token of a forge, and how the user
 // makes one with the smallest rights: clone and push, nothing else. The guide
-// docs/sandbox/how-to-work-on-a-project.md has the same commands and pages.
+// docs/tutorials/private-repository.md has the same commands and pages.
 type forgeAccess struct {
 	Host string // gets the token. Also the host of the clone URL
 	Var  string // the variable of the token

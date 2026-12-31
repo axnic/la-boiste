@@ -2,7 +2,7 @@
 name: priya
 group: Daily use
 focus: Daily-driver sandbox: dotfiles, mise, MCP servers, editor over SSH, two agents in parallel, reference against examples.
-pages: examples/* internal/config/schema.cue internal/config/boiste/* docs/configuration.md docs/boiste-library.md docs/sandbox/reference.md docs/sandbox/tutorial-import-dotfiles.md docs/sandbox/how-to-connect-an-ade.md docs/sandbox/how-to-run-parallel-agents.md docs/cli/host-integration.md internal/render/* internal/diagnostic/*
+pages: docs/configuration/* docs/tutorials/dotfiles.md docs/tutorials/connect-an-editor.md examples/* internal/config/schema.cue internal/config/boiste/* internal/render/* internal/diagnostic/*
 ---
 
 # Priya, power user who versions her whole setup

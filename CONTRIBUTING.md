@@ -9,8 +9,8 @@ All participation in this project is governed by [CODE_OF_CONDUCT.md](CODE_OF_CO
 ## Development environment
 
 La boiste is designed for a UNIX Host (macOS or Linux). It is tested on macOS on Apple Silicon
-only. Linux is not known to work (see [Compatibility](README.md#compatibility)). The build uses cgo, so it
-needs a C compiler. The VM tests also need msb 0.8.5 and an SSH client.
+only. Linux is not known to work (see [Compatibility](docs/compatibility.md)). The build uses cgo, so it
+needs a C compiler. The VM tests also need the [tested msb](docs/compatibility.md) and an SSH client.
 
 ```bash
 git clone https://github.com/axnic/la-boiste.git
@@ -20,7 +20,7 @@ mise install    # installs the tools that .mise.toml declares, at the versions o
 mise run build  # lbguest (linux/arm64, linux/amd64), then bin/la-boiste
 ```
 
-`mise install` installs Go, rtunk, Node with commitlint and `pele`, govulncheck, and the release
+`mise install` installs Go, rtunk, Node with commitlint, govulncheck, and the release
 tools (goreleaser, cosign, syft). `mise.lock` pins their versions.
 
 `mise run build` cross-compiles the guest program `cmd/lbguest` (linux, static) into
@@ -52,8 +52,8 @@ A green local run is what a pull request goes through. `mise tasks` lists all th
 | `mise run security:audit` | `govulncheck ./...`                                                            |
 | `mise run ci`             | `ci:lint`, `ci:build`, `ci:test`, `ci:coverage`: the gate before a release     |
 
-The `experimentations:*` tasks and the default task (`mise run`) run the experiments of
-[docs/experimentations](docs/experimentations). Each series has its own `mise.toml`.
+The experiments are on the orphan branch
+[`experimentations`](https://github.com/axnic/la-boiste/tree/experimentations). Its README tells how to run them.
 
 ## Tests
 
@@ -87,29 +87,52 @@ golden files in `testdata/`: read the test to know how to update them.
    The first run downloads them.
 2. `ci:lint`: `golangci-lint` 2.16.0 with [`.golangci.yml`](.golangci.yml), then `go vet`. rtunk
    does not run `golangci-lint`: its Go runtime turns off cgo, and the microsandbox SDK needs cgo
-   to type-check. The rules of `.golangci.yml` are in
-   [Code layout](docs/code-layout.md#lint-and-layout-rules).
+   to type-check. The rules are in [Code layout](#code-layout).
 
 `rtunk fmt <path>` runs the formatters (`gofmt`, `prettier`). `prettier` does not format the
 Markdown of `docs/` and `examples/`: their tables stay compact.
 
-## Where to add a change
+## Code layout
 
-[Code layout](docs/code-layout.md) gives the role of each package, the rules of the dependency
-direction, and where to add a CLI command, a diagnostic check, a kind of change in the plan, a
-service of the Daemon or a rendered view.
+`go doc ./internal/<package>` gives the role of each package. `cmd/la-boiste` calls `internal/cli`, `cmd/lbguest`
+is the guest program, and the CUE helpers are in [`internal/config/boiste`](internal/config/boiste/README.md).
+
+Imports go from the CLI down to the runtime, never up. A change to these rules is a design change: discuss it first.
+
+- `cli` parses, asks and shows. The logic is in `environment`, `diagnostic`, `plan` and `approval`.
+- `render` is the package that formats output. The logic packages return typed data and do not print.
+- `runtime/msb` is the only package that imports the microsandbox SDK.
+- `approval` is the only package that runs a command of the Boistefile.
+- The Daemon services (`toolset/mcp`, `toolset/registry`, `runtime/sshagent`) do not import `runtime/daemon`.
+
+| To add | Do this |
+|---|---|
+| A command | A file in `internal/cli`, added to `newRoot` (`root.go`); the logic goes in `internal/environment` |
+| A command with `--allow-<id>` | Add it to `validating` (`internal/cli/allow.go`) |
+| A Host check | `Doctor` in `internal/diagnostic/doctor.go`, with a `Fix` for each problem |
+| A configuration check | A function in `internal/diagnostic/semantic.go`, added to the list of `Semantic` |
+| A plan section | `internal/plan/plan.go`, then `internal/render/plan_text.go` |
+| A Daemon service | Implement `daemon.Service`; add it to `services` and `serviceNames` (`internal/environment/daemon.go`) |
+| A view | A function in `internal/render` that takes typed data |
+
+`Provision` of a Daemon service runs again after each failure and restart: make it idempotent. A new field of a plan
+`Entry` goes into `Change.Canonical`, and then users must approve again. A plan never holds a secret value.
+
+Lint rules: a function has at most 80 lines, 50 statements and a complexity of 15. `wsl_v5` and `nlreturn` require
+blank lines between blocks: run `mise exec -- golangci-lint run --fix ./...`. Keep the imports in three groups
+(standard library, third party, `la-boiste/...`); do not use `gofumpt`.
 
 ## Documentation
 
 - The documents in [docs/](docs) follow [Diátaxis](https://diataxis.fr): a tutorial, a how-to
   guide, a reference or an explanation. One fact has one place.
 - The text is in Simplified Technical English (ASD-STE100): short sentences, one instruction in
-  each sentence, the active voice, and the same word for the same thing. The words are in the
-  [Glossary](docs/glossary.md).
+  each sentence, the active voice, and the same word for the same thing. The words are in
+  [Words](docs/architecture/README.md#words).
 - A change to a command, a flag or a key of `Boistefile.cue` changes its document in the same
   pull request.
-- A document states facts. The verification status of each statement is in
-  [Verification status](docs/verification.md): update it when you verify or change a statement.
+- A document states facts. What is not proven is in
+  [What is left to validate](docs/security/to-validate.md): update it when you validate a behavior.
 
 ## Commit conventions
 
@@ -157,7 +180,8 @@ The workflow runs `mise run ci`, pushes the tag and makes a draft release with i
 GoReleaser builds the `darwin/arm64`, `linux/arm64` and `linux/amd64` archives from
 [`.goreleaser.yml`](.goreleaser.yml), with the checksums signed by cosign, an SBOM and a SLSA
 build provenance. The maintainer reviews the draft and publishes it. The build runs on Linux: zig
-cross-builds the cgo part (see [Code layout](docs/code-layout.md#tooling-and-release)).
+cross-builds the cgo part (`build/zcc`). After a Go update, run `build/gen-macos-stubs.py`. To test the release build,
+run `mise exec -- goreleaser release --snapshot --clean --skip=sign`.
 [SECURITY.md](SECURITY.md#verify-a-release) shows how to verify a release.
 
 ## Submit a change

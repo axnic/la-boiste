@@ -37,9 +37,8 @@ go = "latest"                                     # la-boiste is implemented in 
 
 "github:axnic/rtunk" = "latest"  # Lint stack of .rtunk/rtunk.yaml (`lint`)
 golangci-lint = "2.16.0"         # Go lint with .golangci.yml (`ci:lint`): rtunk cannot type-check cgo
-node = "lts"                     # Runtime for commitlint and pele (docs diagrams)
+node = "lts"                     # Runtime for commitlint
 "npm:@commitlint/cli" = "latest" # Commit convention check, drives .commitlintrc.js (`ci:commitlint`)
-"npm:pele" = "latest"            # SVG diagrams of docs/assets/diagrams only (`docs:diagram`)
 
 # -----------------------------------------------------------------------------
 # Release Tools
@@ -70,12 +69,8 @@ run = [
   "go build -o bin/la-boiste ./cmd/la-boiste",
 ]
 
-[tasks."docs:diagram"]
-description = "Draw every docs/assets/diagrams/*.mmd file as an SVG file with Pele, on a white background"
-run = 'node build/diagram.mjs "$(mise where npm:pele)/node_modules" docs/assets/diagrams'
-
 [tasks."docs:library"]
-description = "Write the list of the products of the library in docs/agent-guide.md (a test fails when it is old)"
+description = "Write the list of the products of the library in docs/configuration/library.md (a test fails when it is old)"
 run = "go test ./internal/config -run TestLibraryListOfTheGuide -update"
 
 [tasks.test]
@@ -166,45 +161,3 @@ run = [
   { task = "ci:test" },
   { task = "ci:coverage" },
 ]
-
-# =============================================================================
-# Experimentations
-# =============================================================================
-# Entry points for the experimentations in docs/experimentations/.
-# Each series keeps its tasks in its own directory (mise.toml and .mise/tasks/), with its
-# Go version. The tasks here only call them.
-#
-#   mise run                             experimentations:lint, then the three series
-#   mise run experimentations:lint       gofmt, go vet and unit tests of the experimentations
-#   mise run experimentations:<series>   one series, then its clean up
-# Clean up after a crash or Ctrl+C: `mise run cleanup` in the series directory.
-
-[tasks.default]
-description = "Lint, then run the three series one after the other (setup, run, clean up)"
-depends = ["experimentations:lint"]
-run = [
-  { task = "experimentations:sandbox-vm" },
-  { task = "experimentations:build-image" },
-  { task = "experimentations:registry-proxy" },
-]
-
-[tasks."experimentations:lint"]
-description = "gofmt, go vet and unit tests of the SDK and of the three series (no VM)"
-run = [
-  "mise -C docs/experimentations/00-experimentations-sdk exec -- sh -c 'test -z \"$(gofmt -l .)\" && go vet ./... && go test ./...'",
-  "mise -C docs/experimentations/01-sandbox-vm run lint",
-  "mise -C docs/experimentations/02-build-image run lint",
-  "mise -C docs/experimentations/03-registry-proxy run lint",
-]
-
-[tasks."experimentations:sandbox-vm"]
-description = "01: microsandbox, then smolvm, then clean up"
-run = "mise -C docs/experimentations/01-sandbox-vm run default"
-
-[tasks."experimentations:build-image"]
-description = "02: docker, buildkit, buildah and registry, then clean up"
-run = "mise -C docs/experimentations/02-build-image run default"
-
-[tasks."experimentations:registry-proxy"]
-description = "03: the proxy series, then clean up"
-run = "mise -C docs/experimentations/03-registry-proxy run default"

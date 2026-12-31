@@ -9,6 +9,10 @@ import (
 	"la-boiste.dev/boiste/mise/scm"
 )
 
+// In the sandbox ("la-boiste ssh"), clone your project into ~/work, then run "claude".
+// A private repository or a push needs a token (docs/tutorials/private-repository.md).
+// GitHub and the Claude hosts accept data for any account (docs/security/limits.md).
+
 name: "quickstart"
 
 // Only the declared volumes survive a rebuild.
@@ -22,8 +26,8 @@ volumes: {
 // denied, and the build reaches only the hosts that its content needs.
 sandbox: mise.#Sandbox &
 
-	// Claude Code. Expected, not verified: its sign-in and history survive a
-	// rebuild. If it asks you to sign in again, do it again.
+	// Claude Code. Its sign-in and history are in the volume. If it asks you to
+	// sign in again, do it.
 	(agentic.claude & {#state: volumes.claude}).#use &
 
 	// GitHub on HTTPS only (clone and push over HTTPS). SSH needs

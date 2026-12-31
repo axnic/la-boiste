@@ -1,4 +1,19 @@
-// Custom Dockerfile: the Dockerfile of a dev container, reused as the image.
+// Custom Dockerfile: a Node.js monorepo (pnpm) with the Dockerfile of its dev
+// container as the image.
+//
+// The image needs a user "agent" (uid 1000), a system CA store, the agent CLI
+// (because of "#install: false") and "root" as the last user. A "from" with an
+// existing image ("ghcr.io/me/agent:1") has no build and the same needs.
+//
+// From a Debian or "node" image: "adduser" has another syntax, and "node" images
+// already have a user "node" with uid 1000. Rename it to "agent".
+//
+// In the sandbox:
+//   - "#mise: git" has no effect with a Dockerfile: set "git config --global
+//     user.name" and "user.email".
+//   - If pnpm fails on a certificate: export NODE_EXTRA_CA_CERTS=/.msb/tls/ca.pem
+//   - A private repository needs a token, for example:
+//     sandbox: secrets: GH_TOKEN: {from: file: "~/.config/la-boiste/github-token", sendTo: "github.com": true}
 
 package lb
 
@@ -34,7 +49,10 @@ sandbox: (agentic.claude & {#state: volumes.claude, #install: false}).#use &
 
 		// --- Sandbox: build --------------------------------------------------
 
-		// This list closes the build network. It is the whole list.
+		// This list closes the build network. It is the whole list, and the pull of
+		// the base image uses it too. For Docker Hub, add registry-1.docker.io,
+		// auth.docker.io and production.cloudfront.docker.com. A "# syntax=" line
+		// needs the first two.
 		build: allowOutbound: {
 			"cgr.dev":                                                   true // base image
 			"apk.cgr.dev":                                               true // apk

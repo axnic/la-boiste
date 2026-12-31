@@ -18,7 +18,7 @@ import (
 )
 
 // The selector: on a terminal, a question shows its choices on its own line, and
-// the keys move the selection (docs/cli/commands.md#in-a-terminal).
+// the keys move the selection (docs/cli/changes.md#approval).
 
 // The keys of the selector that are not a letter.
 const (

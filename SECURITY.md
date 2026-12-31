@@ -39,7 +39,7 @@ a secret value that enters a MicroVM, a file or a log when the documentation say
 not, the sockets of the Daemon, the SSH agent, the MCP service and the registry proxy.
 
 Out of scope: the accepted choices and limits in
-[About the security model](docs/security-model.md#known-limits), and the
+[Known limits](docs/security/limits.md), and the
 vulnerabilities of msb (microsandbox), of the images and of the third-party tools. Report those
 to their projects.
 
@@ -64,6 +64,10 @@ to the archives:
 - A [SLSA build provenance](https://slsa.dev) attestation for each archive, stored on GitHub.
 
 ```bash
+# 0. Download the archive, the checksums and their signature (here: macOS, Apple Silicon)
+TAG=$(gh release view -R axnic/la-boiste --json tagName -q .tagName)
+gh release download "$TAG" -R axnic/la-boiste -p "la-boiste-$TAG-darwin-arm64.tar.gz" -p 'checksums.txt*'
+
 # 1. A Release workflow of this repository signed the checksums
 cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \

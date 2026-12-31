@@ -6,7 +6,7 @@ import "la-boiste.dev/boiste"
 // "api.github.com:443". Git over SSH needs "#ssh: true": it adds the rule
 // "github.com:22" and the host key. A rule on port 22 for a domain turns the
 // strict mode of the network filter off for the whole machine
-// (docs/sandbox/network-reference.md#strict-mode).
+// (docs/security/network.md#strict-mode).
 github: {
 	// The hosts of HTTPS, and the host of SSH.
 	outbounds:    {"github.com:443": true, "api.github.com:443": true}

@@ -51,7 +51,7 @@ const types = [
 
 /**
  * Allowed commit scopes: one for each area of the code (see
- * docs/code-layout.md), plus the cross-cutting concerns. scope-enum is a
+ * CONTRIBUTING.md#code-layout), plus the cross-cutting concerns. scope-enum is a
  * warning, so a scope outside this list does not fail the check.
  */
 const scopes = [
@@ -71,7 +71,6 @@ const scopes = [
   { value: "registry", name: "registry     — the registry proxy" },
   { value: "e2e", name: "e2e          — end-to-end and VM tests, test fakes" },
   { value: "examples", name: "examples     — examples/" },
-  { value: "experimentations", name: "experimentations — docs/experimentations" },
   { value: "deps", name: "deps         — Go module or tool version bumps" },
   { value: "ci", name: "ci           — .github, .rtunk, .mise.toml, .goreleaser.yml" },
   { value: "docs", name: "docs         — README, docs/, AGENTS.md, CONTRIBUTING.md" },

@@ -2,7 +2,7 @@
 name: ana
 group: Discover and start
 focus: What it is, install on a Mac, first sandbox, project with no forge, get the work back.
-pages: README.md docs/getting-started.md docs/cli/how-to-install.md docs/cli/troubleshooting.md docs/glossary.md examples/quickstart/*
+pages: README.md docs/getting-started.md docs/other-installs.md docs/day-2/troubleshooting.md docs/architecture/README.md examples/quickstart/*
 ---
 
 # Ana, junior backend developer who tries Claude Code on a side project

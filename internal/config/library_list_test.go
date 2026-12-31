@@ -7,10 +7,10 @@ import (
 	"testing"
 )
 
-// The agent guide holds the list of the library, between two markers. Write it
+// The page of the library holds the list of the library, between two markers. Write it
 // with: mise run docs:library
 func TestLibraryListOfTheGuide(t *testing.T) {
-	const path, begin, end = "../../docs/agent-guide.md", "<!-- library:begin (generated: mise run docs:library) -->\n\n", "<!-- library:end -->"
+	const path, begin, end = "../../docs/configuration/library.md", "<!-- library:begin (generated: mise run docs:library) -->\n\n", "<!-- library:end -->"
 
 	list, err := LibraryList()
 	if err != nil {

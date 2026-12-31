@@ -1,35 +1,94 @@
 # boiste
 
-CUE packages of the helpers that a `Boistefile.cue` file imports. The CLI embeds them. Each folder is one package, and each package is its own import:
+The CUE helpers that a `Boistefile.cue` imports. The CLI embeds them. This page is for someone who writes a helper or a
+preset. To use them, see [The library](../../../docs/configuration/library.md#library).
+
+| Folder | Content | Shape of a product |
+|---|---|---|
+| `.` | `#IsPublic`, `#OnPort`, `#OnPorts`, `#Registries` | functions |
+| `mise/` | The managed image: `#Sandbox`, and its pins and build hosts in `catalog.cue` | |
+| `mise/agentic/` | Harnesses, one file for each | `#Harness` (`harness.cue`) |
+| `mise/lang/` | Languages and their tools, one file for each | `#Product` (`use.cue`) |
+| `mise/scm/` | Git forges, one file for each | a struct, as `github.cue` |
+| `mise/preset/` | Bundles of tools: `dev.cue`, `devops_<category>.cue` | `#Preset` (`preset.cue`) |
+| `mise/ade/`, `mise/ide/` | ADEs and IDEs, one file for each | `#Preset` |
+| `mise/hosts/` | The hosts of all products, read from them | no product |
+
+## Write a product
+
+A product is a field with a `#use` that a user unifies into `sandbox`. Copy a file of the same folder. For a language:
 
 ```cue
-import (
-	"la-boiste.dev/boiste"
-	"la-boiste.dev/boiste/mise/agentic"
-	"la-boiste.dev/boiste/mise/lang"
-	"la-boiste.dev/boiste/mise"
-	"la-boiste.dev/boiste/mise/scm"
-)
+package lang
+
+// Zig. Add the link to the documentation that gives the hosts.
+zig: #Product & {
+	outbounds: {}
+	buildOutbounds: {"ziglang.org:443": true, "mise-versions.jdx.dev:443": true}
+	#version: *"latest" | string
+	#tools:   {zig: #version}
+}
 ```
 
-| Folder | Import | Content |
-|---|---|---|
-| `.` | `la-boiste.dev/boiste` | `boiste.cue`: `#OnPort`, `#OnPorts`, `#IsPublic` and `#Registries`. |
-| `mise/agentic/` | `la-boiste.dev/boiste/mise/agentic` | The harnesses, one file for each: `auggie.cue`, `claude.cue`, `codex.cue`, `gemini.cue`, `copilot.cue`, `qwen.cue`, `opencode.cue`, `goose.cue`, and more agents of Orca (see [the list](../../../docs/boiste-library.md#the-other-agents-of-orca)). |
-| `mise/preset/` | `la-boiste.dev/boiste/mise/preset` | Bundles of tools (see "Presets" in the reference), one file for each category: `dev.cue`, and for `devops` one file for each category (`devops_iac.cue`, `devops_k8s.cue`, `devops_cloud.cue`, `devops_secrets.cue`, `devops_container.cue`, `devops_ci.cue`; `devops.cue` holds what they share). `preset.cue`: `#Preset`, the shape that all share. A preset of `dev.cue` with a language holds the `#use` of its `lang` product. |
-| `mise/scm/` | `la-boiste.dev/boiste/mise/scm` | The Git forges, one file for each: `github.cue`, `gitlab.cue`, `bitbucket.cue`, `codeberg.cue`, `azuredevops.cue`, `sourcehut.cue`. |
-| `mise/ade/` | `la-boiste.dev/boiste/mise/ade` | The ADEs (see the glossary), one file for each: `orca.cue`, `cursor.cue`, `devin.cue`, `codex.cue`, `warp.cue`. |
-| `mise/ide/` | `la-boiste.dev/boiste/mise/ide` | The IDEs, one file for each: `vscode.cue`, `jetbrains.cue`, `zed.cue`, `neovim.cue`, `emacs.cue`. `ide.cue`: the package comment. |
-| `mise/hosts/` | `la-boiste.dev/boiste/mise/hosts` | A list of the outbound hosts of all products, in `hosts.cue`. It reads them from `agentic`, `scm`, `lang`, `preset`, `ade` and `ide`: the hosts of a product are in its own file. |
-| `mise/` | `la-boiste.dev/boiste/mise` | The managed image. `image.cue`: `#Sandbox` (unified into `sandbox` with the `#use` of the products) makes the Dockerfile, the closed build network and the sandbox fields that the image needs; `#Image` is the function that it calls. `catalog.cue`: the data (the pinned mise release, the container engines, the build hosts; the install data of a harness is in its product). The CLI does not know what an image holds. |
-| `mise/lang/` | `la-boiste.dev/boiste/mise/lang` | The programming languages, one file for each: `node.cue` (with pnpm, yarn, bun, deno, aube), `python.cue` (uv, poetry), `go.cue`, `rust.cue`, `java.cue` (maven, gradle), `dotnet.cue`, `php.cue`, `ruby.cue`, `kotlin.cue`, `scala.cue`, `clojure.cue` (lein), `groovy.cue`, `perl.cue`, `dart.cue`, `elixir.cue`, `erlang.cue`, `haskell.cue`, `julia.cue`, `ocaml.cue`, `r.cue`, `lua.cue`, `crystal.cue`, `zig.cue`, `swift.cue`, `nim.cue`, `cpp.cue` (conan), `bash.cue`, `typescript.cue`, `racket.cue`. `use.cue`: the product shape that all share, and what builds `#registries` (`#RegistryTool`). The file of a product holds its `#registryTool` and the function that writes its format. `#runtime` keeps the downloaded packages in a volume. |
+Rules:
 
-The reference of every name is in `docs/boiste-library.md` (Reference of the boiste library).
+- `#use` holds no parameter, so that several `#use` unify into one `sandbox`.
+- A product keeps its hosts in its own file: `outbounds` at run time, `buildOutbounds` in the build.
+- `#use` opens a host as `*true | bool | null`: the user removes it with `null` or denies it with `false`.
+- Open `:443` rules only. A rule on another port turns strict mode off: put it behind a parameter, as `#ssh` of a forge.
+- With `"@public": true`, `#use` opens none of its `:443` hosts (`boiste.#IsPublic`).
+- `#mise` gets the tools and the packages. `#install: false` leaves it out, for an image that is not managed.
 
-## Aliases of a product
+## Parameters
 
-A product lists in `#aliases` the other names that users give to it, for example `#aliases: ["golang"]` in `go`. `la-boiste init` and `la-boiste onboarding` accept these names, with no change of the code. An alias is not the name or the alias of another product of the package: `TestAliases` checks it.
+`la-boiste init` and `la-boiste onboarding` write every product from its parameters, with no Go code:
 
-## Parameters of a product
+| Parameter | Write it as |
+|---|---|
+| A volume of any kind | `#state: _` |
+| A volume of one kind | `#state: {kind: "disk", ...}` |
+| Anything else | with a default: `#version: *"latest" \| string` |
 
-`la-boiste init` and `la-boiste onboarding` write every product with no code for it. They read its parameters from CUE: write a volume parameter as `#name: _` (a `dir` volume) or `#name: {kind: "disk", ...}`, mount it in `#use.mounts`, and give a default to every other parameter. A product with a parameter that has no default is refused, with the name of the parameter.
+Mount a volume parameter in `#use.mounts`. A product with another parameter that has no default is refused.
+
+`#aliases: ["golang"]` lists the other names that users type. An alias is not the name or the alias of another product
+of the package.
+
+## Add a preset
+
+Add a field to `dev` (`dev.cue`), or to `devops` in the file of its category:
+
+```cue
+devops: example: #Preset & {
+	#free: _
+	#tools: {
+		if #free {opentofu: *"latest" | string}
+		if !#free {terraform: *"latest" | string}
+	}
+	buildOutbounds: {"releases.hashicorp.com:443": true}
+}
+```
+
+- Give each tool a default version, `*"latest" | string`, so that the user can set it.
+- `#requires: [kubernetes]` names the presets that it needs. `#free` and `#install` go to them.
+- `#free: true` selects the open-source tool.
+- `#caEnv` holds the variables that make a tool trust the CA of msb (`lang.#msbCA`).
+- Open only the fixed public service of the tool. The servers of the user go in their own `allowOutbound`.
+
+## Package hosts
+
+`mise/hosts/hosts.cue` lists the hosts of all products. Add a line for each new product: a test fails without it.
+No product reads this package.
+
+## A new package
+
+A new folder in `mise/` needs its category in `Library` ([`library.go`](../library.go)).
+
+## Check
+
+```sh
+mise run docs:library
+go test ./internal/config ./internal/cli
+```
+
+The first command writes the generated list of the products again.

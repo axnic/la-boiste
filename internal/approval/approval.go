@@ -2,7 +2,7 @@
 // changes an environment: the new or changed commands, the changes of the plan
 // and the images to build. It keeps the set of approved commands and is the
 // only code that runs a command of the configuration
-// (docs/cli/commands.md#approval-of-commands). It does not print and does not
+// (docs/cli/changes.md#approval). It does not print and does not
 // ask: the caller asks the user.
 package approval
 

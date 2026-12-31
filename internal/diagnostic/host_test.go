@@ -61,7 +61,7 @@ func TestDoctor(t *testing.T) {
 		{"msb not in the PATH", "darwin", "arm64", func(h *fakeHost) {
 			delete(h.tools, "msb")
 			h.files["/home/me/.local/bin/msb"] = true
-		}, "msb", Failed, "not in the PATH", "how-to-install.md#add-localbin-to-the-path"},
+		}, "msb", Failed, "not in the PATH", "other-installs.md#path"},
 		{"msb without its runtime", "darwin", "arm64", func(h *fakeHost) {
 			delete(h.files, "/home/me/.microsandbox/bin/msb")
 		}, "msb", Warning, "the runtime that creates the sandboxes", "MSB_LIBKRUNFW_PATH"},
@@ -108,5 +108,14 @@ func TestTestedMsb(t *testing.T) {
 
 	if !strings.Contains(string(mod), "microsandbox/sdk/go v"+testedMsb+"\n") {
 		t.Errorf("testedMsb is %s, but go.mod has another version of the SDK", testedMsb)
+	}
+
+	page, err := os.ReadFile("../../docs/compatibility.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(page), "tested msb version is "+testedMsb+".") {
+		t.Errorf("docs/compatibility.md does not give %s as the latest known tested msb version", testedMsb)
 	}
 }

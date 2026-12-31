@@ -1,4 +1,28 @@
-// MCP servers: three servers, each in its own MicroVM.
+// MCP servers: GitHub, Grafana and a memory server, each in its own MicroVM.
+// A server sees neither the agent nor the other servers. A server with no
+// "image" runs on the Host (not shown here).
+//
+// Run (from this folder): check the image tags and replace example.com, then
+//   cp .env.example .env    (fill it in)
+//   set -a; . ./.env; set +a
+// fnox.toml holds a dummy GITHUB_MCP_TOKEN (needs fnox): use a fine-grained,
+// read-only token. A variable is lost after a reboot of the Host: a "command"
+// source is better for daily use.
+//
+// La boiste does not configure the agent. In the sandbox, declare each server
+// one time in each agent ("lbguest mcp list" shows them):
+//   claude mcp add --scope user github -- lbguest mcp connect github
+//   claude mcp add --scope user memory -- lbguest mcp connect memory
+//   claude mcp add --transport http --scope user grafana http://127.0.0.1:8000/mcp
+//   codex mcp add github -- lbguest mcp connect github
+//   codex mcp add grafana --url http://127.0.0.1:8000/mcp
+//   gemini mcp add --scope user github lbguest mcp connect github
+// The declaration stays in the state volume of the agent. Dotfiles cannot write it.
+//
+// A server that ends is not started again: a stdio server starts at the next
+// connection, an HTTP server needs "la-boiste start". OAuth sign-in of a server
+// is not supported. Declare a hosted server in the agent, with its domain in
+// "allowOutbound".
 
 package lb
 
@@ -14,7 +38,7 @@ name: "ops"
 
 // Added to the sandbox and to every MCP server. Port 443 keeps strict mode on. A
 // collector on another port, for example 4318, turns strict mode off for all of
-// them (docs/sandbox/network-reference.md#strict-mode).
+// them (docs/security/network.md#strict-mode).
 allowOutbound: {"otel.example.com:443": true}
 
 // --- Volumes -----------------------------------------------------------------

@@ -262,15 +262,6 @@ aube = { path = ".mise/locks/npm-commitlint-cli/21.3.0", digest = "sha256:93ffa7
 backend = "npm:@commitlint/cli"
 specifiers = ["latest"]
 
-[[tools."npm:pele"]]
-version = "1.13.0"
-aube = { path = ".mise/locks/npm-pele/1.13.0", digest = "sha256:110924aec896914a491b529768ecaa99cce8c5585e317915f6c2869c286a5be0" }
-backend = "npm:pele"
-specifiers = ["latest"]
-
-[tools."npm:pele".provenance]
-repository = "github.com/obsidianmd/pele"
-
 [[tools.syft]]
 version = "1.58.0"
 backend = "aqua:anchore/syft"
