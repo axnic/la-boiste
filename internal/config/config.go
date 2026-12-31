@@ -8,11 +8,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 	"cuelang.org/go/cue/load"
+	"cuelang.org/go/cue/parser"
 )
 
 // boiste holds the helper packages "la-boiste.dev/boiste" and its sub-packages
@@ -36,13 +38,7 @@ func Load(path string) (cue.Value, error) {
 	dir := filepath.Dir(path)
 	cfg := &load.Config{Dir: dir}
 
-	src, _ := os.ReadFile(path)
-	if needsEmbedded(dir, string(src)) {
-		// A virtual module in the folder holds the embedded helpers, so
-		// `import "la-boiste.dev/boiste"` works whatever cue.mod is above.
-		cfg.ModuleRoot = dir
-		cfg.Overlay = libraryOverlay(dir)
-	}
+	cfg.ModuleRoot, cfg.Overlay = modules(path)
 
 	args := []string{filepath.Base(path)}
 	if filepath.Ext(path) != ".cue" {
@@ -59,56 +55,93 @@ func Load(path string) (cue.Value, error) {
 	return v, v.Validate(cue.Concrete(true), cue.Hidden(true))
 }
 
-// needsEmbedded reports whether the file imports the helpers and the nearest
-// cue.mod (in dir or above) does not give them: it is not the la-boiste.dev
-// module, or it is but has no boiste folder next to it (examples/ has both; a
-// copy of examples/cue.mod alone does not).
-// ponytail: a file with its own module AND the helpers import loses its other
-// imports; give the module the helpers by hand if you need both.
-func needsEmbedded(dir, src string) bool {
-	if !strings.Contains(src, `"la-boiste.dev/boiste`) { // also "la-boiste.dev/boiste/mise/agentic" ...
-		return !hasModule(dir)
+// modules gives the root of the CUE module of the file, and the files that the
+// CLI adds so that "la-boiste.dev/boiste" can be imported.
+//
+//   - The file imports a package of a module of the user (a cue.mod in its
+//     folder or above): the library comes next to it, in cue.mod/pkg, where CUE
+//     looks for a package of another module. The packages of the user can import
+//     it too. A copy that the user has there is used as it is.
+//   - The module is the one of the library, with its files (examples/): nothing to add.
+//   - Another file: a module in its folder, whatever cue.mod is above.
+func modules(path string) (root string, overlay map[string]load.Source) {
+	dir := filepath.Dir(path)
+
+	root, module := findModule(dir)
+
+	switch {
+	case strings.Contains(module, `"la-boiste.dev@`):
+		if exists(filepath.Join(root, "boiste")) {
+			return root, nil
+		}
+	case root != "" && importsOwnPackage(path):
+		pkg := filepath.Join(root, "cue.mod", "pkg", "la-boiste.dev")
+		if exists(filepath.Join(pkg, "boiste")) {
+			return root, nil
+		}
+
+		return root, library(pkg)
 	}
 
+	return dir, libraryOverlay(dir)
+}
+
+// findModule gives the nearest folder with a cue.mod/module.cue, from dir up,
+// and the text of that file. "" when there is none.
+func findModule(dir string) (root, module string) {
 	for {
 		if b, err := os.ReadFile(filepath.Join(dir, "cue.mod", "module.cue")); err == nil {
-			_, err := os.Stat(filepath.Join(dir, "boiste"))
-
-			return !strings.Contains(string(b), `"la-boiste.dev@`) || err != nil
+			return dir, string(b)
 		}
 
 		up := filepath.Dir(dir)
 		if up == dir {
-			return true
+			return "", ""
 		}
 
 		dir = up
 	}
 }
 
-// hasModule reports whether a cue.mod folder exists in dir or above it.
-func hasModule(dir string) bool {
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "cue.mod")); err == nil {
+// importsOwnPackage tells whether the file imports a package that is not in the
+// library and not in CUE itself (the packages of CUE have no dot in their first
+// element). A file that does not parse imports none: Load reports the error.
+func importsOwnPackage(path string) bool {
+	f, err := parser.ParseFile(path, nil, parser.ImportsOnly)
+	if err != nil {
+		return false
+	}
+
+	for spec := range f.ImportSpecs() {
+		name, _ := strconv.Unquote(spec.Path.Value)
+
+		first, _, _ := strings.Cut(name, "/")
+		if strings.Contains(first, ".") && first != "la-boiste.dev" {
 			return true
 		}
-
-		up := filepath.Dir(dir)
-		if up == dir {
-			return false
-		}
-
-		dir = up
 	}
+
+	return false
 }
 
-// libraryOverlay is the virtual module "la-boiste.dev" in dir, with the
-// embedded helpers: every folder of boiste/ is a package,
-// la-boiste.dev/boiste/<folder>.
+func exists(path string) bool {
+	_, err := os.Stat(path)
+
+	return err == nil
+}
+
+// libraryOverlay is a virtual module "la-boiste.dev" in dir, with the library.
 func libraryOverlay(dir string) map[string]load.Source {
-	ov := map[string]load.Source{
-		filepath.Join(dir, "cue.mod", "module.cue"): load.FromString("module: \"la-boiste.dev@v0\"\nlanguage: version: \"v0.18.0\"\n"),
-	}
+	ov := library(dir)
+	ov[filepath.Join(dir, "cue.mod", "module.cue")] = load.FromString("module: \"la-boiste.dev@v0\"\nlanguage: version: \"v0.18.0\"\n")
+
+	return ov
+}
+
+// library is the embedded helpers in dir: every folder of boiste/ is a package,
+// la-boiste.dev/boiste/<folder>.
+func library(dir string) map[string]load.Source {
+	ov := map[string]load.Source{}
 
 	_ = fs.WalkDir(boiste, "boiste", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(p) != ".cue" {

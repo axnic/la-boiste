@@ -239,6 +239,7 @@ type ImageHash struct {
 type Plan struct {
 	Name    string // the name of the sandbox
 	Entries []Entry
+	Shared  []config.SharedFile // the files that the Boistefile imports, with the values that they give
 }
 
 func (e Entry) id() string {

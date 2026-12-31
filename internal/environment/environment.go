@@ -91,7 +91,8 @@ type Environment struct {
 	// skipBuild starts with the images that exist (see WithoutBuild).
 	skipBuild bool
 
-	json []byte // the frozen form of Spec; nil when it is not known
+	json   []byte              // the frozen form of Spec; nil when it is not known
+	shared []config.SharedFile // the values that come from other files
 }
 
 // WithRunner returns a copy of e that runs the commands of the configuration
@@ -136,7 +137,7 @@ func Load(file string) (*Environment, error) {
 
 	dir, err := state.Open(spec.Name)
 
-	return &Environment{File: file, Spec: spec, json: js, Dir: dir}, err
+	return &Environment{File: file, Spec: spec, json: js, Dir: dir, shared: config.SharedFiles(doc, file)}, err
 }
 
 // ByName loads an environment that started before, from the configuration file

@@ -11,6 +11,7 @@ New here? Start with [Getting started](getting-started.md).
 | let the agent reach a domain, or a local service | [Allow a domain](tutorials/allow-a-domain.md) |
 | add a language, a tool, another agent | [Library](configuration/library.md) |
 | sign in to Claude Code or Codex | [Sign-in](configuration/library.md#sign-in) |
+| use the same rules in several files | [Your own files](configuration/README.md#your-own-files) |
 | run several agents | [Library](configuration/library.md#library), [one worktree per agent](tutorials/connect-an-editor.md#several-agents) |
 | keep two projects or two clients apart | [One sandbox each](configuration/README.md#name) |
 | let an agent work on code that you do not trust | [Untrusted code](security/README.md#untrusted-code) |

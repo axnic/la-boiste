@@ -15,7 +15,10 @@ import (
 // the lock file (see LockFile); nil means no resolved host key. A plan never
 // runs a command.
 func (e *Environment) Plan(lock *lockfile.Lock) plan.Plan {
-	return plan.Diff(e.Spec, e.lastStart(), lock, e.imageHashes(), filepath.Dir(e.File))
+	p := plan.Diff(e.Spec, e.lastStart(), lock, e.imageHashes(), filepath.Dir(e.File))
+	p.Shared = e.shared
+
+	return p
 }
 
 // lastStart is the configuration of the last start, with the host keys that the

@@ -44,12 +44,58 @@ sandbox: mise.#Sandbox &
 
 - `&` joins two values. CUE has no override: two different values for one field are an error.
 - The `la-boiste.dev/boiste/...` imports come with the CLI. See the [library](library.md#library).
-- A file cannot import your own CUE files together with the library yet
-  ([issue 4](https://github.com/axnic/la-boiste/issues/4)).
+- To use the same rules in several files, [import your own CUE files](#your-own-files).
 
 Relative paths start at the folder of the Boistefile.
 
 Run `la-boiste check` after a change. The other commands are in the [CLI pages](../cli/README.md#data).
+
+## Your own files
+
+A Boistefile can import your own CUE packages. The folder that holds them all needs a `cue.mod/module.cue`:
+
+```text
+sandboxes/
+├── cue.mod/module.cue
+├── shared/net.cue
+└── api/Boistefile.cue
+```
+
+`cue.mod/module.cue` names your module. Write the CUE version of the library, 0.18:
+
+```text
+module: "corp.example@v0"
+language: version: "v0.18.0"
+```
+
+`shared/net.cue` is a package. Use plain fields: a `#Definition` is closed, and refuses the rules of the library.
+
+```text
+package shared
+
+net: allowOutbound: "git.corp.example:443": true
+```
+
+`api/Boistefile.cue` imports it with the path of the module and the folder:
+
+```text
+package lb
+
+import (
+	"corp.example/shared"
+	"la-boiste.dev/boiste/mise"
+)
+
+name: "api"
+
+sandbox: mise.#Sandbox & shared.net
+```
+
+- A shared package can import the library too.
+- Only the imported packages are read. A second `.cue` file next to the Boistefile is not.
+- `la-boiste plan` lists each file with the fields that it sets. You approve the result, whatever the file.
+- A relative path in a shared file starts at the folder of the Boistefile.
+- CUE can also download a module that `cue.mod/module.cue` names with its version. This is not tested.
 
 ## Share
 

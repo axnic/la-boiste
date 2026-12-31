@@ -254,3 +254,18 @@ func TestBuildListsAreInTheImage(t *testing.T) {
 		t.Errorf("got:\n%s\nwant the image as:\n%s", got, want)
 	}
 }
+
+// The plan names the file of the values that the Boistefile does not write, also
+// when nothing changed.
+func TestSharedFiles(t *testing.T) {
+	spec := &config.Spec{Name: "x"}
+	p := plan.Diff(spec, spec, &lockfile.Lock{}, nil, "")
+	p.Shared = []config.SharedFile{{File: "../shared/net.cue", Fields: []string{"sandbox.env.TZ"}}}
+
+	var b bytes.Buffer
+	PlanText(&b, p, Pen(false), PlanOptions{})
+
+	if got := b.String(); !strings.Contains(got, "│   ../shared/net.cue\n│     sandbox.env.TZ\n") {
+		t.Errorf("got:\n%s", got)
+	}
+}

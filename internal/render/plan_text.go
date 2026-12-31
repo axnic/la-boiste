@@ -41,6 +41,7 @@ func PlanText(w io.Writer, p plan.Plan, pen Pen, o PlanOptions) {
 	// At each run, also when nothing changed.
 	if !o.Images {
 		defer sandboxWarnings(w, p.Entries, pen)
+		defer sharedFiles(w, p.Shared, pen)
 	}
 
 	entries := p.Entries
@@ -641,6 +642,26 @@ func (pw *planWriter) nestedAttribute(depth int, label string, entries []plan.En
 // listItem is an element of a list, as terraform writes it: quoted, with a comma.
 func (pw *planWriter) listItem(e plan.Entry) string {
 	return pw.paintMark(e.Mark, fmt.Sprintf("%q,", e.Key))
+}
+
+// sharedFiles writes one box for the values that do not come from the
+// Boistefile: each file, with the fields that it gives a value to.
+func sharedFiles(w io.Writer, files []config.SharedFile, pen Pen) {
+	if len(files) == 0 {
+		return
+	}
+
+	writeln(w)
+
+	g := Grouped{Title: "Values from other files"}
+	for _, f := range files {
+		g.Body = append(g.Body, pen.Bold(f.File))
+		for _, field := range f.Fields {
+			g.Body = append(g.Body, "  "+field)
+		}
+	}
+
+	WriteGrouped(w, pen, g)
 }
 
 // sandboxWarnings writes one box for the Host commands of MCP servers with no
