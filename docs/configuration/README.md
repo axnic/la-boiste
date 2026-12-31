@@ -45,6 +45,7 @@ sandbox: mise.#Sandbox &
 - `&` joins two values. CUE has no override: two different values for one field are an error.
 - The `la-boiste.dev/boiste/...` imports come with the CLI. See the [library](library.md#library).
 - To use the same rules in several files, [import your own CUE files](#your-own-files).
+- `schema: 1` is optional. It names [the version of the format](../compatibility.md#boistefile-format).
 
 Relative paths start at the folder of the Boistefile.
 

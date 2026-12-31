@@ -69,6 +69,10 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 		missing := Check{Name: "Configuration", Status: Failed, Detail: "the file does not exist"}
 
 		return nil, append([]Check{missing}, needsValid("Other checks")...)
+	case isVersion(loadErr):
+		version := Check{Name: "Configuration", Status: Failed, Detail: loadErr.Error()}
+
+		return nil, append([]Check{version}, needsValid("Other checks")...)
 	case loadErr != nil && !doc.Exists():
 		syntax := Check{Name: "Configuration", Status: Failed, Detail: "the file does not parse", Excerpt: excerpt(loadErr, file)}
 
@@ -104,6 +108,12 @@ func Configuration(doc config.Doc, loadErr error, file string) (*config.Spec, []
 	}
 
 	return spec, nil
+}
+
+func isVersion(err error) bool {
+	_, ok := errors.AsType[*config.VersionError](err)
+
+	return ok
 }
 
 // schemaProblems turns the schema errors of the configuration into problems,

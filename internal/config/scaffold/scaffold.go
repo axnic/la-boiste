@@ -203,6 +203,7 @@ import (
 {{- end}}
 )
 
+schema: 1
 name: "{{.Name}}"
 
 // Only the volumes survive a rebuild.

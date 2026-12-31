@@ -21,6 +21,27 @@ The versions that la boiste was tested with. Tested means that a sandbox ran on 
 You can use the latest msb. If a sandbox fails with it, [install the tested version](day-2/update.md#msb).
 `la-boiste doctor` shows your version and warns when it is not the tested one.
 
+## Boistefile format
+
+`schema: 1` at the top of a Boistefile names the version of its format: the fields and the library
+`la-boiste.dev/boiste`. `la-boiste init` writes it. Without it, the CLI reads the file as its own version.
+
+| `schema` | la boiste |
+|---|---|
+| 1 | v0.9.0 and later |
+| No field | v0.8.7 and earlier: they refuse `schema` |
+
+The number grows with a change that refuses a valid file or gives it another meaning. A new optional field, or a new
+product of the library, does not change it.
+
+- **Before v1.0**, a CLI reads one version. With another one, it stops and says what to do: update the CLI, or change
+  the file as the release notes say.
+- **From v1.0**, a new version of the format comes with a major release only. That release also reads the version
+  before it, with a warning.
+
+la boiste never changes your file. A change of the format that opens more access asks for
+[an approval](security/README.md#approval), like each change.
+
 ## Other systems
 
 | System | Status |

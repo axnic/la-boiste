@@ -10,6 +10,7 @@ The whole file.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `schema` | `1` |  | Version of the format of this file. Without it, the version that the CLI reads. |
 | **`name`** | `Name` |  | Name of the sandbox. |
 | `allowOutbound` | [Outbound](#allowoutbound) |  | Outbound rules for every machine of the sandbox. Without any rule, nothing leaves. |
 | `volumes` | object |  | Volumes that machines can mount. The key is the volume name: it fills the "name" field of the volume. |

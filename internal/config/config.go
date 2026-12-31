@@ -5,6 +5,7 @@ package config
 
 import (
 	"embed"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -50,9 +51,43 @@ func Load(path string) (cue.Value, error) {
 		return cue.Value{}, inst.Err
 	}
 
-	v := ctx.CompileString(schema, cue.Filename("schema.cue")).Unify(ctx.BuildInstance(inst))
+	file := ctx.BuildInstance(inst)
+	if err := checkVersion(file); err != nil {
+		return cue.Value{}, err
+	}
+
+	v := ctx.CompileString(schema, cue.Filename("schema.cue")).Unify(file)
 	// Hidden(true): the rules across fields are hidden fields.
 	return v, v.Validate(cue.Concrete(true), cue.Hidden(true))
+}
+
+// SchemaVersion is the version of the format of a Boistefile that this CLI
+// reads: the schema and the library. Add 1 for a change that refuses a file
+// that was valid, or that gives it another meaning (docs/compatibility.md).
+const SchemaVersion = 1
+
+// VersionError tells that the file is for another version of the format.
+type VersionError struct{ File int64 }
+
+func (e *VersionError) Error() string {
+	if e.File > SchemaVersion {
+		return fmt.Sprintf("the file has schema: %d, and this la-boiste reads schema: %d: update la-boiste", e.File, SchemaVersion)
+	}
+
+	return fmt.Sprintf("the file has schema: %d, and this la-boiste reads schema: %d: change the file as the release notes say, then write schema: %d",
+		e.File, SchemaVersion, SchemaVersion)
+}
+
+// checkVersion comes before the schema: a file for another version has fields
+// that this one does not know, and these errors do not tell the cause. A value
+// that is not a number stays for the schema.
+func checkVersion(file cue.Value) error {
+	n, err := file.LookupPath(cue.ParsePath("schema")).Int64()
+	if err != nil || n == SchemaVersion {
+		return nil //nolint:nilerr // no version: the one of the CLI
+	}
+
+	return &VersionError{File: n}
 }
 
 // modules gives the root of the CUE module of the file, and the files that the

@@ -32,6 +32,10 @@ import (
 
 // The whole file.
 #Config: {
+	// Version of the format of this file. Without it, the version that the CLI
+	// reads.
+	schema?: 1
+
 	// Name of the sandbox.
 	name!: #Name
 
