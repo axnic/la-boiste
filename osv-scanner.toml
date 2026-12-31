@@ -1,0 +1,7 @@
+# GHSA-fjhj-hvgg-j937: the exporters that la boiste uses are fixed in v1.48.0.
+# The advisory also names the parent module otlptrace with no fixed version,
+# but its text says that only v1.0.0-RC1 to v1.2.0 have the code.
+[[IgnoredVulns]]
+id = "GHSA-fjhj-hvgg-j937"
+ignoreUntil = 2027-03-31
+reason = "Fixed in the exporters v1.48.0; otlptrace is affected up to v1.2.0 only"
