@@ -16,6 +16,7 @@ Each line links to the [test records](https://github.com/axnic/la-boiste/tree/ex
 ## Platforms and tools
 
 - [ ] A sandbox on Linux, arm64 or x64. The CLI alone ran, in containers ([record][platforms]).
+- [ ] A declared [`user`](../configuration/image.md#user) in a real MicroVM: login, owners and stop. Unit tests only.
 - [ ] A second Host, and msb versions other than the tested ones ([record][platforms]).
 - [ ] An ADE other than Orca, for example VS Code Remote-SSH, and the Orca desktop application ([record][platforms]).
 

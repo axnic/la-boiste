@@ -53,7 +53,7 @@ sandbox: mounts: {
 - A volume survives a rebuild. Read [the trust rule](../security/mcp-builder-volumes.md#volumes) before you use its
   content on the Host.
 - To mount a volume read-only, write `volumes.work & {mode: "ro"}`. A `disk` volume has one mount only.
-- Under `/home/agent`, a volume belongs to `agent`.
+- Under `/home/agent`, a volume belongs to `agent`. With another [user](image.md#user), their home has the same rules.
 - A `file` mount is read-only unless you write `mode: "rw"`. It belongs to `root`. Its `path` starts with `~/`, `/`, or
   `./` for the folder of the Boistefile. A folder is refused.
 - A mount path cannot be `/etc`, `/home/agent` or `/home/agent/.config`, or be in `/etc/docker`, `/etc/la-boiste`,

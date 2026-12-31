@@ -5,8 +5,8 @@
 `sandbox.image` is an existing image or a Dockerfile. To get tools and agents without a Dockerfile, use the
 [managed image](mise.md).
 
-An existing image is `sandbox: image: from: "alpine:3"`. You connect to it as `root`. It must be built for the
-architecture of your computer.
+An existing image is `sandbox: image: from: "alpine:3"`. You connect to it as `root`, or as
+[the user that you declare](#user). It must be built for the architecture of your computer.
 
 A Dockerfile is a file (`path`) or a text (`inline`). la boiste builds it in the [builder](../architecture/builder.md).
 
@@ -28,13 +28,36 @@ the Dockerfile. `inline` has none.
 
 Your Dockerfile must give:
 
-- a user `agent` with the uid 1000 and the home `/home/agent`. You connect as this user. The user and the uid are
-  fixed ([issue 6](https://github.com/axnic/la-boiste/issues/6));
+- a user `agent` with the uid 1000 and the home `/home/agent`, or [another user that you declare](#user). You connect
+  as this user;
 - the system CA store of the base image, or HTTPS can fail in the sandbox;
 - `root` as the last user;
 - your agents. Add `#install: false` to their [library products](library.md#library).
 
 [Tutorial](../tutorials/own-dockerfile.md).
+
+## User
+
+When the image has its own user, declare it. The `node` image has `node`, with the uid 1000:
+
+```cue
+package lb
+
+name: "node-image"
+
+sandbox: {
+	image: from: "node:22"
+	user: {name: "node", home: "/home/node"}
+}
+```
+
+- You connect as this user. They own the files, the volumes and the SSH agent socket, and `stop` waits for their processes.
+- The image must have the user: la boiste does not create it. The default of `uid` is 1000, and `gid` follows `uid`.
+- `root` is refused. Without `user`, an existing image gives a `root` session, and `stop` does not wait for its
+  processes.
+- The [managed image](mise.md) always has `agent`. The [library products](library.md#library) write in `/home/agent`:
+  with another home, write the mounts and the variables yourself.
+- After a change of `user`, run `la-boiste rebuild`. The files of a volume keep their owner.
 
 ## Build
 

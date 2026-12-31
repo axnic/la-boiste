@@ -353,7 +353,7 @@ func (pw *planWriter) scalar(e plan.Entry) string {
 
 var attrOrder = map[string]int{
 	"image": 0, "resources": 1, "kind": 1, "size": 1, "username": 2, "password_from": 3, "push": 4, "host_command": 1, "host_folder": 2, "command": 2, "transport": 3, "port": 3, "path": 3, "reminders": 14, "key": 4, "env": 5, "secrets": 6, "mounts": 7,
-	"allow_outbound": 8, "strict_hostnames": 8, "allow_private_domains": 8, "ssh_agent_key": 11, "files": 12, "provision": 13, "container_engine": 1,
+	"allow_outbound": 8, "strict_hostnames": 8, "allow_private_domains": 8, "ssh_agent_key": 11, "files": 12, "provision": 13, "container_engine": 1, "user": 1,
 }
 
 var blockOrder = map[string]int{

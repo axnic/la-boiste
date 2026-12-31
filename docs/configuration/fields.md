@@ -44,6 +44,7 @@ The machine where the agent runs.
 | `strict` | `bool` |  | How the filter treats a rule with a domain. true: a domain rule applies only to a request where the filter can read the name: HTTPS on port 443 and HTTP. A domain rule with another port or with "/udp" then does not work. false: a domain rule applies to the addresses of the domain, for every protocol, and a name that shares an address with it passes too. Default (not set): true, and false only when a rule needs it. |
 | `allowPrivateDomains` | `bool` |  | true: a declared name can have a private address (a server of the local network or of a VPN). Default (false): such a name does not resolve in the machine. A name that no rule declares stays closed. |
 | **`image`** | [SandboxImage](#sandboximage) |  | Image of the sandbox: an existing image, or one that the CLI builds. |
+| `user` | [User](#sandboxuser) |  | The user that the agent works as: the SSH login, and the owner of the files, the volumes and the processes under its home. The image must have it. Default: "agent", "/home/agent", 1000. The login is then "root" for an existing image. |
 | `resources` | [Caps](#sandboxresources) |  | Default: 2 CPUs and 2G of memory. |
 | `knownHosts` | object |  | SSH host keys to trust, by domain, written in /etc/ssh/ssh_known_hosts at each start. "auto": the CLI reads the key once and records it in Boistefile.lock. |
 | `knownHosts.<Domain>` | `"auto" \| PublicKey` |  |  |
@@ -187,6 +188,17 @@ A value read from a source on the Host.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | **`from`** | [Source](#toolsetregistriesregistrypasswordfrom) |  |  |
+
+## `sandbox.user`
+
+A user of the image, not root.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| **`name`** | `=~"^[a-z_][a-z0-9_-]{0,31}$" & !="root"` |  |  |
+| **`home`** | `=~"^(/[A-Za-z0-9_-][A-Za-z0-9._-]*)+$" & !~"^/(bin\|boot\|dev\|etc\|lib\|lib64\|proc\|run\|sbin\|sys\|tmp\|usr)(/\|$)"` |  | Absolute, and not in a folder of the system. |
+| `uid` | `int & >=1 & <=2147483647` | `1000` |  |
+| `gid` | `int & >=1 & <=2147483647` | `uid` | Default: the uid. |
 
 ## `toolset.mcp.servers.<Name>`
 

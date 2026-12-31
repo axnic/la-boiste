@@ -11,11 +11,11 @@ import (
 // The script must parse, and keep the rule of the stop sequence: no KILL of
 // the engines.
 func TestStopScript(t *testing.T) {
-	if out, err := exec.Command("sh", "-n", "-c", stopScript).CombinedOutput(); err != nil {
+	if out, err := exec.Command("sh", "-n", "-c", stopScript(1000)).CombinedOutput(); err != nil {
 		t.Fatalf("sh -n: %v: %s", err, out)
 	}
 	// the only KILL line selects the agent user's processes (mine) only
-	for _, l := range strings.Split(stopScript, "\n") {
+	for _, l := range strings.Split(stopScript(1000), "\n") {
 		if strings.Contains(l, "-KILL") && !strings.Contains(l, "mine $p || continue") {
 			t.Errorf("KILL without the agent-user filter: %s", l)
 		}
@@ -42,7 +42,7 @@ stat() { echo %d; }
 kill() { [ "$1" = -KILL ] && rm -rf "$P/$2"; return 0; }
 sleep() { :; }
 sync() { :; }
-`, AgentUID) + strings.ReplaceAll(stopScript, "/proc", proc)
+`, 1000) + strings.ReplaceAll(stopScript(1000), "/proc", proc)
 	cmd := exec.Command("sh", "-c", script)
 
 	cmd.Env = append(os.Environ(), "P="+proc)
@@ -78,11 +78,11 @@ func TestStopScriptLeftProcesses(t *testing.T) {
 kill() { :; }
 `
 			} else {
-				kill = fmt.Sprintf("stat() { echo %d; }\n", AgentUID) + kill
+				kill = fmt.Sprintf("stat() { echo %d; }\n", 1000) + kill
 			}
 
 			script := add + kill + "sleep() { :; }\nsync() { :; }\nadd 100 " + tc.comm + "\n" +
-				strings.ReplaceAll(stopScript, "/proc", proc)
+				strings.ReplaceAll(stopScript(1000), "/proc", proc)
 			cmd := exec.Command("sh", "-c", script)
 
 			cmd.Env = append(os.Environ(), "P="+proc)

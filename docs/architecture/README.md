@@ -77,7 +77,7 @@ see [troubleshooting](../day-2/troubleshooting.md).
 | Built: [your Dockerfile](../configuration/image.md#image) | `agent`, which your Dockerfile must create |
 | Existing image | `root` |
 
-[Issue #6](https://github.com/axnic/la-boiste/issues/6) tracks a setting for this.
+An image with another user [declares it](../configuration/image.md#user).
 
 In your Dockerfile, create the user and group `agent` with UID and GID 1000 and the home `/home/agent`. la boiste uses
 this user for:

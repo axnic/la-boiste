@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"la-boiste/internal/config"
 	"la-boiste/internal/runtime/msb"
 )
 
@@ -19,7 +20,8 @@ import (
 // their state on disk corrupt. Exit 1 when dockerd, containerd or a killed
 // process remains. An agent process that starts after the KILL (an SSH client
 // that reconnects) does not count: the stop of the MicroVM ends it.
-var stopScript = fmt.Sprintf(`comm() { n=$(cat "$1/comm" 2>/dev/null); if [ "$n" = MainThread ]; then a=$(tr '\0' '\n' 2>/dev/null <"$1/cmdline" | head -n 1); [ -n "$a" ] && n=${a##*/}; fi; echo "$n"; }
+func stopScript(uid uint32) string {
+	return fmt.Sprintf(`comm() { n=$(cat "$1/comm" 2>/dev/null); if [ "$n" = MainThread ]; then a=$(tr '\0' '\n' 2>/dev/null <"$1/cmdline" | head -n 1); [ -n "$a" ] && n=${a##*/}; fi; echo "$n"; }
 mine() { [ "$(stat -c %%u "$1" 2>/dev/null)" = %d ]; }
 eng() { case "$(comm $1)" in dockerd|containerd) return 0;; esac; return 1; }
 zombie() { [ "$(sed -n 's/.*) \(.\).*/\1/p' "$1/stat" 2>/dev/null)" = Z ]; }
@@ -32,7 +34,8 @@ if [ -n "$killed" ]; then echo "killed after ${i}s:$killed"; sleep 1; fi
 sync
 left=$(for p in /proc/[0-9]*; do zombie $p && continue; if ! eng $p; then case "$pids " in (*" ${p#/proc/} "*) ;; (*) continue;; esac; fi; echo "$(comm $p)"; done | tr '\n' ' ')
 if [ -n "$left" ]; then echo "a process remains after ${i}s: $left"; exit 1; fi
-echo "engines and agent processes stopped after ${i}s"`, AgentUID)
+echo "engines and agent processes stopped after ${i}s"`, uid)
+}
 
 // killedNames extracts the names from the "killed after Ns: a b" line.
 func killedNames(stdout string) string { return names(stdout, "killed after ") }
@@ -67,8 +70,8 @@ func stopFailure(output string) error {
 // stopSequence runs the script and returns the names of the processes it
 // killed. A killed process is a warning; a surviving process is an error that
 // names it.
-func stopSequence(ctx context.Context, vm *msb.Sandbox) (killed string, err error) {
-	o, err := vm.Exec(ctx, "sh", []string{"-c", stopScript}, 2*time.Minute)
+func stopSequence(ctx context.Context, vm *msb.Sandbox, user config.User) (killed string, err error) {
+	o, err := vm.Exec(ctx, "sh", []string{"-c", stopScript(user.UID)}, 2*time.Minute)
 	if err != nil {
 		return "", fmt.Errorf("stop sequence: %w", err)
 	}

@@ -46,7 +46,7 @@ func TestEveryFieldIsAChange(t *testing.T) {
 		"sandbox": {
 			"image": {"from": {"dockerfile": {"inline": "FROM scratch", "context": "/c", "target": "t", "args": {"A": "1"}}},
 				"build": {"resources": {"cpus": 2, "memory": "4G", "disk": "32G"}, "allowOutbound": {"b.example.com": true}, "secrets": {"NPM": {"from": {"env": "NPM"}}}}},
-			"containerEngine": "podman",
+			"containerEngine": "podman", "user": {"name": "node", "home": "/home/node", "uid": 1000, "gid": 1000},
 			"allowOutbound": {"a.example.com": true}, "allowPrivateDomains": true,
 			"resources": {"cpus": 2, "memory": "2G", "disk": "9G"},
 			"knownHosts": {"given.example.com": "` + keyA + `"},
@@ -207,6 +207,10 @@ func (w *fieldWalk) walk(v reflect.Value, path string) {
 			if v.String() == "" {
 				v.SetString("changed")
 			}
+		}
+	case reflect.Uint32:
+		if w.hit(path) {
+			v.SetUint(v.Uint() + 1)
 		}
 	case reflect.Int:
 		if w.hit(path) {

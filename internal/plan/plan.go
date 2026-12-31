@@ -609,6 +609,17 @@ func sandboxEntries(sb config.Sandbox) []Entry {
 
 	owner := Owner{ResourceSandbox, ""}
 
+	if u := sb.User; u != nil {
+		for _, v := range []struct {
+			sub string
+			val Value
+		}{{"name", text(u.Name)}, {"home", text(u.Home)}, {"uid", raw(strconv.FormatUint(uint64(u.UID), 10))}, {"gid", raw(strconv.FormatUint(uint64(u.GID), 10))}} {
+			e := owner.entry(SectionValues, "user", ShapeBlock, "", v.sub, v.val)
+			e.SubShape = ShapeScalar
+			out = append(out, e)
+		}
+	}
+
 	if a := sb.SSHAgent; a != nil {
 		if a.Key.From != nil {
 			out = append(out, owner.fromHost(SectionValues, "ssh_agent_key", ShapeScalar, "", "", *a.Key.From))

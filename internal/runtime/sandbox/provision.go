@@ -113,7 +113,7 @@ func (p *Provisioner) writeFile(ctx context.Context, g *Guest, path, content, mo
 		return fmt.Errorf("file %q: the mode must be 4 octal digits, like 0644", path)
 	}
 
-	if err := g.Sh(ctx, mkParents(path)); err != nil {
+	if err := g.Sh(ctx, mkParents(p.spec.Sandbox.Account(), path)); err != nil {
 		return err
 	}
 
@@ -121,44 +121,44 @@ func (p *Provisioner) writeFile(ctx context.Context, g *Guest, path, content, mo
 		return err
 	}
 
-	return g.Sh(ctx, chmodChown(path, mode))
+	return g.Sh(ctx, chmodChown(p.spec.Sandbox.Account(), path, mode))
 }
 
-// noAgent is a shell test that is true when the agent user does not exist: the
+// noUser is a shell test that is true when the image does not have the user: the
 // guard of every chown, so an image without that user stays untouched. Use it
-// as "noAgent || chown ...".
-const noAgent = "! id agent >/dev/null 2>&1"
+// as "noUser || chown ...".
+func noUser(u config.User) string { return "! id " + u.Name + " >/dev/null 2>&1" }
 
-// mkParents is the shell command that creates the folders of a file. Under
-// /home/agent each folder that it creates goes to the agent user, from the
-// outside in: a root-owned ~/.cargo would stop cargo from making ~/.cargo/registry.
+// mkParents is the shell command that creates the folders of a file. Under the
+// home of the user each folder that it creates goes to them, from the outside
+// in: a root-owned ~/.cargo would stop cargo from making ~/.cargo/registry.
 // A folder that exists is left as it is.
-func mkParents(path string) string {
+func mkParents(u config.User, path string) string {
 	dir := pathpkg.Dir(path)
-	if !config.InAgentHome(path) {
+	if !u.InHome(path) {
 		return "mkdir -p " + sh.Quote(dir)
 	}
 
 	var steps []string
 
-	for d := dir; config.InAgentHome(d); d = pathpkg.Dir(d) {
+	for d := dir; u.InHome(d); d = pathpkg.Dir(d) {
 		q := sh.Quote(d)
-		steps = append([]string{fmt.Sprintf("{ [ -d %[1]s ] || { mkdir %[1]s && { %[2]s || chown agent:agent %[1]s; }; }; }", q, noAgent)}, steps...)
+		steps = append([]string{fmt.Sprintf("{ [ -d %[1]s ] || { mkdir %[1]s && { %[2]s || chown %[3]s %[1]s; }; }; }", q, noUser(u), u.Owner())}, steps...)
 	}
 
-	if len(steps) == 0 { // the file is in /home/agent itself
+	if len(steps) == 0 { // the file is in the home itself
 		return "mkdir -p " + sh.Quote(dir)
 	}
 
 	return strings.Join(steps, " && ")
 }
 
-// chmodChown sets the mode of a file, and gives a file under /home/agent to the
-// agent user (a 0600 file of root would be unreadable for the agent).
-func chmodChown(path, mode string) string {
+// chmodChown sets the mode of a file, and gives a file under the home to the
+// user (a 0600 file of root would be unreadable for the agent).
+func chmodChown(u config.User, path, mode string) string {
 	cmd := "chmod " + mode + " " + sh.Quote(path)
-	if config.InAgentHome(path) {
-		cmd += fmt.Sprintf(" && { %s || chown agent:agent %s; }", noAgent, sh.Quote(path))
+	if u.InHome(path) {
+		cmd += fmt.Sprintf(" && { %s || chown %s %s; }", noUser(u), u.Owner(), sh.Quote(path))
 	}
 
 	return cmd
@@ -182,16 +182,18 @@ func (p *Provisioner) steps(ctx context.Context, g *Guest) error {
 	return nil
 }
 
-// chowns gives the disk volumes under /home/agent to the agent user: an ext4
+// chowns gives the disk volumes under the home to the user: an ext4
 // volume is root-owned, and msb sets the owner of dir volumes only
 // (msb.Mount.Owner). The guest check keeps an image without that user
 // untouched.
 func (p *Provisioner) chowns() []string {
 	var out []string
 
+	u := p.spec.Sandbox.Account()
+
 	for path, m := range p.spec.Sandbox.Mounts {
-		if m.Kind == "disk" && config.InAgentHome(path) {
-			out = append(out, fmt.Sprintf("! id agent >/dev/null 2>&1 || chown agent:agent %s", sh.Quote(path)))
+		if m.Kind == "disk" && u.InHome(path) {
+			out = append(out, fmt.Sprintf("%s || chown %s %s", noUser(u), u.Owner(), sh.Quote(path)))
 		}
 	}
 
@@ -243,20 +245,26 @@ func DockerDaemonJSON(proxyURL string) []byte {
 	return []byte(fmt.Sprintf(`{"proxies": {"http-proxy": %q, "https-proxy": %q}}`, proxyURL, proxyURL))
 }
 
-const podmanConf = "/home/agent/.config/containers/containers.conf.d/90-la-boiste.conf"
+// podmanConf is the drop-in file of podman, in the home.
+const podmanConf = "/.config/containers/containers.conf.d/90-la-boiste.conf"
 
-// podmanConfSteps creates the drop-in file of podman: 0600, owner agent, it
+// podmanConfSteps creates the drop-in file of podman: 0600, owned by the user, it
 // holds the token. The "provision" steps of the library prepare the rest of the
 // rootless setup.
-const podmanConfSteps = "mkdir -p /home/agent/.config/containers/containers.conf.d && chown -R agent:agent /home/agent/.config && " +
-	"install -m 600 -o agent -g agent /dev/null " + podmanConf
+func podmanConfSteps(u config.User) string {
+	owner, group, _ := strings.Cut(u.Owner(), ":")
+
+	return fmt.Sprintf("mkdir -p %[1]s/.config/containers/containers.conf.d && chown -R %[2]s:%[3]s %[1]s/.config && install -m 600 -o %[2]s -g %[3]s /dev/null %[1]s",
+		u.Home, owner, group) + podmanConf
+}
 
 func (p *Provisioner) podman(ctx context.Context, g *Guest) error {
-	if err := g.Sh(ctx, podmanConfSteps); err != nil {
+	u := p.spec.Sandbox.Account()
+	if err := g.Sh(ctx, podmanConfSteps(u)); err != nil {
 		return err
 	}
 
-	return g.WriteFile(ctx, podmanConf, PodmanDropIn(p.proxy.URL()))
+	return g.WriteFile(ctx, u.Home+podmanConf, PodmanDropIn(p.proxy.URL()))
 }
 
 // PodmanDropIn is the containers.conf drop-in: the proxy for podman and

@@ -44,8 +44,9 @@ type Workload struct {
 type Sandbox struct {
 	Workload
 	Image           Image                    `json:"image"`
-	KnownHosts      map[string]string        `json:"knownHosts"` // domain -> "auto" or a public key
-	Files           map[string]GuestFile     `json:"files"`      // by path in the MicroVM
+	User            *User                    `json:"user,omitempty"` // nil: see Account and Login
+	KnownHosts      map[string]string        `json:"knownHosts"`     // domain -> "auto" or a public key
+	Files           map[string]GuestFile     `json:"files"`          // by path in the MicroVM
 	SSHAgent        *SSHAgent                `json:"sshAgent"`
 	ContainerEngine string                   `json:"containerEngine"` // "", "docker" or "podman"
 	Provision       map[string]ProvisionStep `json:"provision"`       // by name: run in the order of the names
@@ -651,9 +652,10 @@ func (s *Spec) SandboxHash() string {
 		Volumes   map[string]Volume
 		Relaxed   bool `json:",omitempty"` // the strict mode of msb is off: a sandbox keeps the mode of its creation
 		// Not set in the hash when it is off: the sandboxes that exist stay valid.
-		AllowPrivateDomains bool `json:",omitempty"`
+		AllowPrivateDomains bool  `json:",omitempty"`
+		User                *User `json:",omitempty"`
 	}{s.Sandbox.Image, s.Sandbox.Resources, s.Sandbox.Mounts, s.Sandbox.Env, s.Sandbox.Secrets, s.Allow(), s.Deny(), s.Profiles(), s.Volumes,
-		Relaxed(s.Allow(), s.Sandbox.Strict), s.Sandbox.AllowPrivateDomains})
+		Relaxed(s.Allow(), s.Sandbox.Strict), s.Sandbox.AllowPrivateDomains, s.Sandbox.User})
 
 	return fmt.Sprintf("%x", sha256.Sum256(b))
 }

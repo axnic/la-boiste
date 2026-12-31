@@ -13,9 +13,6 @@ import (
 	"la-boiste/internal/runtime/state"
 )
 
-// AgentUID is the uid of the user agent of the managed image.
-const AgentUID = 1000
-
 // Ensure takes back the running MicroVM of the environment, starts a stopped
 // one, or creates it. routes go to a new MicroVM only: a MicroVM keeps the
 // routes of its creation.
@@ -82,9 +79,11 @@ func vmConfig(d state.Dir, spec *config.Spec, run config.Runner, routes []Route)
 		return msb.Config{}, err
 	}
 
-	// A dir volume under /home/agent belongs to agent: every image has this
-	// user, uid 1000. Provisioner gives the disk volumes to agent.
-	mounts, err := Mounts(spec.Name, spec.Sandbox.Workload, &msb.Owner{UID: AgentUID, GID: AgentUID})
+	// A dir volume under the home belongs to the user. Provisioner gives them the
+	// disk volumes.
+	user := spec.Sandbox.Account()
+
+	mounts, err := Mounts(spec.Name, spec.Sandbox.Workload, &user)
 	if err != nil {
 		return msb.Config{}, err
 	}
@@ -192,7 +191,7 @@ func Uptime(ctx context.Context, name string) (d time.Duration, ok bool) {
 // that the sequence killed after the TERM grace. The MicroVM is stopped even
 // when a process remains: the error then names the processes. A missing or
 // stopped MicroVM is not an error.
-func Stop(ctx context.Context, name string) (killed string, err error) {
+func Stop(ctx context.Context, name string, user config.User) (killed string, err error) {
 	vm, err := msb.Get(ctx, name)
 	if err != nil {
 		if msb.IsNotFound(err) {
@@ -207,14 +206,14 @@ func Stop(ctx context.Context, name string) (killed string, err error) {
 		return "", nil
 	}
 
-	killed, seqErr := stopSequence(ctx, vm)
+	killed, seqErr := stopSequence(ctx, vm, user)
 
 	return killed, errors.Join(seqErr, vm.Stop(ctx))
 }
 
 // Remove stops and removes the sandbox. A missing sandbox is not an error.
-func Remove(ctx context.Context, name string) error {
-	if _, err := Stop(ctx, name); err != nil {
+func Remove(ctx context.Context, name string, user config.User) error {
+	if _, err := Stop(ctx, name, user); err != nil {
 		return err
 	}
 

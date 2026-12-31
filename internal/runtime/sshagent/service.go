@@ -37,9 +37,10 @@ func signingKey(spec *config.Spec, run config.Runner) (string, error) {
 
 // Service serves the filter. It exists only when the sandbox declares an SSH agent key.
 type Service struct {
-	d   state.Dir
-	key string
-	ln  net.Listener
+	d    state.Dir
+	key  string
+	user config.User // owns the socket in the sandbox
+	ln   net.Listener
 
 	noAgent bool // SSH_AUTH_SOCK was not set at Start
 }
@@ -58,7 +59,7 @@ func NewService(d state.Dir, spec *config.Spec, run config.Runner) *Service {
 		return nil
 	}
 
-	return &Service{d: d, key: key}
+	return &Service{d: d, key: key, user: spec.Sandbox.Account()}
 }
 
 // Key is the declared key of the agent.
@@ -115,7 +116,7 @@ func (s *Service) Provision(ctx context.Context, g *sandbox.Guest, restart bool)
 	}
 
 	return g.Sh(ctx, "chmod 711 /run/lb; i=0; while [ ! -S "+GuestSock+" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; "+
-		"[ -S "+GuestSock+" ] && { ! id agent >/dev/null 2>&1 || chown agent:agent "+GuestSock+"; } && "+
+		"[ -S "+GuestSock+" ] && { ! id "+s.user.Name+" >/dev/null 2>&1 || chown "+s.user.Owner()+" "+GuestSock+"; } && "+
 		"echo 'export SSH_AUTH_SOCK="+GuestSock+"' > /etc/profile.d/lb-agent.sh")
 }
 

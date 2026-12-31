@@ -388,6 +388,9 @@ import (
 	#mise:  {...}
 	_image: #Image & #mise
 	_image.out
+
+	// The user of the managed image is fixed: the products write in this home.
+	user?: {name: "agent", home: #home, uid: 1000, gid: 1000}
 	...
 }
 

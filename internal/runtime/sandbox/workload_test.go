@@ -19,7 +19,7 @@ func TestMounts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	owner := &msb.Owner{UID: 1000, GID: 1000}
+	user := (&config.Sandbox{}).Account()
 	w := config.Workload{Mounts: map[string]config.Volume{
 		"/home/agent/d": {Name: "d", Kind: "dir"},
 		"/data":         {Name: "d", Kind: "dir", Mode: "ro"},
@@ -27,12 +27,12 @@ func TestMounts(t *testing.T) {
 		"/etc/f":        {Kind: "file", Path: f},
 	}}
 
-	m, err := Mounts("env", w, owner)
+	m, err := Mounts("env", w, &user)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if d := m["/home/agent/d"]; d.Volume != "env_d" || d.Owner != owner || d.Readonly || d.IsDisk {
+	if d := m["/home/agent/d"]; d.Volume != "env_d" || d.Owner == nil || *d.Owner != (msb.Owner{UID: 1000, GID: 1000}) || d.Readonly || d.IsDisk {
 		t.Errorf("dir in home: %+v", d)
 	}
 

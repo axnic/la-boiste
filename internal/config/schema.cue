@@ -88,6 +88,18 @@ import (
 		_diskMountedTwiceError: error("a disk volume can be mounted one time only: \(strings.Join(_diskMountedTwice, ", "))")
 	}
 
+	// The runtime writes in the home of a declared user (#MountPath has the same
+	// paths for "agent").
+	if sandbox.user != _|_ {
+		_homePaths: [
+			for set in [sandbox.mounts, *sandbox.files | {}] for p, _ in set
+			if list.Contains([sandbox.user.home, sandbox.user.home + "/.config", sandbox.user.home + "/.config/containers"], p) || strings.HasPrefix(p, sandbox.user.home+"/.config/containers/") {p},
+		]
+		if len(_homePaths) > 0 {
+			_homePathsError: error("the runtime writes to this path of the home, so it cannot be a mount or a file: \(strings.Join(_homePaths, ", "))")
+		}
+	}
+
 	// A "sendTo" host of a secret is also reachable. The rules add up, from the
 	// root to the machine; for one rule, the level nearest to the machine decides.
 	_rootAllow: *allowOutbound | {}
@@ -194,6 +206,12 @@ _workload: {
 	// Image of the sandbox: an existing image, or one that the CLI builds.
 	image!: #SandboxImage
 
+	// The user that the agent works as: the SSH login, and the owner of the
+	// files, the volumes and the processes under its home. The image must have it.
+	// Default: "agent", "/home/agent", 1000. The login is then "root" for an
+	// existing image.
+	user?: #User
+
 	// Default: 2 CPUs and 2G of memory.
 	resources: #Caps & {#c: 2, #m: "2G"}
 
@@ -220,6 +238,18 @@ _workload: {
 	// What a person has to do: start shows each reminder that is to do, in the
 	// order of their names. la boiste runs none of it.
 	reminders?: {[#Name]: #Reminder}
+}
+
+// A user of the image, not root.
+#User: {
+	name!: =~"^[a-z_][a-z0-9_-]{0,31}$" & !="root"
+
+	// Absolute, and not in a folder of the system.
+	home!: =~"^(/[A-Za-z0-9_-][A-Za-z0-9._-]*)+$" & !~"^/(bin|boot|dev|etc|lib|lib64|proc|run|sbin|sys|tmp|usr)(/|$)"
+	uid:   *1000 | int & >=1 & <=2147483647
+
+	// Default: the uid.
+	gid: *uid | int & >=1 & <=2147483647
 }
 
 // A file of the MicroVM. "content" is the text; "{{name}}" in it is replaced

@@ -14,7 +14,8 @@ ENV CLAUDE_CONFIG_DIR=/home/agent/.claude NPM_CONFIG_UPDATE_NOTIFIER=false DISAB
 RUN npm install -g --no-fund --no-audit --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code
 ```
 
-- The image needs a user `agent` with uid 1000. SSH sessions and volumes use it.
+- The image needs a user `agent` with uid 1000, or [another one that you declare](../configuration/image.md#user). SSH
+  sessions and volumes use it.
 - Leave `root` as the last user: no `USER` line at the end.
 - In a Debian or `node` image that has a user with uid 1000, rename it: see the
   [example](../../examples/custom-dockerfile/Boistefile.cue).

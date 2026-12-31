@@ -176,7 +176,7 @@ func TestVMVolumes(t *testing.T) {
 		Entrypoint: []string{"sleep", "3600"},
 		Mounts: map[string]msb.Mount{
 			"/home/agent/data": {Volume: name + "_data", IsDisk: true, SizeMiB: 256},
-			"/home/agent/work": {Volume: name + "_work", Owner: &msb.Owner{UID: sandbox.AgentUID, GID: sandbox.AgentUID}},
+			"/home/agent/work": {Volume: name + "_work", Owner: &msb.Owner{UID: 1000, GID: 1000}},
 		},
 	})
 	if err != nil {

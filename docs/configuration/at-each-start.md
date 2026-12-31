@@ -46,7 +46,7 @@ own. For signed commits, follow [Sign commits](../tutorials/sign-commits.md).
 | `values` | A string, or `from` with a [source](values-and-secrets.md#sources). |
 | `mode` | Four octal digits. Default: `"0644"`. |
 
-The file belongs to `root`, or to `agent` under `/home/agent`. A value cannot hold a control character, `"` or `\`.
+The file belongs to `root`, or to [the user](image.md#user) under their home. A value cannot hold a control character, `"` or `\`.
 A file that you remove from the Boistefile stays in the sandbox until a rebuild.
 
 > [!WARNING]

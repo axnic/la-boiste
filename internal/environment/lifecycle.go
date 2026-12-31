@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"la-boiste/internal/config"
 	"la-boiste/internal/grammar"
 	"la-boiste/internal/image"
 	"la-boiste/internal/runtime/daemon"
@@ -201,7 +202,7 @@ func (o *operation) rebuild(ctx context.Context, only map[string]bool, newSandbo
 
 	if newSandbox {
 		if sandboxStatus(ctx, o.Spec.Name) != sandboxAbsent {
-			if err := sandbox.Remove(ctx, o.Spec.Name); err != nil {
+			if err := sandbox.Remove(ctx, o.Spec.Name, o.runningUser()); err != nil {
 				return err
 			}
 
@@ -401,6 +402,16 @@ func (o *operation) stopSteps(ctx context.Context) error {
 	return nil
 }
 
+// runningUser is the user of the last start: the file can name another one now,
+// and a stop ends the processes that run.
+func (e *Environment) runningUser() config.User {
+	if old := e.frozen(); old != nil {
+		return old.Sandbox.Account()
+	}
+
+	return e.Spec.Sandbox.Account()
+}
+
 // killedWarning comes before the names of the processes that the stop killed.
 const killedWarning = "killed, because they did not exit 30 s after TERM: "
 
@@ -409,7 +420,7 @@ const killedWarning = "killed, because they did not exit 30 s after TERM: "
 func (o *operation) stop(ctx context.Context) error {
 	alive, pid := o.Dir.Alive()
 	if !alive {
-		killed, err := sandbox.Stop(ctx, o.Spec.Name)
+		killed, err := sandbox.Stop(ctx, o.Spec.Name, o.runningUser())
 		if killed != "" {
 			o.rep.Warn(killedWarning + killed)
 		}
@@ -463,7 +474,7 @@ func (e *Environment) Remove(ctx context.Context) ([]Step, error) {
 	}
 
 	if sandboxStatus(ctx, e.Spec.Name) != sandboxAbsent {
-		if err := sandbox.Remove(ctx, e.Spec.Name); err != nil {
+		if err := sandbox.Remove(ctx, e.Spec.Name, e.runningUser()); err != nil {
 			return nil, err
 		}
 
@@ -594,14 +605,9 @@ func (e *Environment) loginKey(ctx context.Context) error {
 		return err
 	}
 
-	user := "root" // a plain image has no "agent" user
-	if e.Spec.Sandbox.Image.Ref == "" {
-		user = "agent" // a built image has
-	}
-
 	conf := fmt.Sprintf("Host %s\n  User %s\n  ProxyCommand %q -c %q connect\n  UserKnownHostsFile %q\n"+
 		"  StrictHostKeyChecking accept-new\n  LogLevel ERROR\n  IdentityFile %q\n  IdentitiesOnly yes\n",
-		e.Spec.Name, user, exe, e.File, e.Dir.Path("known_hosts"), key)
+		e.Spec.Name, e.Spec.Sandbox.Login(), exe, e.File, e.Dir.Path("known_hosts"), key)
 
 	return e.Dir.WriteFile(state.SSHConfig, []byte(conf))
 }

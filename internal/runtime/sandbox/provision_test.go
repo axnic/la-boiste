@@ -53,7 +53,7 @@ func TestChowns(t *testing.T) {
 }
 
 func TestConfigsKeepTokenOutOfCommands(t *testing.T) {
-	for _, c := range []string{podmanConfSteps, dockerConfSteps, CAInstall} {
+	for _, c := range []string{podmanConfSteps((&config.Sandbox{}).Account()), dockerConfSteps, CAInstall} {
 		if strings.Contains(c, "la-boiste:") {
 			t.Errorf("proxy URL in a command: %s", c)
 		}
@@ -131,7 +131,9 @@ func TestJavaCAParses(t *testing.T) {
 // outside in, and only when it does not exist; the file too. Elsewhere nothing
 // is chowned.
 func TestMkParentsAndChown(t *testing.T) {
-	got := mkParents("/home/agent/.cargo/config.toml")
+	agent := (&config.Sandbox{}).Account()
+
+	got := mkParents(agent, "/home/agent/.cargo/config.toml")
 	for _, want := range []string{
 		"{ [ -d '/home/agent/.cargo' ] || { mkdir '/home/agent/.cargo' && { ! id agent >/dev/null 2>&1 || chown agent:agent '/home/agent/.cargo'; }; }; }",
 	} {
@@ -140,24 +142,29 @@ func TestMkParentsAndChown(t *testing.T) {
 		}
 	}
 
-	deep := mkParents("/home/agent/.config/a/b.toml")
+	deep := mkParents(agent, "/home/agent/.config/a/b.toml")
 	if strings.Contains(deep, "'/home/agent' ") || strings.Index(deep, "'/home/agent/.config'") > strings.Index(deep, "'/home/agent/.config/a'") {
 		t.Errorf("order or scope: %q", deep)
 	}
 
-	if got := mkParents("/etc/x/y"); got != "mkdir -p '/etc/x'" {
+	if got := mkParents(agent, "/etc/x/y"); got != "mkdir -p '/etc/x'" {
 		t.Errorf("outside the home: %q", got)
 	}
 
-	if got := mkParents("/home/agent/f"); got != "mkdir -p '/home/agent'" {
+	if got := mkParents(agent, "/home/agent/f"); got != "mkdir -p '/home/agent'" {
 		t.Errorf("a file at the root of the home has no folder to create: %q", got)
 	}
 
-	if got := chmodChown("/home/agent/.npmrc", "0600"); !strings.Contains(got, "chmod 0600 '/home/agent/.npmrc'") || !strings.Contains(got, "chown agent:agent '/home/agent/.npmrc'") {
+	if got := chmodChown(agent, "/home/agent/.npmrc", "0600"); !strings.Contains(got, "chmod 0600 '/home/agent/.npmrc'") || !strings.Contains(got, "chown agent:agent '/home/agent/.npmrc'") {
 		t.Errorf("file under the home: %q", got)
 	}
 
-	if got := chmodChown("/etc/x", "0644"); strings.Contains(got, "chown") {
+	node := config.User{Name: "node", Home: "/srv/node", UID: 1001, GID: 1002}
+	if got := chmodChown(node, "/srv/node/f", "0600"); !strings.Contains(got, "! id node ") || !strings.Contains(got, "chown 1001:1002 '/srv/node/f'") {
+		t.Errorf("a declared user: %q", got)
+	}
+
+	if got := chmodChown(agent, "/etc/x", "0644"); strings.Contains(got, "chown") {
 		t.Errorf("file outside the home: %q", got)
 	}
 }

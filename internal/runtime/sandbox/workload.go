@@ -11,9 +11,9 @@ import (
 
 // Mounts maps the mounts of a machine (the sandbox or an MCP server) to msb, by
 // path in the MicroVM. A dir or disk mount is the volume "<env>_<volume>";
-// owner, when set, owns the dir volumes under the home of the agent. A file
+// user, when set, owns the dir volumes under their home. A file
 // mount binds one Host file.
-func Mounts(env string, w config.Workload, owner *msb.Owner) (map[string]msb.Mount, error) {
+func Mounts(env string, w config.Workload, user *config.User) (map[string]msb.Mount, error) {
 	out := map[string]msb.Mount{}
 
 	for path, v := range w.Mounts {
@@ -36,8 +36,8 @@ func Mounts(env string, w config.Workload, owner *msb.Owner) (map[string]msb.Mou
 			}
 
 			m.SizeMiB = size
-		} else if config.InAgentHome(path) {
-			m.Owner = owner
+		} else if user != nil && user.InHome(path) {
+			m.Owner = &msb.Owner{UID: user.UID, GID: user.GID}
 		}
 
 		out[path] = m
