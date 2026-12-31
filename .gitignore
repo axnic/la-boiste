@@ -16,3 +16,6 @@ internal/runtime/sandbox/lbguest/*.bin
 # whole review and is tracked. The replays and the other local data stay out.
 /.claude/documentation-review/*
 !/.claude/documentation-review/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]/
+
+# The experiments are on the orphan branch `experimentations` (git worktree add docs/experimentations experimentations).
+/docs/experimentations/

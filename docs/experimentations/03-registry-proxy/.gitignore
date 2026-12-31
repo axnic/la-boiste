@@ -1,7 +1,0 @@
-# results/ is kept on purpose (real results). Ignore build output only.
-*.tar
-*.tar.gz
-/out/
-/build/
-/bin/
-/.t8-*/
