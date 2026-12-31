@@ -31,12 +31,12 @@ devops: {
 	// "podman".
 	// https://kind.sigs.k8s.io, https://minikube.sigs.k8s.io
 	kind: #Preset & {
-		#requires: [kubernetes, _docker]
+		#requires: [kubernetes, container.docker]
 		#tools: kind: *"latest" | string
 	}
 
 	minikube: #Preset & {
-		#requires: [kubernetes, _docker]
+		#requires: [kubernetes, container.docker]
 		#tools: minikube: *"latest" | string
 	}
 }

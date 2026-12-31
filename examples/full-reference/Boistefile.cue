@@ -84,8 +84,8 @@ sandbox: mise.#Sandbox &
 			default: true
 		}
 	}).#use &
-	// The container engine. Or: preset.devops.podman (rootless, as the agent).
-	(preset.devops.docker & {#state: volumes.docker}).#use &
+	// The container engine. Or: preset.container.podman (rootless, as the agent).
+	(preset.container.docker & {#state: volumes.docker}).#use &
 {
 	// The inputs of the managed image.
 	#mise: {

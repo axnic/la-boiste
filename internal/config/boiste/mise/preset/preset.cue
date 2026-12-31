@@ -1,5 +1,5 @@
 // Package preset holds named bundles of tools, one struct for each category, one
-// file for each struct: dev.cue, and for "devops" one file for each category
+// file for each struct: container.cue, dev.cue, and for "devops" one file for each category
 // (devops_<category>.cue). A
 // preset is used like a product: "(preset.devops.kubernetes & {#free: true}).#use".
 // The IDEs (package "ide") and the ADEs (package "ade") have the same shape.

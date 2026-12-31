@@ -10,7 +10,7 @@ preset. To use them, see [The library](../../../docs/configuration/library.md#li
 | `mise/agentic/` | Harnesses, one file for each | `#Harness` (`harness.cue`) |
 | `mise/lang/` | Languages and their tools, one file for each | `#Product` (`use.cue`) |
 | `mise/scm/` | Git forges, one file for each | a struct, as `github.cue` |
-| `mise/preset/` | Bundles of tools: `dev.cue`, `devops_<category>.cue` | `#Preset` (`preset.cue`) |
+| `mise/preset/` | Bundles of tools: `container.cue`, `dev.cue`, `devops_<category>.cue` | `#Preset` (`preset.cue`) |
 | `mise/ade/`, `mise/ide/` | ADEs and IDEs, one file for each | `#Preset` |
 | `mise/hosts/` | The hosts of all products, read from them | no product |
 
@@ -56,7 +56,7 @@ of the package.
 
 ## Add a preset
 
-Add a field to `dev` (`dev.cue`), or to `devops` in the file of its category:
+Add a field to `container` (`container.cue`), to `dev` (`dev.cue`), or to `devops` in the file of its category:
 
 ```cue
 devops: example: #Preset & {

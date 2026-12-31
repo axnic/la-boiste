@@ -55,7 +55,7 @@ import (
 	// after npm. The "#use" of an agentic product writes its own entry.
 	harness:         {[string]: {npm: *[] | [...=~#url], cmds: *[] | [...=~#noControl]}}
 	shell:           *"zsh" | "bash" | "fish"
-	// The preset "devops.docker" or "devops.podman" writes it.
+	// The preset "container.docker" or "container.podman" writes it.
 	containerEngine: *null | "docker" | "podman"
 	tools: [=~#noControl]:   =~#noControl
 	packages: [=~#package]:  true

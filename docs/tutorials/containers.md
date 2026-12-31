@@ -9,12 +9,12 @@ Add `"la-boiste.dev/boiste/mise/preset"` to the `import` block, then add at the 
 ```cue
 volumes: docker: {kind: "disk", size: "10G"}
 
-sandbox: (preset.devops.docker & {#state: volumes.docker}).#use
+sandbox: (preset.container.docker & {#state: volumes.docker}).#use
 ```
 
 The volume keeps the images after a stop. Without `#state`, the storage is in memory and a stop deletes it.
 
-For Podman, use `preset.devops.podman` and a volume `podman`. Use one engine only.
+For Podman, use `preset.container.podman` and a volume `podman`. Use one engine only.
 
 | | Docker | Podman |
 |---|---|---|

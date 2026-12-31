@@ -545,7 +545,7 @@ func TestProductsTogether(t *testing.T) {
 	for _, c := range library {
 		if flag, ok := flags[c.Package]; ok {
 			// One container engine at most: "podman" cannot go with "docker".
-			names := slices.DeleteFunc(c.Names(), func(n string) bool { return n == "devops.podman" })
+			names := slices.DeleteFunc(c.Names(), func(n string) bool { return n == "container.podman" })
 			all = append(all, "--"+flag, strings.Join(names, ","))
 		}
 	}

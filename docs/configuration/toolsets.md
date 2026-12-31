@@ -17,7 +17,7 @@ name: "private-images"
 
 volumes: docker: {kind: "disk", size: "20G"}
 
-sandbox: mise.#Sandbox & (preset.devops.docker & {#state: volumes.docker}).#use
+sandbox: mise.#Sandbox & (preset.container.docker & {#state: volumes.docker}).#use
 
 toolset: registries: "ghcr.io": {
 	username: "my-user"

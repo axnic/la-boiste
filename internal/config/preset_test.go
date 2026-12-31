@@ -245,10 +245,10 @@ func TestPresetEngine(t *testing.T) {
 	const head = presetHead + "volumes: store: {kind: \"disk\", size: \"4G\"}\nsandbox: mise.#Sandbox & "
 
 	for use, want := range map[string]struct{ engine, path string }{
-		"preset.devops.docker.#use":                             {"docker", ""},
-		"preset.devops.kind.#use":                               {"docker", ""},
-		"(preset.devops.docker & {#state: volumes.store}).#use": {"docker", "/var/lib/docker"},
-		"(preset.devops.podman & {#state: volumes.store}).#use": {"podman", "/home/agent/.local/share/containers"},
+		"preset.container.docker.#use":                             {"docker", ""},
+		"preset.devops.kind.#use":                                  {"docker", ""},
+		"(preset.container.docker & {#state: volumes.store}).#use": {"docker", "/var/lib/docker"},
+		"(preset.container.podman & {#state: volumes.store}).#use": {"podman", "/home/agent/.local/share/containers"},
 	} {
 		s, _, _ := decodeSrc(t, head+use+"\n")
 
@@ -261,7 +261,7 @@ func TestPresetEngine(t *testing.T) {
 		}
 	}
 
-	if _, err := tryDecode(t, head+"preset.devops.kind.#use & preset.devops.podman.#use\n"); err == nil {
+	if _, err := tryDecode(t, head+"preset.devops.kind.#use & preset.container.podman.#use\n"); err == nil {
 		t.Error("two engines: no error")
 	}
 }

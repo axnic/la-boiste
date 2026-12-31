@@ -132,7 +132,7 @@ lang: {
 // The presets, by category: their own hosts, without the ones of the presets that
 // they require.
 preset: {
-	for c, set in {devops: bundles.devops, dev: bundles.dev} {
+	for c, set in {container: bundles.container, devops: bundles.devops, dev: bundles.dev} {
 		(c): {for n, p in set {(n): {run: p.outbounds, build: p.buildOutbounds}}}
 	}
 }

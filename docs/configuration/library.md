@@ -68,7 +68,7 @@ The Codex command comes from [its documentation](https://learn.chatgpt.com/docs/
 - languages (`lang.`): bash, clojure, clojure.lein, cpp, cpp.conan, crystal, dart, dotnet, elixir, erlang, go, groovy, haskell, java.gradle, java.maven, julia, kotlin, lua, nim, node, node.aube, node.bun, node.deno, node.pnpm, node.yarn, ocaml, perl, php, python, python.poetry, python.uv, r, racket, ruby, rust, scala, swift, typescript, zig
 - agents (`agentic.`): aider, amp, ante, antigravity, auggie, autohand, claude, cline, codebuddy, codex, commandcode, continue, copilot, crush, cursor, devin, droid, freebuff, gemini, goose, grok, hermes, jcode, kilo, kimi, kiro, mimocode, minimax, mistralvibe, muse, omp, openclaude, openclaw, opencode, opencode2, pi, primeagent, qoder, qodercn, qwen, reasonix, trae
 - forges (`scm.`): azuredevops, bitbucket, codeberg, github, gitlab, sourcehut
-- presets (`preset.`): dev.api, dev.database, dev.rust-native, dev.web, devops.ansible, devops.argocd, devops.aws, devops.azure, devops.docker, devops.flux, devops.gcp, devops.github-actions, devops.kind, devops.kubernetes, devops.minikube, devops.packer, devops.podman, devops.pulumi, devops.terraform, devops.vault
+- presets (`preset.`): container.docker, container.podman, dev.api, dev.database, dev.rust-native, dev.web, devops.ansible, devops.argocd, devops.aws, devops.azure, devops.flux, devops.gcp, devops.github-actions, devops.kind, devops.kubernetes, devops.minikube, devops.packer, devops.pulumi, devops.terraform, devops.vault
 - ADEs (`ade.`): codex, cursor, devin, orca, warp
 - IDEs (`ide.`): emacs, jetbrains, neovim, vscode, zed
 
@@ -139,12 +139,12 @@ name: "containers"
 
 volumes: docker: {kind: "disk", size: "10G"}
 
-sandbox: mise.#Sandbox & (preset.devops.docker & {#state: volumes.docker}).#use
+sandbox: mise.#Sandbox & (preset.container.docker & {#state: volumes.docker}).#use
 ```
 
 For Podman, replace `docker` with `podman`. You can use one engine only.
 
-| | `preset.devops.docker` | `preset.devops.podman` |
+| | `preset.container.docker` | `preset.container.podman` |
 |---|---|---|
 | Containers run as | `root`; `agent` is in the group `docker` | `agent`, rootless |
 | Compose | `docker-compose` | none |
