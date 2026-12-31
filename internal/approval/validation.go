@@ -1,6 +1,7 @@
 package approval
 
 import (
+	"crypto/rand"
 	"fmt"
 	"slices"
 
@@ -9,6 +10,7 @@ import (
 	"la-boiste/internal/grammar"
 	"la-boiste/internal/plan"
 	"la-boiste/internal/render"
+	"la-boiste/internal/runtime/state"
 )
 
 // Kind is the kind of thing that an Item asks the user to validate.
@@ -172,7 +174,14 @@ func changeItems(env *environment.Environment) ([]Item, error) {
 
 	out := make([]Item, 0, len(changes))
 	for _, c := range changes {
-		out = append(out, changeItem(c))
+		salt := ""
+		if c.Hidden() {
+			if salt, err = saltOf(env.Dir); err != nil {
+				return nil, err
+			}
+		}
+
+		out = append(out, changeItem(c, salt))
 	}
 
 	return out, nil
@@ -183,7 +192,12 @@ func changeItems(env *environment.Environment) ([]Item, error) {
 // look of the plan keeps the approvals, and a change of a value asks again.
 // The IDs given before this form hashed the text of the plan: these approvals
 // were asked once again.
-func changeItem(c plan.Change) Item {
+// salt is for a change that holds a hidden literal, "" for another one.
+func changeItem(c plan.Change, salt string) Item {
+	if salt != "" {
+		return Item{Kind: KindChange, What: render.ChangeSummary(c), ID: ID(KindChange, string(c.Section), c.Canonical(), salt)}
+	}
+
 	return Item{Kind: KindChange, What: render.ChangeSummary(c), ID: ID(KindChange, string(c.Section), c.Canonical())}
 }
 
@@ -202,4 +216,18 @@ func buildItems(env *environment.Environment, builds []environment.Build) ([]Ite
 	}
 
 	return out, nil
+}
+
+// saltFile holds a random text of the environment. The IDs are printed and go
+// to logs: without it, a short secret can be guessed from the ID of its change.
+const saltFile = "approval-salt"
+
+func saltOf(d state.Dir) (string, error) {
+	if d.Exists(saltFile) {
+		return d.Read(saltFile)
+	}
+
+	salt := rand.Text()
+
+	return salt, d.WriteFile(saltFile, []byte(salt))
 }

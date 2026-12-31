@@ -20,6 +20,10 @@
 │           + source     = "dockerfile"
 │           + dockerfile = "inline"
 │           + build      = {
+│               + resources      = {
+│                   + cpus   = 2
+│                   + memory = "4G"
+│                 }
 │               + allow_outbound = [
 │                   + "apk.cgr.dev:443",
 │                   + "cgr.dev:443",
@@ -100,6 +104,10 @@
 [36m│[0m             source     = "dockerfile"
 [36m│[0m             dockerfile = "inline"
 [36m│[0m             build      = {
+[36m│[0m                 resources      = {
+[36m│[0m                     cpus   = 2
+[36m│[0m                     memory = "4G"
+[36m│[0m                 }
 [36m│[0m                 allow_outbound = [
 [36m│[0m                     "apk.cgr.dev:443",
 [36m│[0m                     "cgr.dev:443",

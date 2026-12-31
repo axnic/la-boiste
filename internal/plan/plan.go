@@ -12,6 +12,7 @@
 package plan
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -21,6 +22,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"golang.org/x/crypto/ssh"
 
 	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
@@ -94,11 +97,11 @@ const (
 	ValueText                           // a string of the file: Text
 	ValueHash                           // the hash of an image: Text, in full
 	ValueSource                         // a value read on the Host: Source
-	ValueLiteral                        // a literal of the file that the plan hides: a value of a file, the SSH agent key
+	ValueLiteral                        // a literal of the file that the plan hides: a value of a file, a key that is not readable. Hidden tells two apart
 	ValueVolume                         // a mount of a named volume: Text is the volume
 	ValueHostFile                       // a mount of a Host file: Text is its path
 	ValueUnknown                        // known after start (a command or a host key to resolve)
-	ValueGiven                          // a host key given in the file
+	ValueGiven                          // not used any more: it keeps the number of the next kinds
 	ValueWholeInternet                  // an image build with no list of outbound rules
 	ValueStrings                        // a list of strings: Items
 	ValueRaw                            // a number or a boolean, shown as is: Text
@@ -110,17 +113,31 @@ type Value struct {
 	Text   string
 	Source config.Source
 	Items  []string
+	Hidden string // the hash of a literal that the plan hides: never show it, a short secret can be guessed from it
 }
 
 func text(v string) Value { return Value{Kind: ValueText, Text: v} }
 
 func raw(v string) Value { return Value{Kind: ValueRaw, Text: v} }
 
+func literal(v string) Value { return Value{Kind: ValueLiteral, Hidden: fullHash(v)} }
+
+// publicKey is the value of a public SSH key: its type and its fingerprint, or
+// a hidden literal when the text is not a key.
+func publicKey(v string) Value {
+	k, _, _, _, err := ssh.ParseAuthorizedKey([]byte(v)) //nolint:dogsled // the key only
+	if err != nil {
+		return literal(v)
+	}
+
+	return text(k.Type() + " " + ssh.FingerprintSHA256(k))
+}
+
 func fromSource(s config.Source) Value { return Value{Kind: ValueSource, Source: s} }
 
 // equal compares two values by what they hold.
 func (v Value) equal(o Value) bool {
-	return v.Kind == o.Kind && v.Text == o.Text && v.Source == o.Source && slices.Equal(v.Items, o.Items)
+	return v.Kind == o.Kind && v.Text == o.Text && v.Source == o.Source && v.Hidden == o.Hidden && slices.Equal(v.Items, o.Items)
 }
 
 // MountMode is how a MicroVM mounts a volume.
@@ -257,7 +274,7 @@ func sections(s *config.Spec, lk *lockfile.Lock, hashes map[string]ImageHash, di
 	out = append(out, resourceEntries(s)...)
 	out = append(out, volumeEntries(s)...)
 	out = append(out, networkEntries(s)...)
-	out = append(out, valueEntries(s)...)
+	out = append(out, valueEntries(s, dir)...)
 
 	return append(out, hostKeyEntries(s, lk)...)
 }
@@ -415,6 +432,21 @@ func resourceEntries(s *config.Spec) []Entry {
 		add("disk", text(r.Disk))
 	}
 
+	for m := range s.Machines() {
+		if b := m.Image.Build; b != nil {
+			for _, v := range []struct {
+				sub string
+				val Value
+			}{{"cpus", raw(strconv.Itoa(b.Resources.CPUs))}, {"memory", text(b.Resources.Memory)}, {"disk", text(b.Resources.Disk)}} {
+				if v.val.Text != "" {
+					e := ownerOf(m).entry(SectionResources, "build_resources", ShapeBlock, "", v.sub, v.val)
+					e.SubShape = ShapeScalar
+					out = append(out, e)
+				}
+			}
+		}
+	}
+
 	return out
 }
 
@@ -492,11 +524,33 @@ func envEntries(owner Owner, env map[string]config.Value) []Entry {
 	return out
 }
 
+// serverEntries: how the agent reaches an MCP server, and the command that
+// replaces the one of its image.
+func serverEntries(name string, srv config.MCPServer) []Entry {
+	var out []Entry
+
+	add := func(attr string, v Value) {
+		if v.Text != "" && v.Text != "0" {
+			out = append(out, Owner{ResourceMCP, name}.entry(SectionValues, attr, ShapeScalar, "", "", v))
+		}
+	}
+
+	if !srv.Host() { // the command of a Host server is "host_command"
+		add("command", text(srv.Command))
+	}
+
+	add("transport", text(srv.Transport))
+	add("port", raw(strconv.Itoa(srv.Port)))
+	add("path", text(srv.Path))
+
+	return out
+}
+
 // valueEntries: the values that come from the Host (the environment, the
 // secrets, the registries logins, the build secrets). It does not use
 // Spec.Sources: it also shows the literal env values, the send_to lists and the
 // registry usernames, and each entry needs its own shape.
-func valueEntries(s *config.Spec) []Entry {
+func valueEntries(s *config.Spec, dir string) []Entry {
 	var out []Entry
 
 	for _, name := range s.HostServers() {
@@ -504,9 +558,13 @@ func valueEntries(s *config.Spec) []Entry {
 
 		e := owner.entry(SectionValues, "host_command", ShapeScalar, "", "", text(srv.Command))
 		e.Command, e.Unsandboxed = srv.Command, config.SandboxSuggestion(srv.Command) != ""
-		out = append(out, e)
+		out = append(out, e, owner.entry(SectionValues, "host_folder", ShapeScalar, "", "", text(cmp.Or(relPath(dir, srv.Dir), "."))))
 
 		out = append(out, envEntries(owner, srv.Env)...)
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(s.Toolset.MCP.Servers)) {
+		out = append(out, serverEntries(name, s.Toolset.MCP.Servers[name])...)
 	}
 
 	for m := range s.Machines() {
@@ -526,6 +584,10 @@ func valueEntries(s *config.Spec) []Entry {
 		r, owner := s.Toolset.Registries[host], Owner{ResourceRegistry, host}
 		out = append(out, owner.entry(SectionValues, "username", ShapeScalar, "", "", text(r.Username)),
 			owner.fromHost(SectionValues, "password_from", ShapeScalar, "", "", r.Password.From))
+
+		for _, repo := range slices.Sorted(slices.Values(r.Push)) {
+			out = append(out, owner.entry(SectionValues, "push", ShapeList, repo, "", Value{}))
+		}
 	}
 
 	for m := range s.Machines() {
@@ -551,7 +613,7 @@ func sandboxEntries(sb config.Sandbox) []Entry {
 		if a.Key.From != nil {
 			out = append(out, owner.fromHost(SectionValues, "ssh_agent_key", ShapeScalar, "", "", *a.Key.From))
 		} else {
-			out = append(out, owner.entry(SectionValues, "ssh_agent_key", ShapeScalar, "", "", Value{Kind: ValueLiteral}))
+			out = append(out, owner.entry(SectionValues, "ssh_agent_key", ShapeScalar, "", "", publicKey(a.Key.Literal)))
 		}
 	}
 
@@ -563,7 +625,7 @@ func sandboxEntries(sb config.Sandbox) []Entry {
 			if v := f.Values[name]; v.From != nil {
 				out = append(out, owner.fromHost(SectionValues, "files", ShapeNested, path, name, *v.From))
 			} else {
-				out = append(out, owner.entry(SectionValues, "files", ShapeNested, path, name, Value{Kind: ValueLiteral}))
+				out = append(out, owner.entry(SectionValues, "files", ShapeNested, path, name, literal(v.Literal)))
 			}
 		}
 	}
@@ -575,6 +637,29 @@ func sandboxEntries(sb config.Sandbox) []Entry {
 		if step.Optional {
 			out = append(out, owner.entry(SectionValues, "provision", ShapeNested, name, "optional", text("true")))
 		}
+	}
+
+	return append(out, reminderEntries(owner, sb.Reminders)...)
+}
+
+// reminderEntries: what start tells a person to do, and the command that it
+// runs in the sandbox to know if it is done.
+func reminderEntries(owner Owner, reminders map[string]config.Reminder) []Entry {
+	var out []Entry
+
+	for _, name := range slices.Sorted(maps.Keys(reminders)) {
+		r := reminders[name]
+		out = append(out, owner.entry(SectionValues, "reminders", ShapeNested, name, "title", text(r.Title)))
+
+		if r.On.Check != "" {
+			out = append(out, owner.contentEntry("reminders", name, "check", name+".sh", r.On.Check, ""))
+		}
+
+		if r.On.FirstStart {
+			out = append(out, owner.entry(SectionValues, "reminders", ShapeNested, name, "first_start", raw("true")))
+		}
+
+		out = append(out, owner.contentEntry("reminders", name, "message", name+".md", r.Message, ""))
 	}
 
 	return out
@@ -598,30 +683,37 @@ func (o Owner) contentEntry(attr, key, sub, file, s, other string) Entry {
 
 // shortHash is the first 12 characters of the SHA-256 of s.
 func shortHash(s string) string {
-	sum := sha256.Sum256([]byte(s))
-
-	return hex.EncodeToString(sum[:])[:12]
+	return fullHash(s)[:12]
 }
 
-// hostKeyEntries: the known hosts, with their keys from the lock.
+func fullHash(s string) string {
+	sum := sha256.Sum256([]byte(s))
+
+	return hex.EncodeToString(sum[:])
+}
+
+// hostKeyEntries: the known hosts, each with the one key that the sandbox gets:
+// the key of the file, or for "auto" the one of the lock (see lockfile.Lock.Key).
 func hostKeyEntries(s *config.Spec, lk *lockfile.Lock) []Entry {
 	var out []Entry
 
 	known := s.KnownHosts()
 	for _, domain := range slices.Sorted(maps.Keys(known)) {
-		owner := Owner{ResourceKnownHost, domain}
-		switch keys := lk.KnownHosts[domain]; {
-		case known[domain] != "auto":
-			out = append(out, owner.entry(SectionHostKeys, "key", ShapeScalar, "", "", Value{Kind: ValueGiven}))
-		case len(keys) == 0:
+		owner, key := Owner{ResourceKnownHost, domain}, known[domain]
+
+		if key == "auto" && lk != nil {
+			key, _ = lk.Key(domain)
+		}
+
+		if key == "" || key == "auto" {
 			e := owner.entry(SectionHostKeys, "key", ShapeScalar, "", "", Value{Kind: ValueUnknown})
 			e.Note = NoteResolveKey
 			out = append(out, e)
-		default:
-			for _, k := range keys {
-				out = append(out, owner.entry(SectionHostKeys, "key", ShapeList, k.Type+" "+k.Fingerprint, "", Value{}))
-			}
+
+			continue
 		}
+
+		out = append(out, owner.entry(SectionHostKeys, "key", ShapeScalar, "", "", publicKey(key)))
 	}
 
 	return out
@@ -751,17 +843,28 @@ func (c Change) Canonical() string {
 
 // canonical is the value in the stable form of Change.Canonical.
 func (v Value) canonical() string {
-	return fmt.Sprintf("%d %q %q %q %q %q", v.Kind, v.Text, v.Source.Env, v.Source.File, v.Source.Command, v.Items)
+	c := fmt.Sprintf("%d %q %q %q %q %q", v.Kind, v.Text, v.Source.Env, v.Source.File, v.Source.Command, v.Items)
+	if v.Hidden != "" { // only then: the other values keep their ID
+		c += " " + v.Hidden
+	}
+
+	return c
+}
+
+// Hidden tells whether the canonical form holds the hash of a hidden literal.
+// An ID made from it needs a salt, or a short secret can be guessed from the ID.
+func (c Change) Hidden() bool {
+	return slices.ContainsFunc(c.Entries, func(e Entry) bool { return e.Value.Hidden != "" || e.Was.Hidden != "" })
 }
 
 // Changes lists the changes of the plan since the last start (old; nil: none, so
-// everything is new), by section in alphabetical order. Commands and host keys
-// are validated apart, so their entries are left out.
+// everything is new), by section in alphabetical order. The caller resolves
+// the "auto" host keys first, so that the user validates the key.
 func Changes(s, old *config.Spec, lk *lockfile.Lock) []Change {
 	bySection := map[Section]*Change{}
 
 	for _, e := range diff(s, old, lk, nil, "") {
-		if e.Mark == Unchanged || e.Section == SectionHostKeys {
+		if e.Mark == Unchanged {
 			continue
 		}
 

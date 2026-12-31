@@ -3,6 +3,7 @@ package plan
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	"la-boiste/internal/config"
@@ -79,7 +80,7 @@ func TestDiffKeepsWas(t *testing.T) {
 	}
 }
 
-// Changes groups the entries by section, in alphabetical order, and leaves out the host keys.
+// Changes groups the entries by section, in alphabetical order.
 func TestChanges(t *testing.T) {
 	s := specWith("a.example.com")
 	s.Volumes = map[string]config.Volume{"data": {Kind: "dir"}}
@@ -258,7 +259,7 @@ func TestDiffEntries(t *testing.T) {
 			name: "file value from a command", owner: sb, attr: "files", key: "/etc/gitconfig", sub: "key",
 			value: Value{Kind: ValueSource, Source: config.Source{Command: "cat key"}}, command: "cat key",
 		},
-		{name: "file value literal", owner: sb, attr: "files", key: "/etc/gitconfig", sub: "lit", value: Value{Kind: ValueLiteral}},
+		{name: "file value literal", owner: sb, attr: "files", key: "/etc/gitconfig", sub: "lit", value: literal("x")},
 		{name: "provision step", owner: sb, attr: "provision", key: "10-a", sub: "run", value: text(shortHash("echo a"))},
 		{name: "env from the Host", owner: sb, attr: "env", key: "TOKEN", value: Value{Kind: ValueSource, Source: config.Source{Env: "TOKEN"}}},
 		{name: "env literal", owner: sb, attr: "env", key: "MODE", value: text("dev")},
@@ -275,7 +276,7 @@ func TestDiffEntries(t *testing.T) {
 			name: "registry password", owner: Owner{ResourceRegistry, "ghcr.io"}, attr: "password_from",
 			value: Value{Kind: ValueSource, Source: config.Source{Command: "gh auth token"}}, command: "gh auth token",
 		},
-		{name: "host key given", owner: Owner{ResourceKnownHost, "given.example.com"}, attr: "key", value: Value{Kind: ValueGiven}},
+		{name: "host key given", owner: Owner{ResourceKnownHost, "given.example.com"}, attr: "key", value: literal("ssh-ed25519 AAAA")},
 		{name: "host key to resolve", owner: Owner{ResourceKnownHost, "auto.example.com"}, attr: "key", value: Value{Kind: ValueUnknown}},
 	}
 
@@ -303,16 +304,28 @@ func TestDiffEntries(t *testing.T) {
 	}
 }
 
-// A host key in the lock is one list entry per key, named by its fingerprint.
-func TestDiffLockedHostKey(t *testing.T) {
+// A known host shows the fingerprint of the one key that the sandbox gets, from
+// the file or from the lock. The same key from both is no change; another key is.
+func TestDiffHostKey(t *testing.T) {
 	t.Parallel()
 
-	s := specJSON(t, `{"name": "demo", "sandbox": {"knownHosts": {"github.com": "auto"}}}`)
-	lk := &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{"github.com": {{Type: "ssh-ed25519", Fingerprint: "SHA256:abc"}}}}
+	spec := func(key string) *config.Spec {
+		return specJSON(t, `{"name": "demo", "sandbox": {"knownHosts": {"github.com": "`+key+`"}}}`)
+	}
+	typ, b64, _ := strings.Cut(keyA, " ")
+	lk := &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{"github.com": {{Type: typ, Key: b64}}}}
 
-	e := find(t, Diff(s, nil, lk, nil, "").Entries, Owner{ResourceKnownHost, "github.com"}, "key", "ssh-ed25519 SHA256:abc", "")
-	if e.Shape != ShapeList || e.Value.Kind != ValueNone {
-		t.Errorf("entry %+v", e)
+	e := find(t, Diff(spec("auto"), nil, lk, nil, "").Entries, Owner{ResourceKnownHost, "github.com"}, "key", "", "")
+	if !strings.HasPrefix(e.Value.Text, "ssh-ed25519 SHA256:") {
+		t.Errorf("entry %+v, want a fingerprint", e)
+	}
+
+	if n := len(Changes(spec("auto"), spec(keyA), lk)); n != 0 {
+		t.Errorf("the same key: %d changes", n)
+	}
+
+	if n := len(Changes(spec("auto"), spec(keyB), lk)); n != 1 {
+		t.Errorf("another key: %d changes, want 1", n)
 	}
 }
 

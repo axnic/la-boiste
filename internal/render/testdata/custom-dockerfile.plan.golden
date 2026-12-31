@@ -19,6 +19,10 @@
 │               + "NODE" = "22"
 │             }
 │           + build      = {
+│               + resources      = {
+│                   + cpus   = 2
+│                   + memory = "4G"
+│                 }
 │               + allow_outbound = [
 │                   + "apk.cgr.dev",
 │                   + "cgr.dev",
@@ -69,6 +73,10 @@
 [36m│[0m                 "NODE" = "22"
 [36m│[0m             }
 [36m│[0m             build      = {
+[36m│[0m                 resources      = {
+[36m│[0m                     cpus   = 2
+[36m│[0m                     memory = "4G"
+[36m│[0m                 }
 [36m│[0m                 allow_outbound = [
 [36m│[0m                     "apk.cgr.dev",
 [36m│[0m                     "cgr.dev",

@@ -1,9 +1,11 @@
 package environment
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 
+	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/plan"
 	"la-boiste/internal/runtime/state"
 )
@@ -24,8 +26,8 @@ func TestChanges(t *testing.T) {
 		sections = append(sections, c.Section)
 	}
 
-	if len(changes) == 0 || !slices.IsSorted(sections) || slices.Contains(sections, plan.SectionHostKeys) {
-		t.Errorf("first start: sections %v, want some, sorted, without the host keys", sections)
+	if len(changes) == 0 || !slices.IsSorted(sections) {
+		t.Errorf("first start: sections %v, want some, sorted", sections)
 	}
 
 	if err := mkState(t, env.Spec.Name, "").WriteFile(state.Frozen, env.json); err != nil {
@@ -79,5 +81,29 @@ func TestWithRunner(t *testing.T) {
 	withRun := env.WithRunner(run)
 	if env.run != nil || withRun.run == nil || withRun == env {
 		t.Error("WithRunner changed the sandbox of the caller")
+	}
+}
+
+// Another key in the lock file since the last start is a change: a shared lock
+// file must not make the sandbox trust another server with no question.
+func TestChangedLockKey(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+
+	env := load(t)
+	env.Spec.Sandbox.KnownHosts = map[string]string{"git.example.com": "auto"}
+	frozen, _ := json.Marshal(env.Spec)
+	dir := mkState(t, env.Spec.Name, "")
+
+	for name, data := range map[string]string{state.Frozen: string(frozen), state.KnownHosts: "git.example.com ssh-ed25519 AAAAold\n"} {
+		if err := dir.WriteFile(name, []byte(data)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for key, want := range map[string]int{"AAAAold": 0, "AAAAnew": 1} {
+		lock := &lockfile.Lock{KnownHosts: map[string][]lockfile.Key{"git.example.com": {{Type: "ssh-ed25519", Key: key}}}}
+		if got := plan.Changes(env.Spec, env.lastStart(), lock); len(got) != want {
+			t.Errorf("key %s: %d changes, want %d", key, len(got), want)
+		}
 	}
 }

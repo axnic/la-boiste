@@ -65,14 +65,12 @@ You approve:
 
 - each new or changed command that runs on the Host: `from: command:` values and Host MCP servers;
 - each image to build;
-- the changes of the plan: images, volumes, mounts, network, resources and
+- the changes of the plan: images, volumes, mounts, network, resources, SSH host keys and
   [values](../configuration/values-and-secrets.md).
 
-> [!WARNING]
-> Some changes are applied with no question ([issue 7](https://github.com/axnic/la-boiste/issues/7)): the `push` list
-> of a registry, the `transport`, `port` and `path` of an MCP server, the folder where a Host MCP server runs, a
-> `knownHosts` domain or key, the resources of an image build, a reminder, a literal SSH key (`git.sign`, `sshAgent`),
-> and a literal value of `files`. Compare the file itself when you update it from someone else.
+Every change of the configuration asks. The plan says that a hidden literal changed, and does not show it. For a
+known host at `auto`, `start` reads the key first: you approve its fingerprint, and a new key in a shared
+`Boistefile.lock` asks again.
 
 - A command is approved by its text. If it runs a script, a change of the script asks nothing.
 - An approval ID proves that the change was named, not that a person read it. An agent with a shell on your Host can

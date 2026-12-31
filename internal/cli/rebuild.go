@@ -45,6 +45,11 @@ func runRebuild(ctx context.Context, a *app, env *environment.Environment) error
 
 	u := a.ui()
 
+	// The user validates the keys of the "auto" known hosts, so they come first.
+	if err := env.Lock(ctx, newFeedback(u), false); err != nil {
+		return err
+	}
+
 	run, err := a.validate(env, u, "rebuild", true, nil, (*environment.Environment).RebuildTargets)
 	if err != nil {
 		return err

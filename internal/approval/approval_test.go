@@ -167,9 +167,32 @@ func TestChangeItemID(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := changeItem(tt.change).ID; got != tt.id {
+			if got := changeItem(tt.change, "").ID; got != tt.id {
 				t.Errorf("ID = %s, want %s", got, tt.id)
 			}
 		})
+	}
+}
+
+// The ID of a change with a hidden literal depends on the environment: from the
+// ID that a log shows, nobody can guess a short secret. It is stable in one
+// environment, so that an approval holds.
+func TestHiddenChangeNeedsTheSalt(t *testing.T) {
+	c := plan.Change{Section: plan.SectionValues, Entries: []plan.Entry{{
+		Owner: plan.Owner{Type: plan.ResourceSandbox}, Attr: "files", Mark: plan.Added,
+		Value: plan.Value{Kind: plan.ValueLiteral, Hidden: "hash"},
+	}}}
+	id := func(d state.Dir) string {
+		salt, err := saltOf(d)
+		if err != nil || salt == "" {
+			t.Fatalf("salt %q, %v", salt, err)
+		}
+
+		return changeItem(c, salt).ID
+	}
+
+	one, two := state.Dir(t.TempDir()), state.Dir(t.TempDir())
+	if id(one) != id(one) || id(one) == id(two) || id(one) == changeItem(c, "").ID {
+		t.Error("want one ID for each environment")
 	}
 }

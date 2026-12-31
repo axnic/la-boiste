@@ -184,8 +184,8 @@ func formatValue(v plan.Value) string {
 		return "host file " + v.Text
 	case plan.ValueUnknown:
 		return "(known after start)"
-	case plan.ValueGiven:
-		return "given in the file"
+	case plan.ValueGiven: // not used any more
+		return ""
 	case plan.ValueWholeInternet:
 		return "the whole public Internet (no list)"
 	case plan.ValueRaw:
@@ -224,10 +224,19 @@ var noteTexts = map[plan.Note]string{
 	plan.NoteNoNetwork:     "no network",
 }
 
+// hiddenChange tells whether a literal that the plan hides has a new value.
+func hiddenChange(e plan.Entry) bool {
+	return e.Mark == plan.Changed && e.Value.Kind == plan.ValueLiteral && e.Was.Kind == plan.ValueLiteral
+}
+
 // noteText is the reason of a change, when there is one.
 func noteText(e plan.Entry) string {
 	if text := noteTexts[e.Note]; text != "" {
 		return text
+	}
+
+	if hiddenChange(e) {
+		return "the value changed"
 	}
 
 	if e.WasMount != "" {
@@ -335,7 +344,7 @@ func (pw *planWriter) paintMark(m plan.Mark, text string) string {
 // scalar is the text of a value: "old -> new" for a change.
 func (pw *planWriter) scalar(e plan.Entry) string {
 	val := formatValue(e.Value)
-	if e.Mark == plan.Changed && e.Was.Kind != plan.ValueNone {
+	if e.Mark == plan.Changed && e.Was.Kind != plan.ValueNone && !hiddenChange(e) {
 		return pw.pen.Error(formatValue(e.Was)) + " -> " + pw.pen.Success(val)
 	}
 
@@ -343,7 +352,7 @@ func (pw *planWriter) scalar(e plan.Entry) string {
 }
 
 var attrOrder = map[string]int{
-	"image": 0, "resources": 1, "kind": 1, "size": 1, "username": 2, "password_from": 3, "key": 4, "env": 5, "secrets": 6, "mounts": 7,
+	"image": 0, "resources": 1, "kind": 1, "size": 1, "username": 2, "password_from": 3, "push": 4, "host_command": 1, "host_folder": 2, "command": 2, "transport": 3, "port": 3, "path": 3, "reminders": 14, "key": 4, "env": 5, "secrets": 6, "mounts": 7,
 	"allow_outbound": 8, "strict_hostnames": 8, "allow_private_domains": 8, "ssh_agent_key": 11, "files": 12, "provision": 13, "container_engine": 1,
 }
 
@@ -356,7 +365,7 @@ var resourceWhy = map[plan.Mark]string{plan.Added: "will be created", plan.Remov
 
 // buildAttrs are the attributes of the entries that are in image.build, with
 // their names there.
-var buildAttrs = map[string]string{"build_allow_outbound": "allow_outbound", "build_secrets": "secrets"}
+var buildAttrs = map[string]string{"build_allow_outbound": "allow_outbound", "build_secrets": "secrets", "build_resources": "resources"}
 
 // resource writes the block of one resource.
 func (pw *planWriter) resource(entries []plan.Entry) {

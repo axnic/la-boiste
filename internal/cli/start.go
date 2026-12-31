@@ -57,6 +57,11 @@ func runStart(ctx context.Context, a *app, env *environment.Environment, skipBui
 		skip = &skipBuild
 	}
 
+	// The user validates the keys of the "auto" known hosts, so they come first.
+	if err := env.Lock(ctx, newFeedback(u), false); err != nil {
+		return err
+	}
+
 	run, err := a.validate(env, u, command, true, skip, builds)
 	if err != nil {
 		return err

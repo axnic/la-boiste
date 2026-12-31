@@ -225,6 +225,7 @@ func TestBuildListsAreInTheImage(t *testing.T) {
 	spec := &config.Spec{Name: "x"}
 	spec.Sandbox.Image.Dockerfile = &config.Dockerfile{Inline: "FROM alpine"}
 	spec.Sandbox.Image.Build = &config.Build{
+		Resources:     config.Resources{CPUs: 2, Memory: "4G"},
 		AllowOutbound: []string{"a.example.com:443"},
 		Secrets:       map[string]config.FromSource{"NPM": {From: config.Source{Env: "NPM_TOKEN"}}},
 	}
@@ -236,6 +237,10 @@ func TestBuildListsAreInTheImage(t *testing.T) {
         + source     = "dockerfile"
         + dockerfile = "inline"
         + build      = {
+            + resources      = {
+                + cpus   = 2
+                + memory = "4G"
+              }
             + allow_outbound = [
                 + "a.example.com:443",
               ]

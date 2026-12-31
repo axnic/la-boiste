@@ -9,6 +9,9 @@
 │   + registry "registry.example.invalid" {
 │       + username      = "ci"
 │       + password_from = env "HOST_FAKE_PW"
+│       + push          = [
+│           + "team/*",
+│         ]
 │     }
 │
 │   # sandbox will be created
@@ -48,6 +51,9 @@
 [36m│[0m     registry [1m"registry.example.invalid"[0m {
 [36m│[0m         username      = "ci"
 [36m│[0m         password_from = env "HOST_FAKE_PW"
+[36m│[0m         push          = [
+[36m│[0m             "team/*",
+[36m│[0m         ]
 [36m│[0m     }
 [36m│[0m
 [36m│[0m   [1m# sandbox is unchanged[0m

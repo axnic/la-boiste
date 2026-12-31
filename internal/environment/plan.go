@@ -2,17 +2,39 @@ package environment
 
 import (
 	"path/filepath"
+	"strings"
 
+	"la-boiste/internal/config"
 	"la-boiste/internal/config/lockfile"
 	"la-boiste/internal/image"
 	"la-boiste/internal/plan"
+	"la-boiste/internal/runtime/state"
 )
 
 // Plan is what the next start changes, compared with the last start. lock is
 // the lock file (see LockFile); nil means no resolved host key. A plan never
 // runs a command.
 func (e *Environment) Plan(lock *lockfile.Lock) plan.Plan {
-	return plan.Diff(e.Spec, e.frozen(), lock, e.imageHashes(), filepath.Dir(e.File))
+	return plan.Diff(e.Spec, e.lastStart(), lock, e.imageHashes(), filepath.Dir(e.File))
+}
+
+// lastStart is the configuration of the last start, with the host keys that the
+// sandbox got: the lock file can have another key now, and that is a change.
+func (e *Environment) lastStart() *config.Spec {
+	old := e.frozen()
+	if old == nil {
+		return nil
+	}
+
+	got, _ := e.Dir.Read(state.KnownHosts) // absent: the keys of the lock file stand for them
+	for line := range strings.Lines(got) {
+		domain, key, _ := strings.Cut(strings.TrimSpace(line), " ")
+		if _, ok := old.Sandbox.KnownHosts[domain]; ok {
+			old.Sandbox.KnownHosts[domain] = key
+		}
+	}
+
+	return old
 }
 
 // Changes lists the changes of the plan since the last start, for the
@@ -23,7 +45,7 @@ func (e *Environment) Changes() ([]plan.Change, error) {
 		return nil, err
 	}
 
-	return plan.Changes(e.Spec, e.frozen(), lock), nil
+	return plan.Changes(e.Spec, e.lastStart(), lock), nil
 }
 
 // Diagram is the graph of the environment, with the changes since the last
