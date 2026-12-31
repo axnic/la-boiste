@@ -145,8 +145,7 @@ func TestDocs(t *testing.T) {
 	}
 
 	for _, name := range docs {
-		// A "Moved" page serves the addresses that released CLIs print: no link goes to it.
-		if _, ok := depth[name]; !ok && !strings.HasPrefix(pages[name], "# Moved\n") {
+		if _, ok := depth[name]; !ok {
 			t.Errorf("%s: more than %d links from docs/README.md", name, maxLinks)
 		}
 
