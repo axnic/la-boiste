@@ -12,6 +12,9 @@ internal/runtime/sandbox/lbguest/*.bin
 .mise/*
 !.mise/locks/
 
+# Settings of one person for hk.
+/hk.local.pkl
+
 # Documentation review skill (/documentation-review): each run folder (YYYYMMDDHHmm/) holds the
 # whole review and is tracked. The replays and the other local data stay out.
 /.claude/documentation-review/*

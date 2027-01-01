@@ -9,7 +9,7 @@ Issue that this relates to, if any:
 ## How this was tested
 
 - [ ] `mise run ci` (build, unit tests, coverage floor)
-- [ ] `mise run lint` (rtunk and `go vet`)
+- [ ] `mise run lint` (every linter of `hk.pkl`)
 - [ ] `mise run test:e2e` on a Host with msb, if the change touches a MicroVM, the Daemon or a
       service (see
       [CONTRIBUTING.md](https://github.com/axnic/la-boiste/blob/main/CONTRIBUTING.md#tests))

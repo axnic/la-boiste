@@ -2,7 +2,7 @@
 # (blank lines between logical blocks) everywhere, tests included.
 # gofumpt is off: it reads the module path "la-boiste" (no dot) as standard library
 # and merges the import groups.
-# Run:  mise run lint (rtunk runs golangci-lint 2.16.0 with this file, see .rtunk/rtunk.yaml)
+# Run:  mise run lint (hk runs golangci-lint 2.16.0 with this file, see hk.pkl)
 # Fix the layout:  mise run lint:fix
 version: "2"
 run:

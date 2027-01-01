@@ -20,7 +20,7 @@ mise install    # installs the tools that .mise.toml declares, at the versions o
 mise run build  # lbguest (linux/arm64, linux/amd64), then bin/la-boiste
 ```
 
-`mise install` installs Go, rtunk, Node with commitlint, govulncheck, and the release
+`mise install` installs Go, hk and its linters, Node with commitlint, govulncheck, and the release
 tools (goreleaser, cosign, syft). `mise.lock` pins their versions.
 
 `mise run build` cross-compiles the guest program `cmd/lbguest` (linux, static) into
@@ -42,9 +42,9 @@ A green local run is what a pull request goes through. `mise tasks` lists all th
 | `mise run test:vm`        | The Host services in a real MicroVM, then `examples/host-engine/acceptance.sh` |
 | `mise run test:mcp-vm`    | The MCP servers on real MicroVMs                                               |
 | `mise run test:e2e`       | The CLI against a real MicroVM, as a user runs it, then `test:vm`              |
-| `mise run lint`           | `rtunk check .` on every file, then `ci:lint`                                  |
-| `mise run lint:fix`       | `rtunk check --fix .`                                                          |
-| `mise run ci:lint`        | `golangci-lint`, then `go vet` with and without the tags `vm` and `e2e`        |
+| `mise run lint`           | Linters, format checks and security scanners of `hk.pkl`, every file           |
+| `mise run lint:fix`       | Formats every file and applies the available fixes                             |
+| `mise run ci:lint`        | Same as `lint`: the name that CI calls                                         |
 | `mise run ci:build`       | Same as `build`                                                                |
 | `mise run ci:test`        | `go test -race` with a coverage profile (`coverage.txt`)                       |
 | `mise run ci:coverage`    | Fails under the coverage floor, from the `coverage.txt` of `ci:test`           |
@@ -79,18 +79,19 @@ golden files in `testdata/`: read the test to know how to update them.
 
 ## Lint
 
-`mise run lint` runs two steps:
+`mise run lint` runs [hk](https://hk.jdx.dev) with [`hk.pkl`](hk.pkl) on every file:
 
-1. `rtunk check .`: [rtunk](https://github.com/axnic/rtunk) with
-   [`.rtunk/rtunk.yaml`](.rtunk/rtunk.yaml). It runs `markdownlint`, `yamllint`, `taplo`,
-   `git-diff-check` and the security scanners (`osv-scanner`, `grype`, `checkov`, `trufflehog`).
-   The first run downloads them.
-2. `ci:lint`: `golangci-lint` 2.16.0 with [`.golangci.yml`](.golangci.yml), then `go vet`. rtunk
-   does not run `golangci-lint`: its Go runtime turns off cgo, and the microsandbox SDK needs cgo
-   to type-check. The rules are in [Code layout](#code-layout).
+- **Format**: `gofmt`, `prettier`, `taplo`. `prettier` does not format the Markdown of `docs/` and `examples/`: their
+  tables stay compact.
+- **Lint**: `golangci-lint` with [`.golangci.yml`](.golangci.yml), `go vet`, `markdownlint`, `yamllint`, `taplo`, and the
+  conflict markers. The rules of the Go imports are in [Code layout](#code-layout).
+- **Security**: `osv-scanner`, `grype`, `checkov`, `trufflehog`. They need the network.
 
-`rtunk fmt <path>` runs the formatters (`gofmt`, `prettier`). `prettier` does not format the
-Markdown of `docs/` and `examples/`: their tables stay compact.
+`mise run lint:fix` formats the files and applies the fixes that the linters have. `hk check --all --step <name>` runs one
+step.
+
+The Git hooks are optional. `hk install` adds them: format before a commit, commit message, lint before a push.
+`hk uninstall` removes them. To ignore your own files, write a `hk.local.pkl`: Git ignores it.
 
 ## Code layout
 
@@ -105,15 +106,15 @@ Imports go from the CLI down to the runtime, never up. A change to these rules i
 - `approval` is the only package that runs a command of the Boistefile.
 - The Daemon services (`toolset/mcp`, `toolset/registry`, `runtime/sshagent`) do not import `runtime/daemon`.
 
-| To add | Do this |
-|---|---|
-| A command | A file in `internal/cli`, added to `newRoot` (`root.go`); the logic goes in `internal/environment` |
-| A command with `--allow-<id>` | Add it to `validating` (`internal/cli/allow.go`) |
-| A Host check | `Doctor` in `internal/diagnostic/doctor.go`, with a `Fix` for each problem |
-| A configuration check | A function in `internal/diagnostic/semantic.go`, added to the list of `Semantic` |
-| A plan section | `internal/plan/plan.go`, then `internal/render/plan_text.go` |
-| A Daemon service | Implement `daemon.Service`; add it to `services` and `serviceNames` (`internal/environment/daemon.go`) |
-| A view | A function in `internal/render` that takes typed data |
+| To add                        | Do this                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A command                     | A file in `internal/cli`, added to `newRoot` (`root.go`); the logic goes in `internal/environment`     |
+| A command with `--allow-<id>` | Add it to `validating` (`internal/cli/allow.go`)                                                       |
+| A Host check                  | `Doctor` in `internal/diagnostic/doctor.go`, with a `Fix` for each problem                             |
+| A configuration check         | A function in `internal/diagnostic/semantic.go`, added to the list of `Semantic`                       |
+| A plan section                | `internal/plan/plan.go`, then `internal/render/plan_text.go`                                           |
+| A Daemon service              | Implement `daemon.Service`; add it to `services` and `serviceNames` (`internal/environment/daemon.go`) |
+| A view                        | A function in `internal/render` that takes typed data                                                  |
 
 `Provision` of a Daemon service runs again after each failure and restart: make it idempotent. A new field of a plan
 `Entry` goes into `Change.Canonical`, and then users must approve again. A plan never holds a secret value.
@@ -164,7 +165,7 @@ callers in [`.github/workflows/`](.github/workflows) are generated by Terraform 
 
 | Action      | Runs                                                                      |
 | ----------- | ------------------------------------------------------------------------- |
-| `qa`        | `ci:lint`, rtunk and the commit messages                                  |
+| `qa`        | `ci:lint` and the commit messages                                         |
 | `test`      | `ci:build`, `ci:test` and `ci:coverage` when Go files change              |
 | `osv`       | OSV-Scanner on the lockfiles                                              |
 | `scan`      | CodeQL                                                                    |

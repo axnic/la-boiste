@@ -72,7 +72,7 @@ const scopes = [
   { value: "e2e", name: "e2e          — end-to-end and VM tests, test fakes" },
   { value: "examples", name: "examples     — examples/" },
   { value: "deps", name: "deps         — Go module or tool version bumps" },
-  { value: "ci", name: "ci           — .github, .rtunk, .mise.toml, .goreleaser.yml" },
+  { value: "ci", name: "ci           — .github, hk.pkl, .mise.toml, .goreleaser.yml" },
   { value: "docs", name: "docs         — README, docs/, AGENTS.md, CONTRIBUTING.md" },
 ];
 

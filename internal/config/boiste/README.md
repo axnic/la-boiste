@@ -3,16 +3,16 @@
 The CUE helpers that a `Boistefile.cue` imports. The CLI embeds them. This page is for someone who writes a helper or a
 preset. To use them, see [The library](../../../docs/configuration/library.md#library).
 
-| Folder | Content | Shape of a product |
-|---|---|---|
-| `.` | `#IsPublic`, `#OnPort`, `#OnPorts`, `#Registries` | functions |
-| `mise/` | The managed image: `#Sandbox`, and its pins and build hosts in `catalog.cue` | |
-| `mise/agentic/` | Harnesses, one file for each | `#Harness` (`harness.cue`) |
-| `mise/lang/` | Languages and their tools, one file for each | `#Product` (`use.cue`) |
-| `mise/scm/` | Git forges, one file for each | a struct, as `github.cue` |
-| `mise/preset/` | Bundles of tools: `container.cue`, `dev.cue`, `devops_<category>.cue` | `#Preset` (`preset.cue`) |
-| `mise/ade/`, `mise/ide/` | ADEs and IDEs, one file for each | `#Preset` |
-| `mise/hosts/` | The hosts of all products, read from them | no product |
+| Folder                   | Content                                                                      | Shape of a product         |
+| ------------------------ | ---------------------------------------------------------------------------- | -------------------------- |
+| `.`                      | `#IsPublic`, `#OnPort`, `#OnPorts`, `#Registries`                            | functions                  |
+| `mise/`                  | The managed image: `#Sandbox`, and its pins and build hosts in `catalog.cue` |                            |
+| `mise/agentic/`          | Harnesses, one file for each                                                 | `#Harness` (`harness.cue`) |
+| `mise/lang/`             | Languages and their tools, one file for each                                 | `#Product` (`use.cue`)     |
+| `mise/scm/`              | Git forges, one file for each                                                | a struct, as `github.cue`  |
+| `mise/preset/`           | Bundles of tools: `container.cue`, `dev.cue`, `devops_<category>.cue`        | `#Preset` (`preset.cue`)   |
+| `mise/ade/`, `mise/ide/` | ADEs and IDEs, one file for each                                             | `#Preset`                  |
+| `mise/hosts/`            | The hosts of all products, read from them                                    | no product                 |
 
 ## Write a product
 
@@ -43,11 +43,11 @@ Rules:
 
 `la-boiste init` and `la-boiste onboarding` write every product from its parameters, with no Go code:
 
-| Parameter | Write it as |
-|---|---|
-| A volume of any kind | `#state: _` |
-| A volume of one kind | `#state: {kind: "disk", ...}` |
-| Anything else | with a default: `#version: *"latest" \| string` |
+| Parameter            | Write it as                                     |
+| -------------------- | ----------------------------------------------- |
+| A volume of any kind | `#state: _`                                     |
+| A volume of one kind | `#state: {kind: "disk", ...}`                   |
+| Anything else        | with a default: `#version: *"latest" \| string` |
 
 Mount a volume parameter in `#use.mounts`. A product with another parameter that has no default is refused.
 

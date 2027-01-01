@@ -11,8 +11,8 @@
 #   mise trust            # Trust this configuration (if prompted)
 #   mise tasks            # List the available tasks
 #   mise run build        # lbguest (linux/arm64, linux/amd64), then bin/la-boiste
-#   mise run lint         # rtunk on every file, then golangci-lint and go vet
-#   mise run ci           # Local gate: go vet, build, tests, coverage floor
+#   mise run lint         # hk: every linter, format check and security scanner
+#   mise run ci           # Local gate: lint, build, tests, coverage floor
 #   mise run test:e2e     # The CLI against a real MicroVM (needs msb)
 #
 # Tool versions are resolved into mise.lock (`mise lock`); CI installs with
@@ -35,10 +35,17 @@ go = "latest"                                     # la-boiste is implemented in 
 # Lint and Convention Tools
 # -----------------------------------------------------------------------------
 
-"github:axnic/rtunk" = "latest"  # Lint stack of .rtunk/rtunk.yaml (`lint`)
-golangci-lint = "2.16.0"         # Go lint with .golangci.yml (`ci:lint`): rtunk cannot type-check cgo
-node = "lts"                     # Runtime for commitlint
-"npm:@commitlint/cli" = "latest" # Commit convention check, drives .commitlintrc.js (`ci:commitlint`)
+hk = "2.19.0"                     # Runs the lint stack of hk.pkl (`ci:lint`); same version as in hk.pkl
+golangci-lint = "2.16.0"          # Go lint with .golangci.yml
+taplo = "latest"                  # TOML lint and format
+"npm:markdownlint-cli" = "latest" # Markdown lint with .markdownlint.yaml
+"npm:prettier" = "latest"         # Format of YAML, JSON, JavaScript and Markdown
+trufflehog = "latest"             # Verified secrets in the files
+osv-scanner = "latest"            # Known vulnerabilities, with osv-scanner.toml
+grype = "latest"                  # Known vulnerabilities, second database
+uv = "latest"                     # Runs yamllint and checkov, at the versions of hk.pkl
+node = "lts"                      # Runtime for commitlint
+"npm:@commitlint/cli" = "latest"  # Commit convention check, drives .commitlintrc.js (`ci:commitlint`)
 
 # -----------------------------------------------------------------------------
 # Release Tools
@@ -97,18 +104,16 @@ run = ["go test -count=1 -tags e2e -v ./internal/e2e", { task = "test:vm" }]
 # -----------------------------------------------------------------------------
 
 [tasks.lint]
-description = "Run the lint stack of .rtunk/rtunk.yaml on every file, then golangci-lint and go vet (ci:lint)"
-run = ["rtunk check .", { task = "ci:lint" }]
+description = "Run the lint stack of hk.pkl on every file (same as ci:lint)"
+run = [{ task = "ci:lint" }]
 
 [tasks."lint:fix"]
-description = "Run the lint stack of .rtunk/rtunk.yaml on every file and apply the available fixes"
-run = "rtunk check --fix ."
+description = "Format every file and apply the fixes that the linters of hk.pkl have"
+run = "hk fix --all"
 
-# Go lint outside rtunk: its go runtime disables cgo, which the microsandbox SDK needs to type-check.
-# .golangci.yml does not enable govet: go vet runs here, also on the files of the vm and e2e tags.
 [tasks."ci:lint"]
-description = "golangci-lint (.golangci.yml), then go vet with and without the vm and e2e build tags"
-run = ["golangci-lint run ./...", "go vet ./...", "go vet -tags vm,e2e ./..."]
+description = "Linters, format checks and security scanners of hk.pkl on every file, golangci-lint and go vet included"
+run = "hk check --all --no-fail-fast"
 
 [tasks."ci:commitlint"]
 description = "Validate commit messages in a range (usage: mise run ci:commitlint -- --from <sha> --to <sha>)"
@@ -152,7 +157,7 @@ awk -v total="$total" -v floor="$COVERAGE_FLOOR" 'BEGIN { if (total + 0 < floor 
 # -----------------------------------------------------------------------------
 
 [tasks.ci]
-description = "Local gate run before a release (rtunk, commit messages and dependency audit excluded)"
+description = "Local gate run before a release (commit messages and dependency audit excluded)"
 # Explicit order, not `depends` (which would run the tasks in parallel): ci:test writes the profile
 # that ci:coverage reads.
 run = [

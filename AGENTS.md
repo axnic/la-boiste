@@ -21,8 +21,8 @@ Linux (arm64, x64) is not known, and an Intel Mac is not supported: see
 | ------------------------------------------- | ------------------------------------------------------------------------ |
 | `mise install`                              | Installs the tools of `.mise.toml`, pinned by `mise.lock`                |
 | `mise run build`                            | Builds `lbguest` (linux/arm64, linux/amd64), then `bin/la-boiste`        |
-| `mise run ci`                               | golangci-lint, `go vet`, build, unit tests with `-race`, coverage floor  |
-| `mise run lint`                             | rtunk (`.rtunk/rtunk.yaml`) on every file, then `ci:lint`                |
+| `mise run ci`                               | `lint`, build, unit tests with `-race`, coverage floor                   |
+| `mise run lint`                             | hk (`hk.pkl`): linters, format checks and security scanners, every file  |
 | `go test ./...`                             | Unit tests. No MicroVM.                                                  |
 | `mise run test:e2e`, `mise run test:mcp-vm` | Tests on real MicroVMs. They need msb on the Host. CI does not run them. |
 
